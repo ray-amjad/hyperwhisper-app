@@ -271,6 +271,42 @@ struct PasteOutcomeReportingTests {
             #expect(helper.keptClipboardSnapshotChangeCount == NSPasteboard.general.changeCount)
         }
     }
+
+    /// #3135 follow-up: record-start named a target app but found no PID for it
+    /// (macOS reported -1 and the window-owner repair found no match). That is
+    /// an unresolved external target, so the paste is refused like a lost one.
+    /// Before this guard a nil PID read as "no target captured": with
+    /// HyperWhisper frontmost the flow hid it and pasted into whatever app was
+    /// behind. The probe proves the refusal returned before the focus check.
+    @Test(.restoreClipboardIsOn, .sentryIsOff)
+    func captureFailedTargetIsRefusedNotHiddenAndPasted() async throws {
+        let helper = AccessibilityHelper.shared
+        let probe = CanPasteProbe()
+        let transcript = "capture failed transcript #3135"
+
+        try await withSavedPasteState(deliverySuppressed: false,
+                                      requireAccessibilityUntrusted: false) {
+            helper.canPasteOverrideForTesting = {
+                probe.calls += 1
+                return true
+            }
+
+            let result = await helper.executePasteAsync(
+                transcript,
+                previousAppPID: nil,
+                previousAppBundleID: "com.example.hyperwhisper-tests.pid-not-found",
+                settings: SettingsManager.shared
+            )
+
+            let refused: Bool
+            if case .noFocusedField = result { refused = true } else { refused = false }
+            #expect(refused, "expected the capture-failed refusal (.noFocusedField), got \(result)")
+            #expect(probe.calls == 0, "the run went past the refusal to the focus check")
+            #expect(helper.activeRestorationWorkItem == nil)
+            #expect(NSPasteboard.general.string(forType: .string) == transcript)
+            #expect(helper.keptClipboardSnapshotChangeCount == NSPasteboard.general.changeCount)
+        }
+    }
     #endif
 
     // MARK: - #1034: exits that paste nothing keep the transcript
