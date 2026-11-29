@@ -152,7 +152,9 @@ extension AccessibilityHelper {
                     return .failed(CancellationError())
                 }
 
-                let targetPID = app.processIdentifier
+                // The captured PID, not `app.processIdentifier`: that reads -1 for
+                // an app whose LaunchServices record has no PID.
+                let targetPID = previousAppPID ?? app.processIdentifier
                 let targetElement = AXUIElementCreateApplication(targetPID)
                 // Not wrapped in MainActorHangTrace: each probe's AX read is capped at
                 // 50 ms, far below the 10 s hang threshold, and a frame per poll would
@@ -427,7 +429,7 @@ extension AccessibilityHelper {
     /// never after `timeout`, so a hung target cannot stretch the settle past
     /// its old fixed value.
     func isPasteTargetReady(pid: pid_t, element: AXUIElement, timeout: Duration) -> Bool {
-        guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else {
+        guard frontmostPID() == pid else {
             return false
         }
         let parts = min(timeout, .milliseconds(50)).components

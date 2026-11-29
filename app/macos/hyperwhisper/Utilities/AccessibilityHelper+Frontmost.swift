@@ -15,7 +15,61 @@ extension AccessibilityHelper {
 
     /// Returns the PID of the frontmost application, if available
     func frontmostPID() -> pid_t? {
-        return NSWorkspace.shared.frontmostApplication?.processIdentifier
+        return Self.effectivePID(of: NSWorkspace.shared.frontmostApplication)
+    }
+
+    // MARK: - PID Repair
+
+    /// The real PID of `app`, or nil when none can be found.
+    ///
+    /// `NSRunningApplication.processIdentifier` is -1 when the app's
+    /// LaunchServices record carries no PID. A self-updating app that relaunched
+    /// itself from another path (Discord does) can be left running in that state.
+    /// A -1 PID resolves to no process, so the paste flow used to treat a live
+    /// target as lost and refuse to paste. The window server still knows who
+    /// owns the app's windows, so ask it.
+    nonisolated static func effectivePID(of app: NSRunningApplication?) -> pid_t? {
+        guard let app else { return nil }
+        return effectivePID(reportedPID: app.processIdentifier,
+                            bundleID: app.bundleIdentifier,
+                            windowOwnerPIDs: onScreenWindowOwnerPIDs,
+                            bundleIDForPID: { NSRunningApplication(processIdentifier: $0)?.bundleIdentifier })
+    }
+
+    /// Pure core of `effectivePID(of:)`, with its two lookups injected for tests.
+    ///
+    /// A valid reported PID is returned as is and the lookups never run. For a
+    /// missing one, the first window owner (front to back) whose bundle ID equals
+    /// `bundleID` wins. No bundle ID or no matching owner gives nil, never -1, so
+    /// callers fall into their existing "no captured target" handling.
+    nonisolated static func effectivePID(reportedPID: pid_t,
+                                         bundleID: String?,
+                                         windowOwnerPIDs: () -> [pid_t],
+                                         bundleIDForPID: (pid_t) -> String?) -> pid_t? {
+        if reportedPID > 0 { return reportedPID }
+        guard let bundleID else { return nil }
+        for pid in windowOwnerPIDs() where pid > 0 && bundleIDForPID(pid) == bundleID {
+            return pid
+        }
+        return nil
+    }
+
+    /// Owner PIDs of the normal on-screen windows, front to back, without repeats.
+    /// Reads owner PIDs only, which needs no Screen Recording permission.
+    nonisolated static func onScreenWindowOwnerPIDs() -> [pid_t] {
+        let options: CGWindowListOption = [.optionOnScreenOnly, .excludeDesktopElements]
+        guard let windows = CGWindowListCopyWindowInfo(options, kCGNullWindowID) as? [[String: Any]] else {
+            return []
+        }
+        var seen = Set<pid_t>()
+        var owners: [pid_t] = []
+        for window in windows {
+            guard (window[kCGWindowLayer as String] as? Int) == 0,
+                  let owner = window[kCGWindowOwnerPID as String] as? Int else { continue }
+            let pid = pid_t(owner)
+            if seen.insert(pid).inserted { owners.append(pid) }
+        }
+        return owners
     }
 
     /// Returns the bundle identifier of the frontmost application, if available
