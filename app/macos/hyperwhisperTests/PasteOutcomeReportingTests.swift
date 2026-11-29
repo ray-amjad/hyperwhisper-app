@@ -66,6 +66,55 @@ struct PasteOutcomeReportingTests {
         }
     }
 
+    /// A valid reported PID is used as is, and the window server is never asked.
+    @Test func effectivePIDKeepsAValidReportedPID() {
+        var askedWindowServer = false
+        let pid = AccessibilityHelper.effectivePID(
+            reportedPID: 4242,
+            bundleID: "com.example.app",
+            windowOwnerPIDs: { askedWindowServer = true; return [7] },
+            bundleIDForPID: { _ in "com.example.app" }
+        )
+        #expect(pid == 4242)
+        #expect(askedWindowServer == false)
+    }
+
+    /// LaunchServices reports -1 for a running app with a broken record. The
+    /// frontmost window owner with the same bundle ID is the real process.
+    @Test func effectivePIDRepairsAMissingPIDFromWindowOwners() {
+        let bundles: [pid_t: String] = [11: "com.example.other", 22: "com.example.app", 33: "com.example.app"]
+        let pid = AccessibilityHelper.effectivePID(
+            reportedPID: -1,
+            bundleID: "com.example.app",
+            windowOwnerPIDs: { [-1, 11, 22, 33] },
+            bundleIDForPID: { bundles[$0] }
+        )
+        #expect(pid == 22)
+    }
+
+    /// No match gives nil, never -1: a -1 capture is what made a live target
+    /// read as `process_not_found`.
+    @Test func effectivePIDIsNilWhenNoWindowOwnerMatches() {
+        #expect(AccessibilityHelper.effectivePID(
+            reportedPID: -1,
+            bundleID: "com.example.app",
+            windowOwnerPIDs: { [11] },
+            bundleIDForPID: { _ in "com.example.other" }
+        ) == nil)
+        #expect(AccessibilityHelper.effectivePID(
+            reportedPID: -1,
+            bundleID: nil,
+            windowOwnerPIDs: { [11] },
+            bundleIDForPID: { _ in nil }
+        ) == nil)
+        #expect(AccessibilityHelper.effectivePID(
+            reportedPID: 0,
+            bundleID: "com.example.app",
+            windowOwnerPIDs: { [] },
+            bundleIDForPID: { _ in "com.example.app" }
+        ) == nil)
+    }
+
     /// Missing record-start identity keeps the legacy PID-existence acceptance.
     @Test func targetResolutionAcceptanceIsUnchanged() {
         typealias Resolution = AccessibilityHelper.TargetResolutionOutcome

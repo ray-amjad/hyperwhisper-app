@@ -342,8 +342,8 @@ public class ApplicationContextGatherer {
         if let pid {
             targetPID = pid
         } else {
-            guard let app = NSWorkspace.shared.frontmostApplication else { return nil }
-            targetPID = app.processIdentifier
+            guard let frontPID = AccessibilityHelper.effectivePID(of: NSWorkspace.shared.frontmostApplication) else { return nil }
+            targetPID = frontPID
         }
         let appElement = AXUIElementCreateApplication(targetPID)
 
@@ -394,8 +394,8 @@ public class ApplicationContextGatherer {
         if let pid {
             targetPID = pid
         } else {
-            guard let app = NSWorkspace.shared.frontmostApplication else { return nil }
-            targetPID = app.processIdentifier
+            guard let frontPID = AccessibilityHelper.effectivePID(of: NSWorkspace.shared.frontmostApplication) else { return nil }
+            targetPID = frontPID
         }
 
         let appElement = AXUIElementCreateApplication(targetPID)
@@ -584,8 +584,8 @@ public class ApplicationContextGatherer {
         if let pid {
             targetPID = pid
         } else {
-            guard let app = NSWorkspace.shared.frontmostApplication else { return nil }
-            targetPID = app.processIdentifier
+            guard let frontPID = AccessibilityHelper.effectivePID(of: NSWorkspace.shared.frontmostApplication) else { return nil }
+            targetPID = frontPID
         }
         let appElement = AXUIElementCreateApplication(targetPID)
 
