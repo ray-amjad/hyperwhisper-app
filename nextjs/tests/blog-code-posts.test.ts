@@ -76,6 +76,10 @@ const FREE_SOFTWARE_SLUG = "free-speech-to-text-software";
 const FREE_SOFTWARE_URL = `https://www.hyperwhisper.com/en/blog/${FREE_SOFTWARE_SLUG}`;
 const TRANSCRIBE_SLUG = "how-to-transcribe-audio-to-text";
 const TRANSCRIBE_URL = `https://www.hyperwhisper.com/en/blog/${TRANSCRIBE_SLUG}`;
+const IPHONE_SLUG = "ai-apps-for-iphone";
+const IPHONE_URL = `https://www.hyperwhisper.com/en/blog/${IPHONE_SLUG}`;
+const SPANISH_SLUG = "speech-to-text-in-spanish";
+const SPANISH_URL = `https://www.hyperwhisper.com/en/blog/${SPANISH_SLUG}`;
 
 let blog: typeof import("../src/content/blog");
 let sitemap: typeof import("../app/sitemap").default;
@@ -108,6 +112,8 @@ test("the code comparisons are listed by date among stored posts", async () => {
     (await blog.getBlogPosts()).map((post) => post.slug),
     [
       "newer",
+      IPHONE_SLUG,
+      SPANISH_SLUG,
       TRANSCRIBE_SLUG,
       VOICE_TO_TEXT_SLUG,
       FREE_SOFTWARE_SLUG,
@@ -408,6 +414,48 @@ test("the free speech-to-text software post is desktop-only and cross-links the 
   assert.doesNotMatch(post.html, /From Outrank/);
   const entries = await sitemap();
   assert.equal(entries.filter((entry) => entry.url === FREE_SOFTWARE_URL).length, 1);
+});
+
+test("the iPhone AI apps post matches the head term and names HyperWhisper iOS honestly", async () => {
+  rows = [stored(IPHONE_SLUG, "2026-07-07", "<p>From Outrank</p>")];
+  const post = await blog.getBlogPost(IPHONE_SLUG);
+  assert.ok(post);
+  assert.equal(post.frontMatter.title, "Best AI Apps for iPhone (2026)");
+  assert.match(post.frontMatter.title, /best AI apps for iPhone/i);
+  assert.match(post.frontMatter.description, /best AI apps for iPhone/i);
+  assertSeoPost(post);
+  assert.match(post.html, /what is the best AI app for iPhone/i);
+  assert.match(post.html, /HyperWhisper Cloud/);
+  assert.match(post.html, /Live Activity/);
+  assert.match(post.html, /Arc Search is no longer an AI app/);
+  assert.match(post.html, /href="\/en\/download"/);
+  assert.match(post.html, /href="https:\/\/apps\.apple\.com\/us\/app\/chatgpt\/id6448311069"/);
+  assert.doesNotMatch(post.html, /770 million|100 million users|5\.23 billion/);
+  assert.doesNotMatch(post.html, /From Outrank/);
+  const entries = await sitemap();
+  assert.equal(entries.filter((entry) => entry.url === IPHONE_URL).length, 1);
+});
+
+test("the Spanish speech-to-text post targets dictation and names actual models", async () => {
+  rows = [stored(SPANISH_SLUG, "2026-07-01", "<p>From Outrank</p>")];
+  const post = await blog.getBlogPost(SPANISH_SLUG);
+  assert.ok(post);
+  assert.equal(post.frontMatter.title, "Spanish Speech to Text (2026)");
+  assert.match(post.frontMatter.description, /Spanish speech to text/i);
+  assert.match(post.frontMatter.description, /speech recognition/i);
+  assertSeoPost(post);
+  assert.match(post.html, /Spanish speech to text/i);
+  assert.match(post.html, /Parakeet V3/);
+  assert.match(post.html, /Nemotron Latin/);
+  assert.match(post.html, /ElevenLabs Scribe v2/);
+  assert.match(post.html, /iPhone/);
+  assert.match(post.html, /Windows/);
+  assert.match(post.html, /href="\/docs\/models"/);
+  assert.match(post.html, /href="\/en\/download"/);
+  assert.doesNotMatch(post.html, /580 million|94%|78%/);
+  assert.doesNotMatch(post.html, /From Outrank/);
+  const entries = await sitemap();
+  assert.equal(entries.filter((entry) => entry.url === SPANISH_URL).length, 1);
 });
 
 test("the transcribe how-to answers the query in the intro and cites file-import docs", async () => {

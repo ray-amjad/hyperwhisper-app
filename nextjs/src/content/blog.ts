@@ -9,6 +9,7 @@ import {
   scrollableBodyTables,
 } from "@/src/content/blog-html";
 import { sanitizeBlogHtml } from "@/src/content/sanitize-blog-html";
+import { aiAppsForIphone } from "@/src/content/code-posts/ai-apps-for-iphone";
 import { bestDictationSoftware } from "@/src/content/code-posts/best-dictation-software";
 import { bestDictationSoftwareForWindows } from "@/src/content/code-posts/best-dictation-software-for-windows";
 import { bestDictationSoftwareForWriters } from "@/src/content/code-posts/best-dictation-software-for-writers";
@@ -17,6 +18,7 @@ import { bestVoiceToTextApp } from "@/src/content/code-posts/best-voice-to-text-
 import { freeSpeechToTextApp } from "@/src/content/code-posts/free-speech-to-text-app";
 import { freeSpeechToTextSoftware } from "@/src/content/code-posts/free-speech-to-text-software";
 import { howToTranscribeAudioToText } from "@/src/content/code-posts/how-to-transcribe-audio-to-text";
+import { speechToTextInSpanish } from "@/src/content/code-posts/speech-to-text-in-spanish";
 import { hyperwhisperVsHandyVsFluidvoice } from "@/src/content/code-posts/hyperwhisper-vs-handy-vs-fluidvoice";
 import { hyperwhisperVsSpokenly } from "@/src/content/code-posts/hyperwhisper-vs-spokenly";
 import { hyperwhisperVsSuperwhisper } from "@/src/content/code-posts/hyperwhisper-vs-superwhisper";
@@ -160,6 +162,7 @@ async function readPostSummaries(): Promise<BlogPostSummary[]> {
  * replaces a stored row, so fact-checked copy in git is what the site serves.
  */
 const CODE_POSTS: BlogPost[] = [
+  aiAppsForIphone,
   bestDictationSoftware,
   bestDictationSoftwareForWindows,
   bestDictationSoftwareForWriters,
@@ -168,6 +171,7 @@ const CODE_POSTS: BlogPost[] = [
   freeSpeechToTextApp,
   freeSpeechToTextSoftware,
   howToTranscribeAudioToText,
+  speechToTextInSpanish,
   hyperwhisperVsSpokenly,
   hyperwhisperVsHandyVsFluidvoice,
   hyperwhisperVsSuperwhisper,

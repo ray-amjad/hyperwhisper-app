@@ -130,13 +130,14 @@ export default async function proxy(request: NextRequest) {
   // here.
 
   // #2056: a bare English-only path goes to /en/..., whatever the visitor's
-  // language. Same 307 next-intl answers with, and no NEXT_LOCALE (#1135).
+  // language. Permanent 308: these paths have no other locale (a German
+  // header must not land on /de/blog/...). No NEXT_LOCALE (#1135).
   const englishOnlyPath = englishOnlyRedirectPath(pathname);
 
   if (englishOnlyPath) {
     const url = new URL(englishOnlyPath, request.url);
     url.search = request.nextUrl.search;
-    return NextResponse.redirect(url);
+    return NextResponse.redirect(url, 308);
   }
 
   // For all other routes, just run intl middleware
