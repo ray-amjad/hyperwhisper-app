@@ -84,7 +84,7 @@ extension AccessibilityHelper {
             // so resolution fails and only this captured value still names the
             // app the transcript was meant for.
             var attempt = PasteAttempt(targetBundleID: previousAppBundleID,
-                                       hadCapturedTarget: previousAppPID != nil,
+                                       hadCapturedTarget: previousAppPID != nil || previousAppBundleID != nil,
                                        characterCount: text.count)
 
             // Check accessibility permission. A Release build has only the
@@ -129,7 +129,14 @@ extension AccessibilityHelper {
             // frontmost now, so we must refuse to paste rather than risk leaking the
             // transcript into an unrelated app — including our own, since hiding it
             // would just reveal some other third-party app.
-            let capturedTargetLost = previousAppPID != nil && capturedApp == nil
+            //
+            // captureFailed: record-start named a target app (bundle ID) but could
+            // not find its PID, which happens when macOS reports -1 and the
+            // window-owner repair in `effectivePID(of:)` finds no match. That is an
+            // unresolved external target, not "no target", so it must fail closed
+            // too and never reach the hide-and-paste fallback below.
+            let captureFailed = previousAppPID == nil && previousAppBundleID != nil
+            let capturedTargetLost = (previousAppPID != nil && capturedApp == nil) || captureFailed
             if let app = capturedApp {
                 targetBundleID = app.bundleIdentifier
                 attempt.targetBundleID = targetBundleID ?? previousAppBundleID
@@ -169,7 +176,7 @@ extension AccessibilityHelper {
                     self.reportPasteOutcome(.cancelled, attempt: attempt)
                     return .failed(CancellationError())
                 }
-            } else if previousAppPID == nil,
+            } else if previousAppPID == nil, !captureFailed,
                       let front = MainActorHangTrace.shared.withActive(
                           flow: .autoPaste,
                           step: .inspectFrontmostApp,
