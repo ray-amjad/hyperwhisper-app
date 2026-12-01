@@ -17,6 +17,7 @@ import { bestVoiceRecognitionSoftware } from "@/src/content/code-posts/best-voic
 import { bestVoiceToTextApp } from "@/src/content/code-posts/best-voice-to-text-app";
 import { freeSpeechToTextApp } from "@/src/content/code-posts/free-speech-to-text-app";
 import { freeSpeechToTextSoftware } from "@/src/content/code-posts/free-speech-to-text-software";
+import { hipaaCompliantTranscription } from "@/src/content/code-posts/hipaa-compliant-transcription";
 import { howToTranscribeAudioToText } from "@/src/content/code-posts/how-to-transcribe-audio-to-text";
 import { speechToTextInSpanish } from "@/src/content/code-posts/speech-to-text-in-spanish";
 import { hyperwhisperVsHandyVsFluidvoice } from "@/src/content/code-posts/hyperwhisper-vs-handy-vs-fluidvoice";
@@ -170,6 +171,7 @@ const CODE_POSTS: BlogPost[] = [
   bestVoiceToTextApp,
   freeSpeechToTextApp,
   freeSpeechToTextSoftware,
+  hipaaCompliantTranscription,
   howToTranscribeAudioToText,
   speechToTextInSpanish,
   hyperwhisperVsSpokenly,

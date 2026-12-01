@@ -91,7 +91,7 @@ const html = `
 
 <p><a href="/en/download">Download HyperWhisper</a> for Mac, Windows, or Linux.</p>
 
-<p>Mac-only comparison: <a href="/en/blog/medical-dictation-software-mac">best medical dictation software for Mac</a>. Desktop dictation in general: <a href="/en/blog/best-dictation-software">best dictation software (2026)</a>. Voice-recognition category: <a href="/en/blog/best-voice-recognition-software">best voice recognition software</a>.</p>
+<p>Mac-only comparison: <a href="/en/blog/medical-dictation-software-mac">best medical dictation software for Mac</a>. What to check for a BAA, local vs cloud, and HIPAA-compliant transcription as a buyer category: <a href="/en/blog/hipaa-compliant-transcription">HIPAA-compliant transcription</a>. Desktop dictation in general: <a href="/en/blog/best-dictation-software">best dictation software (2026)</a>. Voice-recognition category: <a href="/en/blog/best-voice-recognition-software">best voice recognition software</a>.</p>
 
 <h2>FAQ</h2>
 
