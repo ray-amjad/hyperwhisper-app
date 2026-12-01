@@ -80,7 +80,7 @@ const html = `
 
 <p><a href="/en/download">Download HyperWhisper for Mac</a>.</p>
 
-<p>For the Dragon Medical One alternative write-up (small practices, HIPAA wording), see <a href="/en/blog/medical-dragon-dictation-software">Dragon Medical One alternative</a>. For everyday Mac dictation, see <a href="/en/blog/mac-voice-dictation-software">best dictation app for Mac</a>.</p>
+<p>For the Dragon Medical One alternative write-up (small practices, HIPAA wording), see <a href="/en/blog/medical-dragon-dictation-software">Dragon Medical One alternative</a>. Buyer checklist (BAA, local vs cloud, not a certification claim): <a href="/en/blog/hipaa-compliant-transcription">HIPAA-compliant transcription</a>. For everyday Mac dictation, see <a href="/en/blog/mac-voice-dictation-software">best dictation app for Mac</a>.</p>
 
 <h2>FAQ</h2>
 

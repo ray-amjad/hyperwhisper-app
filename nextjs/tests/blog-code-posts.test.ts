@@ -80,6 +80,8 @@ const IPHONE_SLUG = "ai-apps-for-iphone";
 const IPHONE_URL = `https://www.hyperwhisper.com/en/blog/${IPHONE_SLUG}`;
 const SPANISH_SLUG = "speech-to-text-in-spanish";
 const SPANISH_URL = `https://www.hyperwhisper.com/en/blog/${SPANISH_SLUG}`;
+const HIPAA_SLUG = "hipaa-compliant-transcription";
+const HIPAA_URL = `https://www.hyperwhisper.com/en/blog/${HIPAA_SLUG}`;
 
 let blog: typeof import("../src/content/blog");
 let sitemap: typeof import("../app/sitemap").default;
@@ -107,11 +109,13 @@ const stored = (slug: string, date: string, html = "<p>Stored</p>") => ({
 });
 
 test("the code comparisons are listed by date among stored posts", async () => {
-  rows = [stored("newer", "2026-12-01"), stored("older", "2026-01-01")];
+  rows = [stored("newer", "2026-12-02"), stored("older", "2026-01-01")];
   assert.deepEqual(
     (await blog.getBlogPosts()).map((post) => post.slug),
     [
       "newer",
+      HIPAA_SLUG,
+      THREE_WAY_SLUG,
       IPHONE_SLUG,
       SPANISH_SLUG,
       TRANSCRIBE_SLUG,
@@ -127,7 +131,6 @@ test("the code comparisons are listed by date among stored posts", async () => {
       MAC_SLUG,
       WINDOWS_SLUG,
       WRITERS_SLUG,
-      THREE_WAY_SLUG,
       SLUG,
       "older",
     ],
@@ -162,15 +165,25 @@ test("a code post replaces a stored row with the same slug", async () => {
   assert.doesNotMatch(post.html, /From Outrank/);
 });
 
-test("the Handy and FluidVoice comparison renders with its sources and a scrollable table", async () => {
-  rows = [];
+test("the Handy and FluidVoice comparison answers Windows/Linux queries and cites sources", async () => {
+  rows = [stored(THREE_WAY_SLUG, "2026-01-01", "<p>From Outrank</p>")];
   const post = await blog.getBlogPost(THREE_WAY_SLUG);
   assert.ok(post);
-  assert.match(post.frontMatter.title, /HyperWhisper vs Handy vs FluidVoice/);
+  assert.equal(
+    post.frontMatter.title,
+    "FluidVoice vs Handy vs HyperWhisper (2026)",
+  );
+  assert.match(post.frontMatter.description, /FluidVoice run on Windows or Linux/i);
+  assertSeoPost(post);
   assert.match(post.html, /href="https:\/\/github\.com\/cjpais\/Handy"/);
   assert.match(post.html, /href="https:\/\/github\.com\/altic-dev\/FluidVoice"/);
-  assert.match(post.html, /October 24, 2026/);
-  assert.match(post.html, /role="region"[^>]*>\s*<table/);
+  assert.match(post.html, /December 1, 2026/);
+  assert.match(post.html, /Is FluidVoice available on Windows or Linux/);
+  assert.match(post.html, /Handy vs FluidVoice/);
+  assert.match(post.html, /early beta/i);
+  assert.match(post.html, /Windows is in beta/);
+  assert.match(post.html, /href="\/en\/download"/);
+  assert.doesNotMatch(post.html, /From Outrank/);
 });
 
 test("the Handy and FluidVoice comparison is in the sitemap once", async () => {
@@ -346,6 +359,7 @@ test("the medical Dragon post is a private cheaper alternative with HIPAA cautio
   assert.doesNotMatch(post.html, /HIPAA-compliant dictation/i);
   assert.match(post.html, /href="https:\/\/www\.microsoft\.com\/en-us\/health-solutions\/clinical-workflow\/dragon-medical-one"/);
   assert.match(post.html, /href="\/en\/blog\/medical-dictation-software-mac"/);
+  assert.match(post.html, /href="\/en\/blog\/hipaa-compliant-transcription"/);
   assert.doesNotMatch(post.html, /From Outrank/);
 });
 
@@ -361,6 +375,7 @@ test("the Mac medical post targets medical dictation software for Mac", async ()
   assertSeoPost(post);
   assert.match(post.html, /not HIPAA-compliant/i);
   assert.match(post.html, /href="\/en\/blog\/medical-dragon-dictation-software"/);
+  assert.match(post.html, /href="\/en\/blog\/hipaa-compliant-transcription"/);
   assert.doesNotMatch(post.html, /From Outrank/);
 });
 
@@ -503,6 +518,30 @@ test("the Superwhisper vs post titles a Superwhisper alternative", async () => {
     ).length,
     1,
   );
+});
+
+test("the HIPAA transcription post targets compliance queries without claiming a BAA", async () => {
+  rows = [stored(HIPAA_SLUG, "2026-05-31", "<p>From Outrank</p>")];
+  const post = await blog.getBlogPost(HIPAA_SLUG);
+  assert.ok(post);
+  assert.equal(post.frontMatter.title, "HIPAA Compliant Transcription (2026)");
+  assert.match(post.frontMatter.description, /HIPAA-compliant transcription/i);
+  assert.match(post.frontMatter.description, /not HIPAA certified/i);
+  assertSeoPost(post);
+  assert.match(post.html, /HIPAA-compliant dictation software/);
+  assert.match(post.html, /HIPAA-compliant AI transcription/);
+  assert.match(post.html, /HIPAA-compliant speech to text/);
+  assert.match(post.html, /HIPAA-compliant medical transcription/);
+  assert.match(post.html, /On-device \/ local transcription as a privacy approach/);
+  assert.match(post.html, /not offered as HIPAA-compliant/);
+  assert.match(post.html, /does not sign a BAA/);
+  assert.match(post.html, /href="\/en\/blog\/medical-dictation-examples"/);
+  assert.match(post.html, /href="\/en\/blog\/medical-dragon-dictation-software"/);
+  assert.match(post.html, /href="\/docs\/data-privacy"/);
+  assert.match(post.html, /href="\/en\/legal\/privacy-policy"/);
+  assert.doesNotMatch(post.html, /From Outrank/);
+  const entries = await sitemap();
+  assert.equal(entries.filter((entry) => entry.url === HIPAA_URL).length, 1);
 });
 
 test("the VoiceInk vs post titles a VoiceInk alternative", async () => {

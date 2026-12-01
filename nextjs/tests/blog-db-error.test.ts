@@ -102,6 +102,8 @@ const blogUrl = "https://www.hyperwhisper.com/en/blog/a-real-post";
 
 // The posts written in src/content/code-posts, newest first.
 const CODE_SLUGS = [
+  "hipaa-compliant-transcription",
+  "hyperwhisper-vs-handy-vs-fluidvoice",
   "ai-apps-for-iphone",
   "speech-to-text-in-spanish",
   "how-to-transcribe-audio-to-text",
@@ -117,7 +119,6 @@ const CODE_SLUGS = [
   "mac-voice-dictation-software",
   "best-dictation-software-for-windows",
   "best-dictation-software-for-writers",
-  "hyperwhisper-vs-handy-vs-fluidvoice",
   "hyperwhisper-vs-spokenly",
 ];
 
