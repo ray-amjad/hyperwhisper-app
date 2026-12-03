@@ -9,10 +9,26 @@ import {
   scrollableBodyTables,
 } from "@/src/content/blog-html";
 import { sanitizeBlogHtml } from "@/src/content/sanitize-blog-html";
+import { aiAppsForIphone } from "@/src/content/code-posts/ai-apps-for-iphone";
+import { bestDictationPrograms } from "@/src/content/code-posts/best-dictation-programs";
+import { bestDictationSoftware } from "@/src/content/code-posts/best-dictation-software";
 import { bestDictationSoftwareForWindows } from "@/src/content/code-posts/best-dictation-software-for-windows";
+import { bestDictationSoftwareForWriters } from "@/src/content/code-posts/best-dictation-software-for-writers";
+import { bestVoiceRecognitionSoftware } from "@/src/content/code-posts/best-voice-recognition-software";
+import { bestVoiceToTextApp } from "@/src/content/code-posts/best-voice-to-text-app";
 import { freeSpeechToTextApp } from "@/src/content/code-posts/free-speech-to-text-app";
+import { freeSpeechToTextSoftware } from "@/src/content/code-posts/free-speech-to-text-software";
+import { hipaaCompliantTranscription } from "@/src/content/code-posts/hipaa-compliant-transcription";
+import { howToTranscribeAudioToText } from "@/src/content/code-posts/how-to-transcribe-audio-to-text";
+import { speechToTextInSpanish } from "@/src/content/code-posts/speech-to-text-in-spanish";
+import { voicemailToText } from "@/src/content/code-posts/voicemail-to-text";
 import { hyperwhisperVsHandyVsFluidvoice } from "@/src/content/code-posts/hyperwhisper-vs-handy-vs-fluidvoice";
 import { hyperwhisperVsSpokenly } from "@/src/content/code-posts/hyperwhisper-vs-spokenly";
+import { hyperwhisperVsSuperwhisper } from "@/src/content/code-posts/hyperwhisper-vs-superwhisper";
+import { hyperwhisperVsVoiceink } from "@/src/content/code-posts/hyperwhisper-vs-voiceink";
+import { macVoiceDictationSoftware } from "@/src/content/code-posts/mac-voice-dictation-software";
+import { medicalDictationSoftwareMac } from "@/src/content/code-posts/medical-dictation-software-mac";
+import { medicalDragonDictationSoftware } from "@/src/content/code-posts/medical-dragon-dictation-software";
 
 const BLOG_LOCALE = "en";
 
@@ -149,17 +165,44 @@ async function readPostSummaries(): Promise<BlogPostSummary[]> {
  * replaces a stored row, so fact-checked copy in git is what the site serves.
  */
 const CODE_POSTS: BlogPost[] = [
+  aiAppsForIphone,
+  bestDictationPrograms,
+  bestDictationSoftware,
   bestDictationSoftwareForWindows,
+  bestDictationSoftwareForWriters,
+  bestVoiceRecognitionSoftware,
+  bestVoiceToTextApp,
   freeSpeechToTextApp,
+  freeSpeechToTextSoftware,
+  hipaaCompliantTranscription,
+  howToTranscribeAudioToText,
+  speechToTextInSpanish,
+  voicemailToText,
   hyperwhisperVsSpokenly,
   hyperwhisperVsHandyVsFluidvoice,
+  hyperwhisperVsSuperwhisper,
+  hyperwhisperVsVoiceink,
+  macVoiceDictationSoftware,
+  medicalDictationSoftwareMac,
+  medicalDragonDictationSoftware,
 ];
+
+/**
+ * Outrank slugs that next.config 308s onto a code post. Drop them from the
+ * index and the sitemap so crawlers never see a URL that only redirects.
+ * getBlogPost also refuses them, so a missed redirect cannot serve the old
+ * body as a duplicate of the canonical page.
+ */
+export const REDIRECTED_BLOG_SLUGS = new Set(["good-dictation-software"]);
 
 function withCodePosts(stored: BlogPostSummary[]): BlogPostSummary[] {
   const codeSlugs = new Set(CODE_POSTS.map((post) => post.slug));
 
   return [
-    ...stored.filter((post) => !codeSlugs.has(post.slug)),
+    ...stored.filter(
+      (post) =>
+        !codeSlugs.has(post.slug) && !REDIRECTED_BLOG_SLUGS.has(post.slug),
+    ),
     ...CODE_POSTS.map(({ locale, slug, frontMatter }) => ({
       locale,
       slug,
@@ -194,6 +237,7 @@ async function readStoredPost(slug: string): Promise<BlogPost | undefined> {
 
 export async function getBlogPost(slug: string): Promise<BlogPost | null> {
   const normalizedSlug = normalizeSlug(slug);
+  if (REDIRECTED_BLOG_SLUGS.has(normalizedSlug)) return null;
   // A code post replaces a stored row with the same slug, so a code slug never
   // reaches the database.
   const stored =

@@ -66,13 +66,43 @@ export default function FooterSection() {
         { label: "Latency", href: "/en/latency", raw: true },
         { label: t("links.blog"), href: "/en/blog", raw: true },
         {
+          label: "Best dictation software",
+          href: "/en/blog/best-dictation-software",
+          raw: true,
+        },
+        {
           label: "Free speech-to-text app",
           href: "/en/blog/free-speech-to-text-app",
           raw: true,
         },
         {
+          label: "Free speech-to-text software",
+          href: "/en/blog/free-speech-to-text-software",
+          raw: true,
+        },
+        {
+          label: "Best voice to text app",
+          href: "/en/blog/best-voice-to-text-app",
+          raw: true,
+        },
+        {
+          label: "How to transcribe audio to text",
+          href: "/en/blog/how-to-transcribe-audio-to-text",
+          raw: true,
+        },
+        {
           label: "Best dictation software for Windows",
           href: "/en/blog/best-dictation-software-for-windows",
+          raw: true,
+        },
+        {
+          label: "Best dictation app for Mac",
+          href: "/en/blog/mac-voice-dictation-software",
+          raw: true,
+        },
+        {
+          label: "Best voice recognition software",
+          href: "/en/blog/best-voice-recognition-software",
           raw: true,
         },
         {

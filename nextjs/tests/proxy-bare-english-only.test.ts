@@ -7,9 +7,10 @@
  * A trailing slash is dropped (as next-intl drops it), and no redirect writes
  * NEXT_LOCALE: main wrote NEXT_LOCALE=en for a visitor with no language.
  *
- * Runs the REAL proxy default export with real NextRequest objects. Controls:
- * a bare /download still follows the visitor's language, and a path that only
- * starts like an English-only one is not redirected to /en.
+ * Bare English-only paths 308 to /en/... (permanent: /blog has no other
+ * locale). Runs the REAL proxy default export with real NextRequest objects.
+ * Controls: a bare /download still follows the visitor's language, and a path
+ * that only starts like an English-only one is not redirected to /en.
  */
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -51,7 +52,7 @@ for (const [path, target] of BARE_PATHS) {
     test(`bare ${path} with ${who} goes to ${target}`, async () => {
       const response = await proxy(request(path, headers));
 
-      assert.equal(response.status, 307);
+      assert.equal(response.status, 308);
       assert.equal(location(response), target);
       assert.deepEqual(
         response.headers

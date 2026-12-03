@@ -547,9 +547,11 @@ extension RecordingTranscriptionFlow {
     /// pending-file Retry calls it at the click (#1636), since the user may be
     /// in another app by then than when the failed recording began. The PID and
     /// bundle ID go to `autoPasteHandler` as a pair (PID-reuse guard).
+    /// The PID goes through `effectivePID(of:)` because macOS reports -1 for an
+    /// app whose LaunchServices record has no PID, and -1 resolves to no process.
     func capturePasteTarget() {
         let frontmostApp = NSWorkspace.shared.frontmostApplication
-        previousFrontmostPID = frontmostApp?.processIdentifier
+        previousFrontmostPID = AccessibilityHelper.effectivePID(of: frontmostApp)
         previousFrontmostBundleID = frontmostApp?.bundleIdentifier
         autoPasteHandler.setPreviousFrontmostApp(pid: previousFrontmostPID,
                                                  bundleID: previousFrontmostBundleID)

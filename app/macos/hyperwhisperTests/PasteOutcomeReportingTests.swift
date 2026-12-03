@@ -66,6 +66,55 @@ struct PasteOutcomeReportingTests {
         }
     }
 
+    /// A valid reported PID is used as is, and the window server is never asked.
+    @Test func effectivePIDKeepsAValidReportedPID() {
+        var askedWindowServer = false
+        let pid = AccessibilityHelper.effectivePID(
+            reportedPID: 4242,
+            bundleID: "com.example.app",
+            windowOwnerPIDs: { askedWindowServer = true; return [7] },
+            bundleIDForPID: { _ in "com.example.app" }
+        )
+        #expect(pid == 4242)
+        #expect(askedWindowServer == false)
+    }
+
+    /// LaunchServices reports -1 for a running app with a broken record. The
+    /// frontmost window owner with the same bundle ID is the real process.
+    @Test func effectivePIDRepairsAMissingPIDFromWindowOwners() {
+        let bundles: [pid_t: String] = [11: "com.example.other", 22: "com.example.app", 33: "com.example.app"]
+        let pid = AccessibilityHelper.effectivePID(
+            reportedPID: -1,
+            bundleID: "com.example.app",
+            windowOwnerPIDs: { [-1, 11, 22, 33] },
+            bundleIDForPID: { bundles[$0] }
+        )
+        #expect(pid == 22)
+    }
+
+    /// No match gives nil, never -1: a -1 capture is what made a live target
+    /// read as `process_not_found`.
+    @Test func effectivePIDIsNilWhenNoWindowOwnerMatches() {
+        #expect(AccessibilityHelper.effectivePID(
+            reportedPID: -1,
+            bundleID: "com.example.app",
+            windowOwnerPIDs: { [11] },
+            bundleIDForPID: { _ in "com.example.other" }
+        ) == nil)
+        #expect(AccessibilityHelper.effectivePID(
+            reportedPID: -1,
+            bundleID: nil,
+            windowOwnerPIDs: { [11] },
+            bundleIDForPID: { _ in nil }
+        ) == nil)
+        #expect(AccessibilityHelper.effectivePID(
+            reportedPID: 0,
+            bundleID: "com.example.app",
+            windowOwnerPIDs: { [] },
+            bundleIDForPID: { _ in "com.example.app" }
+        ) == nil)
+    }
+
     /// Missing record-start identity keeps the legacy PID-existence acceptance.
     @Test func targetResolutionAcceptanceIsUnchanged() {
         typealias Resolution = AccessibilityHelper.TargetResolutionOutcome
@@ -219,6 +268,42 @@ struct PasteOutcomeReportingTests {
             #expect(helper.activeRestorationWorkItem == nil)
             #expect(NSPasteboard.general.string(forType: .string) == transcript)
             // #1061: the next recording keeps the older clipboard.
+            #expect(helper.keptClipboardSnapshotChangeCount == NSPasteboard.general.changeCount)
+        }
+    }
+
+    /// #3135 follow-up: record-start named a target app but found no PID for it
+    /// (macOS reported -1 and the window-owner repair found no match). That is
+    /// an unresolved external target, so the paste is refused like a lost one.
+    /// Before this guard a nil PID read as "no target captured": with
+    /// HyperWhisper frontmost the flow hid it and pasted into whatever app was
+    /// behind. The probe proves the refusal returned before the focus check.
+    @Test(.restoreClipboardIsOn, .sentryIsOff)
+    func captureFailedTargetIsRefusedNotHiddenAndPasted() async throws {
+        let helper = AccessibilityHelper.shared
+        let probe = CanPasteProbe()
+        let transcript = "capture failed transcript #3135"
+
+        try await withSavedPasteState(deliverySuppressed: false,
+                                      requireAccessibilityUntrusted: false) {
+            helper.canPasteOverrideForTesting = {
+                probe.calls += 1
+                return true
+            }
+
+            let result = await helper.executePasteAsync(
+                transcript,
+                previousAppPID: nil,
+                previousAppBundleID: "com.example.hyperwhisper-tests.pid-not-found",
+                settings: SettingsManager.shared
+            )
+
+            let refused: Bool
+            if case .noFocusedField = result { refused = true } else { refused = false }
+            #expect(refused, "expected the capture-failed refusal (.noFocusedField), got \(result)")
+            #expect(probe.calls == 0, "the run went past the refusal to the focus check")
+            #expect(helper.activeRestorationWorkItem == nil)
+            #expect(NSPasteboard.general.string(forType: .string) == transcript)
             #expect(helper.keptClipboardSnapshotChangeCount == NSPasteboard.general.changeCount)
         }
     }

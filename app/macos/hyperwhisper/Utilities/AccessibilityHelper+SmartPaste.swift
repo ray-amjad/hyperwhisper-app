@@ -84,7 +84,7 @@ extension AccessibilityHelper {
             // so resolution fails and only this captured value still names the
             // app the transcript was meant for.
             var attempt = PasteAttempt(targetBundleID: previousAppBundleID,
-                                       hadCapturedTarget: previousAppPID != nil,
+                                       hadCapturedTarget: previousAppPID != nil || previousAppBundleID != nil,
                                        characterCount: text.count)
 
             // Check accessibility permission. A Release build has only the
@@ -129,7 +129,14 @@ extension AccessibilityHelper {
             // frontmost now, so we must refuse to paste rather than risk leaking the
             // transcript into an unrelated app — including our own, since hiding it
             // would just reveal some other third-party app.
-            let capturedTargetLost = previousAppPID != nil && capturedApp == nil
+            //
+            // captureFailed: record-start named a target app (bundle ID) but could
+            // not find its PID, which happens when macOS reports -1 and the
+            // window-owner repair in `effectivePID(of:)` finds no match. That is an
+            // unresolved external target, not "no target", so it must fail closed
+            // too and never reach the hide-and-paste fallback below.
+            let captureFailed = previousAppPID == nil && previousAppBundleID != nil
+            let capturedTargetLost = (previousAppPID != nil && capturedApp == nil) || captureFailed
             if let app = capturedApp {
                 targetBundleID = app.bundleIdentifier
                 attempt.targetBundleID = targetBundleID ?? previousAppBundleID
@@ -152,7 +159,9 @@ extension AccessibilityHelper {
                     return .failed(CancellationError())
                 }
 
-                let targetPID = app.processIdentifier
+                // The captured PID, not `app.processIdentifier`: that reads -1 for
+                // an app whose LaunchServices record has no PID.
+                let targetPID = previousAppPID ?? app.processIdentifier
                 let targetElement = AXUIElementCreateApplication(targetPID)
                 // Not wrapped in MainActorHangTrace: each probe's AX read is capped at
                 // 50 ms, far below the 10 s hang threshold, and a frame per poll would
@@ -167,7 +176,7 @@ extension AccessibilityHelper {
                     self.reportPasteOutcome(.cancelled, attempt: attempt)
                     return .failed(CancellationError())
                 }
-            } else if previousAppPID == nil,
+            } else if previousAppPID == nil, !captureFailed,
                       let front = MainActorHangTrace.shared.withActive(
                           flow: .autoPaste,
                           step: .inspectFrontmostApp,
@@ -427,7 +436,7 @@ extension AccessibilityHelper {
     /// never after `timeout`, so a hung target cannot stretch the settle past
     /// its old fixed value.
     func isPasteTargetReady(pid: pid_t, element: AXUIElement, timeout: Duration) -> Bool {
-        guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else {
+        guard frontmostPID() == pid else {
             return false
         }
         let parts = min(timeout, .milliseconds(50)).components

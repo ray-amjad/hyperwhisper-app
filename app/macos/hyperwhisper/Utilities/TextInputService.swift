@@ -322,7 +322,7 @@ final class TextInputService {
         var targetBundleId: String?
         if let targetPID, let targetApp = NSRunningApplication(processIdentifier: targetPID) {
             targetBundleId = targetApp.bundleIdentifier
-            if NSWorkspace.shared.frontmostApplication?.processIdentifier != targetPID {
+            if AccessibilityHelper.effectivePID(of: NSWorkspace.shared.frontmostApplication) != targetPID {
                 targetApp.activate(options: [.activateIgnoringOtherApps])
                 try? await Task.sleep(nanoseconds: 120_000_000)
             }
