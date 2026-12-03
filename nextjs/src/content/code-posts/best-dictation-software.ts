@@ -9,7 +9,7 @@ import type { BlogPost } from "@/src/content/blog";
 // user counts, competitor prices, or a paid HyperWhisper app tier.
 // Re-read those sources before editing a claim.
 const html = `
-<p><strong>Updated November 25, 2026.</strong> The best dictation software in 2026 is the one that puts words in the app you already use, on the computer you already own, without sending audio somewhere you would not paste a password. Built-in tools (Apple Dictation, Windows <kbd>Win</kbd>+<kbd>H</kbd> voice typing) are enough for short emails. For app-wide dictation on Mac, Windows, and Linux, with unlimited local transcription and no account, <a href="/en/download">HyperWhisper</a> is the dedicated desktop option that is free and open source. You pay only if you later want optional cloud transcription.</p>
+<p><strong>Updated December 3, 2026.</strong> <strong>Dictation software</strong> turns speech into text at the cursor. The <strong>best dictation software</strong> — and the <strong>best dictation app</strong> — is the one that works in the app you already type in, on the computer you already own, without sending audio somewhere you would not paste a password. Built-in tools (Apple Dictation, Windows <kbd>Win</kbd>+<kbd>H</kbd> voice typing) are enough for short emails. For app-wide dictation on Mac, Windows, and Linux, with unlimited local transcription and no account, <a href="/en/download">HyperWhisper</a> is the dedicated desktop option that is free and open source. You pay only if you later want optional cloud transcription.</p>
 
 <h2>Best dictation software compared (Mac, Windows, Linux)</h2>
 
@@ -96,7 +96,7 @@ const html = `
 
 <h2>How to choose dictation software</h2>
 
-<p>People search <strong>best dictation software</strong>, <strong>best dictation app</strong>, and <strong>best text dictation software</strong> for the same job: spoken words become written words at the cursor. Start with three questions:</p>
+<p>People search <strong>dictation software</strong>, <strong>best dictation software</strong>, <strong>best dictation app</strong>, and <strong>best dictation apps</strong> for the same job: spoken words become written words at the cursor. Start with three questions:</p>
 
 <ul>
   <li><strong>Where does the text have to land?</strong> If almost all writing happens in Word, Pages, or Google Docs, the built-in button in that suite is enough. If you hop between email, a browser, a notes app, and a code editor, you need a global shortcut.</li>
@@ -134,7 +134,8 @@ const html = `
 <ul>
   <li><a href="/en/blog/mac-voice-dictation-software">Best dictation app for Mac</a> — Apple Dictation vs third-party apps.</li>
   <li><a href="/en/blog/best-dictation-software-for-windows">Windows dictation vs Dragon</a> — Win+H, Voice Access, Speech Recognition, and Dragon Professional.</li>
-  <li><a href="/en/blog/best-dictation-software-for-writers">Best dictation software for writers</a> — drafting novels, articles, and books by voice.</li>
+  <li><a href="/en/blog/best-dictation-software-for-writers">Dictation for writers and authors</a> — drafting novels, articles, and books by voice.</li>
+  <li><a href="/en/blog/best-dictation-programs">AI dictation programs that work in any app</a> — local, private, system-wide tools.</li>
   <li><a href="/en/blog/best-voice-recognition-software">Best voice recognition software</a> — speech recognition and voice to text software.</li>
   <li><a href="/en/blog/best-voice-to-text-app">Best voice to text app</a> — phone and desktop apps.</li>
   <li><a href="/en/blog/free-speech-to-text-app">Free speech to text app</a> — offline vs cloud, including phones.</li>
@@ -166,9 +167,9 @@ export const bestDictationSoftware: BlogPost = {
   locale: "en",
   slug: "best-dictation-software",
   frontMatter: {
-    title: "Best Dictation Software (2026)",
+    title: "Best Dictation Software and Apps (2026)",
     description:
-      "Compare the best dictation software and dictation apps for Mac, Windows, and Linux. Built-in tools vs dedicated apps for small business and privacy.",
+      "The best dictation software and dictation apps in 2026. Compare Mac, Windows, and Linux tools — built-in vs dedicated, free vs paid, local vs cloud.",
     date: "2026-11-25T18:00:00.000Z",
     tags: ["Dictation", "Speech to text", "Comparison"],
     slug: "best-dictation-software",

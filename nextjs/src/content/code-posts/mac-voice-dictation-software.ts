@@ -8,7 +8,7 @@ import type { BlogPost } from "@/src/content/blog";
 // prices, or a paid HyperWhisper app tier. Re-read those sources before
 // editing a claim.
 const html = `
-<p><strong>Updated November 25, 2026.</strong> The best dictation app for Mac in 2026 is the one that keeps up in the apps you already write in, without forcing every sentence through a cloud account. Apple Dictation is built in and is the right starting point. If you need custom vocabulary, a model that stays on the Mac, or the same shortcut on Windows and Linux, install a third-party dictation app. <a href="/en/download">HyperWhisper</a> is free and open source, runs locally on macOS 14.6+ (Apple Silicon or Intel), and does not need an account.</p>
+<p><strong>Updated December 3, 2026.</strong> The best dictation app for Mac in 2026 is the one that keeps up in the apps you already write in, without forcing every sentence through a cloud account. Apple Dictation is built in and is the right starting point. If you need custom vocabulary, a model that stays on the Mac, or the same shortcut on Windows and Linux, install a third-party dictation app. <a href="/en/download">HyperWhisper</a> is free and open source, runs locally on macOS 14.6+ (Apple Silicon or Intel), and does not need an account. This page is Mac-only. For the overall comparison, see <a href="/en/blog/best-dictation-software">best dictation software</a>.</p>
 
 <h2>Best dictation software for Mac compared</h2>
 

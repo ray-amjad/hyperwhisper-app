@@ -7,7 +7,8 @@ import type { BlogPost } from "@/src/content/blog";
 // v16 page, read 2026-11-25). This page does not invent ratings, user counts,
 // competitor prices, or a paid HyperWhisper app tier.
 const html = `
-<p><strong>Updated November 25, 2026.</strong> The best dictation software for writers is the one that puts a first draft into the editor you already finish work in — Scrivener, Word, Google Docs, Ulysses, Obsidian, or a CMS — without making unpublished chapters a cloud upload. Built-in Mac and Windows dictation is enough for notes. For daily drafting across apps, with optional offline transcription, <a href="/en/download">HyperWhisper</a> is free and open source. For the general Mac / Windows / Linux comparison, see <a href="/en/blog/best-dictation-software">best dictation software (2026)</a>.</p>
+<p><strong>Updated December 3, 2026.</strong> Dictation for writers and authors is a drafting tool, not a generic roundup. The right setup puts a first draft into the editor you already finish work in — Scrivener, Word, Google Docs, Ulysses, Obsidian, or a CMS — without making unpublished chapters a cloud upload. Built-in Mac and Windows dictation is enough for notes. For daily drafting across apps, with optional offline transcription, <a href="/en/download">HyperWhisper</a> is free and open source.</p>
+<p>This page is for novelists, journalists, and other writers. For the overall comparison of <a href="/en/blog/best-dictation-software">best dictation software</a> on Mac, Windows, and Linux, use that guide instead.</p>
 
 <h2>Dictation tools for writers compared</h2>
 
@@ -84,8 +85,8 @@ const html = `
 
 <h2>FAQ</h2>
 
-<h3>What is the best dictation app for writers?</h3>
-<p>If you draft across several desktop apps and care where audio goes, use a dedicated dictation app with a local mode. HyperWhisper is free for that. If you only write in Google Docs or Word, start with the built-in voice button in that suite.</p>
+<h3>What is the best dictation software for writers?</h3>
+<p>If you draft across several desktop apps and care where audio goes, use a dedicated dictation app with a local mode. HyperWhisper is free for that. If you only write in Google Docs or Word, start with the built-in voice button in that suite. For the overall (not writer-specific) roundup, see <a href="/en/blog/best-dictation-software">best dictation software</a>.</p>
 
 <h3>Can I dictate a book offline?</h3>
 <p>Yes, if the app runs a local model. HyperWhisper can. Apple Dictation can process on-device for many languages, depending on your Mac. Windows Win+H uses online speech recognition, so it is a poor fit for a manuscript you do not want on a server.</p>
@@ -98,9 +99,9 @@ export const bestDictationSoftwareForWriters: BlogPost = {
   locale: "en",
   slug: "best-dictation-software-for-writers",
   frontMatter: {
-    title: "Best Dictation Software for Writers (2026)",
+    title: "Dictation for Writers and Authors (2026)",
     description:
-      "The best dictation software for writers in 2026. Dictate novels, articles, and books in your editor, with offline options for unpublished drafts.",
+      "Dictation software for writers and authors. Dictate novels, articles, and books in Scrivener, Word, or Docs, with offline options for unpublished drafts.",
     date: "2026-11-25T12:00:00.000Z",
     tags: ["Writers", "Dictation", "Writing"],
     slug: "best-dictation-software-for-writers",

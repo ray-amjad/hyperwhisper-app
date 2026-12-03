@@ -7,7 +7,7 @@ import type { BlogPost } from "@/src/content/blog";
 // page does not invent competitor prices, star ratings, or accuracy percentages.
 // Re-read those sources before editing a claim.
 const html = `
-<p><strong>Updated November 25, 2026.</strong> Windows dictation is built in: put the cursor in a text field, press <kbd>Win</kbd>+<kbd>H</kbd>, and speak. That is enough for occasional emails. If you want offline transcription, custom vocabulary, or the same shortcut in every app, install a dedicated dictation app. <a href="/en/download">HyperWhisper</a> is free and open source, runs locally on Windows 10 and 11, and does not need an account.</p>
+<p><strong>Updated December 3, 2026.</strong> Windows dictation is built in: put the cursor in a text field, press <kbd>Win</kbd>+<kbd>H</kbd>, and speak. That is enough for occasional emails. If you want offline transcription, custom vocabulary, or the same shortcut in every app, install a dedicated dictation app. <a href="/en/download">HyperWhisper</a> is free and open source, runs locally on Windows 10 and 11, and does not need an account. This page is Windows-only (Win+H, Voice Access, Speech Recognition, Dragon). For the overall comparison, see <a href="/en/blog/best-dictation-software">best dictation software</a>.</p>
 
 <h2>How to use Windows dictation (Win+H)</h2>
 

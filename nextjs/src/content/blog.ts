@@ -10,6 +10,7 @@ import {
 } from "@/src/content/blog-html";
 import { sanitizeBlogHtml } from "@/src/content/sanitize-blog-html";
 import { aiAppsForIphone } from "@/src/content/code-posts/ai-apps-for-iphone";
+import { bestDictationPrograms } from "@/src/content/code-posts/best-dictation-programs";
 import { bestDictationSoftware } from "@/src/content/code-posts/best-dictation-software";
 import { bestDictationSoftwareForWindows } from "@/src/content/code-posts/best-dictation-software-for-windows";
 import { bestDictationSoftwareForWriters } from "@/src/content/code-posts/best-dictation-software-for-writers";
@@ -20,6 +21,7 @@ import { freeSpeechToTextSoftware } from "@/src/content/code-posts/free-speech-t
 import { hipaaCompliantTranscription } from "@/src/content/code-posts/hipaa-compliant-transcription";
 import { howToTranscribeAudioToText } from "@/src/content/code-posts/how-to-transcribe-audio-to-text";
 import { speechToTextInSpanish } from "@/src/content/code-posts/speech-to-text-in-spanish";
+import { voicemailToText } from "@/src/content/code-posts/voicemail-to-text";
 import { hyperwhisperVsHandyVsFluidvoice } from "@/src/content/code-posts/hyperwhisper-vs-handy-vs-fluidvoice";
 import { hyperwhisperVsSpokenly } from "@/src/content/code-posts/hyperwhisper-vs-spokenly";
 import { hyperwhisperVsSuperwhisper } from "@/src/content/code-posts/hyperwhisper-vs-superwhisper";
@@ -164,6 +166,7 @@ async function readPostSummaries(): Promise<BlogPostSummary[]> {
  */
 const CODE_POSTS: BlogPost[] = [
   aiAppsForIphone,
+  bestDictationPrograms,
   bestDictationSoftware,
   bestDictationSoftwareForWindows,
   bestDictationSoftwareForWriters,
@@ -174,6 +177,7 @@ const CODE_POSTS: BlogPost[] = [
   hipaaCompliantTranscription,
   howToTranscribeAudioToText,
   speechToTextInSpanish,
+  voicemailToText,
   hyperwhisperVsSpokenly,
   hyperwhisperVsHandyVsFluidvoice,
   hyperwhisperVsSuperwhisper,
