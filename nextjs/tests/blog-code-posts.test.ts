@@ -82,6 +82,10 @@ const SPANISH_SLUG = "speech-to-text-in-spanish";
 const SPANISH_URL = `https://www.hyperwhisper.com/en/blog/${SPANISH_SLUG}`;
 const HIPAA_SLUG = "hipaa-compliant-transcription";
 const HIPAA_URL = `https://www.hyperwhisper.com/en/blog/${HIPAA_SLUG}`;
+const PROGRAMS_SLUG = "best-dictation-programs";
+const PROGRAMS_URL = `https://www.hyperwhisper.com/en/blog/${PROGRAMS_SLUG}`;
+const VOICEMAIL_SLUG = "voicemail-to-text";
+const VOICEMAIL_URL = `https://www.hyperwhisper.com/en/blog/${VOICEMAIL_SLUG}`;
 
 let blog: typeof import("../src/content/blog");
 let sitemap: typeof import("../app/sitemap").default;
@@ -113,6 +117,8 @@ test("the code comparisons are listed by date among stored posts", async () => {
   assert.deepEqual(
     (await blog.getBlogPosts()).map((post) => post.slug),
     [
+      VOICEMAIL_SLUG,
+      PROGRAMS_SLUG,
       "newer",
       HIPAA_SLUG,
       THREE_WAY_SLUG,
@@ -208,7 +214,10 @@ test("the Windows dictation post answers Win+H vs Dragon and stays in the sitema
   assert.match(post.html, /replaced WSR with Voice Access/);
   assert.doesNotMatch(post.html, /Still present as the classic feature/);
   assert.match(post.html, /href="https:\/\/dragon\.nuance\.com\/en-us\/dragon-professional"/);
-  assert.match(post.html, /href="\/en\/blog\/best-dictation-software"/);
+  assert.match(
+    post.html,
+    /href="\/en\/blog\/best-dictation-software">best dictation software</,
+  );
   assert.match(post.html, /href="\/en\/blog\/mac-voice-dictation-software"/);
   assert.match(post.html, /href="\/en\/blog\/hyperwhisper-vs-superwhisper"/);
   assert.match(post.html, /href="\/en\/blog\/hyperwhisper-vs-voiceink"/);
@@ -272,12 +281,17 @@ test("the umbrella dictation post is the canonical head-term page", async () => 
   rows = [stored(UMBRELLA_SLUG, "2026-01-01", "<p>From Outrank</p>")];
   const post = await blog.getBlogPost(UMBRELLA_SLUG);
   assert.ok(post);
-  assert.equal(post.frontMatter.title, "Best Dictation Software (2026)");
-  assert.match(post.frontMatter.description, /small business/i);
+  assert.equal(post.frontMatter.title, "Best Dictation Software and Apps (2026)");
+  assert.match(post.frontMatter.title, /dictation software/i);
+  assert.match(post.frontMatter.title, /apps/i);
+  assert.match(post.frontMatter.description, /dictation software/i);
+  assert.match(post.frontMatter.description, /dictation apps/i);
   assertSeoPost(post);
+  assert.match(post.html, /best dictation app/i);
   assert.match(post.html, /href="\/en\/blog\/mac-voice-dictation-software"/);
   assert.match(post.html, /href="\/en\/blog\/best-dictation-software-for-windows"/);
   assert.match(post.html, /href="\/en\/blog\/best-dictation-software-for-writers"/);
+  assert.match(post.html, /href="\/en\/blog\/best-dictation-programs"/);
   assert.match(post.html, /href="\/en\/blog\/best-voice-recognition-software"/);
   assert.match(post.html, /href="\/en\/blog\/hyperwhisper-vs-superwhisper"/);
   assert.match(post.html, /href="\/en\/blog\/hyperwhisper-vs-voiceink"/);
@@ -319,7 +333,10 @@ test("the Mac dictation post is a comparison, not a how-to-only guide", async ()
   assert.match(post.frontMatter.description, /dictation software for Mac/i);
   assertSeoPost(post);
   assert.match(post.html, /Apple Dictation vs third-party/);
-  assert.match(post.html, /href="\/en\/blog\/best-dictation-software"/);
+  assert.match(
+    post.html,
+    /href="\/en\/blog\/best-dictation-software">best dictation software</,
+  );
   assert.match(post.html, /href="\/en\/blog\/best-dictation-software-for-windows"/);
   assert.match(post.html, /href="\/en\/blog\/hyperwhisper-vs-superwhisper"/);
   assert.match(post.html, /href="\/en\/blog\/hyperwhisper-vs-voiceink"/);
@@ -334,12 +351,17 @@ test("the writers post targets writers and points at the umbrella", async () => 
   assert.ok(post);
   assert.equal(
     post.frontMatter.title,
-    "Best Dictation Software for Writers (2026)",
+    "Dictation for Writers and Authors (2026)",
   );
   assert.match(post.frontMatter.title, /writers/i);
+  assert.match(post.frontMatter.title, /authors/i);
+  assert.doesNotMatch(post.frontMatter.title, /Best Dictation Software/i);
   assert.match(post.frontMatter.description, /writers/i);
   assertSeoPost(post);
-  assert.match(post.html, /href="\/en\/blog\/best-dictation-software"/);
+  assert.match(
+    post.html,
+    /href="\/en\/blog\/best-dictation-software">best dictation software</,
+  );
   assert.doesNotMatch(post.html, /From Outrank/);
   const entries = await sitemap();
   assert.equal(entries.filter((entry) => entry.url === WRITERS_URL).length, 1);
@@ -565,4 +587,61 @@ test("the VoiceInk vs post titles a VoiceInk alternative", async () => {
     ).length,
     1,
   );
+});
+
+test("the programs post targets any-app AI dictation and points at the umbrella", async () => {
+  rows = [stored(PROGRAMS_SLUG, "2026-06-21", "<p>From Outrank $39 98%</p>")];
+  const post = await blog.getBlogPost(PROGRAMS_SLUG);
+  assert.ok(post);
+  assert.equal(
+    post.frontMatter.title,
+    "AI Dictation Programs for Any App (2026)",
+  );
+  assert.doesNotMatch(post.frontMatter.title, /10 Best Dictation Programs/i);
+  assert.doesNotMatch(post.frontMatter.title, /Best Dictation Software/i);
+  assert.match(post.frontMatter.description, /any app/i);
+  assert.match(post.frontMatter.description, /local/i);
+  assertSeoPost(post);
+  assert.match(post.html, /AI dictation programs/i);
+  assert.match(post.html, /Works in any app/);
+  assert.match(
+    post.html,
+    /href="\/en\/blog\/best-dictation-software">best dictation software</,
+  );
+  assert.match(post.html, /href="\/en\/blog\/mac-voice-dictation-software"/);
+  assert.match(post.html, /href="\/en\/blog\/best-dictation-software-for-windows"/);
+  assert.match(post.html, /href="\/docs\/models"/);
+  assert.doesNotMatch(post.html, /98%/);
+  assert.doesNotMatch(post.html, /From Outrank/);
+  const entries = await sitemap();
+  assert.equal(entries.filter((entry) => entry.url === PROGRAMS_URL).length, 1);
+});
+
+test("the voicemail post answers convert-to-text on iPhone and Android", async () => {
+  rows = [stored(VOICEMAIL_SLUG, "2026-06-30", "<p>From Outrank 61.92% 99%+</p>")];
+  const post = await blog.getBlogPost(VOICEMAIL_SLUG);
+  assert.ok(post);
+  assert.equal(
+    post.frontMatter.title,
+    "Convert Voicemail to Text (iPhone & Android)",
+  );
+  assert.match(post.frontMatter.description, /convert voicemail to text/i);
+  assert.match(post.frontMatter.description, /iPhone/);
+  assert.match(post.frontMatter.description, /Android/);
+  assert.match(post.frontMatter.description, /free/i);
+  assertSeoPost(post);
+  assert.match(post.html, /Convert voicemail to text/i);
+  assert.match(post.html, /Visual Voicemail/);
+  assert.match(post.html, /Android voicemail to text/i);
+  assert.match(post.html, /free voicemail to text/i);
+  assert.match(post.html, /app to transcribe voicemail/i);
+  assert.match(post.html, /Transcribe File/);
+  assert.match(post.html, /not a phone voicemail client/i);
+  assert.match(post.html, /not an Android app/i);
+  assert.match(post.html, /href="\/docs\/file-transcription"/);
+  assert.match(post.html, /href="\/en\/blog\/how-to-transcribe-audio-to-text"/);
+  assert.doesNotMatch(post.html, /61\.92%|11\.84%/);
+  assert.doesNotMatch(post.html, /From Outrank/);
+  const entries = await sitemap();
+  assert.equal(entries.filter((entry) => entry.url === VOICEMAIL_URL).length, 1);
 });
