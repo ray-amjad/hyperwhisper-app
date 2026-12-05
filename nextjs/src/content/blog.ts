@@ -26,6 +26,7 @@ import { hyperwhisperVsHandyVsFluidvoice } from "@/src/content/code-posts/hyperw
 import { hyperwhisperVsSpokenly } from "@/src/content/code-posts/hyperwhisper-vs-spokenly";
 import { hyperwhisperVsSuperwhisper } from "@/src/content/code-posts/hyperwhisper-vs-superwhisper";
 import { hyperwhisperVsVoiceink } from "@/src/content/code-posts/hyperwhisper-vs-voiceink";
+import { hyperwhisperVsWisprFlow } from "@/src/content/code-posts/hyperwhisper-vs-wispr-flow";
 import { macVoiceDictationSoftware } from "@/src/content/code-posts/mac-voice-dictation-software";
 import { medicalDictationSoftwareMac } from "@/src/content/code-posts/medical-dictation-software-mac";
 import { medicalDragonDictationSoftware } from "@/src/content/code-posts/medical-dragon-dictation-software";
@@ -182,6 +183,7 @@ const CODE_POSTS: BlogPost[] = [
   hyperwhisperVsHandyVsFluidvoice,
   hyperwhisperVsSuperwhisper,
   hyperwhisperVsVoiceink,
+  hyperwhisperVsWisprFlow,
   macVoiceDictationSoftware,
   medicalDictationSoftwareMac,
   medicalDragonDictationSoftware,

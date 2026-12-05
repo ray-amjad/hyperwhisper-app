@@ -102,6 +102,8 @@ const blogUrl = "https://www.hyperwhisper.com/en/blog/a-real-post";
 
 // The posts written in src/content/code-posts, newest first.
 const CODE_SLUGS = [
+  "hyperwhisper-vs-wispr-flow",
+  "hyperwhisper-vs-superwhisper",
   "voicemail-to-text",
   "best-dictation-programs",
   "hipaa-compliant-transcription",
@@ -116,7 +118,6 @@ const CODE_SLUGS = [
   "medical-dragon-dictation-software",
   "medical-dictation-software-mac",
   "hyperwhisper-vs-voiceink",
-  "hyperwhisper-vs-superwhisper",
   "best-dictation-software",
   "mac-voice-dictation-software",
   "best-dictation-software-for-windows",
