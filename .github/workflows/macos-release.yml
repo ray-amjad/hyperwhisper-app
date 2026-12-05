@@ -315,8 +315,7 @@ jobs:
           # Install sentry-cli. Homebrew 7 refuses formulae from a non-official
           # tap until the tap is trusted, so trust it first. If Homebrew still
           # refuses, fall back to Sentry's own installer.
-          brew tap getsentry/tools
-          if ! { brew trust --tap getsentry/tools && brew install getsentry/tools/sentry-cli; }; then
+          if ! { brew tap getsentry/tools && brew trust --tap getsentry/tools && brew install getsentry/tools/sentry-cli; }; then
             echo "Homebrew install failed, using Sentry's installer"
             curl -sSfL https://sentry.io/get-cli/ | sh
           fi
