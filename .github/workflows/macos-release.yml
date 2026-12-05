@@ -312,8 +312,14 @@ jobs:
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
         run: |
-          # Install sentry-cli
-          brew install getsentry/tools/sentry-cli
+          # Install sentry-cli. Homebrew 7 refuses formulae from a non-official
+          # tap until the tap is trusted, so trust it first. If Homebrew still
+          # refuses, fall back to Sentry's own installer.
+          if ! { brew tap getsentry/tools && brew trust --tap getsentry/tools && brew install getsentry/tools/sentry-cli; }; then
+            echo "Homebrew install failed, using Sentry's installer"
+            curl -sSfL https://sentry.io/get-cli/ | sh
+          fi
+          sentry-cli --version
 
           DSYM_PATH="$ARCHIVE_PATH/dSYMs"
           if [ ! -d "$DSYM_PATH" ]; then
