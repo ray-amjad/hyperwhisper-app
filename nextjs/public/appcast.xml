@@ -3,6 +3,21 @@
     <channel>
         <title>hyperwhisper</title>
         <item>
+            <title>2.52.0</title>
+            <pubDate>Sat, 05 Dec 2026 04:32:54 +0000</pubDate>
+            <sparkle:version>122</sparkle:version>
+            <sparkle:shortVersionString>2.52.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.6</sparkle:minimumSystemVersion>
+            <enclosure url="https://builds.hyperwhisper.com/hyperwhisper-2.52.0.dmg" length="36693065" type="application/octet-stream" sparkle:edSignature="2QZoupow/WsAvEAkbplJZh4suIG5O2YJjaIreOY/hBZhy7nhUaTGQLljwXV47bcM8BPysbmZSKXP0oCQ2PqLAg=="/>
+            <description>
+                <![CDATA[
+                <ul>
+                    <li>Import and export your vocabulary as a CSV or TXT file</li><li>A live "No sound from your microphone" warning while you record, so a muted or wrong mic is caught straight away</li><li>ElevenLabs Scribe v3 is available with your own API key, and uses your custom vocabulary</li><li>Auto-paste works in more apps, and will not paste when it cannot tell which app you are in</li><li>Retired Gemini 2.5 Pro, Soniox async v5 and AssemblyAI Universal-3.5 Pro choices move to their replacements automatically</li><li>Crash reports no longer carry API keys or personal details</li><li>Fixes for onboarding test recordings, Qwen3 local models, mislabelled video files, leftover recording files and a misaligned row in Post Processing settings</li>
+                </ul>
+                ]]>
+            </description>
+        </item>
+        <item>
             <title>2.51.0</title>
             <pubDate>Mon, 09 Nov 2026 06:23:12 +0000</pubDate>
             <sparkle:version>121</sparkle:version>
