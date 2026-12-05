@@ -68,6 +68,7 @@ const VOICE_URL = `https://www.hyperwhisper.com/en/blog/${VOICE_SLUG}`;
 const MEDICAL_DRAGON_SLUG = "medical-dragon-dictation-software";
 const MEDICAL_MAC_SLUG = "medical-dictation-software-mac";
 const SUPERWHISPER_SLUG = "hyperwhisper-vs-superwhisper";
+const WISPR_FLOW_SLUG = "hyperwhisper-vs-wispr-flow";
 const VOICEINK_SLUG = "hyperwhisper-vs-voiceink";
 const GOOD_SLUG = "good-dictation-software";
 const VOICE_TO_TEXT_SLUG = "best-voice-to-text-app";
@@ -117,6 +118,8 @@ test("the code comparisons are listed by date among stored posts", async () => {
   assert.deepEqual(
     (await blog.getBlogPosts()).map((post) => post.slug),
     [
+      WISPR_FLOW_SLUG,
+      SUPERWHISPER_SLUG,
       VOICEMAIL_SLUG,
       PROGRAMS_SLUG,
       "newer",
@@ -132,7 +135,6 @@ test("the code comparisons are listed by date among stored posts", async () => {
       MEDICAL_DRAGON_SLUG,
       MEDICAL_MAC_SLUG,
       VOICEINK_SLUG,
-      SUPERWHISPER_SLUG,
       UMBRELLA_SLUG,
       MAC_SLUG,
       WINDOWS_SLUG,
@@ -525,18 +527,54 @@ test("the Superwhisper vs post titles a Superwhisper alternative", async () => {
   assert.ok(post);
   assert.equal(
     post.frontMatter.title,
-    "Superwhisper Alternative: HyperWhisper vs Superwhisper",
+    "Superwhisper Alternative for Windows, Mac, Linux",
   );
   assert.match(post.frontMatter.description, /Superwhisper alternative/i);
   assertSeoPost(post);
   assert.match(post.html, /href="https:\/\/superwhisper\.com\/docs\/billing\/plans"/);
+  assert.match(post.html, /href="https:\/\/superwhisper\.com\/linux"/);
   assert.match(post.html, /\$249\.99/);
+  assert.match(post.html, /superwhisper windows/i);
+  assert.match(post.html, /is Superwhisper good for privacy/i);
+  assert.match(post.html, /href="\/en\/linux"/);
+  assert.match(post.html, /href="\/en\/blog\/hyperwhisper-vs-wispr-flow"/);
+  assert.match(post.html, /href="\/en\/blog\/hyperwhisper-vs-handy-vs-fluidvoice"/);
+  assert.doesNotMatch(post.html, /desktop-only/);
   assert.doesNotMatch(post.html, /From Outrank/);
   const entries = await sitemap();
   assert.equal(
     entries.filter(
       (entry) =>
         entry.url === `https://www.hyperwhisper.com/en/blog/${SUPERWHISPER_SLUG}`,
+    ).length,
+    1,
+  );
+});
+
+test("the Wispr Flow vs post titles a Wispr Flow alternative and cross-links Linux", async () => {
+  rows = [stored(WISPR_FLOW_SLUG, "2026-01-01", "<p>From Outrank $39 99%</p>")];
+  const post = await blog.getBlogPost(WISPR_FLOW_SLUG);
+  assert.ok(post);
+  assert.equal(
+    post.frontMatter.title,
+    "Wispr Flow Alternative: Linux, Privacy, Pricing",
+  );
+  assert.match(post.frontMatter.description, /Wispr Flow alternative/i);
+  assertSeoPost(post);
+  assert.match(post.html, /Does Wispr Flow work on Linux/);
+  assert.match(post.html, /href="https:\/\/wisprflow\.ai\/downloads"/);
+  assert.match(post.html, /href="https:\/\/wisprflow\.ai\/pricing"/);
+  assert.match(post.html, /\$144/);
+  assert.match(post.html, /href="\/en\/linux"/);
+  assert.match(post.html, /href="\/en\/blog\/hyperwhisper-vs-superwhisper"/);
+  assert.doesNotMatch(post.html, /97\.2%/);
+  assert.doesNotMatch(post.html, /800MB|800 MB/);
+  assert.doesNotMatch(post.html, /From Outrank/);
+  const entries = await sitemap();
+  assert.equal(
+    entries.filter(
+      (entry) =>
+        entry.url === `https://www.hyperwhisper.com/en/blog/${WISPR_FLOW_SLUG}`,
     ).length,
     1,
   );

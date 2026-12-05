@@ -193,7 +193,7 @@ const PAGES = [
   {
     file: "linux/page.tsx",
     path: "/linux",
-    en: "HyperWhisper: the Wispr Flow alternative for Linux",
+    en: "Wispr Flow for Linux? Try HyperWhisper Voice Dictation",
   },
   {
     file: "purchase-success/layout.tsx",

@@ -1,5 +1,5 @@
 /**
- * The /linux landing page ("the Wispr Flow alternative for Linux").
+ * The /linux landing page ("Wispr Flow for Linux? Try HyperWhisper...").
  *
  * Renders the REAL page body under each locale and its real catalogue, and
  * checks that every catalogue carries every `linuxPage` key English has, that
@@ -95,8 +95,35 @@ for (const locale of locales) {
     );
     // No AppImage is shipped; the page must never promise one.
     assert.doesNotMatch(html, /appimage/i);
+    assert.ok(html.includes('href="/en/blog/hyperwhisper-vs-wispr-flow"'));
+    assert.ok(html.includes(`href="/${locale}/download"`));
   });
 }
+
+test("English Linux metadata leads with Wispr Flow for Linux", () => {
+  const en = readCatalogue("en").linuxPage;
+
+  assert.equal(
+    en.metaTitle,
+    "Wispr Flow for Linux? Try HyperWhisper Voice Dictation",
+  );
+  assert.match(en.metaDescription, /Wispr Flow alternative for Linux/);
+  assert.match(en.heading, /Wispr Flow for Linux/);
+  assert.equal(en.faqWisprQuestion, "Does Wispr Flow work on Linux?");
+  assert.match(en.faqInstallQuestion, /install HyperWhisper on Linux/i);
+  assert.match(en.faqByokQuestion, /API key/i);
+});
+
+test("the Linux page serialises FAQPage JSON-LD through serializeJsonLd", () => {
+  const source = readFileSync(
+    join(ROOT, "app/[locale]/linux/page.tsx"),
+    "utf8",
+  );
+
+  assert.match(source, /serializeJsonLd\(jsonLd\)/);
+  assert.match(source, /FAQPage/);
+  assert.match(source, /LINUX_FAQ_KEYS/);
+});
 
 test("the navbar, footer and download page labels exist in every catalogue", () => {
   for (const locale of locales) {
