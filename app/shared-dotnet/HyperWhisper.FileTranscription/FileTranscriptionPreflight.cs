@@ -391,8 +391,8 @@ public sealed class PortableFileTranscriptionPreflight
                 ["universal-2", "universal-3-5-pro", "universal-2-medical", "universal-3-5-pro-medical", "dictation",
                  // STT-3.7 BYOK rows (#3106).
                  "assemblyai-stt-3-7", "assemblyai-stt-3-7-medical"]),
-            [CloudTranscriptionProvider.ElevenLabs] = Cloud(3L * 1024 * 1024 * 1024, "scribe_v2", ["scribe_v2", "scribe_v2_medical"]),
-            [CloudTranscriptionProvider.Mistral] = Cloud(100L * 1024 * 1024, "voxtral-mini-latest", ["voxtral-mini-latest"]),
+            [CloudTranscriptionProvider.ElevenLabs] = Cloud(3L * 1024 * 1024 * 1024, "scribe_v2", ["scribe_v2", "scribe_v2_medical", "scribe_v3"]),
+            [CloudTranscriptionProvider.Mistral] = Cloud(100L * 1024 * 1024, "voxtral-mini-latest", ["voxtral-mini-latest", "voxtral-small-transcribe-3"]),
             // Soniox removes stt-async-v5 on 2026-12-15 (#3030); a stored v4/v5 id
             // resolves to v6 through the alias step above before this list is read.
             [CloudTranscriptionProvider.Soniox] = Cloud(1L * 1024 * 1024 * 1024, "stt-async-v6", ["stt-async-v6"]),
