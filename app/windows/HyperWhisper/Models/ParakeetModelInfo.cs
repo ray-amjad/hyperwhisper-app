@@ -67,9 +67,9 @@ public class ParakeetModelInfo
     /// Null for Qwen3, whose export filenames vary; it relies on the load-failure
     /// path in <see cref="HyperWhisper.Services.LocalModelHealth"/> instead.
     ///
-    /// Measured from https://huggingface.co/api/models/{repo}/tree/main on
-    /// 2026-10-09. If a repo is re-exported, re-measure: a stale value makes the
-    /// model impossible to install.
+    /// Measured from https://huggingface.co/api/models/{repo}/tree/{Revision}.
+    /// Change a size only together with <see cref="Revision"/>; an install made
+    /// from the old revision then stops counting as installed.
     /// </summary>
     public IReadOnlyDictionary<string, long>? FileSizes { get; }
 
@@ -94,6 +94,16 @@ public class ParakeetModelInfo
     /// Format: "organization/repo-name"
     /// </summary>
     public string HuggingFaceRepo { get; }
+
+    /// <summary>
+    /// The Hugging Face commit the flat files are downloaded from. Pinned to the
+    /// commit <see cref="FileSizes"/> was measured at, so a re-export upstream can
+    /// never make the model impossible to install: on 2026-11-07 the maintainer
+    /// re-uploaded both Parakeet repos and <c>main</c>'s encoder grew by 98,013
+    /// bytes, so every Windows download failed the size check. "main" only for the
+    /// Qwen3 tree download, whose files are not size-pinned.
+    /// </summary>
+    public string Revision { get; }
 
     /// <summary>
     /// Which sherpa-onnx engine the daemon loads for this model. Determines the
@@ -152,7 +162,8 @@ public class ParakeetModelInfo
         string[] onnxFileNames,
         string huggingFaceRepo,
         ParakeetEngine engine = ParakeetEngine.NemoTransducer,
-        IReadOnlyDictionary<string, long>? fileSizes = null)
+        IReadOnlyDictionary<string, long>? fileSizes = null,
+        string revision = "main")
     {
         Id = id;
         DisplayName = displayName;
@@ -164,6 +175,7 @@ public class ParakeetModelInfo
         HuggingFaceRepo = huggingFaceRepo;
         Engine = engine;
         FileSizes = fileSizes;
+        Revision = revision;
     }
 
     /// <summary>
@@ -188,7 +200,7 @@ public class ParakeetModelInfo
     /// - Parakeet v3 (Multilingual): ~640 MB, 25 European languages
     ///
     /// DOWNLOAD URLS:
-    /// Base URL: https://huggingface.co/{HuggingFaceRepo}/resolve/main/{filename}
+    /// Base URL: https://huggingface.co/{HuggingFaceRepo}/resolve/{Revision}/{filename}
     /// </summary>
     public static readonly ParakeetModelInfo[] AllModels =
     [
@@ -207,6 +219,7 @@ public class ParakeetModelInfo
                 "tokens.txt"
             ],
             huggingFaceRepo: "csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8",
+            revision: "1ab9323565ddb038682214b292f588070a538ce2",
             fileSizes: new Dictionary<string, long>
             {
                 ["encoder.int8.onnx"] = 652_184_296,
@@ -235,6 +248,7 @@ public class ParakeetModelInfo
                 "tokens.txt"
             ],
             huggingFaceRepo: "csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8",
+            revision: "2bda32ec70b097a55adaa07d9a7173915b43cc78",
             fileSizes: new Dictionary<string, long>
             {
                 ["encoder.int8.onnx"] = 652_184_281,
@@ -319,6 +333,7 @@ public class ParakeetModelInfo
             ],
             huggingFaceRepo: "csukuangfj2/sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-560ms-int8-2026-06-11",
             engine: ParakeetEngine.NemotronMl,
+            revision: "ab43d895f5985b1bbab8b6eac8607fcdc05343f3",
             fileSizes: new Dictionary<string, long>
             {
                 ["encoder.int8.onnx"] = 657_601_403,

@@ -98,10 +98,10 @@ internal static class HuggingFaceTreePaths
         && page.AbsolutePath.Equals($"/api/models/{repo}/tree/main", StringComparison.Ordinal);
 
     /// <summary>
-    /// The <c>/resolve/main/</c> URL of a validated repo path, each segment escaped
-    /// so a '?', '#' or '%' in a name cannot change the request.
+    /// The <c>/resolve/{revision}/</c> URL of a validated repo path, each segment
+    /// escaped so a '?', '#' or '%' in a name cannot change the request.
     /// </summary>
-    internal static string ResolveUrl(string repo, string relativePath) =>
-        $"https://{Host}/{repo}/resolve/main/" +
+    internal static string ResolveUrl(string repo, string relativePath, string revision = "main") =>
+        $"https://{Host}/{repo}/resolve/{Uri.EscapeDataString(revision)}/" +
         string.Join('/', relativePath.Split('/', '\\').Select(Uri.EscapeDataString));
 }

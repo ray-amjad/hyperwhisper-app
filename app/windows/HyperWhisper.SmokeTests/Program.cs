@@ -6965,6 +6965,13 @@ internal static class Program
                     }
                     Assert(model.FileSizes!.Values.Sum() == model.SizeInBytes,
                         $"{model.Id}: SizeInBytes {model.SizeInBytes:N0} is not the sum of its pinned files");
+                    // Sizes hold only at the commit they were measured at: main was
+                    // re-exported on 2026-11-07 and every download from it failed.
+                    Assert(System.Text.RegularExpressions.Regex.IsMatch(model.Revision, "^[0-9a-f]{40}$"),
+                        $"{model.Id} downloads from '{model.Revision}', not a pinned commit");
+                    Assert(HuggingFaceTreePaths.ResolveUrl(model.HuggingFaceRepo, "encoder.int8.onnx", model.Revision)
+                            .Contains($"/resolve/{model.Revision}/", StringComparison.Ordinal),
+                        $"{model.Id}: the download URL does not use the pinned commit");
                 }
 
                 var v2 = ParakeetModelInfo.AllModels.Single(m => m.Id == "parakeet-v2");
