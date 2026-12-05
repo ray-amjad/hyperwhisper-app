@@ -312,13 +312,18 @@ jobs:
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
         run: |
-          # Install sentry-cli. Homebrew 7 refuses formulae from a non-official
-          # tap until the tap is trusted, so trust it first. If Homebrew still
-          # refuses, fall back to Sentry's own installer.
-          if ! { brew tap getsentry/tools && brew trust --tap getsentry/tools && brew install getsentry/tools/sentry-cli; }; then
-            echo "Homebrew install failed, using Sentry's installer"
-            curl -sSfL https://sentry.io/get-cli/ | sh
-          fi
+          # Install sentry-cli from its own GitHub release, pinned by version and
+          # checksum. Homebrew is no longer used here: on 4 Dec 2026 the Sentry
+          # tap renamed the formula to "sentry" (4.x), which installs a
+          # different binary, so "sentry-cli" was missing after a clean install.
+          CLI_VERSION=3.8.2
+          EXPECTED_SHA256=2d1b118fa46960ba5e8e0cca9a6e197366905776a0ddc5a89c7d05a3908b77db
+          mkdir -p "$RUNNER_TEMP/sentry-cli"
+          curl -sSfL --retry 3 -o "$RUNNER_TEMP/sentry-cli/sentry-cli" \
+            "https://github.com/getsentry/sentry-cli/releases/download/${CLI_VERSION}/sentry-cli-Darwin-universal"
+          echo "${EXPECTED_SHA256}  $RUNNER_TEMP/sentry-cli/sentry-cli" | shasum -a 256 -c -
+          chmod +x "$RUNNER_TEMP/sentry-cli/sentry-cli"
+          export PATH="$RUNNER_TEMP/sentry-cli:$PATH"
           sentry-cli --version
 
           DSYM_PATH="$ARCHIVE_PATH/dSYMs"
