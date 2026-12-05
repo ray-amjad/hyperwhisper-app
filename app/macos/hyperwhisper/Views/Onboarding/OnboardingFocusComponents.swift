@@ -708,6 +708,7 @@ struct OnboardingFooter: View {
                     backLabel
                 }
                 .buttonStyle(.plain)
+                .accessibilityIdentifier("onboarding.back")
                 .foregroundStyle(.secondary)
             } else {
                 backLabel
@@ -725,6 +726,7 @@ struct OnboardingFooter: View {
                     deferLabel
                 }
                 .buttonStyle(.plain)
+                .accessibilityIdentifier("onboarding.setUpLater")
                 .foregroundStyle(.tertiary)
             } else {
                 deferLabel
@@ -745,6 +747,7 @@ struct OnboardingFooter: View {
                 .controlSize(.large)
                 .disabled(!primaryEnabled)
                 .keyboardShortcut(.defaultAction)
+                .accessibilityIdentifier("onboarding.primary")
         }
         .padding(.horizontal, DesignConstants.Spacing.large)
         .frame(height: OnboardingStyle.footerHeight)
