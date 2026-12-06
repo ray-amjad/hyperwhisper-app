@@ -19,6 +19,7 @@ static class MaxRecordingDurationSettingsTests
         LegacyThreeHundredIsUnset();
         NonPresetValueIsListedFirst();
         NullSelectionIsRefused();
+        ItemsSwapWriteBackIsRefused();
         HandEditedJunkFallsBackToTheDefault();
         Console.WriteLine("Max recording duration settings tests passed.");
     }
@@ -127,6 +128,27 @@ static class MaxRecordingDurationSettingsTests
         viewModel.MaxRecordingDurationChoice = null;
         viewModel.MaxRecordingDurationChoice = "3600";
         Check(viewModel.MaxRecordingDurationSeconds == 7200, "a null or non-int selection changed the cap");
+    }
+
+    // Measured in the real window (MainWindow.Smoke.cs, exit 32): swapping the ComboBox's items makes
+    // it write its OLD selection back through the two-way binding, which put 3600 back over a 900
+    // that had just been set. The view model refuses writes while the swap is announced.
+    private static void ItemsSwapWriteBackIsRefused()
+    {
+        var (viewModel, _) = Create();
+        viewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SettingsViewModel.MaxRecordingDurationOptions))
+            {
+                viewModel.MaxRecordingDurationChoice = 3600;   // the old selection, still listed
+                viewModel.MaxRecordingDurationChoice = null;
+            }
+        };
+        viewModel.MaxRecordingDurationSeconds = 900;
+        Check(viewModel.MaxRecordingDurationSeconds == 900 && viewModel.MaxRecordingDurationOptions[0] == 900,
+            "the picker's write-back during its items swap overwrote the new value");
+        viewModel.MaxRecordingDurationChoice = 1200;
+        Check(viewModel.MaxRecordingDurationSeconds == 1200, "a real pick after the swap was refused");
     }
 
     private static void HandEditedJunkFallsBackToTheDefault()

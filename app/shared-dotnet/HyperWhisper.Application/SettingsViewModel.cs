@@ -57,6 +57,7 @@ public sealed class SettingsViewModel : ViewModelBase
     private int _autoDeleteDaysOld = 30;
     private int _maxRecordingDurationSeconds = DefaultMaxRecordingDurationSeconds;
     private IReadOnlyList<int> _maxRecordingDurationOptions = MaxRecordingDurationPresets;
+    private bool _swappingMaxRecordingDurationOptions;
     private string _audioEnvironmentPolicy = "unchanged";
     private string _desktopContextStatus = "Desktop context capability not checked";
     private string _clipboardHistoryPrivacyStatus = "Clipboard-history privacy capability not checked";
@@ -318,12 +319,20 @@ public sealed class SettingsViewModel : ViewModelBase
         set
         {
             if (!Set(ref _maxRecordingDurationSeconds, Math.Max(0, value))) return;
+            // The items first, then the selection. Swapping a ComboBox's items makes it write a
+            // selection back through the two-way binding, the OLD value when that is still listed or
+            // null when it is not, so writes are refused while the swap is announced and the new
+            // selection is announced after it.
+            var options = MaxRecordingDurationOptionsFor(_maxRecordingDurationSeconds);
+            if (!options.SequenceEqual(_maxRecordingDurationOptions))
+            {
+                _maxRecordingDurationOptions = options;
+                _swappingMaxRecordingDurationOptions = true;
+                try { Notify(nameof(MaxRecordingDurationOptions)); }
+                finally { _swappingMaxRecordingDurationOptions = false; }
+            }
             Notify(nameof(MaxRecordingDurationChoice));
             Notify(nameof(MaxRecordingDuration));
-            var options = MaxRecordingDurationOptionsFor(_maxRecordingDurationSeconds);
-            if (options.SequenceEqual(_maxRecordingDurationOptions)) return;
-            _maxRecordingDurationOptions = options;
-            Notify(nameof(MaxRecordingDurationOptions));
         }
     }
 
@@ -337,12 +346,13 @@ public sealed class SettingsViewModel : ViewModelBase
 
     /// <summary>
     /// The picker's two-way selection. Object-typed so a null — what a ComboBox writes back while its
-    /// items are swapped or it leaves the tree — is refused, never read as Off (the #1967 trap).
+    /// items are swapped or it leaves the tree — is refused, never read as Off (the #1967 trap); any
+    /// write made during an items swap is refused too (see <see cref="MaxRecordingDurationSeconds"/>).
     /// </summary>
     public object? MaxRecordingDurationChoice
     {
         get => _maxRecordingDurationSeconds;
-        set { if (value is int seconds) MaxRecordingDurationSeconds = seconds; }
+        set { if (value is int seconds && !_swappingMaxRecordingDurationOptions) MaxRecordingDurationSeconds = seconds; }
     }
 
     /// <summary>

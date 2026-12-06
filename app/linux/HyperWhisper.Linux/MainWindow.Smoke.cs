@@ -385,7 +385,8 @@ public partial class MainWindow
                     "SettingsKeepMicrophoneWarm"],
                 // Likewise the keep-app-owned-audio switch and the usage readout.
                 ["storage"] = ["SettingsRecordingsDirectory", "SettingsChooseRecordingsDirectory",
-                    "SettingsStoreAsM4A", "SettingsAutoDeleteEnabled", "SettingsStorageOpenFolder"],
+                    "SettingsStoreAsM4A", "SettingsMaxRecordingDuration", "SettingsAutoDeleteEnabled",
+                    "SettingsStorageOpenFolder"],
                 // Likewise the word-timestamp switch and the default-language box.
                 ["output"] = ["SettingsPasteResultText", "SettingsRemoveFillerWords", "SettingsAutocapitalizeInsert",
                     "SettingsRestoreClipboard", "SettingsHideClipboardHistory"],
@@ -451,6 +452,9 @@ public partial class MainWindow
             // #643: Reveal must show the whole token, not a revealed value cut off with an
             // ellipsis. 30 is the regression, 31 a probe that could not be set up.
             if (await LocalApiRevealedTokenFailureAsync() is var tokenCode && tokenCode != 0) return tokenCode;
+            // Settings → Storage → Max recording duration (macOS parity). 32 is a regression, 33 a
+            // probe that could not be set up.
+            if (await MaxRecordingDurationPickerFailureAsync() is var durationCode && durationCode != 0) return durationCode;
 
             _viewModel.Navigate("account");
             await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Render);
@@ -1712,6 +1716,114 @@ public partial class MainWindow
             await ApplyLocalApiSettingsAsync(_lifetime.Token);
             GoTo(page);
             settings.LocalApiSettingsChanged += OnLocalApiSettingsChanged;
+            settings.PropertyChanged += OnSettingsPropertyChanged;
+            _settingsAutoSave?.Stop();
+            if (saveWasArmed) _settingsAutoSave?.Start();
+            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Render);
+        }
+    }
+
+    /// <summary>
+    /// Settings → Storage → Max recording duration, in the real window. The picker shows macOS'
+    /// four presets with the stored value selected and labelled, lists a non-preset value (as an
+    /// import from another platform leaves it) in front, and picking a preset drops that extra
+    /// option without the item swap writing a null back as Off; leaving the page and coming back,
+    /// which rebuilds the template, must not either (#1967). The coordinator must hold the cap the
+    /// startup settings apply gave it. 32 is the regression; 33 says the probe could not be set up.
+    /// </summary>
+    private async Task<int> MaxRecordingDurationPickerFailureAsync()
+    {
+        const int regression = 32;
+        const int cannotRun = 33;
+
+        var settings = _viewModel.Settings;
+        var original = settings.MaxRecordingDurationSeconds;
+        var saveWasArmed = _settingsAutoSave is { IsEnabled: true };
+        var page = _currentPageId;
+        // Each change below would arm a real save; only the picker is under test.
+        _settingsAutoSave?.Stop();
+        settings.PropertyChanged -= OnSettingsPropertyChanged;
+        try
+        {
+            if (_interaction.MaximumRecordingDuration != settings.MaxRecordingDuration)
+            {
+                Console.Error.WriteLine($"Smoke: the recording coordinator holds a cap of "
+                    + $"{_interaction.MaximumRecordingDuration?.ToString() ?? "Off"} while the setting is "
+                    + $"{settings.MaxRecordingDurationSeconds} s: ApplyDesktopSettings did not hand it over.");
+                return regression;
+            }
+            settings.MaxRecordingDurationSeconds = SettingsViewModel.DefaultMaxRecordingDurationSeconds;
+            GoTo("storage");
+            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Render);
+            if (FindNamed<ComboBox>("SettingsMaxRecordingDuration") is not { IsEffectivelyVisible: true } picker)
+            {
+                Console.Error.WriteLine("Smoke: the max recording duration picker is not on the Storage page. "
+                    + "Setup failure.");
+                return cannotRun;
+            }
+
+            string[] Labels() => picker.Items.Cast<object?>().Select(item =>
+                item is int seconds ? ((MaxRecordingDurationLabelConverter)Avalonia.Application.Current!.Resources[
+                    "MaxRecordingDurationLabelConverter"]!).Label(seconds) : "?").ToArray();
+            bool Shows(string label) => picker.GetVisualDescendants().OfType<TextBlock>()
+                .Any(text => text.IsEffectivelyVisible && text.Text == label);
+
+            var hour = L("settings.storage.maxRecordingDuration.hour");
+            string[] presets = [LF("settings.storage.maxRecordingDuration.minutes", 20), hour,
+                LF("settings.storage.maxRecordingDuration.hours", 2), L("settings.storage.maxRecordingDuration.off")];
+            if (!Labels().SequenceEqual(presets) || !Equals(picker.SelectedItem, 3600) || !Shows(hour))
+            {
+                Console.Error.WriteLine($"Smoke: the picker lists [{string.Join(", ", Labels())}] with "
+                    + $"{picker.SelectedItem ?? "nothing"} selected; expected [{string.Join(", ", presets)}] "
+                    + $"showing '{hour}'.");
+                return regression;
+            }
+
+            settings.MaxRecordingDurationSeconds = 900;
+            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Render);
+            var fifteen = LF("settings.storage.maxRecordingDuration.minutes", 15);
+            if (picker.ItemCount != 5 || !Equals(picker.SelectedItem, 900) || !Shows(fifteen))
+            {
+                Console.Error.WriteLine($"Smoke: a stored 900 s lists [{string.Join(", ", Labels())}] with "
+                    + $"{picker.SelectedItem ?? "nothing"} selected; it must be listed first and shown as '{fifteen}'.");
+                return regression;
+            }
+
+            // The user picks "2 hours": the extra option goes and the swap must not write Off.
+            picker.SelectedItem = 7200;
+            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Render);
+            if (settings.MaxRecordingDurationSeconds != 7200 || picker.ItemCount != 4
+                || !Equals(picker.SelectedItem, 7200))
+            {
+                Console.Error.WriteLine($"Smoke: picking 2 hours left the setting at "
+                    + $"{settings.MaxRecordingDurationSeconds} s, {picker.ItemCount} items, "
+                    + $"{picker.SelectedItem ?? "nothing"} selected.");
+                return regression;
+            }
+
+            GoTo("output");
+            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Render);
+            GoTo("storage");
+            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Render);
+            if (settings.MaxRecordingDurationSeconds != 7200
+                || FindNamed<ComboBox>("SettingsMaxRecordingDuration") is not { } rebuilt
+                || !Equals(rebuilt.SelectedItem, 7200))
+            {
+                Console.Error.WriteLine($"Smoke: leaving and re-entering Storage changed the cap to "
+                    + $"{settings.MaxRecordingDurationSeconds} s (#1967: a template teardown wrote its null back).");
+                return regression;
+            }
+            return 0;
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine($"Smoke: the max recording duration check could not finish: {exception}");
+            return cannotRun;
+        }
+        finally
+        {
+            settings.MaxRecordingDurationSeconds = original;
+            GoTo(page);
             settings.PropertyChanged += OnSettingsPropertyChanged;
             _settingsAutoSave?.Stop();
             if (saveWasArmed) _settingsAutoSave?.Start();
