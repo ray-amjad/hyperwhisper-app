@@ -54,4 +54,28 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>Tersimpan</value>
   </data>
+  <data name="settings.storage.maxRecordingDuration.title" xml:space="preserve">
+    <value>Durasi perekaman maksimum</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.subtitle" xml:space="preserve">
+    <value>Hentikan dan transkripsikan otomatis rekaman yang lebih lama dari durasi ini.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>Nonaktif</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hour" xml:space="preserve">
+    <value>1 jam</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} jam</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.minutes" xml:space="preserve">
+    <value>{0} menit</value>
+  </data>
+  <data name="recording.maxDuration.reachedToast" xml:space="preserve">
+    <value>Perekaman dihentikan — batas {0} menit tercapai</value>
+  </data>
+  <data name="streaming.maxDuration.reachedToast" xml:space="preserve">
+    <value>Streaming dihentikan — batas {0} menit tercapai</value>
+  </data>
 </root>

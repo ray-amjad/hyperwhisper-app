@@ -27,6 +27,22 @@ public sealed record LinuxInteractionConfiguration(
 
 public enum InteractionRecordingKind { Batch, Streaming }
 
+/// <summary>
+/// The recording cap fired on a session that was still capturing: the coordinator is about to stop
+/// it and transcribe what was recorded (macOS <c>armRecordingMaxDurationTimer</c>). <see cref="Limit"/>
+/// is the cap that was armed when the session started, not the setting's current value, so the
+/// message names the limit the user actually hit.
+/// </summary>
+public sealed class InteractionDurationLimitReachedEventArgs(bool isStreaming, TimeSpan limit) : EventArgs
+{
+    public bool IsStreaming { get; } = isStreaming;
+    public TimeSpan Limit { get; } = limit;
+
+    /// <summary>The whole minutes the toast names. macOS writes <c>Int(maxDuration) / 60</c>; a
+    /// sub-minute cap (only reachable by hand-editing settings) reads "1-minute", never "0-minute".</summary>
+    public int LimitMinutes => Math.Max(1, (int)(Limit.TotalSeconds / 60));
+}
+
 public sealed record InteractionStopOutcome(PlatformResult Result, bool RestoreClipboard = true)
 {
     public static InteractionStopOutcome FromInjection(
@@ -110,7 +126,7 @@ public sealed class LinuxInteractionCoordinator : IDisposable
     private readonly IInteractionRecordingSession _recording;
     private readonly IUiDispatcher _dispatcher;
     private readonly IInteractionDurationScheduler _durationScheduler;
-    private readonly TimeSpan _maximumRecordingDuration;
+    private TimeSpan? _maximumRecordingDuration;
     private readonly SemaphoreSlim _operation = new(1, 1);
     private readonly object _durationGate = new();
     private readonly object _sessionCancelGate = new();
@@ -132,7 +148,7 @@ public sealed class LinuxInteractionCoordinator : IDisposable
         IInteractionRecordingSession recording,
         IUiDispatcher dispatcher)
         : this(shortcuts, pushToTalk, textInjection, recording, dispatcher,
-            new InteractionDurationScheduler(), TimeSpan.FromMinutes(20))
+            new InteractionDurationScheduler(), DefaultMaximumRecordingDuration)
     {
     }
 
@@ -143,7 +159,7 @@ public sealed class LinuxInteractionCoordinator : IDisposable
         IInteractionRecordingSession recording,
         IUiDispatcher dispatcher,
         IInteractionDurationScheduler durationScheduler,
-        TimeSpan maximumRecordingDuration)
+        TimeSpan? maximumRecordingDuration)
     {
         _shortcuts = shortcuts ?? throw new ArgumentNullException(nameof(shortcuts));
         _pushToTalk = pushToTalk ?? throw new ArgumentNullException(nameof(pushToTalk));
@@ -151,9 +167,7 @@ public sealed class LinuxInteractionCoordinator : IDisposable
         _recording = recording ?? throw new ArgumentNullException(nameof(recording));
         _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
         _durationScheduler = durationScheduler ?? throw new ArgumentNullException(nameof(durationScheduler));
-        if (maximumRecordingDuration <= TimeSpan.Zero)
-            throw new ArgumentOutOfRangeException(nameof(maximumRecordingDuration));
-        _maximumRecordingDuration = maximumRecordingDuration;
+        MaximumRecordingDuration = maximumRecordingDuration;
         _shortcuts.ShortcutPressed += OnShortcutPressed;
         _shortcuts.ShortcutReleased += OnShortcutReleased;
         _pushToTalk.Pressed += OnPushToTalkPressed;
@@ -162,7 +176,25 @@ public sealed class LinuxInteractionCoordinator : IDisposable
         _recording.LiveSessionEnded += OnLiveSessionEnded;
     }
 
+    /// <summary>macOS <c>maxRecordingDurationSeconds</c>' default: one hour.</summary>
+    public static TimeSpan DefaultMaximumRecordingDuration { get; } = TimeSpan.FromHours(1);
+
+    /// <summary>
+    /// Settings → Storage → Max recording duration. Null is Off (macOS stores 0): no cap is armed.
+    /// Zero or a negative value is Off too. Read once when a session starts, as macOS does, so a
+    /// change mid-recording applies to the next recording and never re-arms or kills this one.
+    /// </summary>
+    public TimeSpan? MaximumRecordingDuration
+    {
+        get { lock (_durationGate) return _maximumRecordingDuration; }
+        set { lock (_durationGate) _maximumRecordingDuration = value > TimeSpan.Zero ? value : null; }
+    }
+
     public event EventHandler<PlatformError>? OperationFailed;
+
+    /// <summary>The recording cap stopped a capturing session; raised just before its Stop, which
+    /// transcribes it. Not raised for a held live stream whose connection was already lost.</summary>
+    public event EventHandler<InteractionDurationLimitReachedEventArgs>? DurationLimitReached;
     /// <summary>
     /// Content-free request to select the next configured mode. Native key names
     /// and key events are deliberately not exposed beyond the shortcut module.
@@ -622,6 +654,14 @@ public sealed class LinuxInteractionCoordinator : IDisposable
             try { handler(this, error); } catch { }
     }
 
+    private void RaiseDurationLimitReached(InteractionDurationLimitReachedEventArgs args)
+    {
+        var handlers = DurationLimitReached;
+        if (handlers is null) return;
+        foreach (EventHandler<InteractionDurationLimitReachedEventArgs> handler in handlers.GetInvocationList())
+            try { handler(this, args); } catch { }
+    }
+
     private PlatformResult ArmSessionCancel()
     {
         long generation;
@@ -688,15 +728,20 @@ public sealed class LinuxInteractionCoordinator : IDisposable
     {
         IDisposable? previous;
         long generation;
+        TimeSpan? limit;
         lock (_durationGate)
         {
             previous = _durationLimit;
             _durationLimit = null;
             generation = ++_durationGeneration;
+            limit = _maximumRecordingDuration;
         }
         previous?.Dispose();
+        // Off: nothing is armed. The generation still moved, so a callback of an earlier session
+        // that is already queued finds a stale generation and does nothing.
+        if (limit is not { } armed) return;
         var scheduled = _durationScheduler.Schedule(
-            _maximumRecordingDuration, () => OnDurationLimit(generation));
+            armed, () => OnDurationLimit(generation, armed));
         var retain = false;
         lock (_durationGate)
         {
@@ -709,17 +754,17 @@ public sealed class LinuxInteractionCoordinator : IDisposable
         if (!retain) scheduled.Dispose();
     }
 
-    private void OnDurationLimit(long generation)
+    private void OnDurationLimit(long generation, TimeSpan limit)
     {
         lock (_durationGate)
         {
             if (_disposed || generation != _durationGeneration) return;
         }
-        try { _dispatcher.Post(() => _ = RunDurationLimitAsync(generation)); }
+        try { _dispatcher.Post(() => _ = RunDurationLimitAsync(generation, limit)); }
         catch { /* A failed UI dispatch must not stop or leak a background callback. */ }
     }
 
-    private async Task RunDurationLimitAsync(long generation)
+    private async Task RunDurationLimitAsync(long generation, TimeSpan limit)
     {
         await _operation.WaitAsync();
         try
@@ -736,14 +781,9 @@ public sealed class LinuxInteractionCoordinator : IDisposable
             // A held live stream (#1246) is ended through the same Stop path, so the limit still
             // bounds the session and the Escape grab. It gets no limit message: nothing has been
             // streaming since the connection was lost, and Stop reports the stream's own failure.
+            // Stop, never Cancel: macOS auto-stops AND transcribes what was recorded.
             if (_recording.IsActive)
-                RaiseFailure(_recording.IsStreaming
-                    ? new PlatformError(
-                        "interaction.streaming_duration_limit_reached",
-                        "Streaming reached the 20-minute safety limit.")
-                    : new PlatformError(
-                        "interaction.recording_duration_limit_reached",
-                        "Recording stopped after reaching the 20-minute safety limit."));
+                RaiseDurationLimitReached(new(_recording.IsStreaming, limit));
             await StopCoreAsync(CancellationToken.None);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
@@ -788,6 +828,7 @@ public sealed class LinuxInteractionCoordinator : IDisposable
         // An event callback may still be awaiting the recording operation. Do
         // not dispose the semaphore while that callback can legally release it.
         OperationFailed = null;
+        DurationLimitReached = null;
         ChangeModeRequested = null;
     }
 }

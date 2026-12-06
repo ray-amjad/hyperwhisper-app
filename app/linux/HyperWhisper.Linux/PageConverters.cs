@@ -572,3 +572,34 @@ public sealed class CloudTierModelLabelConverter : IValueConverter
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
         => throw new NotSupportedException();
 }
+
+/// <summary>
+/// macOS <c>StorageSettingsSection.maxDurationLabel</c>: 0 is "Off", a whole number of hours reads
+/// "1 hour" or "{0} hours", and anything else is whole minutes, never fewer than one. The picker's
+/// items are seconds (<see cref="SettingsViewModel.MaxRecordingDurationOptions"/>).
+/// </summary>
+public sealed class MaxRecordingDurationLabelConverter : IValueConverter
+{
+    private readonly AvaloniaLocalizationBridge _localization;
+
+    public MaxRecordingDurationLabelConverter(AvaloniaLocalizationBridge localization) => _localization = localization;
+
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => value is int seconds ? Label(seconds) : string.Empty;
+
+    public string Label(int seconds)
+    {
+        if (seconds <= 0) return _localization.GetRequired("settings.storage.maxRecordingDuration.off");
+        if (seconds % 3600 == 0)
+        {
+            var hours = seconds / 3600;
+            return hours == 1
+                ? _localization.GetRequired("settings.storage.maxRecordingDuration.hour")
+                : _localization.Format("settings.storage.maxRecordingDuration.hours", hours);
+        }
+        return _localization.Format("settings.storage.maxRecordingDuration.minutes", Math.Max(1, seconds / 60));
+    }
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => throw new NotSupportedException();
+}
