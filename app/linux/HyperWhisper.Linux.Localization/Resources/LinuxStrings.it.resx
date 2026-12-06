@@ -54,4 +54,10 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>Salvata</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Rimuovi il silenzio prima della trascrizione</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Rileva e rimuove automaticamente il silenzio iniziale e finale utilizzando il rilevamento vocale AI. Questo può migliorare l'accuratezza della trascrizione e ridurre il tempo di elaborazione.</value>
+  </data>
 </root>

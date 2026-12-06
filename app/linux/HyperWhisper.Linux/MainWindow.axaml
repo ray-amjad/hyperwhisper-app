@@ -1142,7 +1142,8 @@
 
     <!-- Sound. Windows is THREE cards at Margin 0,0,0,20 — Sound Effects, Media Control and
          Microphone — not one card of hairline-separated rows. The two rows inside the microphone
-         card carry no divider at all; the second one only takes Margin 0,12,0,0. -->
+         card carry no divider at all; the second one only takes Margin 0,12,0,0. A fourth card,
+         macOS's silence-trim switch, follows them. -->
     <DataTemplate DataType="vm:SoundSettingsViewModel">
       <ScrollViewer Classes="page"><StackPanel x:Name="SoundScreen" MaxWidth="560">
         <TextBlock Text="{ReflectionBinding [settings.sound.title], Source={StaticResource Localization}}" Classes="pageTitle"/>
@@ -1217,10 +1218,21 @@
             <CheckBox Grid.Column="1" x:Name="SettingsKeepMicrophoneWarm" IsChecked="{Binding Settings.KeepMicrophoneWarm}" VerticalAlignment="Center"/>
           </Grid>
         </StackPanel></Border>
-        <!-- Windows ends the page at the Microphone card. The sound-effect volume slider and the
-             silence-trim switch that used to follow it are gone: both defaults already match what
-             Windows does (volume 1.0, which is the only level Windows ever plays at), and the
-             per-application level is a desktop mixer concern on this platform. -->
+        <!-- macOS's voiceActivityDetectionCard (SoundSettingsSection.swift): its own card after the
+             Microphone card, with the macOS title and the macOS info text as the caption, the way
+             the rows above carry theirs. It writes audio.enableVoiceActivityTrimming through the
+             500 ms auto-save, and LinuxDesktopServices.ShareVoiceActivityTrimming reads the saved
+             file for every batch transcription, so the next one follows the switch. Default on,
+             as macOS registers enableVAD. The sound-effect volume slider stays gone: volume 1.0
+             is the only level Windows plays at, and the per-application level is a desktop
+             mixer concern on this platform. -->
+        <Border Classes="card" Margin="0,0,0,20"><Grid ColumnDefinitions="*,Auto">
+          <StackPanel Spacing="2" Margin="0,0,12,0">
+            <TextBlock Text="{ReflectionBinding [settings.sound.vad.title], Source={StaticResource Localization}}" Classes="rowTitle"/>
+            <TextBlock Text="{ReflectionBinding [settings.sound.vad.info], Source={StaticResource Localization}}" Classes="caption" TextWrapping="Wrap"/>
+          </StackPanel>
+          <CheckBox Grid.Column="1" x:Name="SettingsVoiceActivityTrimming" IsChecked="{Binding Settings.EnableVoiceActivityTrimming}" VerticalAlignment="Center"/>
+        </Grid></Border>
       </StackPanel></ScrollViewer>
     </DataTemplate>
 

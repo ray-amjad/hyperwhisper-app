@@ -54,4 +54,10 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>Uložené</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Odstrániť ticho pred prepisom</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Automaticky detekuje a odstraňuje vodúce a koncové ticho pomocou detekcie hlasu AI. Toto môže zlepšiť presnosť prepisu a skrátiť čas spracúvania.</value>
+  </data>
 </root>
