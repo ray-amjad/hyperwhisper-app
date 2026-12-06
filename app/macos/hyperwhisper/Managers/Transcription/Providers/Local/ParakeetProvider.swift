@@ -89,7 +89,14 @@ final class ParakeetProvider: TranscriptionProvider {
             let coldLoadStart = Date()
             // Last FluidAudio load phase, for the failure report only (#1017).
             let phaseRecorder = LocalModelLoadPhaseRecorder()
+            // Tell the recording dialog a cold load is in flight, so a
+            // dictation that queues behind it reads "Loading model…" rather
+            // than "Transcribing…". Recorded synchronously, before `loadTasks`
+            // is written, so there is no reentrancy window; ended inside the
+            // task so every exit (success, failure, cancellation) clears it.
+            let loadActivityToken = LocalModelLoadActivity.shared.begin(modelId: parakeetResidencyId)
             let task = Task<AsrManager, Error> {
+                defer { LocalModelLoadActivity.shared.end(loadActivityToken) }
                 // Use version-specific loading API from FluidAudio
                 let models = try await AsrModels.downloadAndLoad(
                     version: version,

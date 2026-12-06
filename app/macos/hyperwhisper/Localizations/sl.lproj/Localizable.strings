@@ -870,6 +870,7 @@ Uredi te načine, da izbereš drug model pred odstranitvijo.";
 "recording.loading.postprocessing" = "Obdelava s pomočjo AI…";
 "recording.loading.starting" = "Začenjam pretakanje…";
 "recording.loading.transcribing" = "Prepis…";
+"recording.loading.model" = "Nalaganje modela…";
 
 // Streaming connection states
 "streaming.status.connecting" = "Povezujem...";

@@ -870,6 +870,7 @@ Chỉnh sửa các chế độ đó để chọn mô hình khác trước khi x�
 "recording.loading.postprocessing" = "Đang xử lý bằng AI…";
 "recording.loading.starting" = "Đang bắt đầu luồng phát…";
 "recording.loading.transcribing" = "Đang chuyển đổi…";
+"recording.loading.model" = "Đang tải mô hình…";
 
 // Streaming connection states
 "streaming.status.connecting" = "Đang kết nối...";

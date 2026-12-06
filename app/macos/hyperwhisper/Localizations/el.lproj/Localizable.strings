@@ -870,6 +870,7 @@
 "recording.loading.postprocessing" = "Επεξεργασία με AI…";
 "recording.loading.starting" = "Έναρξη ρευστοποίησης…";
 "recording.loading.transcribing" = "Μεταγραφή…";
+"recording.loading.model" = "Φόρτωση μοντέλου…";
 
 // Streaming connection states
 "streaming.status.connecting" = "Σύνδεση...";

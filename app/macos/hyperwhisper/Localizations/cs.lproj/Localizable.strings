@@ -870,6 +870,7 @@ Upravte tyto režimy a vyberte jiný model před jeho odebráním.";
 "recording.loading.postprocessing" = "Zpracovani pomoci AI…";
 "recording.loading.starting" = "Spousteni streamu…";
 "recording.loading.transcribing" = "Prepisovani…";
+"recording.loading.model" = "Načítání modelu…";
 
 // Streaming connection states
 "streaming.status.connecting" = "Pripojovani...";

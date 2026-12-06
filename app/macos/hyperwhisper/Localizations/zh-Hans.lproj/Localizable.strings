@@ -871,6 +871,7 @@
 "recording.loading.postprocessing" = "正在用 AI 处理…";
 "recording.loading.starting" = "正在启动流式…";
 "recording.loading.transcribing" = "正在转写…";
+"recording.loading.model" = "正在加载模型…";
 
 // Streaming connection states
 "streaming.status.connecting" = "正在连接...";

@@ -870,6 +870,7 @@
 "recording.loading.postprocessing" = "Обрада са AI…";
 "recording.loading.starting" = "Покретање стрима…";
 "recording.loading.transcribing" = "Транскрибујем…";
+"recording.loading.model" = "Учитавање модела…";
 
 // Streaming connection states
 "streaming.status.connecting" = "Повезивање...";

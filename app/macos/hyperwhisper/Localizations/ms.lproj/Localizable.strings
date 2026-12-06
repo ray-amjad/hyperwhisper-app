@@ -870,6 +870,7 @@ Edit mod tersebut untuk memilih model yang berbeza sebelum mengalihkannya.";
 "recording.loading.postprocessing" = "Memproses dengan AI…";
 "recording.loading.starting" = "Memulakan strim…";
 "recording.loading.transcribing" = "Mentranskrip…";
+"recording.loading.model" = "Memuatkan model…";
 
 // Streaming connection states
 "streaming.status.connecting" = "Menyambung...";

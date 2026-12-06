@@ -870,6 +870,7 @@ Redaguokite tuos režimus, kad pasirinktumėte kitą modelį prieš jį pašalin
 "recording.loading.postprocessing" = "Apdorojimas su AI…";
 "recording.loading.starting" = "Pradžia srautinio…";
 "recording.loading.transcribing" = "Transkripcija…";
+"recording.loading.model" = "Įkeliamas modelis…";
 
 // Streaming connection states
 "streaming.status.connecting" = "Prisijungiama...";

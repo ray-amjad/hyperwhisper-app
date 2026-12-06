@@ -870,6 +870,7 @@ Muokkaa näitä tiloja valitaksesi eri mallin ennen sen poistamista.";
 "recording.loading.postprocessing" = "Käsitellään AI:lla…";
 "recording.loading.starting" = "Aloitetaan suoratoistoa…";
 "recording.loading.transcribing" = "Transkriboidaan…";
+"recording.loading.model" = "Ladataan mallia…";
 
 // Streaming connection states
 "streaming.status.connecting" = "Yhdistetään...";

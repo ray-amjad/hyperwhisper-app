@@ -870,6 +870,7 @@ Edytuj te tryby, aby wybrać inny model przed jego usunięciem.";
 "recording.loading.postprocessing" = "Przetwarzanie przy użyciu AI…";
 "recording.loading.starting" = "Uruchamianie transmisji…";
 "recording.loading.transcribing" = "Transkrybowanie…";
+"recording.loading.model" = "Ładowanie modelu…";
 
 // Streaming connection states
 "streaming.status.connecting" = "Łączenie...";

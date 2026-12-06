@@ -870,6 +870,7 @@ Rediģē šos režīmus, lai pirms noņemšanas atlasītu citu modeli.";
 "recording.loading.postprocessing" = "Apstrāde ar AI…";
 "recording.loading.starting" = "Straumēšanas sākšana…";
 "recording.loading.transcribing" = "Transkribēšana…";
+"recording.loading.model" = "Ielādē modeli…";
 
 // Streaming connection states
 "streaming.status.connecting" = "Pieslēdzas...";

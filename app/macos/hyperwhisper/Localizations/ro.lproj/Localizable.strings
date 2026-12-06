@@ -870,6 +870,7 @@ Editează acele moduri pentru a selecta un alt model înainte de a-l elimina.";
 "recording.loading.postprocessing" = "Se procesează cu AI...";
 "recording.loading.starting" = "Se pornește streaming...";
 "recording.loading.transcribing" = "Se transcrie...";
+"recording.loading.model" = "Se încarcă modelul…";
 
 // Streaming connection states
 "streaming.status.connecting" = "Se conectează...";

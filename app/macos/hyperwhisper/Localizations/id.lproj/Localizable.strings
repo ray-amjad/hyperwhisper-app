@@ -870,6 +870,7 @@ Edit mode tersebut untuk memilih model yang berbeda sebelum menghapusnya.";
 "recording.loading.postprocessing" = "Memproses dengan AI…";
 "recording.loading.starting" = "Memulai streaming…";
 "recording.loading.transcribing" = "Metranskripsi…";
+"recording.loading.model" = "Memuat model…";
 
 // Streaming connection states
 "streaming.status.connecting" = "Menghubungkan...";

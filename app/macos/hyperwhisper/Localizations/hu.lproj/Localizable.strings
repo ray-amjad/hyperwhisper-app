@@ -870,6 +870,7 @@ Szerkeszd ezeket a módokat, hogy eltávolítás előtt válassz másik modellt.
 "recording.loading.postprocessing" = "Feldolgozás AI-val…";
 "recording.loading.starting" = "Stream indítása…";
 "recording.loading.transcribing" = "Átírás…";
+"recording.loading.model" = "Modell betöltése…";
 
 // Streaming connection states
 "streaming.status.connecting" = "Csatlakozás...";

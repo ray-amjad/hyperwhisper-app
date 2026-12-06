@@ -870,6 +870,7 @@
 "recording.loading.postprocessing" = "AI के साथ प्रोसेसिंग…";
 "recording.loading.starting" = "स्ट्रीम शुरू किया जा रहा है…";
 "recording.loading.transcribing" = "ट्रांसक्राइब किया जा रहा है…";
+"recording.loading.model" = "मॉडल लोड हो रहा है…";
 
 // Streaming connection states
 "streaming.status.connecting" = "कनेक्ट हो रहा है...";

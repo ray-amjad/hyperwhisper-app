@@ -870,6 +870,7 @@
 "recording.loading.postprocessing" = "AI로 처리 중…";
 "recording.loading.starting" = "스트림 시작 중…";
 "recording.loading.transcribing" = "음성 인식 중…";
+"recording.loading.model" = "모델 불러오는 중…";
 
 // Streaming connection states
 "streaming.status.connecting" = "연결 중...";

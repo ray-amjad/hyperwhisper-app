@@ -870,6 +870,7 @@
 "recording.loading.postprocessing" = "المعالجة مع AI…";
 "recording.loading.starting" = "جارٍ بدء البث…";
 "recording.loading.transcribing" = "جارٍ النسخ…";
+"recording.loading.model" = "جارٍ تحميل النموذج…";
 
 // Streaming connection states
 "streaming.status.connecting" = "جارٍ الاتصال...";
