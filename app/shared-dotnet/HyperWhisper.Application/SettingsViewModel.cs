@@ -300,9 +300,10 @@ public sealed class SettingsViewModel : ViewModelBase
     /// <summary>
     /// The value macOS wrote as <c>advanced.maxRecordingDuration</c> before the setting existed: a
     /// never-exposed default, not a user choice. macOS treats it as unset on import
-    /// (<c>BackupManager+Settings.swift</c>), and so does this head, both on import and on load,
-    /// because a store can already hold it from a legacy backup imported while Linux enforced nothing.
-    /// No picker option produces it.
+    /// (<c>BackupManager+Settings.swift</c>). This head treats it as unset when it LOADS settings,
+    /// which an import is followed by: the shared core still stores it verbatim (the linuxSettings
+    /// backup vectors pin that), and a store can already hold it from a legacy backup imported while
+    /// Linux enforced nothing. No picker option produces it.
     /// </summary>
     public const int LegacyUnsetMaxRecordingDurationSeconds = 300;
 
