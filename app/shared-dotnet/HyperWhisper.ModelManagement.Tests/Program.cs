@@ -28,6 +28,12 @@ await CheckAsync("catalog matches authoritative Windows registries", () =>
     Assert(PortableModelCatalog.Parakeet.Single(m => m.Id == "parakeet-v2").Artifacts
             .Single(a => a.RelativePath == "encoder.int8.onnx").ExactSizeBytes == 652_184_296,
         "Parakeet v2 encoder size drifted from the Windows table");
+    // The sizes are only right at the commit they were measured at: main was re-exported on
+    // 2026-11-07 and every download from it failed the size check.
+    Assert(PortableModelCatalog.Parakeet.Where(m => m.Layout == ManagedModelLayout.FixedFiles)
+            .SelectMany(m => m.Artifacts)
+            .All(a => System.Text.RegularExpressions.Regex.IsMatch(a.DownloadUri.AbsolutePath, "/resolve/[0-9a-f]{40}/")),
+        "a flat Parakeet/Nemotron file is not downloaded from a pinned commit");
     Assert(PortableModelCatalog.LocalLlm.Count(m => m.IsRecommended) == 1, "recommended LLM must be unique");
     Assert(PortableModelCatalog.All.SelectMany(m => m.Artifacts).All(a => a.DownloadUri.Scheme == "https"),
         "catalog contains a non-HTTPS artifact");

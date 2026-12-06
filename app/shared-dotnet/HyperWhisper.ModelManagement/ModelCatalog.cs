@@ -49,11 +49,13 @@ public static class PortableModelCatalog
     [
         FixedAsr("parakeet-v2", "Parakeet v2 (English)", true, ["en"],
             "csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8",
-            new(652_184_296, 7_257_753, 1_739_080, 9_384), supportsStreaming: true),
+            new(652_184_296, 7_257_753, 1_739_080, 9_384), supportsStreaming: true,
+            revision: "1ab9323565ddb038682214b292f588070a538ce2"),
         FixedAsr("parakeet-v3", "Parakeet v3 (Multilingual)", false,
             ["en", "de", "es", "fr", "it", "pt", "nl", "pl", "ro", "sv", "da", "fi", "no", "cs", "sk", "hu", "hr", "sl", "bg", "uk", "el", "lt", "lv", "et", "ca", "eu"],
             "csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8",
-            new(652_184_281, 11_845_275, 6_355_277, 93_939), supportsStreaming: true),
+            new(652_184_281, 11_845_275, 6_355_277, 93_939), supportsStreaming: true,
+            revision: "2bda32ec70b097a55adaa07d9a7173915b43cc78"),
         TreeAsr("qwen3-asr-0.6b", "Qwen3 ASR 0.6B", 985_000_000,
             ["ja", "en", "zh", "ko", "es", "fr", "de", "it", "pt", "ru", "ar"],
             "csukuangfj2/sherpa-onnx-qwen3-asr-0.6B-int8-2026-03-25"),
@@ -65,7 +67,8 @@ public static class PortableModelCatalog
                 "sk-SK", "zh-CN", "hu-HU", "ro-RO", "et-EE",
             ],
             "csukuangfj2/sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-560ms-int8-2026-06-11",
-            new(657_601_403, 14_978_075, 9_504_438, 131_440), supportsStreaming: true),
+            new(657_601_403, 14_978_075, 9_504_438, 131_440), supportsStreaming: true,
+            revision: "ab43d895f5985b1bbab8b6eac8607fcdc05343f3"),
     ];
 
     public static IReadOnlyList<ManagedModel> LocalLlm { get; } =
@@ -91,14 +94,16 @@ public static class PortableModelCatalog
     /// EXACT byte size of each file of a flat sherpa-onnx transducer export (#1632, after #1598).
     /// The installed check demands every size to the byte, so an encoder cut short counts as not
     /// installed instead of crashing the engine daemon. Measured from
-    /// https://huggingface.co/api/models/{repo}/tree/main on 2026-10-09 (the Windows
-    /// ParakeetModelInfo table). If a repo is re-exported, re-measure: a stale value makes the
-    /// model impossible to install.
+    /// https://huggingface.co/api/models/{repo}/tree/{revision} (the Windows ParakeetModelInfo
+    /// table). The download is pinned to that same commit: on 2026-11-07 both Parakeet repos were
+    /// re-exported and main's encoder grew by 98,013 bytes, so a download from main never passed
+    /// the size check. Change a size only together with its revision.
     /// </summary>
     private readonly record struct TransducerSizes(long Encoder, long Decoder, long Joiner, long Tokens);
 
     private static ManagedModel FixedAsr(string id, string name, bool englishOnly,
-        IReadOnlyList<string> languages, string repo, TransducerSizes sizes, bool supportsStreaming = false)
+        IReadOnlyList<string> languages, string repo, TransducerSizes sizes, bool supportsStreaming = false,
+        string revision = "main")
     {
         (string File, long Bytes)[] files =
         [
@@ -108,7 +113,7 @@ public static class PortableModelCatalog
             ("tokens.txt", sizes.Tokens),
         ];
         return new(id, name, ManagedModelKind.Parakeet, ManagedModelLayout.FixedFiles, id, files.Sum(f => f.Bytes),
-            englishOnly, languages, files.Select(f => Artifact(repo, f.File) with { ExactSizeBytes = f.Bytes }).ToArray(), repo,
+            englishOnly, languages, files.Select(f => Artifact(repo, f.File, revision) with { ExactSizeBytes = f.Bytes }).ToArray(), repo,
             SupportsStreaming: supportsStreaming);
     }
 
@@ -122,6 +127,6 @@ public static class PortableModelCatalog
         new(file, name, ManagedModelKind.LocalLlm, ManagedModelLayout.SingleFile, file, bytes, false, [],
             [Artifact(repo, file)], repo, description, vramGb * 1024 * 1024 * 1024, recommended);
 
-    private static ModelArtifact Artifact(string repo, string file) =>
-        new(file, new Uri($"https://huggingface.co/{repo}/resolve/main/{file}"));
+    private static ModelArtifact Artifact(string repo, string file, string revision = "main") =>
+        new(file, new Uri($"https://huggingface.co/{repo}/resolve/{revision}/{file}"));
 }
