@@ -100,7 +100,16 @@ internal sealed class InteractionDurationScheduler : IInteractionDurationSchedul
     {
         try
         {
-            await Task.Delay(delay, cancellationToken).ConfigureAwait(false);
+            // Task.Delay throws past ~24.8 days; a hand-edited cap that long must still fire, not
+            // fault inside this discarded task and silently act as Off. Wait in bounded steps.
+            var maximumStep = TimeSpan.FromDays(1);
+            var remaining = delay;
+            while (remaining > maximumStep)
+            {
+                await Task.Delay(maximumStep, cancellationToken).ConfigureAwait(false);
+                remaining -= maximumStep;
+            }
+            await Task.Delay(remaining, cancellationToken).ConfigureAwait(false);
             callback();
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { }
