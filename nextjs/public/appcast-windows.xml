@@ -25,6 +25,53 @@ Generate the correct date with PowerShell:
 -->
 
 <!-- ================================================================== -->
+<!-- VERSION 1.16.0 -->
+<!-- ================================================================== -->
+
+<!-- 1.16.0 - ARM64 -->
+<item>
+<title>1.16.0 (ARM64)</title>
+<pubDate>Sun, 06 Dec 2026 01:01:55 +0000</pubDate>
+<sparkle:version>1.16.0</sparkle:version>
+<sparkle:shortVersionString>1.16.0</sparkle:shortVersionString>
+<sparkle:minimumSystemVersion>10.0</sparkle:minimumSystemVersion>
+<sparkle:os>windows-arm64</sparkle:os>
+<enclosure
+url="https://builds.hyperwhisper.com/HyperWhisper-1.16.0-arm64-Setup.exe"
+length="158106168"
+type="application/octet-stream"
+sparkle:edSignature="ZDao9EzvTBxmC74fbsB3cigz8e9rHbz+3LZmtylilDSKwqFZ8CjCesukRLuIBTAUcBYkstcmEQY9oKcmtSwEBw=="
+/>
+<description><![CDATA[
+<h2>What's New in 1.16.0</h2>
+<ul>
+<li><b>Fixed:</b> Parakeet v2 and v3 downloads that reached 100% and then failed now install normally.</li><li><b>New:</b> import and export your vocabulary as CSV or TXT.</li><li><b>New:</b> a live "No sound from your microphone" warning while recording.</li><li><b>New:</b> ElevenLabs Scribe v3 as a bring-your-own-key model, with your vocabulary sent as key terms.</li><li><b>Updated:</b> the cloud model list. Retired models now point to their replacements.</li><li><b>Faster:</b> Parakeet runs on your dedicated graphics card when you have one, and the Model Library and Home page open faster.</li><li><b>Fixed:</b> the local AI clean-up step no longer replaces your transcript when it times out.</li><li><b>More reliable:</b> live streaming reconnects properly, and History and Vocabulary no longer fail when the app is busy.</li><li><b>Clearer messages</b> for out of credits, a rejected API key and failed backup imports.</li><li><b>Safer updates:</b> the app refuses an update installer that is not properly signed.</li><li><b>Polish:</b> sharper title-bar icons on high-resolution screens and a low-credit warning when under one minute is left.</li>
+</ul>
+]]></description>
+</item>
+
+<!-- 1.16.0 - x64 -->
+<item>
+<title>1.16.0 (x64)</title>
+<pubDate>Sun, 06 Dec 2026 01:01:55 +0000</pubDate>
+<sparkle:version>1.16.0</sparkle:version>
+<sparkle:shortVersionString>1.16.0</sparkle:shortVersionString>
+<sparkle:minimumSystemVersion>10.0</sparkle:minimumSystemVersion>
+<sparkle:os>windows-x64</sparkle:os>
+<enclosure
+url="https://builds.hyperwhisper.com/HyperWhisper-1.16.0-x64-Setup.exe"
+length="229967384"
+type="application/octet-stream"
+sparkle:edSignature="vUChntFtJCR6s62eprbJobz/2/b2kupsLkbYLuTzVEoiQtF4bjjHojfLBcDPIBpg+dFe1cviWSUmv3EGd0qXCg=="
+/>
+<description><![CDATA[
+<h2>What's New in 1.16.0</h2>
+<ul>
+<li><b>Fixed:</b> Parakeet v2 and v3 downloads that reached 100% and then failed now install normally.</li><li><b>New:</b> import and export your vocabulary as CSV or TXT.</li><li><b>New:</b> a live "No sound from your microphone" warning while recording.</li><li><b>New:</b> ElevenLabs Scribe v3 as a bring-your-own-key model, with your vocabulary sent as key terms.</li><li><b>Updated:</b> the cloud model list. Retired models now point to their replacements.</li><li><b>Faster:</b> Parakeet runs on your dedicated graphics card when you have one, and the Model Library and Home page open faster.</li><li><b>Fixed:</b> the local AI clean-up step no longer replaces your transcript when it times out.</li><li><b>More reliable:</b> live streaming reconnects properly, and History and Vocabulary no longer fail when the app is busy.</li><li><b>Clearer messages</b> for out of credits, a rejected API key and failed backup imports.</li><li><b>Safer updates:</b> the app refuses an update installer that is not properly signed.</li><li><b>Polish:</b> sharper title-bar icons on high-resolution screens and a low-credit warning when under one minute is left.</li>
+</ul>
+]]></description>
+</item>
+<!-- ================================================================== -->
 <!-- VERSION 1.15.0 -->
 <!-- ================================================================== -->
 

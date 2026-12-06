@@ -9,7 +9,7 @@
 ;   2. Ensure Inno Setup is installed and iscc.exe is in PATH
 
 #define MyAppName "HyperWhisper"
-#define MyAppVersion "1.15.0"
+#define MyAppVersion "1.16.0"
 #define MyAppPublisher "HyperWhisper"
 #define MyAppURL "https://www.hyperwhisper.com"
 #define MyAppExeName "HyperWhisper.exe"
