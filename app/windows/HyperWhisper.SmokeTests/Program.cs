@@ -29384,47 +29384,35 @@ internal static class Program
         // the server never read are still in its buffer. On Windows a reset that
         // lands before this side has read the answer DISCARDS it: the read fails
         // with nothing received ("got 0 bytes"), though the server answered right.
-        // SendRawProbeAsync stops that for every refusal made from the headers. A
-        // refusal made from inside the body read (chunked) can still lose that
-        // race, so a probe that got no response at all is sent again, at most
-        // twice more. The answer is deterministic, so a retry hides only the lost
-        // bytes, and a server that really answers nothing still fails all three.
-        const int attempts = 3;
-        for (var attempt = 1; ; attempt++)
+        // That flaked about 8% of declared-length probes under load (release run of
+        // 1.16.0). SendRawProbeAsync now lets a refusal made from the headers answer
+        // before any body is sent, so there is no unread body to reset over.
+        var text = await SendRawProbeAsync(port, framingHeader, payload, chunked, path, extraHeaders);
+        var separator = text.IndexOf("\r\n\r\n", StringComparison.Ordinal);
+        if (separator < 0)
         {
-            var text = await SendRawProbeAsync(port, framingHeader, payload, chunked, path, extraHeaders);
-            var separator = text.IndexOf("\r\n\r\n", StringComparison.Ordinal);
-            if (separator < 0)
-            {
-                if (attempt < attempts)
-                {
-                    Console.WriteLine($"       (raw probe {path}: no complete response on attempt {attempt}, got {text.Length} chars; retrying)");
-                    continue;
-                }
-
-                throw new InvalidOperationException(
-                    $"the server sent no complete HTTP response in {attempts} attempts; got {text.Length} chars: {text}");
-            }
-
-            var status = int.Parse(text.Split(' ')[1]);
-            // Slice the envelope out by its braces rather than taking everything
-            // after the headers: `Connection: close` lets the server answer with
-            // chunked framing, and its length prefix is not JSON.
-            var open = text.IndexOf('{', separator);
-            var close = text.LastIndexOf('}');
-            if (open < 0 || close < open)
-            {
-                throw new InvalidOperationException($"the {status} response carried no JSON envelope: {text}");
-            }
-
-            using var document = JsonDocument.Parse(text[open..(close + 1)]);
-            var error = document.RootElement.GetProperty("error");
-            return (status, error.GetProperty("code").GetString(), error.GetProperty("message").GetString());
+            throw new InvalidOperationException(
+                $"the server sent no complete HTTP response; got {text.Length} chars: {text}");
         }
+
+        var status = int.Parse(text.Split(' ')[1]);
+        // Slice the envelope out by its braces rather than taking everything
+        // after the headers: `Connection: close` lets the server answer with
+        // chunked framing, and its length prefix is not JSON.
+        var open = text.IndexOf('{', separator);
+        var close = text.LastIndexOf('}');
+        if (open < 0 || close < open)
+        {
+            throw new InvalidOperationException($"the {status} response carried no JSON envelope: {text}");
+        }
+
+        using var document = JsonDocument.Parse(text[open..(close + 1)]);
+        var error = document.RootElement.GetProperty("error");
+        return (status, error.GetProperty("code").GetString(), error.GetProperty("message").GetString());
     }
 
     /// <summary>
-    /// One attempt of <see cref="RawProbeAsync"/>: everything the server sent, as text.
+    /// The socket half of <see cref="RawProbeAsync"/>: everything the server sent, as text.
     /// </summary>
     private static async Task<string> SendRawProbeAsync(
         int port, string framingHeader, byte[] payload, bool chunked, string path, string extraHeaders)
