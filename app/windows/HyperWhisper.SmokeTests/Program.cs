@@ -29380,6 +29380,55 @@ internal static class Program
     private static async Task<(int Status, string? Code, string? Message)> RawProbeAsync(
         int port, string framingHeader, byte[] payload, bool chunked, string path = "/probe", string extraHeaders = "")
     {
+        // A refusal is answered and then the connection is reset, because body bytes
+        // the server never read are still in its buffer. On Windows a reset that
+        // lands before this side has read the answer DISCARDS it: the read fails
+        // with nothing received ("got 0 bytes"), though the server answered right.
+        // SendRawProbeAsync stops that for every refusal made from the headers. A
+        // refusal made from inside the body read (chunked) can still lose that
+        // race, so a probe that got no response at all is sent again, at most
+        // twice more. The answer is deterministic, so a retry hides only the lost
+        // bytes, and a server that really answers nothing still fails all three.
+        const int attempts = 3;
+        for (var attempt = 1; ; attempt++)
+        {
+            var text = await SendRawProbeAsync(port, framingHeader, payload, chunked, path, extraHeaders);
+            var separator = text.IndexOf("\r\n\r\n", StringComparison.Ordinal);
+            if (separator < 0)
+            {
+                if (attempt < attempts)
+                {
+                    Console.WriteLine($"       (raw probe {path}: no complete response on attempt {attempt}, got {text.Length} chars; retrying)");
+                    continue;
+                }
+
+                throw new InvalidOperationException(
+                    $"the server sent no complete HTTP response in {attempts} attempts; got {text.Length} chars: {text}");
+            }
+
+            var status = int.Parse(text.Split(' ')[1]);
+            // Slice the envelope out by its braces rather than taking everything
+            // after the headers: `Connection: close` lets the server answer with
+            // chunked framing, and its length prefix is not JSON.
+            var open = text.IndexOf('{', separator);
+            var close = text.LastIndexOf('}');
+            if (open < 0 || close < open)
+            {
+                throw new InvalidOperationException($"the {status} response carried no JSON envelope: {text}");
+            }
+
+            using var document = JsonDocument.Parse(text[open..(close + 1)]);
+            var error = document.RootElement.GetProperty("error");
+            return (status, error.GetProperty("code").GetString(), error.GetProperty("message").GetString());
+        }
+    }
+
+    /// <summary>
+    /// One attempt of <see cref="RawProbeAsync"/>: everything the server sent, as text.
+    /// </summary>
+    private static async Task<string> SendRawProbeAsync(
+        int port, string framingHeader, byte[] payload, bool chunked, string path, string extraHeaders)
+    {
         using var socket = new System.Net.Sockets.TcpClient();
         await socket.ConnectAsync(IPAddress.Loopback, port);
         using var stream = socket.GetStream();
@@ -29389,23 +29438,45 @@ internal static class Program
             + $"Connection: close\r\n{framingHeader}\r\n"));
 
         var received = new MemoryStream();
+        var firstBytes = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var reader = Task.Run(async () =>
         {
-            try { await stream.CopyToAsync(received); }
+            var buffer = new byte[16 * 1024];
+            try
+            {
+                int read;
+                while ((read = await stream.ReadAsync(buffer)) > 0)
+                {
+                    lock (received) received.Write(buffer, 0, read);
+                    firstBytes.TrySetResult();
+                }
+            }
             catch (Exception ex) when (ex is IOException or ObjectDisposedException) { }
+            finally { firstBytes.TrySetResult(); }
         });
+
+        // A declared length the server refuses from the headers is answered before
+        // a byte of the body is read. Give it the chance to answer first: with no
+        // unread body in its buffer it closes cleanly instead of with a reset, and
+        // the answer cannot be lost. A server that waits for the body gets it after
+        // the pause, exactly as before.
+        var answeredFromHeaders = !chunked
+            && await Task.WhenAny(firstBytes.Task, Task.Delay(TimeSpan.FromSeconds(2))) == firstBytes.Task;
 
         try
         {
-            if (chunked) await stream.WriteAsync(System.Text.Encoding.ASCII.GetBytes($"{payload.Length:x}\r\n"));
-            // In slices, so a reset partway through ends the send instead of
-            // blocking on a socket buffer nobody is draining.
-            for (var offset = 0; offset < payload.Length; offset += 1 << 20)
+            if (!answeredFromHeaders)
             {
-                await stream.WriteAsync(payload.AsMemory(offset, Math.Min(1 << 20, payload.Length - offset)));
+                if (chunked) await stream.WriteAsync(System.Text.Encoding.ASCII.GetBytes($"{payload.Length:x}\r\n"));
+                // In slices, so a reset partway through ends the send instead of
+                // blocking on a socket buffer nobody is draining.
+                for (var offset = 0; offset < payload.Length; offset += 1 << 20)
+                {
+                    await stream.WriteAsync(payload.AsMemory(offset, Math.Min(1 << 20, payload.Length - offset)));
+                }
+                if (chunked) await stream.WriteAsync("\r\n0\r\n\r\n"u8.ToArray());
+                await stream.FlushAsync();
             }
-            if (chunked) await stream.WriteAsync("\r\n0\r\n\r\n"u8.ToArray());
-            await stream.FlushAsync();
         }
         catch (Exception ex) when (ex is IOException or ObjectDisposedException or System.Net.Sockets.SocketException)
         {
@@ -29413,28 +29484,7 @@ internal static class Program
         }
 
         await reader.WaitAsync(TimeSpan.FromSeconds(60));
-        var text = System.Text.Encoding.UTF8.GetString(received.ToArray());
-        var separator = text.IndexOf("\r\n\r\n", StringComparison.Ordinal);
-        if (separator < 0)
-        {
-            throw new InvalidOperationException(
-                $"the server sent no complete HTTP response; got {received.Length} bytes: {text}");
-        }
-
-        var status = int.Parse(text.Split(' ')[1]);
-        // Slice the envelope out by its braces rather than taking everything
-        // after the headers: `Connection: close` lets the server answer with
-        // chunked framing, and its length prefix is not JSON.
-        var open = text.IndexOf('{', separator);
-        var close = text.LastIndexOf('}');
-        if (open < 0 || close < open)
-        {
-            throw new InvalidOperationException($"the {status} response carried no JSON envelope: {text}");
-        }
-
-        using var document = JsonDocument.Parse(text[open..(close + 1)]);
-        var error = document.RootElement.GetProperty("error");
-        return (status, error.GetProperty("code").GetString(), error.GetProperty("message").GetString());
+        lock (received) return System.Text.Encoding.UTF8.GetString(received.ToArray());
     }
 
     /// <summary>
