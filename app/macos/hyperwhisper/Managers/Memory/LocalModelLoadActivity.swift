@@ -28,7 +28,7 @@ import os
 
 final class LocalModelLoadActivity: @unchecked Sendable {
 
-    static let shared = LocalModelLoadActivity {
+    static let shared: LocalModelLoadActivity = LocalModelLoadActivity {
         Task { @MainActor in
             // Re-read on the main actor rather than carry a value across the
             // hop: changes from two threads can land here out of order, and
