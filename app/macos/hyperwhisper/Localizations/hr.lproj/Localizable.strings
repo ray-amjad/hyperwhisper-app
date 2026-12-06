@@ -870,6 +870,7 @@ Uredi te načine rada kako bi odabrao drugi model prije uklanjanja.";
 "recording.loading.postprocessing" = "Obrada s AI…";
 "recording.loading.starting" = "Pokretanje strujanja…";
 "recording.loading.transcribing" = "Transkripcija…";
+"recording.loading.model" = "Učitavanje modela…";
 
 // Streaming connection states
 "streaming.status.connecting" = "Povezivanje...";

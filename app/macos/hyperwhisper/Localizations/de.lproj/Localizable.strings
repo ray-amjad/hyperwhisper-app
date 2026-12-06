@@ -870,6 +870,7 @@ Bearbeite diese Modi, um ein anderes Modell auszuwählen, bevor du es entfernst.
 "recording.loading.postprocessing" = "Verarbeitung mit KI…";
 "recording.loading.starting" = "Stream wird gestartet…";
 "recording.loading.transcribing" = "Transkribieren…";
+"recording.loading.model" = "Modell wird geladen…";
 
 // Streaming connection states
 "streaming.status.connecting" = "Verbinden...";

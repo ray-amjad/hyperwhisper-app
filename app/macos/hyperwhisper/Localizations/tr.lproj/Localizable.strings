@@ -870,6 +870,7 @@ Kaldırmadan önce farklı bir model seçmek için o modları düzenleyin.";
 "recording.loading.postprocessing" = "Yapay zekâ ile işleniyor…";
 "recording.loading.starting" = "Akış başlatılıyor…";
 "recording.loading.transcribing" = "Transkribe ediliyor…";
+"recording.loading.model" = "Model yükleniyor…";
 
 // Streaming connection states
 "streaming.status.connecting" = "Bağlanıyor...";

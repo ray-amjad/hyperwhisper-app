@@ -870,6 +870,7 @@
 "recording.loading.postprocessing" = "מעבד עם AI…";
 "recording.loading.starting" = "מתחיל הזרמה…";
 "recording.loading.transcribing" = "מתמלל…";
+"recording.loading.model" = "טוען מודל…";
 
 // Streaming connection states
 "streaming.status.connecting" = "מתחבר...";

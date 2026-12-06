@@ -870,6 +870,7 @@ Bewerk die modi om een ander model te selecteren voordat je het verwijdert.";
 "recording.loading.postprocessing" = "Verwerken met AI…";
 "recording.loading.starting" = "Stream starten…";
 "recording.loading.transcribing" = "Transcriberen…";
+"recording.loading.model" = "Model laden…";
 
 // Streaming connection states
 "streaming.status.connecting" = "Verbinden...";

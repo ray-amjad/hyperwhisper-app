@@ -870,6 +870,7 @@ Redigera dessa lägen för att välja en annan modell innan du tar bort den.";
 "recording.loading.postprocessing" = "Bearbetar med AI...";
 "recording.loading.starting" = "Startar stream...";
 "recording.loading.transcribing" = "Transkriberar...";
+"recording.loading.model" = "Läser in modell…";
 
 // Streaming connection states
 "streaming.status.connecting" = "Ansluter...";

@@ -870,6 +870,7 @@ Modifiez ces modes pour sélectionner un modèle différent avant de le supprime
 "recording.loading.postprocessing" = "Traitement avec IA…";
 "recording.loading.starting" = "Démarrage de la diffusion…";
 "recording.loading.transcribing" = "Transcription…";
+"recording.loading.model" = "Chargement du modèle…";
 
 // Streaming connection states
 "streaming.status.connecting" = "Connexion...";

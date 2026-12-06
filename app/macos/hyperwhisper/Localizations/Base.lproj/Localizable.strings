@@ -926,6 +926,7 @@
 "recording.loading.postprocessing" = "Enhancing…";
 "recording.loading.starting" = "Starting stream…";
 "recording.loading.transcribing" = "Transcribing…";
+"recording.loading.model" = "Loading model…";
 
 // Streaming connection states
 "streaming.status.warming" = "Warming up...";

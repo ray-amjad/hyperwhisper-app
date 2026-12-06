@@ -870,6 +870,7 @@ Edita aquests modes per seleccionar un model diferent abans de eliminar-lo.";
 "recording.loading.postprocessing" = "Processant amb IA…";
 "recording.loading.starting" = "Iniciant transmissió…";
 "recording.loading.transcribing" = "Transcrivint…";
+"recording.loading.model" = "Carregant el model…";
 
 // Streaming connection states
 "streaming.status.connecting" = "Connectant...";

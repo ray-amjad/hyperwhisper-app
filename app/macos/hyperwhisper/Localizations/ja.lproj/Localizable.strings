@@ -871,6 +871,7 @@
 "recording.loading.postprocessing" = "AIで処理中…";
 "recording.loading.starting" = "ストリームを開始しています…";
 "recording.loading.transcribing" = "文字起こし中…";
+"recording.loading.model" = "モデルを読み込み中…";
 
 // Streaming connection states
 "streaming.status.connecting" = "接続中...";

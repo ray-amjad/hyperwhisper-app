@@ -870,6 +870,7 @@
 "recording.loading.postprocessing" = "กำลังประมวลผลด้วย AI…";
 "recording.loading.starting" = "เริ่มสตรีม…";
 "recording.loading.transcribing" = "กำลังสัญลักษณ์…";
+"recording.loading.model" = "กำลังโหลดโมเดล…";
 
 // Streaming connection states
 "streaming.status.connecting" = "กำลังเชื่อมต่อ...";

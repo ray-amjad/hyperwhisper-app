@@ -870,6 +870,7 @@
 "recording.loading.postprocessing" = "使用 AI 進行處理中…";
 "recording.loading.starting" = "啟動串流中…";
 "recording.loading.transcribing" = "轉錄中…";
+"recording.loading.model" = "正在載入模型…";
 
 // Streaming connection states
 "streaming.status.connecting" = "連線中...";

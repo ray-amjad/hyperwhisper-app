@@ -870,6 +870,7 @@ Rediger disse tilstande for at vælge en anden model, inden du fjerner den.";
 "recording.loading.postprocessing" = "Behandler med AI…";
 "recording.loading.starting" = "Starter stream…";
 "recording.loading.transcribing" = "Transskriberer…";
+"recording.loading.model" = "Indlæser model…";
 
 // Streaming connection states
 "streaming.status.connecting" = "Forbinder...";

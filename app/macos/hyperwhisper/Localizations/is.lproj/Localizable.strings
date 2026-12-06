@@ -870,6 +870,7 @@ Breyttu þessum stillingum til að velja annað líkan áður en þú fjarlægir
 "recording.loading.postprocessing" = "Vinnur með gervigreind…";
 "recording.loading.starting" = "Byrja straum…";
 "recording.loading.transcribing" = "Afritar…";
+"recording.loading.model" = "Hleður líkani…";
 
 // Streaming connection states
 "streaming.status.connecting" = "Tengist...";

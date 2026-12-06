@@ -870,6 +870,7 @@ Muuda neid režiime, et valida enne eemaldamist mõni muu mudel.";
 "recording.loading.postprocessing" = "Töötlemine AI-ga…";
 "recording.loading.starting" = "Voo alustamine…";
 "recording.loading.transcribing" = "Transkribeerimine…";
+"recording.loading.model" = "Mudeli laadimine…";
 
 // Streaming connection states
 "streaming.status.connecting" = "Ühendamine...";

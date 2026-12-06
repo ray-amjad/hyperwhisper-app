@@ -870,6 +870,7 @@
 "recording.loading.postprocessing" = "Обработка с ИИ...";
 "recording.loading.starting" = "Стартиране на поток...";
 "recording.loading.transcribing" = "Транскрибиране...";
+"recording.loading.model" = "Зареждане на модела…";
 
 // Streaming connection states
 "streaming.status.connecting" = "Свързване...";
