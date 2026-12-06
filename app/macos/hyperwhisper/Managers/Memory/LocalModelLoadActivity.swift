@@ -23,6 +23,7 @@
 //  cancellation). Parakeet is the only caller today.
 //
 
+import Combine
 import Foundation
 import os
 
