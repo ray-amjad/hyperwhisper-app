@@ -233,7 +233,48 @@ try
     Assert(outputSettings.Status.ErrorCode == "settings.shortcut_conflict"
         && reloadedSettings.Get<string>("cancelShortcutKey") is null,
         "conflicting shortcuts were persisted before validation");
+    outputSettings.CancelShortcutModifiers = "None";
+    outputSettings.CancelShortcutKey = "Escape";
+    // Quick Capture (macOS parity): off, unassigned, "Selected mode" and the default folder until set.
+    Assert(!outputSettings.QuickCaptureEnabled && outputSettings.QuickCaptureShortcutModifiers == "None"
+        && outputSettings.QuickCaptureShortcutKey == string.Empty && outputSettings.QuickCaptureModeId == string.Empty
+        && outputSettings.QuickCaptureFolder == string.Empty,
+        "Quick Capture did not default to off and unassigned");
+    // A disabled Quick Capture chord is not checked (it registers nothing); an enabled one is.
+    outputSettings.QuickCaptureShortcutModifiers = outputSettings.ToggleShortcutModifiers;
+    outputSettings.QuickCaptureShortcutKey = outputSettings.ToggleShortcutKey;
+    outputSettings.Save();
+    Assert(!outputSettings.Status.HasError, $"a disabled Quick Capture chord blocked the save: {outputSettings.Status.ErrorCode}");
+    outputSettings.QuickCaptureEnabled = true;
+    outputSettings.Save();
+    Assert(outputSettings.Status.ErrorCode == "settings.shortcut_conflict" && !reloadedSettings.Get("quickCaptureEnabled", false),
+        "an enabled Quick Capture chord equal to the toggle was saved");
+    outputSettings.QuickCaptureShortcutModifiers = "Control, Alt";
+    outputSettings.QuickCaptureShortcutKey = "Q";
+    outputSettings.QuickCaptureModeId = " 00000000-0000-0000-0000-000000000001 ";
+    outputSettings.QuickCaptureFolder = "relative/captures";
+    outputSettings.Save();
+    Assert(outputSettings.Status.ErrorCode == "settings.quick_capture_folder_relative",
+        "a relative Quick Capture folder was saved");
+    outputSettings.QuickCaptureFolder = Path.Combine(root, "captures");
+    outputSettings.Save();
+    Assert(!outputSettings.Status.HasError && reloadedSettings.Get("quickCaptureEnabled", false)
+        && reloadedSettings.Get<string>("quickCaptureShortcutModifiers") == "Control, Alt"
+        && reloadedSettings.Get<string>("quickCaptureShortcutKey") == "Q"
+        && reloadedSettings.Get<string>("quickCaptureModeId") == "00000000-0000-0000-0000-000000000001"
+        && reloadedSettings.Get<string>("quickCaptureFolder") == Path.Combine(root, "captures"),
+        "Quick Capture settings did not save under their keys");
+    var quickCaptureReload = new SettingsViewModel(reloadedSettings);
+    quickCaptureReload.Load();
+    Assert(quickCaptureReload.QuickCaptureEnabled && quickCaptureReload.QuickCaptureShortcutKey == "Q"
+        && quickCaptureReload.QuickCaptureModeId == "00000000-0000-0000-0000-000000000001"
+        && quickCaptureReload.QuickCaptureFolder == Path.Combine(root, "captures"),
+        "Quick Capture settings did not load back");
     outputSettings.ResetShortcuts();
+    // macOS resets the Quick Capture chord with the others; the switch, mode and folder stay.
+    Assert(outputSettings.QuickCaptureShortcutModifiers == "None" && outputSettings.QuickCaptureShortcutKey == string.Empty
+        && outputSettings.QuickCaptureEnabled && outputSettings.QuickCaptureFolder == Path.Combine(root, "captures"),
+        "shortcut reset did not clear only the Quick Capture chord");
     Assert(outputSettings.ToggleShortcutModifiers == "Control, Alt"
         && outputSettings.ToggleShortcutKey == string.Empty
         && outputSettings.CancelShortcutKey == "Escape"
@@ -4202,6 +4243,32 @@ static async Task RunTranscriptionWorkflowTestsAsync(string root)
             "auto-paste off did not copy injection output without injecting");
         Assert((await copyStore.History.ListAsync()).Single().Text == "I think API works.",
             "auto-paste off did not save completed transcript history");
+    }
+
+    // Linux Quick Capture: DeliverText=false leaves delivery to the head (a text file); the workflow
+    // neither pastes nor copies, and still saves History and returns the transcript.
+    var quickCaptureStore = await CreateStoreAsync(root, "workflow-no-delivery");
+    using (var recorder = new FakeRecorder(outputAudio))
+    using (var devices = new FakeDevices())
+    using (var injection = new FakeTextInjection())
+    using (var workflow = new TranscriptionWorkflow(
+        recorder,
+        devices,
+        new FakeTranscriber((_, _, _) => Task.FromResult(
+            PortableTranscriptionResult.Success("I think API works.", "Test Whisper"))),
+        quickCaptureStore.History,
+        textInjection: injection))
+    {
+        workflow.RefreshDevices();
+        await workflow.StartRecordingAsync();
+        var result = await workflow.StopAndTranscribeAsync(new TranscriptionWorkflowRequest(
+            Language: "en", SelectedMode: outputMode, PasteResultText: true, DeliverText: false));
+        Assert(result.IsSuccess && result.InjectionOutcome is null && injection.CallCount == 0 && injection.CopyCallCount == 0
+            && result.Text == "I think API works.",
+            "DeliverText=false still pasted or copied the transcript");
+        Assert((await quickCaptureStore.History.ListAsync()).Single().Text == "I think API works.",
+            "DeliverText=false did not save completed transcript history");
+        Assert(new TranscriptionWorkflowRequest().DeliverText, "a request delivers its text by default");
     }
 
     var postStore = await CreateStoreAsync(root, "workflow-postprocessing");
