@@ -2011,7 +2011,8 @@ public partial class MainWindow : Window
     /// </summary>
     private string? FindShortcutDuplicate(string editingTag, string modifiers, string key)
     {
-        if (modifiers.Length == 0 && key.Length == 0) return null;
+        // An unassigned chord ("None" and no key, as Quick Capture ships) clashes with nothing.
+        if (FormatChord(modifiers, key).Length == 0) return null;
 
         (string Tag, string Label)[] guarded =
         [

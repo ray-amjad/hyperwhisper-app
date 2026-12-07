@@ -41,6 +41,7 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
     private bool _quickCapture;
     private readonly Func<string, string> _text;
     private readonly Func<DateTime> _localNow;
+    private readonly ITextInjectionService _quickCaptureClipboard;
     private bool _showingCancelConfirmation;
     private TextInjectionOutcome? _lastInjectionOutcome;
     private readonly object _liveDeliveryGate = new();
@@ -76,10 +77,13 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
         LinuxLifecycleDiagnostics? diagnostics = null,
         MicSilenceWatcher? micSilence = null,
         Func<string, string>? text = null,
-        Func<DateTime>? localNow = null)
+        Func<DateTime>? localNow = null,
+        ITextInjectionService? quickCaptureClipboard = null)
     {
         _text = text ?? FallbackText;
         _localNow = localNow ?? (() => DateTime.Now);
+        _quickCaptureClipboard = quickCaptureClipboard ?? services?.TextInjection
+            ?? throw new ArgumentNullException(nameof(services));
         _viewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
         _workflow = workflow ?? throw new ArgumentNullException(nameof(workflow));
         _services = services ?? throw new ArgumentNullException(nameof(services));
@@ -553,7 +557,7 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
         }
 
         PlatformResult copied;
-        try { copied = await _services.TextInjection.CopyToClipboardAsync(text, CancellationToken.None); }
+        try { copied = await _quickCaptureClipboard.CopyToClipboardAsync(text, CancellationToken.None); }
         catch { copied = PlatformResult.Failure("clipboard.write_failed", "The clipboard could not be written."); }
         await ReportInjectionAsync(copied.IsSuccess ? TextInjectionOutcome.CopiedToClipboard : TextInjectionOutcome.Failed);
         var message = _text(copied.IsSuccess ? "errors.quickCaptureSaveFailed" : "errors.textNotDelivered");
