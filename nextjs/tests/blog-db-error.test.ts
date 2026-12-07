@@ -102,15 +102,15 @@ const blogUrl = "https://www.hyperwhisper.com/en/blog/a-real-post";
 
 // The posts written in src/content/code-posts, newest first.
 const CODE_SLUGS = [
+  "how-to-transcribe-audio-to-text",
+  "best-dictation-programs",
   "hyperwhisper-vs-wispr-flow",
   "hyperwhisper-vs-superwhisper",
   "voicemail-to-text",
-  "best-dictation-programs",
   "hipaa-compliant-transcription",
   "hyperwhisper-vs-handy-vs-fluidvoice",
   "ai-apps-for-iphone",
   "speech-to-text-in-spanish",
-  "how-to-transcribe-audio-to-text",
   "best-voice-to-text-app",
   "free-speech-to-text-software",
   "free-speech-to-text-app",

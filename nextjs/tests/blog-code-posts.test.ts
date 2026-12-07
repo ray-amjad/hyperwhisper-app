@@ -118,16 +118,16 @@ test("the code comparisons are listed by date among stored posts", async () => {
   assert.deepEqual(
     (await blog.getBlogPosts()).map((post) => post.slug),
     [
+      TRANSCRIBE_SLUG,
+      PROGRAMS_SLUG,
       WISPR_FLOW_SLUG,
       SUPERWHISPER_SLUG,
       VOICEMAIL_SLUG,
-      PROGRAMS_SLUG,
       "newer",
       HIPAA_SLUG,
       THREE_WAY_SLUG,
       IPHONE_SLUG,
       SPANISH_SLUG,
-      TRANSCRIBE_SLUG,
       VOICE_TO_TEXT_SLUG,
       FREE_SOFTWARE_SLUG,
       FREE_SLUG,
@@ -503,7 +503,7 @@ test("the transcribe how-to answers the query in the intro and cites file-import
   assert.ok(post);
   assert.equal(
     post.frontMatter.title,
-    "How to Transcribe Audio to Text (3 Steps)",
+    "How to Transcribe Audio to Text (Free, Local)",
   );
   assert.match(post.frontMatter.title, /How to Transcribe Audio to Text/i);
   assert.match(post.frontMatter.description, /how to transcribe audio to text/i);
@@ -633,7 +633,7 @@ test("the programs post targets any-app AI dictation and points at the umbrella"
   assert.ok(post);
   assert.equal(
     post.frontMatter.title,
-    "AI Dictation Programs for Any App (2026)",
+    "AI Dictation Programs for Gmail, Word & Code",
   );
   assert.doesNotMatch(post.frontMatter.title, /10 Best Dictation Programs/i);
   assert.doesNotMatch(post.frontMatter.title, /Best Dictation Software/i);
@@ -646,6 +646,7 @@ test("the programs post targets any-app AI dictation and points at the umbrella"
     post.html,
     /href="\/en\/blog\/best-dictation-software">best dictation software</,
   );
+  assert.match(post.html, /Looking for the/);
   assert.match(post.html, /href="\/en\/blog\/mac-voice-dictation-software"/);
   assert.match(post.html, /href="\/en\/blog\/best-dictation-software-for-windows"/);
   assert.match(post.html, /href="\/docs\/models"/);
