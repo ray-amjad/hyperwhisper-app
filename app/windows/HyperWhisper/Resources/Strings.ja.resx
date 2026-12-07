@@ -2822,4 +2822,40 @@
   <data name="app.unknown.error" xml:space="preserve">
     <value>不明なエラーが発生しました</value>
   </data>
+  <data name="settings.shortcuts.quickCapture.enable.title" xml:space="preserve">
+    <value>クイックキャプチャ</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.shortcut.title" xml:space="preserve">
+    <value>ショートカット</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.title" xml:space="preserve">
+    <value>モード</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.subtitle" xml:space="preserve">
+    <value>使用する文字起こしモード — モデル、プロンプト、後処理を制御します。</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.current" xml:space="preserve">
+    <value>現在のモード</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.enable.subtitle" xml:space="preserve">
+    <value>アプリをフォーカスせずにすぐ録音して、新しいテキストファイルに保存できます。</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.shortcut.subtitle" xml:space="preserve">
+    <value>どこからでも押して録音し、新しいテキストファイルに保存。</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.title" xml:space="preserve">
+    <value>フォルダ</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.subtitle" xml:space="preserve">
+    <value>キャプチャごとに新しいテキストファイルとしてここに保存されます。</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.openFailed" xml:space="preserve">
+    <value>クイックキャプチャのフォルダを開けませんでした。{0}</value>
+  </data>
+  <data name="recording.success.savedToFile" xml:space="preserve">
+    <value>ファイルに保存しました！</value>
+  </data>
+  <data name="errors.quickCaptureSaveFailed" xml:space="preserve">
+    <value>クイックキャプチャのファイルを保存できませんでした。テキストはクリップボードにコピーされました。</value>
+  </data>
 </root>

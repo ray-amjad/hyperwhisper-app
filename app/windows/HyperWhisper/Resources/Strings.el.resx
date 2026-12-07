@@ -2818,4 +2818,40 @@ You can re-download it later.</value>
   <data name="app.unknown.error" xml:space="preserve">
     <value>Προέκυψε ένα άγνωστο σφάλμα</value>
   </data>
+  <data name="settings.shortcuts.quickCapture.enable.title" xml:space="preserve">
+    <value>Γρήγορη καταγραφή</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.shortcut.title" xml:space="preserve">
+    <value>Συντόμευση</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.title" xml:space="preserve">
+    <value>Λειτουργία</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.subtitle" xml:space="preserve">
+    <value>Η λειτουργία μεταγραφής — ελέγχει το μοντέλο, το prompt και την μεταεπεξεργασία.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.current" xml:space="preserve">
+    <value>Τρέχουσα λειτουργία</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.enable.subtitle" xml:space="preserve">
+    <value>Ηχογραφήστε και αποθηκεύστε τη μεταγραφή σε νέο αρχείο κειμένου — χωρίς να χρειάζεται πρώτα να εστιάσετε την εφαρμογή.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.shortcut.subtitle" xml:space="preserve">
+    <value>Πατήστε οπουδήποτε για ηχογράφηση και αποθήκευση σε νέο αρχείο κειμένου.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.title" xml:space="preserve">
+    <value>Φάκελος</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.subtitle" xml:space="preserve">
+    <value>Κάθε καταγραφή αποθηκεύεται εδώ ως νέο αρχείο κειμένου.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.openFailed" xml:space="preserve">
+    <value>Δεν ήταν δυνατό το άνοιγμα του φακέλου για Γρήγορη καταγραφή. {0}</value>
+  </data>
+  <data name="recording.success.savedToFile" xml:space="preserve">
+    <value>Αποθηκεύτηκε σε αρχείο!</value>
+  </data>
+  <data name="errors.quickCaptureSaveFailed" xml:space="preserve">
+    <value>Δεν ήταν δυνατή η αποθήκευση του αρχείου για Γρήγορη καταγραφή. Το κείμενο αντιγράφηκε στο πρόχειρο.</value>
+  </data>
 </root>

@@ -2817,4 +2817,40 @@ You can re-download it later.</value>
   <data name="app.unknown.error" xml:space="preserve">
     <value>Сталася невідома помилка</value>
   </data>
+  <data name="settings.shortcuts.quickCapture.enable.title" xml:space="preserve">
+    <value>Швидке захоплення</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.shortcut.title" xml:space="preserve">
+    <value>Комбінація клавіш</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.title" xml:space="preserve">
+    <value>Режим</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.subtitle" xml:space="preserve">
+    <value>Режим транскрипції — керує моделлю, підказкою та постобробкою.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.current" xml:space="preserve">
+    <value>Поточний режим</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.enable.subtitle" xml:space="preserve">
+    <value>Записуйте й зберігайте транскрипцію в новий текстовий файл — без перемикання на застосунок.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.shortcut.subtitle" xml:space="preserve">
+    <value>Натисніть будь-де, щоб записати й зберегти в новий текстовий файл.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.title" xml:space="preserve">
+    <value>Папка</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.subtitle" xml:space="preserve">
+    <value>Кожне захоплення зберігається тут як новий текстовий файл.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.openFailed" xml:space="preserve">
+    <value>Не вдалося відкрити папку для функції «Швидке захоплення». {0}</value>
+  </data>
+  <data name="recording.success.savedToFile" xml:space="preserve">
+    <value>Збережено у файл!</value>
+  </data>
+  <data name="errors.quickCaptureSaveFailed" xml:space="preserve">
+    <value>Не вдалося зберегти файл для функції «Швидке захоплення». Текст скопійовано в буфер обміну.</value>
+  </data>
 </root>

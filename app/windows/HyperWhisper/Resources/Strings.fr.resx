@@ -2818,4 +2818,40 @@ Vous pourrez le télécharger à nouveau plus tard.</value>
   <data name="app.unknown.error" xml:space="preserve">
     <value>Une erreur inconnue est survenue</value>
   </data>
+  <data name="settings.shortcuts.quickCapture.enable.title" xml:space="preserve">
+    <value>Capture rapide</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.shortcut.title" xml:space="preserve">
+    <value>Raccourci</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.title" xml:space="preserve">
+    <value>Mode de transcription</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.subtitle" xml:space="preserve">
+    <value>Le mode de transcription utilisé — contrôle le modèle, le prompt et le post-traitement.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.current" xml:space="preserve">
+    <value>Mode actuel</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.enable.subtitle" xml:space="preserve">
+    <value>Enregistrez et sauvegardez la transcription dans un nouveau fichier texte, sans avoir à activer l'app d'abord.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.shortcut.subtitle" xml:space="preserve">
+    <value>Appuyez n'importe où pour enregistrer et sauvegarder dans un nouveau fichier texte.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.title" xml:space="preserve">
+    <value>Dossier</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.subtitle" xml:space="preserve">
+    <value>Chaque capture est sauvegardée ici dans un nouveau fichier texte.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.openFailed" xml:space="preserve">
+    <value>Impossible d'ouvrir le dossier de Capture rapide. {0}</value>
+  </data>
+  <data name="recording.success.savedToFile" xml:space="preserve">
+    <value>Enregistré dans un fichier !</value>
+  </data>
+  <data name="errors.quickCaptureSaveFailed" xml:space="preserve">
+    <value>Impossible d'enregistrer le fichier de Capture rapide. Le texte a été copié dans le presse-papiers.</value>
+  </data>
 </root>

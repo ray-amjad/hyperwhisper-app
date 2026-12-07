@@ -191,6 +191,14 @@ jobs:
         run: dotnet run --project app/windows/HyperWhisper.KeepWarm.Tests -c Release
 
       # ----------------------------------------------------------------
+      # 6e. Quick Capture file writer tests (macOS Quick Capture parity)
+      # ----------------------------------------------------------------
+      # QuickCaptureFileWriter: folder default, file name, no overwrite.
+      # Compiles the one service file, so it needs nothing from the steps above.
+      - name: Run Quick Capture file writer tests
+        run: dotnet run --project app/windows/HyperWhisper.QuickCapture.Tests -c Release
+
+      # ----------------------------------------------------------------
       # 7. Catalog conformance vectors
       # ----------------------------------------------------------------
       # shared-conformance/catalog-vectors.json is one file run by all three

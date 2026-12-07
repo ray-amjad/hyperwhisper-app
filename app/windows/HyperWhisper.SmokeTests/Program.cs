@@ -26375,6 +26375,32 @@ internal static class Program
                 }
             });
 
+            Run("quick capture: its chord is checked against the other actions, and theirs against it", () =>
+            {
+                var chord = KeyboardShortcut.FromPersistedString("Ctrl+Alt+Q");
+                var none = new KeyboardShortcut();
+                var toggle = KeyboardShortcut.FromPersistedString("Ctrl+Alt");
+
+                // Another action taking the Quick Capture chord is refused, naming Quick Capture.
+                var clash = ShortcutValidationService.ValidateDuplicate(chord, "Toggle", toggle, none, none, none, chord);
+                Assert(clash != null && clash.Contains(HyperWhisper.Localization.Loc.S("settings.shortcuts.quickCapture.enable.title")),
+                    $"a Toggle chord equal to Quick Capture's must be refused naming Quick Capture, got '{clash ?? "null"}'");
+
+                // Quick Capture taking the Toggle chord is refused; its own slot is skipped.
+                Assert(ShortcutValidationService.ValidateDuplicate(toggle, "QuickCapture", toggle, none, none, none, none) != null,
+                    "Quick Capture must not take the Toggle chord");
+                Assert(ShortcutValidationService.ValidateDuplicate(chord, "QuickCapture", toggle, none, none, none, chord) is null,
+                    "Quick Capture re-recording its own chord is not a duplicate");
+
+                // Callers that pass no Quick Capture chord behave as before.
+                Assert(ShortcutValidationService.ValidateDuplicate(chord, "Toggle", toggle, none, none, none) is null,
+                    "the six-argument overload must still accept a free chord");
+
+                // No default chord, as on macOS.
+                Assert(SettingsService.DefaultActionShortcut("QuickCapture").IsEmpty,
+                    "Quick Capture must ship with no default chord");
+            });
+
             Run("shortcuts: Esc cancels, Tab navigates, a bare typing key is refused - issue #1631", () =>
             {
                 // #1631. The recorder marked EVERY key-down handled and took it as a

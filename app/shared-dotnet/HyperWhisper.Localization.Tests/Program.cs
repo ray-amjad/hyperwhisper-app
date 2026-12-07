@@ -185,7 +185,10 @@ static void AllCatalogsLoad()
     // `.importFailed` and `.exportFailed` (Windows and Linux).
     // 877 -> 878 (#2409 review): `vocabulary.transfer.saveFailed` tells a database failure
     // apart from an unreadable file.
-    Equal(878,PortableLocalizer.BaseKeyCount, "base key count");
+    // 878 -> 890 (Windows Quick Capture, macOS parity): `settings.shortcuts.quickCapture.*` (enable
+    // title/subtitle, shortcut title/subtitle, mode title/subtitle/current, folder title/subtitle/
+    // openFailed), `recording.success.savedToFile` and `errors.quickCaptureSaveFailed`.
+    Equal(890,PortableLocalizer.BaseKeyCount, "base key count");
     var english = new PortableLocalizer(CultureInfo.InvariantCulture);
     var key = english.Key("home.welcome.title");
     NotBlank(english.Get(key), "base value");

@@ -2818,4 +2818,40 @@ You can re-download it later.</value>
   <data name="app.unknown.error" xml:space="preserve">
     <value>En ukjent feil oppstod</value>
   </data>
+  <data name="settings.shortcuts.quickCapture.enable.title" xml:space="preserve">
+    <value>Hurtigopptak</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.shortcut.title" xml:space="preserve">
+    <value>Snarvei</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.title" xml:space="preserve">
+    <value>Modus</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.subtitle" xml:space="preserve">
+    <value>Transkripsjonsmodusen som brukes — styrer modell, ledetekst og etterbehandling.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.current" xml:space="preserve">
+    <value>Gjeldende modus</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.enable.subtitle" xml:space="preserve">
+    <value>Ta opp og lagre transkripsjonen i en ny tekstfil — uten å måtte fokusere appen først.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.shortcut.subtitle" xml:space="preserve">
+    <value>Trykk hvor som helst for å ta opp og lagre i en ny tekstfil.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.title" xml:space="preserve">
+    <value>Mappe</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.subtitle" xml:space="preserve">
+    <value>Hvert opptak lagres her som en ny tekstfil.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.openFailed" xml:space="preserve">
+    <value>Kunne ikke åpne mappen for Hurtigopptak. {0}</value>
+  </data>
+  <data name="recording.success.savedToFile" xml:space="preserve">
+    <value>Lagret i fil!</value>
+  </data>
+  <data name="errors.quickCaptureSaveFailed" xml:space="preserve">
+    <value>Kunne ikke lagre filen for Hurtigopptak. Teksten ble kopiert til utklippstavlen.</value>
+  </data>
 </root>

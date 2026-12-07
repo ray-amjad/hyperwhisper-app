@@ -2822,4 +2822,40 @@ Puede volver a descargarlo más tarde.</value>
   <data name="app.unknown.error" xml:space="preserve">
     <value>Ocurrió un error desconocido</value>
   </data>
+  <data name="settings.shortcuts.quickCapture.enable.title" xml:space="preserve">
+    <value>Captura rápida</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.shortcut.title" xml:space="preserve">
+    <value>Atajo</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.title" xml:space="preserve">
+    <value>Modo</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.subtitle" xml:space="preserve">
+    <value>El modo de transcripción que se usa — controla el modelo, el prompt y el postprocesado.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.current" xml:space="preserve">
+    <value>Modo actual</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.enable.subtitle" xml:space="preserve">
+    <value>Graba y guarda la transcripción en un archivo de texto nuevo, sin tener que enfocar la app primero.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.shortcut.subtitle" xml:space="preserve">
+    <value>Púlsalo desde cualquier lugar para grabar y guardar en un archivo de texto nuevo.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.title" xml:space="preserve">
+    <value>Carpeta</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.subtitle" xml:space="preserve">
+    <value>Cada captura se guarda aquí como un archivo de texto nuevo.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.openFailed" xml:space="preserve">
+    <value>No se pudo abrir la carpeta de Captura rápida. {0}</value>
+  </data>
+  <data name="recording.success.savedToFile" xml:space="preserve">
+    <value>¡Guardado en un archivo!</value>
+  </data>
+  <data name="errors.quickCaptureSaveFailed" xml:space="preserve">
+    <value>No se pudo guardar el archivo de Captura rápida. El texto se copió al portapapeles.</value>
+  </data>
 </root>

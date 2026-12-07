@@ -2818,4 +2818,40 @@ Pode voltar a descarregá-lo mais tarde.</value>
   <data name="app.unknown.error" xml:space="preserve">
     <value>Um erro desconhecido ocorreu</value>
   </data>
+  <data name="settings.shortcuts.quickCapture.enable.title" xml:space="preserve">
+    <value>Captura rápida</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.shortcut.title" xml:space="preserve">
+    <value>Atalho</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.title" xml:space="preserve">
+    <value>Modo</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.subtitle" xml:space="preserve">
+    <value>O modo de transcrição usado — controla o modelo, o prompt e o pós-processamento.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.current" xml:space="preserve">
+    <value>Modo atual</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.enable.subtitle" xml:space="preserve">
+    <value>Grave e salve a transcrição num novo arquivo de texto, sem precisar focar o app primeiro.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.shortcut.subtitle" xml:space="preserve">
+    <value>Pressione em qualquer lugar para gravar e salvar num novo arquivo de texto.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.title" xml:space="preserve">
+    <value>Pasta</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.subtitle" xml:space="preserve">
+    <value>Cada captura é salva aqui como um novo arquivo de texto.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.openFailed" xml:space="preserve">
+    <value>Não foi possível abrir a pasta da Captura rápida. {0}</value>
+  </data>
+  <data name="recording.success.savedToFile" xml:space="preserve">
+    <value>Salvo em arquivo!</value>
+  </data>
+  <data name="errors.quickCaptureSaveFailed" xml:space="preserve">
+    <value>Não foi possível salvar o arquivo da Captura rápida. O texto foi copiado para a área de transferência.</value>
+  </data>
 </root>

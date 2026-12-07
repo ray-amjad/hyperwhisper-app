@@ -2818,4 +2818,40 @@ You can re-download it later.</value>
   <data name="app.unknown.error" xml:space="preserve">
     <value>Įvyko nežinoma klaida</value>
   </data>
+  <data name="settings.shortcuts.quickCapture.enable.title" xml:space="preserve">
+    <value>Greitas fiksavimas</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.shortcut.title" xml:space="preserve">
+    <value>Spartusis klavišas</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.title" xml:space="preserve">
+    <value>Režimas</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.subtitle" xml:space="preserve">
+    <value>Naudojamas transkripcijos režimas — valdo modelį, raginimą ir tolesnį apdorojimą.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.current" xml:space="preserve">
+    <value>Dabartinis režimas</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.enable.subtitle" xml:space="preserve">
+    <value>Įrašykite ir išsaugokite transkripciją naujame tekstiniame faile — nereikia pirma suaktyvinti programos.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.shortcut.subtitle" xml:space="preserve">
+    <value>Paspauskite bet kur, kad įrašytumėte ir išsaugotumėte naujame tekstiniame faile.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.title" xml:space="preserve">
+    <value>Aplankas</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.subtitle" xml:space="preserve">
+    <value>Kiekvienas fiksavimas čia išsaugomas kaip naujas tekstinis failas.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.openFailed" xml:space="preserve">
+    <value>Nepavyko atidaryti funkcijos „Greitas fiksavimas“ aplanko. {0}</value>
+  </data>
+  <data name="recording.success.savedToFile" xml:space="preserve">
+    <value>Išsaugota faile!</value>
+  </data>
+  <data name="errors.quickCaptureSaveFailed" xml:space="preserve">
+    <value>Nepavyko išsaugoti funkcijos „Greitas fiksavimas“ failo. Tekstas nukopijuotas į iškarpinę.</value>
+  </data>
 </root>

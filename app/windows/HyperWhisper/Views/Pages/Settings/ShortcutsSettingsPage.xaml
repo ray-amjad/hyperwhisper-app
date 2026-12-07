@@ -206,6 +206,112 @@
                 </StackPanel>
             </Border>
 
+            <!-- Quick Capture Card (macOS ShortcutsSettingsSection.quickCaptureCard).
+                 macOS sends the capture to Apple Notes; Windows saves it as a new
+                 text file in the folder below. -->
+            <Border Style="{StaticResource CardStyle}" Margin="0,0,0,20">
+                <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Margin="0,0,16,0">
+                            <TextBlock Text="{loc:Loc settings.shortcuts.quickCapture.enable.title}"
+                                       FontSize="14" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"/>
+                            <TextBlock Text="{loc:Loc settings.shortcuts.quickCapture.enable.subtitle}"
+                                       FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
+                                       Margin="0,2,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+
+                        <CheckBox x:Name="QuickCaptureEnabledBox"
+                                  Grid.Column="1"
+                                  VerticalAlignment="Center"
+                                  AutomationProperties.Name="{loc:Loc settings.shortcuts.quickCapture.enable.title}"
+                                  Checked="QuickCaptureEnabledBox_Changed"
+                                  Unchecked="QuickCaptureEnabledBox_Changed"/>
+                    </Grid>
+
+                    <StackPanel x:Name="QuickCaptureDetailsPanel" Visibility="Collapsed">
+                        <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,14,0,14"/>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="240"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Margin="0,0,16,0">
+                                <TextBlock Text="{loc:Loc settings.shortcuts.quickCapture.shortcut.title}"
+                                           FontSize="14" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap"/>
+                                <TextBlock Text="{loc:Loc settings.shortcuts.quickCapture.shortcut.subtitle}"
+                                           FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
+                                           Margin="0,2,0,0" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <controls:ShortcutRecorderBox x:Name="QuickCaptureShortcutBox"
+                                                          Grid.Column="1"
+                                                          Role="QuickCapture"
+                                                          ShortcutCaptured="ShortcutBox_Captured"
+                                                          ToolTip="{loc:Loc settings.shortcuts.tooltip}"/>
+                        </Grid>
+
+                        <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,14,0,14"/>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="240"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Margin="0,0,16,0">
+                                <TextBlock Text="{loc:Loc settings.shortcuts.quickCapture.mode.title}"
+                                           FontSize="14" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap"/>
+                                <TextBlock Text="{loc:Loc settings.shortcuts.quickCapture.mode.subtitle}"
+                                           FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
+                                           Margin="0,2,0,0" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <ComboBox x:Name="QuickCaptureModeBox"
+                                      Grid.Column="1"
+                                      VerticalAlignment="Center"
+                                      AutomationProperties.Name="{loc:Loc settings.shortcuts.quickCapture.mode.title}"
+                                      SelectionChanged="QuickCaptureModeBox_SelectionChanged"/>
+                        </Grid>
+
+                        <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,14,0,14"/>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Margin="0,0,16,0">
+                                <TextBlock Text="{loc:Loc settings.shortcuts.quickCapture.folder.title}"
+                                           FontSize="14" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap"/>
+                                <TextBlock Text="{loc:Loc settings.shortcuts.quickCapture.folder.subtitle}"
+                                           FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
+                                           Margin="0,2,0,0" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="QuickCaptureFolderText"
+                                           FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
+                                           Margin="0,6,0,0" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Content="{loc:Loc settings.storage.choose.button}"
+                                        Margin="0,0,8,0"
+                                        Click="ChooseQuickCaptureFolder_Click"/>
+                                <Button Content="{loc:Loc settings.storage.showFolder.button}"
+                                        Click="ShowQuickCaptureFolder_Click"/>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
             <Button Content="{loc:Loc settings.shortcuts.reset.button}"
                     HorizontalAlignment="Left"
                     Click="ResetShortcuts_Click"/>

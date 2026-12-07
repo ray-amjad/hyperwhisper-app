@@ -2817,4 +2817,40 @@ You can re-download it later.</value>
   <data name="app.unknown.error" xml:space="preserve">
     <value>Đã xảy ra lỗi không xác định</value>
   </data>
+  <data name="settings.shortcuts.quickCapture.enable.title" xml:space="preserve">
+    <value>Chụp nhanh</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.shortcut.title" xml:space="preserve">
+    <value>Phím tắt</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.title" xml:space="preserve">
+    <value>Chế độ</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.subtitle" xml:space="preserve">
+    <value>Chế độ phiên âm được sử dụng — điều khiển mô hình, lời nhắc và xử lý hậu kỳ.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.current" xml:space="preserve">
+    <value>Chế độ hiện tại</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.enable.subtitle" xml:space="preserve">
+    <value>Ghi âm và lưu bản chép lời vào một tệp văn bản mới — không cần chuyển sang ứng dụng trước.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.shortcut.subtitle" xml:space="preserve">
+    <value>Nhấn ở bất cứ đâu để ghi âm và lưu vào một tệp văn bản mới.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.title" xml:space="preserve">
+    <value>Thư mục</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.subtitle" xml:space="preserve">
+    <value>Mỗi lần chụp được lưu tại đây thành một tệp văn bản mới.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.openFailed" xml:space="preserve">
+    <value>Không thể mở thư mục Chụp nhanh. {0}</value>
+  </data>
+  <data name="recording.success.savedToFile" xml:space="preserve">
+    <value>Đã lưu vào tệp!</value>
+  </data>
+  <data name="errors.quickCaptureSaveFailed" xml:space="preserve">
+    <value>Không thể lưu tệp Chụp nhanh. Văn bản đã được sao chép vào bảng nhớ tạm.</value>
+  </data>
 </root>

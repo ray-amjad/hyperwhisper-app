@@ -99,6 +99,7 @@ public static class ShortcutValidationService
         ("Cancel", "settings.shortcuts.cancel.label"),
         ("ChangeMode", "settings.shortcuts.changeMode.label"),
         ("Streaming", "settings.shortcuts.streaming.label"),
+        ("QuickCapture", "settings.shortcuts.quickCapture.enable.title"),
     };
 
     /// <summary>
@@ -107,11 +108,12 @@ public static class ShortcutValidationService
     /// </summary>
     public static string? ValidateDuplicate(
         KeyboardShortcut shortcut,
-        string currentRole,  // "Toggle", "Cancel", "ChangeMode", or "Streaming"
+        string currentRole,  // "Toggle", "Cancel", "ChangeMode", "Streaming" or "QuickCapture"
         KeyboardShortcut toggleShortcut,
         KeyboardShortcut cancelShortcut,
         KeyboardShortcut changeModeShortcut,
-        KeyboardShortcut streamingShortcut)
+        KeyboardShortcut streamingShortcut,
+        KeyboardShortcut? quickCaptureShortcut = null)
     {
         if (shortcut.IsEmpty) return null;
 
@@ -122,7 +124,11 @@ public static class ShortcutValidationService
         // Check against each of the four action shortcuts, skipping the one the
         // caller is setting. Order is the page's order, which is the order this
         // used to test them in.
-        var assigned = new[] { toggleShortcut, cancelShortcut, changeModeShortcut, streamingShortcut };
+        var assigned = new[]
+        {
+            toggleShortcut, cancelShortcut, changeModeShortcut, streamingShortcut,
+            quickCaptureShortcut ?? new KeyboardShortcut(),
+        };
         for (var i = 0; i < ActionRoles.Length; i++)
         {
             var (role, labelKey) = ActionRoles[i];

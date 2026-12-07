@@ -2822,4 +2822,40 @@
   <data name="app.unknown.error" xml:space="preserve">
     <value>发生未知错误</value>
   </data>
+  <data name="settings.shortcuts.quickCapture.enable.title" xml:space="preserve">
+    <value>快速捕捉</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.shortcut.title" xml:space="preserve">
+    <value>快捷键</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.title" xml:space="preserve">
+    <value>模式</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.subtitle" xml:space="preserve">
+    <value>使用的转录模式，控制模型、提示词和后处理。</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.current" xml:space="preserve">
+    <value>当前模式</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.enable.subtitle" xml:space="preserve">
+    <value>无需先切换到应用，即可录音并将转录保存到新的文本文件。</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.shortcut.subtitle" xml:space="preserve">
+    <value>在任意位置按下即可录音并保存到新的文本文件。</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.title" xml:space="preserve">
+    <value>文件夹</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.subtitle" xml:space="preserve">
+    <value>每次捕捉都会以新的文本文件保存在这里。</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.openFailed" xml:space="preserve">
+    <value>无法打开快速捕捉文件夹。{0}</value>
+  </data>
+  <data name="recording.success.savedToFile" xml:space="preserve">
+    <value>已保存到文件！</value>
+  </data>
+  <data name="errors.quickCaptureSaveFailed" xml:space="preserve">
+    <value>无法保存快速捕捉文件。文本已复制到剪贴板。</value>
+  </data>
 </root>

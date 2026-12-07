@@ -161,6 +161,12 @@ public partial class SettingsService
         public string? StreamingCloudTier { get; set; }
         public bool? StreamingFastFormatting { get; set; }
 
+        // Quick Capture (SettingsService.QuickCapture.cs)
+        public bool? QuickCaptureEnabled { get; set; }
+        public string? QuickCaptureShortcut { get; set; }
+        public string? QuickCaptureModeId { get; set; }
+        public string? QuickCaptureFolder { get; set; }
+
         // Recording overlay position (screen ratios)
         public double? RecordingOverlayXRatio { get; set; }
         public double? RecordingOverlayYRatio { get; set; }

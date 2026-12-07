@@ -2818,4 +2818,40 @@ You can re-download it later.</value>
   <data name="app.unknown.error" xml:space="preserve">
     <value>เกิดข้อผิดพลาดที่ไม่รู้จัก</value>
   </data>
+  <data name="settings.shortcuts.quickCapture.enable.title" xml:space="preserve">
+    <value>จับภาพด่วน</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.shortcut.title" xml:space="preserve">
+    <value>ทางลัด</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.title" xml:space="preserve">
+    <value>โหมด</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.subtitle" xml:space="preserve">
+    <value>โหมดการถอดเสียงที่ใช้ — ควบคุมโมเดล พรอมต์ และการประมวลผลหลัง</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.current" xml:space="preserve">
+    <value>โหมดปัจจุบัน</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.enable.subtitle" xml:space="preserve">
+    <value>บันทึกเสียงและบันทึกข้อความถอดเสียงลงในไฟล์ข้อความใหม่ — ไม่ต้องสลับไปที่แอปก่อน</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.shortcut.subtitle" xml:space="preserve">
+    <value>กดที่ใดก็ได้เพื่อบันทึกเสียงและบันทึกลงในไฟล์ข้อความใหม่</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.title" xml:space="preserve">
+    <value>โฟลเดอร์</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.subtitle" xml:space="preserve">
+    <value>การจับภาพแต่ละครั้งจะถูกบันทึกที่นี่เป็นไฟล์ข้อความใหม่</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.openFailed" xml:space="preserve">
+    <value>ไม่สามารถเปิดโฟลเดอร์ของจับภาพด่วนได้ {0}</value>
+  </data>
+  <data name="recording.success.savedToFile" xml:space="preserve">
+    <value>บันทึกลงไฟล์แล้ว!</value>
+  </data>
+  <data name="errors.quickCaptureSaveFailed" xml:space="preserve">
+    <value>ไม่สามารถบันทึกไฟล์ของจับภาพด่วนได้ คัดลอกข้อความไปยังคลิปบอร์ดแล้ว</value>
+  </data>
 </root>

@@ -2818,4 +2818,40 @@ Anda dapat mengunduhnya lagi nanti.</value>
   <data name="app.unknown.error" xml:space="preserve">
     <value>Terjadi kesalahan yang tidak diketahui</value>
   </data>
+  <data name="settings.shortcuts.quickCapture.enable.title" xml:space="preserve">
+    <value>Tangkap Cepat</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.shortcut.title" xml:space="preserve">
+    <value>Pintasan</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.title" xml:space="preserve">
+    <value>Mode transkripsi</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.subtitle" xml:space="preserve">
+    <value>Mode transkripsi yang digunakan — mengontrol model, prompt, dan pascaproses.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.current" xml:space="preserve">
+    <value>Mode saat ini</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.enable.subtitle" xml:space="preserve">
+    <value>Rekam dan simpan transkripsi ke file teks baru — tanpa perlu memfokuskan aplikasi terlebih dahulu.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.shortcut.subtitle" xml:space="preserve">
+    <value>Tekan di mana saja untuk merekam dan menyimpan ke file teks baru.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.title" xml:space="preserve">
+    <value>Folder penyimpanan</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.subtitle" xml:space="preserve">
+    <value>Setiap tangkapan disimpan di sini sebagai file teks baru.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.openFailed" xml:space="preserve">
+    <value>Tidak dapat membuka folder Tangkap Cepat. {0}</value>
+  </data>
+  <data name="recording.success.savedToFile" xml:space="preserve">
+    <value>Disimpan ke file!</value>
+  </data>
+  <data name="errors.quickCaptureSaveFailed" xml:space="preserve">
+    <value>Tidak dapat menyimpan file Tangkap Cepat. Teks telah disalin ke papan klip.</value>
+  </data>
 </root>

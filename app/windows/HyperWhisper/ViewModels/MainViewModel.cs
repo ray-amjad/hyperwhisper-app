@@ -86,6 +86,14 @@ public partial class MainViewModel : ViewModelBase
     private int _streamingSessionGeneration;
     private Services.ApplicationContext? _capturedApplicationContext;
     private Mode? _activeRecordingMode;
+
+    /// <summary>
+    /// The recording in progress was started by the Quick Capture shortcut, so its
+    /// transcript goes to a new text file instead of being pasted (macOS
+    /// QuickCaptureContext). Set by every successful start, read and cleared once
+    /// by the stop flow.
+    /// </summary>
+    private bool _quickCaptureSession;
     private AudioEnvironmentService.AudioEnvironmentState? _audioEnvironmentState;
 
     // DEBOUNCE MECHANISM: Track last toggle time to prevent rapid shortcut presses
@@ -252,6 +260,9 @@ public partial class MainViewModel : ViewModelBase
     public event EventHandler<ErrorToastEventArgs>? ShowErrorToastRequested;
     public event EventHandler<string>? ShowModeToastRequested;
     public event EventHandler? ShowCopiedRequested;
+
+    /// <summary>Quick Capture saved the transcript to a file: "Saved to file!".</summary>
+    public event EventHandler? ShowSavedToFileRequested;
 
     // =========================================================================
     // CANCEL RECORDING EVENTS
@@ -540,6 +551,19 @@ public partial class MainViewModel : ViewModelBase
         if (_settingsService.StreamingEnabled)
         {
             shortcuts["streaming"] = _settingsService.StreamingShortcut;
+        }
+
+        // Quick Capture has no default chord: it registers only once the user
+        // has turned it on AND recorded one. RegisterShortcuts drops it otherwise.
+        // A chord another action already owns (set while Quick Capture was off) is
+        // not registered twice; the Shortcuts page shows the clash on the row.
+        var quickCaptureShortcut = _settingsService.QuickCaptureShortcut;
+        if (_settingsService.QuickCaptureEnabled && !quickCaptureShortcut.IsEmpty)
+        {
+            if (shortcuts.Values.Any(s => s.Equals(quickCaptureShortcut)))
+                LoggingService.Warn($"Quick Capture shortcut {quickCaptureShortcut} duplicates another shortcut; not registered");
+            else
+                shortcuts["quickCapture"] = quickCaptureShortcut;
         }
 
         _shortcutService.AttachWindowIfNeeded();
@@ -856,6 +880,37 @@ public partial class MainViewModel : ViewModelBase
         StatusText = StatusTextAfterJob(StatusText, _jobStatusText, ready);
         _jobStatusText = null;
         return StatusText != ready;
+    }
+
+    /// <summary>
+    /// Saves a Quick Capture transcript to a new text file. On failure the text is
+    /// copied to the clipboard instead and the user is told, so nothing is lost
+    /// (macOS keeps its dialog open with the text for the same reason).
+    /// </summary>
+    private bool DeliverQuickCapture(string text)
+    {
+        // Onboarding owns every transcript while its window is open; a file is
+        // a delivery like any other.
+        if (TextDeliveryGate.IsSuppressed)
+        {
+            LoggingService.Info("Quick Capture: suppressed by TextDeliveryGate");
+            return false;
+        }
+
+        var result = QuickCaptureFileWriter.Write(_settingsService.QuickCaptureFolder, text, DateTime.Now);
+        if (result.IsSuccess)
+        {
+            // The file name only: the folder can carry the Windows user name.
+            LoggingService.Info($"Quick Capture: saved {System.IO.Path.GetFileName(result.Value)} ({text.Length} chars)");
+            return true;
+        }
+
+        LoggingService.Warn($"Quick Capture: save failed - {result.Error}");
+        var copied = _pasteService?.CopyToClipboard(text) ?? false;
+        var message = copied ? Loc.S("errors.quickCaptureSaveFailed") : Loc.S("errors.textNotDelivered");
+        StatusText = message;
+        ShowErrorToastRequested?.Invoke(this, new ErrorToastEventArgs(message, showSettingsButton: false));
+        return false;
     }
 
     private void ReportUndeliveredTranscript()
@@ -2051,6 +2106,9 @@ public partial class MainViewModel : ViewModelBase
                 if (CycleMode())
                     ShowModeToastRequested?.Invoke(this, SelectedMode?.Name ?? "Default");
                 break;
+            case "quickCapture":
+                await HandleQuickCaptureShortcutAsync();
+                break;
             case "streaming":
                 if (!_settingsService.StreamingEnabled || _hotkeyBlocked || IsTranscribing)
                     return;
@@ -2077,6 +2135,81 @@ public partial class MainViewModel : ViewModelBase
                 }
                 break;
         }
+    }
+
+    /// <summary>
+    /// The Quick Capture shortcut (macOS AudioRecordingManager.toggleQuickCapture):
+    /// the same toggle as the main shortcut, but the session's transcript is saved
+    /// to a new text file. Pressed during an ordinary recording, it stops that
+    /// recording and saves it to a file too, as on macOS.
+    /// </summary>
+    private async Task HandleQuickCaptureShortcutAsync()
+    {
+        if (!_settingsService.QuickCaptureEnabled || _hotkeyBlocked || IsTranscribing)
+            return;
+
+        if (IsStreamingActive())
+        {
+            ShowErrorToastRequested?.Invoke(this, new ErrorToastEventArgs(
+                "Stop streaming before starting a standard recording.",
+                showSettingsButton: false));
+            return;
+        }
+
+        // Same debounce as the toggle shortcut, and shared with it: the two
+        // drive one recorder.
+        if (_lastToggleTime.HasValue
+            && (DateTime.Now - _lastToggleTime.Value).TotalMilliseconds < DebounceIntervalMs)
+        {
+            LoggingService.Debug("Ignoring rapid Quick Capture press");
+            return;
+        }
+        _lastToggleTime = DateTime.Now;
+
+        if (IsRecording)
+        {
+            // A stop already in flight ignores this press; it keeps its own routing.
+            if (_isStoppingRecording)
+            {
+                LoggingService.Info("Quick Capture ignored - stop already in progress");
+                return;
+            }
+            await StopRecordingAndTranscribeAsync(quickCapture: true);
+            return;
+        }
+
+        await StartRecordingAsync(quickCapture: true);
+    }
+
+    /// <summary>
+    /// The Mode a Quick Capture records with: the one pinned in Settings when it
+    /// still exists, otherwise the selected mode ("Selected mode").
+    /// </summary>
+    private Mode? ResolveQuickCaptureMode()
+    {
+        var pinned = _settingsService.QuickCaptureModeId;
+        if (string.IsNullOrEmpty(pinned) || !Guid.TryParse(pinned, out var id))
+            return SelectedMode;
+
+        var mode = Modes.FirstOrDefault(m => m.Id == id);
+        if (mode == null)
+        {
+            LoggingService.Warn("Quick Capture: the pinned mode no longer exists; using the selected mode");
+            return SelectedMode;
+        }
+
+        // The model loader serves the SELECTED mode (LoadModelAsync), and a start
+        // that loads follows the selection. So a pinned local mode is used only
+        // when its engine is already warm; otherwise the capture records with the
+        // selected mode rather than load one model and transcribe with another.
+        if (!ReferenceEquals(mode, SelectedMode)
+            && mode.ProviderType != "cloud"
+            && !IsLocalProviderReady(mode))
+        {
+            LoggingService.Warn("Quick Capture: the pinned local mode's model is not loaded; using the selected mode");
+            return SelectedMode;
+        }
+        return mode;
     }
 
     private void OnShortcutReleased(object? sender, KeyboardShortcutService.ShortcutEventArgs e)
@@ -2166,7 +2299,11 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
-    public async Task StartRecordingAsync()
+    /// <param name="quickCapture">
+    /// Started by the Quick Capture shortcut: record with its pinned mode and save
+    /// the transcript to a text file instead of pasting it.
+    /// </param>
+    public async Task StartRecordingAsync(bool quickCapture = false)
     {
         // ONBOARDING EXCLUSIVITY. The global toggle shortcut is a process-wide
         // WH_KEYBOARD_LL hook, so WPF modality cannot reach it: without this guard
@@ -2200,7 +2337,8 @@ public partial class MainViewModel : ViewModelBase
             return;
         }
 
-        if (SelectedMode == null)
+        var recordingMode = quickCapture ? ResolveQuickCaptureMode() : SelectedMode;
+        if (recordingMode == null)
         {
             LoggingService.Warn($"StartRecordingAsync: No mode selected - ModeCount={Modes.Count}");
             ShowErrorToastRequested?.Invoke(this, new ErrorToastEventArgs(
@@ -2211,7 +2349,6 @@ public partial class MainViewModel : ViewModelBase
 
         // No local trial gate — local transcription is unlimited (open source).
 
-        var recordingMode = SelectedMode;
         _activeRecordingMode = recordingMode;
 
         LoggingService.LogPerformanceMarker("Recording", "StartRecordingAsync invoked");
@@ -2275,6 +2412,10 @@ public partial class MainViewModel : ViewModelBase
         }
 
         IsRecording = true;
+        // Every successful start decides the routing afresh, so a Quick Capture
+        // that was cancelled can never route a later ordinary recording to a file.
+        _quickCaptureSession = quickCapture;
+        if (quickCapture) LoggingService.Info("Quick Capture: recording started");
         ShowJobStatus("recording.state.recording");
         SoundEffectsService.Instance.PlayStartSound();
         _audioEnvironmentState = AudioEnvironmentService.Instance.PrepareForRecording(audioRestoreClaim!);
@@ -2517,7 +2658,11 @@ public partial class MainViewModel : ViewModelBase
 
 
     [RelayCommand]
-    public async Task StopRecordingAndTranscribeAsync()
+    /// <param name="quickCapture">
+    /// Stopped by the Quick Capture shortcut: save this recording to a text file
+    /// even if an ordinary shortcut started it (macOS does the same).
+    /// </param>
+    public async Task StopRecordingAndTranscribeAsync(bool quickCapture = false)
     {
         if (_isStreamingStarting)
         {
@@ -2548,6 +2693,8 @@ public partial class MainViewModel : ViewModelBase
         }
 
         _isStoppingRecording = true;
+        var isQuickCapture = quickCapture || _quickCaptureSession;
+        _quickCaptureSession = false;
 
         _durationTimer?.Stop();
         var hangWatch = Stopwatch.StartNew();
@@ -2698,9 +2845,15 @@ public partial class MainViewModel : ViewModelBase
                 textToProcess = TranscriptionTextProcessing.RemoveTrailingPeriod(textToProcess);
             }
 
+            // QUICK CAPTURE: a new text file gets the transcript before any
+            // paste-target adjustment (macOS hands Notes the same snapshot): the
+            // focused app's caret must not lower-case a fresh file's first letter,
+            // and the trailing space is for consecutive pastes.
+            var quickCaptureText = textToProcess;
+
             // AUTOCAPITALIZE INSERT — mirrors macOS RecordingTranscriptionFlow+StopRecording.swift.
             // Streaming insert paths are intentionally NOT modified — same MVP boundary as macOS.
-            if (SettingsService.Instance.AutocapitalizeInsert)
+            if (!isQuickCapture && SettingsService.Instance.AutocapitalizeInsert)
             {
                 var ctx = TextFieldContextHelper.GetFocusedElementContext();
                 textToProcess = TranscriptionTextProcessing.ApplyAutocapitalize(textToProcess, ctx);
@@ -2712,7 +2865,13 @@ public partial class MainViewModel : ViewModelBase
             // Stays false on the auto-paste-disabled branch, which reports its
             // own refused copy below.
             var autoPasteLostTranscript = false;
-            if (SettingsService.Instance.AutoPasteEnabled)
+            var savedToQuickCaptureFile = false;
+            if (isQuickCapture)
+            {
+                // Saved whether or not auto-paste is on, as macOS saves to Notes.
+                savedToQuickCaptureFile = DeliverQuickCapture(quickCaptureText);
+            }
+            else if (SettingsService.Instance.AutoPasteEnabled)
             {
                 (pasteResult, autoPasteLostTranscript) = DeliverAutoPasteOverride != null
                     ? await DeliverAutoPasteOverride(spacedText)
@@ -2737,7 +2896,10 @@ public partial class MainViewModel : ViewModelBase
             // CLIPBOARD PRESERVATION - STEP 2: Schedule clipboard restoration.
             // SecureFieldSkipped intentionally left the transcription on the clipboard
             // for manual paste — restoring the old clipboard would wipe it. Skip restore.
-            if (pasteResult != SmartPasteResult.SecureFieldSkipped)
+            // A failed Quick Capture save left the text on the clipboard as its
+            // only copy, so the restore must not take it back either.
+            if (pasteResult != SmartPasteResult.SecureFieldSkipped
+                && !(isQuickCapture && !savedToQuickCaptureFile))
             {
                 _pasteService?.ScheduleClipboardRestore();
             }
@@ -2771,7 +2933,19 @@ public partial class MainViewModel : ViewModelBase
             // NOT on an await here: an await kept the hotkey blocked until the
             // animation ended and dropped a quick second dictation (#983). The
             // finally below now runs at once, and the overlay's next show cancels the hide.
-            if (!ShowPasteEndState(pasteResult))
+            if (isQuickCapture)
+            {
+                if (savedToQuickCaptureFile)
+                {
+                    ShowSavedToFileRequested?.Invoke(this, EventArgs.Empty);
+                    HideOverlayAfterHoldRequested?.Invoke(this, DeferredOverlayHide.SuccessHold);
+                }
+                else
+                {
+                    HideOverlayRequested?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            else if (!ShowPasteEndState(pasteResult))
             {
                 // A failed Ctrl+V was normalised to CopiedToClipboard above (#905).
                 // Of what stays Failed, a refused clipboard write reached nothing
