@@ -92,6 +92,18 @@ public static class LinuxQuickCaptureFileWriter
     /// or transcript, only the exception type.
     /// </summary>
     public static PlatformResult<string> Write(string? folder, string? text, DateTime localTime)
+        => Write(folder, text, localTime, WriteAndFlush);
+
+    private static void WriteAndFlush(FileStream stream, byte[] bytes)
+    {
+        stream.Write(bytes, 0, bytes.Length);
+        stream.Flush(flushToDisk: true);
+    }
+
+    /// <summary>The write with its byte-writing step replaceable, so a test can fail it (a full disk)
+    /// after CreateNew has made the file.</summary>
+    internal static PlatformResult<string> Write(
+        string? folder, string? text, DateTime localTime, Action<FileStream, byte[]> writeBytes)
     {
         if (string.IsNullOrWhiteSpace(folder) || !Path.IsPathFullyQualified(folder))
             return PlatformResult<string>.Failure("quick_capture.folder_invalid", "No absolute Quick Capture folder is set.");
@@ -117,31 +129,44 @@ public static class LinuxQuickCaptureFileWriter
         {
             var name = attempt == 1 ? baseName : $"{stem} ({attempt.ToString(CultureInfo.InvariantCulture)}).txt";
             var path = Path.Combine(folder, name);
+            FileStream stream;
             try
             {
-                using (var stream = new FileStream(path, new FileStreamOptions
+                stream = new FileStream(path, new FileStreamOptions
                 {
                     Mode = FileMode.CreateNew,
                     Access = FileAccess.Write,
                     Share = FileShare.None,
                     UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite,
-                }))
-                {
-                    stream.Write(bytes, 0, bytes.Length);
-                    stream.Flush(flushToDisk: true);
-                }
-                return PlatformResult<string>.Success(path);
+                });
             }
             catch (IOException) when (File.Exists(path) || Directory.Exists(path))
             {
-                // Taken: try the next suffix.
+                // Only a failed open is a name collision: the name is taken, so try the next suffix.
+                continue;
             }
             catch (Exception exception)
             {
-                return PlatformResult<string>.Failure(
-                    "quick_capture.write_failed", $"Could not write the Quick Capture file ({exception.GetType().Name}).");
+                return WriteFailed(exception);
+            }
+
+            // The file is ours from here. A write or flush that fails (a full disk) is not a collision:
+            // the partial file is removed and the save fails, rather than leaving it behind and
+            // trying " (2)" and on, which would leave a trail of empty files.
+            try
+            {
+                using (stream) writeBytes(stream, bytes);
+                return PlatformResult<string>.Success(path);
+            }
+            catch (Exception exception)
+            {
+                try { File.Delete(path); } catch { /* Best effort: the failure below is what matters. */ }
+                return WriteFailed(exception);
             }
         }
         return PlatformResult<string>.Failure("quick_capture.no_free_name", "No free Quick Capture file name.");
     }
+
+    private static PlatformResult<string> WriteFailed(Exception exception) => PlatformResult<string>.Failure(
+        "quick_capture.write_failed", $"Could not write the Quick Capture file ({exception.GetType().Name}).");
 }

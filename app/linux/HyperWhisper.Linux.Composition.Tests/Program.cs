@@ -165,6 +165,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("Quick Capture saves the transcript to a new file and pastes nothing; the next recording pastes again", QuickCaptureSessionTests.SavesToANewFileWithoutPasting),
     ("Quick Capture during an ordinary recording stops it into a file", QuickCaptureSessionTests.OrdinaryRecordingRoutedIntoAFile),
     ("a failed Quick Capture save copies the text, keeps the copy and says so", QuickCaptureSessionTests.FailedSaveCopiesTheTextAndKeepsIt),
+    ("a Quick Capture transcript that processing empties is no speech, not a failed save", QuickCaptureSessionTests.EmptyAfterProcessingIsNoSpeech),
     ("Quick Capture records with its pinned mode while it exists, else the selected mode", QuickCaptureSessionTests.PinnedModeIsUsedWhileItExists),
     ("the Quick Capture file holds the macOS Notes snapshot (trailing period rule only)", QuickCaptureSessionTests.FileTextIsTheNotesSnapshot),
     ("a failed clipboard write shows Copy failed on the overlay and a paste-failed status line (#1703, #1402)", RecordingStatusAfterStopTests.FailedCopyShowsCopyFailed),

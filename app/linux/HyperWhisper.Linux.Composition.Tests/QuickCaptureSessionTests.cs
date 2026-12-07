@@ -84,6 +84,22 @@ static class QuickCaptureSessionTests
             $"the overlay showed {context.Overlay.Completion?.ToString() ?? "nothing"}, not Copied");
     });
 
+    // A transcript that processing leaves empty ("." with Remove trailing period) is no speech, as on
+    // macOS: no file, no empty clipboard copy, and no "couldn't save" toast.
+    public static Task EmptyAfterProcessingIsNoSpeech() => RunAsync(async context =>
+    {
+        context.Shell.Modes.Selected!.RemoveTrailingPeriod = true;
+        Check((await context.Session.StartQuickCaptureAsync()).IsSuccess, "the Quick Capture did not start");
+        var stopped = await context.Session.StopAsync();
+        Check(stopped.Result.IsFailure && stopped.Result.Error!.Code == "workflow.no_speech",
+            $"an empty capture returned {stopped.Result.Error?.Code ?? "success"}");
+        Check(!stopped.RestoreClipboard, "an empty capture asked for a clipboard restore");
+        Check(context.Clipboard.CopiedText is null, $"an empty capture copied '{context.Clipboard.CopiedText}'");
+        Check(!Directory.Exists(context.Folder) || Directory.GetFiles(context.Folder).Length == 0, "an empty capture wrote a file");
+        Check(context.Overlay.Error == LinuxRecordingOverlayError.NoSpeechDetected,
+            $"the overlay showed {context.Overlay.Error?.ToString() ?? "no error"}, not No speech");
+    }, transcript: ".");
+
     // Pinned mode: the capture records with it while it exists, and with the selected mode once deleted.
     public static Task PinnedModeIsUsedWhileItExists() => RunAsync(async context =>
     {
@@ -133,7 +149,7 @@ static class QuickCaptureSessionTests
         LinuxInteractionRecordingSession Session, QuickCaptureTestOverlay Overlay,
         FakeTextInjection WorkflowInjection, FakeTextInjection Clipboard);
 
-    private static async Task RunAsync(Func<Context, Task> body)
+    private static async Task RunAsync(Func<Context, Task> body, string transcript = Transcript)
     {
         var root = Path.Combine(Path.GetTempPath(), $"hw-quick-capture-{Guid.NewGuid():N}");
         Directory.CreateDirectory(root);
@@ -153,7 +169,7 @@ static class QuickCaptureSessionTests
             using var recorder = new StatusTestRecorder(root);
             using var devices = new StatusTestDevices();
             using var workflow = new TranscriptionWorkflow(
-                recorder, devices, new StatusTestTranscriber(), history, textInjection: workflowInjection);
+                recorder, devices, new StatusTestTranscriber { Text = transcript }, history, textInjection: workflowInjection);
             var settings = new PortableSettingsService(new MissingPrivateFiles(), Path.Combine(root, "settings.json"));
             using var shell = new ApplicationShellViewModel(database, settings, workflow, paths: paths);
             await shell.InitializeAsync();
@@ -196,7 +212,8 @@ sealed class QuickCaptureTestOverlay : ILinuxRecordingOverlayFeedback
     public void CancelConfirmationRequested() { }
     public void CancelConfirmationDismissed() { }
     public void Cancelled() { }
-    public void Failed(LinuxRecordingOverlayError error) { }
+    public LinuxRecordingOverlayError? Error { get; private set; }
+    public void Failed(LinuxRecordingOverlayError error) => Error = error;
     public void ModeChanged(LinuxOverlayModeLabel mode) { }
     public void MicSilenceChanged(LinuxOverlayMicrophoneLabel? microphone) { }
     public void Dispose() { }

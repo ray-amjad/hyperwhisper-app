@@ -104,6 +104,26 @@ static class QuickCaptureCardRenderTests
                     var error = Named<TextBlock>(window, "SettingsQuickCaptureKeyError");
                     if (string.IsNullOrEmpty(error.Text)) failures.Add("a chord the toggle owns was accepted for Quick Capture");
                     if (shell.Settings.QuickCaptureShortcutKey != "Q") failures.Add("a refused chord replaced the saved one");
+
+                    // Off, Quick Capture claims no chord: another recorder may take Ctrl+Alt+Q. Turning it
+                    // back on then flags the clash on the Quick Capture row.
+                    enable.IsChecked = false;
+                    await Settle();
+                    var changeMode = Named<TextBox>(window, "SettingsChangeModeKey");
+                    changeMode.Focus();
+                    changeMode.RaiseEvent(new KeyEventArgs
+                    {
+                        RoutedEvent = InputElement.KeyDownEvent, Key = Key.Q, KeyModifiers = KeyModifiers.Control | KeyModifiers.Alt,
+                    });
+                    await Settle();
+                    if (Find<TextBlock>(window, "SettingsChangeModeKeyError") is { Text.Length: > 0 } blocked)
+                        failures.Add($"a disabled Quick Capture's chord blocked Change mode: '{blocked.Text}'");
+                    if (shell.Settings.ChangeModeShortcutKey != "Q" || shell.Settings.ChangeModeShortcutModifiers != "Control, Alt")
+                        failures.Add($"Change mode did not take Ctrl+Alt+Q while Quick Capture was off ({shell.Settings.ChangeModeShortcutModifiers}+{shell.Settings.ChangeModeShortcutKey})");
+                    enable.IsChecked = true;
+                    await Settle();
+                    if (Find<TextBlock>(window, "SettingsQuickCaptureKeyError") is not { Text.Length: > 0 })
+                        failures.Add("turning Quick Capture on over Change mode's chord flagged no clash");
                     exit = failures.Count == 0 ? 0 : 1;
                 }
                 catch (Exception exception) { Console.Error.WriteLine(exception); exit = 2; }

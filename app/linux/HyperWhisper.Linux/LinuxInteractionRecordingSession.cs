@@ -530,6 +530,7 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
 
     internal const string QuickCaptureSavedStatus = "Transcription saved to a Quick Capture file";
     internal const string QuickCaptureSaveFailedCode = "quick_capture.save_failed";
+    private const string NoSpeechCode = "workflow.no_speech";
 
     /// <summary>
     /// QUICK CAPTURE: the workflow transcribes and saves History as usual, but pastes and copies nothing
@@ -543,13 +544,19 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
     {
         var request = BuildRequest() with { DeliverText = false };
         var result = await _workflow.StopAndTranscribeAsync(request, cancellationToken);
-        if (!result.IsSuccess || string.IsNullOrWhiteSpace(result.Text))
+        if (!result.IsSuccess)
             return (new(PlatformResult.Failure(FailureCodeFor(_workflow.Snapshot.ErrorCode),
                 result.Failure?.Message ?? "Transcription failed."), false), null);
 
-        var text = QuickCaptureText(result.Text, request);
-        var written = LinuxQuickCaptureFileWriter.Write(
-            LinuxQuickCaptureFileWriter.ResolveFolder(_viewModel.Settings.QuickCaptureFolder), text, _localNow());
+        var text = QuickCaptureText(result.Text ?? string.Empty, request);
+        // Processing can leave nothing ("Um." with filler removal, "." with Remove trailing period).
+        // That is no speech, as macOS's throwIfNoSpeech treats it, not a failed save with an empty copy.
+        if (string.IsNullOrWhiteSpace(text))
+            return (new(PlatformResult.Failure(NoSpeechCode, "No speech was detected."), false), null);
+        // Off the UI thread: the folder may be a slow or network mount, and the flush waits on the disk.
+        var folder = LinuxQuickCaptureFileWriter.ResolveFolder(_viewModel.Settings.QuickCaptureFolder);
+        var now = _localNow();
+        var written = await Task.Run(() => LinuxQuickCaptureFileWriter.Write(folder, text, now), CancellationToken.None);
         if (written.IsSuccess)
         {
             _viewModel.Status.Success(QuickCaptureSavedStatus);
@@ -846,7 +853,7 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
     // A silent recording reads "No speech detected", not "Transcription failed" (#1742).
     // Every other workflow failure keeps the one transcription-failed code.
     internal static string FailureCodeFor(string? workflowErrorCode) =>
-        workflowErrorCode == "workflow.no_speech" ? workflowErrorCode : "workflow.transcription_failed";
+        workflowErrorCode == NoSpeechCode ? workflowErrorCode : "workflow.transcription_failed";
 
     private Task ReportAsync(DiagnosticComponent component, DiagnosticOutcome outcome) =>
         _diagnostics?.ReportAsync(component, outcome) ?? Task.CompletedTask;

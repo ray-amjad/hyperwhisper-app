@@ -1242,7 +1242,11 @@ public partial class MainWindow : Window
         var cancel = ParseShortcut(settings.CancelShortcutModifiers, settings.CancelShortcutKey);
         var changeMode = ParseShortcut(settings.ChangeModeShortcutModifiers, settings.ChangeModeShortcutKey);
         var streaming = ParseShortcut(settings.StreamingShortcutModifiers, settings.StreamingShortcutKey);
-        var quickCapture = ParseShortcut(settings.QuickCaptureShortcutModifiers, settings.QuickCaptureShortcutKey);
+        // Quick Capture is parsed only while it is on: a stored chord it cannot use must not stop the
+        // other shortcuts from registering while the feature is off.
+        var quickCapture = settings.QuickCaptureEnabled
+            ? ParseShortcut(settings.QuickCaptureShortcutModifiers, settings.QuickCaptureShortcutKey)
+            : PlatformResult<GlobalShortcut?>.Success(null);
         var shortcutFailure = new[] { toggle, cancel, changeMode, streaming, quickCapture }.FirstOrDefault(item => item.IsFailure);
         if (shortcutFailure?.Error is { } shortcutError)
         {
@@ -2021,13 +2025,15 @@ public partial class MainWindow : Window
             ("changeMode", "settings.shortcuts.changeMode.label"),
             ("streaming", "settings.shortcuts.streaming.label"),
             // Windows checks the Quick Capture chord against the four (ShortcutValidationService).
-            // It is guarded even while Quick Capture is off, so turning it on never meets a clash.
+            // Its chord blocks the others only while it is on: a disabled feature claims no chord, and
+            // turning it on with a clash is flagged by UpdateQuickCaptureConflict and by registration.
             ("quickCapture", "settings.shortcuts.quickCapture.enable.title"),
         ];
 
         foreach (var (tag, labelKey) in guarded)
         {
             if (tag == editingTag) continue;
+            if (tag == "quickCapture" && !_viewModel.Settings.QuickCaptureEnabled) continue;
             var other = ShortcutRoles.FirstOrDefault(item => item.Tag == tag);
             if (other.Box is null) continue;
 
