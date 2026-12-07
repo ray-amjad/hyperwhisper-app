@@ -14,6 +14,11 @@ public sealed record LinuxInteractionConfiguration(
     public bool StreamingEnabled { get; init; }
     public GlobalShortcut? SessionCancelShortcut { get; init; } = new(
         ShortcutModifiers.None, new ShortcutKeyCode("Escape"));
+    /// <summary>Quick Capture (macOS parity): records like the toggle, but the transcript is saved to a
+    /// new text file instead of being pasted. It has no default chord, as on macOS, and is registered
+    /// only while <see cref="QuickCaptureEnabled"/> is on and a chord is set.</summary>
+    public GlobalShortcut? QuickCaptureShortcut { get; init; }
+    public bool QuickCaptureEnabled { get; init; }
 
     public static LinuxInteractionConfiguration Default { get; } = new(
         new GlobalShortcut(ShortcutModifiers.Control | ShortcutModifiers.Alt),
@@ -64,6 +69,14 @@ public interface IInteractionRecordingSession
         return true;
     }
     void DismissCancelConfirmation() { }
+    /// <summary>Starts a batch recording whose transcript goes to a Quick Capture text file instead of
+    /// being pasted. Every start decides that routing afresh, so a cancelled capture never routes a
+    /// later ordinary recording to a file.</summary>
+    ValueTask<PlatformResult> StartQuickCaptureAsync(CancellationToken cancellationToken = default) =>
+        StartAsync(InteractionRecordingKind.Batch, cancellationToken);
+    /// <summary>The open batch recording is saved to a Quick Capture file when it stops: the Quick
+    /// Capture shortcut pressed during an ordinary recording stops it into a file, as on macOS.</summary>
+    void RouteToQuickCapture() { }
 }
 
 internal interface IInteractionDurationScheduler
@@ -103,6 +116,7 @@ public sealed class LinuxInteractionCoordinator : IDisposable
     public const string ChangeModeActionName = "change-mode";
     public const string StreamingActionName = "streaming-transcription";
     public const string SessionCancelActionName = "session-cancel-transcription";
+    public const string QuickCaptureActionName = "quick-capture";
 
     private readonly IGlobalShortcutService _shortcuts;
     private readonly IPushToTalkMonitor _pushToTalk;
@@ -270,6 +284,7 @@ public sealed class LinuxInteractionCoordinator : IDisposable
         Add(values, CancelActionName, configuration.CancelShortcut);
         Add(values, ChangeModeActionName, configuration.ChangeModeShortcut);
         if (configuration.StreamingEnabled) Add(values, StreamingActionName, configuration.StreamingShortcut);
+        if (configuration.QuickCaptureEnabled) Add(values, QuickCaptureActionName, configuration.QuickCaptureShortcut);
         if (includeSessionCancel && configuration.SessionCancelShortcut is { } sessionCancel)
             values.Add(new(SessionCancelActionName, sessionCancel));
         return values;
@@ -346,6 +361,14 @@ public sealed class LinuxInteractionCoordinator : IDisposable
             case StreamingActionName:
                 HandleStreamingShortcut();
                 break;
+            case QuickCaptureActionName:
+                // The toggle's own rules, with the file routing (macOS toggleQuickCapture).
+                if (IsStreamingStartPending())
+                    RaiseFailure(new PlatformError("interaction.batch_while_streaming_starting", "Quick Capture cannot start while live transcription is connecting."));
+                else if (!_recording.HasOpenSession) Dispatch(token => StartCoreAsync(InteractionRecordingKind.Batch, token, quickCapture: true));
+                else if (!_recording.IsStreaming) Dispatch(StopIntoQuickCaptureCoreAsync);
+                else RaiseFailure(new PlatformError("interaction.batch_while_streaming", "Use the live-transcription shortcut to stop live transcription."));
+                break;
             case CancelActionName when _recording.HasOpenSession:
             case SessionCancelActionName when _recording.HasOpenSession:
                 Dispatch(CancelCoreAsync);
@@ -362,7 +385,8 @@ public sealed class LinuxInteractionCoordinator : IDisposable
     }
 
     private static bool IsInteractionAction(string name) => name is
-        ToggleActionName or CancelActionName or ChangeModeActionName or StreamingActionName or SessionCancelActionName;
+        ToggleActionName or CancelActionName or ChangeModeActionName or StreamingActionName or SessionCancelActionName
+            or QuickCaptureActionName;
 
     private void OnPushToTalkPressed(object? sender, EventArgs args)
     {
@@ -463,9 +487,23 @@ public sealed class LinuxInteractionCoordinator : IDisposable
         finally { _operation.Release(); }
     }
 
+    public Task StartQuickCaptureAsync(CancellationToken cancellationToken = default) =>
+        RunGuardedAsync(token => StartCoreAsync(InteractionRecordingKind.Batch, token, quickCapture: true), cancellationToken);
+
+    /// <summary>The Quick Capture shortcut during an ordinary batch recording: that recording stops and
+    /// is saved to a file. Decided inside the serialized operation, so a stop that already ran (or a
+    /// stream started since the press) is never re-routed.</summary>
+    private ValueTask StopIntoQuickCaptureCoreAsync(CancellationToken cancellationToken)
+    {
+        if (!_recording.HasOpenSession || _recording.IsStreaming) return ValueTask.CompletedTask;
+        _recording.RouteToQuickCapture();
+        return StopCoreAsync(cancellationToken);
+    }
+
     private async ValueTask StartCoreAsync(
         InteractionRecordingKind kind,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool quickCapture = false)
     {
         if (kind == InteractionRecordingKind.Streaming && !_configuration.StreamingEnabled)
         {
@@ -475,11 +513,18 @@ public sealed class LinuxInteractionCoordinator : IDisposable
             return;
         }
         if (_recording.HasOpenSession) return;
-        _textInjection.CaptureTarget();
-        _textInjection.StartSession();
+        // Quick Capture pastes nothing, so it captures no target and leaves the clipboard session (and
+        // any restore a previous dictation scheduled) untouched.
+        if (!quickCapture)
+        {
+            _textInjection.CaptureTarget();
+            _textInjection.StartSession();
+        }
         try
         {
-            var started = await _recording.StartAsync(kind, cancellationToken);
+            var started = quickCapture
+                ? await _recording.StartQuickCaptureAsync(cancellationToken)
+                : await _recording.StartAsync(kind, cancellationToken);
             if (started.IsSuccess)
             {
                 var sessionCancel = ArmSessionCancel();
@@ -498,7 +543,7 @@ public sealed class LinuxInteractionCoordinator : IDisposable
             if (!_recording.HasOpenSession)
             {
                 _textInjection.EndSession();
-                _ = await _textInjection.RestoreClipboardImmediatelyAsync(CancellationToken.None);
+                if (!quickCapture) _ = await _textInjection.RestoreClipboardImmediatelyAsync(CancellationToken.None);
                 _pushToTalk.ResetToIdle();
             }
         }

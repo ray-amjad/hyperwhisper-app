@@ -1,6 +1,7 @@
 using HyperWhisper.Data.Entities;
 using HyperWhisper.Linux.Platform.Audio;
 using HyperWhisper.Linux.Platform.Desktop;
+using HyperWhisper.Linux.Platform.Files;
 using HyperWhisper.LiveStreaming;
 using HyperWhisper.Platform.Abstractions;
 using HyperWhisper.Platform.Abstractions.Audio;
@@ -34,6 +35,12 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
     private IAudioEnvironmentSession? _audioEnvironment;
     private int _audioPrepared;
     private bool _streaming;
+    /// <summary>This batch recording saves its transcript to a Quick Capture text file instead of
+    /// pasting it (macOS QuickCaptureContext). Set by a Quick Capture start or by the Quick Capture
+    /// shortcut during an ordinary recording; every start decides it afresh and ClearSession drops it.</summary>
+    private bool _quickCapture;
+    private readonly Func<string, string> _text;
+    private readonly Func<DateTime> _localNow;
     private bool _showingCancelConfirmation;
     private TextInjectionOutcome? _lastInjectionOutcome;
     private readonly object _liveDeliveryGate = new();
@@ -67,8 +74,12 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
         HistoryRepository history,
         ILinuxRecordingOverlayFeedback overlay,
         LinuxLifecycleDiagnostics? diagnostics = null,
-        MicSilenceWatcher? micSilence = null)
+        MicSilenceWatcher? micSilence = null,
+        Func<string, string>? text = null,
+        Func<DateTime>? localNow = null)
     {
+        _text = text ?? FallbackText;
+        _localNow = localNow ?? (() => DateTime.Now);
         _viewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
         _workflow = workflow ?? throw new ArgumentNullException(nameof(workflow));
         _services = services ?? throw new ArgumentNullException(nameof(services));
@@ -193,11 +204,29 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
     public bool HasAudioToRestore => Volatile.Read(ref _audioPrepared) != 0
         || _services.AudioEnvironment is LinuxAudioEnvironmentService { HasPendingRestore: true };
 
-    public async ValueTask<PlatformResult> StartAsync(
+    public ValueTask<PlatformResult> StartAsync(
         InteractionRecordingKind kind,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) => StartAsync(kind, quickCapture: false, cancellationToken);
+
+    public ValueTask<PlatformResult> StartQuickCaptureAsync(CancellationToken cancellationToken = default) =>
+        StartAsync(InteractionRecordingKind.Batch, quickCapture: true, cancellationToken);
+
+    /// <summary>The Quick Capture shortcut pressed during an ordinary batch recording: it stops into a
+    /// file, as on macOS. A live stream is never re-routed.</summary>
+    public void RouteToQuickCapture()
     {
-        try { return await StartCoreAsync(kind, cancellationToken); }
+        if (!_streaming && HasOpenSession) _quickCapture = true;
+    }
+
+    /// <summary>The recording in progress saves to a Quick Capture file.</summary>
+    public bool IsQuickCapture => _quickCapture;
+
+    private async ValueTask<PlatformResult> StartAsync(
+        InteractionRecordingKind kind,
+        bool quickCapture,
+        CancellationToken cancellationToken)
+    {
+        try { return await StartCoreAsync(kind, quickCapture, cancellationToken); }
         catch (OperationCanceledException)
         {
             await ReportAsync(DiagnosticComponent.Audio, DiagnosticOutcome.Cancelled);
@@ -220,13 +249,17 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
 
     private async ValueTask<PlatformResult> StartCoreAsync(
         InteractionRecordingKind kind,
+        bool quickCapture,
         CancellationToken cancellationToken)
     {
         await ReportAsync(DiagnosticComponent.Audio, DiagnosticOutcome.Started);
         if (kind == InteractionRecordingKind.Streaming && !_viewModel.Settings.StreamingEnabled)
             return PlatformResult.Failure("interaction.streaming_disabled", "Enable live transcription before starting a streaming session.");
         if (IsActive) return PlatformResult.Failure("interaction.already_recording", "A transcription is already active.");
-        _mode = _viewModel.Modes.Selected ?? _viewModel.Modes.Items.FirstOrDefault(item => item.IsDefault)
+        // Quick Capture records with its pinned mode when that mode still exists, else the selected
+        // one ("Selected mode"), as macOS and Windows do.
+        _mode = (quickCapture ? PinnedQuickCaptureMode() : null)
+            ?? _viewModel.Modes.Selected ?? _viewModel.Modes.Items.FirstOrDefault(item => item.IsDefault)
             ?? _viewModel.Modes.Items.FirstOrDefault();
         if (_mode is null)
         {
@@ -262,6 +295,7 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
             await ReportAsync(DiagnosticComponent.Portal, DiagnosticOutcome.Succeeded);
 
         _streaming = kind == InteractionRecordingKind.Streaming;
+        _quickCapture = quickCapture && !_streaming;
         if (_streaming)
         {
             BeginLiveDelivery();
@@ -418,7 +452,10 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
             _overlay.Transcribing();
             if (_viewModel.Settings.EnableSoundEffects) _ = _services.SoundEffects.Play(SoundEffect.RecordingStopped);
             InteractionStopOutcome outcome;
+            LinuxRecordingOverlayCompletion? quickCaptureCompletion = null;
             if (_streaming) outcome = await StopStreamingAsync(cancellationToken);
+            else if (_quickCapture)
+                (outcome, quickCaptureCompletion) = await StopIntoQuickCaptureFileAsync(cancellationToken);
             else
             {
                 var result = await _workflow.StopAndTranscribeAsync(BuildRequest(), cancellationToken);
@@ -435,7 +472,15 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
                     await ReportInjectionAsync(injectionOutcome);
                 }
             }
-            if (outcome.Result.IsSuccess)
+            if (quickCaptureCompletion is { } savedOrCopied)
+            {
+                // The transcription itself succeeded; a failed save is the delivery's failure, reported
+                // by the toast the coordinator raises from the outcome, and the overlay says where the
+                // text went: "Saved to file!", "Copied!" (the clipboard fallback), or the copy failure.
+                await ReportAsync(DiagnosticComponent.Transcription, DiagnosticOutcome.Succeeded);
+                _overlay.Completed(savedOrCopied);
+            }
+            else if (outcome.Result.IsSuccess)
             {
                 await ReportAsync(DiagnosticComponent.Transcription, DiagnosticOutcome.Succeeded);
                 _overlay.Completed(MapCompletion(_lastInjectionOutcome));
@@ -478,6 +523,72 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
             }
         }
     }
+
+    internal const string QuickCaptureSavedStatus = "Transcription saved to a Quick Capture file";
+    internal const string QuickCaptureSaveFailedCode = "quick_capture.save_failed";
+
+    /// <summary>
+    /// QUICK CAPTURE: the workflow transcribes and saves History as usual, but pastes and copies nothing
+    /// (DeliverText=false); the transcript goes to a NEW text file instead. On a failed save the text is
+    /// copied to the clipboard so nothing is lost, and the clipboard restore is skipped so that copy is
+    /// kept (macOS keeps its dialog open with the text for the same reason). The restore is skipped on a
+    /// successful save too: nothing was written to the clipboard, so there is nothing to put back.
+    /// </summary>
+    private async ValueTask<(InteractionStopOutcome Outcome, LinuxRecordingOverlayCompletion? Completion)>
+        StopIntoQuickCaptureFileAsync(CancellationToken cancellationToken)
+    {
+        var request = BuildRequest() with { DeliverText = false };
+        var result = await _workflow.StopAndTranscribeAsync(request, cancellationToken);
+        if (!result.IsSuccess || string.IsNullOrWhiteSpace(result.Text))
+            return (new(PlatformResult.Failure(FailureCodeFor(_workflow.Snapshot.ErrorCode),
+                result.Failure?.Message ?? "Transcription failed."), false), null);
+
+        var text = QuickCaptureText(result.Text, request);
+        var written = LinuxQuickCaptureFileWriter.Write(
+            LinuxQuickCaptureFileWriter.ResolveFolder(_viewModel.Settings.QuickCaptureFolder), text, _localNow());
+        if (written.IsSuccess)
+        {
+            _viewModel.Status.Success(QuickCaptureSavedStatus);
+            return (new(PlatformResult.Success(), false), LinuxRecordingOverlayCompletion.SavedToFile);
+        }
+
+        PlatformResult copied;
+        try { copied = await _services.TextInjection.CopyToClipboardAsync(text, CancellationToken.None); }
+        catch { copied = PlatformResult.Failure("clipboard.write_failed", "The clipboard could not be written."); }
+        await ReportInjectionAsync(copied.IsSuccess ? TextInjectionOutcome.CopiedToClipboard : TextInjectionOutcome.Failed);
+        var message = _text(copied.IsSuccess ? "errors.quickCaptureSaveFailed" : "errors.textNotDelivered");
+        return (new(PlatformResult.Failure(QuickCaptureSaveFailedCode, message), false),
+            copied.IsSuccess ? LinuxRecordingOverlayCompletion.Copied : LinuxRecordingOverlayCompletion.CopyFailed);
+    }
+
+    /// <summary>
+    /// The text a Quick Capture file holds: the snapshot macOS hands Notes
+    /// (RecordingTranscriptionFlow+Delivery.swift notesText). The mode's Remove trailing period is
+    /// applied; autocapitalize-insert and the trailing paste space are not, because both are about the
+    /// focused app's caret and a fresh file has none.
+    /// </summary>
+    internal static string QuickCaptureText(string transcript, TranscriptionWorkflowRequest request)
+    {
+        var removeTrailingPeriod = request.OutputOptions?.RemoveTrailingPeriod
+            ?? request.SelectedMode?.RemoveTrailingPeriod == true;
+        var text = transcript.Trim();
+        return removeTrailingPeriod ? SharedCoreBridge.RemoveTrailingPeriod(text) : text;
+    }
+
+    private Mode? PinnedQuickCaptureMode()
+    {
+        var pinned = _viewModel.Settings.QuickCaptureModeId;
+        if (string.IsNullOrEmpty(pinned) || !Guid.TryParse(pinned, out var id)) return null;
+        return _viewModel.Modes.Items.FirstOrDefault(item => item.Id == id);
+    }
+
+    /// <summary>English for a session built without a catalog (tests); the window passes its own.</summary>
+    private static string FallbackText(string key) => key switch
+    {
+        "errors.quickCaptureSaveFailed" => "Couldn't save the Quick Capture file. The text was copied to the clipboard.",
+        "errors.textNotDelivered" => "HyperWhisper could not deliver the transcript: it was neither pasted nor copied to the clipboard. It is saved in History.",
+        _ => key,
+    };
 
     private async ValueTask<InteractionStopOutcome> StopStreamingAsync(CancellationToken cancellationToken)
     {
@@ -816,6 +927,7 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
         liveDelivery?.Dispose();
         _micSilence.Stop();
         _streaming = false;
+        _quickCapture = false;
         SetLiveCapture(false);
         _liveTranscript = null;
         _context = null;

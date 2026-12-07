@@ -21,6 +21,11 @@ public sealed class SettingsViewModel : ViewModelBase
     private string _changeModeShortcutKey = "Period";
     private string _streamingShortcutModifiers = "Control, Shift";
     private string _streamingShortcutKey = "Space";
+    private bool _quickCaptureEnabled;
+    private string _quickCaptureShortcutModifiers = "None";
+    private string _quickCaptureShortcutKey = string.Empty;
+    private string _quickCaptureModeId = string.Empty;
+    private string _quickCaptureFolder = string.Empty;
     private string _pushToTalkMode = "Disabled";
     private string _pushToTalkModifier = "LeftAlt";
     private string _pushToTalkShortcutModifiers = "None";
@@ -147,6 +152,28 @@ public sealed class SettingsViewModel : ViewModelBase
     /// <summary>The streaming shortcut as one readable combination, for the read-only box the
     /// Windows streaming page shows beside "Streaming shortcut".</summary>
     public string StreamingShortcutDisplay => FormatShortcut(_streamingShortcutModifiers, _streamingShortcutKey);
+
+    /// <summary>
+    /// Quick Capture (macOS SettingsManager.quickCapture*; Windows SettingsService.QuickCapture): a
+    /// shortcut that records from anywhere and saves the transcript to a new text file instead of
+    /// pasting it. Off by default, and the chord is unassigned ("None" + no key) until the user records
+    /// one, so it cannot collide with a shortcut another app already owns.
+    /// </summary>
+    public bool QuickCaptureEnabled { get => _quickCaptureEnabled; set => Set(ref _quickCaptureEnabled, value); }
+    public string QuickCaptureShortcutModifiers
+    {
+        get => _quickCaptureShortcutModifiers;
+        set => Set(ref _quickCaptureShortcutModifiers, value ?? string.Empty);
+    }
+    public string QuickCaptureShortcutKey
+    {
+        get => _quickCaptureShortcutKey;
+        set => Set(ref _quickCaptureShortcutKey, value ?? string.Empty);
+    }
+    /// <summary>The Mode a Quick Capture records with, as a Mode id; empty is "Selected mode".</summary>
+    public string QuickCaptureModeId { get => _quickCaptureModeId; set => Set(ref _quickCaptureModeId, value?.Trim() ?? string.Empty); }
+    /// <summary>The folder captures are saved to; empty is the platform default (a head resolves it).</summary>
+    public string QuickCaptureFolder { get => _quickCaptureFolder; set => Set(ref _quickCaptureFolder, value?.Trim() ?? string.Empty); }
     public string PushToTalkMode
     {
         get => _pushToTalkMode;
@@ -384,6 +411,11 @@ public sealed class SettingsViewModel : ViewModelBase
         ChangeModeShortcutKey = _settings.Get("changeModeShortcutKey", "Period") ?? "Period";
         StreamingShortcutModifiers = _settings.Get("streamingShortcutModifiers", "Control, Shift") ?? "Control, Shift";
         StreamingShortcutKey = _settings.Get("streamingShortcutKey", "Space") ?? "Space";
+        QuickCaptureEnabled = _settings.Get("quickCaptureEnabled", false);
+        QuickCaptureShortcutModifiers = _settings.Get("quickCaptureShortcutModifiers", "None") ?? "None";
+        QuickCaptureShortcutKey = _settings.Get("quickCaptureShortcutKey", string.Empty) ?? string.Empty;
+        QuickCaptureModeId = _settings.Get("quickCaptureModeId", string.Empty) ?? string.Empty;
+        QuickCaptureFolder = _settings.Get("quickCaptureFolder", string.Empty) ?? string.Empty;
         PushToTalkMode = _settings.Get("pushToTalkMode", "Disabled") ?? "Disabled";
         PushToTalkModifier = _settings.Get("pushToTalkModifier", "LeftAlt") ?? "LeftAlt";
         PushToTalkShortcutModifiers = _settings.Get("pushToTalkShortcutModifiers", "None") ?? "None";
@@ -442,6 +474,11 @@ public sealed class SettingsViewModel : ViewModelBase
             Status.Failure("settings.recordings_directory_relative", "Choose an absolute recordings directory.");
             return;
         }
+        if (QuickCaptureFolder.Length > 0 && !Path.IsPathFullyQualified(QuickCaptureFolder))
+        {
+            Status.Failure("settings.quick_capture_folder_relative", "Choose an absolute Quick Capture folder.");
+            return;
+        }
         var shortcutValidation = ValidateShortcuts();
         if (shortcutValidation.IsFailure)
         {
@@ -461,6 +498,11 @@ public sealed class SettingsViewModel : ViewModelBase
         _settings.Set("changeModeShortcutKey", ChangeModeShortcutKey);
         _settings.Set("streamingShortcutModifiers", StreamingShortcutModifiers);
         _settings.Set("streamingShortcutKey", StreamingShortcutKey);
+        _settings.Set("quickCaptureEnabled", QuickCaptureEnabled);
+        _settings.Set("quickCaptureShortcutModifiers", QuickCaptureShortcutModifiers);
+        _settings.Set("quickCaptureShortcutKey", QuickCaptureShortcutKey);
+        _settings.Set("quickCaptureModeId", QuickCaptureModeId);
+        _settings.Set("quickCaptureFolder", QuickCaptureFolder);
         _settings.Set("pushToTalkMode", PushToTalkMode);
         _settings.Set("pushToTalkModifier", PushToTalkModifier);
         _settings.Set("pushToTalkShortcutModifiers", PushToTalkShortcutModifiers);
@@ -515,6 +557,10 @@ public sealed class SettingsViewModel : ViewModelBase
         ChangeModeShortcutKey = "Period";
         StreamingShortcutModifiers = "Control, Shift";
         StreamingShortcutKey = "Space";
+        // macOS resets the Quick Capture chord with the others (it has no default, so it is cleared);
+        // the on/off switch, the pinned mode and the folder are preferences, not shortcuts, and stay.
+        QuickCaptureShortcutModifiers = "None";
+        QuickCaptureShortcutKey = string.Empty;
         PushToTalkMode = "Disabled";
         PushToTalkModifier = "LeftAlt";
         PushToTalkShortcutModifiers = "None";
@@ -534,6 +580,8 @@ public sealed class SettingsViewModel : ViewModelBase
             ("cancel", CancelShortcutModifiers, CancelShortcutKey),
             ("change mode", ChangeModeShortcutModifiers, ChangeModeShortcutKey),
             ("streaming", StreamingShortcutModifiers, StreamingShortcutKey),
+            // Checked only while it is on: a disabled Quick Capture registers nothing, as on Windows.
+            ("quick capture", QuickCaptureEnabled ? QuickCaptureShortcutModifiers : "None", QuickCaptureEnabled ? QuickCaptureShortcutKey : string.Empty),
         })
         {
             var parsed = ParseShortcut(item.Item2, item.Item3);

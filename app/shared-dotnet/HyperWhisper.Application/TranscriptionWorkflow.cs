@@ -645,7 +645,7 @@ public sealed class TranscriptionWorkflow : IDisposable
                     : await CompleteCancelledAsync(transcript, operation, audioPath, ownsAudio).ConfigureAwait(false);
 
             TextInjectionOutcome? injectionOutcome = null;
-            if (injectText && _textInjection is not null)
+            if (injectText && request.DeliverText && _textInjection is not null)
             {
                 try
                 {
