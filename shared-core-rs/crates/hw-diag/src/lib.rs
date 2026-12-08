@@ -151,15 +151,15 @@ fn is_word_char(c: char) -> bool {
     char_matches(&WORD, r"\A\w\z", c)
 }
 
-/// True when `c` joins the grapheme before it (Swift `Character` semantics,
-/// widened to every format character and spacing mark: a wider set only adds
-/// a candidate name to check).
+/// True when `c` joins the grapheme before it, Swift `Character` semantics
+/// (grapheme cluster break Extend, ZWJ or SpacingMark). A zero-width space,
+/// soft hyphen, BOM or word joiner does NOT join: Swift split before them.
 pub(crate) fn joins_previous_grapheme(c: char) -> bool {
     if c.is_ascii() {
         return false;
     }
     static JOINS: OnceLock<Option<regex::Regex>> = OnceLock::new();
-    char_matches(&JOINS, r"\A[\p{Grapheme_Extend}\p{Cf}\p{Mc}]\z", c)
+    char_matches(&JOINS, r"\A[\p{gcb=Extend}\p{gcb=ZWJ}\p{gcb=SpacingMark}]\z", c)
 }
 
 /// The characters ICU's `\b` skips: Grapheme_Extend and format (`Cf`).

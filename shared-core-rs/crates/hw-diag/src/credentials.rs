@@ -161,9 +161,13 @@ fn scrub_query_string_by_grapheme(query: &str) -> String {
     let mut start = 0;
     for cut in plain_separators(body, '&').into_iter().chain([body.len()]) {
         let pair = body.get(start..cut).unwrap_or("");
-        pairs.push(match grapheme_split(pair) {
-            None => scrub_free_text(pair),
-            Some((name, value)) => scrub_pair(name, value),
+        // A name that is sensitive by the byte split is honoured first, so this
+        // mode never redacts less than the byte split would.
+        let byte_name = pair.split_once('=').map(|(name, _)| name);
+        pairs.push(match (byte_name, grapheme_split(pair)) {
+            (Some(name), _) if is_sensitive_query_name(name) => format!("{name}={REDACTED}"),
+            (_, None) => scrub_free_text(pair),
+            (_, Some((name, value))) => scrub_pair(name, value),
         });
         start = cut + 1;
     }
@@ -454,6 +458,12 @@ mod tests {
     #[test]
     fn joined_separators_split_like_swift_characters() {
         assert_eq!(scrub_query_string("gsk_abcdefgh1234=\u{200D}"), "[redacted]=\u{200D}");
+        assert_eq!(scrub_query_string("password=\u{200B}hunter2abc"), "password=[redacted]");
+        assert_eq!(
+            scrub_query_string("token=\u{AD}abc123xyz&lang=en"),
+            "token=[redacted]&lang=en"
+        );
+        assert_eq!(scrub_query_string("key=\u{301}v"), "key=[redacted]");
         assert_eq!(
             scrub_query_string("token=abc&\u{301}x=hunter2abc"),
             "token=[redacted]"

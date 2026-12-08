@@ -877,6 +877,24 @@
       "expected": "token=[redacted]",
       "decision": "agreed",
       "note": "Swift split pairs on the & CHARACTER; one joined to a combining mark does not split, so token covers the rest"
+    },
+    {
+      "input": "password=\u200bhunter2abc",
+      "expected": "password=[redacted]",
+      "decision": "agreed",
+      "note": "a zero-width space does not join the = before it in Swift, so the split is a normal one"
+    },
+    {
+      "input": "token=\u00adabc123xyz&lang=en",
+      "expected": "token=[redacted]&lang=en",
+      "decision": "agreed",
+      "note": "same for a soft hyphen"
+    },
+    {
+      "input": "key=\u0301v",
+      "expected": "key=[redacted]",
+      "decision": "new",
+      "note": "Swift joined = with U+0301 and left this pair as free text; the byte-level name key is honoured too, so it is redacted (redacts more)"
     }
   ],
   "headerValue": [
