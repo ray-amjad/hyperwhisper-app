@@ -181,7 +181,7 @@ warnings are expected and harmless.
 
 `crates/hw-core/tests/conformance_coverage.rs` (part of `cargo test`) fails when
 a `shared-conformance/*.json` vector file has no consumer in one of the four
-heads: a Rust test or source, a Swift test under `app/macos/hyperwhisperTests`,
+heads (named in code; a comment-only mention does not count): a Rust test or source, a Swift test under `app/macos/hyperwhisperTests`,
 a .NET file under `app/shared-dotnet` or `app/linux`, and a Windows run (the
 SmokeTests `Program.cs`, or a project `windows-ci.yml` runs). Today's gaps are
 named in its `KNOWN_GAPS` list; it also fails when a listed gap has closed, so

@@ -24,11 +24,11 @@ case "$(uname -s)" in
     ;;
 esac
 
-# Find uniffi-bindgen-cs on PATH, or where `cargo install` puts it.
+# Find uniffi-bindgen-cs on PATH (on Linux, also where `cargo install` puts it).
 CS_BIN=""
 if command -v uniffi-bindgen-cs >/dev/null 2>&1; then
   CS_BIN="$(command -v uniffi-bindgen-cs)"
-elif [[ -x "${CARGO_HOME:-$HOME/.cargo}/bin/uniffi-bindgen-cs" ]]; then
+elif [[ "$OS" == linux && -x "${CARGO_HOME:-$HOME/.cargo}/bin/uniffi-bindgen-cs" ]]; then
   CS_BIN="${CARGO_HOME:-$HOME/.cargo}/bin/uniffi-bindgen-cs"
 fi
 

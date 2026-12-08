@@ -14,8 +14,10 @@
 //! |         | project run by `dotnet run --project` in `windows-ci.yml` whose `.cs`    |
 //! |         | files name it                                                            |
 //!
-//! "Naming the file" is a plain substring match on the file name (for example
-//! `stats-vectors.json`). It is deliberately coarse: it proves somebody wired the
+//! "Naming the file" means the file name (for example `stats-vectors.json`)
+//! appears in code, not only in a comment: a test whose comment says its
+//! expectations "come from" a vector file but that hard-codes them does not
+//! count. It is still deliberately coarse: it proves somebody wired the
 //! file in, not that every row is asserted; each per-area vector test owns that.
 //!
 //! Today's known gaps live in [`KNOWN_GAPS`]. The list is two-way strict:
@@ -56,6 +58,31 @@ const KNOWN_GAPS: &[(&str, Head, &str)] = &[
         "completion-vectors.json",
         Head::Windows,
         "no .NET consumer, so nothing to replay on Windows",
+    ),
+    // CompletionPolicyTests.swift spot-checks a hand-copied sample of the
+    // completion cases; it does not load the file.
+    (
+        "completion-vectors.json",
+        Head::Swift,
+        "the Swift test hand-copies a sample instead of loading the file",
+    ),
+    // The live socket frames are pinned by the Rust test only. The Swift, .NET
+    // and Windows tests copy the expected frames by hand (their comments point
+    // at the file) instead of loading it.
+    (
+        "live-frame-vectors.json",
+        Head::Swift,
+        "RustLiveStreamingStrategyTests hand-copies the expected frames",
+    ),
+    (
+        "live-frame-vectors.json",
+        Head::Dotnet,
+        "SharedCore.Tests hand-copies the expected frames",
+    ),
+    (
+        "live-frame-vectors.json",
+        Head::Windows,
+        "the SmokeTests replay hand-copies the expected frames",
     ),
     // The live-only model list is read by the .NET catalog bridge only. The
     // Rust core and the macOS app do not load it yet.
@@ -193,10 +220,28 @@ fn windows_sources(root: &Path) -> Vec<Source> {
     load(paths)
 }
 
+/// True when `file_name` appears in CODE on some line of `text`: not on a
+/// comment line (`//`, `///`, `/*`, ` * `) and not after a trailing `//`. A
+/// comment that only mentions a vector file ("expectations come from
+/// x-vectors.json") is not a consumer; a string literal that names it is.
+fn mentions_in_code(text: &str, file_name: &str) -> bool {
+    text.lines().any(|line| {
+        let trimmed = line.trim_start();
+        if trimmed.starts_with("//") || trimmed.starts_with("/*") || trimmed.starts_with('*') {
+            return false;
+        }
+        match (line.find(file_name), line.find("//")) {
+            (Some(at), Some(comment)) => at < comment,
+            (Some(_), None) => true,
+            (None, _) => false,
+        }
+    })
+}
+
 fn consumers<'a>(sources: &'a [Source], file_name: &str) -> Vec<&'a Path> {
     sources
         .iter()
-        .filter(|s| s.text.contains(file_name))
+        .filter(|s| mentions_in_code(&s.text, file_name))
         .map(|s| s.path.as_path())
         .collect()
 }
