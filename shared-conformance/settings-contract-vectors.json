@@ -1124,7 +1124,9 @@
       "nullable": false,
       "readAliases": [],
       "spellingDrift": false,
-      "trimmedRead": [],
+      "trimmedRead": [
+        "windows"
+      ],
       "type": "enum"
     },
     {
@@ -2722,6 +2724,18 @@
       "key": "microphone.selectedDevice",
       "platform": "macos",
       "value": null
+    },
+    {
+      "expect": {
+        "ok": {
+          "text": "geminiTranscribe"
+        }
+      },
+      "key": "streaming.cloudTier",
+      "platform": "windows",
+      "value": {
+        "text": " geminiTranscribe "
+      }
     }
   ],
   "toNative": [

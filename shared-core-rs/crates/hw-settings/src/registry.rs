@@ -427,7 +427,7 @@ pub static REGISTRY: &[SettingSpec] = &[
         .note("Known values nova-3-general and nova-3-medical. Free text, because Linux stores any text here (it also reuses the key for the local Parakeet version); Windows reads anything but nova-3-medical as nova-3-general. Linux's backup export writes null when unset."),
     spec("streaming.cloudTier", G::Streaming, T::Enum)
         .values(STREAMING_CLOUD_TIER)
-        .lenient_on(&[], WINDOWS)
+        .lenient_on(WINDOWS, WINDOWS)
         .mac("streamingCloudTier", D::Str("deepgramNova3"))
         .win("StreamingCloudTier", D::Str("deepgramNova3"))
         .linux("streaming.cloudTier", D::Str("deepgramNova3"))
