@@ -6221,6 +6221,187 @@ public func FfiConverterTypeHwRun_lower(_ value: HwRun) -> RustBuffer {
 
 
 /**
+ * One action's saved combo, in the page's order. Mirrors `ShortcutBinding`.
+ */
+public struct HwShortcutBinding {
+    /**
+     * The head's own identifier for the action.
+     */
+    public var action: String
+    /**
+     * The saved combo, or none.
+     */
+    public var chord: HwShortcutChord?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * The head's own identifier for the action.
+         */action: String, 
+        /**
+         * The saved combo, or none.
+         */chord: HwShortcutChord?) {
+        self.action = action
+        self.chord = chord
+    }
+}
+
+
+
+extension HwShortcutBinding: Equatable, Hashable {
+    public static func ==(lhs: HwShortcutBinding, rhs: HwShortcutBinding) -> Bool {
+        if lhs.action != rhs.action {
+            return false
+        }
+        if lhs.chord != rhs.chord {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(action)
+        hasher.combine(chord)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwShortcutBinding: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwShortcutBinding {
+        return
+            try HwShortcutBinding(
+                action: FfiConverterString.read(from: &buf), 
+                chord: FfiConverterOptionTypeHwShortcutChord.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwShortcutBinding, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.action, into: &buf)
+        FfiConverterOptionTypeHwShortcutChord.write(value.chord, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwShortcutBinding_lift(_ buf: RustBuffer) throws -> HwShortcutBinding {
+    return try FfiConverterTypeHwShortcutBinding.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwShortcutBinding_lower(_ value: HwShortcutBinding) -> RustBuffer {
+    return FfiConverterTypeHwShortcutBinding.lower(value)
+}
+
+
+/**
+ * One chord. Mirrors `ShortcutChord`. `key` is the head's own key name, with
+ * `Escape`, `Tab` and `F1`..`F24` spelled that way; empty for no key.
+ */
+public struct HwShortcutChord {
+    public var ctrl: Bool
+    public var alt: Bool
+    public var shift: Bool
+    /**
+     * Win on Windows, Super on Linux, Command on macOS.
+     */
+    public var meta: Bool
+    public var key: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(ctrl: Bool, alt: Bool, shift: Bool, 
+        /**
+         * Win on Windows, Super on Linux, Command on macOS.
+         */meta: Bool, key: String) {
+        self.ctrl = ctrl
+        self.alt = alt
+        self.shift = shift
+        self.meta = meta
+        self.key = key
+    }
+}
+
+
+
+extension HwShortcutChord: Equatable, Hashable {
+    public static func ==(lhs: HwShortcutChord, rhs: HwShortcutChord) -> Bool {
+        if lhs.ctrl != rhs.ctrl {
+            return false
+        }
+        if lhs.alt != rhs.alt {
+            return false
+        }
+        if lhs.shift != rhs.shift {
+            return false
+        }
+        if lhs.meta != rhs.meta {
+            return false
+        }
+        if lhs.key != rhs.key {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(ctrl)
+        hasher.combine(alt)
+        hasher.combine(shift)
+        hasher.combine(meta)
+        hasher.combine(key)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwShortcutChord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwShortcutChord {
+        return
+            try HwShortcutChord(
+                ctrl: FfiConverterBool.read(from: &buf), 
+                alt: FfiConverterBool.read(from: &buf), 
+                shift: FfiConverterBool.read(from: &buf), 
+                meta: FfiConverterBool.read(from: &buf), 
+                key: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwShortcutChord, into buf: inout [UInt8]) {
+        FfiConverterBool.write(value.ctrl, into: &buf)
+        FfiConverterBool.write(value.alt, into: &buf)
+        FfiConverterBool.write(value.shift, into: &buf)
+        FfiConverterBool.write(value.meta, into: &buf)
+        FfiConverterString.write(value.key, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwShortcutChord_lift(_ buf: RustBuffer) throws -> HwShortcutChord {
+    return try FfiConverterTypeHwShortcutChord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwShortcutChord_lower(_ value: HwShortcutChord) -> RustBuffer {
+    return FfiConverterTypeHwShortcutChord.lower(value)
+}
+
+
+/**
  * What the head's decode loop counted. Mirrors `no_speech::SignalAccumulation`.
  *
  * `sum_squares` and `peak` are over the absolute amplitude, so both are
@@ -14444,6 +14625,99 @@ extension HwRetentionUnit: Equatable, Hashable {}
 
 
 
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * The recorder's verdict on a captured chord. Mirrors `ShortcutVerdict`.
+ */
+
+public enum HwShortcutVerdict {
+    
+    /**
+     * Save it.
+     */
+    case accept
+    /**
+     * Nothing is held: not a capture yet.
+     */
+    case ignore
+    /**
+     * One modifier alone would steal ordinary typing.
+     */
+    case singleModifier
+    /**
+     * A key ordinary typing produces, with no modifier held.
+     */
+    case typingKey
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwShortcutVerdict: FfiConverterRustBuffer {
+    typealias SwiftType = HwShortcutVerdict
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwShortcutVerdict {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .accept
+        
+        case 2: return .ignore
+        
+        case 3: return .singleModifier
+        
+        case 4: return .typingKey
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwShortcutVerdict, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .accept:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .ignore:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .singleModifier:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .typingKey:
+            writeInt(&buf, Int32(4))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwShortcutVerdict_lift(_ buf: RustBuffer) throws -> HwShortcutVerdict {
+    return try FfiConverterTypeHwShortcutVerdict.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwShortcutVerdict_lower(_ value: HwShortcutVerdict) -> RustBuffer {
+    return FfiConverterTypeHwShortcutVerdict.lower(value)
+}
+
+
+
+extension HwShortcutVerdict: Equatable, Hashable {}
+
+
+
 
 /**
  * Why a bounded session refused a hypothesis. Mirrors
@@ -15482,6 +15756,30 @@ fileprivate struct FfiConverterOptionTypeHwModeIdentity: FfiConverterRustBuffer 
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeHwShortcutChord: FfiConverterRustBuffer {
+    typealias SwiftType = HwShortcutChord?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeHwShortcutChord.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeHwShortcutChord.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeModelsEntry: FfiConverterRustBuffer {
     typealias SwiftType = ModelsEntry?
 
@@ -16183,6 +16481,31 @@ fileprivate struct FfiConverterSequenceTypeHwRun: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeHwRun.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeHwShortcutBinding: FfiConverterRustBuffer {
+    typealias SwiftType = [HwShortcutBinding]
+
+    public static func write(_ value: [HwShortcutBinding], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeHwShortcutBinding.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [HwShortcutBinding] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [HwShortcutBinding]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeHwShortcutBinding.read(from: &buf))
         }
         return seq
     }
@@ -19207,6 +19530,50 @@ public func sanitizeVocabularyWord(word: String) -> String {
     )
 })
 }
+/**
+ * The first action other than `editing` whose saved combo is `candidate`, or
+ * none when the combo is free.
+ */
+public func shortcutFirstConflict(candidate: HwShortcutChord, editing: String?, bindings: [HwShortcutBinding]) -> String? {
+    return try!  FfiConverterOptionString.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_shortcut_first_conflict(
+        FfiConverterTypeHwShortcutChord.lower(candidate),
+        FfiConverterOptionString.lower(editing),
+        FfiConverterSequenceTypeHwShortcutBinding.lower(bindings),$0
+    )
+})
+}
+/**
+ * True for a key typing never produces: `Escape` and `F1`..`F24`.
+ */
+public func shortcutIsDedicatedKey(key: String) -> Bool {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_shortcut_is_dedicated_key(
+        FfiConverterString.lower(key),$0
+    )
+})
+}
+/**
+ * True when a STORED action shortcut must not stay live (#2114).
+ */
+public func shortcutIsUnsafeStored(chord: HwShortcutChord) -> Bool {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_shortcut_is_unsafe_stored(
+        FfiConverterTypeHwShortcutChord.lower(chord),$0
+    )
+})
+}
+/**
+ * The verdict on `modifier_count` held modifiers plus `key` (empty for none).
+ */
+public func shortcutVerdict(modifierCount: UInt32, key: String) -> HwShortcutVerdict {
+    return try!  FfiConverterTypeHwShortcutVerdict.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_shortcut_verdict(
+        FfiConverterUInt32.lower(modifierCount),
+        FfiConverterString.lower(key),$0
+    )
+})
+}
 public func sonioxBuildCreateRequest(params: TranscribeParams, fileId: String)throws  -> HttpRequest {
     return try  FfiConverterTypeHttpRequest.lift(try rustCallWithError(FfiConverterTypeHwTranscriptionError.lift) {
     uniffi_hyperwhisper_core_fn_func_soniox_build_create_request(
@@ -20162,6 +20529,18 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_func_sanitize_vocabulary_word() != 55760) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_shortcut_first_conflict() != 60536) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_shortcut_is_dedicated_key() != 49559) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_shortcut_is_unsafe_stored() != 1364) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_shortcut_verdict() != 52992) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_func_soniox_build_create_request() != 46958) {

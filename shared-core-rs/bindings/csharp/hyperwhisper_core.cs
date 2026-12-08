@@ -1310,6 +1310,14 @@ static class _UniFFILib {
     
     
     
+    
+    
+    
+    
+    
+    
+    
+    
 
     static _UniFFILib() {
         _UniFFILib.uniffiCheckContractApiVersion();
@@ -2344,6 +2352,22 @@ static class _UniFFILib {
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_sanitize_vocabulary_word(RustBuffer @word,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_shortcut_first_conflict(RustBuffer @candidate,RustBuffer @editing,RustBuffer @bindings,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern sbyte uniffi_hyperwhisper_core_fn_func_shortcut_is_dedicated_key(RustBuffer @key,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern sbyte uniffi_hyperwhisper_core_fn_func_shortcut_is_unsafe_stored(RustBuffer @chord,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_shortcut_verdict(uint @modifierCount,RustBuffer @key,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -3576,6 +3600,22 @@ static class _UniFFILib {
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_hyperwhisper_core_checksum_func_sanitize_vocabulary_word(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_shortcut_first_conflict(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_shortcut_is_dedicated_key(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_shortcut_is_unsafe_stored(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_shortcut_verdict(
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -5132,6 +5172,30 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_sanitize_vocabulary_word();
             if (checksum != 55760) {
                 throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_sanitize_vocabulary_word` checksum `55760`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_shortcut_first_conflict();
+            if (checksum != 60536) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_shortcut_first_conflict` checksum `60536`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_shortcut_is_dedicated_key();
+            if (checksum != 49559) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_shortcut_is_dedicated_key` checksum `49559`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_shortcut_is_unsafe_stored();
+            if (checksum != 1364) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_shortcut_is_unsafe_stored` checksum `1364`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_shortcut_verdict();
+            if (checksum != 52992) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_shortcut_verdict` checksum `52992`, library returned `{checksum}`");
             }
         }
         {
@@ -9385,6 +9449,103 @@ class FfiConverterTypeHwRun: FfiConverterRustBuffer<HwRun> {
             FfiConverterBoolean.INSTANCE.Write(value.@bold, stream);
             FfiConverterBoolean.INSTANCE.Write(value.@italic, stream);
             FfiConverterOptionalString.INSTANCE.Write(value.@link, stream);
+    }
+}
+
+
+
+/// <summary>
+/// One action's saved combo, in the page's order. Mirrors `ShortcutBinding`.
+/// </summary>
+/// <param name="action">
+/// The head's own identifier for the action.
+/// </param>
+/// <param name="chord">
+/// The saved combo, or none.
+/// </param>
+internal record HwShortcutBinding (
+    /// <summary>
+    /// The head's own identifier for the action.
+    /// </summary>
+    string @action, 
+    /// <summary>
+    /// The saved combo, or none.
+    /// </summary>
+    HwShortcutChord? @chord
+) {
+}
+
+class FfiConverterTypeHwShortcutBinding: FfiConverterRustBuffer<HwShortcutBinding> {
+    public static FfiConverterTypeHwShortcutBinding INSTANCE = new FfiConverterTypeHwShortcutBinding();
+
+    public override HwShortcutBinding Read(BigEndianStream stream) {
+        return new HwShortcutBinding(
+            @action: FfiConverterString.INSTANCE.Read(stream),
+            @chord: FfiConverterOptionalTypeHwShortcutChord.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HwShortcutBinding value) {
+        return 0
+            + FfiConverterString.INSTANCE.AllocationSize(value.@action)
+            + FfiConverterOptionalTypeHwShortcutChord.INSTANCE.AllocationSize(value.@chord);
+    }
+
+    public override void Write(HwShortcutBinding value, BigEndianStream stream) {
+            FfiConverterString.INSTANCE.Write(value.@action, stream);
+            FfiConverterOptionalTypeHwShortcutChord.INSTANCE.Write(value.@chord, stream);
+    }
+}
+
+
+
+/// <summary>
+/// One chord. Mirrors `ShortcutChord`. `key` is the head's own key name, with
+/// `Escape`, `Tab` and `F1`..`F24` spelled that way; empty for no key.
+/// </summary>
+/// <param name="meta">
+/// Win on Windows, Super on Linux, Command on macOS.
+/// </param>
+internal record HwShortcutChord (
+    bool @ctrl, 
+    bool @alt, 
+    bool @shift, 
+    /// <summary>
+    /// Win on Windows, Super on Linux, Command on macOS.
+    /// </summary>
+    bool @meta, 
+    string @key
+) {
+}
+
+class FfiConverterTypeHwShortcutChord: FfiConverterRustBuffer<HwShortcutChord> {
+    public static FfiConverterTypeHwShortcutChord INSTANCE = new FfiConverterTypeHwShortcutChord();
+
+    public override HwShortcutChord Read(BigEndianStream stream) {
+        return new HwShortcutChord(
+            @ctrl: FfiConverterBoolean.INSTANCE.Read(stream),
+            @alt: FfiConverterBoolean.INSTANCE.Read(stream),
+            @shift: FfiConverterBoolean.INSTANCE.Read(stream),
+            @meta: FfiConverterBoolean.INSTANCE.Read(stream),
+            @key: FfiConverterString.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HwShortcutChord value) {
+        return 0
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@ctrl)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@alt)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@shift)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@meta)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@key);
+    }
+
+    public override void Write(HwShortcutChord value, BigEndianStream stream) {
+            FfiConverterBoolean.INSTANCE.Write(value.@ctrl, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@alt, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@shift, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@meta, stream);
+            FfiConverterString.INSTANCE.Write(value.@key, stream);
     }
 }
 
@@ -14424,6 +14585,56 @@ class FfiConverterTypeHwRetentionUnit: FfiConverterRustBuffer<HwRetentionUnit> {
 
 
 /// <summary>
+/// The recorder's verdict on a captured chord. Mirrors `ShortcutVerdict`.
+/// </summary>
+internal enum HwShortcutVerdict: int {
+    
+    /// <summary>
+    /// Save it.
+    /// </summary>
+    Accept,
+    /// <summary>
+    /// Nothing is held: not a capture yet.
+    /// </summary>
+    Ignore,
+    /// <summary>
+    /// One modifier alone would steal ordinary typing.
+    /// </summary>
+    SingleModifier,
+    /// <summary>
+    /// A key ordinary typing produces, with no modifier held.
+    /// </summary>
+    TypingKey
+}
+
+class FfiConverterTypeHwShortcutVerdict: FfiConverterRustBuffer<HwShortcutVerdict> {
+    public static FfiConverterTypeHwShortcutVerdict INSTANCE = new FfiConverterTypeHwShortcutVerdict();
+
+    public override HwShortcutVerdict Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(HwShortcutVerdict), value)) {
+            return (HwShortcutVerdict)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwShortcutVerdict.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwShortcutVerdict value) {
+        return 4;
+    }
+
+    public override void Write(HwShortcutVerdict value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
 /// Why a bounded session refused a hypothesis. Mirrors
 /// `hw_text::AgreementError`.
 ///
@@ -15383,6 +15594,37 @@ class FfiConverterOptionalTypeHwModeIdentity: FfiConverterRustBuffer<HwModeIdent
         } else {
             stream.WriteByte(1);
             FfiConverterTypeHwModeIdentity.INSTANCE.Write((HwModeIdentity)value, stream);
+        }
+    }
+}
+
+
+
+
+class FfiConverterOptionalTypeHwShortcutChord: FfiConverterRustBuffer<HwShortcutChord?> {
+    public static FfiConverterOptionalTypeHwShortcutChord INSTANCE = new FfiConverterOptionalTypeHwShortcutChord();
+
+    public override HwShortcutChord? Read(BigEndianStream stream) {
+        if (stream.ReadByte() == 0) {
+            return null;
+        }
+        return FfiConverterTypeHwShortcutChord.INSTANCE.Read(stream);
+    }
+
+    public override int AllocationSize(HwShortcutChord? value) {
+        if (value == null) {
+            return 1;
+        } else {
+            return 1 + FfiConverterTypeHwShortcutChord.INSTANCE.AllocationSize((HwShortcutChord)value);
+        }
+    }
+
+    public override void Write(HwShortcutChord? value, BigEndianStream stream) {
+        if (value == null) {
+            stream.WriteByte(0);
+        } else {
+            stream.WriteByte(1);
+            FfiConverterTypeHwShortcutChord.INSTANCE.Write((HwShortcutChord)value, stream);
         }
     }
 }
@@ -16425,6 +16667,48 @@ class FfiConverterSequenceTypeHwRun: FfiConverterRustBuffer<List<HwRun>> {
 
         stream.WriteInt(value.Count);
         var writerFn = FfiConverterTypeHwRun.INSTANCE.Write;
+        value.ForEach(item => writerFn(item, stream));
+    }
+}
+
+
+
+
+class FfiConverterSequenceTypeHwShortcutBinding: FfiConverterRustBuffer<List<HwShortcutBinding>> {
+    public static FfiConverterSequenceTypeHwShortcutBinding INSTANCE = new FfiConverterSequenceTypeHwShortcutBinding();
+
+    public override List<HwShortcutBinding> Read(BigEndianStream stream) {
+        var length = stream.ReadInt();
+        var result = new List<HwShortcutBinding>(length);
+        var readFn = FfiConverterTypeHwShortcutBinding.INSTANCE.Read;
+        for (int i = 0; i < length; i++) {
+            result.Add(readFn(stream));
+        }
+        return result;
+    }
+
+    public override int AllocationSize(List<HwShortcutBinding> value) {
+        var sizeForLength = 4;
+
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            return sizeForLength;
+        }
+
+        var allocationSizeFn = FfiConverterTypeHwShortcutBinding.INSTANCE.AllocationSize;
+        var sizeForItems = value.Sum(item => allocationSizeFn(item));
+        return sizeForLength + sizeForItems;
+    }
+
+    public override void Write(List<HwShortcutBinding> value, BigEndianStream stream) {
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            stream.WriteInt(0);
+            return;
+        }
+
+        stream.WriteInt(value.Count);
+        var writerFn = FfiConverterTypeHwShortcutBinding.INSTANCE.Write;
         value.ForEach(item => writerFn(item, stream));
     }
 }
@@ -19932,6 +20216,51 @@ internal static class HyperwhisperCoreMethods {
         return FfiConverterString.INSTANCE.Lift(
     _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_hyperwhisper_core_fn_func_sanitize_vocabulary_word(FfiConverterString.INSTANCE.Lower(@word), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The first action other than `editing` whose saved combo is `candidate`, or
+    /// none when the combo is free.
+    /// </summary>
+    public static string? ShortcutFirstConflict(HwShortcutChord @candidate, string? @editing, List<HwShortcutBinding> @bindings) {
+        return FfiConverterOptionalString.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_shortcut_first_conflict(FfiConverterTypeHwShortcutChord.INSTANCE.Lower(@candidate), FfiConverterOptionalString.INSTANCE.Lower(@editing), FfiConverterSequenceTypeHwShortcutBinding.INSTANCE.Lower(@bindings), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// True for a key typing never produces: `Escape` and `F1`..`F24`.
+    /// </summary>
+    public static bool ShortcutIsDedicatedKey(string @key) {
+        return FfiConverterBoolean.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_shortcut_is_dedicated_key(FfiConverterString.INSTANCE.Lower(@key), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// True when a STORED action shortcut must not stay live (#2114).
+    /// </summary>
+    public static bool ShortcutIsUnsafeStored(HwShortcutChord @chord) {
+        return FfiConverterBoolean.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_shortcut_is_unsafe_stored(FfiConverterTypeHwShortcutChord.INSTANCE.Lower(@chord), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The verdict on `modifier_count` held modifiers plus `key` (empty for none).
+    /// </summary>
+    public static HwShortcutVerdict ShortcutVerdict(uint @modifierCount, string @key) {
+        return FfiConverterTypeHwShortcutVerdict.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_shortcut_verdict(FfiConverterUInt32.INSTANCE.Lower(@modifierCount), FfiConverterString.INSTANCE.Lower(@key), ref _status)
 ));
     }
 

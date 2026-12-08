@@ -58,6 +58,10 @@ pub mod ffi_phonetic;
 mod ffi_prompt;
 // The appcast release-notes HTML parser, shared by macOS and Windows (#284).
 mod ffi_releasenotes;
+// The shortcut recorder rules (#628, #1474, #1631, #2114), shared by all three
+// heads. Public so `tests/shortcut_rules_vectors.rs` can drive these functions
+// directly.
+pub mod ffi_shortcut_rules;
 // The home statistics formulas, shared by all three heads (#285). Public for
 // the same reason as `ffi_catalog`: `tests/stats_vectors.rs` drives these
 // functions directly.
