@@ -1,0 +1,1261 @@
+{
+  "description": "Cloud speech-to-text preflight and final error mapping (hw_net::preflight, Rust-unification piece 11 part 2). 'preflight': facts -> ready{provider, credential} | blocked{provider, reason}; a null/notChecked fact never blocks. 'errors': a final HwTranscriptionError -> the user-facing kind, status, retryAfterSecs and detail; 'native' names the error case each app builds from that kind. 'blockErrors': the native error each app builds for a block reason (null = that app never passes the fact that produces it). Provider names are HwProvider cases. decision: agreed = all apps already did this; macos/dotnet = one app's rule kept; per-platform = apps disagree and each keeps its own native case for the same Rust kind.",
+  "replayedBy": [
+    "shared-core-rs/crates/hw-core/tests/cloud_preflight_vectors.rs",
+    "app/macos/hyperwhisperTests/RustRetryBudgetTests.swift",
+    "app/shared-dotnet/HyperWhisper.SharedCore.Tests/Program.cs",
+    "app/windows/HyperWhisper.SmokeTests/Program.cs"
+  ],
+  "preflight": [
+    {
+      "name": "unknown provider id blocks before anything else",
+      "facts": {
+        "provider": null,
+        "apiKeyPresent": false,
+        "accountPresent": null,
+        "health": "notChecked",
+        "providerReady": null,
+        "online": false
+      },
+      "expect": {
+        "blocked": {
+          "provider": null,
+          "reason": "unknownProvider"
+        }
+      },
+      "decision": "per-platform",
+      "note": "macOS never sends this: CloudProvider.forMode still falls back to HyperWhisper Cloud natively. Windows throws its ArgumentException as before; shared-dotnet fails InvalidRequest 'not supported' as before."
+    },
+    {
+      "name": "openai without an API key is blocked",
+      "facts": {
+        "provider": "openai",
+        "apiKeyPresent": false,
+        "accountPresent": null,
+        "health": "notChecked",
+        "providerReady": null,
+        "online": null
+      },
+      "expect": {
+        "blocked": {
+          "provider": "openai",
+          "reason": "apiKeyMissing"
+        }
+      },
+      "decision": "agreed"
+    },
+    {
+      "name": "openai with an API key is ready",
+      "facts": {
+        "provider": "openai",
+        "apiKeyPresent": true,
+        "accountPresent": null,
+        "health": "notChecked",
+        "providerReady": null,
+        "online": null
+      },
+      "expect": {
+        "ready": {
+          "provider": "openai",
+          "credential": "apiKey"
+        }
+      },
+      "decision": "agreed"
+    },
+    {
+      "name": "groq without an API key is blocked",
+      "facts": {
+        "provider": "groq",
+        "apiKeyPresent": false,
+        "accountPresent": null,
+        "health": "notChecked",
+        "providerReady": null,
+        "online": null
+      },
+      "expect": {
+        "blocked": {
+          "provider": "groq",
+          "reason": "apiKeyMissing"
+        }
+      },
+      "decision": "agreed"
+    },
+    {
+      "name": "groq with an API key is ready",
+      "facts": {
+        "provider": "groq",
+        "apiKeyPresent": true,
+        "accountPresent": null,
+        "health": "notChecked",
+        "providerReady": null,
+        "online": null
+      },
+      "expect": {
+        "ready": {
+          "provider": "groq",
+          "credential": "apiKey"
+        }
+      },
+      "decision": "agreed"
+    },
+    {
+      "name": "deepgram without an API key is blocked",
+      "facts": {
+        "provider": "deepgram",
+        "apiKeyPresent": false,
+        "accountPresent": null,
+        "health": "notChecked",
+        "providerReady": null,
+        "online": null
+      },
+      "expect": {
+        "blocked": {
+          "provider": "deepgram",
+          "reason": "apiKeyMissing"
+        }
+      },
+      "decision": "agreed"
+    },
+    {
+      "name": "deepgram with an API key is ready",
+      "facts": {
+        "provider": "deepgram",
+        "apiKeyPresent": true,
+        "accountPresent": null,
+        "health": "notChecked",
+        "providerReady": null,
+        "online": null
+      },
+      "expect": {
+        "ready": {
+          "provider": "deepgram",
+          "credential": "apiKey"
+        }
+      },
+      "decision": "agreed"
+    },
+    {
+      "name": "assemblyai without an API key is blocked",
+      "facts": {
+        "provider": "assemblyai",
+        "apiKeyPresent": false,
+        "accountPresent": null,
+        "health": "notChecked",
+        "providerReady": null,
+        "online": null
+      },
+      "expect": {
+        "blocked": {
+          "provider": "assemblyai",
+          "reason": "apiKeyMissing"
+        }
+      },
+      "decision": "agreed"
+    },
+    {
+      "name": "assemblyai with an API key is ready",
+      "facts": {
+        "provider": "assemblyai",
+        "apiKeyPresent": true,
+        "accountPresent": null,
+        "health": "notChecked",
+        "providerReady": null,
+        "online": null
+      },
+      "expect": {
+        "ready": {
+          "provider": "assemblyai",
+          "credential": "apiKey"
+        }
+      },
+      "decision": "agreed"
+    },
+    {
+      "name": "elevenlabs without an API key is blocked",
+      "facts": {
+        "provider": "elevenlabs",
+        "apiKeyPresent": false,
+        "accountPresent": null,
+        "health": "notChecked",
+        "providerReady": null,
+        "online": null
+      },
+      "expect": {
+        "blocked": {
+          "provider": "elevenlabs",
+          "reason": "apiKeyMissing"
+        }
+      },
+      "decision": "agreed"
+    },
+    {
+      "name": "elevenlabs with an API key is ready",
+      "facts": {
+        "provider": "elevenlabs",
+        "apiKeyPresent": true,
+        "accountPresent": null,
+        "health": "notChecked",
+        "providerReady": null,
+        "online": null
+      },
+      "expect": {
+        "ready": {
+          "provider": "elevenlabs",
+          "credential": "apiKey"
+        }
+      },
+      "decision": "agreed"
+    },
+    {
+      "name": "mistral without an API key is blocked",
+      "facts": {
+        "provider": "mistral",
+        "apiKeyPresent": false,
+        "accountPresent": null,
+        "health": "notChecked",
+        "providerReady": null,
+        "online": null
+      },
+      "expect": {
+        "blocked": {
+          "provider": "mistral",
+          "reason": "apiKeyMissing"
+        }
+      },
+      "decision": "agreed"
+    },
+    {
+      "name": "mistral with an API key is ready",
+      "facts": {
+        "provider": "mistral",
+        "apiKeyPresent": true,
+        "accountPresent": null,
+        "health": "notChecked",
+        "providerReady": null,
+        "online": null
+      },
+      "expect": {
+        "ready": {
+          "provider": "mistral",
+          "credential": "apiKey"
+        }
+      },
+      "decision": "agreed"
+    },
+    {
+      "name": "soniox without an API key is blocked",
+      "facts": {
+        "provider": "soniox",
+        "apiKeyPresent": false,
+        "accountPresent": null,
+        "health": "notChecked",
+        "providerReady": null,
+        "online": null
+      },
+      "expect": {
+        "blocked": {
+          "provider": "soniox",
+          "reason": "apiKeyMissing"
+        }
+      },
+      "decision": "agreed"
+    },
+    {
+      "name": "soniox with an API key is ready",
+      "facts": {
+        "provider": "soniox",
+        "apiKeyPresent": true,
+        "accountPresent": null,
+        "health": "notChecked",
+        "providerReady": null,
+        "online": null
+      },
+      "expect": {
+        "ready": {
+          "provider": "soniox",
+          "credential": "apiKey"
+        }
+      },
+      "decision": "agreed"
+    },
+    {
+      "name": "gemini without an API key is blocked",
+      "facts": {
+        "provider": "gemini",
+        "apiKeyPresent": false,
+        "accountPresent": null,
+        "health": "notChecked",
+        "providerReady": null,
+        "online": null
+      },
+      "expect": {
+        "blocked": {
+          "provider": "gemini",
+          "reason": "apiKeyMissing"
+        }
+      },
+      "decision": "agreed"
+    },
+    {
+      "name": "gemini with an API key is ready",
+      "facts": {
+        "provider": "gemini",
+        "apiKeyPresent": true,
+        "accountPresent": null,
+        "health": "notChecked",
+        "providerReady": null,
+        "online": null
+      },
+      "expect": {
+        "ready": {
+          "provider": "gemini",
+          "credential": "apiKey"
+        }
+      },
+      "decision": "agreed"
+    },
+    {
+      "name": "grok without an API key is blocked",
+      "facts": {
+        "provider": "grok",
+        "apiKeyPresent": false,
+        "accountPresent": null,
+        "health": "notChecked",
+        "providerReady": null,
+        "online": null
+      },
+      "expect": {
+        "blocked": {
+          "provider": "grok",
+          "reason": "apiKeyMissing"
+        }
+      },
+      "decision": "agreed"
+    },
+    {
+      "name": "grok with an API key is ready",
+      "facts": {
+        "provider": "grok",
+        "apiKeyPresent": true,
+        "accountPresent": null,
+        "health": "notChecked",
+        "providerReady": null,
+        "online": null
+      },
+      "expect": {
+        "ready": {
+          "provider": "grok",
+          "credential": "apiKey"
+        }
+      },
+      "decision": "agreed"
+    },
+    {
+      "name": "geminiTranscribe without an API key is blocked",
+      "facts": {
+        "provider": "geminiTranscribe",
+        "apiKeyPresent": false,
+        "accountPresent": null,
+        "health": "notChecked",
+        "providerReady": null,
+        "online": null
+      },
+      "expect": {
+        "blocked": {
+          "provider": "geminiTranscribe",
+          "reason": "apiKeyMissing"
+        }
+      },
+      "decision": "agreed"
+    },
+    {
+      "name": "geminiTranscribe with an API key is ready",
+      "facts": {
+        "provider": "geminiTranscribe",
+        "apiKeyPresent": true,
+        "accountPresent": null,
+        "health": "notChecked",
+        "providerReady": null,
+        "online": null
+      },
+      "expect": {
+        "ready": {
+          "provider": "geminiTranscribe",
+          "credential": "apiKey"
+        }
+      },
+      "decision": "agreed"
+    },
+    {
+      "name": "meta without an API key is blocked",
+      "facts": {
+        "provider": "meta",
+        "apiKeyPresent": false,
+        "accountPresent": null,
+        "health": "notChecked",
+        "providerReady": null,
+        "online": null
+      },
+      "expect": {
+        "blocked": {
+          "provider": "meta",
+          "reason": "apiKeyMissing"
+        }
+      },
+      "decision": "agreed"
+    },
+    {
+      "name": "meta with an API key is ready",
+      "facts": {
+        "provider": "meta",
+        "apiKeyPresent": true,
+        "accountPresent": null,
+        "health": "notChecked",
+        "providerReady": null,
+        "online": null
+      },
+      "expect": {
+        "ready": {
+          "provider": "meta",
+          "credential": "apiKey"
+        }
+      },
+      "decision": "agreed"
+    },
+    {
+      "name": "hyperWhisperCloud needs no API key",
+      "facts": {
+        "provider": "hyperWhisperCloud",
+        "apiKeyPresent": false,
+        "accountPresent": null,
+        "health": "notChecked",
+        "providerReady": null,
+        "online": null
+      },
+      "expect": {
+        "ready": {
+          "provider": "hyperWhisperCloud",
+          "credential": "account"
+        }
+      },
+      "decision": "agreed"
+    },
+    {
+      "name": "hyperWhisperCloud with the account gate and no account is blocked",
+      "facts": {
+        "provider": "hyperWhisperCloud",
+        "apiKeyPresent": false,
+        "accountPresent": false,
+        "health": "notChecked",
+        "providerReady": null,
+        "online": null
+      },
+      "expect": {
+        "blocked": {
+          "provider": "hyperWhisperCloud",
+          "reason": "accountRequired"
+        }
+      },
+      "decision": "agreed",
+      "note": "Only shared-dotnet passes the account fact; macOS and Windows check the account inside the provider, as before."
+    },
+    {
+      "name": "hyperWhisperCloud with an account is ready",
+      "facts": {
+        "provider": "hyperWhisperCloud",
+        "apiKeyPresent": false,
+        "accountPresent": true,
+        "health": "notChecked",
+        "providerReady": null,
+        "online": null
+      },
+      "expect": {
+        "ready": {
+          "provider": "hyperWhisperCloud",
+          "credential": "account"
+        }
+      },
+      "decision": "agreed"
+    },
+    {
+      "name": "azureMai needs no API key",
+      "facts": {
+        "provider": "azureMai",
+        "apiKeyPresent": false,
+        "accountPresent": null,
+        "health": "notChecked",
+        "providerReady": null,
+        "online": null
+      },
+      "expect": {
+        "ready": {
+          "provider": "azureMai",
+          "credential": "account"
+        }
+      },
+      "decision": "agreed"
+    },
+    {
+      "name": "azureMai with the account gate and no account is blocked",
+      "facts": {
+        "provider": "azureMai",
+        "apiKeyPresent": false,
+        "accountPresent": false,
+        "health": "notChecked",
+        "providerReady": null,
+        "online": null
+      },
+      "expect": {
+        "blocked": {
+          "provider": "azureMai",
+          "reason": "accountRequired"
+        }
+      },
+      "decision": "agreed",
+      "note": "Only shared-dotnet passes the account fact; macOS and Windows check the account inside the provider, as before."
+    },
+    {
+      "name": "azureMai with an account is ready",
+      "facts": {
+        "provider": "azureMai",
+        "apiKeyPresent": false,
+        "accountPresent": true,
+        "health": "notChecked",
+        "providerReady": null,
+        "online": null
+      },
+      "expect": {
+        "ready": {
+          "provider": "azureMai",
+          "credential": "account"
+        }
+      },
+      "decision": "agreed"
+    },
+    {
+      "name": "googleChirp needs no API key",
+      "facts": {
+        "provider": "googleChirp",
+        "apiKeyPresent": false,
+        "accountPresent": null,
+        "health": "notChecked",
+        "providerReady": null,
+        "online": null
+      },
+      "expect": {
+        "ready": {
+          "provider": "googleChirp",
+          "credential": "account"
+        }
+      },
+      "decision": "agreed"
+    },
+    {
+      "name": "googleChirp with the account gate and no account is blocked",
+      "facts": {
+        "provider": "googleChirp",
+        "apiKeyPresent": false,
+        "accountPresent": false,
+        "health": "notChecked",
+        "providerReady": null,
+        "online": null
+      },
+      "expect": {
+        "blocked": {
+          "provider": "googleChirp",
+          "reason": "accountRequired"
+        }
+      },
+      "decision": "agreed",
+      "note": "Only shared-dotnet passes the account fact; macOS and Windows check the account inside the provider, as before."
+    },
+    {
+      "name": "googleChirp with an account is ready",
+      "facts": {
+        "provider": "googleChirp",
+        "apiKeyPresent": false,
+        "accountPresent": true,
+        "health": "notChecked",
+        "providerReady": null,
+        "online": null
+      },
+      "expect": {
+        "ready": {
+          "provider": "googleChirp",
+          "credential": "account"
+        }
+      },
+      "decision": "agreed"
+    },
+    {
+      "name": "BYOK key check wins over the account fact",
+      "facts": {
+        "provider": "deepgram",
+        "apiKeyPresent": false,
+        "accountPresent": false,
+        "health": "notChecked",
+        "providerReady": null,
+        "online": null
+      },
+      "expect": {
+        "blocked": {
+          "provider": "deepgram",
+          "reason": "apiKeyMissing"
+        }
+      },
+      "decision": "agreed"
+    },
+    {
+      "name": "BYOK provider ignores a missing account",
+      "facts": {
+        "provider": "openai",
+        "apiKeyPresent": true,
+        "accountPresent": false,
+        "health": "notChecked",
+        "providerReady": null,
+        "online": null
+      },
+      "expect": {
+        "ready": {
+          "provider": "openai",
+          "credential": "apiKey"
+        }
+      },
+      "decision": "agreed"
+    },
+    {
+      "name": "missing key blocks before a bad health status",
+      "facts": {
+        "provider": "openai",
+        "apiKeyPresent": false,
+        "accountPresent": null,
+        "health": "unreachable",
+        "providerReady": null,
+        "online": false
+      },
+      "expect": {
+        "blocked": {
+          "provider": "openai",
+          "reason": "apiKeyMissing"
+        }
+      },
+      "decision": "agreed"
+    },
+    {
+      "name": "health healthy",
+      "facts": {
+        "provider": "deepgram",
+        "apiKeyPresent": true,
+        "accountPresent": null,
+        "health": "healthy",
+        "providerReady": null,
+        "online": null
+      },
+      "expect": {
+        "ready": {
+          "provider": "deepgram",
+          "credential": "apiKey"
+        }
+      },
+      "decision": "macos",
+      "note": "Only macOS has a health gate before a cloud transcription; the .NET heads pass notChecked."
+    },
+    {
+      "name": "health configured",
+      "facts": {
+        "provider": "deepgram",
+        "apiKeyPresent": true,
+        "accountPresent": null,
+        "health": "configured",
+        "providerReady": null,
+        "online": null
+      },
+      "expect": {
+        "ready": {
+          "provider": "deepgram",
+          "credential": "apiKey"
+        }
+      },
+      "decision": "macos",
+      "note": "Only macOS has a health gate before a cloud transcription; the .NET heads pass notChecked."
+    },
+    {
+      "name": "health notChecked",
+      "facts": {
+        "provider": "deepgram",
+        "apiKeyPresent": true,
+        "accountPresent": null,
+        "health": "notChecked",
+        "providerReady": null,
+        "online": null
+      },
+      "expect": {
+        "ready": {
+          "provider": "deepgram",
+          "credential": "apiKey"
+        }
+      },
+      "decision": "macos",
+      "note": "Only macOS has a health gate before a cloud transcription; the .NET heads pass notChecked."
+    },
+    {
+      "name": "health unauthorized",
+      "facts": {
+        "provider": "deepgram",
+        "apiKeyPresent": true,
+        "accountPresent": null,
+        "health": "unauthorized",
+        "providerReady": null,
+        "online": null
+      },
+      "expect": {
+        "blocked": {
+          "provider": "deepgram",
+          "reason": "unauthorized"
+        }
+      },
+      "decision": "macos",
+      "note": "Only macOS has a health gate before a cloud transcription; the .NET heads pass notChecked."
+    },
+    {
+      "name": "health unreachable",
+      "facts": {
+        "provider": "deepgram",
+        "apiKeyPresent": true,
+        "accountPresent": null,
+        "health": "unreachable",
+        "providerReady": null,
+        "online": null
+      },
+      "expect": {
+        "blocked": {
+          "provider": "deepgram",
+          "reason": "unreachable"
+        }
+      },
+      "decision": "macos",
+      "note": "Only macOS has a health gate before a cloud transcription; the .NET heads pass notChecked."
+    },
+    {
+      "name": "health notInstalled",
+      "facts": {
+        "provider": "deepgram",
+        "apiKeyPresent": true,
+        "accountPresent": null,
+        "health": "notInstalled",
+        "providerReady": null,
+        "online": null
+      },
+      "expect": {
+        "blocked": {
+          "provider": "deepgram",
+          "reason": "notInstalled"
+        }
+      },
+      "decision": "macos",
+      "note": "Only macOS has a health gate before a cloud transcription; the .NET heads pass notChecked."
+    },
+    {
+      "name": "health unknown",
+      "facts": {
+        "provider": "deepgram",
+        "apiKeyPresent": true,
+        "accountPresent": null,
+        "health": "unknown",
+        "providerReady": null,
+        "online": null
+      },
+      "expect": {
+        "blocked": {
+          "provider": "deepgram",
+          "reason": "healthUnknown"
+        }
+      },
+      "decision": "macos",
+      "note": "Only macOS has a health gate before a cloud transcription; the .NET heads pass notChecked."
+    },
+    {
+      "name": "health checking",
+      "facts": {
+        "provider": "deepgram",
+        "apiKeyPresent": true,
+        "accountPresent": null,
+        "health": "checking",
+        "providerReady": null,
+        "online": null
+      },
+      "expect": {
+        "blocked": {
+          "provider": "deepgram",
+          "reason": "healthUnknown"
+        }
+      },
+      "decision": "macos",
+      "note": "Only macOS has a health gate before a cloud transcription; the .NET heads pass notChecked."
+    },
+    {
+      "name": "health checked for an account provider",
+      "facts": {
+        "provider": "hyperWhisperCloud",
+        "apiKeyPresent": false,
+        "accountPresent": null,
+        "health": "unauthorized",
+        "providerReady": null,
+        "online": null
+      },
+      "expect": {
+        "blocked": {
+          "provider": "hyperWhisperCloud",
+          "reason": "unauthorized"
+        }
+      },
+      "decision": "macos"
+    },
+    {
+      "name": "bad health blocks before provider not ready",
+      "facts": {
+        "provider": "openai",
+        "apiKeyPresent": true,
+        "accountPresent": null,
+        "health": "checking",
+        "providerReady": false,
+        "online": null
+      },
+      "expect": {
+        "blocked": {
+          "provider": "openai",
+          "reason": "healthUnknown"
+        }
+      },
+      "decision": "macos"
+    },
+    {
+      "name": "provider not ready",
+      "facts": {
+        "provider": "openai",
+        "apiKeyPresent": true,
+        "accountPresent": null,
+        "health": "healthy",
+        "providerReady": false,
+        "online": false
+      },
+      "expect": {
+        "blocked": {
+          "provider": "openai",
+          "reason": "providerNotReady"
+        }
+      },
+      "decision": "macos",
+      "note": "macOS isAvailable is checked after health and before the network."
+    },
+    {
+      "name": "offline",
+      "facts": {
+        "provider": "hyperWhisperCloud",
+        "apiKeyPresent": false,
+        "accountPresent": null,
+        "health": "healthy",
+        "providerReady": true,
+        "online": false
+      },
+      "expect": {
+        "blocked": {
+          "provider": "hyperWhisperCloud",
+          "reason": "offline"
+        }
+      },
+      "decision": "macos"
+    },
+    {
+      "name": "everything checked and fine",
+      "facts": {
+        "provider": "soniox",
+        "apiKeyPresent": true,
+        "accountPresent": null,
+        "health": "configured",
+        "providerReady": true,
+        "online": true
+      },
+      "expect": {
+        "ready": {
+          "provider": "soniox",
+          "credential": "apiKey"
+        }
+      },
+      "decision": "agreed"
+    }
+  ],
+  "errors": [
+    {
+      "name": "unauthorized with status",
+      "error": {
+        "type": "unauthorized"
+      },
+      "httpStatus": 401,
+      "insufficientCredits": false,
+      "expect": {
+        "kind": "unauthorized",
+        "status": 401,
+        "retryAfterSecs": null,
+        "detail": null
+      },
+      "native": {
+        "macos": "unauthorized",
+        "windows": "Unauthorized",
+        "dotnet": "Unauthorized"
+      },
+      "decision": "agreed"
+    },
+    {
+      "name": "unauthorized without status",
+      "error": {
+        "type": "unauthorized"
+      },
+      "httpStatus": null,
+      "insufficientCredits": false,
+      "expect": {
+        "kind": "unauthorized",
+        "status": null,
+        "retryAfterSecs": null,
+        "detail": null
+      },
+      "native": {
+        "macos": "unauthorized",
+        "windows": "Unauthorized",
+        "dotnet": "Unauthorized"
+      },
+      "decision": "agreed"
+    },
+    {
+      "name": "quota exceeded",
+      "error": {
+        "type": "quotaExceeded"
+      },
+      "httpStatus": 402,
+      "insufficientCredits": false,
+      "expect": {
+        "kind": "quotaExceeded",
+        "status": 402,
+        "retryAfterSecs": null,
+        "detail": null
+      },
+      "native": {
+        "macos": "quotaExceeded",
+        "windows": "QuotaExceeded",
+        "dotnet": "QuotaExceeded"
+      },
+      "decision": "agreed"
+    },
+    {
+      "name": "quota exceeded with HyperWhisper Cloud credit context",
+      "error": {
+        "type": "quotaExceeded"
+      },
+      "httpStatus": null,
+      "insufficientCredits": true,
+      "expect": {
+        "kind": "insufficientCredits",
+        "status": 402,
+        "retryAfterSecs": null,
+        "detail": null
+      },
+      "native": {
+        "macos": "insufficientCredits",
+        "windows": "QuotaExceeded",
+        "dotnet": "QuotaExceeded"
+      },
+      "decision": "agreed",
+      "note": "Windows has no separate code: QuotaExceeded with IsInsufficientCredits. shared-dotnet never reads the credit context."
+    },
+    {
+      "name": "file too large without status",
+      "error": {
+        "type": "fileTooLarge"
+      },
+      "httpStatus": null,
+      "insufficientCredits": false,
+      "expect": {
+        "kind": "fileTooLarge",
+        "status": 413,
+        "retryAfterSecs": null,
+        "detail": null
+      },
+      "native": {
+        "macos": "audioFileTooLarge",
+        "windows": "FileTooLarge",
+        "dotnet": "FileTooLarge"
+      },
+      "decision": "agreed"
+    },
+    {
+      "name": "file too large keeps the response status",
+      "error": {
+        "type": "fileTooLarge"
+      },
+      "httpStatus": 400,
+      "insufficientCredits": false,
+      "expect": {
+        "kind": "fileTooLarge",
+        "status": 400,
+        "retryAfterSecs": null,
+        "detail": null
+      },
+      "native": {
+        "macos": "audioFileTooLarge",
+        "windows": "FileTooLarge",
+        "dotnet": "FileTooLarge"
+      },
+      "decision": "agreed"
+    },
+    {
+      "name": "rate limited with Retry-After",
+      "error": {
+        "type": "rateLimited",
+        "retryAfterSecs": 30
+      },
+      "httpStatus": null,
+      "insufficientCredits": false,
+      "expect": {
+        "kind": "rateLimited",
+        "status": 429,
+        "retryAfterSecs": 30,
+        "detail": null
+      },
+      "native": {
+        "macos": "rateLimited",
+        "windows": "RateLimited",
+        "dotnet": "RateLimited"
+      },
+      "decision": "agreed"
+    },
+    {
+      "name": "rate limited without Retry-After",
+      "error": {
+        "type": "rateLimited",
+        "retryAfterSecs": null
+      },
+      "httpStatus": 429,
+      "insufficientCredits": false,
+      "expect": {
+        "kind": "rateLimited",
+        "status": 429,
+        "retryAfterSecs": null,
+        "detail": null
+      },
+      "native": {
+        "macos": "rateLimited",
+        "windows": "RateLimited",
+        "dotnet": "RateLimited"
+      },
+      "decision": "agreed"
+    },
+    {
+      "name": "rate limited Retry-After saturates at i32 max",
+      "error": {
+        "type": "rateLimited",
+        "retryAfterSecs": 4294967296000
+      },
+      "httpStatus": null,
+      "insufficientCredits": false,
+      "expect": {
+        "kind": "rateLimited",
+        "status": 429,
+        "retryAfterSecs": 2147483647,
+        "detail": null
+      },
+      "native": {
+        "macos": "rateLimited",
+        "windows": "RateLimited",
+        "dotnet": "RateLimited"
+      },
+      "decision": "dotnet",
+      "note": "Both .NET heads already saturated at int.MaxValue; macOS converted the raw u64 with Int(), so a value above Int32.max passed through unclamped."
+    },
+    {
+      "name": "provider unavailable",
+      "error": {
+        "type": "providerUnavailable",
+        "status": 503
+      },
+      "httpStatus": 500,
+      "insufficientCredits": false,
+      "expect": {
+        "kind": "providerUnavailable",
+        "status": 503,
+        "retryAfterSecs": null,
+        "detail": null
+      },
+      "native": {
+        "macos": "serverError",
+        "windows": "ProviderUnavailable",
+        "dotnet": "ProviderUnavailable"
+      },
+      "decision": "per-platform",
+      "note": "Disagreement kept: macOS shows its serverError(503, 'Provider unavailable'); Windows and shared-dotnet ProviderUnavailable. Same kind in Rust, each app keeps its case."
+    },
+    {
+      "name": "no speech",
+      "error": {
+        "type": "noSpeech"
+      },
+      "httpStatus": 200,
+      "insufficientCredits": false,
+      "expect": {
+        "kind": "noSpeech",
+        "status": 200,
+        "retryAfterSecs": null,
+        "detail": null
+      },
+      "native": {
+        "macos": "noSpeechDetected",
+        "windows": "NoSpeechDetected",
+        "dotnet": "NoSpeech"
+      },
+      "decision": "agreed"
+    },
+    {
+      "name": "bad request with a message",
+      "error": {
+        "type": "badRequest",
+        "status": 400,
+        "message": "Unsupported language"
+      },
+      "httpStatus": 400,
+      "insufficientCredits": false,
+      "expect": {
+        "kind": "invalidRequest",
+        "status": 400,
+        "retryAfterSecs": null,
+        "detail": "Unsupported language"
+      },
+      "native": {
+        "macos": "serverError",
+        "windows": "InvalidRequest",
+        "dotnet": "InvalidRequest"
+      },
+      "decision": "per-platform",
+      "note": "Disagreement kept: macOS shows serverError(status, message); Windows and shared-dotnet InvalidRequest."
+    },
+    {
+      "name": "bad request status comes from the error, empty message is no detail",
+      "error": {
+        "type": "badRequest",
+        "status": 422,
+        "message": ""
+      },
+      "httpStatus": null,
+      "insufficientCredits": false,
+      "expect": {
+        "kind": "invalidRequest",
+        "status": 422,
+        "retryAfterSecs": null,
+        "detail": null
+      },
+      "native": {
+        "macos": "serverError",
+        "windows": "InvalidRequest",
+        "dotnet": "InvalidRequest"
+      },
+      "decision": "per-platform"
+    },
+    {
+      "name": "parse failure",
+      "error": {
+        "type": "parse",
+        "message": "missing text field"
+      },
+      "httpStatus": null,
+      "insufficientCredits": false,
+      "expect": {
+        "kind": "invalidResponse",
+        "status": null,
+        "retryAfterSecs": null,
+        "detail": "missing text field"
+      },
+      "native": {
+        "macos": "invalidResponse",
+        "windows": "InvalidRequest",
+        "dotnet": "InvalidRequest"
+      },
+      "decision": "per-platform",
+      "note": "Disagreement kept: macOS has invalidResponse; the .NET heads have no such code and use InvalidRequest."
+    },
+    {
+      "name": "parse failure keeps the response status",
+      "error": {
+        "type": "parse",
+        "message": ""
+      },
+      "httpStatus": 200,
+      "insufficientCredits": false,
+      "expect": {
+        "kind": "invalidResponse",
+        "status": 200,
+        "retryAfterSecs": null,
+        "detail": null
+      },
+      "native": {
+        "macos": "invalidResponse",
+        "windows": "InvalidRequest",
+        "dotnet": "InvalidRequest"
+      },
+      "decision": "per-platform"
+    }
+  ],
+  "blockErrors": [
+    {
+      "reason": "unknownProvider",
+      "macos": null,
+      "windows": "ArgumentException",
+      "dotnet": "InvalidRequest"
+    },
+    {
+      "reason": "apiKeyMissing",
+      "macos": "apiKeyMissing",
+      "windows": "ApiKeyMissing",
+      "dotnet": "Unauthorized"
+    },
+    {
+      "reason": "accountRequired",
+      "macos": null,
+      "windows": null,
+      "dotnet": "CloudAccountRequired"
+    },
+    {
+      "reason": "unauthorized",
+      "macos": "unauthorized",
+      "windows": null,
+      "dotnet": null
+    },
+    {
+      "reason": "unreachable",
+      "macos": "transientNetwork",
+      "windows": null,
+      "dotnet": null
+    },
+    {
+      "reason": "notInstalled",
+      "macos": "modelNotDownloaded",
+      "windows": null,
+      "dotnet": null
+    },
+    {
+      "reason": "healthUnknown",
+      "macos": "providerNotAvailable",
+      "windows": null,
+      "dotnet": null
+    },
+    {
+      "reason": "providerNotReady",
+      "macos": "providerNotAvailable",
+      "windows": null,
+      "dotnet": null
+    },
+    {
+      "reason": "offline",
+      "macos": "transientNetwork",
+      "windows": null,
+      "dotnet": null
+    }
+  ]
+}

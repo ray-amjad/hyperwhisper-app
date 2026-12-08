@@ -30,6 +30,8 @@ pub mod ffi_catalog;
 // The cloud attempt driver (piece 11). Public so
 // `tests/cloud_attempt_vectors.rs` drives these functions directly.
 pub mod ffi_cloud_attempt;
+// `tests/cloud_preflight_vectors.rs` drives these functions directly.
+pub mod ffi_cloud_preflight;
 mod ffi_completion;
 // The push-to-talk state machine, shared by all three heads (#287).
 mod ffi_input;
