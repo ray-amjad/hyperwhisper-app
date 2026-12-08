@@ -207,6 +207,9 @@ var tests = new (string Name, Func<Task> Run)[]
     ("observer diagnostics redact credentials and request bodies", TestObserverRedactionAsync),
     ("retry policy retries transient responses deterministically", TestRetryAsync),
     ("the retry backoff budget stops a hard-down provider early", TestRetryBudgetAsync),
+    ("SendWithRetryAsync: an HttpClient timeout gives up after one attempt as a Network timeout", TestRetryTimeoutAsync),
+    ("SendWithRetryAsync: a non-timeout cancellation (Dispose mid-request) is Cancelled at once", TestRetryNonCallerCancellationAsync),
+    ("SendWithRetryAsync: four connection failures give up as could not be reached", TestRetryConnectionCapAsync),
     ("unauthorized responses are classified without leaking provider bodies", TestUnauthorizedAsync),
     ("HyperWhisper Cloud with no account key is CloudAccountRequired, not Unauthorized", TestCloudAccountRequiredAsync),
     ("cancellation stops in-flight HTTP and returns structured cancellation", TestCancellationAsync),
@@ -968,6 +971,122 @@ static async Task TestRetryAsync()
         Assert.Equal(2, result.Attempts);
         Assert.Equal(1, delay.Delays.Count);
         Assert.True(delay.Delays[0] > TimeSpan.Zero);
+    }
+    finally
+    {
+        File.Delete(audio);
+    }
+}
+
+// Piece 11: only HttpClient's own timeout (TaskCanceledException wrapping a
+// TimeoutException) is a timeout. It gives up on the first one (cap 1): no
+// second upload, no sleep.
+static async Task TestRetryTimeoutAsync()
+{
+    var audio = TempAudio();
+    try
+    {
+        var sends = 0;
+        var handler = new RecordingHandler((HttpRequestMessage _, CancellationToken _) =>
+        {
+            sends++;
+            return Task.FromException<HttpResponseMessage>(
+                new TaskCanceledException("The request was canceled due to the configured HttpClient.Timeout.", new TimeoutException()));
+        });
+        var delay = new ImmediateDelay();
+        using var service = new CloudTranscriptionService(handler, new StaticCredentials(), Sharing, delay);
+        var result = await service.TranscribeAsync(new CloudTranscriptionRequest(
+            CloudTranscriptionProvider.Groq, audio, "whisper-large-v3"));
+        Assert.False(result.IsSuccess);
+        Assert.Equal(CloudTranscriptionErrorCode.Network, result.Failure!.Code);
+        Assert.True(result.Failure.Message.Contains("timed out"), result.Failure.Message);
+        Assert.Equal(1, sends);
+        Assert.Equal(1, result.Attempts);
+        Assert.Equal(0, delay.Delays.Count);
+    }
+    finally
+    {
+        File.Delete(audio);
+    }
+}
+
+// Review of #3164: a cancellation the caller did not ask for and that is not an
+// HttpClient timeout (Dispose() cancels the in-flight send) must stay Cancelled
+// at once, as before piece 11, and not be retried into the disposed client.
+static async Task TestRetryNonCallerCancellationAsync()
+{
+    var audio = TempAudio();
+    try
+    {
+        // A bare OperationCanceledException from the handler.
+        var sends = 0;
+        var bare = new RecordingHandler((HttpRequestMessage _, CancellationToken _) =>
+        {
+            sends++;
+            return Task.FromException<HttpResponseMessage>(new OperationCanceledException());
+        });
+        var delay = new ImmediateDelay();
+        using (var service = new CloudTranscriptionService(bare, new StaticCredentials(), Sharing, delay))
+        {
+            var result = await service.TranscribeAsync(new CloudTranscriptionRequest(
+                CloudTranscriptionProvider.Groq, audio, "whisper-large-v3"));
+            Assert.Equal(CloudTranscriptionErrorCode.Cancelled, result.Failure!.Code);
+            Assert.Equal(1, sends);
+            Assert.Equal(0, delay.Delays.Count);
+        }
+
+        // The service disposed while its request is in flight.
+        CloudTranscriptionService? disposing = null;
+        var disposeSends = 0;
+        var hanging = new RecordingHandler(async (_, token) =>
+        {
+            disposeSends++;
+            disposing!.Dispose();
+            await Task.Delay(Timeout.Infinite, token);
+            return Json("{}");
+        });
+        var disposeDelay = new ImmediateDelay();
+        disposing = new CloudTranscriptionService(hanging, new StaticCredentials(), Sharing, disposeDelay);
+        var disposed = await disposing.TranscribeAsync(new CloudTranscriptionRequest(
+            CloudTranscriptionProvider.Groq, audio, "whisper-large-v3"));
+        Assert.Equal(CloudTranscriptionErrorCode.Cancelled, disposed.Failure!.Code);
+        Assert.Equal(1, disposeSends);
+        Assert.Equal(0, disposeDelay.Delays.Count);
+    }
+    finally
+    {
+        File.Delete(audio);
+    }
+}
+
+// Four connection-level failures (HttpRequestException): four sends, the core's
+// 1s/2s/4s backoff between them, then "could not be reached". Unchanged by piece 11.
+static async Task TestRetryConnectionCapAsync()
+{
+    var audio = TempAudio();
+    try
+    {
+        var sends = 0;
+        var handler = new RecordingHandler((HttpRequestMessage _, CancellationToken _) =>
+        {
+            sends++;
+            return Task.FromException<HttpResponseMessage>(new HttpRequestException("Connection refused"));
+        });
+        var delay = new ImmediateDelay();
+        var observer = new RecordingObserver();
+        using var service = new CloudTranscriptionService(handler, new StaticCredentials(), Sharing, delay, observer);
+        var result = await service.TranscribeAsync(new CloudTranscriptionRequest(
+            CloudTranscriptionProvider.Groq, audio, "whisper-large-v3"));
+        Assert.False(result.IsSuccess);
+        Assert.Equal(CloudTranscriptionErrorCode.Network, result.Failure!.Code);
+        Assert.True(result.Failure.Message.Contains("could not be reached"), result.Failure.Message);
+        Assert.Equal(4, sends);
+        Assert.Equal(4, result.Attempts);
+        Assert.True(
+            delay.Delays.SequenceEqual([TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(4)]),
+            string.Join(", ", delay.Delays));
+        Assert.Equal(4, observer.Events.Count);
+        Assert.True(observer.Events.All(e => e.Status is null));
     }
     finally
     {

@@ -556,7 +556,10 @@ public sealed class CloudTranscriptionService : IDisposable
         // backoff, the budget, and the connection / timeout caps. This batch
         // driver adds no jitter (0.0), so the sleep equals the core's delay.
         // It has no recovery hook, so a Retry's RunRecoveryHook is ignored.
-        var sequence = new CloudAttemptSequence(_retryBudgetMs);
+        // A genuine HttpClient timeout gives up on the FIRST one (cap 1, not
+        // the interactive 2): this driver never retried a timeout before piece
+        // 11, and a retry would re-upload audio the provider may already have.
+        var sequence = new CloudAttemptSequence(_retryBudgetMs, maxTimeoutFailures: 1);
         while (true)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -579,13 +582,20 @@ public sealed class CloudTranscriptionService : IDisposable
             {
                 throw;
             }
-            catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
+            catch (ObjectDisposedException) when (_disposed)
             {
-                // No response. The caller did not cancel (filtered above), so a
-                // cancellation here is the HttpClient's own timeout.
+                // Disposed while backing off: the next send hit the disposed
+                // client. Same outcome as a dispose mid-request: Cancelled.
+                throw new OperationCanceledException("The transcription service was disposed.");
+            }
+            catch (Exception exception) when (exception is HttpRequestException || IsHttpClientTimeout(exception))
+            {
+                // No response. Any other OperationCanceledException (e.g.
+                // Dispose() cancelling the in-flight send) is not caught here:
+                // it escapes to TranscribeAsync as Cancelled, as before piece 11.
                 Observe(new CloudTranscriptionEvent(provider, checked((int)sequence.Attempt + 1), null, stage));
                 action = sequence.OnTransportFailure(
-                    exception is OperationCanceledException ? HwCloudTransportFailure.Timeout : HwCloudTransportFailure.Connection,
+                    exception is HttpRequestException ? HwCloudTransportFailure.Connection : HwCloudTransportFailure.Timeout,
                     0.0);
             }
 
@@ -623,6 +633,14 @@ public sealed class CloudTranscriptionService : IDisposable
             }
         }
     }
+
+    /// <summary>
+    /// True only for HttpClient's own timeout: a <see cref="TaskCanceledException"/>
+    /// whose inner exception is a <see cref="TimeoutException"/>. A cancellation
+    /// without one (the caller's token, or <see cref="Dispose"/>) is not a timeout.
+    /// </summary>
+    private static bool IsHttpClientTimeout(Exception exception) =>
+        exception is TaskCanceledException { InnerException: TimeoutException };
 
     private async Task BestEffortAsync(Func<HttpRequest> build, CancellationToken cancellationToken)
     {

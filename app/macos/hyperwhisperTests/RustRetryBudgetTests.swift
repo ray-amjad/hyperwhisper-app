@@ -32,6 +32,98 @@ struct RustRetryBudgetTests {
         #expect(admitted == 13_000)
     }
 
+    // MARK: - RustRetry.perform: the driver's transport caps and recovery hook
+
+    /// Counts what one `RustRetry.perform` call did. The seams (`execute`,
+    /// `sleep`) run on the caller's task, one at a time.
+    private final class Calls {
+        var executes = 0
+        var hookCodes: [URLError.Code] = []
+        var sleeps: [UInt64] = []
+    }
+
+    private static let request = HttpRequest(method: .post, url: "https://example.invalid/v1", headers: [], body: .empty)
+
+    /// Every attempt throws `failure(attemptNumber)`; nothing really sleeps.
+    private static func performFailing(_ calls: Calls, _ failure: @escaping (Int) -> Error) async -> Error? {
+        do {
+            _ = try await RustRetry.perform(
+                session: URLSession.shared,
+                buildRequest: { request },
+                parseError: { _ in TranscriptionError.invalidResponse(details: "unexpected HTTP give-up") },
+                onTransportError: { error in calls.hookCodes.append(error.code) },
+                execute: { _, _ in
+                    calls.executes += 1
+                    throw failure(calls.executes)
+                },
+                sleep: { delayMs in calls.sleeps.append(delayMs) }
+            )
+            return nil
+        } catch {
+            return error
+        }
+    }
+
+    @Test func fourConnectionFailuresGiveUpAsTransientNetwork() async {
+        let calls = Calls()
+        let error = await Self.performFailing(calls) { _ in URLError(.cannotConnectToHost) }
+
+        guard case .transientNetwork? = error as? TranscriptionError else {
+            Issue.record("expected transientNetwork, got \(String(describing: error))")
+            return
+        }
+        #expect(calls.executes == 4)
+        #expect(calls.sleeps.count == 3)
+        #expect(calls.hookCodes == [.cannotConnectToHost])
+    }
+
+    @Test func twoTimeoutsGiveUpAsTransientNetwork() async {
+        let calls = Calls()
+        let error = await Self.performFailing(calls) { _ in URLError(.timedOut) }
+
+        guard case .transientNetwork? = error as? TranscriptionError else {
+            Issue.record("expected transientNetwork, got \(String(describing: error))")
+            return
+        }
+        #expect(calls.executes == 2)
+        #expect(calls.sleeps.count == 1)
+        #expect(calls.hookCodes == [.timedOut])
+    }
+
+    @Test func unreadableAudioFileFailsAtOnceAsAudioFileNotFound() async {
+        let calls = Calls()
+        let error = await Self.performFailing(calls) { _ in
+            NSError(domain: NSCocoaErrorDomain, code: NSFileReadNoSuchFileError)
+        }
+
+        guard case .audioFileNotFound? = error as? TranscriptionError else {
+            Issue.record("expected audioFileNotFound, got \(String(describing: error))")
+            return
+        }
+        #expect(calls.executes == 1)
+        #expect(calls.sleeps.isEmpty)
+        #expect(calls.hookCodes.isEmpty)
+    }
+
+    /// A non-`URLError` transport failure must not spend the one-shot hook: the
+    /// first `URLError` after it still gets the DNS/session reset, once.
+    @Test func recoveryHookIsSpentOnlyOnAURLError() async {
+        let calls = Calls()
+        let error = await Self.performFailing(calls) { attempt -> Error in
+            if attempt == 1 {
+                return TranscriptionError.invalidResponse(details: "Non-HTTP response")
+            }
+            return URLError(.networkConnectionLost)
+        }
+
+        guard case .transientNetwork? = error as? TranscriptionError else {
+            Issue.record("expected transientNetwork, got \(String(describing: error))")
+            return
+        }
+        #expect(calls.executes == 4)
+        #expect(calls.hookCodes == [.networkConnectionLost])
+    }
+
     // MARK: - shared-conformance/cloud-attempt-vectors.json
 
     /// Replays the cloud attempt vectors (Rust-unification piece 11) through the

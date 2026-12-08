@@ -25,10 +25,14 @@ internal sealed class CloudAttemptSequence
 
     /// <param name="budgetMs">Total backoff the sequence may sleep; null = the core's
     /// interactive default (30 s), 0 = unbounded.</param>
-    public CloudAttemptSequence(ulong? budgetMs = null)
+    /// <param name="maxTimeoutFailures">Per-attempt timeouts before giving up; null =
+    /// the core's interactive default (2), 0 = no cap.</param>
+    public CloudAttemptSequence(ulong? budgetMs = null, uint? maxTimeoutFailures = null)
     {
         var policy = HyperwhisperCoreMethods.CloudAttemptDefaultPolicy();
-        _policy = budgetMs.HasValue ? policy with { @budgetMs = budgetMs.Value } : policy;
+        if (budgetMs.HasValue) policy = policy with { @budgetMs = budgetMs.Value };
+        if (maxTimeoutFailures.HasValue) policy = policy with { @maxTimeoutFailures = maxTimeoutFailures.Value };
+        _policy = policy;
     }
 
     public HwCloudAttemptPolicy Policy => _policy;

@@ -4,12 +4,14 @@
 //! `shared-conformance/cloud-attempt-vectors.json` is the cross-platform
 //! contract. Each case is a sequence of attempt outcomes; every step pins the
 //! action and the state the core hands back. The Swift
-//! (`RustRetryTests.swift`), shared-dotnet (`CloudAttemptVectorTests.cs`) and
-//! Windows smoke (`Program.cs`) suites replay the same file through the
-//! bindings.
+//! (`RustRetryBudgetTests.swift`), shared-dotnet
+//! (`SharedCoreBridge.ReplayCloudAttemptVectors`, run by
+//! `HyperWhisper.SharedCore.Tests`) and Windows smoke (`Program.cs`, same
+//! replayer) suites replay the same file through the bindings.
 //!
-//! Regenerate the `expected` blocks (after a deliberate policy change only):
-//! `cargo test -p hyperwhisper-core --test cloud_attempt_vectors -- --ignored regenerate`
+//! Regenerate the `expected` blocks (after a deliberate policy change, or to
+//! fill in a new case):
+//! `cargo test -p hw-core --test cloud_attempt_vectors -- --ignored regenerate`
 
 use std::path::PathBuf;
 

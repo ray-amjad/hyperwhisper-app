@@ -48,12 +48,13 @@ enum RustRetry {
     ///
     /// `onTransportError` is an OPTIONAL one-shot recovery hook invoked in the
     /// transport-error path (a `URLError` with no HTTP response) BEFORE the next
-    /// retry sleeps. The core asks for it at most once per `perform(...)` call so a
+    /// retry sleeps. It runs at most once per `perform(...)` call so a
     /// flapping network can't thrash the pool. HyperWhisper Cloud / routed pass a
     /// DNS-shaped session-reset closure here so a network flip
     /// (VPN/captive-portal/tether swap) re-resolves instead of burning all
     /// attempts against a poisoned connection pool. Default `nil` = no-op, so
-    /// other callers are unaffected.
+    /// other callers are unaffected. It runs on the first retry after a
+    /// `URLError` only; a non-`URLError` transport failure does not spend it.
     ///
     /// `budgetMs` bounds the TOTAL BACKOFF this sequence may sleep — not its
     /// wall clock, and explicitly not the time the failed requests themselves
@@ -76,6 +77,9 @@ enum RustRetry {
         budgetMs: UInt64 = retryDefaultBudgetMs(),
         execute: @escaping Executor = { request, session in
             try await RustHTTPExecutor.execute(request, session: session)
+        },
+        sleep: @escaping (UInt64) async throws -> Void = { admittedDelayMs in
+            try await Task.sleep(nanoseconds: admittedDelayMs * 1_000_000)
         }
     ) async throws -> HttpResponse {
         // Every decision is the core's (`hw_net::attempt`, piece 11): retry or
@@ -86,6 +90,12 @@ enum RustRetry {
         var policy = cloudAttemptDefaultPolicy()
         policy.budgetMs = budgetMs
         var state = cloudAttemptInitialState()
+        // The recovery hook is spent only on a `URLError`, as before piece 11.
+        // The core's `runRecoveryHook` fires on the first transport retry of
+        // any kind, so a non-URLError first (e.g. `RustHTTPExecutor`'s
+        // "Non-HTTP response") would otherwise spend it without running it and
+        // a later `URLError` would get no DNS/session reset.
+        var didRecover = false
 
         while true {
             try Task.checkCancellation()
@@ -133,11 +143,14 @@ enum RustRetry {
                     throw TranscriptionError.invalidResponse(details: "accepted attempt had no response")
                 }
                 return response
-            case let .retry(delayMs, runRecoveryHook):
+            case let .retry(delayMs, _):
                 // One-shot transport-error recovery (e.g. DNS-cache flush on a
-                // network flip) BEFORE the retry sleeps. The core asks for it
-                // once per sequence so a flapping network can't thrash the pool.
-                if runRecoveryHook, let hook = onTransportError, let urlError = transportError as? URLError {
+                // network flip) BEFORE the retry sleeps, on the first retry
+                // after a `URLError`. Once per sequence so a flapping network
+                // can't thrash the pool. Deliberately not gated on the core's
+                // `runRecoveryHook` (see `didRecover`).
+                if !didRecover, let hook = onTransportError, let urlError = transportError as? URLError {
+                    didRecover = true
                     await hook(urlError)
                 }
                 try await sleep(delayMs)
@@ -221,11 +234,6 @@ enum RustRetry {
             budgetMs: budgetMs,
             jitterUnit: jitterUnit
         )
-    }
-
-    private static func sleep(_ admittedDelayMs: UInt64) async throws {
-        let nanos = admittedDelayMs * 1_000_000
-        try await Task.sleep(nanoseconds: nanos)
     }
 }
 
