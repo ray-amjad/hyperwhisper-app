@@ -1,0 +1,659 @@
+{
+  "description": "The live silent-microphone warning rule (#2411): -60 dBFS block peak, 2 s with nothing heard. One implementation in shared-core-rs (hw_audio::mic_silence), replayed by Rust (hw-core tests/audio_policy_vectors.rs), macOS (SilentMicrophoneWatcherTests.swift), shared-dotnet (HyperWhisper.Application.Tests) and Windows (HyperWhisper.SmokeTests). Each sequence starts idle; after every step the state must match `expect`. `now` is a monotonic clock in seconds. A peakDbfs of \"-inf\" or \"nan\" is that special value. `decision` says which old copy a row follows: agreed (both), macos, dotnet.",
+  "thresholdDbfs": -60,
+  "warnAfterSeconds": 2,
+  "heard": [
+    {
+      "peakDbfs": -60,
+      "heard": true
+    },
+    {
+      "peakDbfs": -20,
+      "heard": true
+    },
+    {
+      "peakDbfs": 0,
+      "heard": true
+    },
+    {
+      "peakDbfs": -59.99,
+      "heard": true
+    },
+    {
+      "peakDbfs": -60.01,
+      "heard": false
+    },
+    {
+      "peakDbfs": -75,
+      "heard": false
+    },
+    {
+      "peakDbfs": -160,
+      "heard": false
+    },
+    {
+      "peakDbfs": "-inf",
+      "heard": false
+    },
+    {
+      "peakDbfs": "nan",
+      "heard": false
+    }
+  ],
+  "sequences": [
+    {
+      "name": "silent blocks warn only after two seconds",
+      "decision": "macos",
+      "note": "A silent block also evaluates the clock (macOS). The .NET copy ignored silent blocks and waited for its 100 ms timer tick, so it could show the warning up to one tick later.",
+      "steps": [
+        {
+          "event": "start",
+          "now": 0,
+          "expect": {
+            "phase": "listening",
+            "warning": false,
+            "since": 0
+          }
+        },
+        {
+          "event": "block",
+          "now": 1.0,
+          "peakDbfs": -80,
+          "expect": {
+            "phase": "listening",
+            "warning": false,
+            "since": 0
+          }
+        },
+        {
+          "event": "block",
+          "now": 1.99,
+          "peakDbfs": -80,
+          "expect": {
+            "phase": "listening",
+            "warning": false,
+            "since": 0
+          }
+        },
+        {
+          "event": "block",
+          "now": 2.0,
+          "peakDbfs": -80,
+          "expect": {
+            "phase": "listening",
+            "warning": true,
+            "since": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "quiet but live room noise never warns",
+      "decision": "agreed",
+      "steps": [
+        {
+          "event": "start",
+          "now": 0,
+          "expect": {
+            "phase": "listening",
+            "warning": false,
+            "since": 0
+          }
+        },
+        {
+          "event": "block",
+          "now": 0.5,
+          "peakDbfs": -55,
+          "expect": {
+            "phase": "heard",
+            "warning": false
+          }
+        },
+        {
+          "event": "tick",
+          "now": 5,
+          "expect": {
+            "phase": "heard",
+            "warning": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "no blocks at all still warns from the clock",
+      "decision": "agreed",
+      "steps": [
+        {
+          "event": "start",
+          "now": 10,
+          "expect": {
+            "phase": "listening",
+            "warning": false,
+            "since": 10
+          }
+        },
+        {
+          "event": "tick",
+          "now": 11.9,
+          "expect": {
+            "phase": "listening",
+            "warning": false,
+            "since": 10
+          }
+        },
+        {
+          "event": "tick",
+          "now": 12,
+          "expect": {
+            "phase": "listening",
+            "warning": true,
+            "since": 10
+          }
+        }
+      ]
+    },
+    {
+      "name": "the first heard block hides the warning for the rest of the recording",
+      "decision": "agreed",
+      "steps": [
+        {
+          "event": "start",
+          "now": 0,
+          "expect": {
+            "phase": "listening",
+            "warning": false,
+            "since": 0
+          }
+        },
+        {
+          "event": "tick",
+          "now": 3,
+          "expect": {
+            "phase": "listening",
+            "warning": true,
+            "since": 0
+          }
+        },
+        {
+          "event": "block",
+          "now": 3.1,
+          "peakDbfs": -30,
+          "expect": {
+            "phase": "heard",
+            "warning": false
+          }
+        },
+        {
+          "event": "block",
+          "now": 4,
+          "peakDbfs": "-inf",
+          "expect": {
+            "phase": "heard",
+            "warning": false
+          }
+        },
+        {
+          "event": "tick",
+          "now": 20,
+          "expect": {
+            "phase": "heard",
+            "warning": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "a peak of exactly -60 dBFS is heard",
+      "decision": "agreed",
+      "steps": [
+        {
+          "event": "start",
+          "now": 0,
+          "expect": {
+            "phase": "listening",
+            "warning": false,
+            "since": 0
+          }
+        },
+        {
+          "event": "block",
+          "now": 0.1,
+          "peakDbfs": -60,
+          "expect": {
+            "phase": "heard",
+            "warning": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "-60.01 dBFS is silence",
+      "decision": "agreed",
+      "steps": [
+        {
+          "event": "start",
+          "now": 0,
+          "expect": {
+            "phase": "listening",
+            "warning": false,
+            "since": 0
+          }
+        },
+        {
+          "event": "block",
+          "now": 0.1,
+          "peakDbfs": -60.01,
+          "expect": {
+            "phase": "listening",
+            "warning": false,
+            "since": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "a NaN peak is silence",
+      "decision": "macos",
+      "note": "NaN is never heard on either copy; as any silent block it now also evaluates the clock.",
+      "steps": [
+        {
+          "event": "start",
+          "now": 0,
+          "expect": {
+            "phase": "listening",
+            "warning": false,
+            "since": 0
+          }
+        },
+        {
+          "event": "block",
+          "now": 2.5,
+          "peakDbfs": "nan",
+          "expect": {
+            "phase": "listening",
+            "warning": true,
+            "since": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "an idle watcher ignores blocks and ticks",
+      "decision": "agreed",
+      "steps": [
+        {
+          "event": "block",
+          "now": 0,
+          "peakDbfs": -80,
+          "expect": {
+            "phase": "idle",
+            "warning": false
+          }
+        },
+        {
+          "event": "tick",
+          "now": 10,
+          "expect": {
+            "phase": "idle",
+            "warning": false
+          }
+        },
+        {
+          "event": "block",
+          "now": 11,
+          "peakDbfs": -10,
+          "expect": {
+            "phase": "idle",
+            "warning": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "stop hides the warning",
+      "decision": "agreed",
+      "steps": [
+        {
+          "event": "start",
+          "now": 0,
+          "expect": {
+            "phase": "listening",
+            "warning": false,
+            "since": 0
+          }
+        },
+        {
+          "event": "tick",
+          "now": 2.5,
+          "expect": {
+            "phase": "listening",
+            "warning": true,
+            "since": 0
+          }
+        },
+        {
+          "event": "stop",
+          "expect": {
+            "phase": "idle",
+            "warning": false
+          }
+        },
+        {
+          "event": "tick",
+          "now": 5,
+          "expect": {
+            "phase": "idle",
+            "warning": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "a new recording re-arms after a heard one",
+      "decision": "agreed",
+      "steps": [
+        {
+          "event": "start",
+          "now": 0,
+          "expect": {
+            "phase": "listening",
+            "warning": false,
+            "since": 0
+          }
+        },
+        {
+          "event": "block",
+          "now": 0.1,
+          "peakDbfs": -10,
+          "expect": {
+            "phase": "heard",
+            "warning": false
+          }
+        },
+        {
+          "event": "stop",
+          "expect": {
+            "phase": "idle",
+            "warning": false
+          }
+        },
+        {
+          "event": "start",
+          "now": 10,
+          "expect": {
+            "phase": "listening",
+            "warning": false,
+            "since": 10
+          }
+        },
+        {
+          "event": "tick",
+          "now": 12,
+          "expect": {
+            "phase": "listening",
+            "warning": true,
+            "since": 10
+          }
+        }
+      ]
+    },
+    {
+      "name": "a new recording starts its own clock",
+      "decision": "agreed",
+      "steps": [
+        {
+          "event": "start",
+          "now": 0,
+          "expect": {
+            "phase": "listening",
+            "warning": false,
+            "since": 0
+          }
+        },
+        {
+          "event": "tick",
+          "now": 2,
+          "expect": {
+            "phase": "listening",
+            "warning": true,
+            "since": 0
+          }
+        },
+        {
+          "event": "start",
+          "now": 10,
+          "expect": {
+            "phase": "listening",
+            "warning": false,
+            "since": 10
+          }
+        },
+        {
+          "event": "tick",
+          "now": 11,
+          "expect": {
+            "phase": "listening",
+            "warning": false,
+            "since": 10
+          }
+        },
+        {
+          "event": "tick",
+          "now": 12,
+          "expect": {
+            "phase": "listening",
+            "warning": true,
+            "since": 10
+          }
+        }
+      ]
+    },
+    {
+      "name": "once shown, the warning stays when the clock steps back",
+      "decision": "dotnet",
+      "note": "macOS recomputed the warning from the clock on every tick; .NET kept it until a heard block or a stop. Only differs on a clock that goes backwards.",
+      "steps": [
+        {
+          "event": "start",
+          "now": 5,
+          "expect": {
+            "phase": "listening",
+            "warning": false,
+            "since": 5
+          }
+        },
+        {
+          "event": "tick",
+          "now": 7,
+          "expect": {
+            "phase": "listening",
+            "warning": true,
+            "since": 5
+          }
+        },
+        {
+          "event": "tick",
+          "now": 6,
+          "expect": {
+            "phase": "listening",
+            "warning": true,
+            "since": 5
+          }
+        }
+      ]
+    },
+    {
+      "name": "a block heard before start means no clock for this recording",
+      "decision": "dotnet",
+      "note": "Listen (capture may deliver blocks before the start completes) exists only on .NET; macOS never sends it.",
+      "steps": [
+        {
+          "event": "listen",
+          "expect": {
+            "phase": "pending",
+            "warning": false,
+            "heard": false
+          }
+        },
+        {
+          "event": "block",
+          "now": 0,
+          "peakDbfs": -20,
+          "expect": {
+            "phase": "pending",
+            "warning": false,
+            "heard": true
+          }
+        },
+        {
+          "event": "start",
+          "now": 1,
+          "expect": {
+            "phase": "heard",
+            "warning": false
+          }
+        },
+        {
+          "event": "tick",
+          "now": 10,
+          "expect": {
+            "phase": "heard",
+            "warning": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "a silent block before start does not count",
+      "decision": "dotnet",
+      "steps": [
+        {
+          "event": "listen",
+          "expect": {
+            "phase": "pending",
+            "warning": false,
+            "heard": false
+          }
+        },
+        {
+          "event": "block",
+          "now": 0,
+          "peakDbfs": -80,
+          "expect": {
+            "phase": "pending",
+            "warning": false,
+            "heard": false
+          }
+        },
+        {
+          "event": "tick",
+          "now": 5,
+          "expect": {
+            "phase": "pending",
+            "warning": false,
+            "heard": false
+          }
+        },
+        {
+          "event": "start",
+          "now": 6,
+          "expect": {
+            "phase": "listening",
+            "warning": false,
+            "since": 6
+          }
+        },
+        {
+          "event": "tick",
+          "now": 8,
+          "expect": {
+            "phase": "listening",
+            "warning": true,
+            "since": 6
+          }
+        }
+      ]
+    },
+    {
+      "name": "stop forgets a block heard before start",
+      "decision": "dotnet",
+      "steps": [
+        {
+          "event": "listen",
+          "expect": {
+            "phase": "pending",
+            "warning": false,
+            "heard": false
+          }
+        },
+        {
+          "event": "block",
+          "now": 0,
+          "peakDbfs": -20,
+          "expect": {
+            "phase": "pending",
+            "warning": false,
+            "heard": true
+          }
+        },
+        {
+          "event": "stop",
+          "expect": {
+            "phase": "idle",
+            "warning": false
+          }
+        },
+        {
+          "event": "start",
+          "now": 5,
+          "expect": {
+            "phase": "listening",
+            "warning": false,
+            "since": 5
+          }
+        },
+        {
+          "event": "tick",
+          "now": 7,
+          "expect": {
+            "phase": "listening",
+            "warning": true,
+            "since": 5
+          }
+        }
+      ]
+    },
+    {
+      "name": "listen hides a warning from the last recording",
+      "decision": "dotnet",
+      "steps": [
+        {
+          "event": "start",
+          "now": 0,
+          "expect": {
+            "phase": "listening",
+            "warning": false,
+            "since": 0
+          }
+        },
+        {
+          "event": "tick",
+          "now": 3,
+          "expect": {
+            "phase": "listening",
+            "warning": true,
+            "since": 0
+          }
+        },
+        {
+          "event": "listen",
+          "expect": {
+            "phase": "pending",
+            "warning": false,
+            "heard": false
+          }
+        }
+      ]
+    }
+  ]
+}

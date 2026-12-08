@@ -4626,6 +4626,81 @@ public func FfiConverterTypeHwLocalApiTranscriptionFailureParams_lower(_ value: 
 
 
 /**
+ * The silent-mic rule's whole state. Mirrors `MicSilenceState`.
+ */
+public struct HwMicSilenceState {
+    public var phase: HwMicSilencePhase
+    /**
+     * Whether the warning should be on screen now.
+     */
+    public var warning: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(phase: HwMicSilencePhase, 
+        /**
+         * Whether the warning should be on screen now.
+         */warning: Bool) {
+        self.phase = phase
+        self.warning = warning
+    }
+}
+
+
+
+extension HwMicSilenceState: Equatable, Hashable {
+    public static func ==(lhs: HwMicSilenceState, rhs: HwMicSilenceState) -> Bool {
+        if lhs.phase != rhs.phase {
+            return false
+        }
+        if lhs.warning != rhs.warning {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(phase)
+        hasher.combine(warning)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwMicSilenceState: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwMicSilenceState {
+        return
+            try HwMicSilenceState(
+                phase: FfiConverterTypeHwMicSilencePhase.read(from: &buf), 
+                warning: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwMicSilenceState, into buf: inout [UInt8]) {
+        FfiConverterTypeHwMicSilencePhase.write(value.phase, into: &buf)
+        FfiConverterBool.write(value.warning, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwMicSilenceState_lift(_ buf: RustBuffer) throws -> HwMicSilenceState {
+    return try FfiConverterTypeHwMicSilenceState.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwMicSilenceState_lower(_ value: HwMicSilenceState) -> RustBuffer {
+    return FfiConverterTypeHwMicSilenceState.lower(value)
+}
+
+
+/**
  * One mode, projected down to the three columns the invariant reads. Mirrors
  * `hw_modes::ModeFlags`.
  */
@@ -5951,6 +6026,103 @@ public func FfiConverterTypeHwReleaseNote_lift(_ buf: RustBuffer) throws -> HwRe
 #endif
 public func FfiConverterTypeHwReleaseNote_lower(_ value: HwReleaseNote) -> RustBuffer {
     return FfiConverterTypeHwReleaseNote.lower(value)
+}
+
+
+/**
+ * One read of the auto-delete setting.
+ */
+public struct HwRetentionPolicy {
+    /**
+     * Whether auto-delete is on.
+     */
+    public var enabled: Bool
+    /**
+     * The unit of `value`.
+     */
+    public var unit: HwRetentionUnit
+    /**
+     * How many units a transcript is kept. Below 1 means no cleanup; above
+     * 100 years counts as 100 years.
+     */
+    public var value: Int64
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * Whether auto-delete is on.
+         */enabled: Bool, 
+        /**
+         * The unit of `value`.
+         */unit: HwRetentionUnit, 
+        /**
+         * How many units a transcript is kept. Below 1 means no cleanup; above
+         * 100 years counts as 100 years.
+         */value: Int64) {
+        self.enabled = enabled
+        self.unit = unit
+        self.value = value
+    }
+}
+
+
+
+extension HwRetentionPolicy: Equatable, Hashable {
+    public static func ==(lhs: HwRetentionPolicy, rhs: HwRetentionPolicy) -> Bool {
+        if lhs.enabled != rhs.enabled {
+            return false
+        }
+        if lhs.unit != rhs.unit {
+            return false
+        }
+        if lhs.value != rhs.value {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(enabled)
+        hasher.combine(unit)
+        hasher.combine(value)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwRetentionPolicy: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwRetentionPolicy {
+        return
+            try HwRetentionPolicy(
+                enabled: FfiConverterBool.read(from: &buf), 
+                unit: FfiConverterTypeHwRetentionUnit.read(from: &buf), 
+                value: FfiConverterInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwRetentionPolicy, into buf: inout [UInt8]) {
+        FfiConverterBool.write(value.enabled, into: &buf)
+        FfiConverterTypeHwRetentionUnit.write(value.unit, into: &buf)
+        FfiConverterInt64.write(value.value, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwRetentionPolicy_lift(_ buf: RustBuffer) throws -> HwRetentionPolicy {
+    return try FfiConverterTypeHwRetentionPolicy.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwRetentionPolicy_lower(_ value: HwRetentionPolicy) -> RustBuffer {
+    return FfiConverterTypeHwRetentionPolicy.lower(value)
 }
 
 
@@ -12875,6 +13047,220 @@ extension HwLocalApiTranscriptionFailureReason: Equatable, Hashable {}
 // Note that we don't yet support `indirect` for enums.
 // See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
 /**
+ * Something that happened to the recording. Mirrors `MicSilenceEvent`; every
+ * `now` is the head's monotonic clock in seconds.
+ */
+
+public enum HwMicSilenceEvent {
+    
+    /**
+     * Capture is about to start; blocks may arrive before `Start`.
+     */
+    case listen
+    /**
+     * Capture has really started.
+     */
+    case start(now: Double
+    )
+    /**
+     * One audio block's peak, in dBFS (-infinity for all zeros).
+     */
+    case block(peakDbfs: Double, now: Double
+    )
+    /**
+     * The clock moved on, with or without blocks.
+     */
+    case tick(now: Double
+    )
+    /**
+     * The recording stopped, was cancelled or failed.
+     */
+    case stop
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwMicSilenceEvent: FfiConverterRustBuffer {
+    typealias SwiftType = HwMicSilenceEvent
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwMicSilenceEvent {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .listen
+        
+        case 2: return .start(now: try FfiConverterDouble.read(from: &buf)
+        )
+        
+        case 3: return .block(peakDbfs: try FfiConverterDouble.read(from: &buf), now: try FfiConverterDouble.read(from: &buf)
+        )
+        
+        case 4: return .tick(now: try FfiConverterDouble.read(from: &buf)
+        )
+        
+        case 5: return .stop
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwMicSilenceEvent, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .listen:
+            writeInt(&buf, Int32(1))
+        
+        
+        case let .start(now):
+            writeInt(&buf, Int32(2))
+            FfiConverterDouble.write(now, into: &buf)
+            
+        
+        case let .block(peakDbfs,now):
+            writeInt(&buf, Int32(3))
+            FfiConverterDouble.write(peakDbfs, into: &buf)
+            FfiConverterDouble.write(now, into: &buf)
+            
+        
+        case let .tick(now):
+            writeInt(&buf, Int32(4))
+            FfiConverterDouble.write(now, into: &buf)
+            
+        
+        case .stop:
+            writeInt(&buf, Int32(5))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwMicSilenceEvent_lift(_ buf: RustBuffer) throws -> HwMicSilenceEvent {
+    return try FfiConverterTypeHwMicSilenceEvent.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwMicSilenceEvent_lower(_ value: HwMicSilenceEvent) -> RustBuffer {
+    return FfiConverterTypeHwMicSilenceEvent.lower(value)
+}
+
+
+
+extension HwMicSilenceEvent: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * Where one recording is in the silent-mic rule. Mirrors `MicSilencePhase`.
+ */
+
+public enum HwMicSilencePhase {
+    
+    /**
+     * No recording is capturing. Blocks and ticks are ignored.
+     */
+    case idle
+    /**
+     * Capture is about to start; the clock does not run yet. `heard` remembers
+     * a heard block from this window.
+     */
+    case pending(heard: Bool
+    )
+    /**
+     * Capturing since `since` (monotonic seconds); nothing heard yet.
+     */
+    case listening(since: Double
+    )
+    /**
+     * A block was heard in this recording. Disarmed until the next start.
+     */
+    case heard
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwMicSilencePhase: FfiConverterRustBuffer {
+    typealias SwiftType = HwMicSilencePhase
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwMicSilencePhase {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .idle
+        
+        case 2: return .pending(heard: try FfiConverterBool.read(from: &buf)
+        )
+        
+        case 3: return .listening(since: try FfiConverterDouble.read(from: &buf)
+        )
+        
+        case 4: return .heard
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwMicSilencePhase, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .idle:
+            writeInt(&buf, Int32(1))
+        
+        
+        case let .pending(heard):
+            writeInt(&buf, Int32(2))
+            FfiConverterBool.write(heard, into: &buf)
+            
+        
+        case let .listening(since):
+            writeInt(&buf, Int32(3))
+            FfiConverterDouble.write(since, into: &buf)
+            
+        
+        case .heard:
+            writeInt(&buf, Int32(4))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwMicSilencePhase_lift(_ buf: RustBuffer) throws -> HwMicSilencePhase {
+    return try FfiConverterTypeHwMicSilencePhase.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwMicSilencePhase_lower(_ value: HwMicSilencePhase) -> RustBuffer {
+    return FfiConverterTypeHwMicSilencePhase.lower(value)
+}
+
+
+
+extension HwMicSilencePhase: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
  * Whether a name may be written. Mirrors `hw_modes::ModeNameChange`.
  */
 
@@ -13981,6 +14367,80 @@ public func FfiConverterTypeHwPttTimerAction_lower(_ value: HwPttTimerAction) ->
 
 
 extension HwPttTimerAction: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * The unit of the retention value. Mirrors `RetentionUnit`.
+ */
+
+public enum HwRetentionUnit {
+    
+    case minutes
+    case hours
+    case days
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwRetentionUnit: FfiConverterRustBuffer {
+    typealias SwiftType = HwRetentionUnit
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwRetentionUnit {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .minutes
+        
+        case 2: return .hours
+        
+        case 3: return .days
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwRetentionUnit, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .minutes:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .hours:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .days:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwRetentionUnit_lift(_ buf: RustBuffer) throws -> HwRetentionUnit {
+    return try FfiConverterTypeHwRetentionUnit.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwRetentionUnit_lower(_ value: HwRetentionUnit) -> RustBuffer {
+    return FfiConverterTypeHwRetentionUnit.lower(value)
+}
+
+
+
+extension HwRetentionUnit: Equatable, Hashable {}
 
 
 
@@ -15406,6 +15866,56 @@ fileprivate struct FfiConverterOptionSequenceString: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceFloat: FfiConverterRustBuffer {
+    typealias SwiftType = [Float]
+
+    public static func write(_ value: [Float], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterFloat.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [Float] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [Float]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterFloat.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceDouble: FfiConverterRustBuffer {
+    typealias SwiftType = [Double]
+
+    public static func write(_ value: [Double], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterDouble.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [Double] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [Double]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterDouble.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceString: FfiConverterRustBuffer {
     typealias SwiftType = [String]
 
@@ -16368,6 +16878,32 @@ public func audioToDbfs(linear: Double) -> Double {
     )
 })
 }
+/**
+ * How many of `samples` to keep so the audio ends 0.3 s after the last 50 ms
+ * window loud enough to be speech, never less than 1.1 s (#1503, #1504).
+ */
+public func audioTrailingSilenceTrimPoint(samples: [Float], sampleRate: UInt32) -> UInt64 {
+    return try!  FfiConverterUInt64.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_audio_trailing_silence_trim_point(
+        FfiConverterSequenceFloat.lower(samples),
+        FfiConverterUInt32.lower(sampleRate),$0
+    )
+})
+}
+/**
+ * [`audio_trailing_silence_trim_point`] from the RMS of each whole 50 ms
+ * window, so a head can measure while it streams the decode. A partial window
+ * at the end is not in `window_rms`; `sample_count` still counts it.
+ */
+public func audioTrailingSilenceTrimPointFromWindows(windowRms: [Double], sampleCount: UInt64, sampleRate: UInt32) -> UInt64 {
+    return try!  FfiConverterUInt64.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_audio_trailing_silence_trim_point_from_windows(
+        FfiConverterSequenceDouble.lower(windowRms),
+        FfiConverterUInt64.lower(sampleCount),
+        FfiConverterUInt32.lower(sampleRate),$0
+    )
+})
+}
 public func azureMaiBuildTranscribeRequest(params: TranscribeParams)throws  -> HttpRequest {
     return try  FfiConverterTypeHttpRequest.lift(try rustCallWithError(FfiConverterTypeHwTranscriptionError.lift) {
     uniffi_hyperwhisper_core_fn_func_azure_mai_build_transcribe_request(
@@ -16919,6 +17455,71 @@ public func groqParseTranscribeResponse(resp: HttpResponse)throws  -> HwTranscri
     return try  FfiConverterTypeHwTranscript.lift(try rustCallWithError(FfiConverterTypeHwTranscriptionError.lift) {
     uniffi_hyperwhisper_core_fn_func_groq_parse_transcribe_response(
         FfiConverterTypeHttpResponse.lower(resp),$0
+    )
+})
+}
+/**
+ * `value` brought into 1 ..= the unit's maximum.
+ */
+public func historyRetentionClampValue(unit: HwRetentionUnit, value: Int64) -> Int64 {
+    return try!  FfiConverterInt64.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_history_retention_clamp_value(
+        FfiConverterTypeHwRetentionUnit.lower(unit),
+        FfiConverterInt64.lower(value),$0
+    )
+})
+}
+/**
+ * The cutoff as epoch seconds (a transcript created before it is due), or
+ * `None` when nothing is due.
+ */
+public func historyRetentionCutoff(policy: HwRetentionPolicy, nowEpochSeconds: Double) -> Double? {
+    return try!  FfiConverterOptionDouble.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_history_retention_cutoff(
+        FfiConverterTypeHwRetentionPolicy.lower(policy),
+        FfiConverterDouble.lower(nowEpochSeconds),$0
+    )
+})
+}
+/**
+ * Whether a transcript created at `created_at_epoch_seconds` is due under
+ * `cutoff_epoch_seconds`. Strict: one exactly at the cutoff stays.
+ */
+public func historyRetentionIsDue(createdAtEpochSeconds: Double, cutoffEpochSeconds: Double) -> Bool {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_history_retention_is_due(
+        FfiConverterDouble.lower(createdAtEpochSeconds),
+        FfiConverterDouble.lower(cutoffEpochSeconds),$0
+    )
+})
+}
+/**
+ * How far back the cutoff lies, in seconds; `None` when nothing is ever due.
+ */
+public func historyRetentionSeconds(policy: HwRetentionPolicy) -> Int64? {
+    return try!  FfiConverterOptionInt64.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_history_retention_seconds(
+        FfiConverterTypeHwRetentionPolicy.lower(policy),$0
+    )
+})
+}
+/**
+ * The largest value `unit` accepts: 100 years in that unit.
+ */
+public func historyRetentionUnitMaximum(unit: HwRetentionUnit) -> Int64 {
+    return try!  FfiConverterInt64.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_history_retention_unit_maximum(
+        FfiConverterTypeHwRetentionUnit.lower(unit),$0
+    )
+})
+}
+/**
+ * Seconds in one `unit`.
+ */
+public func historyRetentionUnitSeconds(unit: HwRetentionUnit) -> Int64 {
+    return try!  FfiConverterInt64.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_history_retention_unit_seconds(
+        FfiConverterTypeHwRetentionUnit.lower(unit),$0
     )
 })
 }
@@ -17957,6 +18558,54 @@ public func metaParseTranscribeResponse(resp: HttpResponse)throws  -> HwTranscri
 })
 }
 /**
+ * The state before any recording: idle, no warning.
+ */
+public func micSilenceIdleState() -> HwMicSilenceState {
+    return try!  FfiConverterTypeHwMicSilenceState.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_mic_silence_idle_state($0
+    )
+})
+}
+/**
+ * True when a block with this peak counts as sound. NaN never does.
+ */
+public func micSilenceIsHeard(peakDbfs: Double) -> Bool {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_mic_silence_is_heard(
+        FfiConverterDouble.lower(peakDbfs),$0
+    )
+})
+}
+/**
+ * The silent-mic state after `event`.
+ */
+public func micSilenceStep(state: HwMicSilenceState, event: HwMicSilenceEvent) -> HwMicSilenceState {
+    return try!  FfiConverterTypeHwMicSilenceState.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_mic_silence_step(
+        FfiConverterTypeHwMicSilenceState.lower(state),
+        FfiConverterTypeHwMicSilenceEvent.lower(event),$0
+    )
+})
+}
+/**
+ * The level at or above which a block's peak is "heard", in dBFS (-60).
+ */
+public func micSilenceThresholdDbfs() -> Double {
+    return try!  FfiConverterDouble.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_mic_silence_threshold_dbfs($0
+    )
+})
+}
+/**
+ * How long capture runs with nothing heard before the warning shows, in seconds (2).
+ */
+public func micSilenceWarnAfterSeconds() -> Double {
+    return try!  FfiConverterDouble.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_mic_silence_warn_after_seconds($0
+    )
+})
+}
+/**
  * Migrate a persisted `cloudAccuracyTier` storage string to its canonical
  * catalog id. `None`/empty → the default tier.
  */
@@ -18918,6 +19567,12 @@ private var initializationResult: InitializationResult = {
     if (uniffi_hyperwhisper_core_checksum_func_audio_to_dbfs() != 47745) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_hyperwhisper_core_checksum_func_audio_trailing_silence_trim_point() != 1299) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_audio_trailing_silence_trim_point_from_windows() != 32644) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_hyperwhisper_core_checksum_func_azure_mai_build_transcribe_request() != 12803) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -19090,6 +19745,24 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_func_groq_parse_transcribe_response() != 63704) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_history_retention_clamp_value() != 499) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_history_retention_cutoff() != 50449) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_history_retention_is_due() != 46899) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_history_retention_seconds() != 42366) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_history_retention_unit_maximum() != 61006) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_history_retention_unit_seconds() != 32790) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_func_hyperwhisper_cloud_build_transcribe_request() != 49953) {
@@ -19333,6 +20006,21 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_func_meta_parse_transcribe_response() != 61443) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_mic_silence_idle_state() != 55845) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_mic_silence_is_heard() != 45896) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_mic_silence_step() != 53356) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_mic_silence_threshold_dbfs() != 25820) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_mic_silence_warn_after_seconds() != 13251) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_func_migrate_cloud_accuracy_tier() != 39469) {

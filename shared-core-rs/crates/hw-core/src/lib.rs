@@ -19,6 +19,10 @@ uniffi::setup_scaffolding!("hyperwhisper_core");
 //
 // The no-speech audio diagnostic, shared by Windows and macOS (#291).
 mod ffi_audio;
+// The silent-microphone warning rule (#2411) and the trailing-silence trim
+// (#1503), shared by all three heads. Public so
+// `tests/audio_policy_vectors.rs` can drive these functions directly.
+pub mod ffi_audio_policy;
 // Public for the same reason as `ffi_catalog` below: the backup conformance
 // vectors (`shared-conformance/backup-vectors.json`) are driven from these
 // functions by an integration test.
@@ -29,6 +33,9 @@ pub mod ffi_backup;
 pub mod ffi_catalog;
 mod ffi_completion;
 // The push-to-talk state machine, shared by all three heads (#287).
+// History auto-delete (retention) policy, shared by all three heads. Public
+// so `tests/history_retention_vectors.rs` can drive these functions directly.
+pub mod ffi_history_retention;
 mod ffi_input;
 mod ffi_license;
 // LLM post-processing request building (#282). Reuses `ffi_net`'s HTTP contract
