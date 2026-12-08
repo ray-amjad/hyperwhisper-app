@@ -197,12 +197,10 @@ enum CloudProvider: String, CaseIterable, Identifiable {
 
     /// Whether this provider requires an API key
     var requiresAPIKey: Bool {
-        switch self {
-        case .hyperwhisper, .microsoftAzureSpeech, .googleSpeech:
-            return false  // Credit-based via HyperWhisper Cloud, no API key needed
-        default:
-            return true
-        }
+        // The credential rule lives in the shared core
+        // (`hw_net::preflight::credential_for`): HyperWhisper Cloud and the two
+        // providers it proxies are credit-based through the account.
+        cloudCredentialFor(provider: RustCoreMapping.hwProvider(for: self)) == .apiKey
     }
 
     /// True when the provider's `/transcribe` traffic terminates at the
