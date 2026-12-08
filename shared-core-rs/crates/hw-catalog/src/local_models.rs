@@ -189,9 +189,12 @@ pub fn download_url(repo: &str, revision: &str, path: &str) -> String {
 fn registry() -> &'static [RawModel] {
     static REGISTRY: OnceLock<Vec<RawModel>> = OnceLock::new();
     REGISTRY.get_or_init(|| {
-        // A registry that fails to parse lists nothing rather than aborting the
-        // app; `the_registry_parses` fails the build first.
+        // A registry that fails to parse, or has a version this code does not
+        // know, lists nothing rather than aborting the app; `the_registry_parses`
+        // fails the build first.
         serde_json::from_str::<RegistryFile>(LOCAL_MODELS)
+            .ok()
+            .filter(|f| f.version == 1)
             .map(|f| f.models)
             .unwrap_or_default()
     })
