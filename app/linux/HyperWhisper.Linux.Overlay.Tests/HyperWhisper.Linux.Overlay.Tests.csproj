@@ -9,6 +9,8 @@
   <ItemGroup>
     <ProjectReference Include="../HyperWhisper.Linux.Localization/HyperWhisper.Linux.Localization.csproj" />
     <ProjectReference Include="../../shared-dotnet/HyperWhisper.LiveStreaming/HyperWhisper.LiveStreaming.csproj" />
+    <!-- LocalModelLoadActivity: the overlay reads "Loading model…" from it (macOS #3151). -->
+    <ProjectReference Include="../../shared-dotnet/HyperWhisper.ModelManagement/HyperWhisper.ModelManagement.csproj" />
     <Compile Include="../HyperWhisper.Linux/Overlay/LinuxRecordingOverlayModels.cs" Link="Production/LinuxRecordingOverlayModels.cs" />
     <Compile Include="../HyperWhisper.Linux/Overlay/LinuxRecordingOverlayViewModel.cs" Link="Production/LinuxRecordingOverlayViewModel.cs" />
     <Compile Include="../HyperWhisper.Linux/Overlay/LinuxRecordingOverlayController.cs" Link="Production/LinuxRecordingOverlayController.cs" />
