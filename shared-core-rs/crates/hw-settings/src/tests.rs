@@ -112,6 +112,11 @@ fn validate_normalises_and_refuses() {
         validate("advanced.typingSpeedWPM", &Value::Int(0)),
         Err(SettingError::OutOfRange { min: Some(_), max: Some(_), .. })
     ));
+    // 2^63 does not fit an i64: refused, not saturated to i64::MAX.
+    assert!(matches!(
+        validate("advanced.maxRecordingDuration", &Value::Float(9_223_372_036_854_775_808.0)),
+        Err(SettingError::WrongType { expected: SettingType::Int, .. })
+    ));
     assert!(matches!(validate("nope", &Value::Null), Err(SettingError::UnknownKey { .. })));
     assert!(matches!(
         validate("streaming.provider", &Value::Text("grok".into())),

@@ -372,7 +372,9 @@ fn spec_or_err(key: &str) -> Result<&'static SettingSpec, SettingError> {
 
 /// A whole number held as a float (`60.0`) is an int; anything else is not.
 fn as_whole(f: f64) -> Option<i64> {
-    if f.is_finite() && f.fract() == 0.0 && f >= i64::MIN as f64 && f <= i64::MAX as f64 {
+    // `i64::MAX as f64` rounds up to 2^63, so the upper bound is exclusive: a
+    // float of 2^63 would otherwise saturate to i64::MAX instead of refusing.
+    if f.is_finite() && f.fract() == 0.0 && f >= i64::MIN as f64 && f < i64::MAX as f64 {
         Some(f as i64)
     } else {
         None
