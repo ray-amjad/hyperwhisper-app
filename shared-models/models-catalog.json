@@ -467,7 +467,7 @@
       "supportsCustomVocabulary": false,
       "availableViaHyperWhisperCloud": false,
       "platforms": ["macos", "windows"],
-      "notes": "Launched 2026-06-30. BYOK-only native-app catalog addition (PostProcessingModels.swift / LanguageModelInfo.cs) — NOT routed through hyperwhisper-cloud's credit-billed llm-provider.ts, a separate business decision, so availableViaHyperWhisperCloud stays false. Do not add claude-opus-5 (explicit exclusion)."
+      "notes": "Launched 2026-06-30. BYOK-only native-app picker addition (shared-conformance/pp-model-list.json) — NOT routed through hyperwhisper-cloud's credit-billed llm-provider.ts, a separate business decision, so availableViaHyperWhisperCloud stays false. Do not add claude-opus-5 (explicit exclusion)."
     },
     {
       "provider": "groq",

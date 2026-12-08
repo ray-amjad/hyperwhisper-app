@@ -56,6 +56,11 @@ mod ffi_net;
 // `tests/phonetic_vectors.rs` drive these functions directly.
 pub mod ffi_phonetic;
 mod ffi_prompt;
+// The shared settings contract (Rust-unification piece 4): the registry of
+// shared settings, validation and per-platform spelling. Public for the same
+// reason as `ffi_catalog`: `tests/settings_contract_vectors.rs` drives these
+// functions directly.
+pub mod ffi_settings;
 // The appcast release-notes HTML parser, shared by macOS and Windows (#284).
 mod ffi_releasenotes;
 // The home statistics formulas, shared by all three heads (#285). Public for
@@ -77,6 +82,12 @@ pub mod ffi_redaction;
 // (hw_catalog::model_redirect). Public so `tests/model_redirect_vectors.rs`
 // drives these functions directly.
 pub mod ffi_model_redirect;
+// The BYOK post-processing model picker rows (hw_catalog::pp_model_list).
+// Public so `tests/pp_model_list_vectors.rs` drives them directly.
+pub mod ffi_pp_model_list;
+// Streamed (SSE) post-processing reply lines (hw_net::llm_stream). Public so
+// `tests/llm_stream_vectors.rs` drives it directly.
+pub mod ffi_llm_stream;
 // The local model registry: download URLs, exact sizes and SHA-256 per
 // platform. Public so `tests/local_model_vectors.rs` drives it directly.
 pub mod ffi_local_models;
