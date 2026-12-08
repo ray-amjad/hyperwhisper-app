@@ -104,10 +104,11 @@ internal static class RustCoreMapping
 
     /// <summary>
     /// The core provider for a Windows provider, or null for
-    /// <see cref="CloudTranscriptionProvider.None"/> (the preflight's unknown provider).
+    /// <see cref="CloudTranscriptionProvider.None"/> and for a value this build
+    /// does not define (the preflight's unknown provider).
     /// </summary>
     internal static HwProvider? PreflightProvider(CloudTranscriptionProvider provider) =>
-        provider == CloudTranscriptionProvider.None ? null : HwProviderFor(provider);
+        provider == CloudTranscriptionProvider.None || !Enum.IsDefined(provider) ? null : HwProviderFor(provider);
 
 
     /// <summary>

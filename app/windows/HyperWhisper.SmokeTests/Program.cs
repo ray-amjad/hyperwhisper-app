@@ -16466,8 +16466,14 @@ internal static class Program
                 var mismatches = HyperWhisper.SharedCore.SharedCoreBridge.ReplayCloudPreflightVectors(
                     File.ReadAllText(vectorsPath),
                     "windows",
-                    (error, status, insufficient) => HyperWhisper.Services.Transcription.RustCoreMapping
-                        .MapTranscriptionError(error, "Deepgram", status, insufficient).Code.ToString(),
+                    (error, status, insufficient) =>
+                    {
+                        var ex = HyperWhisper.Services.Transcription.RustCoreMapping
+                            .MapTranscriptionError(error, "Deepgram", status, insufficient);
+                        Assert(ex.IsInsufficientCredits == (insufficient && error is uniffi.hyperwhisper_core.HwTranscriptionException.QuotaExceeded),
+                            $"IsInsufficientCredits {ex.IsInsufficientCredits}");
+                        return (ex.Code.ToString(), ex.HttpStatusCode, ex.RetryAfterSeconds);
+                    },
                     reason => HyperWhisper.Services.Transcription.RustCoreMapping
                         .PreflightException(reason, CloudTranscriptionProvider.Deepgram) switch
                     {
@@ -16499,6 +16505,19 @@ internal static class Program
                 }
                 Assert(factory.GetConfiguredCloudProvider(CloudTranscriptionProvider.MicrosoftAzureSpeech) is not null,
                     "Azure MAI needs no API key");
+                // A removed provider's value (3) is still storable in a mode: it
+                // stays a key provider, and a missing key is ApiKeyMissing as before.
+                var removed = (CloudTranscriptionProvider)3;
+                Assert(removed.RequiresApiKey(), "a removed provider value must stay a key provider");
+                try
+                {
+                    factory.GetConfiguredCloudProvider(removed);
+                    Assert(false, "a removed provider with no key was not blocked");
+                }
+                catch (TranscriptionException ex)
+                {
+                    Assert(ex.Code == TranscriptionErrorCode.ApiKeyMissing, $"removed provider code {ex.Code}");
+                }
                 Assert(!CloudTranscriptionProvider.HyperWhisperCloud.RequiresApiKey()
                     && !CloudTranscriptionProvider.GoogleSpeech.RequiresApiKey()
                     && CloudTranscriptionProvider.Meta.RequiresApiKey()

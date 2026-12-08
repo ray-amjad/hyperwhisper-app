@@ -51,8 +51,11 @@ public static partial class SharedCoreBridge
             httpStatus is >= 0 and <= ushort.MaxValue ? (ushort)httpStatus.Value : null,
             insufficientCredits);
 
-    /// <summary>The core provider for a shared-dotnet provider.</summary>
-    internal static HwProvider CoreProvider(CloudTranscriptionProvider provider) => provider switch
+    /// <summary>
+    /// The core provider for a shared-dotnet provider; null for a value this
+    /// build does not define (the preflight's unknown provider).
+    /// </summary>
+    internal static HwProvider? CoreProvider(CloudTranscriptionProvider provider) => provider switch
     {
         CloudTranscriptionProvider.OpenAi => HwProvider.Openai,
         CloudTranscriptionProvider.Groq => HwProvider.Groq,
@@ -68,7 +71,7 @@ public static partial class SharedCoreBridge
         CloudTranscriptionProvider.GoogleChirp => HwProvider.GoogleChirp,
         CloudTranscriptionProvider.HyperWhisperCloud => HwProvider.HyperWhisperCloud,
         CloudTranscriptionProvider.Meta => HwProvider.Meta,
-        _ => throw new ArgumentOutOfRangeException(nameof(provider), provider, null),
+        _ => null,
     };
 
     /// <summary>
@@ -77,12 +80,14 @@ public static partial class SharedCoreBridge
     /// the vector file's native column (<c>windows</c> or <c>dotnet</c>);
     /// <paramref name="nativeError"/> and <paramref name="nativeBlock"/> name
     /// the error case the calling app builds, so the app's own mapping is
-    /// checked against that column too.
+    /// checked against that column too. <paramref name="nativeError"/> also
+    /// returns the HTTP status and Retry-After the app reports, which must be
+    /// the core's (both .NET heads pass them through unchanged).
     /// </summary>
     internal static IReadOnlyList<string> ReplayCloudPreflightVectors(
         string json,
         string platform,
-        Func<HwTranscriptionException, int?, bool, string> nativeError,
+        Func<HwTranscriptionException, int?, bool, (string Code, int? Status, int? RetryAfter)> nativeError,
         Func<HwCloudBlockReason, string> nativeBlock)
     {
         var mismatches = new List<string>();
@@ -134,7 +139,13 @@ public static partial class SharedCoreBridge
             if (got != want) mismatches.Add($"error '{name}': got {got}, want {want}");
             var native = nativeError(error, http, insufficient);
             var wantNative = c.GetProperty("native").GetProperty(platform).GetString();
-            if (native != wantNative) mismatches.Add($"error '{name}': {platform} builds {native}, want {wantNative}");
+            if (native.Code != wantNative) mismatches.Add($"error '{name}': {platform} builds {native.Code}, want {wantNative}");
+            var nativeNumbers = $"{native.Status?.ToString() ?? "-"} {native.RetryAfter?.ToString() ?? "-"}";
+            var wantNumbers = $"{OptNumber(e.GetProperty("status"))} {OptNumber(e.GetProperty("retryAfterSecs"))}";
+            // shared-dotnet never reads the HyperWhisper Cloud credit context,
+            // so it has no credit-context status (402) to report.
+            var readsCreditContext = platform != "dotnet" || !insufficient;
+            if (readsCreditContext && nativeNumbers != wantNumbers) mismatches.Add($"error '{name}': {platform} reports status/retry-after {nativeNumbers}, want {wantNumbers}");
         }
 
         foreach (var row in root.GetProperty("blockErrors").EnumerateArray())

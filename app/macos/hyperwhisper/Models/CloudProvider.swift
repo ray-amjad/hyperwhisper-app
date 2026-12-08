@@ -197,11 +197,15 @@ enum CloudProvider: String, CaseIterable, Identifiable {
 
     /// Whether this provider requires an API key
     var requiresAPIKey: Bool {
-        // The credential rule lives in the shared core
-        // (`hw_net::preflight::credential_for`): HyperWhisper Cloud and the two
-        // providers it proxies are credit-based through the account.
-        cloudCredentialFor(provider: RustCoreMapping.hwProvider(for: self)) == .apiKey
+        Self.apiKeyProviders.contains(self)
     }
+
+    /// The providers that need a key of their own, asked of the shared core
+    /// once (`hw_net::preflight::credential_for`): HyperWhisper Cloud and the
+    /// two providers it proxies are credit-based through the account.
+    private static let apiKeyProviders: Set<CloudProvider> = Set(
+        allCases.filter { cloudCredentialFor(provider: RustCoreMapping.hwProvider(for: $0)) == .apiKey }
+    )
 
     /// True when the provider's `/transcribe` traffic terminates at the
     /// HyperWhisper Cloud Fly backend (transcribe.hyperwhisper.com), regardless

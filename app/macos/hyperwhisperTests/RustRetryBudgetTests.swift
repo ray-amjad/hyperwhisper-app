@@ -312,6 +312,23 @@ struct RustRetryBudgetTests {
             )
             let want = (testCase["native"] as? [String: Any])?["macos"] as? String
             #expect(Self.caseName(native) == want, "\(name): macOS builds \(native)")
+            // The status / Retry-After the macOS case carries must be the core's.
+            let wantStatus = (expect["status"] as? NSNumber)?.intValue
+            switch native {
+            case let .unauthorized(_, statusCode):
+                #expect(statusCode == wantStatus, "\(name): unauthorized status")
+            case let .serverError(statusCode, message):
+                #expect(statusCode == wantStatus, "\(name): serverError status")
+                if let detail = expect["detail"] as? String {
+                    #expect(message == detail, "\(name): serverError message")
+                }
+            case let .rateLimited(retryAfter):
+                #expect(retryAfter == (expect["retryAfterSecs"] as? NSNumber)?.intValue, "\(name): retryAfter")
+            case let .invalidResponse(details):
+                #expect(details == (expect["detail"] as? String ?? ""), "\(name): invalidResponse details")
+            default:
+                break
+            }
         }
 
         let blocks = try #require(root["blockErrors"] as? [[String: Any]])

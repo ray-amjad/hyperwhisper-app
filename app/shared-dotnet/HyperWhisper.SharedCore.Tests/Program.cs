@@ -579,7 +579,11 @@ var tests = new (string Name, Func<Task> Run)[]
         var mismatches = SharedCoreBridge.ReplayCloudPreflightVectors(
             File.ReadAllText(path),
             "dotnet",
-            (error, status, _) => CloudTranscriptionService.MapFailure(error, CloudTranscriptionProvider.Deepgram, status).Code.ToString(),
+            (error, status, _) =>
+            {
+                var failure = CloudTranscriptionService.MapFailure(error, CloudTranscriptionProvider.Deepgram, status);
+                return (failure.Code.ToString(), failure.HttpStatus, failure.RetryAfterSeconds);
+            },
             reason => CloudTranscriptionService.PreflightFailure(reason, CloudTranscriptionProvider.Deepgram).Code.ToString());
         Assert.True(mismatches.Count == 0, string.Join("\n", mismatches));
         return Task.CompletedTask;
@@ -1279,6 +1283,17 @@ static async Task TestPreflightCredentialFactsAsync()
         var noAccount = await blank.TranscribeAsync(new CloudTranscriptionRequest(CloudTranscriptionProvider.HyperWhisperCloud, audio, "nova-3"));
         Assert.Equal(CloudTranscriptionErrorCode.CloudAccountRequired, noAccount.Failure!.Code);
         Assert.True(blankHandler.LastRequest is null);
+
+        // A header Retry-After wins over the error's own.
+        var rate = CloudTranscriptionService.MapFailure(
+            new uniffi.hyperwhisper_core.HwTranscriptionException.RateLimited(30), CloudTranscriptionProvider.Deepgram, 429, retryAfter: 7);
+        Assert.Equal(7, rate.RetryAfterSeconds);
+        var noHeader = CloudTranscriptionService.MapFailure(
+            new uniffi.hyperwhisper_core.HwTranscriptionException.RateLimited(30), CloudTranscriptionProvider.Deepgram, 429);
+        Assert.Equal(30, noHeader.RetryAfterSeconds);
+        // A provider value this build does not define is the router's "not supported".
+        Assert.Equal(CloudTranscriptionErrorCode.InvalidRequest,
+            (await blank.TranscribeAsync(new CloudTranscriptionRequest((CloudTranscriptionProvider)99, audio, "x"))).Failure!.Code);
     }
     finally
     {

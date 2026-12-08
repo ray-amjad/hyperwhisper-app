@@ -883,6 +883,60 @@
         }
       },
       "decision": "agreed"
+    },
+    {
+      "name": "unknown provider wins over every other bad fact",
+      "facts": {
+        "provider": null,
+        "apiKeyPresent": false,
+        "accountPresent": false,
+        "health": "unauthorized",
+        "providerReady": false,
+        "online": false
+      },
+      "expect": {
+        "blocked": {
+          "provider": null,
+          "reason": "unknownProvider"
+        }
+      },
+      "decision": "per-platform"
+    },
+    {
+      "name": "account provider not ready",
+      "facts": {
+        "provider": "azureMai",
+        "apiKeyPresent": false,
+        "accountPresent": true,
+        "health": "healthy",
+        "providerReady": false,
+        "online": null
+      },
+      "expect": {
+        "blocked": {
+          "provider": "azureMai",
+          "reason": "providerNotReady"
+        }
+      },
+      "decision": "macos"
+    },
+    {
+      "name": "account provider offline",
+      "facts": {
+        "provider": "googleChirp",
+        "apiKeyPresent": false,
+        "accountPresent": null,
+        "health": "notChecked",
+        "providerReady": true,
+        "online": false
+      },
+      "expect": {
+        "blocked": {
+          "provider": "googleChirp",
+          "reason": "offline"
+        }
+      },
+      "decision": "macos"
     }
   ],
   "errors": [
@@ -1200,6 +1254,88 @@
         "dotnet": "InvalidRequest"
       },
       "decision": "per-platform"
+    },
+    {
+      "name": "credit context does not change a non-quota error",
+      "error": {
+        "type": "unauthorized"
+      },
+      "httpStatus": 401,
+      "insufficientCredits": true,
+      "expect": {
+        "kind": "unauthorized",
+        "status": 401,
+        "retryAfterSecs": null,
+        "detail": null
+      },
+      "native": {
+        "macos": "unauthorized",
+        "windows": "Unauthorized",
+        "dotnet": "Unauthorized"
+      },
+      "decision": "agreed"
+    },
+    {
+      "name": "credit context keeps an explicit response status",
+      "error": {
+        "type": "quotaExceeded"
+      },
+      "httpStatus": 400,
+      "insufficientCredits": true,
+      "expect": {
+        "kind": "insufficientCredits",
+        "status": 400,
+        "retryAfterSecs": null,
+        "detail": null
+      },
+      "native": {
+        "macos": "insufficientCredits",
+        "windows": "QuotaExceeded",
+        "dotnet": "QuotaExceeded"
+      },
+      "decision": "agreed"
+    },
+    {
+      "name": "rate limited keeps a non-429 response status",
+      "error": {
+        "type": "rateLimited",
+        "retryAfterSecs": null
+      },
+      "httpStatus": 503,
+      "insufficientCredits": false,
+      "expect": {
+        "kind": "rateLimited",
+        "status": 503,
+        "retryAfterSecs": null,
+        "detail": null
+      },
+      "native": {
+        "macos": "rateLimited",
+        "windows": "RateLimited",
+        "dotnet": "RateLimited"
+      },
+      "decision": "agreed"
+    },
+    {
+      "name": "rate limited Retry-After exactly i32 max",
+      "error": {
+        "type": "rateLimited",
+        "retryAfterSecs": 2147483647
+      },
+      "httpStatus": null,
+      "insufficientCredits": false,
+      "expect": {
+        "kind": "rateLimited",
+        "status": 429,
+        "retryAfterSecs": 2147483647,
+        "detail": null
+      },
+      "native": {
+        "macos": "rateLimited",
+        "windows": "RateLimited",
+        "dotnet": "RateLimited"
+      },
+      "decision": "agreed"
     }
   ],
   "blockErrors": [

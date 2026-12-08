@@ -124,7 +124,14 @@ public class TranscriptionProviderFactory : IDisposable
                 apiKeyPresent: !string.IsNullOrEmpty(apiKey))
             is uniffi.hyperwhisper_core.HwCloudPreflight.Blocked blocked)
         {
-            throw RustCoreMapping.PreflightException(blocked.@reason, providerType);
+            // A value this build does not define (a removed provider such as 3)
+            // was a key provider before: with no key it still says so, and with
+            // a key it is the ArgumentException it always was.
+            var reason = blocked.@reason == uniffi.hyperwhisper_core.HwCloudBlockReason.UnknownProvider
+                && providerType.RequiresApiKey() && string.IsNullOrEmpty(apiKey)
+                    ? uniffi.hyperwhisper_core.HwCloudBlockReason.ApiKeyMissing
+                    : blocked.@reason;
+            throw RustCoreMapping.PreflightException(reason, providerType);
         }
 
         var effectiveModelId = ResolveModelId(providerType, modelId);
