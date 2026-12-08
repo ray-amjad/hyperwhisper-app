@@ -589,6 +589,17 @@
       "expected": "name %USER% here",
       "decision": "new",
       "note": "Neither .NET head matched dotless i (U+0131) or long s (U+017F) to their ASCII capitals; Rust case-maps them, so a Turkish account name in capitals is redacted too."
+    },
+    {
+      "identifiers": {
+        "directories": [],
+        "userName": "kk",
+        "userToken": "%USER%"
+      },
+      "input": "user K\u212a here",
+      "expected": "user %USER% here",
+      "decision": "new",
+      "note": "The Kelvin sign (U+212A) lower-cases to k in Rust; .NET OrdinalIgnoreCase keeps it apart. Redacts more; the managed fallback keeps the .NET mapping."
     }
   ],
   "freeText": [
@@ -836,6 +847,18 @@
       "expected": "[redacted]",
       "decision": "agreed",
       "note": "a bare value with no name"
+    },
+    {
+      "input": "x=\u0301password=hunter2abc&lang=en",
+      "expected": "x=\u0301password=[redacted]&lang=en",
+      "decision": "agreed",
+      "note": "Swift split a pair on the first = CHARACTER; an = joined to a combining mark is not one, so the old name ran on to password"
+    },
+    {
+      "input": "a=b=c&lang=en",
+      "expected": "a=b=c&lang=en",
+      "decision": "agreed",
+      "note": "a plain = still ends the name"
     }
   ],
   "headerValue": [

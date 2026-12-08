@@ -101,18 +101,47 @@ pub fn scrub_query_string(query: &str) -> String {
             // A bare value with no name: keep it only if nothing in it looks like a key.
             None => scrub_free_text(pair),
             Some((name, value)) => {
-                let decoded = percent_decode(name);
-                let sensitive = is_sensitive_name(decoded.as_deref().unwrap_or(name));
-                let value = if sensitive {
-                    REDACTED.to_string()
-                } else {
-                    scrub_free_text(value)
-                };
-                format!("{name}={value}")
+                if !is_sensitive_query_name(name) {
+                    // Swift split on the first `=` CHARACTER: an `=` followed by a
+                    // combining mark or a joiner is one grapheme with it, so the
+                    // old name ran on to the next plain `=` (`x=\u{301}password=…`
+                    // had the name `x=\u{301}password`). Check that name too.
+                    if let Some((swift_name, _)) = grapheme_split(pair) {
+                        if swift_name.len() > name.len() && is_sensitive_query_name(swift_name) {
+                            return format!("{swift_name}={REDACTED}");
+                        }
+                    }
+                    return format!("{name}={}", scrub_free_text(value));
+                }
+                format!("{name}={REDACTED}")
             }
         })
         .collect();
     format!("{prefix}{}", pairs.join("&"))
+}
+
+fn is_sensitive_query_name(name: &str) -> bool {
+    let decoded = percent_decode(name);
+    is_sensitive_name(decoded.as_deref().unwrap_or(name))
+}
+
+/// `pair` split at its first `=` that is not joined to the character after it
+/// (a combining mark, a format character such as U+200D, or a spacing mark),
+/// the split Swift's `firstIndex(of: "=")` made.
+fn grapheme_split(pair: &str) -> Option<(&str, &str)> {
+    let mut chars = pair.char_indices().peekable();
+    while let Some((index, c)) = chars.next() {
+        if c != '=' {
+            continue;
+        }
+        let joined = chars
+            .peek()
+            .is_some_and(|&(_, next)| crate::joins_previous_grapheme(next));
+        if !joined {
+            return Some((pair.get(..index)?, pair.get(index + 1..)?));
+        }
+    }
+    None
 }
 
 /// What a span, breadcrumb or event-context data key holds, which decides how
@@ -372,6 +401,15 @@ mod tests {
             "\u{200D}Bearer [redacted]"
         );
         assert_eq!(scrub_free_text("ask-abcdefgh12345678"), "ask-abcdefgh12345678");
+    }
+
+    #[test]
+    fn query_name_runs_past_an_equals_sign_joined_to_a_mark() {
+        assert_eq!(
+            scrub_query_string("x=\u{301}password=hunter2abc&lang=en"),
+            "x=\u{301}password=[redacted]&lang=en"
+        );
+        assert_eq!(scrub_query_string("a=b=c&lang=en"), "a=b=c&lang=en");
     }
 
     #[test]
