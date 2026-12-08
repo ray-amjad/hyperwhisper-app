@@ -223,7 +223,7 @@ fn to_canonical_reads_like_the_apps_readers() {
         to_canonical(Platform::Macos, "streaming.provider", &text("XAI")),
         Err(SettingError::NotAllowed { .. })
     ));
-    // Windows ignores case but does not trim.
+    // Windows ignores case but does not trim the media-control mode.
     assert_eq!(
         to_canonical(Platform::Windows, "sound.mediaWhileRecording", &text("MUTEAUDIO")),
         Ok(text("muteAudio"))
@@ -233,6 +233,33 @@ fn to_canonical_reads_like_the_apps_readers() {
         to_canonical(Platform::Linux, "models.localWhisperBackend", &text("CUDA")),
         Ok(text("cuda12"))
     );
+    // Every platform reads the cloud tier trimmed and ignoring case.
+    for p in Platform::ALL {
+        for stored in [" geminiTranscribe ", "GEMINITRANSCRIBE", "\tgeminitranscribe\n"] {
+            assert_eq!(
+                to_canonical(p, "streaming.cloudTier", &text(stored)),
+                Ok(text("geminiTranscribe")),
+                "{p:?} {stored:?}"
+            );
+        }
+        // Whitespace-only is unknown, not the default: the contract refuses it.
+        for stored in ["", "   ", "\t\n"] {
+            assert!(
+                matches!(
+                    to_canonical(p, "streaming.cloudTier", &text(stored)),
+                    Err(SettingError::NotAllowed { .. })
+                ),
+                "{p:?} {stored:?}"
+            );
+        }
+    }
+    // Linux also reads hw-backup's legacy tier aliases that land on a live tier.
+    assert_eq!(
+        to_canonical(Platform::Linux, "streaming.cloudTier", &text(" GoogleChirp3 ")),
+        Ok(text("geminiTranscribe"))
+    );
+    assert_eq!(to_canonical(Platform::Linux, "streaming.cloudTier", &text("deepgram")), Ok(text("deepgramNova3")));
+    assert!(to_canonical(Platform::Macos, "streaming.cloudTier", &text("googleChirp3")).is_err());
 }
 
 #[test]

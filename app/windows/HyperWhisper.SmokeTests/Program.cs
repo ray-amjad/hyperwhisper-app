@@ -3754,6 +3754,8 @@ internal static class Program
                     Assert(intEnum == spec.IntEnumPlatforms.Contains(HyperWhisper.SharedCore.PortableSettingPlatform.Windows), $"{key}: Windows integer enum");
                     var foldsCase = row["caseInsensitiveRead"]!.AsArray().Any(p => p!.GetValue<string>() == "windows");
                     Assert(foldsCase == spec.CaseInsensitiveRead.Contains(HyperWhisper.SharedCore.PortableSettingPlatform.Windows), $"{key}: Windows case-insensitive read");
+                    var trims = row["trimmedRead"]!.AsArray().Any(p => p!.GetValue<string>() == "windows");
+                    Assert(trims == spec.TrimmedRead.Contains(HyperWhisper.SharedCore.PortableSettingPlatform.Windows), $"{key}: Windows trimmed read");
                 }
 
                 // A fresh install: an uninitialised SettingsService with an empty

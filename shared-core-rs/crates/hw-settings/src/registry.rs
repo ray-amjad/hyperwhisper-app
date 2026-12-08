@@ -86,7 +86,11 @@ impl SettingSpec {
         self.int_enum_platforms = platforms;
         self
     }
-    /// The platform's reader trims and ignores case (Linux `ToLowerInvariant`).
+    /// How each platform's reader matches stored text, as two independent lists.
+    /// `trimmed`: platforms whose reader trims surrounding whitespace before
+    /// matching. `case_insensitive`: platforms whose reader ignores ASCII case
+    /// (e.g. Linux `ToLowerInvariant`, Windows `OrdinalIgnoreCase`). A platform
+    /// may appear in either list, both, or neither.
     const fn lenient_on(mut self, trimmed: &'static [Platform], case_insensitive: &'static [Platform]) -> Self {
         self.trimmed_read = trimmed;
         self.case_insensitive_read = case_insensitive;
@@ -226,6 +230,7 @@ const WINDOWS: &[Platform] = &[Platform::Windows];
 const LINUX: &[Platform] = &[Platform::Linux];
 const MACOS: &[Platform] = &[Platform::Macos];
 const WINDOWS_LINUX: &[Platform] = &[Platform::Windows, Platform::Linux];
+const ALL_PLATFORMS: &[Platform] = &Platform::ALL;
 
 const fn linux_alias(stored: &'static str, canonical: &'static str) -> ReadAlias {
     ReadAlias {
@@ -246,6 +251,19 @@ const STREAMING_PROVIDER_LINUX_ALIASES: &[ReadAlias] = &[
 ];
 
 /// `SettingsViewModel.NormalizeWhisperBackend` (Linux) reads `cuda` as `cuda12`.
+/// Linux reads the cloud tier through `hw_backup::migrate_cloud_accuracy_tier`,
+/// whose legacy `migrateFrom` aliases also land on a live tier. Only aliases of
+/// the live-eligible tiers are listed; the rest fall back to the default there.
+const CLOUD_TIER_LINUX_ALIASES: &[ReadAlias] = &[
+    linux_alias("high", "deepgramNova3"),
+    linux_alias("deepgram", "deepgramNova3"),
+    linux_alias("googlespeech", "geminiTranscribe"),
+    linux_alias("chirp", "geminiTranscribe"),
+    linux_alias("google-chirp", "geminiTranscribe"),
+    linux_alias("googlechirp", "geminiTranscribe"),
+    linux_alias("googlechirp3", "geminiTranscribe"),
+    linux_alias("chirp_3", "geminiTranscribe"),
+];
 const WHISPER_BACKEND_LINUX_ALIASES: &[ReadAlias] = &[linux_alias("cuda", "cuda12")];
 
 /// Every shared setting.
@@ -427,12 +445,13 @@ pub static REGISTRY: &[SettingSpec] = &[
         .note("Known values nova-3-general and nova-3-medical. Free text, because Linux stores any text here (it also reuses the key for the local Parakeet version); Windows reads anything but nova-3-medical as nova-3-general. Linux's backup export writes null when unset."),
     spec("streaming.cloudTier", G::Streaming, T::Enum)
         .values(STREAMING_CLOUD_TIER)
-        .lenient_on(WINDOWS, WINDOWS)
+        .lenient_on(ALL_PLATFORMS, ALL_PLATFORMS)
+        .aliases(CLOUD_TIER_LINUX_ALIASES)
         .mac("streamingCloudTier", D::Str("deepgramNova3"))
         .win("StreamingCloudTier", D::Str("deepgramNova3"))
         .linux("streaming.cloudTier", D::Str("deepgramNova3"))
         .backup("streaming", "cloudTier")
-        .note("The live-eligible HyperWhisper Cloud tiers from the cloud STT catalog. Linux's backup export writes null when unset."),
+        .note("The live-eligible HyperWhisper Cloud tiers from the cloud STT catalog. All three apps read it trimmed and ignoring case; Linux also reads the legacy tier aliases that land on a live tier. Linux's backup export writes null when unset."),
     spec("streaming.fastFormatting", G::Streaming, T::Bool)
         .mac("streamingFastFormatting", D::Bool(true))
         .win("StreamingFastFormatting", D::Bool(true))

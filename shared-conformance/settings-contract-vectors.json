@@ -1100,7 +1100,9 @@
       ],
       "backup": "streaming.cloudTier",
       "caseInsensitiveRead": [
-        "windows"
+        "macos",
+        "windows",
+        "linux"
       ],
       "decision": "agreed",
       "defaultDrift": false,
@@ -1119,13 +1121,56 @@
         "macos": "streamingCloudTier",
         "windows": "StreamingCloudTier"
       },
-      "note": "The live-eligible HyperWhisper Cloud tiers from the cloud STT catalog. Linux's backup export writes null when unset.",
+      "note": "The live-eligible HyperWhisper Cloud tiers from the cloud STT catalog. All three apps read it trimmed and ignoring case; Linux also reads the legacy tier aliases that land on a live tier. Linux's backup export writes null when unset.",
       "nullAsFalse": [],
       "nullable": false,
-      "readAliases": [],
+      "readAliases": [
+        {
+          "canonical": "deepgramNova3",
+          "platform": "linux",
+          "stored": "high"
+        },
+        {
+          "canonical": "deepgramNova3",
+          "platform": "linux",
+          "stored": "deepgram"
+        },
+        {
+          "canonical": "geminiTranscribe",
+          "platform": "linux",
+          "stored": "googlespeech"
+        },
+        {
+          "canonical": "geminiTranscribe",
+          "platform": "linux",
+          "stored": "chirp"
+        },
+        {
+          "canonical": "geminiTranscribe",
+          "platform": "linux",
+          "stored": "google-chirp"
+        },
+        {
+          "canonical": "geminiTranscribe",
+          "platform": "linux",
+          "stored": "googlechirp"
+        },
+        {
+          "canonical": "geminiTranscribe",
+          "platform": "linux",
+          "stored": "googlechirp3"
+        },
+        {
+          "canonical": "geminiTranscribe",
+          "platform": "linux",
+          "stored": "chirp_3"
+        }
+      ],
       "spellingDrift": false,
       "trimmedRead": [
-        "windows"
+        "macos",
+        "windows",
+        "linux"
       ],
       "type": "enum"
     },
@@ -2735,6 +2780,66 @@
       "platform": "windows",
       "value": {
         "text": " geminiTranscribe "
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "text": "geminiTranscribe"
+        }
+      },
+      "key": "streaming.cloudTier",
+      "platform": "macos",
+      "value": {
+        "text": " geminiTranscribe "
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "text": "geminiTranscribe"
+        }
+      },
+      "key": "streaming.cloudTier",
+      "platform": "macos",
+      "value": {
+        "text": "GEMINITRANSCRIBE"
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "text": "geminiTranscribe"
+        }
+      },
+      "key": "streaming.cloudTier",
+      "platform": "linux",
+      "value": {
+        "text": " geminiTranscribe "
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "text": "geminiTranscribe"
+        }
+      },
+      "key": "streaming.cloudTier",
+      "platform": "linux",
+      "value": {
+        "text": "GEMINITRANSCRIBE"
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "text": "geminiTranscribe"
+        }
+      },
+      "key": "streaming.cloudTier",
+      "platform": "linux",
+      "value": {
+        "text": "googleChirp3"
       }
     }
   ],
