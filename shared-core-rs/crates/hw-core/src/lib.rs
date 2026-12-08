@@ -27,6 +27,9 @@ pub mod ffi_backup;
 // from the same functions the bindings export. The FFI items are `pub` either
 // way (UniFFI requires it); this only makes the module path reachable in-crate.
 pub mod ffi_catalog;
+// The cloud attempt driver (piece 11). Public so
+// `tests/cloud_attempt_vectors.rs` drives these functions directly.
+pub mod ffi_cloud_attempt;
 mod ffi_completion;
 // The push-to-talk state machine, shared by all three heads (#287).
 mod ffi_input;

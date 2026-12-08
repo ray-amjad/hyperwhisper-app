@@ -3,6 +3,7 @@
 //! performs the I/O. Audio is never marshalled across FFI (a multipart `FileRef`
 //! names a path the platform streams). Plain Rust — `hw-core` mirrors these
 //! types for UniFFI.
+pub mod attempt;
 pub mod contract;
 pub mod helpers;
 pub mod health;

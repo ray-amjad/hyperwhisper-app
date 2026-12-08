@@ -12,7 +12,6 @@ namespace HyperWhisper.SharedCore;
 /// </summary>
 public sealed class CloudTranscriptionService : IDisposable
 {
-    private const int MaxTransportAttempts = 4;
     private const int MaxPollAttempts = 500;
     private static readonly TimeSpan PollDelay = TimeSpan.FromMilliseconds(300);
     // Mirrors the Windows file-import provider limits. This final transport
@@ -531,9 +530,9 @@ public sealed class CloudTranscriptionService : IDisposable
     ///
     /// Backoff budget (issue #379): 8 attempts of raw exponential backoff is
     /// ~127s of sleep, so a hard-down provider used to take ~150s to fail. The
-    /// core owns the rule (<c>NextRetryWithinBudget</c>); this shell just carries
-    /// the running total of the delays the core handed it (<c>sleptMs</c>) back
-    /// into the next decision. The budget is per STAGE, matching the per-call
+    /// core owns the rule, and since piece 11 the whole step: this shell reports
+    /// each outcome to a <see cref="CloudAttemptSequence"/> and does what it
+    /// says (<c>shared-conformance/cloud-attempt-vectors.json</c>). The budget is per STAGE, matching the per-call
     /// semantics of the macOS/Windows <c>RustRetry</c> drivers — a multi-step
     /// provider's upload/poll/fetch legs each get their own.
     ///
@@ -553,77 +552,95 @@ public sealed class CloudTranscriptionService : IDisposable
         ExecutionState state,
         CancellationToken cancellationToken)
     {
-        uint attempt = 0;
-        var transportFailures = 0;
-        // Running total of the backoff this sequence actually sleeps. This batch
-        // driver adds no platform jitter, so it equals the core's returned delay.
-        // Accumulated across the whole loop and never reset, so the budget bounds
-        // the sequence rather than any single sleep.
-        var sleptMs = 0UL;
+        // The core decides every step (hw_net::attempt): retry or not, the
+        // backoff, the budget, and the connection / timeout caps. This batch
+        // driver adds no jitter (0.0), so the sleep equals the core's delay.
+        // It has no recovery hook, so a Retry's RunRecoveryHook is ignored.
+        // A genuine HttpClient timeout gives up on the FIRST one (cap 1, not
+        // the interactive 2): this driver never retried a timeout before piece
+        // 11, and a retry would re-upload audio the provider may already have.
+        var sequence = new CloudAttemptSequence(_retryBudgetMs, maxTimeoutFailures: 1);
         while (true)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            attempt++;
             state.Attempts++;
+            HwCloudAttemptAction action;
+            HttpResponse? response = null;
+            int? retryAfter = null;
             try
             {
-                var response = await RustHttpTransport.ExecuteAsync(build(), _client, cancellationToken).ConfigureAwait(false);
-                Observe(new CloudTranscriptionEvent(provider, checked((int)attempt), response.@status, stage));
-                if (response.@status is >= 200 and <= 299)
-                {
-                    return response;
-                }
-                var retryAfter = RetryAfter(response);
-                var decision = HyperwhisperCoreMethods.NextRetryWithinBudget(
-                    attempt,
+                response = await RustHttpTransport.ExecuteAsync(build(), _client, cancellationToken).ConfigureAwait(false);
+                Observe(new CloudTranscriptionEvent(provider, checked((int)sequence.Attempt + 1), response.@status, stage));
+                retryAfter = RetryAfter(response);
+                action = sequence.OnResponse(
                     response.@status,
-                    Encoding.UTF8.GetString(response.@body),
-                    retryAfter.HasValue ? (ulong)Math.Max(0, retryAfter.Value) : null,
-                    sleptMs,
-                    _retryBudgetMs);
-                if (decision is RetryDecision.Retry retry)
-                {
-                    sleptMs += retry.@delayMs;
-                    await _delay.DelayAsync(TimeSpan.FromMilliseconds(retry.@delayMs), cancellationToken).ConfigureAwait(false);
-                    continue;
-                }
-                try
-                {
-                    _ = parse(response);
-                }
-                catch (HwTranscriptionException exception)
-                {
-                    throw new CloudFailureException(MapFailure(exception, provider, response.@status, retryAfter));
-                }
-                throw new CloudFailureException(new CloudTranscriptionFailure(
-                    CloudTranscriptionErrorCode.Unknown,
-                    "The provider returned an unsuccessful response.",
-                    provider,
-                    response.@status));
+                    response.@status is >= 200 and <= 299 ? string.Empty : Encoding.UTF8.GetString(response.@body),
+                    retryAfter,
+                    0.0);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
                 throw;
             }
-            catch (HttpRequestException) when (++transportFailures < MaxTransportAttempts)
+            catch (ObjectDisposedException) when (_disposed)
             {
-                Observe(new CloudTranscriptionEvent(provider, checked((int)attempt), null, stage));
-                var decision = HyperwhisperCoreMethods.NextRetryWithinBudget(
-                    attempt,
-                    503,
-                    string.Empty,
-                    null,
-                    sleptMs,
-                    _retryBudgetMs);
-                if (decision is not RetryDecision.Retry retry)
-                {
-                    throw;
-                }
-                sleptMs += retry.@delayMs;
-                await _delay.DelayAsync(TimeSpan.FromMilliseconds(retry.@delayMs), cancellationToken).ConfigureAwait(false);
+                // Disposed while backing off: the next send hit the disposed
+                // client. Same outcome as a dispose mid-request: Cancelled.
+                throw new OperationCanceledException("The transcription service was disposed.");
+            }
+            catch (Exception exception) when (exception is HttpRequestException || IsHttpClientTimeout(exception))
+            {
+                // No response. Any other OperationCanceledException (e.g.
+                // Dispose() cancelling the in-flight send) is not caught here:
+                // it escapes to TranscribeAsync as Cancelled, as before piece 11.
+                Observe(new CloudTranscriptionEvent(provider, checked((int)sequence.Attempt + 1), null, stage));
+                action = sequence.OnTransportFailure(
+                    exception is HttpRequestException ? HwCloudTransportFailure.Connection : HwCloudTransportFailure.Timeout,
+                    0.0);
+            }
+
+            switch (action)
+            {
+                case HwCloudAttemptAction.Accept:
+                    return response!;
+                case HwCloudAttemptAction.Retry retry:
+                    await _delay.DelayAsync(TimeSpan.FromMilliseconds(retry.@delayMs), cancellationToken).ConfigureAwait(false);
+                    continue;
+                case HwCloudAttemptAction.GiveUp { @failure: HwCloudAttemptFailure.Http } when response is not null:
+                    try
+                    {
+                        _ = parse(response);
+                    }
+                    catch (HwTranscriptionException exception)
+                    {
+                        throw new CloudFailureException(MapFailure(exception, provider, response.@status, retryAfter));
+                    }
+                    throw new CloudFailureException(new CloudTranscriptionFailure(
+                        CloudTranscriptionErrorCode.Unknown,
+                        "The provider returned an unsuccessful response.",
+                        provider,
+                        response.@status));
+                case HwCloudAttemptAction.GiveUp { @failure: HwCloudAttemptFailure.Network { @timedOut: true } }:
+                    throw new CloudFailureException(new CloudTranscriptionFailure(
+                        CloudTranscriptionErrorCode.Network,
+                        "The transcription service timed out.",
+                        provider));
+                default:
+                    throw new CloudFailureException(new CloudTranscriptionFailure(
+                        CloudTranscriptionErrorCode.Network,
+                        "The transcription service could not be reached.",
+                        provider));
             }
         }
     }
+
+    /// <summary>
+    /// True only for HttpClient's own timeout: a <see cref="TaskCanceledException"/>
+    /// whose inner exception is a <see cref="TimeoutException"/>. A cancellation
+    /// without one (the caller's token, or <see cref="Dispose"/>) is not a timeout.
+    /// </summary>
+    private static bool IsHttpClientTimeout(Exception exception) =>
+        exception is TaskCanceledException { InnerException: TimeoutException };
 
     private async Task BestEffortAsync(Func<HttpRequest> build, CancellationToken cancellationToken)
     {

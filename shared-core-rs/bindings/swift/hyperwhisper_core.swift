@@ -3297,6 +3297,265 @@ public func FfiConverterTypeHwBlock_lower(_ value: HwBlock) -> RustBuffer {
 
 
 /**
+ * The bounds one attempt sequence runs under. See
+ * [`cloud_attempt_default_policy`].
+ */
+public struct HwCloudAttemptPolicy {
+    /**
+     * Total backoff the sequence may sleep, in ms. `0` = unbounded.
+     */
+    public var budgetMs: UInt64
+    /**
+     * Connection-level failures before giving up. `0` = no cap.
+     */
+    public var maxConnectionFailures: UInt32
+    /**
+     * Per-attempt timeouts before giving up. `0` = no cap.
+     */
+    public var maxTimeoutFailures: UInt32
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * Total backoff the sequence may sleep, in ms. `0` = unbounded.
+         */budgetMs: UInt64, 
+        /**
+         * Connection-level failures before giving up. `0` = no cap.
+         */maxConnectionFailures: UInt32, 
+        /**
+         * Per-attempt timeouts before giving up. `0` = no cap.
+         */maxTimeoutFailures: UInt32) {
+        self.budgetMs = budgetMs
+        self.maxConnectionFailures = maxConnectionFailures
+        self.maxTimeoutFailures = maxTimeoutFailures
+    }
+}
+
+
+
+extension HwCloudAttemptPolicy: Equatable, Hashable {
+    public static func ==(lhs: HwCloudAttemptPolicy, rhs: HwCloudAttemptPolicy) -> Bool {
+        if lhs.budgetMs != rhs.budgetMs {
+            return false
+        }
+        if lhs.maxConnectionFailures != rhs.maxConnectionFailures {
+            return false
+        }
+        if lhs.maxTimeoutFailures != rhs.maxTimeoutFailures {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(budgetMs)
+        hasher.combine(maxConnectionFailures)
+        hasher.combine(maxTimeoutFailures)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwCloudAttemptPolicy: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwCloudAttemptPolicy {
+        return
+            try HwCloudAttemptPolicy(
+                budgetMs: FfiConverterUInt64.read(from: &buf), 
+                maxConnectionFailures: FfiConverterUInt32.read(from: &buf), 
+                maxTimeoutFailures: FfiConverterUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwCloudAttemptPolicy, into buf: inout [UInt8]) {
+        FfiConverterUInt64.write(value.budgetMs, into: &buf)
+        FfiConverterUInt32.write(value.maxConnectionFailures, into: &buf)
+        FfiConverterUInt32.write(value.maxTimeoutFailures, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwCloudAttemptPolicy_lift(_ buf: RustBuffer) throws -> HwCloudAttemptPolicy {
+    return try FfiConverterTypeHwCloudAttemptPolicy.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwCloudAttemptPolicy_lower(_ value: HwCloudAttemptPolicy) -> RustBuffer {
+    return FfiConverterTypeHwCloudAttemptPolicy.lower(value)
+}
+
+
+/**
+ * Where one sequence stands. Start from [`cloud_attempt_initial_state`] and
+ * pass back the state each step returns.
+ */
+public struct HwCloudAttemptState {
+    public var attempt: UInt32
+    public var sleptMs: UInt64
+    public var connectionFailures: UInt32
+    public var timeoutFailures: UInt32
+    public var recoveryRequested: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(attempt: UInt32, sleptMs: UInt64, connectionFailures: UInt32, timeoutFailures: UInt32, recoveryRequested: Bool) {
+        self.attempt = attempt
+        self.sleptMs = sleptMs
+        self.connectionFailures = connectionFailures
+        self.timeoutFailures = timeoutFailures
+        self.recoveryRequested = recoveryRequested
+    }
+}
+
+
+
+extension HwCloudAttemptState: Equatable, Hashable {
+    public static func ==(lhs: HwCloudAttemptState, rhs: HwCloudAttemptState) -> Bool {
+        if lhs.attempt != rhs.attempt {
+            return false
+        }
+        if lhs.sleptMs != rhs.sleptMs {
+            return false
+        }
+        if lhs.connectionFailures != rhs.connectionFailures {
+            return false
+        }
+        if lhs.timeoutFailures != rhs.timeoutFailures {
+            return false
+        }
+        if lhs.recoveryRequested != rhs.recoveryRequested {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(attempt)
+        hasher.combine(sleptMs)
+        hasher.combine(connectionFailures)
+        hasher.combine(timeoutFailures)
+        hasher.combine(recoveryRequested)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwCloudAttemptState: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwCloudAttemptState {
+        return
+            try HwCloudAttemptState(
+                attempt: FfiConverterUInt32.read(from: &buf), 
+                sleptMs: FfiConverterUInt64.read(from: &buf), 
+                connectionFailures: FfiConverterUInt32.read(from: &buf), 
+                timeoutFailures: FfiConverterUInt32.read(from: &buf), 
+                recoveryRequested: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwCloudAttemptState, into buf: inout [UInt8]) {
+        FfiConverterUInt32.write(value.attempt, into: &buf)
+        FfiConverterUInt64.write(value.sleptMs, into: &buf)
+        FfiConverterUInt32.write(value.connectionFailures, into: &buf)
+        FfiConverterUInt32.write(value.timeoutFailures, into: &buf)
+        FfiConverterBool.write(value.recoveryRequested, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwCloudAttemptState_lift(_ buf: RustBuffer) throws -> HwCloudAttemptState {
+    return try FfiConverterTypeHwCloudAttemptState.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwCloudAttemptState_lower(_ value: HwCloudAttemptState) -> RustBuffer {
+    return FfiConverterTypeHwCloudAttemptState.lower(value)
+}
+
+
+/**
+ * One step's answer: the action, and the state to pass to the next step.
+ */
+public struct HwCloudAttemptStep {
+    public var action: HwCloudAttemptAction
+    public var state: HwCloudAttemptState
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(action: HwCloudAttemptAction, state: HwCloudAttemptState) {
+        self.action = action
+        self.state = state
+    }
+}
+
+
+
+extension HwCloudAttemptStep: Equatable, Hashable {
+    public static func ==(lhs: HwCloudAttemptStep, rhs: HwCloudAttemptStep) -> Bool {
+        if lhs.action != rhs.action {
+            return false
+        }
+        if lhs.state != rhs.state {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(action)
+        hasher.combine(state)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwCloudAttemptStep: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwCloudAttemptStep {
+        return
+            try HwCloudAttemptStep(
+                action: FfiConverterTypeHwCloudAttemptAction.read(from: &buf), 
+                state: FfiConverterTypeHwCloudAttemptState.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwCloudAttemptStep, into buf: inout [UInt8]) {
+        FfiConverterTypeHwCloudAttemptAction.write(value.action, into: &buf)
+        FfiConverterTypeHwCloudAttemptState.write(value.state, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwCloudAttemptStep_lift(_ buf: RustBuffer) throws -> HwCloudAttemptStep {
+    return try FfiConverterTypeHwCloudAttemptStep.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwCloudAttemptStep_lower(_ value: HwCloudAttemptStep) -> RustBuffer {
+    return FfiConverterTypeHwCloudAttemptStep.lower(value)
+}
+
+
+/**
  * What the head must write. Mirrors `hw_modes::DefaultModePlan`.
  */
 public struct HwDefaultModePlan {
@@ -10997,6 +11256,434 @@ extension HwBlockKind: Equatable, Hashable {}
 // Note that we don't yet support `indirect` for enums.
 // See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
 /**
+ * What the app does next.
+ */
+
+public enum HwCloudAttemptAction {
+    
+    /**
+     * A 2xx: parse the response.
+     */
+    case accept
+    /**
+     * Run the recovery hook first when asked, then sleep `delay_ms` and send
+     * again.
+     */
+    case retry(delayMs: UInt64, runRecoveryHook: Bool
+    )
+    case giveUp(reason: HwCloudGiveUpReason, failure: HwCloudAttemptFailure
+    )
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwCloudAttemptAction: FfiConverterRustBuffer {
+    typealias SwiftType = HwCloudAttemptAction
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwCloudAttemptAction {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .accept
+        
+        case 2: return .retry(delayMs: try FfiConverterUInt64.read(from: &buf), runRecoveryHook: try FfiConverterBool.read(from: &buf)
+        )
+        
+        case 3: return .giveUp(reason: try FfiConverterTypeHwCloudGiveUpReason.read(from: &buf), failure: try FfiConverterTypeHwCloudAttemptFailure.read(from: &buf)
+        )
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwCloudAttemptAction, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .accept:
+            writeInt(&buf, Int32(1))
+        
+        
+        case let .retry(delayMs,runRecoveryHook):
+            writeInt(&buf, Int32(2))
+            FfiConverterUInt64.write(delayMs, into: &buf)
+            FfiConverterBool.write(runRecoveryHook, into: &buf)
+            
+        
+        case let .giveUp(reason,failure):
+            writeInt(&buf, Int32(3))
+            FfiConverterTypeHwCloudGiveUpReason.write(reason, into: &buf)
+            FfiConverterTypeHwCloudAttemptFailure.write(failure, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwCloudAttemptAction_lift(_ buf: RustBuffer) throws -> HwCloudAttemptAction {
+    return try FfiConverterTypeHwCloudAttemptAction.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwCloudAttemptAction_lower(_ value: HwCloudAttemptAction) -> RustBuffer {
+    return FfiConverterTypeHwCloudAttemptAction.lower(value)
+}
+
+
+
+extension HwCloudAttemptAction: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * The failure to surface when a sequence gives up.
+ */
+
+public enum HwCloudAttemptFailure {
+    
+    /**
+     * Run the provider parser over the last response; fill a rate limit's
+     * missing retry-after from `retry_after_secs`.
+     */
+    case http(status: UInt16, retryAfterSecs: UInt64?
+    )
+    /**
+     * No response; `timed_out` = the last failure was a timeout.
+     */
+    case network(timedOut: Bool, failures: UInt32
+    )
+    case audioFileUnreadable
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwCloudAttemptFailure: FfiConverterRustBuffer {
+    typealias SwiftType = HwCloudAttemptFailure
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwCloudAttemptFailure {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .http(status: try FfiConverterUInt16.read(from: &buf), retryAfterSecs: try FfiConverterOptionUInt64.read(from: &buf)
+        )
+        
+        case 2: return .network(timedOut: try FfiConverterBool.read(from: &buf), failures: try FfiConverterUInt32.read(from: &buf)
+        )
+        
+        case 3: return .audioFileUnreadable
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwCloudAttemptFailure, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case let .http(status,retryAfterSecs):
+            writeInt(&buf, Int32(1))
+            FfiConverterUInt16.write(status, into: &buf)
+            FfiConverterOptionUInt64.write(retryAfterSecs, into: &buf)
+            
+        
+        case let .network(timedOut,failures):
+            writeInt(&buf, Int32(2))
+            FfiConverterBool.write(timedOut, into: &buf)
+            FfiConverterUInt32.write(failures, into: &buf)
+            
+        
+        case .audioFileUnreadable:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwCloudAttemptFailure_lift(_ buf: RustBuffer) throws -> HwCloudAttemptFailure {
+    return try FfiConverterTypeHwCloudAttemptFailure.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwCloudAttemptFailure_lower(_ value: HwCloudAttemptFailure) -> RustBuffer {
+    return FfiConverterTypeHwCloudAttemptFailure.lower(value)
+}
+
+
+
+extension HwCloudAttemptFailure: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * What one attempt produced.
+ */
+
+public enum HwCloudAttemptOutcome {
+    
+    /**
+     * Any HTTP response. `retry_after_secs` is the integer `Retry-After`
+     * header as parsed by the app (negative = 0).
+     */
+    case response(status: UInt16, body: String, retryAfterSecs: Int64?
+    )
+    case transport(failure: HwCloudTransportFailure
+    )
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwCloudAttemptOutcome: FfiConverterRustBuffer {
+    typealias SwiftType = HwCloudAttemptOutcome
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwCloudAttemptOutcome {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .response(status: try FfiConverterUInt16.read(from: &buf), body: try FfiConverterString.read(from: &buf), retryAfterSecs: try FfiConverterOptionInt64.read(from: &buf)
+        )
+        
+        case 2: return .transport(failure: try FfiConverterTypeHwCloudTransportFailure.read(from: &buf)
+        )
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwCloudAttemptOutcome, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case let .response(status,body,retryAfterSecs):
+            writeInt(&buf, Int32(1))
+            FfiConverterUInt16.write(status, into: &buf)
+            FfiConverterString.write(body, into: &buf)
+            FfiConverterOptionInt64.write(retryAfterSecs, into: &buf)
+            
+        
+        case let .transport(failure):
+            writeInt(&buf, Int32(2))
+            FfiConverterTypeHwCloudTransportFailure.write(failure, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwCloudAttemptOutcome_lift(_ buf: RustBuffer) throws -> HwCloudAttemptOutcome {
+    return try FfiConverterTypeHwCloudAttemptOutcome.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwCloudAttemptOutcome_lower(_ value: HwCloudAttemptOutcome) -> RustBuffer {
+    return FfiConverterTypeHwCloudAttemptOutcome.lower(value)
+}
+
+
+
+extension HwCloudAttemptOutcome: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * Why a sequence gave up (for the log line).
+ */
+
+public enum HwCloudGiveUpReason {
+    
+    case policy
+    case budget
+    case connectionCap
+    case timeoutCap
+    case localFile
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwCloudGiveUpReason: FfiConverterRustBuffer {
+    typealias SwiftType = HwCloudGiveUpReason
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwCloudGiveUpReason {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .policy
+        
+        case 2: return .budget
+        
+        case 3: return .connectionCap
+        
+        case 4: return .timeoutCap
+        
+        case 5: return .localFile
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwCloudGiveUpReason, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .policy:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .budget:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .connectionCap:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .timeoutCap:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .localFile:
+            writeInt(&buf, Int32(5))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwCloudGiveUpReason_lift(_ buf: RustBuffer) throws -> HwCloudGiveUpReason {
+    return try FfiConverterTypeHwCloudGiveUpReason.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwCloudGiveUpReason_lower(_ value: HwCloudGiveUpReason) -> RustBuffer {
+    return FfiConverterTypeHwCloudGiveUpReason.lower(value)
+}
+
+
+
+extension HwCloudGiveUpReason: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * A failure with no HTTP response.
+ */
+
+public enum HwCloudTransportFailure {
+    
+    /**
+     * Refused, reset, DNS, TLS.
+     */
+    case connection
+    /**
+     * The per-attempt timeout fired; the caller did not cancel.
+     */
+    case timeout
+    /**
+     * The audio file the request streams from could not be read.
+     */
+    case localFile
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwCloudTransportFailure: FfiConverterRustBuffer {
+    typealias SwiftType = HwCloudTransportFailure
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwCloudTransportFailure {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .connection
+        
+        case 2: return .timeout
+        
+        case 3: return .localFile
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwCloudTransportFailure, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .connection:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .timeout:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .localFile:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwCloudTransportFailure_lift(_ buf: RustBuffer) throws -> HwCloudTransportFailure {
+    return try FfiConverterTypeHwCloudTransportFailure.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwCloudTransportFailure_lower(_ value: HwCloudTransportFailure) -> RustBuffer {
+    return FfiConverterTypeHwCloudTransportFailure.lower(value)
+}
+
+
+
+extension HwCloudTransportFailure: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
  * Whether the default flag may be cleared. Mirrors
  * `hw_modes::DefaultFlagChange`.
  */
@@ -17946,6 +18633,54 @@ public func buildSystemPrompt(ctx: PromptContext) -> String {
 })
 }
 /**
+ * The sleep admitted for a core delay: jitter, then the remaining-budget cap.
+ * `budget_ms == 0` = no cap.
+ */
+public func cloudAttemptAdmittedSleepMs(coreDelayMs: UInt64, sleptMs: UInt64, budgetMs: UInt64, jitterUnit: Double) -> UInt64 {
+    return try!  FfiConverterUInt64.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_cloud_attempt_admitted_sleep_ms(
+        FfiConverterUInt64.lower(coreDelayMs),
+        FfiConverterUInt64.lower(sleptMs),
+        FfiConverterUInt64.lower(budgetMs),
+        FfiConverterDouble.lower(jitterUnit),$0
+    )
+})
+}
+/**
+ * The interactive policy: the 30 s backoff budget, 4 connection failures,
+ * 2 timeouts.
+ */
+public func cloudAttemptDefaultPolicy() -> HwCloudAttemptPolicy {
+    return try!  FfiConverterTypeHwCloudAttemptPolicy.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_cloud_attempt_default_policy($0
+    )
+})
+}
+/**
+ * The state before the first attempt.
+ */
+public func cloudAttemptInitialState() -> HwCloudAttemptState {
+    return try!  FfiConverterTypeHwCloudAttemptState.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_cloud_attempt_initial_state($0
+    )
+})
+}
+/**
+ * One step of the attempt state machine. `jitter_unit` in `0.0..=1.0` (a
+ * uniform random draw; `0.0` = no jitter) scales a retry delay by
+ * `1 + unit * 0.3` before the budget cap.
+ */
+public func cloudAttemptNext(policy: HwCloudAttemptPolicy, state: HwCloudAttemptState, outcome: HwCloudAttemptOutcome, jitterUnit: Double) -> HwCloudAttemptStep {
+    return try!  FfiConverterTypeHwCloudAttemptStep.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_cloud_attempt_next(
+        FfiConverterTypeHwCloudAttemptPolicy.lower(policy),
+        FfiConverterTypeHwCloudAttemptState.lower(state),
+        FfiConverterTypeHwCloudAttemptOutcome.lower(outcome),
+        FfiConverterDouble.lower(jitterUnit),$0
+    )
+})
+}
+/**
  * Whether the post-processing provider is enabled.
  */
 public func cloudPpIsEnabled(id: String) -> Bool {
@@ -20557,6 +21292,18 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_func_build_system_prompt() != 19711) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_cloud_attempt_admitted_sleep_ms() != 55731) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_cloud_attempt_default_policy() != 37039) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_cloud_attempt_initial_state() != 54824) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_cloud_attempt_next() != 58058) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_func_cloud_pp_is_enabled() != 62116) {
