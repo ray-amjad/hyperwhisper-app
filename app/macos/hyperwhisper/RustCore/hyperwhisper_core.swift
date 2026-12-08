@@ -6686,6 +6686,145 @@ public func FfiConverterTypeHwVocabularyEntry_lower(_ value: HwVocabularyEntry) 
 
 
 /**
+ * One vocabulary term as a transfer file holds it. `None` means no replacement.
+ */
+public struct HwVocabularyTransferEntry {
+    public var word: String
+    public var replacement: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(word: String, replacement: String?) {
+        self.word = word
+        self.replacement = replacement
+    }
+}
+
+
+
+extension HwVocabularyTransferEntry: Equatable, Hashable {
+    public static func ==(lhs: HwVocabularyTransferEntry, rhs: HwVocabularyTransferEntry) -> Bool {
+        if lhs.word != rhs.word {
+            return false
+        }
+        if lhs.replacement != rhs.replacement {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(word)
+        hasher.combine(replacement)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwVocabularyTransferEntry: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwVocabularyTransferEntry {
+        return
+            try HwVocabularyTransferEntry(
+                word: FfiConverterString.read(from: &buf), 
+                replacement: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwVocabularyTransferEntry, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.word, into: &buf)
+        FfiConverterOptionString.write(value.replacement, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwVocabularyTransferEntry_lift(_ buf: RustBuffer) throws -> HwVocabularyTransferEntry {
+    return try FfiConverterTypeHwVocabularyTransferEntry.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwVocabularyTransferEntry_lower(_ value: HwVocabularyTransferEntry) -> RustBuffer {
+    return FfiConverterTypeHwVocabularyTransferEntry.lower(value)
+}
+
+
+/**
+ * The rows a file holds, in file order, and how many words were dropped for
+ * being longer than [`vocabulary_max_word_chars`].
+ */
+public struct HwVocabularyTransferParse {
+    public var entries: [HwVocabularyTransferEntry]
+    public var skipped: UInt32
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(entries: [HwVocabularyTransferEntry], skipped: UInt32) {
+        self.entries = entries
+        self.skipped = skipped
+    }
+}
+
+
+
+extension HwVocabularyTransferParse: Equatable, Hashable {
+    public static func ==(lhs: HwVocabularyTransferParse, rhs: HwVocabularyTransferParse) -> Bool {
+        if lhs.entries != rhs.entries {
+            return false
+        }
+        if lhs.skipped != rhs.skipped {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(entries)
+        hasher.combine(skipped)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwVocabularyTransferParse: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwVocabularyTransferParse {
+        return
+            try HwVocabularyTransferParse(
+                entries: FfiConverterSequenceTypeHwVocabularyTransferEntry.read(from: &buf), 
+                skipped: FfiConverterUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwVocabularyTransferParse, into buf: inout [UInt8]) {
+        FfiConverterSequenceTypeHwVocabularyTransferEntry.write(value.entries, into: &buf)
+        FfiConverterUInt32.write(value.skipped, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwVocabularyTransferParse_lift(_ buf: RustBuffer) throws -> HwVocabularyTransferParse {
+    return try FfiConverterTypeHwVocabularyTransferParse.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwVocabularyTransferParse_lower(_ value: HwVocabularyTransferParse) -> RustBuffer {
+    return FfiConverterTypeHwVocabularyTransferParse.lower(value)
+}
+
+
+/**
  * The one mode a brand-new install creates. Owned mirror of
  * `hw_catalog::ModeSeed`.
  *
@@ -14102,6 +14241,130 @@ extension HwTranscriptionError: Foundation.LocalizedError {
     }
 }
 
+
+/**
+ * Why a vocabulary file could not be read.
+ */
+public enum HwVocabularyTransferError {
+
+    
+    
+    /**
+     * The bytes are not valid UTF-8.
+     */
+    case NotUtf8
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwVocabularyTransferError: FfiConverterRustBuffer {
+    typealias SwiftType = HwVocabularyTransferError
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwVocabularyTransferError {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+
+        
+
+        
+        case 1: return .NotUtf8
+
+         default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwVocabularyTransferError, into buf: inout [UInt8]) {
+        switch value {
+
+        
+
+        
+        
+        case .NotUtf8:
+            writeInt(&buf, Int32(1))
+        
+        }
+    }
+}
+
+
+extension HwVocabularyTransferError: Equatable, Hashable {}
+
+extension HwVocabularyTransferError: Foundation.LocalizedError {
+    public var errorDescription: String? {
+        String(reflecting: self)
+    }
+}
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * The two file formats. The head picks one from the file extension.
+ */
+
+public enum HwVocabularyTransferFormat {
+    
+    case csv
+    case txt
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwVocabularyTransferFormat: FfiConverterRustBuffer {
+    typealias SwiftType = HwVocabularyTransferFormat
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwVocabularyTransferFormat {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .csv
+        
+        case 2: return .txt
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwVocabularyTransferFormat, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .csv:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .txt:
+            writeInt(&buf, Int32(2))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwVocabularyTransferFormat_lift(_ buf: RustBuffer) throws -> HwVocabularyTransferFormat {
+    return try FfiConverterTypeHwVocabularyTransferFormat.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwVocabularyTransferFormat_lower(_ value: HwVocabularyTransferFormat) -> RustBuffer {
+    return FfiConverterTypeHwVocabularyTransferFormat.lower(value)
+}
+
+
+
+extension HwVocabularyTransferFormat: Equatable, Hashable {}
+
+
+
 // Note that we don't yet support `indirect` for enums.
 // See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
 /**
@@ -15510,6 +15773,31 @@ fileprivate struct FfiConverterSequenceTypeHwVocabularyEntry: FfiConverterRustBu
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeHwVocabularyEntry.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeHwVocabularyTransferEntry: FfiConverterRustBuffer {
+    typealias SwiftType = [HwVocabularyTransferEntry]
+
+    public static func write(_ value: [HwVocabularyTransferEntry], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeHwVocabularyTransferEntry.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [HwVocabularyTransferEntry] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [HwVocabularyTransferEntry]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeHwVocabularyTransferEntry.read(from: &buf))
         }
         return seq
     }
@@ -18462,6 +18750,48 @@ public func validateBackupJson(json: String) -> [HwValidationError] {
 })
 }
 /**
+ * The longest word a vocabulary row may hold, in UTF-16 code units (#2390).
+ */
+public func vocabularyMaxWordChars() -> UInt32 {
+    return try!  FfiConverterUInt32.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_vocabulary_max_word_chars($0
+    )
+})
+}
+/**
+ * A file's bytes as text: strict UTF-8, one leading byte-order mark dropped.
+ */
+public func vocabularyTransferDecode(bytes: Data)throws  -> String {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeHwVocabularyTransferError.lift) {
+    uniffi_hyperwhisper_core_fn_func_vocabulary_transfer_decode(
+        FfiConverterData.lower(bytes),$0
+    )
+})
+}
+/**
+ * The rows `text` holds, in file order, before the merge into the store.
+ */
+public func vocabularyTransferRead(format: HwVocabularyTransferFormat, text: String) -> HwVocabularyTransferParse {
+    return try!  FfiConverterTypeHwVocabularyTransferParse.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_vocabulary_transfer_read(
+        FfiConverterTypeHwVocabularyTransferFormat.lower(format),
+        FfiConverterString.lower(text),$0
+    )
+})
+}
+/**
+ * The file's text for `entries`, in `format`. The host encodes it as UTF-8
+ * without a byte-order mark.
+ */
+public func vocabularyTransferWrite(format: HwVocabularyTransferFormat, entries: [HwVocabularyTransferEntry]) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_vocabulary_transfer_write(
+        FfiConverterTypeHwVocabularyTransferFormat.lower(format),
+        FfiConverterSequenceTypeHwVocabularyTransferEntry.lower(entries),$0
+    )
+})
+}
+/**
  * Map WINDOWS native settings JSON (flat, PascalCase — `settings.json`'s own
  * casing) into the universal-v2 `settings` block.
  *
@@ -19198,6 +19528,18 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_func_validate_backup_json() != 15252) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_vocabulary_max_word_chars() != 51859) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_vocabulary_transfer_decode() != 62791) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_vocabulary_transfer_read() != 58656) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_vocabulary_transfer_write() != 21712) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_func_windows_settings_to_universal_settings_json() != 59780) {

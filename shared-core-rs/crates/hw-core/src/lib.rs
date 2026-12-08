@@ -58,6 +58,10 @@ pub mod ffi_stats;
 // The streaming word-agreement engines, shared by macOS and the parakeet
 // daemon (#286).
 mod ffi_stream;
+// Vocabulary import and export as CSV and TXT (#2409), shared by all three
+// heads. Public for the same reason as `ffi_catalog`:
+// `tests/vocabulary_transfer_vectors.rs` drives these functions directly.
+pub mod ffi_vocabulary_transfer;
 
 // ===========================================================================
 // hw-text (Milestone 1): pure text logic. Thin wrappers over the dep-free
