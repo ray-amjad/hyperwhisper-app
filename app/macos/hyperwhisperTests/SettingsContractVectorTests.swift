@@ -185,6 +185,8 @@ struct SettingsContractVectorTests {
 
     /// The `@AppStorage` initial values of rows that are not in the
     /// registration dictionary, read from the real properties with the key unset.
+    /// `currentModeId` is left out: the mode store writes the default mode's id
+    /// there as soon as modes load, so "unset" is not observable in a test run.
     @Test func appStorageDefaultsMatchTheRegistry() throws {
         let settings = SettingsManager.shared
         let audio = AudioSettingsManager()
@@ -197,7 +199,6 @@ struct SettingsContractVectorTests {
             ("streamingDeepgramModel", { settings.streamingDeepgramModel }),
             ("streamingCloudTier", { settings.streamingCloudTier }),
             ("streamingFastFormatting", { settings.streamingFastFormatting }),
-            ("currentModeId", { settings.currentModeId }),
             ("selectedMicrophoneId", { audio.selectedMicrophoneId }),
             ("mediaControlMode", { audio.mediaControlMode.rawValue }),
             ("storeAsM4A", { storage.storeAsM4A }),
