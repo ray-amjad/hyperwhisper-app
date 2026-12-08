@@ -29,6 +29,7 @@ public sealed class ParakeetDaemonTranscriber : IRecordedAudioTranscriber, IDisp
     private readonly string _modelsRoot;
     private readonly string _vadModelPath;
     private readonly ParakeetDaemonTimeouts _timeouts;
+    private readonly LocalModelLoadActivity _loadActivity;
     private readonly SemaphoreSlim _gate = new(1, 1);
     // Cancelled by Dispose once the in-flight response has had the floor (#1569): the
     // scaled wait can be hours, and Dispose blocks its (UI) thread on the gate.
@@ -47,7 +48,8 @@ public sealed class ParakeetDaemonTranscriber : IRecordedAudioTranscriber, IDisp
         IChildProcessLauncher launcher,
         string modelsDirectory,
         string? vadModelPath = null,
-        ParakeetDaemonTimeouts? timeouts = null)
+        ParakeetDaemonTimeouts? timeouts = null,
+        LocalModelLoadActivity? loadActivity = null)
     {
         _runtime = runtime ?? throw new ArgumentNullException(nameof(runtime));
         _launcher = launcher ?? throw new ArgumentNullException(nameof(launcher));
@@ -56,7 +58,11 @@ public sealed class ParakeetDaemonTranscriber : IRecordedAudioTranscriber, IDisp
         _vadModelPath = Path.GetFullPath(vadModelPath ?? Path.Combine(
             AppContext.BaseDirectory, "parakeet-engine", "silero_vad.onnx"));
         _timeouts = timeouts ?? ParakeetDaemonTimeouts.Default;
+        _loadActivity = loadActivity ?? LocalModelLoadActivity.Shared;
     }
+
+    /// <summary>The model id this client records in <see cref="LocalModelLoadActivity"/>.</summary>
+    internal const string LoadActivityModelId = "parakeet";
 
     /// <summary>
     /// The hard ceiling on one request's response timeout. It only guards against a
@@ -131,8 +137,17 @@ public sealed class ParakeetDaemonTranscriber : IRecordedAudioTranscriber, IDisp
             {
                 if (!IsReusable(model!.Id, language))
                 {
-                    await StopDaemonAsync(CancellationToken.None).ConfigureAwait(false);
-                    var started = await StartDaemonAsync(model, modelDirectory!, language, cancellationToken).ConfigureAwait(false);
+                    // A cold load: first use, a mode/language/model switch, or a restart after
+                    // the daemon died. The overlay reads "Loading model…" until it ends (macOS
+                    // #3151); ended in finally, so a failure or cancellation also clears it.
+                    var loadToken = _loadActivity.Begin(LoadActivityModelId);
+                    PortableTranscriptionResult? started;
+                    try
+                    {
+                        await StopDaemonAsync(CancellationToken.None).ConfigureAwait(false);
+                        started = await StartDaemonAsync(model, modelDirectory!, language, cancellationToken).ConfigureAwait(false);
+                    }
+                    finally { _loadActivity.End(loadToken); }
                     if (started is not null) return started;
                 }
 
@@ -210,6 +225,9 @@ public sealed class ParakeetDaemonTranscriber : IRecordedAudioTranscriber, IDisp
         {
             if (_disposed) return false;
             if (IsReusable(model!.Id, resolvedLanguage)) return true;
+            // A dictation that queues behind this prewarm on the gate waits for the load
+            // and the warm-up decode, so both count as loading (macOS #3151).
+            var loadToken = _loadActivity.Begin(LoadActivityModelId);
             try
             {
                 await StopDaemonAsync(CancellationToken.None).ConfigureAwait(false);
@@ -225,6 +243,7 @@ public sealed class ParakeetDaemonTranscriber : IRecordedAudioTranscriber, IDisp
                 await StopDaemonAsync(CancellationToken.None, force: true).ConfigureAwait(false);
                 return false;
             }
+            finally { _loadActivity.End(loadToken); }
         }
         finally { _gate.Release(); }
     }

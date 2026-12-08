@@ -23,6 +23,7 @@ try
     await TestParakeetScaledResponseTimeoutAsync(root);
     await TestParakeetDisposeBoundedByFloorAsync(root);
     await TestParakeetPrewarmAsync(root);
+    await TestParakeetLoadActivityAsync(root);
     await TestParakeetLiveProtocolAsync(root);
     TestCredentials();
     TestDefaultModelVectors();
@@ -798,6 +799,127 @@ static async Task TestParakeetPrewarmAsync(string root)
     }
 }
 
+// macOS #3151 parity: every Parakeet cold load is recorded in LocalModelLoadActivity, so the
+// recording overlay reads "Loading model…" while a dictation waits on it, and every exit
+// (ready, failed start, crash, cancellation) ends it. A warm request records nothing.
+static async Task TestParakeetLoadActivityAsync(string root)
+{
+    var (executable, models) = await ParakeetFixtureAsync(root, "load-activity");
+    var audio = Path.Combine(root, "load-activity.wav");
+    await File.WriteAllBytesAsync(audio, Wave(sampleRate: 16_000, dataBytes: 3200));
+    var timeouts = new ParakeetDaemonTimeouts(TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(5), TimeSpan.FromMilliseconds(20));
+    var mode = new Mode { LocalEngine = "parakeet", LocalParakeetModel = "parakeet-v3", Language = "en" };
+    const string ready = "{\"status\":\"ready\",\"provider\":\"cpu\"}\n";
+    const string words = "{\"text\":\"loaded words\"}\n";
+    TranscriptionWorkflowRequest Request(string? language = null) => new(Language: language, SelectedMode: mode);
+
+    // First use: loading while the daemon starts, idle once it is ready; a warm reuse records nothing.
+    var activity = new LocalModelLoadActivity();
+    var seen = new List<bool>();
+    activity.Changed += (_, _) => { lock (seen) seen.Add(activity.IsLoading); };
+    var slow = new CountingLauncher(() => new FakeProcess("",
+        delayedReply: (ready + words + words, TimeSpan.FromMilliseconds(300))));
+    using (var service = new ParakeetDaemonTranscriber(
+        new StaticRuntime(executable), slow, models, timeouts: timeouts, loadActivity: activity))
+    {
+        var first = service.TranscribeAsync(audio, Request());
+        await Task.Delay(100);
+        Assert(!first.IsCompleted && activity.IsLoading, "a dictation waiting on a cold load did not read as loading");
+        Assert((await first).IsSuccess && !activity.IsLoading, "a finished cold load stayed in the ledger");
+        Assert((await service.TranscribeAsync(audio, Request())).IsSuccess, "the warm request failed");
+        lock (seen) Assert(seen.SequenceEqual(new[] { true, false }),
+            $"first use and a warm reuse recorded [{string.Join(",", seen)}], not one load");
+    }
+
+    // A language switch restarts the daemon: one more load.
+    activity = new LocalModelLoadActivity();
+    var changes = 0;
+    activity.Changed += (_, _) => Interlocked.Increment(ref changes);
+    var relaunch = new CountingLauncher(() => new FakeProcess(ready + words));
+    using (var service = new ParakeetDaemonTranscriber(
+        new StaticRuntime(executable), relaunch, models, timeouts: timeouts, loadActivity: activity))
+    {
+        await service.TranscribeAsync(audio, Request("en"));
+        await service.TranscribeAsync(audio, Request("ja"));
+        Assert(relaunch.Starts == 2 && changes == 4 && !activity.IsLoading,
+            $"a language switch recorded {changes} changes over {relaunch.Starts} starts, not two loads");
+    }
+
+    // A daemon that dies after a request: the next request's restart is a recorded load.
+    activity = new LocalModelLoadActivity();
+    changes = 0;
+    activity.Changed += (_, _) => Interlocked.Increment(ref changes);
+    var crashes = 0;
+    var crashing = new CountingLauncher(() => new FakeProcess(++crashes == 1 ? ready : ready + words));
+    using (var service = new ParakeetDaemonTranscriber(
+        new StaticRuntime(executable), crashing, models, timeouts: timeouts, loadActivity: activity))
+    {
+        var died = await service.TranscribeAsync(audio, Request());
+        Assert(died.Failure?.Message == "The Parakeet daemon stopped unexpectedly.", "the fake daemon did not die");
+        Assert((await service.TranscribeAsync(audio, Request())).IsSuccess, "the restart after a crash failed");
+        Assert(crashing.Starts == 2 && changes == 4 && !activity.IsLoading,
+            $"a restart after a crash recorded {changes} changes over {crashing.Starts} starts, not two loads");
+    }
+
+    // A failed start, a missing daemon, a cancelled load and a timed-out load all end their load.
+    activity = new LocalModelLoadActivity();
+    changes = 0;
+    activity.Changed += (_, _) => Interlocked.Increment(ref changes);
+    using (var service = new ParakeetDaemonTranscriber(new StaticRuntime(executable),
+        new RecordingLauncher(new FakeProcess("{\"status\":\"error\"}\n")), models, timeouts: timeouts, loadActivity: activity))
+        Assert(!(await service.TranscribeAsync(audio, Request())).IsSuccess, "a failed start reported success");
+    Assert(changes == 2 && !activity.IsLoading, "a failed start left its load in the ledger");
+    using (var service = new ParakeetDaemonTranscriber(new MissingRuntime(),
+        new RecordingLauncher(new FakeProcess(ready)), models, timeouts: timeouts, loadActivity: activity))
+        Assert(!(await service.TranscribeAsync(audio, Request())).IsSuccess, "a missing daemon reported success");
+    Assert(changes == 4 && !activity.IsLoading, "a missing daemon left its load in the ledger");
+    var blocked = new FakeProcess("", blockAfterContent: true);
+    using (var service = new ParakeetDaemonTranscriber(new StaticRuntime(executable),
+        new RecordingLauncher(blocked), models, timeouts: timeouts, loadActivity: activity))
+    {
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
+        var cancelled = await service.TranscribeAsync(audio, Request(), cancellation.Token);
+        Assert(cancelled.Failure?.Code == PortableTranscriptionErrorCode.Cancelled && blocked.Terminated,
+            "a cancelled cold load was not cancelled");
+    }
+    Assert(changes == 6 && !activity.IsLoading, "a cancelled load left its load in the ledger");
+    using (var service = new ParakeetDaemonTranscriber(new StaticRuntime(executable),
+        new RecordingLauncher(new FakeProcess("", blockAfterContent: true)), models,
+        timeouts: new(TimeSpan.FromMilliseconds(100), TimeSpan.FromSeconds(5), TimeSpan.FromMilliseconds(20)),
+        loadActivity: activity))
+        Assert((await service.TranscribeAsync(audio, Request())).Failure?.Message == "The Parakeet daemon timed out.",
+            "a startup that never answered did not time out");
+    Assert(changes == 8 && !activity.IsLoading, "a timed-out load left its load in the ledger");
+
+    // A prewarm is a load (its warm-up decode included); a dictation queued behind it reads loading.
+    activity = new LocalModelLoadActivity();
+    changes = 0;
+    activity.Changed += (_, _) => Interlocked.Increment(ref changes);
+    var prewarmLauncher = new CountingLauncher(() => new FakeProcess("",
+        delayedReply: (ready + "{\"text\":\"\"}\n" + words, TimeSpan.FromMilliseconds(300))));
+    using (var service = new ParakeetDaemonTranscriber(
+        new StaticRuntime(executable), prewarmLauncher, models, timeouts: timeouts, loadActivity: activity))
+    {
+        var prewarm = service.PrewarmAsync(mode, "en");
+        await Task.Delay(100);
+        var queued = service.TranscribeAsync(audio, Request("en"));
+        Assert(activity.IsLoading && !queued.IsCompleted, "a dictation queued behind a prewarm did not read as loading");
+        Assert(await prewarm && (await queued).IsSuccess, "the prewarm or the queued dictation failed");
+        Assert(changes == 2 && !activity.IsLoading && prewarmLauncher.Starts == 1,
+            $"a prewarm and the dictation it served recorded {changes} changes, not one load");
+        Assert(await service.PrewarmAsync(mode, "en") && changes == 2, "a prewarm of a loaded daemon recorded a load");
+    }
+    using (var service = new ParakeetDaemonTranscriber(new StaticRuntime(executable),
+        new RecordingLauncher(new FakeProcess("", blockAfterContent: true)), models, timeouts: timeouts, loadActivity: activity))
+    {
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
+        Assert(!await service.PrewarmAsync(mode, cancellationToken: cancellation.Token), "a cancelled prewarm reported loaded");
+    }
+    Assert(changes == 4 && !activity.IsLoading, "a cancelled prewarm left its load in the ledger");
+
+    Assert(ParakeetDaemonTranscriber.LoadActivityModelId == "parakeet", "the Parakeet ledger id drifted");
+}
+
 static async Task<(string Executable, string Models)> ParakeetFixtureAsync(string root, string name)
 {
     var executable = Path.Combine(root, name + "-engine");
@@ -954,6 +1076,13 @@ sealed class StaticRuntime(string executable) : INativeRuntimeLocator
 {
     public NativeRuntimeCapabilities Capabilities => new("linux-x64", "x64", true, true, true, new HashSet<NativeComputeBackend>());
     public PlatformResult<string> FindExecutable(string component) => PlatformResult<string>.Success(executable);
+    public PlatformResult<string> FindLibrary(string component, NativeComputeBackend backend) => PlatformResult<string>.Failure("missing", "missing");
+}
+
+sealed class MissingRuntime : INativeRuntimeLocator
+{
+    public NativeRuntimeCapabilities Capabilities => new("linux-x64", "x64", true, true, true, new HashSet<NativeComputeBackend>());
+    public PlatformResult<string> FindExecutable(string component) => PlatformResult<string>.Failure("missing", "missing");
     public PlatformResult<string> FindLibrary(string component, NativeComputeBackend backend) => PlatformResult<string>.Failure("missing", "missing");
 }
 
