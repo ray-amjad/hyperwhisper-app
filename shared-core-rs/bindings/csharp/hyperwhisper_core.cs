@@ -9183,6 +9183,44 @@ class FfiConverterTypeHwRun: FfiConverterRustBuffer<HwRun> {
 
 
 /// <summary>
+/// A value a platform's reader accepts from its store beyond its own spelling
+/// (`hw_settings::ReadAlias`).
+/// </summary>
+internal record HwSettingReadAlias (
+    HwSettingPlatform @platform, 
+    string @stored, 
+    string @canonical
+) {
+}
+
+class FfiConverterTypeHwSettingReadAlias: FfiConverterRustBuffer<HwSettingReadAlias> {
+    public static FfiConverterTypeHwSettingReadAlias INSTANCE = new FfiConverterTypeHwSettingReadAlias();
+
+    public override HwSettingReadAlias Read(BigEndianStream stream) {
+        return new HwSettingReadAlias(
+            @platform: FfiConverterTypeHwSettingPlatform.INSTANCE.Read(stream),
+            @stored: FfiConverterString.INSTANCE.Read(stream),
+            @canonical: FfiConverterString.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HwSettingReadAlias value) {
+        return 0
+            + FfiConverterTypeHwSettingPlatform.INSTANCE.AllocationSize(value.@platform)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@stored)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@canonical);
+    }
+
+    public override void Write(HwSettingReadAlias value, BigEndianStream stream) {
+            FfiConverterTypeHwSettingPlatform.INSTANCE.Write(value.@platform, stream);
+            FfiConverterString.INSTANCE.Write(value.@stored, stream);
+            FfiConverterString.INSTANCE.Write(value.@canonical, stream);
+    }
+}
+
+
+
+/// <summary>
 /// One row of the settings registry (`hw_settings::SettingSpec`).
 /// </summary>
 /// <param name="group">
@@ -9190,6 +9228,15 @@ class FfiConverterTypeHwRun: FfiConverterRustBuffer<HwRun> {
 /// </param>
 /// <param name="int_enum_platforms">
 /// Platforms that store this enum as its integer (Windows `ThemeMode`).
+/// </param>
+/// <param name="case_insensitive_read_platforms">
+/// Platforms whose reader ignores case when it reads an enum value.
+/// </param>
+/// <param name="trimmed_read_platforms">
+/// Platforms whose reader trims an enum value before matching it.
+/// </param>
+/// <param name="null_as_false_platforms">
+/// Platforms that store "not set" as `false` (a cleared macOS shortcut).
 /// </param>
 internal record HwSettingSpec (
     string @key, 
@@ -9207,6 +9254,19 @@ internal record HwSettingSpec (
     /// Platforms that store this enum as its integer (Windows `ThemeMode`).
     /// </summary>
     List<HwSettingPlatform> @intEnumPlatforms, 
+    /// <summary>
+    /// Platforms whose reader ignores case when it reads an enum value.
+    /// </summary>
+    List<HwSettingPlatform> @caseInsensitiveReadPlatforms, 
+    /// <summary>
+    /// Platforms whose reader trims an enum value before matching it.
+    /// </summary>
+    List<HwSettingPlatform> @trimmedReadPlatforms, 
+    List<HwSettingReadAlias> @readAliases, 
+    /// <summary>
+    /// Platforms that store "not set" as `false` (a cleared macOS shortcut).
+    /// </summary>
+    List<HwSettingPlatform> @nullAsFalsePlatforms, 
     string? @macosKey, 
     string? @windowsKey, 
     string? @linuxKey, 
@@ -9235,6 +9295,10 @@ class FfiConverterTypeHwSettingSpec: FfiConverterRustBuffer<HwSettingSpec> {
             @max: FfiConverterOptionalDouble.INSTANCE.Read(stream),
             @allowed: FfiConverterSequenceTypeHwSettingSpelling.INSTANCE.Read(stream),
             @intEnumPlatforms: FfiConverterSequenceTypeHwSettingPlatform.INSTANCE.Read(stream),
+            @caseInsensitiveReadPlatforms: FfiConverterSequenceTypeHwSettingPlatform.INSTANCE.Read(stream),
+            @trimmedReadPlatforms: FfiConverterSequenceTypeHwSettingPlatform.INSTANCE.Read(stream),
+            @readAliases: FfiConverterSequenceTypeHwSettingReadAlias.INSTANCE.Read(stream),
+            @nullAsFalsePlatforms: FfiConverterSequenceTypeHwSettingPlatform.INSTANCE.Read(stream),
             @macosKey: FfiConverterOptionalString.INSTANCE.Read(stream),
             @windowsKey: FfiConverterOptionalString.INSTANCE.Read(stream),
             @linuxKey: FfiConverterOptionalString.INSTANCE.Read(stream),
@@ -9260,6 +9324,10 @@ class FfiConverterTypeHwSettingSpec: FfiConverterRustBuffer<HwSettingSpec> {
             + FfiConverterOptionalDouble.INSTANCE.AllocationSize(value.@max)
             + FfiConverterSequenceTypeHwSettingSpelling.INSTANCE.AllocationSize(value.@allowed)
             + FfiConverterSequenceTypeHwSettingPlatform.INSTANCE.AllocationSize(value.@intEnumPlatforms)
+            + FfiConverterSequenceTypeHwSettingPlatform.INSTANCE.AllocationSize(value.@caseInsensitiveReadPlatforms)
+            + FfiConverterSequenceTypeHwSettingPlatform.INSTANCE.AllocationSize(value.@trimmedReadPlatforms)
+            + FfiConverterSequenceTypeHwSettingReadAlias.INSTANCE.AllocationSize(value.@readAliases)
+            + FfiConverterSequenceTypeHwSettingPlatform.INSTANCE.AllocationSize(value.@nullAsFalsePlatforms)
             + FfiConverterOptionalString.INSTANCE.AllocationSize(value.@macosKey)
             + FfiConverterOptionalString.INSTANCE.AllocationSize(value.@windowsKey)
             + FfiConverterOptionalString.INSTANCE.AllocationSize(value.@linuxKey)
@@ -9283,6 +9351,10 @@ class FfiConverterTypeHwSettingSpec: FfiConverterRustBuffer<HwSettingSpec> {
             FfiConverterOptionalDouble.INSTANCE.Write(value.@max, stream);
             FfiConverterSequenceTypeHwSettingSpelling.INSTANCE.Write(value.@allowed, stream);
             FfiConverterSequenceTypeHwSettingPlatform.INSTANCE.Write(value.@intEnumPlatforms, stream);
+            FfiConverterSequenceTypeHwSettingPlatform.INSTANCE.Write(value.@caseInsensitiveReadPlatforms, stream);
+            FfiConverterSequenceTypeHwSettingPlatform.INSTANCE.Write(value.@trimmedReadPlatforms, stream);
+            FfiConverterSequenceTypeHwSettingReadAlias.INSTANCE.Write(value.@readAliases, stream);
+            FfiConverterSequenceTypeHwSettingPlatform.INSTANCE.Write(value.@nullAsFalsePlatforms, stream);
             FfiConverterOptionalString.INSTANCE.Write(value.@macosKey, stream);
             FfiConverterOptionalString.INSTANCE.Write(value.@windowsKey, stream);
             FfiConverterOptionalString.INSTANCE.Write(value.@linuxKey, stream);
@@ -16543,6 +16615,48 @@ class FfiConverterSequenceTypeHwRun: FfiConverterRustBuffer<List<HwRun>> {
 
         stream.WriteInt(value.Count);
         var writerFn = FfiConverterTypeHwRun.INSTANCE.Write;
+        value.ForEach(item => writerFn(item, stream));
+    }
+}
+
+
+
+
+class FfiConverterSequenceTypeHwSettingReadAlias: FfiConverterRustBuffer<List<HwSettingReadAlias>> {
+    public static FfiConverterSequenceTypeHwSettingReadAlias INSTANCE = new FfiConverterSequenceTypeHwSettingReadAlias();
+
+    public override List<HwSettingReadAlias> Read(BigEndianStream stream) {
+        var length = stream.ReadInt();
+        var result = new List<HwSettingReadAlias>(length);
+        var readFn = FfiConverterTypeHwSettingReadAlias.INSTANCE.Read;
+        for (int i = 0; i < length; i++) {
+            result.Add(readFn(stream));
+        }
+        return result;
+    }
+
+    public override int AllocationSize(List<HwSettingReadAlias> value) {
+        var sizeForLength = 4;
+
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            return sizeForLength;
+        }
+
+        var allocationSizeFn = FfiConverterTypeHwSettingReadAlias.INSTANCE.AllocationSize;
+        var sizeForItems = value.Sum(item => allocationSizeFn(item));
+        return sizeForLength + sizeForItems;
+    }
+
+    public override void Write(List<HwSettingReadAlias> value, BigEndianStream stream) {
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            stream.WriteInt(0);
+            return;
+        }
+
+        stream.WriteInt(value.Count);
+        var writerFn = FfiConverterTypeHwSettingReadAlias.INSTANCE.Write;
         value.ForEach(item => writerFn(item, stream));
     }
 }

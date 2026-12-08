@@ -188,3 +188,97 @@ fn drift_flags() {
     assert!(find("streaming.provider").unwrap().spelling_drift());
     assert!(!find("streaming.cloudTier").unwrap().spelling_drift());
 }
+
+#[test]
+fn read_aliases_name_real_values_on_platforms_that_have_the_row() {
+    for s in REGISTRY {
+        for r in s.read_aliases {
+            assert!(s.native_keys.on(r.platform).is_some(), "{}: alias on a missing platform", s.key);
+            assert!(
+                s.allowed.iter().any(|a| a.canonical == r.canonical && a.on(r.platform).is_some()),
+                "{}: alias {} -> {} is not offered",
+                s.key,
+                r.stored,
+                r.canonical
+            );
+        }
+        for p in s.case_insensitive_read.iter().chain(s.trimmed_read).chain(s.null_as_false) {
+            assert!(s.native_keys.on(*p).is_some(), "{}: read rule on a missing platform", s.key);
+        }
+    }
+}
+
+#[test]
+fn to_canonical_reads_like_the_apps_readers() {
+    let text = |s: &str| Value::Text(s.into());
+    // Linux reads the macOS/Windows provider spellings, trimmed, any case.
+    assert_eq!(to_canonical(Platform::Linux, "streaming.provider", &text("xai")), Ok(text("xai")));
+    assert_eq!(
+        to_canonical(Platform::Linux, "streaming.provider", &text(" hyperwhisperCloud ")),
+        Ok(text("hyperwhisperCloud"))
+    );
+    assert_eq!(to_canonical(Platform::Linux, "streaming.provider", &text("GROK")), Ok(text("xai")));
+    // macOS decodes raw values exactly.
+    assert!(matches!(
+        to_canonical(Platform::Macos, "streaming.provider", &text("XAI")),
+        Err(SettingError::NotAllowed { .. })
+    ));
+    // Windows ignores case but does not trim.
+    assert_eq!(
+        to_canonical(Platform::Windows, "sound.mediaWhileRecording", &text("MUTEAUDIO")),
+        Ok(text("muteAudio"))
+    );
+    assert!(to_canonical(Platform::Windows, "sound.mediaWhileRecording", &text(" muteAudio")).is_err());
+    assert_eq!(
+        to_canonical(Platform::Linux, "models.localWhisperBackend", &text("CUDA")),
+        Ok(text("cuda12"))
+    );
+}
+
+#[test]
+fn cleared_macos_shortcut_is_null() {
+    for key in ["shortcuts.toggleRecording", "shortcuts.cancelRecording", "shortcuts.changeMode", "streaming.shortcut"] {
+        assert_eq!(to_canonical(Platform::Macos, key, &Value::Bool(false)), Ok(Value::Null), "{key}");
+        assert_eq!(to_native(Platform::Macos, key, &Value::Null), Ok(Value::Bool(false)), "{key}");
+        assert_eq!(to_native(Platform::Windows, key, &Value::Null), Ok(Value::Null), "{key}");
+        assert!(matches!(
+            to_canonical(Platform::Windows, key, &Value::Bool(false)),
+            Err(SettingError::WrongType { .. })
+        ));
+    }
+}
+
+#[test]
+fn errors_list_the_values_the_caller_can_pass() {
+    // to_native takes canonical text, so it lists canonical values.
+    assert_eq!(
+        to_native(Platform::Windows, "shortcuts.pushToTalkMode", &Value::Text("fn".into())),
+        Err(SettingError::NotAllowed {
+            key: "shortcuts.pushToTalkMode".into(),
+            allowed: vec!["disabled".into(), "modifier".into(), "custom".into()],
+        })
+    );
+    // to_canonical takes native values, so it lists native ones.
+    assert_eq!(
+        to_canonical(Platform::Windows, "shortcuts.pushToTalkMode", &Value::Int(7)),
+        Err(SettingError::NotAllowed {
+            key: "shortcuts.pushToTalkMode".into(),
+            allowed: vec!["0".into(), "1".into(), "2".into()],
+        })
+    );
+}
+
+#[test]
+fn int_enum_reads_a_whole_float() {
+    assert_eq!(
+        to_canonical(Platform::Windows, "appearance.theme", &Value::Float(2.0)),
+        Ok(Value::Text("dark".into()))
+    );
+    for v in [Value::Float(2.5), Value::Text("2".into()), Value::Bool(true)] {
+        assert_eq!(
+            to_canonical(Platform::Windows, "appearance.theme", &v),
+            Err(SettingError::WrongType { key: "appearance.theme".into(), expected: SettingType::Int }),
+            "{v:?}"
+        );
+    }
+}

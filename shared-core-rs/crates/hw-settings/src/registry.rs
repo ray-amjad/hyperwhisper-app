@@ -19,8 +19,8 @@
 //! the platforms disagree, each keeps its own: see `default_drift`.
 
 use crate::{
-    Access, Default as D, PerPlatform, Platform, SettingGroup as G, SettingSpec, SettingType as T,
-    Spelling,
+    Access, Default as D, PerPlatform, Platform, ReadAlias, SettingGroup as G, SettingSpec,
+    SettingType as T, Spelling,
 };
 
 const fn spec(key: &'static str, group: G, kind: T) -> SettingSpec {
@@ -34,6 +34,10 @@ const fn spec(key: &'static str, group: G, kind: T) -> SettingSpec {
         max: None,
         allowed: &[],
         int_enum_platforms: &[],
+        case_insensitive_read: &[],
+        trimmed_read: &[],
+        read_aliases: &[],
+        null_as_false: &[],
         native_keys: PerPlatform {
             macos: None,
             windows: None,
@@ -80,6 +84,20 @@ impl SettingSpec {
     }
     const fn int_enum_on(mut self, platforms: &'static [Platform]) -> Self {
         self.int_enum_platforms = platforms;
+        self
+    }
+    /// The platform's reader trims and ignores case (Linux `ToLowerInvariant`).
+    const fn lenient_on(mut self, trimmed: &'static [Platform], case_insensitive: &'static [Platform]) -> Self {
+        self.trimmed_read = trimmed;
+        self.case_insensitive_read = case_insensitive;
+        self
+    }
+    const fn aliases(mut self, aliases: &'static [ReadAlias]) -> Self {
+        self.read_aliases = aliases;
+        self
+    }
+    const fn null_as_false_on(mut self, platforms: &'static [Platform]) -> Self {
+        self.null_as_false = platforms;
         self
     }
     const fn nullable(mut self) -> Self {
@@ -164,8 +182,6 @@ const STREAMING_PROVIDER: &[Spelling] = &[
 
 const STREAMING_CLOUD_TIER: &[Spelling] = &[same("deepgramNova3"), same("geminiTranscribe")];
 
-const DEEPGRAM_MODEL: &[Spelling] = &[same("nova-3-general"), same("nova-3-medical")];
-
 const PUSH_TO_TALK_MODE: &[Spelling] = &[
     sp("disabled", Some("disabled"), Some("0"), Some("Disabled")),
     sp("modifier", None, Some("1"), Some("Modifier")),
@@ -207,6 +223,30 @@ const LOCAL_LLM_BACKEND: &[Spelling] = &[
 ];
 
 const WINDOWS: &[Platform] = &[Platform::Windows];
+const LINUX: &[Platform] = &[Platform::Linux];
+const MACOS: &[Platform] = &[Platform::Macos];
+const WINDOWS_LINUX: &[Platform] = &[Platform::Windows, Platform::Linux];
+
+const fn linux_alias(stored: &'static str, canonical: &'static str) -> ReadAlias {
+    ReadAlias {
+        platform: Platform::Linux,
+        stored,
+        canonical,
+    }
+}
+
+/// `SettingsViewModel.NormalizeStreamingProvider` (Linux) accepts these too.
+const STREAMING_PROVIDER_LINUX_ALIASES: &[ReadAlias] = &[
+    linux_alias("hyperwhispercloud", "hyperwhisperCloud"),
+    linux_alias("xai", "xai"),
+    linux_alias("gemini-transcribe", "geminiTranscribe"),
+    linux_alias("gemini_transcribe", "geminiTranscribe"),
+    linux_alias("parakeet_local", "parakeetLocal"),
+    linux_alias("nemotron_local", "nemotronLocal"),
+];
+
+/// `SettingsViewModel.NormalizeWhisperBackend` (Linux) reads `cuda` as `cuda12`.
+const WHISPER_BACKEND_LINUX_ALIASES: &[ReadAlias] = &[linux_alias("cuda", "cuda12")];
 
 /// Every shared setting.
 pub static REGISTRY: &[SettingSpec] = &[
@@ -238,9 +278,9 @@ pub static REGISTRY: &[SettingSpec] = &[
         .linux("general.shareAnonymousSpeedData", D::Bool(true))
         .backup("general", "shareAnonymousSpeedData"),
     spec("general.launchAtLogin", G::General, T::Bool)
-        .mac("launchAtLogin", D::Bool(true))
+        .mac("SMAppService.mainApp", D::Bool(false))
         .linux("autostartEnabled", D::Bool(false))
-        .note("macOS registers true but the live state is the system login item (SMAppService). Windows keeps no setting for it."),
+        .note("macOS keeps no store key: the state is the system login item (SMAppService.mainApp), off until the user turns it on. The registered UserDefaults launchAtLogin=true is never read. Windows keeps no setting for it."),
     spec("general.minimizeToTray", G::General, T::Bool)
         .win("MinimizeToTray", D::Bool(true))
         .linux("minimizeToTray", D::Bool(true)),
@@ -251,6 +291,7 @@ pub static REGISTRY: &[SettingSpec] = &[
     spec("appearance.theme", G::Appearance, T::Enum)
         .values(THEME)
         .int_enum_on(WINDOWS)
+        .lenient_on(LINUX, LINUX)
         .win("ThemeMode", D::Str("system"))
         .linux("themeMode", D::Str("system"))
         .note("Windows and Linux only. Windows stores the ThemeMode enum as an integer (0 System, 1 Light, 2 Dark)."),
@@ -267,10 +308,11 @@ pub static REGISTRY: &[SettingSpec] = &[
         .note("macOS registers 0.5 (its @AppStorage initial value 1.0 never applies). Windows has no volume setting."),
     spec("sound.mediaWhileRecording", G::Sound, T::Enum)
         .values(MEDIA_WHILE_RECORDING)
+        .lenient_on(LINUX, WINDOWS_LINUX)
         .mac("mediaControlMode", D::Str("off"))
         .win("MediaControlMode", D::Str("off"))
         .linux("audioEnvironmentPolicy", D::Str("off"))
-        .note("What other audio does while recording. Linux spells the values unchanged/mute/muffle and adds duck."),
+        .note("What other audio does while recording. Linux spells the values unchanged/mute/muffle and adds duck. Windows reads its values ignoring case; Linux also trims."),
     spec("sound.voiceActivityTrimming", G::Sound, T::Bool)
         .mac("enableVAD", D::Bool(true))
         .linux("audio.enableVoiceActivityTrimming", D::Bool(true))
@@ -364,26 +406,28 @@ pub static REGISTRY: &[SettingSpec] = &[
         .backup("streaming", "enabled"),
     spec("streaming.provider", G::Streaming, T::Enum)
         .values(STREAMING_PROVIDER)
+        .lenient_on(LINUX, LINUX)
+        .aliases(STREAMING_PROVIDER_LINUX_ALIASES)
         .mac("streamingProvider", D::Str("hyperwhisperCloud"))
         .win("StreamingProvider", D::Str("hyperwhisperCloud"))
         .linux("streaming.provider", D::Str("deepgram"))
         .backup("streaming", "provider")
-        .note("xAI is `xai` on macOS and Windows, `grok` on Linux. Linux's backup export writes null when unset."),
+        .note("xAI is `xai` on macOS and Windows, `grok` on Linux. Linux reads the macOS/Windows spellings too (a restored backup leaves them), trimmed and ignoring case, and rewrites them on its next save. Linux's backup export writes null when unset."),
     spec("streaming.language", G::Streaming, T::String)
         .mac("streamingLanguage", D::Str("en"))
         .win("StreamingLanguage", D::Str("en"))
         .linux("streaming.language", D::Str("auto"))
         .backup("streaming", "language")
         .note("A language code or `auto`. Linux's backup export writes null when unset."),
-    spec("streaming.deepgramModel", G::Streaming, T::Enum)
-        .values(DEEPGRAM_MODEL)
+    spec("streaming.deepgramModel", G::Streaming, T::String)
         .mac("streamingDeepgramModel", D::Str("nova-3-general"))
         .win("StreamingDeepgramModel", D::Str("nova-3-general"))
         .linux("streaming.deepgramModel", D::Str("nova-3-general"))
         .backup("streaming", "deepgramModel")
-        .note("Linux stores free text here and also reuses the key for the local Parakeet version. Linux's backup export writes null when unset."),
+        .note("Known values nova-3-general and nova-3-medical. Free text, because Linux stores any text here (it also reuses the key for the local Parakeet version); Windows reads anything but nova-3-medical as nova-3-general. Linux's backup export writes null when unset."),
     spec("streaming.cloudTier", G::Streaming, T::Enum)
         .values(STREAMING_CLOUD_TIER)
+        .lenient_on(&[], WINDOWS)
         .mac("streamingCloudTier", D::Str("deepgramNova3"))
         .win("StreamingCloudTier", D::Str("deepgramNova3"))
         .linux("streaming.cloudTier", D::Str("deepgramNova3"))
@@ -397,22 +441,29 @@ pub static REGISTRY: &[SettingSpec] = &[
     // -------------------------------------------------------------- shortcuts
     spec("streaming.shortcut", G::Shortcuts, T::String)
         .nullable()
+        .null_as_false_on(MACOS)
         .mac("KeyboardShortcuts_startStreaming", D::Str("{\"carbonKeyCode\":49,\"carbonModifiers\":2560}"))
         .win("StreamingShortcut", D::Str("Ctrl+Shift+Space"))
         .linux("streaming.shortcut", D::Null)
         .backup("streaming", "shortcut")
         .note("Each platform's own persisted shortcut form, passed through untranslated. Linux: only the backup uses this key; the live shortcut is streamingShortcutModifiers + streamingShortcutKey (default Control, Shift + Space)."),
     spec("shortcuts.toggleRecording", G::Shortcuts, T::String)
+        .nullable()
+        .null_as_false_on(MACOS)
         .mac("KeyboardShortcuts_toggleRecordingWithTranscription", D::Str("{\"carbonKeyCode\":49,\"carbonModifiers\":2048}"))
         .win("ToggleShortcut", D::Str("Ctrl+Alt"))
         .linux("toggleShortcutModifiers+toggleShortcutKey", D::Str("Control, Alt+"))
-        .note("Each platform's own persisted shortcut form, passed through untranslated. macOS default is Option+Space."),
+        .note("Each platform's own persisted shortcut form, passed through untranslated. macOS default is Option+Space. Cleared: macOS stores false (read as null), Windows \"\", Linux an empty key."),
     spec("shortcuts.cancelRecording", G::Shortcuts, T::String)
+        .nullable()
+        .null_as_false_on(MACOS)
         .mac("KeyboardShortcuts_cancelRecording", D::Str("{\"carbonKeyCode\":53,\"carbonModifiers\":0}"))
         .win("CancelShortcut", D::Str("Esc"))
         .linux("cancelShortcutModifiers+cancelShortcutKey", D::Str("None+Escape"))
         .note("Each platform's own persisted shortcut form, passed through untranslated."),
     spec("shortcuts.changeMode", G::Shortcuts, T::String)
+        .nullable()
+        .null_as_false_on(MACOS)
         .mac("KeyboardShortcuts_changeMode", D::Str("{\"carbonKeyCode\":40,\"carbonModifiers\":4608}"))
         .win("ChangeModeShortcut", D::Str("Ctrl+Shift+."))
         .linux("changeModeShortcutModifiers+changeModeShortcutKey", D::Str("Control, Shift+Period"))
@@ -426,6 +477,7 @@ pub static REGISTRY: &[SettingSpec] = &[
         .note("macOS folds the modifier into the mode (fn, leftOption, ...); Windows and Linux use `modifier` plus shortcuts.pushToTalkModifier. Windows stores PushToTalkMode as an integer."),
     spec("shortcuts.pushToTalkModifier", G::Shortcuts, T::Enum)
         .values(PUSH_TO_TALK_MODIFIER)
+        .lenient_on(&[], LINUX)
         .win("PushToTalk.Modifier", D::Str("LeftAlt"))
         .linux("pushToTalkModifier", D::Str("LeftAlt"))
         .note("Windows offers LeftAlt, RightAlt and Shift; Linux every modifier side."),
@@ -446,6 +498,8 @@ pub static REGISTRY: &[SettingSpec] = &[
         .note("A language code or `auto`. A mode's own language overrides it. Windows has no app-wide setting."),
     spec("models.localWhisperBackend", G::Models, T::Enum)
         .values(LOCAL_WHISPER_BACKEND)
+        .lenient_on(LINUX, LINUX)
+        .aliases(WHISPER_BACKEND_LINUX_ALIASES)
         .linux("localWhisperBackend", D::Str("auto"))
         .note("Linux only: the GPU backend for local Whisper."),
     spec("models.allowLocalWhisperCpuFallback", G::Models, T::Bool)
@@ -453,6 +507,7 @@ pub static REGISTRY: &[SettingSpec] = &[
         .note("Linux only."),
     spec("models.localLlmBackend", G::Models, T::Enum)
         .values(LOCAL_LLM_BACKEND)
+        .lenient_on(LINUX, LINUX)
         .linux("localLlmBackend", D::Str("cpu"))
         .note("Linux only: the GPU backend for local post-processing."),
     spec("models.allowLocalLlmCpuFallback", G::Models, T::Bool)
@@ -518,7 +573,8 @@ pub static REGISTRY: &[SettingSpec] = &[
         .nullable()
         .mac("bearer_token", D::Null)
         .win("local-api-token.bin", D::Null)
-        .note("The Local API bearer token: Keychain on macOS, a DPAPI file on Windows."),
+        .linux("local-api-token", D::Null)
+        .note("The Local API bearer token: Keychain on macOS, a DPAPI file on Windows, a private file in the data directory on Linux."),
     // ------------------------------------------------------------ permissions
     spec("permissions.microphone", G::Permissions, T::Bool)
         .access(Access::OsPermission)

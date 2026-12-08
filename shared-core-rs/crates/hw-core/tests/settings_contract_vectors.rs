@@ -112,6 +112,18 @@ fn per_platform<T>(m: Option<T>, w: Option<T>, l: Option<T>, f: impl Fn(T) -> Va
     Value::Object(o)
 }
 
+fn platform_name(p: HwSettingPlatform) -> &'static str {
+    match p {
+        HwSettingPlatform::Macos => "macos",
+        HwSettingPlatform::Windows => "windows",
+        HwSettingPlatform::Linux => "linux",
+    }
+}
+
+fn names(ps: &[HwSettingPlatform]) -> Vec<&'static str> {
+    ps.iter().map(|p| platform_name(*p)).collect()
+}
+
 /// One registry row as the vector file holds it.
 fn row(s: &HwSettingSpec) -> Value {
     let decision = if s.default_drift {
@@ -135,11 +147,15 @@ fn row(s: &HwSettingSpec) -> Value {
             }
             Value::Object(o)
         }).collect::<Vec<_>>(),
-        "intEnumPlatforms": s.int_enum_platforms.iter().map(|p| match p {
-            HwSettingPlatform::Macos => "macos",
-            HwSettingPlatform::Windows => "windows",
-            HwSettingPlatform::Linux => "linux",
-        }).collect::<Vec<_>>(),
+        "intEnumPlatforms": names(&s.int_enum_platforms),
+        "caseInsensitiveRead": names(&s.case_insensitive_read_platforms),
+        "trimmedRead": names(&s.trimmed_read_platforms),
+        "readAliases": s.read_aliases.iter().map(|r| json!({
+            "platform": platform_name(r.platform),
+            "stored": r.stored,
+            "canonical": r.canonical,
+        })).collect::<Vec<_>>(),
+        "nullAsFalse": names(&s.null_as_false_platforms),
         "nativeKeys": per_platform(s.macos_key.clone(), s.windows_key.clone(), s.linux_key.clone(), |k| json!(k)),
         "defaults": per_platform(s.macos_default.clone(), s.windows_default.clone(), s.linux_default.clone(), |v| to_json(&v)),
         "backup": s.backup_category.as_ref().zip(s.backup_key.as_ref()).map(|(c, k)| format!("{c}.{k}")),
@@ -150,9 +166,17 @@ fn row(s: &HwSettingSpec) -> Value {
     })
 }
 
+/// A result as a case's `expect`: `{"ok": value}` or `{"error": code}`, plus
+/// the refusal's payload (`allowed`, or `min` / `max`) when it has one.
 fn result_json(r: Result<HwSettingValue, HwSettingError>) -> Value {
     match r {
         Ok(v) => json!({ "ok": case_json(&v) }),
+        Err(HwSettingError::NotAllowed { allowed, .. }) => {
+            json!({ "error": "notAllowed", "allowed": allowed })
+        }
+        Err(HwSettingError::OutOfRange { min, max, .. }) => {
+            json!({ "error": "outOfRange", "min": min, "max": max })
+        }
         Err(e) => json!({ "error": error_code(&e) }),
     }
 }

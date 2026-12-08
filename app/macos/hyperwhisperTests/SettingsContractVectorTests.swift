@@ -46,12 +46,94 @@ struct SettingsContractVectorTests {
         case .some(.bool(let v)):
             return (json as? NSNumber).map { CFGetTypeID($0) == CFBooleanGetTypeID() && $0.boolValue == v } ?? false
         case .some(.int(let v)):
-            return (json as? NSNumber)?.int64Value == v
+            guard let n = json as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID() else { return false }
+            return n.int64Value == v
         case .some(.float(let v)):
-            return (json as? NSNumber)?.doubleValue == v
+            guard let n = json as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID() else { return false }
+            return n.doubleValue == v
         case .some(.text(let v)):
             return (json as? String) == v
         }
+    }
+
+    private static func name(_ p: HwSettingPlatform) -> String {
+        switch p {
+        case .macos: return "macos"
+        case .windows: return "windows"
+        case .linux: return "linux"
+        }
+    }
+
+    private static func json(_ v: HwSettingValue?) -> Any {
+        switch v {
+        case .none, .some(.null): return NSNull()
+        case .some(.bool(let b)): return b
+        case .some(.int(let i)): return NSNumber(value: i)
+        case .some(.float(let f)): return NSNumber(value: f)
+        case .some(.text(let t)): return t
+        }
+    }
+
+    private static func orNull(_ value: Any?) -> Any {
+        value ?? NSNull()
+    }
+
+    /// A binding row in the vector file's shape, without the derived `decision`.
+    private static func rowJSON(_ s: HwSettingSpec) -> NSDictionary {
+        let kind: String
+        switch s.kind {
+        case .bool: kind = "bool"
+        case .int: kind = "int"
+        case .float: kind = "float"
+        case .enum: kind = "enum"
+        case .string: kind = "string"
+        case .list: kind = "list"
+        }
+        let access: String
+        switch s.access {
+        case .setting: access = "setting"
+        case .secret: access = "secret"
+        case .osPermission: access = "osPermission"
+        case .notSettable: access = "notSettable"
+        }
+        var nativeKeys: [String: Any] = [:]
+        var defaults: [String: Any] = [:]
+        for (p, key, value) in [(HwSettingPlatform.macos, s.macosKey, s.macosDefault),
+                                (HwSettingPlatform.windows, s.windowsKey, s.windowsDefault),
+                                (HwSettingPlatform.linux, s.linuxKey, s.linuxDefault)] {
+            guard let key else { continue }
+            nativeKeys[name(p)] = key
+            defaults[name(p)] = json(value)
+        }
+        let row: [String: Any] = [
+            "key": s.key,
+            "group": s.group,
+            "type": kind,
+            "access": access,
+            "nullable": s.nullable,
+            "min": orNull(s.min.map { NSNumber(value: $0) }),
+            "max": orNull(s.max.map { NSNumber(value: $0) }),
+            "allowed": s.allowed.map { a -> [String: Any] in
+                ["canonical": a.canonical,
+                 "macos": orNull(a.macos),
+                 "windows": orNull(a.windows),
+                 "linux": orNull(a.linux)]
+            },
+            "intEnumPlatforms": s.intEnumPlatforms.map(name),
+            "caseInsensitiveRead": s.caseInsensitiveReadPlatforms.map(name),
+            "trimmedRead": s.trimmedReadPlatforms.map(name),
+            "readAliases": s.readAliases.map { r -> [String: Any] in
+                ["platform": name(r.platform), "stored": r.stored, "canonical": r.canonical]
+            },
+            "nullAsFalse": s.nullAsFalsePlatforms.map(name),
+            "nativeKeys": nativeKeys,
+            "defaults": defaults,
+            "backup": orNull(s.backupCategory.flatMap { c in s.backupKey.map { "\(c).\($0)" } }),
+            "defaultDrift": s.defaultDrift,
+            "spellingDrift": s.spellingDrift,
+            "note": s.note,
+        ]
+        return row as NSDictionary
     }
 
     // MARK: - The vectors pin the registry the core carries
@@ -68,6 +150,10 @@ struct SettingsContractVectorTests {
             if spec.macosKey != nil {
                 #expect(same(defaults["macos"], spec.macosDefault), "\(spec.key) macOS default")
             }
+            // The whole row: type, range, values, read rules, access, backup, ...
+            var pinned = row
+            pinned.removeValue(forKey: "decision")
+            #expect((pinned as NSDictionary).isEqual(Self.rowJSON(spec)), "\(spec.key): row differs from the binding")
         }
     }
 
@@ -85,6 +171,46 @@ struct SettingsContractVectorTests {
             checked += 1
         }
         #expect(checked >= 20, "only \(checked) registered defaults are registry rows")
+    }
+
+    /// Reads `key`'s value the way the app does with nothing stored, then puts
+    /// back whatever was stored.
+    private func readUnset<T>(_ key: String, _ read: () -> T) -> T {
+        let defaults = UserDefaults.standard
+        let saved = defaults.object(forKey: key)
+        defaults.removeObject(forKey: key)
+        defer { if let saved { defaults.set(saved, forKey: key) } }
+        return read()
+    }
+
+    /// The `@AppStorage` initial values of rows that are not in the
+    /// registration dictionary, read from the real properties with the key unset.
+    @Test func appStorageDefaultsMatchTheRegistry() throws {
+        let settings = SettingsManager.shared
+        let audio = AudioSettingsManager()
+        let storage = StorageSettingsManager()
+        let autoDelete = AutoDeleteSettingsManager()
+        let reads: [(String, () -> Any)] = [
+            ("streamingEnabled", { settings.streamingEnabled }),
+            ("streamingProvider", { settings.streamingProvider }),
+            ("streamingLanguage", { settings.streamingLanguage }),
+            ("streamingDeepgramModel", { settings.streamingDeepgramModel }),
+            ("streamingCloudTier", { settings.streamingCloudTier }),
+            ("streamingFastFormatting", { settings.streamingFastFormatting }),
+            ("currentModeId", { settings.currentModeId }),
+            ("selectedMicrophoneId", { audio.selectedMicrophoneId }),
+            ("mediaControlMode", { audio.mediaControlMode.rawValue }),
+            ("storeAsM4A", { storage.storeAsM4A }),
+            (AutoDeleteDefaultsKey.enabled, { autoDelete.autoDeleteEnabled }),
+            // LocalAPIServer reads these with bool(forKey:) / integer(forKey:).
+            (LocalAPIServerEnabledKey, { UserDefaults.standard.bool(forKey: LocalAPIServerEnabledKey) }),
+            (LocalAPIServerPersistedPortKey, { UserDefaults.standard.integer(forKey: LocalAPIServerPersistedPortKey) }),
+        ]
+        for (key, read) in reads {
+            let row = try #require(registry.first { $0.macosKey == key }, "no registry row for macOS key \(key)")
+            let value = readUnset(key, read)
+            #expect(same(value, row.macosDefault), "\(row.key): app default \(value), registry \(String(describing: row.macosDefault))")
+        }
     }
 
     @Test func shortcutDefaultsMatchTheRegistry() throws {
@@ -148,11 +274,20 @@ struct SettingsContractVectorTests {
         do {
             let got = try run()
             #expect(expected["error"] == nil, "\(label): expected \(expected), got \(got)")
-            if expected["ok"] != nil {
+            if expected.keys.contains("ok") {
                 #expect(try caseValue(expected["ok"]) == got, "\(label)")
             }
         } catch {
             #expect(expected["error"] as? String == errorCode(error), "\(label): \(error)")
+            switch error as? HwSettingError {
+            case .NotAllowed(_, let allowed):
+                #expect(expected["allowed"] as? [String] == allowed, "\(label): allowed \(allowed)")
+            case .OutOfRange(_, let min, let max):
+                #expect(same(expected["min"], min.map { .float(v: $0) }), "\(label): min \(String(describing: min))")
+                #expect(same(expected["max"], max.map { .float(v: $0) }), "\(label): max \(String(describing: max))")
+            default:
+                break
+            }
         }
     }
 

@@ -49,6 +49,12 @@ foreach (var (row, spec) in pinned.Zip(registry))
                 $"{key}: {name} default {row["defaults"]![name]?.ToJsonString()} vs {spec.Default(platform)?.ToJsonString()}");
     }
     Check(row["defaultDrift"]!.GetValue<bool>() == spec.DefaultDrift, $"{key}: defaultDrift");
+    // The whole row (type, range, values, read rules, access, backup, ...), as
+    // the Rust test writes it. Only the derived `decision` text is left out.
+    var expected = Plain(row)!.AsObject();
+    expected.Remove("decision");
+    var actual = RowJson(spec);
+    Check(JsonNode.DeepEquals(expected, actual), $"{key}: row {expected.ToJsonString()} vs bridge {actual.ToJsonString()}");
 }
 
 // ---- 1b. validation and normalisation cases --------------------------------
@@ -74,6 +80,26 @@ foreach (var (block, call) in new (string, Func<PortableSettingPlatform, string,
     }
 }
 Check(cases >= 40, $"only {cases} cases ran");
+
+// ---- 1c. the bridge's own surface: messages and any CLR number --------------
+var refused = SharedCoreBridge.SettingsValidate("advanced.typingSpeedWPM", JsonValue.Create(0));
+Check(refused.Message == "advanced.typingSpeedWPM must be between 1 and 300", $"outOfRange message: {refused.Message}");
+refused = SharedCoreBridge.SettingsToNative(PortableSettingPlatform.Windows, "shortcuts.pushToTalkMode", JsonValue.Create("fn"));
+Check(refused.Message == "shortcuts.pushToTalkMode must be one of disabled, modifier, custom", $"notAllowed message: {refused.Message}");
+foreach (var (number, expected) in new (JsonNode, string)[]
+         {
+             (JsonValue.Create(60m), "{\"int\":60}"),
+             (JsonValue.Create((short)60), "{\"int\":60}"),
+             (JsonValue.Create(60UL), "{\"int\":60}"),
+             (JsonValue.Create(60.0f), "{\"int\":60}"),
+         })
+{
+    var outcome = SharedCoreBridge.SettingsValidate("advanced.typingSpeedWPM", number);
+    Check(outcome.Ok && JsonNode.DeepEquals(Expect(outcome)["ok"], JsonNode.Parse(expected)),
+        $"validate typingSpeedWPM {number.ToJsonString()} ({number.GetValue<object>().GetType().Name}) got {Expect(outcome).ToJsonString()}");
+}
+var half = SharedCoreBridge.SettingsValidate("sound.soundEffectsVolume", JsonValue.Create(0.5f));
+Check(half.Ok && JsonNode.DeepEquals(Expect(half)["ok"], JsonNode.Parse("{\"float\":0.5}")), $"validate a float32 0.5 got {Expect(half).ToJsonString()}");
 
 // ---- 2. Linux's real defaults ----------------------------------------------
 // Registry Linux keys SettingsViewModel.Save() does not write, and why.
@@ -159,9 +185,64 @@ static JsonNode? CaseValue(JsonNode? value)
     };
 }
 
+// A bridge row in the vector file's shape (without `decision`).
+static JsonObject RowJson(PortableSettingSpec spec)
+{
+    static string Name(PortableSettingPlatform p) => p.ToString().ToLowerInvariant();
+    static JsonArray Names(IEnumerable<PortableSettingPlatform> ps) => new(ps.Select(p => (JsonNode?)JsonValue.Create(Name(p))).ToArray());
+    var nativeKeys = new JsonObject();
+    var defaults = new JsonObject();
+    foreach (var p in Enum.GetValues<PortableSettingPlatform>())
+    {
+        if (!spec.HasOn(p)) continue;
+        nativeKeys[Name(p)] = spec.NativeKey(p);
+        defaults[Name(p)] = Plain(spec.Default(p));
+    }
+    var row = new JsonObject
+    {
+        ["key"] = spec.Key,
+        ["group"] = spec.Group,
+        ["type"] = spec.Type,
+        ["access"] = spec.Access,
+        ["nullable"] = spec.Nullable,
+        ["min"] = spec.Min,
+        ["max"] = spec.Max,
+        ["allowed"] = new JsonArray(spec.Allowed.Select(a => (JsonNode?)new JsonObject
+        {
+            ["canonical"] = a.Canonical, ["macos"] = a.Macos, ["windows"] = a.Windows, ["linux"] = a.Linux,
+        }).ToArray()),
+        ["intEnumPlatforms"] = Names(spec.IntEnumPlatforms),
+        ["caseInsensitiveRead"] = Names(spec.CaseInsensitiveRead),
+        ["trimmedRead"] = Names(spec.TrimmedRead),
+        ["readAliases"] = new JsonArray(spec.ReadAliases.Select(r => (JsonNode?)new JsonObject
+        {
+            ["platform"] = Name(r.Platform), ["stored"] = r.Stored, ["canonical"] = r.Canonical,
+        }).ToArray()),
+        ["nullAsFalse"] = Names(spec.NullAsFalse),
+        ["nativeKeys"] = nativeKeys,
+        ["defaults"] = defaults,
+        ["backup"] = spec.BackupCategory is null ? null : $"{spec.BackupCategory}.{spec.BackupKey}",
+        ["defaultDrift"] = spec.DefaultDrift,
+        ["spellingDrift"] = spec.SpellingDrift,
+        ["note"] = spec.Note,
+    };
+    return Plain(row)!.AsObject();
+}
+
 static JsonNode Expect(PortableSettingOutcome outcome)
 {
-    if (!outcome.Ok) return new JsonObject { ["error"] = outcome.ErrorCode };
+    if (!outcome.Ok)
+    {
+        var error = new JsonObject { ["error"] = outcome.ErrorCode };
+        if (outcome.ErrorCode == "notAllowed")
+            error["allowed"] = new JsonArray((outcome.Allowed ?? []).Select(a => (JsonNode?)JsonValue.Create(a)).ToArray());
+        if (outcome.ErrorCode == "outOfRange")
+        {
+            error["min"] = outcome.Min;
+            error["max"] = outcome.Max;
+        }
+        return JsonNode.Parse(error.ToJsonString())!;
+    }
     JsonNode? typed = outcome.Value switch
     {
         null => null,

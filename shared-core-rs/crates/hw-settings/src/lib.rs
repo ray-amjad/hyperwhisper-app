@@ -219,6 +219,15 @@ impl Spelling {
     }
 }
 
+/// A value a platform's reader accepts from its store beyond its own spelling.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ReadAlias {
+    pub platform: Platform,
+    /// The stored text, as the reader matches it (after its own trim / case fold).
+    pub stored: &'static str,
+    pub canonical: &'static str,
+}
+
 /// A per-platform triple.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PerPlatform<T: Copy> {
@@ -256,6 +265,20 @@ pub struct SettingSpec {
     /// [`SettingSpec::allowed`] is the integer's decimal text (`"0"`), and
     /// [`to_native`] / [`to_canonical`] carry it as [`Value::Int`].
     pub int_enum_platforms: &'static [Platform],
+    /// Platforms whose reader ignores ASCII case when it reads an enum value
+    /// back from its store (`to_canonical` does the same there).
+    pub case_insensitive_read: &'static [Platform],
+    /// Platforms whose reader trims whitespace before it matches an enum value.
+    pub trimmed_read: &'static [Platform],
+    /// Extra values a platform's reader accepts from its store, beyond its own
+    /// spelling: `(platform, stored value, canonical value)`. Linux reads `xai`
+    /// as `grok`, for example (a restored macOS or Windows backup leaves it).
+    pub read_aliases: &'static [ReadAlias],
+    /// Platforms that store "not set" as `false` instead of an absent key
+    /// (macOS KeyboardShortcuts writes `false` for a cleared shortcut).
+    /// [`to_canonical`] reads that `false` as [`Value::Null`], and
+    /// [`to_native`] writes `Null` back as `false`.
+    pub null_as_false: &'static [Platform],
     /// The key each platform stores the setting under.
     pub native_keys: PerPlatform<&'static str>,
     /// Each platform's default when the key is absent, in canonical form.
@@ -357,7 +380,10 @@ pub fn find(key: &str) -> Option<&'static SettingSpec> {
     REGISTRY.iter().find(|s| s.key == key)
 }
 
-/// The row a platform's native key belongs to.
+/// The row a platform's native key belongs to. The key is matched as the
+/// registry spells it: a Linux shortcut stored as two keys is found only by
+/// its joined form (`toggleShortcutModifiers+toggleShortcutKey`), and a
+/// Windows nested property only by its dotted path (`PushToTalk.Mode`).
 pub fn find_native(platform: Platform, native_key: &str) -> Option<&'static SettingSpec> {
     REGISTRY
         .iter()
@@ -472,6 +498,7 @@ fn platform_spec(platform: Platform, key: &str) -> Result<&'static SettingSpec, 
     Ok(spec)
 }
 
+/// Refusal for a native value: lists `platform`'s own spellings.
 fn not_allowed_on(spec: &SettingSpec, platform: Platform) -> SettingError {
     SettingError::NotAllowed {
         key: spec.key.to_string(),
@@ -483,10 +510,51 @@ fn not_allowed_on(spec: &SettingSpec, platform: Platform) -> SettingError {
     }
 }
 
+/// Refusal for a canonical value `platform` does not offer: lists the
+/// canonical values it does offer.
+fn canonical_not_allowed_on(spec: &SettingSpec, platform: Platform) -> SettingError {
+    SettingError::NotAllowed {
+        key: spec.key.to_string(),
+        allowed: spec
+            .allowed
+            .iter()
+            .filter(|a| a.on(platform).is_some())
+            .map(|a| a.canonical.to_string())
+            .collect(),
+    }
+}
+
+/// The canonical value a stored text means on `platform`, the way that
+/// platform's reader matches it: its own spelling, then its read aliases,
+/// with its trim and case fold. An unknown value is refused here, where the
+/// apps' readers fall back to their default.
+fn read_enum_text(spec: &SettingSpec, platform: Platform, stored: &str) -> Option<&'static str> {
+    let text = if spec.trimmed_read.contains(&platform) {
+        stored.trim()
+    } else {
+        stored
+    };
+    let fold = spec.case_insensitive_read.contains(&platform);
+    let eq = |a: &str| if fold { a.eq_ignore_ascii_case(text) } else { a == text };
+    spec.allowed
+        .iter()
+        .find(|a| a.on(platform).is_some_and(eq))
+        .map(|a| a.canonical)
+        .or_else(|| {
+            spec.read_aliases
+                .iter()
+                .find(|r| r.platform == platform && eq(r.stored))
+                .map(|r| r.canonical)
+        })
+}
+
 /// A canonical value for `key`, validated, in `platform`'s own spelling.
 pub fn to_native(platform: Platform, key: &str, value: &Value) -> Result<Value, SettingError> {
     let spec = platform_spec(platform, key)?;
     let v = validate_spec(spec, value)?;
+    if v == Value::Null && spec.null_as_false.contains(&platform) {
+        return Ok(Value::Bool(false));
+    }
     match (&v, spec.kind) {
         (Value::Text(s), SettingType::Enum) => spec
             .allowed
@@ -500,7 +568,7 @@ pub fn to_native(platform: Platform, key: &str, value: &Value) -> Result<Value, 
                     Some(Value::Text(n.to_string()))
                 }
             })
-            .ok_or_else(|| not_allowed_on(spec, platform)),
+            .ok_or_else(|| canonical_not_allowed_on(spec, platform)),
         _ => Ok(v),
     }
 }
@@ -510,8 +578,21 @@ pub fn to_native(platform: Platform, key: &str, value: &Value) -> Result<Value, 
 pub fn to_canonical(platform: Platform, key: &str, value: &Value) -> Result<Value, SettingError> {
     let spec = platform_spec(platform, key)?;
     let int_enum = spec.int_enum_platforms.contains(&platform);
+    if *value == Value::Bool(false) && spec.null_as_false.contains(&platform) {
+        return validate_spec(spec, &Value::Null);
+    }
     let v = match (value, spec.kind) {
-        (Value::Int(i), SettingType::Enum) if int_enum => {
+        (Value::Null, _) => Value::Null,
+        (_, SettingType::Enum) if int_enum => {
+            let i = match value {
+                Value::Int(i) => Some(*i),
+                Value::Float(f) => as_whole(*f),
+                _ => None,
+            }
+            .ok_or_else(|| SettingError::WrongType {
+                key: key.to_string(),
+                expected: SettingType::Int,
+            })?;
             let text = i.to_string();
             let a = spec
                 .allowed
@@ -520,20 +601,11 @@ pub fn to_canonical(platform: Platform, key: &str, value: &Value) -> Result<Valu
                 .ok_or_else(|| not_allowed_on(spec, platform))?;
             Value::Text(a.canonical.to_string())
         }
-        (Value::Text(_), SettingType::Enum) if int_enum => {
-            return Err(SettingError::WrongType {
-                key: key.to_string(),
-                expected: SettingType::Int,
-            })
-        }
-        (Value::Text(s), SettingType::Enum) => {
-            let a = spec
-                .allowed
-                .iter()
-                .find(|a| a.on(platform) == Some(s.as_str()))
-                .ok_or_else(|| not_allowed_on(spec, platform))?;
-            Value::Text(a.canonical.to_string())
-        }
+        (Value::Text(s), SettingType::Enum) => Value::Text(
+            read_enum_text(spec, platform, s)
+                .ok_or_else(|| not_allowed_on(spec, platform))?
+                .to_string(),
+        ),
         _ => value.clone(),
     };
     validate_spec(spec, &v)

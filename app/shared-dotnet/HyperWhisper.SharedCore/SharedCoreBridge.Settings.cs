@@ -43,7 +43,11 @@ public sealed record PortableSettingSpec(
     string? BackupKey,
     bool DefaultDrift,
     bool SpellingDrift,
-    string Note)
+    string Note,
+    IReadOnlyList<PortableSettingPlatform> CaseInsensitiveRead,
+    IReadOnlyList<PortableSettingPlatform> TrimmedRead,
+    IReadOnlyList<PortableSettingReadAlias> ReadAliases,
+    IReadOnlyList<PortableSettingPlatform> NullAsFalse)
 {
     /// <summary>The platform's native key, or null when it lacks the setting.</summary>
     public string? NativeKey(PortableSettingPlatform platform) => platform switch
@@ -69,7 +73,20 @@ public sealed record PortableSettingSpec(
 /// <c>unknownKey</c>, <c>notOnPlatform</c>, <c>wrongType</c>,
 /// <c>outOfRange</c>, <c>notAllowed</c>, <c>nullNotAllowed</c>.
 /// </summary>
-public sealed record PortableSettingOutcome(bool Ok, JsonNode? Value, string? ErrorCode, string? Message);
+/// <para><see cref="Allowed"/> is set for <c>notAllowed</c> (the values the
+/// caller may pass), <see cref="Min"/> / <see cref="Max"/> for
+/// <c>outOfRange</c>.</para>
+public sealed record PortableSettingOutcome(
+    bool Ok,
+    JsonNode? Value,
+    string? ErrorCode,
+    string? Message,
+    IReadOnlyList<string>? Allowed = null,
+    double? Min = null,
+    double? Max = null);
+
+/// <summary>A value a platform's reader accepts from its store beyond its own spelling.</summary>
+public sealed record PortableSettingReadAlias(PortableSettingPlatform Platform, string Stored, string Canonical);
 
 public static partial class SharedCoreBridge
 {
@@ -107,9 +124,37 @@ public static partial class SharedCoreBridge
         {
             var name = ex.GetType().Name;
             var code = char.ToLowerInvariant(name[0]) + name[1..];
-            return new PortableSettingOutcome(false, null, code, ex.Message);
+            return ex switch
+            {
+                HwSettingException.NotAllowed e => new PortableSettingOutcome(
+                    false, null, code, $"{e.@key} must be one of {string.Join(", ", e.@allowed)}", e.@allowed.ToList()),
+                HwSettingException.OutOfRange e => new PortableSettingOutcome(
+                    false, null, code,
+                    $"{e.@key} must be between {Bound(e.@min, "-inf")} and {Bound(e.@max, "inf")}",
+                    null, e.@min, e.@max),
+                HwSettingException.UnknownKey e => new PortableSettingOutcome(false, null, code, $"unknown setting {e.@key}"),
+                HwSettingException.NotOnPlatform e => new PortableSettingOutcome(
+                    false, null, code, $"{e.@key} does not exist on {ToPortable(e.@platform).ToString().ToLowerInvariant()}"),
+                HwSettingException.WrongType e => new PortableSettingOutcome(
+                    false, null, code, $"{e.@key} must be a {TypeName(e.@expected)}"),
+                HwSettingException.NullNotAllowed e => new PortableSettingOutcome(false, null, code, $"{e.@key} must have a value"),
+                _ => new PortableSettingOutcome(false, null, code, code),
+            };
         }
     }
+
+    private static string Bound(double? bound, string none) =>
+        bound is { } b ? b.ToString(System.Globalization.CultureInfo.InvariantCulture) : none;
+
+    private static string TypeName(HwSettingType type) => type switch
+    {
+        HwSettingType.Bool => "bool",
+        HwSettingType.Int => "int",
+        HwSettingType.Float => "float",
+        HwSettingType.Enum => "enum",
+        HwSettingType.String => "string",
+        _ => "list",
+    };
 
     private static HwSettingPlatform ToNative(PortableSettingPlatform platform) => platform switch
     {
@@ -142,6 +187,15 @@ public static partial class SharedCoreBridge
             return new HwSettingValue.Int(i);
         if (scalar.TryGetValue<double>(out var d))
             return new HwSettingValue.Float(d);
+        // Any other CLR number (float, decimal, short, ulong, ...): read it
+        // through its JSON text.
+        if (scalar.GetValueKind() == System.Text.Json.JsonValueKind.Number)
+        {
+            var text = scalar.ToJsonString();
+            if (long.TryParse(text, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var whole))
+                return new HwSettingValue.Int(whole);
+            return new HwSettingValue.Float(double.Parse(text, System.Globalization.CultureInfo.InvariantCulture));
+        }
         throw new ArgumentException("A setting value must be a bool, number or string.", nameof(value));
     }
 
@@ -157,15 +211,7 @@ public static partial class SharedCoreBridge
     private static PortableSettingSpec ToPortable(HwSettingSpec spec) => new(
         spec.key,
         spec.group,
-        spec.kind switch
-        {
-            HwSettingType.Bool => "bool",
-            HwSettingType.Int => "int",
-            HwSettingType.Float => "float",
-            HwSettingType.Enum => "enum",
-            HwSettingType.String => "string",
-            _ => "list",
-        },
+        TypeName(spec.kind),
         spec.access switch
         {
             HwSettingAccess.Setting => "setting",
@@ -188,5 +234,9 @@ public static partial class SharedCoreBridge
         spec.backupKey,
         spec.defaultDrift,
         spec.spellingDrift,
-        spec.note);
+        spec.note,
+        spec.caseInsensitiveReadPlatforms.Select(ToPortable).ToList(),
+        spec.trimmedReadPlatforms.Select(ToPortable).ToList(),
+        spec.readAliases.Select(r => new PortableSettingReadAlias(ToPortable(r.platform), r.stored, r.canonical)).ToList(),
+        spec.nullAsFalsePlatforms.Select(ToPortable).ToList());
 }

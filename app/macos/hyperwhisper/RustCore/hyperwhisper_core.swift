@@ -6049,6 +6049,84 @@ public func FfiConverterTypeHwRun_lower(_ value: HwRun) -> RustBuffer {
 
 
 /**
+ * A value a platform's reader accepts from its store beyond its own spelling
+ * (`hw_settings::ReadAlias`).
+ */
+public struct HwSettingReadAlias {
+    public var platform: HwSettingPlatform
+    public var stored: String
+    public var canonical: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(platform: HwSettingPlatform, stored: String, canonical: String) {
+        self.platform = platform
+        self.stored = stored
+        self.canonical = canonical
+    }
+}
+
+
+
+extension HwSettingReadAlias: Equatable, Hashable {
+    public static func ==(lhs: HwSettingReadAlias, rhs: HwSettingReadAlias) -> Bool {
+        if lhs.platform != rhs.platform {
+            return false
+        }
+        if lhs.stored != rhs.stored {
+            return false
+        }
+        if lhs.canonical != rhs.canonical {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(platform)
+        hasher.combine(stored)
+        hasher.combine(canonical)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwSettingReadAlias: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwSettingReadAlias {
+        return
+            try HwSettingReadAlias(
+                platform: FfiConverterTypeHwSettingPlatform.read(from: &buf), 
+                stored: FfiConverterString.read(from: &buf), 
+                canonical: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwSettingReadAlias, into buf: inout [UInt8]) {
+        FfiConverterTypeHwSettingPlatform.write(value.platform, into: &buf)
+        FfiConverterString.write(value.stored, into: &buf)
+        FfiConverterString.write(value.canonical, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwSettingReadAlias_lift(_ buf: RustBuffer) throws -> HwSettingReadAlias {
+    return try FfiConverterTypeHwSettingReadAlias.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwSettingReadAlias_lower(_ value: HwSettingReadAlias) -> RustBuffer {
+    return FfiConverterTypeHwSettingReadAlias.lower(value)
+}
+
+
+/**
  * One row of the settings registry (`hw_settings::SettingSpec`).
  */
 public struct HwSettingSpec {
@@ -6067,6 +6145,19 @@ public struct HwSettingSpec {
      * Platforms that store this enum as its integer (Windows `ThemeMode`).
      */
     public var intEnumPlatforms: [HwSettingPlatform]
+    /**
+     * Platforms whose reader ignores case when it reads an enum value.
+     */
+    public var caseInsensitiveReadPlatforms: [HwSettingPlatform]
+    /**
+     * Platforms whose reader trims an enum value before matching it.
+     */
+    public var trimmedReadPlatforms: [HwSettingPlatform]
+    public var readAliases: [HwSettingReadAlias]
+    /**
+     * Platforms that store "not set" as `false` (a cleared macOS shortcut).
+     */
+    public var nullAsFalsePlatforms: [HwSettingPlatform]
     public var macosKey: String?
     public var windowsKey: String?
     public var linuxKey: String?
@@ -6087,7 +6178,16 @@ public struct HwSettingSpec {
          */group: String, kind: HwSettingType, access: HwSettingAccess, nullable: Bool, min: Double?, max: Double?, allowed: [HwSettingSpelling], 
         /**
          * Platforms that store this enum as its integer (Windows `ThemeMode`).
-         */intEnumPlatforms: [HwSettingPlatform], macosKey: String?, windowsKey: String?, linuxKey: String?, macosDefault: HwSettingValue?, windowsDefault: HwSettingValue?, linuxDefault: HwSettingValue?, backupCategory: String?, backupKey: String?, defaultDrift: Bool, spellingDrift: Bool, note: String) {
+         */intEnumPlatforms: [HwSettingPlatform], 
+        /**
+         * Platforms whose reader ignores case when it reads an enum value.
+         */caseInsensitiveReadPlatforms: [HwSettingPlatform], 
+        /**
+         * Platforms whose reader trims an enum value before matching it.
+         */trimmedReadPlatforms: [HwSettingPlatform], readAliases: [HwSettingReadAlias], 
+        /**
+         * Platforms that store "not set" as `false` (a cleared macOS shortcut).
+         */nullAsFalsePlatforms: [HwSettingPlatform], macosKey: String?, windowsKey: String?, linuxKey: String?, macosDefault: HwSettingValue?, windowsDefault: HwSettingValue?, linuxDefault: HwSettingValue?, backupCategory: String?, backupKey: String?, defaultDrift: Bool, spellingDrift: Bool, note: String) {
         self.key = key
         self.group = group
         self.kind = kind
@@ -6097,6 +6197,10 @@ public struct HwSettingSpec {
         self.max = max
         self.allowed = allowed
         self.intEnumPlatforms = intEnumPlatforms
+        self.caseInsensitiveReadPlatforms = caseInsensitiveReadPlatforms
+        self.trimmedReadPlatforms = trimmedReadPlatforms
+        self.readAliases = readAliases
+        self.nullAsFalsePlatforms = nullAsFalsePlatforms
         self.macosKey = macosKey
         self.windowsKey = windowsKey
         self.linuxKey = linuxKey
@@ -6140,6 +6244,18 @@ extension HwSettingSpec: Equatable, Hashable {
             return false
         }
         if lhs.intEnumPlatforms != rhs.intEnumPlatforms {
+            return false
+        }
+        if lhs.caseInsensitiveReadPlatforms != rhs.caseInsensitiveReadPlatforms {
+            return false
+        }
+        if lhs.trimmedReadPlatforms != rhs.trimmedReadPlatforms {
+            return false
+        }
+        if lhs.readAliases != rhs.readAliases {
+            return false
+        }
+        if lhs.nullAsFalsePlatforms != rhs.nullAsFalsePlatforms {
             return false
         }
         if lhs.macosKey != rhs.macosKey {
@@ -6188,6 +6304,10 @@ extension HwSettingSpec: Equatable, Hashable {
         hasher.combine(max)
         hasher.combine(allowed)
         hasher.combine(intEnumPlatforms)
+        hasher.combine(caseInsensitiveReadPlatforms)
+        hasher.combine(trimmedReadPlatforms)
+        hasher.combine(readAliases)
+        hasher.combine(nullAsFalsePlatforms)
         hasher.combine(macosKey)
         hasher.combine(windowsKey)
         hasher.combine(linuxKey)
@@ -6219,6 +6339,10 @@ public struct FfiConverterTypeHwSettingSpec: FfiConverterRustBuffer {
                 max: FfiConverterOptionDouble.read(from: &buf), 
                 allowed: FfiConverterSequenceTypeHwSettingSpelling.read(from: &buf), 
                 intEnumPlatforms: FfiConverterSequenceTypeHwSettingPlatform.read(from: &buf), 
+                caseInsensitiveReadPlatforms: FfiConverterSequenceTypeHwSettingPlatform.read(from: &buf), 
+                trimmedReadPlatforms: FfiConverterSequenceTypeHwSettingPlatform.read(from: &buf), 
+                readAliases: FfiConverterSequenceTypeHwSettingReadAlias.read(from: &buf), 
+                nullAsFalsePlatforms: FfiConverterSequenceTypeHwSettingPlatform.read(from: &buf), 
                 macosKey: FfiConverterOptionString.read(from: &buf), 
                 windowsKey: FfiConverterOptionString.read(from: &buf), 
                 linuxKey: FfiConverterOptionString.read(from: &buf), 
@@ -6243,6 +6367,10 @@ public struct FfiConverterTypeHwSettingSpec: FfiConverterRustBuffer {
         FfiConverterOptionDouble.write(value.max, into: &buf)
         FfiConverterSequenceTypeHwSettingSpelling.write(value.allowed, into: &buf)
         FfiConverterSequenceTypeHwSettingPlatform.write(value.intEnumPlatforms, into: &buf)
+        FfiConverterSequenceTypeHwSettingPlatform.write(value.caseInsensitiveReadPlatforms, into: &buf)
+        FfiConverterSequenceTypeHwSettingPlatform.write(value.trimmedReadPlatforms, into: &buf)
+        FfiConverterSequenceTypeHwSettingReadAlias.write(value.readAliases, into: &buf)
+        FfiConverterSequenceTypeHwSettingPlatform.write(value.nullAsFalsePlatforms, into: &buf)
         FfiConverterOptionString.write(value.macosKey, into: &buf)
         FfiConverterOptionString.write(value.windowsKey, into: &buf)
         FfiConverterOptionString.write(value.linuxKey, into: &buf)
@@ -16500,6 +16628,31 @@ fileprivate struct FfiConverterSequenceTypeHwRun: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeHwRun.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeHwSettingReadAlias: FfiConverterRustBuffer {
+    typealias SwiftType = [HwSettingReadAlias]
+
+    public static func write(_ value: [HwSettingReadAlias], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeHwSettingReadAlias.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [HwSettingReadAlias] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [HwSettingReadAlias]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeHwSettingReadAlias.read(from: &buf))
         }
         return seq
     }

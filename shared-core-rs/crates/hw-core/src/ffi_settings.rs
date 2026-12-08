@@ -127,6 +127,15 @@ pub struct HwSettingSpelling {
     pub linux: Option<String>,
 }
 
+/// A value a platform's reader accepts from its store beyond its own spelling
+/// (`hw_settings::ReadAlias`).
+#[derive(uniffi::Record, Clone, Debug, PartialEq)]
+pub struct HwSettingReadAlias {
+    pub platform: HwSettingPlatform,
+    pub stored: String,
+    pub canonical: String,
+}
+
 /// One row of the settings registry (`hw_settings::SettingSpec`).
 #[derive(uniffi::Record, Clone, Debug, PartialEq)]
 pub struct HwSettingSpec {
@@ -141,6 +150,13 @@ pub struct HwSettingSpec {
     pub allowed: Vec<HwSettingSpelling>,
     /// Platforms that store this enum as its integer (Windows `ThemeMode`).
     pub int_enum_platforms: Vec<HwSettingPlatform>,
+    /// Platforms whose reader ignores case when it reads an enum value.
+    pub case_insensitive_read_platforms: Vec<HwSettingPlatform>,
+    /// Platforms whose reader trims an enum value before matching it.
+    pub trimmed_read_platforms: Vec<HwSettingPlatform>,
+    pub read_aliases: Vec<HwSettingReadAlias>,
+    /// Platforms that store "not set" as `false` (a cleared macOS shortcut).
+    pub null_as_false_platforms: Vec<HwSettingPlatform>,
     pub macos_key: Option<String>,
     pub windows_key: Option<String>,
     pub linux_key: Option<String>,
@@ -156,6 +172,10 @@ pub struct HwSettingSpec {
 
 fn owned(s: Option<&'static str>) -> Option<String> {
     s.map(str::to_string)
+}
+
+fn platforms(ps: &[hs::Platform]) -> Vec<HwSettingPlatform> {
+    ps.iter().map(|p| (*p).into()).collect()
 }
 
 impl From<&hs::SettingSpec> for HwSettingSpec {
@@ -178,7 +198,19 @@ impl From<&hs::SettingSpec> for HwSettingSpec {
                     linux: owned(a.linux),
                 })
                 .collect(),
-            int_enum_platforms: s.int_enum_platforms.iter().map(|p| (*p).into()).collect(),
+            int_enum_platforms: platforms(s.int_enum_platforms),
+            case_insensitive_read_platforms: platforms(s.case_insensitive_read),
+            trimmed_read_platforms: platforms(s.trimmed_read),
+            read_aliases: s
+                .read_aliases
+                .iter()
+                .map(|r| HwSettingReadAlias {
+                    platform: r.platform.into(),
+                    stored: r.stored.to_string(),
+                    canonical: r.canonical.to_string(),
+                })
+                .collect(),
+            null_as_false_platforms: platforms(s.null_as_false),
             macos_key: owned(s.native_keys.macos),
             windows_key: owned(s.native_keys.windows),
             linux_key: owned(s.native_keys.linux),

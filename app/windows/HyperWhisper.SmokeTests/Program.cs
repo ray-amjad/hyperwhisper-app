@@ -3624,7 +3624,30 @@ internal static class Program
                 var vectorsPath = Path.Combine(repoRoot!.FullName, "shared-conformance", "settings-contract-vectors.json");
                 var doc = JsonNode.Parse(File.ReadAllText(vectorsPath))!;
                 var registry = HyperWhisper.SharedCore.SharedCoreBridge.SettingsRegistry();
-                Assert(doc["settings"]!.AsArray().Count == registry.Count, "the vectors and the loaded core disagree on the row count");
+                var pinnedRows = doc["settings"]!.AsArray();
+                Assert(pinnedRows.Count == registry.Count, "the vectors and the loaded core disagree on the row count");
+                // Each row's Windows-facing facts, as this head's DLL carries them.
+                static JsonNode? Plain(JsonNode? node) => node is null ? null : JsonNode.Parse(node.ToJsonString());
+                foreach (var (row, spec) in pinnedRows.Zip(registry))
+                {
+                    var key = row!["key"]!.GetValue<string>();
+                    Assert(key == spec.Key, $"row order: vectors {key}, core {spec.Key}");
+                    Assert(row["type"]!.GetValue<string>() == spec.Type, $"{key}: type");
+                    Assert(row["access"]!.GetValue<string>() == spec.Access, $"{key}: access");
+                    Assert(row["nullable"]!.GetValue<bool>() == spec.Nullable, $"{key}: nullable");
+                    Assert(JsonNode.DeepEquals(Plain(row["min"]), Plain(spec.Min is { } lo ? JsonValue.Create(lo) : null)), $"{key}: min");
+                    Assert(JsonNode.DeepEquals(Plain(row["max"]), Plain(spec.Max is { } hi ? JsonValue.Create(hi) : null)), $"{key}: max");
+                    Assert(row["nativeKeys"]!["windows"]?.GetValue<string>() == spec.WindowsKey, $"{key}: Windows key");
+                    Assert(row["defaults"]!.AsObject().ContainsKey("windows") == (spec.WindowsKey is not null), $"{key}: Windows presence");
+                    Assert(JsonNode.DeepEquals(Plain(row["defaults"]!["windows"]), Plain(spec.WindowsDefault)), $"{key}: Windows default");
+                    var spellings = row["allowed"]!.AsArray().Select(a => $"{a!["canonical"]}={a["windows"]?.ToJsonString()}");
+                    var bridged = spec.Allowed.Select(a => $"{a.Canonical}={(a.Windows is null ? null : JsonValue.Create(a.Windows).ToJsonString())}");
+                    Assert(spellings.SequenceEqual(bridged), $"{key}: Windows spellings");
+                    var intEnum = row["intEnumPlatforms"]!.AsArray().Any(p => p!.GetValue<string>() == "windows");
+                    Assert(intEnum == spec.IntEnumPlatforms.Contains(HyperWhisper.SharedCore.PortableSettingPlatform.Windows), $"{key}: Windows integer enum");
+                    var foldsCase = row["caseInsensitiveRead"]!.AsArray().Any(p => p!.GetValue<string>() == "windows");
+                    Assert(foldsCase == spec.CaseInsensitiveRead.Contains(HyperWhisper.SharedCore.PortableSettingPlatform.Windows), $"{key}: Windows case-insensitive read");
+                }
 
                 // A fresh install: an uninitialised SettingsService with an empty
                 // SettingsData, no settings file, and ApplyDefaults() run. Nothing is
@@ -3709,11 +3732,13 @@ internal static class Program
                 }
                 Assert(checkedRows >= 35, $"only {checkedRows} Windows settings defaults were checked");
 
-                // The validation and spelling cases through this head's DLL.
+                // The validation cases, and the Windows spelling cases, through this
+                // head's DLL.
                 var cases = 0;
-                foreach (var c in doc["toNative"]!.AsArray().Concat(doc["toCanonical"]!.AsArray()))
+                foreach (var c in doc["validate"]!.AsArray().Concat(doc["toNative"]!.AsArray()).Concat(doc["toCanonical"]!.AsArray()))
                 {
-                    if (c!["platform"]!.GetValue<string>() != "windows") continue;
+                    var isValidate = c!["platform"] is null;
+                    if (!isValidate && c["platform"]!.GetValue<string>() != "windows") continue;
                     var input = c["value"] is JsonObject o ? o.Single() : default;
                     JsonNode? value = input.Key switch
                     {
@@ -3724,7 +3749,9 @@ internal static class Program
                         _ => null,
                     };
                     var toNative = doc["toNative"]!.AsArray().Contains(c);
-                    var outcome = toNative
+                    var outcome = isValidate
+                        ? HyperWhisper.SharedCore.SharedCoreBridge.SettingsValidate(c["key"]!.GetValue<string>(), value)
+                        : toNative
                         ? HyperWhisper.SharedCore.SharedCoreBridge.SettingsToNative(HyperWhisper.SharedCore.PortableSettingPlatform.Windows, c["key"]!.GetValue<string>(), value)
                         : HyperWhisper.SharedCore.SharedCoreBridge.SettingsToCanonical(HyperWhisper.SharedCore.PortableSettingPlatform.Windows, c["key"]!.GetValue<string>(), value);
                     var expect = c["expect"]!.AsObject();
@@ -3732,16 +3759,24 @@ internal static class Program
                     {
                         Assert(!outcome.Ok && outcome.ErrorCode == expect["error"]!.GetValue<string>(),
                             $"{c.ToJsonString()}: got {(outcome.Ok ? outcome.Value?.ToJsonString() : outcome.ErrorCode)}");
+                        if (expect["allowed"] is JsonArray allowed)
+                            Assert(allowed.Select(a => a!.GetValue<string>()).SequenceEqual(outcome.Allowed ?? []),
+                                $"{c.ToJsonString()}: allowed {string.Join(", ", outcome.Allowed ?? [])}");
+                        if (expect.ContainsKey("min"))
+                            Assert(JsonNode.DeepEquals(Plain(expect["min"]), Plain(outcome.Min is { } lo ? JsonValue.Create(lo) : null))
+                                && JsonNode.DeepEquals(Plain(expect["max"]), Plain(outcome.Max is { } hi ? JsonValue.Create(hi) : null)),
+                                $"{c.ToJsonString()}: range {outcome.Min}..{outcome.Max}");
                     }
                     else
                     {
-                        var ok = expect["ok"]!.AsObject().Single().Value;
+                        // {"ok": null} is "not set"; otherwise {"ok": {"<tag>": value}}.
+                        var ok = expect["ok"] is JsonObject typed ? typed.Single().Value : null;
                         Assert(outcome.Ok && JsonNode.DeepEquals(outcome.Value is null ? null : JsonNode.Parse(outcome.Value.ToJsonString()), ok),
                             $"{c.ToJsonString()}: got {(outcome.Ok ? outcome.Value?.ToJsonString() : outcome.ErrorCode)}");
                     }
                     cases++;
                 }
-                Assert(cases >= 10, $"only {cases} Windows settings cases were checked");
+                Assert(cases >= 40, $"only {cases} validate + Windows settings cases were checked");
             });
 
             // #1018: OpenAI removes the gpt-5 / -mini / -nano snapshots 2026-12-11. The
