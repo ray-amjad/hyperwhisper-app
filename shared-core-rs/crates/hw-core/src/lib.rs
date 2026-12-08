@@ -67,6 +67,9 @@ mod ffi_stream;
 // heads. Public for the same reason as `ffi_catalog`:
 // `tests/vocabulary_transfer_vectors.rs` drives these functions directly.
 pub mod ffi_vocabulary_transfer;
+// The local model registry: download URLs, exact sizes and SHA-256 per
+// platform. Public so `tests/local_model_vectors.rs` drives it directly.
+pub mod ffi_local_models;
 
 // ===========================================================================
 // hw-text (Milestone 1): pure text logic. Thin wrappers over the dep-free
