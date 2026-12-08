@@ -3783,6 +3783,180 @@ internal static class Program
                 Assert(cases >= 14, $"only {cases} vocabulary import cases were checked");
             });
 
+            // Replays shared-conformance/settings-contract-vectors.json (the shared
+            // settings contract, hw_settings, Rust-unification piece 4) against THIS
+            // head: every registry row with a Windows key must match what a fresh
+            // install's SettingsService holds (SettingsData after ApplyDefaults, or the
+            // getter's fallback when the field stays null), and every SettingsData
+            // property is either a registry row or a named exclusion. Linux checks its
+            // own defaults in HyperWhisper.SettingsContract.Tests, macOS in
+            // SettingsContractVectorTests.swift, Rust in tests/settings_contract_vectors.rs.
+            Run("settings contract registry matches Windows SettingsData defaults", () =>
+            {
+                var repoRoot = new DirectoryInfo(AppContext.BaseDirectory);
+                while (repoRoot is not null && !Directory.Exists(Path.Combine(repoRoot.FullName, "shared-conformance")))
+                    repoRoot = repoRoot.Parent;
+                Assert(repoRoot is not null, "shared-conformance not found above " + AppContext.BaseDirectory);
+                var vectorsPath = Path.Combine(repoRoot!.FullName, "shared-conformance", "settings-contract-vectors.json");
+                var doc = JsonNode.Parse(File.ReadAllText(vectorsPath))!;
+                var registry = HyperWhisper.SharedCore.SharedCoreBridge.SettingsRegistry();
+                var pinnedRows = doc["settings"]!.AsArray();
+                Assert(pinnedRows.Count == registry.Count, "the vectors and the loaded core disagree on the row count");
+                // Each row's Windows-facing facts, as this head's DLL carries them.
+                static JsonNode? Plain(JsonNode? node) => node is null ? null : JsonNode.Parse(node.ToJsonString());
+                foreach (var (row, spec) in pinnedRows.Zip(registry))
+                {
+                    var key = row!["key"]!.GetValue<string>();
+                    Assert(key == spec.Key, $"row order: vectors {key}, core {spec.Key}");
+                    Assert(row["type"]!.GetValue<string>() == spec.Type, $"{key}: type");
+                    Assert(row["access"]!.GetValue<string>() == spec.Access, $"{key}: access");
+                    Assert(row["nullable"]!.GetValue<bool>() == spec.Nullable, $"{key}: nullable");
+                    Assert(JsonNode.DeepEquals(Plain(row["min"]), Plain(spec.Min is { } lo ? JsonValue.Create(lo) : null)), $"{key}: min");
+                    Assert(JsonNode.DeepEquals(Plain(row["max"]), Plain(spec.Max is { } hi ? JsonValue.Create(hi) : null)), $"{key}: max");
+                    Assert(row["nativeKeys"]!["windows"]?.GetValue<string>() == spec.WindowsKey, $"{key}: Windows key");
+                    Assert(row["defaults"]!.AsObject().ContainsKey("windows") == (spec.WindowsKey is not null), $"{key}: Windows presence");
+                    Assert(JsonNode.DeepEquals(Plain(row["defaults"]!["windows"]), Plain(spec.WindowsDefault)), $"{key}: Windows default");
+                    var spellings = row["allowed"]!.AsArray().Select(a => $"{a!["canonical"]}={a["windows"]?.ToJsonString()}");
+                    var bridged = spec.Allowed.Select(a => $"{a.Canonical}={(a.Windows is null ? null : JsonValue.Create(a.Windows).ToJsonString())}");
+                    Assert(spellings.SequenceEqual(bridged), $"{key}: Windows spellings");
+                    var intEnum = row["intEnumPlatforms"]!.AsArray().Any(p => p!.GetValue<string>() == "windows");
+                    Assert(intEnum == spec.IntEnumPlatforms.Contains(HyperWhisper.SharedCore.PortableSettingPlatform.Windows), $"{key}: Windows integer enum");
+                    var foldsCase = row["caseInsensitiveRead"]!.AsArray().Any(p => p!.GetValue<string>() == "windows");
+                    Assert(foldsCase == spec.CaseInsensitiveRead.Contains(HyperWhisper.SharedCore.PortableSettingPlatform.Windows), $"{key}: Windows case-insensitive read");
+                    var trims = row["trimmedRead"]!.AsArray().Any(p => p!.GetValue<string>() == "windows");
+                    Assert(trims == spec.TrimmedRead.Contains(HyperWhisper.SharedCore.PortableSettingPlatform.Windows), $"{key}: Windows trimmed read");
+                }
+
+                // A fresh install: an uninitialised SettingsService with an empty
+                // SettingsData, no settings file, and ApplyDefaults() run. Nothing is
+                // saved, so the shared SettingsService.Instance is untouched.
+                var serviceType = typeof(SettingsService);
+                const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
+                var dataType = serviceType.GetNestedType("SettingsData", BindingFlags.NonPublic)!;
+                var service = (SettingsService)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(serviceType);
+                var data = Activator.CreateInstance(dataType, nonPublic: true)!;
+                serviceType.GetField("_settings", Private)!.SetValue(service, data);
+                serviceType.GetField("_settingsFileExists", Private)!.SetValue(service, false);
+                serviceType.GetField("_ioLock", Private)!.SetValue(service, new object());
+                serviceType.GetMethod("ApplyDefaults", Private)!.Invoke(service, null);
+
+                // SettingsData properties the contract leaves out, and why.
+                var outsideContract = new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    ["Version"] = "file schema version",
+                    ["LastSelectedModel"] = "Windows-only model-file choice",
+                    ["ModelLibraryLanguageFilter"] = "UI filter state",
+                    ["UserChoseAlternateStorage"] = "storage prompt bookkeeping",
+                    ["AutoDeleteLastCleanupUtc"] = "auto-delete bookkeeping",
+                    ["AutoDeleteLastCleanupDeleted"] = "auto-delete bookkeeping",
+                    ["RecordingOverlayXRatio"] = "screen-local window position",
+                    ["RecordingOverlayYRatio"] = "screen-local window position",
+                    ["GettingStartedCompletedSteps"] = "legacy, unused",
+                    ["OnboardingPending"] = "onboarding bookkeeping",
+                    ["ParakeetEnabled"] = "Windows-only engine flag",
+                    ["BackupUnknownSettings"] = "backup bookkeeping",
+                    ["BackupForeignPlatformExtensions"] = "backup bookkeeping",
+                    ["BackupUnknownRootKeys"] = "backup bookkeeping",
+                };
+                var windowsKeys = registry.Where(s => s.WindowsKey is not null && s.Access is "setting" or "notSettable")
+                    .Select(s => s.WindowsKey!.Split('.')[0]).ToHashSet(StringComparer.Ordinal);
+                foreach (var property in dataType.GetProperties())
+                    Assert(windowsKeys.Contains(property.Name) || outsideContract.ContainsKey(property.Name),
+                        $"SettingsData.{property.Name} is neither a settings-contract row nor a named exclusion");
+
+                static JsonNode? ToNode(object? value) => value switch
+                {
+                    null => null,
+                    bool b => JsonValue.Create(b),
+                    int i => JsonValue.Create((long)i),
+                    long l => JsonValue.Create(l),
+                    double d => JsonValue.Create(d),
+                    string s => JsonValue.Create(s),
+                    Enum e => JsonValue.Create(Convert.ToInt64(e, CultureInfo.InvariantCulture)),
+                    Guid g => JsonValue.Create(g.ToString()),
+                    _ => throw new InvalidOperationException("unexpected settings value type " + value.GetType().Name),
+                };
+                // The getter that applies the fallback when the field stays null.
+                var getterNames = new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    ["MaxRecordingDuration"] = "MaxRecordingDurationSeconds",
+                };
+
+                var checkedRows = 0;
+                foreach (var spec in registry.Where(s => s.WindowsKey is not null))
+                {
+                    // Secrets and OS permissions are not in settings.json; the list's
+                    // shape is per-platform; the recordings folder default is a path
+                    // computed on the machine.
+                    if (spec.Access is "secret" or "osPermission" || spec.Type == "list" || spec.WindowsKey == "RecordingsFolder")
+                        continue;
+                    var path = spec.WindowsKey!.Split('.');
+                    object? raw = dataType.GetProperty(path[0])!.GetValue(data);
+                    if (raw is null)
+                    {
+                        var getter = serviceType.GetProperty(getterNames.GetValueOrDefault(path[0], path[0]));
+                        if (getter is not null && path.Length == 1)
+                            raw = getter.GetValue(service);
+                    }
+                    if (path.Length == 2)
+                        raw = raw?.GetType().GetProperty(path[1])!.GetValue(raw);
+                    var canonical = HyperWhisper.SharedCore.SharedCoreBridge.SettingsToCanonical(
+                        HyperWhisper.SharedCore.PortableSettingPlatform.Windows, spec.Key, ToNode(raw));
+                    Assert(canonical.Ok, $"{spec.Key}: Windows default {ToNode(raw)?.ToJsonString()} is refused: {canonical.ErrorCode}");
+                    var got = canonical.Value?.ToJsonString();
+                    var want = spec.WindowsDefault?.ToJsonString();
+                    Assert(got == want, $"{spec.Key}: Windows holds {got ?? "null"}, the registry says {want ?? "null"}");
+                    checkedRows++;
+                }
+                Assert(checkedRows >= 35, $"only {checkedRows} Windows settings defaults were checked");
+
+                // The validation cases, and the Windows spelling cases, through this
+                // head's DLL.
+                var cases = 0;
+                foreach (var c in doc["validate"]!.AsArray().Concat(doc["toNative"]!.AsArray()).Concat(doc["toCanonical"]!.AsArray()))
+                {
+                    var isValidate = c!["platform"] is null;
+                    if (!isValidate && c["platform"]!.GetValue<string>() != "windows") continue;
+                    var input = c["value"] is JsonObject o ? o.Single() : default;
+                    JsonNode? value = input.Key switch
+                    {
+                        "bool" => JsonValue.Create(input.Value!.GetValue<bool>()),
+                        "int" => JsonValue.Create(input.Value!.GetValue<long>()),
+                        "float" => JsonValue.Create(input.Value!.GetValue<double>()),
+                        "text" => JsonValue.Create(input.Value!.GetValue<string>()),
+                        _ => null,
+                    };
+                    var toNative = doc["toNative"]!.AsArray().Contains(c);
+                    var outcome = isValidate
+                        ? HyperWhisper.SharedCore.SharedCoreBridge.SettingsValidate(c["key"]!.GetValue<string>(), value)
+                        : toNative
+                        ? HyperWhisper.SharedCore.SharedCoreBridge.SettingsToNative(HyperWhisper.SharedCore.PortableSettingPlatform.Windows, c["key"]!.GetValue<string>(), value)
+                        : HyperWhisper.SharedCore.SharedCoreBridge.SettingsToCanonical(HyperWhisper.SharedCore.PortableSettingPlatform.Windows, c["key"]!.GetValue<string>(), value);
+                    var expect = c["expect"]!.AsObject();
+                    if (expect.ContainsKey("error"))
+                    {
+                        Assert(!outcome.Ok && outcome.ErrorCode == expect["error"]!.GetValue<string>(),
+                            $"{c.ToJsonString()}: got {(outcome.Ok ? outcome.Value?.ToJsonString() : outcome.ErrorCode)}");
+                        if (expect["allowed"] is JsonArray allowed)
+                            Assert(allowed.Select(a => a!.GetValue<string>()).SequenceEqual(outcome.Allowed ?? []),
+                                $"{c.ToJsonString()}: allowed {string.Join(", ", outcome.Allowed ?? [])}");
+                        if (expect.ContainsKey("min"))
+                            Assert(JsonNode.DeepEquals(Plain(expect["min"]), Plain(outcome.Min is { } lo ? JsonValue.Create(lo) : null))
+                                && JsonNode.DeepEquals(Plain(expect["max"]), Plain(outcome.Max is { } hi ? JsonValue.Create(hi) : null)),
+                                $"{c.ToJsonString()}: range {outcome.Min}..{outcome.Max}");
+                    }
+                    else
+                    {
+                        // {"ok": null} is "not set"; otherwise {"ok": {"<tag>": value}}.
+                        var ok = expect["ok"] is JsonObject typed ? typed.Single().Value : null;
+                        Assert(outcome.Ok && JsonNode.DeepEquals(outcome.Value is null ? null : JsonNode.Parse(outcome.Value.ToJsonString()), ok),
+                            $"{c.ToJsonString()}: got {(outcome.Ok ? outcome.Value?.ToJsonString() : outcome.ErrorCode)}");
+                    }
+                    cases++;
+                }
+                Assert(cases >= 40, $"only {cases} validate + Windows settings cases were checked");
+            });
+
             // Replays shared-conformance/local-model-vectors.json through the tables THIS
             // head downloads from. Since the download URLs, exact sizes and revisions moved
             // into the shared Rust core's local model registry (shared-models/local-models.json),
