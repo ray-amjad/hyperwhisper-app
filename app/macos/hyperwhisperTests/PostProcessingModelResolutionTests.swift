@@ -227,6 +227,10 @@ struct PostProcessingModelResolutionTests {
                 continue
             }
             #expect(model.displayName == row.displayName, "\(model.id) display name")
+            if let key = row.macosDescriptionKey {
+                // A mistyped key would show the raw key in the picker.
+                #expect(key.localized != key, "\(model.id): \(key) is not in Localizable.strings")
+            }
             let expected = row.macosDescriptionKey.map { $0.localized } ?? row.macosDescription ?? row.description ?? ""
             #expect(model.description == expected, "\(model.id) description")
         }

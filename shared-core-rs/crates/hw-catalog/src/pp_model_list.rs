@@ -177,6 +177,10 @@ pub fn pp_models_for_provider(platform: PpPlatform, provider: &str) -> Vec<PpMod
 /// The provider's default model on `platform`: its first row in the file's
 /// `rows`, among the rows that head shows. `None` when the head shows no row
 /// of that provider.
+///
+/// This is the shared answer; each head still picks its own default
+/// (macOS `PostProcessingProvider.defaultModel`, Windows and Linux the first
+/// picker row), and every head's suite asserts the two agree.
 pub fn pp_default_model_id(platform: PpPlatform, provider: &str) -> Option<String> {
     lists()
         .defaults
@@ -245,6 +249,33 @@ mod tests {
         assert_eq!(
             pp_models_for_provider(PpPlatform::Windows, "gemini")[0].id,
             "gemini-3.8-flash"
+        );
+    }
+
+    /// The list is both source and expectation for the head suites, so pin
+    /// each head's size and provider set here: dropping a provider or a row
+    /// from one head's `order` must be a deliberate edit of this test too.
+    #[test]
+    fn head_sizes_and_providers_are_pinned() {
+        let providers = |p| {
+            let mut v: Vec<String> = pp_model_rows(p).iter().map(|r| r.provider.clone()).collect();
+            v.dedup();
+            v
+        };
+        assert_eq!(pp_model_rows(PpPlatform::Macos).len(), 30);
+        assert_eq!(pp_model_rows(PpPlatform::Windows).len(), 29);
+        assert_eq!(pp_model_rows(PpPlatform::Linux).len(), 24);
+        assert_eq!(
+            providers(PpPlatform::Macos),
+            ["hyperwhisper", "openai", "anthropic", "gemini", "groq", "grok", "cerebras", "mistral", "local_llm"]
+        );
+        assert_eq!(
+            providers(PpPlatform::Windows),
+            ["openai", "anthropic", "groq", "grok", "gemini", "mistral", "cerebras", "local_llm"]
+        );
+        assert_eq!(
+            providers(PpPlatform::Linux),
+            ["openai", "anthropic", "groq", "grok", "gemini", "cerebras", "mistral"]
         );
     }
 

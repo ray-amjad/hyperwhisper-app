@@ -3647,8 +3647,9 @@ internal static class Program
                     {
                         "ignore" => new HyperWhisper.SharedCore.LlmStreamLine(HyperWhisper.SharedCore.LlmStreamLineKind.Ignore, null, null),
                         "done" => new HyperWhisper.SharedCore.LlmStreamLine(HyperWhisper.SharedCore.LlmStreamLineKind.Done, null, null),
-                        _ => new HyperWhisper.SharedCore.LlmStreamLine(HyperWhisper.SharedCore.LlmStreamLineKind.Chunk,
+                        "chunk" => new HyperWhisper.SharedCore.LlmStreamLine(HyperWhisper.SharedCore.LlmStreamLineKind.Chunk,
                             vector.GetProperty("content").GetString(), vector.GetProperty("finishReason").GetString()),
+                        _ => throw new InvalidOperationException($"{name}: unknown expect {expect}"),
                     };
                     Assert(got == want, $"{name}: got {got}");
                 }

@@ -230,6 +230,7 @@ static Task TestModelListVectors()
             $"{provider} shared default is not its first row");
         providers++;
     }
+    Assert(providers == 7, $"Linux shows {providers} BYOK providers, expected 7");
     Assert(PostProcessingModelCatalog.ForProvider(CloudPostProcessingProvider.HyperWhisperCloud).Count == 0, "HyperWhisper Cloud has BYOK rows");
     Assert(PostProcessingModelCatalog.ForProvider(CloudPostProcessingProvider.Custom).Count == 0, "Custom has BYOK rows");
     Console.WriteLine($"  read {path}: {order.Count} Linux rows across {providers} providers checked");
