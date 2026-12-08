@@ -26,6 +26,8 @@
          project: Rust and Swift run the same file. -->
     <Content Include="../../../shared-conformance/settings-contract-vectors.json"
              Link="settings-contract-vectors.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../../shared-conformance/settings-storage-vectors.json"
+             Link="settings-storage-vectors.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="$(SharedCoreNativeLibrary)" Condition="Exists('$(SharedCoreNativeLibrary)')">
       <Link>%(Filename)%(Extension)</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

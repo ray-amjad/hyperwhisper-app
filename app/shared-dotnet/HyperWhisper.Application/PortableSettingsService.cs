@@ -1,9 +1,25 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using HyperWhisper.Platform.Abstractions;
+using HyperWhisper.SharedCore;
 
 namespace HyperWhisper.PortableApplication.Persistence;
 
+/// <summary>
+/// The Linux head's settings store: an untyped key/value map.
+///
+/// <para>STORAGE (Rust-unification piece 5). Two files in the config directory:</para>
+/// <list type="bullet">
+/// <item><c>settings.json</c>, the legacy map, written on every <see cref="Save"/>
+/// exactly as before, so an older build that is rolled back to finds every setting.</item>
+/// <item><c>settings.v2.json</c>, the canonical document the shared core builds from
+/// that same text (canonical keys, plus every other key kept raw), written after it.</item>
+/// </list>
+/// <para><see cref="Load"/> lets the core decide which file wins: the document when the
+/// legacy file is still the one written with it, otherwise the legacy file (first launch
+/// of this build, or an older build changed it since). A damaged legacy file keeps its
+/// readable entries instead of failing. Nothing here deletes either file.</para>
+/// </summary>
 public sealed class PortableSettingsService
 {
     private static readonly JsonSerializerOptions SerializerOptions = new(JsonSerializerDefaults.Web)
@@ -13,6 +29,8 @@ public sealed class PortableSettingsService
 
     private readonly IPrivateFileService _files;
     private readonly string _path;
+    private readonly string _canonicalPath;
+    private readonly SettingsDocumentSession _document = new(PortableSettingPlatform.Linux, carryUnknown: false);
     private readonly Dictionary<string, JsonElement> _values = new(StringComparer.Ordinal);
 
     public PortableSettingsService(IPrivateFileService files, IAppPaths paths)
@@ -27,7 +45,17 @@ public sealed class PortableSettingsService
         _files = files ?? throw new ArgumentNullException(nameof(files));
         if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("A settings path is required.", nameof(path));
         _path = Path.GetFullPath(path);
+        _canonicalPath = SettingsDocumentSession.CanonicalPathFor(_path);
     }
+
+    /// <summary>The canonical document next to the legacy file (<c>settings.v2.json</c>).</summary>
+    public string CanonicalPath => _canonicalPath;
+
+    /// <summary>What the last <see cref="Load"/> read, for diagnostics and tests.</summary>
+    public PortableSettingsLoadSource? LastLoadSource { get; private set; }
+
+    /// <summary>What the last <see cref="Load"/> or <see cref="Save"/> reported (kept raw values, damage).</summary>
+    public IReadOnlyList<PortableSettingsIssue> LastIssues { get; private set; } = Array.Empty<PortableSettingsIssue>();
 
     public PlatformResult Load()
     {
@@ -35,18 +63,33 @@ public sealed class PortableSettingsService
         if (result.IsFailure)
             return PlatformResult.Failure(result.Error!.Code, result.Error.Message);
         _values.Clear();
-        if (result.Value == null) return PlatformResult.Success();
+        // A document that cannot be read is ignored; the legacy file decides then.
+        var canonical = _files.ReadAllText(_canonicalPath);
+        var loaded = _document.Load(canonical.IsSuccess ? canonical.Value : null, result.Value, null);
+        LastLoadSource = loaded.Source;
+        LastIssues = loaded.Issues;
+        if (loaded.Source == PortableSettingsLoadSource.Unreadable)
+            return PlatformResult.Failure("settings.invalid_json", "The settings file is not valid JSON.");
+        if (loaded.NativeJson == null) return PlatformResult.Success();
         try
         {
-            var loaded = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(result.Value, SerializerOptions);
-            if (loaded != null)
-                foreach (var entry in loaded) _values[entry.Key] = entry.Value.Clone();
-            return PlatformResult.Success();
+            var native = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(loaded.NativeJson, SerializerOptions);
+            if (native != null)
+                foreach (var entry in native) _values[entry.Key] = entry.Value.Clone();
         }
         catch (JsonException)
         {
             return PlatformResult.Failure("settings.invalid_json", "The settings file is not valid JSON.");
         }
+        if (loaded.RewriteLegacy)
+            // The legacy file is missing or damaged: write it back (and the document after it)
+            // so an older build finds these settings. A failure leaves the values loaded.
+            _ = Save();
+        else if (loaded.CanonicalToWrite != null)
+            // First launch of this build, or an older build changed the legacy file: record
+            // the document. Best effort: the legacy file is still the rollback copy.
+            _ = _files.WriteAllTextAtomically(_canonicalPath, loaded.CanonicalToWrite);
+        return PlatformResult.Success();
     }
 
     public T? Get<T>(string key, T? defaultValue = default)
@@ -81,8 +124,21 @@ public sealed class PortableSettingsService
         foreach (var entry in values) _values[entry.Key] = entry.Value.Clone();
     }
 
+    /// <summary>
+    /// Writes the legacy <c>settings.json</c> (as before), then the canonical document built
+    /// from that same text. The answer is the legacy write's: the document is best effort,
+    /// and the next <see cref="Load"/> notices a stale one by its fingerprint.
+    /// </summary>
     public PlatformResult Save()
-        => _files.WriteAllTextAtomically(_path, JsonSerializer.Serialize(_values, SerializerOptions));
+    {
+        var legacy = JsonSerializer.Serialize(_values, SerializerOptions);
+        var written = _files.WriteAllTextAtomically(_path, legacy);
+        if (written.IsFailure) return written;
+        var document = _document.DocumentFor(legacy, out var issues);
+        LastIssues = issues;
+        if (document != null) _ = _files.WriteAllTextAtomically(_canonicalPath, document);
+        return written;
+    }
 
     private static void ValidateKey(string key)
     {

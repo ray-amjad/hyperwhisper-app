@@ -9,6 +9,10 @@
 //    either a registry row whose Linux default matches, or a named exclusion;
 //    every registry Linux key it does not write is a named exclusion.
 //
+// 3. Settings storage (piece 5): SettingsStorageChecks.cs replays
+//    settings-storage-vectors.json and runs the Linux PortableSettingsService
+//    and the Windows SettingsDocumentSession flow against temp directories.
+//
 // The Windows defaults are checked by the SmokeTests replay (SettingsData is
 // in the WPF head), macOS by SettingsContractVectorTests.swift, and Rust by
 // hw-core's tests/settings_contract_vectors.rs.
@@ -158,13 +162,16 @@ foreach (var key in notWrittenBySettings.Keys)
     Check(registry.Any(s => s.LinuxKey == key), $"exclusion {key} is not a registry Linux key");
 Check(checkedDefaults >= 40, $"only {checkedDefaults} Linux defaults were checked");
 
+// ---- 3. settings storage (piece 5) -----------------------------------------
+var storageCases = SettingsStorageChecks.Run(Check);
+
 if (failures.Count > 0)
 {
     foreach (var failure in failures) Console.Error.WriteLine("FAIL: " + failure);
     Console.Error.WriteLine($"{failures.Count} settings contract check(s) failed.");
     return 1;
 }
-Console.WriteLine($"Settings contract: {registry.Count} rows, {cases} cases, {checkedDefaults} Linux defaults checked.");
+Console.WriteLine($"Settings contract: {registry.Count} rows, {cases} cases, {checkedDefaults} Linux defaults checked; settings storage: {storageCases} cases.");
 return 0;
 
 // A vector default is plain JSON; a bridge value is a typed JsonValue. Compare
