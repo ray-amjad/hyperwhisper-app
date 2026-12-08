@@ -680,6 +680,16 @@ pub fn load(
         if source != LoadSource::Canonical {
             document.legacy_fingerprint = fp;
         }
+        // A document built from the legacy file has seen the backup that sits next
+        // to it: that backup is older, never newer, than the document.
+        if matches!(source, LoadSource::LegacyMigrated | LoadSource::LegacyChanged) {
+            if let Some(b) = legacy_backup_text {
+                let bf = fingerprint(b);
+                if document.legacy_fingerprint.as_deref() != Some(bf.as_str()) {
+                    document.legacy_history = vec![bf];
+                }
+            }
+        }
         let (native, more) = to_native(&document);
         issues.extend(more);
         let (write_canonical, rewrite_legacy) = match source {

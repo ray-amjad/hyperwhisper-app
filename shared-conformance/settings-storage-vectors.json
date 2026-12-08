@@ -536,6 +536,43 @@
       "platform": "windows"
     },
     {
+      "canonicalText": null,
+      "decision": "new",
+      "expect": {
+        "document": {
+          "extra": {
+            "LastSelectedModel": "ggml-small.bin",
+            "Version": 3
+          },
+          "legacyFingerprint": "fnv1a64:a9d32fd393533d2c",
+          "legacyHistory": [
+            "fnv1a64:68c4f3a21902dd4e"
+          ],
+          "platform": "windows",
+          "schemaVersion": 1,
+          "values": {
+            "general.launchMinimized": true,
+            "textOutput.pasteResultText": true
+          }
+        },
+        "issueKeys": [],
+        "native": {
+          "AutoPasteEnabled": true,
+          "LastSelectedModel": "ggml-small.bin",
+          "LaunchMinimized": true,
+          "Version": 3
+        },
+        "rewriteLegacy": false,
+        "source": "legacyMigrated",
+        "writeCanonical": true
+      },
+      "legacyBackupText": "{\n  \"Version\": 1,\n  \"LastSelectedModel\": \"ggml-base.bin\",\n  \"AutoPasteEnabled\": false,\n  \"ToggleShortcut\": \"Ctrl+Space\"\n}",
+      "legacyText": "{\n  \"Version\": 3,\n  \"AutoPasteEnabled\": true,\n  \"LastSelectedModel\": \"ggml-small.bin\",\n  \"LaunchMinimized\": true\n}",
+      "name": "windows migrate with a backup present",
+      "note": "First launch with settings.json.bak present: the document records the backup's fingerprint, so a later torn settings.json does not let that older backup beat the document.",
+      "platform": "windows"
+    },
+    {
       "canonicalText": "{\n  \"schemaVersion\": 1,\n  \"platform\": \"windows\",\n  \"values\": {\n    \"textOutput.pasteResultText\": false,\n    \"futureGroup.someSetting\": \"kept\"\n  },\n  \"extra\": {\n    \"Version\": 3,\n    \"LastSelectedModel\": \"ggml-base.bin\",\n    \"LaunchMinimized\": null\n  },\n  \"legacyFingerprint\": \"fnv1a64:dfb8e32fc9bda326\"\n}",
       "decision": "agreed",
       "expect": {
