@@ -325,4 +325,52 @@ struct SettingsContractVectorTests {
         }
         #expect(cases >= 40)
     }
+
+    /// Settings storage (hw_settings::document, Rust-unification piece 5): macOS
+    /// keeps its UserDefaults store, so this only replays the load cases of
+    /// `shared-conformance/settings-storage-vectors.json` through the binding,
+    /// the same file the .NET heads and Rust run.
+    @Test func settingsStorageVectorsReplay() throws {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("shared-conformance/settings-storage-vectors.json")
+        let object = try JSONSerialization.jsonObject(with: Data(contentsOf: url))
+        let vectors = try #require(object as? [String: Any])
+        func json(_ text: String) throws -> NSDictionary {
+            try #require(JSONSerialization.jsonObject(with: Data(text.utf8)) as? NSDictionary)
+        }
+        func sourceName(_ s: HwSettingsLoadSource) -> String {
+            switch s {
+            case .fresh: return "fresh"
+            case .canonical: return "canonical"
+            case .legacyMigrated: return "legacyMigrated"
+            case .legacyChanged: return "legacyChanged"
+            case .legacyBackup: return "legacyBackup"
+            case .legacySalvaged: return "legacySalvaged"
+            case .unreadable: return "unreadable"
+            }
+        }
+        var cases = 0
+        for c in try #require(vectors["load"] as? [[String: Any]]) {
+            let name = c["name"] as? String ?? "?"
+            let expect = try #require(c["expect"] as? [String: Any])
+            let out = settingsStorageLoad(
+                platform: try platform(try #require(c["platform"] as? String)),
+                canonicalText: c["canonicalText"] as? String,
+                legacyText: c["legacyText"] as? String,
+                legacyBackupText: c["legacyBackupText"] as? String)
+            #expect(sourceName(out.source) == expect["source"] as? String, "load \(name): source")
+            #expect(out.writeCanonical == expect["writeCanonical"] as? Bool, "load \(name): writeCanonical")
+            #expect(out.rewriteLegacy == expect["rewriteLegacy"] as? Bool, "load \(name): rewriteLegacy")
+            let document = try #require(expect["document"] as? NSDictionary)
+            let native = try #require(expect["native"] as? NSDictionary)
+            #expect(try json(out.documentJson).isEqual(document), "load \(name): document")
+            #expect(try json(out.nativeJson).isEqual(native), "load \(name): native")
+            cases += 1
+        }
+        #expect(cases >= 20)
+    }
 }
