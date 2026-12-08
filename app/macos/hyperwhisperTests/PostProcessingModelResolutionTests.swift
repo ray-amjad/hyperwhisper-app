@@ -128,10 +128,12 @@ struct PostProcessingModelResolutionTests {
     }
 
     /// Replays `shared-conformance/pp-model-redirect-vectors.json` through THIS
-    /// head's `deprecatedModelMappings` (#1083). Windows (`HyperWhisper.SmokeTests`)
-    /// and shared-dotnet (`HyperWhisper.CloudPostProcessing.Tests`) replay the same
-    /// file through their own tables; before it, the 3 copies had drifted and one
-    /// saved Mode ran a different model per platform. The file is repo data, not a
+    /// head's `resolvedModelId` (#1083), which asks the shared core's table
+    /// (`ppMigrateModelId`). Windows (`HyperWhisper.SmokeTests`) and shared-dotnet
+    /// (`HyperWhisper.CloudPostProcessing.Tests`) replay the same file through
+    /// their own call sites; before the table moved into Rust, the 3 hand copies
+    /// had drifted and one saved Mode ran a different model per platform.
+    /// The file is repo data, not a
     /// bundled resource, so it is read from the source tree the way
     /// `DefaultModelConformanceVectorTests` reads its own.
     @Test func retiredIdsMatchTheSharedRedirectVectors() throws {
@@ -146,7 +148,14 @@ struct PostProcessingModelResolutionTests {
 
         var checkedRows = 0
         for vector in document.vectors {
-            if let platforms = vector.platforms, !platforms.contains("macos") { continue }
+            let carried = vector.platforms?.contains("macos") ?? true
+            // The shared core honours the `platforms` filter itself.
+            #expect(
+                ppMigrateModelId(platform: .macos, provider: vector.provider, modelId: vector.from)
+                    == (carried ? vector.to : vector.from),
+                "ppMigrateModelId(.macos) is wrong for \(vector.from)"
+            )
+            if !carried { continue }
             guard let provider = PostProcessingProvider(rawValue: vector.provider) else {
                 Issue.record("\(vector.from): macOS has no provider '\(vector.provider)'")
                 continue

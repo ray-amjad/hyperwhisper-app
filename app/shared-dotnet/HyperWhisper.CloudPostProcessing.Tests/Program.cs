@@ -143,7 +143,7 @@ static Task TestModelRegistry()
 }
 
 // Replays shared-conformance/pp-model-redirect-vectors.json through THIS head's
-// redirect table (#1083). macOS and Windows replay the same file through theirs:
+// Migrate (#1083), which asks the shared core's table (hw_catalog::model_redirect). macOS and Windows replay the same file through theirs:
 //   app/macos/hyperwhisperTests/PostProcessingModelResolutionTests.swift
 //   app/windows/HyperWhisper.SmokeTests/Program.cs
 // Each row is checked twice. Migrate itself must name `to`, because ResolveModel
@@ -167,11 +167,16 @@ static Task TestRedirectVectors()
     var checkedRows = 0;
     foreach (var row in vectors.EnumerateArray())
     {
-        if (row.TryGetProperty("platforms", out var platforms)
-            && platforms.EnumerateArray().All(item => item.GetString() != "linux"))
-            continue;
         var providerName = row.GetProperty("provider").GetString()!;
         var from = row.GetProperty("from").GetString()!;
+        if (row.TryGetProperty("platforms", out var platforms)
+            && platforms.EnumerateArray().All(item => item.GetString() != "linux"))
+        {
+            // The shared core honours the `platforms` filter: a row Linux does not
+            // carry leaves the id alone here.
+            Assert((string?)migrate.Invoke(null, [from]) == from, $"Linux redirects {from}, a row it does not carry");
+            continue;
+        }
         var to = row.GetProperty("to").GetString()!;
         Assert(Enum.TryParse<CloudPostProcessingProvider>(providerName, ignoreCase: true, out var provider),
             $"{from}: provider '{providerName}' is not a Linux BYOK provider");

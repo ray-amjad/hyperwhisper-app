@@ -3,6 +3,7 @@ using HyperWhisper.Platform.Abstractions;
 using HyperWhisper.SharedCore;
 using System.Net.WebSockets;
 using System.Text;
+using System.Text.Json;
 
 var tests = new (string Name, Func<Task> Run)[]
 {
@@ -13,6 +14,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("controller forwards normalized audio levels safely", AudioLevelsForwardSafely),
     ("controller relays capture block peaks for the mic silence warning (#2411)", BlockPeaksRelaySafely),
     ("transient transport failure reconnects without stopping capture", TransientFailureReconnects),
+    ("reconnect decisions match shared-conformance/live-reconnect-vectors.json", ReconnectVectors),
     ("OpenAI capture uses provider-required 24 kHz PCM", OpenAiSampleRate),
     ("capture chunks are copied before asynchronous consumption", AudioOwnership),
     ("external cancellation cancels rather than commits", ExternalCancellation),
@@ -51,6 +53,95 @@ foreach (var test in tests)
 }
 Console.WriteLine($"{tests.Length - failures}/{tests.Length} tests passed");
 return failures == 0 ? 0 : 1;
+
+// The reconnect state machine is the shared core's (hw_net::live::LiveReconnect);
+// this replays its golden vectors through the same wrapper the controller and
+// the Windows client call.
+static Task ReconnectVectors()
+{
+    var directory = new DirectoryInfo(AppContext.BaseDirectory);
+    while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "shared-conformance", "live-reconnect-vectors.json")))
+        directory = directory.Parent;
+    if (directory is null) throw new InvalidOperationException("shared-conformance/live-reconnect-vectors.json was not found above the test output");
+    using var json = JsonDocument.Parse(File.ReadAllText(Path.Combine(directory.FullName, "shared-conformance", "live-reconnect-vectors.json")));
+    var root = json.RootElement;
+
+    var presets = new Dictionary<string, PortableLiveReconnectPreset>
+    {
+        ["macos"] = PortableLiveReconnectPreset.MacOS,
+        ["windows"] = PortableLiveReconnectPreset.Windows,
+        ["sharedDotnet"] = PortableLiveReconnectPreset.SharedDotnet,
+    };
+    foreach (var (name, preset) in presets)
+    {
+        var expected = root.GetProperty("policies").GetProperty(name);
+        var actual = SharedCoreBridge.LiveReconnectPolicy(preset);
+        static ulong? OptU64(JsonElement e) => e.ValueKind == JsonValueKind.Null ? null : e.GetUInt64();
+        static uint? OptU32(JsonElement e) => e.ValueKind == JsonValueKind.Null ? null : e.GetUInt32();
+        var want = new PortableLiveReconnectPolicy(
+            expected.GetProperty("maxAttempts").GetUInt32(),
+            expected.GetProperty("freshBudgetPerDrop").GetBoolean(),
+            OptU64(expected.GetProperty("stableResetMs")),
+            expected.GetProperty("retryFailedAttempt").GetBoolean(),
+            expected.GetProperty("backoffBaseMs").GetUInt32(),
+            expected.GetProperty("backoff").GetString() == "linear",
+            OptU32(expected.GetProperty("maxReconnectsWithoutTranscript")));
+        if (actual != want) throw new InvalidOperationException($"policy {name}: {actual} != {want}");
+    }
+
+    foreach (var row in root.GetProperty("closeVerdicts").EnumerateArray())
+    {
+        var code = row.GetProperty("code").GetInt32();
+        var verdict = SharedCoreBridge.LiveCloseVerdict(code).ToString();
+        var want = row.GetProperty("verdict").GetString()!;
+        if (!string.Equals(verdict, want, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException($"close {code}: {verdict} != {want}");
+    }
+
+    var sequences = 0;
+    foreach (var seq in root.GetProperty("sequences").EnumerateArray())
+    {
+        var seqName = seq.GetProperty("name").GetString();
+        var policy = seq.GetProperty("policy").GetString()!;
+        var runs = policy == "*" ? presets.Values.ToArray() : [presets[policy]];
+        foreach (var preset in runs)
+        {
+            using var reconnect = new PortableLiveReconnect(preset);
+            var index = 0;
+            foreach (var step in seq.GetProperty("steps").EnumerateArray())
+            {
+                int? Opt(string key) => step.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetInt32() : null;
+                var nowMs = step.TryGetProperty("nowMs", out var n) ? n.GetInt64() : 0;
+                var ending = step.TryGetProperty("ending", out var e) && e.GetBoolean();
+                string? got = step.GetProperty("event").GetString() switch
+                {
+                    "connected" => Do(() => reconnect.OnConnected(nowMs)),
+                    "transcript" => Do(reconnect.OnTranscript),
+                    "stop" => Do(reconnect.OnStop),
+                    "drop" => reconnect.OnDrop(nowMs, Opt("closeCode"), Opt("upgradeStatus"), ending).Describe(),
+                    "attemptFailed" => reconnect.OnAttemptFailed(Opt("upgradeStatus"), ending).Describe(),
+                    var other => throw new InvalidOperationException($"{seqName}: unknown event {other}"),
+                };
+                var want = step.TryGetProperty("expect", out var x) ? x.GetString() : null;
+                if (got != want)
+                    throw new InvalidOperationException($"{seqName} [{preset}] step {index}: got '{got}', want '{want}'");
+                index++;
+            }
+            var attempts = seq.GetProperty("attempts").GetUInt32();
+            if (reconnect.Attempts != attempts)
+                throw new InvalidOperationException($"{seqName} [{preset}] attempts {reconnect.Attempts} != {attempts}");
+            sequences++;
+        }
+    }
+    if (sequences == 0) throw new InvalidOperationException("no reconnect sequences ran");
+    return Task.CompletedTask;
+
+    static string? Do(Action action)
+    {
+        action();
+        return null;
+    }
+}
 
 static async Task ModeRouterProviders()
 {
