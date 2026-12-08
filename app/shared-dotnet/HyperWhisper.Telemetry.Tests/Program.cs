@@ -42,6 +42,7 @@ var tests = new (string Name, Action Run)[]
     ("a fatal AppDomain exception reaches the transport before the process dies, as a crash", FatalAppDomainExceptionIsFlushedAsACrash),
     ("a sanitized report carries no capture-site thread stack", SanitizedReportCarriesNoCaptureSiteStack),
     ("each frame splits into its type and its method, constructors and generated types included", FramesSplitIntoTypeAndMethod),
+    ("shared redaction vectors run through the shared core", RedactionVectorsMatch),
 };
 
 foreach (var test in tests)
@@ -398,6 +399,56 @@ static void ConfiguredBeforeSendKeepsAccountNameOutOfEnvelope()
         var frames = exception?["stacktrace"]?["frames"]?.AsArray() ?? [];
         Assert.True(frames.Any(frame =>
             frame?["abs_path"]?.GetValue<string>() == LinuxSentryEventSanitizer.RedactUserIdentifiers(ThisSourceFile())));
+    }
+}
+
+static void RedactionVectorsMatch()
+{
+    // shared-conformance/redaction-vectors.json: the contract Rust, Swift and the
+    // Windows smoke tests run too. The identifier rows go through the same bridge
+    // call LinuxSentryEventSanitizer makes; the content-key rows through
+    // SentryTelemetryBackend.IsSensitiveExtra itself.
+    var path = Path.Combine(AppContext.BaseDirectory, "redaction-vectors.json");
+    var root = JsonNode.Parse(File.ReadAllText(path))!;
+    var identifierRows = 0;
+    foreach (var row in root["identifiers"]!.AsArray())
+    {
+        var ids = row!["identifiers"]!;
+        var directories = ids["directories"]!.AsArray()
+            .Select(d => new HyperWhisper.SharedCore.PortableRedactionDirectory(
+                d!["path"]!.GetValue<string>(), d["token"]!.GetValue<string>()))
+            .ToList();
+        var identifiers = new HyperWhisper.SharedCore.PortableUserIdentifiers(
+            directories,
+            ids["userName"]?.GetValue<string>(),
+            ids["userToken"]!.GetValue<string>());
+        var input = row["input"]!.GetValue<string>();
+        var expected = row["expected"]!.GetValue<string>();
+        Assert.Equal(expected, HyperWhisper.SharedCore.SharedCoreBridge.RedactUserIdentifiers(input, identifiers));
+        Assert.Equal(expected, HyperWhisper.SharedCore.SharedCoreBridge.RedactUserIdentifiers([input], identifiers).Single());
+        identifierRows++;
+    }
+
+    Assert.True(identifierRows > 20);
+    foreach (var row in root["freeText"]!.AsArray())
+    {
+        Assert.Equal(
+            row!["expected"]!.GetValue<string>(),
+            HyperWhisper.SharedCore.SharedCoreBridge.RedactCredentials(row["input"]!.GetValue<string>()));
+    }
+
+    foreach (var row in root["logLine"]!.AsArray())
+    {
+        Assert.Equal(
+            row!["expected"]!.GetValue<string>(),
+            HyperWhisper.SharedCore.SharedCoreBridge.RedactLogLine(row["input"]!.GetValue<string>()));
+    }
+
+    foreach (var row in root["contentExtraKey"]!.AsArray())
+    {
+        Assert.Equal(
+            row!["expected"]!.GetValue<bool>(),
+            SentryTelemetryBackend.IsSensitiveExtra(row["key"]!.GetValue<string>()));
     }
 }
 

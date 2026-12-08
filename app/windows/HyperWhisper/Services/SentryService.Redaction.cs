@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using HyperWhisper.SharedCore;
 using Sentry;
 
 namespace HyperWhisper.Services;
@@ -106,12 +107,12 @@ public static partial class SentryService
             () => BuildRedactionRules(userProfileDirectory, localAppDataDirectory, userName));
 
     /// <summary>
-    /// <see cref="SanitizeEvent(SentryEvent, IReadOnlyList{RedactionRule})"/>, with a
+    /// <see cref="SanitizeEvent(SentryEvent, PortableUserIdentifiers)"/>, with a
     /// fault turned into a dropped event instead of an un-sanitized one.
     /// </summary>
     private static SentryEvent? SanitizeEventGuarded(
         SentryEvent sentryEvent,
-        Func<IReadOnlyList<RedactionRule>> buildRules)
+        Func<PortableUserIdentifiers> buildRules)
     {
         try
         {
@@ -138,7 +139,7 @@ public static partial class SentryService
         }
     }
 
-    private static SentryEvent SanitizeEvent(SentryEvent sentryEvent, IReadOnlyList<RedactionRule> rules)
+    private static SentryEvent SanitizeEvent(SentryEvent sentryEvent, PortableUserIdentifiers rules)
     {
         // Redact every extra whose key is not on the allow-list (a Bool or a number
         // survives under any key), and rewrite the user's Windows identifiers out of
@@ -251,7 +252,7 @@ public static partial class SentryService
     /// </remarks>
     private static string[] RedactFingerprint(
         IReadOnlyList<string> fingerprint,
-        IReadOnlyList<RedactionRule> rules)
+        PortableUserIdentifiers rules)
     {
         var redacted = new string[fingerprint.Count];
         for (var i = 0; i < fingerprint.Count; i++)
@@ -424,7 +425,7 @@ public static partial class SentryService
     /// <c>SentryService.redactedValue(forKey:value:)</c>; issue #684 is the Bool that
     /// once shipped as <c>"[redacted]"</c>.
     /// </remarks>
-    private static object? SanitizeExtraValue(string key, object? value, IReadOnlyList<RedactionRule> rules)
+    private static object? SanitizeExtraValue(string key, object? value, PortableUserIdentifiers rules)
     {
         if (!IsRedactedExtraKey(key))
         {
@@ -480,7 +481,7 @@ public static partial class SentryService
     /// </para>
     /// <para>
     /// At a given position the LONGEST identifier wins, which is why
-    /// <c>BuildRedactionRules</c> sorts. Local-app-data normally sits inside the
+    /// the shared core sorts its rules. Local-app-data normally sits inside the
     /// profile, so a path under it reads <c>%LOCALAPPDATA%\...</c> rather than
     /// <c>%USERPROFILE%\AppData\Local\...</c> - the more specific answer, and the one
     /// that makes the two rules tell each other apart in a test. Neither rule is dead
@@ -552,35 +553,6 @@ public static partial class SentryService
     }
 
     /// <summary>
-    /// What has to sit around a run of text for it to count as this identifier.
-    /// </summary>
-    private enum MatchBoundary
-    {
-        /// <summary>
-        /// A directory: the match has to END a path segment, so the character after
-        /// it must be a separator or the end of the string. Without that,
-        /// <c>C:\Users\bob\AppData\Local</c> matched inside
-        /// <c>...\AppData\LocalLow\NVIDIA\x.log</c> (a standard Windows sibling) and
-        /// produced <c>%LOCALAPPDATA%Low\NVIDIA\x.log</c>, and profile
-        /// <c>C:\Users\bob</c> rewrote a SECOND account's <c>C:\Users\bobby\...</c>
-        /// to <c>%USERPROFILE%by\...</c> - a fragment of someone else's name,
-        /// attributed to the reporter. Neither is "over-redaction"; both mangle the
-        /// diagnosis, and the second one leaks.
-        /// </summary>
-        DirectorySegment,
-
-        /// <summary>
-        /// A bare account name: neither neighbour may be a letter or a digit.
-        /// </summary>
-        WholeWord
-    }
-
-    /// <summary>
-    /// One identifier, the token that replaces it, and what has to bound a match.
-    /// </summary>
-    private readonly record struct RedactionRule(string Identifier, string Token, MatchBoundary Boundary);
-
-    /// <summary>
     /// The three identifiers of the signed-in user, read from the process.
     /// </summary>
     /// <remarks>
@@ -589,7 +561,7 @@ public static partial class SentryService
     /// P/Invokes <c>GetUserNameExW</c> with no BCL cache. Not cached ACROSS events -
     /// a static cache would need a memory barrier for a value that costs microseconds.
     /// </remarks>
-    private static IReadOnlyList<RedactionRule> BuildLiveRedactionRules()
+    private static PortableUserIdentifiers BuildLiveRedactionRules()
     {
         return BuildRedactionRules(
             ReadIdentifier(static () => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)),
@@ -612,198 +584,41 @@ public static partial class SentryService
     }
 
     /// <summary>
-    /// Turns the three identifiers into the rules <see cref="Redact"/> scans with,
-    /// longest identifier first.
+    /// The three identifiers and their tokens, for the shared core's identifier rewrite
+    /// (<c>hw_diag::identifiers</c>, pinned by <c>shared-conformance/redaction-vectors.json</c>).
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// Every guard that decides whether an identifier is usable lives here, once, and
-    /// this is the ONLY producer of rules: a blank identifier is dropped - both the
-    /// directories and the account name go through <c>IsNullOrWhiteSpace</c> - a
-    /// directory loses a trailing separator, and a bare drive root (<c>C:\</c>, three
-    /// characters or fewer once trimmed) is dropped because replacing it would mangle
-    /// every path in the message for no privacy gain. Because the blank guards are
-    /// here, <see cref="MatchRule"/> can never be handed a zero-length identifier and
-    /// carries no guard of its own for one.
-    /// </para>
-    /// <para>
-    /// Both kinds of rule are bounded, in different ways - see
-    /// <see cref="MatchBoundary"/>. A directory has to end a path segment; a bare
-    /// account name has to be a whole word.
-    /// </para>
+    /// Every decision about them is the core's: a blank value, a bare root or a bare drive
+    /// (<c>C:\</c>) is not a rule, trailing separators are trimmed, the longest identifier wins
+    /// at a position, a directory must end a path segment (<c>\</c> or <c>/</c>) so
+    /// <c>C:\Users\bob</c> leaves <c>C:\Users\bobby</c> alone, and the bare account name must
+    /// be a whole word (neither neighbour a letter or digit, the <c>char.IsLetterOrDigit</c>
+    /// rule #932 settled on). The scan only moves forward, so an account named <c>User</c>
+    /// cannot rewrite the <c>%USERPROFILE%</c> that just replaced it.
     /// </remarks>
-    private static IReadOnlyList<RedactionRule> BuildRedactionRules(
+    private static PortableUserIdentifiers BuildRedactionRules(
         string? userProfileDirectory,
         string? localAppDataDirectory,
         string? userName)
     {
-        var rules = new List<RedactionRule>(3);
-
-        AddDirectory(userProfileDirectory, "%USERPROFILE%");
-        AddDirectory(localAppDataDirectory, "%LOCALAPPDATA%");
-
-        if (!string.IsNullOrWhiteSpace(userName))
+        var directories = new List<PortableRedactionDirectory>(2);
+        if (userProfileDirectory is not null)
         {
-            rules.Add(new RedactionRule(userName, "%USER%", MatchBoundary.WholeWord));
+            directories.Add(new PortableRedactionDirectory(userProfileDirectory, "%USERPROFILE%"));
         }
 
-        // OrderByDescending is stable, so two identifiers of the same length keep
-        // the order they were added in.
-        return rules.OrderByDescending(rule => rule.Identifier.Length).ToList();
-
-        void AddDirectory(string? directory, string token)
+        if (localAppDataDirectory is not null)
         {
-            if (string.IsNullOrWhiteSpace(directory))
-            {
-                return;
-            }
-
-            var trimmed = directory.TrimEnd('\\', '/');
-
-            // "C:", "C:\", "D:/" - a drive root, and nothing else is this short.
-            if (trimmed.Length <= 3 || string.IsNullOrWhiteSpace(trimmed))
-            {
-                return;
-            }
-
-            rules.Add(new RedactionRule(trimmed, token, MatchBoundary.DirectorySegment));
+            directories.Add(new PortableRedactionDirectory(localAppDataDirectory, "%LOCALAPPDATA%"));
         }
+
+        return new PortableUserIdentifiers(directories, userName, "%USER%");
     }
 
     /// <summary>
-    /// The single forward scan. Emitted tokens are never re-read.
+    /// One string through the shared core's identifier rewrite. Total: a native fault
+    /// returns <see cref="SharedCoreBridge.RedactionFailClosed"/>, never the input.
     /// </summary>
-    private static string Redact(string value, IReadOnlyList<RedactionRule> rules)
-    {
-        if (string.IsNullOrEmpty(value) || rules.Count == 0)
-        {
-            return value;
-        }
-
-        var builder = new StringBuilder(value.Length);
-        var index = 0;
-
-        while (index < value.Length)
-        {
-            var matchLength = MatchRule(value, index, rules, out var token);
-            if (matchLength > 0)
-            {
-                // Appended, never re-examined. The cursor only moves forward over
-                // the INPUT, so no rule can match text this method emitted - which
-                // is what stops an account named "User" from rewriting the
-                // "%USERPROFILE%" that had just removed it.
-                builder.Append(token);
-                index += matchLength;
-                continue;
-            }
-
-            builder.Append(value[index]);
-            index++;
-        }
-
-        return builder.ToString();
-    }
-
-    /// <summary>
-    /// The rule that matches at <paramref name="index"/>, or a length of 0.
-    /// </summary>
-    private static int MatchRule(
-        string value,
-        int index,
-        IReadOnlyList<RedactionRule> rules,
-        out string token)
-    {
-        for (var i = 0; i < rules.Count; i++)
-        {
-            var rule = rules[i];
-            var length = rule.Identifier.Length;
-
-            // No zero-length guard here on purpose: BuildRedactionRules is the only
-            // producer of rules and it drops every blank identifier, so one cannot
-            // reach this loop - a guard for it would be unreachable code that no test
-            // could kill. The scan terminates even if one ever did, because Redact
-            // advances the cursor whenever the returned length is not positive.
-            if (index + length > value.Length)
-            {
-                continue;
-            }
-
-            if (string.Compare(value, index, rule.Identifier, 0, length, StringComparison.OrdinalIgnoreCase) != 0)
-            {
-                continue;
-            }
-
-            if (!IsBoundedMatch(value, index, length, rule.Boundary))
-            {
-                continue;
-            }
-
-            token = rule.Token;
-            return length;
-        }
-
-        token = string.Empty;
-        return 0;
-    }
-
-    /// <summary>
-    /// Whether the run at <paramref name="index"/> is bounded the way its rule needs.
-    /// </summary>
-    private static bool IsBoundedMatch(string value, int index, int length, MatchBoundary boundary)
-        => boundary == MatchBoundary.DirectorySegment
-            ? index + length == value.Length || IsDirectorySeparator(value[index + length])
-            : (index == 0 || IsAccountNameBoundary(value[index - 1]))
-                && (index + length == value.Length || IsAccountNameBoundary(value[index + length]));
-
-    private static bool IsDirectorySeparator(char character)
-        => character == '\\' || character == '/';
-
-    /// <summary>
-    /// A character a bare account name cannot run across: anything that is not a
-    /// letter and not a digit.
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// This is the rule, and it is the third one tried. A bare substring match
-    /// shredded the diagnosis (account <c>ed</c> turned
-    /// <c>HyperWhisper.SharedCore.dll</c> into <c>HyperWhisper.Shar%USER%Core.dll</c>).
-    /// A delimiter-INCLUSION set - only the characters Windows forbids in an account
-    /// name, plus whitespace, the apostrophes, <c>-</c> and <c>_</c> - kept the
-    /// diagnosis but left the leak wide open, because it excluded <c>.</c>, <c>@</c>
-    /// and the parentheses: account <c>bob</c> survived in
-    /// <c>'C:\Users\bob\Documents\bob.docx'</c>, in <c>Bob.AirPods</c>, in
-    /// <c>bob@corp.com</c> and in <c>Headset (Bob's AirPods)</c> - and the first of
-    /// those is the exact shape of the Sentry issue TITLE that #932 exists to close.
-    /// </para>
-    /// <para>
-    /// Excluding only letters and digits keeps BOTH properties, because the strings
-    /// #932 must preserve are dotted tokens whose parts sit between letters and
-    /// digits, not at their edges. Traced, for the message in the issue:
-    /// <list type="bullet">
-    /// <item>account <c>ed</c> in <c>SharedCore</c> - neighbours <c>r</c> and
-    /// <c>C</c>, both alphanumeric, so no match; the assembly name survives.</item>
-    /// <item>account <c>c</c> in <c>0x800711C7</c> - neighbours <c>1</c> and
-    /// <c>7</c>, so no match; the HRESULT survives.</item>
-    /// <item>account <c>bob</c> in <c>\bob.docx</c> - neighbours <c>\</c> and
-    /// <c>.</c>, so it MATCHES; the leak closes.</item>
-    /// <item>account <c>Bob</c> in <c>(Bob's AirPods)</c> - neighbours <c>(</c> and
-    /// <c>'</c>, so it MATCHES; the leak closes.</item>
-    /// </list>
-    /// </para>
-    /// <para>
-    /// The residual cost is exact, and it is over-redaction rather than a leak: an
-    /// account named <c>dll</c>, <c>SharedCore</c> or <c>0x800711C7</c> - all legal
-    /// Windows account names - loses that token out of its own crash report, because
-    /// <c>.dll'</c> and <c>(0x800711C7)</c> ARE whole words by this rule. That is the
-    /// accepted direction for this filter, the same direction
-    /// <see cref="IsRedactedExtraKey"/> already errs in, and a lost file extension is
-    /// cheaper than a published account name.
-    /// </para>
-    /// <para>
-    /// <see cref="char.IsLetterOrDigit(char)"/> rather than an ASCII range, so a CJK
-    /// or Cyrillic account name is bounded by the same rule as a Latin one.
-    /// </para>
-    /// </remarks>
-    private static bool IsAccountNameBoundary(char character)
-        => !char.IsLetterOrDigit(character);
+    private static string Redact(string value, PortableUserIdentifiers rules)
+        => string.IsNullOrEmpty(value) ? value : SharedCoreBridge.RedactUserIdentifiers(value, rules);
 }
