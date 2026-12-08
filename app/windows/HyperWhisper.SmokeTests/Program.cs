@@ -3607,6 +3607,114 @@ internal static class Program
                 Assert(cases >= 14, $"only {cases} vocabulary import cases were checked");
             });
 
+            // Replays shared-conformance/mic-silence-vectors.json (#2411),
+            // silence-trim-vectors.json (#1503) and history-retention-vectors.json
+            // (auto-delete) through the code THIS head runs: the shared
+            // MicSilenceWatcher, TranscriptionService's trim and the bridge AutoDeleteService
+            // takes its cutoff from. All three rules live in the shared Rust core now
+            // (hw_audio::mic_silence, hw_audio::trailing_silence_trim_point,
+            // hw_stats::retention); this is the Windows proof that hyperwhisper_core.dll
+            // carries them. Rust, macOS and Linux replay the same files.
+            Run("silent-mic, silence-trim and history-retention policies match shared-conformance vectors", () =>
+            {
+                var repoRoot = new DirectoryInfo(AppContext.BaseDirectory);
+                while (repoRoot is not null && !Directory.Exists(Path.Combine(repoRoot.FullName, "shared-conformance")))
+                    repoRoot = repoRoot.Parent;
+                Assert(repoRoot is not null, "shared-conformance not found above " + AppContext.BaseDirectory);
+                JsonDocument Load(string file)
+                {
+                    var path = Path.Combine(repoRoot!.FullName, "shared-conformance", file);
+                    Assert(File.Exists(path), $"{file} not found at {path}");
+                    return JsonDocument.Parse(File.ReadAllText(path));
+                }
+                static double Number(JsonElement value) => value.ValueKind == JsonValueKind.String
+                    ? (value.GetString() == "nan" ? double.NaN : double.NegativeInfinity)
+                    : value.GetDouble();
+
+                using (var mic = Load("mic-silence-vectors.json"))
+                {
+                    var sequences = 0;
+                    foreach (var sequence in mic.RootElement.GetProperty("sequences").EnumerateArray())
+                    {
+                        var name = sequence.GetProperty("name").GetString();
+                        var now = TimeSpan.Zero;
+                        using var watcher = new HyperWhisper.PortableApplication.Audio.MicSilenceWatcher(() => now, startTimer: false);
+                        var step = 0;
+                        foreach (var row in sequence.GetProperty("steps").EnumerateArray())
+                        {
+                            if (row.TryGetProperty("now", out var at)) now = TimeSpan.FromSeconds(Number(at));
+                            switch (row.GetProperty("event").GetString())
+                            {
+                                case "listen": watcher.Listen(); break;
+                                case "start": watcher.Start(); break;
+                                case "block": watcher.ObserveBlockPeak(Number(row.GetProperty("peakDbfs"))); break;
+                                case "tick": watcher.Tick(); break;
+                                default: watcher.Stop(); break;
+                            }
+                            var expect = row.GetProperty("expect");
+                            Assert(watcher.IsWarning == expect.GetProperty("warning").GetBoolean(), $"mic '{name}' step {step}: warning {watcher.IsWarning}");
+                            Assert(watcher.IsArmed == (expect.GetProperty("phase").GetString() == "listening"), $"mic '{name}' step {step}: armed {watcher.IsArmed}");
+                            step++;
+                        }
+                        sequences++;
+                    }
+                    Assert(sequences >= 16, $"only {sequences} mic-silence sequences were checked");
+                }
+
+                using (var trim = Load("silence-trim-vectors.json"))
+                {
+                    var rows = 0;
+                    foreach (var row in trim.RootElement.GetProperty("fromWindows").EnumerateArray())
+                    {
+                        var rms = row.GetProperty("windowRms").EnumerateArray().Select(Number).ToArray();
+                        var keep = TranscriptionService.TrailingSilenceTrimPoint(rms, row.GetProperty("sampleCount").GetInt64(), row.GetProperty("sampleRate").GetInt32());
+                        Assert(keep == row.GetProperty("keep").GetInt64(), $"trim '{row.GetProperty("name").GetString()}': kept {keep}");
+                        rows++;
+                    }
+                    foreach (var row in trim.RootElement.GetProperty("fromSamples").EnumerateArray())
+                    {
+                        var samples = row.GetProperty("segments").EnumerateArray()
+                            .SelectMany(segment => Enumerable.Repeat((float)Number(segment.GetProperty("value")), segment.GetProperty("count").GetInt32()))
+                            .ToArray();
+                        var keep = TranscriptionService.TrailingSilenceTrimPoint(samples, row.GetProperty("sampleRate").GetInt32());
+                        Assert(keep == row.GetProperty("keep").GetInt64(), $"trim '{row.GetProperty("name").GetString()}': kept {keep}");
+                        rows++;
+                    }
+                    Assert(rows >= 16, $"only {rows} trim rows were checked");
+                }
+
+                using (var retention = Load("history-retention-vectors.json"))
+                {
+                    var items = 0;
+                    foreach (var row in retention.RootElement.GetProperty("policies").EnumerateArray())
+                    {
+                        var name = row.GetProperty("name").GetString();
+                        var policy = row.GetProperty("policy");
+                        var unit = policy.GetProperty("unit").GetString() switch
+                        {
+                            "minutes" => HyperWhisper.SharedCore.PortableRetentionUnit.Minutes,
+                            "hours" => HyperWhisper.SharedCore.PortableRetentionUnit.Hours,
+                            _ => HyperWhisper.SharedCore.PortableRetentionUnit.Days,
+                        };
+                        var now = DateTimeOffset.FromUnixTimeMilliseconds((long)(row.GetProperty("now").GetDouble() * 1000));
+                        var cutoff = HyperWhisper.SharedCore.SharedCoreBridge.HistoryRetentionCutoff(
+                            policy.GetProperty("enabled").GetBoolean(), unit, policy.GetProperty("value").GetInt64(), now);
+                        var want = row.GetProperty("cutoff");
+                        Assert((cutoff is null) == (want.ValueKind == JsonValueKind.Null), $"retention '{name}': cutoff {cutoff}");
+                        if (cutoff is { } c)
+                            Assert(c.ToUnixTimeMilliseconds() / 1000.0 == want.GetDouble(), $"retention '{name}': cutoff {c:O}");
+                        foreach (var item in row.GetProperty("items").EnumerateArray())
+                        {
+                            var created = DateTimeOffset.FromUnixTimeMilliseconds((long)(item.GetProperty("createdAt").GetDouble() * 1000));
+                            var due = cutoff is { } at && created < at;
+                            Assert(due == item.GetProperty("due").GetBoolean(), $"retention '{name}': item {created:O}");
+                            items++;
+                        }
+                    }
+                    Assert(items >= 30, $"only {items} retention items were checked");
+                }
+            });
+
             // #1018: OpenAI removes the gpt-5 / -mini / -nano snapshots 2026-12-11. The
             // rows are deleted and every id migrates to gpt-5.6-luna, so a mode card for a
             // stored id names luna, the model that runs.
