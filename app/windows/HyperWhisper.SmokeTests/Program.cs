@@ -3671,6 +3671,75 @@ internal static class Program
                 }
             });
 
+            // Replays shared-conformance/pp-model-list.json (order.windows) through THIS
+            // head's LanguageModelInfo.AvailableModels, which asks the shared core
+            // (hw_catalog::pp_model_list). macOS replays order.macos in
+            // PostProcessingModelResolutionTests.swift, Linux order.linux in
+            // HyperWhisper.CloudPostProcessing.Tests, Rust in tests/pp_model_list_vectors.rs.
+            Run("post-processing picker rows match shared-conformance pp-model-list", () =>
+            {
+                var repoRoot = new DirectoryInfo(AppContext.BaseDirectory);
+                while (repoRoot is not null && !Directory.Exists(Path.Combine(repoRoot.FullName, "shared-conformance")))
+                    repoRoot = repoRoot.Parent;
+                Assert(repoRoot is not null, "shared-conformance not found above " + AppContext.BaseDirectory);
+                var listPath = Path.Combine(repoRoot!.FullName, "shared-conformance", "pp-model-list.json");
+                Assert(File.Exists(listPath), $"pp-model-list.json not found at {listPath}");
+
+                using var list = JsonDocument.Parse(File.ReadAllText(listPath));
+                var rows = list.RootElement.GetProperty("rows").EnumerateArray().ToDictionary(
+                    row => $"{row.GetProperty("provider").GetString()}:{row.GetProperty("id").GetString()}",
+                    row => row);
+                var order = list.RootElement.GetProperty("order").GetProperty("windows").EnumerateArray()
+                    .Select(item => item.GetString()!).ToArray();
+                Assert(order.Length >= 20, "pp-model-list.json order.windows looks truncated");
+
+                var shown = LanguageModelInfo.AvailableModels.Select(m => $"{m.Provider.ToStringValue()}:{m.Id}").ToArray();
+                Assert(shown.SequenceEqual(order), $"AvailableModels is [{string.Join(", ", shown)}]");
+                foreach (var model in LanguageModelInfo.AvailableModels)
+                {
+                    var row = rows[$"{model.Provider.ToStringValue()}:{model.Id}"];
+                    Assert(model.DisplayName == row.GetProperty("displayName").GetString(), $"{model.Id} display name");
+                    var description = row.TryGetProperty("description", out var d) ? d.GetString() : "";
+                    Assert(model.Description == description, $"{model.Id} description is '{model.Description}'");
+                    // The provider default is its first row, and the shared core agrees.
+                    var first = LanguageModelInfo.GetDefaultForProvider(model.Provider)?.Id;
+                    Assert(HyperWhisper.SharedCore.SharedCoreBridge.PostProcessingDefaultModelId(HyperWhisper.SharedCore.PostProcessingRedirectHead.Windows,
+                            model.Provider.ToStringValue()) == first,
+                        $"{model.Provider} shared default is not {first}");
+                }
+            });
+
+            // Replays shared-conformance/llm-stream-vectors.json through the bridge's SSE
+            // line parser (hw_net::llm_stream), the one macOS's AIPostProcessor streams with.
+            Run("streamed post-processing reply lines match shared-conformance vectors", () =>
+            {
+                var repoRoot = new DirectoryInfo(AppContext.BaseDirectory);
+                while (repoRoot is not null && !Directory.Exists(Path.Combine(repoRoot.FullName, "shared-conformance")))
+                    repoRoot = repoRoot.Parent;
+                Assert(repoRoot is not null, "shared-conformance not found above " + AppContext.BaseDirectory);
+                var vectorsPath = Path.Combine(repoRoot!.FullName, "shared-conformance", "llm-stream-vectors.json");
+                Assert(File.Exists(vectorsPath), $"llm-stream-vectors.json not found at {vectorsPath}");
+
+                using var vectors = JsonDocument.Parse(File.ReadAllText(vectorsPath));
+                var lines = vectors.RootElement.GetProperty("lines");
+                Assert(lines.GetArrayLength() >= 30, "llm-stream-vectors.json looks truncated");
+                foreach (var vector in lines.EnumerateArray())
+                {
+                    var name = vector.GetProperty("name").GetString();
+                    var expect = vector.GetProperty("expect").GetString();
+                    var got = HyperWhisper.SharedCore.SharedCoreBridge.ParseLlmStreamLine(vector.GetProperty("line").GetString()!);
+                    var want = expect switch
+                    {
+                        "ignore" => new HyperWhisper.SharedCore.LlmStreamLine(HyperWhisper.SharedCore.LlmStreamLineKind.Ignore, null, null),
+                        "done" => new HyperWhisper.SharedCore.LlmStreamLine(HyperWhisper.SharedCore.LlmStreamLineKind.Done, null, null),
+                        "chunk" => new HyperWhisper.SharedCore.LlmStreamLine(HyperWhisper.SharedCore.LlmStreamLineKind.Chunk,
+                            vector.GetProperty("content").GetString(), vector.GetProperty("finishReason").GetString()),
+                        _ => throw new InvalidOperationException($"{name}: unknown expect {expect}"),
+                    };
+                    Assert(got == want, $"{name}: got {got}");
+                }
+            });
+
             // Replays shared-conformance/live-reconnect-vectors.json through the same
             // PortableLiveReconnect wrapper StreamingTranscriptionClient now asks whether a
             // dropped socket reconnects, how long it waits and when it gives up. The state
