@@ -149,7 +149,7 @@ public sealed class CloudSttCatalog
     /// <c>shared-conformance/live-only-models.json</c>), the same one macOS and
     /// shared-dotnet ask.
     /// </summary>
-    public static IReadOnlySet<string> LiveOnlyModelIds => SharedCoreBridge.LiveOnlyCloudSttModelIds;
+    public static IReadOnlySet<string> LiveOnlyModelIds => global::HyperWhisper.SharedCore.SharedCoreBridge.LiveOnlyCloudSttModelIds;
 
     /// <summary>
     /// Whether <paramref name="modelId"/> is one of <see cref="LiveOnlyModelIds"/>
@@ -158,7 +158,7 @@ public sealed class CloudSttCatalog
     /// default, which is never live-only.
     /// </summary>
     public static bool IsLiveOnlyModel(string? modelId)
-        => SharedCoreBridge.IsLiveOnlyCloudSttModel(modelId);
+        => global::HyperWhisper.SharedCore.SharedCoreBridge.IsLiveOnlyCloudSttModel(modelId);
 
     /// <summary>
     /// Every DICTATION model offered by a vendor group, each paired with the tier
