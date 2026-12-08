@@ -313,6 +313,7 @@ dependencies = [
  "hw-audio",
  "hw-backup",
  "hw-catalog",
+ "hw-diag",
  "hw-input",
  "hw-license",
  "hw-localapi",
@@ -328,6 +329,13 @@ dependencies = [
  "unicode-normalization",
  "unicode-segmentation",
  "uniffi",
+]
+
+[[package]]
+name = "hw-diag"
+version = "0.1.0"
+dependencies = [
+ "regex",
 ]
 
 [[package]]

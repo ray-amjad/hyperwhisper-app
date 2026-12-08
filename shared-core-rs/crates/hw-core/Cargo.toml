@@ -35,6 +35,7 @@ hw-releasenotes = { path = "../hw-releasenotes" }
 hw-localapi = { path = "../hw-localapi" }
 hw-modes = { path = "../hw-modes" }
 hw-stats = { path = "../hw-stats" }
+hw-diag = { path = "../hw-diag" }
 # JSON-string boundary marshalling for the backup surface (the record types are
 # serde_json::Value trees that can't cross UniFFI, so hw-core (de)serializes them).
 serde_json = { workspace = true }

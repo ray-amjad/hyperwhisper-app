@@ -62,6 +62,10 @@ mod ffi_stream;
 // heads. Public for the same reason as `ffi_catalog`:
 // `tests/vocabulary_transfer_vectors.rs` drives these functions directly.
 pub mod ffi_vocabulary_transfer;
+// Telemetry and log redaction rules (Rust-unification piece 8), shared by all
+// three heads. Public for the same reason as `ffi_catalog`:
+// `tests/redaction_vectors.rs` drives these functions directly.
+pub mod ffi_redaction;
 
 // ===========================================================================
 // hw-text (Milestone 1): pure text logic. Thin wrappers over the dep-free
