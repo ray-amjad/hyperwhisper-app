@@ -870,6 +870,293 @@ public func FfiConverterTypeHwBoundedAgreementSession_lower(_ value: HwBoundedAg
 
 
 /**
+ * The reconnect state of one live session.
+ *
+ * Disposable in C#, reference-counted in Swift: a consumer must dispose it.
+ * Thread safety is a plain `Mutex`; no method calls another through the FFI.
+ */
+public protocol HwLiveReconnectProtocol : AnyObject {
+    
+    /**
+     * Attempts counted against the current budget.
+     */
+    func attempts()  -> UInt32
+    
+    /**
+     * The attempt the last `Reconnect` asked for failed.
+     */
+    func onAttemptFailed(upgradeStatus: UInt16?, ending: Bool)  -> HwLiveReconnectAction
+    
+    /**
+     * A socket opened at `now_ms`: the first one, or a reconnect that landed.
+     */
+    func onConnected(nowMs: UInt64) 
+    
+    /**
+     * The socket dropped at `now_ms`. See `lv::LiveReconnect::on_drop`.
+     */
+    func onDrop(nowMs: UInt64, closeCode: UInt16?, upgradeStatus: UInt16?, ending: Bool)  -> HwLiveReconnectAction
+    
+    /**
+     * The app is ending the session itself.
+     */
+    func onStop() 
+    
+    /**
+     * A transcript frame arrived.
+     */
+    func onTranscript() 
+    
+    /**
+     * The current phase.
+     */
+    func phase()  -> HwLiveReconnectPhase
+    
+    /**
+     * The policy this session runs under.
+     */
+    func policy()  -> HwLiveReconnectPolicy
+    
+    /**
+     * Successful reconnects since the last transcript frame.
+     */
+    func reconnectsWithoutTranscript()  -> UInt32
+    
+    /**
+     * Start over for a new session.
+     */
+    func reset() 
+    
+}
+
+/**
+ * The reconnect state of one live session.
+ *
+ * Disposable in C#, reference-counted in Swift: a consumer must dispose it.
+ * Thread safety is a plain `Mutex`; no method calls another through the FFI.
+ */
+open class HwLiveReconnect:
+    HwLiveReconnectProtocol {
+    fileprivate let pointer: UnsafeMutableRawPointer!
+
+    /// Used to instantiate a [FFIObject] without an actual pointer, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoPointer {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+    required public init(unsafeFromRawPointer pointer: UnsafeMutableRawPointer) {
+        self.pointer = pointer
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noPointer: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing [Pointer] the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noPointer: NoPointer) {
+        self.pointer = nil
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiClonePointer() -> UnsafeMutableRawPointer {
+        return try! rustCall { uniffi_hyperwhisper_core_fn_clone_hwlivereconnect(self.pointer, $0) }
+    }
+    /**
+     * A fresh session under `policy`.
+     */
+public convenience init(policy: HwLiveReconnectPolicy) {
+    let pointer =
+        try! rustCall() {
+    uniffi_hyperwhisper_core_fn_constructor_hwlivereconnect_new(
+        FfiConverterTypeHwLiveReconnectPolicy.lower(policy),$0
+    )
+}
+    self.init(unsafeFromRawPointer: pointer)
+}
+
+    deinit {
+        guard let pointer = pointer else {
+            return
+        }
+
+        try! rustCall { uniffi_hyperwhisper_core_fn_free_hwlivereconnect(pointer, $0) }
+    }
+
+    
+
+    
+    /**
+     * Attempts counted against the current budget.
+     */
+open func attempts() -> UInt32 {
+    return try!  FfiConverterUInt32.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_method_hwlivereconnect_attempts(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+    /**
+     * The attempt the last `Reconnect` asked for failed.
+     */
+open func onAttemptFailed(upgradeStatus: UInt16?, ending: Bool) -> HwLiveReconnectAction {
+    return try!  FfiConverterTypeHwLiveReconnectAction.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_method_hwlivereconnect_on_attempt_failed(self.uniffiClonePointer(),
+        FfiConverterOptionUInt16.lower(upgradeStatus),
+        FfiConverterBool.lower(ending),$0
+    )
+})
+}
+    
+    /**
+     * A socket opened at `now_ms`: the first one, or a reconnect that landed.
+     */
+open func onConnected(nowMs: UInt64) {try! rustCall() {
+    uniffi_hyperwhisper_core_fn_method_hwlivereconnect_on_connected(self.uniffiClonePointer(),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+}
+}
+    
+    /**
+     * The socket dropped at `now_ms`. See `lv::LiveReconnect::on_drop`.
+     */
+open func onDrop(nowMs: UInt64, closeCode: UInt16?, upgradeStatus: UInt16?, ending: Bool) -> HwLiveReconnectAction {
+    return try!  FfiConverterTypeHwLiveReconnectAction.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_method_hwlivereconnect_on_drop(self.uniffiClonePointer(),
+        FfiConverterUInt64.lower(nowMs),
+        FfiConverterOptionUInt16.lower(closeCode),
+        FfiConverterOptionUInt16.lower(upgradeStatus),
+        FfiConverterBool.lower(ending),$0
+    )
+})
+}
+    
+    /**
+     * The app is ending the session itself.
+     */
+open func onStop() {try! rustCall() {
+    uniffi_hyperwhisper_core_fn_method_hwlivereconnect_on_stop(self.uniffiClonePointer(),$0
+    )
+}
+}
+    
+    /**
+     * A transcript frame arrived.
+     */
+open func onTranscript() {try! rustCall() {
+    uniffi_hyperwhisper_core_fn_method_hwlivereconnect_on_transcript(self.uniffiClonePointer(),$0
+    )
+}
+}
+    
+    /**
+     * The current phase.
+     */
+open func phase() -> HwLiveReconnectPhase {
+    return try!  FfiConverterTypeHwLiveReconnectPhase.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_method_hwlivereconnect_phase(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+    /**
+     * The policy this session runs under.
+     */
+open func policy() -> HwLiveReconnectPolicy {
+    return try!  FfiConverterTypeHwLiveReconnectPolicy.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_method_hwlivereconnect_policy(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+    /**
+     * Successful reconnects since the last transcript frame.
+     */
+open func reconnectsWithoutTranscript() -> UInt32 {
+    return try!  FfiConverterUInt32.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_method_hwlivereconnect_reconnects_without_transcript(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+    /**
+     * Start over for a new session.
+     */
+open func reset() {try! rustCall() {
+    uniffi_hyperwhisper_core_fn_method_hwlivereconnect_reset(self.uniffiClonePointer(),$0
+    )
+}
+}
+    
+
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwLiveReconnect: FfiConverter {
+
+    typealias FfiType = UnsafeMutableRawPointer
+    typealias SwiftType = HwLiveReconnect
+
+    public static func lift(_ pointer: UnsafeMutableRawPointer) throws -> HwLiveReconnect {
+        return HwLiveReconnect(unsafeFromRawPointer: pointer)
+    }
+
+    public static func lower(_ value: HwLiveReconnect) -> UnsafeMutableRawPointer {
+        return value.uniffiClonePointer()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwLiveReconnect {
+        let v: UInt64 = try readInt(&buf)
+        // The Rust code won't compile if a pointer won't fit in a UInt64.
+        // We have to go via `UInt` because that's the thing that's the size of a pointer.
+        let ptr = UnsafeMutableRawPointer(bitPattern: UInt(truncatingIfNeeded: v))
+        if (ptr == nil) {
+            throw UniffiInternalError.unexpectedNullPointer
+        }
+        return try lift(ptr!)
+    }
+
+    public static func write(_ value: HwLiveReconnect, into buf: inout [UInt8]) {
+        // This fiddling is because `Int` is the thing that's the same size as a pointer.
+        // The Rust code won't compile if a pointer won't fit in a `UInt64`.
+        writeInt(&buf, UInt64(bitPattern: Int64(Int(bitPattern: lower(value)))))
+    }
+}
+
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLiveReconnect_lift(_ pointer: UnsafeMutableRawPointer) throws -> HwLiveReconnect {
+    return try FfiConverterTypeHwLiveReconnect.lift(pointer)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLiveReconnect_lower(_ value: HwLiveReconnect) -> UnsafeMutableRawPointer {
+    return FfiConverterTypeHwLiveReconnect.lower(value)
+}
+
+
+
+
+/**
  * One live-streaming session: a config in, and every value the platform's
  * socket loop needs out.
  *
@@ -3842,6 +4129,157 @@ public func FfiConverterTypeHwLiveFrame_lift(_ buf: RustBuffer) throws -> HwLive
 #endif
 public func FfiConverterTypeHwLiveFrame_lower(_ value: HwLiveFrame) -> RustBuffer {
     return FfiConverterTypeHwLiveFrame.lower(value)
+}
+
+
+/**
+ * The numbers behind the reconnect decision. Mirrors `lv::LiveReconnectPolicy`.
+ */
+public struct HwLiveReconnectPolicy {
+    /**
+     * Attempts allowed in the current budget.
+     */
+    public var maxAttempts: UInt32
+    /**
+     * Every drop starts a fresh budget.
+     */
+    public var freshBudgetPerDrop: Bool
+    /**
+     * A drop after a connection up at least this long starts a fresh budget.
+     */
+    public var stableResetMs: UInt64?
+    /**
+     * A failed attempt may be followed by another while the budget lasts.
+     */
+    public var retryFailedAttempt: Bool
+    /**
+     * The wait before attempt 1.
+     */
+    public var backoffBaseMs: UInt32
+    /**
+     * How the wait grows.
+     */
+    public var backoff: HwLiveBackoff
+    /**
+     * Successful reconnects allowed in a row with no transcript frame.
+     */
+    public var maxReconnectsWithoutTranscript: UInt32?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * Attempts allowed in the current budget.
+         */maxAttempts: UInt32, 
+        /**
+         * Every drop starts a fresh budget.
+         */freshBudgetPerDrop: Bool, 
+        /**
+         * A drop after a connection up at least this long starts a fresh budget.
+         */stableResetMs: UInt64?, 
+        /**
+         * A failed attempt may be followed by another while the budget lasts.
+         */retryFailedAttempt: Bool, 
+        /**
+         * The wait before attempt 1.
+         */backoffBaseMs: UInt32, 
+        /**
+         * How the wait grows.
+         */backoff: HwLiveBackoff, 
+        /**
+         * Successful reconnects allowed in a row with no transcript frame.
+         */maxReconnectsWithoutTranscript: UInt32?) {
+        self.maxAttempts = maxAttempts
+        self.freshBudgetPerDrop = freshBudgetPerDrop
+        self.stableResetMs = stableResetMs
+        self.retryFailedAttempt = retryFailedAttempt
+        self.backoffBaseMs = backoffBaseMs
+        self.backoff = backoff
+        self.maxReconnectsWithoutTranscript = maxReconnectsWithoutTranscript
+    }
+}
+
+
+
+extension HwLiveReconnectPolicy: Equatable, Hashable {
+    public static func ==(lhs: HwLiveReconnectPolicy, rhs: HwLiveReconnectPolicy) -> Bool {
+        if lhs.maxAttempts != rhs.maxAttempts {
+            return false
+        }
+        if lhs.freshBudgetPerDrop != rhs.freshBudgetPerDrop {
+            return false
+        }
+        if lhs.stableResetMs != rhs.stableResetMs {
+            return false
+        }
+        if lhs.retryFailedAttempt != rhs.retryFailedAttempt {
+            return false
+        }
+        if lhs.backoffBaseMs != rhs.backoffBaseMs {
+            return false
+        }
+        if lhs.backoff != rhs.backoff {
+            return false
+        }
+        if lhs.maxReconnectsWithoutTranscript != rhs.maxReconnectsWithoutTranscript {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(maxAttempts)
+        hasher.combine(freshBudgetPerDrop)
+        hasher.combine(stableResetMs)
+        hasher.combine(retryFailedAttempt)
+        hasher.combine(backoffBaseMs)
+        hasher.combine(backoff)
+        hasher.combine(maxReconnectsWithoutTranscript)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwLiveReconnectPolicy: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwLiveReconnectPolicy {
+        return
+            try HwLiveReconnectPolicy(
+                maxAttempts: FfiConverterUInt32.read(from: &buf), 
+                freshBudgetPerDrop: FfiConverterBool.read(from: &buf), 
+                stableResetMs: FfiConverterOptionUInt64.read(from: &buf), 
+                retryFailedAttempt: FfiConverterBool.read(from: &buf), 
+                backoffBaseMs: FfiConverterUInt32.read(from: &buf), 
+                backoff: FfiConverterTypeHwLiveBackoff.read(from: &buf), 
+                maxReconnectsWithoutTranscript: FfiConverterOptionUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwLiveReconnectPolicy, into buf: inout [UInt8]) {
+        FfiConverterUInt32.write(value.maxAttempts, into: &buf)
+        FfiConverterBool.write(value.freshBudgetPerDrop, into: &buf)
+        FfiConverterOptionUInt64.write(value.stableResetMs, into: &buf)
+        FfiConverterBool.write(value.retryFailedAttempt, into: &buf)
+        FfiConverterUInt32.write(value.backoffBaseMs, into: &buf)
+        FfiConverterTypeHwLiveBackoff.write(value.backoff, into: &buf)
+        FfiConverterOptionUInt32.write(value.maxReconnectsWithoutTranscript, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLiveReconnectPolicy_lift(_ buf: RustBuffer) throws -> HwLiveReconnectPolicy {
+    return try FfiConverterTypeHwLiveReconnectPolicy.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLiveReconnectPolicy_lower(_ value: HwLiveReconnectPolicy) -> RustBuffer {
+    return FfiConverterTypeHwLiveReconnectPolicy.lower(value)
 }
 
 
@@ -11197,6 +11635,172 @@ extension HwLicenseStatus: Equatable, Hashable {}
 
 
 
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * How the wait before an attempt grows. Mirrors `lv::LiveBackoff`.
+ */
+
+public enum HwLiveBackoff {
+    
+    /**
+     * `base` before every attempt.
+     */
+    case constant
+    /**
+     * `base × attempt` (1-based).
+     */
+    case linear
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwLiveBackoff: FfiConverterRustBuffer {
+    typealias SwiftType = HwLiveBackoff
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwLiveBackoff {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .constant
+        
+        case 2: return .linear
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwLiveBackoff, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .constant:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .linear:
+            writeInt(&buf, Int32(2))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLiveBackoff_lift(_ buf: RustBuffer) throws -> HwLiveBackoff {
+    return try FfiConverterTypeHwLiveBackoff.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLiveBackoff_lower(_ value: HwLiveBackoff) -> RustBuffer {
+    return FfiConverterTypeHwLiveBackoff.lower(value)
+}
+
+
+
+extension HwLiveBackoff: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * What a close code means. Mirrors `lv::LiveCloseVerdict`.
+ */
+
+public enum HwLiveCloseVerdict {
+    
+    /**
+     * An ordinary drop: a fresh socket may work.
+     */
+    case transient
+    /**
+     * 4001: the balance ran out mid-session.
+     */
+    case creditsExhausted
+    /**
+     * 4002: the session reached its maximum duration.
+     */
+    case maxDuration
+    /**
+     * A protocol-level fatal code.
+     */
+    case terminal
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwLiveCloseVerdict: FfiConverterRustBuffer {
+    typealias SwiftType = HwLiveCloseVerdict
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwLiveCloseVerdict {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .transient
+        
+        case 2: return .creditsExhausted
+        
+        case 3: return .maxDuration
+        
+        case 4: return .terminal
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwLiveCloseVerdict, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .transient:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .creditsExhausted:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .maxDuration:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .terminal:
+            writeInt(&buf, Int32(4))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLiveCloseVerdict_lift(_ buf: RustBuffer) throws -> HwLiveCloseVerdict {
+    return try FfiConverterTypeHwLiveCloseVerdict.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLiveCloseVerdict_lower(_ value: HwLiveCloseVerdict) -> RustBuffer {
+    return FfiConverterTypeHwLiveCloseVerdict.lower(value)
+}
+
+
+
+extension HwLiveCloseVerdict: Equatable, Hashable {}
+
+
+
 
 /**
  * Why a session could not produce a connection descriptor. Mirrors
@@ -11583,6 +12187,135 @@ extension HwLiveEvent: Equatable, Hashable {}
 // Note that we don't yet support `indirect` for enums.
 // See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
 /**
+ * Why the session ends instead of reconnecting. Mirrors `lv::LiveGiveUp`.
+ */
+
+public enum HwLiveGiveUp {
+    
+    /**
+     * Close code 4001.
+     */
+    case creditsExhausted
+    /**
+     * Close code 4002.
+     */
+    case maxDuration
+    /**
+     * A protocol-level fatal close code.
+     */
+    case terminalClose(code: UInt16
+    )
+    /**
+     * The server refused the websocket upgrade with a status the user must act on.
+     */
+    case upgradeRefused(refusal: HwLiveUpgradeRefusal
+    )
+    /**
+     * The attempt budget is spent.
+     */
+    case retriesExhausted
+    /**
+     * Too many successful reconnects in a row with no transcript frame.
+     */
+    case noTranscript
+    /**
+     * The one attempt the policy allows failed.
+     */
+    case reconnectFailed
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwLiveGiveUp: FfiConverterRustBuffer {
+    typealias SwiftType = HwLiveGiveUp
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwLiveGiveUp {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .creditsExhausted
+        
+        case 2: return .maxDuration
+        
+        case 3: return .terminalClose(code: try FfiConverterUInt16.read(from: &buf)
+        )
+        
+        case 4: return .upgradeRefused(refusal: try FfiConverterTypeHwLiveUpgradeRefusal.read(from: &buf)
+        )
+        
+        case 5: return .retriesExhausted
+        
+        case 6: return .noTranscript
+        
+        case 7: return .reconnectFailed
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwLiveGiveUp, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .creditsExhausted:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .maxDuration:
+            writeInt(&buf, Int32(2))
+        
+        
+        case let .terminalClose(code):
+            writeInt(&buf, Int32(3))
+            FfiConverterUInt16.write(code, into: &buf)
+            
+        
+        case let .upgradeRefused(refusal):
+            writeInt(&buf, Int32(4))
+            FfiConverterTypeHwLiveUpgradeRefusal.write(refusal, into: &buf)
+            
+        
+        case .retriesExhausted:
+            writeInt(&buf, Int32(5))
+        
+        
+        case .noTranscript:
+            writeInt(&buf, Int32(6))
+        
+        
+        case .reconnectFailed:
+            writeInt(&buf, Int32(7))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLiveGiveUp_lift(_ buf: RustBuffer) throws -> HwLiveGiveUp {
+    return try FfiConverterTypeHwLiveGiveUp.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLiveGiveUp_lower(_ value: HwLiveGiveUp) -> RustBuffer {
+    return FfiConverterTypeHwLiveGiveUp.lower(value)
+}
+
+
+
+extension HwLiveGiveUp: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
  * The six websocket transcription providers. Mirrors `lv::LiveProvider`.
  *
  * Local engines (Parakeet, Nemotron) are deliberately absent — they are not
@@ -11680,6 +12413,177 @@ public func FfiConverterTypeHwLiveProvider_lower(_ value: HwLiveProvider) -> Rus
 
 
 extension HwLiveProvider: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * What the caller does next. Mirrors `lv::LiveReconnectAction`.
+ */
+
+public enum HwLiveReconnectAction {
+    
+    /**
+     * Wait `delay_ms`, then open a fresh socket.
+     */
+    case reconnect(attempt: UInt32, delayMs: UInt32
+    )
+    /**
+     * End the session and report `reason`.
+     */
+    case fail(reason: HwLiveGiveUp
+    )
+    /**
+     * End without a report.
+     */
+    case quiet
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwLiveReconnectAction: FfiConverterRustBuffer {
+    typealias SwiftType = HwLiveReconnectAction
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwLiveReconnectAction {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .reconnect(attempt: try FfiConverterUInt32.read(from: &buf), delayMs: try FfiConverterUInt32.read(from: &buf)
+        )
+        
+        case 2: return .fail(reason: try FfiConverterTypeHwLiveGiveUp.read(from: &buf)
+        )
+        
+        case 3: return .quiet
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwLiveReconnectAction, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case let .reconnect(attempt,delayMs):
+            writeInt(&buf, Int32(1))
+            FfiConverterUInt32.write(attempt, into: &buf)
+            FfiConverterUInt32.write(delayMs, into: &buf)
+            
+        
+        case let .fail(reason):
+            writeInt(&buf, Int32(2))
+            FfiConverterTypeHwLiveGiveUp.write(reason, into: &buf)
+            
+        
+        case .quiet:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLiveReconnectAction_lift(_ buf: RustBuffer) throws -> HwLiveReconnectAction {
+    return try FfiConverterTypeHwLiveReconnectAction.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLiveReconnectAction_lower(_ value: HwLiveReconnectAction) -> RustBuffer {
+    return FfiConverterTypeHwLiveReconnectAction.lower(value)
+}
+
+
+
+extension HwLiveReconnectAction: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * Where the session stands. Mirrors `lv::LiveReconnectPhase`.
+ */
+
+public enum HwLiveReconnectPhase {
+    
+    case idle
+    case connected
+    case reconnecting
+    case ended
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwLiveReconnectPhase: FfiConverterRustBuffer {
+    typealias SwiftType = HwLiveReconnectPhase
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwLiveReconnectPhase {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .idle
+        
+        case 2: return .connected
+        
+        case 3: return .reconnecting
+        
+        case 4: return .ended
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwLiveReconnectPhase, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .idle:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .connected:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .reconnecting:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .ended:
+            writeInt(&buf, Int32(4))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLiveReconnectPhase_lift(_ buf: RustBuffer) throws -> HwLiveReconnectPhase {
+    return try FfiConverterTypeHwLiveReconnectPhase.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLiveReconnectPhase_lower(_ value: HwLiveReconnectPhase) -> RustBuffer {
+    return FfiConverterTypeHwLiveReconnectPhase.lower(value)
+}
+
+
+
+extension HwLiveReconnectPhase: Equatable, Hashable {}
 
 
 
@@ -17871,6 +18775,16 @@ public func liveClassifyErrorMessage(message: String) -> HwLiveErrorOutcome {
 })
 }
 /**
+ * What a websocket close code means for the session.
+ */
+public func liveCloseVerdict(code: UInt16) -> HwLiveCloseVerdict {
+    return try!  FfiConverterTypeHwLiveCloseVerdict.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_live_close_verdict(
+        FfiConverterUInt16.lower(code),$0
+    )
+})
+}
+/**
  * Whether a session-complete event ends the session even when the client has
  * not asked to stop yet.
  *
@@ -17920,6 +18834,33 @@ public func liveProviderLabel(provider: HwLiveProvider) -> String {
     return try!  FfiConverterString.lift(try! rustCall() {
     uniffi_hyperwhisper_core_fn_func_live_provider_label(
         FfiConverterTypeHwLiveProvider.lower(provider),$0
+    )
+})
+}
+/**
+ * The macOS preset: one attempt per drop after 1 s, 3 rapid drops, reset after 60 s up.
+ */
+public func liveReconnectPolicyMacos() -> HwLiveReconnectPolicy {
+    return try!  FfiConverterTypeHwLiveReconnectPolicy.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_live_reconnect_policy_macos($0
+    )
+})
+}
+/**
+ * The shared-dotnet (Linux) preset: 2 reconnects per session at 250 ms × attempt.
+ */
+public func liveReconnectPolicySharedDotnet() -> HwLiveReconnectPolicy {
+    return try!  FfiConverterTypeHwLiveReconnectPolicy.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_live_reconnect_policy_shared_dotnet($0
+    )
+})
+}
+/**
+ * The Windows preset: 3 attempts per drop at 500 ms × attempt, 5 transcript-less reconnects.
+ */
+public func liveReconnectPolicyWindows() -> HwLiveReconnectPolicy {
+    return try!  FfiConverterTypeHwLiveReconnectPolicy.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_live_reconnect_policy_windows($0
     )
 })
 }
@@ -19867,6 +20808,9 @@ private var initializationResult: InitializationResult = {
     if (uniffi_hyperwhisper_core_checksum_func_live_classify_error_message() != 33535) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_hyperwhisper_core_checksum_func_live_close_verdict() != 45894) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_hyperwhisper_core_checksum_func_live_complete_ends_session_before_stop() != 61878) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -19877,6 +20821,15 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_func_live_provider_label() != 55784) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_live_reconnect_policy_macos() != 29017) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_live_reconnect_policy_shared_dotnet() != 26753) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_live_reconnect_policy_windows() != 63816) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_func_live_required_sample_rate() != 26616) {
@@ -20254,6 +21207,36 @@ private var initializationResult: InitializationResult = {
     if (uniffi_hyperwhisper_core_checksum_method_hwboundedagreementsession_preview() != 58427) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_attempts() != 63711) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_on_attempt_failed() != 41752) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_on_connected() != 20776) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_on_drop() != 18928) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_on_stop() != 63648) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_on_transcript() != 6419) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_phase() != 6263) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_policy() != 15566) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_reconnects_without_transcript() != 14230) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_reset() != 29889) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_hyperwhisper_core_checksum_method_hwlivesession_connect() != 14844) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -20294,6 +21277,9 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_constructor_hwboundedagreementsession_new() != 54930) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_constructor_hwlivereconnect_new() != 28185) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_constructor_hwlivesession_new() != 27481) {

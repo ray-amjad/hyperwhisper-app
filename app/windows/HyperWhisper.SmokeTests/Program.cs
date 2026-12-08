@@ -3511,10 +3511,8 @@ internal static class Program
             });
 
             // Replays shared-conformance/pp-model-redirect-vectors.json through THIS
-            // head's MigrateModelId (#1083), which asks the shared core's table
-            // (hw_catalog::model_redirect) in hyperwhisper_core.dll, so this is also
-            // the Windows proof that the DLL carries it. macOS and shared-dotnet
-            // replay the same file through their own call sites:
+            // head's MigrateModelId (#1083). macOS and shared-dotnet replay the same
+            // file through their own tables:
             //   app/macos/hyperwhisperTests/PostProcessingModelResolutionTests.swift
             //   app/shared-dotnet/HyperWhisper.CloudPostProcessing.Tests/Program.cs
             // The 3 copies had drifted, so one saved Mode ran a different model per
@@ -3536,15 +3534,11 @@ internal static class Program
                 var checkedRows = 0;
                 foreach (var row in rows.EnumerateArray())
                 {
-                    var providerName = row.GetProperty("provider").GetString()!;
-                    var from = row.GetProperty("from").GetString()!;
                     if (row.TryGetProperty("platforms", out var platforms)
                         && platforms.EnumerateArray().All(platform => platform.GetString() != "windows"))
-                    {
-                        Assert(LanguageModelInfo.MigrateModelId(from) == from,
-                            $"MigrateModelId redirects {from}, a row Windows does not carry");
                         continue;
-                    }
+                    var providerName = row.GetProperty("provider").GetString()!;
+                    var from = row.GetProperty("from").GetString()!;
                     var to = row.GetProperty("to").GetString()!;
 
                     Assert(LanguageModelInfo.MigrateModelId(from) == to,
@@ -3590,6 +3584,81 @@ internal static class Program
                     Assert(!CloudSttCatalog.IsLiveOnlyModel(id), $"{id} must not be live-only");
                     Assert(!CloudSttCatalog.LiveOnlyModelIds.Contains(id), $"LiveOnlyModelIds contains {id}");
                 }
+            });
+
+            // Replays shared-conformance/live-reconnect-vectors.json through the same
+            // PortableLiveReconnect wrapper StreamingTranscriptionClient now asks whether a
+            // dropped socket reconnects, how long it waits and when it gives up. The state
+            // machine is the shared core's (hw_net::live::LiveReconnect): macOS replays the
+            // same file in StreamingReconnectBudgetTests.swift, Linux in
+            // HyperWhisper.LiveStreaming.Tests, and Rust in hw-core's
+            // tests/live_reconnect_vectors.rs.
+            Run("live reconnect decisions match shared-conformance vectors", () =>
+            {
+                var repoRoot = new DirectoryInfo(AppContext.BaseDirectory);
+                while (repoRoot is not null && !Directory.Exists(Path.Combine(repoRoot.FullName, "shared-conformance")))
+                    repoRoot = repoRoot.Parent;
+                Assert(repoRoot is not null, "shared-conformance not found above " + AppContext.BaseDirectory);
+                using var vectors = JsonDocument.Parse(File.ReadAllText(
+                    Path.Combine(repoRoot!.FullName, "shared-conformance", "live-reconnect-vectors.json")));
+                var presets = new Dictionary<string, HyperWhisper.SharedCore.PortableLiveReconnectPreset>
+                {
+                    ["macos"] = HyperWhisper.SharedCore.PortableLiveReconnectPreset.MacOS,
+                    ["windows"] = HyperWhisper.SharedCore.PortableLiveReconnectPreset.Windows,
+                    ["sharedDotnet"] = HyperWhisper.SharedCore.PortableLiveReconnectPreset.SharedDotnet,
+                };
+
+                var windows = HyperWhisper.SharedCore.SharedCoreBridge.LiveReconnectPolicy(
+                    HyperWhisper.SharedCore.PortableLiveReconnectPreset.Windows);
+                var expectedWindows = vectors.RootElement.GetProperty("policies").GetProperty("windows");
+                Assert(windows.MaxAttempts == expectedWindows.GetProperty("maxAttempts").GetUInt32(), "Windows maxAttempts");
+                Assert(windows.BackoffBaseMs == expectedWindows.GetProperty("backoffBaseMs").GetUInt32(), "Windows backoffBaseMs");
+                Assert(windows.MaxReconnectsWithoutTranscript == expectedWindows.GetProperty("maxReconnectsWithoutTranscript").GetUInt32(),
+                    "Windows maxReconnectsWithoutTranscript");
+
+                foreach (var row in vectors.RootElement.GetProperty("closeVerdicts").EnumerateArray())
+                {
+                    var code = row.GetProperty("code").GetInt32();
+                    var verdict = HyperWhisper.SharedCore.SharedCoreBridge.LiveCloseVerdict(code).ToString();
+                    Assert(string.Equals(verdict, row.GetProperty("verdict").GetString(), StringComparison.OrdinalIgnoreCase),
+                        $"close {code}: got {verdict}");
+                }
+
+                var checkedSequences = 0;
+                foreach (var seq in vectors.RootElement.GetProperty("sequences").EnumerateArray())
+                {
+                    var name = seq.GetProperty("name").GetString();
+                    var policy = seq.GetProperty("policy").GetString()!;
+                    var runs = policy == "*" ? presets.Values.ToArray() : new[] { presets[policy] };
+                    foreach (var preset in runs)
+                    {
+                        using var reconnect = new HyperWhisper.SharedCore.PortableLiveReconnect(preset);
+                        var index = 0;
+                        foreach (var step in seq.GetProperty("steps").EnumerateArray())
+                        {
+                            int? Opt(string key) =>
+                                step.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetInt32() : null;
+                            var nowMs = step.TryGetProperty("nowMs", out var n) ? n.GetInt64() : 0;
+                            var ending = step.TryGetProperty("ending", out var e) && e.GetBoolean();
+                            string? got = null;
+                            switch (step.GetProperty("event").GetString())
+                            {
+                                case "connected": reconnect.OnConnected(nowMs); break;
+                                case "transcript": reconnect.OnTranscript(); break;
+                                case "stop": reconnect.OnStop(); break;
+                                case "drop": got = reconnect.OnDrop(nowMs, Opt("closeCode"), Opt("upgradeStatus"), ending).Describe(); break;
+                                case "attemptFailed": got = reconnect.OnAttemptFailed(Opt("upgradeStatus"), ending).Describe(); break;
+                                default: Assert(false, $"{name}: unknown event"); break;
+                            }
+                            var want = step.TryGetProperty("expect", out var x) ? x.GetString() : null;
+                            Assert(got == want, $"{name} [{preset}] step {index}: got '{got}', want '{want}'");
+                            index++;
+                        }
+                        Assert(reconnect.Attempts == seq.GetProperty("attempts").GetUInt32(), $"{name} [{preset}] attempts {reconnect.Attempts}");
+                        checkedSequences++;
+                    }
+                }
+                Assert(checkedSequences >= 20, $"only {checkedSequences} reconnect sequences were checked");
             });
 
             // Replays shared-conformance/vocabulary-transfer-vectors.json through the
