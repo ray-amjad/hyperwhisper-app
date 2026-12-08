@@ -552,6 +552,18 @@ var tests = new (string Name, Func<Task> Run)[]
         }
         return Task.CompletedTask;
     }),
+    // Replays shared-conformance/cloud-attempt-vectors.json (Rust-unification
+    // piece 11): the core decides every step of a cloud attempt sequence, and
+    // CloudTranscriptionService.SendWithRetryAsync drives it. Rust, Windows
+    // smoke and macOS replay the same file.
+    ("cloud attempt vectors match the core across the binding", () =>
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "cloud-attempt-vectors.json");
+        Assert.True(File.Exists(path), $"cloud-attempt-vectors.json not found at {path}");
+        var mismatches = SharedCoreBridge.ReplayCloudAttemptVectors(File.ReadAllText(path));
+        Assert.True(mismatches.Count == 0, string.Join("\n", mismatches));
+        return Task.CompletedTask;
+    }),
     ("Dictation uploads a corrected copy of an unpatched WAV and leaves the file alone (#2654)", TestDictationUnpatchedWaveAsync),
 };
 

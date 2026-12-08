@@ -1284,6 +1284,14 @@ static class _UniFFILib {
     
     
     
+    
+    
+    
+    
+    
+    
+    
+    
 
     static _UniFFILib() {
         _UniFFILib.uniffiCheckContractApiVersion();
@@ -1542,6 +1550,22 @@ static class _UniFFILib {
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_build_system_prompt(RustBuffer @ctx,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ulong uniffi_hyperwhisper_core_fn_func_cloud_attempt_admitted_sleep_ms(ulong @coreDelayMs,ulong @sleptMs,ulong @budgetMs,double @jitterUnit,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_cloud_attempt_default_policy(ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_cloud_attempt_initial_state(ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_cloud_attempt_next(RustBuffer @policy,RustBuffer @state,RustBuffer @outcome,double @jitterUnit,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -2725,6 +2749,22 @@ static class _UniFFILib {
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_cloud_attempt_admitted_sleep_ms(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_cloud_attempt_default_policy(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_cloud_attempt_initial_state(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_cloud_attempt_next(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_hyperwhisper_core_checksum_func_cloud_pp_is_enabled(
     );
 
@@ -3838,6 +3878,30 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_build_system_prompt();
             if (checksum != 19711) {
                 throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_build_system_prompt` checksum `19711`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_cloud_attempt_admitted_sleep_ms();
+            if (checksum != 55731) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_cloud_attempt_admitted_sleep_ms` checksum `55731`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_cloud_attempt_default_policy();
+            if (checksum != 37039) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_cloud_attempt_default_policy` checksum `37039`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_cloud_attempt_initial_state();
+            if (checksum != 54824) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_cloud_attempt_initial_state` checksum `54824`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_cloud_attempt_next();
+            if (checksum != 58058) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_cloud_attempt_next` checksum `58058`, library returned `{checksum}`");
             }
         }
         {
@@ -7334,6 +7398,141 @@ class FfiConverterTypeHwBlock: FfiConverterRustBuffer<HwBlock> {
     public override void Write(HwBlock value, BigEndianStream stream) {
             FfiConverterTypeHwBlockKind.INSTANCE.Write(value.@kind, stream);
             FfiConverterSequenceTypeHwRun.INSTANCE.Write(value.@runs, stream);
+    }
+}
+
+
+
+/// <summary>
+/// The bounds one attempt sequence runs under. See
+/// [`cloud_attempt_default_policy`].
+/// </summary>
+/// <param name="budget_ms">
+/// Total backoff the sequence may sleep, in ms. `0` = unbounded.
+/// </param>
+/// <param name="max_connection_failures">
+/// Connection-level failures before giving up. `0` = no cap.
+/// </param>
+/// <param name="max_timeout_failures">
+/// Per-attempt timeouts before giving up. `0` = no cap.
+/// </param>
+internal record HwCloudAttemptPolicy (
+    /// <summary>
+    /// Total backoff the sequence may sleep, in ms. `0` = unbounded.
+    /// </summary>
+    ulong @budgetMs, 
+    /// <summary>
+    /// Connection-level failures before giving up. `0` = no cap.
+    /// </summary>
+    uint @maxConnectionFailures, 
+    /// <summary>
+    /// Per-attempt timeouts before giving up. `0` = no cap.
+    /// </summary>
+    uint @maxTimeoutFailures
+) {
+}
+
+class FfiConverterTypeHwCloudAttemptPolicy: FfiConverterRustBuffer<HwCloudAttemptPolicy> {
+    public static FfiConverterTypeHwCloudAttemptPolicy INSTANCE = new FfiConverterTypeHwCloudAttemptPolicy();
+
+    public override HwCloudAttemptPolicy Read(BigEndianStream stream) {
+        return new HwCloudAttemptPolicy(
+            @budgetMs: FfiConverterUInt64.INSTANCE.Read(stream),
+            @maxConnectionFailures: FfiConverterUInt32.INSTANCE.Read(stream),
+            @maxTimeoutFailures: FfiConverterUInt32.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HwCloudAttemptPolicy value) {
+        return 0
+            + FfiConverterUInt64.INSTANCE.AllocationSize(value.@budgetMs)
+            + FfiConverterUInt32.INSTANCE.AllocationSize(value.@maxConnectionFailures)
+            + FfiConverterUInt32.INSTANCE.AllocationSize(value.@maxTimeoutFailures);
+    }
+
+    public override void Write(HwCloudAttemptPolicy value, BigEndianStream stream) {
+            FfiConverterUInt64.INSTANCE.Write(value.@budgetMs, stream);
+            FfiConverterUInt32.INSTANCE.Write(value.@maxConnectionFailures, stream);
+            FfiConverterUInt32.INSTANCE.Write(value.@maxTimeoutFailures, stream);
+    }
+}
+
+
+
+/// <summary>
+/// Where one sequence stands. Start from [`cloud_attempt_initial_state`] and
+/// pass back the state each step returns.
+/// </summary>
+internal record HwCloudAttemptState (
+    uint @attempt, 
+    ulong @sleptMs, 
+    uint @connectionFailures, 
+    uint @timeoutFailures, 
+    bool @recoveryRequested
+) {
+}
+
+class FfiConverterTypeHwCloudAttemptState: FfiConverterRustBuffer<HwCloudAttemptState> {
+    public static FfiConverterTypeHwCloudAttemptState INSTANCE = new FfiConverterTypeHwCloudAttemptState();
+
+    public override HwCloudAttemptState Read(BigEndianStream stream) {
+        return new HwCloudAttemptState(
+            @attempt: FfiConverterUInt32.INSTANCE.Read(stream),
+            @sleptMs: FfiConverterUInt64.INSTANCE.Read(stream),
+            @connectionFailures: FfiConverterUInt32.INSTANCE.Read(stream),
+            @timeoutFailures: FfiConverterUInt32.INSTANCE.Read(stream),
+            @recoveryRequested: FfiConverterBoolean.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HwCloudAttemptState value) {
+        return 0
+            + FfiConverterUInt32.INSTANCE.AllocationSize(value.@attempt)
+            + FfiConverterUInt64.INSTANCE.AllocationSize(value.@sleptMs)
+            + FfiConverterUInt32.INSTANCE.AllocationSize(value.@connectionFailures)
+            + FfiConverterUInt32.INSTANCE.AllocationSize(value.@timeoutFailures)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@recoveryRequested);
+    }
+
+    public override void Write(HwCloudAttemptState value, BigEndianStream stream) {
+            FfiConverterUInt32.INSTANCE.Write(value.@attempt, stream);
+            FfiConverterUInt64.INSTANCE.Write(value.@sleptMs, stream);
+            FfiConverterUInt32.INSTANCE.Write(value.@connectionFailures, stream);
+            FfiConverterUInt32.INSTANCE.Write(value.@timeoutFailures, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@recoveryRequested, stream);
+    }
+}
+
+
+
+/// <summary>
+/// One step's answer: the action, and the state to pass to the next step.
+/// </summary>
+internal record HwCloudAttemptStep (
+    HwCloudAttemptAction @action, 
+    HwCloudAttemptState @state
+) {
+}
+
+class FfiConverterTypeHwCloudAttemptStep: FfiConverterRustBuffer<HwCloudAttemptStep> {
+    public static FfiConverterTypeHwCloudAttemptStep INSTANCE = new FfiConverterTypeHwCloudAttemptStep();
+
+    public override HwCloudAttemptStep Read(BigEndianStream stream) {
+        return new HwCloudAttemptStep(
+            @action: FfiConverterTypeHwCloudAttemptAction.INSTANCE.Read(stream),
+            @state: FfiConverterTypeHwCloudAttemptState.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HwCloudAttemptStep value) {
+        return 0
+            + FfiConverterTypeHwCloudAttemptAction.INSTANCE.AllocationSize(value.@action)
+            + FfiConverterTypeHwCloudAttemptState.INSTANCE.AllocationSize(value.@state);
+    }
+
+    public override void Write(HwCloudAttemptStep value, BigEndianStream stream) {
+            FfiConverterTypeHwCloudAttemptAction.INSTANCE.Write(value.@action, stream);
+            FfiConverterTypeHwCloudAttemptState.INSTANCE.Write(value.@state, stream);
     }
 }
 
@@ -11557,6 +11756,368 @@ class FfiConverterTypeHwBlockKind: FfiConverterRustBuffer<HwBlockKind> {
     }
 
     public override void Write(HwBlockKind value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
+/// What the app does next.
+/// </summary>
+internal record HwCloudAttemptAction {
+    
+    /// <summary>
+    /// A 2xx: parse the response.
+    /// </summary>
+    public record Accept: HwCloudAttemptAction {}
+    
+    
+    /// <summary>
+    /// Run the recovery hook first when asked, then sleep `delay_ms` and send
+    /// again.
+    /// </summary>
+    public record Retry (
+        ulong @delayMs,
+        bool @runRecoveryHook
+    ) : HwCloudAttemptAction {}
+    
+    public record GiveUp (
+        HwCloudGiveUpReason @reason,
+        HwCloudAttemptFailure @failure
+    ) : HwCloudAttemptAction {}
+    
+
+    
+}
+
+class FfiConverterTypeHwCloudAttemptAction : FfiConverterRustBuffer<HwCloudAttemptAction>{
+    public static FfiConverterRustBuffer<HwCloudAttemptAction> INSTANCE = new FfiConverterTypeHwCloudAttemptAction();
+
+    public override HwCloudAttemptAction Read(BigEndianStream stream) {
+        var value = stream.ReadInt();
+        switch (value) {
+            case 1:
+                return new HwCloudAttemptAction.Accept(
+                );
+            case 2:
+                return new HwCloudAttemptAction.Retry(
+                    FfiConverterUInt64.INSTANCE.Read(stream),
+                    FfiConverterBoolean.INSTANCE.Read(stream)
+                );
+            case 3:
+                return new HwCloudAttemptAction.GiveUp(
+                    FfiConverterTypeHwCloudGiveUpReason.INSTANCE.Read(stream),
+                    FfiConverterTypeHwCloudAttemptFailure.INSTANCE.Read(stream)
+                );
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwCloudAttemptAction.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwCloudAttemptAction value) {
+        switch (value) {
+            case HwCloudAttemptAction.Accept variant_value:
+                return 4;
+            case HwCloudAttemptAction.Retry variant_value:
+                return 4
+                    + FfiConverterUInt64.INSTANCE.AllocationSize(variant_value.@delayMs)
+                    + FfiConverterBoolean.INSTANCE.AllocationSize(variant_value.@runRecoveryHook);
+            case HwCloudAttemptAction.GiveUp variant_value:
+                return 4
+                    + FfiConverterTypeHwCloudGiveUpReason.INSTANCE.AllocationSize(variant_value.@reason)
+                    + FfiConverterTypeHwCloudAttemptFailure.INSTANCE.AllocationSize(variant_value.@failure);
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwCloudAttemptAction.AllocationSize()", value));
+        }
+    }
+
+    public override void Write(HwCloudAttemptAction value, BigEndianStream stream) {
+        switch (value) {
+            case HwCloudAttemptAction.Accept variant_value:
+                stream.WriteInt(1);
+                break;
+            case HwCloudAttemptAction.Retry variant_value:
+                stream.WriteInt(2);
+                FfiConverterUInt64.INSTANCE.Write(variant_value.@delayMs, stream);
+                FfiConverterBoolean.INSTANCE.Write(variant_value.@runRecoveryHook, stream);
+                break;
+            case HwCloudAttemptAction.GiveUp variant_value:
+                stream.WriteInt(3);
+                FfiConverterTypeHwCloudGiveUpReason.INSTANCE.Write(variant_value.@reason, stream);
+                FfiConverterTypeHwCloudAttemptFailure.INSTANCE.Write(variant_value.@failure, stream);
+                break;
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwCloudAttemptAction.Write()", value));
+        }
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
+/// The failure to surface when a sequence gives up.
+/// </summary>
+internal record HwCloudAttemptFailure {
+    
+    /// <summary>
+    /// Run the provider parser over the last response; fill a rate limit's
+    /// missing retry-after from `retry_after_secs`.
+    /// </summary>
+    public record Http (
+        ushort @status,
+        ulong? @retryAfterSecs
+    ) : HwCloudAttemptFailure {}
+    
+    /// <summary>
+    /// No response; `timed_out` = the last failure was a timeout.
+    /// </summary>
+    public record Network (
+        bool @timedOut,
+        uint @failures
+    ) : HwCloudAttemptFailure {}
+    
+    public record AudioFileUnreadable: HwCloudAttemptFailure {}
+    
+    
+
+    
+}
+
+class FfiConverterTypeHwCloudAttemptFailure : FfiConverterRustBuffer<HwCloudAttemptFailure>{
+    public static FfiConverterRustBuffer<HwCloudAttemptFailure> INSTANCE = new FfiConverterTypeHwCloudAttemptFailure();
+
+    public override HwCloudAttemptFailure Read(BigEndianStream stream) {
+        var value = stream.ReadInt();
+        switch (value) {
+            case 1:
+                return new HwCloudAttemptFailure.Http(
+                    FfiConverterUInt16.INSTANCE.Read(stream),
+                    FfiConverterOptionalUInt64.INSTANCE.Read(stream)
+                );
+            case 2:
+                return new HwCloudAttemptFailure.Network(
+                    FfiConverterBoolean.INSTANCE.Read(stream),
+                    FfiConverterUInt32.INSTANCE.Read(stream)
+                );
+            case 3:
+                return new HwCloudAttemptFailure.AudioFileUnreadable(
+                );
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwCloudAttemptFailure.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwCloudAttemptFailure value) {
+        switch (value) {
+            case HwCloudAttemptFailure.Http variant_value:
+                return 4
+                    + FfiConverterUInt16.INSTANCE.AllocationSize(variant_value.@status)
+                    + FfiConverterOptionalUInt64.INSTANCE.AllocationSize(variant_value.@retryAfterSecs);
+            case HwCloudAttemptFailure.Network variant_value:
+                return 4
+                    + FfiConverterBoolean.INSTANCE.AllocationSize(variant_value.@timedOut)
+                    + FfiConverterUInt32.INSTANCE.AllocationSize(variant_value.@failures);
+            case HwCloudAttemptFailure.AudioFileUnreadable variant_value:
+                return 4;
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwCloudAttemptFailure.AllocationSize()", value));
+        }
+    }
+
+    public override void Write(HwCloudAttemptFailure value, BigEndianStream stream) {
+        switch (value) {
+            case HwCloudAttemptFailure.Http variant_value:
+                stream.WriteInt(1);
+                FfiConverterUInt16.INSTANCE.Write(variant_value.@status, stream);
+                FfiConverterOptionalUInt64.INSTANCE.Write(variant_value.@retryAfterSecs, stream);
+                break;
+            case HwCloudAttemptFailure.Network variant_value:
+                stream.WriteInt(2);
+                FfiConverterBoolean.INSTANCE.Write(variant_value.@timedOut, stream);
+                FfiConverterUInt32.INSTANCE.Write(variant_value.@failures, stream);
+                break;
+            case HwCloudAttemptFailure.AudioFileUnreadable variant_value:
+                stream.WriteInt(3);
+                break;
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwCloudAttemptFailure.Write()", value));
+        }
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
+/// What one attempt produced.
+/// </summary>
+internal record HwCloudAttemptOutcome {
+    
+    /// <summary>
+    /// Any HTTP response. `retry_after_secs` is the integer `Retry-After`
+    /// header as parsed by the app (negative = 0).
+    /// </summary>
+    public record Response (
+        ushort @status,
+        string @body,
+        long? @retryAfterSecs
+    ) : HwCloudAttemptOutcome {}
+    
+    public record Transport (
+        HwCloudTransportFailure @failure
+    ) : HwCloudAttemptOutcome {}
+    
+
+    
+}
+
+class FfiConverterTypeHwCloudAttemptOutcome : FfiConverterRustBuffer<HwCloudAttemptOutcome>{
+    public static FfiConverterRustBuffer<HwCloudAttemptOutcome> INSTANCE = new FfiConverterTypeHwCloudAttemptOutcome();
+
+    public override HwCloudAttemptOutcome Read(BigEndianStream stream) {
+        var value = stream.ReadInt();
+        switch (value) {
+            case 1:
+                return new HwCloudAttemptOutcome.Response(
+                    FfiConverterUInt16.INSTANCE.Read(stream),
+                    FfiConverterString.INSTANCE.Read(stream),
+                    FfiConverterOptionalInt64.INSTANCE.Read(stream)
+                );
+            case 2:
+                return new HwCloudAttemptOutcome.Transport(
+                    FfiConverterTypeHwCloudTransportFailure.INSTANCE.Read(stream)
+                );
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwCloudAttemptOutcome.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwCloudAttemptOutcome value) {
+        switch (value) {
+            case HwCloudAttemptOutcome.Response variant_value:
+                return 4
+                    + FfiConverterUInt16.INSTANCE.AllocationSize(variant_value.@status)
+                    + FfiConverterString.INSTANCE.AllocationSize(variant_value.@body)
+                    + FfiConverterOptionalInt64.INSTANCE.AllocationSize(variant_value.@retryAfterSecs);
+            case HwCloudAttemptOutcome.Transport variant_value:
+                return 4
+                    + FfiConverterTypeHwCloudTransportFailure.INSTANCE.AllocationSize(variant_value.@failure);
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwCloudAttemptOutcome.AllocationSize()", value));
+        }
+    }
+
+    public override void Write(HwCloudAttemptOutcome value, BigEndianStream stream) {
+        switch (value) {
+            case HwCloudAttemptOutcome.Response variant_value:
+                stream.WriteInt(1);
+                FfiConverterUInt16.INSTANCE.Write(variant_value.@status, stream);
+                FfiConverterString.INSTANCE.Write(variant_value.@body, stream);
+                FfiConverterOptionalInt64.INSTANCE.Write(variant_value.@retryAfterSecs, stream);
+                break;
+            case HwCloudAttemptOutcome.Transport variant_value:
+                stream.WriteInt(2);
+                FfiConverterTypeHwCloudTransportFailure.INSTANCE.Write(variant_value.@failure, stream);
+                break;
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwCloudAttemptOutcome.Write()", value));
+        }
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
+/// Why a sequence gave up (for the log line).
+/// </summary>
+internal enum HwCloudGiveUpReason: int {
+    
+    Policy,
+    Budget,
+    ConnectionCap,
+    TimeoutCap,
+    LocalFile
+}
+
+class FfiConverterTypeHwCloudGiveUpReason: FfiConverterRustBuffer<HwCloudGiveUpReason> {
+    public static FfiConverterTypeHwCloudGiveUpReason INSTANCE = new FfiConverterTypeHwCloudGiveUpReason();
+
+    public override HwCloudGiveUpReason Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(HwCloudGiveUpReason), value)) {
+            return (HwCloudGiveUpReason)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwCloudGiveUpReason.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwCloudGiveUpReason value) {
+        return 4;
+    }
+
+    public override void Write(HwCloudGiveUpReason value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
+/// A failure with no HTTP response.
+/// </summary>
+internal enum HwCloudTransportFailure: int {
+    
+    /// <summary>
+    /// Refused, reset, DNS, TLS.
+    /// </summary>
+    Connection,
+    /// <summary>
+    /// The per-attempt timeout fired; the caller did not cancel.
+    /// </summary>
+    Timeout,
+    /// <summary>
+    /// The audio file the request streams from could not be read.
+    /// </summary>
+    LocalFile
+}
+
+class FfiConverterTypeHwCloudTransportFailure: FfiConverterRustBuffer<HwCloudTransportFailure> {
+    public static FfiConverterTypeHwCloudTransportFailure INSTANCE = new FfiConverterTypeHwCloudTransportFailure();
+
+    public override HwCloudTransportFailure Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(HwCloudTransportFailure), value)) {
+            return (HwCloudTransportFailure)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwCloudTransportFailure.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwCloudTransportFailure value) {
+        return 4;
+    }
+
+    public override void Write(HwCloudTransportFailure value, BigEndianStream stream) {
         stream.WriteInt((int)value + 1);
     }
 }
@@ -16804,6 +17365,54 @@ internal static class HyperwhisperCoreMethods {
         return FfiConverterString.INSTANCE.Lift(
     _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_hyperwhisper_core_fn_func_build_system_prompt(FfiConverterTypePromptContext.INSTANCE.Lower(@ctx), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The sleep admitted for a core delay: jitter, then the remaining-budget cap.
+    /// `budget_ms == 0` = no cap.
+    /// </summary>
+    public static ulong CloudAttemptAdmittedSleepMs(ulong @coreDelayMs, ulong @sleptMs, ulong @budgetMs, double @jitterUnit) {
+        return FfiConverterUInt64.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_cloud_attempt_admitted_sleep_ms(FfiConverterUInt64.INSTANCE.Lower(@coreDelayMs), FfiConverterUInt64.INSTANCE.Lower(@sleptMs), FfiConverterUInt64.INSTANCE.Lower(@budgetMs), FfiConverterDouble.INSTANCE.Lower(@jitterUnit), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The interactive policy: the 30 s backoff budget, 4 connection failures,
+    /// 2 timeouts.
+    /// </summary>
+    public static HwCloudAttemptPolicy CloudAttemptDefaultPolicy() {
+        return FfiConverterTypeHwCloudAttemptPolicy.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_cloud_attempt_default_policy( ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The state before the first attempt.
+    /// </summary>
+    public static HwCloudAttemptState CloudAttemptInitialState() {
+        return FfiConverterTypeHwCloudAttemptState.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_cloud_attempt_initial_state( ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// One step of the attempt state machine. `jitter_unit` in `0.0..=1.0` (a
+    /// uniform random draw; `0.0` = no jitter) scales a retry delay by
+    /// `1 + unit * 0.3` before the budget cap.
+    /// </summary>
+    public static HwCloudAttemptStep CloudAttemptNext(HwCloudAttemptPolicy @policy, HwCloudAttemptState @state, HwCloudAttemptOutcome @outcome, double @jitterUnit) {
+        return FfiConverterTypeHwCloudAttemptStep.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_cloud_attempt_next(FfiConverterTypeHwCloudAttemptPolicy.INSTANCE.Lower(@policy), FfiConverterTypeHwCloudAttemptState.INSTANCE.Lower(@state), FfiConverterTypeHwCloudAttemptOutcome.INSTANCE.Lower(@outcome), FfiConverterDouble.INSTANCE.Lower(@jitterUnit), ref _status)
 ));
     }
 
