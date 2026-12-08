@@ -3554,6 +3554,82 @@ internal static class Program
                 Assert(checkedRows >= 40, $"only {checkedRows} Windows redirect rows were checked");
             });
 
+            // Replays shared-conformance/redaction-vectors.json (Rust-unification piece 8).
+            // The identifier rewrite SentryService applies to every Windows event field is
+            // the shared Rust core's now (hw_diag::identifiers), so this is the Windows
+            // proof that hyperwhisper_core.dll carries it. Rows shaped like this head's
+            // three identifiers also go through SentryService's own seam. macOS replays the
+            // same file in RedactionVectorTests.swift, Linux in HyperWhisper.Telemetry.Tests,
+            // and Rust in hw-core's tests/redaction_vectors.rs.
+            Run("telemetry redaction rules match shared-conformance vectors", () =>
+            {
+                var repoRoot = new DirectoryInfo(AppContext.BaseDirectory);
+                while (repoRoot is not null && !Directory.Exists(Path.Combine(repoRoot.FullName, "shared-conformance")))
+                    repoRoot = repoRoot.Parent;
+                Assert(repoRoot is not null, "shared-conformance not found above " + AppContext.BaseDirectory);
+                var vectorsPath = Path.Combine(repoRoot!.FullName, "shared-conformance", "redaction-vectors.json");
+                Assert(File.Exists(vectorsPath), $"redaction-vectors.json not found at {vectorsPath}");
+
+                using var vectors = JsonDocument.Parse(File.ReadAllText(vectorsPath));
+                var root = vectors.RootElement;
+                var rows = 0;
+                var seamRows = 0;
+                foreach (var row in root.GetProperty("identifiers").EnumerateArray())
+                {
+                    var ids = row.GetProperty("identifiers");
+                    var directories = ids.GetProperty("directories").EnumerateArray()
+                        .Select(d => new HyperWhisper.SharedCore.PortableRedactionDirectory(
+                            d.GetProperty("path").GetString()!, d.GetProperty("token").GetString()!))
+                        .ToList();
+                    var userName = ids.GetProperty("userName").ValueKind == JsonValueKind.Null
+                        ? null
+                        : ids.GetProperty("userName").GetString();
+                    var userToken = ids.GetProperty("userToken").GetString()!;
+                    var input = row.GetProperty("input").GetString()!;
+                    var expected = row.GetProperty("expected").GetString()!;
+                    var actual = HyperWhisper.SharedCore.SharedCoreBridge.RedactUserIdentifiers(
+                        input,
+                        new HyperWhisper.SharedCore.PortableUserIdentifiers(directories, userName, userToken));
+                    Assert(actual == expected, $"identifiers '{input}': expected '{expected}', got '{actual}'");
+                    rows++;
+
+                    var profiles = directories.Where(d => d.Token == "%USERPROFILE%").ToList();
+                    var localAppData = directories.Where(d => d.Token == "%LOCALAPPDATA%").ToList();
+                    if (userToken == "%USER%" && profiles.Count <= 1 && localAppData.Count <= 1
+                        && profiles.Count + localAppData.Count == directories.Count)
+                    {
+                        var viaSeam = SentryService.RedactUserIdentifiers(
+                            input, profiles.SingleOrDefault()?.Path, localAppData.SingleOrDefault()?.Path, userName);
+                        Assert(viaSeam == expected, $"SentryService seam '{input}': expected '{expected}', got '{viaSeam}'");
+                        seamRows++;
+                    }
+                }
+                Assert(rows > 20, $"only {rows} identifier rows were checked");
+                Assert(seamRows > 5, $"only {seamRows} identifier rows went through the SentryService seam");
+
+                foreach (var row in root.GetProperty("freeText").EnumerateArray())
+                {
+                    var input = row.GetProperty("input").GetString()!;
+                    var expected = row.GetProperty("expected").GetString()!;
+                    var actual = HyperWhisper.SharedCore.SharedCoreBridge.RedactCredentials(input);
+                    Assert(actual == expected, $"freeText row: expected '{expected}', got '{actual}'");
+                }
+                foreach (var row in root.GetProperty("logLine").EnumerateArray())
+                {
+                    var input = row.GetProperty("input").GetString()!;
+                    var expected = row.GetProperty("expected").GetString()!;
+                    var actual = HyperWhisper.SharedCore.SharedCoreBridge.RedactLogLine(input);
+                    Assert(actual == expected, $"logLine '{input}': expected '{expected}', got '{actual}'");
+                }
+                foreach (var row in root.GetProperty("contentExtraKey").EnumerateArray())
+                {
+                    var key = row.GetProperty("key").GetString()!;
+                    var expected = row.GetProperty("expected").GetBoolean();
+                    Assert(HyperWhisper.SharedCore.SharedCoreBridge.RedactionIsContentExtraKey(key) == expected,
+                        $"contentExtraKey '{key}': expected {expected}");
+                }
+            });
+
             // Replays shared-conformance/vocabulary-transfer-vectors.json through the
             // reader and writer THIS head's VocabularyService calls (#2409). Since the
             // format moved into the shared Rust core (hw_text::vocab_transfer), this is
