@@ -320,6 +320,7 @@ dependencies = [
  "hw-net",
  "hw-phonetic",
  "hw-releasenotes",
+ "hw-settings",
  "hw-stats",
  "hw-text",
  "serde",
@@ -374,6 +375,14 @@ dependencies = [
 [[package]]
 name = "hw-releasenotes"
 version = "0.1.0"
+
+[[package]]
+name = "hw-settings"
+version = "0.1.0"
+dependencies = [
+ "hw-backup",
+ "serde_json",
+]
 
 [[package]]
 name = "hw-stats"
