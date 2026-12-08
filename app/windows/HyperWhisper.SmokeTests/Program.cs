@@ -3560,6 +3560,37 @@ internal static class Program
                 Assert(checkedRows >= 40, $"only {checkedRows} Windows redirect rows were checked");
             });
 
+            // Replays shared-conformance/live-only-models.json through THIS head's
+            // CloudSttCatalog.LiveOnlyModelIds / IsLiveOnlyModel, which ask the shared
+            // core (hw_catalog::model_redirect) in hyperwhisper_core.dll. macOS replays
+            // the same file in GeminiTranscribeCrossPlatformTests.swift.
+            Run("live-only cloud STT models match shared-conformance vectors", () =>
+            {
+                var repoRoot = new DirectoryInfo(AppContext.BaseDirectory);
+                while (repoRoot is not null && !Directory.Exists(Path.Combine(repoRoot.FullName, "shared-conformance")))
+                    repoRoot = repoRoot.Parent;
+                Assert(repoRoot is not null, "shared-conformance not found above " + AppContext.BaseDirectory);
+                var vectorsPath = Path.Combine(repoRoot!.FullName, "shared-conformance", "live-only-models.json");
+                Assert(File.Exists(vectorsPath), $"live-only-models.json not found at {vectorsPath}");
+
+                using var vectors = JsonDocument.Parse(File.ReadAllText(vectorsPath));
+                var liveOnly = vectors.RootElement.GetProperty("liveOnlyModelIds").EnumerateArray()
+                    .Select(id => id.GetString()!).ToArray();
+                var notLiveOnly = vectors.RootElement.GetProperty("notLiveOnly").EnumerateArray()
+                    .Select(id => id.GetString()!).ToArray();
+                Assert(liveOnly.Length > 0 && notLiveOnly.Length > 0, "live-only-models.json looks truncated");
+
+                Assert(CloudSttCatalog.LiveOnlyModelIds.SetEquals(liveOnly),
+                    $"LiveOnlyModelIds is {{{string.Join(", ", CloudSttCatalog.LiveOnlyModelIds)}}}, the vectors say {{{string.Join(", ", liveOnly)}}}");
+                foreach (var id in liveOnly)
+                    Assert(CloudSttCatalog.IsLiveOnlyModel(id), $"{id} must be live-only");
+                foreach (var id in notLiveOnly)
+                {
+                    Assert(!CloudSttCatalog.IsLiveOnlyModel(id), $"{id} must not be live-only");
+                    Assert(!CloudSttCatalog.LiveOnlyModelIds.Contains(id), $"LiveOnlyModelIds contains {id}");
+                }
+            });
+
             // Replays shared-conformance/vocabulary-transfer-vectors.json through the
             // reader and writer THIS head's VocabularyService calls (#2409). Since the
             // format moved into the shared Rust core (hw_text::vocab_transfer), this is
