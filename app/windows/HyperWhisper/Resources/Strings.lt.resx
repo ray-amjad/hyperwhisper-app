@@ -2035,6 +2035,12 @@ You can re-download it later.</value>
   <data name="settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
     <value>Keep a quiet idle input stream open between recordings to reduce startup delay, especially with Bluetooth microphones.</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Pašalinti tylos prieš transkripciją</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Automatiškai aptinka ir pašalina pradinę ir galinę tylą naudodama AI balso aptikimą. Tai gali pagerinti transkriptsiniu tikslumą ir sumažinti apdorojimo laiką.</value>
+  </data>
   <data name="settings.sound.microphone.subtitle" xml:space="preserve">
     <value>Naudoja tik HyperWhisper. Įsimenama ir paleidus iš naujo.</value>
   </data>

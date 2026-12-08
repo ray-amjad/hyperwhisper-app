@@ -2556,6 +2556,7 @@ public partial class MainViewModel : ViewModelBase
         _activeTranscriptionCts = transcriptionCts;
         Transcript? transcript = null;
         string? permanentAudioPath = null;
+        string? trimmedAudioPath = null;
         var transcriptDeleted = false;
         _ = WarnOnSlowTranscriptionAsync(recordingMode, hangCts.Token);
 
@@ -2632,13 +2633,24 @@ public partial class MainViewModel : ViewModelBase
                 LoggingService.Warn($"TranscriptionFlow: Unable to log audio file info: {ex.Message}");
             }
 
+            // VAD SILENCE TRIMMING (Remove silence before transcription), as macOS
+            // RecordingTranscriptionFlow+StopRecording: recordings of 30 s or more are
+            // transcribed from a copy with the silence removed. Any failure, or a trim
+            // that does not pass the macOS checks, transcribes the original.
+            var silenceTrim = await SilenceTrimService.TrimForTranscriptionAsync(
+                permanentAudioPath, RecordingDuration.TotalSeconds, "Recording", transcriptionCts.Token);
+            trimmedAudioPath = silenceTrim.TrimmedAudioPath;
+            transcriptionCts.Token.ThrowIfCancellationRequested();
+
             // HISTORY INTEGRATION - STEP 2: Create processing transcript immediately
             // This appears in History view with "Processing..." status right away.
             // Off the UI thread (#1589): a locked database makes the insert wait 30 s.
+            // The trimmed path is saved with the row, so its delete removes both files.
             transcript = await CreateProcessingTranscriptOffUiThreadAsync(
                 RecordingDuration.TotalSeconds,
                 recordingMode.Name,
-                permanentAudioPath);
+                permanentAudioPath,
+                trimmedAudioPath);
             transcriptionCts.Token.ThrowIfCancellationRequested();
 
             LoggingService.LogPerformanceMarker("TranscriptionFlow", "Transcription start");
@@ -2655,9 +2667,9 @@ public partial class MainViewModel : ViewModelBase
             }
 
             var result = TranscribeRecordingOverride != null
-                ? await TranscribeRecordingOverride(permanentAudioPath, recordingMode)
+                ? await TranscribeRecordingOverride(silenceTrim.TranscriptionPath, recordingMode)
                 : await _transcriptionOrchestrator.TranscribeAsync(
-                    permanentAudioPath,
+                    silenceTrim.TranscriptionPath,
                     recordingMode,
                     vocabulary,
                     localTranscriptionProvider: GetLocalProvider(recordingMode),
@@ -2669,7 +2681,7 @@ public partial class MainViewModel : ViewModelBase
                     // is the PRIMARY target of the sub-120s sync fast path (the
                     // most latency-sensitive flow), so it must forward the known
                     // duration the same way the file-import call site does.
-                    knownDurationSeconds: RecordingDuration.TotalSeconds);
+                    knownDurationSeconds: silenceTrim.TranscriptionDurationSeconds);
             transcriptionCts.Token.ThrowIfCancellationRequested();
             if (ReferenceEquals(_activeTranscriptionCts, transcriptionCts))
             {
@@ -2797,6 +2809,8 @@ public partial class MainViewModel : ViewModelBase
             else if (!string.IsNullOrEmpty(permanentAudioPath))
             {
                 HistoryService.Instance.DeleteAudioFile(permanentAudioPath);
+                // No row owns the trimmed copy yet.
+                HistoryService.Instance.DeleteAudioFile(trimmedAudioPath);
             }
         }
         catch (Exception ex)
@@ -3345,10 +3359,10 @@ public partial class MainViewModel : ViewModelBase
     /// transcribe and paste as usual: the returned transcript is usable either way.
     /// </summary>
     private async Task<Transcript> CreateProcessingTranscriptOffUiThreadAsync(
-        double durationSeconds, string? modeName, string? audioFilePath)
+        double durationSeconds, string? modeName, string? audioFilePath, string? trimmedAudioFilePath = null)
     {
         var insert = await HistoryService.Instance.CreateProcessingTranscriptAsync(
-            durationSeconds, modeName, audioFilePath);
+            durationSeconds, modeName, audioFilePath, trimmedAudioFilePath);
         if (HistorySavedLaterToast(insert) is { } toast)
         {
             ShowErrorToastRequested?.Invoke(this, toast);

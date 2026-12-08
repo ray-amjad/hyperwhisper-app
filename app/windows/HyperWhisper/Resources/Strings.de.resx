@@ -2035,6 +2035,12 @@ Sie können es später erneut herunterladen.</value>
   <data name="settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
     <value>Zwischen den Aufnahmen einen stillen Eingabestrom offen halten, um die Startverzögerung zu verringern, besonders bei Bluetooth-Mikrofonen.</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Entfernen Sie die Stille vor der Transkription</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Erkennt und entfernt automatisch vorangehende und nachgestellte Stille mithilfe der KI-Spracherkennung. Dies kann die Transkriptionsgenauigkeit verbessern und die Verarbeitungszeit verkürzen.</value>
+  </data>
   <data name="settings.sound.microphone.subtitle" xml:space="preserve">
     <value>Wird nur von HyperWhisper verwendet. Bleibt nach einem Neustart erhalten.</value>
   </data>

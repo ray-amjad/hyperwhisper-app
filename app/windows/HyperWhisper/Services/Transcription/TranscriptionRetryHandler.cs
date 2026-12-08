@@ -141,6 +141,11 @@ public class TranscriptionRetryHandler : IDisposable
         // Update UI state
         transcript.IsRetrying = true;
 
+        // The silence-trimmed copy this retry made, if any. Recorded on the row whether the
+        // retry succeeds or fails, as macOS TranscriptionRetryController does, so the row's
+        // delete removes it.
+        string? trimmedAudioPath = null;
+
         try
         {
             // Ensure local model is loaded for local modes. A Parakeet lease keeps the
@@ -165,8 +170,17 @@ public class TranscriptionRetryHandler : IDisposable
                 ? VocabularyService.Instance.GetVocabularyWords(100)
                 : null;
 
+            // VAD SILENCE TRIMMING (Remove silence before transcription), as macOS
+            // TranscriptionRetryController: the retry trims the original audio again with
+            // the current setting. Nothing is trimmed for a row under 30 s, an M4A row, or
+            // with the setting off; the original is transcribed then.
+            var silenceTrim = await SilenceTrimService.TrimForTranscriptionAsync(
+                transcript.AudioFilePath!, transcript.Duration, "Retry", cancellationToken);
+            trimmedAudioPath = silenceTrim.TrimmedAudioPath;
+            cancellationToken.ThrowIfCancellationRequested();
+
             var result = await _transcribe(
-                transcript.AudioFilePath!,
+                silenceTrim.TranscriptionPath,
                 mode,
                 vocabulary,
                 localProvider,
@@ -174,7 +188,7 @@ public class TranscriptionRetryHandler : IDisposable
                 cancellationToken);
 
             // Update transcript entity with success
-            UpdateTranscriptSuccess(transcript, mode, result);
+            UpdateTranscriptSuccess(transcript, mode, result, trimmedAudioPath);
 
             LoggingService.Info($"TranscriptionRetryHandler: Retry successful for transcript {transcript.Id}");
 
@@ -183,7 +197,7 @@ public class TranscriptionRetryHandler : IDisposable
         catch (Exception ex)
         {
             // Update transcript entity with failure
-            UpdateTranscriptFailure(transcript, ex);
+            UpdateTranscriptFailure(transcript, ex, trimmedAudioPath);
 
             LoggingService.Error($"TranscriptionRetryHandler: Retry failed for transcript {transcript.Id}: {ex.Message}");
             throw;
@@ -254,9 +268,10 @@ public class TranscriptionRetryHandler : IDisposable
         return await _parakeetTranscriptionService.ReloadWhenIdleAsync(modelInfo.Id, modelDir, language, cancellationToken);
     }
 
-    private void UpdateTranscriptSuccess(TranscriptViewModel transcript, Mode mode, TranscriptionResult result)
+    private void UpdateTranscriptSuccess(TranscriptViewModel transcript, Mode mode, TranscriptionResult result, string? trimmedAudioPath)
     {
         var entity = transcript.ToEntity();
+        var replacedTrim = RecordTrimmedAudio(entity, trimmedAudioPath);
         entity.Text = result.FinalText;
         entity.TranscribedText = result.RawText;
         entity.PostProcessedText = result.PostProcessedText;
@@ -269,6 +284,7 @@ public class TranscriptionRetryHandler : IDisposable
         entity.Mode = mode.Name;
 
         _saveTranscript(entity);
+        DeleteReplacedTrim(replacedTrim);
 
         // Update view model to reflect changes immediately
         transcript.Text = result.FinalText;
@@ -283,13 +299,14 @@ public class TranscriptionRetryHandler : IDisposable
         transcript.Mode = mode.Name;
     }
 
-    private void UpdateTranscriptFailure(TranscriptViewModel transcript, Exception ex)
+    private void UpdateTranscriptFailure(TranscriptViewModel transcript, Exception ex, string? trimmedAudioPath)
     {
         var failureMessage = ex is TranscriptionException txEx
             ? txEx.GetUserMessage()
             : ex.Message;
 
         var entity = transcript.ToEntity();
+        var replacedTrim = RecordTrimmedAudio(entity, trimmedAudioPath);
         entity.Status = TranscriptStatus.Failed;
         entity.FailedReason = failureMessage;
         entity.Text = $"Transcription failed: {failureMessage}";
@@ -297,6 +314,7 @@ public class TranscriptionRetryHandler : IDisposable
         entity.LastRetryDate = DateTime.UtcNow;
 
         _saveTranscript(entity);
+        DeleteReplacedTrim(replacedTrim);
 
         // Update view model to reflect changes immediately
         transcript.Status = TranscriptStatus.Failed;
@@ -304,6 +322,28 @@ public class TranscriptionRetryHandler : IDisposable
         transcript.Text = $"Transcription failed: {failureMessage}";
         transcript.RetryCount++;
         transcript.LastRetryDate = DateTime.UtcNow;
+    }
+
+    /// <summary>
+    /// Points the row at this retry's trimmed copy. Returns the copy an earlier attempt left,
+    /// which no row names once the save lands; null when nothing was replaced. A retry that
+    /// trimmed nothing leaves the row's earlier copy as it is, as macOS does.
+    /// </summary>
+    private static string? RecordTrimmedAudio(Transcript entity, string? trimmedAudioPath)
+    {
+        if (trimmedAudioPath == null) return null;
+        var previous = entity.TrimmedAudioFilePath;
+        entity.TrimmedAudioFilePath = trimmedAudioPath;
+        return string.IsNullOrEmpty(previous)
+               || string.Equals(previous, trimmedAudioPath, StringComparison.OrdinalIgnoreCase)
+               || string.Equals(previous, entity.AudioFilePath, StringComparison.OrdinalIgnoreCase)
+            ? null
+            : previous;
+    }
+
+    private static void DeleteReplacedTrim(string? replacedTrim)
+    {
+        if (replacedTrim != null) HistoryService.Instance.DeleteAudioFile(replacedTrim);
     }
 
     // =========================================================================

@@ -365,9 +365,15 @@ public class HistoryService
     /// blocking the dispatcher. The row is built here, on the caller's thread, so its
     /// placeholder text uses the caller's UI culture.
     /// </summary>
-    public Task<HistoryInsertResult> CreateProcessingTranscriptAsync(double duration, string? modeName, string? audioFilePath)
+    /// <param name="trimmedAudioFilePath">
+    /// The silence-trimmed copy the job transcribes (Remove silence before transcription), saved
+    /// with the row so a delete or auto-delete removes it with the original.
+    /// </param>
+    public Task<HistoryInsertResult> CreateProcessingTranscriptAsync(
+        double duration, string? modeName, string? audioFilePath, string? trimmedAudioFilePath = null)
     {
         var transcript = NewProcessingTranscript(duration, modeName, audioFilePath);
+        transcript.TrimmedAudioFilePath = trimmedAudioFilePath;
         return Task.Run(() => InsertProcessingTranscript(transcript));
     }
 

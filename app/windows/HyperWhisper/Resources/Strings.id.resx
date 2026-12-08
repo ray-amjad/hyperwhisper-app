@@ -2035,6 +2035,12 @@ Anda dapat mengunduhnya lagi nanti.</value>
   <data name="settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
     <value>Biarkan aliran input senyap tetap terbuka di antara rekaman untuk mengurangi jeda saat mulai, terutama dengan mikrofon Bluetooth.</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Hapus keheningan sebelum transkripsi</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Secara otomatis mendeteksi dan menghapus keheningan awal dan akhir menggunakan deteksi suara AI. Ini dapat meningkatkan akurasi transkripsi dan mengurangi waktu pemrosesan.</value>
+  </data>
   <data name="settings.sound.microphone.subtitle" xml:space="preserve">
     <value>Hanya digunakan oleh HyperWhisper. Tetap diingat setelah dimulai ulang.</value>
   </data>

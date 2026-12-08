@@ -2035,6 +2035,12 @@ Daha sonra yeniden indirebilirsiniz.</value>
   <data name="settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
     <value>Başlatma gecikmesini azaltmak için kayıtlar arasında sessiz bir boşta giriş akışını açık tutun; özellikle Bluetooth mikrofonlarda faydalıdır.</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Transkripsiyon öncesi sessizliği kaldır</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Yapay zeka ses tespitini kullanarak öncü ve izleyen sessizliği otomatik olarak algılar ve kaldırır. Bu, transkripsiyon doğruluğunu iyileştirebilir ve işlem süresini azaltabilir.</value>
+  </data>
   <data name="settings.sound.microphone.subtitle" xml:space="preserve">
     <value>Yalnızca HyperWhisper tarafından kullanılır. Yeniden başlatmadan sonra hatırlanır.</value>
   </data>

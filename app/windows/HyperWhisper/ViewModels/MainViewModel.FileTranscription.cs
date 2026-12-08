@@ -254,6 +254,7 @@ public partial class MainViewModel
 
         Transcript? transcript = null;
         string? permanentPath = null;
+        string? trimmedPath = null;
         string? convertedTempPath = null;
         bool ownsPathForTranscription = false;
         double duration = 0;
@@ -319,9 +320,20 @@ public partial class MainViewModel
             permanentPath = HistoryService.Instance.SaveAudioFile(pathForTranscription, ownsPathForTranscription);
             LoggingService.Info($"TranscribeFileAsync: Audio saved ({permanentPath}, {fileInfo.Length:N0} bytes, {duration:F2}s)");
 
-            // STEP 7: Create processing transcript, off the UI thread (#1589)
+            // STEP 6b: VAD SILENCE TRIMMING (Remove silence before transcription), as macOS
+            // FileTranscriptionFlow: imports of 30 s or more are transcribed from a copy with
+            // the silence removed, written next to the saved import. Only 16 kHz mono 16-bit
+            // PCM WAV can be trimmed: every local-mode import (converted above) and a cloud-mode
+            // import that already is one. Anything else transcribes the original.
+            var silenceTrim = await SilenceTrimService.TrimForTranscriptionAsync(
+                permanentPath, duration, "FileImport", transcriptionCts.Token);
+            trimmedPath = silenceTrim.TrimmedAudioPath;
+            transcriptionCts.Token.ThrowIfCancellationRequested();
+
+            // STEP 7: Create processing transcript, off the UI thread (#1589). The trimmed
+            // path is saved with the row, so its delete removes both files.
             transcript = await CreateProcessingTranscriptOffUiThreadAsync(
-                duration, mode.Name, permanentPath);
+                duration, mode.Name, permanentPath, trimmedPath);
 
             // STEP 8: Transcribing stage (15-85%) - Start slow animation to 80%
             // (will be cut short when transcription completes; a job that outlasts
@@ -330,14 +342,15 @@ public partial class MainViewModel
 
             var vocabulary = _vocabularyService.GetVocabularyWords(100);
             var result = await _transcriptionOrchestrator.TranscribeAsync(
-                permanentPath, mode, vocabulary,
+                silenceTrim.TranscriptionPath, mode, vocabulary,
                 localTranscriptionProvider: GetLocalProvider(mode),
                 cancellationToken: transcriptionCts.Token,
                 // Already probed above (STEP 5) via NAudio for the same audio
                 // content (permanentPath is a byte-identical copy of
                 // pathForTranscription) — avoids AssemblyAIService re-reading
                 // the file a second time just for its sync-eligibility gate.
-                knownDurationSeconds: duration);
+                // A trimmed copy reports its own (shorter) duration.
+                knownDurationSeconds: silenceTrim.TranscriptionDurationSeconds);
             transcriptionCts.Token.ThrowIfCancellationRequested();
 
             // STEP 9: Finishing stage (85-100%) - Update transcript with results
@@ -436,6 +449,8 @@ public partial class MainViewModel
             else if (!string.IsNullOrEmpty(permanentPath))
             {
                 HistoryService.Instance.DeleteAudioFile(permanentPath);
+                // No row owns the trimmed copy yet.
+                HistoryService.Instance.DeleteAudioFile(trimmedPath);
             }
         }
         catch (Exception ex)

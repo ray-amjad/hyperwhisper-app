@@ -1896,6 +1896,12 @@
   <data name="settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
     <value>在两次录音之间保持一路静默的输入流，以减少启动延迟，对蓝牙麦克风尤其有效。</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>转写前移除静音</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>使用 AI 语音检测自动去除前后静音，可提高转写准确度并缩短处理时间。</value>
+  </data>
   <data name="settings.sound.microphone.subtitle" xml:space="preserve">
     <value>仅供 HyperWhisper 使用。重启后仍会保留。</value>
   </data>
