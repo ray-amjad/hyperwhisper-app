@@ -6978,6 +6978,445 @@ public func FfiConverterTypeHwRun_lower(_ value: HwRun) -> RustBuffer {
 
 
 /**
+ * A value a platform's reader accepts from its store beyond its own spelling
+ * (`hw_settings::ReadAlias`).
+ */
+public struct HwSettingReadAlias {
+    public var platform: HwSettingPlatform
+    public var stored: String
+    public var canonical: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(platform: HwSettingPlatform, stored: String, canonical: String) {
+        self.platform = platform
+        self.stored = stored
+        self.canonical = canonical
+    }
+}
+
+
+
+extension HwSettingReadAlias: Equatable, Hashable {
+    public static func ==(lhs: HwSettingReadAlias, rhs: HwSettingReadAlias) -> Bool {
+        if lhs.platform != rhs.platform {
+            return false
+        }
+        if lhs.stored != rhs.stored {
+            return false
+        }
+        if lhs.canonical != rhs.canonical {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(platform)
+        hasher.combine(stored)
+        hasher.combine(canonical)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwSettingReadAlias: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwSettingReadAlias {
+        return
+            try HwSettingReadAlias(
+                platform: FfiConverterTypeHwSettingPlatform.read(from: &buf), 
+                stored: FfiConverterString.read(from: &buf), 
+                canonical: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwSettingReadAlias, into buf: inout [UInt8]) {
+        FfiConverterTypeHwSettingPlatform.write(value.platform, into: &buf)
+        FfiConverterString.write(value.stored, into: &buf)
+        FfiConverterString.write(value.canonical, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwSettingReadAlias_lift(_ buf: RustBuffer) throws -> HwSettingReadAlias {
+    return try FfiConverterTypeHwSettingReadAlias.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwSettingReadAlias_lower(_ value: HwSettingReadAlias) -> RustBuffer {
+    return FfiConverterTypeHwSettingReadAlias.lower(value)
+}
+
+
+/**
+ * One row of the settings registry (`hw_settings::SettingSpec`).
+ */
+public struct HwSettingSpec {
+    public var key: String
+    /**
+     * `hw_settings::SettingGroup::as_str`: `general`, `shortcuts`, ...
+     */
+    public var group: String
+    public var kind: HwSettingType
+    public var access: HwSettingAccess
+    public var nullable: Bool
+    public var min: Double?
+    public var max: Double?
+    public var allowed: [HwSettingSpelling]
+    /**
+     * Platforms that store this enum as its integer (Windows `ThemeMode`).
+     */
+    public var intEnumPlatforms: [HwSettingPlatform]
+    /**
+     * Platforms whose reader ignores case when it reads an enum value.
+     */
+    public var caseInsensitiveReadPlatforms: [HwSettingPlatform]
+    /**
+     * Platforms whose reader trims an enum value before matching it.
+     */
+    public var trimmedReadPlatforms: [HwSettingPlatform]
+    public var readAliases: [HwSettingReadAlias]
+    /**
+     * Platforms that store "not set" as `false` (a cleared macOS shortcut).
+     */
+    public var nullAsFalsePlatforms: [HwSettingPlatform]
+    public var macosKey: String?
+    public var windowsKey: String?
+    public var linuxKey: String?
+    public var macosDefault: HwSettingValue?
+    public var windowsDefault: HwSettingValue?
+    public var linuxDefault: HwSettingValue?
+    public var backupCategory: String?
+    public var backupKey: String?
+    public var defaultDrift: Bool
+    public var spellingDrift: Bool
+    public var note: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(key: String, 
+        /**
+         * `hw_settings::SettingGroup::as_str`: `general`, `shortcuts`, ...
+         */group: String, kind: HwSettingType, access: HwSettingAccess, nullable: Bool, min: Double?, max: Double?, allowed: [HwSettingSpelling], 
+        /**
+         * Platforms that store this enum as its integer (Windows `ThemeMode`).
+         */intEnumPlatforms: [HwSettingPlatform], 
+        /**
+         * Platforms whose reader ignores case when it reads an enum value.
+         */caseInsensitiveReadPlatforms: [HwSettingPlatform], 
+        /**
+         * Platforms whose reader trims an enum value before matching it.
+         */trimmedReadPlatforms: [HwSettingPlatform], readAliases: [HwSettingReadAlias], 
+        /**
+         * Platforms that store "not set" as `false` (a cleared macOS shortcut).
+         */nullAsFalsePlatforms: [HwSettingPlatform], macosKey: String?, windowsKey: String?, linuxKey: String?, macosDefault: HwSettingValue?, windowsDefault: HwSettingValue?, linuxDefault: HwSettingValue?, backupCategory: String?, backupKey: String?, defaultDrift: Bool, spellingDrift: Bool, note: String) {
+        self.key = key
+        self.group = group
+        self.kind = kind
+        self.access = access
+        self.nullable = nullable
+        self.min = min
+        self.max = max
+        self.allowed = allowed
+        self.intEnumPlatforms = intEnumPlatforms
+        self.caseInsensitiveReadPlatforms = caseInsensitiveReadPlatforms
+        self.trimmedReadPlatforms = trimmedReadPlatforms
+        self.readAliases = readAliases
+        self.nullAsFalsePlatforms = nullAsFalsePlatforms
+        self.macosKey = macosKey
+        self.windowsKey = windowsKey
+        self.linuxKey = linuxKey
+        self.macosDefault = macosDefault
+        self.windowsDefault = windowsDefault
+        self.linuxDefault = linuxDefault
+        self.backupCategory = backupCategory
+        self.backupKey = backupKey
+        self.defaultDrift = defaultDrift
+        self.spellingDrift = spellingDrift
+        self.note = note
+    }
+}
+
+
+
+extension HwSettingSpec: Equatable, Hashable {
+    public static func ==(lhs: HwSettingSpec, rhs: HwSettingSpec) -> Bool {
+        if lhs.key != rhs.key {
+            return false
+        }
+        if lhs.group != rhs.group {
+            return false
+        }
+        if lhs.kind != rhs.kind {
+            return false
+        }
+        if lhs.access != rhs.access {
+            return false
+        }
+        if lhs.nullable != rhs.nullable {
+            return false
+        }
+        if lhs.min != rhs.min {
+            return false
+        }
+        if lhs.max != rhs.max {
+            return false
+        }
+        if lhs.allowed != rhs.allowed {
+            return false
+        }
+        if lhs.intEnumPlatforms != rhs.intEnumPlatforms {
+            return false
+        }
+        if lhs.caseInsensitiveReadPlatforms != rhs.caseInsensitiveReadPlatforms {
+            return false
+        }
+        if lhs.trimmedReadPlatforms != rhs.trimmedReadPlatforms {
+            return false
+        }
+        if lhs.readAliases != rhs.readAliases {
+            return false
+        }
+        if lhs.nullAsFalsePlatforms != rhs.nullAsFalsePlatforms {
+            return false
+        }
+        if lhs.macosKey != rhs.macosKey {
+            return false
+        }
+        if lhs.windowsKey != rhs.windowsKey {
+            return false
+        }
+        if lhs.linuxKey != rhs.linuxKey {
+            return false
+        }
+        if lhs.macosDefault != rhs.macosDefault {
+            return false
+        }
+        if lhs.windowsDefault != rhs.windowsDefault {
+            return false
+        }
+        if lhs.linuxDefault != rhs.linuxDefault {
+            return false
+        }
+        if lhs.backupCategory != rhs.backupCategory {
+            return false
+        }
+        if lhs.backupKey != rhs.backupKey {
+            return false
+        }
+        if lhs.defaultDrift != rhs.defaultDrift {
+            return false
+        }
+        if lhs.spellingDrift != rhs.spellingDrift {
+            return false
+        }
+        if lhs.note != rhs.note {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(key)
+        hasher.combine(group)
+        hasher.combine(kind)
+        hasher.combine(access)
+        hasher.combine(nullable)
+        hasher.combine(min)
+        hasher.combine(max)
+        hasher.combine(allowed)
+        hasher.combine(intEnumPlatforms)
+        hasher.combine(caseInsensitiveReadPlatforms)
+        hasher.combine(trimmedReadPlatforms)
+        hasher.combine(readAliases)
+        hasher.combine(nullAsFalsePlatforms)
+        hasher.combine(macosKey)
+        hasher.combine(windowsKey)
+        hasher.combine(linuxKey)
+        hasher.combine(macosDefault)
+        hasher.combine(windowsDefault)
+        hasher.combine(linuxDefault)
+        hasher.combine(backupCategory)
+        hasher.combine(backupKey)
+        hasher.combine(defaultDrift)
+        hasher.combine(spellingDrift)
+        hasher.combine(note)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwSettingSpec: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwSettingSpec {
+        return
+            try HwSettingSpec(
+                key: FfiConverterString.read(from: &buf), 
+                group: FfiConverterString.read(from: &buf), 
+                kind: FfiConverterTypeHwSettingType.read(from: &buf), 
+                access: FfiConverterTypeHwSettingAccess.read(from: &buf), 
+                nullable: FfiConverterBool.read(from: &buf), 
+                min: FfiConverterOptionDouble.read(from: &buf), 
+                max: FfiConverterOptionDouble.read(from: &buf), 
+                allowed: FfiConverterSequenceTypeHwSettingSpelling.read(from: &buf), 
+                intEnumPlatforms: FfiConverterSequenceTypeHwSettingPlatform.read(from: &buf), 
+                caseInsensitiveReadPlatforms: FfiConverterSequenceTypeHwSettingPlatform.read(from: &buf), 
+                trimmedReadPlatforms: FfiConverterSequenceTypeHwSettingPlatform.read(from: &buf), 
+                readAliases: FfiConverterSequenceTypeHwSettingReadAlias.read(from: &buf), 
+                nullAsFalsePlatforms: FfiConverterSequenceTypeHwSettingPlatform.read(from: &buf), 
+                macosKey: FfiConverterOptionString.read(from: &buf), 
+                windowsKey: FfiConverterOptionString.read(from: &buf), 
+                linuxKey: FfiConverterOptionString.read(from: &buf), 
+                macosDefault: FfiConverterOptionTypeHwSettingValue.read(from: &buf), 
+                windowsDefault: FfiConverterOptionTypeHwSettingValue.read(from: &buf), 
+                linuxDefault: FfiConverterOptionTypeHwSettingValue.read(from: &buf), 
+                backupCategory: FfiConverterOptionString.read(from: &buf), 
+                backupKey: FfiConverterOptionString.read(from: &buf), 
+                defaultDrift: FfiConverterBool.read(from: &buf), 
+                spellingDrift: FfiConverterBool.read(from: &buf), 
+                note: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwSettingSpec, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.key, into: &buf)
+        FfiConverterString.write(value.group, into: &buf)
+        FfiConverterTypeHwSettingType.write(value.kind, into: &buf)
+        FfiConverterTypeHwSettingAccess.write(value.access, into: &buf)
+        FfiConverterBool.write(value.nullable, into: &buf)
+        FfiConverterOptionDouble.write(value.min, into: &buf)
+        FfiConverterOptionDouble.write(value.max, into: &buf)
+        FfiConverterSequenceTypeHwSettingSpelling.write(value.allowed, into: &buf)
+        FfiConverterSequenceTypeHwSettingPlatform.write(value.intEnumPlatforms, into: &buf)
+        FfiConverterSequenceTypeHwSettingPlatform.write(value.caseInsensitiveReadPlatforms, into: &buf)
+        FfiConverterSequenceTypeHwSettingPlatform.write(value.trimmedReadPlatforms, into: &buf)
+        FfiConverterSequenceTypeHwSettingReadAlias.write(value.readAliases, into: &buf)
+        FfiConverterSequenceTypeHwSettingPlatform.write(value.nullAsFalsePlatforms, into: &buf)
+        FfiConverterOptionString.write(value.macosKey, into: &buf)
+        FfiConverterOptionString.write(value.windowsKey, into: &buf)
+        FfiConverterOptionString.write(value.linuxKey, into: &buf)
+        FfiConverterOptionTypeHwSettingValue.write(value.macosDefault, into: &buf)
+        FfiConverterOptionTypeHwSettingValue.write(value.windowsDefault, into: &buf)
+        FfiConverterOptionTypeHwSettingValue.write(value.linuxDefault, into: &buf)
+        FfiConverterOptionString.write(value.backupCategory, into: &buf)
+        FfiConverterOptionString.write(value.backupKey, into: &buf)
+        FfiConverterBool.write(value.defaultDrift, into: &buf)
+        FfiConverterBool.write(value.spellingDrift, into: &buf)
+        FfiConverterString.write(value.note, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwSettingSpec_lift(_ buf: RustBuffer) throws -> HwSettingSpec {
+    return try FfiConverterTypeHwSettingSpec.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwSettingSpec_lower(_ value: HwSettingSpec) -> RustBuffer {
+    return FfiConverterTypeHwSettingSpec.lower(value)
+}
+
+
+/**
+ * One value of an enum setting and each platform's spelling of it. `None`
+ * means the platform does not offer the value.
+ */
+public struct HwSettingSpelling {
+    public var canonical: String
+    public var macos: String?
+    public var windows: String?
+    public var linux: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(canonical: String, macos: String?, windows: String?, linux: String?) {
+        self.canonical = canonical
+        self.macos = macos
+        self.windows = windows
+        self.linux = linux
+    }
+}
+
+
+
+extension HwSettingSpelling: Equatable, Hashable {
+    public static func ==(lhs: HwSettingSpelling, rhs: HwSettingSpelling) -> Bool {
+        if lhs.canonical != rhs.canonical {
+            return false
+        }
+        if lhs.macos != rhs.macos {
+            return false
+        }
+        if lhs.windows != rhs.windows {
+            return false
+        }
+        if lhs.linux != rhs.linux {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(canonical)
+        hasher.combine(macos)
+        hasher.combine(windows)
+        hasher.combine(linux)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwSettingSpelling: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwSettingSpelling {
+        return
+            try HwSettingSpelling(
+                canonical: FfiConverterString.read(from: &buf), 
+                macos: FfiConverterOptionString.read(from: &buf), 
+                windows: FfiConverterOptionString.read(from: &buf), 
+                linux: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwSettingSpelling, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.canonical, into: &buf)
+        FfiConverterOptionString.write(value.macos, into: &buf)
+        FfiConverterOptionString.write(value.windows, into: &buf)
+        FfiConverterOptionString.write(value.linux, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwSettingSpelling_lift(_ buf: RustBuffer) throws -> HwSettingSpelling {
+    return try FfiConverterTypeHwSettingSpelling.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwSettingSpelling_lower(_ value: HwSettingSpelling) -> RustBuffer {
+    return FfiConverterTypeHwSettingSpelling.lower(value)
+}
+
+
+/**
  * What the head's decode loop counted. Mirrors `no_speech::SignalAccumulation`.
  *
  * `sum_squares` and `peak` are over the absolute amplitude, so both are
@@ -16129,6 +16568,474 @@ extension HwPttTimerAction: Equatable, Hashable {}
 
 
 
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * What kind of thing a setting is (`hw_settings::Access`).
+ */
+
+public enum HwSettingAccess {
+    
+    case setting
+    case secret
+    case osPermission
+    case notSettable
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwSettingAccess: FfiConverterRustBuffer {
+    typealias SwiftType = HwSettingAccess
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwSettingAccess {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .setting
+        
+        case 2: return .secret
+        
+        case 3: return .osPermission
+        
+        case 4: return .notSettable
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwSettingAccess, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .setting:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .secret:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .osPermission:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .notSettable:
+            writeInt(&buf, Int32(4))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwSettingAccess_lift(_ buf: RustBuffer) throws -> HwSettingAccess {
+    return try FfiConverterTypeHwSettingAccess.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwSettingAccess_lower(_ value: HwSettingAccess) -> RustBuffer {
+    return FfiConverterTypeHwSettingAccess.lower(value)
+}
+
+
+
+extension HwSettingAccess: Equatable, Hashable {}
+
+
+
+
+/**
+ * Why a setting value was refused (`hw_settings::SettingError`).
+ */
+public enum HwSettingError {
+
+    
+    
+    case UnknownKey(key: String
+    )
+    case NotOnPlatform(key: String, platform: HwSettingPlatform
+    )
+    case WrongType(key: String, expected: HwSettingType
+    )
+    case OutOfRange(key: String, min: Double?, max: Double?
+    )
+    case NotAllowed(key: String, allowed: [String]
+    )
+    case NullNotAllowed(key: String
+    )
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwSettingError: FfiConverterRustBuffer {
+    typealias SwiftType = HwSettingError
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwSettingError {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+
+        
+
+        
+        case 1: return .UnknownKey(
+            key: try FfiConverterString.read(from: &buf)
+            )
+        case 2: return .NotOnPlatform(
+            key: try FfiConverterString.read(from: &buf), 
+            platform: try FfiConverterTypeHwSettingPlatform.read(from: &buf)
+            )
+        case 3: return .WrongType(
+            key: try FfiConverterString.read(from: &buf), 
+            expected: try FfiConverterTypeHwSettingType.read(from: &buf)
+            )
+        case 4: return .OutOfRange(
+            key: try FfiConverterString.read(from: &buf), 
+            min: try FfiConverterOptionDouble.read(from: &buf), 
+            max: try FfiConverterOptionDouble.read(from: &buf)
+            )
+        case 5: return .NotAllowed(
+            key: try FfiConverterString.read(from: &buf), 
+            allowed: try FfiConverterSequenceString.read(from: &buf)
+            )
+        case 6: return .NullNotAllowed(
+            key: try FfiConverterString.read(from: &buf)
+            )
+
+         default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwSettingError, into buf: inout [UInt8]) {
+        switch value {
+
+        
+
+        
+        
+        case let .UnknownKey(key):
+            writeInt(&buf, Int32(1))
+            FfiConverterString.write(key, into: &buf)
+            
+        
+        case let .NotOnPlatform(key,platform):
+            writeInt(&buf, Int32(2))
+            FfiConverterString.write(key, into: &buf)
+            FfiConverterTypeHwSettingPlatform.write(platform, into: &buf)
+            
+        
+        case let .WrongType(key,expected):
+            writeInt(&buf, Int32(3))
+            FfiConverterString.write(key, into: &buf)
+            FfiConverterTypeHwSettingType.write(expected, into: &buf)
+            
+        
+        case let .OutOfRange(key,min,max):
+            writeInt(&buf, Int32(4))
+            FfiConverterString.write(key, into: &buf)
+            FfiConverterOptionDouble.write(min, into: &buf)
+            FfiConverterOptionDouble.write(max, into: &buf)
+            
+        
+        case let .NotAllowed(key,allowed):
+            writeInt(&buf, Int32(5))
+            FfiConverterString.write(key, into: &buf)
+            FfiConverterSequenceString.write(allowed, into: &buf)
+            
+        
+        case let .NullNotAllowed(key):
+            writeInt(&buf, Int32(6))
+            FfiConverterString.write(key, into: &buf)
+            
+        }
+    }
+}
+
+
+extension HwSettingError: Equatable, Hashable {}
+
+extension HwSettingError: Foundation.LocalizedError {
+    public var errorDescription: String? {
+        String(reflecting: self)
+    }
+}
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * The three desktop apps.
+ */
+
+public enum HwSettingPlatform {
+    
+    case macos
+    case windows
+    case linux
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwSettingPlatform: FfiConverterRustBuffer {
+    typealias SwiftType = HwSettingPlatform
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwSettingPlatform {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .macos
+        
+        case 2: return .windows
+        
+        case 3: return .linux
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwSettingPlatform, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .macos:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .windows:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .linux:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwSettingPlatform_lift(_ buf: RustBuffer) throws -> HwSettingPlatform {
+    return try FfiConverterTypeHwSettingPlatform.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwSettingPlatform_lower(_ value: HwSettingPlatform) -> RustBuffer {
+    return FfiConverterTypeHwSettingPlatform.lower(value)
+}
+
+
+
+extension HwSettingPlatform: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * A setting's value type in canonical form.
+ */
+
+public enum HwSettingType {
+    
+    case bool
+    case int
+    case float
+    case `enum`
+    case string
+    case list
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwSettingType: FfiConverterRustBuffer {
+    typealias SwiftType = HwSettingType
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwSettingType {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .bool
+        
+        case 2: return .int
+        
+        case 3: return .float
+        
+        case 4: return .`enum`
+        
+        case 5: return .string
+        
+        case 6: return .list
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwSettingType, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .bool:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .int:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .float:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .`enum`:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .string:
+            writeInt(&buf, Int32(5))
+        
+        
+        case .list:
+            writeInt(&buf, Int32(6))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwSettingType_lift(_ buf: RustBuffer) throws -> HwSettingType {
+    return try FfiConverterTypeHwSettingType.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwSettingType_lower(_ value: HwSettingType) -> RustBuffer {
+    return FfiConverterTypeHwSettingType.lower(value)
+}
+
+
+
+extension HwSettingType: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * A setting value. `Null` means "not set".
+ */
+
+public enum HwSettingValue {
+    
+    case bool(v: Bool
+    )
+    case int(v: Int64
+    )
+    case float(v: Double
+    )
+    case text(v: String
+    )
+    case null
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwSettingValue: FfiConverterRustBuffer {
+    typealias SwiftType = HwSettingValue
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwSettingValue {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .bool(v: try FfiConverterBool.read(from: &buf)
+        )
+        
+        case 2: return .int(v: try FfiConverterInt64.read(from: &buf)
+        )
+        
+        case 3: return .float(v: try FfiConverterDouble.read(from: &buf)
+        )
+        
+        case 4: return .text(v: try FfiConverterString.read(from: &buf)
+        )
+        
+        case 5: return .null
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwSettingValue, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case let .bool(v):
+            writeInt(&buf, Int32(1))
+            FfiConverterBool.write(v, into: &buf)
+            
+        
+        case let .int(v):
+            writeInt(&buf, Int32(2))
+            FfiConverterInt64.write(v, into: &buf)
+            
+        
+        case let .float(v):
+            writeInt(&buf, Int32(3))
+            FfiConverterDouble.write(v, into: &buf)
+            
+        
+        case let .text(v):
+            writeInt(&buf, Int32(4))
+            FfiConverterString.write(v, into: &buf)
+            
+        
+        case .null:
+            writeInt(&buf, Int32(5))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwSettingValue_lift(_ buf: RustBuffer) throws -> HwSettingValue {
+    return try FfiConverterTypeHwSettingValue.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwSettingValue_lower(_ value: HwSettingValue) -> RustBuffer {
+    return FfiConverterTypeHwSettingValue.lower(value)
+}
+
+
+
+extension HwSettingValue: Equatable, Hashable {}
+
+
+
 
 /**
  * Why a bounded session refused a hypothesis. Mirrors
@@ -17191,6 +18098,30 @@ fileprivate struct FfiConverterOptionTypeHwModeIdentity: FfiConverterRustBuffer 
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeHwSettingSpec: FfiConverterRustBuffer {
+    typealias SwiftType = HwSettingSpec?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeHwSettingSpec.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeHwSettingSpec.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeModelsEntry: FfiConverterRustBuffer {
     typealias SwiftType = ModelsEntry?
 
@@ -17551,6 +18482,30 @@ fileprivate struct FfiConverterOptionTypeHwPttSignal: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeHwSettingValue: FfiConverterRustBuffer {
+    typealias SwiftType = HwSettingValue?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeHwSettingValue.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeHwSettingValue.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionSequenceString: FfiConverterRustBuffer {
     typealias SwiftType = [String]?
 
@@ -17892,6 +18847,81 @@ fileprivate struct FfiConverterSequenceTypeHwRun: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeHwRun.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeHwSettingReadAlias: FfiConverterRustBuffer {
+    typealias SwiftType = [HwSettingReadAlias]
+
+    public static func write(_ value: [HwSettingReadAlias], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeHwSettingReadAlias.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [HwSettingReadAlias] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [HwSettingReadAlias]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeHwSettingReadAlias.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeHwSettingSpec: FfiConverterRustBuffer {
+    typealias SwiftType = [HwSettingSpec]
+
+    public static func write(_ value: [HwSettingSpec], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeHwSettingSpec.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [HwSettingSpec] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [HwSettingSpec]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeHwSettingSpec.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeHwSettingSpelling: FfiConverterRustBuffer {
+    typealias SwiftType = [HwSettingSpelling]
+
+    public static func write(_ value: [HwSettingSpelling], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeHwSettingSpelling.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [HwSettingSpelling] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [HwSettingSpelling]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeHwSettingSpelling.read(from: &buf))
         }
         return seq
     }
@@ -18267,6 +19297,31 @@ fileprivate struct FfiConverterSequenceTypeHwPart: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeHwPart.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeHwSettingPlatform: FfiConverterRustBuffer {
+    typealias SwiftType = [HwSettingPlatform]
+
+    public static func write(_ value: [HwSettingPlatform], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeHwSettingPlatform.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [HwSettingPlatform] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [HwSettingPlatform]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeHwSettingPlatform.read(from: &buf))
         }
         return seq
     }
@@ -20919,6 +21974,72 @@ public func sanitizeVocabularyWord(word: String) -> String {
     )
 })
 }
+/**
+ * The registry row for a canonical key.
+ */
+public func settingsFind(key: String) -> HwSettingSpec? {
+    return try!  FfiConverterOptionTypeHwSettingSpec.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_settings_find(
+        FfiConverterString.lower(key),$0
+    )
+})
+}
+/**
+ * The canonical key a platform's native key name belongs to.
+ */
+public func settingsKeyForNative(platform: HwSettingPlatform, nativeKey: String) -> String? {
+    return try!  FfiConverterOptionString.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_settings_key_for_native(
+        FfiConverterTypeHwSettingPlatform.lower(platform),
+        FfiConverterString.lower(nativeKey),$0
+    )
+})
+}
+/**
+ * Every shared setting, in registry order.
+ */
+public func settingsRegistry() -> [HwSettingSpec] {
+    return try!  FfiConverterSequenceTypeHwSettingSpec.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_settings_registry($0
+    )
+})
+}
+/**
+ * A value as `platform` stores it for `key`, in canonical form, validated.
+ */
+public func settingsToCanonical(platform: HwSettingPlatform, key: String, value: HwSettingValue)throws  -> HwSettingValue {
+    return try  FfiConverterTypeHwSettingValue.lift(try rustCallWithError(FfiConverterTypeHwSettingError.lift) {
+    uniffi_hyperwhisper_core_fn_func_settings_to_canonical(
+        FfiConverterTypeHwSettingPlatform.lower(platform),
+        FfiConverterString.lower(key),
+        FfiConverterTypeHwSettingValue.lower(value),$0
+    )
+})
+}
+/**
+ * A canonical value for `key`, validated, in `platform`'s own spelling.
+ */
+public func settingsToNative(platform: HwSettingPlatform, key: String, value: HwSettingValue)throws  -> HwSettingValue {
+    return try  FfiConverterTypeHwSettingValue.lift(try rustCallWithError(FfiConverterTypeHwSettingError.lift) {
+    uniffi_hyperwhisper_core_fn_func_settings_to_native(
+        FfiConverterTypeHwSettingPlatform.lower(platform),
+        FfiConverterString.lower(key),
+        FfiConverterTypeHwSettingValue.lower(value),$0
+    )
+})
+}
+/**
+ * A canonical value for `key`, accepted and normalised, or the reason it is
+ * refused. Ranges are checked, never clamped.
+ */
+public func settingsValidate(key: String, value: HwSettingValue)throws  -> HwSettingValue {
+    return try  FfiConverterTypeHwSettingValue.lift(try rustCallWithError(FfiConverterTypeHwSettingError.lift) {
+    uniffi_hyperwhisper_core_fn_func_settings_validate(
+        FfiConverterString.lower(key),
+        FfiConverterTypeHwSettingValue.lower(value),$0
+    )
+})
+}
 public func sonioxBuildCreateRequest(params: TranscribeParams, fileId: String)throws  -> HttpRequest {
     return try  FfiConverterTypeHttpRequest.lift(try rustCallWithError(FfiConverterTypeHwTranscriptionError.lift) {
     uniffi_hyperwhisper_core_fn_func_soniox_build_create_request(
@@ -21874,6 +22995,24 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_func_sanitize_vocabulary_word() != 55760) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_settings_find() != 2318) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_settings_key_for_native() != 4499) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_settings_registry() != 32183) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_settings_to_canonical() != 33519) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_settings_to_native() != 48291) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_settings_validate() != 12336) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_func_soniox_build_create_request() != 46958) {
