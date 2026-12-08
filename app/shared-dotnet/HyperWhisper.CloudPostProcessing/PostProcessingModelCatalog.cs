@@ -6,42 +6,33 @@ namespace HyperWhisper.CloudPostProcessing;
 
 public sealed record PostProcessingModel(string Id, string DisplayName);
 
-/// <summary>Linux BYOK registry kept at feature parity with the Windows model picker.</summary>
+/// <summary>
+/// Linux BYOK registry. The rows are the shared core's (<c>hw_catalog::pp_model_list</c>),
+/// read from <c>shared-conformance/pp-model-list.json</c> (<c>order.linux</c>); Windows and
+/// macOS build their pickers from the same function. To add a model, edit that file.
+/// </summary>
 public static class PostProcessingModelCatalog
 {
     private static readonly IReadOnlyDictionary<CloudPostProcessingProvider, PostProcessingModel[]> Models =
-        new Dictionary<CloudPostProcessingProvider, PostProcessingModel[]>
-        {
-            [CloudPostProcessingProvider.OpenAi] =
-            [
-                new("gpt-5.6-luna", "GPT-5.6 Luna"), new("gpt-6-luna", "GPT-6 Luna"),
-                new("gpt-5.2", "GPT-5.2"), new("gpt-5.4-mini", "GPT-5.4 Mini"),
-                new("gpt-5.4", "GPT-5.4"),
-            ],
-            [CloudPostProcessingProvider.Anthropic] =
-            [
-                new("claude-haiku-5-5", "Claude Haiku 5.5"), new("claude-sonnet-5-5", "Claude Sonnet 5.5"),
-                new("claude-sonnet-4-6", "Claude 4.6 Sonnet"), new("claude-sonnet-5", "Claude Sonnet 5"),
-            ],
-            [CloudPostProcessingProvider.Groq] =
-            [
-                new("openai/gpt-oss-120b", "GPT OSS 120B"), new("openai/gpt-oss-20b", "GPT OSS 20B"),
-                new("qwen/qwen3.8-27b", "Qwen 3.8 27B"),
-            ],
-            [CloudPostProcessingProvider.Grok] =
-            [new("grok-4.3", "Grok 4.3"), new("grok-4.5", "Grok 4.5"), new("grok-4.6", "Grok 4.6")],
-            [CloudPostProcessingProvider.Gemini] =
-            [
-                // 3.8 Flash first: ResolveModel falls back to the first row (matches macOS's default).
-                new("gemini-3.8-flash", "Gemini 3.8 Flash"), new("gemini-3.6-flash", "Gemini 3.6 Flash"),
-                new("gemini-2.5-flash-lite", "Gemini 2.5 Flash Lite"), new("gemini-3.5-flash-lite", "Gemini 3.5 Flash Lite"),
-                new("gemini-3.1-pro-preview", "Gemini 3.1 Pro"),
-            ],
-            [CloudPostProcessingProvider.Cerebras] =
-            [new("gpt-oss-120b", "GPT OSS 120B"), new("qwen-3.8-27b", "Qwen 3.8 27B")],
-            [CloudPostProcessingProvider.Mistral] =
-            [new("mistral-small-latest", "Mistral Small"), new("mistral-medium-3-5", "Mistral Medium 3.5")],
-        };
+        SharedCoreBridge.PostProcessingModelRows(PostProcessingRedirectHead.Linux)
+            .Select(row => (Provider: ToProvider(row.Provider), Model: new PostProcessingModel(row.Id, row.DisplayName)))
+            .Where(item => item.Provider is not null)
+            .GroupBy(item => item.Provider!.Value)
+            .ToDictionary(group => group.Key, group => group.Select(item => item.Model).ToArray());
+
+    // The shared list names providers by their macOS raw value. HyperWhisper Cloud and
+    // custom endpoints have no BYOK rows.
+    private static CloudPostProcessingProvider? ToProvider(string provider) => provider switch
+    {
+        "openai" => CloudPostProcessingProvider.OpenAi,
+        "anthropic" => CloudPostProcessingProvider.Anthropic,
+        "groq" => CloudPostProcessingProvider.Groq,
+        "grok" => CloudPostProcessingProvider.Grok,
+        "gemini" => CloudPostProcessingProvider.Gemini,
+        "cerebras" => CloudPostProcessingProvider.Cerebras,
+        "mistral" => CloudPostProcessingProvider.Mistral,
+        _ => null,
+    };
 
     public static IReadOnlyList<PostProcessingModel> ForProvider(CloudPostProcessingProvider provider) =>
         Models.TryGetValue(provider, out var models) ? models : [];

@@ -9,6 +9,7 @@ pub mod helpers;
 pub mod health;
 pub mod live;
 pub mod preflight;
+pub mod llm_stream;
 pub mod providers;
 pub mod retry;
 
