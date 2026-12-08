@@ -260,6 +260,13 @@ public static class PcmWaveChunkLocator
 /// for the macOS SilenceTrimmer's shape instead: speech segments closer than
 /// <paramref name="mergeGapMilliseconds"/> are merged (the pause between them is kept), and
 /// every kept segment is widened by <paramref name="speechPaddingMilliseconds"/> on both sides.
+/// <para>
+/// By default (Linux) the input must be the canonical 44-byte-header WAV and everything after
+/// the header is read as audio, exactly as before Windows used this class.
+/// <paramref name="followRiffChunks"/> (Windows only) also accepts a WAV whose <c>data</c> chunk
+/// is not at byte 44 (NAudio's 46-byte header, <c>LIST</c>/<c>fact</c> chunks), found by a RIFF
+/// chunk walk, and reads only the <c>data</c> payload, never a trailing chunk.
+/// </para>
 /// </summary>
 public sealed class PortableWaveVoiceActivityTrimmer(
     IVoiceActivityDetector detector,
@@ -267,7 +274,8 @@ public sealed class PortableWaveVoiceActivityTrimmer(
     double minimumDurationSeconds = 30,
     int maximumDurationSeconds = 7200,
     int speechPaddingMilliseconds = 0,
-    int mergeGapMilliseconds = 0) : IBatchAudioPreprocessor
+    int mergeGapMilliseconds = 0,
+    bool followRiffChunks = false) : IBatchAudioPreprocessor
 {
     private const int WindowSamples = 512;
     private const int SamplesPerMillisecond = 16;
@@ -296,7 +304,8 @@ public sealed class PortableWaveVoiceActivityTrimmer(
         {
             info = inspected.Value!;
         }
-        else if (inspected.Error!.Code == "audio_recovery.invalid_wave" && TryLocateChunks(path, out var located, out var offset))
+        else if (followRiffChunks && inspected.Error!.Code == "audio_recovery.invalid_wave"
+                 && TryLocateChunks(path, out var located, out var offset))
         {
             info = located!;
             dataOffset = offset;
@@ -317,7 +326,8 @@ public sealed class PortableWaveVoiceActivityTrimmer(
             if (OperatingSystem.IsLinux())
                 File.SetUnixFileMode(outputDirectory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
             using var input = File.OpenRead(path);
-            var dataEnd = dataOffset + info.DataLength;
+            // Linux (the default) reads to the end of the file, as it always has.
+            var dataEnd = followRiffChunks ? dataOffset + info.DataLength : input.Length;
             var bytes = new byte[WindowSamples * 2];
             var samples = new float[WindowSamples];
 
@@ -348,22 +358,28 @@ public sealed class PortableWaveVoiceActivityTrimmer(
             };
             if (OperatingSystem.IsLinux())
                 outputOptions.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
-            await using var destination = new FileStream(output, outputOptions);
-            destination.Position = CanonicalPcmWave.HeaderSize;
             long written = 0;
-            input.Position = dataOffset;
-            for (var window = 0; window < keep.Length; window++)
+            // Closed before any Fallback: Windows cannot delete a file that is still open.
+            await using (var destination = new FileStream(output, outputOptions))
             {
-                cancellationToken.ThrowIfCancellationRequested();
-                var count = await ReadWindowAsync(input, bytes, dataEnd, cancellationToken);
-                if (count <= 0) break;
-                if (!keep[window]) continue;
-                await destination.WriteAsync(bytes.AsMemory(0, count), cancellationToken);
-                written += count;
+                destination.Position = CanonicalPcmWave.HeaderSize;
+                input.Position = dataOffset;
+                for (var window = 0; window < keep.Length; window++)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var count = await ReadWindowAsync(input, bytes, dataEnd, cancellationToken);
+                    if (count <= 0) break;
+                    if (!keep[window]) continue;
+                    await destination.WriteAsync(bytes.AsMemory(0, count), cancellationToken);
+                    written += count;
+                }
+                if (written > 0)
+                {
+                    CanonicalPcmWave.WriteHeader(destination, info, written);
+                    await destination.FlushAsync(cancellationToken);
+                }
             }
             if (written == 0) return Fallback("vad.no_speech");
-            CanonicalPcmWave.WriteHeader(destination, info, written);
-            await destination.FlushAsync(cancellationToken);
             return new(output, output, true, "vad.trimmed");
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { return Fallback("vad.cancelled"); }

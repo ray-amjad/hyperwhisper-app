@@ -6592,6 +6592,9 @@ internal static class Program
                 const BindingFlags all = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
                 var trim = typeof(SilenceTrimService).GetMethod(nameof(SilenceTrimService.TrimForTranscriptionAsync), all);
                 Assert(trim != null, "SilenceTrimService.TrimForTranscriptionAsync is gone; update this check");
+                // The trimmed copy is scratch: each flow deletes it once its transcription ends.
+                var delete = typeof(SilenceTrimService).GetMethod(nameof(SilenceTrimService.DeleteTrimmedCopy), all);
+                Assert(delete != null, "SilenceTrimService.DeleteTrimmedCopy is gone; update this check");
                 MethodInfo Method(Type type, string name, params Type[] types) =>
                     (types.Length == 0 ? type.GetMethod(name, all) : type.GetMethod(name, all, types))
                     ?? throw new InvalidOperationException($"{type.Name}.{name} is gone; update this check");
@@ -6603,6 +6606,7 @@ internal static class Program
                 })
                 {
                     Assert(AsyncBodyCalls(flow, trim!), $"{flow.DeclaringType!.Name}.{flow.Name} no longer removes silence before transcribing");
+                    Assert(AsyncBodyCalls(flow, delete!), $"{flow.DeclaringType!.Name}.{flow.Name} no longer deletes its trimmed scratch copy");
                 }
                 Assert(!AsyncBodyCalls(Method(typeof(MainViewModel), "StopStreamingRecordingAsync"), trim!),
                     "a streaming session trims silence; macOS never does");

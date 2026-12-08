@@ -6,6 +6,7 @@ using HyperWhisper.Data.Entities;
 using HyperWhisper.FileTranscription;
 using HyperWhisper.Localization;
 using HyperWhisper.Models;
+using HyperWhisper.PortableApplication.Audio;
 using HyperWhisper.Services;
 using HyperWhisper.Services.Transcription;
 using HyperWhisper.Utilities;
@@ -254,7 +255,7 @@ public partial class MainViewModel
 
         Transcript? transcript = null;
         string? permanentPath = null;
-        string? trimmedPath = null;
+        SilenceTrimOutcome? silenceTrim = null;
         string? convertedTempPath = null;
         bool ownsPathForTranscription = false;
         double duration = 0;
@@ -322,18 +323,17 @@ public partial class MainViewModel
 
             // STEP 6b: VAD SILENCE TRIMMING (Remove silence before transcription), as macOS
             // FileTranscriptionFlow: imports of 30 s or more are transcribed from a copy with
-            // the silence removed, written next to the saved import. Only 16 kHz mono 16-bit
-            // PCM WAV can be trimmed: every local-mode import (converted above) and a cloud-mode
-            // import that already is one. Anything else transcribes the original.
-            var silenceTrim = await SilenceTrimService.TrimForTranscriptionAsync(
+            // the silence removed. Only 16 kHz mono 16-bit PCM WAV can be trimmed: every
+            // local-mode import (converted above) and a cloud-mode import that already is one.
+            // Anything else transcribes the original. The copy is scratch: the finally below
+            // deletes it, and the History row keeps the saved import.
+            silenceTrim = await SilenceTrimService.TrimForTranscriptionAsync(
                 permanentPath, duration, "FileImport", transcriptionCts.Token);
-            trimmedPath = silenceTrim.TrimmedAudioPath;
             transcriptionCts.Token.ThrowIfCancellationRequested();
 
-            // STEP 7: Create processing transcript, off the UI thread (#1589). The trimmed
-            // path is saved with the row, so its delete removes both files.
+            // STEP 7: Create processing transcript, off the UI thread (#1589)
             transcript = await CreateProcessingTranscriptOffUiThreadAsync(
-                duration, mode.Name, permanentPath, trimmedPath);
+                duration, mode.Name, permanentPath);
 
             // STEP 8: Transcribing stage (15-85%) - Start slow animation to 80%
             // (will be cut short when transcription completes; a job that outlasts
@@ -449,8 +449,6 @@ public partial class MainViewModel
             else if (!string.IsNullOrEmpty(permanentPath))
             {
                 HistoryService.Instance.DeleteAudioFile(permanentPath);
-                // No row owns the trimmed copy yet.
-                HistoryService.Instance.DeleteAudioFile(trimmedPath);
             }
         }
         catch (Exception ex)
@@ -505,6 +503,9 @@ public partial class MainViewModel
         }
         finally
         {
+            // The silence-trimmed scratch copy ends with the transcription, however it ended.
+            SilenceTrimService.DeleteTrimmedCopy(silenceTrim);
+
             // SAFETY NET: Ensure the transcript is never left stuck in Processing.
             // The isCancelled early-returns above bail out without writing a terminal
             // status, which would leave the History row spinning forever.

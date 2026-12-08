@@ -3,16 +3,24 @@ using HyperWhisper.PortableApplication.Audio;
 using Microsoft.ML.OnnxRuntime;
 using Microsoft.ML.OnnxRuntime.Tensors;
 
-namespace HyperWhisper.Linux;
+// Silero VAD (v4 ONNX contract: x, h, c -> prob, new_h, new_c) over 512-sample 16 kHz frames.
+// Shared by Linux (moved from HyperWhisper.Linux unchanged) and Windows. This project references
+// only the managed ONNX Runtime binding: each head brings the native library. Linux ships
+// Microsoft.ML.OnnxRuntime's own; Windows loads the onnxruntime.dll already shipped in its
+// parakeet-engine folder (see SilenceTrimService). The managed binding is pinned to the oldest
+// native runtime it must drive (Windows x64's 1.20.1); a newer native runtime serves an older
+// API version, so Linux's 1.29 and Windows ARM64's 1.24 work with it too.
 
-internal sealed record SileroInferenceResult(float SpeechProbability, float[] State);
+namespace HyperWhisper.SileroVad;
 
-internal interface ISileroInferenceSession : IDisposable
+public sealed record SileroInferenceResult(float SpeechProbability, float[] State);
+
+public interface ISileroInferenceSession : IDisposable
 {
     PlatformResult<SileroInferenceResult> Run(float[] frame, float[] state);
 }
 
-internal sealed class OnnxSileroInferenceSession : ISileroInferenceSession
+public sealed class OnnxSileroInferenceSession : ISileroInferenceSession
 {
     private readonly InferenceSession _session;
 
@@ -64,7 +72,7 @@ internal sealed class OnnxSileroInferenceSession : ISileroInferenceSession
     public void Dispose() => _session.Dispose();
 }
 
-internal sealed class SileroVoiceActivityDetector(
+public sealed class SileroVoiceActivityDetector(
     ISileroInferenceSession session,
     float threshold = 0.5f) : IVoiceActivityDetector, IDisposable
 {

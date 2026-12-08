@@ -82,6 +82,9 @@
   <ItemGroup>
     <ProjectReference Include="..\..\shared-dotnet\HyperWhisper.Platform.Abstractions\HyperWhisper.Platform.Abstractions.csproj" />
     <ProjectReference Include="..\..\shared-dotnet\HyperWhisper.Application\HyperWhisper.Application.csproj" />
+    <!-- Silero VAD for "Remove silence before transcription": managed ONNX Runtime binding only;
+         the native onnxruntime.dll is the one parakeet-engine already ships (SilenceTrimService). -->
+    <ProjectReference Include="..\..\shared-dotnet\HyperWhisper.SileroVad\HyperWhisper.SileroVad.csproj" />
     <!-- The generated C# UniFFI binding. This head used to compile its OWN copy
          of it (Generated\RustCore\hyperwhisper_core.cs), which put a second set
          of `namespace uniffi.hyperwhisper_core` types in the process and gave

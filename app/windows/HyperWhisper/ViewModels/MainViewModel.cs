@@ -20,6 +20,7 @@ using CommunityToolkit.Mvvm.Input;
 using HyperWhisper.Data.Entities;
 using HyperWhisper.FileTranscription;
 using HyperWhisper.Models;
+using HyperWhisper.PortableApplication.Audio;
 using HyperWhisper.Localization;
 using HyperWhisper.Services;
 using HyperWhisper.Services.LocalApi;
@@ -2556,7 +2557,7 @@ public partial class MainViewModel : ViewModelBase
         _activeTranscriptionCts = transcriptionCts;
         Transcript? transcript = null;
         string? permanentAudioPath = null;
-        string? trimmedAudioPath = null;
+        SilenceTrimOutcome? silenceTrim = null;
         var transcriptDeleted = false;
         _ = WarnOnSlowTranscriptionAsync(recordingMode, hangCts.Token);
 
@@ -2636,21 +2637,19 @@ public partial class MainViewModel : ViewModelBase
             // VAD SILENCE TRIMMING (Remove silence before transcription), as macOS
             // RecordingTranscriptionFlow+StopRecording: recordings of 30 s or more are
             // transcribed from a copy with the silence removed. Any failure, or a trim
-            // that does not pass the macOS checks, transcribes the original.
-            var silenceTrim = await SilenceTrimService.TrimForTranscriptionAsync(
+            // that does not pass the macOS checks, transcribes the original. The copy is
+            // scratch: the finally below deletes it, and the History row keeps the original.
+            silenceTrim = await SilenceTrimService.TrimForTranscriptionAsync(
                 permanentAudioPath, RecordingDuration.TotalSeconds, "Recording", transcriptionCts.Token);
-            trimmedAudioPath = silenceTrim.TrimmedAudioPath;
             transcriptionCts.Token.ThrowIfCancellationRequested();
 
             // HISTORY INTEGRATION - STEP 2: Create processing transcript immediately
             // This appears in History view with "Processing..." status right away.
             // Off the UI thread (#1589): a locked database makes the insert wait 30 s.
-            // The trimmed path is saved with the row, so its delete removes both files.
             transcript = await CreateProcessingTranscriptOffUiThreadAsync(
                 RecordingDuration.TotalSeconds,
                 recordingMode.Name,
-                permanentAudioPath,
-                trimmedAudioPath);
+                permanentAudioPath);
             transcriptionCts.Token.ThrowIfCancellationRequested();
 
             LoggingService.LogPerformanceMarker("TranscriptionFlow", "Transcription start");
@@ -2809,8 +2808,6 @@ public partial class MainViewModel : ViewModelBase
             else if (!string.IsNullOrEmpty(permanentAudioPath))
             {
                 HistoryService.Instance.DeleteAudioFile(permanentAudioPath);
-                // No row owns the trimmed copy yet.
-                HistoryService.Instance.DeleteAudioFile(trimmedAudioPath);
             }
         }
         catch (Exception ex)
@@ -2877,6 +2874,9 @@ public partial class MainViewModel : ViewModelBase
         }
         finally
         {
+            // The silence-trimmed scratch copy ends with the transcription, however it ended.
+            SilenceTrimService.DeleteTrimmedCopy(silenceTrim);
+
             // SAFETY NET: Ensure the transcript is never left stuck in Processing.
             // If any code path above returned or threw without writing a terminal
             // status, flip it to Failed here so the History row doesn't spin forever.
@@ -3359,10 +3359,10 @@ public partial class MainViewModel : ViewModelBase
     /// transcribe and paste as usual: the returned transcript is usable either way.
     /// </summary>
     private async Task<Transcript> CreateProcessingTranscriptOffUiThreadAsync(
-        double durationSeconds, string? modeName, string? audioFilePath, string? trimmedAudioFilePath = null)
+        double durationSeconds, string? modeName, string? audioFilePath)
     {
         var insert = await HistoryService.Instance.CreateProcessingTranscriptAsync(
-            durationSeconds, modeName, audioFilePath, trimmedAudioFilePath);
+            durationSeconds, modeName, audioFilePath);
         if (HistorySavedLaterToast(insert) is { } toast)
         {
             ShowErrorToastRequested?.Invoke(this, toast);

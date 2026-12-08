@@ -164,8 +164,6 @@ public partial class TranscriptViewModel : ObservableObject
             // (#1499). Without this, a later edit's ToEntity would write the deleted
             // WAV path back.
             _source.AudioFilePath = updated.AudioFilePath;
-            // A retry can point the row at a new silence-trimmed copy; keep it with the row.
-            _source.TrimmedAudioFilePath = updated.TrimmedAudioFilePath;
             _source.Status = updated.Status;
             _source.FailedReason = updated.FailedReason;
             _source.TranscriptionProvider = updated.TranscriptionProvider;

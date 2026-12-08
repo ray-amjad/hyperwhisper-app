@@ -21,8 +21,8 @@ public sealed record SilenceTrimOutcome(
 /// <c>VADProcessingService.processAudioForTranscription</c>): skip it when the setting is off or
 /// the audio is shorter than 30 s, run the trimmer, and keep its output only when it passes the
 /// macOS checks. Every other outcome, including a failure, transcribes the original file. A
-/// rejected trimmed file is deleted here; an accepted one belongs to the caller, which records it
-/// on the transcript.
+/// rejected trimmed file is deleted here. An accepted one is a scratch copy that belongs to the
+/// caller, which deletes it once the transcription ends (it is not kept with the transcript).
 /// </summary>
 public sealed class SilenceTrimBeforeTranscription(PortableWaveVoiceActivityTrimmer trimmer)
 {
@@ -46,26 +46,31 @@ public sealed class SilenceTrimBeforeTranscription(PortableWaveVoiceActivityTrim
 
     private readonly PortableWaveVoiceActivityTrimmer _trimmer = trimmer ?? throw new ArgumentNullException(nameof(trimmer));
 
-    /// <summary>The trimmer the app uses: the energy detector, with the macOS segment shape.</summary>
-    public static SilenceTrimBeforeTranscription CreateDefault() =>
+    /// <summary>
+    /// The Windows trimmer: <paramref name="detector"/> (Silero in the app), the macOS segment
+    /// shape, and the RIFF chunk walk NAudio's 46-byte WAV header needs.
+    /// </summary>
+    public static SilenceTrimBeforeTranscription Create(IVoiceActivityDetector detector) =>
         new(new PortableWaveVoiceActivityTrimmer(
-            new PcmEnergyVoiceActivityDetector(),
+            detector,
             minimumDurationSeconds: MinimumDurationSeconds,
             speechPaddingMilliseconds: SpeechPaddingMilliseconds,
-            mergeGapMilliseconds: MergeGapMilliseconds));
+            mergeGapMilliseconds: MergeGapMilliseconds,
+            followRiffChunks: true));
 
     /// <param name="audioPath">The saved recording or import. Never modified or deleted.</param>
     /// <param name="durationSeconds">The duration the caller already knows (recording length or probe).</param>
     /// <param name="enabled">The user's "Remove silence before transcription" setting.</param>
-    /// <param name="outputDirectory">Where the trimmed WAV goes; the original's folder when null.</param>
+    /// <param name="outputDirectory">Where the trimmed scratch WAV goes (an app-owned temp folder).</param>
     public async Task<SilenceTrimOutcome> RunAsync(
         string audioPath,
         double durationSeconds,
         bool enabled,
-        string? outputDirectory = null,
+        string outputDirectory,
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrEmpty(audioPath);
+        ArgumentException.ThrowIfNullOrEmpty(outputDirectory);
         SilenceTrimOutcome Original(string reason) => new(audioPath, null, durationSeconds, durationSeconds, reason);
 
         if (!enabled) return Original("vad.disabled");
@@ -74,8 +79,7 @@ public sealed class SilenceTrimBeforeTranscription(PortableWaveVoiceActivityTrim
         VoiceActivityTrimResult trim;
         try
         {
-            var directory = outputDirectory ?? Path.GetDirectoryName(Path.GetFullPath(audioPath))!;
-            trim = await _trimmer.TrimAsync(audioPath, directory, cancellationToken).ConfigureAwait(false);
+            trim = await _trimmer.TrimAsync(audioPath, outputDirectory, cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -132,9 +136,23 @@ public sealed class SilenceTrimBeforeTranscription(PortableWaveVoiceActivityTrim
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { return false; }
     }
 
-    private static void TryDelete(string path)
+    /// <summary>
+    /// Deletes the trimmed scratch copy of <paramref name="outcome"/> once its transcription has
+    /// ended, however it ended. Never touches the original and never throws. False when the copy
+    /// could not be deleted (the caller logs it).
+    /// </summary>
+    public static bool DeleteTrimmedCopy(SilenceTrimOutcome? outcome)
     {
-        try { if (File.Exists(path)) File.Delete(path); }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
+        return outcome?.TrimmedAudioPath is not { } path || TryDelete(path);
+    }
+
+    private static bool TryDelete(string path)
+    {
+        try
+        {
+            if (File.Exists(path)) File.Delete(path);
+            return true;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { return false; }
     }
 }

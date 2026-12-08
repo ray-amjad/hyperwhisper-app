@@ -6,6 +6,7 @@ using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using HyperWhisper.Data.Entities;
 using HyperWhisper.Linux;
+using HyperWhisper.SileroVad;
 using HyperWhisper.Linux.Localization;
 using HyperWhisper.Linux.Overlay;
 using System.Globalization;
