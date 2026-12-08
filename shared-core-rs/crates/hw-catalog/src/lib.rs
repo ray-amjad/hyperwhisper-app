@@ -42,6 +42,14 @@ mod language;
     clippy::expect_used
 )]
 mod mode_seed;
+// The local model registry: download URLs, exact sizes and SHA-256 for every
+// on-device model, from `shared-models/local-models.json`.
+mod local_models;
+
+pub use local_models::{
+    download_url as local_model_download_url, local_model, local_models, LocalEngine, LocalLayout,
+    LocalModel, LocalModelFile, LocalPlatform, LOCAL_MODELS,
+};
 
 pub use models::{CatalogError, Entry, Kind, LanguageSupport, ModelsCatalog};
 
