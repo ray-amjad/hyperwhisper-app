@@ -37,6 +37,10 @@ mod ffi_license;
 mod ffi_llm;
 // Live-streaming websocket policy and capabilities (#281).
 mod ffi_live;
+// The live-session reconnect state machine: when a drop reconnects, the
+// backoff, and when the session gives up. Public for the same reason as
+// `ffi_catalog`: `tests/live_reconnect_vectors.rs` drives it directly.
+pub mod ffi_live_reconnect;
 // The Local API wire contract — origin guard, bearer token, failure envelope
 // (#289). Shared by all three heads.
 mod ffi_localapi;
@@ -66,6 +70,9 @@ pub mod ffi_vocabulary_transfer;
 // three heads. Public for the same reason as `ffi_catalog`:
 // `tests/redaction_vectors.rs` drives these functions directly.
 pub mod ffi_redaction;
+// The local model registry: download URLs, exact sizes and SHA-256 per
+// platform. Public so `tests/local_model_vectors.rs` drives it directly.
+pub mod ffi_local_models;
 
 // ===========================================================================
 // hw-text (Milestone 1): pure text logic. Thin wrappers over the dep-free

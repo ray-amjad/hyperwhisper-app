@@ -1,0 +1,556 @@
+{
+  "$schema": "./local-models.schema.json",
+  "version": 1,
+  "models": [
+    {
+      "id": "tiny",
+      "engine": "whisperCpp",
+      "layout": "singleFile",
+      "platforms": [
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "repo": "ggerganov/whisper.cpp",
+      "revision": "main",
+      "totalBytes": 77691713,
+      "totalBytesExact": true,
+      "files": [
+        {
+          "path": "ggml-tiny.bin",
+          "bytes": 77691713
+        }
+      ],
+      "platformOverrides": {
+        "macos": {
+          "sha256": {
+            "ggml-tiny.bin": "be07e048e1e599ad46341c8d2a135645097a538221678b7acdd1b1919c6e1b21"
+          }
+        }
+      }
+    },
+    {
+      "id": "tiny.en",
+      "engine": "whisperCpp",
+      "layout": "singleFile",
+      "platforms": [
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "repo": "ggerganov/whisper.cpp",
+      "revision": "main",
+      "totalBytes": 77704715,
+      "totalBytesExact": true,
+      "files": [
+        {
+          "path": "ggml-tiny.en.bin",
+          "bytes": 77704715
+        }
+      ],
+      "platformOverrides": {
+        "macos": {
+          "sha256": {
+            "ggml-tiny.en.bin": "921e4cf8686fdd993dcd081a5da5b6c365bfde1162e72b08d75ac75289920b1f"
+          }
+        }
+      }
+    },
+    {
+      "id": "base",
+      "engine": "whisperCpp",
+      "layout": "singleFile",
+      "platforms": [
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "repo": "ggerganov/whisper.cpp",
+      "revision": "main",
+      "totalBytes": 147951465,
+      "totalBytesExact": true,
+      "files": [
+        {
+          "path": "ggml-base.bin",
+          "bytes": 147951465
+        }
+      ],
+      "platformOverrides": {
+        "macos": {
+          "sha256": {
+            "ggml-base.bin": "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe"
+          }
+        }
+      }
+    },
+    {
+      "id": "base.en",
+      "engine": "whisperCpp",
+      "layout": "singleFile",
+      "platforms": [
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "repo": "ggerganov/whisper.cpp",
+      "revision": "main",
+      "totalBytes": 147964211,
+      "totalBytesExact": true,
+      "files": [
+        {
+          "path": "ggml-base.en.bin",
+          "bytes": 147964211
+        }
+      ],
+      "platformOverrides": {
+        "macos": {
+          "sha256": {
+            "ggml-base.en.bin": "a03779c86df3323075f5e796cb2ce5029f00ec8869eee3fdfb897afe36c6d002"
+          }
+        }
+      }
+    },
+    {
+      "id": "small",
+      "engine": "whisperCpp",
+      "layout": "singleFile",
+      "platforms": [
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "repo": "ggerganov/whisper.cpp",
+      "revision": "main",
+      "totalBytes": 487601967,
+      "totalBytesExact": true,
+      "files": [
+        {
+          "path": "ggml-small.bin",
+          "bytes": 487601967
+        }
+      ],
+      "platformOverrides": {
+        "macos": {
+          "sha256": {
+            "ggml-small.bin": "1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b"
+          }
+        }
+      }
+    },
+    {
+      "id": "small.en",
+      "engine": "whisperCpp",
+      "layout": "singleFile",
+      "platforms": [
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "repo": "ggerganov/whisper.cpp",
+      "revision": "main",
+      "totalBytes": 487614201,
+      "totalBytesExact": true,
+      "files": [
+        {
+          "path": "ggml-small.en.bin",
+          "bytes": 487614201
+        }
+      ],
+      "platformOverrides": {
+        "macos": {
+          "sha256": {
+            "ggml-small.en.bin": "c6138d6d58ecc8322097e0f987c32f1be8bb0a18532a3f88f734d1bbf9c41e5d"
+          }
+        }
+      }
+    },
+    {
+      "id": "medium",
+      "engine": "whisperCpp",
+      "layout": "singleFile",
+      "platforms": [
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "repo": "ggerganov/whisper.cpp",
+      "revision": "main",
+      "totalBytes": 1533763059,
+      "totalBytesExact": true,
+      "files": [
+        {
+          "path": "ggml-medium.bin",
+          "bytes": 1533763059
+        }
+      ],
+      "platformOverrides": {
+        "macos": {
+          "sha256": {
+            "ggml-medium.bin": "6c14d5adee5f86394037b4e4e8b59f1673b6cee10e3cf0b11bbdbee79c156208"
+          }
+        }
+      }
+    },
+    {
+      "id": "medium.en",
+      "engine": "whisperCpp",
+      "layout": "singleFile",
+      "platforms": [
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "repo": "ggerganov/whisper.cpp",
+      "revision": "main",
+      "totalBytes": 1533774781,
+      "totalBytesExact": true,
+      "files": [
+        {
+          "path": "ggml-medium.en.bin",
+          "bytes": 1533774781
+        }
+      ],
+      "platformOverrides": {
+        "macos": {
+          "sha256": {
+            "ggml-medium.en.bin": "cc37e93478338ec7700281a7ac30a10128929eb8f427dda2e865faa8f6da4356"
+          }
+        }
+      }
+    },
+    {
+      "id": "large-v3-turbo",
+      "aliases": [
+        "large-v3_turbo"
+      ],
+      "engine": "whisperCpp",
+      "layout": "singleFile",
+      "platforms": [
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "repo": "ggerganov/whisper.cpp",
+      "revision": "main",
+      "totalBytes": 1624555275,
+      "totalBytesExact": true,
+      "files": [
+        {
+          "path": "ggml-large-v3-turbo.bin",
+          "bytes": 1624555275
+        }
+      ],
+      "platformOverrides": {
+        "macos": {
+          "sha256": {
+            "ggml-large-v3-turbo.bin": "1fc70f774d38eb169993ac391eea357ef47c88757ef72ee5943879b7e8e2bc69"
+          }
+        }
+      }
+    },
+    {
+      "id": "large-v2",
+      "engine": "whisperCpp",
+      "layout": "singleFile",
+      "platforms": [
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "repo": "ggerganov/whisper.cpp",
+      "revision": "main",
+      "totalBytes": 3094623691,
+      "totalBytesExact": true,
+      "files": [
+        {
+          "path": "ggml-large-v2.bin",
+          "bytes": 3094623691
+        }
+      ],
+      "platformOverrides": {
+        "macos": {
+          "sha256": {
+            "ggml-large-v2.bin": "9a423fe4d40c82774b6af34115b8b935f34152246eb19e80e376071d3f999487"
+          }
+        }
+      }
+    },
+    {
+      "id": "large-v3",
+      "engine": "whisperCpp",
+      "layout": "singleFile",
+      "platforms": [
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "repo": "ggerganov/whisper.cpp",
+      "revision": "main",
+      "totalBytes": 3095033483,
+      "totalBytesExact": true,
+      "files": [
+        {
+          "path": "ggml-large-v3.bin",
+          "bytes": 3095033483
+        }
+      ],
+      "platformOverrides": {
+        "macos": {
+          "sha256": {
+            "ggml-large-v3.bin": "64d182b440b98d5203c4f9bd541544d84c605196c4f7b845dfa11fb23594d1e2"
+          }
+        }
+      }
+    },
+    {
+      "id": "parakeet-v2",
+      "engine": "sherpaTransducer",
+      "layout": "fixedFiles",
+      "platforms": [
+        "windows",
+        "linux"
+      ],
+      "repo": "csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8",
+      "revision": "1ab9323565ddb038682214b292f588070a538ce2",
+      "totalBytes": 661190513,
+      "totalBytesExact": true,
+      "files": [
+        {
+          "path": "encoder.int8.onnx",
+          "bytes": 652184296
+        },
+        {
+          "path": "decoder.int8.onnx",
+          "bytes": 7257753
+        },
+        {
+          "path": "joiner.int8.onnx",
+          "bytes": 1739080
+        },
+        {
+          "path": "tokens.txt",
+          "bytes": 9384
+        }
+      ]
+    },
+    {
+      "id": "parakeet-v3",
+      "engine": "sherpaTransducer",
+      "layout": "fixedFiles",
+      "platforms": [
+        "windows",
+        "linux"
+      ],
+      "repo": "csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8",
+      "revision": "2bda32ec70b097a55adaa07d9a7173915b43cc78",
+      "totalBytes": 670478772,
+      "totalBytesExact": true,
+      "files": [
+        {
+          "path": "encoder.int8.onnx",
+          "bytes": 652184281
+        },
+        {
+          "path": "decoder.int8.onnx",
+          "bytes": 11845275
+        },
+        {
+          "path": "joiner.int8.onnx",
+          "bytes": 6355277
+        },
+        {
+          "path": "tokens.txt",
+          "bytes": 93939
+        }
+      ]
+    },
+    {
+      "id": "qwen3-asr-0.6b",
+      "engine": "sherpaQwen3",
+      "layout": "huggingFaceTree",
+      "platforms": [
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "repo": "csukuangfj2/sherpa-onnx-qwen3-asr-0.6B-int8-2026-03-25",
+      "revision": "main",
+      "totalBytes": 985000000,
+      "totalBytesExact": false,
+      "files": [],
+      "platformOverrides": {
+        "macos": {
+          "engine": "fluidAudio",
+          "repo": "FluidInference/qwen3-asr-0.6b-coreml",
+          "totalBytes": 1880834670
+        }
+      }
+    },
+    {
+      "id": "nemotron-3.5-ml-560ms",
+      "engine": "sherpaNemotron",
+      "layout": "fixedFiles",
+      "platforms": [
+        "windows",
+        "linux"
+      ],
+      "repo": "csukuangfj2/sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-560ms-int8-2026-06-11",
+      "revision": "ab43d895f5985b1bbab8b6eac8607fcdc05343f3",
+      "totalBytes": 682215356,
+      "totalBytesExact": true,
+      "files": [
+        {
+          "path": "encoder.int8.onnx",
+          "bytes": 657601403
+        },
+        {
+          "path": "decoder.int8.onnx",
+          "bytes": 14978075
+        },
+        {
+          "path": "joiner.int8.onnx",
+          "bytes": 9504438
+        },
+        {
+          "path": "tokens.txt",
+          "bytes": 131440
+        }
+      ]
+    },
+    {
+      "id": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "engine": "llamaGguf",
+      "layout": "singleFile",
+      "platforms": [
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "repo": "unsloth/gemma-4-E2B-it-GGUF",
+      "revision": "main",
+      "totalBytes": 3100000000,
+      "totalBytesExact": false,
+      "files": [
+        {
+          "path": "gemma-4-E2B-it-Q4_K_M.gguf"
+        }
+      ],
+      "platformOverrides": {
+        "macos": {
+          "revision": "ecc8b33b2c50598815e4b0f7cea6088e3ae7adb8",
+          "sha256": {
+            "gemma-4-E2B-it-Q4_K_M.gguf": "9378bc471710229ef165709b62e34bfb62231420ddaf6d729e727305b5b8672d"
+          }
+        }
+      }
+    },
+    {
+      "id": "gemma-4-E4B-it-Q4_K_M.gguf",
+      "engine": "llamaGguf",
+      "layout": "singleFile",
+      "platforms": [
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "repo": "unsloth/gemma-4-E4B-it-GGUF",
+      "revision": "main",
+      "totalBytes": 5000000000,
+      "totalBytesExact": false,
+      "files": [
+        {
+          "path": "gemma-4-E4B-it-Q4_K_M.gguf"
+        }
+      ],
+      "platformOverrides": {
+        "macos": {
+          "revision": "e1d90e5fb9f61d8dc71ef016580784a054e5c787",
+          "sha256": {
+            "gemma-4-E4B-it-Q4_K_M.gguf": "519b9793ed6ce0ff530f1b7c96e848e08e49e7af4d57bb97f76215963a54146d"
+          }
+        }
+      }
+    },
+    {
+      "id": "gemma-4-12b-it-Q4_K_M.gguf",
+      "engine": "llamaGguf",
+      "layout": "singleFile",
+      "platforms": [
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "repo": "unsloth/gemma-4-12b-it-GGUF",
+      "revision": "main",
+      "totalBytes": 7120000000,
+      "totalBytesExact": false,
+      "files": [
+        {
+          "path": "gemma-4-12b-it-Q4_K_M.gguf"
+        }
+      ],
+      "platformOverrides": {
+        "macos": {
+          "revision": "3249fa54d5efa384afc552cc6700ad091efd5c39",
+          "sha256": {
+            "gemma-4-12b-it-Q4_K_M.gguf": "43fec98c5102b1c446b4ddd0a9439f1db3a2e1f2e0b8cd143ce1ea619a9403d6"
+          }
+        }
+      }
+    },
+    {
+      "id": "gemma-4-26B-A4B-it-UD-Q4_K_M.gguf",
+      "engine": "llamaGguf",
+      "layout": "singleFile",
+      "platforms": [
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "repo": "unsloth/gemma-4-26B-A4B-it-GGUF",
+      "revision": "main",
+      "totalBytes": 16900000000,
+      "totalBytesExact": false,
+      "files": [
+        {
+          "path": "gemma-4-26B-A4B-it-UD-Q4_K_M.gguf"
+        }
+      ],
+      "platformOverrides": {
+        "macos": {
+          "revision": "3bb10d594514ef4edb7f3a65d41a7e4eb8c5767a",
+          "sha256": {
+            "gemma-4-26B-A4B-it-UD-Q4_K_M.gguf": "34c746b1d50ab813e29cd46c4796e3f43c741901a582f93a67b55b9fc9687b35"
+          }
+        }
+      }
+    },
+    {
+      "id": "gemma-4-31B-it-Q4_K_M.gguf",
+      "engine": "llamaGguf",
+      "layout": "singleFile",
+      "platforms": [
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "repo": "unsloth/gemma-4-31B-it-GGUF",
+      "revision": "main",
+      "totalBytes": 18300000000,
+      "totalBytesExact": false,
+      "files": [
+        {
+          "path": "gemma-4-31B-it-Q4_K_M.gguf"
+        }
+      ],
+      "platformOverrides": {
+        "macos": {
+          "revision": "8906b3db2e669a0b1d6293c315d3f9fbf934a86d",
+          "sha256": {
+            "gemma-4-31B-it-Q4_K_M.gguf": "9fdf3dc8b0384830b4402d151388c140bd8eb2abf8d60588d8224231198254a1"
+          }
+        }
+      }
+    }
+  ]
+}
