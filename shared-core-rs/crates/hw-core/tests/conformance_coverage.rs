@@ -38,6 +38,7 @@
 //! `windows-ci.yml`), so a gap opened by a PR touching only those paths is
 //! caught by the next PR that does run it.
 
+use std::io::Write;
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -317,7 +318,9 @@ fn every_vector_file_has_a_consumer_on_every_head() {
     // Warn, do not fail: the PR that closed the gap may not have run this test
     // (see the module docs), and failing here would blame a later PR.
     for msg in &closed {
-        eprintln!("warning: stale KNOWN_GAPS entry. {msg}");
+        // `eprintln!` is captured by the test harness and never reaches the CI log;
+        // writing to the stderr handle directly bypasses the capture.
+        let _ = writeln!(std::io::stderr(), "warning: stale KNOWN_GAPS entry. {msg}");
     }
 
     assert!(
