@@ -14,7 +14,7 @@
 //
 //  Every string decision is the shared Rust core's (`hw_diag::credentials`,
 //  pinned by shared-conformance/redaction-vectors.json, which
-//  SentryRedactionTests also runs). What stays here is walking Swift's own
+//  RedactionVectorTests also runs). What stays here is walking Swift's own
 //  `[String: Any]` values. No Sentry import: `hyperwhisperTests` does not link
 //  the Sentry package, so the hooks in SentryService+Privacy.swift stay thin
 //  wrappers over this.

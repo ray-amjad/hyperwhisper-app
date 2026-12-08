@@ -1,5 +1,5 @@
 {
-  "_comment": "Telemetry and log redaction rules (hw-diag, Rust-unification piece 8). Run by shared-core-rs/crates/hw-core/tests/redaction_vectors.rs, app/macos/hyperwhisperTests/SentryRedactionTests.swift, app/shared-dotnet/HyperWhisper.Telemetry.Tests and app/windows/HyperWhisper.SmokeTests. Every fake credential here is a made-up shape. decision: agreed = every copy that had the rule did this; windows / linux = the copies disagreed and that head's (stricter) rule won.",
+  "_comment": "Telemetry and log redaction rules (hw-diag, Rust-unification piece 8). Run by shared-core-rs/crates/hw-core/tests/redaction_vectors.rs, app/macos/hyperwhisperTests/RedactionVectorTests.swift, app/shared-dotnet/HyperWhisper.Telemetry.Tests and app/windows/HyperWhisper.SmokeTests. Every fake credential here is a made-up shape. decision: agreed = every copy that had the rule did this; windows / linux = the copies disagreed and that head's (stricter) rule won.",
   "identifiers": [
     {
       "identifiers": {
@@ -530,6 +530,65 @@
       "expected": "$HOME/x",
       "decision": "linux",
       "note": "Windows ignored every directory of 3 characters or fewer (meant for C:\\). Now only a blank value, a root and a bare drive are ignored."
+    },
+    {
+      "identifiers": {
+        "directories": [
+          {
+            "path": "C:\\Users\\x",
+            "token": "%USERPROFILE%"
+          }
+        ],
+        "userName": "ᾀbc",
+        "userToken": "%USER%"
+      },
+      "input": "user ᾈbc here",
+      "expected": "user %USER% here",
+      "decision": "agreed",
+      "note": ".NET OrdinalIgnoreCase maps U+1F80 and U+1F88 to each other one-to-one"
+    },
+    {
+      "identifiers": {
+        "directories": [
+          {
+            "path": "ab",
+            "token": "$HOME"
+          }
+        ],
+        "userName": "ab/cd",
+        "userToken": "$USER"
+      },
+      "input": "ab/cd",
+      "expected": "$USER",
+      "decision": "windows",
+      "note": "Linux applied the account name after every directory (old: $HOME/cd). Longest identifier first now, as on Windows: the longer match removes more."
+    },
+    {
+      "identifiers": {
+        "directories": [
+          {
+            "path": "/home/bob\\",
+            "token": "$HOME"
+          }
+        ],
+        "userName": null,
+        "userToken": "$USER"
+      },
+      "input": "/home/bob/x",
+      "expected": "$HOME/x",
+      "decision": "windows",
+      "note": "Linux trimmed only a trailing / from a directory, so this one never matched. Both separators are trimmed now, as on Windows."
+    },
+    {
+      "identifiers": {
+        "directories": [],
+        "userName": "ısık",
+        "userToken": "%USER%"
+      },
+      "input": "name ISIK here",
+      "expected": "name %USER% here",
+      "decision": "new",
+      "note": "Neither .NET head matched dotless i (U+0131) or long s (U+017F) to their ASCII capitals; Rust case-maps them, so a Turkish account name in capitals is redacted too."
     }
   ],
   "freeText": [
@@ -687,6 +746,36 @@
       "input": "",
       "expected": "",
       "decision": "agreed"
+    },
+    {
+      "input": "key: \u200dsk-abcdefgh12345678",
+      "expected": "key: \u200d[redacted]",
+      "decision": "agreed",
+      "note": "ICU \\b looks back past a format character (U+200D); the regex crate does not. The old macOS rule matched here."
+    },
+    {
+      "input": "x \u0301sk-abcdefgh12345678",
+      "expected": "x \u0301[redacted]",
+      "decision": "agreed",
+      "note": "same, past a combining mark"
+    },
+    {
+      "input": "\u200dgsk_abcdefgh1234",
+      "expected": "\u200d[redacted]",
+      "decision": "agreed",
+      "note": "same, at the start of the text"
+    },
+    {
+      "input": "\u200dBearer abc12345xyz",
+      "expected": "\u200dBearer [redacted]",
+      "decision": "agreed",
+      "note": "same, for an auth scheme"
+    },
+    {
+      "input": "ask-abcdefgh12345678 tasks",
+      "expected": "ask-abcdefgh12345678 tasks",
+      "decision": "agreed",
+      "note": "no boundary inside a word"
     }
   ],
   "url": [
@@ -1161,6 +1250,24 @@
       "input": "",
       "expected": "",
       "decision": "agreed"
+    },
+    {
+      "input": "ip \u200d192.168.1.10 end",
+      "expected": "ip \u200d[IP_REDACTED] end",
+      "decision": "agreed",
+      "note": "ICU \\b looks back past U+200D"
+    },
+    {
+      "input": "mail \u0301bob@example.com end",
+      "expected": "mail \u0301[EMAIL_REDACTED] end",
+      "decision": "agreed",
+      "note": "ICU \\b looks back past a combining mark"
+    },
+    {
+      "input": "meßage: this is a long dictated sentence here",
+      "expected": "[CONTENT_REDACTED]",
+      "decision": "agreed",
+      "note": "ICU (?i) folds fully, so message matched meßage"
     }
   ],
   "contentExtraKey": [

@@ -44,6 +44,8 @@ pub mod extras;
 pub mod identifiers;
 pub mod log_line;
 
+use std::sync::OnceLock;
+
 /// The value a redacted credential, data key or extra becomes.
 pub const REDACTED: &str = "[redacted]";
 
@@ -90,4 +92,70 @@ fn next_char_boundary(text: &str, index: usize) -> usize {
     text.get(index..)
         .and_then(|rest| rest.chars().next())
         .map_or(text.len() + 1, |c| index + c.len_utf8())
+}
+
+/// Every match of `regex` that starts where [`word_start_allowed`] holds,
+/// replaced by the literal `template`.
+pub(crate) fn replace_at_word_start(regex: &regex::Regex, text: &str, template: &str) -> String {
+    replace_checked(regex, text, |caps, text| {
+        let whole = caps.get(0)?;
+        word_start_allowed(text, whole.start()).then(|| (whole.end(), template.to_string()))
+    })
+}
+
+/// True when a pattern that began with `\b` may start at `index`: there is a
+/// word boundary there by the `regex` crate's rule OR by ICU's (what
+/// `NSRegularExpression` used on macOS). ICU looks back past combining marks
+/// and format characters (U+0301, U+200D) to the character before them, so
+/// `x <U+200D>sk-…` has a boundary before `sk` for ICU but not for `regex`.
+/// Accepting either keeps every match the old macOS code made and every
+/// match the plain `regex` pattern makes.
+pub(crate) fn word_start_allowed(text: &str, index: usize) -> bool {
+    let (Some(before), Some(rest)) = (text.get(..index), text.get(index..)) else {
+        return false;
+    };
+    let current = rest.chars().next();
+    let current_is_word = current.is_some_and(is_word_char);
+    let regex_boundary = before.chars().next_back().is_some_and(is_word_char) != current_is_word;
+    if regex_boundary {
+        return true;
+    }
+    if current.is_some_and(is_extend_or_format) {
+        return false;
+    }
+    let previous_is_word = before
+        .chars()
+        .rev()
+        .find(|&c| !is_extend_or_format(c))
+        .is_some_and(is_word_char);
+    previous_is_word != current_is_word
+}
+
+fn char_matches(regex: &OnceLock<Option<regex::Regex>>, pattern: &str, c: char) -> bool {
+    match regex.get_or_init(|| regex::Regex::new(pattern).ok()) {
+        Some(regex) => {
+            let mut buffer = [0u8; 4];
+            regex.is_match(c.encode_utf8(&mut buffer))
+        }
+        None => false,
+    }
+}
+
+/// `\w`: the same set in ICU and the `regex` crate (Alphabetic, marks, decimal
+/// digits, connector punctuation, ZWNJ/ZWJ).
+fn is_word_char(c: char) -> bool {
+    if c.is_ascii() {
+        return c.is_ascii_alphanumeric() || c == '_';
+    }
+    static WORD: OnceLock<Option<regex::Regex>> = OnceLock::new();
+    char_matches(&WORD, r"\A\w\z", c)
+}
+
+/// The characters ICU's `\b` skips: Grapheme_Extend and format (`Cf`).
+fn is_extend_or_format(c: char) -> bool {
+    if c.is_ascii() {
+        return false;
+    }
+    static EXTEND: OnceLock<Option<regex::Regex>> = OnceLock::new();
+    char_matches(&EXTEND, r"\A[\p{Grapheme_Extend}\p{Cf}]\z", c)
 }

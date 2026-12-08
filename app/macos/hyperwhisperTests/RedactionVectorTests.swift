@@ -108,6 +108,10 @@ struct RedactionVectorTests {
                 userToken: vector.identifiers.userToken
             )
             #expect(redactUserIdentifiers(value: vector.input, identifiers: identifiers) == vector.expected, "\(vector.input)")
+            #expect(
+                redactUserIdentifiersBatch(values: ["", vector.input], identifiers: identifiers) == ["", vector.expected],
+                "batch \(vector.input)"
+            )
         }
     }
 

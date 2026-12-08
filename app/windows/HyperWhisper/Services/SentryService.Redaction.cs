@@ -107,12 +107,12 @@ public static partial class SentryService
             () => BuildRedactionRules(userProfileDirectory, localAppDataDirectory, userName));
 
     /// <summary>
-    /// <see cref="SanitizeEvent(SentryEvent, PortableUserIdentifiers)"/>, with a
+    /// <see cref="SanitizeEvent(SentryEvent, WindowsIdentifiers)"/>, with a
     /// fault turned into a dropped event instead of an un-sanitized one.
     /// </summary>
     private static SentryEvent? SanitizeEventGuarded(
         SentryEvent sentryEvent,
-        Func<PortableUserIdentifiers> buildRules)
+        Func<WindowsIdentifiers> buildRules)
     {
         try
         {
@@ -139,7 +139,7 @@ public static partial class SentryService
         }
     }
 
-    private static SentryEvent SanitizeEvent(SentryEvent sentryEvent, PortableUserIdentifiers rules)
+    private static SentryEvent SanitizeEvent(SentryEvent sentryEvent, WindowsIdentifiers rules)
     {
         // Redact every extra whose key is not on the allow-list (a Bool or a number
         // survives under any key), and rewrite the user's Windows identifiers out of
@@ -252,7 +252,7 @@ public static partial class SentryService
     /// </remarks>
     private static string[] RedactFingerprint(
         IReadOnlyList<string> fingerprint,
-        PortableUserIdentifiers rules)
+        WindowsIdentifiers rules)
     {
         var redacted = new string[fingerprint.Count];
         for (var i = 0; i < fingerprint.Count; i++)
@@ -425,7 +425,7 @@ public static partial class SentryService
     /// <c>SentryService.redactedValue(forKey:value:)</c>; issue #684 is the Bool that
     /// once shipped as <c>"[redacted]"</c>.
     /// </remarks>
-    private static object? SanitizeExtraValue(string key, object? value, PortableUserIdentifiers rules)
+    private static object? SanitizeExtraValue(string key, object? value, WindowsIdentifiers rules)
     {
         if (!IsRedactedExtraKey(key))
         {
@@ -561,7 +561,7 @@ public static partial class SentryService
     /// P/Invokes <c>GetUserNameExW</c> with no BCL cache. Not cached ACROSS events -
     /// a static cache would need a memory barrier for a value that costs microseconds.
     /// </remarks>
-    private static PortableUserIdentifiers BuildLiveRedactionRules()
+    private static WindowsIdentifiers BuildLiveRedactionRules()
     {
         return BuildRedactionRules(
             ReadIdentifier(static () => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)),
@@ -596,29 +596,93 @@ public static partial class SentryService
     /// rule #932 settled on). The scan only moves forward, so an account named <c>User</c>
     /// cannot rewrite the <c>%USERPROFILE%</c> that just replaced it.
     /// </remarks>
-    private static PortableUserIdentifiers BuildRedactionRules(
+    private static WindowsIdentifiers BuildRedactionRules(
         string? userProfileDirectory,
         string? localAppDataDirectory,
         string? userName)
+        => new(userProfileDirectory, localAppDataDirectory, userName);
+
+    /// <summary>
+    /// The signed-in user's three identifiers. Deliberately a type of this assembly:
+    /// nothing on the <c>beforeSend</c> path may name a type from
+    /// HyperWhisper.SharedCore outside <see cref="RedactWithSharedCore"/>, or a blocked
+    /// SharedCore DLL (#933) would throw before the guard and sentry-dotnet would send
+    /// the raw event.
+    /// </summary>
+    private sealed record WindowsIdentifiers(
+        string? UserProfileDirectory,
+        string? LocalAppDataDirectory,
+        string? UserName);
+
+    /// <summary>
+    /// One string through the identifier rewrite. Total. The shared core's rules
+    /// (<c>hw_diag::identifiers</c>) when HyperWhisper.SharedCore loads; when it does not
+    /// (Application Control, #933), the same rules in managed code
+    /// (<see cref="ManagedIdentifierFallback"/>, compiled into this assembly), so the
+    /// block report still names the blocked file with the account removed.
+    /// </summary>
+    private static string Redact(string value, WindowsIdentifiers rules)
     {
-        var directories = new List<PortableRedactionDirectory>(2);
-        if (userProfileDirectory is not null)
+        if (string.IsNullOrEmpty(value))
         {
-            directories.Add(new PortableRedactionDirectory(userProfileDirectory, "%USERPROFILE%"));
+            return value;
         }
 
-        if (localAppDataDirectory is not null)
+        try
         {
-            directories.Add(new PortableRedactionDirectory(localAppDataDirectory, "%LOCALAPPDATA%"));
+            return RedactWithSharedCore(value, rules);
         }
-
-        return new PortableUserIdentifiers(directories, userName, "%USER%");
+        catch
+        {
+            return RedactManaged(value, rules);
+        }
     }
 
     /// <summary>
-    /// One string through the shared core's identifier rewrite. Total: a native fault
-    /// returns <see cref="SharedCoreBridge.RedactionFailClosed"/>, never the input.
+    /// The only method on this path that names a HyperWhisper.SharedCore type. Not
+    /// inlined, so a SharedCore load failure is raised at the call inside
+    /// <see cref="Redact"/>'s <c>try</c>, not when its caller is compiled.
     /// </summary>
-    private static string Redact(string value, PortableUserIdentifiers rules)
-        => string.IsNullOrEmpty(value) ? value : SharedCoreBridge.RedactUserIdentifiers(value, rules);
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static string RedactWithSharedCore(string value, WindowsIdentifiers rules)
+    {
+        var directories = new List<PortableRedactionDirectory>(2);
+        if (rules.UserProfileDirectory is not null)
+        {
+            directories.Add(new PortableRedactionDirectory(rules.UserProfileDirectory, UserProfileToken));
+        }
+
+        if (rules.LocalAppDataDirectory is not null)
+        {
+            directories.Add(new PortableRedactionDirectory(rules.LocalAppDataDirectory, LocalAppDataToken));
+        }
+
+        return SharedCoreBridge.RedactUserIdentifiers(
+            value,
+            new PortableUserIdentifiers(directories, rules.UserName, UserToken));
+    }
+
+    // internal (not private): test seam for HyperWhisper.SmokeTests, which replays the
+    // identifier vectors through the managed fallback as well.
+    internal static string RedactManaged(
+        string? value,
+        string? userProfileDirectory,
+        string? localAppDataDirectory,
+        string? userName)
+        => RedactManaged(value, new WindowsIdentifiers(userProfileDirectory, localAppDataDirectory, userName));
+
+    private static string RedactManaged(string? value, WindowsIdentifiers rules)
+        => ManagedIdentifierFallback.Redact(
+            value,
+            new[]
+            {
+                new KeyValuePair<string?, string>(rules.UserProfileDirectory, UserProfileToken),
+                new KeyValuePair<string?, string>(rules.LocalAppDataDirectory, LocalAppDataToken),
+            },
+            rules.UserName,
+            UserToken);
+
+    private const string UserProfileToken = "%USERPROFILE%";
+    private const string LocalAppDataToken = "%LOCALAPPDATA%";
+    private const string UserToken = "%USER%";
 }

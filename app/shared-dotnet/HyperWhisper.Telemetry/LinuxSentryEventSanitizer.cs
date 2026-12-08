@@ -417,8 +417,9 @@ internal static class LinuxSentryEventSanitizer
     }
 
     /// <summary>
-    /// One string through the shared core's identifier rewrite. Total: a native fault returns
-    /// <see cref="SharedCoreBridge.RedactionFailClosed"/>, never the input.
+    /// One string through the shared core's identifier rewrite. Total: when the native core
+    /// cannot run, the bridge applies the same rules in managed code
+    /// (<see cref="ManagedIdentifierFallback"/>), never the input.
     /// </summary>
     private static string Redact(string value, PortableUserIdentifiers rules)
         => string.IsNullOrEmpty(value) ? value : SharedCoreBridge.RedactUserIdentifiers(value, rules);

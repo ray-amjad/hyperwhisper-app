@@ -19,30 +19,54 @@ public sealed class PortableUserIdentifiers
     {
         ArgumentNullException.ThrowIfNull(directories);
         ArgumentNullException.ThrowIfNull(userToken);
+        Directories = directories
+            .Where(directory => directory is not null && directory.Path is not null && directory.Token is not null)
+            .ToList();
+        UserName = userName;
+        UserToken = userToken;
         Hw = new HwUserIdentifiers(
-            directories
-                .Where(directory => directory is not null && directory.Path is not null && directory.Token is not null)
-                .Select(directory => new HwRedactionDirectory(directory.Path, directory.Token))
-                .ToList(),
+            Directories.Select(directory => new HwRedactionDirectory(directory.Path, directory.Token)).ToList(),
             userName,
             userToken);
     }
 
+    /// <summary>The directories, in the order given.</summary>
+    public IReadOnlyList<PortableRedactionDirectory> Directories { get; }
+
+    /// <summary>The bare account name, or null.</summary>
+    public string? UserName { get; }
+
+    /// <summary>The token the account name becomes.</summary>
+    public string UserToken { get; }
+
     internal HwUserIdentifiers Hw { get; }
+
+    /// <summary>
+    /// <paramref name="value"/> through <see cref="ManagedIdentifierFallback"/>: what
+    /// <see cref="SharedCoreBridge.RedactUserIdentifiers(string?, PortableUserIdentifiers)"/>
+    /// answers when the native core cannot run.
+    /// </summary>
+    internal string RedactManaged(string? value)
+        => ManagedIdentifierFallback.Redact(
+            value,
+            Directories.Select(directory => new KeyValuePair<string?, string>(directory.Path, directory.Token)),
+            UserName,
+            UserToken);
 }
 
 public static partial class SharedCoreBridge
 {
-    /// <summary>What a value becomes when the core cannot be reached: nothing leaves.</summary>
+    /// <summary>What a credential or log-line value becomes when the core cannot be reached: nothing leaves.</summary>
     public const string RedactionFailClosed = "[redacted]";
 
     /// <summary>
     /// <paramref name="value"/> with the user's directories and bare account name rewritten to
     /// their tokens (<c>hw_diag::identifiers</c>, pinned by
     /// <c>shared-conformance/redaction-vectors.json</c>). Total: null or empty comes back as
-    /// <see cref="string.Empty"/>, and a fault in the native call returns
-    /// <see cref="RedactionFailClosed"/> rather than the input, because every caller is on its
-    /// way to a log or a Sentry event.
+    /// <see cref="string.Empty"/>, and when the native call faults (the native library is
+    /// missing or blocked, #933) the same rules run in managed code
+    /// (<see cref="ManagedIdentifierFallback"/>): never the input, and the diagnosis around
+    /// the identifiers (a blocked file's name, an HRESULT) survives.
     /// </summary>
     public static string RedactUserIdentifiers(string? value, PortableUserIdentifiers identifiers)
     {
@@ -58,15 +82,15 @@ public static partial class SharedCoreBridge
         }
         catch
         {
-            return RedactionFailClosed;
+            return identifiers.RedactManaged(value);
         }
     }
 
     /// <summary>
     /// Every string in <paramref name="values"/> through
     /// <see cref="RedactUserIdentifiers(string?, PortableUserIdentifiers)"/> in one native call.
-    /// Same totality: null and empty become <see cref="string.Empty"/>, and a fault returns
-    /// <see cref="RedactionFailClosed"/> for every non-empty entry.
+    /// Same totality: null and empty become <see cref="string.Empty"/>, and a fault runs
+    /// every entry through <see cref="ManagedIdentifierFallback"/>.
     /// </summary>
     public static IReadOnlyList<string> RedactUserIdentifiers(
         IReadOnlyList<string?> values,
@@ -85,10 +109,10 @@ public static partial class SharedCoreBridge
         }
         catch
         {
-            // Falls through to the fail-closed list below.
+            // Falls through to the managed rules below.
         }
 
-        return input.Select(value => value.Length == 0 ? string.Empty : RedactionFailClosed).ToList();
+        return input.Select(identifiers.RedactManaged).ToList();
     }
 
     /// <summary>

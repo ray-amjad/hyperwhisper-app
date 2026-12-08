@@ -3602,6 +3602,16 @@ internal static class Program
                             input, profiles.SingleOrDefault()?.Path, localAppData.SingleOrDefault()?.Path, userName);
                         Assert(viaSeam == expected, $"SentryService seam '{input}': expected '{expected}', got '{viaSeam}'");
                         seamRows++;
+
+                        // The managed fallback SentryService uses when Application Control
+                        // blocks HyperWhisper.SharedCore.dll (#933). It keeps .NET's
+                        // OrdinalIgnoreCase, so the Rust-only `new` case mappings are skipped.
+                        if (row.GetProperty("decision").GetString() != "new")
+                        {
+                            var viaFallback = SentryService.RedactManaged(
+                                input, profiles.SingleOrDefault()?.Path, localAppData.SingleOrDefault()?.Path, userName);
+                            Assert(viaFallback == expected, $"managed fallback '{input}': expected '{expected}', got '{viaFallback}'");
+                        }
                     }
                 }
                 Assert(rows > 20, $"only {rows} identifier rows were checked");
@@ -3627,6 +3637,40 @@ internal static class Program
                     var expected = row.GetProperty("expected").GetBoolean();
                     Assert(HyperWhisper.SharedCore.SharedCoreBridge.RedactionIsContentExtraKey(key) == expected,
                         $"contentExtraKey '{key}': expected {expected}");
+                }
+
+                // The credential and data-key sections through the C# binding on Windows.
+                static string Text(JsonElement row, string name) => row.GetProperty(name).GetString()!;
+                foreach (var row in root.GetProperty("url").EnumerateArray())
+                {
+                    var actual = uniffi.hyperwhisper_core.HyperwhisperCoreMethods.RedactUrl(Text(row, "input"));
+                    Assert(actual == Text(row, "expected"), $"url row: expected '{Text(row, "expected")}', got '{actual}'");
+                }
+                foreach (var row in root.GetProperty("queryString").EnumerateArray())
+                {
+                    var actual = uniffi.hyperwhisper_core.HyperwhisperCoreMethods.RedactQueryString(Text(row, "input"));
+                    Assert(actual == Text(row, "expected"), $"queryString row: expected '{Text(row, "expected")}', got '{actual}'");
+                }
+                foreach (var row in root.GetProperty("headerValue").EnumerateArray())
+                {
+                    var actual = uniffi.hyperwhisper_core.HyperwhisperCoreMethods.RedactHeaderValue(Text(row, "name"), Text(row, "value"));
+                    Assert(actual == Text(row, "expected"), $"headerValue '{Text(row, "name")}': expected '{Text(row, "expected")}', got '{actual}'");
+                }
+                foreach (var row in root.GetProperty("dataString").EnumerateArray())
+                {
+                    var actual = uniffi.hyperwhisper_core.HyperwhisperCoreMethods.RedactDataString(Text(row, "key"), Text(row, "value"));
+                    Assert(actual == Text(row, "expected"), $"dataString '{Text(row, "key")}': expected '{Text(row, "expected")}', got '{actual}'");
+                }
+                foreach (var row in root.GetProperty("dataKeyPolicy").EnumerateArray())
+                {
+                    var actual = uniffi.hyperwhisper_core.HyperwhisperCoreMethods.RedactionDataKeyPolicy(Text(row, "key")).ToString().ToLowerInvariant();
+                    Assert(actual == Text(row, "policy"), $"dataKeyPolicy '{Text(row, "key")}': expected '{Text(row, "policy")}', got '{actual}'");
+                }
+                foreach (var row in root.GetProperty("sensitiveName").EnumerateArray())
+                {
+                    var expected = row.GetProperty("expected").GetBoolean();
+                    Assert(uniffi.hyperwhisper_core.HyperwhisperCoreMethods.RedactionIsSensitiveName(Text(row, "name")) == expected,
+                        $"sensitiveName '{Text(row, "name")}': expected {expected}");
                 }
             });
 

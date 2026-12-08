@@ -3,7 +3,7 @@
 //!
 //! `shared-conformance/redaction-vectors.json` is the cross-platform contract.
 //! The one implementation is checked here, through the same functions the
-//! bindings export; the Swift (`SentryRedactionTests.swift`), Linux .NET
+//! bindings export; the Swift (`RedactionVectorTests.swift`), Linux .NET
 //! (`HyperWhisper.Telemetry.Tests`) and Windows (`HyperWhisper.SmokeTests`)
 //! suites check it again through the bindings.
 

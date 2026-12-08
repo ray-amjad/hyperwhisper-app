@@ -219,9 +219,22 @@ fn is_letter_or_digit(c: char) -> bool {
 }
 
 /// .NET `OrdinalIgnoreCase` on one character: simple (one-to-one) upper-case
-/// mapping, so `ß` stays `ß`.
+/// mapping, so `ß` stays `ß`. Rust only exposes the FULL mappings, which keep
+/// a character whose upper case is two characters (`ᾀ` → `ἈΙ`) where .NET maps
+/// it to one (`ᾈ`); the lower-case comparison catches those pairs.
 fn chars_equal_ignore_case(a: char, b: char) -> bool {
-    a == b || simple_upper(a) == simple_upper(b)
+    a == b || simple_upper(a) == simple_upper(b) || simple_lower(a) == simple_lower(b)
+}
+
+fn simple_lower(c: char) -> char {
+    if c.is_ascii() {
+        return c.to_ascii_lowercase();
+    }
+    let mut lower = c.to_lowercase();
+    match (lower.next(), lower.next()) {
+        (Some(single), None) => single,
+        _ => c,
+    }
 }
 
 fn simple_upper(c: char) -> char {
@@ -280,6 +293,11 @@ mod tests {
         );
         assert_eq!(windows("Headset (Bob's AirPods)", "bob"), "Headset (%USER%'s AirPods)");
         assert_eq!(windows("bob²", "bob"), "%USER%²");
+    }
+
+    #[test]
+    fn greek_iota_subscript_pairs_match_like_ordinal_ignore_case() {
+        assert_eq!(windows("user \u{1F88}bc here", "\u{1F80}bc"), "user %USER% here");
     }
 
     #[test]

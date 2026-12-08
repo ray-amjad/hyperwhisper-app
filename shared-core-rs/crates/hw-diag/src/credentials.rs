@@ -18,7 +18,7 @@ use std::sync::OnceLock;
 
 use regex::Regex;
 
-use crate::{replace_checked, REDACTED};
+use crate::{replace_at_word_start, replace_checked, word_start_allowed, REDACTED};
 
 /// Substrings that mark a header, query parameter or data key as holding a
 /// credential, matched case-insensitively. Over-matching (`author`, `monkey`)
@@ -186,14 +186,17 @@ fn patterns() -> Option<&'static Patterns> {
                 // `?name=value`, `&name=value`, `#name=value`, `;name=value`.
                 embedded_parameter: Regex::new(r#"([?&#;])([^=&#;?\s"'<>]+)=([^&#;\s"'<>]*)"#)
                     .ok()?,
-                // `Bearer …`, `Basic …`, `Token …` written into text; the token
-                // itself is checked in `scrub_auth_schemes`.
-                auth_scheme: Regex::new(r"(?i)\b(Bearer|Basic|Token)\s+").ok()?,
+                // `Bearer …`, `Basic …`, `Token …` written into text; the
+                // leading `\b` and the token itself are checked in
+                // `scrub_auth_schemes`. The key patterns below also leave their
+                // leading `\b` to `word_start_allowed` (ICU's rule or the
+                // `regex` crate's, whichever matches).
+                auth_scheme: Regex::new(r"(?i)(Bearer|Basic|Token)\s+").ok()?,
                 // OpenAI / Anthropic (`sk-…`, `sk-ant-…`) and ElevenLabs (`sk_…`).
-                openai_style: Regex::new(r"\bsk[-_][A-Za-z0-9_-]{8,}").ok()?,
-                groq: Regex::new(r"\bgsk_[A-Za-z0-9]{8,}").ok()?,
+                openai_style: Regex::new(r"sk[-_][A-Za-z0-9_-]{8,}").ok()?,
+                groq: Regex::new(r"gsk_[A-Za-z0-9]{8,}").ok()?,
                 // Google API keys (Gemini `?key=`).
-                google: Regex::new(r"\bAIza[0-9A-Za-z_-]{20,}").ok()?,
+                google: Regex::new(r"AIza[0-9A-Za-z_-]{20,}").ok()?,
                 // The HyperWhisper Account Key: `HW-` and four groups of four.
                 // No leading `\b`: in a percent-encoded `%3DHW-` the `D` before
                 // it is a word character. The trailing `(?![A-Z0-9])` is
@@ -229,9 +232,9 @@ pub fn scrub_free_text(text: &str) -> String {
         result = redact_embedded_parameters(&p.embedded_parameter, &result);
     }
     result = scrub_auth_schemes(&p.auth_scheme, &result);
-    result = p.openai_style.replace_all(&result, REDACTED).into_owned();
-    result = p.groq.replace_all(&result, REDACTED).into_owned();
-    result = p.google.replace_all(&result, REDACTED).into_owned();
+    result = replace_at_word_start(&p.openai_style, &result, REDACTED);
+    result = replace_at_word_start(&p.groq, &result, REDACTED);
+    result = replace_at_word_start(&p.google, &result, REDACTED);
     scrub_account_keys(&p.account_key, &result)
 }
 
@@ -269,6 +272,9 @@ fn is_auth_token_char(c: char) -> bool {
 fn scrub_auth_schemes(regex: &Regex, text: &str) -> String {
     replace_checked(regex, text, |caps, text| {
         let whole = caps.get(0)?;
+        if !word_start_allowed(text, whole.start()) {
+            return None;
+        }
         let scheme = caps.get(1)?;
         let rest = text.get(whole.end()..)?;
         let token_len: usize = rest
@@ -352,6 +358,20 @@ mod tests {
             scrub_free_text("x HW-ABCD-EFGH-IJKL-MNOPQ"),
             "x HW-ABCD-EFGH-IJKL-MNOPQ"
         );
+    }
+
+    #[test]
+    fn icu_boundary_skips_marks_and_format_characters() {
+        assert_eq!(
+            scrub_free_text("key: \u{200D}sk-abcdefgh12345678"),
+            "key: \u{200D}[redacted]"
+        );
+        assert_eq!(scrub_free_text("x \u{301}sk-abcdefgh12345678"), "x \u{301}[redacted]");
+        assert_eq!(
+            scrub_free_text("\u{200D}Bearer abc12345xyz"),
+            "\u{200D}Bearer [redacted]"
+        );
+        assert_eq!(scrub_free_text("ask-abcdefgh12345678"), "ask-abcdefgh12345678");
     }
 
     #[test]

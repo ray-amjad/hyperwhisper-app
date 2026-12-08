@@ -1,3 +1,4 @@
+using uniffi.hyperwhisper_core;
 using System.Text.Json.Nodes;
 using HyperWhisper.Telemetry;
 using Sentry;
@@ -450,6 +451,96 @@ static void RedactionVectorsMatch()
             row!["expected"]!.GetValue<bool>(),
             SentryTelemetryBackend.IsSensitiveExtra(row["key"]!.GetValue<string>()));
     }
+
+    // The credential and data-key sections (macOS's rules) through the C# binding, so a
+    // marshalling fault on .NET cannot hide behind the Rust and Swift runs.
+    foreach (var row in root["url"]!.AsArray())
+    {
+        Assert.Equal(row!["expected"]!.GetValue<string>(), HyperwhisperCoreMethods.RedactUrl(row["input"]!.GetValue<string>()));
+    }
+
+    foreach (var row in root["queryString"]!.AsArray())
+    {
+        Assert.Equal(row!["expected"]!.GetValue<string>(), HyperwhisperCoreMethods.RedactQueryString(row["input"]!.GetValue<string>()));
+    }
+
+    foreach (var row in root["headerValue"]!.AsArray())
+    {
+        Assert.Equal(
+            row!["expected"]!.GetValue<string>(),
+            HyperwhisperCoreMethods.RedactHeaderValue(row["name"]!.GetValue<string>(), row["value"]!.GetValue<string>()));
+    }
+
+    foreach (var row in root["dataString"]!.AsArray())
+    {
+        Assert.Equal(
+            row!["expected"]!.GetValue<string>(),
+            HyperwhisperCoreMethods.RedactDataString(row["key"]!.GetValue<string>(), row["value"]!.GetValue<string>()));
+    }
+
+    foreach (var row in root["dataKeyPolicy"]!.AsArray())
+    {
+        Assert.Equal(
+            row!["policy"]!.GetValue<string>(),
+            HyperwhisperCoreMethods.RedactionDataKeyPolicy(row["key"]!.GetValue<string>()).ToString().ToLowerInvariant());
+    }
+
+    foreach (var row in root["sensitiveName"]!.AsArray())
+    {
+        Assert.Equal(
+            row!["expected"]!.GetValue<bool>(),
+            HyperwhisperCoreMethods.RedactionIsSensitiveName(row["name"]!.GetValue<string>()));
+    }
+
+    // The identifier rows again: through the Linux head's own seam (its $HOME, $XDG_*
+    // and $USER mapping) where the row is Linux-shaped, and through the managed fallback
+    // the bridge uses when the native core cannot load (every row but the Rust-only
+    // `new` Unicode case mappings).
+    var linuxRows = 0;
+    var fallbackRows = 0;
+    foreach (var row in root["identifiers"]!.AsArray())
+    {
+        var ids = row!["identifiers"]!;
+        var directories = ids["directories"]!.AsArray()
+            .Select(d => (Path: d!["path"]!.GetValue<string>(), Token: d["token"]!.GetValue<string>()))
+            .ToList();
+        var userName = ids["userName"]?.GetValue<string>();
+        var userToken = ids["userToken"]!.GetValue<string>();
+        var input = row["input"]!.GetValue<string>();
+        var expected = row["expected"]!.GetValue<string>();
+
+        if (row["decision"]!.GetValue<string>() != "new")
+        {
+            Assert.Equal(expected, HyperWhisper.SharedCore.ManagedIdentifierFallback.Redact(
+                input,
+                directories.Select(d => new KeyValuePair<string?, string>(d.Path, d.Token)),
+                userName,
+                userToken));
+            fallbackRows++;
+        }
+
+        var homeCount = directories.Count(d => d.Token == "$HOME");
+        var linuxShaped = userToken == "$USER"
+            && homeCount <= 1
+            && (homeCount == 0 || directories[0].Token == "$HOME")
+            && directories.Skip(homeCount).All(d => d.Token.Length > 1 && d.Token[0] == '$' && d.Token != "$HOME")
+            && directories.Skip(homeCount).Select(d => d.Token).Distinct().Count() == directories.Count - homeCount;
+        if (!linuxShaped)
+        {
+            continue;
+        }
+
+        var xdg = directories.Skip(homeCount).ToDictionary(d => d.Token[1..], d => (string?)d.Path, StringComparer.Ordinal);
+        Assert.Equal(expected, LinuxSentryEventSanitizer.RedactUserIdentifiers(
+            input,
+            homeCount == 1 ? directories[0].Path : null,
+            xdg,
+            userName));
+        linuxRows++;
+    }
+
+    Assert.True(linuxRows >= 5);
+    Assert.True(fallbackRows > 20);
 }
 
 static string ThisSourceFile([System.Runtime.CompilerServices.CallerFilePath] string path = "") => path;
