@@ -6175,6 +6175,119 @@ public func FfiConverterTypeHwPhoneticMatch_lower(_ value: HwPhoneticMatch) -> R
 
 
 /**
+ * One post-processing model picker row, as the asking head shows it.
+ */
+public struct HwPpModelRow {
+    /**
+     * The macOS `PostProcessingProvider` raw value (`openai`, `local_llm`, ...).
+     */
+    public var provider: String
+    /**
+     * The model id sent to the provider API.
+     */
+    public var id: String
+    public var displayName: String
+    /**
+     * The head's description text, or (when `description_is_localization_key`)
+     * a macOS `Localizable.strings` key. Empty on Linux.
+     */
+    public var description: String
+    public var descriptionIsLocalizationKey: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * The macOS `PostProcessingProvider` raw value (`openai`, `local_llm`, ...).
+         */provider: String, 
+        /**
+         * The model id sent to the provider API.
+         */id: String, displayName: String, 
+        /**
+         * The head's description text, or (when `description_is_localization_key`)
+         * a macOS `Localizable.strings` key. Empty on Linux.
+         */description: String, descriptionIsLocalizationKey: Bool) {
+        self.provider = provider
+        self.id = id
+        self.displayName = displayName
+        self.description = description
+        self.descriptionIsLocalizationKey = descriptionIsLocalizationKey
+    }
+}
+
+
+
+extension HwPpModelRow: Equatable, Hashable {
+    public static func ==(lhs: HwPpModelRow, rhs: HwPpModelRow) -> Bool {
+        if lhs.provider != rhs.provider {
+            return false
+        }
+        if lhs.id != rhs.id {
+            return false
+        }
+        if lhs.displayName != rhs.displayName {
+            return false
+        }
+        if lhs.description != rhs.description {
+            return false
+        }
+        if lhs.descriptionIsLocalizationKey != rhs.descriptionIsLocalizationKey {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(provider)
+        hasher.combine(id)
+        hasher.combine(displayName)
+        hasher.combine(description)
+        hasher.combine(descriptionIsLocalizationKey)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwPpModelRow: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwPpModelRow {
+        return
+            try HwPpModelRow(
+                provider: FfiConverterString.read(from: &buf), 
+                id: FfiConverterString.read(from: &buf), 
+                displayName: FfiConverterString.read(from: &buf), 
+                description: FfiConverterString.read(from: &buf), 
+                descriptionIsLocalizationKey: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwPpModelRow, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.provider, into: &buf)
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.displayName, into: &buf)
+        FfiConverterString.write(value.description, into: &buf)
+        FfiConverterBool.write(value.descriptionIsLocalizationKey, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwPpModelRow_lift(_ buf: RustBuffer) throws -> HwPpModelRow {
+    return try FfiConverterTypeHwPpModelRow.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwPpModelRow_lower(_ value: HwPpModelRow) -> RustBuffer {
+    return FfiConverterTypeHwPpModelRow.lower(value)
+}
+
+
+/**
  * Result of a provider health probe. Mirrors `hw_net::ProviderHealth`.
  * `healthy` is always `reason == Healthy`; `reason` is the field to switch on.
  */
@@ -14095,6 +14208,95 @@ extension HwLlmProvider: Equatable, Hashable {}
 // Note that we don't yet support `indirect` for enums.
 // See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
 /**
+ * What one line of a streamed post-processing reply means.
+ */
+
+public enum HwLlmStreamLine {
+    
+    /**
+     * Skip it (comment, blank, `event:` line, not a JSON object, or a chunk
+     * with neither content nor a finish reason).
+     */
+    case ignore
+    /**
+     * `data: [DONE]`: the stream is over.
+     */
+    case done
+    /**
+     * A chat-completions chunk; at least one field is set. Append `content`
+     * before acting on `finish_reason`: one chunk can carry both.
+     */
+    case chunk(content: String?, finishReason: String?
+    )
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwLlmStreamLine: FfiConverterRustBuffer {
+    typealias SwiftType = HwLlmStreamLine
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwLlmStreamLine {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .ignore
+        
+        case 2: return .done
+        
+        case 3: return .chunk(content: try FfiConverterOptionString.read(from: &buf), finishReason: try FfiConverterOptionString.read(from: &buf)
+        )
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwLlmStreamLine, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .ignore:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .done:
+            writeInt(&buf, Int32(2))
+        
+        
+        case let .chunk(content,finishReason):
+            writeInt(&buf, Int32(3))
+            FfiConverterOptionString.write(content, into: &buf)
+            FfiConverterOptionString.write(finishReason, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLlmStreamLine_lift(_ buf: RustBuffer) throws -> HwLlmStreamLine {
+    return try FfiConverterTypeHwLlmStreamLine.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLlmStreamLine_lower(_ value: HwLlmStreamLine) -> RustBuffer {
+    return FfiConverterTypeHwLlmStreamLine.lower(value)
+}
+
+
+
+extension HwLlmStreamLine: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
  * Which parser reads a provider's 200 body. Mirrors `l::LlmWireProtocol`.
  *
  * Deliberately distinct from [`crate::ffi_completion::WireProtocol`], which has
@@ -18805,6 +19007,31 @@ fileprivate struct FfiConverterSequenceTypeHwPhoneticMatch: FfiConverterRustBuff
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeHwPpModelRow: FfiConverterRustBuffer {
+    typealias SwiftType = [HwPpModelRow]
+
+    public static func write(_ value: [HwPpModelRow], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeHwPpModelRow.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [HwPpModelRow] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [HwPpModelRow]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeHwPpModelRow.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeHwPttTimerCommand: FfiConverterRustBuffer {
     typealias SwiftType = [HwPttTimerCommand]
 
@@ -20845,6 +21072,17 @@ public func llmParseHwCloudPostProcess(resp: HttpResponse)throws  -> String {
 })
 }
 /**
+ * Parses one line (without its line break) of an OpenAI-compatible
+ * chat-completions SSE stream.
+ */
+public func llmParseStreamLine(line: String) -> HwLlmStreamLine {
+    return try!  FfiConverterTypeHwLlmStreamLine.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_llm_parse_stream_line(
+        FfiConverterString.lower(line),$0
+    )
+})
+}
+/**
  * Validate an endpoint that is already saved, or arriving in a backup.
  *
  * Lenient: an endpoint that fails the tightened rules comes back as
@@ -21777,6 +22015,18 @@ public func phoneticEncode(word: String) -> [String] {
 })
 }
 /**
+ * The default model of `provider` (the macOS raw value) on `platform`, or
+ * `None` when that head shows no row of the provider.
+ */
+public func ppDefaultModelId(platform: HwPpPlatform, provider: String) -> String? {
+    return try!  FfiConverterOptionString.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_pp_default_model_id(
+        FfiConverterTypeHwPpPlatform.lower(platform),
+        FfiConverterString.lower(provider),$0
+    )
+})
+}
+/**
  * The live model a retired post-processing model id now runs on `platform`,
  * or `model_id` unchanged. Exact match; one hop. `provider` is the macOS
  * `PostProcessingProvider` raw value; `None` matches any provider.
@@ -21787,6 +22037,16 @@ public func ppMigrateModelId(platform: HwPpPlatform, provider: String?, modelId:
         FfiConverterTypeHwPpPlatform.lower(platform),
         FfiConverterOptionString.lower(provider),
         FfiConverterString.lower(modelId),$0
+    )
+})
+}
+/**
+ * Every post-processing model row `platform` shows, in its picker order.
+ */
+public func ppModelRows(platform: HwPpPlatform) -> [HwPpModelRow] {
+    return try!  FfiConverterSequenceTypeHwPpModelRow.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_pp_model_rows(
+        FfiConverterTypeHwPpPlatform.lower(platform),$0
     )
 })
 }
@@ -22748,6 +23008,9 @@ private var initializationResult: InitializationResult = {
     if (uniffi_hyperwhisper_core_checksum_func_llm_parse_hw_cloud_post_process() != 31813) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_hyperwhisper_core_checksum_func_llm_parse_stream_line() != 59132) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_hyperwhisper_core_checksum_func_llm_validate_existing_custom_endpoint() != 49909) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -22946,7 +23209,13 @@ private var initializationResult: InitializationResult = {
     if (uniffi_hyperwhisper_core_checksum_func_phonetic_encode() != 39783) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_hyperwhisper_core_checksum_func_pp_default_model_id() != 58188) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_hyperwhisper_core_checksum_func_pp_migrate_model_id() != 52338) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_pp_model_rows() != 52697) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_func_preset_from_raw() != 65395) {
