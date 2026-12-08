@@ -11,6 +11,9 @@ mod cloud_pp;
 mod cloud_stt;
 // Legacy cloud-STT model-id aliases (ported from the Windows dictionaries).
 mod model_alias;
+// Retired post-processing model redirects and the live-only cloud-STT ids,
+// read from the shared-conformance JSON that used to pin three hand copies.
+mod model_redirect;
 // The one rule for how a model and a company are named, and the cross-catalog
 // tests that hold every catalog to it (#837).
 mod names;
@@ -65,6 +68,11 @@ pub use names::style_violation;
 pub use model_alias::{
     resolve_assemblyai_model_alias, resolve_deepgram_model_alias, resolve_elevenlabs_model_alias,
     resolve_gemini_model_alias, resolve_model_alias, resolve_soniox_model_alias,
+};
+
+pub use model_redirect::{
+    is_live_only_model, live_only_model_ids, pp_migrate_model_id, pp_model_redirects,
+    PpModelRedirect, PpPlatform, LIVE_ONLY_MODELS, PP_MODEL_REDIRECTS,
 };
 
 pub use app_type::{
