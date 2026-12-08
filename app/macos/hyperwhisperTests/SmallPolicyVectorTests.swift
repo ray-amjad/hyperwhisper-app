@@ -2,12 +2,14 @@
 //  SmallPolicyVectorTests.swift
 //  hyperwhisperTests
 //
-//  Replays three shared-conformance files through the shared Rust core, the way
+//  Replays four shared-conformance files through the shared Rust core, the way
 //  this head calls it: mic-silence-vectors.json (#2411, through
 //  `SilentMicrophoneWatcher` and the core's step function),
-//  silence-trim-vectors.json (#1503) and history-retention-vectors.json
-//  (auto-delete, through `AutoDeleteSettingsSnapshot`). Rust (hw-core tests),
-//  shared-dotnet and the Windows smoke tests replay the same files.
+//  silence-trim-vectors.json (#1503), history-retention-vectors.json
+//  (auto-delete, through `AutoDeleteSettingsSnapshot`) and
+//  shortcut-rules-vectors.json (conflicts also through `ShortcutConflictGuard`).
+//  Rust (hw-core tests), shared-dotnet, Linux and the Windows smoke tests replay
+//  the same files.
 //
 
 import Foundation
@@ -193,5 +195,76 @@ struct SmallPolicyVectorTests {
             }
         }
         #expect(items >= 30)
+    }
+
+    // MARK: - Shortcut recorder rules
+
+    private static func chord(_ value: Any?) -> HwShortcutChord? {
+        guard let c = value as? [String: Any] else { return nil }
+        return HwShortcutChord(
+            ctrl: c["ctrl"] as? Bool ?? false,
+            alt: c["alt"] as? Bool ?? false,
+            shift: c["shift"] as? Bool ?? false,
+            meta: c["meta"] as? Bool ?? false,
+            key: c["key"] as? String ?? "")
+    }
+
+    /// This head's recorder library decides what it saves, so the verdict and
+    /// stored-shortcut rows run through the core only, the way Windows and
+    /// Linux call it.
+    @Test func shortcutVerdictsMatchTheVectors() throws {
+        let vectors = try Self.load("shortcut-rules-vectors.json")
+        let verdicts: [String: HwShortcutVerdict] = [
+            "accept": .accept, "ignore": .ignore, "singleModifier": .singleModifier, "typingKey": .typingKey,
+        ]
+        var checked = 0
+        for row in Self.rows(vectors["dedicatedKeys"]) {
+            let key = row["key"] as? String ?? ""
+            #expect(shortcutIsDedicatedKey(key: key) == (row["dedicated"] as? Bool), "dedicated \(key)")
+            checked += 1
+        }
+        for row in Self.rows(vectors["verdicts"]) {
+            let key = row["key"] as? String ?? ""
+            let count = UInt32(Self.int64(row["modifierCount"]))
+            let want = try #require(verdicts[row["verdict"] as? String ?? ""])
+            #expect(shortcutVerdict(modifierCount: count, key: key) == want, "verdict \(count) + \(key)")
+            checked += 1
+        }
+        for row in Self.rows(vectors["unsafeStored"]) {
+            let chord = try #require(Self.chord(row["chord"]))
+            #expect(shortcutIsUnsafeStored(chord: chord) == (row["unsafe"] as? Bool), "unsafe \(chord)")
+            checked += 1
+        }
+        #expect(checked >= 45)
+    }
+
+    /// Conflicts run through the core AND through `ShortcutConflictGuard.conflictingAction`,
+    /// the lookup this head's recorder guard uses (#1474): both must name the same action.
+    @Test func shortcutConflictsMatchTheVectors() throws {
+        let vectors = try Self.load("shortcut-rules-vectors.json")
+        var checked = 0
+        for row in Self.rows(vectors["conflicts"]) {
+            let name = row["name"] as? String ?? "?"
+            let candidate = try #require(Self.chord(row["candidate"]))
+            let editing = row["editing"] as? String
+            let want = row["conflict"] as? String
+            let bindings = Self.rows(row["bindings"]).map {
+                HwShortcutBinding(action: $0["action"] as? String ?? "", chord: Self.chord($0["chord"]))
+            }
+            #expect(shortcutFirstConflict(candidate: candidate, editing: editing, bindings: bindings) == want, "\(name): core")
+
+            // The guard only ever looks up a combo a recorder captured, never an empty one.
+            let isEmpty = candidate.key.isEmpty && !candidate.ctrl && !candidate.alt && !candidate.shift && !candidate.meta
+            if !isEmpty {
+                let pairs: [(name: String, shortcut: HwShortcutChord?)] = bindings.map { (name: $0.action, shortcut: $0.chord) }
+                let guarded: String? = ShortcutConflictGuard.conflictingAction(
+                    for: candidate,
+                    recording: editing,
+                    bindings: pairs)
+                #expect(guarded == want, "\(name): ShortcutConflictGuard")
+            }
+            checked += 1
+        }
+        #expect(checked >= 10)
     }
 }

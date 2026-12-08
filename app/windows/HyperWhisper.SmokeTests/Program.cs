@@ -3715,6 +3715,101 @@ internal static class Program
                 }
             });
 
+            // Replays shared-conformance/shortcut-rules-vectors.json through the code THIS
+            // head runs: ShortcutValidationService's recorder verdict, its unsafe stored
+            // shortcut rule (#2114) and its duplicate lookup (#1474), all of which ask the
+            // shared Rust core (hw_input::shortcut_rules) now. Keys the vectors name that
+            // are not a WPF Key (F25, F01, Esc...) only run through the bridge.
+            Run("shortcut recorder rules match shared-conformance/shortcut-rules-vectors.json", () =>
+            {
+                var repoRoot = new DirectoryInfo(AppContext.BaseDirectory);
+                while (repoRoot is not null && !File.Exists(Path.Combine(repoRoot.FullName, "shared-conformance", "shortcut-rules-vectors.json")))
+                    repoRoot = repoRoot.Parent;
+                Assert(repoRoot is not null, "shortcut-rules-vectors.json not found above " + AppContext.BaseDirectory);
+                using var document = JsonDocument.Parse(File.ReadAllText(
+                    Path.Combine(repoRoot!.FullName, "shared-conformance", "shortcut-rules-vectors.json")));
+                var json = document.RootElement;
+
+                // A vector chord as this head's KeyboardShortcut, or null when its key is no WPF Key.
+                static KeyboardShortcut? Shortcut(bool ctrl, bool alt, bool shift, bool win, string key)
+                {
+                    Key? parsed = null;
+                    if (key.Length > 0)
+                    {
+                        if (!Enum.TryParse<Key>(key, ignoreCase: false, out var k) || int.TryParse(key, out _)) return null;
+                        parsed = k;
+                    }
+                    return new KeyboardShortcut { Control = ctrl, Alt = alt, Shift = shift, Win = win, Key = parsed };
+                }
+                static KeyboardShortcut? FromChord(JsonElement c) => Shortcut(
+                    c.GetProperty("ctrl").GetBoolean(), c.GetProperty("alt").GetBoolean(),
+                    c.GetProperty("shift").GetBoolean(), c.GetProperty("meta").GetBoolean(),
+                    c.GetProperty("key").GetString()!);
+
+                var viaHead = 0;
+                foreach (var row in json.GetProperty("verdicts").EnumerateArray())
+                {
+                    var count = row.GetProperty("modifierCount").GetInt32();
+                    var key = row.GetProperty("key").GetString()!;
+                    var verdict = row.GetProperty("verdict").GetString();
+                    var expected = verdict switch
+                    {
+                        "singleModifier" => HyperWhisper.Localization.Loc.S("settings.shortcuts.error.singleModifier"),
+                        "typingKey" => HyperWhisper.Localization.Loc.S("settings.shortcuts.error.typingKey"),
+                        _ => null,
+                    };
+                    if (Shortcut(count >= 1, count >= 2, count >= 3, count >= 4, key) is not { } shortcut) continue;
+                    var actual = ShortcutValidationService.ValidateActionShortcut(shortcut);
+                    Assert(actual == expected, $"verdict({count}, {key}): {actual ?? "accepted"}, the vectors say {verdict}");
+                    viaHead++;
+                }
+                foreach (var row in json.GetProperty("unsafeStored").EnumerateArray())
+                {
+                    if (FromChord(row.GetProperty("chord")) is not { } shortcut) continue;
+                    Assert(ShortcutValidationService.IsUnsafeStoredActionShortcut(shortcut) == row.GetProperty("unsafe").GetBoolean(),
+                        $"unsafe stored {shortcut.ToDisplayString()}");
+                    viaHead++;
+                }
+
+                // Conflicts: rows over the four action roles run through ValidateDuplicate;
+                // every row runs through the bridge the service calls.
+                var roles = new[] { ("toggle", "Toggle"), ("cancel", "Cancel"), ("changeMode", "ChangeMode"), ("streaming", "Streaming") };
+                foreach (var row in json.GetProperty("conflicts").EnumerateArray())
+                {
+                    var name = row.GetProperty("name").GetString();
+                    var want = row.GetProperty("conflict").ValueKind == JsonValueKind.Null ? null : row.GetProperty("conflict").GetString();
+                    var editing = row.GetProperty("editing").ValueKind == JsonValueKind.Null ? null : row.GetProperty("editing").GetString();
+                    var bindingRows = row.GetProperty("bindings").EnumerateArray().ToList();
+                    var bindings = bindingRows.Select(b => new HyperWhisper.SharedCore.PortableShortcutBinding(
+                        b.GetProperty("action").GetString()!,
+                        b.GetProperty("chord").ValueKind == JsonValueKind.Null ? null : new HyperWhisper.SharedCore.PortableShortcutChord(
+                            b.GetProperty("chord").GetProperty("ctrl").GetBoolean(), b.GetProperty("chord").GetProperty("alt").GetBoolean(),
+                            b.GetProperty("chord").GetProperty("shift").GetBoolean(), b.GetProperty("chord").GetProperty("meta").GetBoolean(),
+                            b.GetProperty("chord").GetProperty("key").GetString()!)));
+                    var candidate = row.GetProperty("candidate");
+                    var got = HyperWhisper.SharedCore.SharedCoreBridge.ShortcutFirstConflict(
+                        new HyperWhisper.SharedCore.PortableShortcutChord(
+                            candidate.GetProperty("ctrl").GetBoolean(), candidate.GetProperty("alt").GetBoolean(),
+                            candidate.GetProperty("shift").GetBoolean(), candidate.GetProperty("meta").GetBoolean(),
+                            candidate.GetProperty("key").GetString()!),
+                        editing, bindings);
+                    Assert(got == want, $"conflict '{name}': {got ?? "none"}");
+
+                    var onThePage = bindingRows.Count == roles.Length
+                        && bindingRows.Select(b => b.GetProperty("action").GetString()).SequenceEqual(roles.Select(r => r.Item1));
+                    if (!onThePage || FromChord(candidate) is not { IsEmpty: false } shortcut
+                        || ShortcutValidationService.ValidateActionShortcut(shortcut) is not null) continue;
+                    var assigned = bindingRows.Select(b => b.GetProperty("chord").ValueKind == JsonValueKind.Null
+                        ? new KeyboardShortcut() : FromChord(b.GetProperty("chord"))!).ToArray();
+                    var currentRole = roles.FirstOrDefault(r => r.Item1 == editing).Item2 ?? "";
+                    var message = ShortcutValidationService.ValidateDuplicate(
+                        shortcut, currentRole, assigned[0], assigned[1], assigned[2], assigned[3]);
+                    Assert((message is null) == (want is null), $"ValidateDuplicate '{name}': {message ?? "free"}");
+                    viaHead++;
+                }
+                Assert(viaHead >= 30, $"only {viaHead} shortcut rows ran through ShortcutValidationService");
+            });
+
             // #1018: OpenAI removes the gpt-5 / -mini / -nano snapshots 2026-12-11. The
             // rows are deleted and every id migrates to gpt-5.6-luna, so a mode card for a
             // stored id names luna, the model that runs.

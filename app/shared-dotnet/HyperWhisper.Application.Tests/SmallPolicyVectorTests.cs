@@ -2,10 +2,11 @@ using System.Text.Json;
 using HyperWhisper.PortableApplication.Audio;
 using HyperWhisper.SharedCore;
 
-// Replays three shared-conformance files through the shared Rust core, as this head calls it:
+// Replays four shared-conformance files through the shared Rust core, as this head calls it:
 // mic-silence-vectors.json (#2411, through MicSilenceWatcher and the bridge's step function),
-// silence-trim-vectors.json (#1503) and history-retention-vectors.json (auto-delete). Rust
-// (hw-core tests), macOS and the Windows smoke tests replay the same files.
+// silence-trim-vectors.json (#1503), history-retention-vectors.json (auto-delete) and
+// shortcut-rules-vectors.json (the shortcut recorder rules). Rust (hw-core tests), macOS and the
+// Windows smoke tests replay the same files.
 static class SmallPolicyVectorTests
 {
     public static void Run()
@@ -13,6 +14,7 @@ static class SmallPolicyVectorTests
         MicSilenceVectors();
         SilenceTrimVectors();
         HistoryRetentionVectors();
+        ShortcutRuleVectors();
         Console.WriteLine("Small policy vector tests passed.");
     }
 
@@ -162,6 +164,62 @@ static class SmallPolicyVectorTests
         }
         Check(items >= 30, $"only {items} retention items were checked");
     }
+
+    private static void ShortcutRuleVectors()
+    {
+        using var document = Load("shortcut-rules-vectors.json");
+        var json = document.RootElement;
+        var rows = 0;
+        foreach (var row in json.GetProperty("dedicatedKeys").EnumerateArray())
+        {
+            var key = row.GetProperty("key").GetString()!;
+            Check(SharedCoreBridge.ShortcutIsDedicatedKey(key) == row.GetProperty("dedicated").GetBoolean(), $"dedicated({key})");
+            rows++;
+        }
+        foreach (var row in json.GetProperty("verdicts").EnumerateArray())
+        {
+            var count = row.GetProperty("modifierCount").GetInt32();
+            var key = row.GetProperty("key").GetString()!;
+            var expected = row.GetProperty("verdict").GetString() switch
+            {
+                "accept" => PortableShortcutVerdict.Accept,
+                "ignore" => PortableShortcutVerdict.Ignore,
+                "singleModifier" => PortableShortcutVerdict.SingleModifier,
+                "typingKey" => PortableShortcutVerdict.TypingKey,
+                var other => throw new InvalidOperationException($"unknown verdict {other}"),
+            };
+            Check(SharedCoreBridge.ShortcutVerdict(count, key) == expected, $"verdict({count}, {key})");
+            rows++;
+        }
+        foreach (var row in json.GetProperty("unsafeStored").EnumerateArray())
+        {
+            var chord = Chord(row.GetProperty("chord"));
+            Check(SharedCoreBridge.ShortcutIsUnsafeStored(chord) == row.GetProperty("unsafe").GetBoolean(), $"unsafe({chord})");
+            rows++;
+        }
+        foreach (var row in json.GetProperty("conflicts").EnumerateArray())
+        {
+            var name = row.GetProperty("name").GetString();
+            var bindings = row.GetProperty("bindings").EnumerateArray()
+                .Select(b => new PortableShortcutBinding(
+                    b.GetProperty("action").GetString()!,
+                    b.GetProperty("chord").ValueKind == JsonValueKind.Null ? null : Chord(b.GetProperty("chord"))))
+                .ToList();
+            var editing = row.GetProperty("editing").ValueKind == JsonValueKind.Null ? null : row.GetProperty("editing").GetString();
+            var expected = row.GetProperty("conflict").ValueKind == JsonValueKind.Null ? null : row.GetProperty("conflict").GetString();
+            var got = SharedCoreBridge.ShortcutFirstConflict(Chord(row.GetProperty("candidate")), editing, bindings);
+            Check(got == expected, $"{name}: {got ?? "none"}");
+            rows++;
+        }
+        Check(rows >= 50, $"only {rows} shortcut rows were checked");
+    }
+
+    private static PortableShortcutChord Chord(JsonElement chord) => new(
+        chord.GetProperty("ctrl").GetBoolean(),
+        chord.GetProperty("alt").GetBoolean(),
+        chord.GetProperty("shift").GetBoolean(),
+        chord.GetProperty("meta").GetBoolean(),
+        chord.GetProperty("key").GetString()!);
 
     private static PortableRetentionUnit Unit(string name) => name switch
     {
