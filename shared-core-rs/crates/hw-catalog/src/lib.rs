@@ -14,6 +14,9 @@ mod model_alias;
 // Retired post-processing model redirects and the live-only cloud-STT ids,
 // read from the shared-conformance JSON that used to pin three hand copies.
 mod model_redirect;
+// The BYOK post-processing model picker rows of every head, read from
+// shared-conformance/pp-model-list.json.
+mod pp_model_list;
 // The one rule for how a model and a company are named, and the cross-catalog
 // tests that hold every catalog to it (#837).
 mod names;
@@ -73,6 +76,10 @@ pub use model_alias::{
 pub use model_redirect::{
     is_live_only_model, live_only_model_ids, pp_migrate_model_id, pp_model_redirects,
     PpModelRedirect, PpPlatform, LIVE_ONLY_MODELS, PP_MODEL_REDIRECTS,
+};
+
+pub use pp_model_list::{
+    pp_default_model_id, pp_model_rows, pp_models_for_provider, PpModelRow, PP_MODEL_LIST,
 };
 
 pub use app_type::{

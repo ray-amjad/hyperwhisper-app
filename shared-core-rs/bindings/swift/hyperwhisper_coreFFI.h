@@ -1220,6 +1220,11 @@ RustBuffer uniffi_hyperwhisper_core_fn_func_llm_parse_custom_provider_string(Rus
 RustBuffer uniffi_hyperwhisper_core_fn_func_llm_parse_hw_cloud_post_process(RustBuffer resp, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_FN_FUNC_LLM_PARSE_STREAM_LINE
+#define UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_FN_FUNC_LLM_PARSE_STREAM_LINE
+RustBuffer uniffi_hyperwhisper_core_fn_func_llm_parse_stream_line(RustBuffer line, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_FN_FUNC_LLM_VALIDATE_EXISTING_CUSTOM_ENDPOINT
 #define UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_FN_FUNC_LLM_VALIDATE_EXISTING_CUSTOM_ENDPOINT
 RustBuffer uniffi_hyperwhisper_core_fn_func_llm_validate_existing_custom_endpoint(RustBuffer raw, RustBuffer model, RustCallStatus *_Nonnull out_status
@@ -1564,9 +1569,19 @@ RustBuffer uniffi_hyperwhisper_core_fn_func_phonetic_apply_vocabulary(RustBuffer
 RustBuffer uniffi_hyperwhisper_core_fn_func_phonetic_encode(RustBuffer word, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_FN_FUNC_PP_DEFAULT_MODEL_ID
+#define UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_FN_FUNC_PP_DEFAULT_MODEL_ID
+RustBuffer uniffi_hyperwhisper_core_fn_func_pp_default_model_id(RustBuffer platform, RustBuffer provider, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_FN_FUNC_PP_MIGRATE_MODEL_ID
 #define UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_FN_FUNC_PP_MIGRATE_MODEL_ID
 RustBuffer uniffi_hyperwhisper_core_fn_func_pp_migrate_model_id(RustBuffer platform, RustBuffer provider, RustBuffer model_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_FN_FUNC_PP_MODEL_ROWS
+#define UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_FN_FUNC_PP_MODEL_ROWS
+RustBuffer uniffi_hyperwhisper_core_fn_func_pp_model_rows(RustBuffer platform, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_FN_FUNC_PRESET_FROM_RAW
@@ -2902,6 +2917,12 @@ uint16_t uniffi_hyperwhisper_core_checksum_func_llm_parse_hw_cloud_post_process(
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_CHECKSUM_FUNC_LLM_PARSE_STREAM_LINE
+#define UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_CHECKSUM_FUNC_LLM_PARSE_STREAM_LINE
+uint16_t uniffi_hyperwhisper_core_checksum_func_llm_parse_stream_line(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_CHECKSUM_FUNC_LLM_VALIDATE_EXISTING_CUSTOM_ENDPOINT
 #define UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_CHECKSUM_FUNC_LLM_VALIDATE_EXISTING_CUSTOM_ENDPOINT
 uint16_t uniffi_hyperwhisper_core_checksum_func_llm_validate_existing_custom_endpoint(void
@@ -3298,9 +3319,21 @@ uint16_t uniffi_hyperwhisper_core_checksum_func_phonetic_encode(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_CHECKSUM_FUNC_PP_DEFAULT_MODEL_ID
+#define UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_CHECKSUM_FUNC_PP_DEFAULT_MODEL_ID
+uint16_t uniffi_hyperwhisper_core_checksum_func_pp_default_model_id(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_CHECKSUM_FUNC_PP_MIGRATE_MODEL_ID
 #define UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_CHECKSUM_FUNC_PP_MIGRATE_MODEL_ID
 uint16_t uniffi_hyperwhisper_core_checksum_func_pp_migrate_model_id(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_CHECKSUM_FUNC_PP_MODEL_ROWS
+#define UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_CHECKSUM_FUNC_PP_MODEL_ROWS
+uint16_t uniffi_hyperwhisper_core_checksum_func_pp_model_rows(void
     
 );
 #endif

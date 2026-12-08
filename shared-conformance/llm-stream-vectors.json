@@ -1,0 +1,93 @@
+{
+  "description": "Lines of a streamed (SSE) post-processing reply and what each one means. The shared Rust core parses them (shared-core-rs/crates/hw-net/src/llm_stream.rs, exported as llm_parse_stream_line); the macOS head calls it from AIPostProcessor.performAIPostProcessingStreaming, which streams the local LLM (llama-server). Each `lines` row is one line without its line break; `expect` is `ignore`, `done`, or `chunk` with `content` / `finishReason` (null when absent). The line shapes are the OpenAI-compatible chat-completions stream as each provider sends it. Anthropic's native Messages stream is listed to pin that it is ignored: no head streams Anthropic. `streams` fold whole replies the way the macOS head does (content is appended until the first finish_reason, the chunk carrying it included; reading stops at [DONE]); shared-core-rs/crates/hw-core/tests/llm_stream_vectors.rs replays them. Replayed by the Rust test, app/macos/hyperwhisperTests/PostProcessingModelResolutionTests.swift, app/shared-dotnet/HyperWhisper.CloudPostProcessing.Tests and app/windows/HyperWhisper.SmokeTests. Behaviour is the macOS parser's before the move (decision: macos for every row; the .NET heads never streamed).",
+  "version": 1,
+  "lines": [
+    { "name": "blank line", "line": "", "expect": "ignore" },
+    { "name": "whitespace-only line", "line": "   ", "expect": "ignore" },
+    { "name": "SSE comment / keep-alive", "line": ": keep-alive", "expect": "ignore" },
+    { "name": "OpenRouter-style processing comment", "line": ": OPENROUTER PROCESSING", "expect": "ignore" },
+    { "name": "done terminator", "line": "data: [DONE]", "expect": "done" },
+    { "name": "done terminator without space", "line": "data:[DONE]", "expect": "done" },
+    { "name": "done terminator with trailing tab", "line": "data: [DONE]\t", "expect": "done" },
+    { "name": "field name is case-sensitive", "line": "DATA: [DONE]", "expect": "ignore" },
+    { "name": "event field", "line": "event: message", "expect": "ignore" },
+    { "name": "id field", "line": "id: 7", "expect": "ignore" },
+    { "name": "payload is not JSON", "line": "data: hello", "expect": "ignore" },
+    { "name": "payload is a JSON array", "line": "data: [1,2]", "expect": "ignore" },
+    { "name": "no choices", "line": "data: {\"id\":\"x\",\"object\":\"chat.completion.chunk\"}", "expect": "ignore" },
+    { "name": "empty choices (OpenAI usage chunk)", "line": "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"gpt-5.6-luna\",\"choices\":[],\"usage\":{\"prompt_tokens\":9,\"completion_tokens\":2,\"total_tokens\":11}}", "expect": "ignore" },
+    { "name": "a choice that is not an object", "line": "data: {\"choices\":[{\"delta\":{\"content\":\"a\"}},3]}", "expect": "ignore" },
+    { "name": "OpenAI role-only first chunk", "line": "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"gpt-5.6-luna\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"\",\"refusal\":null},\"logprobs\":null,\"finish_reason\":null}]}", "expect": "ignore" },
+    { "name": "OpenAI content chunk", "line": "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"gpt-5.6-luna\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Hello\"},\"logprobs\":null,\"finish_reason\":null}]}", "expect": "chunk", "content": "Hello", "finishReason": null },
+    { "name": "OpenAI final chunk, empty delta", "line": "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"gpt-5.6-luna\",\"choices\":[{\"index\":0,\"delta\":{},\"logprobs\":null,\"finish_reason\":\"stop\"}]}", "expect": "chunk", "content": null, "finishReason": "stop" },
+    { "name": "content keeps its leading space and newline", "line": "data: {\"choices\":[{\"delta\":{\"content\":\" world\\n\"}}]}", "expect": "chunk", "content": " world\n", "finishReason": null },
+    { "name": "content with non-ASCII text", "line": "data: {\"choices\":[{\"delta\":{\"content\":\"caf\\u00e9 日本\"}}]}", "expect": "chunk", "content": "café 日本", "finishReason": null },
+    { "name": "null content", "line": "data: {\"choices\":[{\"delta\":{\"content\":null},\"finish_reason\":null}]}", "expect": "ignore" },
+    { "name": "content that is not a string", "line": "data: {\"choices\":[{\"delta\":{\"content\":42}}]}", "expect": "ignore" },
+    { "name": "empty finish_reason", "line": "data: {\"choices\":[{\"delta\":{\"content\":\"x\"},\"finish_reason\":\"\"}]}", "expect": "chunk", "content": "x", "finishReason": null },
+    { "name": "only the first choice counts", "line": "data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"A\"}},{\"index\":1,\"delta\":{\"content\":\"B\"}}]}", "expect": "chunk", "content": "A", "finishReason": null },
+    { "name": "Gemini OpenAI layer coalesces the last delta with finish_reason", "line": "data: {\"choices\":[{\"delta\":{\"content\":\" the rest of the text.\",\"role\":\"assistant\"},\"finish_reason\":\"stop\",\"index\":0}],\"created\":1,\"id\":\"abc\",\"model\":\"gemini-3.8-flash\",\"object\":\"chat.completion.chunk\",\"usage\":{\"completion_tokens\":5,\"prompt_tokens\":9,\"total_tokens\":14}}", "expect": "chunk", "content": " the rest of the text.", "finishReason": "stop" },
+    { "name": "Groq final chunk with x_groq usage", "line": "data: {\"id\":\"chatcmpl-g\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"openai/gpt-oss-120b\",\"system_fingerprint\":\"fp_1\",\"choices\":[{\"index\":0,\"delta\":{},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"x_groq\":{\"id\":\"req_1\",\"usage\":{\"prompt_tokens\":9,\"completion_tokens\":2,\"total_tokens\":11}}}", "expect": "chunk", "content": null, "finishReason": "stop" },
+    { "name": "Groq reasoning delta without content", "line": "data: {\"id\":\"chatcmpl-g\",\"object\":\"chat.completion.chunk\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning\":\"thinking\"},\"logprobs\":null,\"finish_reason\":null}]}", "expect": "ignore" },
+    { "name": "xAI content chunk", "line": "data: {\"id\":\"x1\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"grok-4.3\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Hi\",\"role\":\"assistant\"}}],\"system_fingerprint\":\"fp_x\"}", "expect": "chunk", "content": "Hi", "finishReason": null },
+    { "name": "Cerebras content chunk", "line": "data: {\"id\":\"chatcmpl-c\",\"choices\":[{\"delta\":{\"content\":\"Hi\"},\"index\":0}],\"created\":1,\"model\":\"gpt-oss-120b\",\"system_fingerprint\":\"fp_c\",\"object\":\"chat.completion.chunk\"}", "expect": "chunk", "content": "Hi", "finishReason": null },
+    { "name": "Mistral final chunk with length", "line": "data: {\"id\":\"m1\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"mistral-small-latest\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"finish_reason\":\"length\"}],\"usage\":{\"prompt_tokens\":9,\"total_tokens\":20,\"completion_tokens\":11}}", "expect": "chunk", "content": null, "finishReason": "length" },
+    { "name": "llama-server content chunk", "line": "data: {\"choices\":[{\"finish_reason\":null,\"index\":0,\"delta\":{\"content\":\"Hello\"}}],\"created\":1,\"id\":\"chatcmpl-l\",\"model\":\"gemma-4-E2B-it-Q4_K_M.gguf\",\"system_fingerprint\":\"b1\",\"object\":\"chat.completion.chunk\"}", "expect": "chunk", "content": "Hello", "finishReason": null },
+    { "name": "llama-server final chunk with timings", "line": "data: {\"choices\":[{\"finish_reason\":\"stop\",\"index\":0,\"delta\":{}}],\"created\":1,\"id\":\"chatcmpl-l\",\"model\":\"gemma-4-E2B-it-Q4_K_M.gguf\",\"object\":\"chat.completion.chunk\",\"usage\":{\"completion_tokens\":2,\"prompt_tokens\":9,\"total_tokens\":11},\"timings\":{\"prompt_n\":9,\"predicted_n\":2}}", "expect": "chunk", "content": null, "finishReason": "stop" },
+    { "name": "llama-server error event", "line": "data: {\"error\":{\"code\":500,\"message\":\"context size exceeded\",\"type\":\"server_error\"}}", "expect": "ignore" },
+    { "name": "Anthropic native event line", "line": "event: content_block_delta", "expect": "ignore" },
+    { "name": "Anthropic native delta (not parsed: no head streams Anthropic)", "line": "data: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"Hello\"}}", "expect": "ignore" },
+    { "name": "Anthropic native message_stop", "line": "data: {\"type\":\"message_stop\"}", "expect": "ignore" }
+  ],
+  "streams": [
+    {
+      "name": "OpenAI: separate final chunk, then [DONE]",
+      "lines": [
+        "data: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"\"},\"finish_reason\":null}]}",
+        "",
+        "data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Hello\"},\"finish_reason\":null}]}",
+        "",
+        "data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\" world.\"},\"finish_reason\":null}]}",
+        "data: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}",
+        "data: [DONE]"
+      ],
+      "text": "Hello world.", "finishReason": "stop", "sawTerminator": true
+    },
+    {
+      "name": "Gemini: last delta coalesced with finish_reason is kept",
+      "lines": [
+        "data: {\"choices\":[{\"delta\":{\"content\":\"Hello\",\"role\":\"assistant\"},\"index\":0}]}",
+        "data: {\"choices\":[{\"delta\":{\"content\":\" world, and the rest.\",\"role\":\"assistant\"},\"finish_reason\":\"stop\",\"index\":0}]}",
+        "data: [DONE]"
+      ],
+      "text": "Hello world, and the rest.", "finishReason": "stop", "sawTerminator": true
+    },
+    {
+      "name": "llama-server: content after finish_reason is dropped, reading goes on to [DONE]",
+      "lines": [
+        ": ping",
+        "data: {\"choices\":[{\"finish_reason\":null,\"index\":0,\"delta\":{\"content\":\"Done\"}}]}",
+        "data: {\"choices\":[{\"finish_reason\":\"stop\",\"index\":0,\"delta\":{}}]}",
+        "data: {\"choices\":[{\"finish_reason\":null,\"index\":0,\"delta\":{\"content\":\" late\"}}]}",
+        "data: [DONE]",
+        "data: {\"choices\":[{\"finish_reason\":null,\"index\":0,\"delta\":{\"content\":\" after done\"}}]}"
+      ],
+      "text": "Done", "finishReason": "stop", "sawTerminator": true
+    },
+    {
+      "name": "cut off: no finish_reason and no [DONE]",
+      "lines": [
+        "data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Partial\"},\"finish_reason\":null}]}"
+      ],
+      "text": "Partial", "finishReason": null, "sawTerminator": false
+    },
+    {
+      "name": "output limit",
+      "lines": [
+        "data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Long\"},\"finish_reason\":null}]}",
+        "data: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"length\"}]}"
+      ],
+      "text": "Long", "finishReason": "length", "sawTerminator": true
+    }
+  ]
+}

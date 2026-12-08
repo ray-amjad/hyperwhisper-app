@@ -1326,6 +1326,12 @@ static class _UniFFILib {
     
     
     
+    
+    
+    
+    
+    
+    
 
     static _UniFFILib() {
         _UniFFILib.uniffiCheckContractApiVersion();
@@ -2067,6 +2073,10 @@ static class _UniFFILib {
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_llm_parse_stream_line(RustBuffer @line,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_llm_validate_existing_custom_endpoint(RustBuffer @raw,RustBuffer @model,ref UniffiRustCallStatus _uniffi_out_err
     );
 
@@ -2331,7 +2341,15 @@ static class _UniFFILib {
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_pp_default_model_id(RustBuffer @platform,RustBuffer @provider,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_pp_migrate_model_id(RustBuffer @platform,RustBuffer @provider,RustBuffer @modelId,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_pp_model_rows(RustBuffer @platform,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -3283,6 +3301,10 @@ static class _UniFFILib {
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_llm_parse_stream_line(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_hyperwhisper_core_checksum_func_llm_validate_existing_custom_endpoint(
     );
 
@@ -3547,7 +3569,15 @@ static class _UniFFILib {
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_pp_default_model_id(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_hyperwhisper_core_checksum_func_pp_migrate_model_id(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_pp_model_rows(
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -4693,6 +4723,12 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_llm_parse_stream_line();
+            if (checksum != 59132) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_llm_parse_stream_line` checksum `59132`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_llm_validate_existing_custom_endpoint();
             if (checksum != 49909) {
                 throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_llm_validate_existing_custom_endpoint` checksum `49909`, library returned `{checksum}`");
@@ -5089,9 +5125,21 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_pp_default_model_id();
+            if (checksum != 58188) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_pp_default_model_id` checksum `58188`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_pp_migrate_model_id();
             if (checksum != 52338) {
                 throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_pp_migrate_model_id` checksum `52338`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_pp_model_rows();
+            if (checksum != 52697) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_pp_model_rows` checksum `52697`, library returned `{checksum}`");
             }
         }
         {
@@ -9488,6 +9536,71 @@ class FfiConverterTypeHwPhoneticMatch: FfiConverterRustBuffer<HwPhoneticMatch> {
 
 
 /// <summary>
+/// One post-processing model picker row, as the asking head shows it.
+/// </summary>
+/// <param name="provider">
+/// The macOS `PostProcessingProvider` raw value (`openai`, `local_llm`, ...).
+/// </param>
+/// <param name="id">
+/// The model id sent to the provider API.
+/// </param>
+/// <param name="description">
+/// The head's description text, or (when `description_is_localization_key`)
+/// a macOS `Localizable.strings` key. Empty on Linux.
+/// </param>
+internal record HwPpModelRow (
+    /// <summary>
+    /// The macOS `PostProcessingProvider` raw value (`openai`, `local_llm`, ...).
+    /// </summary>
+    string @provider, 
+    /// <summary>
+    /// The model id sent to the provider API.
+    /// </summary>
+    string @id, 
+    string @displayName, 
+    /// <summary>
+    /// The head's description text, or (when `description_is_localization_key`)
+    /// a macOS `Localizable.strings` key. Empty on Linux.
+    /// </summary>
+    string @description, 
+    bool @descriptionIsLocalizationKey
+) {
+}
+
+class FfiConverterTypeHwPpModelRow: FfiConverterRustBuffer<HwPpModelRow> {
+    public static FfiConverterTypeHwPpModelRow INSTANCE = new FfiConverterTypeHwPpModelRow();
+
+    public override HwPpModelRow Read(BigEndianStream stream) {
+        return new HwPpModelRow(
+            @provider: FfiConverterString.INSTANCE.Read(stream),
+            @id: FfiConverterString.INSTANCE.Read(stream),
+            @displayName: FfiConverterString.INSTANCE.Read(stream),
+            @description: FfiConverterString.INSTANCE.Read(stream),
+            @descriptionIsLocalizationKey: FfiConverterBoolean.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HwPpModelRow value) {
+        return 0
+            + FfiConverterString.INSTANCE.AllocationSize(value.@provider)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@id)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@displayName)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@description)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@descriptionIsLocalizationKey);
+    }
+
+    public override void Write(HwPpModelRow value, BigEndianStream stream) {
+            FfiConverterString.INSTANCE.Write(value.@provider, stream);
+            FfiConverterString.INSTANCE.Write(value.@id, stream);
+            FfiConverterString.INSTANCE.Write(value.@displayName, stream);
+            FfiConverterString.INSTANCE.Write(value.@description, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@descriptionIsLocalizationKey, stream);
+    }
+}
+
+
+
+/// <summary>
 /// Result of a provider health probe. Mirrors `hw_net::ProviderHealth`.
 /// `healthy` is always `reason == Healthy`; `reason` is the field to switch on.
 /// </summary>
@@ -13831,6 +13944,99 @@ class FfiConverterTypeHwLlmProvider: FfiConverterRustBuffer<HwLlmProvider> {
 
 
 /// <summary>
+/// What one line of a streamed post-processing reply means.
+/// </summary>
+internal record HwLlmStreamLine {
+    
+    /// <summary>
+    /// Skip it (comment, blank, `event:` line, not a JSON object, or a chunk
+    /// with neither content nor a finish reason).
+    /// </summary>
+    public record Ignore: HwLlmStreamLine {}
+    
+    
+    /// <summary>
+    /// `data: [DONE]`: the stream is over.
+    /// </summary>
+    public record Done: HwLlmStreamLine {}
+    
+    
+    /// <summary>
+    /// A chat-completions chunk; at least one field is set. Append `content`
+    /// before acting on `finish_reason`: one chunk can carry both.
+    /// </summary>
+    public record Chunk (
+        string? @content,
+        string? @finishReason
+    ) : HwLlmStreamLine {}
+    
+
+    
+}
+
+class FfiConverterTypeHwLlmStreamLine : FfiConverterRustBuffer<HwLlmStreamLine>{
+    public static FfiConverterRustBuffer<HwLlmStreamLine> INSTANCE = new FfiConverterTypeHwLlmStreamLine();
+
+    public override HwLlmStreamLine Read(BigEndianStream stream) {
+        var value = stream.ReadInt();
+        switch (value) {
+            case 1:
+                return new HwLlmStreamLine.Ignore(
+                );
+            case 2:
+                return new HwLlmStreamLine.Done(
+                );
+            case 3:
+                return new HwLlmStreamLine.Chunk(
+                    FfiConverterOptionalString.INSTANCE.Read(stream),
+                    FfiConverterOptionalString.INSTANCE.Read(stream)
+                );
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwLlmStreamLine.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwLlmStreamLine value) {
+        switch (value) {
+            case HwLlmStreamLine.Ignore variant_value:
+                return 4;
+            case HwLlmStreamLine.Done variant_value:
+                return 4;
+            case HwLlmStreamLine.Chunk variant_value:
+                return 4
+                    + FfiConverterOptionalString.INSTANCE.AllocationSize(variant_value.@content)
+                    + FfiConverterOptionalString.INSTANCE.AllocationSize(variant_value.@finishReason);
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwLlmStreamLine.AllocationSize()", value));
+        }
+    }
+
+    public override void Write(HwLlmStreamLine value, BigEndianStream stream) {
+        switch (value) {
+            case HwLlmStreamLine.Ignore variant_value:
+                stream.WriteInt(1);
+                break;
+            case HwLlmStreamLine.Done variant_value:
+                stream.WriteInt(2);
+                break;
+            case HwLlmStreamLine.Chunk variant_value:
+                stream.WriteInt(3);
+                FfiConverterOptionalString.INSTANCE.Write(variant_value.@content, stream);
+                FfiConverterOptionalString.INSTANCE.Write(variant_value.@finishReason, stream);
+                break;
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwLlmStreamLine.Write()", value));
+        }
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
 /// Which parser reads a provider's 200 body. Mirrors `l::LlmWireProtocol`.
 ///
 /// Deliberately distinct from [`crate::ffi_completion::WireProtocol`], which has
@@ -17180,6 +17386,48 @@ class FfiConverterSequenceTypeHwPhoneticMatch: FfiConverterRustBuffer<List<HwPho
 
 
 
+class FfiConverterSequenceTypeHwPpModelRow: FfiConverterRustBuffer<List<HwPpModelRow>> {
+    public static FfiConverterSequenceTypeHwPpModelRow INSTANCE = new FfiConverterSequenceTypeHwPpModelRow();
+
+    public override List<HwPpModelRow> Read(BigEndianStream stream) {
+        var length = stream.ReadInt();
+        var result = new List<HwPpModelRow>(length);
+        var readFn = FfiConverterTypeHwPpModelRow.INSTANCE.Read;
+        for (int i = 0; i < length; i++) {
+            result.Add(readFn(stream));
+        }
+        return result;
+    }
+
+    public override int AllocationSize(List<HwPpModelRow> value) {
+        var sizeForLength = 4;
+
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            return sizeForLength;
+        }
+
+        var allocationSizeFn = FfiConverterTypeHwPpModelRow.INSTANCE.AllocationSize;
+        var sizeForItems = value.Sum(item => allocationSizeFn(item));
+        return sizeForLength + sizeForItems;
+    }
+
+    public override void Write(List<HwPpModelRow> value, BigEndianStream stream) {
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            stream.WriteInt(0);
+            return;
+        }
+
+        stream.WriteInt(value.Count);
+        var writerFn = FfiConverterTypeHwPpModelRow.INSTANCE.Write;
+        value.ForEach(item => writerFn(item, stream));
+    }
+}
+
+
+
+
 class FfiConverterSequenceTypeHwPttTimerCommand: FfiConverterRustBuffer<List<HwPttTimerCommand>> {
     public static FfiConverterSequenceTypeHwPttTimerCommand INSTANCE = new FfiConverterSequenceTypeHwPttTimerCommand();
 
@@ -19534,6 +19782,18 @@ internal static class HyperwhisperCoreMethods {
 
 
     /// <summary>
+    /// Parses one line (without its line break) of an OpenAI-compatible
+    /// chat-completions SSE stream.
+    /// </summary>
+    public static HwLlmStreamLine LlmParseStreamLine(string @line) {
+        return FfiConverterTypeHwLlmStreamLine.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_llm_parse_stream_line(FfiConverterString.INSTANCE.Lower(@line), ref _status)
+));
+    }
+
+
+    /// <summary>
     /// Validate an endpoint that is already saved, or arriving in a backup.
     ///
     /// Lenient: an endpoint that fails the tightened rules comes back as
@@ -20516,6 +20776,18 @@ internal static class HyperwhisperCoreMethods {
 
 
     /// <summary>
+    /// The default model of `provider` (the macOS raw value) on `platform`, or
+    /// `None` when that head shows no row of the provider.
+    /// </summary>
+    public static string? PpDefaultModelId(HwPpPlatform @platform, string @provider) {
+        return FfiConverterOptionalString.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_pp_default_model_id(FfiConverterTypeHwPpPlatform.INSTANCE.Lower(@platform), FfiConverterString.INSTANCE.Lower(@provider), ref _status)
+));
+    }
+
+
+    /// <summary>
     /// The live model a retired post-processing model id now runs on `platform`,
     /// or `model_id` unchanged. Exact match; one hop. `provider` is the macOS
     /// `PostProcessingProvider` raw value; `None` matches any provider.
@@ -20524,6 +20796,17 @@ internal static class HyperwhisperCoreMethods {
         return FfiConverterString.INSTANCE.Lift(
     _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_hyperwhisper_core_fn_func_pp_migrate_model_id(FfiConverterTypeHwPpPlatform.INSTANCE.Lower(@platform), FfiConverterOptionalString.INSTANCE.Lower(@provider), FfiConverterString.INSTANCE.Lower(@modelId), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// Every post-processing model row `platform` shows, in its picker order.
+    /// </summary>
+    public static List<HwPpModelRow> PpModelRows(HwPpPlatform @platform) {
+        return FfiConverterSequenceTypeHwPpModelRow.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_pp_model_rows(FfiConverterTypeHwPpPlatform.INSTANCE.Lower(@platform), ref _status)
 ));
     }
 
