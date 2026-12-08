@@ -14941,6 +14941,82 @@ extension HwPart: Equatable, Hashable {}
 // Note that we don't yet support `indirect` for enums.
 // See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
 /**
+ * The head asking for a redirect. A row of
+ * `shared-conformance/pp-model-redirect-vectors.json` can be limited to some
+ * heads by its `platforms` field.
+ */
+
+public enum HwPpPlatform {
+    
+    case macos
+    case windows
+    case linux
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwPpPlatform: FfiConverterRustBuffer {
+    typealias SwiftType = HwPpPlatform
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwPpPlatform {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .macos
+        
+        case 2: return .windows
+        
+        case 3: return .linux
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwPpPlatform, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .macos:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .windows:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .linux:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwPpPlatform_lift(_ buf: RustBuffer) throws -> HwPpPlatform {
+    return try FfiConverterTypeHwPpPlatform.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwPpPlatform_lower(_ value: HwPpPlatform) -> RustBuffer {
+    return FfiConverterTypeHwPpPlatform.lower(value)
+}
+
+
+
+extension HwPpPlatform: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
  * The 15 cloud speech-to-text providers. Mirrors `hw_net::Provider`.
  */
 
@@ -19053,12 +19129,33 @@ public func cloudSttEntryByMigrateFrom(alias: String) -> SttEntry? {
 })
 }
 /**
+ * Whether `model_id` is live-only (trimmed, case-insensitive; `None` or blank
+ * is false).
+ */
+public func cloudSttIsLiveOnlyModel(modelId: String?) -> Bool {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_cloud_stt_is_live_only_model(
+        FfiConverterOptionString.lower(modelId),$0
+    )
+})
+}
+/**
  * The provider's supported language codes, if enumerated.
  */
 public func cloudSttLanguageCodes(id: String) -> [String]? {
     return try!  FfiConverterOptionSequenceString.lift(try! rustCall() {
     uniffi_hyperwhisper_core_fn_func_cloud_stt_language_codes(
         FfiConverterString.lower(id),$0
+    )
+})
+}
+/**
+ * The cloud-STT model ids only the live WebSocket route can serve
+ * (lower-case, from `shared-conformance/live-only-models.json`).
+ */
+public func cloudSttLiveOnlyModelIds() -> [String] {
+    return try!  FfiConverterSequenceString.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_cloud_stt_live_only_model_ids($0
     )
 })
 }
@@ -20945,6 +21042,20 @@ public func phoneticEncode(word: String) -> [String] {
 })
 }
 /**
+ * The live model a retired post-processing model id now runs on `platform`,
+ * or `model_id` unchanged. Exact match; one hop. `provider` is the macOS
+ * `PostProcessingProvider` raw value; `None` matches any provider.
+ */
+public func ppMigrateModelId(platform: HwPpPlatform, provider: String?, modelId: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_pp_migrate_model_id(
+        FfiConverterTypeHwPpPlatform.lower(platform),
+        FfiConverterOptionString.lower(provider),
+        FfiConverterString.lower(modelId),$0
+    )
+})
+}
+/**
  * Parse a raw `mode.preset` string. Unknown/empty → `Hyper`.
  */
 public func presetFromRaw(raw: String) -> Preset {
@@ -21605,7 +21716,13 @@ private var initializationResult: InitializationResult = {
     if (uniffi_hyperwhisper_core_checksum_func_cloud_stt_entry_by_migrate_from() != 47910) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_hyperwhisper_core_checksum_func_cloud_stt_is_live_only_model() != 65444) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_hyperwhisper_core_checksum_func_cloud_stt_language_codes() != 10318) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_cloud_stt_live_only_model_ids() != 6257) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_func_cloud_stt_models() != 58061) {
@@ -22080,6 +22197,9 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_func_phonetic_encode() != 39783) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_pp_migrate_model_id() != 52338) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_func_preset_from_raw() != 65395) {

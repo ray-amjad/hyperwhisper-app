@@ -193,37 +193,7 @@ public static partial class SharedCoreBridge
         HyperwhisperCoreMethods.CloudSttModels(tierId)
             .Any(model => string.Equals(model.id, modelId, StringComparison.Ordinal));
 
-    /// <summary>
-    /// Model ids HyperWhisper Cloud serves ONLY over its live WebSocket route.
-    /// A pre-recorded POST carrying one of these is an HTTP 400 from the
-    /// upstream vendor, on every dictation, for as long as the mode keeps it.
-    ///
-    /// NOT derivable from the per-model <c>streaming</c> flag, despite how that
-    /// reads. <c>streaming: true</c> means "HyperWhisper Cloud routes this model
-    /// live", and <c>deepgramNova3</c> carries it on BOTH <c>nova-3-general</c>
-    /// and <c>nova-3-medical</c> — the default pre-recorded models. Filtering on
-    /// that flag would delete Deepgram's default dictation model.
-    ///
-    /// The catalog has no live-only field, so this is the shared-.NET mirror of
-    /// the same literal the other heads keep:
-    /// <c>CloudSttCatalog.LiveOnlyModelIds</c> (Windows),
-    /// <c>CloudSTTCatalog.liveOnlyModelIds</c> (macOS). All three are pinned
-    /// against <c>shared-conformance/live-only-models.json</c> so they cannot
-    /// drift apart.
-    /// </summary>
-    public static IReadOnlySet<string> LiveOnlyCloudSttModelIds { get; } =
-        new HashSet<string>(
-            ["gemini-3.5-transcribe-live", "gpt-live-transcribe"],
-            StringComparer.OrdinalIgnoreCase);
-
-    /// <summary>
-    /// Whether <paramref name="modelId"/> is one of
-    /// <see cref="LiveOnlyCloudSttModelIds"/> (trimmed, case-insensitive).
-    /// False for null/blank — "no model chosen" resolves to the tier default,
-    /// which is never live-only.
-    /// </summary>
-    public static bool IsLiveOnlyCloudSttModel(string? modelId) =>
-        !string.IsNullOrWhiteSpace(modelId) && LiveOnlyCloudSttModelIds.Contains(modelId.Trim());
+    // LiveOnlyCloudSttModelIds / IsLiveOnlyCloudSttModel: SharedCoreBridge.ModelRedirect.cs.
 
     /// <summary>
     /// Tier membership for a PRE-RECORDED request: the model must be in the
