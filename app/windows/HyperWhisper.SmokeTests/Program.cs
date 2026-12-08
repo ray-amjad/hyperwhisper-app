@@ -267,6 +267,8 @@ internal static class Program
                     $"the readable members were not kept: {output}");
                 var restored = JsonNode.Parse(File.ReadAllText(live))!;
                 Assert(restored["LastSelectedModel"]?.GetValue<string>() == "probe-salvage", $"settings.json was not rewritten readable: {restored.ToJsonString()}");
+                Assert(File.ReadAllText(live + ".damaged").StartsWith("{ \"Version\": 3, \"TypingSpeedWPM\": 66", StringComparison.Ordinal),
+                    "the damaged settings.json bytes were not kept in settings.json.damaged");
             });
 
             Run("RenderThreadFailureRecovery recovers once, reports once, and shows no dialog", () =>

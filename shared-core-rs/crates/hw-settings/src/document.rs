@@ -54,7 +54,14 @@ pub struct SettingsDocument {
     /// `values` by [`to_json`]. Never in the native view.
     pub unknown_values: Map<String, Json>,
     pub legacy_fingerprint: Option<String>,
+    /// Fingerprints of the legacy texts written before the current one, newest
+    /// first (at most [`HISTORY`]). A legacy backup (Windows `settings.json.bak`)
+    /// whose fingerprint is here or current is not newer than this document.
+    pub legacy_history: Vec<String>,
 }
+
+/// How many earlier legacy fingerprints a document remembers.
+pub const HISTORY: usize = 3;
 
 impl SettingsDocument {
     /// An empty document: every setting at its default.
@@ -66,6 +73,7 @@ impl SettingsDocument {
             extra: Map::new(),
             unknown_values: Map::new(),
             legacy_fingerprint: None,
+            legacy_history: Vec::new(),
         }
     }
 }
@@ -377,6 +385,12 @@ pub fn to_json(doc: &SettingsDocument) -> String {
         "legacyFingerprint".into(),
         doc.legacy_fingerprint.clone().map_or(Json::Null, Json::String),
     );
+    if !doc.legacy_history.is_empty() {
+        root.insert(
+            "legacyHistory".into(),
+            Json::Array(doc.legacy_history.iter().cloned().map(Json::String).collect()),
+        );
+    }
     serde_json::to_string_pretty(&Json::Object(root)).unwrap_or_default()
 }
 
@@ -457,6 +471,14 @@ pub fn parse(text: &str) -> Result<SettingsDocument, DocumentError> {
         .get("legacyFingerprint")
         .and_then(Json::as_str)
         .map(str::to_string);
+    if let Some(Json::Array(history)) = root.get("legacyHistory") {
+        doc.legacy_history = history
+            .iter()
+            .filter_map(Json::as_str)
+            .take(HISTORY)
+            .map(str::to_string)
+            .collect();
+    }
     Ok(doc)
 }
 
@@ -682,7 +704,27 @@ pub fn load(
         // reach the native view. The legacy file holds it as the app stored it, so a
         // readable legacy file wins then.
         let refused = refused_known_values(&doc);
+        // With no readable legacy file, a legacy backup the document has never seen
+        // was written by another (older) build after the document: it is newer.
+        let backup_newer = legacy.as_ref().is_none_or(|(_, obj)| obj.is_none())
+            && legacy_backup_text.is_some_and(|b| {
+                let fp = fingerprint(b);
+                parse_object(b).is_some()
+                    && doc.legacy_fingerprint.as_deref() != Some(fp.as_str())
+                    && !doc.legacy_history.contains(&fp)
+            });
         match &legacy {
+            _ if backup_newer => {
+                issues.push(issue(
+                    "",
+                    "legacy settings file is missing or damaged and its backup is newer than the canonical document; read the backup",
+                ));
+                let obj = legacy_backup_text.and_then(parse_object).unwrap_or_default();
+                let (mut d, more) = from_native(platform, &obj);
+                issues.extend(more);
+                carry_unknown_canonical(&doc, &mut d);
+                return done(LoadSource::LegacyBackup, d, issues, None);
+            }
             None => return done(LoadSource::Canonical, doc, issues, None),
             Some((t, _)) if !refused && doc.legacy_fingerprint.as_deref() == Some(fingerprint(t).as_str()) => {
                 return done(LoadSource::Canonical, doc, issues, None)
@@ -815,7 +857,16 @@ pub fn for_save(
             }
         }
     }
-    doc.legacy_fingerprint = Some(fingerprint(legacy_text));
+    let fp = fingerprint(legacy_text);
+    if let Some(prev) = previous.filter(|p| p.platform == platform) {
+        let mut history: Vec<String> = prev.legacy_fingerprint.iter().cloned().collect();
+        history.extend(prev.legacy_history.iter().cloned());
+        history.retain(|h| *h != fp);
+        history.dedup();
+        history.truncate(HISTORY);
+        doc.legacy_history = history;
+    }
+    doc.legacy_fingerprint = Some(fp);
     Ok((doc, issues))
 }
 

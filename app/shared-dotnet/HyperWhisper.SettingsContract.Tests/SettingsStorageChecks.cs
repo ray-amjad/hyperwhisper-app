@@ -178,19 +178,53 @@ static class SettingsStorageChecks
         }
 
         // A damaged file keeps its readable entries (today: settings.invalid_json and
-        // nothing loaded), and settings.json is rewritten readable for an older build.
+        // nothing loaded). Load leaves settings.json alone and keeps its bytes in
+        // settings.json.damaged; the next Save() writes it readable for an older build.
         using (var dir = new TempDir())
         {
             count++;
             var legacy = Path.Combine(dir.Path, "settings.json");
-            File.WriteAllText(legacy, Case("linux torn legacy, salvage"));
+            var torn = Case("linux torn legacy, salvage");
+            File.WriteAllText(legacy, torn);
             var s = new PortableSettingsService(files, legacy);
             check(s.Load().IsSuccess, "linux salvage: load failed");
             check(s.LastLoadSource == PortableSettingsLoadSource.LegacySalvaged, $"linux salvage: source {s.LastLoadSource}");
             check(s.Get("general.launchMinimized", false), "linux salvage: lost a readable key");
             check(!s.Snapshot().ContainsKey("streaming.provider"), "linux salvage: took the torn value");
+            check(File.ReadAllText(legacy) == torn, "linux salvage: Load rewrote settings.json");
+            var damaged = SettingsDocumentSession.DamagedCopyPathFor(legacy);
+            check(File.Exists(damaged) && File.ReadAllText(damaged) == torn, "linux salvage: the damaged bytes were not kept");
+            check(s.Save().IsSuccess, "linux salvage: save failed");
             var rewritten = OldLinuxReader(File.ReadAllText(legacy));
-            check(rewritten.ContainsKey("general.launchMinimized"), "linux salvage: settings.json not rewritten readable");
+            check(rewritten.ContainsKey("general.launchMinimized"), "linux salvage: settings.json not written readable by Save");
+            check(File.ReadAllText(damaged) == torn, "linux salvage: Save touched the damaged copy");
+        }
+
+        // A settings.json holding the JSON literal null loads as an empty map, as before.
+        using (var dir = new TempDir())
+        {
+            count++;
+            var legacy = Path.Combine(dir.Path, "settings.json");
+            File.WriteAllText(legacy, "null");
+            var s = new PortableSettingsService(files, legacy);
+            check(s.Load().IsSuccess && s.Snapshot().Count == 0, "linux null: expected an empty map, as before");
+            check(File.ReadAllText(legacy) == "null", "linux null: Load rewrote settings.json");
+        }
+
+        // A short-lived reader instance never writes settings.json, even when it is missing
+        // and the document holds the settings; the owner's next Save() writes it.
+        using (var dir = new TempDir())
+        {
+            count++;
+            var legacy = Path.Combine(dir.Path, "settings.json");
+            var owner = new PortableSettingsService(files, legacy);
+            check(owner.Load().IsSuccess, "linux reader: owner load failed");
+            owner.Set("general.launchMinimized", true);
+            check(owner.Save().IsSuccess, "linux reader: owner save failed");
+            File.Delete(legacy);
+            var reader = new PortableSettingsService(files, legacy);
+            check(reader.Load().IsSuccess && reader.Get("general.launchMinimized", false), "linux reader: the document was not read");
+            check(!File.Exists(legacy), "linux reader: Load wrote settings.json");
         }
 
         // Unreadable: the same failure as before, and nothing is written or deleted.

@@ -190,6 +190,26 @@ public sealed class SettingsDocumentSession
         _carryUnknown = carryUnknown;
     }
 
+    /// <summary>
+    /// Where a damaged legacy file's bytes are kept before anything rewrites it
+    /// (<c>settings.json</c> → <c>settings.json.damaged</c>): salvage keeps only the
+    /// members before the damage, so the rest stays recoverable by hand.
+    /// </summary>
+    public static string DamagedCopyPathFor(string legacyPath)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(legacyPath);
+        return legacyPath + ".damaged";
+    }
+
+    /// <summary>
+    /// True when <paramref name="loaded"/> found a legacy file that exists but could not be
+    /// read whole, so the app should keep a copy of its bytes (<see cref="DamagedCopyPathFor"/>)
+    /// before a later write replaces it.
+    /// </summary>
+    public static bool ShouldKeepDamagedCopy(SettingsSessionLoad loaded, string? legacyText) =>
+        !string.IsNullOrEmpty(legacyText)
+        && (loaded.RewriteLegacy || loaded.Source == PortableSettingsLoadSource.Unreadable);
+
     /// <summary><c>settings.json</c> → <c>settings.v2.json</c>, in the same folder.</summary>
     public static string CanonicalPathFor(string legacyPath)
     {
@@ -259,11 +279,9 @@ public sealed class SettingsDocumentSession
         }
     }
 
+    /// <summary>The core could not be called, or failed inside: read the legacy file alone.</summary>
     private static bool IsCoreUnavailable(Exception ex) =>
-        ex is DllNotFoundException or EntryPointNotFoundException or BadImageFormatException or TypeInitializationException
-        || ex.GetType().Name.Contains("Uniffi", StringComparison.Ordinal)
-        || ex.GetType().Name.Contains("ContractVersion", StringComparison.Ordinal)
-        || ex.GetType().Name.Contains("Checksum", StringComparison.Ordinal);
+        ex is UniffiException or DllNotFoundException or EntryPointNotFoundException or BadImageFormatException or TypeInitializationException;
 
     /// <summary>The pre-piece-5 read: the legacy file if it parses, else its backup.</summary>
     private static SettingsSessionLoad LegacyOnly(string? legacyText, string? legacyBackupText, Exception ex)

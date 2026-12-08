@@ -97,3 +97,14 @@ fn every_mapped_linux_composite_splits_back() {
         }
     }
 }
+
+#[test]
+fn save_remembers_earlier_legacy_fingerprints() {
+    let mut prev = SettingsDocument::new(Platform::Windows);
+    prev.legacy_fingerprint = Some(fingerprint("b"));
+    prev.legacy_history = vec![fingerprint("a"), fingerprint("z1"), fingerprint("z2")];
+    let (doc, _) = for_save(Platform::Windows, "{}", Some(&prev), true).unwrap();
+    assert_eq!(doc.legacy_fingerprint, Some(fingerprint("{}")));
+    assert_eq!(doc.legacy_history, vec![fingerprint("b"), fingerprint("a"), fingerprint("z1")]);
+    assert_eq!(parse(&to_json(&doc)).unwrap().legacy_history, doc.legacy_history);
+}

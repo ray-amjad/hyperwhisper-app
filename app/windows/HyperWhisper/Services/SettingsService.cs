@@ -470,6 +470,10 @@ public partial class SettingsService
         {
             try
             {
+                // Until the core answers, any settings file on disk means an existing
+                // install: a failure below must never bring first-launch defaults.
+                _settingsFileExists = File.Exists(SettingsFilePath) || File.Exists(BackupFilePath) || File.Exists(CanonicalFilePath);
+
                 // An existing settings.json that cannot be read is passed as "" so it is
                 // treated as damaged, never as a fresh install.
                 var legacyText = ReadSettingsText(SettingsFilePath, unreadableAs: string.Empty);
@@ -487,11 +491,18 @@ public partial class SettingsService
                 // fresh install. ApplyDefaults() reads _settingsFileExists to pick
                 // existing-user defaults (legacy recordings folder, StoreAsM4A=false),
                 // which must never be replaced by first-launch ones.
-                _settingsFileExists = loaded.Source != PortableSettingsLoadSource.Fresh;
+                _settingsFileExists = _settingsFileExists || loaded.Source != PortableSettingsLoadSource.Fresh;
                 _settings = loaded.NativeJson == null ? new SettingsData() : ReadSettingsData(loaded.NativeJson);
 
                 LoggingService.Info($"SettingsService: Loaded settings ({loaded.Source}) from {SentryService.RedactUserIdentifiers(SettingsFolder)}");
                 ApplyDefaults();
+
+                // A damaged settings.json keeps its bytes next to it before anything
+                // (the restore below, or a later Save()) replaces it.
+                if (SettingsDocumentSession.ShouldKeepDamagedCopy(loaded, legacyText))
+                {
+                    KeepDamagedCopy(legacyText!);
+                }
 
                 if (loaded.RewriteLegacy)
                 {
@@ -625,6 +636,22 @@ public partial class SettingsService
         {
             LoggingService.Warn(
                 $"SettingsService: Recovered settings into memory but failed to restore {SentryService.RedactUserIdentifiers(SettingsFilePath)}: {SentryService.RedactUserIdentifiers(restoreEx.Message)}");
+        }
+    }
+
+    private static void KeepDamagedCopy(string damagedText)
+    {
+        var path = SettingsDocumentSession.DamagedCopyPathFor(SettingsFilePath);
+        try
+        {
+            string tmpPath = path + ".tmp";
+            File.WriteAllText(tmpPath, damagedText);
+            AppPaths.PrepareForOverwrite(path, "SettingsService.KeepDamagedCopy");
+            File.Move(tmpPath, path, overwrite: true);
+        }
+        catch (Exception ex)
+        {
+            LoggingService.Warn($"SettingsService: Failed to keep a copy of the damaged settings file: {SentryService.RedactUserIdentifiers(ex.Message)}");
         }
     }
 

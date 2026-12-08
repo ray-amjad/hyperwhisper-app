@@ -461,6 +461,82 @@
     },
     {
       "canonicalText": "{\n  \"schemaVersion\": 1,\n  \"platform\": \"windows\",\n  \"values\": {\n    \"textOutput.pasteResultText\": false,\n    \"futureGroup.someSetting\": \"kept\"\n  },\n  \"extra\": {\n    \"Version\": 3,\n    \"LastSelectedModel\": \"ggml-base.bin\",\n    \"LaunchMinimized\": null\n  },\n  \"legacyFingerprint\": \"fnv1a64:dfb8e32fc9bda326\"\n}",
+      "decision": "new",
+      "expect": {
+        "document": {
+          "extra": {
+            "LastSelectedModel": "ggml-small.bin",
+            "Version": 3
+          },
+          "legacyFingerprint": null,
+          "platform": "windows",
+          "schemaVersion": 1,
+          "values": {
+            "futureGroup.someSetting": "kept",
+            "general.launchMinimized": true,
+            "textOutput.pasteResultText": true
+          }
+        },
+        "issueKeys": [
+          ""
+        ],
+        "native": {
+          "AutoPasteEnabled": true,
+          "LastSelectedModel": "ggml-small.bin",
+          "LaunchMinimized": true,
+          "Version": 3
+        },
+        "rewriteLegacy": true,
+        "source": "legacyBackup",
+        "writeCanonical": true
+      },
+      "legacyBackupText": "{\n  \"Version\": 3,\n  \"AutoPasteEnabled\": true,\n  \"LastSelectedModel\": \"ggml-small.bin\",\n  \"LaunchMinimized\": true\n}",
+      "legacyText": "{\n  \"Version\": 3,\n  \"LastSelectedModel\": \"ggml-large-v3-turbo-q5_0.bin\",\n  \"ModelLibraryLanguageFilter\": null,\n  \"LastSelectedMicrophone\": \"Microphone (USB Audio Device)\",\n  \"SelectedModeId\": \"5f0c1a3e-9b7d-4c2a-8e61-2d4f9a7b3c10\",\n  \"ToggleShortcut\": \"Ctrl+Alt+R\",\n  \"CancelShortcut\": \"\",\n  \"ChangeModeShortcut\": null,\n  \"StreamingShortcut\": \"Ctrl+Shift+Space\",\n  \"PushToTalk\": {\n    \"Mode\": 1,\n    \"Modifier\": \"RightAlt\",\n    \"CustomShortcut\": {\n      \"Key\": 0,\n      \"Modifiers\": 0,\n      \"IsModifierOnly\": false\n    },\n    \"DoublePressLock\": true\n  },\n  \"RecordingsFolder\": \"D:\\\\Recordings\\\\HyperWhisper\",\n  \"StoreAsM4A\": false,\n  \"KeepAudioFiles\": true,\n  \"UserChoseAlternateStorage\": true,\n  \"AutoPasteEnabled\": false,\n  \"LaunchMinimized\": \"yes\",\n  \"ShowRecordingWindow\": true,\n  \"MinimizeToTray\": null,\n  \"RemoveFillerWords\": true,\n  \"AutocapitalizeInsert\": false,\n  \"RestoreClipboardAfterPaste\": true,\n  \"ClipboardRestoreDelaySeconds\": 0.5,\n  \"HideFromClipboardHistory\": null,\n  \"ThemeMode\": 2,\n  \"EnableErrorLogging\": true,\n  \"ShareAnonymousSpeedData\": false,\n  \"CheckForUpdatesAutomatically\": true,\n  \"AutoDeleteEnabled\": true,\n  \"AutoDeleteDaysOld\": 1",
+      "name": "windows torn legacy, stale canonical, newer backup",
+      "note": "An older build saved twice after the document was written, so its settings.json.bak is one the document never saw; settings.json is then torn. The backup is newer and wins.",
+      "platform": "windows"
+    },
+    {
+      "canonicalText": "{\n  \"schemaVersion\": 1,\n  \"platform\": \"windows\",\n  \"values\": {\n    \"textOutput.pasteResultText\": false\n  },\n  \"extra\": {\n    \"Version\": 3,\n    \"LastSelectedModel\": \"ggml-base.bin\",\n    \"LaunchMinimized\": null\n  },\n  \"legacyFingerprint\": \"fnv1a64:dfb8e32fc9bda326\",\n  \"legacyHistory\": [\n    \"fnv1a64:68c4f3a21902dd4e\"\n  ]\n}",
+      "decision": "new",
+      "expect": {
+        "document": {
+          "extra": {
+            "LastSelectedModel": "ggml-base.bin",
+            "LaunchMinimized": null,
+            "Version": 3
+          },
+          "legacyFingerprint": "fnv1a64:dfb8e32fc9bda326",
+          "legacyHistory": [
+            "fnv1a64:68c4f3a21902dd4e"
+          ],
+          "platform": "windows",
+          "schemaVersion": 1,
+          "values": {
+            "textOutput.pasteResultText": false
+          }
+        },
+        "issueKeys": [
+          ""
+        ],
+        "native": {
+          "AutoPasteEnabled": false,
+          "LastSelectedModel": "ggml-base.bin",
+          "LaunchMinimized": null,
+          "Version": 3
+        },
+        "rewriteLegacy": true,
+        "source": "canonical",
+        "writeCanonical": false
+      },
+      "legacyBackupText": "{\n  \"Version\": 1,\n  \"LastSelectedModel\": \"ggml-base.bin\",\n  \"AutoPasteEnabled\": false,\n  \"ToggleShortcut\": \"Ctrl+Space\"\n}",
+      "legacyText": "{\n  \"Version\": 3,\n  \"LastSelectedModel\": \"ggml-large-v3-turbo-q5_0.bin\",\n  \"ModelLibraryLanguageFilter\": null,\n  \"LastSelectedMicrophone\": \"Microphone (USB Audio Device)\",\n  \"SelectedModeId\": \"5f0c1a3e-9b7d-4c2a-8e61-2d4f9a7b3c10\",\n  \"ToggleShortcut\": \"Ctrl+Alt+R\",\n  \"CancelShortcut\": \"\",\n  \"ChangeModeShortcut\": null,\n  \"StreamingShortcut\": \"Ctrl+Shift+Space\",\n  \"PushToTalk\": {\n    \"Mode\": 1,\n    \"Modifier\": \"RightAlt\",\n    \"CustomShortcut\": {\n      \"Key\": 0,\n      \"Modifiers\": 0,\n      \"IsModifierOnly\": false\n    },\n    \"DoublePressLock\": true\n  },\n  \"RecordingsFolder\": \"D:\\\\Recordings\\\\HyperWhisper\",\n  \"StoreAsM4A\": false,\n  \"KeepAudioFiles\": true,\n  \"UserChoseAlternateStorage\": true,\n  \"AutoPasteEnabled\": false,\n  \"LaunchMinimized\": \"yes\",\n  \"ShowRecordingWindow\": true,\n  \"MinimizeToTray\": null,\n  \"RemoveFillerWords\": true,\n  \"AutocapitalizeInsert\": false,\n  \"RestoreClipboardAfterPaste\": true,\n  \"ClipboardRestoreDelaySeconds\": 0.5,\n  \"HideFromClipboardHistory\": null,\n  \"ThemeMode\": 2,\n  \"EnableErrorLogging\": true,\n  \"ShareAnonymousSpeedData\": false,\n  \"CheckForUpdatesAutomatically\": true,\n  \"AutoDeleteEnabled\": true,\n  \"AutoDeleteDaysOld\": 1",
+      "name": "windows torn legacy, canonical, backup it wrote",
+      "note": "The backup is a legacy text this build wrote before (in the document's history): the document is newer and wins.",
+      "platform": "windows"
+    },
+    {
+      "canonicalText": "{\n  \"schemaVersion\": 1,\n  \"platform\": \"windows\",\n  \"values\": {\n    \"textOutput.pasteResultText\": false,\n    \"futureGroup.someSetting\": \"kept\"\n  },\n  \"extra\": {\n    \"Version\": 3,\n    \"LastSelectedModel\": \"ggml-base.bin\",\n    \"LaunchMinimized\": null\n  },\n  \"legacyFingerprint\": \"fnv1a64:dfb8e32fc9bda326\"\n}",
       "decision": "agreed",
       "expect": {
         "document": {
@@ -1192,6 +1268,31 @@
       "legacyText": "{\n  \"general.launchMinimized\": true,\n  \"general.showRecordingWindow\": false,\n  \"general.enableErrorLogging\": true,\n  \"general.shareAnonymousSpeedData\": false,\n  \"general.enableSoundEffects\": true,\n  \"minimizeToTray\": \"false\",\n  \"autostartEnabled\": true,\n  \"autoUpdateEnabled\": false,\n  \"themeMode\": \"DARK\",\n  \"soundEffectsVolume\": 1,\n  \"audioEnvironmentPolicy\": \" Mute \",\n  \"audio.enableVoiceActivityTrimming\": false,\n  \"audio.inputDeviceName\": null,\n  \"autoIncreaseMicVolume\": true,\n  \"keepMicrophoneWarm\": false,\n  \"textOutput.pasteResultText\": true,\n  \"textOutput.removeFillerWords\": false,\n  \"textOutput.restoreClipboardAfterPaste\": true,\n  \"textOutput.hideFromClipboardHistory\": true,\n  \"textOutput.clipboardRestoreDelaySeconds\": 2.5,\n  \"textOutput.autocapitalizeInsert\": true,\n  \"textOutput.storeWordTimestamps\": false,\n  \"storage.keepAudioFiles\": true,\n  \"storage.storeAsM4A\": true,\n  \"storage.recordingsDirectory\": \"\",\n  \"autoDeleteEnabled\": true,\n  \"autoDeleteDaysOld\": 0,\n  \"streaming.enabled\": true,\n  \"streaming.provider\": \"XA",
       "name": "linux torn legacy, salvage",
       "note": "Today Linux refuses a damaged file (settings.invalid_json) and loads nothing; now the members before the tear are kept.",
+      "platform": "linux"
+    },
+    {
+      "canonicalText": null,
+      "decision": "agreed",
+      "expect": {
+        "document": {
+          "extra": {},
+          "legacyFingerprint": null,
+          "platform": "linux",
+          "schemaVersion": 1,
+          "values": {}
+        },
+        "issueKeys": [
+          ""
+        ],
+        "native": {},
+        "rewriteLegacy": false,
+        "source": "unreadable",
+        "writeCanonical": false
+      },
+      "legacyBackupText": null,
+      "legacyText": "null",
+      "name": "linux legacy holds null",
+      "note": "Unreadable to the core; PortableSettingsService reads the literal null as an empty map, as before.",
       "platform": "linux"
     },
     {

@@ -18,7 +18,8 @@ namespace HyperWhisper.PortableApplication.Persistence;
 /// <para><see cref="Load"/> lets the core decide which file wins: the document when the
 /// legacy file is still the one written with it, otherwise the legacy file (first launch
 /// of this build, or an older build changed it since). A damaged legacy file keeps its
-/// readable entries instead of failing. Nothing here deletes either file.</para>
+/// readable entries instead of failing; its bytes are kept in <c>settings.json.damaged</c>.
+/// Load never writes <c>settings.json</c>. Nothing here deletes either file.</para>
 /// </summary>
 public sealed class PortableSettingsService
 {
@@ -65,7 +66,13 @@ public sealed class PortableSettingsService
         // file that cannot be read is passed as "" (damaged, never a fresh install), so a
         // good document still loads; with no document the read failure is returned as before.
         var canonical = _files.ReadAllText(_canonicalPath);
-        var loaded = _document.Load(canonical.IsSuccess ? canonical.Value : null, result.IsFailure ? string.Empty : result.Value, null);
+        var legacyText = result.IsFailure ? string.Empty : result.Value;
+        // Before piece 5 a settings.json holding the JSON literal null loaded as an empty map.
+        if (legacyText != null && legacyText.Trim() == "null") legacyText = "{}";
+        var loaded = _document.Load(canonical.IsSuccess ? canonical.Value : null, legacyText, null);
+        // A damaged settings.json keeps its bytes next to it before any later Save() replaces it.
+        if (result.IsSuccess && SettingsDocumentSession.ShouldKeepDamagedCopy(loaded, result.Value))
+            _ = _files.WriteAllTextAtomically(SettingsDocumentSession.DamagedCopyPathFor(_path), result.Value!);
         LastLoadSource = loaded.Source;
         LastIssues = loaded.Issues;
         if (loaded.Source == PortableSettingsLoadSource.Unreadable)
@@ -85,15 +92,12 @@ public sealed class PortableSettingsService
         {
             return PlatformResult.Failure("settings.invalid_json", "The settings file is not valid JSON.");
         }
-        if (loaded.RewriteLegacy && result.IsSuccess)
-            // The legacy file is missing or damaged: write it back (and the document after it)
-            // so an older build finds these settings. A failure leaves the values loaded. A
-            // file that could not be read at all is left alone: nothing overwrites what was
-            // never seen; the next Save() writes it.
-            _ = Save();
-        else if (loaded.CanonicalToWrite != null)
-            // First launch of this build, or an older build changed the legacy file: record
-            // the document. Best effort: the legacy file is still the rollback copy.
+        // Load never writes settings.json: short-lived reader instances (LinuxDesktopServices,
+        // the transcriber factories) load too, and must not race the owner's Save(). A missing
+        // or damaged settings.json is written back by the next Save(). The document is
+        // recorded on first launch of this build, or after an older build changed the legacy
+        // file; best effort, and a stale one is noticed by its fingerprint on the next load.
+        if (loaded.CanonicalToWrite != null)
             _ = _files.WriteAllTextAtomically(_canonicalPath, loaded.CanonicalToWrite);
         return PlatformResult.Success();
     }
