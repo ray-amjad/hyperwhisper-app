@@ -3718,8 +3718,8 @@ internal static class Program
             // Replays shared-conformance/shortcut-rules-vectors.json through the code THIS
             // head runs: ShortcutValidationService's recorder verdict, its unsafe stored
             // shortcut rule (#2114) and its duplicate lookup (#1474), all of which ask the
-            // shared Rust core (hw_input::shortcut_rules) now. Keys the vectors name that
-            // are not a WPF Key (F25, F01, Esc...) only run through the bridge.
+            // shared Rust core (hw_input::shortcut_rules) now. Every row also runs through
+            // the bridge, so keys that are not a WPF Key (F25, F01, Esc...) are covered too.
             Run("shortcut recorder rules match shared-conformance/shortcut-rules-vectors.json", () =>
             {
                 var repoRoot = new DirectoryInfo(AppContext.BaseDirectory);
@@ -3747,11 +3747,23 @@ internal static class Program
                     c.GetProperty("key").GetString()!);
 
                 var viaHead = 0;
+                var viaBridge = 0;
+                foreach (var row in json.GetProperty("dedicatedKeys").EnumerateArray())
+                {
+                    var key = row.GetProperty("key").GetString()!;
+                    Assert(HyperWhisper.SharedCore.SharedCoreBridge.ShortcutIsDedicatedKey(key) == row.GetProperty("dedicated").GetBoolean(),
+                        $"dedicated({key})");
+                    viaBridge++;
+                }
                 foreach (var row in json.GetProperty("verdicts").EnumerateArray())
                 {
                     var count = row.GetProperty("modifierCount").GetInt32();
                     var key = row.GetProperty("key").GetString()!;
                     var verdict = row.GetProperty("verdict").GetString();
+                    var coreVerdict = HyperWhisper.SharedCore.SharedCoreBridge.ShortcutVerdict(count, key).ToString();
+                    Assert(string.Equals(coreVerdict, verdict, StringComparison.OrdinalIgnoreCase),
+                        $"bridge verdict({count}, {key}): {coreVerdict}, the vectors say {verdict}");
+                    viaBridge++;
                     var expected = verdict switch
                     {
                         "singleModifier" => HyperWhisper.Localization.Loc.S("settings.shortcuts.error.singleModifier"),
@@ -3765,7 +3777,13 @@ internal static class Program
                 }
                 foreach (var row in json.GetProperty("unsafeStored").EnumerateArray())
                 {
-                    if (FromChord(row.GetProperty("chord")) is not { } shortcut) continue;
+                    var c = row.GetProperty("chord");
+                    Assert(HyperWhisper.SharedCore.SharedCoreBridge.ShortcutIsUnsafeStored(new HyperWhisper.SharedCore.PortableShortcutChord(
+                            c.GetProperty("ctrl").GetBoolean(), c.GetProperty("alt").GetBoolean(), c.GetProperty("shift").GetBoolean(),
+                            c.GetProperty("meta").GetBoolean(), c.GetProperty("key").GetString()!)) == row.GetProperty("unsafe").GetBoolean(),
+                        $"bridge unsafe stored {c}");
+                    viaBridge++;
+                    if (FromChord(c) is not { } shortcut) continue;
                     Assert(ShortcutValidationService.IsUnsafeStoredActionShortcut(shortcut) == row.GetProperty("unsafe").GetBoolean(),
                         $"unsafe stored {shortcut.ToDisplayString()}");
                     viaHead++;
@@ -3808,6 +3826,7 @@ internal static class Program
                     viaHead++;
                 }
                 Assert(viaHead >= 30, $"only {viaHead} shortcut rows ran through ShortcutValidationService");
+                Assert(viaBridge >= 50, $"only {viaBridge} shortcut rows ran through the bridge");
             });
 
             // #1018: OpenAI removes the gpt-5 / -mini / -nano snapshots 2026-12-11. The
@@ -24065,6 +24084,57 @@ internal static class Program
                         settings.RecordAutoDeleteCleanup(stampBefore.Value, countBefore);
 
                     settings.AutoDeleteDaysOld = daysBefore;
+                    settings.AutoDeleteEnabled = enabledBefore;
+                }
+            });
+
+            Run("storage: a stored retention below 1 day deletes nothing (hw_stats::retention)", () =>
+            {
+                // The setter clamps to 1-365, so a 0 or a negative value only arrives from an
+                // older build, a backup or a hand-edited settings.json. The old cutoff was
+                // UtcNow.AddDays(-daysOld): "now" for 0 and the future for -5, so the sweep
+                // deleted EVERY transcript. The core says nothing is due.
+                DatabaseInitializer.InitializeAsync().GetAwaiter().GetResult();
+                EnsureSmokeApplication();
+
+                var settings = SettingsService.Instance;
+                var history = HistoryService.Instance;
+                var autoDelete = AutoDeleteService.Instance;
+                var dataField = typeof(SettingsService).GetField("_settings", BindingFlags.NonPublic | BindingFlags.Instance);
+                Assert(dataField is not null, "SettingsService._settings not found");
+                var data = dataField!.GetValue(settings)!;
+                var daysProperty = data.GetType().GetProperty("AutoDeleteDaysOld");
+                Assert(daysProperty is not null, "SettingsData.AutoDeleteDaysOld not found");
+
+                var enabledBefore = settings.AutoDeleteEnabled;
+                var rawDaysBefore = daysProperty!.GetValue(data);
+                var stampBefore = settings.AutoDeleteLastCleanupUtc;
+                var countBefore = settings.AutoDeleteLastCleanupDeleted;
+                var probe = history.CreateProcessingTranscript(1.0, "retention-below-one", audioFilePath: null);
+                try
+                {
+                    probe.Date = DateTime.UtcNow.AddMinutes(-5);
+                    probe.Status = TranscriptStatus.Completed;
+                    probe.Text = "retention below one probe";
+                    history.UpdateTranscript(probe);
+                    settings.AutoDeleteEnabled = true;
+
+                    foreach (var stored in new int?[] { 0, -5 })
+                    {
+                        daysProperty.SetValue(data, stored);
+                        Assert(settings.AutoDeleteDaysOld == stored, $"the stored value did not take: {settings.AutoDeleteDaysOld}");
+                        var deleted = autoDelete.PerformManualCleanup();
+                        Assert(deleted == 0, $"a stored retention of {stored} days deleted {deleted} transcript(s)");
+                        Assert(history.GetTranscript(probe.Id) is not null,
+                            $"a stored retention of {stored} days deleted a five-minute-old transcript");
+                    }
+                }
+                finally
+                {
+                    daysProperty.SetValue(data, rawDaysBefore);
+                    history.DeleteTranscript(probe.Id);
+                    if (stampBefore.HasValue)
+                        settings.RecordAutoDeleteCleanup(stampBefore.Value, countBefore);
                     settings.AutoDeleteEnabled = enabledBefore;
                 }
             });

@@ -1,5 +1,5 @@
 {
-  "description": "The trailing-silence trim before a local whisper run (#1503, #1504): how many samples to keep so audio ends 0.3 s after the last 50 ms window loud enough to be speech (6x the 10th-percentile window, at least 0.0012, at most a fifth of the 90th percentile), never less than 1.1 s. One implementation in shared-core-rs (hw_audio::trailing_silence_trim_point), replayed by Rust (hw-core tests/audio_policy_vectors.rs), macOS (SmallPolicyVectorTests.swift), shared-dotnet (HyperWhisper.Application.Tests) and Windows (HyperWhisper.SmokeTests). `fromWindows` rows give each whole window's RMS (\"nan\" is NaN); `fromSamples` rows give the samples as runs of one constant value. `decision`: agreed = the old Windows copy gives the same answer; new = input the old Windows copy never received (it would have thrown or kept everything).",
+  "description": "The trailing-silence trim before a local whisper run (#1503, #1504): how many samples to keep so audio ends 0.3 s after the last 50 ms window loud enough to be speech (6x the 10th-percentile window, at least 0.0012, at most a fifth of the 90th percentile), never less than 1.1 s. One implementation in shared-core-rs (hw_audio::trailing_silence_trim_point), replayed by Rust (hw-core tests/audio_policy_vectors.rs), macOS (SmallPolicyVectorTests.swift), shared-dotnet (HyperWhisper.Application.Tests) and Windows (HyperWhisper.SmokeTests). `fromWindows` rows give each whole window's RMS (\"nan\" is NaN); `fromSamples` rows give the samples as runs of one constant value. `decision`: agreed = the old Windows copy gives the same answer; new = input the old Windows copy never received; see each row's note.",
   "fromWindows": [
     {
       "name": "trailing silence is cut 0.3 s after the last loud window",
@@ -746,7 +746,8 @@
       "sampleCount": 30,
       "sampleRate": 19,
       "keep": 30,
-      "decision": "new"
+      "decision": "new",
+      "note": "The old Windows samples overload divided by a zero window and threw; its windows overload returned its 1.1 s floor (20 samples here) from a zero-sample window. The core keeps every sample."
     },
     {
       "name": "a non-finite window keeps everything",
@@ -759,7 +760,8 @@
       "sampleCount": 3200,
       "sampleRate": 16000,
       "keep": 3200,
-      "decision": "new"
+      "decision": "new",
+      "note": "The old Windows copy sorted the NaN in with the other windows, so its threshold and its last-loud-window scan depended on where the NaN fell. The core keeps every sample."
     },
     {
       "name": "48 kHz",
