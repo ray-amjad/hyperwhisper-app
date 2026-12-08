@@ -43,127 +43,72 @@ internal static class RustCoreMapping
         long fileTooLargeLimit = 0,
         TranscriptionProviderDiagnostics? providerDiagnostics = null)
     {
-        switch (error)
+        // The core picks the kind and the status (hw_net::preflight::map_error,
+        // pinned by shared-conformance/cloud-preflight-vectors.json); the
+        // wording stays here.
+        var mapping = global::HyperWhisper.SharedCore.SharedCoreBridge.CloudErrorMap(
+            error, httpStatusCode, insufficientCredits);
+        int? status = mapping.@status;
+        var (code, message) = mapping.@kind switch
         {
-            case HwTranscriptionException.Unauthorized:
-                return new TranscriptionException(
-                    TranscriptionErrorCode.Unauthorized,
-                    $"Invalid {providerName} API key",
-                    providerName,
-                    httpStatusCode,
-                    retryAfterSeconds: null,
-                    innerException: null,
-                    providerDiagnostics: providerDiagnostics);
-
-            case HwTranscriptionException.QuotaExceeded:
-                // HW Cloud / routed: a 402 is "out of credits". Surface the richer
-                // numbers when the caller pulled the credit context. The app has no
-                // distinct "insufficient credits" code; QuotaExceeded carries it.
-                if (insufficientCredits)
-                {
-                    return new TranscriptionException(
-                        TranscriptionErrorCode.QuotaExceeded,
-                        InsufficientCreditsMessage(creditsRemaining, creditsRequired),
-                        providerName,
-                        httpStatusCode ?? 402,
-                        retryAfterSeconds: null,
-                        innerException: null,
-                        providerDiagnostics: providerDiagnostics)
-                    {
-                        IsInsufficientCredits = true,
-                    };
-                }
-                return new TranscriptionException(
-                    TranscriptionErrorCode.QuotaExceeded,
-                    $"{providerName} quota exceeded",
-                    providerName,
-                    httpStatusCode,
-                    retryAfterSeconds: null,
-                    innerException: null,
-                    providerDiagnostics: providerDiagnostics);
-
-            case HwTranscriptionException.FileTooLarge:
-                return new TranscriptionException(
-                    TranscriptionErrorCode.FileTooLarge,
-                    fileTooLargeLimit > 0
-                        ? $"Audio file ({fileTooLargeBytes / 1_048_576.0:F1} MB) exceeds {providerName}'s {fileTooLargeLimit / 1_048_576} MB limit"
-                        : $"Audio file too large for {providerName}",
-                    providerName,
-                    httpStatusCode ?? 413,
-                    retryAfterSeconds: null,
-                    innerException: null,
-                    providerDiagnostics: providerDiagnostics);
-
-            case HwTranscriptionException.RateLimited rateLimited:
-                return new TranscriptionException(
-                    TranscriptionErrorCode.RateLimited,
-                    "Rate limited",
-                    providerName,
-                    httpStatusCode ?? 429,
-                    // Saturate instead of truncating: retryAfterSecs is a ulong from
-                    // the core, so an unchecked (int) cast on a huge/hostile value
-                    // would wrap to a negative. Clamp to int.MaxValue.
-                    rateLimited.@retryAfterSecs.HasValue
-                        ? (int)Math.Min(rateLimited.@retryAfterSecs.Value, int.MaxValue)
-                        : null,
-                    innerException: null,
-                    providerDiagnostics: providerDiagnostics);
-
-            case HwTranscriptionException.ProviderUnavailable providerUnavailable:
-                return new TranscriptionException(
-                    TranscriptionErrorCode.ProviderUnavailable,
-                    $"{providerName} unavailable",
-                    providerName,
-                    providerUnavailable.@status,
-                    retryAfterSeconds: null,
-                    innerException: null,
-                    providerDiagnostics: providerDiagnostics);
-
-            case HwTranscriptionException.NoSpeech:
-                return new TranscriptionException(
-                    TranscriptionErrorCode.NoSpeechDetected,
-                    "No speech detected in audio",
-                    providerName,
-                    httpStatusCode,
-                    retryAfterSeconds: null,
-                    innerException: null,
-                    providerDiagnostics: providerDiagnostics);
-
-            case HwTranscriptionException.BadRequest badRequest:
-                // 400-class. Surface the upstream message; an empty message
-                // collapses to a generic invalid-request.
-                return new TranscriptionException(
-                    TranscriptionErrorCode.InvalidRequest,
-                    string.IsNullOrEmpty(badRequest.@message) ? "Invalid request" : badRequest.@message,
-                    providerName,
-                    badRequest.@status,
-                    retryAfterSeconds: null,
-                    innerException: null,
-                    providerDiagnostics: providerDiagnostics);
-
-            case HwTranscriptionException.Parse parse:
-                return new TranscriptionException(
-                    TranscriptionErrorCode.InvalidRequest,
-                    string.IsNullOrEmpty(parse.@message)
-                        ? $"Invalid response from {providerName}"
-                        : parse.@message,
-                    providerName,
-                    httpStatusCode,
-                    retryAfterSeconds: null,
-                    innerException: null,
-                    providerDiagnostics: providerDiagnostics);
-
-            default:
-                return new TranscriptionException(
-                    TranscriptionErrorCode.Unknown,
-                    error.Message,
-                    providerName,
-                    httpStatusCode,
-                    retryAfterSeconds: null,
-                    innerException: null,
-                    providerDiagnostics: providerDiagnostics);
-        }
+            HwCloudErrorKind.Unauthorized => (TranscriptionErrorCode.Unauthorized, $"Invalid {providerName} API key"),
+            // HW Cloud / routed: a 402 with the credit context is "out of
+            // credits". The app has no distinct code; QuotaExceeded carries it.
+            HwCloudErrorKind.InsufficientCredits => (TranscriptionErrorCode.QuotaExceeded, InsufficientCreditsMessage(creditsRemaining, creditsRequired)),
+            HwCloudErrorKind.QuotaExceeded => (TranscriptionErrorCode.QuotaExceeded, $"{providerName} quota exceeded"),
+            HwCloudErrorKind.FileTooLarge => (TranscriptionErrorCode.FileTooLarge, fileTooLargeLimit > 0
+                ? $"Audio file ({fileTooLargeBytes / 1_048_576.0:F1} MB) exceeds {providerName}'s {fileTooLargeLimit / 1_048_576} MB limit"
+                : $"Audio file too large for {providerName}"),
+            HwCloudErrorKind.RateLimited => (TranscriptionErrorCode.RateLimited, "Rate limited"),
+            HwCloudErrorKind.ProviderUnavailable => (TranscriptionErrorCode.ProviderUnavailable, $"{providerName} unavailable"),
+            HwCloudErrorKind.NoSpeech => (TranscriptionErrorCode.NoSpeechDetected, "No speech detected in audio"),
+            // 400-class: surface the upstream message, else a generic one.
+            HwCloudErrorKind.InvalidRequest => (TranscriptionErrorCode.InvalidRequest, mapping.@detail ?? "Invalid request"),
+            // Windows has no invalid-response code (macOS does): InvalidRequest.
+            HwCloudErrorKind.InvalidResponse => (TranscriptionErrorCode.InvalidRequest, mapping.@detail ?? $"Invalid response from {providerName}"),
+            _ => (TranscriptionErrorCode.Unknown, error.Message),
+        };
+        return new TranscriptionException(
+            code,
+            message,
+            providerName,
+            status,
+            // Saturated at int.MaxValue by the core.
+            (int?)mapping.@retryAfterSecs,
+            innerException: null,
+            providerDiagnostics: providerDiagnostics)
+        {
+            IsInsufficientCredits = mapping.@kind == HwCloudErrorKind.InsufficientCredits,
+        };
     }
+
+    /// <summary>
+    /// The exception <see cref="TranscriptionProviderFactory.GetConfiguredCloudProvider"/>
+    /// throws for a preflight block. Windows passes only the provider and the
+    /// key fact, so only <c>UnknownProvider</c> (the ArgumentException it always
+    /// threw for <see cref="CloudTranscriptionProvider.None"/>) and
+    /// <c>ApiKeyMissing</c> come back.
+    /// </summary>
+    internal static Exception PreflightException(HwCloudBlockReason reason, CloudTranscriptionProvider provider) => reason switch
+    {
+        HwCloudBlockReason.UnknownProvider => new ArgumentException($"Unknown cloud provider: {provider}"),
+        HwCloudBlockReason.ApiKeyMissing => new TranscriptionException(
+            TranscriptionErrorCode.ApiKeyMissing,
+            $"API key not configured for {provider.GetDisplayName()}",
+            provider.GetDisplayName()),
+        _ => new TranscriptionException(
+            TranscriptionErrorCode.ProviderUnavailable,
+            $"{provider.GetDisplayName()} is not available ({reason})",
+            provider.GetDisplayName()),
+    };
+
+    /// <summary>
+    /// The core provider for a Windows provider, or null for
+    /// <see cref="CloudTranscriptionProvider.None"/> (the preflight's unknown provider).
+    /// </summary>
+    internal static HwProvider? PreflightProvider(CloudTranscriptionProvider provider) =>
+        provider == CloudTranscriptionProvider.None ? null : HwProviderFor(provider);
+
 
     /// <summary>
     /// Build a core <see cref="TranscribeParams"/> from the platform's inputs.

@@ -302,14 +302,13 @@ public static class CloudTranscriptionProviderExtensions
     /// Whether this provider requires an API key.
     /// HyperWhisper Cloud uses device_id/license_key instead.
     /// </summary>
-    public static bool RequiresApiKey(this CloudTranscriptionProvider provider) => provider switch
-    {
-        CloudTranscriptionProvider.None => false,
-        CloudTranscriptionProvider.HyperWhisperCloud => false,
-        CloudTranscriptionProvider.MicrosoftAzureSpeech => false,
-        CloudTranscriptionProvider.GoogleSpeech => false,
-        _ => true
-    };
+    public static bool RequiresApiKey(this CloudTranscriptionProvider provider) =>
+        // The credential rule lives in the shared core (hw_net::preflight::credential_for):
+        // HyperWhisper Cloud and the two providers it proxies use the account.
+        provider != CloudTranscriptionProvider.None
+        && uniffi.hyperwhisper_core.HyperwhisperCoreMethods.CloudCredentialFor(
+            global::HyperWhisper.Services.Transcription.RustCoreMapping.HwProviderFor(provider))
+            == uniffi.hyperwhisper_core.HwCloudCredential.ApiKey;
 
     /// <summary>
     /// Gets the URL where users can obtain an API key for this provider.
