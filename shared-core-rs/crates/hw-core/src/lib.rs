@@ -37,6 +37,10 @@ mod ffi_license;
 mod ffi_llm;
 // Live-streaming websocket policy and capabilities (#281).
 mod ffi_live;
+// The live-session reconnect state machine: when a drop reconnects, the
+// backoff, and when the session gives up. Public for the same reason as
+// `ffi_catalog`: `tests/live_reconnect_vectors.rs` drives it directly.
+pub mod ffi_live_reconnect;
 // The Local API wire contract — origin guard, bearer token, failure envelope
 // (#289). Shared by all three heads.
 mod ffi_localapi;
