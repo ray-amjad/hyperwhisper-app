@@ -16326,6 +16326,25 @@ internal static class Program
                     $"status {health.GetStatus(healthProvider)}");
             });
 
+            // Replays shared-conformance/cloud-attempt-vectors.json (Rust-unification
+            // piece 11). RustRetry.PerformAsync drives the core's attempt state
+            // machine (hw_net::attempt); this is the Windows proof that
+            // hyperwhisper_core.dll carries it. Linux replays the same file in
+            // HyperWhisper.SharedCore.Tests, macOS in RustRetryBudgetTests.swift,
+            // Rust in hw-core's tests/cloud_attempt_vectors.rs.
+            Run("cloud attempt decisions match shared-conformance vectors", () =>
+            {
+                var repoRoot = new DirectoryInfo(AppContext.BaseDirectory);
+                while (repoRoot is not null && !Directory.Exists(Path.Combine(repoRoot.FullName, "shared-conformance")))
+                    repoRoot = repoRoot.Parent;
+                Assert(repoRoot is not null, "shared-conformance not found above " + AppContext.BaseDirectory);
+                var vectorsPath = Path.Combine(repoRoot!.FullName, "shared-conformance", "cloud-attempt-vectors.json");
+                var mismatches = HyperWhisper.SharedCore.SharedCoreBridge.ReplayCloudAttemptVectors(File.ReadAllText(vectorsPath));
+                Assert(mismatches.Count == 0, string.Join("; ", mismatches));
+                Assert(RustRetry.MaxTransportAttempts == 4, $"connection cap {RustRetry.MaxTransportAttempts}");
+                Assert(RustRetry.MaxTimeoutAttempts == 2, $"timeout cap {RustRetry.MaxTimeoutAttempts}");
+            });
+
             Run("RustRetry caps the actual jittered sleep at the remaining budget", () =>
             {
                 var admitted = RustRetry.AdmittedSleepMs(
