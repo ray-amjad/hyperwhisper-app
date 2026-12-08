@@ -3554,6 +3554,59 @@ internal static class Program
                 Assert(checkedRows >= 40, $"only {checkedRows} Windows redirect rows were checked");
             });
 
+            // Replays shared-conformance/vocabulary-transfer-vectors.json through the
+            // reader and writer THIS head's VocabularyService calls (#2409). Since the
+            // format moved into the shared Rust core (hw_text::vocab_transfer), this is
+            // the Windows proof that hyperwhisper_core.dll carries it: macOS replays the
+            // same file in VocabularyTransferVectorTests.swift, Linux in
+            // HyperWhisper.Application.Tests, and Rust in hw-core's
+            // tests/vocabulary_transfer_vectors.rs.
+            Run("vocabulary CSV/TXT import and export match shared-conformance vectors", () =>
+            {
+                var repoRoot = new DirectoryInfo(AppContext.BaseDirectory);
+                while (repoRoot is not null && !Directory.Exists(Path.Combine(repoRoot.FullName, "shared-conformance")))
+                    repoRoot = repoRoot.Parent;
+                Assert(repoRoot is not null, "shared-conformance not found above " + AppContext.BaseDirectory);
+                var vectorsPath = Path.Combine(repoRoot!.FullName, "shared-conformance", "vocabulary-transfer-vectors.json");
+                Assert(File.Exists(vectorsPath), $"vocabulary-transfer-vectors.json not found at {vectorsPath}");
+
+                using var vectors = JsonDocument.Parse(File.ReadAllText(vectorsPath));
+                static List<VocabularyTransferEntry> Entries(JsonElement array) =>
+                    array.EnumerateArray()
+                        .Select(row => new VocabularyTransferEntry(
+                            row.GetProperty("word").GetString()!,
+                            row.GetProperty("replacement").ValueKind == JsonValueKind.Null
+                                ? null
+                                : row.GetProperty("replacement").GetString()))
+                        .ToList();
+                static bool Same(IReadOnlyList<VocabularyTransferEntry> a, IReadOnlyList<VocabularyTransferEntry> b) =>
+                    a.Count == b.Count && a.Zip(b).All(pair => pair.First == pair.Second);
+
+                var roundTrip = vectors.RootElement.GetProperty("roundTrip");
+                var entries = Entries(roundTrip.GetProperty("entries"));
+                var csv = roundTrip.GetProperty("csv").GetString()!;
+                var txt = roundTrip.GetProperty("txt").GetString()!;
+                Assert(VocabularyTransfer.WriteCsv(entries) == csv, "the CSV writer does not match the golden file");
+                Assert(VocabularyTransfer.WriteTxt(entries) == txt, "the TXT writer does not match the golden file");
+                Assert(Same(VocabularyTransfer.ReadCsv(csv).Entries, entries), "the golden CSV does not read back");
+                Assert(Same(VocabularyTransfer.ReadTxt(txt).Entries, entries), "the golden TXT does not read back");
+                Assert(VocabularyTransfer.Decode(VocabularyTransfer.Encode("\uFEFF" + csv)) == csv, "Decode does not drop the BOM");
+
+                var cases = 0;
+                foreach (var (key, format) in new[] { ("csvImport", VocabularyTransferFormat.Csv), ("txtImport", VocabularyTransferFormat.Txt) })
+                {
+                    foreach (var row in vectors.RootElement.GetProperty(key).EnumerateArray())
+                    {
+                        var name = row.GetProperty("name").GetString();
+                        var parse = VocabularyTransfer.Read(format, row.GetProperty("input").GetString()!);
+                        Assert(Same(parse.Entries, Entries(row.GetProperty("expected"))), $"{key} '{name}': wrong rows");
+                        Assert(parse.Skipped == row.GetProperty("skipped").GetInt32(), $"{key} '{name}': wrong skipped count");
+                        cases++;
+                    }
+                }
+                Assert(cases >= 14, $"only {cases} vocabulary import cases were checked");
+            });
+
             // #1018: OpenAI removes the gpt-5 / -mini / -nano snapshots 2026-12-11. The
             // rows are deleted and every id migrates to gpt-5.6-luna, so a mode card for a
             // stored id names luna, the model that runs.

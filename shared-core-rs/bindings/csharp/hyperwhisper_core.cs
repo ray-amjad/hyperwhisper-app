@@ -1276,6 +1276,14 @@ static class _UniFFILib {
     
     
     
+    
+    
+    
+    
+    
+    
+    
+    
 
     static _UniFFILib() {
         _UniFFILib.uniffiCheckContractApiVersion();
@@ -2330,6 +2338,22 @@ static class _UniFFILib {
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_validate_backup_json(RustBuffer @json,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern uint uniffi_hyperwhisper_core_fn_func_vocabulary_max_word_chars(ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_vocabulary_transfer_decode(RustBuffer @bytes,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_vocabulary_transfer_read(RustBuffer @format,RustBuffer @text,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_vocabulary_transfer_write(RustBuffer @format,RustBuffer @entries,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -3494,6 +3518,22 @@ static class _UniFFILib {
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_hyperwhisper_core_checksum_func_validate_backup_json(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_vocabulary_max_word_chars(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_vocabulary_transfer_decode(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_vocabulary_transfer_read(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_vocabulary_transfer_write(
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -4992,6 +5032,30 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_validate_backup_json();
             if (checksum != 15252) {
                 throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_validate_backup_json` checksum `15252`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_vocabulary_max_word_chars();
+            if (checksum != 51859) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_vocabulary_max_word_chars` checksum `51859`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_vocabulary_transfer_decode();
+            if (checksum != 62791) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_vocabulary_transfer_decode` checksum `62791`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_vocabulary_transfer_read();
+            if (checksum != 58656) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_vocabulary_transfer_read` checksum `58656`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_vocabulary_transfer_write();
+            if (checksum != 21712) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_vocabulary_transfer_write` checksum `21712`, library returned `{checksum}`");
             }
         }
         {
@@ -9370,6 +9434,73 @@ class FfiConverterTypeHwVocabularyEntry: FfiConverterRustBuffer<HwVocabularyEntr
     public override void Write(HwVocabularyEntry value, BigEndianStream stream) {
             FfiConverterString.INSTANCE.Write(value.@word, stream);
             FfiConverterOptionalString.INSTANCE.Write(value.@replacement, stream);
+    }
+}
+
+
+
+/// <summary>
+/// One vocabulary term as a transfer file holds it. `None` means no replacement.
+/// </summary>
+internal record HwVocabularyTransferEntry (
+    string @word, 
+    string? @replacement
+) {
+}
+
+class FfiConverterTypeHwVocabularyTransferEntry: FfiConverterRustBuffer<HwVocabularyTransferEntry> {
+    public static FfiConverterTypeHwVocabularyTransferEntry INSTANCE = new FfiConverterTypeHwVocabularyTransferEntry();
+
+    public override HwVocabularyTransferEntry Read(BigEndianStream stream) {
+        return new HwVocabularyTransferEntry(
+            @word: FfiConverterString.INSTANCE.Read(stream),
+            @replacement: FfiConverterOptionalString.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HwVocabularyTransferEntry value) {
+        return 0
+            + FfiConverterString.INSTANCE.AllocationSize(value.@word)
+            + FfiConverterOptionalString.INSTANCE.AllocationSize(value.@replacement);
+    }
+
+    public override void Write(HwVocabularyTransferEntry value, BigEndianStream stream) {
+            FfiConverterString.INSTANCE.Write(value.@word, stream);
+            FfiConverterOptionalString.INSTANCE.Write(value.@replacement, stream);
+    }
+}
+
+
+
+/// <summary>
+/// The rows a file holds, in file order, and how many words were dropped for
+/// being longer than [`vocabulary_max_word_chars`].
+/// </summary>
+internal record HwVocabularyTransferParse (
+    List<HwVocabularyTransferEntry> @entries, 
+    uint @skipped
+) {
+}
+
+class FfiConverterTypeHwVocabularyTransferParse: FfiConverterRustBuffer<HwVocabularyTransferParse> {
+    public static FfiConverterTypeHwVocabularyTransferParse INSTANCE = new FfiConverterTypeHwVocabularyTransferParse();
+
+    public override HwVocabularyTransferParse Read(BigEndianStream stream) {
+        return new HwVocabularyTransferParse(
+            @entries: FfiConverterSequenceTypeHwVocabularyTransferEntry.INSTANCE.Read(stream),
+            @skipped: FfiConverterUInt32.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HwVocabularyTransferParse value) {
+        return 0
+            + FfiConverterSequenceTypeHwVocabularyTransferEntry.INSTANCE.AllocationSize(value.@entries)
+            + FfiConverterUInt32.INSTANCE.AllocationSize(value.@skipped);
+    }
+
+    public override void Write(HwVocabularyTransferParse value, BigEndianStream stream) {
+            FfiConverterSequenceTypeHwVocabularyTransferEntry.INSTANCE.Write(value.@entries, stream);
+            FfiConverterUInt32.INSTANCE.Write(value.@skipped, stream);
     }
 }
 
@@ -14029,6 +14160,101 @@ class FfiConverterTypeHwTranscriptionError : FfiConverterRustBuffer<HwTranscript
 
 
 /// <summary>
+/// Why a vocabulary file could not be read.
+/// </summary>
+internal class HwVocabularyTransferException: UniffiException {
+    HwVocabularyTransferException() : base() {}
+    HwVocabularyTransferException(String @Message) : base(@Message) {}
+
+    // Each variant is a nested class
+    
+    /// <summary>
+    /// The bytes are not valid UTF-8.
+    /// </summary>
+    public class NotUtf8 : HwVocabularyTransferException {
+        public NotUtf8() : base() {}
+    }
+    
+    
+
+    
+}
+
+class FfiConverterTypeHwVocabularyTransferError : FfiConverterRustBuffer<HwVocabularyTransferException>, CallStatusErrorHandler<HwVocabularyTransferException> {
+    public static FfiConverterTypeHwVocabularyTransferError INSTANCE = new FfiConverterTypeHwVocabularyTransferError();
+
+    public override HwVocabularyTransferException Read(BigEndianStream stream) {
+        var value = stream.ReadInt();
+        switch (value) {
+            case 1:
+                return new HwVocabularyTransferException.NotUtf8();
+            default:
+                throw new InternalException(String.Format("invalid error value '{0}' in FfiConverterTypeHwVocabularyTransferError.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwVocabularyTransferException value) {
+        switch (value) {
+
+            case HwVocabularyTransferException.NotUtf8 variant_value:
+                return 4;
+            default:
+                throw new InternalException(String.Format("invalid error value '{0}' in FfiConverterTypeHwVocabularyTransferError.AllocationSize()", value));
+        }
+    }
+
+    public override void Write(HwVocabularyTransferException value, BigEndianStream stream) {
+        switch (value) {
+            case HwVocabularyTransferException.NotUtf8 variant_value:
+                stream.WriteInt(1);
+                break;
+            default:
+                throw new InternalException(String.Format("invalid error value '{0}' in FfiConverterTypeHwVocabularyTransferError.Write()", value));
+        }
+    }
+}
+
+
+
+
+
+/// <summary>
+/// The two file formats. The head picks one from the file extension.
+/// </summary>
+internal enum HwVocabularyTransferFormat: int {
+    
+    Csv,
+    Txt
+}
+
+class FfiConverterTypeHwVocabularyTransferFormat: FfiConverterRustBuffer<HwVocabularyTransferFormat> {
+    public static FfiConverterTypeHwVocabularyTransferFormat INSTANCE = new FfiConverterTypeHwVocabularyTransferFormat();
+
+    public override HwVocabularyTransferFormat Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(HwVocabularyTransferFormat), value)) {
+            return (HwVocabularyTransferFormat)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwVocabularyTransferFormat.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwVocabularyTransferFormat value) {
+        return 4;
+    }
+
+    public override void Write(HwVocabularyTransferFormat value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
 /// Preset (mode) selector. Mirrors `hw_text::Preset`.
 /// </summary>
 internal enum Preset: int {
@@ -15708,6 +15934,48 @@ class FfiConverterSequenceTypeHwVocabularyEntry: FfiConverterRustBuffer<List<HwV
 
         stream.WriteInt(value.Count);
         var writerFn = FfiConverterTypeHwVocabularyEntry.INSTANCE.Write;
+        value.ForEach(item => writerFn(item, stream));
+    }
+}
+
+
+
+
+class FfiConverterSequenceTypeHwVocabularyTransferEntry: FfiConverterRustBuffer<List<HwVocabularyTransferEntry>> {
+    public static FfiConverterSequenceTypeHwVocabularyTransferEntry INSTANCE = new FfiConverterSequenceTypeHwVocabularyTransferEntry();
+
+    public override List<HwVocabularyTransferEntry> Read(BigEndianStream stream) {
+        var length = stream.ReadInt();
+        var result = new List<HwVocabularyTransferEntry>(length);
+        var readFn = FfiConverterTypeHwVocabularyTransferEntry.INSTANCE.Read;
+        for (int i = 0; i < length; i++) {
+            result.Add(readFn(stream));
+        }
+        return result;
+    }
+
+    public override int AllocationSize(List<HwVocabularyTransferEntry> value) {
+        var sizeForLength = 4;
+
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            return sizeForLength;
+        }
+
+        var allocationSizeFn = FfiConverterTypeHwVocabularyTransferEntry.INSTANCE.AllocationSize;
+        var sizeForItems = value.Sum(item => allocationSizeFn(item));
+        return sizeForLength + sizeForItems;
+    }
+
+    public override void Write(List<HwVocabularyTransferEntry> value, BigEndianStream stream) {
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            stream.WriteInt(0);
+            return;
+        }
+
+        stream.WriteInt(value.Count);
+        var writerFn = FfiConverterTypeHwVocabularyTransferEntry.INSTANCE.Write;
         value.ForEach(item => writerFn(item, stream));
     }
 }
@@ -19071,6 +19339,52 @@ internal static class HyperwhisperCoreMethods {
         return FfiConverterSequenceTypeHwValidationError.INSTANCE.Lift(
     _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_hyperwhisper_core_fn_func_validate_backup_json(FfiConverterString.INSTANCE.Lower(@json), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The longest word a vocabulary row may hold, in UTF-16 code units (#2390).
+    /// </summary>
+    public static uint VocabularyMaxWordChars() {
+        return FfiConverterUInt32.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_vocabulary_max_word_chars( ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// A file's bytes as text: strict UTF-8, one leading byte-order mark dropped.
+    /// </summary>
+    /// <exception cref="HwVocabularyTransferException"></exception>
+    public static string VocabularyTransferDecode(byte[] @bytes) {
+        return FfiConverterString.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypeHwVocabularyTransferError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_vocabulary_transfer_decode(FfiConverterByteArray.INSTANCE.Lower(@bytes), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The rows `text` holds, in file order, before the merge into the store.
+    /// </summary>
+    public static HwVocabularyTransferParse VocabularyTransferRead(HwVocabularyTransferFormat @format, string @text) {
+        return FfiConverterTypeHwVocabularyTransferParse.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_vocabulary_transfer_read(FfiConverterTypeHwVocabularyTransferFormat.INSTANCE.Lower(@format), FfiConverterString.INSTANCE.Lower(@text), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The file's text for `entries`, in `format`. The host encodes it as UTF-8
+    /// without a byte-order mark.
+    /// </summary>
+    public static string VocabularyTransferWrite(HwVocabularyTransferFormat @format, List<HwVocabularyTransferEntry> @entries) {
+        return FfiConverterString.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_vocabulary_transfer_write(FfiConverterTypeHwVocabularyTransferFormat.INSTANCE.Lower(@format), FfiConverterSequenceTypeHwVocabularyTransferEntry.INSTANCE.Lower(@entries), ref _status)
 ));
     }
 
