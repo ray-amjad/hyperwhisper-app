@@ -183,4 +183,95 @@ struct PostProcessingModelResolutionTests {
         let resolved = PostProcessingModels.resolvedModelId(unknownId, provider: .groq)
         #expect(resolved == unknownId)
     }
+
+    // MARK: - shared-conformance/pp-model-list.json
+
+    struct ModelListDocument: Decodable {
+        struct Row: Decodable {
+            let provider: String
+            let id: String
+            let displayName: String
+            let description: String?
+            let macosDescription: String?
+            let macosDescriptionKey: String?
+        }
+        struct Order: Decodable {
+            let macos: [String]
+        }
+        let rows: [Row]
+        let order: Order
+    }
+
+    private static func sharedConformanceURL(_ name: String) -> URL {
+        URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("shared-conformance/\(name)")
+    }
+
+    /// Replays `shared-conformance/pp-model-list.json` through THIS head's picker
+    /// API: `availableModels` must be exactly `order.macos`, in that order, with
+    /// each row's display name and macOS description (a Localizable.strings key is
+    /// shown localized). Windows (`HyperWhisper.SmokeTests`) and shared-dotnet
+    /// (`HyperWhisper.CloudPostProcessing.Tests`) replay their own `order`.
+    @Test func pickerRowsMatchTheSharedModelList() throws {
+        let url = Self.sharedConformanceURL("pp-model-list.json")
+        let document = try JSONDecoder().decode(ModelListDocument.self, from: Data(contentsOf: url))
+        let models = PostProcessingModels.availableModels
+        #expect(models.map { "\($0.provider.rawValue):\($0.id)" } == document.order.macos)
+        for model in models {
+            guard let row = document.rows.first(where: { $0.provider == model.provider.rawValue && $0.id == model.id }) else {
+                Issue.record("\(model.id) is not a row of pp-model-list.json")
+                continue
+            }
+            #expect(model.displayName == row.displayName, "\(model.id) display name")
+            let expected = row.macosDescriptionKey.map { $0.localized } ?? row.macosDescription ?? row.description ?? ""
+            #expect(model.description == expected, "\(model.id) description")
+        }
+        // The core's default is the provider's own default on this head.
+        for provider in PostProcessingProvider.allCases {
+            #expect(
+                ppDefaultModelId(platform: .macos, provider: provider.rawValue) == provider.defaultModel,
+                "\(provider.rawValue): the shared default differs from PostProcessingProvider.defaultModel"
+            )
+            #expect(PostProcessingModels.defaultModel(for: provider)?.id == provider.defaultModel)
+        }
+    }
+
+    // MARK: - shared-conformance/llm-stream-vectors.json
+
+    struct StreamLineDocument: Decodable {
+        struct Vector: Decodable {
+            let name: String
+            let line: String
+            let expect: String
+            let content: String?
+            let finishReason: String?
+        }
+        let lines: [Vector]
+    }
+
+    /// Replays `shared-conformance/llm-stream-vectors.json` through
+    /// `llmParseStreamLine`, the parser `AIPostProcessor.performAIPostProcessingStreaming`
+    /// runs on every line of the local LLM's SSE reply.
+    @Test func streamLinesMatchTheSharedVectors() throws {
+        let url = Self.sharedConformanceURL("llm-stream-vectors.json")
+        let document = try JSONDecoder().decode(StreamLineDocument.self, from: Data(contentsOf: url))
+        #expect(document.lines.count >= 30, "llm-stream-vectors.json looks truncated")
+        for vector in document.lines {
+            let got = llmParseStreamLine(line: vector.line)
+            switch vector.expect {
+            case "ignore":
+                #expect(got == .ignore, "\(vector.name)")
+            case "done":
+                #expect(got == .done, "\(vector.name)")
+            case "chunk":
+                #expect(got == .chunk(content: vector.content, finishReason: vector.finishReason), "\(vector.name)")
+            default:
+                Issue.record("\(vector.name): unknown expect \(vector.expect)")
+            }
+        }
+    }
 }
