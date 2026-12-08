@@ -70,6 +70,10 @@ pub mod ffi_vocabulary_transfer;
 // three heads. Public for the same reason as `ffi_catalog`:
 // `tests/redaction_vectors.rs` drives these functions directly.
 pub mod ffi_redaction;
+// Retired post-processing model redirects and the live-only cloud-STT ids
+// (hw_catalog::model_redirect). Public so `tests/model_redirect_vectors.rs`
+// drives these functions directly.
+pub mod ffi_model_redirect;
 // The local model registry: download URLs, exact sizes and SHA-256 per
 // platform. Public so `tests/local_model_vectors.rs` drives it directly.
 pub mod ffi_local_models;
