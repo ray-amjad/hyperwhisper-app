@@ -1,5 +1,5 @@
 {
-  "description": "The live silent-microphone warning rule (#2411): -60 dBFS block peak, 2 s with nothing heard. One implementation in shared-core-rs (hw_audio::mic_silence), replayed by Rust (hw-core tests/audio_policy_vectors.rs), macOS (SilentMicrophoneWatcherTests.swift), shared-dotnet (HyperWhisper.Application.Tests) and Windows (HyperWhisper.SmokeTests). Each sequence starts idle; after every step the state must match `expect`. `now` is a monotonic clock in seconds. A peakDbfs of \"-inf\" or \"nan\" is that special value. `decision` says which old copy a row follows: agreed (both), macos, dotnet.",
+  "description": "The live silent-microphone warning rule (#2411): -60 dBFS block peak, 2 s with nothing heard. One implementation in shared-core-rs (hw_audio::mic_silence), replayed by Rust (hw-core tests/audio_policy_vectors.rs), macOS (SmallPolicyVectorTests.swift), shared-dotnet (HyperWhisper.Application.Tests) and Windows (HyperWhisper.SmokeTests). Each sequence starts idle; after every step the state must match `expect`. `now` is a monotonic clock in seconds. A peakDbfs of \"-inf\" or \"nan\" is that special value. `decision` says which old copy a row follows: agreed (both), macos, dotnet.",
   "thresholdDbfs": -60,
   "warnAfterSeconds": 2,
   "heard": [

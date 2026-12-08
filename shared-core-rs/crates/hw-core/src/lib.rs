@@ -32,10 +32,10 @@ pub mod ffi_backup;
 // way (UniFFI requires it); this only makes the module path reachable in-crate.
 pub mod ffi_catalog;
 mod ffi_completion;
-// The push-to-talk state machine, shared by all three heads (#287).
 // History auto-delete (retention) policy, shared by all three heads. Public
 // so `tests/history_retention_vectors.rs` can drive these functions directly.
 pub mod ffi_history_retention;
+// The push-to-talk state machine, shared by all three heads (#287).
 mod ffi_input;
 mod ffi_license;
 // LLM post-processing request building (#282). Reuses `ffi_net`'s HTTP contract

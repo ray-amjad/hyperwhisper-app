@@ -99,26 +99,17 @@ public sealed class MicSilenceWatcher : IDisposable
     public void Stop() => Apply(SharedCoreBridge.MicSilenceStop);
 
     /// <summary>One captured block's peak, in dBFS. The first heard block hides the warning for good.</summary>
-    public void ObserveBlockPeak(double peakDbfs)
-    {
-        lock (_gate)
-        {
-            // Nothing to do while no recording is capturing or after one was heard: skip the core
-            // call on the capture thread.
-            if (_disposed || _state.Phase is PortableMicSilencePhase.Idle or PortableMicSilencePhase.Heard) return;
-        }
-        Apply(state => SharedCoreBridge.MicSilenceBlock(state, peakDbfs, _clock()));
-    }
+    public void ObserveBlockPeak(double peakDbfs) =>
+        // Idle or already heard: the core would change nothing, so skip its call on the capture
+        // thread. The check runs under the same lock as the step, so a block racing a Stop and a
+        // new Start can never count for the wrong recording.
+        Apply(state => SharedCoreBridge.MicSilenceBlock(state, peakDbfs, _clock()),
+            when: state => state.Phase is PortableMicSilencePhase.Listening or PortableMicSilencePhase.Pending);
 
     /// <summary>Evaluates the clock. Called by the timer, or by a test.</summary>
-    public void Tick()
-    {
-        lock (_gate)
-        {
-            if (_disposed || _state.Phase != PortableMicSilencePhase.Listening || _state.Warning) return;
-        }
-        Apply(state => SharedCoreBridge.MicSilenceTick(state, _clock()));
-    }
+    public void Tick() =>
+        Apply(state => SharedCoreBridge.MicSilenceTick(state, _clock()),
+            when: state => state.Phase == PortableMicSilencePhase.Listening && !state.Warning);
 
     public void Dispose()
     {
@@ -133,11 +124,13 @@ public sealed class MicSilenceWatcher : IDisposable
     }
 
     /// <summary>Steps the core's rule under the lock, runs the timer only while listening, then publishes.</summary>
-    private void Apply(Func<PortableMicSilenceState, PortableMicSilenceState> step)
+    private void Apply(
+        Func<PortableMicSilenceState, PortableMicSilenceState> step,
+        Func<PortableMicSilenceState, bool>? when = null)
     {
         lock (_gate)
         {
-            if (_disposed) return;
+            if (_disposed || (when is not null && !when(_state))) return;
             var wasListening = _state.Phase == PortableMicSilencePhase.Listening;
             _state = step(_state);
             var listening = _state.Phase == PortableMicSilencePhase.Listening;

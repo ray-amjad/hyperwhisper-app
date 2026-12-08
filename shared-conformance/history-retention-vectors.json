@@ -1,5 +1,5 @@
 {
-  "description": "History auto-delete (retention): which transcripts are due, given the setting and now. One implementation in shared-core-rs (hw_stats::retention), replayed by Rust (hw-core tests/history_retention_vectors.rs), macOS (AutoDeleteValueOverflowTests.swift), shared-dotnet (HyperWhisper.Application.Tests) and Windows (HyperWhisper.SmokeTests). Times are epoch seconds; the cutoff is now minus value x unit seconds (no calendar, no time zone), null when nothing is due; an item is due when createdAt < cutoff (strict). `decision`: agreed = every old copy gave this; macos = the old macOS rule, now everywhere.",
+  "description": "History auto-delete (retention): which transcripts are due, given the setting and now. One implementation in shared-core-rs (hw_stats::retention), replayed by Rust (hw-core tests/history_retention_vectors.rs), macOS (SmallPolicyVectorTests.swift), shared-dotnet (HyperWhisper.Application.Tests) and Windows (HyperWhisper.SmokeTests). Times are epoch seconds; the cutoff is now minus value x unit seconds (no calendar, no time zone), null when nothing is due; an item is due when createdAt < cutoff (strict). `decision`: agreed = every old copy gave this; macos = the old macOS rule, now everywhere.",
   "unitSeconds": {
     "minutes": 60,
     "hours": 3600,
