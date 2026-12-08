@@ -36,20 +36,25 @@ fi
 # there, then copy the output into the committed binding dir. A generator fed a
 # library without UniFFI metadata exits 0 having written nothing; without this
 # check the run would "succeed" and leave stale bindings in place.
+# GEN_TMP is removed by the EXIT trap too, so a generator that fails (and
+# trips set -e) does not leave its temp dir behind.
+GEN_TMP=""
+trap 'if [[ -n "$GEN_TMP" ]]; then rm -rf "$GEN_TMP"; fi' EXIT
 generate() {
   local label="$1" out_dir="$2"
   shift 2
   local tmp
   tmp="$(mktemp -d)"
+  GEN_TMP="$tmp"
   "$@" "$tmp"
   if [[ -z "$(find "$tmp" -type f -print -quit)" ]]; then
-    rm -rf "${tmp:?}"
     echo "!! $label generator wrote no file (is the UniFFI metadata in $LIB?)" >&2
     exit 1
   fi
   mkdir -p "$out_dir"
   cp -R "$tmp"/. "$out_dir"/
   rm -rf "${tmp:?}"
+  GEN_TMP=""
 }
 
 if [[ "$OS" == linux ]]; then

@@ -181,11 +181,13 @@ warnings are expected and harmless.
 
 `crates/hw-core/tests/conformance_coverage.rs` (part of `cargo test`) fails when
 a `shared-conformance/*.json` vector file has no consumer in one of the four
-heads (named in code; a comment-only mention does not count): a Rust test or source, a Swift test under `app/macos/hyperwhisperTests`,
-a .NET file under `app/shared-dotnet` or `app/linux`, and a Windows run (the
-SmokeTests `Program.cs`, or a project `windows-ci.yml` runs). Today's gaps are
-named in its `KNOWN_GAPS` list; it also fails when a listed gap has closed, so
-delete the entry in the PR that closes it.
+heads (named in code; a comment-only mention does not count): a Rust test or
+source, a Swift test under `app/macos/hyperwhisperTests`, a .NET file under
+`app/shared-dotnet` or `app/linux`, and a Windows run (a project an active
+`dotnet run --project` step in `windows-ci.yml` runs). Today's gaps are named in
+its `KNOWN_GAPS` list. When a listed gap has closed it prints a warning naming
+the entry to delete (it does not fail, because the PR that closed it may not
+have run `cargo test`); delete the entry when you see it.
 
 ## Post-review behavior notes (PR #896)
 

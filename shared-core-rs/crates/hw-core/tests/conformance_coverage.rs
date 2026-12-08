@@ -10,26 +10,33 @@
 //! | Rust    | a `.rs` file under `shared-core-rs/crates/*/{src,tests}` naming the file |
 //! | Swift   | a `.swift` file under `app/macos/hyperwhisperTests` naming the file      |
 //! | .NET    | a `.cs` file under `app/shared-dotnet` or `app/linux` naming the file    |
-//! | Windows | `app/windows/HyperWhisper.SmokeTests/Program.cs` naming the file, or a   |
-//! |         | project run by `dotnet run --project` in `windows-ci.yml` whose `.cs`    |
-//! |         | files name it                                                            |
+//! | Windows | a project run by an active (not `#`-commented) `dotnet run --project`    |
+//! |         | step in `windows-ci.yml` whose `.cs` files name it (the SmokeTests       |
+//! |         | `Program.cs` counts only through its step)                               |
 //!
 //! "Naming the file" means the file name (for example `stats-vectors.json`)
 //! appears in code, not only in a comment: a test whose comment says its
 //! expectations "come from" a vector file but that hard-codes them does not
 //! count. It is still deliberately coarse: it proves somebody wired the
 //! file in, not that every row is asserted; each per-area vector test owns that.
+//! A name that appears only in a message string or an attribute (for example
+//! `#[ignore = "regenerates x.json"]`) still counts; that miss is accepted.
 //!
-//! Today's known gaps live in [`KNOWN_GAPS`]. The list is two-way strict:
+//! Today's known gaps live in [`KNOWN_GAPS`]:
 //!
 //! * a missing consumer that is NOT on the list fails (a new vector file must
 //!   reach all four heads, or name its gap here with a reason);
-//! * a gap on the list that is now covered ALSO fails, so the entry is deleted
-//!   in the same pull request that closes it and the list only shrinks.
+//! * a gap on the list that is now covered only WARNS (on stderr, naming the
+//!   entry to delete). It cannot fail: a macOS- or Windows-only PR can close a
+//!   gap without running this test, and failing would turn the next unrelated
+//!   shared-core PR red. Delete the entry when you see the warning.
 //!
 //! The test reads files outside `shared-core-rs/`, so it needs the whole
 //! repository checked out (every CI job that runs `cargo test` does a full
-//! checkout).
+//! checkout). The workflows that run `cargo test` do not trigger on every path
+//! this test reads (`app/macos/hyperwhisperTests`, the SmokeTests,
+//! `windows-ci.yml`), so a gap opened by a PR touching only those paths is
+//! caught by the next PR that does run it.
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -45,7 +52,7 @@ enum Head {
 
 /// Vector files that are knowingly not consumed by one head yet. Each entry is
 /// `(file name, head, why)`. Delete an entry when its gap closes; the test
-/// fails until you do.
+/// prints a warning naming it until you do.
 const KNOWN_GAPS: &[(&str, Head, &str)] = &[
     // The completion policy is consumed by the Rust core, the macOS app and the
     // cloud backend. No .NET head reads it yet, so neither does Windows.
@@ -193,21 +200,24 @@ fn dotnet_sources(root: &Path) -> Vec<Source> {
     load(paths)
 }
 
-/// The SmokeTests replay plus every project `windows-ci.yml` runs with
-/// `dotnet run --project <dir>`.
+/// The projects an active `dotnet run --project <dir>` step in `windows-ci.yml`
+/// names, relative to the repository root. A `#`-commented line is skipped, so
+/// commenting a step out opens a gap.
+fn windows_ci_projects(yaml: &str) -> Vec<&str> {
+    yaml.lines()
+        .filter(|line| !line.trim_start().starts_with('#'))
+        .filter_map(|line| line.split("dotnet run --project").nth(1))
+        .filter_map(|rest| rest.split_whitespace().next())
+        .collect()
+}
+
+/// The `.cs` files of every project `windows-ci.yml` runs.
 fn windows_sources(root: &Path) -> Vec<Source> {
     let workflow = root.join(".github/workflows/windows-ci.yml");
     let yaml = fs::read_to_string(&workflow)
         .unwrap_or_else(|e| panic!("read {}: {e}", workflow.display()));
-    let mut paths = vec![root.join("app/windows/HyperWhisper.SmokeTests/Program.cs")];
-    assert!(paths[0].is_file(), "missing {}", paths[0].display());
-    for line in yaml.lines() {
-        let Some(rest) = line.split("dotnet run --project").nth(1) else {
-            continue;
-        };
-        let Some(project) = rest.split_whitespace().next() else {
-            continue;
-        };
+    let mut paths = Vec::new();
+    for project in windows_ci_projects(&yaml) {
         let project = root.join(project);
         // `--project` may name the directory or the .csproj itself.
         let dir = if project.is_dir() {
@@ -273,6 +283,7 @@ fn every_vector_file_has_a_consumer_on_every_head() {
     let allowed: BTreeSet<(&str, Head)> = KNOWN_GAPS.iter().map(|&(f, h, _)| (f, h)).collect();
 
     let mut problems = Vec::new();
+    let mut closed = Vec::new();
     for file in &files {
         for (head, sources) in &heads {
             let found = consumers(sources, file);
@@ -283,9 +294,9 @@ fn every_vector_file_has_a_consumer_on_every_head() {
                      ({file:?}, Head::{head:?}, \"<why>\") to KNOWN_GAPS in {}",
                     file!()
                 )),
-                (false, true) => problems.push(format!(
-                    "{file}: the {head:?} gap is closed (consumed by {}). Delete its \
-                     KNOWN_GAPS entry in {}",
+                (false, true) => closed.push(format!(
+                    "{file}: the {head:?} gap is closed (consumed by {}). Delete the \
+                     KNOWN_GAPS entry ({file:?}, Head::{head:?}) in {}",
                     found[0].strip_prefix(&root).unwrap_or(found[0]).display(),
                     file!()
                 )),
@@ -303,6 +314,12 @@ fn every_vector_file_has_a_consumer_on_every_head() {
         }
     }
 
+    // Warn, do not fail: the PR that closed the gap may not have run this test
+    // (see the module docs), and failing here would blame a later PR.
+    for msg in &closed {
+        eprintln!("warning: stale KNOWN_GAPS entry. {msg}");
+    }
+
     assert!(
         problems.is_empty(),
         "shared-conformance coverage:\n  {}",
@@ -317,4 +334,44 @@ fn known_gaps_have_reasons_and_no_duplicates() {
         assert!(!why.trim().is_empty(), "{file} ({head:?}) needs a reason");
         assert!(seen.insert((*file, *head)), "{file} ({head:?}) listed twice");
     }
+}
+
+#[test]
+fn mentions_in_code_ignores_comments() {
+    let f = "x-vectors.json";
+    // Code mentions count, including inside a string literal.
+    assert!(mentions_in_code(r#"let v = load("x-vectors.json");"#, f));
+    assert!(mentions_in_code(
+        "let v = load(\"x-vectors.json\"); // load the vectors",
+        f
+    ));
+    // Comment-only mentions do not.
+    assert!(!mentions_in_code("// expectations come from x-vectors.json", f));
+    assert!(!mentions_in_code("    /// see x-vectors.json", f));
+    assert!(!mentions_in_code("/* x-vectors.json */", f));
+    assert!(!mentions_in_code(" * copied from x-vectors.json", f));
+    assert!(!mentions_in_code("let v = 1; // copied from x-vectors.json", f));
+    assert!(!mentions_in_code("let v = 1;", f));
+    // Known, accepted misses: a message string counts, and a `//` earlier on
+    // the line (here inside a URL) hides a real mention.
+    assert!(mentions_in_code(r#"assert(ok, "copied from x-vectors.json");"#, f));
+    assert!(!mentions_in_code(
+        r#"fetch("https://h/x"); load("x-vectors.json");"#,
+        f
+    ));
+}
+
+#[test]
+fn windows_ci_skips_commented_steps() {
+    let yaml = "\
+      - name: Smoke
+        run: dotnet run --project app/windows/HyperWhisper.SmokeTests -c Release
+      # - name: Flaky
+      #   run: dotnet run --project app/shared-dotnet/Flaky.Tests -c Release
+        # run: dotnet run --project app/shared-dotnet/Indented.Tests -c Release
+";
+    assert_eq!(
+        windows_ci_projects(yaml),
+        vec!["app/windows/HyperWhisper.SmokeTests"]
+    );
 }
