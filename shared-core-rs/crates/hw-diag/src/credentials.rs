@@ -91,6 +91,13 @@ pub fn scrub_query_string(query: &str) -> String {
     if query.is_empty() {
         return String::new();
     }
+    // Swift split the query on `?`, `&` and `=` CHARACTERS. One of those followed
+    // by a combining mark or a joiner is a different Character, so it split
+    // nothing there. Byte splitting gives the same pairs unless that happens;
+    // when it does, Swift's grapheme split is used so nothing it redacted leaks.
+    if has_joined_separator(query) {
+        return scrub_query_string_by_grapheme(query);
+    }
     let (prefix, body) = match query.strip_prefix('?') {
         Some(rest) => ("?", rest),
         None => ("", query),
@@ -100,23 +107,66 @@ pub fn scrub_query_string(query: &str) -> String {
         .map(|pair| match pair.split_once('=') {
             // A bare value with no name: keep it only if nothing in it looks like a key.
             None => scrub_free_text(pair),
-            Some((name, value)) => {
-                if !is_sensitive_query_name(name) {
-                    // Swift split on the first `=` CHARACTER: an `=` followed by a
-                    // combining mark or a joiner is one grapheme with it, so the
-                    // old name ran on to the next plain `=` (`x=\u{301}password=…`
-                    // had the name `x=\u{301}password`). Check that name too.
-                    if let Some((swift_name, _)) = grapheme_split(pair) {
-                        if swift_name.len() > name.len() && is_sensitive_query_name(swift_name) {
-                            return format!("{swift_name}={REDACTED}");
-                        }
-                    }
-                    return format!("{name}={}", scrub_free_text(value));
-                }
-                format!("{name}={REDACTED}")
-            }
+            Some((name, value)) => scrub_pair(name, value),
         })
         .collect();
+    format!("{prefix}{}", pairs.join("&"))
+}
+
+fn scrub_pair(name: &str, value: &str) -> String {
+    if is_sensitive_query_name(name) {
+        format!("{name}={REDACTED}")
+    } else {
+        format!("{name}={}", scrub_free_text(value))
+    }
+}
+
+/// True when a `?`, `&` or `=` in `query` is joined to the character after it.
+fn has_joined_separator(query: &str) -> bool {
+    let mut chars = query.chars().peekable();
+    while let Some(c) = chars.next() {
+        if matches!(c, '?' | '&' | '=')
+            && chars.peek().is_some_and(|&next| crate::joins_previous_grapheme(next))
+        {
+            return true;
+        }
+    }
+    false
+}
+
+/// The indices of every `separator` in `text` NOT joined to the character after it.
+fn plain_separators(text: &str, separator: char) -> Vec<usize> {
+    let mut found = Vec::new();
+    let mut chars = text.char_indices().peekable();
+    while let Some((index, c)) = chars.next() {
+        if c == separator
+            && !chars
+                .peek()
+                .is_some_and(|&(_, next)| crate::joins_previous_grapheme(next))
+        {
+            found.push(index);
+        }
+    }
+    found
+}
+
+/// The old Swift `scrubQueryString`, Character for Character.
+fn scrub_query_string_by_grapheme(query: &str) -> String {
+    let (prefix, body) = if plain_separators(query, '?').first() == Some(&0) {
+        ("?", query.get(1..).unwrap_or(""))
+    } else {
+        ("", query)
+    };
+    let mut pairs = Vec::new();
+    let mut start = 0;
+    for cut in plain_separators(body, '&').into_iter().chain([body.len()]) {
+        let pair = body.get(start..cut).unwrap_or("");
+        pairs.push(match grapheme_split(pair) {
+            None => scrub_free_text(pair),
+            Some((name, value)) => scrub_pair(name, value),
+        });
+        start = cut + 1;
+    }
     format!("{prefix}{}", pairs.join("&"))
 }
 
@@ -129,19 +179,8 @@ fn is_sensitive_query_name(name: &str) -> bool {
 /// (a combining mark, a format character such as U+200D, or a spacing mark),
 /// the split Swift's `firstIndex(of: "=")` made.
 fn grapheme_split(pair: &str) -> Option<(&str, &str)> {
-    let mut chars = pair.char_indices().peekable();
-    while let Some((index, c)) = chars.next() {
-        if c != '=' {
-            continue;
-        }
-        let joined = chars
-            .peek()
-            .is_some_and(|&(_, next)| crate::joins_previous_grapheme(next));
-        if !joined {
-            return Some((pair.get(..index)?, pair.get(index + 1..)?));
-        }
-    }
-    None
+    let index = *plain_separators(pair, '=').first()?;
+    Some((pair.get(..index)?, pair.get(index + 1..)?))
 }
 
 /// What a span, breadcrumb or event-context data key holds, which decides how
@@ -410,6 +449,15 @@ mod tests {
             "x=\u{301}password=[redacted]&lang=en"
         );
         assert_eq!(scrub_query_string("a=b=c&lang=en"), "a=b=c&lang=en");
+    }
+
+    #[test]
+    fn joined_separators_split_like_swift_characters() {
+        assert_eq!(scrub_query_string("gsk_abcdefgh1234=\u{200D}"), "[redacted]=\u{200D}");
+        assert_eq!(
+            scrub_query_string("token=abc&\u{301}x=hunter2abc"),
+            "token=[redacted]"
+        );
     }
 
     #[test]

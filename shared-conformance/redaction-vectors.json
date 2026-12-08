@@ -859,6 +859,24 @@
       "expected": "a=b=c&lang=en",
       "decision": "agreed",
       "note": "a plain = still ends the name"
+    },
+    {
+      "input": "gsk_abcdefgh1234=\u200d",
+      "expected": "[redacted]=\u200d",
+      "decision": "agreed",
+      "note": "no plain = (it is joined to U+200D), so Swift scrubbed the whole pair as free text"
+    },
+    {
+      "input": "https://user:p=\u0301w@host.example.com/p",
+      "expected": "https://host.example.com/p",
+      "decision": "agreed",
+      "note": "same: the whole pair is free text, so the URL user-info goes"
+    },
+    {
+      "input": "token=abc&\u0301x=hunter2abc",
+      "expected": "token=[redacted]",
+      "decision": "agreed",
+      "note": "Swift split pairs on the & CHARACTER; one joined to a combining mark does not split, so token covers the rest"
     }
   ],
   "headerValue": [
