@@ -3510,8 +3510,10 @@ internal static class Program
             });
 
             // Replays shared-conformance/pp-model-redirect-vectors.json through THIS
-            // head's MigrateModelId (#1083). macOS and shared-dotnet replay the same
-            // file through their own tables:
+            // head's MigrateModelId (#1083), which asks the shared core's table
+            // (hw_catalog::model_redirect) in hyperwhisper_core.dll, so this is also
+            // the Windows proof that the DLL carries it. macOS and shared-dotnet
+            // replay the same file through their own call sites:
             //   app/macos/hyperwhisperTests/PostProcessingModelResolutionTests.swift
             //   app/shared-dotnet/HyperWhisper.CloudPostProcessing.Tests/Program.cs
             // The 3 copies had drifted, so one saved Mode ran a different model per
@@ -3533,11 +3535,15 @@ internal static class Program
                 var checkedRows = 0;
                 foreach (var row in rows.EnumerateArray())
                 {
-                    if (row.TryGetProperty("platforms", out var platforms)
-                        && platforms.EnumerateArray().All(platform => platform.GetString() != "windows"))
-                        continue;
                     var providerName = row.GetProperty("provider").GetString()!;
                     var from = row.GetProperty("from").GetString()!;
+                    if (row.TryGetProperty("platforms", out var platforms)
+                        && platforms.EnumerateArray().All(platform => platform.GetString() != "windows"))
+                    {
+                        Assert(LanguageModelInfo.MigrateModelId(from) == from,
+                            $"MigrateModelId redirects {from}, a row Windows does not carry");
+                        continue;
+                    }
                     var to = row.GetProperty("to").GetString()!;
 
                     Assert(LanguageModelInfo.MigrateModelId(from) == to,

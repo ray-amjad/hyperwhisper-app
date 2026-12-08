@@ -1284,6 +1284,12 @@ static class _UniFFILib {
     
     
     
+    
+    
+    
+    
+    
+    
 
     static _UniFFILib() {
         _UniFFILib.uniffiCheckContractApiVersion();
@@ -1593,7 +1599,15 @@ static class _UniFFILib {
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern sbyte uniffi_hyperwhisper_core_fn_func_cloud_stt_is_live_only_model(RustBuffer @modelId,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_cloud_stt_language_codes(RustBuffer @id,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_cloud_stt_live_only_model_ids(ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -2205,6 +2219,10 @@ static class _UniFFILib {
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_pp_migrate_model_id(RustBuffer @platform,RustBuffer @provider,RustBuffer @modelId,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_preset_from_raw(RustBuffer @raw,ref UniffiRustCallStatus _uniffi_out_err
     );
 
@@ -2773,7 +2791,15 @@ static class _UniFFILib {
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_cloud_stt_is_live_only_model(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_hyperwhisper_core_checksum_func_cloud_stt_language_codes(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_cloud_stt_live_only_model_ids(
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -3385,6 +3411,10 @@ static class _UniFFILib {
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_pp_migrate_model_id(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_hyperwhisper_core_checksum_func_preset_from_raw(
     );
 
@@ -3913,9 +3943,21 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_cloud_stt_is_live_only_model();
+            if (checksum != 65444) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_cloud_stt_is_live_only_model` checksum `65444`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_cloud_stt_language_codes();
             if (checksum != 10318) {
                 throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_cloud_stt_language_codes` checksum `10318`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_cloud_stt_live_only_model_ids();
+            if (checksum != 6257) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_cloud_stt_live_only_model_ids` checksum `6257`, library returned `{checksum}`");
             }
         }
         {
@@ -4828,6 +4870,12 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_phonetic_encode();
             if (checksum != 39783) {
                 throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_phonetic_encode` checksum `39783`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_pp_migrate_model_id();
+            if (checksum != 52338) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_pp_migrate_model_id` checksum `52338`, library returned `{checksum}`");
             }
         }
         {
@@ -13371,6 +13419,45 @@ class FfiConverterTypeHwPart : FfiConverterRustBuffer<HwPart>{
 
 
 /// <summary>
+/// The head asking for a redirect. A row of
+/// `shared-conformance/pp-model-redirect-vectors.json` can be limited to some
+/// heads by its `platforms` field.
+/// </summary>
+internal enum HwPpPlatform: int {
+    
+    Macos,
+    Windows,
+    Linux
+}
+
+class FfiConverterTypeHwPpPlatform: FfiConverterRustBuffer<HwPpPlatform> {
+    public static FfiConverterTypeHwPpPlatform INSTANCE = new FfiConverterTypeHwPpPlatform();
+
+    public override HwPpPlatform Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(HwPpPlatform), value)) {
+            return (HwPpPlatform)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwPpPlatform.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwPpPlatform value) {
+        return 4;
+    }
+
+    public override void Write(HwPpPlatform value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
 /// The 15 cloud speech-to-text providers. Mirrors `hw_net::Provider`.
 /// </summary>
 internal enum HwProvider: int {
@@ -16949,12 +17036,36 @@ internal static class HyperwhisperCoreMethods {
 
 
     /// <summary>
+    /// Whether `model_id` is live-only (trimmed, case-insensitive; `None` or blank
+    /// is false).
+    /// </summary>
+    public static bool CloudSttIsLiveOnlyModel(string? @modelId) {
+        return FfiConverterBoolean.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_cloud_stt_is_live_only_model(FfiConverterOptionalString.INSTANCE.Lower(@modelId), ref _status)
+));
+    }
+
+
+    /// <summary>
     /// The provider's supported language codes, if enumerated.
     /// </summary>
     public static List<string>? CloudSttLanguageCodes(string @id) {
         return FfiConverterOptionalSequenceString.INSTANCE.Lift(
     _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_hyperwhisper_core_fn_func_cloud_stt_language_codes(FfiConverterString.INSTANCE.Lower(@id), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The cloud-STT model ids only the live WebSocket route can serve
+    /// (lower-case, from `shared-conformance/live-only-models.json`).
+    /// </summary>
+    public static List<string> CloudSttLiveOnlyModelIds() {
+        return FfiConverterSequenceString.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_cloud_stt_live_only_model_ids( ref _status)
 ));
     }
 
@@ -18929,6 +19040,19 @@ internal static class HyperwhisperCoreMethods {
         return FfiConverterSequenceString.INSTANCE.Lift(
     _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_hyperwhisper_core_fn_func_phonetic_encode(FfiConverterString.INSTANCE.Lower(@word), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The live model a retired post-processing model id now runs on `platform`,
+    /// or `model_id` unchanged. Exact match; one hop. `provider` is the macOS
+    /// `PostProcessingProvider` raw value; `None` matches any provider.
+    /// </summary>
+    public static string PpMigrateModelId(HwPpPlatform @platform, string? @provider, string @modelId) {
+        return FfiConverterString.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_pp_migrate_model_id(FfiConverterTypeHwPpPlatform.INSTANCE.Lower(@platform), FfiConverterOptionalString.INSTANCE.Lower(@provider), FfiConverterString.INSTANCE.Lower(@modelId), ref _status)
 ));
     }
 

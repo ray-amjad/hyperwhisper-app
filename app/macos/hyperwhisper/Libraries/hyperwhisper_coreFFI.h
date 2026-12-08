@@ -667,9 +667,20 @@ RustBuffer uniffi_hyperwhisper_core_fn_func_cloud_stt_entry(RustBuffer id, RustC
 RustBuffer uniffi_hyperwhisper_core_fn_func_cloud_stt_entry_by_migrate_from(RustBuffer alias, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_FN_FUNC_CLOUD_STT_IS_LIVE_ONLY_MODEL
+#define UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_FN_FUNC_CLOUD_STT_IS_LIVE_ONLY_MODEL
+int8_t uniffi_hyperwhisper_core_fn_func_cloud_stt_is_live_only_model(RustBuffer model_id, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_FN_FUNC_CLOUD_STT_LANGUAGE_CODES
 #define UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_FN_FUNC_CLOUD_STT_LANGUAGE_CODES
 RustBuffer uniffi_hyperwhisper_core_fn_func_cloud_stt_language_codes(RustBuffer id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_FN_FUNC_CLOUD_STT_LIVE_ONLY_MODEL_IDS
+#define UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_FN_FUNC_CLOUD_STT_LIVE_ONLY_MODEL_IDS
+RustBuffer uniffi_hyperwhisper_core_fn_func_cloud_stt_live_only_model_ids(RustCallStatus *_Nonnull out_status
+    
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_FN_FUNC_CLOUD_STT_MODELS
@@ -1455,6 +1466,11 @@ RustBuffer uniffi_hyperwhisper_core_fn_func_phonetic_apply_vocabulary(RustBuffer
 RustBuffer uniffi_hyperwhisper_core_fn_func_phonetic_encode(RustBuffer word, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_FN_FUNC_PP_MIGRATE_MODEL_ID
+#define UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_FN_FUNC_PP_MIGRATE_MODEL_ID
+RustBuffer uniffi_hyperwhisper_core_fn_func_pp_migrate_model_id(RustBuffer platform, RustBuffer provider, RustBuffer model_id, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_FN_FUNC_PRESET_FROM_RAW
 #define UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_FN_FUNC_PRESET_FROM_RAW
 RustBuffer uniffi_hyperwhisper_core_fn_func_preset_from_raw(RustBuffer raw, RustCallStatus *_Nonnull out_status
@@ -2218,9 +2234,21 @@ uint16_t uniffi_hyperwhisper_core_checksum_func_cloud_stt_entry_by_migrate_from(
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_CHECKSUM_FUNC_CLOUD_STT_IS_LIVE_ONLY_MODEL
+#define UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_CHECKSUM_FUNC_CLOUD_STT_IS_LIVE_ONLY_MODEL
+uint16_t uniffi_hyperwhisper_core_checksum_func_cloud_stt_is_live_only_model(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_CHECKSUM_FUNC_CLOUD_STT_LANGUAGE_CODES
 #define UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_CHECKSUM_FUNC_CLOUD_STT_LANGUAGE_CODES
 uint16_t uniffi_hyperwhisper_core_checksum_func_cloud_stt_language_codes(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_CHECKSUM_FUNC_CLOUD_STT_LIVE_ONLY_MODEL_IDS
+#define UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_CHECKSUM_FUNC_CLOUD_STT_LIVE_ONLY_MODEL_IDS
+uint16_t uniffi_hyperwhisper_core_checksum_func_cloud_stt_live_only_model_ids(void
     
 );
 #endif
@@ -3133,6 +3161,12 @@ uint16_t uniffi_hyperwhisper_core_checksum_func_phonetic_apply_vocabulary(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_CHECKSUM_FUNC_PHONETIC_ENCODE
 #define UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_CHECKSUM_FUNC_PHONETIC_ENCODE
 uint16_t uniffi_hyperwhisper_core_checksum_func_phonetic_encode(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_CHECKSUM_FUNC_PP_MIGRATE_MODEL_ID
+#define UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_CHECKSUM_FUNC_PP_MIGRATE_MODEL_ID
+uint16_t uniffi_hyperwhisper_core_checksum_func_pp_migrate_model_id(void
     
 );
 #endif

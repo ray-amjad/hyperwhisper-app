@@ -62,6 +62,10 @@ mod ffi_stream;
 // heads. Public for the same reason as `ffi_catalog`:
 // `tests/vocabulary_transfer_vectors.rs` drives these functions directly.
 pub mod ffi_vocabulary_transfer;
+// Retired post-processing model redirects and the live-only cloud-STT ids
+// (hw_catalog::model_redirect). Public so `tests/model_redirect_vectors.rs`
+// drives these functions directly.
+pub mod ffi_model_redirect;
 
 // ===========================================================================
 // hw-text (Milestone 1): pure text logic. Thin wrappers over the dep-free
