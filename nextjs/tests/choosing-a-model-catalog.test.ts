@@ -161,16 +161,17 @@ function readMacosRegistry(): Record<string, RegistryEntry> {
 
   const entries: Record<string, RegistryEntry> = {};
 
-  // `"tiny": ("39 MB", 39_000_000),`
+  // `"tiny": "78 MB",` — the label is this app's; the exact byte size moved to
+  // the shared local model registry (shared-models/local-models.json).
   const sizes = blockAfter(
     whisperSource,
-    /let modelSizes: \[String: \(String, Int64\)\] = \[/,
-    "macOS Whisper modelSizes",
+    /let modelSizeLabels: \[String: String\] = \[/,
+    "macOS Whisper modelSizeLabels",
   );
   // Array.from rather than iterating the match iterator directly: this tsconfig
   // targets es5, where a for-of over one is a type error (TS2802).
   for (const match of Array.from(
-    sizes.matchAll(/"([^"]+)":\s*\(\s*"([^"]+)"/g),
+    sizes.matchAll(/"([^"]+)":\s*"([^"]+)"/g),
   )) {
     entries[match[1]] = { size: match[2] };
   }
@@ -245,7 +246,8 @@ function readMacosRegistry(): Record<string, RegistryEntry> {
 function readWindowsRegistry(): Record<string, RegistryEntry> {
   const entries: Record<string, RegistryEntry> = {};
 
-  // `new WhisperModelInfo("tiny", "Tiny", "78 MB", false, …)`
+  // `Registry("tiny", "Tiny", "78 MB", false, …)`: the file, URL and exact size
+  // come from the shared local model registry; the label is this head's.
   const whisper = blockAfter(
     readSource(`${WINDOWS}/Models/WhisperModelInfo.cs`),
     /AllModels = new\[\]\s*\{/,
@@ -253,20 +255,21 @@ function readWindowsRegistry(): Record<string, RegistryEntry> {
   );
   for (const match of Array.from(
     whisper.matchAll(
-      /new WhisperModelInfo\(\s*"([^"]+)",\s*"[^"]*",\s*"([^"]+)"/g,
+      /Registry\(\s*"([^"]+)",\s*"[^"]*",\s*"([^"]+)"/g,
     ),
   )) {
     entries[match[1]] = { size: match[2] };
   }
 
-  // Named arguments over several lines, so each `new ParakeetModelInfo(` opens
+  // Named arguments over several lines, so each `Registry(` (the row helper that
+  // takes the download data from the shared local model registry) opens
   // a chunk that is read for the three fields the page mirrors.
   const parakeet = blockAfter(
     readSource(`${WINDOWS}/Models/ParakeetModelInfo.cs`),
     /ParakeetModelInfo\[\] AllModels\s*=\s*\[/,
     "Windows ParakeetModelInfo.AllModels",
   );
-  for (const chunk of parakeet.split("new ParakeetModelInfo(").slice(1)) {
+  for (const chunk of parakeet.split(/new ParakeetModelInfo\(|Registry\(/).slice(1)) {
     const id = /id:\s*"([^"]+)"/.exec(chunk);
     const size = /size:\s*"([^"]+)"/.exec(chunk);
     const codes = /supportedLanguages:\s*\[([^\]]*)\]/.exec(chunk);

@@ -1288,8 +1288,6 @@ static class _UniFFILib {
     
     
     
-    
-    
 
     static _UniFFILib() {
         _UniFFILib.uniffiCheckContractApiVersion();
@@ -1599,15 +1597,7 @@ static class _UniFFILib {
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
-    public static extern sbyte uniffi_hyperwhisper_core_fn_func_cloud_stt_is_live_only_model(RustBuffer @modelId,ref UniffiRustCallStatus _uniffi_out_err
-    );
-
-    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_cloud_stt_language_codes(RustBuffer @id,ref UniffiRustCallStatus _uniffi_out_err
-    );
-
-    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
-    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_cloud_stt_live_only_model_ids(ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -2083,6 +2073,14 @@ static class _UniFFILib {
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_local_model_download(RustBuffer @platform,RustBuffer @id,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_local_model_downloads(RustBuffer @platform,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_macos_settings_to_universal_settings_json(RustBuffer @macosJson,RustBuffer @existingMacosExtJson,ref UniffiRustCallStatus _uniffi_out_err
     );
 
@@ -2216,10 +2214,6 @@ static class _UniFFILib {
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_phonetic_encode(RustBuffer @word,ref UniffiRustCallStatus _uniffi_out_err
-    );
-
-    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
-    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_pp_migrate_model_id(RustBuffer @platform,RustBuffer @provider,RustBuffer @modelId,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -2791,15 +2785,7 @@ static class _UniFFILib {
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
-    public static extern ushort uniffi_hyperwhisper_core_checksum_func_cloud_stt_is_live_only_model(
-    );
-
-    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_hyperwhisper_core_checksum_func_cloud_stt_language_codes(
-    );
-
-    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
-    public static extern ushort uniffi_hyperwhisper_core_checksum_func_cloud_stt_live_only_model_ids(
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -3275,6 +3261,14 @@ static class _UniFFILib {
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_local_model_download(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_local_model_downloads(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_hyperwhisper_core_checksum_func_macos_settings_to_universal_settings_json(
     );
 
@@ -3408,10 +3402,6 @@ static class _UniFFILib {
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_hyperwhisper_core_checksum_func_phonetic_encode(
-    );
-
-    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
-    public static extern ushort uniffi_hyperwhisper_core_checksum_func_pp_migrate_model_id(
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -3943,21 +3933,9 @@ static class _UniFFILib {
             }
         }
         {
-            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_cloud_stt_is_live_only_model();
-            if (checksum != 65444) {
-                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_cloud_stt_is_live_only_model` checksum `65444`, library returned `{checksum}`");
-            }
-        }
-        {
             var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_cloud_stt_language_codes();
             if (checksum != 10318) {
                 throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_cloud_stt_language_codes` checksum `10318`, library returned `{checksum}`");
-            }
-        }
-        {
-            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_cloud_stt_live_only_model_ids();
-            if (checksum != 6257) {
-                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_cloud_stt_live_only_model_ids` checksum `6257`, library returned `{checksum}`");
             }
         }
         {
@@ -4669,6 +4647,18 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_local_model_download();
+            if (checksum != 65126) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_local_model_download` checksum `65126`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_local_model_downloads();
+            if (checksum != 36048) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_local_model_downloads` checksum `36048`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_macos_settings_to_universal_settings_json();
             if (checksum != 44899) {
                 throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_macos_settings_to_universal_settings_json` checksum `44899`, library returned `{checksum}`");
@@ -4870,12 +4860,6 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_phonetic_encode();
             if (checksum != 39783) {
                 throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_phonetic_encode` checksum `39783`, library returned `{checksum}`");
-            }
-        }
-        {
-            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_pp_migrate_model_id();
-            if (checksum != 52338) {
-                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_pp_migrate_model_id` checksum `52338`, library returned `{checksum}`");
             }
         }
         {
@@ -8322,6 +8306,134 @@ class FfiConverterTypeHwLocalApiTranscriptionFailureParams: FfiConverterRustBuff
             FfiConverterOptionalUInt16.INSTANCE.Write(value.@httpStatus, stream);
             FfiConverterOptionalUInt32.INSTANCE.Write(value.@retryAfterSeconds, stream);
             FfiConverterOptionalString.INSTANCE.Write(value.@hint, stream);
+    }
+}
+
+
+
+/// <summary>
+/// A model as one platform downloads it.
+/// </summary>
+/// <param name="total_bytes">
+/// The download size for progress and disk-space checks.
+/// </param>
+/// <param name="total_bytes_exact">
+/// True when `total_bytes` is the exact sum of the pinned file sizes.
+/// </param>
+internal record HwLocalModelDownload (
+    string @id, 
+    HwLocalEngine @engine, 
+    HwLocalLayout @layout, 
+    string @repo, 
+    string @revision, 
+    /// <summary>
+    /// The download size for progress and disk-space checks.
+    /// </summary>
+    ulong @totalBytes, 
+    /// <summary>
+    /// True when `total_bytes` is the exact sum of the pinned file sizes.
+    /// </summary>
+    bool @totalBytesExact, 
+    List<HwLocalModelFile> @files
+) {
+}
+
+class FfiConverterTypeHwLocalModelDownload: FfiConverterRustBuffer<HwLocalModelDownload> {
+    public static FfiConverterTypeHwLocalModelDownload INSTANCE = new FfiConverterTypeHwLocalModelDownload();
+
+    public override HwLocalModelDownload Read(BigEndianStream stream) {
+        return new HwLocalModelDownload(
+            @id: FfiConverterString.INSTANCE.Read(stream),
+            @engine: FfiConverterTypeHwLocalEngine.INSTANCE.Read(stream),
+            @layout: FfiConverterTypeHwLocalLayout.INSTANCE.Read(stream),
+            @repo: FfiConverterString.INSTANCE.Read(stream),
+            @revision: FfiConverterString.INSTANCE.Read(stream),
+            @totalBytes: FfiConverterUInt64.INSTANCE.Read(stream),
+            @totalBytesExact: FfiConverterBoolean.INSTANCE.Read(stream),
+            @files: FfiConverterSequenceTypeHwLocalModelFile.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HwLocalModelDownload value) {
+        return 0
+            + FfiConverterString.INSTANCE.AllocationSize(value.@id)
+            + FfiConverterTypeHwLocalEngine.INSTANCE.AllocationSize(value.@engine)
+            + FfiConverterTypeHwLocalLayout.INSTANCE.AllocationSize(value.@layout)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@repo)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@revision)
+            + FfiConverterUInt64.INSTANCE.AllocationSize(value.@totalBytes)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@totalBytesExact)
+            + FfiConverterSequenceTypeHwLocalModelFile.INSTANCE.AllocationSize(value.@files);
+    }
+
+    public override void Write(HwLocalModelDownload value, BigEndianStream stream) {
+            FfiConverterString.INSTANCE.Write(value.@id, stream);
+            FfiConverterTypeHwLocalEngine.INSTANCE.Write(value.@engine, stream);
+            FfiConverterTypeHwLocalLayout.INSTANCE.Write(value.@layout, stream);
+            FfiConverterString.INSTANCE.Write(value.@repo, stream);
+            FfiConverterString.INSTANCE.Write(value.@revision, stream);
+            FfiConverterUInt64.INSTANCE.Write(value.@totalBytes, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@totalBytesExact, stream);
+            FfiConverterSequenceTypeHwLocalModelFile.INSTANCE.Write(value.@files, stream);
+    }
+}
+
+
+
+/// <summary>
+/// One file a head downloads.
+/// </summary>
+/// <param name="path">
+/// Path inside the repo, and the name the file is stored under.
+/// </param>
+/// <param name="exact_bytes">
+/// The exact size the install check demands, when the platform pins one.
+/// </param>
+/// <param name="sha256">
+/// Lower-case hex SHA-256, when the platform verifies one.
+/// </param>
+internal record HwLocalModelFile (
+    /// <summary>
+    /// Path inside the repo, and the name the file is stored under.
+    /// </summary>
+    string @path, 
+    string @url, 
+    /// <summary>
+    /// The exact size the install check demands, when the platform pins one.
+    /// </summary>
+    ulong? @exactBytes, 
+    /// <summary>
+    /// Lower-case hex SHA-256, when the platform verifies one.
+    /// </summary>
+    string? @sha256
+) {
+}
+
+class FfiConverterTypeHwLocalModelFile: FfiConverterRustBuffer<HwLocalModelFile> {
+    public static FfiConverterTypeHwLocalModelFile INSTANCE = new FfiConverterTypeHwLocalModelFile();
+
+    public override HwLocalModelFile Read(BigEndianStream stream) {
+        return new HwLocalModelFile(
+            @path: FfiConverterString.INSTANCE.Read(stream),
+            @url: FfiConverterString.INSTANCE.Read(stream),
+            @exactBytes: FfiConverterOptionalUInt64.INSTANCE.Read(stream),
+            @sha256: FfiConverterOptionalString.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HwLocalModelFile value) {
+        return 0
+            + FfiConverterString.INSTANCE.AllocationSize(value.@path)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@url)
+            + FfiConverterOptionalUInt64.INSTANCE.AllocationSize(value.@exactBytes)
+            + FfiConverterOptionalString.INSTANCE.AllocationSize(value.@sha256);
+    }
+
+    public override void Write(HwLocalModelFile value, BigEndianStream stream) {
+            FfiConverterString.INSTANCE.Write(value.@path, stream);
+            FfiConverterString.INSTANCE.Write(value.@url, stream);
+            FfiConverterOptionalUInt64.INSTANCE.Write(value.@exactBytes, stream);
+            FfiConverterOptionalString.INSTANCE.Write(value.@sha256, stream);
     }
 }
 
@@ -13218,6 +13330,123 @@ class FfiConverterTypeHwLocalApiTranscriptionFailureReason: FfiConverterRustBuff
 
 
 /// <summary>
+/// The runtime that loads a model.
+/// </summary>
+internal enum HwLocalEngine: int {
+    
+    WhisperCpp,
+    SherpaTransducer,
+    SherpaQwen3,
+    SherpaNemotron,
+    FluidAudio,
+    LlamaGguf
+}
+
+class FfiConverterTypeHwLocalEngine: FfiConverterRustBuffer<HwLocalEngine> {
+    public static FfiConverterTypeHwLocalEngine INSTANCE = new FfiConverterTypeHwLocalEngine();
+
+    public override HwLocalEngine Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(HwLocalEngine), value)) {
+            return (HwLocalEngine)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwLocalEngine.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwLocalEngine value) {
+        return 4;
+    }
+
+    public override void Write(HwLocalEngine value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
+/// How a model's files are laid out for download.
+/// </summary>
+internal enum HwLocalLayout: int {
+    
+    SingleFile,
+    FixedFiles,
+    /// <summary>
+    /// The head lists the repo at the revision; `files` is empty.
+    /// </summary>
+    HuggingFaceTree
+}
+
+class FfiConverterTypeHwLocalLayout: FfiConverterRustBuffer<HwLocalLayout> {
+    public static FfiConverterTypeHwLocalLayout INSTANCE = new FfiConverterTypeHwLocalLayout();
+
+    public override HwLocalLayout Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(HwLocalLayout), value)) {
+            return (HwLocalLayout)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwLocalLayout.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwLocalLayout value) {
+        return 4;
+    }
+
+    public override void Write(HwLocalLayout value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
+/// The platform a head downloads for.
+/// </summary>
+internal enum HwLocalPlatform: int {
+    
+    Macos,
+    Windows,
+    Linux
+}
+
+class FfiConverterTypeHwLocalPlatform: FfiConverterRustBuffer<HwLocalPlatform> {
+    public static FfiConverterTypeHwLocalPlatform INSTANCE = new FfiConverterTypeHwLocalPlatform();
+
+    public override HwLocalPlatform Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(HwLocalPlatform), value)) {
+            return (HwLocalPlatform)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwLocalPlatform.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwLocalPlatform value) {
+        return 4;
+    }
+
+    public override void Write(HwLocalPlatform value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
 /// Whether a name may be written. Mirrors `hw_modes::ModeNameChange`.
 /// </summary>
 internal enum HwModeNameChange: int {
@@ -13409,45 +13638,6 @@ class FfiConverterTypeHwPart : FfiConverterRustBuffer<HwPart>{
             default:
                 throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwPart.Write()", value));
         }
-    }
-}
-
-
-
-
-
-
-
-/// <summary>
-/// The head asking for a redirect. A row of
-/// `shared-conformance/pp-model-redirect-vectors.json` can be limited to some
-/// heads by its `platforms` field.
-/// </summary>
-internal enum HwPpPlatform: int {
-    
-    Macos,
-    Windows,
-    Linux
-}
-
-class FfiConverterTypeHwPpPlatform: FfiConverterRustBuffer<HwPpPlatform> {
-    public static FfiConverterTypeHwPpPlatform INSTANCE = new FfiConverterTypeHwPpPlatform();
-
-    public override HwPpPlatform Read(BigEndianStream stream) {
-        var value = stream.ReadInt() - 1;
-        if (Enum.IsDefined(typeof(HwPpPlatform), value)) {
-            return (HwPpPlatform)value;
-        } else {
-            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwPpPlatform.Read()", value));
-        }
-    }
-
-    public override int AllocationSize(HwPpPlatform value) {
-        return 4;
-    }
-
-    public override void Write(HwPpPlatform value, BigEndianStream stream) {
-        stream.WriteInt((int)value + 1);
     }
 }
 
@@ -14871,6 +15061,37 @@ class FfiConverterOptionalTypeHwLocalApiFailure: FfiConverterRustBuffer<HwLocalA
 
 
 
+class FfiConverterOptionalTypeHwLocalModelDownload: FfiConverterRustBuffer<HwLocalModelDownload?> {
+    public static FfiConverterOptionalTypeHwLocalModelDownload INSTANCE = new FfiConverterOptionalTypeHwLocalModelDownload();
+
+    public override HwLocalModelDownload? Read(BigEndianStream stream) {
+        if (stream.ReadByte() == 0) {
+            return null;
+        }
+        return FfiConverterTypeHwLocalModelDownload.INSTANCE.Read(stream);
+    }
+
+    public override int AllocationSize(HwLocalModelDownload? value) {
+        if (value == null) {
+            return 1;
+        } else {
+            return 1 + FfiConverterTypeHwLocalModelDownload.INSTANCE.AllocationSize((HwLocalModelDownload)value);
+        }
+    }
+
+    public override void Write(HwLocalModelDownload? value, BigEndianStream stream) {
+        if (value == null) {
+            stream.WriteByte(0);
+        } else {
+            stream.WriteByte(1);
+            FfiConverterTypeHwLocalModelDownload.INSTANCE.Write((HwLocalModelDownload)value, stream);
+        }
+    }
+}
+
+
+
+
 class FfiConverterOptionalTypeHwModeIdentity: FfiConverterRustBuffer<HwModeIdentity?> {
     public static FfiConverterOptionalTypeHwModeIdentity INSTANCE = new FfiConverterOptionalTypeHwModeIdentity();
 
@@ -15685,6 +15906,90 @@ class FfiConverterSequenceTypeHwLiveFrame: FfiConverterRustBuffer<List<HwLiveFra
 
         stream.WriteInt(value.Count);
         var writerFn = FfiConverterTypeHwLiveFrame.INSTANCE.Write;
+        value.ForEach(item => writerFn(item, stream));
+    }
+}
+
+
+
+
+class FfiConverterSequenceTypeHwLocalModelDownload: FfiConverterRustBuffer<List<HwLocalModelDownload>> {
+    public static FfiConverterSequenceTypeHwLocalModelDownload INSTANCE = new FfiConverterSequenceTypeHwLocalModelDownload();
+
+    public override List<HwLocalModelDownload> Read(BigEndianStream stream) {
+        var length = stream.ReadInt();
+        var result = new List<HwLocalModelDownload>(length);
+        var readFn = FfiConverterTypeHwLocalModelDownload.INSTANCE.Read;
+        for (int i = 0; i < length; i++) {
+            result.Add(readFn(stream));
+        }
+        return result;
+    }
+
+    public override int AllocationSize(List<HwLocalModelDownload> value) {
+        var sizeForLength = 4;
+
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            return sizeForLength;
+        }
+
+        var allocationSizeFn = FfiConverterTypeHwLocalModelDownload.INSTANCE.AllocationSize;
+        var sizeForItems = value.Sum(item => allocationSizeFn(item));
+        return sizeForLength + sizeForItems;
+    }
+
+    public override void Write(List<HwLocalModelDownload> value, BigEndianStream stream) {
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            stream.WriteInt(0);
+            return;
+        }
+
+        stream.WriteInt(value.Count);
+        var writerFn = FfiConverterTypeHwLocalModelDownload.INSTANCE.Write;
+        value.ForEach(item => writerFn(item, stream));
+    }
+}
+
+
+
+
+class FfiConverterSequenceTypeHwLocalModelFile: FfiConverterRustBuffer<List<HwLocalModelFile>> {
+    public static FfiConverterSequenceTypeHwLocalModelFile INSTANCE = new FfiConverterSequenceTypeHwLocalModelFile();
+
+    public override List<HwLocalModelFile> Read(BigEndianStream stream) {
+        var length = stream.ReadInt();
+        var result = new List<HwLocalModelFile>(length);
+        var readFn = FfiConverterTypeHwLocalModelFile.INSTANCE.Read;
+        for (int i = 0; i < length; i++) {
+            result.Add(readFn(stream));
+        }
+        return result;
+    }
+
+    public override int AllocationSize(List<HwLocalModelFile> value) {
+        var sizeForLength = 4;
+
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            return sizeForLength;
+        }
+
+        var allocationSizeFn = FfiConverterTypeHwLocalModelFile.INSTANCE.AllocationSize;
+        var sizeForItems = value.Sum(item => allocationSizeFn(item));
+        return sizeForLength + sizeForItems;
+    }
+
+    public override void Write(List<HwLocalModelFile> value, BigEndianStream stream) {
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            stream.WriteInt(0);
+            return;
+        }
+
+        stream.WriteInt(value.Count);
+        var writerFn = FfiConverterTypeHwLocalModelFile.INSTANCE.Write;
         value.ForEach(item => writerFn(item, stream));
     }
 }
@@ -17036,36 +17341,12 @@ internal static class HyperwhisperCoreMethods {
 
 
     /// <summary>
-    /// Whether `model_id` is live-only (trimmed, case-insensitive; `None` or blank
-    /// is false).
-    /// </summary>
-    public static bool CloudSttIsLiveOnlyModel(string? @modelId) {
-        return FfiConverterBoolean.INSTANCE.Lift(
-    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
-    _UniFFILib.uniffi_hyperwhisper_core_fn_func_cloud_stt_is_live_only_model(FfiConverterOptionalString.INSTANCE.Lower(@modelId), ref _status)
-));
-    }
-
-
-    /// <summary>
     /// The provider's supported language codes, if enumerated.
     /// </summary>
     public static List<string>? CloudSttLanguageCodes(string @id) {
         return FfiConverterOptionalSequenceString.INSTANCE.Lift(
     _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_hyperwhisper_core_fn_func_cloud_stt_language_codes(FfiConverterString.INSTANCE.Lower(@id), ref _status)
-));
-    }
-
-
-    /// <summary>
-    /// The cloud-STT model ids only the live WebSocket route can serve
-    /// (lower-case, from `shared-conformance/live-only-models.json`).
-    /// </summary>
-    public static List<string> CloudSttLiveOnlyModelIds() {
-        return FfiConverterSequenceString.INSTANCE.Lift(
-    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
-    _UniFFILib.uniffi_hyperwhisper_core_fn_func_cloud_stt_live_only_model_ids( ref _status)
 ));
     }
 
@@ -18581,6 +18862,29 @@ internal static class HyperwhisperCoreMethods {
 
 
     /// <summary>
+    /// The model `id` (or an alias of it) as `platform` downloads it; `None` when
+    /// that platform does not offer it. Ids are case-sensitive.
+    /// </summary>
+    public static HwLocalModelDownload? LocalModelDownload(HwLocalPlatform @platform, string @id) {
+        return FfiConverterOptionalTypeHwLocalModelDownload.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_local_model_download(FfiConverterTypeHwLocalPlatform.INSTANCE.Lower(@platform), FfiConverterString.INSTANCE.Lower(@id), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// Every model `platform` can download, in registry order.
+    /// </summary>
+    public static List<HwLocalModelDownload> LocalModelDownloads(HwLocalPlatform @platform) {
+        return FfiConverterSequenceTypeHwLocalModelDownload.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_local_model_downloads(FfiConverterTypeHwLocalPlatform.INSTANCE.Lower(@platform), ref _status)
+));
+    }
+
+
+    /// <summary>
     /// Map a macOS 7-category native settings JSON into a universal-v2 5-category
     /// `SettingsRecord` JSON (macOS-only keys parked under `platformExtensions.macos`).
     /// `existing_macos_ext_json`, when present, is the existing
@@ -19040,19 +19344,6 @@ internal static class HyperwhisperCoreMethods {
         return FfiConverterSequenceString.INSTANCE.Lift(
     _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_hyperwhisper_core_fn_func_phonetic_encode(FfiConverterString.INSTANCE.Lower(@word), ref _status)
-));
-    }
-
-
-    /// <summary>
-    /// The live model a retired post-processing model id now runs on `platform`,
-    /// or `model_id` unchanged. Exact match; one hop. `provider` is the macOS
-    /// `PostProcessingProvider` raw value; `None` matches any provider.
-    /// </summary>
-    public static string PpMigrateModelId(HwPpPlatform @platform, string? @provider, string @modelId) {
-        return FfiConverterString.INSTANCE.Lift(
-    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
-    _UniFFILib.uniffi_hyperwhisper_core_fn_func_pp_migrate_model_id(FfiConverterTypeHwPpPlatform.INSTANCE.Lower(@platform), FfiConverterOptionalString.INSTANCE.Lower(@provider), FfiConverterString.INSTANCE.Lower(@modelId), ref _status)
 ));
     }
 

@@ -67,6 +67,7 @@ using LlmPostProcessing = HyperWhisper.SharedCore.LlmPostProcessing;
 using PortableEndpointStatus = HyperWhisper.SharedCore.PortableEndpointStatus;
 using PortableLlmProvider = HyperWhisper.SharedCore.PortableLlmProvider;
 using PortableLlmRequest = HyperWhisper.SharedCore.PortableLlmRequest;
+using PortableLocalPlatform = HyperWhisper.SharedCore.PortableLocalPlatform;
 using PortableModeIdentity = HyperWhisper.SharedCore.PortableModeIdentity;
 using PortableNoSpeechDiagnostics = HyperWhisper.SharedCore.PortableNoSpeechDiagnostics;
 using PortableNoSpeechInput = HyperWhisper.SharedCore.PortableNoSpeechInput;
@@ -3642,6 +3643,113 @@ internal static class Program
                     }
                 }
                 Assert(cases >= 14, $"only {cases} vocabulary import cases were checked");
+            });
+
+            // Replays shared-conformance/local-model-vectors.json through the tables THIS
+            // head downloads from. Since the download URLs, exact sizes and revisions moved
+            // into the shared Rust core's local model registry (shared-models/local-models.json),
+            // this is the Windows proof that hyperwhisper_core.dll carries them and that every
+            // Whisper, Parakeet/Qwen3/Nemotron and GGUF row still downloads exactly what it did.
+            // macOS replays the same file in LocalModelRegistryVectorTests.swift, Linux in
+            // HyperWhisper.ModelManagement.Tests, and Rust in hw-core's tests/local_model_vectors.rs.
+            Run("local model downloads match shared-conformance local-model-vectors", () =>
+            {
+                var repoRoot = new DirectoryInfo(AppContext.BaseDirectory);
+                while (repoRoot is not null && !Directory.Exists(Path.Combine(repoRoot.FullName, "shared-conformance")))
+                    repoRoot = repoRoot.Parent;
+                Assert(repoRoot is not null, "shared-conformance not found above " + AppContext.BaseDirectory);
+                var vectorsPath = Path.Combine(repoRoot!.FullName, "shared-conformance", "local-model-vectors.json");
+                Assert(File.Exists(vectorsPath), $"local-model-vectors.json not found at {vectorsPath}");
+
+                using var vectors = JsonDocument.Parse(File.ReadAllText(vectorsPath));
+                var rows = vectors.RootElement.GetProperty("platforms").GetProperty("windows")
+                    .EnumerateArray().ToDictionary(row => row.GetProperty("id").GetString()!);
+                static List<JsonElement> Files(JsonElement row) => row.GetProperty("files").EnumerateArray().ToList();
+                static long? Bytes(JsonElement file) =>
+                    file.GetProperty("bytes").ValueKind == JsonValueKind.Null ? null : file.GetProperty("bytes").GetInt64();
+
+                var ids = WhisperModelInfo.AllModels.Select(m => m.Type)
+                    .Concat(ParakeetModelInfo.AllModels.Select(m => m.Id))
+                    .Concat(LocalLlmModelInfo.AllModels.Select(m => m.Id))
+                    .ToList();
+                Assert(ids.SequenceEqual(rows.Keys), "the Windows tables do not list the registry's models in its order");
+
+                foreach (var model in WhisperModelInfo.AllModels)
+                {
+                    var file = Files(rows[model.Type]).Single();
+                    Assert(model.SizeInBytes == Bytes(file), $"{model.Type}: exact size");
+                    Assert(model.DownloadUrl == file.GetProperty("url").GetString(), $"{model.Type}: URL");
+                    Assert(file.GetProperty("path").GetString() == $"ggml-{model.Type}.bin", $"{model.Type}: file name");
+                }
+                foreach (var model in ParakeetModelInfo.AllModels)
+                {
+                    var row = rows[model.Id];
+                    Assert(model.HuggingFaceRepo == row.GetProperty("repo").GetString(), $"{model.Id}: repo");
+                    Assert(model.Revision == row.GetProperty("revision").GetString(), $"{model.Id}: revision");
+                    Assert(model.SizeInBytes == row.GetProperty("totalBytes").GetInt64(), $"{model.Id}: size");
+                    var expectedEngine = row.GetProperty("engine").GetString() switch
+                    {
+                        "sherpaQwen3" => ParakeetEngine.Qwen3,
+                        "sherpaNemotron" => ParakeetEngine.NemotronMl,
+                        _ => ParakeetEngine.NemoTransducer,
+                    };
+                    Assert(model.Engine == expectedEngine, $"{model.Id}: engine");
+                    var files = Files(row);
+                    if (model.IsHuggingFaceTreeDownload)
+                    {
+                        Assert(files.Count == 0 && model.FileSizes is null, $"{model.Id}: a tree download pins no files");
+                        continue;
+                    }
+                    Assert(model.OnnxFileNames.SequenceEqual(files.Select(f => f.GetProperty("path").GetString()!)), $"{model.Id}: files");
+                    foreach (var file in files)
+                    {
+                        var path = file.GetProperty("path").GetString()!;
+                        Assert(model.FileSizes is not null && model.FileSizes[path] == Bytes(file), $"{model.Id}: {path} size");
+                        Assert(HuggingFaceTreePaths.ResolveUrl(model.HuggingFaceRepo, path, model.Revision)
+                               == file.GetProperty("url").GetString(), $"{model.Id}: {path} URL");
+                    }
+                }
+                foreach (var model in LocalLlmModelInfo.AllModels)
+                {
+                    var row = rows[model.Id];
+                    var file = Files(row).Single();
+                    Assert(model.FileName == file.GetProperty("path").GetString() && model.HuggingFaceFile == model.FileName, $"{model.Id}: file");
+                    Assert(model.HuggingFaceRepo == row.GetProperty("repo").GetString(), $"{model.Id}: repo");
+                    Assert(model.SizeInBytes == row.GetProperty("totalBytes").GetInt64(), $"{model.Id}: size");
+                    Assert(model.DownloadUrl == file.GetProperty("url").GetString(), $"{model.Id}: URL");
+                    Assert(file.GetProperty("sha256").ValueKind == JsonValueKind.Null, $"{model.Id}: Windows verifies no hash today");
+                }
+
+                // The bridge's raw rows for every platform, so a macOS-only override is pinned here too.
+                var checkedRows = 0;
+                foreach (var (name, platform) in new[]
+                         {
+                             ("macos", PortableLocalPlatform.Macos),
+                             ("windows", PortableLocalPlatform.Windows),
+                             ("linux", PortableLocalPlatform.Linux),
+                         })
+                {
+                    var expected = vectors.RootElement.GetProperty("platforms").GetProperty(name).EnumerateArray().ToList();
+                    var actual = HyperWhisper.SharedCore.SharedCoreBridge.LocalModelDownloads(platform);
+                    Assert(actual.Count == expected.Count, $"{name}: model count");
+                    foreach (var (model, row) in actual.Zip(expected))
+                    {
+                        Assert(model.Id == row.GetProperty("id").GetString(), $"{name}: order at {model.Id}");
+                        Assert(model.Revision == row.GetProperty("revision").GetString(), $"{name} {model.Id}: revision");
+                        Assert(model.TotalBytes == row.GetProperty("totalBytes").GetInt64(), $"{name} {model.Id}: size");
+                        var files = Files(row);
+                        Assert(model.Files.Count == files.Count, $"{name} {model.Id}: file count");
+                        foreach (var (file, f) in model.Files.Zip(files))
+                        {
+                            Assert(file.Url == f.GetProperty("url").GetString(), $"{name} {model.Id}: URL");
+                            Assert(file.ExactBytes == Bytes(f), $"{name} {model.Id}: bytes");
+                            var sha = f.GetProperty("sha256");
+                            Assert(file.Sha256 == (sha.ValueKind == JsonValueKind.Null ? null : sha.GetString()), $"{name} {model.Id}: sha256");
+                        }
+                        checkedRows++;
+                    }
+                }
+                Assert(checkedRows >= 57, $"only {checkedRows} registry rows were checked");
             });
 
             // #1018: OpenAI removes the gpt-5 / -mini / -nano snapshots 2026-12-11. The

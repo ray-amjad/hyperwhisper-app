@@ -66,6 +66,9 @@ pub mod ffi_vocabulary_transfer;
 // (hw_catalog::model_redirect). Public so `tests/model_redirect_vectors.rs`
 // drives these functions directly.
 pub mod ffi_model_redirect;
+// The local model registry: download URLs, exact sizes and SHA-256 per
+// platform. Public so `tests/local_model_vectors.rs` drives it directly.
+pub mod ffi_local_models;
 
 // ===========================================================================
 // hw-text (Milestone 1): pure text logic. Thin wrappers over the dep-free
