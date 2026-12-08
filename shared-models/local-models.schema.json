@@ -1,0 +1,74 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "HyperWhisper local model registry",
+  "description": "Download data for every on-device model (Whisper ggml, sherpa-onnx ASR, FluidAudio, GGUF LLMs): where each file comes from, its exact size where pinned, and its SHA-256 where a platform checks one. Read through hw-catalog::local_models. Names, size labels and descriptions stay in each head's registry.",
+  "type": "object",
+  "required": ["version", "models"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": { "const": 1 },
+    "models": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/model" }
+    }
+  },
+  "definitions": {
+    "platform": { "type": "string", "enum": ["macos", "windows", "linux"] },
+    "engine": {
+      "type": "string",
+      "enum": ["whisperCpp", "sherpaTransducer", "sherpaQwen3", "sherpaNemotron", "fluidAudio", "llamaGguf"]
+    },
+    "file": {
+      "type": "object",
+      "required": ["path"],
+      "additionalProperties": false,
+      "properties": {
+        "path": { "type": "string", "minLength": 1, "description": "Path inside the repo at `revision`, and the name the file is stored under." },
+        "bytes": { "type": "integer", "minimum": 1, "description": "The file's exact size. A platform's install check demands it to the byte; omit it when no platform pins one." }
+      }
+    },
+    "override": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "What one platform downloads differently today. Every field replaces the base value for that platform only.",
+      "properties": {
+        "engine": { "$ref": "#/definitions/engine" },
+        "repo": { "type": "string" },
+        "revision": { "type": "string" },
+        "totalBytes": { "type": "integer", "minimum": 1 },
+        "sha256": {
+          "type": "object",
+          "description": "Lower-case hex SHA-256 per file path, for the platforms that verify one.",
+          "additionalProperties": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+        }
+      }
+    },
+    "model": {
+      "type": "object",
+      "required": ["id", "engine", "layout", "platforms", "repo", "revision", "totalBytes", "totalBytesExact", "files"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "description": "The id a mode stores. Case-sensitive." },
+        "aliases": { "type": "array", "items": { "type": "string" }, "description": "Other ids a head stores for the same model." },
+        "engine": { "$ref": "#/definitions/engine" },
+        "layout": { "type": "string", "enum": ["singleFile", "fixedFiles", "huggingFaceTree"], "description": "huggingFaceTree: the head lists the repo at `revision` and has no file list here." },
+        "platforms": { "type": "array", "uniqueItems": true, "minItems": 1, "items": { "$ref": "#/definitions/platform" } },
+        "repo": { "type": "string", "description": "Hugging Face repository, owner/name." },
+        "revision": { "type": "string", "description": "Branch or commit the files are fetched from." },
+        "totalBytes": { "type": "integer", "minimum": 1, "description": "Download size for progress and disk-space checks." },
+        "totalBytesExact": { "type": "boolean", "description": "True when totalBytes is the exact sum of the pinned file sizes." },
+        "files": { "type": "array", "items": { "$ref": "#/definitions/file" } },
+        "platformOverrides": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "macos": { "$ref": "#/definitions/override" },
+            "windows": { "$ref": "#/definitions/override" },
+            "linux": { "$ref": "#/definitions/override" }
+          }
+        }
+      }
+    }
+  }
+}

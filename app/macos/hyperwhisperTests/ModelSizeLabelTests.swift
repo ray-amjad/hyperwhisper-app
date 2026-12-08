@@ -192,3 +192,159 @@ struct ModelSizeLabelTests {
         #expect(ModelsEndpoint.parseSizeMB("Built-in") == nil)
     }
 }
+
+/// Runs `shared-conformance/local-model-vectors.json` against the shared Rust core's
+/// local model registry (`hw_catalog::local_models`, through the binding) and against
+/// the tables this head downloads from. Each vector row is what that platform
+/// downloaded before the registry moved into the core, so a wrong URL, size or hash
+/// fails here. Rust, Linux (`HyperWhisper.ModelManagement.Tests`) and the Windows
+/// SmokeTests replay the same file.
+struct LocalModelRegistryVectorTests {
+
+    struct Document: Decodable {
+        let platforms: [String: [ModelVector]]
+        let lookups: [LookupVector]
+    }
+
+    struct ModelVector: Decodable {
+        let id: String
+        let engine: String
+        let layout: String
+        let repo: String
+        let revision: String
+        let totalBytes: UInt64
+        let totalBytesExact: Bool
+        let files: [FileVector]
+        let decision: String
+    }
+
+    struct FileVector: Decodable {
+        let path: String
+        let url: String
+        let bytes: UInt64?
+        let sha256: String?
+    }
+
+    struct LookupVector: Decodable {
+        let platform: String
+        let query: String
+        let expectedId: String?
+    }
+
+    private static func load() throws -> Document {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("shared-conformance/local-model-vectors.json")
+        return try JSONDecoder().decode(Document.self, from: Data(contentsOf: url))
+    }
+
+    private static func platform(_ name: String) -> HwLocalPlatform? {
+        switch name {
+        case "macos": return .macos
+        case "windows": return .windows
+        case "linux": return .linux
+        default: return nil
+        }
+    }
+
+    private static func engineName(_ engine: HwLocalEngine) -> String {
+        switch engine {
+        case .whisperCpp: return "whisperCpp"
+        case .sherpaTransducer: return "sherpaTransducer"
+        case .sherpaQwen3: return "sherpaQwen3"
+        case .sherpaNemotron: return "sherpaNemotron"
+        case .fluidAudio: return "fluidAudio"
+        case .llamaGguf: return "llamaGguf"
+        }
+    }
+
+    private static func layoutName(_ layout: HwLocalLayout) -> String {
+        switch layout {
+        case .singleFile: return "singleFile"
+        case .fixedFiles: return "fixedFiles"
+        case .huggingFaceTree: return "huggingFaceTree"
+        }
+    }
+
+    @Test func everyPlatformDownloadsWhatItDidBefore() throws {
+        let document = try Self.load()
+        var checked = 0
+        for name in ["macos", "windows", "linux"] {
+            let expected = try #require(document.platforms[name], "no \(name) list")
+            let platform = try #require(Self.platform(name))
+            let actual = localModelDownloads(platform: platform)
+            #expect(actual.map(\.id) == expected.map(\.id), "\(name): model list")
+            for (model, row) in zip(actual, expected) {
+                let at = "\(name) \(row.id)"
+                #expect(!row.decision.isEmpty, "\(at): no decision note")
+                #expect(Self.engineName(model.engine) == row.engine, "\(at): engine")
+                #expect(Self.layoutName(model.layout) == row.layout, "\(at): layout")
+                #expect(model.repo == row.repo, "\(at): repo")
+                #expect(model.revision == row.revision, "\(at): revision")
+                #expect(model.totalBytes == row.totalBytes, "\(at): total bytes")
+                #expect(model.totalBytesExact == row.totalBytesExact, "\(at): exact")
+                #expect(model.files.count == row.files.count, "\(at): file count")
+                for (file, vector) in zip(model.files, row.files) {
+                    #expect(file.path == vector.path, "\(at): path")
+                    #expect(file.url == vector.url, "\(at): url \(vector.path)")
+                    #expect(file.exactBytes == vector.bytes, "\(at): bytes \(vector.path)")
+                    #expect(file.sha256 == vector.sha256, "\(at): sha256 \(vector.path)")
+                }
+                checked += 1
+            }
+        }
+        #expect(checked >= 57, "only \(checked) registry rows were checked")
+    }
+
+    @Test func lookupsResolveAsExpected() throws {
+        let document = try Self.load()
+        #expect(document.lookups.count >= 8)
+        for lookup in document.lookups {
+            let platform = try #require(Self.platform(lookup.platform))
+            #expect(
+                localModelDownload(platform: platform, id: lookup.query)?.id == lookup.expectedId,
+                "\(lookup.platform) \(lookup.query)"
+            )
+        }
+    }
+
+    /// The tables this head downloads from carry exactly the macOS rows.
+    @Test @MainActor func macTablesMatchTheMacVectors() throws {
+        let rows = try #require(try Self.load().platforms["macos"])
+        let byFile: [String: (row: ModelVector, file: FileVector)] = Dictionary(
+            uniqueKeysWithValues: rows.compactMap { row -> (String, (row: ModelVector, file: FileVector))? in
+                guard let file = row.files.first else { return nil }
+                return (file.path, (row: row, file: file))
+            }
+        )
+
+        let whisperRows = rows.filter { $0.engine == "whisperCpp" }
+        #expect(WhisperModelManager.allModels.count == whisperRows.count)
+        for model in WhisperModelManager.allModels {
+            guard let entry = byFile[model.filename] else {
+                Issue.record("\(model.name): \(model.filename) is not a macOS registry file")
+                continue
+            }
+            let row = entry.row
+            let file = entry.file
+            #expect(row.engine == "whisperCpp", "\(model.name)")
+            #expect(model.sizeInBytes == Int64(file.bytes ?? 0), "\(model.name): exact size")
+            #expect(model.downloadURL == file.url, "\(model.name): URL")
+            #expect(model.sha256 == file.sha256 && model.sha256 != nil, "\(model.name): sha256")
+        }
+
+        let gguf = Set(rows.filter { $0.engine == "llamaGguf" }.map(\.id))
+        #expect(LocalModelManager.catalogModelIds == gguf, "the GGUF catalog is not the registry's")
+        for row in rows where row.engine == "llamaGguf" {
+            // macOS pins each GGUF to the commit its hash was taken at.
+            #expect(row.revision.count == 40 && row.files.first?.sha256 != nil, "\(row.id): pin and hash")
+        }
+
+        let qwen = try #require(rows.first { $0.id == Qwen3AsrModelManager.Constants.modelId })
+        #expect(qwen.engine == "fluidAudio")
+        #expect(Qwen3AsrModelManager.Constants.downloadBytes == Int64(qwen.totalBytes))
+    }
+}

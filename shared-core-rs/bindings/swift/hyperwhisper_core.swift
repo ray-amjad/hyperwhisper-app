@@ -5064,6 +5064,238 @@ public func FfiConverterTypeHwLocalApiTranscriptionFailureParams_lower(_ value: 
 
 
 /**
+ * A model as one platform downloads it.
+ */
+public struct HwLocalModelDownload {
+    public var id: String
+    public var engine: HwLocalEngine
+    public var layout: HwLocalLayout
+    public var repo: String
+    public var revision: String
+    /**
+     * The download size for progress and disk-space checks.
+     */
+    public var totalBytes: UInt64
+    /**
+     * True when `total_bytes` is the exact sum of the pinned file sizes.
+     */
+    public var totalBytesExact: Bool
+    public var files: [HwLocalModelFile]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, engine: HwLocalEngine, layout: HwLocalLayout, repo: String, revision: String, 
+        /**
+         * The download size for progress and disk-space checks.
+         */totalBytes: UInt64, 
+        /**
+         * True when `total_bytes` is the exact sum of the pinned file sizes.
+         */totalBytesExact: Bool, files: [HwLocalModelFile]) {
+        self.id = id
+        self.engine = engine
+        self.layout = layout
+        self.repo = repo
+        self.revision = revision
+        self.totalBytes = totalBytes
+        self.totalBytesExact = totalBytesExact
+        self.files = files
+    }
+}
+
+
+
+extension HwLocalModelDownload: Equatable, Hashable {
+    public static func ==(lhs: HwLocalModelDownload, rhs: HwLocalModelDownload) -> Bool {
+        if lhs.id != rhs.id {
+            return false
+        }
+        if lhs.engine != rhs.engine {
+            return false
+        }
+        if lhs.layout != rhs.layout {
+            return false
+        }
+        if lhs.repo != rhs.repo {
+            return false
+        }
+        if lhs.revision != rhs.revision {
+            return false
+        }
+        if lhs.totalBytes != rhs.totalBytes {
+            return false
+        }
+        if lhs.totalBytesExact != rhs.totalBytesExact {
+            return false
+        }
+        if lhs.files != rhs.files {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(id)
+        hasher.combine(engine)
+        hasher.combine(layout)
+        hasher.combine(repo)
+        hasher.combine(revision)
+        hasher.combine(totalBytes)
+        hasher.combine(totalBytesExact)
+        hasher.combine(files)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwLocalModelDownload: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwLocalModelDownload {
+        return
+            try HwLocalModelDownload(
+                id: FfiConverterString.read(from: &buf), 
+                engine: FfiConverterTypeHwLocalEngine.read(from: &buf), 
+                layout: FfiConverterTypeHwLocalLayout.read(from: &buf), 
+                repo: FfiConverterString.read(from: &buf), 
+                revision: FfiConverterString.read(from: &buf), 
+                totalBytes: FfiConverterUInt64.read(from: &buf), 
+                totalBytesExact: FfiConverterBool.read(from: &buf), 
+                files: FfiConverterSequenceTypeHwLocalModelFile.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwLocalModelDownload, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterTypeHwLocalEngine.write(value.engine, into: &buf)
+        FfiConverterTypeHwLocalLayout.write(value.layout, into: &buf)
+        FfiConverterString.write(value.repo, into: &buf)
+        FfiConverterString.write(value.revision, into: &buf)
+        FfiConverterUInt64.write(value.totalBytes, into: &buf)
+        FfiConverterBool.write(value.totalBytesExact, into: &buf)
+        FfiConverterSequenceTypeHwLocalModelFile.write(value.files, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLocalModelDownload_lift(_ buf: RustBuffer) throws -> HwLocalModelDownload {
+    return try FfiConverterTypeHwLocalModelDownload.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLocalModelDownload_lower(_ value: HwLocalModelDownload) -> RustBuffer {
+    return FfiConverterTypeHwLocalModelDownload.lower(value)
+}
+
+
+/**
+ * One file a head downloads.
+ */
+public struct HwLocalModelFile {
+    /**
+     * Path inside the repo, and the name the file is stored under.
+     */
+    public var path: String
+    public var url: String
+    /**
+     * The exact size the install check demands, when the platform pins one.
+     */
+    public var exactBytes: UInt64?
+    /**
+     * Lower-case hex SHA-256, when the platform verifies one.
+     */
+    public var sha256: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * Path inside the repo, and the name the file is stored under.
+         */path: String, url: String, 
+        /**
+         * The exact size the install check demands, when the platform pins one.
+         */exactBytes: UInt64?, 
+        /**
+         * Lower-case hex SHA-256, when the platform verifies one.
+         */sha256: String?) {
+        self.path = path
+        self.url = url
+        self.exactBytes = exactBytes
+        self.sha256 = sha256
+    }
+}
+
+
+
+extension HwLocalModelFile: Equatable, Hashable {
+    public static func ==(lhs: HwLocalModelFile, rhs: HwLocalModelFile) -> Bool {
+        if lhs.path != rhs.path {
+            return false
+        }
+        if lhs.url != rhs.url {
+            return false
+        }
+        if lhs.exactBytes != rhs.exactBytes {
+            return false
+        }
+        if lhs.sha256 != rhs.sha256 {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(path)
+        hasher.combine(url)
+        hasher.combine(exactBytes)
+        hasher.combine(sha256)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwLocalModelFile: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwLocalModelFile {
+        return
+            try HwLocalModelFile(
+                path: FfiConverterString.read(from: &buf), 
+                url: FfiConverterString.read(from: &buf), 
+                exactBytes: FfiConverterOptionUInt64.read(from: &buf), 
+                sha256: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwLocalModelFile, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.path, into: &buf)
+        FfiConverterString.write(value.url, into: &buf)
+        FfiConverterOptionUInt64.write(value.exactBytes, into: &buf)
+        FfiConverterOptionString.write(value.sha256, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLocalModelFile_lift(_ buf: RustBuffer) throws -> HwLocalModelFile {
+    return try FfiConverterTypeHwLocalModelFile.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLocalModelFile_lower(_ value: HwLocalModelFile) -> RustBuffer {
+    return FfiConverterTypeHwLocalModelFile.lower(value)
+}
+
+
+/**
  * One mode, projected down to the three columns the invariant reads. Mirrors
  * `hw_modes::ModeFlags`.
  */
@@ -13779,6 +14011,252 @@ extension HwLocalApiTranscriptionFailureReason: Equatable, Hashable {}
 // Note that we don't yet support `indirect` for enums.
 // See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
 /**
+ * The runtime that loads a model.
+ */
+
+public enum HwLocalEngine {
+    
+    case whisperCpp
+    case sherpaTransducer
+    case sherpaQwen3
+    case sherpaNemotron
+    case fluidAudio
+    case llamaGguf
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwLocalEngine: FfiConverterRustBuffer {
+    typealias SwiftType = HwLocalEngine
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwLocalEngine {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .whisperCpp
+        
+        case 2: return .sherpaTransducer
+        
+        case 3: return .sherpaQwen3
+        
+        case 4: return .sherpaNemotron
+        
+        case 5: return .fluidAudio
+        
+        case 6: return .llamaGguf
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwLocalEngine, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .whisperCpp:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .sherpaTransducer:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .sherpaQwen3:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .sherpaNemotron:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .fluidAudio:
+            writeInt(&buf, Int32(5))
+        
+        
+        case .llamaGguf:
+            writeInt(&buf, Int32(6))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLocalEngine_lift(_ buf: RustBuffer) throws -> HwLocalEngine {
+    return try FfiConverterTypeHwLocalEngine.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLocalEngine_lower(_ value: HwLocalEngine) -> RustBuffer {
+    return FfiConverterTypeHwLocalEngine.lower(value)
+}
+
+
+
+extension HwLocalEngine: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * How a model's files are laid out for download.
+ */
+
+public enum HwLocalLayout {
+    
+    case singleFile
+    case fixedFiles
+    /**
+     * The head lists the repo at the revision; `files` is empty.
+     */
+    case huggingFaceTree
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwLocalLayout: FfiConverterRustBuffer {
+    typealias SwiftType = HwLocalLayout
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwLocalLayout {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .singleFile
+        
+        case 2: return .fixedFiles
+        
+        case 3: return .huggingFaceTree
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwLocalLayout, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .singleFile:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .fixedFiles:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .huggingFaceTree:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLocalLayout_lift(_ buf: RustBuffer) throws -> HwLocalLayout {
+    return try FfiConverterTypeHwLocalLayout.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLocalLayout_lower(_ value: HwLocalLayout) -> RustBuffer {
+    return FfiConverterTypeHwLocalLayout.lower(value)
+}
+
+
+
+extension HwLocalLayout: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * The platform a head downloads for.
+ */
+
+public enum HwLocalPlatform {
+    
+    case macos
+    case windows
+    case linux
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwLocalPlatform: FfiConverterRustBuffer {
+    typealias SwiftType = HwLocalPlatform
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwLocalPlatform {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .macos
+        
+        case 2: return .windows
+        
+        case 3: return .linux
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwLocalPlatform, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .macos:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .windows:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .linux:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLocalPlatform_lift(_ buf: RustBuffer) throws -> HwLocalPlatform {
+    return try FfiConverterTypeHwLocalPlatform.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLocalPlatform_lower(_ value: HwLocalPlatform) -> RustBuffer {
+    return FfiConverterTypeHwLocalPlatform.lower(value)
+}
+
+
+
+extension HwLocalPlatform: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
  * Whether a name may be written. Mirrors `hw_modes::ModeNameChange`.
  */
 
@@ -15902,6 +16380,30 @@ fileprivate struct FfiConverterOptionTypeHwLocalApiFailure: FfiConverterRustBuff
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeHwLocalModelDownload: FfiConverterRustBuffer {
+    typealias SwiftType = HwLocalModelDownload?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeHwLocalModelDownload.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeHwLocalModelDownload.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeHwModeIdentity: FfiConverterRustBuffer {
     typealias SwiftType = HwModeIdentity?
 
@@ -16477,6 +16979,56 @@ fileprivate struct FfiConverterSequenceTypeHwLiveFrame: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeHwLiveFrame.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeHwLocalModelDownload: FfiConverterRustBuffer {
+    typealias SwiftType = [HwLocalModelDownload]
+
+    public static func write(_ value: [HwLocalModelDownload], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeHwLocalModelDownload.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [HwLocalModelDownload] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [HwLocalModelDownload]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeHwLocalModelDownload.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeHwLocalModelFile: FfiConverterRustBuffer {
+    typealias SwiftType = [HwLocalModelFile]
+
+    public static func write(_ value: [HwLocalModelFile], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeHwLocalModelFile.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [HwLocalModelFile] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [HwLocalModelFile]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeHwLocalModelFile.read(from: &buf))
         }
         return seq
     }
@@ -18870,6 +19422,28 @@ public func localApiValidateMode(input: HwLocalApiModeValidationInput) -> HwLoca
 })
 }
 /**
+ * The model `id` (or an alias of it) as `platform` downloads it; `None` when
+ * that platform does not offer it. Ids are case-sensitive.
+ */
+public func localModelDownload(platform: HwLocalPlatform, id: String) -> HwLocalModelDownload? {
+    return try!  FfiConverterOptionTypeHwLocalModelDownload.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_local_model_download(
+        FfiConverterTypeHwLocalPlatform.lower(platform),
+        FfiConverterString.lower(id),$0
+    )
+})
+}
+/**
+ * Every model `platform` can download, in registry order.
+ */
+public func localModelDownloads(platform: HwLocalPlatform) -> [HwLocalModelDownload] {
+    return try!  FfiConverterSequenceTypeHwLocalModelDownload.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_local_model_downloads(
+        FfiConverterTypeHwLocalPlatform.lower(platform),$0
+    )
+})
+}
+/**
  * Map a macOS 7-category native settings JSON into a universal-v2 5-category
  * `SettingsRecord` JSON (macOS-only keys parked under `platformExtensions.macos`).
  * `existing_macos_ext_json`, when present, is the existing
@@ -20277,6 +20851,12 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_func_local_api_validate_mode() != 46155) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_local_model_download() != 65126) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_local_model_downloads() != 36048) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_func_macos_settings_to_universal_settings_json() != 44899) {
