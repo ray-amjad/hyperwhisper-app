@@ -151,7 +151,41 @@ uniffi-bindgen-cs --library target/release/libhyperwhisper_core.dylib \
 ```
 
 Helper: `./build-bindings.sh` generates Swift + Kotlin (+ C# if the tool is
-installed).
+installed), then runs `../tools/check-binding-drift.sh --fix` to refresh the
+vendored Swift copies.
+
+#### On Linux
+
+`./build-bindings.sh` also runs on Linux. There it builds the **debug**
+`libhyperwhisper_core.so`: a Linux release build strips the UniFFI metadata
+symbols, and both generators then exit 0 having written nothing. It writes Swift
+and C# (no Kotlin binding is committed), requires `uniffi-bindgen-cs` (on `PATH`
+or in `~/.cargo/bin`), and exits non-zero if any generator writes no file. The
+manual equivalent:
+
+```bash
+cd shared-core-rs
+cargo build
+LIB=target/debug/libhyperwhisper_core.so
+cargo run --features cli --bin uniffi-bindgen -- generate \
+  --library "$LIB" --language swift --out-dir bindings/swift
+uniffi-bindgen-cs --library "$LIB" --out-dir bindings/csharp
+../tools/check-binding-drift.sh --fix
+```
+
+On an unchanged tree the Linux output is byte-identical to the committed
+bindings, so `git status` stays clean. The missing `swiftformat` / `CSharpier`
+warnings are expected and harmless.
+
+### Conformance coverage
+
+`crates/hw-core/tests/conformance_coverage.rs` (part of `cargo test`) fails when
+a `shared-conformance/*.json` vector file has no consumer in one of the four
+heads: a Rust test or source, a Swift test under `app/macos/hyperwhisperTests`,
+a .NET file under `app/shared-dotnet` or `app/linux`, and a Windows run (the
+SmokeTests `Program.cs`, or a project `windows-ci.yml` runs). Today's gaps are
+named in its `KNOWN_GAPS` list; it also fails when a listed gap has closed, so
+delete the entry in the PR that closes it.
 
 ## Post-review behavior notes (PR #896)
 

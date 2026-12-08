@@ -1,28 +1,90 @@
 #!/usr/bin/env bash
 # Generate UniFFI bindings for all platforms from the built library.
 # Swift + Kotlin use the self-hosted (version-matched) generator; C# uses the
-# external uniffi-bindgen-cs (skipped with a warning if not installed). See README.
+# external uniffi-bindgen-cs. See README.
+#
+# macOS: builds the release dylib and writes Swift + Kotlin, plus C# when
+# uniffi-bindgen-cs is installed (skipped with a warning otherwise).
+#
+# Linux: builds the DEBUG .so — a Linux release build strips the UniFFI
+# metadata symbols, and the generators then silently write nothing — and writes
+# Swift + C#. uniffi-bindgen-cs is required here (C# is the main reason to run
+# this on Linux). Kotlin is skipped: no committed Kotlin binding exists.
 set -euo pipefail
 cd "$(dirname "$0")"
 
-echo "==> building release lib (for library-mode metadata)"
-cargo build --release
-LIB="target/release/libhyperwhisper_core.dylib"
+CS_INSTALL="cargo install --locked uniffi-bindgen-cs --git https://github.com/NordSecurity/uniffi-bindgen-cs --tag v0.9.2+v0.28.3"
+
+case "$(uname -s)" in
+  Darwin) OS=macos ;;
+  Linux) OS=linux ;;
+  *)
+    echo "!! build-bindings.sh supports macOS and Linux, not $(uname -s)" >&2
+    exit 1
+    ;;
+esac
+
+# Find uniffi-bindgen-cs on PATH, or where `cargo install` puts it.
+CS_BIN=""
+if command -v uniffi-bindgen-cs >/dev/null 2>&1; then
+  CS_BIN="$(command -v uniffi-bindgen-cs)"
+elif [[ -x "${CARGO_HOME:-$HOME/.cargo}/bin/uniffi-bindgen-cs" ]]; then
+  CS_BIN="${CARGO_HOME:-$HOME/.cargo}/bin/uniffi-bindgen-cs"
+fi
+
+# Run a generator into a fresh temp dir and fail loudly if it writes no file
+# there, then copy the output into the committed binding dir. A generator fed a
+# library without UniFFI metadata exits 0 having written nothing; without this
+# check the run would "succeed" and leave stale bindings in place.
+generate() {
+  local label="$1" out_dir="$2"
+  shift 2
+  local tmp
+  tmp="$(mktemp -d)"
+  "$@" "$tmp"
+  if [[ -z "$(find "$tmp" -type f -print -quit)" ]]; then
+    rm -rf "${tmp:?}"
+    echo "!! $label generator wrote no file (is the UniFFI metadata in $LIB?)" >&2
+    exit 1
+  fi
+  mkdir -p "$out_dir"
+  cp -R "$tmp"/. "$out_dir"/
+  rm -rf "${tmp:?}"
+}
+
+if [[ "$OS" == linux ]]; then
+  if [[ -z "$CS_BIN" ]]; then
+    echo "!! uniffi-bindgen-cs not installed. Install with:" >&2
+    echo "   $CS_INSTALL" >&2
+    exit 1
+  fi
+  echo "==> building debug lib (a Linux release build strips the UniFFI metadata)"
+  cargo build
+  LIB="target/debug/libhyperwhisper_core.so"
+else
+  echo "==> building release lib (for library-mode metadata)"
+  cargo build --release
+  LIB="target/release/libhyperwhisper_core.dylib"
+fi
 
 echo "==> swift bindings"
-cargo run --features cli --bin uniffi-bindgen -- generate \
-  --library "$LIB" --language swift --out-dir bindings/swift
+generate swift bindings/swift \
+  cargo run --features cli --bin uniffi-bindgen -- generate \
+  --library "$LIB" --language swift --out-dir
 
-echo "==> kotlin bindings"
-cargo run --features cli --bin uniffi-bindgen -- generate \
-  --library "$LIB" --language kotlin --out-dir bindings/kotlin
+if [[ "$OS" == macos ]]; then
+  echo "==> kotlin bindings"
+  generate kotlin bindings/kotlin \
+    cargo run --features cli --bin uniffi-bindgen -- generate \
+    --library "$LIB" --language kotlin --out-dir
+fi
 
-if command -v uniffi-bindgen-cs >/dev/null 2>&1; then
+if [[ -n "$CS_BIN" ]]; then
   echo "==> c# bindings"
-  uniffi-bindgen-cs --library "$LIB" --out-dir bindings/csharp
+  generate c# bindings/csharp "$CS_BIN" --library "$LIB" --out-dir
 else
   echo "!! uniffi-bindgen-cs not installed — skipping C#. Install with:"
-  echo "   cargo install uniffi-bindgen-cs --git https://github.com/NordSecurity/uniffi-bindgen-cs --tag v0.9.2+v0.28.3"
+  echo "   $CS_INSTALL"
 fi
 
 # The macOS app vendors byte-copies of the Swift binding (project.pbxproj
