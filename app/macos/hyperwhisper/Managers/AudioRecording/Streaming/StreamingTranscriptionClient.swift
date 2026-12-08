@@ -262,44 +262,27 @@ class StreamingTranscriptionClient: NSObject, ObservableObject, StreamingClientP
     /// Saved when startSession is called so handleUnexpectedDisconnect can rebuild the connection.
     private var currentConfig: StreamingSessionConfig?
 
-    /// Number of reconnect attempts in the current session.
-    /// Reset to 0 on successful startSession(), and lazily in handleUnexpectedDisconnect()
-    /// when the previous connection was stable for a while (isolated network blip).
-    /// If > maxReconnectsPerCycle (3), skip reconnect and go straight to error:
-    /// the 4th rapid drop gives up. See `reconnectBudget(previousCount:connectedFor:)`.
-    private var reconnectCount = 0
+    /// The reconnect decisions for this session: whether a drop reconnects, the
+    /// wait before it, and when the budget is spent. The rule is the shared
+    /// core's (`hw_net::live::LiveReconnect`) under the macOS preset — one
+    /// attempt per drop after 1 s, the 4th rapid drop gives up, and a drop after
+    /// a connection that stayed up 60 s or more starts the count over (#246,
+    /// #1655). `shared-conformance/live-reconnect-vectors.json` pins it, and
+    /// `StreamingReconnectBudgetTests` replays that file here.
+    /// Reset on every `startSession()`.
+    private let reconnectPolicy = HwLiveReconnect(policy: liveReconnectPolicyMacos())
 
-    /// When the current WebSocket connection was (re)established.
-    /// Used to distinguish isolated network blips spread across a long session
-    /// (connection stable between drops) from a rapid flapping loop.
+    /// Reconnects counted in the current rapid-drop cycle (diagnostics only).
+    private var reconnectCount: Int { Int(reconnectPolicy.attempts()) }
+
+    /// When the current WebSocket connection was (re)established. Diagnostics
+    /// only; the reconnect budget reads its own copy of this moment from
+    /// `reconnectPolicy.onConnected(nowMs:)`.
     private var connectionEstablishedAt = Date()
 
-    /// If a connection stayed up at least this long before dropping, the drop is
-    /// treated as an isolated blip and the reconnect budget is reset.
-    nonisolated static let stableConnectionResetInterval: TimeInterval = 60
-
-    /// Reconnects allowed per rapid-drop cycle. The drop after the last one gives up.
-    nonisolated static let maxReconnectsPerCycle = 3
-
-    /// The reconnect budget rule, as a pure function so tests can pin it.
-    ///
-    /// A connection that stayed up at least `stableConnectionResetInterval` before
-    /// dropping is an isolated network blip, not part of a flapping loop, so the
-    /// budget resets before this drop is counted (#246). Rapid drop cycles keep
-    /// accumulating, and the drop that takes the count past
-    /// `maxReconnectsPerCycle` is `exhausted`.
-    ///
-    /// - Returns: the new reconnect count, and whether the budget is spent.
-    nonisolated static func reconnectBudget(
-        previousCount: Int,
-        connectedFor: TimeInterval
-    ) -> (count: Int, exhausted: Bool) {
-        var count = previousCount
-        if connectedFor >= stableConnectionResetInterval {
-            count = 0
-        }
-        count += 1
-        return (count, count > maxReconnectsPerCycle)
+    /// A monotonic clock in milliseconds for `reconnectPolicy`.
+    nonisolated static func monotonicNowMs() -> UInt64 {
+        UInt64(ProcessInfo.processInfo.systemUptime * 1000)
     }
 
     /// True while handleUnexpectedDisconnect is mid-flight.
@@ -420,7 +403,8 @@ class StreamingTranscriptionClient: NSObject, ObservableObject, StreamingClientP
         didHandleTerminalProviderError = false
         didReportProviderSuccess = false
         pendingStartupFailure = nil
-        reconnectCount = 0
+        reconnectPolicy.reset()
+        reconnectPolicy.onConnected(nowMs: Self.monotonicNowMs())
         connectionEstablishedAt = Date()
         didReceiveSessionComplete = false
         // A client instance that survived one stop must not treat the NEXT
@@ -1811,20 +1795,24 @@ class StreamingTranscriptionClient: NSObject, ObservableObject, StreamingClientP
         reconnectOwnerTask = receiveTask
         defer { reconnectOwnerTask = nil }
 
-        // A connection that stayed up for a while before dropping is an isolated
-        // network blip, not part of a flapping loop — reset the reconnect budget
-        // so long sessions don't exhaust it after 3 lifetime blips (#246).
-        // Rapid drop cycles (connect → drop within seconds) keep accumulating
-        // and still hit the limit below.
-        let budget = Self.reconnectBudget(
-            previousCount: reconnectCount,
-            connectedFor: Date().timeIntervalSince(connectionEstablishedAt)
+        // The shared core decides. A connection that stayed up for a while
+        // before dropping is an isolated network blip, not part of a flapping
+        // loop, so the budget starts over and long sessions don't exhaust it
+        // after 3 lifetime blips (#246). Rapid drop cycles (connect → drop
+        // within seconds) keep accumulating and the 4th gives up. The close
+        // code was already classified above in `receiveLoop`, so none is
+        // passed here, and only a decision to reconnect carries a delay.
+        let decision = reconnectPolicy.onDrop(
+            nowMs: Self.monotonicNowMs(),
+            closeCode: nil,
+            upgradeStatus: nil,
+            ending: false
         )
-        reconnectCount = budget.count
-
         // Guard against unbounded reconnect cycles.
-        // After 3 failed reconnects, stop trying and surface the error.
-        if budget.exhausted {
+        // After 3 failed reconnects, stop trying and surface the error. Any
+        // answer but `.reconnect` ends here, so a session is never left
+        // silently dead.
+        guard case let .reconnect(_, reconnectDelayMs) = decision else {
             logger.error("Reconnect cycle limit reached (\(self.reconnectCount) attempts) — giving up")
             noteStage("reconnect_exhausted")
             if AppLogger.isErrorLoggingEnabled {
@@ -1868,8 +1856,8 @@ class StreamingTranscriptionClient: NSObject, ObservableObject, StreamingClientP
             ]
         )
 
-        // Wait before reconnect attempt
-        try? await Task.sleep(nanoseconds: 1_000_000_000) // 1 second
+        // Wait before reconnect attempt (1 s under the macOS preset)
+        try? await Task.sleep(nanoseconds: UInt64(reconnectDelayMs) * 1_000_000)
 
         // DID SOMEBODY DELIBERATELY STOP US WHILE WE SLEPT?
         //
@@ -2012,6 +2000,7 @@ class StreamingTranscriptionClient: NSObject, ObservableObject, StreamingClientP
 
             // Mark when this connection came up so the next disconnect can tell
             // an isolated blip from a rapid flapping loop.
+            reconnectPolicy.onConnected(nowMs: Self.monotonicNowMs())
             connectionEstablishedAt = Date()
 
             // Reconnect succeeded — re-wire audio capture to new WebSocket.

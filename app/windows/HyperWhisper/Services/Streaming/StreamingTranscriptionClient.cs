@@ -7,6 +7,10 @@ using System.Threading;
 using System.Threading.Tasks;
 using HyperWhisper.Models;
 using HyperWhisper.Utilities;
+// Aliased, not imported: HyperWhisper.SharedCore also declares
+// CloudTranscriptionProvider, which would clash with HyperWhisper.Models.
+using PortableLiveReconnect = HyperWhisper.SharedCore.PortableLiveReconnect;
+using PortableLiveReconnectPreset = HyperWhisper.SharedCore.PortableLiveReconnectPreset;
 
 namespace HyperWhisper.Services.Streaming;
 
@@ -23,16 +27,6 @@ namespace HyperWhisper.Services.Streaming;
 public sealed partial class StreamingTranscriptionClient : IStreamingTranscriptionClient, IDisposable
 {
     private const int ReceiveBufferSize = 8192;
-    private const int MaxReconnectAttempts = 3;
-    // Session-wide cap on SUCCESSFUL reconnects with no transcript frame between them (issue
-    // #2784). MaxReconnectAttempts restarts with every reconnect that lands, so a server that
-    // accepts each upgrade and then drops it would otherwise be reconnected forever. Any
-    // transcript frame (even empty text, which proves the server is processing audio) resets
-    // the count, so this only bounds a run of dead connections. 5 is deliberately lenient: a
-    // user pausing in silence on a flaky network can lose several connections before speaking
-    // again, while a server that drops every connection still ends in Error after 6
-    // connections (1 + 5 reconnects, about 2.5 s of first-attempt backoff).
-    private const int MaxReconnectsWithoutTranscript = 5;
     private static readonly TimeSpan DisposeTimeout = TimeSpan.FromSeconds(5);
 
     private readonly IStreamingProviderStrategy _strategy;
@@ -48,10 +42,16 @@ public sealed partial class StreamingTranscriptionClient : IStreamingTranscripti
     private TaskCompletionSource? _sessionStartedTcs;
     private TaskCompletionSource? _sessionCompletedTcs;
     private bool _receivedTerminalClose;
-    // Reconnects since the last transcript frame (see MaxReconnectsWithoutTranscript). A plain
-    // int: StartAsync writes it before the receive loop starts, and after that only the
-    // receive-loop task (ReceiveLoopAsync, TryReconnectAsync) reads or writes it.
-    private int _reconnectsWithoutTranscript;
+    // The reconnect decisions are the shared core's (hw_net::live::LiveReconnect), under this
+    // head's preset: up to 3 attempts per drop at 500 ms x attempt, and at most 5 successful
+    // reconnects in a row with no transcript frame between them (issue #2784: a server that
+    // accepts each upgrade and then drops it would otherwise be reconnected forever; any
+    // transcript frame, even empty text, starts that count over). The numbers are pinned in
+    // shared-conformance/live-reconnect-vectors.json. StartAsync resets it before the receive
+    // loop starts; after that only the receive-loop task touches it, and the core locks anyway.
+    // Not disposed explicitly: a receive loop that outlives a timed-out Dispose may still call
+    // it, so its finalizer releases the native handle.
+    private readonly PortableLiveReconnect _reconnect = new(PortableLiveReconnectPreset.Windows);
     private bool _disposed;
     // Set only by the synchronous Dispose() path. When true, every event raise is suppressed so
     // teardown cannot re-enter the calling thread via a subscriber that marshals back to it with a
@@ -97,7 +97,7 @@ public sealed partial class StreamingTranscriptionClient : IStreamingTranscripti
         ClearFinalTranscript();
         CurrentPartial = string.Empty;
         _receivedTerminalClose = false;
-        _reconnectsWithoutTranscript = 0;
+        _reconnect.Reset();
         _sessionStartedTcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         _sessionCompletedTcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -132,6 +132,7 @@ public sealed partial class StreamingTranscriptionClient : IStreamingTranscripti
         // StartAsync assigns _sessionCts and _sessionStartedTcs right before it calls this.
     await webSocket.ConnectAsync(uri, _sessionCts!.Token);
         _webSocket = webSocket;
+        _reconnect.OnConnected(Environment.TickCount64);
 
         if (_strategy.SessionStartsOnWebSocketOpen)
         {

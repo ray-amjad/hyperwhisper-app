@@ -5,11 +5,18 @@ using System.Threading;
 using System.Threading.Tasks;
 using HyperWhisper.Models;
 using HyperWhisper.Utilities;
+// Aliased, not imported: HyperWhisper.SharedCore also declares
+// CloudTranscriptionProvider, which would clash with HyperWhisper.Models.
+using PortableLiveGiveUpReason = HyperWhisper.SharedCore.PortableLiveGiveUpReason;
+using PortableLiveReconnectAction = HyperWhisper.SharedCore.PortableLiveReconnectAction;
+using PortableLiveReconnectActionKind = HyperWhisper.SharedCore.PortableLiveReconnectActionKind;
 
 namespace HyperWhisper.Services.Streaming;
 
-// The reconnect policy: up to MaxReconnectAttempts with a linear backoff, stopping early on a refused upgrade,
-// and at most MaxReconnectsWithoutTranscript successful reconnects in a row with no transcript frame.
+// The reconnect loop. Every decision in it - whether a drop reconnects, the wait before each
+// attempt, when the attempts or the no-transcript budget run out, and whether a failed attempt
+// was a refused upgrade - is the shared core's (_reconnect, hw_net::live::LiveReconnect). This
+// file keeps the socket, the timer, the state transitions and the wording.
 public sealed partial class StreamingTranscriptionClient
 {
     private async Task<bool> TryReconnectAsync(CancellationToken cancellationToken)
@@ -18,21 +25,27 @@ public sealed partial class StreamingTranscriptionClient
         if (uri == null)
             return false;
 
-        // Issue #2784: a server that accepts every upgrade and then drops it would otherwise
-        // get a fresh MaxReconnectAttempts loop after each reconnect, forever.
-        if (_reconnectsWithoutTranscript >= MaxReconnectsWithoutTranscript)
+        // A session StopAsync is already ending gets no "connection was lost" error: the core
+        // answers Quiet for it.
+        var action = _reconnect.OnDrop(
+            Environment.TickCount64,
+            closeCode: null,
+            upgradeStatus: null,
+            ending: IsEndingReconnect(cancellationToken));
+        if (action.Kind == PortableLiveReconnectActionKind.Quiet)
+            return false;
+
+        if (action.Kind == PortableLiveReconnectActionKind.Fail)
         {
-            // Same rule as the attempt loop below: a session StopAsync is already ending
-            // gets no "connection was lost" error.
-            if (cancellationToken.IsCancellationRequested ||
-                State is StreamingConnectionState.Disconnecting or StreamingConnectionState.Idle)
+            // Issue #2784: a server that accepts every upgrade and then drops it would otherwise
+            // get a fresh round of attempts after each reconnect, forever.
+            if (action.Reason == PortableLiveGiveUpReason.NoTranscript)
             {
-                return false;
+                LoggingService.Warn(
+                    $"StreamingTranscriptionClient: not reconnecting - {_reconnect.ReconnectsWithoutTranscript} reconnects with no transcript frame " +
+                    $"for {_strategy.TranscriptionProviderLabel}");
             }
 
-            LoggingService.Warn(
-                $"StreamingTranscriptionClient: not reconnecting - {_reconnectsWithoutTranscript} reconnects with no transcript frame " +
-                $"(budget MaxReconnectsWithoutTranscript = {MaxReconnectsWithoutTranscript}) for {_strategy.TranscriptionProviderLabel}");
             GiveUpReconnect();
             return false;
         }
@@ -43,19 +56,17 @@ public sealed partial class StreamingTranscriptionClient
             "audio.streaming",
             data: new Dictionary<string, string> { ["provider"] = _strategy.TranscriptionProviderLabel });
 
-        for (var attempt = 1; attempt <= MaxReconnectAttempts; attempt++)
+        while (action.Kind == PortableLiveReconnectActionKind.Reconnect)
         {
-            if (cancellationToken.IsCancellationRequested ||
-                State is StreamingConnectionState.Disconnecting or StreamingConnectionState.Idle)
-            {
+            if (IsEndingReconnect(cancellationToken))
                 return false;
-            }
 
+            var attempt = (int)action.Attempt;
             ClientWebSocket? webSocket = null;
 
             try
             {
-                await Task.Delay(TimeSpan.FromMilliseconds(500 * attempt), cancellationToken);
+                await Task.Delay(TimeSpan.FromMilliseconds(action.DelayMs), cancellationToken);
 
                 webSocket = new ClientWebSocket();
                 return await AdoptReconnectedSocketAsync(webSocket, uri, attempt, cancellationToken);
@@ -70,7 +81,8 @@ public sealed partial class StreamingTranscriptionClient
             }
             catch (Exception ex)
             {
-                if (HandleFailedReconnectAttempt(webSocket, attempt, ex))
+                action = HandleFailedReconnectAttempt(webSocket, attempt, ex);
+                if (action.Reason == PortableLiveGiveUpReason.UpgradeRefused)
                     return false;
             }
         }
@@ -78,6 +90,10 @@ public sealed partial class StreamingTranscriptionClient
         GiveUpReconnect();
         return false;
     }
+
+    private bool IsEndingReconnect(CancellationToken cancellationToken) =>
+        cancellationToken.IsCancellationRequested ||
+        State is StreamingConnectionState.Disconnecting or StreamingConnectionState.Idle;
 
     private async Task<bool> AdoptReconnectedSocketAsync(ClientWebSocket webSocket, Uri uri, int attempt, CancellationToken cancellationToken)
     {
@@ -112,20 +128,21 @@ public sealed partial class StreamingTranscriptionClient
                 ["provider"] = _strategy.TranscriptionProviderLabel,
                 ["attempt"] = attempt.ToString()
             });
-        _reconnectsWithoutTranscript++;
+        _reconnect.OnConnected(Environment.TickCount64);
         LoggingService.Info(
             $"StreamingTranscriptionClient: reconnect succeeded on attempt {attempt} " +
-            $"({_reconnectsWithoutTranscript}/{MaxReconnectsWithoutTranscript} with no transcript frame)");
+            $"({_reconnect.ReconnectsWithoutTranscript} in a row with no transcript frame)");
         return true;
     }
 
-    // One failed attempt: log it, release the socket it built, and report whether the server
-    // refused the upgrade outright - true ends the reconnect with that refusal as the error.
-    private bool HandleFailedReconnectAttempt(ClientWebSocket? webSocket, int attempt, Exception ex)
+    // One failed attempt: log it, release the socket it built, and ask the core what comes next.
+    // A refused upgrade ends the reconnect here with that refusal as the error.
+    private PortableLiveReconnectAction HandleFailedReconnectAttempt(ClientWebSocket? webSocket, int attempt, Exception ex)
     {
         LoggingService.Warn($"StreamingTranscriptionClient: reconnect attempt {attempt} failed - {ex.Message}");
 
         var refusal = TerminalUpgradeMessage(webSocket);
+        int? upgradeStatus = webSocket == null ? null : (int)webSocket.HttpStatusCode;
 
         // Release the socket this attempt built, unless the attempt got
         // far enough to adopt it as _webSocket (ConnectAsync succeeded
@@ -134,12 +151,16 @@ public sealed partial class StreamingTranscriptionClient
         if (webSocket != null && !ReferenceEquals(webSocket, _webSocket))
             webSocket.Dispose();
 
+        // Not "ending" even mid-stop: the loop's own top-of-attempt check is what ends a
+        // reconnect StopAsync raced, exactly as before the decision moved into the core.
+        var next = _reconnect.OnAttemptFailed(upgradeStatus, ending: false);
+
         // A balance that ran out mid-session refuses every reconnect the
         // same way, so the remaining attempts are two more seconds spent
         // waiting for an answer that cannot change — ending on
         // "connection was lost", which sends the user to look at their
         // network. Stop on the first refusal and name it instead.
-        if (refusal != null)
+        if (next.Reason == PortableLiveGiveUpReason.UpgradeRefused && refusal != null)
         {
             LoggingService.Warn($"StreamingTranscriptionClient: reconnect refused outright - {refusal}");
             Raise(ErrorReceived, refusal);
@@ -148,10 +169,9 @@ public sealed partial class StreamingTranscriptionClient
                 StreamingConnectionState.Error,
                 StreamingConnectionState.Disconnecting,
                 StreamingConnectionState.Idle);
-            return true;
         }
 
-        return false;
+        return next;
     }
 
     // Every attempt failed without a refusal, or the no-transcript reconnect budget ran out:

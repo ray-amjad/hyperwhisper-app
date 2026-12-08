@@ -1300,6 +1300,38 @@ static class _UniFFILib {
     
     
     
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
 
     static _UniFFILib() {
         _UniFFILib.uniffiCheckContractApiVersion();
@@ -1330,6 +1362,58 @@ static class _UniFFILib {
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_hyperwhisper_core_fn_method_hwboundedagreementsession_preview(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern IntPtr uniffi_hyperwhisper_core_fn_clone_hwlivereconnect(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_hyperwhisper_core_fn_free_hwlivereconnect(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern IntPtr uniffi_hyperwhisper_core_fn_constructor_hwlivereconnect_new(RustBuffer @policy,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern uint uniffi_hyperwhisper_core_fn_method_hwlivereconnect_attempts(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_method_hwlivereconnect_on_attempt_failed(IntPtr @ptr,RustBuffer @upgradeStatus,sbyte @ending,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_hyperwhisper_core_fn_method_hwlivereconnect_on_connected(IntPtr @ptr,ulong @nowMs,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_method_hwlivereconnect_on_drop(IntPtr @ptr,ulong @nowMs,RustBuffer @closeCode,RustBuffer @upgradeStatus,sbyte @ending,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_hyperwhisper_core_fn_method_hwlivereconnect_on_stop(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_hyperwhisper_core_fn_method_hwlivereconnect_on_transcript(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_method_hwlivereconnect_phase(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_method_hwlivereconnect_policy(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern uint uniffi_hyperwhisper_core_fn_method_hwlivereconnect_reconnects_without_transcript(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_hyperwhisper_core_fn_method_hwlivereconnect_reset(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -1885,6 +1969,10 @@ static class _UniFFILib {
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_live_close_verdict(ushort @code,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern sbyte uniffi_hyperwhisper_core_fn_func_live_complete_ends_session_before_stop(RustBuffer @provider,ref UniffiRustCallStatus _uniffi_out_err
     );
 
@@ -1898,6 +1986,18 @@ static class _UniFFILib {
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_live_provider_label(RustBuffer @provider,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_live_reconnect_policy_macos(ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_live_reconnect_policy_shared_dotnet(ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_live_reconnect_policy_windows(ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -3097,6 +3197,10 @@ static class _UniFFILib {
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_live_close_verdict(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_hyperwhisper_core_checksum_func_live_complete_ends_session_before_stop(
     );
 
@@ -3110,6 +3214,18 @@ static class _UniFFILib {
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_hyperwhisper_core_checksum_func_live_provider_label(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_live_reconnect_policy_macos(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_live_reconnect_policy_shared_dotnet(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_live_reconnect_policy_windows(
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -3633,6 +3749,46 @@ static class _UniFFILib {
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_attempts(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_on_attempt_failed(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_on_connected(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_on_drop(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_on_stop(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_on_transcript(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_phase(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_policy(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_reconnects_without_transcript(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_reset(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_hyperwhisper_core_checksum_method_hwlivesession_connect(
     );
 
@@ -3686,6 +3842,10 @@ static class _UniFFILib {
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_hyperwhisper_core_checksum_constructor_hwboundedagreementsession_new(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_constructor_hwlivereconnect_new(
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -4407,6 +4567,12 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_live_close_verdict();
+            if (checksum != 45894) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_live_close_verdict` checksum `45894`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_live_complete_ends_session_before_stop();
             if (checksum != 61878) {
                 throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_live_complete_ends_session_before_stop` checksum `61878`, library returned `{checksum}`");
@@ -4428,6 +4594,24 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_live_provider_label();
             if (checksum != 55784) {
                 throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_live_provider_label` checksum `55784`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_live_reconnect_policy_macos();
+            if (checksum != 29017) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_live_reconnect_policy_macos` checksum `29017`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_live_reconnect_policy_shared_dotnet();
+            if (checksum != 26753) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_live_reconnect_policy_shared_dotnet` checksum `26753`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_live_reconnect_policy_windows();
+            if (checksum != 63816) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_live_reconnect_policy_windows` checksum `63816`, library returned `{checksum}`");
             }
         }
         {
@@ -5211,6 +5395,66 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_attempts();
+            if (checksum != 63711) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_attempts` checksum `63711`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_on_attempt_failed();
+            if (checksum != 41752) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_on_attempt_failed` checksum `41752`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_on_connected();
+            if (checksum != 20776) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_on_connected` checksum `20776`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_on_drop();
+            if (checksum != 18928) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_on_drop` checksum `18928`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_on_stop();
+            if (checksum != 63648) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_on_stop` checksum `63648`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_on_transcript();
+            if (checksum != 6419) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_on_transcript` checksum `6419`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_phase();
+            if (checksum != 6263) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_phase` checksum `6263`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_policy();
+            if (checksum != 15566) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_policy` checksum `15566`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_reconnects_without_transcript();
+            if (checksum != 14230) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_reconnects_without_transcript` checksum `14230`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_reset();
+            if (checksum != 29889) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_reset` checksum `29889`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_method_hwlivesession_connect();
             if (checksum != 14844) {
                 throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_method_hwlivesession_connect` checksum `14844`, library returned `{checksum}`");
@@ -5292,6 +5536,12 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_constructor_hwboundedagreementsession_new();
             if (checksum != 54930) {
                 throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_constructor_hwboundedagreementsession_new` checksum `54930`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_constructor_hwlivereconnect_new();
+            if (checksum != 28185) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_constructor_hwlivereconnect_new` checksum `28185`, library returned `{checksum}`");
             }
         }
         {
@@ -5870,6 +6120,301 @@ class FfiConverterTypeHwBoundedAgreementSession: FfiConverter<HwBoundedAgreement
     }
 
     public override void Write(HwBoundedAgreementSession value, BigEndianStream stream) {
+        stream.WriteLong(Lower(value).ToInt64());
+    }
+}
+
+
+
+/// <summary>
+/// The reconnect state of one live session.
+///
+/// Disposable in C#, reference-counted in Swift: a consumer must dispose it.
+/// Thread safety is a plain `Mutex`; no method calls another through the FFI.
+/// </summary>
+internal interface IHwLiveReconnect {
+    /// <summary>
+    /// Attempts counted against the current budget.
+    /// </summary>
+    uint Attempts();
+    /// <summary>
+    /// The attempt the last `Reconnect` asked for failed.
+    /// </summary>
+    HwLiveReconnectAction OnAttemptFailed(ushort? @upgradeStatus, bool @ending);
+    /// <summary>
+    /// A socket opened at `now_ms`: the first one, or a reconnect that landed.
+    /// </summary>
+    void OnConnected(ulong @nowMs);
+    /// <summary>
+    /// The socket dropped at `now_ms`. See `lv::LiveReconnect::on_drop`.
+    /// </summary>
+    HwLiveReconnectAction OnDrop(ulong @nowMs, ushort? @closeCode, ushort? @upgradeStatus, bool @ending);
+    /// <summary>
+    /// The app is ending the session itself.
+    /// </summary>
+    void OnStop();
+    /// <summary>
+    /// A transcript frame arrived.
+    /// </summary>
+    void OnTranscript();
+    /// <summary>
+    /// The current phase.
+    /// </summary>
+    HwLiveReconnectPhase Phase();
+    /// <summary>
+    /// The policy this session runs under.
+    /// </summary>
+    HwLiveReconnectPolicy Policy();
+    /// <summary>
+    /// Successful reconnects since the last transcript frame.
+    /// </summary>
+    uint ReconnectsWithoutTranscript();
+    /// <summary>
+    /// Start over for a new session.
+    /// </summary>
+    void Reset();
+}
+/// <summary>
+/// The reconnect state of one live session.
+///
+/// Disposable in C#, reference-counted in Swift: a consumer must dispose it.
+/// Thread safety is a plain `Mutex`; no method calls another through the FFI.
+/// </summary>
+internal class HwLiveReconnect : IHwLiveReconnect, IDisposable {
+    protected IntPtr pointer;
+    private int _wasDestroyed = 0;
+    private long _callCounter = 1;
+
+    public HwLiveReconnect(IntPtr pointer) {
+        this.pointer = pointer;
+    }
+
+    ~HwLiveReconnect() {
+        Destroy();
+    }
+    /// <summary>
+    /// A fresh session under `policy`.
+    /// </summary>
+    public HwLiveReconnect(HwLiveReconnectPolicy @policy) :
+        this(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_constructor_hwlivereconnect_new(FfiConverterTypeHwLiveReconnectPolicy.INSTANCE.Lower(@policy), ref _status)
+)) {}
+
+    protected void FreeRustArcPtr() {
+        _UniffiHelpers.RustCall((ref UniffiRustCallStatus status) => {
+            _UniFFILib.uniffi_hyperwhisper_core_fn_free_hwlivereconnect(this.pointer, ref status);
+        });
+    }
+
+    protected IntPtr CloneRustArcPtr() {
+        return _UniffiHelpers.RustCall((ref UniffiRustCallStatus status) => {
+            return _UniFFILib.uniffi_hyperwhisper_core_fn_clone_hwlivereconnect(this.pointer, ref status);
+        });
+    }
+
+    public void Destroy()
+    {
+        // Only allow a single call to this method.
+        if (Interlocked.CompareExchange(ref _wasDestroyed, 1, 0) == 0)
+        {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (Interlocked.Decrement(ref _callCounter) == 0)
+            {
+                FreeRustArcPtr();
+            }
+        }
+    }
+
+    public void Dispose()
+    {
+        Destroy();
+        GC.SuppressFinalize(this); // Suppress finalization to avoid unnecessary GC overhead.
+    }
+
+    private void IncrementCallCounter() 
+    {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        long count;
+        do
+        {
+            count = Interlocked.Read(ref _callCounter);
+            if (count == 0L) throw new System.ObjectDisposedException(String.Format("'{0}' object has already been destroyed", this.GetType().Name));
+            if (count == long.MaxValue) throw new System.OverflowException(String.Format("'{0}' call counter would overflow", this.GetType().Name));
+
+        } while (Interlocked.CompareExchange(ref _callCounter, count + 1, count) != count);
+    }
+
+    private void DecrementCallCounter() 
+    {
+        // This decrement always matches the increment we performed above.
+        if (Interlocked.Decrement(ref _callCounter) == 0) {
+            FreeRustArcPtr();
+        }
+    }
+
+    internal void CallWithPointer(Action<IntPtr> action)
+    {
+        IncrementCallCounter();
+        try {
+            action(CloneRustArcPtr());
+        }
+        finally {
+            DecrementCallCounter();
+        }
+    }
+
+    internal T CallWithPointer<T>(Func<IntPtr, T> func)
+    {   
+        IncrementCallCounter();
+        try {
+            return func(CloneRustArcPtr());
+        }
+        finally {
+            DecrementCallCounter();
+        }
+    }
+
+    
+    /// <summary>
+    /// Attempts counted against the current budget.
+    /// </summary>
+    public uint Attempts() {
+        return CallWithPointer(thisPtr => FfiConverterUInt32.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_method_hwlivereconnect_attempts(thisPtr,  ref _status)
+)));
+    }
+    
+    
+    /// <summary>
+    /// The attempt the last `Reconnect` asked for failed.
+    /// </summary>
+    public HwLiveReconnectAction OnAttemptFailed(ushort? @upgradeStatus, bool @ending) {
+        return CallWithPointer(thisPtr => FfiConverterTypeHwLiveReconnectAction.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_method_hwlivereconnect_on_attempt_failed(thisPtr, FfiConverterOptionalUInt16.INSTANCE.Lower(@upgradeStatus), FfiConverterBoolean.INSTANCE.Lower(@ending), ref _status)
+)));
+    }
+    
+    
+    /// <summary>
+    /// A socket opened at `now_ms`: the first one, or a reconnect that landed.
+    /// </summary>
+    public void OnConnected(ulong @nowMs) {
+        CallWithPointer(thisPtr =>
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_method_hwlivereconnect_on_connected(thisPtr, FfiConverterUInt64.INSTANCE.Lower(@nowMs), ref _status)
+));
+    }
+    
+    
+    
+    /// <summary>
+    /// The socket dropped at `now_ms`. See `lv::LiveReconnect::on_drop`.
+    /// </summary>
+    public HwLiveReconnectAction OnDrop(ulong @nowMs, ushort? @closeCode, ushort? @upgradeStatus, bool @ending) {
+        return CallWithPointer(thisPtr => FfiConverterTypeHwLiveReconnectAction.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_method_hwlivereconnect_on_drop(thisPtr, FfiConverterUInt64.INSTANCE.Lower(@nowMs), FfiConverterOptionalUInt16.INSTANCE.Lower(@closeCode), FfiConverterOptionalUInt16.INSTANCE.Lower(@upgradeStatus), FfiConverterBoolean.INSTANCE.Lower(@ending), ref _status)
+)));
+    }
+    
+    
+    /// <summary>
+    /// The app is ending the session itself.
+    /// </summary>
+    public void OnStop() {
+        CallWithPointer(thisPtr =>
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_method_hwlivereconnect_on_stop(thisPtr,  ref _status)
+));
+    }
+    
+    
+    
+    /// <summary>
+    /// A transcript frame arrived.
+    /// </summary>
+    public void OnTranscript() {
+        CallWithPointer(thisPtr =>
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_method_hwlivereconnect_on_transcript(thisPtr,  ref _status)
+));
+    }
+    
+    
+    
+    /// <summary>
+    /// The current phase.
+    /// </summary>
+    public HwLiveReconnectPhase Phase() {
+        return CallWithPointer(thisPtr => FfiConverterTypeHwLiveReconnectPhase.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_method_hwlivereconnect_phase(thisPtr,  ref _status)
+)));
+    }
+    
+    
+    /// <summary>
+    /// The policy this session runs under.
+    /// </summary>
+    public HwLiveReconnectPolicy Policy() {
+        return CallWithPointer(thisPtr => FfiConverterTypeHwLiveReconnectPolicy.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_method_hwlivereconnect_policy(thisPtr,  ref _status)
+)));
+    }
+    
+    
+    /// <summary>
+    /// Successful reconnects since the last transcript frame.
+    /// </summary>
+    public uint ReconnectsWithoutTranscript() {
+        return CallWithPointer(thisPtr => FfiConverterUInt32.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_method_hwlivereconnect_reconnects_without_transcript(thisPtr,  ref _status)
+)));
+    }
+    
+    
+    /// <summary>
+    /// Start over for a new session.
+    /// </summary>
+    public void Reset() {
+        CallWithPointer(thisPtr =>
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_method_hwlivereconnect_reset(thisPtr,  ref _status)
+));
+    }
+    
+    
+    
+
+    
+}
+class FfiConverterTypeHwLiveReconnect: FfiConverter<HwLiveReconnect, IntPtr> {
+    public static FfiConverterTypeHwLiveReconnect INSTANCE = new FfiConverterTypeHwLiveReconnect();
+
+
+    public override IntPtr Lower(HwLiveReconnect value) {
+        return value.CallWithPointer(thisPtr => thisPtr);
+    }
+
+    public override HwLiveReconnect Lift(IntPtr value) {
+        return new HwLiveReconnect(value);
+    }
+
+    public override HwLiveReconnect Read(BigEndianStream stream) {
+        return Lift(new IntPtr(stream.ReadLong()));
+    }
+
+    public override int AllocationSize(HwLiveReconnect value) {
+        return 8;
+    }
+
+    public override void Write(HwLiveReconnect value, BigEndianStream stream) {
         stream.WriteLong(Lower(value).ToInt64());
     }
 }
@@ -7918,6 +8463,101 @@ class FfiConverterTypeHwLiveFrame: FfiConverterRustBuffer<HwLiveFrame> {
     public override void Write(HwLiveFrame value, BigEndianStream stream) {
             FfiConverterString.INSTANCE.Write(value.@data, stream);
             FfiConverterBoolean.INSTANCE.Write(value.@binary, stream);
+    }
+}
+
+
+
+/// <summary>
+/// The numbers behind the reconnect decision. Mirrors `lv::LiveReconnectPolicy`.
+/// </summary>
+/// <param name="max_attempts">
+/// Attempts allowed in the current budget.
+/// </param>
+/// <param name="fresh_budget_per_drop">
+/// Every drop starts a fresh budget.
+/// </param>
+/// <param name="stable_reset_ms">
+/// A drop after a connection up at least this long starts a fresh budget.
+/// </param>
+/// <param name="retry_failed_attempt">
+/// A failed attempt may be followed by another while the budget lasts.
+/// </param>
+/// <param name="backoff_base_ms">
+/// The wait before attempt 1.
+/// </param>
+/// <param name="backoff">
+/// How the wait grows.
+/// </param>
+/// <param name="max_reconnects_without_transcript">
+/// Successful reconnects allowed in a row with no transcript frame.
+/// </param>
+internal record HwLiveReconnectPolicy (
+    /// <summary>
+    /// Attempts allowed in the current budget.
+    /// </summary>
+    uint @maxAttempts, 
+    /// <summary>
+    /// Every drop starts a fresh budget.
+    /// </summary>
+    bool @freshBudgetPerDrop, 
+    /// <summary>
+    /// A drop after a connection up at least this long starts a fresh budget.
+    /// </summary>
+    ulong? @stableResetMs, 
+    /// <summary>
+    /// A failed attempt may be followed by another while the budget lasts.
+    /// </summary>
+    bool @retryFailedAttempt, 
+    /// <summary>
+    /// The wait before attempt 1.
+    /// </summary>
+    uint @backoffBaseMs, 
+    /// <summary>
+    /// How the wait grows.
+    /// </summary>
+    HwLiveBackoff @backoff, 
+    /// <summary>
+    /// Successful reconnects allowed in a row with no transcript frame.
+    /// </summary>
+    uint? @maxReconnectsWithoutTranscript
+) {
+}
+
+class FfiConverterTypeHwLiveReconnectPolicy: FfiConverterRustBuffer<HwLiveReconnectPolicy> {
+    public static FfiConverterTypeHwLiveReconnectPolicy INSTANCE = new FfiConverterTypeHwLiveReconnectPolicy();
+
+    public override HwLiveReconnectPolicy Read(BigEndianStream stream) {
+        return new HwLiveReconnectPolicy(
+            @maxAttempts: FfiConverterUInt32.INSTANCE.Read(stream),
+            @freshBudgetPerDrop: FfiConverterBoolean.INSTANCE.Read(stream),
+            @stableResetMs: FfiConverterOptionalUInt64.INSTANCE.Read(stream),
+            @retryFailedAttempt: FfiConverterBoolean.INSTANCE.Read(stream),
+            @backoffBaseMs: FfiConverterUInt32.INSTANCE.Read(stream),
+            @backoff: FfiConverterTypeHwLiveBackoff.INSTANCE.Read(stream),
+            @maxReconnectsWithoutTranscript: FfiConverterOptionalUInt32.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HwLiveReconnectPolicy value) {
+        return 0
+            + FfiConverterUInt32.INSTANCE.AllocationSize(value.@maxAttempts)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@freshBudgetPerDrop)
+            + FfiConverterOptionalUInt64.INSTANCE.AllocationSize(value.@stableResetMs)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@retryFailedAttempt)
+            + FfiConverterUInt32.INSTANCE.AllocationSize(value.@backoffBaseMs)
+            + FfiConverterTypeHwLiveBackoff.INSTANCE.AllocationSize(value.@backoff)
+            + FfiConverterOptionalUInt32.INSTANCE.AllocationSize(value.@maxReconnectsWithoutTranscript);
+    }
+
+    public override void Write(HwLiveReconnectPolicy value, BigEndianStream stream) {
+            FfiConverterUInt32.INSTANCE.Write(value.@maxAttempts, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@freshBudgetPerDrop, stream);
+            FfiConverterOptionalUInt64.INSTANCE.Write(value.@stableResetMs, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@retryFailedAttempt, stream);
+            FfiConverterUInt32.INSTANCE.Write(value.@backoffBaseMs, stream);
+            FfiConverterTypeHwLiveBackoff.INSTANCE.Write(value.@backoff, stream);
+            FfiConverterOptionalUInt32.INSTANCE.Write(value.@maxReconnectsWithoutTranscript, stream);
     }
 }
 
@@ -12370,6 +13010,98 @@ class FfiConverterTypeHwLicenseStatus: FfiConverterRustBuffer<HwLicenseStatus> {
 
 
 /// <summary>
+/// How the wait before an attempt grows. Mirrors `lv::LiveBackoff`.
+/// </summary>
+internal enum HwLiveBackoff: int {
+    
+    /// <summary>
+    /// `base` before every attempt.
+    /// </summary>
+    Constant,
+    /// <summary>
+    /// `base × attempt` (1-based).
+    /// </summary>
+    Linear
+}
+
+class FfiConverterTypeHwLiveBackoff: FfiConverterRustBuffer<HwLiveBackoff> {
+    public static FfiConverterTypeHwLiveBackoff INSTANCE = new FfiConverterTypeHwLiveBackoff();
+
+    public override HwLiveBackoff Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(HwLiveBackoff), value)) {
+            return (HwLiveBackoff)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwLiveBackoff.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwLiveBackoff value) {
+        return 4;
+    }
+
+    public override void Write(HwLiveBackoff value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
+/// What a close code means. Mirrors `lv::LiveCloseVerdict`.
+/// </summary>
+internal enum HwLiveCloseVerdict: int {
+    
+    /// <summary>
+    /// An ordinary drop: a fresh socket may work.
+    /// </summary>
+    Transient,
+    /// <summary>
+    /// 4001: the balance ran out mid-session.
+    /// </summary>
+    CreditsExhausted,
+    /// <summary>
+    /// 4002: the session reached its maximum duration.
+    /// </summary>
+    MaxDuration,
+    /// <summary>
+    /// A protocol-level fatal code.
+    /// </summary>
+    Terminal
+}
+
+class FfiConverterTypeHwLiveCloseVerdict: FfiConverterRustBuffer<HwLiveCloseVerdict> {
+    public static FfiConverterTypeHwLiveCloseVerdict INSTANCE = new FfiConverterTypeHwLiveCloseVerdict();
+
+    public override HwLiveCloseVerdict Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(HwLiveCloseVerdict), value)) {
+            return (HwLiveCloseVerdict)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwLiveCloseVerdict.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwLiveCloseVerdict value) {
+        return 4;
+    }
+
+    public override void Write(HwLiveCloseVerdict value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
 /// Why a session could not produce a connection descriptor. Mirrors
 /// `lv::LiveError`.
 ///
@@ -12727,6 +13459,153 @@ class FfiConverterTypeHwLiveEvent : FfiConverterRustBuffer<HwLiveEvent>{
 
 
 /// <summary>
+/// Why the session ends instead of reconnecting. Mirrors `lv::LiveGiveUp`.
+/// </summary>
+internal record HwLiveGiveUp {
+    
+    /// <summary>
+    /// Close code 4001.
+    /// </summary>
+    public record CreditsExhausted: HwLiveGiveUp {}
+    
+    
+    /// <summary>
+    /// Close code 4002.
+    /// </summary>
+    public record MaxDuration: HwLiveGiveUp {}
+    
+    
+    /// <summary>
+    /// A protocol-level fatal close code.
+    /// </summary>
+    public record TerminalClose (
+        ushort @code
+    ) : HwLiveGiveUp {}
+    
+    /// <summary>
+    /// The server refused the websocket upgrade with a status the user must act on.
+    /// </summary>
+    public record UpgradeRefused (
+        HwLiveUpgradeRefusal @refusal
+    ) : HwLiveGiveUp {}
+    
+    /// <summary>
+    /// The attempt budget is spent.
+    /// </summary>
+    public record RetriesExhausted: HwLiveGiveUp {}
+    
+    
+    /// <summary>
+    /// Too many successful reconnects in a row with no transcript frame.
+    /// </summary>
+    public record NoTranscript: HwLiveGiveUp {}
+    
+    
+    /// <summary>
+    /// The one attempt the policy allows failed.
+    /// </summary>
+    public record ReconnectFailed: HwLiveGiveUp {}
+    
+    
+
+    
+}
+
+class FfiConverterTypeHwLiveGiveUp : FfiConverterRustBuffer<HwLiveGiveUp>{
+    public static FfiConverterRustBuffer<HwLiveGiveUp> INSTANCE = new FfiConverterTypeHwLiveGiveUp();
+
+    public override HwLiveGiveUp Read(BigEndianStream stream) {
+        var value = stream.ReadInt();
+        switch (value) {
+            case 1:
+                return new HwLiveGiveUp.CreditsExhausted(
+                );
+            case 2:
+                return new HwLiveGiveUp.MaxDuration(
+                );
+            case 3:
+                return new HwLiveGiveUp.TerminalClose(
+                    FfiConverterUInt16.INSTANCE.Read(stream)
+                );
+            case 4:
+                return new HwLiveGiveUp.UpgradeRefused(
+                    FfiConverterTypeHwLiveUpgradeRefusal.INSTANCE.Read(stream)
+                );
+            case 5:
+                return new HwLiveGiveUp.RetriesExhausted(
+                );
+            case 6:
+                return new HwLiveGiveUp.NoTranscript(
+                );
+            case 7:
+                return new HwLiveGiveUp.ReconnectFailed(
+                );
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwLiveGiveUp.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwLiveGiveUp value) {
+        switch (value) {
+            case HwLiveGiveUp.CreditsExhausted variant_value:
+                return 4;
+            case HwLiveGiveUp.MaxDuration variant_value:
+                return 4;
+            case HwLiveGiveUp.TerminalClose variant_value:
+                return 4
+                    + FfiConverterUInt16.INSTANCE.AllocationSize(variant_value.@code);
+            case HwLiveGiveUp.UpgradeRefused variant_value:
+                return 4
+                    + FfiConverterTypeHwLiveUpgradeRefusal.INSTANCE.AllocationSize(variant_value.@refusal);
+            case HwLiveGiveUp.RetriesExhausted variant_value:
+                return 4;
+            case HwLiveGiveUp.NoTranscript variant_value:
+                return 4;
+            case HwLiveGiveUp.ReconnectFailed variant_value:
+                return 4;
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwLiveGiveUp.AllocationSize()", value));
+        }
+    }
+
+    public override void Write(HwLiveGiveUp value, BigEndianStream stream) {
+        switch (value) {
+            case HwLiveGiveUp.CreditsExhausted variant_value:
+                stream.WriteInt(1);
+                break;
+            case HwLiveGiveUp.MaxDuration variant_value:
+                stream.WriteInt(2);
+                break;
+            case HwLiveGiveUp.TerminalClose variant_value:
+                stream.WriteInt(3);
+                FfiConverterUInt16.INSTANCE.Write(variant_value.@code, stream);
+                break;
+            case HwLiveGiveUp.UpgradeRefused variant_value:
+                stream.WriteInt(4);
+                FfiConverterTypeHwLiveUpgradeRefusal.INSTANCE.Write(variant_value.@refusal, stream);
+                break;
+            case HwLiveGiveUp.RetriesExhausted variant_value:
+                stream.WriteInt(5);
+                break;
+            case HwLiveGiveUp.NoTranscript variant_value:
+                stream.WriteInt(6);
+                break;
+            case HwLiveGiveUp.ReconnectFailed variant_value:
+                stream.WriteInt(7);
+                break;
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwLiveGiveUp.Write()", value));
+        }
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
 /// The six websocket transcription providers. Mirrors `lv::LiveProvider`.
 ///
 /// Local engines (Parakeet, Nemotron) are deliberately absent — they are not
@@ -12764,6 +13643,139 @@ class FfiConverterTypeHwLiveProvider: FfiConverterRustBuffer<HwLiveProvider> {
     }
 
     public override void Write(HwLiveProvider value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
+/// What the caller does next. Mirrors `lv::LiveReconnectAction`.
+/// </summary>
+internal record HwLiveReconnectAction {
+    
+    /// <summary>
+    /// Wait `delay_ms`, then open a fresh socket.
+    /// </summary>
+    public record Reconnect (
+        uint @attempt,
+        uint @delayMs
+    ) : HwLiveReconnectAction {}
+    
+    /// <summary>
+    /// End the session and report `reason`.
+    /// </summary>
+    public record Fail (
+        HwLiveGiveUp @reason
+    ) : HwLiveReconnectAction {}
+    
+    /// <summary>
+    /// End without a report.
+    /// </summary>
+    public record Quiet: HwLiveReconnectAction {}
+    
+    
+
+    
+}
+
+class FfiConverterTypeHwLiveReconnectAction : FfiConverterRustBuffer<HwLiveReconnectAction>{
+    public static FfiConverterRustBuffer<HwLiveReconnectAction> INSTANCE = new FfiConverterTypeHwLiveReconnectAction();
+
+    public override HwLiveReconnectAction Read(BigEndianStream stream) {
+        var value = stream.ReadInt();
+        switch (value) {
+            case 1:
+                return new HwLiveReconnectAction.Reconnect(
+                    FfiConverterUInt32.INSTANCE.Read(stream),
+                    FfiConverterUInt32.INSTANCE.Read(stream)
+                );
+            case 2:
+                return new HwLiveReconnectAction.Fail(
+                    FfiConverterTypeHwLiveGiveUp.INSTANCE.Read(stream)
+                );
+            case 3:
+                return new HwLiveReconnectAction.Quiet(
+                );
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwLiveReconnectAction.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwLiveReconnectAction value) {
+        switch (value) {
+            case HwLiveReconnectAction.Reconnect variant_value:
+                return 4
+                    + FfiConverterUInt32.INSTANCE.AllocationSize(variant_value.@attempt)
+                    + FfiConverterUInt32.INSTANCE.AllocationSize(variant_value.@delayMs);
+            case HwLiveReconnectAction.Fail variant_value:
+                return 4
+                    + FfiConverterTypeHwLiveGiveUp.INSTANCE.AllocationSize(variant_value.@reason);
+            case HwLiveReconnectAction.Quiet variant_value:
+                return 4;
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwLiveReconnectAction.AllocationSize()", value));
+        }
+    }
+
+    public override void Write(HwLiveReconnectAction value, BigEndianStream stream) {
+        switch (value) {
+            case HwLiveReconnectAction.Reconnect variant_value:
+                stream.WriteInt(1);
+                FfiConverterUInt32.INSTANCE.Write(variant_value.@attempt, stream);
+                FfiConverterUInt32.INSTANCE.Write(variant_value.@delayMs, stream);
+                break;
+            case HwLiveReconnectAction.Fail variant_value:
+                stream.WriteInt(2);
+                FfiConverterTypeHwLiveGiveUp.INSTANCE.Write(variant_value.@reason, stream);
+                break;
+            case HwLiveReconnectAction.Quiet variant_value:
+                stream.WriteInt(3);
+                break;
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwLiveReconnectAction.Write()", value));
+        }
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
+/// Where the session stands. Mirrors `lv::LiveReconnectPhase`.
+/// </summary>
+internal enum HwLiveReconnectPhase: int {
+    
+    Idle,
+    Connected,
+    Reconnecting,
+    Ended
+}
+
+class FfiConverterTypeHwLiveReconnectPhase: FfiConverterRustBuffer<HwLiveReconnectPhase> {
+    public static FfiConverterTypeHwLiveReconnectPhase INSTANCE = new FfiConverterTypeHwLiveReconnectPhase();
+
+    public override HwLiveReconnectPhase Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(HwLiveReconnectPhase), value)) {
+            return (HwLiveReconnectPhase)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwLiveReconnectPhase.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwLiveReconnectPhase value) {
+        return 4;
+    }
+
+    public override void Write(HwLiveReconnectPhase value, BigEndianStream stream) {
         stream.WriteInt((int)value + 1);
     }
 }
@@ -19119,6 +20131,17 @@ internal static class HyperwhisperCoreMethods {
 
 
     /// <summary>
+    /// What a websocket close code means for the session.
+    /// </summary>
+    public static HwLiveCloseVerdict LiveCloseVerdict(ushort @code) {
+        return FfiConverterTypeHwLiveCloseVerdict.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_live_close_verdict(FfiConverterUInt16.INSTANCE.Lower(@code), ref _status)
+));
+    }
+
+
+    /// <summary>
     /// Whether a session-complete event ends the session even when the client has
     /// not asked to stop yet.
     ///
@@ -19171,6 +20194,39 @@ internal static class HyperwhisperCoreMethods {
         return FfiConverterString.INSTANCE.Lift(
     _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_hyperwhisper_core_fn_func_live_provider_label(FfiConverterTypeHwLiveProvider.INSTANCE.Lower(@provider), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The macOS preset: one attempt per drop after 1 s, 3 rapid drops, reset after 60 s up.
+    /// </summary>
+    public static HwLiveReconnectPolicy LiveReconnectPolicyMacos() {
+        return FfiConverterTypeHwLiveReconnectPolicy.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_live_reconnect_policy_macos( ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The shared-dotnet (Linux) preset: 2 reconnects per session at 250 ms × attempt.
+    /// </summary>
+    public static HwLiveReconnectPolicy LiveReconnectPolicySharedDotnet() {
+        return FfiConverterTypeHwLiveReconnectPolicy.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_live_reconnect_policy_shared_dotnet( ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The Windows preset: 3 attempts per drop at 500 ms × attempt, 5 transcript-less reconnects.
+    /// </summary>
+    public static HwLiveReconnectPolicy LiveReconnectPolicyWindows() {
+        return FfiConverterTypeHwLiveReconnectPolicy.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_live_reconnect_policy_windows( ref _status)
 ));
     }
 
