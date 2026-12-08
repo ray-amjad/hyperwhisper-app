@@ -895,6 +895,12 @@
       "expected": "key=[redacted]",
       "decision": "new",
       "note": "Swift joined = with U+0301 and left this pair as free text; the byte-level name key is honoured too, so it is redacted (redacts more)"
+    },
+    {
+      "input": "gsk_abcdefgh1234auth=\u0301",
+      "expected": "[redacted]=[redacted]",
+      "decision": "new",
+      "note": "Swift scrubbed this whole pair as free text ([redacted]=\u0301); the sensitive byte-level name now also redacts the value, and the key in the name is scrubbed as before (redacts more)"
     }
   ],
   "headerValue": [

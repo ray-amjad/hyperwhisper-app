@@ -165,7 +165,11 @@ fn scrub_query_string_by_grapheme(query: &str) -> String {
         // mode never redacts less than the byte split would.
         let byte_name = pair.split_once('=').map(|(name, _)| name);
         pairs.push(match (byte_name, grapheme_split(pair)) {
-            (Some(name), _) if is_sensitive_query_name(name) => format!("{name}={REDACTED}"),
+            // The name is scrubbed too: Swift's longer name went through free
+            // text whole, so a key-shaped token in it was redacted.
+            (Some(name), _) if is_sensitive_query_name(name) => {
+                format!("{}={REDACTED}", scrub_free_text(name))
+            }
             (_, None) => scrub_free_text(pair),
             (_, Some((name, value))) => scrub_pair(name, value),
         });
@@ -464,6 +468,10 @@ mod tests {
             "token=[redacted]&lang=en"
         );
         assert_eq!(scrub_query_string("key=\u{301}v"), "key=[redacted]");
+        assert_eq!(
+            scrub_query_string("gsk_abcdefgh1234auth=\u{301}"),
+            "[redacted]=[redacted]"
+        );
         assert_eq!(
             scrub_query_string("token=abc&\u{301}x=hunter2abc"),
             "token=[redacted]"
