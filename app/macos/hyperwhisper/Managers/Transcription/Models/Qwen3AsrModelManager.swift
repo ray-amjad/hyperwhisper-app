@@ -16,8 +16,10 @@ final class Qwen3AsrModelManager: ObservableObject {
         /// Bytes the trimmed f32 download fetches: the sum of every file under
         /// `f32/` in `FluidInference/qwen3-asr-0.6b-coreml` that
         /// `shouldSkipRemotePath` keeps (measured 2026-10-07). The untrimmed
-        /// `Qwen3AsrModels.download` pulled 4.19 GB.
-        static let downloadBytes: Int64 = 1_880_834_670
+        /// `Qwen3AsrModels.download` pulled 4.19 GB. The value is the shared local
+        /// model registry's macOS override for this id (`shared-models/local-models.json`).
+        static let downloadBytes: Int64 =
+            localModelDownload(platform: .macos, id: modelId).map { Int64($0.totalBytes) } ?? 0
 
         /// Precision folder in the Hugging Face repo, and the last path
         /// component of `Qwen3AsrModels.defaultCacheDirectory(variant: .f32)`.
