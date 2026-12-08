@@ -691,6 +691,16 @@ RustBuffer uniffi_hyperwhisper_core_fn_func_cloud_attempt_initial_state(RustCall
 RustBuffer uniffi_hyperwhisper_core_fn_func_cloud_attempt_next(RustBuffer policy, RustBuffer state, RustBuffer outcome, double jitter_unit, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_FN_FUNC_CLOUD_CREDENTIAL_FOR
+#define UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_FN_FUNC_CLOUD_CREDENTIAL_FOR
+RustBuffer uniffi_hyperwhisper_core_fn_func_cloud_credential_for(RustBuffer provider, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_FN_FUNC_CLOUD_ERROR_MAP
+#define UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_FN_FUNC_CLOUD_ERROR_MAP
+RustBuffer uniffi_hyperwhisper_core_fn_func_cloud_error_map(RustBuffer error, RustBuffer http_status, int8_t insufficient_credits, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_FN_FUNC_CLOUD_PP_IS_ENABLED
 #define UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_FN_FUNC_CLOUD_PP_IS_ENABLED
 int8_t uniffi_hyperwhisper_core_fn_func_cloud_pp_is_enabled(RustBuffer id, RustCallStatus *_Nonnull out_status
@@ -710,6 +720,11 @@ RustBuffer uniffi_hyperwhisper_core_fn_func_cloud_pp_model(RustBuffer id, RustBu
 #define UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_FN_FUNC_CLOUD_PP_PROVIDERS
 RustBuffer uniffi_hyperwhisper_core_fn_func_cloud_pp_providers(RustCallStatus *_Nonnull out_status
     
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_FN_FUNC_CLOUD_PREFLIGHT_PLAN
+#define UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_FN_FUNC_CLOUD_PREFLIGHT_PLAN
+RustBuffer uniffi_hyperwhisper_core_fn_func_cloud_preflight_plan(RustBuffer facts, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_FN_FUNC_CLOUD_STT_CLOUD_TIER_VENDOR_GROUPS
@@ -2337,6 +2352,18 @@ uint16_t uniffi_hyperwhisper_core_checksum_func_cloud_attempt_next(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_CHECKSUM_FUNC_CLOUD_CREDENTIAL_FOR
+#define UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_CHECKSUM_FUNC_CLOUD_CREDENTIAL_FOR
+uint16_t uniffi_hyperwhisper_core_checksum_func_cloud_credential_for(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_CHECKSUM_FUNC_CLOUD_ERROR_MAP
+#define UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_CHECKSUM_FUNC_CLOUD_ERROR_MAP
+uint16_t uniffi_hyperwhisper_core_checksum_func_cloud_error_map(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_CHECKSUM_FUNC_CLOUD_PP_IS_ENABLED
 #define UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_CHECKSUM_FUNC_CLOUD_PP_IS_ENABLED
 uint16_t uniffi_hyperwhisper_core_checksum_func_cloud_pp_is_enabled(void
@@ -2358,6 +2385,12 @@ uint16_t uniffi_hyperwhisper_core_checksum_func_cloud_pp_model(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_CHECKSUM_FUNC_CLOUD_PP_PROVIDERS
 #define UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_CHECKSUM_FUNC_CLOUD_PP_PROVIDERS
 uint16_t uniffi_hyperwhisper_core_checksum_func_cloud_pp_providers(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_CHECKSUM_FUNC_CLOUD_PREFLIGHT_PLAN
+#define UNIFFI_FFIDEF_UNIFFI_HYPERWHISPER_CORE_CHECKSUM_FUNC_CLOUD_PREFLIGHT_PLAN
+uint16_t uniffi_hyperwhisper_core_checksum_func_cloud_preflight_plan(void
     
 );
 #endif

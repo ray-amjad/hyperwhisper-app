@@ -1346,6 +1346,12 @@ static class _UniFFILib {
     
     
     
+    
+    
+    
+    
+    
+    
 
     static _UniFFILib() {
         _UniFFILib.uniffiCheckContractApiVersion();
@@ -1675,6 +1681,14 @@ static class _UniFFILib {
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_cloud_credential_for(RustBuffer @provider,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_cloud_error_map(RustBuffer @error,RustBuffer @httpStatus,sbyte @insufficientCredits,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern sbyte uniffi_hyperwhisper_core_fn_func_cloud_pp_is_enabled(RustBuffer @id,ref UniffiRustCallStatus _uniffi_out_err
     );
 
@@ -1688,6 +1702,10 @@ static class _UniFFILib {
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_cloud_pp_providers(ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_cloud_preflight_plan(RustBuffer @facts,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -2931,6 +2949,14 @@ static class _UniFFILib {
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_cloud_credential_for(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_cloud_error_map(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_hyperwhisper_core_checksum_func_cloud_pp_is_enabled(
     );
 
@@ -2944,6 +2970,10 @@ static class _UniFFILib {
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_hyperwhisper_core_checksum_func_cloud_pp_providers(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_cloud_preflight_plan(
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -4175,6 +4205,18 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_cloud_credential_for();
+            if (checksum != 32678) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_cloud_credential_for` checksum `32678`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_cloud_error_map();
+            if (checksum != 49294) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_cloud_error_map` checksum `49294`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_cloud_pp_is_enabled();
             if (checksum != 62116) {
                 throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_cloud_pp_is_enabled` checksum `62116`, library returned `{checksum}`");
@@ -4196,6 +4238,12 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_cloud_pp_providers();
             if (checksum != 60544) {
                 throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_cloud_pp_providers` checksum `60544`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_cloud_preflight_plan();
+            if (checksum != 16881) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_cloud_preflight_plan` checksum `16881`, library returned `{checksum}`");
             }
         }
         {
@@ -8254,6 +8302,133 @@ class FfiConverterTypeHwCloudAttemptStep: FfiConverterRustBuffer<HwCloudAttemptS
     public override void Write(HwCloudAttemptStep value, BigEndianStream stream) {
             FfiConverterTypeHwCloudAttemptAction.INSTANCE.Write(value.@action, stream);
             FfiConverterTypeHwCloudAttemptState.INSTANCE.Write(value.@state, stream);
+    }
+}
+
+
+
+/// <summary>
+/// [`cloud_error_map`]'s answer. Mirrors `hw_net::preflight::ErrorMapping`.
+/// </summary>
+/// <param name="retry_after_secs">
+/// Saturated at `i32::MAX`.
+/// </param>
+/// <param name="detail">
+/// The provider's message (bad request / parse); `None` when empty.
+/// </param>
+internal record HwCloudErrorMapping (
+    HwCloudErrorKind @kind, 
+    ushort? @status, 
+    /// <summary>
+    /// Saturated at `i32::MAX`.
+    /// </summary>
+    uint? @retryAfterSecs, 
+    /// <summary>
+    /// The provider's message (bad request / parse); `None` when empty.
+    /// </summary>
+    string? @detail
+) {
+}
+
+class FfiConverterTypeHwCloudErrorMapping: FfiConverterRustBuffer<HwCloudErrorMapping> {
+    public static FfiConverterTypeHwCloudErrorMapping INSTANCE = new FfiConverterTypeHwCloudErrorMapping();
+
+    public override HwCloudErrorMapping Read(BigEndianStream stream) {
+        return new HwCloudErrorMapping(
+            @kind: FfiConverterTypeHwCloudErrorKind.INSTANCE.Read(stream),
+            @status: FfiConverterOptionalUInt16.INSTANCE.Read(stream),
+            @retryAfterSecs: FfiConverterOptionalUInt32.INSTANCE.Read(stream),
+            @detail: FfiConverterOptionalString.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HwCloudErrorMapping value) {
+        return 0
+            + FfiConverterTypeHwCloudErrorKind.INSTANCE.AllocationSize(value.@kind)
+            + FfiConverterOptionalUInt16.INSTANCE.AllocationSize(value.@status)
+            + FfiConverterOptionalUInt32.INSTANCE.AllocationSize(value.@retryAfterSecs)
+            + FfiConverterOptionalString.INSTANCE.AllocationSize(value.@detail);
+    }
+
+    public override void Write(HwCloudErrorMapping value, BigEndianStream stream) {
+            FfiConverterTypeHwCloudErrorKind.INSTANCE.Write(value.@kind, stream);
+            FfiConverterOptionalUInt16.INSTANCE.Write(value.@status, stream);
+            FfiConverterOptionalUInt32.INSTANCE.Write(value.@retryAfterSecs, stream);
+            FfiConverterOptionalString.INSTANCE.Write(value.@detail, stream);
+    }
+}
+
+
+
+/// <summary>
+/// The facts one preflight decides from. `None` / `NotChecked` = not
+/// gathered; it never blocks. Mirrors `hw_net::preflight::Facts`.
+/// </summary>
+/// <param name="provider">
+/// `None` when the app could not parse the mode's stored provider id.
+/// </param>
+/// <param name="account_present">
+/// `None`: this app does not gate on the HyperWhisper account here.
+/// </param>
+/// <param name="provider_ready">
+/// The native provider instance is ready. `None`: not checked.
+/// </param>
+/// <param name="online">
+/// `None`: not checked.
+/// </param>
+internal record HwCloudPreflightFacts (
+    /// <summary>
+    /// `None` when the app could not parse the mode's stored provider id.
+    /// </summary>
+    HwProvider? @provider, 
+    bool @apiKeyPresent, 
+    /// <summary>
+    /// `None`: this app does not gate on the HyperWhisper account here.
+    /// </summary>
+    bool? @accountPresent, 
+    HwCloudPreflightHealth @health, 
+    /// <summary>
+    /// The native provider instance is ready. `None`: not checked.
+    /// </summary>
+    bool? @providerReady, 
+    /// <summary>
+    /// `None`: not checked.
+    /// </summary>
+    bool? @online
+) {
+}
+
+class FfiConverterTypeHwCloudPreflightFacts: FfiConverterRustBuffer<HwCloudPreflightFacts> {
+    public static FfiConverterTypeHwCloudPreflightFacts INSTANCE = new FfiConverterTypeHwCloudPreflightFacts();
+
+    public override HwCloudPreflightFacts Read(BigEndianStream stream) {
+        return new HwCloudPreflightFacts(
+            @provider: FfiConverterOptionalTypeHwProvider.INSTANCE.Read(stream),
+            @apiKeyPresent: FfiConverterBoolean.INSTANCE.Read(stream),
+            @accountPresent: FfiConverterOptionalBoolean.INSTANCE.Read(stream),
+            @health: FfiConverterTypeHwCloudPreflightHealth.INSTANCE.Read(stream),
+            @providerReady: FfiConverterOptionalBoolean.INSTANCE.Read(stream),
+            @online: FfiConverterOptionalBoolean.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HwCloudPreflightFacts value) {
+        return 0
+            + FfiConverterOptionalTypeHwProvider.INSTANCE.AllocationSize(value.@provider)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@apiKeyPresent)
+            + FfiConverterOptionalBoolean.INSTANCE.AllocationSize(value.@accountPresent)
+            + FfiConverterTypeHwCloudPreflightHealth.INSTANCE.AllocationSize(value.@health)
+            + FfiConverterOptionalBoolean.INSTANCE.AllocationSize(value.@providerReady)
+            + FfiConverterOptionalBoolean.INSTANCE.AllocationSize(value.@online);
+    }
+
+    public override void Write(HwCloudPreflightFacts value, BigEndianStream stream) {
+            FfiConverterOptionalTypeHwProvider.INSTANCE.Write(value.@provider, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@apiKeyPresent, stream);
+            FfiConverterOptionalBoolean.INSTANCE.Write(value.@accountPresent, stream);
+            FfiConverterTypeHwCloudPreflightHealth.INSTANCE.Write(value.@health, stream);
+            FfiConverterOptionalBoolean.INSTANCE.Write(value.@providerReady, stream);
+            FfiConverterOptionalBoolean.INSTANCE.Write(value.@online, stream);
     }
 }
 
@@ -13219,6 +13394,130 @@ class FfiConverterTypeHwCloudAttemptOutcome : FfiConverterRustBuffer<HwCloudAtte
 
 
 /// <summary>
+/// Why a cloud transcription may not start. Mirrors
+/// `hw_net::preflight::BlockReason`.
+/// </summary>
+internal enum HwCloudBlockReason: int {
+    
+    UnknownProvider,
+    ApiKeyMissing,
+    AccountRequired,
+    Unauthorized,
+    Unreachable,
+    NotInstalled,
+    HealthUnknown,
+    ProviderNotReady,
+    Offline
+}
+
+class FfiConverterTypeHwCloudBlockReason: FfiConverterRustBuffer<HwCloudBlockReason> {
+    public static FfiConverterTypeHwCloudBlockReason INSTANCE = new FfiConverterTypeHwCloudBlockReason();
+
+    public override HwCloudBlockReason Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(HwCloudBlockReason), value)) {
+            return (HwCloudBlockReason)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwCloudBlockReason.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwCloudBlockReason value) {
+        return 4;
+    }
+
+    public override void Write(HwCloudBlockReason value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
+/// What a provider authenticates with. Mirrors `hw_net::preflight::Credential`.
+/// </summary>
+internal enum HwCloudCredential: int {
+    
+    ApiKey,
+    Account
+}
+
+class FfiConverterTypeHwCloudCredential: FfiConverterRustBuffer<HwCloudCredential> {
+    public static FfiConverterTypeHwCloudCredential INSTANCE = new FfiConverterTypeHwCloudCredential();
+
+    public override HwCloudCredential Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(HwCloudCredential), value)) {
+            return (HwCloudCredential)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwCloudCredential.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwCloudCredential value) {
+        return 4;
+    }
+
+    public override void Write(HwCloudCredential value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
+/// The user-facing kind of a final transcription error. Mirrors
+/// `hw_net::preflight::ErrorKind`.
+/// </summary>
+internal enum HwCloudErrorKind: int {
+    
+    Unauthorized,
+    QuotaExceeded,
+    InsufficientCredits,
+    FileTooLarge,
+    RateLimited,
+    ProviderUnavailable,
+    NoSpeech,
+    InvalidRequest,
+    InvalidResponse
+}
+
+class FfiConverterTypeHwCloudErrorKind: FfiConverterRustBuffer<HwCloudErrorKind> {
+    public static FfiConverterTypeHwCloudErrorKind INSTANCE = new FfiConverterTypeHwCloudErrorKind();
+
+    public override HwCloudErrorKind Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(HwCloudErrorKind), value)) {
+            return (HwCloudErrorKind)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwCloudErrorKind.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwCloudErrorKind value) {
+        return 4;
+    }
+
+    public override void Write(HwCloudErrorKind value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
 /// Why a sequence gave up (for the log line).
 /// </summary>
 internal enum HwCloudGiveUpReason: int {
@@ -13247,6 +13546,127 @@ class FfiConverterTypeHwCloudGiveUpReason: FfiConverterRustBuffer<HwCloudGiveUpR
     }
 
     public override void Write(HwCloudGiveUpReason value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
+/// The preflight verdict. Mirrors `hw_net::preflight::Plan`.
+/// </summary>
+internal record HwCloudPreflight {
+    
+    public record Ready (
+        HwProvider @provider,
+        HwCloudCredential @credential
+    ) : HwCloudPreflight {}
+    
+    public record Blocked (
+        HwProvider? @provider,
+        HwCloudBlockReason @reason
+    ) : HwCloudPreflight {}
+    
+
+    
+}
+
+class FfiConverterTypeHwCloudPreflight : FfiConverterRustBuffer<HwCloudPreflight>{
+    public static FfiConverterRustBuffer<HwCloudPreflight> INSTANCE = new FfiConverterTypeHwCloudPreflight();
+
+    public override HwCloudPreflight Read(BigEndianStream stream) {
+        var value = stream.ReadInt();
+        switch (value) {
+            case 1:
+                return new HwCloudPreflight.Ready(
+                    FfiConverterTypeHwProvider.INSTANCE.Read(stream),
+                    FfiConverterTypeHwCloudCredential.INSTANCE.Read(stream)
+                );
+            case 2:
+                return new HwCloudPreflight.Blocked(
+                    FfiConverterOptionalTypeHwProvider.INSTANCE.Read(stream),
+                    FfiConverterTypeHwCloudBlockReason.INSTANCE.Read(stream)
+                );
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwCloudPreflight.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwCloudPreflight value) {
+        switch (value) {
+            case HwCloudPreflight.Ready variant_value:
+                return 4
+                    + FfiConverterTypeHwProvider.INSTANCE.AllocationSize(variant_value.@provider)
+                    + FfiConverterTypeHwCloudCredential.INSTANCE.AllocationSize(variant_value.@credential);
+            case HwCloudPreflight.Blocked variant_value:
+                return 4
+                    + FfiConverterOptionalTypeHwProvider.INSTANCE.AllocationSize(variant_value.@provider)
+                    + FfiConverterTypeHwCloudBlockReason.INSTANCE.AllocationSize(variant_value.@reason);
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwCloudPreflight.AllocationSize()", value));
+        }
+    }
+
+    public override void Write(HwCloudPreflight value, BigEndianStream stream) {
+        switch (value) {
+            case HwCloudPreflight.Ready variant_value:
+                stream.WriteInt(1);
+                FfiConverterTypeHwProvider.INSTANCE.Write(variant_value.@provider, stream);
+                FfiConverterTypeHwCloudCredential.INSTANCE.Write(variant_value.@credential, stream);
+                break;
+            case HwCloudPreflight.Blocked variant_value:
+                stream.WriteInt(2);
+                FfiConverterOptionalTypeHwProvider.INSTANCE.Write(variant_value.@provider, stream);
+                FfiConverterTypeHwCloudBlockReason.INSTANCE.Write(variant_value.@reason, stream);
+                break;
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwCloudPreflight.Write()", value));
+        }
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
+/// The provider health an app read. Mirrors `hw_net::preflight::Health`.
+/// </summary>
+internal enum HwCloudPreflightHealth: int {
+    
+    NotChecked,
+    Unknown,
+    Checking,
+    Configured,
+    Healthy,
+    Unauthorized,
+    Unreachable,
+    NotInstalled
+}
+
+class FfiConverterTypeHwCloudPreflightHealth: FfiConverterRustBuffer<HwCloudPreflightHealth> {
+    public static FfiConverterTypeHwCloudPreflightHealth INSTANCE = new FfiConverterTypeHwCloudPreflightHealth();
+
+    public override HwCloudPreflightHealth Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(HwCloudPreflightHealth), value)) {
+            return (HwCloudPreflightHealth)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwCloudPreflightHealth.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwCloudPreflightHealth value) {
+        return 4;
+    }
+
+    public override void Write(HwCloudPreflightHealth value, BigEndianStream stream) {
         stream.WriteInt((int)value + 1);
     }
 }
@@ -18035,6 +18455,37 @@ class FfiConverterOptionalTypeHwLocalApiErrorCode: FfiConverterRustBuffer<HwLoca
 
 
 
+class FfiConverterOptionalTypeHwProvider: FfiConverterRustBuffer<HwProvider?> {
+    public static FfiConverterOptionalTypeHwProvider INSTANCE = new FfiConverterOptionalTypeHwProvider();
+
+    public override HwProvider? Read(BigEndianStream stream) {
+        if (stream.ReadByte() == 0) {
+            return null;
+        }
+        return FfiConverterTypeHwProvider.INSTANCE.Read(stream);
+    }
+
+    public override int AllocationSize(HwProvider? value) {
+        if (value == null) {
+            return 1;
+        } else {
+            return 1 + FfiConverterTypeHwProvider.INSTANCE.AllocationSize((HwProvider)value);
+        }
+    }
+
+    public override void Write(HwProvider? value, BigEndianStream stream) {
+        if (value == null) {
+            stream.WriteByte(0);
+        } else {
+            stream.WriteByte(1);
+            FfiConverterTypeHwProvider.INSTANCE.Write((HwProvider)value, stream);
+        }
+    }
+}
+
+
+
+
 class FfiConverterOptionalTypeHwPttSignal: FfiConverterRustBuffer<HwPttSignal?> {
     public static FfiConverterOptionalTypeHwPttSignal INSTANCE = new FfiConverterOptionalTypeHwPttSignal();
 
@@ -19926,6 +20377,29 @@ internal static class HyperwhisperCoreMethods {
 
 
     /// <summary>
+    /// The credential `provider` authenticates with.
+    /// </summary>
+    public static HwCloudCredential CloudCredentialFor(HwProvider @provider) {
+        return FfiConverterTypeHwCloudCredential.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_cloud_credential_for(FfiConverterTypeHwProvider.INSTANCE.Lower(@provider), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The user-facing error kind (plus status, Retry-After and detail) a final
+    /// transcription error becomes. See `hw_net::preflight::map_error`.
+    /// </summary>
+    public static HwCloudErrorMapping CloudErrorMap(HwTranscriptionException @error, ushort? @httpStatus, bool @insufficientCredits) {
+        return FfiConverterTypeHwCloudErrorMapping.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_cloud_error_map(FfiConverterTypeHwTranscriptionError.INSTANCE.Lower(@error), FfiConverterOptionalUInt16.INSTANCE.Lower(@httpStatus), FfiConverterBoolean.INSTANCE.Lower(@insufficientCredits), ref _status)
+));
+    }
+
+
+    /// <summary>
     /// Whether the post-processing provider is enabled.
     /// </summary>
     public static bool CloudPpIsEnabled(string @id) {
@@ -19966,6 +20440,18 @@ internal static class HyperwhisperCoreMethods {
         return FfiConverterSequenceTypePpProvider.INSTANCE.Lift(
     _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_hyperwhisper_core_fn_func_cloud_pp_providers( ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// Decide whether a cloud transcription may start. See
+    /// `hw_net::preflight::plan` for the check order.
+    /// </summary>
+    public static HwCloudPreflight CloudPreflightPlan(HwCloudPreflightFacts @facts) {
+        return FfiConverterTypeHwCloudPreflight.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_cloud_preflight_plan(FfiConverterTypeHwCloudPreflightFacts.INSTANCE.Lower(@facts), ref _status)
 ));
     }
 

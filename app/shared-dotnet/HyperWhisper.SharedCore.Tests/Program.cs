@@ -567,6 +567,24 @@ var tests = new (string Name, Func<Task> Run)[]
         Assert.True(mismatches.Count == 0, string.Join("\n", mismatches));
         return Task.CompletedTask;
     }),
+    // Replays shared-conformance/cloud-preflight-vectors.json (Rust-unification
+    // piece 11 part 2): the core's preflight plan and final error-kind map, and
+    // the CloudTranscriptionErrorCode this service builds from each (the
+    // vector file's "dotnet" column). Rust, Windows smoke and macOS replay the
+    // same file.
+    ("cloud preflight and error-kind vectors match the core and this service", () =>
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "cloud-preflight-vectors.json");
+        Assert.True(File.Exists(path), $"cloud-preflight-vectors.json not found at {path}");
+        var mismatches = SharedCoreBridge.ReplayCloudPreflightVectors(
+            File.ReadAllText(path),
+            "dotnet",
+            (error, status, _) => CloudTranscriptionService.MapFailure(error, CloudTranscriptionProvider.Deepgram, status).Code.ToString(),
+            reason => CloudTranscriptionService.PreflightFailure(reason, CloudTranscriptionProvider.Deepgram).Code.ToString());
+        Assert.True(mismatches.Count == 0, string.Join("\n", mismatches));
+        return Task.CompletedTask;
+    }),
+    ("cloud preflight: a BYOK key without an account sends; whitespace keys count as missing", TestPreflightCredentialFactsAsync),
     ("Dictation uploads a corrected copy of an unpatched WAV and leaves the file alone (#2654)", TestDictationUnpatchedWaveAsync),
 };
 
@@ -1230,6 +1248,37 @@ static async Task TestCloudAccountRequiredAsync()
             audio,
             "whisper-1"));
         Assert.Equal(CloudTranscriptionErrorCode.Unauthorized, byok.Failure!.Code);
+    }
+    finally
+    {
+        File.Delete(audio);
+    }
+}
+
+// Piece 11 part 2: the core's preflight decides from the credential facts. A
+// BYOK provider needs only its own key (no HyperWhisper account); an account
+// provider needs only the account. A whitespace-only value is not a credential.
+static async Task TestPreflightCredentialFactsAsync()
+{
+    var audio = TempAudio();
+    try
+    {
+        var handler = new RecordingHandler((_, _) => Json("{\"text\":\"hello\"}"));
+        using var byokOnly = new CloudTranscriptionService(handler, new FixedCredentials(new CloudCredential("sk-test", null, null)), Sharing);
+        var sent = await byokOnly.TranscribeAsync(new CloudTranscriptionRequest(CloudTranscriptionProvider.OpenAi, audio, "whisper-1"));
+        Assert.True(sent.IsSuccess, sent.Failure?.Message ?? "");
+        Assert.True(handler.LastRequest is not null);
+
+        var account = await byokOnly.TranscribeAsync(new CloudTranscriptionRequest(CloudTranscriptionProvider.AzureMai, audio, "mai-transcribe-2"));
+        Assert.Equal(CloudTranscriptionErrorCode.CloudAccountRequired, account.Failure!.Code);
+
+        var blankHandler = new RecordingHandler((_, _) => Json("{\"text\":\"never\"}"));
+        using var blank = new CloudTranscriptionService(blankHandler, new FixedCredentials(new CloudCredential("   ", "  ", "test-device")), Sharing);
+        var noKey = await blank.TranscribeAsync(new CloudTranscriptionRequest(CloudTranscriptionProvider.Deepgram, audio, "nova-3"));
+        Assert.Equal(CloudTranscriptionErrorCode.Unauthorized, noKey.Failure!.Code);
+        var noAccount = await blank.TranscribeAsync(new CloudTranscriptionRequest(CloudTranscriptionProvider.HyperWhisperCloud, audio, "nova-3"));
+        Assert.Equal(CloudTranscriptionErrorCode.CloudAccountRequired, noAccount.Failure!.Code);
+        Assert.True(blankHandler.LastRequest is null);
     }
     finally
     {
@@ -3041,6 +3090,14 @@ sealed class StaticCredentials(string apiKey = "test-api-key") : ICloudCredentia
 }
 
 /// <summary>A device identity and nothing else: no API key, no account key.</summary>
+sealed class FixedCredentials(CloudCredential credential) : ICloudCredentialSource
+{
+    public ValueTask<CloudCredential?> GetCredentialAsync(
+        CloudTranscriptionProvider provider,
+        CancellationToken cancellationToken) =>
+        ValueTask.FromResult<CloudCredential?>(credential);
+}
+
 sealed class NoAccountKeyCredentials : ICloudCredentialSource
 {
     public ValueTask<CloudCredential?> GetCredentialAsync(
