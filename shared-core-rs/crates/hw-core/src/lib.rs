@@ -49,6 +49,11 @@ mod ffi_net;
 // `tests/phonetic_vectors.rs` drive these functions directly.
 pub mod ffi_phonetic;
 mod ffi_prompt;
+// The shared settings contract (Rust-unification piece 4): the registry of
+// shared settings, validation and per-platform spelling. Public for the same
+// reason as `ffi_catalog`: `tests/settings_contract_vectors.rs` drives these
+// functions directly.
+pub mod ffi_settings;
 // The appcast release-notes HTML parser, shared by macOS and Windows (#284).
 mod ffi_releasenotes;
 // The home statistics formulas, shared by all three heads (#285). Public for
