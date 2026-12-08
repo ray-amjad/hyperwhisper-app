@@ -60,16 +60,20 @@ public sealed class PortableSettingsService
     public PlatformResult Load()
     {
         var result = _files.ReadAllText(_path);
-        if (result.IsFailure)
-            return PlatformResult.Failure(result.Error!.Code, result.Error.Message);
         _values.Clear();
-        // A document that cannot be read is ignored; the legacy file decides then.
+        // A document that cannot be read is ignored; the legacy file decides then. A legacy
+        // file that cannot be read is passed as "" (damaged, never a fresh install), so a
+        // good document still loads; with no document the read failure is returned as before.
         var canonical = _files.ReadAllText(_canonicalPath);
-        var loaded = _document.Load(canonical.IsSuccess ? canonical.Value : null, result.Value, null);
+        var loaded = _document.Load(canonical.IsSuccess ? canonical.Value : null, result.IsFailure ? string.Empty : result.Value, null);
         LastLoadSource = loaded.Source;
         LastIssues = loaded.Issues;
         if (loaded.Source == PortableSettingsLoadSource.Unreadable)
-            return PlatformResult.Failure("settings.invalid_json", "The settings file is not valid JSON.");
+        {
+            return result.IsFailure
+                ? PlatformResult.Failure(result.Error!.Code, result.Error.Message)
+                : PlatformResult.Failure("settings.invalid_json", "The settings file is not valid JSON.");
+        }
         if (loaded.NativeJson == null) return PlatformResult.Success();
         try
         {
@@ -81,9 +85,11 @@ public sealed class PortableSettingsService
         {
             return PlatformResult.Failure("settings.invalid_json", "The settings file is not valid JSON.");
         }
-        if (loaded.RewriteLegacy)
+        if (loaded.RewriteLegacy && result.IsSuccess)
             // The legacy file is missing or damaged: write it back (and the document after it)
-            // so an older build finds these settings. A failure leaves the values loaded.
+            // so an older build finds these settings. A failure leaves the values loaded. A
+            // file that could not be read at all is left alone: nothing overwrites what was
+            // never seen; the next Save() writes it.
             _ = Save();
         else if (loaded.CanonicalToWrite != null)
             // First launch of this build, or an older build changed the legacy file: record

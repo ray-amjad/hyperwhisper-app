@@ -523,7 +523,10 @@ fn one_value(s: &str, i: usize) -> Option<(Json, usize)> {
 }
 
 /// The top-level members of a damaged JSON object, read in order until the
-/// first one that does not parse. A member counts only when a `,` or `}`
+/// first one that does not parse. A torn write damages the END of the file,
+/// so reading stops there rather than guessing where a later member starts
+/// (resynchronising inside a damaged middle could take a string's contents
+/// for a key). A value of the wrong type is valid JSON and does not stop it. A member counts only when a `,` or `}`
 /// follows it, so a number cut short by a torn write (`"x": 12` from `123`)
 /// is not taken. `None` when the text is not the start of an object.
 pub fn salvage(text: &str) -> Option<Map<String, Json>> {
@@ -674,9 +677,14 @@ pub fn load(
     };
 
     if let Some(doc) = doc {
+        // A value the document holds for a setting this build knows, but that this
+        // build refuses (a hand edit, or a value only a newer build offers), cannot
+        // reach the native view. The legacy file holds it as the app stored it, so a
+        // readable legacy file wins then.
+        let refused = refused_known_values(&doc);
         match &legacy {
             None => return done(LoadSource::Canonical, doc, issues, None),
-            Some((t, _)) if doc.legacy_fingerprint.as_deref() == Some(fingerprint(t).as_str()) => {
+            Some((t, _)) if !refused && doc.legacy_fingerprint.as_deref() == Some(fingerprint(t).as_str()) => {
                 return done(LoadSource::Canonical, doc, issues, None)
             }
             Some((_, None)) => {
@@ -684,7 +692,14 @@ pub fn load(
                 return done(LoadSource::Canonical, doc, issues, None);
             }
             Some((t, Some(obj))) => {
-                issues.push(issue("", "legacy settings file changed since the canonical document was written; read it"));
+                issues.push(issue(
+                    "",
+                    if refused {
+                        "canonical document holds values this build refuses; read the legacy settings file"
+                    } else {
+                        "legacy settings file changed since the canonical document was written; read it"
+                    },
+                ));
                 let (mut fresh, more) = from_native(platform, obj);
                 issues.extend(more);
                 // Canonical keys this build does not know (a newer build's)
@@ -733,6 +748,14 @@ pub fn load(
             None => done(LoadSource::Fresh, SettingsDocument::new(platform), issues, None),
         },
     }
+}
+
+/// True when the document holds a value, for a setting this build maps on its
+/// platform, that this build refused when it parsed the document.
+fn refused_known_values(doc: &SettingsDocument) -> bool {
+    doc.unknown_values
+        .keys()
+        .any(|k| mapped_rows(doc.platform).any(|(s, _)| s.key == k))
 }
 
 fn legacy_ok(legacy_text: Option<&str>) -> bool {

@@ -387,6 +387,42 @@
       "platform": "windows"
     },
     {
+      "canonicalText": "{\n  \"schemaVersion\": 1,\n  \"platform\": \"windows\",\n  \"values\": {\n    \"textOutput.pasteResultText\": \"bad\"\n  },\n  \"extra\": {\n    \"Version\": 3,\n    \"LastSelectedModel\": \"ggml-base.bin\",\n    \"LaunchMinimized\": null\n  },\n  \"legacyFingerprint\": \"fnv1a64:dfb8e32fc9bda326\"\n}",
+      "decision": "new",
+      "expect": {
+        "document": {
+          "extra": {
+            "LastSelectedModel": "ggml-base.bin",
+            "LaunchMinimized": null,
+            "Version": 3
+          },
+          "legacyFingerprint": "fnv1a64:dfb8e32fc9bda326",
+          "platform": "windows",
+          "schemaVersion": 1,
+          "values": {
+            "textOutput.pasteResultText": false
+          }
+        },
+        "issueKeys": [
+          ""
+        ],
+        "native": {
+          "AutoPasteEnabled": false,
+          "LastSelectedModel": "ggml-base.bin",
+          "LaunchMinimized": null,
+          "Version": 3
+        },
+        "rewriteLegacy": false,
+        "source": "legacyChanged",
+        "writeCanonical": true
+      },
+      "legacyBackupText": null,
+      "legacyText": "{\n  \"Version\": 3,\n  \"AutoPasteEnabled\": false,\n  \"LastSelectedModel\": \"ggml-base.bin\",\n  \"LaunchMinimized\": null\n}",
+      "name": "windows document holds a refused value",
+      "note": "The document holds a value this build refuses for a known setting (hand edit, or a value only a newer build offers); the matching legacy file wins so the app reads what it stored.",
+      "platform": "windows"
+    },
+    {
       "canonicalText": "{\n  \"schemaVersion\": 1,\n  \"platform\": \"windows\",\n  \"values\": {\n    \"textOutput.pasteResultText\": false,\n    \"futureGroup.someSetting\": \"kept\"\n  },\n  \"extra\": {\n    \"Version\": 3,\n    \"LastSelectedModel\": \"ggml-base.bin\",\n    \"LaunchMinimized\": null\n  },\n  \"legacyFingerprint\": \"fnv1a64:dfb8e32fc9bda326\"\n}",
       "decision": "new",
       "expect": {

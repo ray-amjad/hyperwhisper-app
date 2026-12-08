@@ -543,20 +543,54 @@ public partial class SettingsService
             {
                 foreach (var (key, value) in all)
                 {
-                    var probe = new JsonObject { [key] = value?.DeepClone() };
-                    try
+                    if (Readable(new JsonObject { [key] = value?.DeepClone() }))
                     {
-                        JsonSerializer.Deserialize<SettingsData>(probe.ToJsonString());
                         readable[key] = value?.DeepClone();
+                        continue;
                     }
-                    catch (JsonException)
+
+                    // A nested object (PushToTalk) keeps the members it can read: one bad
+                    // member must not reset the push-to-talk mode with it.
+                    if (value is JsonObject members)
                     {
-                        LoggingService.Warn($"SettingsService: {key} holds a value this build cannot read; using its default");
+                        var kept = new JsonObject();
+                        foreach (var (member, memberValue) in members)
+                        {
+                            if (Readable(new JsonObject { [key] = new JsonObject { [member] = memberValue?.DeepClone() } }))
+                            {
+                                kept[member] = memberValue?.DeepClone();
+                            }
+                            else
+                            {
+                                LoggingService.Warn($"SettingsService: {key}.{member} holds a value this build cannot read; using its default");
+                            }
+                        }
+
+                        if (Readable(new JsonObject { [key] = kept.DeepClone() }))
+                        {
+                            readable[key] = kept;
+                            continue;
+                        }
                     }
+
+                    LoggingService.Warn($"SettingsService: {key} holds a value this build cannot read; using its default");
                 }
             }
 
             return JsonSerializer.Deserialize<SettingsData>(readable.ToJsonString()) ?? new SettingsData();
+        }
+
+        static bool Readable(JsonObject probe)
+        {
+            try
+            {
+                JsonSerializer.Deserialize<SettingsData>(probe.ToJsonString());
+                return true;
+            }
+            catch (JsonException)
+            {
+                return false;
+            }
         }
     }
 
