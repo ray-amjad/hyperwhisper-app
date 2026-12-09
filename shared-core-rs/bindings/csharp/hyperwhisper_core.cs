@@ -1358,6 +1358,20 @@ static class _UniFFILib {
     
     
     
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
 
     static _UniFFILib() {
         _UniFFILib.uniffiCheckContractApiVersion();
@@ -1808,6 +1822,34 @@ static class _UniFFILib {
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_deepgram_parse_transcribe_response(RustBuffer @resp,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_dictation_default_config(ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_dictation_effect_wire_name(RustBuffer @effect,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_dictation_event_from_wire(RustBuffer @name,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_dictation_initial_state(ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_dictation_phase_from_wire(RustBuffer @name,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_dictation_phase_wire_name(RustBuffer @phase,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_dictation_step(RustBuffer @state,RustBuffer @config,RustBuffer @event,ulong @nowMs,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -3088,6 +3130,34 @@ static class _UniFFILib {
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_hyperwhisper_core_checksum_func_deepgram_parse_transcribe_response(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_dictation_default_config(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_dictation_effect_wire_name(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_dictation_event_from_wire(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_dictation_initial_state(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_dictation_phase_from_wire(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_dictation_phase_wire_name(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_dictation_step(
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -4418,6 +4488,48 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_deepgram_parse_transcribe_response();
             if (checksum != 64361) {
                 throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_deepgram_parse_transcribe_response` checksum `64361`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_dictation_default_config();
+            if (checksum != 40584) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_dictation_default_config` checksum `40584`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_dictation_effect_wire_name();
+            if (checksum != 8785) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_dictation_effect_wire_name` checksum `8785`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_dictation_event_from_wire();
+            if (checksum != 36155) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_dictation_event_from_wire` checksum `36155`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_dictation_initial_state();
+            if (checksum != 50137) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_dictation_initial_state` checksum `50137`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_dictation_phase_from_wire();
+            if (checksum != 24287) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_dictation_phase_from_wire` checksum `24287`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_dictation_phase_wire_name();
+            if (checksum != 5256) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_dictation_phase_wire_name` checksum `5256`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_dictation_step();
+            if (checksum != 33093) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_dictation_step` checksum `33093`, library returned `{checksum}`");
             }
         }
         {
@@ -8534,6 +8646,182 @@ class FfiConverterTypeHwDefaultModePlan: FfiConverterRustBuffer<HwDefaultModePla
             FfiConverterOptionalString.INSTANCE.Write(value.@defaultId, stream);
             FfiConverterSequenceString.INSTANCE.Write(value.@clearIds, stream);
             FfiConverterBoolean.INSTANCE.Write(value.@changed, stream);
+    }
+}
+
+
+
+/// <summary>
+/// Mirrors `dictation::DictationConfig`.
+/// </summary>
+internal record HwDictationConfig (
+    bool @streamingEnabled, 
+    bool @soundEffects, 
+    ulong @minRecordingMs, 
+    bool @postProcess, 
+    bool @insertText, 
+    bool @speechCheck
+) {
+}
+
+class FfiConverterTypeHwDictationConfig: FfiConverterRustBuffer<HwDictationConfig> {
+    public static FfiConverterTypeHwDictationConfig INSTANCE = new FfiConverterTypeHwDictationConfig();
+
+    public override HwDictationConfig Read(BigEndianStream stream) {
+        return new HwDictationConfig(
+            @streamingEnabled: FfiConverterBoolean.INSTANCE.Read(stream),
+            @soundEffects: FfiConverterBoolean.INSTANCE.Read(stream),
+            @minRecordingMs: FfiConverterUInt64.INSTANCE.Read(stream),
+            @postProcess: FfiConverterBoolean.INSTANCE.Read(stream),
+            @insertText: FfiConverterBoolean.INSTANCE.Read(stream),
+            @speechCheck: FfiConverterBoolean.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HwDictationConfig value) {
+        return 0
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@streamingEnabled)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@soundEffects)
+            + FfiConverterUInt64.INSTANCE.AllocationSize(value.@minRecordingMs)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@postProcess)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@insertText)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@speechCheck);
+    }
+
+    public override void Write(HwDictationConfig value, BigEndianStream stream) {
+            FfiConverterBoolean.INSTANCE.Write(value.@streamingEnabled, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@soundEffects, stream);
+            FfiConverterUInt64.INSTANCE.Write(value.@minRecordingMs, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@postProcess, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@insertText, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@speechCheck, stream);
+    }
+}
+
+
+
+/// <param name="error">
+/// Set exactly when `action` is `ShowError`.
+/// </param>
+internal record HwDictationEffect (
+    HwDictationAction @action, 
+    /// <summary>
+    /// Set exactly when `action` is `ShowError`.
+    /// </summary>
+    HwDictationError? @error
+) {
+}
+
+class FfiConverterTypeHwDictationEffect: FfiConverterRustBuffer<HwDictationEffect> {
+    public static FfiConverterTypeHwDictationEffect INSTANCE = new FfiConverterTypeHwDictationEffect();
+
+    public override HwDictationEffect Read(BigEndianStream stream) {
+        return new HwDictationEffect(
+            @action: FfiConverterTypeHwDictationAction.INSTANCE.Read(stream),
+            @error: FfiConverterOptionalTypeHwDictationError.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HwDictationEffect value) {
+        return 0
+            + FfiConverterTypeHwDictationAction.INSTANCE.AllocationSize(value.@action)
+            + FfiConverterOptionalTypeHwDictationError.INSTANCE.AllocationSize(value.@error);
+    }
+
+    public override void Write(HwDictationEffect value, BigEndianStream stream) {
+            FfiConverterTypeHwDictationAction.INSTANCE.Write(value.@action, stream);
+            FfiConverterOptionalTypeHwDictationError.INSTANCE.Write(value.@error, stream);
+    }
+}
+
+
+
+/// <summary>
+/// Mirrors `dictation::DictationState`. See the leaf type for each field.
+/// </summary>
+internal record HwDictationState (
+    HwDictationPhase @phase, 
+    HwDictationKind @kind, 
+    bool @toggleHeld, 
+    bool @streamLost, 
+    bool @stopPending, 
+    ulong? @recordingStartedMs, 
+    bool @postProcess, 
+    bool @insertText, 
+    bool @speechCheck
+) {
+}
+
+class FfiConverterTypeHwDictationState: FfiConverterRustBuffer<HwDictationState> {
+    public static FfiConverterTypeHwDictationState INSTANCE = new FfiConverterTypeHwDictationState();
+
+    public override HwDictationState Read(BigEndianStream stream) {
+        return new HwDictationState(
+            @phase: FfiConverterTypeHwDictationPhase.INSTANCE.Read(stream),
+            @kind: FfiConverterTypeHwDictationKind.INSTANCE.Read(stream),
+            @toggleHeld: FfiConverterBoolean.INSTANCE.Read(stream),
+            @streamLost: FfiConverterBoolean.INSTANCE.Read(stream),
+            @stopPending: FfiConverterBoolean.INSTANCE.Read(stream),
+            @recordingStartedMs: FfiConverterOptionalUInt64.INSTANCE.Read(stream),
+            @postProcess: FfiConverterBoolean.INSTANCE.Read(stream),
+            @insertText: FfiConverterBoolean.INSTANCE.Read(stream),
+            @speechCheck: FfiConverterBoolean.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HwDictationState value) {
+        return 0
+            + FfiConverterTypeHwDictationPhase.INSTANCE.AllocationSize(value.@phase)
+            + FfiConverterTypeHwDictationKind.INSTANCE.AllocationSize(value.@kind)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@toggleHeld)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@streamLost)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@stopPending)
+            + FfiConverterOptionalUInt64.INSTANCE.AllocationSize(value.@recordingStartedMs)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@postProcess)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@insertText)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@speechCheck);
+    }
+
+    public override void Write(HwDictationState value, BigEndianStream stream) {
+            FfiConverterTypeHwDictationPhase.INSTANCE.Write(value.@phase, stream);
+            FfiConverterTypeHwDictationKind.INSTANCE.Write(value.@kind, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@toggleHeld, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@streamLost, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@stopPending, stream);
+            FfiConverterOptionalUInt64.INSTANCE.Write(value.@recordingStartedMs, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@postProcess, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@insertText, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@speechCheck, stream);
+    }
+}
+
+
+
+internal record HwDictationStep (
+    HwDictationState @state, 
+    List<HwDictationEffect> @effects
+) {
+}
+
+class FfiConverterTypeHwDictationStep: FfiConverterRustBuffer<HwDictationStep> {
+    public static FfiConverterTypeHwDictationStep INSTANCE = new FfiConverterTypeHwDictationStep();
+
+    public override HwDictationStep Read(BigEndianStream stream) {
+        return new HwDictationStep(
+            @state: FfiConverterTypeHwDictationState.INSTANCE.Read(stream),
+            @effects: FfiConverterSequenceTypeHwDictationEffect.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HwDictationStep value) {
+        return 0
+            + FfiConverterTypeHwDictationState.INSTANCE.AllocationSize(value.@state)
+            + FfiConverterSequenceTypeHwDictationEffect.INSTANCE.AllocationSize(value.@effects);
+    }
+
+    public override void Write(HwDictationStep value, BigEndianStream stream) {
+            FfiConverterTypeHwDictationState.INSTANCE.Write(value.@state, stream);
+            FfiConverterSequenceTypeHwDictationEffect.INSTANCE.Write(value.@effects, stream);
     }
 }
 
@@ -13877,6 +14165,235 @@ class FfiConverterTypeHwDefaultFlagChange: FfiConverterRustBuffer<HwDefaultFlagC
 
 
 /// <summary>
+/// One action the head performs. `ShowError` is the only one with a payload,
+/// so it is a separate field rather than an enum with data: every head can
+/// switch on `action` alone.
+/// </summary>
+internal enum HwDictationAction: int {
+    
+    StartBatch,
+    StartStreaming,
+    CancelStart,
+    StopRecording,
+    RequestCancel,
+    DiscardRecording,
+    CheckSpeech,
+    Transcribe,
+    FinalizeStream,
+    PostProcess,
+    InsertRaw,
+    InsertPostProcessed,
+    SaveCompleted,
+    SaveFailed,
+    ShowCompleted,
+    ShowError,
+    PlayStartSound,
+    PlayStopSound,
+    ResetPushToTalk,
+    ChangeMode
+}
+
+class FfiConverterTypeHwDictationAction: FfiConverterRustBuffer<HwDictationAction> {
+    public static FfiConverterTypeHwDictationAction INSTANCE = new FfiConverterTypeHwDictationAction();
+
+    public override HwDictationAction Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(HwDictationAction), value)) {
+            return (HwDictationAction)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwDictationAction.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwDictationAction value) {
+        return 4;
+    }
+
+    public override void Write(HwDictationAction value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
+    }
+}
+
+
+
+
+
+
+
+internal enum HwDictationError: int {
+    
+    BatchWhileStreamingStarting,
+    BatchWhileStreaming,
+    StreamingWhileBatch,
+    StreamingDisabled,
+    StartFailed,
+    StopFailed,
+    NoSpeech,
+    TranscriptionFailed,
+    HistorySaveFailed,
+    RecordingDurationLimit,
+    StreamingDurationLimit
+}
+
+class FfiConverterTypeHwDictationError: FfiConverterRustBuffer<HwDictationError> {
+    public static FfiConverterTypeHwDictationError INSTANCE = new FfiConverterTypeHwDictationError();
+
+    public override HwDictationError Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(HwDictationError), value)) {
+            return (HwDictationError)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwDictationError.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwDictationError value) {
+        return 4;
+    }
+
+    public override void Write(HwDictationError value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
+    }
+}
+
+
+
+
+
+
+
+internal enum HwDictationEvent: int {
+    
+    ToggleDown,
+    ToggleUp,
+    StreamingDown,
+    CancelPressed,
+    PttDown,
+    PttUp,
+    PttInterfered,
+    ChangeModePressed,
+    RecordingStarted,
+    RecordingStartFailed,
+    StartCancelled,
+    LiveStreamEnded,
+    DurationLimitReached,
+    RecordingStopped,
+    RecordingStopFailed,
+    SpeechDetected,
+    NoSpeechDetected,
+    TranscriptionSucceeded,
+    TranscriptionEmpty,
+    TranscriptionFailed,
+    TranscriptionCancelled,
+    PostProcessSucceeded,
+    PostProcessFailed,
+    InsertFinished,
+    HistorySaved,
+    HistorySaveFailed,
+    Cancelled
+}
+
+class FfiConverterTypeHwDictationEvent: FfiConverterRustBuffer<HwDictationEvent> {
+    public static FfiConverterTypeHwDictationEvent INSTANCE = new FfiConverterTypeHwDictationEvent();
+
+    public override HwDictationEvent Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(HwDictationEvent), value)) {
+            return (HwDictationEvent)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwDictationEvent.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwDictationEvent value) {
+        return 4;
+    }
+
+    public override void Write(HwDictationEvent value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
+    }
+}
+
+
+
+
+
+
+
+internal enum HwDictationKind: int {
+    
+    Batch,
+    Streaming
+}
+
+class FfiConverterTypeHwDictationKind: FfiConverterRustBuffer<HwDictationKind> {
+    public static FfiConverterTypeHwDictationKind INSTANCE = new FfiConverterTypeHwDictationKind();
+
+    public override HwDictationKind Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(HwDictationKind), value)) {
+            return (HwDictationKind)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwDictationKind.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwDictationKind value) {
+        return 4;
+    }
+
+    public override void Write(HwDictationKind value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
+    }
+}
+
+
+
+
+
+
+
+internal enum HwDictationPhase: int {
+    
+    Idle,
+    Starting,
+    Recording,
+    Stopping,
+    CheckingSpeech,
+    Transcribing,
+    PostProcessing,
+    Inserting,
+    Saving
+}
+
+class FfiConverterTypeHwDictationPhase: FfiConverterRustBuffer<HwDictationPhase> {
+    public static FfiConverterTypeHwDictationPhase INSTANCE = new FfiConverterTypeHwDictationPhase();
+
+    public override HwDictationPhase Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(HwDictationPhase), value)) {
+            return (HwDictationPhase)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwDictationPhase.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwDictationPhase value) {
+        return 4;
+    }
+
+    public override void Write(HwDictationPhase value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
 /// The rule that failed. Mirrors `l::EndpointIssue`.
 /// </summary>
 internal enum HwEndpointIssue: int {
@@ -18475,6 +18992,99 @@ class FfiConverterOptionalTypeSttVendorGroup: FfiConverterRustBuffer<SttVendorGr
 
 
 
+class FfiConverterOptionalTypeHwDictationError: FfiConverterRustBuffer<HwDictationError?> {
+    public static FfiConverterOptionalTypeHwDictationError INSTANCE = new FfiConverterOptionalTypeHwDictationError();
+
+    public override HwDictationError? Read(BigEndianStream stream) {
+        if (stream.ReadByte() == 0) {
+            return null;
+        }
+        return FfiConverterTypeHwDictationError.INSTANCE.Read(stream);
+    }
+
+    public override int AllocationSize(HwDictationError? value) {
+        if (value == null) {
+            return 1;
+        } else {
+            return 1 + FfiConverterTypeHwDictationError.INSTANCE.AllocationSize((HwDictationError)value);
+        }
+    }
+
+    public override void Write(HwDictationError? value, BigEndianStream stream) {
+        if (value == null) {
+            stream.WriteByte(0);
+        } else {
+            stream.WriteByte(1);
+            FfiConverterTypeHwDictationError.INSTANCE.Write((HwDictationError)value, stream);
+        }
+    }
+}
+
+
+
+
+class FfiConverterOptionalTypeHwDictationEvent: FfiConverterRustBuffer<HwDictationEvent?> {
+    public static FfiConverterOptionalTypeHwDictationEvent INSTANCE = new FfiConverterOptionalTypeHwDictationEvent();
+
+    public override HwDictationEvent? Read(BigEndianStream stream) {
+        if (stream.ReadByte() == 0) {
+            return null;
+        }
+        return FfiConverterTypeHwDictationEvent.INSTANCE.Read(stream);
+    }
+
+    public override int AllocationSize(HwDictationEvent? value) {
+        if (value == null) {
+            return 1;
+        } else {
+            return 1 + FfiConverterTypeHwDictationEvent.INSTANCE.AllocationSize((HwDictationEvent)value);
+        }
+    }
+
+    public override void Write(HwDictationEvent? value, BigEndianStream stream) {
+        if (value == null) {
+            stream.WriteByte(0);
+        } else {
+            stream.WriteByte(1);
+            FfiConverterTypeHwDictationEvent.INSTANCE.Write((HwDictationEvent)value, stream);
+        }
+    }
+}
+
+
+
+
+class FfiConverterOptionalTypeHwDictationPhase: FfiConverterRustBuffer<HwDictationPhase?> {
+    public static FfiConverterOptionalTypeHwDictationPhase INSTANCE = new FfiConverterOptionalTypeHwDictationPhase();
+
+    public override HwDictationPhase? Read(BigEndianStream stream) {
+        if (stream.ReadByte() == 0) {
+            return null;
+        }
+        return FfiConverterTypeHwDictationPhase.INSTANCE.Read(stream);
+    }
+
+    public override int AllocationSize(HwDictationPhase? value) {
+        if (value == null) {
+            return 1;
+        } else {
+            return 1 + FfiConverterTypeHwDictationPhase.INSTANCE.AllocationSize((HwDictationPhase)value);
+        }
+    }
+
+    public override void Write(HwDictationPhase? value, BigEndianStream stream) {
+        if (value == null) {
+            stream.WriteByte(0);
+        } else {
+            stream.WriteByte(1);
+            FfiConverterTypeHwDictationPhase.INSTANCE.Write((HwDictationPhase)value, stream);
+        }
+    }
+}
+
+
+
+
 class FfiConverterOptionalTypeHwEndpointIssue: FfiConverterRustBuffer<HwEndpointIssue?> {
     public static FfiConverterOptionalTypeHwEndpointIssue INSTANCE = new FfiConverterOptionalTypeHwEndpointIssue();
 
@@ -18988,6 +19598,48 @@ class FfiConverterSequenceTypeHwBlock: FfiConverterRustBuffer<List<HwBlock>> {
 
         stream.WriteInt(value.Count);
         var writerFn = FfiConverterTypeHwBlock.INSTANCE.Write;
+        value.ForEach(item => writerFn(item, stream));
+    }
+}
+
+
+
+
+class FfiConverterSequenceTypeHwDictationEffect: FfiConverterRustBuffer<List<HwDictationEffect>> {
+    public static FfiConverterSequenceTypeHwDictationEffect INSTANCE = new FfiConverterSequenceTypeHwDictationEffect();
+
+    public override List<HwDictationEffect> Read(BigEndianStream stream) {
+        var length = stream.ReadInt();
+        var result = new List<HwDictationEffect>(length);
+        var readFn = FfiConverterTypeHwDictationEffect.INSTANCE.Read;
+        for (int i = 0; i < length; i++) {
+            result.Add(readFn(stream));
+        }
+        return result;
+    }
+
+    public override int AllocationSize(List<HwDictationEffect> value) {
+        var sizeForLength = 4;
+
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            return sizeForLength;
+        }
+
+        var allocationSizeFn = FfiConverterTypeHwDictationEffect.INSTANCE.AllocationSize;
+        var sizeForItems = value.Sum(item => allocationSizeFn(item));
+        return sizeForLength + sizeForItems;
+    }
+
+    public override void Write(List<HwDictationEffect> value, BigEndianStream stream) {
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            stream.WriteInt(0);
+            return;
+        }
+
+        stream.WriteInt(value.Count);
+        var writerFn = FfiConverterTypeHwDictationEffect.INSTANCE.Write;
         value.ForEach(item => writerFn(item, stream));
     }
 }
@@ -20983,6 +21635,85 @@ internal static class HyperwhisperCoreMethods {
         return FfiConverterTypeHwTranscript.INSTANCE.Lift(
     _UniffiHelpers.RustCallWithError(FfiConverterTypeHwTranscriptionError.INSTANCE, (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_hyperwhisper_core_fn_func_deepgram_parse_transcribe_response(FfiConverterTypeHttpResponse.INSTANCE.Lower(@resp), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The defaults the vectors assume: streaming on, sounds on, no minimum
+    /// length, no post-processing, insertion on, no speech check.
+    /// </summary>
+    public static HwDictationConfig DictationDefaultConfig() {
+        return FfiConverterTypeHwDictationConfig.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_dictation_default_config( ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// An effect's wire name: `show_error:<error>` for errors, the action otherwise.
+    /// </summary>
+    public static string DictationEffectWireName(HwDictationEffect @effect) {
+        return FfiConverterString.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_dictation_effect_wire_name(FfiConverterTypeHwDictationEffect.INSTANCE.Lower(@effect), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The event a vector names (`toggle_down`, `transcription_empty`, ...), or
+    /// `None` for an unknown name.
+    /// </summary>
+    public static HwDictationEvent? DictationEventFromWire(string @name) {
+        return FfiConverterOptionalTypeHwDictationEvent.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_dictation_event_from_wire(FfiConverterString.INSTANCE.Lower(@name), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The resting state: `Idle`, nothing held.
+    /// </summary>
+    public static HwDictationState DictationInitialState() {
+        return FfiConverterTypeHwDictationState.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_dictation_initial_state( ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The phase a vector names, or `None` for an unknown name.
+    /// </summary>
+    public static HwDictationPhase? DictationPhaseFromWire(string @name) {
+        return FfiConverterOptionalTypeHwDictationPhase.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_dictation_phase_from_wire(FfiConverterString.INSTANCE.Lower(@name), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// A phase's wire name (`idle`, `post_processing`, ...).
+    /// </summary>
+    public static string DictationPhaseWireName(HwDictationPhase @phase) {
+        return FfiConverterString.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_dictation_phase_wire_name(FfiConverterTypeHwDictationPhase.INSTANCE.Lower(@phase), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// Advance the coordinator by one event. See `hw_input::dictation::step`.
+    /// </summary>
+    public static HwDictationStep DictationStep(HwDictationState @state, HwDictationConfig @config, HwDictationEvent @event, ulong @nowMs) {
+        return FfiConverterTypeHwDictationStep.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_dictation_step(FfiConverterTypeHwDictationState.INSTANCE.Lower(@state), FfiConverterTypeHwDictationConfig.INSTANCE.Lower(@config), FfiConverterTypeHwDictationEvent.INSTANCE.Lower(@event), FfiConverterUInt64.INSTANCE.Lower(@nowMs), ref _status)
 ));
     }
 

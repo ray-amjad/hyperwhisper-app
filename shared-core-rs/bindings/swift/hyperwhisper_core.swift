@@ -3876,6 +3876,370 @@ public func FfiConverterTypeHwDefaultModePlan_lower(_ value: HwDefaultModePlan) 
 
 
 /**
+ * Mirrors `dictation::DictationConfig`.
+ */
+public struct HwDictationConfig {
+    public var streamingEnabled: Bool
+    public var soundEffects: Bool
+    public var minRecordingMs: UInt64
+    public var postProcess: Bool
+    public var insertText: Bool
+    public var speechCheck: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(streamingEnabled: Bool, soundEffects: Bool, minRecordingMs: UInt64, postProcess: Bool, insertText: Bool, speechCheck: Bool) {
+        self.streamingEnabled = streamingEnabled
+        self.soundEffects = soundEffects
+        self.minRecordingMs = minRecordingMs
+        self.postProcess = postProcess
+        self.insertText = insertText
+        self.speechCheck = speechCheck
+    }
+}
+
+
+
+extension HwDictationConfig: Equatable, Hashable {
+    public static func ==(lhs: HwDictationConfig, rhs: HwDictationConfig) -> Bool {
+        if lhs.streamingEnabled != rhs.streamingEnabled {
+            return false
+        }
+        if lhs.soundEffects != rhs.soundEffects {
+            return false
+        }
+        if lhs.minRecordingMs != rhs.minRecordingMs {
+            return false
+        }
+        if lhs.postProcess != rhs.postProcess {
+            return false
+        }
+        if lhs.insertText != rhs.insertText {
+            return false
+        }
+        if lhs.speechCheck != rhs.speechCheck {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(streamingEnabled)
+        hasher.combine(soundEffects)
+        hasher.combine(minRecordingMs)
+        hasher.combine(postProcess)
+        hasher.combine(insertText)
+        hasher.combine(speechCheck)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwDictationConfig: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwDictationConfig {
+        return
+            try HwDictationConfig(
+                streamingEnabled: FfiConverterBool.read(from: &buf), 
+                soundEffects: FfiConverterBool.read(from: &buf), 
+                minRecordingMs: FfiConverterUInt64.read(from: &buf), 
+                postProcess: FfiConverterBool.read(from: &buf), 
+                insertText: FfiConverterBool.read(from: &buf), 
+                speechCheck: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwDictationConfig, into buf: inout [UInt8]) {
+        FfiConverterBool.write(value.streamingEnabled, into: &buf)
+        FfiConverterBool.write(value.soundEffects, into: &buf)
+        FfiConverterUInt64.write(value.minRecordingMs, into: &buf)
+        FfiConverterBool.write(value.postProcess, into: &buf)
+        FfiConverterBool.write(value.insertText, into: &buf)
+        FfiConverterBool.write(value.speechCheck, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwDictationConfig_lift(_ buf: RustBuffer) throws -> HwDictationConfig {
+    return try FfiConverterTypeHwDictationConfig.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwDictationConfig_lower(_ value: HwDictationConfig) -> RustBuffer {
+    return FfiConverterTypeHwDictationConfig.lower(value)
+}
+
+
+public struct HwDictationEffect {
+    public var action: HwDictationAction
+    /**
+     * Set exactly when `action` is `ShowError`.
+     */
+    public var error: HwDictationError?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(action: HwDictationAction, 
+        /**
+         * Set exactly when `action` is `ShowError`.
+         */error: HwDictationError?) {
+        self.action = action
+        self.error = error
+    }
+}
+
+
+
+extension HwDictationEffect: Equatable, Hashable {
+    public static func ==(lhs: HwDictationEffect, rhs: HwDictationEffect) -> Bool {
+        if lhs.action != rhs.action {
+            return false
+        }
+        if lhs.error != rhs.error {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(action)
+        hasher.combine(error)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwDictationEffect: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwDictationEffect {
+        return
+            try HwDictationEffect(
+                action: FfiConverterTypeHwDictationAction.read(from: &buf), 
+                error: FfiConverterOptionTypeHwDictationError.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwDictationEffect, into buf: inout [UInt8]) {
+        FfiConverterTypeHwDictationAction.write(value.action, into: &buf)
+        FfiConverterOptionTypeHwDictationError.write(value.error, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwDictationEffect_lift(_ buf: RustBuffer) throws -> HwDictationEffect {
+    return try FfiConverterTypeHwDictationEffect.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwDictationEffect_lower(_ value: HwDictationEffect) -> RustBuffer {
+    return FfiConverterTypeHwDictationEffect.lower(value)
+}
+
+
+/**
+ * Mirrors `dictation::DictationState`. See the leaf type for each field.
+ */
+public struct HwDictationState {
+    public var phase: HwDictationPhase
+    public var kind: HwDictationKind
+    public var toggleHeld: Bool
+    public var streamLost: Bool
+    public var stopPending: Bool
+    public var recordingStartedMs: UInt64?
+    public var postProcess: Bool
+    public var insertText: Bool
+    public var speechCheck: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(phase: HwDictationPhase, kind: HwDictationKind, toggleHeld: Bool, streamLost: Bool, stopPending: Bool, recordingStartedMs: UInt64?, postProcess: Bool, insertText: Bool, speechCheck: Bool) {
+        self.phase = phase
+        self.kind = kind
+        self.toggleHeld = toggleHeld
+        self.streamLost = streamLost
+        self.stopPending = stopPending
+        self.recordingStartedMs = recordingStartedMs
+        self.postProcess = postProcess
+        self.insertText = insertText
+        self.speechCheck = speechCheck
+    }
+}
+
+
+
+extension HwDictationState: Equatable, Hashable {
+    public static func ==(lhs: HwDictationState, rhs: HwDictationState) -> Bool {
+        if lhs.phase != rhs.phase {
+            return false
+        }
+        if lhs.kind != rhs.kind {
+            return false
+        }
+        if lhs.toggleHeld != rhs.toggleHeld {
+            return false
+        }
+        if lhs.streamLost != rhs.streamLost {
+            return false
+        }
+        if lhs.stopPending != rhs.stopPending {
+            return false
+        }
+        if lhs.recordingStartedMs != rhs.recordingStartedMs {
+            return false
+        }
+        if lhs.postProcess != rhs.postProcess {
+            return false
+        }
+        if lhs.insertText != rhs.insertText {
+            return false
+        }
+        if lhs.speechCheck != rhs.speechCheck {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(phase)
+        hasher.combine(kind)
+        hasher.combine(toggleHeld)
+        hasher.combine(streamLost)
+        hasher.combine(stopPending)
+        hasher.combine(recordingStartedMs)
+        hasher.combine(postProcess)
+        hasher.combine(insertText)
+        hasher.combine(speechCheck)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwDictationState: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwDictationState {
+        return
+            try HwDictationState(
+                phase: FfiConverterTypeHwDictationPhase.read(from: &buf), 
+                kind: FfiConverterTypeHwDictationKind.read(from: &buf), 
+                toggleHeld: FfiConverterBool.read(from: &buf), 
+                streamLost: FfiConverterBool.read(from: &buf), 
+                stopPending: FfiConverterBool.read(from: &buf), 
+                recordingStartedMs: FfiConverterOptionUInt64.read(from: &buf), 
+                postProcess: FfiConverterBool.read(from: &buf), 
+                insertText: FfiConverterBool.read(from: &buf), 
+                speechCheck: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwDictationState, into buf: inout [UInt8]) {
+        FfiConverterTypeHwDictationPhase.write(value.phase, into: &buf)
+        FfiConverterTypeHwDictationKind.write(value.kind, into: &buf)
+        FfiConverterBool.write(value.toggleHeld, into: &buf)
+        FfiConverterBool.write(value.streamLost, into: &buf)
+        FfiConverterBool.write(value.stopPending, into: &buf)
+        FfiConverterOptionUInt64.write(value.recordingStartedMs, into: &buf)
+        FfiConverterBool.write(value.postProcess, into: &buf)
+        FfiConverterBool.write(value.insertText, into: &buf)
+        FfiConverterBool.write(value.speechCheck, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwDictationState_lift(_ buf: RustBuffer) throws -> HwDictationState {
+    return try FfiConverterTypeHwDictationState.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwDictationState_lower(_ value: HwDictationState) -> RustBuffer {
+    return FfiConverterTypeHwDictationState.lower(value)
+}
+
+
+public struct HwDictationStep {
+    public var state: HwDictationState
+    public var effects: [HwDictationEffect]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(state: HwDictationState, effects: [HwDictationEffect]) {
+        self.state = state
+        self.effects = effects
+    }
+}
+
+
+
+extension HwDictationStep: Equatable, Hashable {
+    public static func ==(lhs: HwDictationStep, rhs: HwDictationStep) -> Bool {
+        if lhs.state != rhs.state {
+            return false
+        }
+        if lhs.effects != rhs.effects {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(state)
+        hasher.combine(effects)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwDictationStep: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwDictationStep {
+        return
+            try HwDictationStep(
+                state: FfiConverterTypeHwDictationState.read(from: &buf), 
+                effects: FfiConverterSequenceTypeHwDictationEffect.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwDictationStep, into buf: inout [UInt8]) {
+        FfiConverterTypeHwDictationState.write(value.state, into: &buf)
+        FfiConverterSequenceTypeHwDictationEffect.write(value.effects, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwDictationStep_lift(_ buf: RustBuffer) throws -> HwDictationStep {
+    return try FfiConverterTypeHwDictationStep.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwDictationStep_lower(_ value: HwDictationStep) -> RustBuffer {
+    return FfiConverterTypeHwDictationStep.lower(value)
+}
+
+
+/**
  * The verdict on one custom endpoint. Mirrors `l::EndpointVerdict`.
  *
  * `url` is the single check a runtime caller needs: **empty means do not call
@@ -13015,6 +13379,744 @@ extension HwDefaultFlagChange: Equatable, Hashable {}
 // Note that we don't yet support `indirect` for enums.
 // See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
 /**
+ * One action the head performs. `ShowError` is the only one with a payload,
+ * so it is a separate field rather than an enum with data: every head can
+ * switch on `action` alone.
+ */
+
+public enum HwDictationAction {
+    
+    case startBatch
+    case startStreaming
+    case cancelStart
+    case stopRecording
+    case requestCancel
+    case discardRecording
+    case checkSpeech
+    case transcribe
+    case finalizeStream
+    case postProcess
+    case insertRaw
+    case insertPostProcessed
+    case saveCompleted
+    case saveFailed
+    case showCompleted
+    case showError
+    case playStartSound
+    case playStopSound
+    case resetPushToTalk
+    case changeMode
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwDictationAction: FfiConverterRustBuffer {
+    typealias SwiftType = HwDictationAction
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwDictationAction {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .startBatch
+        
+        case 2: return .startStreaming
+        
+        case 3: return .cancelStart
+        
+        case 4: return .stopRecording
+        
+        case 5: return .requestCancel
+        
+        case 6: return .discardRecording
+        
+        case 7: return .checkSpeech
+        
+        case 8: return .transcribe
+        
+        case 9: return .finalizeStream
+        
+        case 10: return .postProcess
+        
+        case 11: return .insertRaw
+        
+        case 12: return .insertPostProcessed
+        
+        case 13: return .saveCompleted
+        
+        case 14: return .saveFailed
+        
+        case 15: return .showCompleted
+        
+        case 16: return .showError
+        
+        case 17: return .playStartSound
+        
+        case 18: return .playStopSound
+        
+        case 19: return .resetPushToTalk
+        
+        case 20: return .changeMode
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwDictationAction, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .startBatch:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .startStreaming:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .cancelStart:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .stopRecording:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .requestCancel:
+            writeInt(&buf, Int32(5))
+        
+        
+        case .discardRecording:
+            writeInt(&buf, Int32(6))
+        
+        
+        case .checkSpeech:
+            writeInt(&buf, Int32(7))
+        
+        
+        case .transcribe:
+            writeInt(&buf, Int32(8))
+        
+        
+        case .finalizeStream:
+            writeInt(&buf, Int32(9))
+        
+        
+        case .postProcess:
+            writeInt(&buf, Int32(10))
+        
+        
+        case .insertRaw:
+            writeInt(&buf, Int32(11))
+        
+        
+        case .insertPostProcessed:
+            writeInt(&buf, Int32(12))
+        
+        
+        case .saveCompleted:
+            writeInt(&buf, Int32(13))
+        
+        
+        case .saveFailed:
+            writeInt(&buf, Int32(14))
+        
+        
+        case .showCompleted:
+            writeInt(&buf, Int32(15))
+        
+        
+        case .showError:
+            writeInt(&buf, Int32(16))
+        
+        
+        case .playStartSound:
+            writeInt(&buf, Int32(17))
+        
+        
+        case .playStopSound:
+            writeInt(&buf, Int32(18))
+        
+        
+        case .resetPushToTalk:
+            writeInt(&buf, Int32(19))
+        
+        
+        case .changeMode:
+            writeInt(&buf, Int32(20))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwDictationAction_lift(_ buf: RustBuffer) throws -> HwDictationAction {
+    return try FfiConverterTypeHwDictationAction.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwDictationAction_lower(_ value: HwDictationAction) -> RustBuffer {
+    return FfiConverterTypeHwDictationAction.lower(value)
+}
+
+
+
+extension HwDictationAction: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+
+public enum HwDictationError {
+    
+    case batchWhileStreamingStarting
+    case batchWhileStreaming
+    case streamingWhileBatch
+    case streamingDisabled
+    case startFailed
+    case stopFailed
+    case noSpeech
+    case transcriptionFailed
+    case historySaveFailed
+    case recordingDurationLimit
+    case streamingDurationLimit
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwDictationError: FfiConverterRustBuffer {
+    typealias SwiftType = HwDictationError
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwDictationError {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .batchWhileStreamingStarting
+        
+        case 2: return .batchWhileStreaming
+        
+        case 3: return .streamingWhileBatch
+        
+        case 4: return .streamingDisabled
+        
+        case 5: return .startFailed
+        
+        case 6: return .stopFailed
+        
+        case 7: return .noSpeech
+        
+        case 8: return .transcriptionFailed
+        
+        case 9: return .historySaveFailed
+        
+        case 10: return .recordingDurationLimit
+        
+        case 11: return .streamingDurationLimit
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwDictationError, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .batchWhileStreamingStarting:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .batchWhileStreaming:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .streamingWhileBatch:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .streamingDisabled:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .startFailed:
+            writeInt(&buf, Int32(5))
+        
+        
+        case .stopFailed:
+            writeInt(&buf, Int32(6))
+        
+        
+        case .noSpeech:
+            writeInt(&buf, Int32(7))
+        
+        
+        case .transcriptionFailed:
+            writeInt(&buf, Int32(8))
+        
+        
+        case .historySaveFailed:
+            writeInt(&buf, Int32(9))
+        
+        
+        case .recordingDurationLimit:
+            writeInt(&buf, Int32(10))
+        
+        
+        case .streamingDurationLimit:
+            writeInt(&buf, Int32(11))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwDictationError_lift(_ buf: RustBuffer) throws -> HwDictationError {
+    return try FfiConverterTypeHwDictationError.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwDictationError_lower(_ value: HwDictationError) -> RustBuffer {
+    return FfiConverterTypeHwDictationError.lower(value)
+}
+
+
+
+extension HwDictationError: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+
+public enum HwDictationEvent {
+    
+    case toggleDown
+    case toggleUp
+    case streamingDown
+    case cancelPressed
+    case pttDown
+    case pttUp
+    case pttInterfered
+    case changeModePressed
+    case recordingStarted
+    case recordingStartFailed
+    case startCancelled
+    case liveStreamEnded
+    case durationLimitReached
+    case recordingStopped
+    case recordingStopFailed
+    case speechDetected
+    case noSpeechDetected
+    case transcriptionSucceeded
+    case transcriptionEmpty
+    case transcriptionFailed
+    case transcriptionCancelled
+    case postProcessSucceeded
+    case postProcessFailed
+    case insertFinished
+    case historySaved
+    case historySaveFailed
+    case cancelled
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwDictationEvent: FfiConverterRustBuffer {
+    typealias SwiftType = HwDictationEvent
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwDictationEvent {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .toggleDown
+        
+        case 2: return .toggleUp
+        
+        case 3: return .streamingDown
+        
+        case 4: return .cancelPressed
+        
+        case 5: return .pttDown
+        
+        case 6: return .pttUp
+        
+        case 7: return .pttInterfered
+        
+        case 8: return .changeModePressed
+        
+        case 9: return .recordingStarted
+        
+        case 10: return .recordingStartFailed
+        
+        case 11: return .startCancelled
+        
+        case 12: return .liveStreamEnded
+        
+        case 13: return .durationLimitReached
+        
+        case 14: return .recordingStopped
+        
+        case 15: return .recordingStopFailed
+        
+        case 16: return .speechDetected
+        
+        case 17: return .noSpeechDetected
+        
+        case 18: return .transcriptionSucceeded
+        
+        case 19: return .transcriptionEmpty
+        
+        case 20: return .transcriptionFailed
+        
+        case 21: return .transcriptionCancelled
+        
+        case 22: return .postProcessSucceeded
+        
+        case 23: return .postProcessFailed
+        
+        case 24: return .insertFinished
+        
+        case 25: return .historySaved
+        
+        case 26: return .historySaveFailed
+        
+        case 27: return .cancelled
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwDictationEvent, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .toggleDown:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .toggleUp:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .streamingDown:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .cancelPressed:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .pttDown:
+            writeInt(&buf, Int32(5))
+        
+        
+        case .pttUp:
+            writeInt(&buf, Int32(6))
+        
+        
+        case .pttInterfered:
+            writeInt(&buf, Int32(7))
+        
+        
+        case .changeModePressed:
+            writeInt(&buf, Int32(8))
+        
+        
+        case .recordingStarted:
+            writeInt(&buf, Int32(9))
+        
+        
+        case .recordingStartFailed:
+            writeInt(&buf, Int32(10))
+        
+        
+        case .startCancelled:
+            writeInt(&buf, Int32(11))
+        
+        
+        case .liveStreamEnded:
+            writeInt(&buf, Int32(12))
+        
+        
+        case .durationLimitReached:
+            writeInt(&buf, Int32(13))
+        
+        
+        case .recordingStopped:
+            writeInt(&buf, Int32(14))
+        
+        
+        case .recordingStopFailed:
+            writeInt(&buf, Int32(15))
+        
+        
+        case .speechDetected:
+            writeInt(&buf, Int32(16))
+        
+        
+        case .noSpeechDetected:
+            writeInt(&buf, Int32(17))
+        
+        
+        case .transcriptionSucceeded:
+            writeInt(&buf, Int32(18))
+        
+        
+        case .transcriptionEmpty:
+            writeInt(&buf, Int32(19))
+        
+        
+        case .transcriptionFailed:
+            writeInt(&buf, Int32(20))
+        
+        
+        case .transcriptionCancelled:
+            writeInt(&buf, Int32(21))
+        
+        
+        case .postProcessSucceeded:
+            writeInt(&buf, Int32(22))
+        
+        
+        case .postProcessFailed:
+            writeInt(&buf, Int32(23))
+        
+        
+        case .insertFinished:
+            writeInt(&buf, Int32(24))
+        
+        
+        case .historySaved:
+            writeInt(&buf, Int32(25))
+        
+        
+        case .historySaveFailed:
+            writeInt(&buf, Int32(26))
+        
+        
+        case .cancelled:
+            writeInt(&buf, Int32(27))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwDictationEvent_lift(_ buf: RustBuffer) throws -> HwDictationEvent {
+    return try FfiConverterTypeHwDictationEvent.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwDictationEvent_lower(_ value: HwDictationEvent) -> RustBuffer {
+    return FfiConverterTypeHwDictationEvent.lower(value)
+}
+
+
+
+extension HwDictationEvent: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+
+public enum HwDictationKind {
+    
+    case batch
+    case streaming
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwDictationKind: FfiConverterRustBuffer {
+    typealias SwiftType = HwDictationKind
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwDictationKind {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .batch
+        
+        case 2: return .streaming
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwDictationKind, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .batch:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .streaming:
+            writeInt(&buf, Int32(2))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwDictationKind_lift(_ buf: RustBuffer) throws -> HwDictationKind {
+    return try FfiConverterTypeHwDictationKind.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwDictationKind_lower(_ value: HwDictationKind) -> RustBuffer {
+    return FfiConverterTypeHwDictationKind.lower(value)
+}
+
+
+
+extension HwDictationKind: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+
+public enum HwDictationPhase {
+    
+    case idle
+    case starting
+    case recording
+    case stopping
+    case checkingSpeech
+    case transcribing
+    case postProcessing
+    case inserting
+    case saving
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwDictationPhase: FfiConverterRustBuffer {
+    typealias SwiftType = HwDictationPhase
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwDictationPhase {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .idle
+        
+        case 2: return .starting
+        
+        case 3: return .recording
+        
+        case 4: return .stopping
+        
+        case 5: return .checkingSpeech
+        
+        case 6: return .transcribing
+        
+        case 7: return .postProcessing
+        
+        case 8: return .inserting
+        
+        case 9: return .saving
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwDictationPhase, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .idle:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .starting:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .recording:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .stopping:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .checkingSpeech:
+            writeInt(&buf, Int32(5))
+        
+        
+        case .transcribing:
+            writeInt(&buf, Int32(6))
+        
+        
+        case .postProcessing:
+            writeInt(&buf, Int32(7))
+        
+        
+        case .inserting:
+            writeInt(&buf, Int32(8))
+        
+        
+        case .saving:
+            writeInt(&buf, Int32(9))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwDictationPhase_lift(_ buf: RustBuffer) throws -> HwDictationPhase {
+    return try FfiConverterTypeHwDictationPhase.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwDictationPhase_lower(_ value: HwDictationPhase) -> RustBuffer {
+    return FfiConverterTypeHwDictationPhase.lower(value)
+}
+
+
+
+extension HwDictationPhase: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
  * The rule that failed. Mirrors `l::EndpointIssue`.
  */
 
@@ -19224,6 +20326,78 @@ fileprivate struct FfiConverterOptionTypeSttVendorGroup: FfiConverterRustBuffer 
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeHwDictationError: FfiConverterRustBuffer {
+    typealias SwiftType = HwDictationError?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeHwDictationError.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeHwDictationError.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeHwDictationEvent: FfiConverterRustBuffer {
+    typealias SwiftType = HwDictationEvent?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeHwDictationEvent.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeHwDictationEvent.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeHwDictationPhase: FfiConverterRustBuffer {
+    typealias SwiftType = HwDictationPhase?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeHwDictationPhase.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeHwDictationPhase.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeHwEndpointIssue: FfiConverterRustBuffer {
     typealias SwiftType = HwEndpointIssue?
 
@@ -19581,6 +20755,31 @@ fileprivate struct FfiConverterSequenceTypeHwBlock: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeHwBlock.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeHwDictationEffect: FfiConverterRustBuffer {
+    typealias SwiftType = [HwDictationEffect]
+
+    public static func write(_ value: [HwDictationEffect], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeHwDictationEffect.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [HwDictationEffect] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [HwDictationEffect]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeHwDictationEffect.read(from: &buf))
         }
         return seq
     }
@@ -21021,6 +22220,79 @@ public func deepgramParseTranscribeResponse(resp: HttpResponse)throws  -> HwTran
     return try  FfiConverterTypeHwTranscript.lift(try rustCallWithError(FfiConverterTypeHwTranscriptionError.lift) {
     uniffi_hyperwhisper_core_fn_func_deepgram_parse_transcribe_response(
         FfiConverterTypeHttpResponse.lower(resp),$0
+    )
+})
+}
+/**
+ * The defaults the vectors assume: streaming on, sounds on, no minimum
+ * length, no post-processing, insertion on, no speech check.
+ */
+public func dictationDefaultConfig() -> HwDictationConfig {
+    return try!  FfiConverterTypeHwDictationConfig.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_dictation_default_config($0
+    )
+})
+}
+/**
+ * An effect's wire name: `show_error:<error>` for errors, the action otherwise.
+ */
+public func dictationEffectWireName(effect: HwDictationEffect) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_dictation_effect_wire_name(
+        FfiConverterTypeHwDictationEffect.lower(effect),$0
+    )
+})
+}
+/**
+ * The event a vector names (`toggle_down`, `transcription_empty`, ...), or
+ * `None` for an unknown name.
+ */
+public func dictationEventFromWire(name: String) -> HwDictationEvent? {
+    return try!  FfiConverterOptionTypeHwDictationEvent.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_dictation_event_from_wire(
+        FfiConverterString.lower(name),$0
+    )
+})
+}
+/**
+ * The resting state: `Idle`, nothing held.
+ */
+public func dictationInitialState() -> HwDictationState {
+    return try!  FfiConverterTypeHwDictationState.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_dictation_initial_state($0
+    )
+})
+}
+/**
+ * The phase a vector names, or `None` for an unknown name.
+ */
+public func dictationPhaseFromWire(name: String) -> HwDictationPhase? {
+    return try!  FfiConverterOptionTypeHwDictationPhase.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_dictation_phase_from_wire(
+        FfiConverterString.lower(name),$0
+    )
+})
+}
+/**
+ * A phase's wire name (`idle`, `post_processing`, ...).
+ */
+public func dictationPhaseWireName(phase: HwDictationPhase) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_dictation_phase_wire_name(
+        FfiConverterTypeHwDictationPhase.lower(phase),$0
+    )
+})
+}
+/**
+ * Advance the coordinator by one event. See `hw_input::dictation::step`.
+ */
+public func dictationStep(state: HwDictationState, config: HwDictationConfig, event: HwDictationEvent, nowMs: UInt64) -> HwDictationStep {
+    return try!  FfiConverterTypeHwDictationStep.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_dictation_step(
+        FfiConverterTypeHwDictationState.lower(state),
+        FfiConverterTypeHwDictationConfig.lower(config),
+        FfiConverterTypeHwDictationEvent.lower(event),
+        FfiConverterUInt64.lower(nowMs),$0
     )
 })
 }
@@ -23544,6 +24816,27 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_func_deepgram_parse_transcribe_response() != 64361) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_dictation_default_config() != 40584) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_dictation_effect_wire_name() != 8785) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_dictation_event_from_wire() != 36155) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_dictation_initial_state() != 50137) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_dictation_phase_from_wire() != 24287) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_dictation_phase_wire_name() != 5256) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_dictation_step() != 33093) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_func_elevenlabs_build_transcribe_request() != 52242) {
