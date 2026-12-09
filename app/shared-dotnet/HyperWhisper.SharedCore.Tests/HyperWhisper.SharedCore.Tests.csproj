@@ -16,6 +16,8 @@
     <!-- The cloud attempt driver vectors (piece 11). -->
     <Content Include="../../../shared-conformance/cloud-attempt-vectors.json"
              Link="cloud-attempt-vectors.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../../shared-conformance/cloud-preflight-vectors.json"
+             Link="cloud-preflight-vectors.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../../shared-core-rs/target/x86_64-unknown-linux-gnu/release/libhyperwhisper_core.so"
              Condition="Exists('../../../shared-core-rs/target/x86_64-unknown-linux-gnu/release/libhyperwhisper_core.so')">
       <Link>libhyperwhisper_core.so</Link>

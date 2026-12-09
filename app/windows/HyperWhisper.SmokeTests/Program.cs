@@ -16519,6 +16519,81 @@ internal static class Program
                 Assert(RustRetry.MaxTimeoutAttempts == 2, $"timeout cap {RustRetry.MaxTimeoutAttempts}");
             });
 
+            // Replays shared-conformance/cloud-preflight-vectors.json (Rust-unification
+            // piece 11 part 2): the core's preflight plan and final error-kind map,
+            // plus the TranscriptionErrorCode Windows builds from each kind (the
+            // vector file's "windows" column). Linux replays the same file in
+            // HyperWhisper.SharedCore.Tests, macOS in RustRetryBudgetTests.swift,
+            // Rust in hw-core's tests/cloud_preflight_vectors.rs.
+            Run("cloud preflight and error kinds match shared-conformance vectors", () =>
+            {
+                var repoRoot = new DirectoryInfo(AppContext.BaseDirectory);
+                while (repoRoot is not null && !Directory.Exists(Path.Combine(repoRoot.FullName, "shared-conformance")))
+                    repoRoot = repoRoot.Parent;
+                Assert(repoRoot is not null, "shared-conformance not found above " + AppContext.BaseDirectory);
+                var vectorsPath = Path.Combine(repoRoot!.FullName, "shared-conformance", "cloud-preflight-vectors.json");
+                var mismatches = HyperWhisper.SharedCore.SharedCoreBridge.ReplayCloudPreflightVectors(
+                    File.ReadAllText(vectorsPath),
+                    "windows",
+                    (error, status, insufficient) =>
+                    {
+                        var ex = HyperWhisper.Services.Transcription.RustCoreMapping
+                            .MapTranscriptionError(error, "Deepgram", status, insufficient);
+                        Assert(ex.IsInsufficientCredits == (insufficient && error is uniffi.hyperwhisper_core.HwTranscriptionException.QuotaExceeded),
+                            $"IsInsufficientCredits {ex.IsInsufficientCredits}");
+                        return (ex.Code.ToString(), ex.HttpStatusCode, ex.RetryAfterSeconds);
+                    },
+                    reason => HyperWhisper.Services.Transcription.RustCoreMapping
+                        .PreflightException(reason, CloudTranscriptionProvider.Deepgram) switch
+                    {
+                        TranscriptionException te => te.Code.ToString(),
+                        var other => other.GetType().Name,
+                    });
+                Assert(mismatches.Count == 0, string.Join("; ", mismatches));
+            });
+
+            Run("GetConfiguredCloudProvider: preflight blocks a key provider with no key and None, not the account providers", () =>
+            {
+                using var factory = new HyperWhisper.Services.Transcription.TranscriptionProviderFactory(_ => null, httpHandler: null);
+                try
+                {
+                    factory.GetConfiguredCloudProvider(CloudTranscriptionProvider.Deepgram);
+                    Assert(false, "Deepgram with no key was not blocked");
+                }
+                catch (TranscriptionException ex)
+                {
+                    Assert(ex.Code == TranscriptionErrorCode.ApiKeyMissing, $"code {ex.Code}");
+                }
+                try
+                {
+                    factory.GetConfiguredCloudProvider(CloudTranscriptionProvider.None);
+                    Assert(false, "None was not blocked");
+                }
+                catch (ArgumentException)
+                {
+                }
+                Assert(factory.GetConfiguredCloudProvider(CloudTranscriptionProvider.MicrosoftAzureSpeech) is not null,
+                    "Azure MAI needs no API key");
+                // A removed provider's value (3) is still storable in a mode: it
+                // stays a key provider, and a missing key is ApiKeyMissing as before.
+                var removed = (CloudTranscriptionProvider)3;
+                Assert(removed.RequiresApiKey(), "a removed provider value must stay a key provider");
+                try
+                {
+                    factory.GetConfiguredCloudProvider(removed);
+                    Assert(false, "a removed provider with no key was not blocked");
+                }
+                catch (TranscriptionException ex)
+                {
+                    Assert(ex.Code == TranscriptionErrorCode.ApiKeyMissing, $"removed provider code {ex.Code}");
+                }
+                Assert(!CloudTranscriptionProvider.HyperWhisperCloud.RequiresApiKey()
+                    && !CloudTranscriptionProvider.GoogleSpeech.RequiresApiKey()
+                    && CloudTranscriptionProvider.Meta.RequiresApiKey()
+                    && !CloudTranscriptionProvider.None.RequiresApiKey(),
+                    "RequiresApiKey disagrees with the core's credential rule");
+            });
+
             Run("RustRetry caps the actual jittered sleep at the remaining budget", () =>
             {
                 var admitted = RustRetry.AdmittedSleepMs(
