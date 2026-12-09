@@ -186,6 +186,91 @@ internal static class Program
                     $"expected no LastSelectedModel: {output}");
             });
 
+            // Settings storage on the shared contract (Rust-unification piece 5): the
+            // real SettingsService, in a child process, against profiles on disk.
+            Run("settings storage: first launch migrates settings.json into settings.v2.json and leaves settings.json untouched", () =>
+            {
+                var profile = Path.Combine(tempRoot, "settings-storage-migrate");
+                Directory.CreateDirectory(profile);
+                var live = Path.Combine(profile, "settings.json");
+                var canonical = Path.Combine(profile, "settings.v2.json");
+                var legacy = SettingsStorageVector("windows migrate full profile");
+                File.WriteAllText(live, legacy);
+
+                var output = RunSettingsLoadProbeChild(profile, save: false);
+
+                // TypingSpeedWPM is stored as 55.0, LaunchMinimized as "yes": the rest
+                // of the file still loads.
+                Assert(output.Contains("TypingSpeedWPM=55"), $"the migrated profile lost TypingSpeedWPM: {output}");
+                Assert(output.Contains("LastSelectedModel=ggml-large-v3-turbo-q5_0.bin"), $"the migrated profile lost LastSelectedModel: {output}");
+                Assert(File.ReadAllText(live) == legacy, "loading rewrote settings.json");
+                Assert(File.Exists(canonical), "first launch did not write settings.v2.json");
+                var document = JsonNode.Parse(File.ReadAllText(canonical))!;
+                Assert(document["schemaVersion"]?.GetValue<int>() == 1 && document["platform"]?.GetValue<string>() == "windows",
+                    $"settings.v2.json is not a Windows schema-1 document: {document.ToJsonString()}");
+                Assert(document["values"]?["streaming.provider"]?.GetValue<string>() == "xai", "settings.v2.json lost the streaming provider");
+                Assert(document["extra"]?["SomeFutureWindowsKey"] is not null, "settings.v2.json dropped an unknown key");
+            });
+
+            Run("settings storage: a save writes both files, an older build reads settings.json, and its later change wins", () =>
+            {
+                var profile = Path.Combine(tempRoot, "settings-storage-rollback");
+                Directory.CreateDirectory(profile);
+                var live = Path.Combine(profile, "settings.json");
+                var canonical = Path.Combine(profile, "settings.v2.json");
+                File.WriteAllText(live, """{ "Version": 3, "TypingSpeedWPM": 60, "LastSelectedModel": "probe-rollback" }""");
+
+                RunSettingsLoadProbeChild(profile, save: true);
+
+                // What an older build reads: settings.json alone, in SettingsData's shape.
+                var oldView = JsonNode.Parse(File.ReadAllText(live))!;
+                Assert(oldView["TypingSpeedWPM"]?.GetValue<int>() == 61, $"settings.json does not hold the save: {oldView.ToJsonString()}");
+                Assert(oldView["LastSelectedModel"]?.GetValue<string>() == "probe-rollback", "settings.json lost LastSelectedModel");
+                var document = JsonNode.Parse(File.ReadAllText(canonical))!;
+                Assert(document["values"]?["advanced.typingSpeedWPM"]?.GetValue<int>() == 61, $"settings.v2.json does not hold the save: {document.ToJsonString()}");
+
+                // The older build changes settings.json only; this build must read that change.
+                oldView["TypingSpeedWPM"] = 77;
+                File.WriteAllText(live, oldView.ToJsonString());
+                var output = RunSettingsLoadProbeChild(profile, save: false);
+                Assert(output.Contains("TypingSpeedWPM=77"), $"the older build's change was lost: {output}");
+            });
+
+            Run("settings storage: a missing settings.json is read from settings.v2.json and written back", () =>
+            {
+                var profile = Path.Combine(tempRoot, "settings-storage-canonical-only");
+                Directory.CreateDirectory(profile);
+                var live = Path.Combine(profile, "settings.json");
+                File.WriteAllText(live, """{ "Version": 3, "TypingSpeedWPM": 70, "LastSelectedModel": "probe-canonical" }""");
+                RunSettingsLoadProbeChild(profile, save: true);
+                File.Delete(live);
+                File.Delete(live + ".bak");
+
+                var output = RunSettingsLoadProbeChild(profile, save: false);
+
+                Assert(output.Contains("TypingSpeedWPM=71") && output.Contains("LastSelectedModel=probe-canonical"),
+                    $"settings did not come from settings.v2.json: {output}");
+                var restored = JsonNode.Parse(File.ReadAllText(live))!;
+                Assert(restored["TypingSpeedWPM"]?.GetValue<int>() == 71, $"settings.json was not written back: {restored.ToJsonString()}");
+            });
+
+            Run("settings storage: a torn settings.json with no .bak keeps its readable members", () =>
+            {
+                var profile = Path.Combine(tempRoot, "settings-storage-torn");
+                Directory.CreateDirectory(profile);
+                var live = Path.Combine(profile, "settings.json");
+                File.WriteAllText(live, "{ \"Version\": 3, \"TypingSpeedWPM\": 66, \"LastSelectedModel\": \"probe-salvage\", \"AutoPasteEnabled\": tr");
+
+                var output = RunSettingsLoadProbeChild(profile, save: false);
+
+                Assert(output.Contains("TypingSpeedWPM=66") && output.Contains("LastSelectedModel=probe-salvage"),
+                    $"the readable members were not kept: {output}");
+                var restored = JsonNode.Parse(File.ReadAllText(live))!;
+                Assert(restored["LastSelectedModel"]?.GetValue<string>() == "probe-salvage", $"settings.json was not rewritten readable: {restored.ToJsonString()}");
+                Assert(File.ReadAllText(live + ".damaged").StartsWith("{ \"Version\": 3, \"TypingSpeedWPM\": 66", StringComparison.Ordinal),
+                    "the damaged settings.json bytes were not kept in settings.json.damaged");
+            });
+
             Run("RenderThreadFailureRecovery recovers once, reports once, and shows no dialog", () =>
             {
                 // #2549: WPF raised UCEERR_RENDERTHREADFAILURE on every repaint, and
@@ -3781,6 +3866,76 @@ internal static class Program
                     }
                 }
                 Assert(cases >= 14, $"only {cases} vocabulary import cases were checked");
+            });
+
+            // Replays shared-conformance/settings-storage-vectors.json (settings storage,
+            // hw_settings::document, Rust-unification piece 5) through THIS head's DLL:
+            // which file wins on load, the native view SettingsData reads, the document
+            // written on save, validate-on-write and registry defaults. The Linux
+            // harness (HyperWhisper.SettingsContract.Tests) and Rust run the same file.
+            Run("settings storage vectors replay through the Windows core", () =>
+            {
+                var vectors = JsonNode.Parse(File.ReadAllText(SettingsStorageVectorsPath()))!;
+                static HyperWhisper.SharedCore.PortableSettingPlatform Platform(JsonNode? n) => n!.GetValue<string>() switch
+                {
+                    "windows" => HyperWhisper.SharedCore.PortableSettingPlatform.Windows,
+                    "linux" => HyperWhisper.SharedCore.PortableSettingPlatform.Linux,
+                    _ => HyperWhisper.SharedCore.PortableSettingPlatform.Macos,
+                };
+                static string? Text(JsonNode? n) => n is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
+                static bool Same(JsonNode? a, JsonNode? b) => (a, b) switch
+                {
+                    (null, null) => true,
+                    (JsonObject x, JsonObject y) => x.Count == y.Count && x.All(p => y.ContainsKey(p.Key) && Same(p.Value, y[p.Key])),
+                    (JsonArray x, JsonArray y) => x.Count == y.Count && x.Zip(y).All(p => Same(p.First, p.Second)),
+                    (JsonValue x, JsonValue y) when x.GetValueKind() == JsonValueKind.Number && y.GetValueKind() == JsonValueKind.Number
+                        => x.GetValue<double>() == y.GetValue<double>(),
+                    (JsonValue x, JsonValue y) => x.ToJsonString() == y.ToJsonString(),
+                    _ => false,
+                };
+                var cases = 0;
+                foreach (var c in vectors["load"]!.AsArray())
+                {
+                    var name = c!["name"]!.GetValue<string>();
+                    var r = HyperWhisper.SharedCore.SharedCoreBridge.SettingsStorageLoad(
+                        Platform(c["platform"]), Text(c["canonicalText"]), Text(c["legacyText"]), Text(c["legacyBackupText"]));
+                    var e = c["expect"]!;
+                    var source = r.Source.ToString();
+                    Assert(char.ToLowerInvariant(source[0]) + source[1..] == e["source"]!.GetValue<string>(), $"load '{name}': source {r.Source}");
+                    Assert(r.WriteCanonical == e["writeCanonical"]!.GetValue<bool>() && r.RewriteLegacy == e["rewriteLegacy"]!.GetValue<bool>(), $"load '{name}': write flags");
+                    Assert(Same(JsonNode.Parse(r.DocumentJson), e["document"]), $"load '{name}': document {r.DocumentJson}");
+                    Assert(Same(JsonNode.Parse(r.NativeJson), e["native"]), $"load '{name}': native {r.NativeJson}");
+                    cases++;
+                }
+                foreach (var c in vectors["save"]!.AsArray())
+                {
+                    var name = c!["name"]!.GetValue<string>();
+                    JsonNode actual;
+                    try
+                    {
+                        var (document, _) = HyperWhisper.SharedCore.SharedCoreBridge.SettingsStorageSave(
+                            Platform(c["platform"]), Text(c["legacyText"])!, Text(c["previousDocument"]), c["carryUnknown"]!.GetValue<bool>());
+                        actual = new JsonObject { ["document"] = JsonNode.Parse(document) };
+                    }
+                    catch (InvalidOperationException)
+                    {
+                        actual = new JsonObject { ["error"] = new JsonObject { ["kind"] = "invalid" } };
+                    }
+                    Assert(Same(actual, c["expect"]), $"save '{name}': {actual.ToJsonString()}");
+                    cases++;
+                }
+                foreach (var c in vectors["patch"]!.AsArray())
+                {
+                    var name = c!["name"]!.GetValue<string>();
+                    var r = HyperWhisper.SharedCore.SharedCoreBridge.SettingsDocumentPatch(Text(c["document"])!, c["key"]!.GetValue<string>(), c["value"]?.DeepClone());
+                    var e = c["expect"]!;
+                    if (e["document"] is { } expected)
+                        Assert(r.Ok && Same(JsonNode.Parse(r.DocumentJson!), expected), $"patch '{name}': {r.DocumentJson ?? r.Message}");
+                    else
+                        Assert(!r.Ok && r.ErrorCode == e["error"]!["kind"]!.GetValue<string>(), $"patch '{name}': {r.ErrorCode} {r.Message}");
+                    cases++;
+                }
+                Assert(cases >= 35, $"only {cases} settings storage cases were checked");
             });
 
             // Replays shared-conformance/settings-contract-vectors.json (the shared
@@ -29109,6 +29264,23 @@ internal static class Program
     {
         if (!condition)
             throw new InvalidOperationException(message);
+    }
+
+    private static string SettingsStorageVectorsPath()
+    {
+        var repoRoot = new DirectoryInfo(AppContext.BaseDirectory);
+        while (repoRoot is not null && !Directory.Exists(Path.Combine(repoRoot.FullName, "shared-conformance")))
+            repoRoot = repoRoot.Parent;
+        Assert(repoRoot is not null, "shared-conformance not found above " + AppContext.BaseDirectory);
+        return Path.Combine(repoRoot!.FullName, "shared-conformance", "settings-storage-vectors.json");
+    }
+
+    /// <summary>The legacyText of a settings-storage load vector.</summary>
+    private static string SettingsStorageVector(string name)
+    {
+        var vectors = JsonNode.Parse(File.ReadAllText(SettingsStorageVectorsPath()))!;
+        var row = vectors["load"]!.AsArray().First(c => c!["name"]!.GetValue<string>() == name)!;
+        return row["legacyText"]!.GetValue<string>();
     }
 
     private const string SettingsLoadProbeEnvironmentVariable = "HYPERWHISPER_SMOKE_SETTINGS_LOAD_PROBE";

@@ -46,6 +46,7 @@
 
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used, clippy::indexing_slicing))]
 
+pub mod document;
 mod registry;
 
 pub use registry::REGISTRY;

@@ -7753,6 +7753,287 @@ public func FfiConverterTypeHwSettingSpelling_lower(_ value: HwSettingSpelling) 
 
 
 /**
+ * Something worth logging that did not stop a load or save.
+ */
+public struct HwSettingsDocumentIssue {
+    /**
+     * The native key, or "" for the file as a whole.
+     */
+    public var key: String
+    public var message: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * The native key, or "" for the file as a whole.
+         */key: String, message: String) {
+        self.key = key
+        self.message = message
+    }
+}
+
+
+
+extension HwSettingsDocumentIssue: Equatable, Hashable {
+    public static func ==(lhs: HwSettingsDocumentIssue, rhs: HwSettingsDocumentIssue) -> Bool {
+        if lhs.key != rhs.key {
+            return false
+        }
+        if lhs.message != rhs.message {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(key)
+        hasher.combine(message)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwSettingsDocumentIssue: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwSettingsDocumentIssue {
+        return
+            try HwSettingsDocumentIssue(
+                key: FfiConverterString.read(from: &buf), 
+                message: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwSettingsDocumentIssue, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.key, into: &buf)
+        FfiConverterString.write(value.message, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwSettingsDocumentIssue_lift(_ buf: RustBuffer) throws -> HwSettingsDocumentIssue {
+    return try FfiConverterTypeHwSettingsDocumentIssue.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwSettingsDocumentIssue_lower(_ value: HwSettingsDocumentIssue) -> RustBuffer {
+    return FfiConverterTypeHwSettingsDocumentIssue.lower(value)
+}
+
+
+/**
+ * The answer of [`settings_storage_load`].
+ */
+public struct HwSettingsStorageLoad {
+    public var source: HwSettingsLoadSource
+    /**
+     * The settings as a JSON object in the platform's own native shape
+     * (Windows `SettingsData`, the Linux `PortableSettingsService` map).
+     */
+    public var nativeJson: String
+    /**
+     * The canonical document, as JSON text.
+     */
+    public var documentJson: String
+    /**
+     * Write `document_json` to the canonical document file.
+     */
+    public var writeCanonical: Bool
+    /**
+     * The legacy file is missing or damaged: save normally (legacy file,
+     * then the document from [`settings_storage_save`]) so an older build
+     * finds the settings.
+     */
+    public var rewriteLegacy: Bool
+    public var issues: [HwSettingsDocumentIssue]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(source: HwSettingsLoadSource, 
+        /**
+         * The settings as a JSON object in the platform's own native shape
+         * (Windows `SettingsData`, the Linux `PortableSettingsService` map).
+         */nativeJson: String, 
+        /**
+         * The canonical document, as JSON text.
+         */documentJson: String, 
+        /**
+         * Write `document_json` to the canonical document file.
+         */writeCanonical: Bool, 
+        /**
+         * The legacy file is missing or damaged: save normally (legacy file,
+         * then the document from [`settings_storage_save`]) so an older build
+         * finds the settings.
+         */rewriteLegacy: Bool, issues: [HwSettingsDocumentIssue]) {
+        self.source = source
+        self.nativeJson = nativeJson
+        self.documentJson = documentJson
+        self.writeCanonical = writeCanonical
+        self.rewriteLegacy = rewriteLegacy
+        self.issues = issues
+    }
+}
+
+
+
+extension HwSettingsStorageLoad: Equatable, Hashable {
+    public static func ==(lhs: HwSettingsStorageLoad, rhs: HwSettingsStorageLoad) -> Bool {
+        if lhs.source != rhs.source {
+            return false
+        }
+        if lhs.nativeJson != rhs.nativeJson {
+            return false
+        }
+        if lhs.documentJson != rhs.documentJson {
+            return false
+        }
+        if lhs.writeCanonical != rhs.writeCanonical {
+            return false
+        }
+        if lhs.rewriteLegacy != rhs.rewriteLegacy {
+            return false
+        }
+        if lhs.issues != rhs.issues {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(source)
+        hasher.combine(nativeJson)
+        hasher.combine(documentJson)
+        hasher.combine(writeCanonical)
+        hasher.combine(rewriteLegacy)
+        hasher.combine(issues)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwSettingsStorageLoad: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwSettingsStorageLoad {
+        return
+            try HwSettingsStorageLoad(
+                source: FfiConverterTypeHwSettingsLoadSource.read(from: &buf), 
+                nativeJson: FfiConverterString.read(from: &buf), 
+                documentJson: FfiConverterString.read(from: &buf), 
+                writeCanonical: FfiConverterBool.read(from: &buf), 
+                rewriteLegacy: FfiConverterBool.read(from: &buf), 
+                issues: FfiConverterSequenceTypeHwSettingsDocumentIssue.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwSettingsStorageLoad, into buf: inout [UInt8]) {
+        FfiConverterTypeHwSettingsLoadSource.write(value.source, into: &buf)
+        FfiConverterString.write(value.nativeJson, into: &buf)
+        FfiConverterString.write(value.documentJson, into: &buf)
+        FfiConverterBool.write(value.writeCanonical, into: &buf)
+        FfiConverterBool.write(value.rewriteLegacy, into: &buf)
+        FfiConverterSequenceTypeHwSettingsDocumentIssue.write(value.issues, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwSettingsStorageLoad_lift(_ buf: RustBuffer) throws -> HwSettingsStorageLoad {
+    return try FfiConverterTypeHwSettingsStorageLoad.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwSettingsStorageLoad_lower(_ value: HwSettingsStorageLoad) -> RustBuffer {
+    return FfiConverterTypeHwSettingsStorageLoad.lower(value)
+}
+
+
+/**
+ * The answer of [`settings_storage_save`].
+ */
+public struct HwSettingsStorageSave {
+    /**
+     * The canonical document to write, as JSON text.
+     */
+    public var documentJson: String
+    public var issues: [HwSettingsDocumentIssue]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * The canonical document to write, as JSON text.
+         */documentJson: String, issues: [HwSettingsDocumentIssue]) {
+        self.documentJson = documentJson
+        self.issues = issues
+    }
+}
+
+
+
+extension HwSettingsStorageSave: Equatable, Hashable {
+    public static func ==(lhs: HwSettingsStorageSave, rhs: HwSettingsStorageSave) -> Bool {
+        if lhs.documentJson != rhs.documentJson {
+            return false
+        }
+        if lhs.issues != rhs.issues {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(documentJson)
+        hasher.combine(issues)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwSettingsStorageSave: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwSettingsStorageSave {
+        return
+            try HwSettingsStorageSave(
+                documentJson: FfiConverterString.read(from: &buf), 
+                issues: FfiConverterSequenceTypeHwSettingsDocumentIssue.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwSettingsStorageSave, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.documentJson, into: &buf)
+        FfiConverterSequenceTypeHwSettingsDocumentIssue.write(value.issues, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwSettingsStorageSave_lift(_ buf: RustBuffer) throws -> HwSettingsStorageSave {
+    return try FfiConverterTypeHwSettingsStorageSave.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwSettingsStorageSave_lower(_ value: HwSettingsStorageSave) -> RustBuffer {
+    return FfiConverterTypeHwSettingsStorageSave.lower(value)
+}
+
+
+/**
  * What the head's decode loop counted. Mirrors `no_speech::SignalAccumulation`.
  *
  * `sum_squares` and `peak` are over the absolute amplitude, so both are
@@ -17948,6 +18229,275 @@ extension HwSettingValue: Equatable, Hashable {}
 
 
 /**
+ * Why a document call failed.
+ */
+public enum HwSettingsDocumentError {
+
+    
+    
+    /**
+     * Not a settings document, or a legacy text that is not a JSON object.
+     */
+    case Invalid(message: String
+    )
+    /**
+     * Written by a newer build with a schema this build does not read.
+     */
+    case NewerSchema(found: UInt32, supported: UInt32
+    )
+    case UnknownKey(key: String
+    )
+    case NotOnPlatform(key: String, platform: HwSettingPlatform
+    )
+    case WrongType(key: String, expected: HwSettingType
+    )
+    case OutOfRange(key: String, min: Double?, max: Double?
+    )
+    case NotAllowed(key: String, allowed: [String]
+    )
+    case NullNotAllowed(key: String
+    )
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwSettingsDocumentError: FfiConverterRustBuffer {
+    typealias SwiftType = HwSettingsDocumentError
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwSettingsDocumentError {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+
+        
+
+        
+        case 1: return .Invalid(
+            message: try FfiConverterString.read(from: &buf)
+            )
+        case 2: return .NewerSchema(
+            found: try FfiConverterUInt32.read(from: &buf), 
+            supported: try FfiConverterUInt32.read(from: &buf)
+            )
+        case 3: return .UnknownKey(
+            key: try FfiConverterString.read(from: &buf)
+            )
+        case 4: return .NotOnPlatform(
+            key: try FfiConverterString.read(from: &buf), 
+            platform: try FfiConverterTypeHwSettingPlatform.read(from: &buf)
+            )
+        case 5: return .WrongType(
+            key: try FfiConverterString.read(from: &buf), 
+            expected: try FfiConverterTypeHwSettingType.read(from: &buf)
+            )
+        case 6: return .OutOfRange(
+            key: try FfiConverterString.read(from: &buf), 
+            min: try FfiConverterOptionDouble.read(from: &buf), 
+            max: try FfiConverterOptionDouble.read(from: &buf)
+            )
+        case 7: return .NotAllowed(
+            key: try FfiConverterString.read(from: &buf), 
+            allowed: try FfiConverterSequenceString.read(from: &buf)
+            )
+        case 8: return .NullNotAllowed(
+            key: try FfiConverterString.read(from: &buf)
+            )
+
+         default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwSettingsDocumentError, into buf: inout [UInt8]) {
+        switch value {
+
+        
+
+        
+        
+        case let .Invalid(message):
+            writeInt(&buf, Int32(1))
+            FfiConverterString.write(message, into: &buf)
+            
+        
+        case let .NewerSchema(found,supported):
+            writeInt(&buf, Int32(2))
+            FfiConverterUInt32.write(found, into: &buf)
+            FfiConverterUInt32.write(supported, into: &buf)
+            
+        
+        case let .UnknownKey(key):
+            writeInt(&buf, Int32(3))
+            FfiConverterString.write(key, into: &buf)
+            
+        
+        case let .NotOnPlatform(key,platform):
+            writeInt(&buf, Int32(4))
+            FfiConverterString.write(key, into: &buf)
+            FfiConverterTypeHwSettingPlatform.write(platform, into: &buf)
+            
+        
+        case let .WrongType(key,expected):
+            writeInt(&buf, Int32(5))
+            FfiConverterString.write(key, into: &buf)
+            FfiConverterTypeHwSettingType.write(expected, into: &buf)
+            
+        
+        case let .OutOfRange(key,min,max):
+            writeInt(&buf, Int32(6))
+            FfiConverterString.write(key, into: &buf)
+            FfiConverterOptionDouble.write(min, into: &buf)
+            FfiConverterOptionDouble.write(max, into: &buf)
+            
+        
+        case let .NotAllowed(key,allowed):
+            writeInt(&buf, Int32(7))
+            FfiConverterString.write(key, into: &buf)
+            FfiConverterSequenceString.write(allowed, into: &buf)
+            
+        
+        case let .NullNotAllowed(key):
+            writeInt(&buf, Int32(8))
+            FfiConverterString.write(key, into: &buf)
+            
+        }
+    }
+}
+
+
+extension HwSettingsDocumentError: Equatable, Hashable {}
+
+extension HwSettingsDocumentError: Foundation.LocalizedError {
+    public var errorDescription: String? {
+        String(reflecting: self)
+    }
+}
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * Where the settings were read from (`hw_settings::document::LoadSource`).
+ */
+
+public enum HwSettingsLoadSource {
+    
+    /**
+     * No file: a fresh install.
+     */
+    case fresh
+    /**
+     * The canonical document.
+     */
+    case canonical
+    /**
+     * The legacy file, first launch of this build.
+     */
+    case legacyMigrated
+    /**
+     * The legacy file, changed by an older build after the document was written.
+     */
+    case legacyChanged
+    /**
+     * The previous-good legacy backup (the legacy file was damaged or missing).
+     */
+    case legacyBackup
+    /**
+     * The readable entries of a damaged legacy file.
+     */
+    case legacySalvaged
+    /**
+     * A legacy file exists but nothing in it could be read.
+     */
+    case unreadable
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwSettingsLoadSource: FfiConverterRustBuffer {
+    typealias SwiftType = HwSettingsLoadSource
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwSettingsLoadSource {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .fresh
+        
+        case 2: return .canonical
+        
+        case 3: return .legacyMigrated
+        
+        case 4: return .legacyChanged
+        
+        case 5: return .legacyBackup
+        
+        case 6: return .legacySalvaged
+        
+        case 7: return .unreadable
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwSettingsLoadSource, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .fresh:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .canonical:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .legacyMigrated:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .legacyChanged:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .legacyBackup:
+            writeInt(&buf, Int32(5))
+        
+        
+        case .legacySalvaged:
+            writeInt(&buf, Int32(6))
+        
+        
+        case .unreadable:
+            writeInt(&buf, Int32(7))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwSettingsLoadSource_lift(_ buf: RustBuffer) throws -> HwSettingsLoadSource {
+    return try FfiConverterTypeHwSettingsLoadSource.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwSettingsLoadSource_lower(_ value: HwSettingsLoadSource) -> RustBuffer {
+    return FfiConverterTypeHwSettingsLoadSource.lower(value)
+}
+
+
+
+extension HwSettingsLoadSource: Equatable, Hashable {}
+
+
+
+
+/**
  * Why a bounded session refused a hypothesis. Mirrors
  * `hw_text::AgreementError`.
  *
@@ -19881,6 +20431,31 @@ fileprivate struct FfiConverterSequenceTypeHwSettingSpelling: FfiConverterRustBu
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeHwSettingSpelling.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeHwSettingsDocumentIssue: FfiConverterRustBuffer {
+    typealias SwiftType = [HwSettingsDocumentIssue]
+
+    public static func write(_ value: [HwSettingsDocumentIssue], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeHwSettingsDocumentIssue.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [HwSettingsDocumentIssue] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [HwSettingsDocumentIssue]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeHwSettingsDocumentIssue.read(from: &buf))
         }
         return seq
     }
@@ -23001,6 +23576,50 @@ public func sanitizeVocabularyWord(word: String) -> String {
 })
 }
 /**
+ * The effective value of `key`: the stored canonical value, else the
+ * registry's default on the document's platform.
+ */
+public func settingsDocumentGet(documentJson: String, key: String)throws  -> HwSettingValue {
+    return try  FfiConverterTypeHwSettingValue.lift(try rustCallWithError(FfiConverterTypeHwSettingsDocumentError.lift) {
+    uniffi_hyperwhisper_core_fn_func_settings_document_get(
+        FfiConverterString.lower(documentJson),
+        FfiConverterString.lower(key),$0
+    )
+})
+}
+/**
+ * Validate-on-write: the document with `key` set to `value` (canonical
+ * form), or the registry's refusal. A refusal leaves the document as it was.
+ */
+public func settingsDocumentPatch(documentJson: String, key: String, value: HwSettingValue)throws  -> String {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeHwSettingsDocumentError.lift) {
+    uniffi_hyperwhisper_core_fn_func_settings_document_patch(
+        FfiConverterString.lower(documentJson),
+        FfiConverterString.lower(key),
+        FfiConverterTypeHwSettingValue.lower(value),$0
+    )
+})
+}
+/**
+ * The newest canonical document schema this build reads and writes.
+ */
+public func settingsDocumentSchemaVersion() -> UInt32 {
+    return try!  FfiConverterUInt32.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_settings_document_schema_version($0
+    )
+})
+}
+/**
+ * The native settings object (JSON text) a document stands for.
+ */
+public func settingsDocumentToNative(documentJson: String)throws  -> String {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeHwSettingsDocumentError.lift) {
+    uniffi_hyperwhisper_core_fn_func_settings_document_to_native(
+        FfiConverterString.lower(documentJson),$0
+    )
+})
+}
+/**
  * The registry row for a canonical key.
  */
 public func settingsFind(key: String) -> HwSettingSpec? {
@@ -23027,6 +23646,37 @@ public func settingsKeyForNative(platform: HwSettingPlatform, nativeKey: String)
 public func settingsRegistry() -> [HwSettingSpec] {
     return try!  FfiConverterSequenceTypeHwSettingSpec.lift(try! rustCall() {
     uniffi_hyperwhisper_core_fn_func_settings_registry($0
+    )
+})
+}
+/**
+ * Decide where the settings come from and return them in both forms. Never
+ * fails: a damaged file is reported in `issues` and the next source is read.
+ */
+public func settingsStorageLoad(platform: HwSettingPlatform, canonicalText: String?, legacyText: String?, legacyBackupText: String?) -> HwSettingsStorageLoad {
+    return try!  FfiConverterTypeHwSettingsStorageLoad.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_settings_storage_load(
+        FfiConverterTypeHwSettingPlatform.lower(platform),
+        FfiConverterOptionString.lower(canonicalText),
+        FfiConverterOptionString.lower(legacyText),
+        FfiConverterOptionString.lower(legacyBackupText),$0
+    )
+})
+}
+/**
+ * The canonical document to write next to the legacy file the app has just
+ * written (`legacy_text` is exactly that file's text). `previous_document_json`
+ * is the document from the last load or save; with `carry_unknown` (a typed
+ * store such as Windows `SettingsData`), its entries for keys the legacy text
+ * no longer holds are kept.
+ */
+public func settingsStorageSave(platform: HwSettingPlatform, legacyText: String, previousDocumentJson: String?, carryUnknown: Bool)throws  -> HwSettingsStorageSave {
+    return try  FfiConverterTypeHwSettingsStorageSave.lift(try rustCallWithError(FfiConverterTypeHwSettingsDocumentError.lift) {
+    uniffi_hyperwhisper_core_fn_func_settings_storage_save(
+        FfiConverterTypeHwSettingPlatform.lower(platform),
+        FfiConverterString.lower(legacyText),
+        FfiConverterOptionString.lower(previousDocumentJson),
+        FfiConverterBool.lower(carryUnknown),$0
     )
 })
 }
@@ -24041,6 +24691,18 @@ private var initializationResult: InitializationResult = {
     if (uniffi_hyperwhisper_core_checksum_func_sanitize_vocabulary_word() != 55760) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_hyperwhisper_core_checksum_func_settings_document_get() != 50908) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_settings_document_patch() != 37256) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_settings_document_schema_version() != 22582) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_settings_document_to_native() != 17283) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_hyperwhisper_core_checksum_func_settings_find() != 2318) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -24048,6 +24710,12 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_func_settings_registry() != 32183) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_settings_storage_load() != 27480) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_settings_storage_save() != 25872) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_func_settings_to_canonical() != 33519) {
