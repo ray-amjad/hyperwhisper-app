@@ -102,6 +102,9 @@ const blogUrl = "https://www.hyperwhisper.com/en/blog/a-real-post";
 
 // The posts written in src/content/code-posts, newest first.
 const CODE_SLUGS = [
+  "ai-apps-for-iphone",
+  "best-dictation-software-for-windows",
+  "medical-dragon-dictation-software",
   "how-to-transcribe-audio-to-text",
   "best-dictation-programs",
   "hyperwhisper-vs-wispr-flow",
@@ -109,18 +112,15 @@ const CODE_SLUGS = [
   "voicemail-to-text",
   "hipaa-compliant-transcription",
   "hyperwhisper-vs-handy-vs-fluidvoice",
-  "ai-apps-for-iphone",
   "speech-to-text-in-spanish",
   "best-voice-to-text-app",
   "free-speech-to-text-software",
   "free-speech-to-text-app",
   "best-voice-recognition-software",
-  "medical-dragon-dictation-software",
   "medical-dictation-software-mac",
   "hyperwhisper-vs-voiceink",
   "best-dictation-software",
   "mac-voice-dictation-software",
-  "best-dictation-software-for-windows",
   "best-dictation-software-for-writers",
   "hyperwhisper-vs-spokenly",
 ];

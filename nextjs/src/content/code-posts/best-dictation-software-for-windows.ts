@@ -2,27 +2,18 @@ import type { BlogPost } from "@/src/content/blog";
 
 // HyperWhisper facts come from this site's own copy (messages/en.json:
 // hero.*, features.*, faq.questions.*) and in-repo docs (src/content/docs/models.mdx,
-// system-requirements.mdx, windows-getting-started.mdx, transcription-modes.mdx).
+// system-requirements.mdx, windows-getting-started.mdx, transcription-modes.mdx,
+// performance-tips.mdx). DirectML: Parakeet on Windows uses sherpa-onnx /
+// DirectML (NVIDIA, AMD, Intel) with CPU fallback; DirectML for Parakeet is
+// x64-only (ARM64 is CPU). Whisper on Windows uses Whisper.net with CUDA or
+// Vulkan (x64; Whisper on Windows 11 ARM64, not Windows 10 ARM64).
 // Built-in Windows dictation is the public Win+H / Voice typing feature; this
 // page does not invent competitor prices, star ratings, or accuracy percentages.
 // Re-read those sources before editing a claim.
 const html = `
-<p><strong>Updated December 3, 2026.</strong> Windows dictation is built in: put the cursor in a text field, press <kbd>Win</kbd>+<kbd>H</kbd>, and speak. That is enough for occasional emails. If you want offline transcription, custom vocabulary, or the same shortcut in every app, install a dedicated dictation app. <a href="/en/download">HyperWhisper</a> is free and open source, runs locally on Windows 10 and 11, and does not need an account. This page is Windows-only (Win+H, Voice Access, Speech Recognition, Dragon). For the overall comparison, see <a href="/en/blog/best-dictation-software">best dictation software</a>.</p>
+<p><strong>Updated December 9, 2026.</strong> The <strong>best dictation software for Windows</strong> 11 and 10 depends on the job. Built-in voice typing is <kbd>Win</kbd>+<kbd>H</kbd>: put the cursor in a text field, press the shortcut, and speak. That is enough for occasional emails. If you want offline, on-device speech-to-text, custom vocabulary, or the same shortcut in every app, install a dedicated app. <a href="/en/download?platform=windows">HyperWhisper</a> is free and open source, runs locally on Windows 10 and 11, and does not need an account. This page is Windows-only (Win+H, Voice Access, Speech Recognition, Dragon). For the overall comparison, see <a href="/en/blog/best-dictation-software">best dictation software</a>.</p>
 
-<h2>How to use Windows dictation (Win+H)</h2>
-
-<ol>
-  <li>Click in any text field (Notepad, Word, a browser, a chat box).</li>
-  <li>Press the Windows logo key and <kbd>H</kbd> together.</li>
-  <li>Speak clearly. Voice typing inserts the words at the cursor.</li>
-  <li>Press <kbd>Win</kbd>+<kbd>H</kbd> again, or select the microphone, to stop.</li>
-</ol>
-
-<p>That shortcut is Microsoft's <strong>voice typing</strong>, sometimes called Windows dictation. It is not the same as <strong>Voice Access</strong>, which is a Windows 11 accessibility feature for controlling the PC by voice. Voice typing is the fast way to dictate; Voice Access is the hands-free way to click, switch apps, and dictate.</p>
-
-<p>Built-in Windows speech often needs an internet connection, depending on your PC and settings. If the audio must stay on the machine, use an app with local models instead of relying on Win+H alone. See Microsoft's own voice-typing help if the shortcut does nothing on your PC.</p>
-
-<h2>Windows dictation options compared</h2>
+<h2>Best dictation software for Windows compared</h2>
 
 <table>
   <thead>
@@ -30,13 +21,13 @@ const html = `
       <th>Option</th>
       <th>Best for</th>
       <th>Where it runs</th>
-      <th>Offline?</th>
+      <th>Offline / on-device?</th>
       <th>Cost</th>
     </tr>
   </thead>
   <tbody>
     <tr>
-      <td>Windows voice typing (Win+H)</td>
+      <td>Windows Voice Typing (Win+H)</td>
       <td>Quick dictation in any text field</td>
       <td>Windows 10 and 11</td>
       <td>Usually needs internet</td>
@@ -60,15 +51,15 @@ const html = `
       <td>HyperWhisper</td>
       <td>App-wide dictation, privacy, and optional cloud accuracy</td>
       <td>Windows 10/11 (x64 and ARM64); also macOS 14.6+ and Linux</td>
-      <td>Yes, with local Whisper, Parakeet, and other on-device models</td>
+      <td>Yes — local Whisper, Parakeet (DirectML on x64), and other on-device models</td>
       <td>App free forever; optional pay-as-you-go cloud credits</td>
     </tr>
     <tr>
-      <td>Specialized desktop dictation (e.g. Dragon)</td>
-      <td>High-volume professional vocab and commands</td>
-      <td>Windows desktop products</td>
-      <td>Often on-device in the desktop editions</td>
-      <td>Paid license; check the vendor</td>
+      <td>Dragon Professional</td>
+      <td>High-volume professional vocab, macros, and commands</td>
+      <td>Windows desktop (Nuance lists v16 for Windows 10 and 11)</td>
+      <td>Desktop editions are typically on-device; confirm the SKU</td>
+      <td>Paid license; check Nuance for current editions and prices</td>
     </tr>
     <tr>
       <td>Meeting transcription apps</td>
@@ -79,6 +70,21 @@ const html = `
     </tr>
   </tbody>
 </table>
+
+<p><a href="/en/download?platform=windows">Download HyperWhisper for Windows</a> — x64 and ARM64 installers, local models, no account.</p>
+
+<h2>How to use Windows dictation (Win+H)</h2>
+
+<ol>
+  <li>Click in any text field (Notepad, Word, a browser, a chat box).</li>
+  <li>Press the Windows logo key and <kbd>H</kbd> together.</li>
+  <li>Speak clearly. Voice typing inserts the words at the cursor.</li>
+  <li>Press <kbd>Win</kbd>+<kbd>H</kbd> again, or select the microphone, to stop.</li>
+</ol>
+
+<p>That shortcut is Microsoft's <strong>voice typing</strong>, sometimes called Windows dictation. It is not the same as <strong>Voice Access</strong>, which is a Windows 11 accessibility feature for controlling the PC by voice. Voice typing is the fast way to dictate; Voice Access is the hands-free way to click, switch apps, and dictate.</p>
+
+<p>Built-in Windows speech often needs an internet connection, depending on your PC and settings. If the audio must stay on the machine, use an app with local models instead of relying on Win+H alone. See Microsoft's own voice-typing help if the shortcut does nothing on your PC.</p>
 
 <h2>When Win+H is enough</h2>
 
@@ -93,6 +99,22 @@ const html = `
   <li>want dictation on a train, a plane, or a locked-down network.</li>
 </ul>
 
+<h2>On-device / offline speech-to-text on Windows (DirectML)</h2>
+
+<p><strong>Win+H is not reliable offline.</strong> Voice typing commonly uses online speech recognition. For on-device speech-to-text on Windows, you need a local engine.</p>
+
+<p>HyperWhisper's local models stay on the PC after you download them. The Windows backends, from the <a href="/docs/models">models docs</a> and <a href="/docs/system-requirements">system requirements</a>:</p>
+
+<ul>
+  <li><strong>NVIDIA Parakeet</strong> uses sherpa-onnx / <strong>DirectML</strong> (NVIDIA, AMD, or Intel) with CPU fallback. DirectML for Parakeet is <strong>x64 only</strong>; on ARM64 (Snapdragon) Parakeet runs on the CPU. English: start with Parakeet V2. Czech, Hungarian, and other listed European languages: Parakeet V3.</li>
+  <li><strong>Whisper</strong> uses Whisper.net with CUDA or Vulkan. Whisper local models are x64, plus Windows 11 ARM64; they are not supported on Windows 10 ARM64.</li>
+  <li>If no compatible GPU is found, the model falls back to the CPU. It still runs offline; it is slower.</li>
+</ul>
+
+<p>Windows 11 Voice Access is the built-in on-device option for hands-free control plus dictation. It is not a dedicated dictation app, and it is not available on Windows 10. Dragon Professional desktop editions are typically on-device; confirm the SKU you buy. Meeting apps and Microsoft 365 dictation send audio to a cloud service.</p>
+
+<p>If the search was <strong>best on-device speech-to-text for Windows (DirectML)</strong>: Parakeet in HyperWhisper is the DirectML path this product ships. Download it from the <a href="/en/download?platform=windows">Windows download page</a>.</p>
+
 <h2>HyperWhisper on Windows</h2>
 
 <p>HyperWhisper is a native Windows app (WPF on .NET) for Windows 10 and 11, with installers for x64 and ARM64. Press a shortcut, speak, and the cleaned-up text is pasted where the cursor is. It works in any app where you can type.</p>
@@ -103,7 +125,7 @@ const html = `
 
 <p>Modes rewrite what you said for where it is going (email, notes, meetings, code, and similar workflows). Screen OCR can read on-screen spellings. You can also import audio or video files. The app is open source under Apache-2.0, including the cloud backend. 8 GB of RAM is recommended. For install steps, see the <a href="/docs/windows-getting-started">Windows getting started</a> guide.</p>
 
-<p><a href="/en/download">Download HyperWhisper for Windows</a> (and for Mac or Linux if you use those too).</p>
+<p><a href="/en/download?platform=windows">Download HyperWhisper for Windows</a> (and for Mac or Linux if you use those too).</p>
 
 <h2>Other Windows dictation tools</h2>
 
@@ -160,7 +182,7 @@ const html = `
       <td>Designed to work without internet</td>
       <td>Local after language files are installed</td>
       <td>Desktop editions are typically on-device; confirm the SKU you buy</td>
-      <td>Yes, with local Whisper, Parakeet, and other on-device models</td>
+      <td>Yes, with local Whisper, Parakeet (DirectML on x64), and other on-device models</td>
     </tr>
     <tr>
       <td>Voice typing (Win+H)</td>
@@ -197,20 +219,26 @@ const html = `
 <h3>How do I turn on Windows dictation?</h3>
 <p>Place the cursor in a text field and press <kbd>Win</kbd>+<kbd>H</kbd>. That opens voice typing. If nothing happens, check that the microphone is allowed for the app you are in, and that Windows speech features are enabled in Settings. Voice Access, if you need hands-free control of Windows 11, is a separate feature in Accessibility settings.</p>
 
+<h3>What is the best dictation software for Windows 11 and Windows 10?</h3>
+<p>For short notes, Win+H. For hands-free control on Windows 11, Voice Access. For a free dedicated app with on-device models on both Windows 10 and 11, <a href="/en/download?platform=windows">HyperWhisper</a>. For paid professional commands and macros, Dragon Professional — confirm the current edition with Nuance. See the comparison table above.</p>
+
 <h3>Is Windows dictation free?</h3>
 <p>Yes. Voice typing (Win+H) and Windows 11 Voice Access ship with Windows. Microsoft 365 dictation is free only in the sense that it is bundled with a qualifying Microsoft 365 plan, not as a standalone extra you buy from a dictation vendor.</p>
 
 <h3>Is there free speech-to-text on Windows besides Win+H?</h3>
-<p>Yes. <a href="/en/download">HyperWhisper</a> is a free, open-source Windows app with unlimited local, offline transcription. You can also use browser tools such as Google Docs voice typing, which stay inside the browser and need the internet.</p>
+<p>Yes. <a href="/en/download?platform=windows">HyperWhisper</a> is a free, open-source Windows app with unlimited local, offline transcription. You can also use browser tools such as Google Docs voice typing, which stay inside the browser and need the internet.</p>
 
 <h3>Is Windows dictation offline?</h3>
 <p>Not reliably. Voice typing commonly uses online speech recognition. Some newer PCs can run more speech on-device, but that depends on hardware and settings. If you need dictation that works with the network off, on every Windows 10 or 11 PC, use local models in an app such as HyperWhisper. Details of each on-device engine are in the <a href="/docs/models">models docs</a>.</p>
+
+<h3>What is the best on-device speech-to-text for Windows with DirectML?</h3>
+<p>In HyperWhisper, <strong>Parakeet</strong> is the DirectML engine: sherpa-onnx / DirectML on NVIDIA, AMD, or Intel, with CPU fallback. DirectML for Parakeet is x64 only; ARM64 runs Parakeet on the CPU. Whisper on Windows uses CUDA or Vulkan, not DirectML. Start with Parakeet V2 for English. See <a href="/docs/models">models</a>.</p>
 
 <h3>What is the difference between Win+H, Voice Access, and a dictation app?</h3>
 <p><kbd>Win</kbd>+<kbd>H</kbd> is voice typing into the focused text field. Voice Access is Windows 11 hands-free control of the desktop. A dictation app adds a global shortcut, optional offline models, vocabulary, and formatting modes, and it keeps working when you leave Office.</p>
 
 <h3>Does HyperWhisper work on Windows ARM (Snapdragon)?</h3>
-<p>Yes. There is a native ARM64 installer as well as x64. Local Whisper runs on Windows 11 ARM64; on Windows 10 ARM64, use other local engines or cloud transcription. See <a href="/docs/system-requirements">system requirements</a>.</p>
+<p>Yes. There is a native ARM64 installer as well as x64. Local Whisper runs on Windows 11 ARM64; on Windows 10 ARM64, use other local engines or cloud transcription. Parakeet on ARM64 is CPU-only (DirectML is x64). See <a href="/docs/system-requirements">system requirements</a>.</p>
 
 <h3>Is Windows dictation better than Dragon?</h3>
 <p>They solve different jobs. Win+H and Voice Access are free and already on the PC; Win+H uses online speech recognition, and Voice Access is Windows 11 only. Dragon Professional is a paid Windows product with custom commands, vocabulary, and macros — Nuance lists v16 for Windows 10 and 11. HyperWhisper is the free local-app path if you want offline dictation without a Dragon license. See the comparison table above.</p>
@@ -220,10 +248,10 @@ export const bestDictationSoftwareForWindows: BlogPost = {
   locale: "en",
   slug: "best-dictation-software-for-windows",
   frontMatter: {
-    title: "Windows Dictation in 2026: Win+H vs Dragon",
+    title: "Best Dictation Software for Windows 11 & 10 (2026)",
     description:
-      "Compare Windows Voice Access, Speech Recognition, and Dragon with HyperWhisper. Win+H dictation vs Dragon on Windows 10 and 11.",
-    date: "2026-11-25T14:00:00.000Z",
+      "Best dictation software for Windows 11 and 10. Compare Win+H, Dragon, and HyperWhisper. On-device offline speech-to-text with DirectML.",
+    date: "2026-12-09T18:00:00.000Z",
     tags: ["Windows", "Dictation", "Dragon"],
     slug: "best-dictation-software-for-windows",
   },

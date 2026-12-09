@@ -826,9 +826,10 @@ extension TranscriptionPipeline {
     /// any `TranscriptionError` case the health check does not produce — a new
     /// throw site has to opt in here, not inherit the skip by accident.
     ///
-    /// The SPEECH provider's health check maps through the same
-    /// `errorForHealthStatus`, but it runs in `selectProvider` before any
-    /// transcript exists and never passes through this decision.
+    /// The SPEECH provider's health check builds the same errors (through the
+    /// shared core's preflight, `TranscriptionProviderRouter.preflightCloudProvider`),
+    /// but it runs in `selectProvider` before any transcript exists and never
+    /// passes through this decision.
     nonisolated static func isNonFatalPostProcessingPreflightError(_ error: Error) -> Bool {
         guard let transcriptionError = error as? TranscriptionError else { return false }
         switch transcriptionError {

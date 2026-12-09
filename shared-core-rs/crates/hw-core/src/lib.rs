@@ -30,6 +30,8 @@ pub mod ffi_catalog;
 // The cloud attempt driver (piece 11). Public so
 // `tests/cloud_attempt_vectors.rs` drives these functions directly.
 pub mod ffi_cloud_attempt;
+// `tests/cloud_preflight_vectors.rs` drives these functions directly.
+pub mod ffi_cloud_preflight;
 mod ffi_completion;
 // The push-to-talk state machine, shared by all three heads (#287).
 mod ffi_input;
@@ -61,6 +63,9 @@ mod ffi_prompt;
 // reason as `ffi_catalog`: `tests/settings_contract_vectors.rs` drives these
 // functions directly.
 pub mod ffi_settings;
+// The canonical settings document the .NET heads store (Rust-unification
+// piece 5). Public for `tests/settings_storage_vectors.rs`.
+pub mod ffi_settings_document;
 // The appcast release-notes HTML parser, shared by macOS and Windows (#284).
 mod ffi_releasenotes;
 // The home statistics formulas, shared by all three heads (#285). Public for
