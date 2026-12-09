@@ -21,9 +21,6 @@ public sealed partial class LowMemoryMonitor : IDisposable
 {
     private const int LowMemoryResourceNotification = 0;
 
-    /// <summary>How long Dispose waits for the monitor thread (which may be mid-reclaim).</summary>
-    private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(2);
-
     private readonly Func<Task> _onLowMemory;
     private readonly TimeSpan _pollInterval;
     private readonly TimeSpan _cooldown;
@@ -109,6 +106,8 @@ public sealed partial class LowMemoryMonitor : IDisposable
             while (true)
             {
                 if (WaitHandle.WaitAny(waitHandles) == 0) return;
+                // Both signalled at once: stopping wins, no reclaim during shutdown.
+                if (_stop.WaitOne(0)) return;
 
                 var reclaimedAt = Stopwatch.GetTimestamp();
                 try
@@ -147,18 +146,13 @@ public sealed partial class LowMemoryMonitor : IDisposable
         if (_disposed) return;
         _disposed = true;
 
-        var joined = true;
+        // Signal only, never join: Dispose runs on the UI thread at quit, and the
+        // thread may be mid-reclaim (stopping a worker process, unloading weights).
+        // It is a background thread; waiting it wakes at once, and a reclaim still
+        // running checks the owner's cleanup flag and stops touching services.
         try
         {
             _stop.Set();
-            if (_thread != null && Thread.CurrentThread != _thread)
-            {
-                joined = _thread.Join(StopTimeout);
-                if (!joined)
-                {
-                    LoggingService.Warn("LowMemoryMonitor: The monitor thread is still reclaiming at dispose; leaving it to finish");
-                }
-            }
         }
         catch (Exception ex)
         {
@@ -173,12 +167,8 @@ public sealed partial class LowMemoryMonitor : IDisposable
         try { notification?.Dispose(); }
         catch (Exception ex) { LoggingService.Warn($"LowMemoryMonitor: Closing the notification handle failed: {ex.Message}"); }
 
-        // A thread still running reads _stop; leave that event to the finalizer.
-        if (joined)
-        {
-            try { _stop.Dispose(); }
-            catch (Exception ex) { LoggingService.Warn($"LowMemoryMonitor: Disposing the stop event failed: {ex.Message}"); }
-        }
+        // The thread may still read _stop (it is not joined); leave that event to
+        // the finalizer rather than dispose it under a wait.
     }
 
     private static void SafeDispose<T>(ref T? resource) where T : class, IDisposable

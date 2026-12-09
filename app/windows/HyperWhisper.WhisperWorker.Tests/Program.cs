@@ -449,6 +449,43 @@ await CheckAsync("low memory: the local LLM is freed like a speech model (the cr
     return Task.CompletedTask;
 });
 
+await CheckAsync("low memory: an in-flight GUI dictation pins the models its mode uses, and only those", () =>
+{
+    static bool Pin(LocalModelKind kind, bool inFlight, bool local, bool parakeet, bool llm, bool fileJob = false) =>
+        LowMemoryPolicy.PinnedByGui(kind, new GuiDictationState(inFlight, local, parakeet, llm), fileJob);
+
+    // Whisper dictation in flight: the worker is pinned even though the worker hold
+    // was released and the transcription has not counted itself in yet.
+    Assert(Pin(LocalModelKind.Whisper, inFlight: true, local: true, parakeet: false, llm: false), "whisper dictation did not pin the worker");
+    Assert(!Pin(LocalModelKind.Parakeet, inFlight: true, local: true, parakeet: false, llm: false), "whisper dictation pinned parakeet");
+    Assert(!Pin(LocalModelKind.LocalLlm, inFlight: true, local: true, parakeet: false, llm: false), "dictation without local post-processing pinned the LLM");
+
+    // Parakeet dictation in flight (including while its model loads): the daemon is pinned.
+    Assert(Pin(LocalModelKind.Parakeet, inFlight: true, local: true, parakeet: true, llm: false), "parakeet dictation did not pin the daemon");
+    Assert(!Pin(LocalModelKind.Whisper, inFlight: true, local: true, parakeet: true, llm: false), "parakeet dictation pinned the whisper worker");
+
+    // Local LLM post-processing: pinned for the whole dictation, whatever the speech engine.
+    Assert(Pin(LocalModelKind.LocalLlm, inFlight: true, local: true, parakeet: true, llm: true), "local post-processing did not pin the LLM (parakeet)");
+    Assert(Pin(LocalModelKind.LocalLlm, inFlight: true, local: false, parakeet: false, llm: true), "local post-processing did not pin the LLM (cloud speech)");
+
+    // A cloud dictation pins no speech model.
+    Assert(!Pin(LocalModelKind.Whisper, inFlight: true, local: false, parakeet: false, llm: false), "cloud dictation pinned whisper");
+    Assert(!Pin(LocalModelKind.Parakeet, inFlight: true, local: false, parakeet: true, llm: false), "cloud dictation pinned parakeet");
+
+    // Nothing in flight: nothing pinned, except a Transcribe File job's Parakeet daemon (#1609).
+    foreach (var kind in Enum.GetValues<LocalModelKind>())
+    {
+        Assert(!Pin(kind, inFlight: false, local: true, parakeet: kind == LocalModelKind.Parakeet, llm: true), $"idle GUI pinned {kind}");
+    }
+    Assert(Pin(LocalModelKind.Parakeet, inFlight: false, local: false, parakeet: false, llm: false, fileJob: true), "a file job's daemon was not pinned");
+    Assert(!Pin(LocalModelKind.Whisper, inFlight: false, local: true, parakeet: false, llm: false, fileJob: true), "a parakeet file job pinned whisper");
+
+    // A pin makes a loaded model SkipBusy even when its service reports idle.
+    var pinned = Pin(LocalModelKind.Whisper, inFlight: true, local: true, parakeet: false, llm: false);
+    Assert(LowMemoryPolicy.Decide(new(LocalModelKind.Whisper, Loaded: true, Busy: false || pinned)) == LowMemoryAction.SkipBusy, "a pinned whisper worker was freed");
+    return Task.CompletedTask;
+});
+
 await CheckAsync("low memory: the monitor re-arms only once the signal clears AND the cooldown has passed", () =>
 {
     var cooldown = LowMemoryPolicy.MinimumCooldown;

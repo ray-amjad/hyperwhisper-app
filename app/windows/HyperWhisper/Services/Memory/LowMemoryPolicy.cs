@@ -62,6 +62,21 @@ public enum ModelFreeOutcome
 public readonly record struct LocalModelResidency(LocalModelKind Kind, bool Loaded, bool Busy);
 
 /// <summary>
+/// A snapshot of the GUI dictation, for the models it pins. A GUI dictation holds
+/// no lease on the services between its steps (recording ends, the worker hold is
+/// released, the history row is written, the transcript is post-processed), so
+/// the services alone can report idle while the dictation is about to use them.
+/// </summary>
+/// <param name="InFlight">
+/// A GUI dictation is recording, loading a model, transcribing or streaming
+/// (MainViewModel.HasDictationInFlight).
+/// </param>
+/// <param name="LocalSpeech">Its mode transcribes locally (not a cloud provider).</param>
+/// <param name="UsesParakeet">Its mode's local engine is Parakeet (otherwise Whisper).</param>
+/// <param name="UsesLocalLlm">Its mode post-processes with the local LLM.</param>
+public readonly record struct GuiDictationState(bool InFlight, bool LocalSpeech, bool UsesParakeet, bool UsesLocalLlm);
+
+/// <summary>
 /// Which local models to free when Windows reports low physical memory. The
 /// Windows analogue of macOS's CRITICAL memory-pressure tier: every IDLE local
 /// model is freed (speech and the local LLM alike), and a busy one never is.
@@ -98,6 +113,20 @@ public static class LowMemoryPolicy
         ArgumentNullException.ThrowIfNull(models);
         return models.Select(m => (m, Decide(m))).ToList();
     }
+
+    /// <summary>
+    /// True when the GUI pins <paramref name="kind"/>: a GUI dictation in flight
+    /// will (or does) use it, or, for Parakeet, a Transcribe File job owns the
+    /// daemon (#1609). A pinned model is busy, whatever its service reports.
+    /// </summary>
+    public static bool PinnedByGui(LocalModelKind kind, GuiDictationState dictation, bool parakeetFileJobOwnsDaemon) => kind switch
+    {
+        LocalModelKind.Parakeet => parakeetFileJobOwnsDaemon
+            || (dictation.InFlight && dictation.LocalSpeech && dictation.UsesParakeet),
+        LocalModelKind.Whisper => dictation.InFlight && dictation.LocalSpeech && !dictation.UsesParakeet,
+        LocalModelKind.LocalLlm => dictation.InFlight && dictation.UsesLocalLlm,
+        _ => false,
+    };
 
     /// <summary>
     /// True when the monitor may arm for the next low-memory episode: the signal

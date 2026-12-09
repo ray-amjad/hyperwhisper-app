@@ -3446,8 +3446,12 @@ public partial class MainViewModel : ViewModelBase
 
     public async Task CleanupAsync()
     {
-        // Unsubscribe from all events to prevent memory leaks
+        // First: the low-memory monitor must not start after this, and a reclaim
+        // still running on its thread must stop touching services (see LowMemory.cs).
+        _cleanupStarted = true;
         StopLowMemoryMonitor();
+
+        // Unsubscribe from all events to prevent memory leaks
         CancelActiveTranscription();
         _activeTranscriptionCts?.Dispose();
         _activeTranscriptionCts = null;
