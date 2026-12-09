@@ -1,6 +1,7 @@
 using System.IO;
 using System.Text;
 using HyperWhisper.Models;
+using HyperWhisper.Services.Memory;
 using LLama;
 using LLama.Common;
 using LLama.Native;
@@ -157,6 +158,44 @@ public sealed class LocalLlmService : IDisposable
         }
 
         return text;
+    }
+
+    /// <summary>
+    /// True while a load or a generation holds the model. A snapshot;
+    /// <see cref="TryUnloadModelIfIdle"/> checks again under the lock.
+    /// </summary>
+    public bool IsBusy => !_disposed && _inferenceLock.CurrentCount == 0;
+
+    /// <summary>
+    /// Frees the weights when no load or generation holds them (low memory, macOS
+    /// pressure parity). Never waits: a held inference lock reads as
+    /// <see cref="ModelFreeOutcome.Busy"/>. The next completion loads them again.
+    /// </summary>
+    public ModelFreeOutcome TryUnloadModelIfIdle()
+    {
+        if (_disposed) return ModelFreeOutcome.NotLoaded;
+
+        bool acquired;
+        try
+        {
+            acquired = _inferenceLock.Wait(0);
+        }
+        catch (ObjectDisposedException)
+        {
+            return ModelFreeOutcome.NotLoaded;
+        }
+
+        if (!acquired) return ModelFreeOutcome.Busy;
+        try
+        {
+            if (_disposed || _weights == null) return ModelFreeOutcome.NotLoaded;
+            UnloadModel();
+            return ModelFreeOutcome.Freed;
+        }
+        finally
+        {
+            _inferenceLock.Release();
+        }
     }
 
     public void UnloadModel()

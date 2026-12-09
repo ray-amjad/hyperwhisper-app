@@ -5,6 +5,7 @@ using System.Text;
 using NAudio.Wave;
 using NAudio.Wave.SampleProviders;
 using HyperWhisper.Localization;
+using HyperWhisper.Services.Memory;
 using HyperWhisper.Services.Transcription;
 using HyperWhisper.Utilities;
 using HyperWhisper.WhisperWorker;
@@ -475,6 +476,69 @@ public class TranscriptionService : ITranscriptionProvider, IDisposable
         IsInitialized
         && !IsUnloadPending
         && (modelPath == null || LoadedModelPath == modelPath);
+
+    // =========================================================================
+    // LOW MEMORY (macOS memory-pressure parity)
+    // =========================================================================
+
+    /// <summary>
+    /// True while the Whisper worker process is up, i.e. the model is actually
+    /// resident. A selected model whose worker idled out holds no memory.
+    /// </summary>
+    public bool IsWorkerRunning => _worker.IsRunning;
+
+    /// <summary>
+    /// True while something is using the Whisper model: a transcription in
+    /// flight, a load or unload, or a Whisper-mode recording holding the worker
+    /// warm. A snapshot; <see cref="TryStopWorkerIfIdleAsync"/> checks again.
+    /// </summary>
+    public bool IsWorkerBusy
+    {
+        get
+        {
+            if (Volatile.Read(ref _inFlight) > 0 || IsUnloadPending) return true;
+            lock (_recordingHoldLock)
+            {
+                if (_recordingHold != null) return true;
+            }
+            return !_disposed && _modelLock.CurrentCount == 0;
+        }
+    }
+
+    /// <summary>
+    /// Frees the Whisper model's memory when nothing is using it, by stopping the
+    /// worker process and KEEPING the selection: exactly what the worker's idle
+    /// timer does, so the next transcription starts it and loads again, and the
+    /// status bar stays "ready". Never waits for, or cancels, a running job: a
+    /// load, an unload, a transcription in flight or a recording holding the
+    /// worker reads as <see cref="ModelFreeOutcome.Busy"/>.
+    /// </summary>
+    public async Task<ModelFreeOutcome> TryStopWorkerIfIdleAsync()
+    {
+        if (_disposed) return ModelFreeOutcome.NotLoaded;
+        if (!_modelLock.Wait(0)) return ModelFreeOutcome.Busy;
+        try
+        {
+            // The model lock keeps a new transcription from counting itself in
+            // meanwhile; one that already did is still running.
+            if (Volatile.Read(ref _inFlight) > 0) return ModelFreeOutcome.Busy;
+            lock (_recordingHoldLock)
+            {
+                if (_recordingHold != null) return ModelFreeOutcome.Busy;
+            }
+
+            return await _worker.TryStopIfIdleAsync().ConfigureAwait(false) switch
+            {
+                WhisperWorkerIdleStopResult.Stopped => ModelFreeOutcome.Freed,
+                WhisperWorkerIdleStopResult.Busy => ModelFreeOutcome.Busy,
+                _ => ModelFreeOutcome.NotLoaded,
+            };
+        }
+        finally
+        {
+            _modelLock.Release();
+        }
+    }
 
     // =========================================================================
     // KEEP-WARM (D5)

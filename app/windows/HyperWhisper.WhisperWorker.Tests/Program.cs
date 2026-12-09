@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Threading.Channels;
 using HyperWhisper.LocalInference;
+using HyperWhisper.Services.Memory;
 using HyperWhisper.WhisperWorker;
 using HyperWhisper.WhisperWorker.Tests;
 using Whisper.net.LibraryLoader;
@@ -362,6 +363,102 @@ await CheckAsync("client: a recording hold keeps the worker warm; releasing it a
     hold.Dispose(); // a second dispose is harmless
     await WaitUntilAsync(() => !client.IsRunning, "the idle shutdown after the hold");
     Assert(launcher.Processes.Count == 1, "warm-up and the request used different workers");
+});
+
+await CheckAsync("client: a low-memory stop frees an idle worker and keeps the selection", async () =>
+{
+    var launcher = new FakeLauncher();
+    await using var client = new WhisperWorkerClient(launcher, timings: fast with { IdleTimeout = TimeSpan.FromMinutes(1) });
+    await client.SelectModelAsync(model);
+    Assert(await client.TryStopIfIdleAsync() == WhisperWorkerIdleStopResult.NotRunning, "a stop with no worker did not say NotRunning");
+
+    await client.TranscribeAsync("/a.wav", null, options);
+    Assert(client.IsRunning, "no worker after the request");
+    Assert(await client.TryStopIfIdleAsync() == WhisperWorkerIdleStopResult.Stopped, "an idle worker was not stopped");
+    Assert(!client.IsRunning && launcher[0].ShutdownReceived, "the worker was not shut down cleanly");
+    Assert(client.Model == model, "the stop cleared the selection");
+
+    var again = await client.TranscribeAsync("/b.wav", null, options);
+    Assert(again.Text == "hello" && client.StartCount == 2, $"the next request did not start a fresh worker (starts {client.StartCount})");
+});
+
+await CheckAsync("client: a low-memory stop never touches a worker that is transcribing or held warm", async () =>
+{
+    var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    var launcher = new FakeLauncher(_ => new FakeBehavior
+    {
+        Handle = async (process, command) =>
+        {
+            if (command is WhisperWorkerTranscribeCommand)
+            {
+                started.TrySetResult();
+                await release.Task;
+            }
+            await FakeBehavior.DefaultHandle(process, command);
+        },
+    });
+    await using var client = new WhisperWorkerClient(launcher, timings: fast with { IdleTimeout = TimeSpan.FromMinutes(1) });
+    await client.SelectModelAsync(model);
+
+    var running = client.TranscribeAsync("/a.wav", null, options);
+    await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+    Assert(await client.TryStopIfIdleAsync() == WhisperWorkerIdleStopResult.Busy, "a transcribing worker did not read as busy");
+    Assert(client.IsRunning && !launcher[0].ShutdownReceived, "the stop touched a transcribing worker");
+    release.TrySetResult();
+    Assert((await running).Text == "hello", "the running request did not finish");
+
+    using (client.HoldWarm())
+    {
+        Assert(await client.TryStopIfIdleAsync() == WhisperWorkerIdleStopResult.Busy, "a held worker did not read as busy");
+        Assert(client.IsRunning, "the stop touched a held worker");
+    }
+
+    Assert(await client.TryStopIfIdleAsync() == WhisperWorkerIdleStopResult.Stopped, "the worker was not stopped once idle");
+    Assert(launcher.Processes.Count == 1, "the busy checks started another worker");
+});
+
+// =========================================================================
+// LOW-MEMORY POLICY (app/windows/HyperWhisper/Services/Memory/LowMemoryPolicy.cs, linked)
+// =========================================================================
+
+await CheckAsync("low memory: every idle resident model is freed, a busy one never, an absent one ignored", () =>
+{
+    var plan = LowMemoryPolicy.Plan(
+    [
+        new LocalModelResidency(LocalModelKind.Parakeet, Loaded: true, Busy: false),
+        new LocalModelResidency(LocalModelKind.Whisper, Loaded: true, Busy: true),
+        new LocalModelResidency(LocalModelKind.LocalLlm, Loaded: false, Busy: false),
+    ]);
+    Assert(plan.Count == 3, $"{plan.Count} decisions");
+    Assert(plan[0] is { Model.Kind: LocalModelKind.Parakeet, Action: LowMemoryAction.Free }, $"parakeet {plan[0].Action}");
+    Assert(plan[1] is { Model.Kind: LocalModelKind.Whisper, Action: LowMemoryAction.SkipBusy }, $"whisper {plan[1].Action}");
+    Assert(plan[2] is { Model.Kind: LocalModelKind.LocalLlm, Action: LowMemoryAction.NotLoaded }, $"llm {plan[2].Action}");
+    return Task.CompletedTask;
+});
+
+await CheckAsync("low memory: the local LLM is freed like a speech model (the critical tier), and busy beats loaded for every kind", () =>
+{
+    foreach (var kind in Enum.GetValues<LocalModelKind>())
+    {
+        Assert(LowMemoryPolicy.Decide(new(kind, Loaded: true, Busy: false)) == LowMemoryAction.Free, $"idle {kind} not freed");
+        Assert(LowMemoryPolicy.Decide(new(kind, Loaded: true, Busy: true)) == LowMemoryAction.SkipBusy, $"busy {kind} not skipped");
+        Assert(LowMemoryPolicy.Decide(new(kind, Loaded: false, Busy: true)) == LowMemoryAction.NotLoaded, $"absent {kind} acted on");
+        Assert(LowMemoryPolicy.Decide(new(kind, Loaded: false, Busy: false)) == LowMemoryAction.NotLoaded, $"absent idle {kind} acted on");
+    }
+    return Task.CompletedTask;
+});
+
+await CheckAsync("low memory: the monitor re-arms only once the signal clears AND the cooldown has passed", () =>
+{
+    var cooldown = LowMemoryPolicy.MinimumCooldown;
+    Assert(!LowMemoryPolicy.CanRearm(stillLow: true, cooldown * 10, cooldown), "re-armed while memory is still low (level-triggered loop)");
+    Assert(!LowMemoryPolicy.CanRearm(stillLow: false, cooldown - TimeSpan.FromSeconds(1), cooldown), "re-armed inside the cooldown (a flapping signal would loop)");
+    Assert(LowMemoryPolicy.CanRearm(stillLow: false, cooldown, cooldown), "did not re-arm at the cooldown");
+    Assert(LowMemoryPolicy.CanRearm(stillLow: false, cooldown * 3, cooldown), "did not re-arm after recovery");
+    Assert(LowMemoryPolicy.MinimumCooldown >= TimeSpan.FromSeconds(60) && LowMemoryPolicy.RecoveryPollInterval > TimeSpan.Zero,
+        "the cooldown or poll interval is out of range");
+    return Task.CompletedTask;
 });
 
 await CheckAsync("client: a crash mid-request restarts once and retries", async () =>

@@ -3447,6 +3447,7 @@ public partial class MainViewModel : ViewModelBase
     public async Task CleanupAsync()
     {
         // Unsubscribe from all events to prevent memory leaks
+        StopLowMemoryMonitor();
         CancelActiveTranscription();
         _activeTranscriptionCts?.Dispose();
         _activeTranscriptionCts = null;

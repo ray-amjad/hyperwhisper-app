@@ -20,6 +20,13 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The low-memory reclaim policy: pure, so it compiles here without the
+         WPF app (the KeepWarm.Tests pattern). It decides which idle models the
+         app frees, including the Whisper worker this harness drives. -->
+    <Compile Include="..\HyperWhisper\Services\Memory\LowMemoryPolicy.cs" Link="LowMemoryPolicy.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- The first-run sample clip: real speech for the optional real-model check. -->
     <Content Include="..\HyperWhisper\Assets\Sounds\onboarding-sample.wav" Link="onboarding-sample.wav" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

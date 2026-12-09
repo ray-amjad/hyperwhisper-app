@@ -181,6 +181,10 @@ public partial class MainWindow : Window
         {
             await _viewModel.OnNavigatedToAsync();
             NavigateToPage(_viewModel.CurrentPage);
+
+            // Free idle local models when Windows reports low memory (macOS
+            // memory-pressure parity). Stopped in CleanupAsync.
+            _viewModel.StartLowMemoryMonitor();
             UpdateSidebarLicenseState();
             ThemeService.Instance.ThemeChanged += OnThemeChanged;
             ApplyMacStyleWindowBackdrop();
