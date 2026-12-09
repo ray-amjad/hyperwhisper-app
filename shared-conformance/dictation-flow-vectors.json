@@ -602,6 +602,11 @@
           "phase": "post_processing"
         },
         {
+          "event": "toggle_up",
+          "effects": [],
+          "phase": "post_processing"
+        },
+        {
           "event": "post_process_succeeded",
           "effects": [
             "insert_post_processed"
@@ -614,6 +619,11 @@
           "phase": "inserting"
         },
         {
+          "event": "toggle_up",
+          "effects": [],
+          "phase": "inserting"
+        },
+        {
           "event": "insert_finished",
           "effects": [
             "save_completed"
@@ -622,6 +632,11 @@
         },
         {
           "event": "toggle_down",
+          "effects": [],
+          "phase": "saving"
+        },
+        {
+          "event": "toggle_up",
           "effects": [],
           "phase": "saving"
         },
@@ -1096,7 +1111,8 @@
           "effects": [
             "cancel_start"
           ],
-          "phase": "starting"
+          "phase": "starting",
+          "cancel_requested": true
         },
         {
           "event": "start_cancelled",
@@ -2251,6 +2267,82 @@
       ],
       "decision": "new",
       "note": "No start sound: the session ends as soon as it opens."
+    },
+    {
+      "name": "streaming shortcut during the connect, then the connection opens: the session ends",
+      "steps": [
+        {
+          "event": "streaming_down",
+          "effects": [
+            "start_streaming"
+          ],
+          "phase": "starting"
+        },
+        {
+          "event": "streaming_down",
+          "effects": [
+            "cancel_start"
+          ],
+          "phase": "starting",
+          "cancel_requested": true
+        },
+        {
+          "event": "recording_started",
+          "effects": [
+            "request_cancel"
+          ],
+          "phase": "recording"
+        },
+        {
+          "event": "cancelled",
+          "effects": [
+            "discard_recording",
+            "reset_push_to_talk"
+          ],
+          "phase": "idle"
+        }
+      ],
+      "decision": "new"
+    },
+    {
+      "name": "a head without key-up sends toggle_up after each press",
+      "steps": [
+        {
+          "event": "toggle_down",
+          "effects": [
+            "start_batch"
+          ],
+          "phase": "starting"
+        },
+        {
+          "event": "toggle_up",
+          "effects": [],
+          "phase": "starting"
+        },
+        {
+          "event": "recording_started",
+          "effects": [
+            "play_start_sound"
+          ],
+          "phase": "recording"
+        },
+        {
+          "event": "toggle_down",
+          "effects": [
+            "stop_recording",
+            "play_stop_sound"
+          ],
+          "phase": "stopping"
+        },
+        {
+          "event": "toggle_up",
+          "effects": [],
+          "phase": "stopping",
+          "toggle_held": false
+        }
+      ],
+      "decision": "agreed",
+      "note": "Windows' RegisterHotKey has no key-up: without the toggle_up, every later press would read as auto-repeat."
     },
     {
       "name": "a pending stop whose start fails",

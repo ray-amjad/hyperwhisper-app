@@ -80,7 +80,9 @@ pub struct DictationState {
     /// The kind of the current session. Meaningless while `Idle`.
     pub kind: DictationKind,
     /// The toggle hotkey is held down. Push-to-talk events are ignored while it
-    /// is, so the two shortcuts cannot fight over one recording.
+    /// is, so the two shortcuts cannot fight over one recording, and a second
+    /// `toggle_down` is auto-repeat. A head whose hotkey has no key-up event
+    /// must send `toggle_up` right after each `toggle_down`.
     pub toggle_held: bool,
     /// A live stream's worker ended on its own (connection lost, provider
     /// closed it) while the session is still held in `Recording`.
@@ -199,7 +201,10 @@ pub enum DictationEffect {
     CancelStart,
     StopRecording,
     /// End the session now: stop capture or abort the work in flight. The head
-    /// may confirm with the user first; it reports `cancelled` once it is over.
+    /// may confirm with the user first, but only while `Recording`; once the
+    /// work is in flight (Stopping to Inserting) it MUST report `cancelled`,
+    /// even when there was nothing left to abort, because every outcome waits
+    /// for it.
     RequestCancel,
     /// Throw the recording away: its audio and any processing history row.
     DiscardRecording,
@@ -319,7 +324,10 @@ pub fn step(
             next.cancel_requested = true;
             effects.push(E::CancelStart);
         }
-        (P::Starting, Ev::StreamingDown) if streaming => effects.push(E::CancelStart),
+        (P::Starting, Ev::StreamingDown) if streaming => {
+            next.cancel_requested = true;
+            effects.push(E::CancelStart);
+        }
         (P::Starting, Ev::StreamingDown) => {
             effects.push(E::ShowError(DictationError::StreamingWhileBatch))
         }
@@ -528,7 +536,8 @@ fn stop(
     if too_short {
         // macOS's rule: the stop sound still plays, then the clip is dropped
         // without an error and without a history row. The recorder is stopped
-        // for real; its `recording_stopped` lands in Idle and is ignored.
+        // for real; its `recording_stopped` lands in Idle and is ignored. The
+        // head must queue a new start behind that stop, as it does any start.
         reset(next);
         effects.push(DictationEffect::StopRecording);
         if config.sound_effects {
