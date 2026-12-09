@@ -3783,6 +3783,77 @@ internal static class Program
                 Assert(cases >= 14, $"only {cases} vocabulary import cases were checked");
             });
 
+            // Replays shared-conformance/dictation-flow-vectors.json (Rust-unification piece 13)
+            // through the dictation coordinator in hyperwhisper_core.dll. This head does not drive
+            // its flow through the coordinator yet (MainViewModel keeps its own); this is the proof
+            // the Windows build carries the same decisions Linux runs. Rust, Swift and
+            // HyperWhisper.DictationFlow.Tests replay the same file.
+            Run("dictation coordinator matches shared-conformance vectors", () =>
+            {
+                var repoRoot = new DirectoryInfo(AppContext.BaseDirectory);
+                while (repoRoot is not null && !Directory.Exists(Path.Combine(repoRoot.FullName, "shared-conformance")))
+                    repoRoot = repoRoot.Parent;
+                Assert(repoRoot is not null, "shared-conformance not found above " + AppContext.BaseDirectory);
+                var vectorsPath = Path.Combine(repoRoot!.FullName, "shared-conformance", "dictation-flow-vectors.json");
+                Assert(File.Exists(vectorsPath), $"dictation-flow-vectors.json not found at {vectorsPath}");
+                using var vectors = JsonDocument.Parse(File.ReadAllText(vectorsPath));
+                var defaults = vectors.RootElement.GetProperty("defaults");
+
+                static Dictionary<string, JsonElement> Over(Dictionary<string, JsonElement> baseline, JsonElement parent, string key)
+                {
+                    var merged = new Dictionary<string, JsonElement>(baseline);
+                    if (parent.TryGetProperty(key, out var extra))
+                        foreach (var property in extra.EnumerateObject()) merged[property.Name] = property.Value;
+                    return merged;
+                }
+                static Dictionary<string, JsonElement> Values(JsonElement element) =>
+                    element.EnumerateObject().ToDictionary(p => p.Name, p => p.Value);
+                static global::HyperWhisper.SharedCore.DictationConfig Config(Dictionary<string, JsonElement> v) => new(
+                    v["streaming_enabled"].GetBoolean(), v["sound_effects"].GetBoolean(), v["min_recording_ms"].GetUInt64(),
+                    v["post_process"].GetBoolean(), v["insert_text"].GetBoolean(), v["speech_check"].GetBoolean());
+
+                var cases = 0;
+                foreach (var vector in vectors.RootElement.GetProperty("cases").EnumerateArray())
+                {
+                    var name = vector.GetProperty("name").GetString();
+                    var caseConfig = Over(Values(defaults.GetProperty("config")), vector, "config");
+                    var initial = Over(Values(defaults.GetProperty("initial")), vector, "initial");
+                    var state = new global::HyperWhisper.SharedCore.DictationState(
+                        global::HyperWhisper.SharedCore.SharedCoreBridge.DictationPhaseFromWire(initial["phase"].GetString()!)!.Value,
+                        initial["kind"].GetString() == "streaming"
+                            ? global::HyperWhisper.SharedCore.DictationKind.Streaming
+                            : global::HyperWhisper.SharedCore.DictationKind.Batch,
+                        initial["toggle_held"].GetBoolean(),
+                        initial["stream_lost"].GetBoolean(),
+                        initial["stop_pending"].GetBoolean(),
+                        initial["recording_started_ms"].ValueKind == JsonValueKind.Null ? null : initial["recording_started_ms"].GetUInt64(),
+                        initial["post_process"].GetBoolean(),
+                        initial["insert_text"].GetBoolean(),
+                        initial["speech_check"].GetBoolean());
+                    var index = 0;
+                    foreach (var row in vector.GetProperty("steps").EnumerateArray())
+                    {
+                        var eventName = row.GetProperty("event").GetString()!;
+                        var dictationEvent = global::HyperWhisper.SharedCore.SharedCoreBridge.DictationEventFromWire(eventName);
+                        Assert(dictationEvent is not null, $"{name}: unknown event {eventName}");
+                        var result = global::HyperWhisper.SharedCore.SharedCoreBridge.DictationStep(
+                            state,
+                            Config(Over(caseConfig, row, "config")),
+                            dictationEvent!.Value,
+                            row.TryGetProperty("now_ms", out var now) ? now.GetUInt64() : 0UL);
+                        var want = string.Join(",", row.GetProperty("effects").EnumerateArray().Select(e => e.GetString()));
+                        var got = string.Join(",", result.Effects.Select(global::HyperWhisper.SharedCore.SharedCoreBridge.DictationEffectWireName));
+                        Assert(got == want, $"{name} step {index} ({eventName}): effects '{got}', want '{want}'");
+                        var phase = global::HyperWhisper.SharedCore.SharedCoreBridge.DictationPhaseWireName(result.State.Phase);
+                        Assert(phase == row.GetProperty("phase").GetString(), $"{name} step {index} ({eventName}): phase {phase}");
+                        state = result.State;
+                        index++;
+                    }
+                    cases++;
+                }
+                Assert(cases >= 50, $"only {cases} dictation flow cases were checked");
+            });
+
             // Replays shared-conformance/settings-contract-vectors.json (the shared
             // settings contract, hw_settings, Rust-unification piece 4) against THIS
             // head: every registry row with a Windows key must match what a fresh
