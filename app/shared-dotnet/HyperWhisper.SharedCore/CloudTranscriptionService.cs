@@ -313,17 +313,17 @@ public sealed class CloudTranscriptionService : IDisposable
         CloudTranscriptionRequest request,
         CloudCredential? credential)
     {
-        var usesLicense = request.Provider is CloudTranscriptionProvider.AzureMai
-            or CloudTranscriptionProvider.GoogleChirp
-            or CloudTranscriptionProvider.HyperWhisperCloud;
         var apiKey = credential?.ApiKey?.Trim() ?? string.Empty;
         var licenseKey = credential?.LicenseKey?.Trim();
-        if (usesLicense ? string.IsNullOrWhiteSpace(licenseKey) : string.IsNullOrWhiteSpace(apiKey))
+        // The core decides which credential the provider needs (account for
+        // HyperWhisper Cloud and the two providers it proxies, a key of its own
+        // for every direct vendor) and which one is missing.
+        if (SharedCoreBridge.CloudPreflightPlan(
+                SharedCoreBridge.CoreProvider(request.Provider),
+                apiKeyPresent: !string.IsNullOrWhiteSpace(apiKey),
+                accountPresent: !string.IsNullOrWhiteSpace(licenseKey)) is HwCloudPreflight.Blocked blocked)
         {
-            throw new CloudFailureException(new CloudTranscriptionFailure(
-                usesLicense ? CloudTranscriptionErrorCode.CloudAccountRequired : CloudTranscriptionErrorCode.Unauthorized,
-                usesLicense ? "A HyperWhisper account key is required." : "A provider API key is required.",
-                request.Provider));
+            throw new CloudFailureException(PreflightFailure(blocked.@reason, request.Provider));
         }
 
         return new TranscribeParams(
@@ -710,26 +710,50 @@ public sealed class CloudTranscriptionService : IDisposable
     private static CloudTranscript ToPublic(HwTranscript value) =>
         new(value.@text, value.@creditsRemaining, value.@cost, value.@rawProvider);
 
-    private static CloudTranscriptionFailure MapFailure(
+    /// <summary>
+    /// The failure for a preflight block. Only <c>ApiKeyMissing</c> and
+    /// <c>AccountRequired</c> can come back for the facts this service passes;
+    /// <c>UnknownProvider</c> is the router's "not supported" failure.
+    /// </summary>
+    internal static CloudTranscriptionFailure PreflightFailure(
+        HwCloudBlockReason reason,
+        CloudTranscriptionProvider provider) => reason switch
+    {
+        HwCloudBlockReason.AccountRequired => new(CloudTranscriptionErrorCode.CloudAccountRequired, "A HyperWhisper account key is required.", provider),
+        HwCloudBlockReason.ApiKeyMissing => new(CloudTranscriptionErrorCode.Unauthorized, "A provider API key is required.", provider),
+        HwCloudBlockReason.UnknownProvider => new(CloudTranscriptionErrorCode.InvalidRequest, "The selected cloud transcription provider is not supported.", provider),
+        _ => new(CloudTranscriptionErrorCode.ProviderUnavailable, "The provider is not available.", provider),
+    };
+
+    /// <summary>
+    /// The failure for a final provider error. The core picks the kind and the
+    /// status (<c>hw_net::preflight::map_error</c>); the wording stays here. A
+    /// Retry-After read from the response header wins over the error's own.
+    /// </summary>
+    internal static CloudTranscriptionFailure MapFailure(
         HwTranscriptionException exception,
         CloudTranscriptionProvider provider,
         int? status = null,
-        int? retryAfter = null) => exception switch
+        int? retryAfter = null)
     {
-        HwTranscriptionException.Unauthorized => new(CloudTranscriptionErrorCode.Unauthorized, "The provider rejected the supplied credential.", provider, status),
-        HwTranscriptionException.QuotaExceeded => new(CloudTranscriptionErrorCode.QuotaExceeded, "The provider quota is exhausted.", provider, status),
-        HwTranscriptionException.FileTooLarge => new(CloudTranscriptionErrorCode.FileTooLarge, "The audio file exceeds the provider limit.", provider, status ?? 413),
-        HwTranscriptionException.RateLimited rate => new(CloudTranscriptionErrorCode.RateLimited, "The provider rate limit was reached.", provider, status ?? 429, retryAfter ?? SaturatingInt(rate.@retryAfterSecs)),
-        HwTranscriptionException.ProviderUnavailable unavailable => new(CloudTranscriptionErrorCode.ProviderUnavailable, "The provider is temporarily unavailable.", provider, unavailable.@status),
-        HwTranscriptionException.NoSpeech => new(CloudTranscriptionErrorCode.NoSpeech, "No speech was detected.", provider, status),
-        HwTranscriptionException.BadRequest => new(CloudTranscriptionErrorCode.InvalidRequest, "The provider rejected the transcription request.", provider, status),
-        HwTranscriptionException.Parse => new(CloudTranscriptionErrorCode.InvalidRequest, "The provider returned an invalid response.", provider, status),
-        _ => new(CloudTranscriptionErrorCode.Unknown, "Cloud transcription failed.", provider, status),
-    };
-
-    private static int? SaturatingInt(ulong? value) => value.HasValue
-        ? (int)Math.Min(value.Value, int.MaxValue)
-        : null;
+        var mapping = SharedCoreBridge.CloudErrorMap(exception, status);
+        int? httpStatus = mapping.@status;
+        var (code, message) = mapping.@kind switch
+        {
+            HwCloudErrorKind.Unauthorized => (CloudTranscriptionErrorCode.Unauthorized, "The provider rejected the supplied credential."),
+            HwCloudErrorKind.QuotaExceeded or HwCloudErrorKind.InsufficientCredits => (CloudTranscriptionErrorCode.QuotaExceeded, "The provider quota is exhausted."),
+            HwCloudErrorKind.FileTooLarge => (CloudTranscriptionErrorCode.FileTooLarge, "The audio file exceeds the provider limit."),
+            HwCloudErrorKind.RateLimited => (CloudTranscriptionErrorCode.RateLimited, "The provider rate limit was reached."),
+            HwCloudErrorKind.ProviderUnavailable => (CloudTranscriptionErrorCode.ProviderUnavailable, "The provider is temporarily unavailable."),
+            HwCloudErrorKind.NoSpeech => (CloudTranscriptionErrorCode.NoSpeech, "No speech was detected."),
+            HwCloudErrorKind.InvalidRequest => (CloudTranscriptionErrorCode.InvalidRequest, "The provider rejected the transcription request."),
+            // The .NET heads have no invalid-response code (macOS does).
+            HwCloudErrorKind.InvalidResponse => (CloudTranscriptionErrorCode.InvalidRequest, "The provider returned an invalid response."),
+            _ => (CloudTranscriptionErrorCode.Unknown, "Cloud transcription failed."),
+        };
+        return new(code, message, provider, httpStatus,
+            mapping.@kind == HwCloudErrorKind.RateLimited ? retryAfter ?? (int?)mapping.@retryAfterSecs : null);
+    }
 
     private static int? RetryAfter(HttpResponse response)
     {

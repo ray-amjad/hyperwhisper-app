@@ -293,35 +293,86 @@ enum RustCoreMapping {
         fileTooLargeLimit: Int64 = 0,
         httpStatus: Int? = nil
     ) -> TranscriptionError {
-        switch error {
-        case .Unauthorized:
-            return .unauthorized(provider: providerName, statusCode: httpStatus)
-        case .QuotaExceeded:
-            // HW Cloud / routed: a 402 is "out of credits". Prefer the richer
-            // .insufficientCredits when the caller pulled the credit context.
-            if insufficientCredits {
-                return .insufficientCredits(remaining: creditsRemaining, required: creditsRequired)
-            }
+        // The core picks the kind and the status (`hw_net::preflight::map_error`,
+        // pinned by shared-conformance/cloud-preflight-vectors.json); the
+        // wording and the error case stay here.
+        let mapping = cloudErrorMap(
+            error: error,
+            httpStatus: httpStatus.flatMap { UInt16(exactly: $0) },
+            insufficientCredits: insufficientCredits
+        )
+        let status = mapping.status.map { Int($0) }
+        switch mapping.kind {
+        case .unauthorized:
+            return .unauthorized(provider: providerName, statusCode: status)
+        case .insufficientCredits:
+            // HW Cloud / routed: a 402 with the credit context is "out of credits".
+            return .insufficientCredits(remaining: creditsRemaining, required: creditsRequired)
+        case .quotaExceeded:
             return .quotaExceeded(provider: providerName, message: nil)
-        case .FileTooLarge:
+        case .fileTooLarge:
             return .audioFileTooLarge(fileSize: fileTooLargeBytes, limit: fileTooLargeLimit, providerName: providerName)
-        case let .RateLimited(retryAfterSecs):
-            return .rateLimited(retryAfter: retryAfterSecs.map { Int($0) })
-        case let .ProviderUnavailable(status):
-            return .serverError(statusCode: Int(status), message: "Provider unavailable")
-        case .NoSpeech:
+        case .rateLimited:
+            // Saturated at Int32.max by the core.
+            return .rateLimited(retryAfter: mapping.retryAfterSecs.map { Int($0) })
+        case .providerUnavailable:
+            // macOS keeps its server error here (the .NET heads say
+            // ProviderUnavailable): a `per-platform` row in the vectors.
+            return .serverError(statusCode: status ?? 0, message: "Provider unavailable")
+        case .noSpeech:
             return .noSpeechDetected
-        case let .BadRequest(status, message):
-            // 400-class. Surface as a server error carrying the upstream message.
-            // Even when the message is empty, preserve the HTTP status (matching
-            // Windows `RustCoreMapping.cs`) rather than collapsing to a statusless
-            // .invalidRequest — the status is diagnostic.
-            if message.isEmpty {
-                return .serverError(statusCode: Int(status), message: "Invalid request")
-            }
-            return .serverError(statusCode: Int(status), message: message)
-        case let .Parse(message):
-            return .invalidResponse(details: message)
+        case .invalidRequest:
+            // 400-class. Surface as a server error carrying the upstream message
+            // and the HTTP status (the status is diagnostic). The .NET heads say
+            // InvalidRequest: a `per-platform` row in the vectors.
+            return .serverError(statusCode: status ?? 0, message: mapping.detail ?? "Invalid request")
+        case .invalidResponse:
+            return .invalidResponse(details: mapping.detail ?? "")
+        }
+    }
+
+    /// The `TranscriptionError` a cloud preflight block becomes
+    /// (`TranscriptionProviderRouter.preflightCloudProvider`). The wording is
+    /// the one `selectProvider` and its health map always used.
+    /// `providerName` is the provider instance's own name, used for a provider
+    /// that is not ready, as before.
+    static func preflightError(
+        _ reason: HwCloudBlockReason,
+        providerDisplayName: String,
+        providerName: String
+    ) -> TranscriptionError {
+        switch reason {
+        case .apiKeyMissing:
+            return .apiKeyMissing(provider: providerDisplayName)
+        case .unauthorized:
+            return .unauthorized(provider: providerDisplayName)
+        case .unreachable:
+            return .transientNetwork(details: "Provider unreachable")
+        case .notInstalled:
+            return .modelNotDownloaded()
+        case .healthUnknown:
+            return .providerNotAvailable(provider: providerDisplayName, reason: "Provider health check failed")
+        case .providerNotReady:
+            return .providerNotAvailable(provider: providerName, reason: "Provider is not configured or ready")
+        case .offline:
+            return .transientNetwork(details: "No internet connection")
+        case .unknownProvider, .accountRequired:
+            // Unreachable on macOS: `CloudProvider.forMode` always resolves a
+            // provider, and the account is checked inside the provider.
+            return .providerNotAvailable(provider: providerDisplayName, reason: "Provider is not configured or ready")
+        }
+    }
+
+    /// The preflight's view of a `ProviderHealth`.
+    static func preflightHealth(_ status: ProviderHealth) -> HwCloudPreflightHealth {
+        switch status {
+        case .unknown: return .unknown
+        case .checking: return .checking
+        case .configured: return .configured
+        case .healthy: return .healthy
+        case .unauthorized: return .unauthorized
+        case .unreachable: return .unreachable
+        case .notInstalled: return .notInstalled
         }
     }
 
