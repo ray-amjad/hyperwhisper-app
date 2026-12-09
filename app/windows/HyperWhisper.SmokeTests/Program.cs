@@ -186,6 +186,91 @@ internal static class Program
                     $"expected no LastSelectedModel: {output}");
             });
 
+            // Settings storage on the shared contract (Rust-unification piece 5): the
+            // real SettingsService, in a child process, against profiles on disk.
+            Run("settings storage: first launch migrates settings.json into settings.v2.json and leaves settings.json untouched", () =>
+            {
+                var profile = Path.Combine(tempRoot, "settings-storage-migrate");
+                Directory.CreateDirectory(profile);
+                var live = Path.Combine(profile, "settings.json");
+                var canonical = Path.Combine(profile, "settings.v2.json");
+                var legacy = SettingsStorageVector("windows migrate full profile");
+                File.WriteAllText(live, legacy);
+
+                var output = RunSettingsLoadProbeChild(profile, save: false);
+
+                // TypingSpeedWPM is stored as 55.0, LaunchMinimized as "yes": the rest
+                // of the file still loads.
+                Assert(output.Contains("TypingSpeedWPM=55"), $"the migrated profile lost TypingSpeedWPM: {output}");
+                Assert(output.Contains("LastSelectedModel=ggml-large-v3-turbo-q5_0.bin"), $"the migrated profile lost LastSelectedModel: {output}");
+                Assert(File.ReadAllText(live) == legacy, "loading rewrote settings.json");
+                Assert(File.Exists(canonical), "first launch did not write settings.v2.json");
+                var document = JsonNode.Parse(File.ReadAllText(canonical))!;
+                Assert(document["schemaVersion"]?.GetValue<int>() == 1 && document["platform"]?.GetValue<string>() == "windows",
+                    $"settings.v2.json is not a Windows schema-1 document: {document.ToJsonString()}");
+                Assert(document["values"]?["streaming.provider"]?.GetValue<string>() == "xai", "settings.v2.json lost the streaming provider");
+                Assert(document["extra"]?["SomeFutureWindowsKey"] is not null, "settings.v2.json dropped an unknown key");
+            });
+
+            Run("settings storage: a save writes both files, an older build reads settings.json, and its later change wins", () =>
+            {
+                var profile = Path.Combine(tempRoot, "settings-storage-rollback");
+                Directory.CreateDirectory(profile);
+                var live = Path.Combine(profile, "settings.json");
+                var canonical = Path.Combine(profile, "settings.v2.json");
+                File.WriteAllText(live, """{ "Version": 3, "TypingSpeedWPM": 60, "LastSelectedModel": "probe-rollback" }""");
+
+                RunSettingsLoadProbeChild(profile, save: true);
+
+                // What an older build reads: settings.json alone, in SettingsData's shape.
+                var oldView = JsonNode.Parse(File.ReadAllText(live))!;
+                Assert(oldView["TypingSpeedWPM"]?.GetValue<int>() == 61, $"settings.json does not hold the save: {oldView.ToJsonString()}");
+                Assert(oldView["LastSelectedModel"]?.GetValue<string>() == "probe-rollback", "settings.json lost LastSelectedModel");
+                var document = JsonNode.Parse(File.ReadAllText(canonical))!;
+                Assert(document["values"]?["advanced.typingSpeedWPM"]?.GetValue<int>() == 61, $"settings.v2.json does not hold the save: {document.ToJsonString()}");
+
+                // The older build changes settings.json only; this build must read that change.
+                oldView["TypingSpeedWPM"] = 77;
+                File.WriteAllText(live, oldView.ToJsonString());
+                var output = RunSettingsLoadProbeChild(profile, save: false);
+                Assert(output.Contains("TypingSpeedWPM=77"), $"the older build's change was lost: {output}");
+            });
+
+            Run("settings storage: a missing settings.json is read from settings.v2.json and written back", () =>
+            {
+                var profile = Path.Combine(tempRoot, "settings-storage-canonical-only");
+                Directory.CreateDirectory(profile);
+                var live = Path.Combine(profile, "settings.json");
+                File.WriteAllText(live, """{ "Version": 3, "TypingSpeedWPM": 70, "LastSelectedModel": "probe-canonical" }""");
+                RunSettingsLoadProbeChild(profile, save: true);
+                File.Delete(live);
+                File.Delete(live + ".bak");
+
+                var output = RunSettingsLoadProbeChild(profile, save: false);
+
+                Assert(output.Contains("TypingSpeedWPM=71") && output.Contains("LastSelectedModel=probe-canonical"),
+                    $"settings did not come from settings.v2.json: {output}");
+                var restored = JsonNode.Parse(File.ReadAllText(live))!;
+                Assert(restored["TypingSpeedWPM"]?.GetValue<int>() == 71, $"settings.json was not written back: {restored.ToJsonString()}");
+            });
+
+            Run("settings storage: a torn settings.json with no .bak keeps its readable members", () =>
+            {
+                var profile = Path.Combine(tempRoot, "settings-storage-torn");
+                Directory.CreateDirectory(profile);
+                var live = Path.Combine(profile, "settings.json");
+                File.WriteAllText(live, "{ \"Version\": 3, \"TypingSpeedWPM\": 66, \"LastSelectedModel\": \"probe-salvage\", \"AutoPasteEnabled\": tr");
+
+                var output = RunSettingsLoadProbeChild(profile, save: false);
+
+                Assert(output.Contains("TypingSpeedWPM=66") && output.Contains("LastSelectedModel=probe-salvage"),
+                    $"the readable members were not kept: {output}");
+                var restored = JsonNode.Parse(File.ReadAllText(live))!;
+                Assert(restored["LastSelectedModel"]?.GetValue<string>() == "probe-salvage", $"settings.json was not rewritten readable: {restored.ToJsonString()}");
+                Assert(File.ReadAllText(live + ".damaged").StartsWith("{ \"Version\": 3, \"TypingSpeedWPM\": 66", StringComparison.Ordinal),
+                    "the damaged settings.json bytes were not kept in settings.json.damaged");
+            });
+
             Run("RenderThreadFailureRecovery recovers once, reports once, and shows no dialog", () =>
             {
                 // #2549: WPF raised UCEERR_RENDERTHREADFAILURE on every repaint, and
@@ -3730,6 +3815,126 @@ internal static class Program
                 Assert(checkedSequences >= 20, $"only {checkedSequences} reconnect sequences were checked");
             });
 
+            // Replays shared-conformance/redaction-vectors.json (Rust-unification piece 8).
+            // The identifier rewrite SentryService applies to every Windows event field is
+            // the shared Rust core's now (hw_diag::identifiers), so this is the Windows
+            // proof that hyperwhisper_core.dll carries it. Rows shaped like this head's
+            // three identifiers also go through SentryService's own seam. macOS replays the
+            // same file in RedactionVectorTests.swift, Linux in HyperWhisper.Telemetry.Tests,
+            // and Rust in hw-core's tests/redaction_vectors.rs.
+            Run("telemetry redaction rules match shared-conformance vectors", () =>
+            {
+                var repoRoot = new DirectoryInfo(AppContext.BaseDirectory);
+                while (repoRoot is not null && !Directory.Exists(Path.Combine(repoRoot.FullName, "shared-conformance")))
+                    repoRoot = repoRoot.Parent;
+                Assert(repoRoot is not null, "shared-conformance not found above " + AppContext.BaseDirectory);
+                var vectorsPath = Path.Combine(repoRoot!.FullName, "shared-conformance", "redaction-vectors.json");
+                Assert(File.Exists(vectorsPath), $"redaction-vectors.json not found at {vectorsPath}");
+
+                using var vectors = JsonDocument.Parse(File.ReadAllText(vectorsPath));
+                var root = vectors.RootElement;
+                var rows = 0;
+                var seamRows = 0;
+                foreach (var row in root.GetProperty("identifiers").EnumerateArray())
+                {
+                    var ids = row.GetProperty("identifiers");
+                    var directories = ids.GetProperty("directories").EnumerateArray()
+                        .Select(d => new HyperWhisper.SharedCore.PortableRedactionDirectory(
+                            d.GetProperty("path").GetString()!, d.GetProperty("token").GetString()!))
+                        .ToList();
+                    var userName = ids.GetProperty("userName").ValueKind == JsonValueKind.Null
+                        ? null
+                        : ids.GetProperty("userName").GetString();
+                    var userToken = ids.GetProperty("userToken").GetString()!;
+                    var input = row.GetProperty("input").GetString()!;
+                    var expected = row.GetProperty("expected").GetString()!;
+                    var actual = HyperWhisper.SharedCore.SharedCoreBridge.RedactUserIdentifiers(
+                        input,
+                        new HyperWhisper.SharedCore.PortableUserIdentifiers(directories, userName, userToken));
+                    Assert(actual == expected, $"identifiers '{input}': expected '{expected}', got '{actual}'");
+                    rows++;
+
+                    var profiles = directories.Where(d => d.Token == "%USERPROFILE%").ToList();
+                    var localAppData = directories.Where(d => d.Token == "%LOCALAPPDATA%").ToList();
+                    if (userToken == "%USER%" && profiles.Count <= 1 && localAppData.Count <= 1
+                        && profiles.Count + localAppData.Count == directories.Count)
+                    {
+                        var viaSeam = SentryService.RedactUserIdentifiers(
+                            input, profiles.SingleOrDefault()?.Path, localAppData.SingleOrDefault()?.Path, userName);
+                        Assert(viaSeam == expected, $"SentryService seam '{input}': expected '{expected}', got '{viaSeam}'");
+                        seamRows++;
+
+                        // The managed fallback SentryService uses when Application Control
+                        // blocks HyperWhisper.SharedCore.dll (#933). It keeps .NET's
+                        // OrdinalIgnoreCase, so the Rust-only `new` case mappings are skipped.
+                        if (row.GetProperty("decision").GetString() != "new")
+                        {
+                            var viaFallback = SentryService.RedactManaged(
+                                input, profiles.SingleOrDefault()?.Path, localAppData.SingleOrDefault()?.Path, userName);
+                            Assert(viaFallback == expected, $"managed fallback '{input}': expected '{expected}', got '{viaFallback}'");
+                        }
+                    }
+                }
+                Assert(rows > 20, $"only {rows} identifier rows were checked");
+                Assert(seamRows > 5, $"only {seamRows} identifier rows went through the SentryService seam");
+
+                foreach (var row in root.GetProperty("freeText").EnumerateArray())
+                {
+                    var input = row.GetProperty("input").GetString()!;
+                    var expected = row.GetProperty("expected").GetString()!;
+                    var actual = HyperWhisper.SharedCore.SharedCoreBridge.RedactCredentials(input);
+                    Assert(actual == expected, $"freeText row: expected '{expected}', got '{actual}'");
+                }
+                foreach (var row in root.GetProperty("logLine").EnumerateArray())
+                {
+                    var input = row.GetProperty("input").GetString()!;
+                    var expected = row.GetProperty("expected").GetString()!;
+                    var actual = HyperWhisper.SharedCore.SharedCoreBridge.RedactLogLine(input);
+                    Assert(actual == expected, $"logLine '{input}': expected '{expected}', got '{actual}'");
+                }
+                foreach (var row in root.GetProperty("contentExtraKey").EnumerateArray())
+                {
+                    var key = row.GetProperty("key").GetString()!;
+                    var expected = row.GetProperty("expected").GetBoolean();
+                    Assert(HyperWhisper.SharedCore.SharedCoreBridge.RedactionIsContentExtraKey(key) == expected,
+                        $"contentExtraKey '{key}': expected {expected}");
+                }
+
+                // The credential and data-key sections through the C# binding on Windows.
+                static string Text(JsonElement row, string name) => row.GetProperty(name).GetString()!;
+                foreach (var row in root.GetProperty("url").EnumerateArray())
+                {
+                    var actual = uniffi.hyperwhisper_core.HyperwhisperCoreMethods.RedactUrl(Text(row, "input"));
+                    Assert(actual == Text(row, "expected"), $"url row: expected '{Text(row, "expected")}', got '{actual}'");
+                }
+                foreach (var row in root.GetProperty("queryString").EnumerateArray())
+                {
+                    var actual = uniffi.hyperwhisper_core.HyperwhisperCoreMethods.RedactQueryString(Text(row, "input"));
+                    Assert(actual == Text(row, "expected"), $"queryString row: expected '{Text(row, "expected")}', got '{actual}'");
+                }
+                foreach (var row in root.GetProperty("headerValue").EnumerateArray())
+                {
+                    var actual = uniffi.hyperwhisper_core.HyperwhisperCoreMethods.RedactHeaderValue(Text(row, "name"), Text(row, "value"));
+                    Assert(actual == Text(row, "expected"), $"headerValue '{Text(row, "name")}': expected '{Text(row, "expected")}', got '{actual}'");
+                }
+                foreach (var row in root.GetProperty("dataString").EnumerateArray())
+                {
+                    var actual = uniffi.hyperwhisper_core.HyperwhisperCoreMethods.RedactDataString(Text(row, "key"), Text(row, "value"));
+                    Assert(actual == Text(row, "expected"), $"dataString '{Text(row, "key")}': expected '{Text(row, "expected")}', got '{actual}'");
+                }
+                foreach (var row in root.GetProperty("dataKeyPolicy").EnumerateArray())
+                {
+                    var actual = uniffi.hyperwhisper_core.HyperwhisperCoreMethods.RedactionDataKeyPolicy(Text(row, "key")).ToString().ToLowerInvariant();
+                    Assert(actual == Text(row, "policy"), $"dataKeyPolicy '{Text(row, "key")}': expected '{Text(row, "policy")}', got '{actual}'");
+                }
+                foreach (var row in root.GetProperty("sensitiveName").EnumerateArray())
+                {
+                    var expected = row.GetProperty("expected").GetBoolean();
+                    Assert(uniffi.hyperwhisper_core.HyperwhisperCoreMethods.RedactionIsSensitiveName(Text(row, "name")) == expected,
+                        $"sensitiveName '{Text(row, "name")}': expected {expected}");
+                }
+            });
+
             // Replays shared-conformance/vocabulary-transfer-vectors.json through the
             // reader and writer THIS head's VocabularyService calls (#2409). Since the
             // format moved into the shared Rust core (hw_text::vocab_transfer), this is
@@ -3781,6 +3986,76 @@ internal static class Program
                     }
                 }
                 Assert(cases >= 14, $"only {cases} vocabulary import cases were checked");
+            });
+
+            // Replays shared-conformance/settings-storage-vectors.json (settings storage,
+            // hw_settings::document, Rust-unification piece 5) through THIS head's DLL:
+            // which file wins on load, the native view SettingsData reads, the document
+            // written on save, validate-on-write and registry defaults. The Linux
+            // harness (HyperWhisper.SettingsContract.Tests) and Rust run the same file.
+            Run("settings storage vectors replay through the Windows core", () =>
+            {
+                var vectors = JsonNode.Parse(File.ReadAllText(SettingsStorageVectorsPath()))!;
+                static HyperWhisper.SharedCore.PortableSettingPlatform Platform(JsonNode? n) => n!.GetValue<string>() switch
+                {
+                    "windows" => HyperWhisper.SharedCore.PortableSettingPlatform.Windows,
+                    "linux" => HyperWhisper.SharedCore.PortableSettingPlatform.Linux,
+                    _ => HyperWhisper.SharedCore.PortableSettingPlatform.Macos,
+                };
+                static string? Text(JsonNode? n) => n is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
+                static bool Same(JsonNode? a, JsonNode? b) => (a, b) switch
+                {
+                    (null, null) => true,
+                    (JsonObject x, JsonObject y) => x.Count == y.Count && x.All(p => y.ContainsKey(p.Key) && Same(p.Value, y[p.Key])),
+                    (JsonArray x, JsonArray y) => x.Count == y.Count && x.Zip(y).All(p => Same(p.First, p.Second)),
+                    (JsonValue x, JsonValue y) when x.GetValueKind() == JsonValueKind.Number && y.GetValueKind() == JsonValueKind.Number
+                        => x.GetValue<double>() == y.GetValue<double>(),
+                    (JsonValue x, JsonValue y) => x.ToJsonString() == y.ToJsonString(),
+                    _ => false,
+                };
+                var cases = 0;
+                foreach (var c in vectors["load"]!.AsArray())
+                {
+                    var name = c!["name"]!.GetValue<string>();
+                    var r = HyperWhisper.SharedCore.SharedCoreBridge.SettingsStorageLoad(
+                        Platform(c["platform"]), Text(c["canonicalText"]), Text(c["legacyText"]), Text(c["legacyBackupText"]));
+                    var e = c["expect"]!;
+                    var source = r.Source.ToString();
+                    Assert(char.ToLowerInvariant(source[0]) + source[1..] == e["source"]!.GetValue<string>(), $"load '{name}': source {r.Source}");
+                    Assert(r.WriteCanonical == e["writeCanonical"]!.GetValue<bool>() && r.RewriteLegacy == e["rewriteLegacy"]!.GetValue<bool>(), $"load '{name}': write flags");
+                    Assert(Same(JsonNode.Parse(r.DocumentJson), e["document"]), $"load '{name}': document {r.DocumentJson}");
+                    Assert(Same(JsonNode.Parse(r.NativeJson), e["native"]), $"load '{name}': native {r.NativeJson}");
+                    cases++;
+                }
+                foreach (var c in vectors["save"]!.AsArray())
+                {
+                    var name = c!["name"]!.GetValue<string>();
+                    JsonNode actual;
+                    try
+                    {
+                        var (document, _) = HyperWhisper.SharedCore.SharedCoreBridge.SettingsStorageSave(
+                            Platform(c["platform"]), Text(c["legacyText"])!, Text(c["previousDocument"]), c["carryUnknown"]!.GetValue<bool>());
+                        actual = new JsonObject { ["document"] = JsonNode.Parse(document) };
+                    }
+                    catch (InvalidOperationException)
+                    {
+                        actual = new JsonObject { ["error"] = new JsonObject { ["kind"] = "invalid" } };
+                    }
+                    Assert(Same(actual, c["expect"]), $"save '{name}': {actual.ToJsonString()}");
+                    cases++;
+                }
+                foreach (var c in vectors["patch"]!.AsArray())
+                {
+                    var name = c!["name"]!.GetValue<string>();
+                    var r = HyperWhisper.SharedCore.SharedCoreBridge.SettingsDocumentPatch(Text(c["document"])!, c["key"]!.GetValue<string>(), c["value"]?.DeepClone());
+                    var e = c["expect"]!;
+                    if (e["document"] is { } expected)
+                        Assert(r.Ok && Same(JsonNode.Parse(r.DocumentJson!), expected), $"patch '{name}': {r.DocumentJson ?? r.Message}");
+                    else
+                        Assert(!r.Ok && r.ErrorCode == e["error"]!["kind"]!.GetValue<string>(), $"patch '{name}': {r.ErrorCode} {r.Message}");
+                    cases++;
+                }
+                Assert(cases >= 35, $"only {cases} settings storage cases were checked");
             });
 
             // Replays shared-conformance/settings-contract-vectors.json (the shared
@@ -16741,6 +17016,81 @@ internal static class Program
                 Assert(RustRetry.MaxTimeoutAttempts == 2, $"timeout cap {RustRetry.MaxTimeoutAttempts}");
             });
 
+            // Replays shared-conformance/cloud-preflight-vectors.json (Rust-unification
+            // piece 11 part 2): the core's preflight plan and final error-kind map,
+            // plus the TranscriptionErrorCode Windows builds from each kind (the
+            // vector file's "windows" column). Linux replays the same file in
+            // HyperWhisper.SharedCore.Tests, macOS in RustRetryBudgetTests.swift,
+            // Rust in hw-core's tests/cloud_preflight_vectors.rs.
+            Run("cloud preflight and error kinds match shared-conformance vectors", () =>
+            {
+                var repoRoot = new DirectoryInfo(AppContext.BaseDirectory);
+                while (repoRoot is not null && !Directory.Exists(Path.Combine(repoRoot.FullName, "shared-conformance")))
+                    repoRoot = repoRoot.Parent;
+                Assert(repoRoot is not null, "shared-conformance not found above " + AppContext.BaseDirectory);
+                var vectorsPath = Path.Combine(repoRoot!.FullName, "shared-conformance", "cloud-preflight-vectors.json");
+                var mismatches = HyperWhisper.SharedCore.SharedCoreBridge.ReplayCloudPreflightVectors(
+                    File.ReadAllText(vectorsPath),
+                    "windows",
+                    (error, status, insufficient) =>
+                    {
+                        var ex = HyperWhisper.Services.Transcription.RustCoreMapping
+                            .MapTranscriptionError(error, "Deepgram", status, insufficient);
+                        Assert(ex.IsInsufficientCredits == (insufficient && error is uniffi.hyperwhisper_core.HwTranscriptionException.QuotaExceeded),
+                            $"IsInsufficientCredits {ex.IsInsufficientCredits}");
+                        return (ex.Code.ToString(), ex.HttpStatusCode, ex.RetryAfterSeconds);
+                    },
+                    reason => HyperWhisper.Services.Transcription.RustCoreMapping
+                        .PreflightException(reason, CloudTranscriptionProvider.Deepgram) switch
+                    {
+                        TranscriptionException te => te.Code.ToString(),
+                        var other => other.GetType().Name,
+                    });
+                Assert(mismatches.Count == 0, string.Join("; ", mismatches));
+            });
+
+            Run("GetConfiguredCloudProvider: preflight blocks a key provider with no key and None, not the account providers", () =>
+            {
+                using var factory = new HyperWhisper.Services.Transcription.TranscriptionProviderFactory(_ => null, httpHandler: null);
+                try
+                {
+                    factory.GetConfiguredCloudProvider(CloudTranscriptionProvider.Deepgram);
+                    Assert(false, "Deepgram with no key was not blocked");
+                }
+                catch (TranscriptionException ex)
+                {
+                    Assert(ex.Code == TranscriptionErrorCode.ApiKeyMissing, $"code {ex.Code}");
+                }
+                try
+                {
+                    factory.GetConfiguredCloudProvider(CloudTranscriptionProvider.None);
+                    Assert(false, "None was not blocked");
+                }
+                catch (ArgumentException)
+                {
+                }
+                Assert(factory.GetConfiguredCloudProvider(CloudTranscriptionProvider.MicrosoftAzureSpeech) is not null,
+                    "Azure MAI needs no API key");
+                // A removed provider's value (3) is still storable in a mode: it
+                // stays a key provider, and a missing key is ApiKeyMissing as before.
+                var removed = (CloudTranscriptionProvider)3;
+                Assert(removed.RequiresApiKey(), "a removed provider value must stay a key provider");
+                try
+                {
+                    factory.GetConfiguredCloudProvider(removed);
+                    Assert(false, "a removed provider with no key was not blocked");
+                }
+                catch (TranscriptionException ex)
+                {
+                    Assert(ex.Code == TranscriptionErrorCode.ApiKeyMissing, $"removed provider code {ex.Code}");
+                }
+                Assert(!CloudTranscriptionProvider.HyperWhisperCloud.RequiresApiKey()
+                    && !CloudTranscriptionProvider.GoogleSpeech.RequiresApiKey()
+                    && CloudTranscriptionProvider.Meta.RequiresApiKey()
+                    && !CloudTranscriptionProvider.None.RequiresApiKey(),
+                    "RequiresApiKey disagrees with the core's credential rule");
+            });
+
             Run("RustRetry caps the actual jittered sleep at the remaining budget", () =>
             {
                 var admitted = RustRetry.AdmittedSleepMs(
@@ -29307,6 +29657,23 @@ internal static class Program
     {
         if (!condition)
             throw new InvalidOperationException(message);
+    }
+
+    private static string SettingsStorageVectorsPath()
+    {
+        var repoRoot = new DirectoryInfo(AppContext.BaseDirectory);
+        while (repoRoot is not null && !Directory.Exists(Path.Combine(repoRoot.FullName, "shared-conformance")))
+            repoRoot = repoRoot.Parent;
+        Assert(repoRoot is not null, "shared-conformance not found above " + AppContext.BaseDirectory);
+        return Path.Combine(repoRoot!.FullName, "shared-conformance", "settings-storage-vectors.json");
+    }
+
+    /// <summary>The legacyText of a settings-storage load vector.</summary>
+    private static string SettingsStorageVector(string name)
+    {
+        var vectors = JsonNode.Parse(File.ReadAllText(SettingsStorageVectorsPath()))!;
+        var row = vectors["load"]!.AsArray().First(c => c!["name"]!.GetValue<string>() == name)!;
+        return row["legacyText"]!.GetValue<string>();
     }
 
     private const string SettingsLoadProbeEnvironmentVariable = "HYPERWHISPER_SMOKE_SETTINGS_LOAD_PROBE";

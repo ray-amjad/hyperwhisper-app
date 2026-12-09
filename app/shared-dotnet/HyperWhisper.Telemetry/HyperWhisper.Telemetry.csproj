@@ -11,4 +11,8 @@
     <PackageReference Include="Sentry" Version="4.12.1" />
     <InternalsVisibleTo Include="HyperWhisper.Telemetry.Tests" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- The redaction rules are the shared Rust core's (hw_diag). -->
+    <ProjectReference Include="../HyperWhisper.SharedCore/HyperWhisper.SharedCore.csproj" />
+  </ItemGroup>
 </Project>

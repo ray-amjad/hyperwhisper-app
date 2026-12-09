@@ -298,56 +298,7 @@ class TranscriptionProviderRouter {
         // user onto paid credits.
         let cloudProviderType = CloudProvider.forMode(mode?.cloudProvider)
 
-        // Validate API key (except for HyperWhisper Cloud which uses license/device ID)
-        guard let settings = settingsManager else {
-            throw TranscriptionError.apiKeyMissing(provider: cloudProviderType.displayName)
-        }
-
-        if cloudProviderType.requiresAPIKey {
-            let apiKey = settings.apiKey(for: cloudProviderType)
-            guard !apiKey.isEmpty else {
-                throw TranscriptionError.apiKeyMissing(provider: cloudProviderType.displayName)
-            }
-
-            configureBYOKKey(apiKey, for: cloudProviderType)
-        }
-
-        // Select cloud provider instance
-        let provider = try cloudProviderInstance(for: cloudProviderType)
-
-        // Check provider health before use
-        if let healthManager = providerHealthManager {
-            let status = await healthManager.ensureHealthy(cloudProviderType)
-            if !status.isHealthy {
-                AppLogger.network.error("Cloud provider not healthy · provider=\(cloudProviderType.displayName, privacy: .public) · status=\(status.statusText, privacy: .public)")
-                throw errorForHealthStatus(status, providerDisplayName: cloudProviderType.displayName)
-            }
-        }
-
-        // Verify provider is available
-        guard provider.isAvailable else {
-            AppLogger.transcription.error("❌ Provider not available: \(provider.name)")
-
-            // SENTRY BREADCRUMB: Track provider availability check failure
-            SentryService.addBreadcrumb(
-                message: "Provider isAvailable check failed",
-                category: "transcription.provider",
-                data: [
-                    "provider": provider.name,
-                    "cloudProviderType": cloudProviderType.rawValue,
-                    "isAvailable": false,
-                    "reason": "isAvailableReturnedFalse"
-                ]
-            )
-
-            throw TranscriptionError.providerNotAvailable(provider: provider.name, reason: "Provider is not configured or ready")
-        }
-
-        // Check network connectivity for cloud providers
-        if !NetworkStatus.shared.isOnline {
-            throw TranscriptionError.transientNetwork(details: "No internet connection")
-        }
-
+        let provider = try await preflightCloudProvider(cloudProviderType)
         return ProviderSelection(provider: provider, cloudProviderType: cloudProviderType)
     }
 
@@ -390,8 +341,8 @@ class TranscriptionProviderRouter {
         // as non-fatal once the transcript exists (issue #1547): it keeps the
         // raw transcript, skips the AI step and shows an inline toast that
         // names this provider (`postProcessingPreflightToastMessage`). The
-        // SPEECH provider's check in `selectProvider` uses the same
-        // `errorForHealthStatus` and stays fatal.
+        // SPEECH provider's check (`preflightCloudProvider`) builds the same
+        // errors through the shared core's preflight and stays fatal.
         if let healthManager = providerHealthManager {
             let status = await healthManager.ensureHealthy(postProvider)
             if !status.isHealthy {
@@ -568,36 +519,83 @@ class TranscriptionProviderRouter {
     /// directly. Kept in this file so it can read the same private provider
     /// instances and configuration helpers.
     private func selectCloudProviderForLocalAPI(cloudProviderType: CloudProvider) async throws -> TranscriptionProvider {
+        try await preflightCloudProvider(cloudProviderType)
+    }
+
+    /// The cloud preflight both `selectProvider` and the Local API run: hand a
+    /// BYOK provider its key, then check health, readiness and the network.
+    ///
+    /// The shared core decides (`cloudPreflightPlan`, `hw_net::preflight`,
+    /// pinned by shared-conformance/cloud-preflight-vectors.json): it is asked
+    /// once with the key fact, BEFORE the key is configured or the health check
+    /// runs, and once more with every fact. The checks and their errors are
+    /// the ones this router always had, in the same order: key → health →
+    /// `isAvailable` → online.
+    private func preflightCloudProvider(_ cloudProviderType: CloudProvider) async throws -> any TranscriptionProvider {
         guard let settings = settingsManager else {
             throw TranscriptionError.apiKeyMissing(provider: cloudProviderType.displayName)
         }
 
+        let apiKey = cloudProviderType.requiresAPIKey ? settings.apiKey(for: cloudProviderType) : ""
+        var facts = HwCloudPreflightFacts(
+            provider: RustCoreMapping.hwProvider(for: cloudProviderType),
+            apiKeyPresent: !apiKey.isEmpty,
+            accountPresent: nil,
+            health: .notChecked,
+            providerReady: nil,
+            online: nil
+        )
+        if case let .blocked(_, reason) = cloudPreflightPlan(facts: facts) {
+            throw RustCoreMapping.preflightError(
+                reason,
+                providerDisplayName: cloudProviderType.displayName,
+                providerName: cloudProviderType.displayName
+            )
+        }
+
         if cloudProviderType.requiresAPIKey {
-            let apiKey = settings.apiKey(for: cloudProviderType)
-            guard !apiKey.isEmpty else {
-                throw TranscriptionError.apiKeyMissing(provider: cloudProviderType.displayName)
-            }
             configureBYOKKey(apiKey, for: cloudProviderType)
         }
 
         let provider = try cloudProviderInstance(for: cloudProviderType)
 
+        var healthStatus: ProviderHealth?
         if let healthManager = providerHealthManager {
             let status = await healthManager.ensureHealthy(cloudProviderType)
-            if !status.isHealthy {
-                throw errorForHealthStatus(status, providerDisplayName: cloudProviderType.displayName)
-            }
+            healthStatus = status
+            facts.health = RustCoreMapping.preflightHealth(status)
         }
+        facts.providerReady = provider.isAvailable
+        facts.online = NetworkStatus.shared.isOnline
 
-        guard provider.isAvailable else {
-            throw TranscriptionError.providerNotAvailable(provider: provider.name, reason: "Provider is not configured or ready")
+        guard case let .blocked(_, reason) = cloudPreflightPlan(facts: facts) else {
+            return provider
         }
+        switch reason {
+        case .unauthorized, .unreachable, .notInstalled, .healthUnknown:
+            AppLogger.network.error("Cloud provider not healthy · provider=\(cloudProviderType.displayName, privacy: .public) · status=\(healthStatus?.statusText ?? "-", privacy: .public)")
+        case .providerNotReady:
+            AppLogger.transcription.error("❌ Provider not available: \(provider.name)")
 
-        if !NetworkStatus.shared.isOnline {
-            throw TranscriptionError.transientNetwork(details: "No internet connection")
+            // SENTRY BREADCRUMB: Track provider availability check failure
+            SentryService.addBreadcrumb(
+                message: "Provider isAvailable check failed",
+                category: "transcription.provider",
+                data: [
+                    "provider": provider.name,
+                    "cloudProviderType": cloudProviderType.rawValue,
+                    "isAvailable": false,
+                    "reason": "isAvailableReturnedFalse"
+                ]
+            )
+        default:
+            break
         }
-
-        return provider
+        throw RustCoreMapping.preflightError(
+            reason,
+            providerDisplayName: cloudProviderType.displayName,
+            providerName: provider.name
+        )
     }
 
     // MARK: - Connection Pre-Warm

@@ -1,18 +1,28 @@
 import type { BlogPost } from "@/src/content/blog";
 
-// HyperWhisper facts: /docs/language-detection (iOS transcribes with
-// HyperWhisper Cloud), /docs/recording-window (Live Activity on iOS 16.1+),
-// /docs/vocabulary-cloud-sync (iCloud vocabulary with a Mac),
-// /docs/models (on-device models on Mac/Windows/Linux), the public
-// /en/download page (macOS, Windows, Linux), README (iOS is a separate app,
-// not built from this repo). Competitor apps were checked on the App Store
-// and each vendor's site on 2026-11-29. Arc Search is omitted: The Browser
-// Company turned off its AI features on 2026-11-23. Do not invent ratings,
-// user counts, market-size figures, or competitor prices.
+// HyperWhisper facts: public /en/download (macOS, Windows, Linux only),
+// README (iOS is a separate WIP app, not built from this repo and not on the
+// download page), UserJot "iOS Application" is Planned, and other code posts
+// (best-voice-to-text-app, free-speech-to-text-app) state HyperWhisper is not
+// a phone app. Docs mention iOS Cloud / Live Activity for an unpublished
+// companion — do not claim a public iPhone App Store app. Competitor apps
+// were checked on the App Store and each vendor's site on 2026-11-29. Arc
+// Search: The Browser Company turned off its AI features on 2026-11-23.
+// Do not invent ratings, user counts, market-size figures, or competitor prices.
 const html = `
-<p><strong>Updated November 29, 2026.</strong> The <strong>best AI apps for iPhone</strong> in 2026 are the ones that match the job. <a href="https://apps.apple.com/us/app/chatgpt/id6448311069">ChatGPT</a> is the default general assistant. <a href="https://apps.apple.com/us/app/claude-by-anthropic/id6473753684">Claude</a> is the writing and reasoning alternative. <a href="https://apps.apple.com/us/app/google-gemini/id6477489729">Google Gemini</a> fits a Google account. <a href="https://www.perplexity.ai/iphone">Perplexity</a> is for answers with citations. <a href="/en/download">HyperWhisper</a> is the speech-to-text pick. There is no single winner.</p>
+<p><strong>Updated December 9, 2026.</strong> The <strong>best AI apps for iPhone</strong> in 2026 are the ones that match the job. <a href="https://apps.apple.com/us/app/chatgpt/id6448311069">ChatGPT</a> is the default general assistant. <a href="https://apps.apple.com/us/app/claude-by-anthropic/id6473753684">Claude</a> is the writing and reasoning alternative. <a href="https://apps.apple.com/us/app/google-gemini/id6477489729">Google Gemini</a> fits a Google account. <a href="https://www.perplexity.ai/iphone">Perplexity</a> is for answers with citations. For <strong>voice typing / dictation</strong>, Apple Dictation is already on the keyboard; <a href="/en/download">HyperWhisper</a> is the dedicated speech-to-text app on Mac, Windows, and Linux. There is no single winner.</p>
 
 <p>Your iPhone already has Apple Dictation (the keyboard microphone) and, on supported models, Apple Intelligence. The App Store apps below are the extra layer: chat, research, writing, meetings, listening, and dictation. Install one for the task you repeat, not a stack of ten.</p>
+
+<h2>HyperWhisper — voice typing and dictation (Mac, Windows, Linux)</h2>
+
+<p>Chatbots turn a prompt into an answer. <a href="/en/download">HyperWhisper</a> turns speech into text you paste into any app on your computer. That is a different job, and it is the one this site builds.</p>
+
+<p>HyperWhisper is <strong>not an iPhone App Store app</strong>. The public <a href="/en/download">download page</a> ships native apps for <strong>Mac, Windows, and Linux</strong>. Press a shortcut, speak, and the cleaned-up text is pasted where the cursor is — Slack, email, a browser, a code editor. Local Whisper, Parakeet, and other on-device models run with no account; optional HyperWhisper Cloud credits start at $5. There is no HyperWhisper subscription. On the iPhone itself, use Apple Dictation for short messages.</p>
+
+<p>If you searched for the best AI app for iPhone and you also type on a computer, that is the conversion: Apple Dictation on the phone, HyperWhisper on the desk. For the overall dictation roundup, see <a href="/en/blog/best-dictation-software">best dictation software</a>.</p>
+
+<p><a href="/en/download">Download HyperWhisper</a> for Mac, Windows, or Linux — pick your platform on that page. Local models need no account.</p>
 
 <h2>Best AI apps for iPhone compared</h2>
 
@@ -58,9 +68,9 @@ const html = `
     </tr>
     <tr>
       <td>HyperWhisper</td>
-      <td>Dictation and speech to text</td>
-      <td>iPhone app plus Mac, Windows, Linux</td>
-      <td>On-device models on the computer; HyperWhisper Cloud on iPhone</td>
+      <td>Voice typing / dictation into any desktop app</td>
+      <td>Mac, Windows, and Linux (not an iPhone App Store app)</td>
+      <td>Yes, with on-device models on the computer</td>
     </tr>
     <tr>
       <td>Grammarly</td>
@@ -105,16 +115,6 @@ const html = `
 
 <p><a href="https://www.perplexity.ai/iphone">Perplexity</a> is a research app: ask a question, get a short answer, open the citations. That is the job it lists on its iPhone page. It is not a private notebook and it is not a dictation app. For anything that has to be right (health, finance, legal), open the underlying pages.</p>
 
-<h2>HyperWhisper — dictation and speech to text</h2>
-
-<p>Chatbots turn a prompt into an answer. <a href="/en/download">HyperWhisper</a> turns speech into text you paste. That is a different job, and it is the one this site builds.</p>
-
-<p>The <strong>iOS app</strong> records on the iPhone. On iOS 16.1 and later a Live Activity (Dynamic Island or a lock-screen banner) shows recording and transcription. Transcription on iPhone uses <a href="/docs/language-detection">HyperWhisper Cloud</a> — the audio is uploaded; it is not an on-device speech model. You can keep a Spanish (or other) language on the mode, and you can sync <a href="/docs/vocabulary-cloud-sync">custom vocabulary</a> with a Mac over iCloud. Editor integrations (MCP) are desktop-only.</p>
-
-<p>The <strong>Mac, Windows, and Linux</strong> apps on the public <a href="/en/download">download page</a> are the ones that run local Whisper, Parakeet, and other on-device models with no account. Optional HyperWhisper Cloud credits start at $5. There is no HyperWhisper subscription. Read the <a href="/docs/models">model library</a> before you pick a local engine.</p>
-
-<p><a href="/en/download">Download HyperWhisper</a> for Mac, Windows, or Linux. Use the iOS app when you want the same product on the iPhone, knowing that path is Cloud transcription.</p>
-
 <h2>Grammarly, Otter, ElevenReader — one specialist each</h2>
 
 <p><a href="https://www.grammarly.com/mobile/ios">Grammarly's iPhone keyboard</a> sits in every text field: spelling, rewrites, and (in current versions) voice dictation with cleanup. It is a third-party keyboard, so you grant Full Access. It is a writing layer, not a meeting recorder.</p>
@@ -123,6 +123,21 @@ const html = `
 
 <p><a href="https://apps.apple.com/us/app/elevenreader-read-books-aloud/id6479373050">ElevenReader</a> (ElevenLabs) is text-to-speech the other way: PDFs, books, and articles become audio. ElevenLabs documents offline listening on a paid plan. It does not transcribe your voice.</p>
 
+<h2>Best free AI apps for iPhone</h2>
+
+<p>If you searched for the <strong>best free AI app for iPhone</strong>, start with what is already on the phone, then add one free-to-install assistant:</p>
+
+<ul>
+  <li><strong>Apple Dictation</strong> (and Apple Intelligence on supported models) — built in, no App Store install. The right free default for short messages and notes.</li>
+  <li><strong>ChatGPT</strong> — free to install; a paid plan exists. The broadest free-to-start assistant.</li>
+  <li><strong>Claude</strong> — free to install, with in-app purchases. The writing and reasoning alternative.</li>
+  <li><strong>Google Gemini</strong> — free to install if you already have a Google account.</li>
+  <li><strong>Perplexity</strong> — free to install for cited answers. Check the App Store listing for current paid tiers.</li>
+  <li><strong>HyperWhisper</strong> — free desktop voice typing on <a href="/en/download">Mac, Windows, and Linux</a> (local models, no account). It is not a free iPhone app, because it is not an iPhone app.</li>
+</ul>
+
+<p>Free-to-install is not the same as unlimited free use. ChatGPT, Claude, Gemini, and Perplexity all have paid plans. This page does not quote those prices; check each listing.</p>
+
 <h2>What not to install from last year's lists</h2>
 
 <p>Arc Search is no longer an AI app. The Browser Company turned off Browse for Me and the other AI features on November 23, 2026; the iPhone build remains a browser. Lensa and multi-model playgrounds such as Poe can stay on a home screen if you already use them. They are not the first install for “best AI apps for iPhone.”</p>
@@ -130,16 +145,19 @@ const html = `
 <h2>FAQ</h2>
 
 <h3>What is the best AI app for iPhone?</h3>
-<p>There is no single best AI app for iPhone. For general chat, start with <a href="https://apps.apple.com/us/app/chatgpt/id6448311069">ChatGPT</a> or <a href="https://apps.apple.com/us/app/claude-by-anthropic/id6473753684">Claude</a>. For cited research, Perplexity. For Microsoft or Google work, Copilot or Gemini. For dictation, Apple Dictation for short messages, or <a href="/en/download">HyperWhisper</a> when you want a dedicated speech-to-text app. Match the app to the job.</p>
+<p>There is no single <strong>best AI app for iPhone</strong>. For general chat, start with <a href="https://apps.apple.com/us/app/chatgpt/id6448311069">ChatGPT</a> or <a href="https://apps.apple.com/us/app/claude-by-anthropic/id6473753684">Claude</a>. For cited research, Perplexity. For Microsoft or Google work, Copilot or Gemini. For voice typing on the phone, Apple Dictation. For dedicated dictation on a computer, <a href="/en/download">HyperWhisper</a> on Mac, Windows, or Linux. Match the app to the job.</p>
+
+<h3>What is the best free AI app for iPhone?</h3>
+<p>Apple Dictation is the free built-in option. ChatGPT is the usual free-to-install assistant (a paid plan exists). Claude and Gemini are the other free-to-install picks. HyperWhisper is free for local dictation on a computer, not on the iPhone.</p>
 
 <h3>Is ChatGPT the best AI app for iPhone?</h3>
-<p>It is the broadest default, and it is the app most people mean. It is not the best meeting recorder (Otter), the best cited-search tool (Perplexity), or the best dictation app (Apple Dictation or HyperWhisper).</p>
+<p>It is the broadest default, and it is the app most people mean. It is not the best meeting recorder (Otter), the best cited-search tool (Perplexity), or the best dictation tool (Apple Dictation on the phone, HyperWhisper on the computer).</p>
 
 <h3>What is the best AI app for iPhone if I only install one?</h3>
 <p>ChatGPT, unless your work already lives in Microsoft 365 (Copilot) or Google (Gemini). Add a specialist only when a daily bottleneck remains.</p>
 
 <h3>Does HyperWhisper run on iPhone?</h3>
-<p>Yes. The iOS app records on the phone and transcribes with HyperWhisper Cloud. Local Whisper and Parakeet models run on the Mac, Windows, and Linux apps from the <a href="/en/download">download page</a>. Details: <a href="/docs/language-detection">Language &amp; Detection</a> and <a href="/docs/recording-window">the recording window</a>.</p>
+<p>No public iPhone app is on the <a href="/en/download">download page</a> or the App Store. HyperWhisper is voice typing and dictation for Mac, Windows, and Linux. On iPhone, use Apple Dictation. If you also work at a computer, <a href="/en/download">download HyperWhisper</a> for that machine.</p>
 `;
 
 export const aiAppsForIphone: BlogPost = {
@@ -148,8 +166,8 @@ export const aiAppsForIphone: BlogPost = {
   frontMatter: {
     title: "Best AI Apps for iPhone (2026)",
     description:
-      "The best AI apps for iPhone in 2026, by job: ChatGPT, Claude, Gemini, Perplexity, and HyperWhisper for dictation. Pick the app for the task.",
-    date: "2026-11-29T12:00:00.000Z",
+      "Best AI apps for iPhone: ChatGPT, Claude, Gemini, and free voice typing. HyperWhisper is desktop dictation for Mac, Windows, and Linux.",
+    date: "2026-12-09T20:00:00.000Z",
     tags: ["AI apps for iPhone", "iPhone apps", "AI tools"],
     slug: "ai-apps-for-iphone",
   },
