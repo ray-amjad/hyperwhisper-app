@@ -1406,6 +1406,40 @@ static class _UniFFILib {
     
     
     
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
 
     static _UniFFILib() {
         _UniFFILib.uniffiCheckContractApiVersion();
@@ -1696,6 +1730,14 @@ static class _UniFFILib {
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern double uniffi_hyperwhisper_core_fn_func_audio_to_dbfs(double @linear,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ulong uniffi_hyperwhisper_core_fn_func_audio_trailing_silence_trim_point(RustBuffer @samples,uint @sampleRate,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ulong uniffi_hyperwhisper_core_fn_func_audio_trailing_silence_trim_point_from_windows(RustBuffer @windowRms,ulong @sampleCount,uint @sampleRate,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -1992,6 +2034,30 @@ static class _UniFFILib {
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_groq_parse_transcribe_response(RustBuffer @resp,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern long uniffi_hyperwhisper_core_fn_func_history_retention_clamp_value(RustBuffer @unit,long @value,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_history_retention_cutoff(RustBuffer @policy,double @nowEpochSeconds,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern sbyte uniffi_hyperwhisper_core_fn_func_history_retention_is_due(double @createdAtEpochSeconds,double @cutoffEpochSeconds,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_history_retention_seconds(RustBuffer @policy,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern long uniffi_hyperwhisper_core_fn_func_history_retention_unit_maximum(RustBuffer @unit,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern long uniffi_hyperwhisper_core_fn_func_history_retention_unit_seconds(RustBuffer @unit,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -2347,6 +2413,26 @@ static class _UniFFILib {
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_mic_silence_idle_state(ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern sbyte uniffi_hyperwhisper_core_fn_func_mic_silence_is_heard(double @peakDbfs,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_mic_silence_step(RustBuffer @state,RustBuffer @event,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern double uniffi_hyperwhisper_core_fn_func_mic_silence_threshold_dbfs(ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern double uniffi_hyperwhisper_core_fn_func_mic_silence_warn_after_seconds(ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_migrate_cloud_accuracy_tier(RustBuffer @value,ref UniffiRustCallStatus _uniffi_out_err
     );
 
@@ -2636,6 +2722,22 @@ static class _UniFFILib {
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_settings_validate(RustBuffer @key,RustBuffer @value,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_shortcut_first_conflict(RustBuffer @candidate,RustBuffer @editing,RustBuffer @bindings,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern sbyte uniffi_hyperwhisper_core_fn_func_shortcut_is_dedicated_key(RustBuffer @key,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern sbyte uniffi_hyperwhisper_core_fn_func_shortcut_is_unsafe_stored(RustBuffer @chord,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_shortcut_verdict(uint @modifierCount,RustBuffer @key,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -3075,6 +3177,14 @@ static class _UniFFILib {
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_audio_trailing_silence_trim_point(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_audio_trailing_silence_trim_point_from_windows(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_hyperwhisper_core_checksum_func_azure_mai_build_transcribe_request(
     );
 
@@ -3368,6 +3478,30 @@ static class _UniFFILib {
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_hyperwhisper_core_checksum_func_groq_parse_transcribe_response(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_history_retention_clamp_value(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_history_retention_cutoff(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_history_retention_is_due(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_history_retention_seconds(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_history_retention_unit_maximum(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_history_retention_unit_seconds(
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -3723,6 +3857,26 @@ static class _UniFFILib {
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_mic_silence_idle_state(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_mic_silence_is_heard(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_mic_silence_step(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_mic_silence_threshold_dbfs(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_mic_silence_warn_after_seconds(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_hyperwhisper_core_checksum_func_migrate_cloud_accuracy_tier(
     );
 
@@ -4012,6 +4166,22 @@ static class _UniFFILib {
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_hyperwhisper_core_checksum_func_settings_validate(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_shortcut_first_conflict(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_shortcut_is_dedicated_key(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_shortcut_is_unsafe_stored(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_shortcut_verdict(
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -4418,6 +4588,18 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_audio_to_dbfs();
             if (checksum != 47745) {
                 throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_audio_to_dbfs` checksum `47745`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_audio_trailing_silence_trim_point();
+            if (checksum != 1299) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_audio_trailing_silence_trim_point` checksum `1299`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_audio_trailing_silence_trim_point_from_windows();
+            if (checksum != 32644) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_audio_trailing_silence_trim_point_from_windows` checksum `32644`, library returned `{checksum}`");
             }
         }
         {
@@ -4862,6 +5044,42 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_groq_parse_transcribe_response();
             if (checksum != 63704) {
                 throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_groq_parse_transcribe_response` checksum `63704`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_history_retention_clamp_value();
+            if (checksum != 499) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_history_retention_clamp_value` checksum `499`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_history_retention_cutoff();
+            if (checksum != 50449) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_history_retention_cutoff` checksum `50449`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_history_retention_is_due();
+            if (checksum != 46899) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_history_retention_is_due` checksum `46899`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_history_retention_seconds();
+            if (checksum != 42366) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_history_retention_seconds` checksum `42366`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_history_retention_unit_maximum();
+            if (checksum != 61006) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_history_retention_unit_maximum` checksum `61006`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_history_retention_unit_seconds();
+            if (checksum != 32790) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_history_retention_unit_seconds` checksum `32790`, library returned `{checksum}`");
             }
         }
         {
@@ -5393,6 +5611,36 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_mic_silence_idle_state();
+            if (checksum != 55845) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_mic_silence_idle_state` checksum `55845`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_mic_silence_is_heard();
+            if (checksum != 45896) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_mic_silence_is_heard` checksum `45896`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_mic_silence_step();
+            if (checksum != 53356) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_mic_silence_step` checksum `53356`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_mic_silence_threshold_dbfs();
+            if (checksum != 25820) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_mic_silence_threshold_dbfs` checksum `25820`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_mic_silence_warn_after_seconds();
+            if (checksum != 13251) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_mic_silence_warn_after_seconds` checksum `13251`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_migrate_cloud_accuracy_tier();
             if (checksum != 39469) {
                 throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_migrate_cloud_accuracy_tier` checksum `39469`, library returned `{checksum}`");
@@ -5828,6 +6076,30 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_settings_validate();
             if (checksum != 12336) {
                 throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_settings_validate` checksum `12336`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_shortcut_first_conflict();
+            if (checksum != 60536) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_shortcut_first_conflict` checksum `60536`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_shortcut_is_dedicated_key();
+            if (checksum != 49559) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_shortcut_is_dedicated_key` checksum `49559`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_shortcut_is_unsafe_stored();
+            if (checksum != 1364) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_shortcut_is_unsafe_stored` checksum `1364`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_shortcut_verdict();
+            if (checksum != 52992) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_shortcut_verdict` checksum `52992`, library returned `{checksum}`");
             }
         }
         {
@@ -10210,6 +10482,45 @@ class FfiConverterTypeHwLocalModelFile: FfiConverterRustBuffer<HwLocalModelFile>
 
 
 /// <summary>
+/// The silent-mic rule's whole state. Mirrors `MicSilenceState`.
+/// </summary>
+/// <param name="warning">
+/// Whether the warning should be on screen now.
+/// </param>
+internal record HwMicSilenceState (
+    HwMicSilencePhase @phase, 
+    /// <summary>
+    /// Whether the warning should be on screen now.
+    /// </summary>
+    bool @warning
+) {
+}
+
+class FfiConverterTypeHwMicSilenceState: FfiConverterRustBuffer<HwMicSilenceState> {
+    public static FfiConverterTypeHwMicSilenceState INSTANCE = new FfiConverterTypeHwMicSilenceState();
+
+    public override HwMicSilenceState Read(BigEndianStream stream) {
+        return new HwMicSilenceState(
+            @phase: FfiConverterTypeHwMicSilencePhase.INSTANCE.Read(stream),
+            @warning: FfiConverterBoolean.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HwMicSilenceState value) {
+        return 0
+            + FfiConverterTypeHwMicSilencePhase.INSTANCE.AllocationSize(value.@phase)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@warning);
+    }
+
+    public override void Write(HwMicSilenceState value, BigEndianStream stream) {
+            FfiConverterTypeHwMicSilencePhase.INSTANCE.Write(value.@phase, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@warning, stream);
+    }
+}
+
+
+
+/// <summary>
 /// One mode, projected down to the three columns the invariant reads. Mirrors
 /// `hw_modes::ModeFlags`.
 /// </summary>
@@ -11066,6 +11377,63 @@ class FfiConverterTypeHwReleaseNote: FfiConverterRustBuffer<HwReleaseNote> {
 
 
 /// <summary>
+/// One read of the auto-delete setting.
+/// </summary>
+/// <param name="enabled">
+/// Whether auto-delete is on.
+/// </param>
+/// <param name="unit">
+/// The unit of `value`.
+/// </param>
+/// <param name="value">
+/// How many units a transcript is kept. Below 1 means no cleanup; above
+/// 100 years counts as 100 years.
+/// </param>
+internal record HwRetentionPolicy (
+    /// <summary>
+    /// Whether auto-delete is on.
+    /// </summary>
+    bool @enabled, 
+    /// <summary>
+    /// The unit of `value`.
+    /// </summary>
+    HwRetentionUnit @unit, 
+    /// <summary>
+    /// How many units a transcript is kept. Below 1 means no cleanup; above
+    /// 100 years counts as 100 years.
+    /// </summary>
+    long @value
+) {
+}
+
+class FfiConverterTypeHwRetentionPolicy: FfiConverterRustBuffer<HwRetentionPolicy> {
+    public static FfiConverterTypeHwRetentionPolicy INSTANCE = new FfiConverterTypeHwRetentionPolicy();
+
+    public override HwRetentionPolicy Read(BigEndianStream stream) {
+        return new HwRetentionPolicy(
+            @enabled: FfiConverterBoolean.INSTANCE.Read(stream),
+            @unit: FfiConverterTypeHwRetentionUnit.INSTANCE.Read(stream),
+            @value: FfiConverterInt64.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HwRetentionPolicy value) {
+        return 0
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@enabled)
+            + FfiConverterTypeHwRetentionUnit.INSTANCE.AllocationSize(value.@unit)
+            + FfiConverterInt64.INSTANCE.AllocationSize(value.@value);
+    }
+
+    public override void Write(HwRetentionPolicy value, BigEndianStream stream) {
+            FfiConverterBoolean.INSTANCE.Write(value.@enabled, stream);
+            FfiConverterTypeHwRetentionUnit.INSTANCE.Write(value.@unit, stream);
+            FfiConverterInt64.INSTANCE.Write(value.@value, stream);
+    }
+}
+
+
+
+/// <summary>
 /// A stretch of release-notes text that shares one style and, if it sits inside
 /// an `<a href>`, one destination. Mirrors `hw_releasenotes::Run`.
 /// </summary>
@@ -11498,6 +11866,103 @@ class FfiConverterTypeHwSettingsStorageSave: FfiConverterRustBuffer<HwSettingsSt
     public override void Write(HwSettingsStorageSave value, BigEndianStream stream) {
             FfiConverterString.INSTANCE.Write(value.@documentJson, stream);
             FfiConverterSequenceTypeHwSettingsDocumentIssue.INSTANCE.Write(value.@issues, stream);
+    }
+}
+
+
+
+/// <summary>
+/// One action's saved combo, in the page's order. Mirrors `ShortcutBinding`.
+/// </summary>
+/// <param name="action">
+/// The head's own identifier for the action.
+/// </param>
+/// <param name="chord">
+/// The saved combo, or none.
+/// </param>
+internal record HwShortcutBinding (
+    /// <summary>
+    /// The head's own identifier for the action.
+    /// </summary>
+    string @action, 
+    /// <summary>
+    /// The saved combo, or none.
+    /// </summary>
+    HwShortcutChord? @chord
+) {
+}
+
+class FfiConverterTypeHwShortcutBinding: FfiConverterRustBuffer<HwShortcutBinding> {
+    public static FfiConverterTypeHwShortcutBinding INSTANCE = new FfiConverterTypeHwShortcutBinding();
+
+    public override HwShortcutBinding Read(BigEndianStream stream) {
+        return new HwShortcutBinding(
+            @action: FfiConverterString.INSTANCE.Read(stream),
+            @chord: FfiConverterOptionalTypeHwShortcutChord.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HwShortcutBinding value) {
+        return 0
+            + FfiConverterString.INSTANCE.AllocationSize(value.@action)
+            + FfiConverterOptionalTypeHwShortcutChord.INSTANCE.AllocationSize(value.@chord);
+    }
+
+    public override void Write(HwShortcutBinding value, BigEndianStream stream) {
+            FfiConverterString.INSTANCE.Write(value.@action, stream);
+            FfiConverterOptionalTypeHwShortcutChord.INSTANCE.Write(value.@chord, stream);
+    }
+}
+
+
+
+/// <summary>
+/// One chord. Mirrors `ShortcutChord`. `key` is the head's own key name, with
+/// `Escape`, `Tab` and `F1`..`F24` spelled that way; empty for no key.
+/// </summary>
+/// <param name="meta">
+/// Win on Windows, Super on Linux, Command on macOS.
+/// </param>
+internal record HwShortcutChord (
+    bool @ctrl, 
+    bool @alt, 
+    bool @shift, 
+    /// <summary>
+    /// Win on Windows, Super on Linux, Command on macOS.
+    /// </summary>
+    bool @meta, 
+    string @key
+) {
+}
+
+class FfiConverterTypeHwShortcutChord: FfiConverterRustBuffer<HwShortcutChord> {
+    public static FfiConverterTypeHwShortcutChord INSTANCE = new FfiConverterTypeHwShortcutChord();
+
+    public override HwShortcutChord Read(BigEndianStream stream) {
+        return new HwShortcutChord(
+            @ctrl: FfiConverterBoolean.INSTANCE.Read(stream),
+            @alt: FfiConverterBoolean.INSTANCE.Read(stream),
+            @shift: FfiConverterBoolean.INSTANCE.Read(stream),
+            @meta: FfiConverterBoolean.INSTANCE.Read(stream),
+            @key: FfiConverterString.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HwShortcutChord value) {
+        return 0
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@ctrl)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@alt)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@shift)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@meta)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@key);
+    }
+
+    public override void Write(HwShortcutChord value, BigEndianStream stream) {
+            FfiConverterBoolean.INSTANCE.Write(value.@ctrl, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@alt, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@shift, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@meta, stream);
+            FfiConverterString.INSTANCE.Write(value.@key, stream);
     }
 }
 
@@ -17083,6 +17548,240 @@ class FfiConverterTypeHwLocalPlatform: FfiConverterRustBuffer<HwLocalPlatform> {
 
 
 /// <summary>
+/// Something that happened to the recording. Mirrors `MicSilenceEvent`; every
+/// `now` is the head's monotonic clock in seconds.
+/// </summary>
+internal record HwMicSilenceEvent {
+    
+    /// <summary>
+    /// Capture is about to start; blocks may arrive before `Start`.
+    /// </summary>
+    public record Listen: HwMicSilenceEvent {}
+    
+    
+    /// <summary>
+    /// Capture has really started.
+    /// </summary>
+    public record Start (
+        double @now
+    ) : HwMicSilenceEvent {}
+    
+    /// <summary>
+    /// One audio block's peak, in dBFS (-infinity for all zeros).
+    /// </summary>
+    public record Block (
+        double @peakDbfs,
+        double @now
+    ) : HwMicSilenceEvent {}
+    
+    /// <summary>
+    /// The clock moved on, with or without blocks.
+    /// </summary>
+    public record Tick (
+        double @now
+    ) : HwMicSilenceEvent {}
+    
+    /// <summary>
+    /// The recording stopped, was cancelled or failed.
+    /// </summary>
+    public record Stop: HwMicSilenceEvent {}
+    
+    
+
+    
+}
+
+class FfiConverterTypeHwMicSilenceEvent : FfiConverterRustBuffer<HwMicSilenceEvent>{
+    public static FfiConverterRustBuffer<HwMicSilenceEvent> INSTANCE = new FfiConverterTypeHwMicSilenceEvent();
+
+    public override HwMicSilenceEvent Read(BigEndianStream stream) {
+        var value = stream.ReadInt();
+        switch (value) {
+            case 1:
+                return new HwMicSilenceEvent.Listen(
+                );
+            case 2:
+                return new HwMicSilenceEvent.Start(
+                    FfiConverterDouble.INSTANCE.Read(stream)
+                );
+            case 3:
+                return new HwMicSilenceEvent.Block(
+                    FfiConverterDouble.INSTANCE.Read(stream),
+                    FfiConverterDouble.INSTANCE.Read(stream)
+                );
+            case 4:
+                return new HwMicSilenceEvent.Tick(
+                    FfiConverterDouble.INSTANCE.Read(stream)
+                );
+            case 5:
+                return new HwMicSilenceEvent.Stop(
+                );
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwMicSilenceEvent.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwMicSilenceEvent value) {
+        switch (value) {
+            case HwMicSilenceEvent.Listen variant_value:
+                return 4;
+            case HwMicSilenceEvent.Start variant_value:
+                return 4
+                    + FfiConverterDouble.INSTANCE.AllocationSize(variant_value.@now);
+            case HwMicSilenceEvent.Block variant_value:
+                return 4
+                    + FfiConverterDouble.INSTANCE.AllocationSize(variant_value.@peakDbfs)
+                    + FfiConverterDouble.INSTANCE.AllocationSize(variant_value.@now);
+            case HwMicSilenceEvent.Tick variant_value:
+                return 4
+                    + FfiConverterDouble.INSTANCE.AllocationSize(variant_value.@now);
+            case HwMicSilenceEvent.Stop variant_value:
+                return 4;
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwMicSilenceEvent.AllocationSize()", value));
+        }
+    }
+
+    public override void Write(HwMicSilenceEvent value, BigEndianStream stream) {
+        switch (value) {
+            case HwMicSilenceEvent.Listen variant_value:
+                stream.WriteInt(1);
+                break;
+            case HwMicSilenceEvent.Start variant_value:
+                stream.WriteInt(2);
+                FfiConverterDouble.INSTANCE.Write(variant_value.@now, stream);
+                break;
+            case HwMicSilenceEvent.Block variant_value:
+                stream.WriteInt(3);
+                FfiConverterDouble.INSTANCE.Write(variant_value.@peakDbfs, stream);
+                FfiConverterDouble.INSTANCE.Write(variant_value.@now, stream);
+                break;
+            case HwMicSilenceEvent.Tick variant_value:
+                stream.WriteInt(4);
+                FfiConverterDouble.INSTANCE.Write(variant_value.@now, stream);
+                break;
+            case HwMicSilenceEvent.Stop variant_value:
+                stream.WriteInt(5);
+                break;
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwMicSilenceEvent.Write()", value));
+        }
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
+/// Where one recording is in the silent-mic rule. Mirrors `MicSilencePhase`.
+/// </summary>
+internal record HwMicSilencePhase {
+    
+    /// <summary>
+    /// No recording is capturing. Blocks and ticks are ignored.
+    /// </summary>
+    public record Idle: HwMicSilencePhase {}
+    
+    
+    /// <summary>
+    /// Capture is about to start; the clock does not run yet. `heard` remembers
+    /// a heard block from this window.
+    /// </summary>
+    public record Pending (
+        bool @heard
+    ) : HwMicSilencePhase {}
+    
+    /// <summary>
+    /// Capturing since `since` (monotonic seconds); nothing heard yet.
+    /// </summary>
+    public record Listening (
+        double @since
+    ) : HwMicSilencePhase {}
+    
+    /// <summary>
+    /// A block was heard in this recording. Disarmed until the next start.
+    /// </summary>
+    public record Heard: HwMicSilencePhase {}
+    
+    
+
+    
+}
+
+class FfiConverterTypeHwMicSilencePhase : FfiConverterRustBuffer<HwMicSilencePhase>{
+    public static FfiConverterRustBuffer<HwMicSilencePhase> INSTANCE = new FfiConverterTypeHwMicSilencePhase();
+
+    public override HwMicSilencePhase Read(BigEndianStream stream) {
+        var value = stream.ReadInt();
+        switch (value) {
+            case 1:
+                return new HwMicSilencePhase.Idle(
+                );
+            case 2:
+                return new HwMicSilencePhase.Pending(
+                    FfiConverterBoolean.INSTANCE.Read(stream)
+                );
+            case 3:
+                return new HwMicSilencePhase.Listening(
+                    FfiConverterDouble.INSTANCE.Read(stream)
+                );
+            case 4:
+                return new HwMicSilencePhase.Heard(
+                );
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwMicSilencePhase.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwMicSilencePhase value) {
+        switch (value) {
+            case HwMicSilencePhase.Idle variant_value:
+                return 4;
+            case HwMicSilencePhase.Pending variant_value:
+                return 4
+                    + FfiConverterBoolean.INSTANCE.AllocationSize(variant_value.@heard);
+            case HwMicSilencePhase.Listening variant_value:
+                return 4
+                    + FfiConverterDouble.INSTANCE.AllocationSize(variant_value.@since);
+            case HwMicSilencePhase.Heard variant_value:
+                return 4;
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwMicSilencePhase.AllocationSize()", value));
+        }
+    }
+
+    public override void Write(HwMicSilencePhase value, BigEndianStream stream) {
+        switch (value) {
+            case HwMicSilencePhase.Idle variant_value:
+                stream.WriteInt(1);
+                break;
+            case HwMicSilencePhase.Pending variant_value:
+                stream.WriteInt(2);
+                FfiConverterBoolean.INSTANCE.Write(variant_value.@heard, stream);
+                break;
+            case HwMicSilencePhase.Listening variant_value:
+                stream.WriteInt(3);
+                FfiConverterDouble.INSTANCE.Write(variant_value.@since, stream);
+                break;
+            case HwMicSilencePhase.Heard variant_value:
+                stream.WriteInt(4);
+                break;
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwMicSilencePhase.Write()", value));
+        }
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
 /// Whether a name may be written. Mirrors `hw_modes::ModeNameChange`.
 /// </summary>
 internal enum HwModeNameChange: int {
@@ -17790,6 +18489,43 @@ class FfiConverterTypeHwPttTimerAction: FfiConverterRustBuffer<HwPttTimerAction>
     }
 
     public override void Write(HwPttTimerAction value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
+/// The unit of the retention value. Mirrors `RetentionUnit`.
+/// </summary>
+internal enum HwRetentionUnit: int {
+    
+    Minutes,
+    Hours,
+    Days
+}
+
+class FfiConverterTypeHwRetentionUnit: FfiConverterRustBuffer<HwRetentionUnit> {
+    public static FfiConverterTypeHwRetentionUnit INSTANCE = new FfiConverterTypeHwRetentionUnit();
+
+    public override HwRetentionUnit Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(HwRetentionUnit), value)) {
+            return (HwRetentionUnit)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwRetentionUnit.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwRetentionUnit value) {
+        return 4;
+    }
+
+    public override void Write(HwRetentionUnit value, BigEndianStream stream) {
         stream.WriteInt((int)value + 1);
     }
 }
@@ -18609,6 +19345,56 @@ class FfiConverterTypeHwSettingsLoadSource: FfiConverterRustBuffer<HwSettingsLoa
     }
 
     public override void Write(HwSettingsLoadSource value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
+/// The recorder's verdict on a captured chord. Mirrors `ShortcutVerdict`.
+/// </summary>
+internal enum HwShortcutVerdict: int {
+    
+    /// <summary>
+    /// Save it.
+    /// </summary>
+    Accept,
+    /// <summary>
+    /// Nothing is held: not a capture yet.
+    /// </summary>
+    Ignore,
+    /// <summary>
+    /// One modifier alone would steal ordinary typing.
+    /// </summary>
+    SingleModifier,
+    /// <summary>
+    /// A key ordinary typing produces, with no modifier held.
+    /// </summary>
+    TypingKey
+}
+
+class FfiConverterTypeHwShortcutVerdict: FfiConverterRustBuffer<HwShortcutVerdict> {
+    public static FfiConverterTypeHwShortcutVerdict INSTANCE = new FfiConverterTypeHwShortcutVerdict();
+
+    public override HwShortcutVerdict Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(HwShortcutVerdict), value)) {
+            return (HwShortcutVerdict)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwShortcutVerdict.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwShortcutVerdict value) {
+        return 4;
+    }
+
+    public override void Write(HwShortcutVerdict value, BigEndianStream stream) {
         stream.WriteInt((int)value + 1);
     }
 }
@@ -19648,6 +20434,37 @@ class FfiConverterOptionalTypeHwSettingSpec: FfiConverterRustBuffer<HwSettingSpe
 
 
 
+class FfiConverterOptionalTypeHwShortcutChord: FfiConverterRustBuffer<HwShortcutChord?> {
+    public static FfiConverterOptionalTypeHwShortcutChord INSTANCE = new FfiConverterOptionalTypeHwShortcutChord();
+
+    public override HwShortcutChord? Read(BigEndianStream stream) {
+        if (stream.ReadByte() == 0) {
+            return null;
+        }
+        return FfiConverterTypeHwShortcutChord.INSTANCE.Read(stream);
+    }
+
+    public override int AllocationSize(HwShortcutChord? value) {
+        if (value == null) {
+            return 1;
+        } else {
+            return 1 + FfiConverterTypeHwShortcutChord.INSTANCE.AllocationSize((HwShortcutChord)value);
+        }
+    }
+
+    public override void Write(HwShortcutChord? value, BigEndianStream stream) {
+        if (value == null) {
+            stream.WriteByte(0);
+        } else {
+            stream.WriteByte(1);
+            FfiConverterTypeHwShortcutChord.INSTANCE.Write((HwShortcutChord)value, stream);
+        }
+    }
+}
+
+
+
+
 class FfiConverterOptionalTypeModelsEntry: FfiConverterRustBuffer<ModelsEntry?> {
     public static FfiConverterOptionalTypeModelsEntry INSTANCE = new FfiConverterOptionalTypeModelsEntry();
 
@@ -20293,6 +21110,90 @@ class FfiConverterOptionalSequenceString: FfiConverterRustBuffer<List<string>?> 
             stream.WriteByte(1);
             FfiConverterSequenceString.INSTANCE.Write((List<string>)value, stream);
         }
+    }
+}
+
+
+
+
+class FfiConverterSequenceFloat: FfiConverterRustBuffer<List<float>> {
+    public static FfiConverterSequenceFloat INSTANCE = new FfiConverterSequenceFloat();
+
+    public override List<float> Read(BigEndianStream stream) {
+        var length = stream.ReadInt();
+        var result = new List<float>(length);
+        var readFn = FfiConverterFloat.INSTANCE.Read;
+        for (int i = 0; i < length; i++) {
+            result.Add(readFn(stream));
+        }
+        return result;
+    }
+
+    public override int AllocationSize(List<float> value) {
+        var sizeForLength = 4;
+
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            return sizeForLength;
+        }
+
+        var allocationSizeFn = FfiConverterFloat.INSTANCE.AllocationSize;
+        var sizeForItems = value.Sum(item => allocationSizeFn(item));
+        return sizeForLength + sizeForItems;
+    }
+
+    public override void Write(List<float> value, BigEndianStream stream) {
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            stream.WriteInt(0);
+            return;
+        }
+
+        stream.WriteInt(value.Count);
+        var writerFn = FfiConverterFloat.INSTANCE.Write;
+        value.ForEach(item => writerFn(item, stream));
+    }
+}
+
+
+
+
+class FfiConverterSequenceDouble: FfiConverterRustBuffer<List<double>> {
+    public static FfiConverterSequenceDouble INSTANCE = new FfiConverterSequenceDouble();
+
+    public override List<double> Read(BigEndianStream stream) {
+        var length = stream.ReadInt();
+        var result = new List<double>(length);
+        var readFn = FfiConverterDouble.INSTANCE.Read;
+        for (int i = 0; i < length; i++) {
+            result.Add(readFn(stream));
+        }
+        return result;
+    }
+
+    public override int AllocationSize(List<double> value) {
+        var sizeForLength = 4;
+
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            return sizeForLength;
+        }
+
+        var allocationSizeFn = FfiConverterDouble.INSTANCE.AllocationSize;
+        var sizeForItems = value.Sum(item => allocationSizeFn(item));
+        return sizeForLength + sizeForItems;
+    }
+
+    public override void Write(List<double> value, BigEndianStream stream) {
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            stream.WriteInt(0);
+            return;
+        }
+
+        stream.WriteInt(value.Count);
+        var writerFn = FfiConverterDouble.INSTANCE.Write;
+        value.ForEach(item => writerFn(item, stream));
     }
 }
 
@@ -21132,6 +22033,48 @@ class FfiConverterSequenceTypeHwSettingsDocumentIssue: FfiConverterRustBuffer<Li
 
         stream.WriteInt(value.Count);
         var writerFn = FfiConverterTypeHwSettingsDocumentIssue.INSTANCE.Write;
+        value.ForEach(item => writerFn(item, stream));
+    }
+}
+
+
+
+
+class FfiConverterSequenceTypeHwShortcutBinding: FfiConverterRustBuffer<List<HwShortcutBinding>> {
+    public static FfiConverterSequenceTypeHwShortcutBinding INSTANCE = new FfiConverterSequenceTypeHwShortcutBinding();
+
+    public override List<HwShortcutBinding> Read(BigEndianStream stream) {
+        var length = stream.ReadInt();
+        var result = new List<HwShortcutBinding>(length);
+        var readFn = FfiConverterTypeHwShortcutBinding.INSTANCE.Read;
+        for (int i = 0; i < length; i++) {
+            result.Add(readFn(stream));
+        }
+        return result;
+    }
+
+    public override int AllocationSize(List<HwShortcutBinding> value) {
+        var sizeForLength = 4;
+
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            return sizeForLength;
+        }
+
+        var allocationSizeFn = FfiConverterTypeHwShortcutBinding.INSTANCE.AllocationSize;
+        var sizeForItems = value.Sum(item => allocationSizeFn(item));
+        return sizeForLength + sizeForItems;
+    }
+
+    public override void Write(List<HwShortcutBinding> value, BigEndianStream stream) {
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            stream.WriteInt(0);
+            return;
+        }
+
+        stream.WriteInt(value.Count);
+        var writerFn = FfiConverterTypeHwShortcutBinding.INSTANCE.Write;
         value.ForEach(item => writerFn(item, stream));
     }
 }
@@ -22165,6 +23108,31 @@ internal static class HyperwhisperCoreMethods {
     }
 
 
+    /// <summary>
+    /// How many of `samples` to keep so the audio ends 0.3 s after the last 50 ms
+    /// window loud enough to be speech, never less than 1.1 s (#1503, #1504).
+    /// </summary>
+    public static ulong AudioTrailingSilenceTrimPoint(List<float> @samples, uint @sampleRate) {
+        return FfiConverterUInt64.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_audio_trailing_silence_trim_point(FfiConverterSequenceFloat.INSTANCE.Lower(@samples), FfiConverterUInt32.INSTANCE.Lower(@sampleRate), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// [`audio_trailing_silence_trim_point`] from the RMS of each whole 50 ms
+    /// window, so a head can measure while it streams the decode. A partial window
+    /// at the end is not in `window_rms`; `sample_count` still counts it.
+    /// </summary>
+    public static ulong AudioTrailingSilenceTrimPointFromWindows(List<double> @windowRms, ulong @sampleCount, uint @sampleRate) {
+        return FfiConverterUInt64.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_audio_trailing_silence_trim_point_from_windows(FfiConverterSequenceDouble.INSTANCE.Lower(@windowRms), FfiConverterUInt64.INSTANCE.Lower(@sampleCount), FfiConverterUInt32.INSTANCE.Lower(@sampleRate), ref _status)
+));
+    }
+
+
     /// <exception cref="HwTranscriptionException"></exception>
     public static HttpRequest AzureMaiBuildTranscribeRequest(TranscribeParams @params) {
         return FfiConverterTypeHttpRequest.INSTANCE.Lift(
@@ -22974,6 +23942,74 @@ internal static class HyperwhisperCoreMethods {
         return FfiConverterTypeHwTranscript.INSTANCE.Lift(
     _UniffiHelpers.RustCallWithError(FfiConverterTypeHwTranscriptionError.INSTANCE, (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_hyperwhisper_core_fn_func_groq_parse_transcribe_response(FfiConverterTypeHttpResponse.INSTANCE.Lower(@resp), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// `value` brought into 1 ..= the unit's maximum.
+    /// </summary>
+    public static long HistoryRetentionClampValue(HwRetentionUnit @unit, long @value) {
+        return FfiConverterInt64.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_history_retention_clamp_value(FfiConverterTypeHwRetentionUnit.INSTANCE.Lower(@unit), FfiConverterInt64.INSTANCE.Lower(@value), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The cutoff as epoch seconds (a transcript created before it is due), or
+    /// `None` when nothing is due.
+    /// </summary>
+    public static double? HistoryRetentionCutoff(HwRetentionPolicy @policy, double @nowEpochSeconds) {
+        return FfiConverterOptionalDouble.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_history_retention_cutoff(FfiConverterTypeHwRetentionPolicy.INSTANCE.Lower(@policy), FfiConverterDouble.INSTANCE.Lower(@nowEpochSeconds), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// Whether a transcript created at `created_at_epoch_seconds` is due under
+    /// `cutoff_epoch_seconds`. Strict: one exactly at the cutoff stays.
+    /// </summary>
+    public static bool HistoryRetentionIsDue(double @createdAtEpochSeconds, double @cutoffEpochSeconds) {
+        return FfiConverterBoolean.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_history_retention_is_due(FfiConverterDouble.INSTANCE.Lower(@createdAtEpochSeconds), FfiConverterDouble.INSTANCE.Lower(@cutoffEpochSeconds), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// How far back the cutoff lies, in seconds; `None` when nothing is ever due.
+    /// </summary>
+    public static long? HistoryRetentionSeconds(HwRetentionPolicy @policy) {
+        return FfiConverterOptionalInt64.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_history_retention_seconds(FfiConverterTypeHwRetentionPolicy.INSTANCE.Lower(@policy), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The largest value `unit` accepts: 100 years in that unit.
+    /// </summary>
+    public static long HistoryRetentionUnitMaximum(HwRetentionUnit @unit) {
+        return FfiConverterInt64.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_history_retention_unit_maximum(FfiConverterTypeHwRetentionUnit.INSTANCE.Lower(@unit), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// Seconds in one `unit`.
+    /// </summary>
+    public static long HistoryRetentionUnitSeconds(HwRetentionUnit @unit) {
+        return FfiConverterInt64.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_history_retention_unit_seconds(FfiConverterTypeHwRetentionUnit.INSTANCE.Lower(@unit), ref _status)
 ));
     }
 
@@ -24176,6 +25212,61 @@ internal static class HyperwhisperCoreMethods {
 
 
     /// <summary>
+    /// The state before any recording: idle, no warning.
+    /// </summary>
+    public static HwMicSilenceState MicSilenceIdleState() {
+        return FfiConverterTypeHwMicSilenceState.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_mic_silence_idle_state( ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// True when a block with this peak counts as sound. NaN never does.
+    /// </summary>
+    public static bool MicSilenceIsHeard(double @peakDbfs) {
+        return FfiConverterBoolean.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_mic_silence_is_heard(FfiConverterDouble.INSTANCE.Lower(@peakDbfs), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The silent-mic state after `event`.
+    /// </summary>
+    public static HwMicSilenceState MicSilenceStep(HwMicSilenceState @state, HwMicSilenceEvent @event) {
+        return FfiConverterTypeHwMicSilenceState.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_mic_silence_step(FfiConverterTypeHwMicSilenceState.INSTANCE.Lower(@state), FfiConverterTypeHwMicSilenceEvent.INSTANCE.Lower(@event), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The level at or above which a block's peak is "heard", in dBFS (-60).
+    /// </summary>
+    public static double MicSilenceThresholdDbfs() {
+        return FfiConverterDouble.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_mic_silence_threshold_dbfs( ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// How long capture runs with nothing heard before the warning shows, in seconds (2).
+    /// </summary>
+    public static double MicSilenceWarnAfterSeconds() {
+        return FfiConverterDouble.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_mic_silence_warn_after_seconds( ref _status)
+));
+    }
+
+
+    /// <summary>
     /// Migrate a persisted `cloudAccuracyTier` storage string to its canonical
     /// catalog id. `None`/empty → the default tier.
     /// </summary>
@@ -25106,6 +26197,51 @@ internal static class HyperwhisperCoreMethods {
         return FfiConverterTypeHwSettingValue.INSTANCE.Lift(
     _UniffiHelpers.RustCallWithError(FfiConverterTypeHwSettingError.INSTANCE, (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_hyperwhisper_core_fn_func_settings_validate(FfiConverterString.INSTANCE.Lower(@key), FfiConverterTypeHwSettingValue.INSTANCE.Lower(@value), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The first action other than `editing` whose saved combo is `candidate`, or
+    /// none when the combo is free.
+    /// </summary>
+    public static string? ShortcutFirstConflict(HwShortcutChord @candidate, string? @editing, List<HwShortcutBinding> @bindings) {
+        return FfiConverterOptionalString.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_shortcut_first_conflict(FfiConverterTypeHwShortcutChord.INSTANCE.Lower(@candidate), FfiConverterOptionalString.INSTANCE.Lower(@editing), FfiConverterSequenceTypeHwShortcutBinding.INSTANCE.Lower(@bindings), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// True for a key typing never produces: `Escape` and `F1`..`F24`.
+    /// </summary>
+    public static bool ShortcutIsDedicatedKey(string @key) {
+        return FfiConverterBoolean.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_shortcut_is_dedicated_key(FfiConverterString.INSTANCE.Lower(@key), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// True when a STORED action shortcut must not stay live (#2114).
+    /// </summary>
+    public static bool ShortcutIsUnsafeStored(HwShortcutChord @chord) {
+        return FfiConverterBoolean.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_shortcut_is_unsafe_stored(FfiConverterTypeHwShortcutChord.INSTANCE.Lower(@chord), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The verdict on `modifier_count` held modifiers plus `key` (empty for none).
+    /// </summary>
+    public static HwShortcutVerdict ShortcutVerdict(uint @modifierCount, string @key) {
+        return FfiConverterTypeHwShortcutVerdict.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_shortcut_verdict(FfiConverterUInt32.INSTANCE.Lower(@modifierCount), FfiConverterString.INSTANCE.Lower(@key), ref _status)
 ));
     }
 

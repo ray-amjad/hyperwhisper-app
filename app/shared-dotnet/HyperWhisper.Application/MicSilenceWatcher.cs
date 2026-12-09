@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using HyperWhisper.Platform.Abstractions.Audio;
+using HyperWhisper.SharedCore;
 
 namespace HyperWhisper.PortableApplication.Audio;
 
@@ -9,6 +10,9 @@ namespace HyperWhisper.PortableApplication.Audio;
 /// for the rest of that recording the moment one block is heard.
 /// </summary>
 /// <remarks>
+/// <para>The rule itself is the shared Rust core's (<c>hw_audio::mic_silence</c>), pinned by
+/// <c>shared-conformance/mic-silence-vectors.json</c>; this class owns the clock, the timer, the
+/// lock and the event.</para>
 /// <para>A block is heard when its peak (<see cref="AudioBlockPeak"/>) is at least
 /// <see cref="SilenceThresholdDbfs"/>. Speech peaks around -40..-6 dBFS, and a live microphone's room
 /// noise peaks above -60 dBFS in an ordinary room, while a muted, privacy-blocked, unplugged or idle
@@ -26,11 +30,11 @@ namespace HyperWhisper.PortableApplication.Audio;
 /// </remarks>
 public sealed class MicSilenceWatcher : IDisposable
 {
-    /// <summary>A block whose peak is at least this is "heard".</summary>
-    public const double SilenceThresholdDbfs = -60.0;
+    /// <summary>A block whose peak is at least this is "heard" (-60 dBFS, the core's).</summary>
+    public static readonly double SilenceThresholdDbfs = SharedCoreBridge.MicSilenceThresholdDbfs();
 
-    /// <summary>How long a recording captures with nothing heard before the warning shows.</summary>
-    public static readonly TimeSpan WarnAfter = TimeSpan.FromSeconds(2);
+    /// <summary>How long a recording captures with nothing heard before the warning shows (the core's).</summary>
+    public static readonly TimeSpan WarnAfter = SharedCoreBridge.MicSilenceWarnAfter();
 
     /// <summary>How often the production timer evaluates the clock.</summary>
     public static readonly TimeSpan TickInterval = TimeSpan.FromMilliseconds(100);
@@ -39,13 +43,7 @@ public sealed class MicSilenceWatcher : IDisposable
     private readonly object _publishGate = new();
     private readonly Func<TimeSpan> _clock;
     private readonly Timer? _timer;
-    private TimeSpan _startedAt;
-    private bool _armed;
-    // Listen() ran and Start() has not yet: capture may already deliver blocks, but the clock is not
-    // running. A heard block in that window is remembered so Start() does not arm for it.
-    private bool _listening;
-    private bool _heardWhileListening;
-    private bool _warning;
+    private PortableMicSilenceState _state = PortableMicSilenceState.Idle;
     private bool _published;
     private bool _disposed;
 
@@ -71,36 +69,23 @@ public sealed class MicSilenceWatcher : IDisposable
     /// <summary>The warning should be on screen now.</summary>
     public bool IsWarning
     {
-        get { lock (_gate) return _warning; }
+        get { lock (_gate) return _state.Warning; }
     }
 
     /// <summary>A recording is capturing and has not heard a block yet.</summary>
     public bool IsArmed
     {
-        get { lock (_gate) return _armed; }
+        get { lock (_gate) return _state.Phase == PortableMicSilencePhase.Listening; }
     }
 
     /// <summary>True when a block with this peak counts as sound. NaN never does.</summary>
-    public static bool IsHeard(double peakDbfs) => peakDbfs >= SilenceThresholdDbfs;
+    public static bool IsHeard(double peakDbfs) => SharedCoreBridge.MicSilenceIsHeard(peakDbfs);
 
-    /// <summary>Capture has started for a new recording: forget the last one and start the clock.</summary>
-    public void Start()
-    {
-        lock (_gate)
-        {
-            if (_disposed) return;
-            // A block heard between Listen() and here (capture ran while the start was still awaiting)
-            // already proved the microphone works: no clock for this recording.
-            var heard = _listening && _heardWhileListening;
-            _listening = false;
-            _heardWhileListening = false;
-            _startedAt = _clock();
-            _armed = !heard;
-            _warning = false;
-            ChangeTimerLocked(running: !heard);
-        }
-        Publish();
-    }
+    /// <summary>
+    /// Capture has started for a new recording: forget the last one and start the clock. A block
+    /// heard since <see cref="Listen"/> already proved the microphone works: no clock then.
+    /// </summary>
+    public void Start() => Apply(state => SharedCoreBridge.MicSilenceStart(state, _clock()));
 
     /// <summary>
     /// Capture is about to start and may deliver blocks before <see cref="Start"/> is reached (a head
@@ -108,66 +93,23 @@ public sealed class MicSilenceWatcher : IDisposable
     /// the coming recording, while the clock waits for <see cref="Start"/>, so a slow start never
     /// warns. <see cref="Stop"/> forgets it, so a failed start leaves nothing behind.
     /// </summary>
-    public void Listen()
-    {
-        lock (_gate)
-        {
-            if (_disposed) return;
-            _listening = true;
-            _heardWhileListening = false;
-            _armed = false;
-            _warning = false;
-            ChangeTimerLocked(running: false);
-        }
-        Publish();
-    }
+    public void Listen() => Apply(SharedCoreBridge.MicSilenceListen);
 
     /// <summary>The recording stopped, was cancelled or failed: hide the warning and stop watching.</summary>
-    public void Stop()
-    {
-        lock (_gate)
-        {
-            if (_disposed) return;
-            _armed = false;
-            _listening = false;
-            _heardWhileListening = false;
-            _warning = false;
-            ChangeTimerLocked(running: false);
-        }
-        Publish();
-    }
+    public void Stop() => Apply(SharedCoreBridge.MicSilenceStop);
 
     /// <summary>One captured block's peak, in dBFS. The first heard block hides the warning for good.</summary>
-    public void ObserveBlockPeak(double peakDbfs)
-    {
-        lock (_gate)
-        {
-            if (_disposed || !IsHeard(peakDbfs)) return;
-            if (_listening)
-            {
-                // Before Start(): no clock runs and no warning can be up, so nothing to publish.
-                _heardWhileListening = true;
-                return;
-            }
-            if (!_armed) return;
-            _armed = false;
-            _warning = false;
-            ChangeTimerLocked(running: false);
-        }
-        Publish();
-    }
+    public void ObserveBlockPeak(double peakDbfs) =>
+        // Idle or already heard: the core would change nothing, so skip its call on the capture
+        // thread. The check runs under the same lock as the step, so a block racing a Stop and a
+        // new Start can never count for the wrong recording.
+        Apply(state => SharedCoreBridge.MicSilenceBlock(state, peakDbfs, _clock()),
+            when: state => state.Phase is PortableMicSilencePhase.Listening or PortableMicSilencePhase.Pending);
 
     /// <summary>Evaluates the clock. Called by the timer, or by a test.</summary>
-    public void Tick()
-    {
-        lock (_gate)
-        {
-            if (_disposed || !_armed || _warning) return;
-            if (_clock() - _startedAt < WarnAfter) return;
-            _warning = true;
-        }
-        Publish();
-    }
+    public void Tick() =>
+        Apply(state => SharedCoreBridge.MicSilenceTick(state, _clock()),
+            when: state => state.Phase == PortableMicSilencePhase.Listening && !state.Warning);
 
     public void Dispose()
     {
@@ -175,12 +117,27 @@ public sealed class MicSilenceWatcher : IDisposable
         {
             if (_disposed) return;
             _disposed = true;
-            _armed = false;
-            _listening = false;
-            _warning = false;
+            _state = PortableMicSilenceState.Idle;
         }
         _timer?.Dispose();
         WarningChanged = null;
+    }
+
+    /// <summary>Steps the core's rule under the lock, runs the timer only while listening, then publishes.</summary>
+    private void Apply(
+        Func<PortableMicSilenceState, PortableMicSilenceState> step,
+        Func<PortableMicSilenceState, bool>? when = null)
+    {
+        lock (_gate)
+        {
+            if (_disposed || (when is not null && !when(_state))) return;
+            var wasListening = _state.Phase == PortableMicSilencePhase.Listening;
+            _state = step(_state);
+            var listening = _state.Phase == PortableMicSilencePhase.Listening;
+            if (listening != wasListening || !listening)
+                ChangeTimerLocked(running: listening);
+        }
+        Publish();
     }
 
     private void ChangeTimerLocked(bool running)
@@ -198,7 +155,7 @@ public sealed class MicSilenceWatcher : IDisposable
         lock (_publishGate)
         {
             bool current;
-            lock (_gate) current = _warning;
+            lock (_gate) current = _state.Warning;
             if (current == _published) return;
             _published = current;
             var handlers = WarningChanged;

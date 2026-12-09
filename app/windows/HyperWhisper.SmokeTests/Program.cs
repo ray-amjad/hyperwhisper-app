@@ -4304,6 +4304,228 @@ internal static class Program
                 Assert(cases >= 40, $"only {cases} validate + Windows settings cases were checked");
             });
 
+            // Replays shared-conformance/mic-silence-vectors.json (#2411),
+            // silence-trim-vectors.json (#1503) and history-retention-vectors.json
+            // (auto-delete) through the code THIS head runs: the shared
+            // MicSilenceWatcher, TranscriptionService's trim and the bridge AutoDeleteService
+            // takes its cutoff from. All three rules live in the shared Rust core now
+            // (hw_audio::mic_silence, hw_audio::trailing_silence_trim_point,
+            // hw_stats::retention); this is the Windows proof that hyperwhisper_core.dll
+            // carries them. Rust, macOS and Linux replay the same files.
+            Run("silent-mic, silence-trim and history-retention policies match shared-conformance vectors", () =>
+            {
+                var repoRoot = new DirectoryInfo(AppContext.BaseDirectory);
+                while (repoRoot is not null && !Directory.Exists(Path.Combine(repoRoot.FullName, "shared-conformance")))
+                    repoRoot = repoRoot.Parent;
+                Assert(repoRoot is not null, "shared-conformance not found above " + AppContext.BaseDirectory);
+                JsonDocument Load(string file)
+                {
+                    var path = Path.Combine(repoRoot!.FullName, "shared-conformance", file);
+                    Assert(File.Exists(path), $"{file} not found at {path}");
+                    return JsonDocument.Parse(File.ReadAllText(path));
+                }
+                static double Number(JsonElement value) => value.ValueKind == JsonValueKind.String
+                    ? (value.GetString() == "nan" ? double.NaN : double.NegativeInfinity)
+                    : value.GetDouble();
+
+                using (var mic = Load("mic-silence-vectors.json"))
+                {
+                    var sequences = 0;
+                    foreach (var sequence in mic.RootElement.GetProperty("sequences").EnumerateArray())
+                    {
+                        var name = sequence.GetProperty("name").GetString();
+                        var now = TimeSpan.Zero;
+                        using var watcher = new HyperWhisper.PortableApplication.Audio.MicSilenceWatcher(() => now, startTimer: false);
+                        var step = 0;
+                        foreach (var row in sequence.GetProperty("steps").EnumerateArray())
+                        {
+                            if (row.TryGetProperty("now", out var at)) now = TimeSpan.FromSeconds(Number(at));
+                            switch (row.GetProperty("event").GetString())
+                            {
+                                case "listen": watcher.Listen(); break;
+                                case "start": watcher.Start(); break;
+                                case "block": watcher.ObserveBlockPeak(Number(row.GetProperty("peakDbfs"))); break;
+                                case "tick": watcher.Tick(); break;
+                                default: watcher.Stop(); break;
+                            }
+                            var expect = row.GetProperty("expect");
+                            Assert(watcher.IsWarning == expect.GetProperty("warning").GetBoolean(), $"mic '{name}' step {step}: warning {watcher.IsWarning}");
+                            Assert(watcher.IsArmed == (expect.GetProperty("phase").GetString() == "listening"), $"mic '{name}' step {step}: armed {watcher.IsArmed}");
+                            step++;
+                        }
+                        sequences++;
+                    }
+                    Assert(sequences >= 16, $"only {sequences} mic-silence sequences were checked");
+                }
+
+                using (var trim = Load("silence-trim-vectors.json"))
+                {
+                    var rows = 0;
+                    foreach (var row in trim.RootElement.GetProperty("fromWindows").EnumerateArray())
+                    {
+                        var rms = row.GetProperty("windowRms").EnumerateArray().Select(Number).ToArray();
+                        var keep = TranscriptionService.TrailingSilenceTrimPoint(rms, row.GetProperty("sampleCount").GetInt64(), row.GetProperty("sampleRate").GetInt32());
+                        Assert(keep == row.GetProperty("keep").GetInt64(), $"trim '{row.GetProperty("name").GetString()}': kept {keep}");
+                        rows++;
+                    }
+                    foreach (var row in trim.RootElement.GetProperty("fromSamples").EnumerateArray())
+                    {
+                        var samples = row.GetProperty("segments").EnumerateArray()
+                            .SelectMany(segment => Enumerable.Repeat((float)Number(segment.GetProperty("value")), segment.GetProperty("count").GetInt32()))
+                            .ToArray();
+                        var keep = TranscriptionService.TrailingSilenceTrimPoint(samples, row.GetProperty("sampleRate").GetInt32());
+                        Assert(keep == row.GetProperty("keep").GetInt64(), $"trim '{row.GetProperty("name").GetString()}': kept {keep}");
+                        rows++;
+                    }
+                    Assert(rows >= 16, $"only {rows} trim rows were checked");
+                }
+
+                using (var retention = Load("history-retention-vectors.json"))
+                {
+                    var items = 0;
+                    foreach (var row in retention.RootElement.GetProperty("policies").EnumerateArray())
+                    {
+                        var name = row.GetProperty("name").GetString();
+                        var policy = row.GetProperty("policy");
+                        var unit = policy.GetProperty("unit").GetString() switch
+                        {
+                            "minutes" => HyperWhisper.SharedCore.PortableRetentionUnit.Minutes,
+                            "hours" => HyperWhisper.SharedCore.PortableRetentionUnit.Hours,
+                            _ => HyperWhisper.SharedCore.PortableRetentionUnit.Days,
+                        };
+                        var now = DateTimeOffset.FromUnixTimeMilliseconds((long)(row.GetProperty("now").GetDouble() * 1000));
+                        var cutoff = HyperWhisper.SharedCore.SharedCoreBridge.HistoryRetentionCutoff(
+                            policy.GetProperty("enabled").GetBoolean(), unit, policy.GetProperty("value").GetInt64(), now);
+                        var want = row.GetProperty("cutoff");
+                        Assert((cutoff is null) == (want.ValueKind == JsonValueKind.Null), $"retention '{name}': cutoff {cutoff}");
+                        if (cutoff is { } c)
+                            Assert(c.ToUnixTimeMilliseconds() / 1000.0 == want.GetDouble(), $"retention '{name}': cutoff {c:O}");
+                        foreach (var item in row.GetProperty("items").EnumerateArray())
+                        {
+                            var created = DateTimeOffset.FromUnixTimeMilliseconds((long)(item.GetProperty("createdAt").GetDouble() * 1000));
+                            var due = cutoff is { } at && created < at;
+                            Assert(due == item.GetProperty("due").GetBoolean(), $"retention '{name}': item {created:O}");
+                            items++;
+                        }
+                    }
+                    Assert(items >= 30, $"only {items} retention items were checked");
+                }
+            });
+
+            // Replays shared-conformance/shortcut-rules-vectors.json through the code THIS
+            // head runs: ShortcutValidationService's recorder verdict, its unsafe stored
+            // shortcut rule (#2114) and its duplicate lookup (#1474), all of which ask the
+            // shared Rust core (hw_input::shortcut_rules) now. Every row also runs through
+            // the bridge, so keys that are not a WPF Key (F25, F01, Esc...) are covered too.
+            Run("shortcut recorder rules match shared-conformance/shortcut-rules-vectors.json", () =>
+            {
+                var repoRoot = new DirectoryInfo(AppContext.BaseDirectory);
+                while (repoRoot is not null && !File.Exists(Path.Combine(repoRoot.FullName, "shared-conformance", "shortcut-rules-vectors.json")))
+                    repoRoot = repoRoot.Parent;
+                Assert(repoRoot is not null, "shortcut-rules-vectors.json not found above " + AppContext.BaseDirectory);
+                using var document = JsonDocument.Parse(File.ReadAllText(
+                    Path.Combine(repoRoot!.FullName, "shared-conformance", "shortcut-rules-vectors.json")));
+                var json = document.RootElement;
+
+                // A vector chord as this head's KeyboardShortcut, or null when its key is no WPF Key.
+                static KeyboardShortcut? Shortcut(bool ctrl, bool alt, bool shift, bool win, string key)
+                {
+                    Key? parsed = null;
+                    if (key.Length > 0)
+                    {
+                        if (!Enum.TryParse<Key>(key, ignoreCase: false, out var k) || int.TryParse(key, out _)) return null;
+                        parsed = k;
+                    }
+                    return new KeyboardShortcut { Control = ctrl, Alt = alt, Shift = shift, Win = win, Key = parsed };
+                }
+                static KeyboardShortcut? FromChord(JsonElement c) => Shortcut(
+                    c.GetProperty("ctrl").GetBoolean(), c.GetProperty("alt").GetBoolean(),
+                    c.GetProperty("shift").GetBoolean(), c.GetProperty("meta").GetBoolean(),
+                    c.GetProperty("key").GetString()!);
+
+                var viaHead = 0;
+                var viaBridge = 0;
+                foreach (var row in json.GetProperty("dedicatedKeys").EnumerateArray())
+                {
+                    var key = row.GetProperty("key").GetString()!;
+                    Assert(HyperWhisper.SharedCore.SharedCoreBridge.ShortcutIsDedicatedKey(key) == row.GetProperty("dedicated").GetBoolean(),
+                        $"dedicated({key})");
+                    viaBridge++;
+                }
+                foreach (var row in json.GetProperty("verdicts").EnumerateArray())
+                {
+                    var count = row.GetProperty("modifierCount").GetInt32();
+                    var key = row.GetProperty("key").GetString()!;
+                    var verdict = row.GetProperty("verdict").GetString();
+                    var coreVerdict = HyperWhisper.SharedCore.SharedCoreBridge.ShortcutVerdict(count, key).ToString();
+                    Assert(string.Equals(coreVerdict, verdict, StringComparison.OrdinalIgnoreCase),
+                        $"bridge verdict({count}, {key}): {coreVerdict}, the vectors say {verdict}");
+                    viaBridge++;
+                    var expected = verdict switch
+                    {
+                        "singleModifier" => HyperWhisper.Localization.Loc.S("settings.shortcuts.error.singleModifier"),
+                        "typingKey" => HyperWhisper.Localization.Loc.S("settings.shortcuts.error.typingKey"),
+                        _ => null,
+                    };
+                    if (Shortcut(count >= 1, count >= 2, count >= 3, count >= 4, key) is not { } shortcut) continue;
+                    var actual = ShortcutValidationService.ValidateActionShortcut(shortcut);
+                    Assert(actual == expected, $"verdict({count}, {key}): {actual ?? "accepted"}, the vectors say {verdict}");
+                    viaHead++;
+                }
+                foreach (var row in json.GetProperty("unsafeStored").EnumerateArray())
+                {
+                    var c = row.GetProperty("chord");
+                    Assert(HyperWhisper.SharedCore.SharedCoreBridge.ShortcutIsUnsafeStored(new HyperWhisper.SharedCore.PortableShortcutChord(
+                            c.GetProperty("ctrl").GetBoolean(), c.GetProperty("alt").GetBoolean(), c.GetProperty("shift").GetBoolean(),
+                            c.GetProperty("meta").GetBoolean(), c.GetProperty("key").GetString()!)) == row.GetProperty("unsafe").GetBoolean(),
+                        $"bridge unsafe stored {c}");
+                    viaBridge++;
+                    if (FromChord(c) is not { } shortcut) continue;
+                    Assert(ShortcutValidationService.IsUnsafeStoredActionShortcut(shortcut) == row.GetProperty("unsafe").GetBoolean(),
+                        $"unsafe stored {shortcut.ToDisplayString()}");
+                    viaHead++;
+                }
+
+                // Conflicts: rows over the four action roles run through ValidateDuplicate;
+                // every row runs through the bridge the service calls.
+                var roles = new[] { ("toggle", "Toggle"), ("cancel", "Cancel"), ("changeMode", "ChangeMode"), ("streaming", "Streaming") };
+                foreach (var row in json.GetProperty("conflicts").EnumerateArray())
+                {
+                    var name = row.GetProperty("name").GetString();
+                    var want = row.GetProperty("conflict").ValueKind == JsonValueKind.Null ? null : row.GetProperty("conflict").GetString();
+                    var editing = row.GetProperty("editing").ValueKind == JsonValueKind.Null ? null : row.GetProperty("editing").GetString();
+                    var bindingRows = row.GetProperty("bindings").EnumerateArray().ToList();
+                    var bindings = bindingRows.Select(b => new HyperWhisper.SharedCore.PortableShortcutBinding(
+                        b.GetProperty("action").GetString()!,
+                        b.GetProperty("chord").ValueKind == JsonValueKind.Null ? null : new HyperWhisper.SharedCore.PortableShortcutChord(
+                            b.GetProperty("chord").GetProperty("ctrl").GetBoolean(), b.GetProperty("chord").GetProperty("alt").GetBoolean(),
+                            b.GetProperty("chord").GetProperty("shift").GetBoolean(), b.GetProperty("chord").GetProperty("meta").GetBoolean(),
+                            b.GetProperty("chord").GetProperty("key").GetString()!)));
+                    var candidate = row.GetProperty("candidate");
+                    var got = HyperWhisper.SharedCore.SharedCoreBridge.ShortcutFirstConflict(
+                        new HyperWhisper.SharedCore.PortableShortcutChord(
+                            candidate.GetProperty("ctrl").GetBoolean(), candidate.GetProperty("alt").GetBoolean(),
+                            candidate.GetProperty("shift").GetBoolean(), candidate.GetProperty("meta").GetBoolean(),
+                            candidate.GetProperty("key").GetString()!),
+                        editing, bindings);
+                    Assert(got == want, $"conflict '{name}': {got ?? "none"}");
+
+                    var onThePage = bindingRows.Count == roles.Length
+                        && bindingRows.Select(b => b.GetProperty("action").GetString()).SequenceEqual(roles.Select(r => r.Item1));
+                    if (!onThePage || FromChord(candidate) is not { IsEmpty: false } shortcut
+                        || ShortcutValidationService.ValidateActionShortcut(shortcut) is not null) continue;
+                    var assigned = bindingRows.Select(b => b.GetProperty("chord").ValueKind == JsonValueKind.Null
+                        ? new KeyboardShortcut() : FromChord(b.GetProperty("chord"))!).ToArray();
+                    var currentRole = roles.FirstOrDefault(r => r.Item1 == editing).Item2 ?? "";
+                    var message = ShortcutValidationService.ValidateDuplicate(
+                        shortcut, currentRole, assigned[0], assigned[1], assigned[2], assigned[3]);
+                    Assert((message is null) == (want is null), $"ValidateDuplicate '{name}': {message ?? "free"}");
+                    viaHead++;
+                }
+                Assert(viaHead >= 30, $"only {viaHead} shortcut rows ran through ShortcutValidationService");
+                Assert(viaBridge >= 50, $"only {viaBridge} shortcut rows ran through the bridge");
+            });
+
             // Replays shared-conformance/local-model-vectors.json through the tables THIS
             // head downloads from. Since the download URLs, exact sizes and revisions moved
             // into the shared Rust core's local model registry (shared-models/local-models.json),
@@ -24760,6 +24982,57 @@ internal static class Program
                         settings.RecordAutoDeleteCleanup(stampBefore.Value, countBefore);
 
                     settings.AutoDeleteDaysOld = daysBefore;
+                    settings.AutoDeleteEnabled = enabledBefore;
+                }
+            });
+
+            Run("storage: a stored retention below 1 day deletes nothing (hw_stats::retention)", () =>
+            {
+                // The setter clamps to 1-365, so a 0 or a negative value only arrives from an
+                // older build, a backup or a hand-edited settings.json. The old cutoff was
+                // UtcNow.AddDays(-daysOld): "now" for 0 and the future for -5, so the sweep
+                // deleted EVERY transcript. The core says nothing is due.
+                DatabaseInitializer.InitializeAsync().GetAwaiter().GetResult();
+                EnsureSmokeApplication();
+
+                var settings = SettingsService.Instance;
+                var history = HistoryService.Instance;
+                var autoDelete = AutoDeleteService.Instance;
+                var dataField = typeof(SettingsService).GetField("_settings", BindingFlags.NonPublic | BindingFlags.Instance);
+                Assert(dataField is not null, "SettingsService._settings not found");
+                var data = dataField!.GetValue(settings)!;
+                var daysProperty = data.GetType().GetProperty("AutoDeleteDaysOld");
+                Assert(daysProperty is not null, "SettingsData.AutoDeleteDaysOld not found");
+
+                var enabledBefore = settings.AutoDeleteEnabled;
+                var rawDaysBefore = daysProperty!.GetValue(data);
+                var stampBefore = settings.AutoDeleteLastCleanupUtc;
+                var countBefore = settings.AutoDeleteLastCleanupDeleted;
+                var probe = history.CreateProcessingTranscript(1.0, "retention-below-one", audioFilePath: null);
+                try
+                {
+                    probe.Date = DateTime.UtcNow.AddMinutes(-5);
+                    probe.Status = TranscriptStatus.Completed;
+                    probe.Text = "retention below one probe";
+                    history.UpdateTranscript(probe);
+                    settings.AutoDeleteEnabled = true;
+
+                    foreach (var stored in new int?[] { 0, -5 })
+                    {
+                        daysProperty.SetValue(data, stored);
+                        Assert(settings.AutoDeleteDaysOld == stored, $"the stored value did not take: {settings.AutoDeleteDaysOld}");
+                        var deleted = autoDelete.PerformManualCleanup();
+                        Assert(deleted == 0, $"a stored retention of {stored} days deleted {deleted} transcript(s)");
+                        Assert(history.GetTranscript(probe.Id) is not null,
+                            $"a stored retention of {stored} days deleted a five-minute-old transcript");
+                    }
+                }
+                finally
+                {
+                    daysProperty.SetValue(data, rawDaysBefore);
+                    history.DeleteTranscript(probe.Id);
+                    if (stampBefore.HasValue)
+                        settings.RecordAutoDeleteCleanup(stampBefore.Value, countBefore);
                     settings.AutoDeleteEnabled = enabledBefore;
                 }
             });

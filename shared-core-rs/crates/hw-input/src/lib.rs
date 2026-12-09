@@ -18,3 +18,7 @@ pub mod dictation;
 pub mod ptt;
 
 pub use ptt::*;
+
+// Which shortcuts a recorder may save and which action already uses a combo
+// (#628, #1474, #1631, #2114). Reached as `hw_input::shortcut_rules::*`.
+pub mod shortcut_rules;
