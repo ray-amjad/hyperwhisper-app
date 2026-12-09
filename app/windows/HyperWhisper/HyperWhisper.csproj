@@ -113,6 +113,16 @@
     <Compile Remove="Generated\RustCore\**\*.cs" />
   </ItemGroup>
 
+  <!-- The managed fallback for the Sentry/log identifier rewrite, compiled into this
+       assembly too: it must still run when Application Control blocks
+       HyperWhisper.SharedCore.dll (#933). One source file, two assemblies. -->
+  <PropertyGroup>
+    <DefineConstants>$(DefineConstants);HYPERWHISPER_WINDOWS_APP</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\shared-dotnet\HyperWhisper.SharedCore\ManagedIdentifierFallback.cs" Link="Services\ManagedIdentifierFallback.cs" />
+  </ItemGroup>
+
   <!-- New WPF/MVVM dependencies -->
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.2.2" />
