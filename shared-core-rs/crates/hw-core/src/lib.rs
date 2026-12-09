@@ -33,6 +33,9 @@ pub mod ffi_cloud_attempt;
 // `tests/cloud_preflight_vectors.rs` drives these functions directly.
 pub mod ffi_cloud_preflight;
 mod ffi_completion;
+// The dictation coordinator (piece 13). Public so
+// `tests/dictation_flow_vectors.rs` drives these functions directly.
+pub mod ffi_dictation;
 // The push-to-talk state machine, shared by all three heads (#287).
 mod ffi_input;
 mod ffi_license;
