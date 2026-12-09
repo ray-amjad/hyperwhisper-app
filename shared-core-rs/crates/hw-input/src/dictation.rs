@@ -88,6 +88,10 @@ pub struct DictationState {
     /// A stop arrived while the batch recording was still `Starting`; it is
     /// honoured as soon as the recording starts.
     pub stop_pending: bool,
+    /// The user cancelled while the start was opening or the result was in
+    /// flight, and the head has not reported `cancelled` yet. Until it does, no
+    /// outcome may move the session on, so a late result can never paste.
+    pub cancel_requested: bool,
     /// `now_ms` of `recording_started`, for the minimum-length rule.
     pub recording_started_ms: Option<u64>,
     /// Frozen at the start: this session's mode post-processes its text.
@@ -239,6 +243,8 @@ pub fn step(
 
     // Key state first, so every phase sees the same toggle_held.
     match event {
+        // Auto-repeat of a held toggle key is not a second press.
+        Ev::ToggleDown if state.toggle_held => return DictationStep { state: next, effects },
         Ev::ToggleDown => next.toggle_held = true,
         Ev::ToggleUp => {
             next.toggle_held = false;
@@ -252,6 +258,19 @@ pub fn step(
     }
 
     let streaming = state.kind == DictationKind::Streaming;
+
+    // A cancel is on its way: outcomes wait for `cancelled`. Delivery that
+    // already finished is the exception (below): the text is out, so it is saved.
+    if state.cancel_requested
+        && matches!(
+            state.phase,
+            P::Stopping | P::CheckingSpeech | P::Transcribing | P::PostProcessing
+        )
+        && is_outcome(event)
+    {
+        return DictationStep { state: next, effects };
+    }
+
     match (state.phase, event) {
         // ------------------------------------------------------------ Idle
         (P::Idle, Ev::ToggleDown) => begin(&mut next, config, DictationKind::Batch, &mut effects),
@@ -267,6 +286,14 @@ pub fn step(
         }
 
         // -------------------------------------------------------- Starting
+        (P::Starting, Ev::RecordingStarted) if state.cancel_requested => {
+            // The start won the race with its cancel: end the session now.
+            next.phase = P::Recording;
+            next.recording_started_ms = Some(now_ms);
+            next.stop_pending = false;
+            next.cancel_requested = false;
+            effects.push(E::RequestCancel);
+        }
         (P::Starting, Ev::RecordingStarted) => {
             next.phase = P::Recording;
             next.recording_started_ms = Some(now_ms);
@@ -288,7 +315,10 @@ pub fn step(
             reset(&mut next);
             effects.push(E::ResetPushToTalk);
         }
-        (P::Starting, Ev::CancelPressed) => effects.push(E::CancelStart),
+        (P::Starting, Ev::CancelPressed) => {
+            next.cancel_requested = true;
+            effects.push(E::CancelStart);
+        }
         (P::Starting, Ev::StreamingDown) if streaming => effects.push(E::CancelStart),
         (P::Starting, Ev::StreamingDown) => {
             effects.push(E::ShowError(DictationError::StreamingWhileBatch))
@@ -348,8 +378,11 @@ pub fn step(
                 transcribe(&mut next, &mut effects);
             }
         }
-        (P::Stopping, Ev::RecordingStopFailed) => {
+        // The recorder failed while stopping, or on its own mid-recording (a
+        // device unplugged): whatever it captured is unusable.
+        (P::Stopping | P::Recording, Ev::RecordingStopFailed) => {
             reset(&mut next);
+            effects.push(E::DiscardRecording);
             effects.push(E::ShowError(DictationError::StopFailed));
             effects.push(E::ResetPushToTalk);
         }
@@ -390,6 +423,7 @@ pub fn step(
         }
         (P::Inserting, Ev::InsertFinished) => {
             next.phase = P::Saving;
+            next.cancel_requested = false;
             effects.push(E::SaveCompleted);
         }
         (P::Saving, Ev::HistorySaved) => {
@@ -403,11 +437,20 @@ pub fn step(
         }
 
         // --------------------------------------------------- any open session
-        // Cancel ends a recording or the work in flight. Once the text is
-        // delivered (Saving) it is too late: the row is written as completed.
-        (P::Recording | P::Stopping | P::CheckingSpeech | P::Transcribing, Ev::CancelPressed)
-        | (P::PostProcessing | P::Inserting, Ev::CancelPressed) => effects.push(E::RequestCancel),
-        (phase, Ev::Cancelled) if phase != P::Idle && phase != P::Starting => {
+        // Cancel ends a recording or the work in flight. A recording's cancel
+        // may be declined (the head confirms long ones), so it remembers
+        // nothing; once the work is in flight it must end. Once the text is
+        // delivered (Saving) it is too late: the row is written as completed,
+        // and a `cancelled` that arrives then is ignored too.
+        (P::Recording, Ev::CancelPressed) => effects.push(E::RequestCancel),
+        (
+            P::Stopping | P::CheckingSpeech | P::Transcribing | P::PostProcessing | P::Inserting,
+            Ev::CancelPressed,
+        ) => {
+            next.cancel_requested = true;
+            effects.push(E::RequestCancel);
+        }
+        (phase, Ev::Cancelled) if !matches!(phase, P::Idle | P::Starting | P::Saving) => {
             reset(&mut next);
             effects.push(E::DiscardRecording);
             effects.push(E::ResetPushToTalk);
@@ -431,6 +474,24 @@ pub fn step(
     }
 }
 
+/// An outcome of an effect, as opposed to an input from the user.
+fn is_outcome(event: DictationEvent) -> bool {
+    use DictationEvent as Ev;
+    matches!(
+        event,
+        Ev::RecordingStopped
+            | Ev::RecordingStopFailed
+            | Ev::SpeechDetected
+            | Ev::NoSpeechDetected
+            | Ev::TranscriptionSucceeded
+            | Ev::TranscriptionEmpty
+            | Ev::TranscriptionFailed
+            | Ev::TranscriptionCancelled
+            | Ev::PostProcessSucceeded
+            | Ev::PostProcessFailed
+    )
+}
+
 fn begin(
     next: &mut DictationState,
     config: &DictationConfig,
@@ -441,6 +502,7 @@ fn begin(
     next.kind = kind;
     next.stream_lost = false;
     next.stop_pending = false;
+    next.cancel_requested = false;
     next.recording_started_ms = None;
     next.post_process = config.post_process;
     next.insert_text = config.insert_text;
@@ -465,12 +527,13 @@ fn stop(
             .is_some_and(|started| now_ms.saturating_sub(started) < config.min_recording_ms);
     if too_short {
         // macOS's rule: the stop sound still plays, then the clip is dropped
-        // without an error and without a history row.
+        // without an error and without a history row. The recorder is stopped
+        // for real; its `recording_stopped` lands in Idle and is ignored.
         reset(next);
+        effects.push(DictationEffect::StopRecording);
         if config.sound_effects {
             effects.push(DictationEffect::PlayStopSound);
         }
-        effects.push(DictationEffect::RequestCancel);
         effects.push(DictationEffect::DiscardRecording);
         effects.push(DictationEffect::ResetPushToTalk);
         return;

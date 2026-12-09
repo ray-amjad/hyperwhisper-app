@@ -59,6 +59,7 @@ struct DictationFlowVectorTests {
             toggleHeld: flag(values, "toggle_held"),
             streamLost: flag(values, "stream_lost"),
             stopPending: flag(values, "stop_pending"),
+            cancelRequested: flag(values, "cancel_requested"),
             recordingStartedMs: (values["recording_started_ms"] as? NSNumber)?.uint64Value,
             postProcess: flag(values, "post_process"),
             insertText: flag(values, "insert_text"),
@@ -111,6 +112,9 @@ struct DictationFlowVectorTests {
                 }
                 if let pending = row["stop_pending"] as? Bool {
                     #expect(result.state.stopPending == pending, "\(name) step \(index): stop_pending")
+                }
+                if let cancel = row["cancel_requested"] as? Bool {
+                    #expect(result.state.cancelRequested == cancel, "\(name) step \(index): cancel_requested")
                 }
                 state = result.state
             }

@@ -8841,6 +8841,7 @@ internal record HwDictationState (
     bool @toggleHeld, 
     bool @streamLost, 
     bool @stopPending, 
+    bool @cancelRequested, 
     ulong? @recordingStartedMs, 
     bool @postProcess, 
     bool @insertText, 
@@ -8858,6 +8859,7 @@ class FfiConverterTypeHwDictationState: FfiConverterRustBuffer<HwDictationState>
             @toggleHeld: FfiConverterBoolean.INSTANCE.Read(stream),
             @streamLost: FfiConverterBoolean.INSTANCE.Read(stream),
             @stopPending: FfiConverterBoolean.INSTANCE.Read(stream),
+            @cancelRequested: FfiConverterBoolean.INSTANCE.Read(stream),
             @recordingStartedMs: FfiConverterOptionalUInt64.INSTANCE.Read(stream),
             @postProcess: FfiConverterBoolean.INSTANCE.Read(stream),
             @insertText: FfiConverterBoolean.INSTANCE.Read(stream),
@@ -8872,6 +8874,7 @@ class FfiConverterTypeHwDictationState: FfiConverterRustBuffer<HwDictationState>
             + FfiConverterBoolean.INSTANCE.AllocationSize(value.@toggleHeld)
             + FfiConverterBoolean.INSTANCE.AllocationSize(value.@streamLost)
             + FfiConverterBoolean.INSTANCE.AllocationSize(value.@stopPending)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@cancelRequested)
             + FfiConverterOptionalUInt64.INSTANCE.AllocationSize(value.@recordingStartedMs)
             + FfiConverterBoolean.INSTANCE.AllocationSize(value.@postProcess)
             + FfiConverterBoolean.INSTANCE.AllocationSize(value.@insertText)
@@ -8884,6 +8887,7 @@ class FfiConverterTypeHwDictationState: FfiConverterRustBuffer<HwDictationState>
             FfiConverterBoolean.INSTANCE.Write(value.@toggleHeld, stream);
             FfiConverterBoolean.INSTANCE.Write(value.@streamLost, stream);
             FfiConverterBoolean.INSTANCE.Write(value.@stopPending, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@cancelRequested, stream);
             FfiConverterOptionalUInt64.INSTANCE.Write(value.@recordingStartedMs, stream);
             FfiConverterBoolean.INSTANCE.Write(value.@postProcess, stream);
             FfiConverterBoolean.INSTANCE.Write(value.@insertText, stream);

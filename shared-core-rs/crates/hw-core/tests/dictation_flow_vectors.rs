@@ -46,6 +46,7 @@ fn state(value: &Value) -> HwDictationState {
         toggle_held: value["toggle_held"].as_bool().unwrap(),
         stream_lost: value["stream_lost"].as_bool().unwrap(),
         stop_pending: value["stop_pending"].as_bool().unwrap(),
+        cancel_requested: value["cancel_requested"].as_bool().unwrap(),
         recording_started_ms: value["recording_started_ms"].as_u64(),
         post_process: value["post_process"].as_bool().unwrap(),
         insert_text: value["insert_text"].as_bool().unwrap(),
@@ -99,6 +100,7 @@ fn dictation_flow_vectors() {
                 ("toggle_held", out.state.toggle_held),
                 ("stream_lost", out.state.stream_lost),
                 ("stop_pending", out.state.stop_pending),
+                ("cancel_requested", out.state.cancel_requested),
             ] {
                 if let Some(want) = row.get(field).and_then(Value::as_bool) {
                     assert_eq!(actual, want, "{name} step {index} ({event_name}): {field}");

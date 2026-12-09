@@ -4057,6 +4057,7 @@ public struct HwDictationState {
     public var toggleHeld: Bool
     public var streamLost: Bool
     public var stopPending: Bool
+    public var cancelRequested: Bool
     public var recordingStartedMs: UInt64?
     public var postProcess: Bool
     public var insertText: Bool
@@ -4064,12 +4065,13 @@ public struct HwDictationState {
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(phase: HwDictationPhase, kind: HwDictationKind, toggleHeld: Bool, streamLost: Bool, stopPending: Bool, recordingStartedMs: UInt64?, postProcess: Bool, insertText: Bool, speechCheck: Bool) {
+    public init(phase: HwDictationPhase, kind: HwDictationKind, toggleHeld: Bool, streamLost: Bool, stopPending: Bool, cancelRequested: Bool, recordingStartedMs: UInt64?, postProcess: Bool, insertText: Bool, speechCheck: Bool) {
         self.phase = phase
         self.kind = kind
         self.toggleHeld = toggleHeld
         self.streamLost = streamLost
         self.stopPending = stopPending
+        self.cancelRequested = cancelRequested
         self.recordingStartedMs = recordingStartedMs
         self.postProcess = postProcess
         self.insertText = insertText
@@ -4096,6 +4098,9 @@ extension HwDictationState: Equatable, Hashable {
         if lhs.stopPending != rhs.stopPending {
             return false
         }
+        if lhs.cancelRequested != rhs.cancelRequested {
+            return false
+        }
         if lhs.recordingStartedMs != rhs.recordingStartedMs {
             return false
         }
@@ -4117,6 +4122,7 @@ extension HwDictationState: Equatable, Hashable {
         hasher.combine(toggleHeld)
         hasher.combine(streamLost)
         hasher.combine(stopPending)
+        hasher.combine(cancelRequested)
         hasher.combine(recordingStartedMs)
         hasher.combine(postProcess)
         hasher.combine(insertText)
@@ -4137,6 +4143,7 @@ public struct FfiConverterTypeHwDictationState: FfiConverterRustBuffer {
                 toggleHeld: FfiConverterBool.read(from: &buf), 
                 streamLost: FfiConverterBool.read(from: &buf), 
                 stopPending: FfiConverterBool.read(from: &buf), 
+                cancelRequested: FfiConverterBool.read(from: &buf), 
                 recordingStartedMs: FfiConverterOptionUInt64.read(from: &buf), 
                 postProcess: FfiConverterBool.read(from: &buf), 
                 insertText: FfiConverterBool.read(from: &buf), 
@@ -4150,6 +4157,7 @@ public struct FfiConverterTypeHwDictationState: FfiConverterRustBuffer {
         FfiConverterBool.write(value.toggleHeld, into: &buf)
         FfiConverterBool.write(value.streamLost, into: &buf)
         FfiConverterBool.write(value.stopPending, into: &buf)
+        FfiConverterBool.write(value.cancelRequested, into: &buf)
         FfiConverterOptionUInt64.write(value.recordingStartedMs, into: &buf)
         FfiConverterBool.write(value.postProcess, into: &buf)
         FfiConverterBool.write(value.insertText, into: &buf)

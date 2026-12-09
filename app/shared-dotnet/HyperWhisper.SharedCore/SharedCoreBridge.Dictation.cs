@@ -113,7 +113,8 @@ public sealed record DictationState(
     ulong? RecordingStartedMs = null,
     bool PostProcess = false,
     bool InsertText = false,
-    bool SpeechCheck = false)
+    bool SpeechCheck = false,
+    bool CancelRequested = false)
 {
     public static DictationState Idle { get; } = new();
 }
@@ -181,6 +182,7 @@ public static partial class SharedCoreBridge
         state.ToggleHeld,
         state.StreamLost,
         state.StopPending,
+        state.CancelRequested,
         state.RecordingStartedMs,
         state.PostProcess,
         state.InsertText,
@@ -195,7 +197,8 @@ public static partial class SharedCoreBridge
         state.@recordingStartedMs,
         state.@postProcess,
         state.@insertText,
-        state.@speechCheck);
+        state.@speechCheck,
+        state.@cancelRequested);
 
     private static HwDictationConfig ToHw(DictationConfig config) => new(
         config.StreamingEnabled,

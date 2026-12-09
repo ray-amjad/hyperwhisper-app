@@ -68,6 +68,7 @@ fn at_most_one_insert_per_session() {
         for round in 0..3 {
             for event in [
                 DictationEvent::RecordingStarted,
+                DictationEvent::ToggleUp,
                 DictationEvent::ToggleDown,
                 DictationEvent::StreamingDown,
                 DictationEvent::RecordingStopped,
@@ -141,6 +142,7 @@ fn session_choices_are_frozen_at_start() {
     for event in [
         DictationEvent::RecordingStarted,
         DictationEvent::ChangeModePressed,
+        DictationEvent::ToggleUp,
         DictationEvent::ToggleDown,
         DictationEvent::RecordingStopped,
     ] {
@@ -157,5 +159,32 @@ fn wire_names_round_trip() {
     }
     for phase in ALL_PHASES {
         assert_eq!(DictationPhase::from_wire(phase.wire_name()), Some(phase));
+    }
+}
+
+#[test]
+fn no_outcome_moves_a_session_whose_cancel_is_pending() {
+    let config = DictationConfig {
+        post_process: true,
+        ..DictationConfig::default()
+    };
+    for phase in [
+        DictationPhase::Stopping,
+        DictationPhase::CheckingSpeech,
+        DictationPhase::Transcribing,
+        DictationPhase::PostProcessing,
+    ] {
+        let state = DictationState {
+            cancel_requested: true,
+            post_process: true,
+            ..in_phase(phase, DictationKind::Batch)
+        };
+        for event in OUTCOMES {
+            let out = step(&state, &config, event, 0);
+            assert_eq!(out.state, state, "{phase:?} {event:?}");
+            assert!(out.effects.is_empty(), "{phase:?} {event:?}");
+        }
+        let out = step(&state, &config, DictationEvent::Cancelled, 0);
+        assert_eq!(out.state.phase, DictationPhase::Idle);
     }
 }

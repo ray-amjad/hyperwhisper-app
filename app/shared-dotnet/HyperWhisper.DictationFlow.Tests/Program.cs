@@ -59,6 +59,7 @@ foreach (var vector in root.GetProperty("cases").EnumerateArray())
         if (row.TryGetProperty("toggle_held", out var th)) Expect(th.GetBoolean(), result.State.ToggleHeld, label + ": toggle_held");
         if (row.TryGetProperty("stream_lost", out var sl)) Expect(sl.GetBoolean(), result.State.StreamLost, label + ": stream_lost");
         if (row.TryGetProperty("stop_pending", out var sp)) Expect(sp.GetBoolean(), result.State.StopPending, label + ": stop_pending");
+        if (row.TryGetProperty("cancel_requested", out var cr)) Expect(cr.GetBoolean(), result.State.CancelRequested, label + ": cancel_requested");
         state = result.State;
         index++;
     }
@@ -106,7 +107,8 @@ static DictationState State(Dictionary<string, JsonElement> values) => new(
     values["recording_started_ms"].ValueKind == JsonValueKind.Null ? null : values["recording_started_ms"].GetUInt64(),
     values["post_process"].GetBoolean(),
     values["insert_text"].GetBoolean(),
-    values["speech_check"].GetBoolean());
+    values["speech_check"].GetBoolean(),
+    values["cancel_requested"].GetBoolean());
 
 static string SnakeCase(string name)
 {

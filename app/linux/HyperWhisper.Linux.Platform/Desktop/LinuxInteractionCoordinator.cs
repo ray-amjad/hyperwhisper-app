@@ -366,9 +366,13 @@ public sealed class LinuxInteractionCoordinator : IDisposable
 
     private DictationState CurrentDictationState(bool toggleHeld)
     {
-        if (IsStreamingStartPending())
-            return new(DictationPhase.Starting, DictationKind.Streaming, toggleHeld);
-        if (!_recording.HasOpenSession) return new(ToggleHeld: toggleHeld);
+        // An open session wins over a pending streaming start: the live session opens before the
+        // start's own cleanup clears the pending token, and in that window a Cancel or a second
+        // streaming press must end the session, not cancel a token nobody reads any more.
+        if (!_recording.HasOpenSession)
+            return IsStreamingStartPending()
+                ? new(DictationPhase.Starting, DictationKind.Streaming, toggleHeld)
+                : new(ToggleHeld: toggleHeld);
         if (_recording.IsStreaming)
             return new(DictationPhase.Recording, DictationKind.Streaming, toggleHeld, StreamLost: !_recording.IsActive);
         return new(_recording.IsProcessing ? DictationPhase.Transcribing : DictationPhase.Recording, DictationKind.Batch, toggleHeld);

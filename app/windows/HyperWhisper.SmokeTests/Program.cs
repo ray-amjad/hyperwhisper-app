@@ -3914,7 +3914,8 @@ internal static class Program
                         initial["recording_started_ms"].ValueKind == JsonValueKind.Null ? null : initial["recording_started_ms"].GetUInt64(),
                         initial["post_process"].GetBoolean(),
                         initial["insert_text"].GetBoolean(),
-                        initial["speech_check"].GetBoolean());
+                        initial["speech_check"].GetBoolean(),
+                        initial["cancel_requested"].GetBoolean());
                     var index = 0;
                     foreach (var row in vector.GetProperty("steps").EnumerateArray())
                     {
