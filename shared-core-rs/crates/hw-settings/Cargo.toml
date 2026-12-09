@@ -13,8 +13,7 @@ crate-type = ["lib"]
 # keeping a second copy.
 [dependencies]
 hw-backup = { path = "../hw-backup" }
-
-[dev-dependencies]
+# The canonical settings document (document.rs) is JSON.
 serde_json = { workspace = true }
 
 # Panic-free-by-construction lints, as in hw-stats / hw-localapi: the apps call

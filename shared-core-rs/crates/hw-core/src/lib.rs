@@ -66,6 +66,9 @@ mod ffi_prompt;
 // reason as `ffi_catalog`: `tests/settings_contract_vectors.rs` drives these
 // functions directly.
 pub mod ffi_settings;
+// The canonical settings document the .NET heads store (Rust-unification
+// piece 5). Public for `tests/settings_storage_vectors.rs`.
+pub mod ffi_settings_document;
 // The appcast release-notes HTML parser, shared by macOS and Windows (#284).
 mod ffi_releasenotes;
 // The home statistics formulas, shared by all three heads (#285). Public for
