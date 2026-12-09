@@ -7144,6 +7144,76 @@ public func FfiConverterTypeHwPttTransition_lower(_ value: HwPttTransition) -> R
 
 
 /**
+ * One of the user's own directories and the token it becomes
+ * (`%USERPROFILE%`, `$HOME`, `$XDG_DATA_HOME`, …).
+ */
+public struct HwRedactionDirectory {
+    public var path: String
+    public var token: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(path: String, token: String) {
+        self.path = path
+        self.token = token
+    }
+}
+
+
+
+extension HwRedactionDirectory: Equatable, Hashable {
+    public static func ==(lhs: HwRedactionDirectory, rhs: HwRedactionDirectory) -> Bool {
+        if lhs.path != rhs.path {
+            return false
+        }
+        if lhs.token != rhs.token {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(path)
+        hasher.combine(token)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwRedactionDirectory: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwRedactionDirectory {
+        return
+            try HwRedactionDirectory(
+                path: FfiConverterString.read(from: &buf), 
+                token: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwRedactionDirectory, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.path, into: &buf)
+        FfiConverterString.write(value.token, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwRedactionDirectory_lift(_ buf: RustBuffer) throws -> HwRedactionDirectory {
+    return try FfiConverterTypeHwRedactionDirectory.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwRedactionDirectory_lower(_ value: HwRedactionDirectory) -> RustBuffer {
+    return FfiConverterTypeHwRedactionDirectory.lower(value)
+}
+
+
+/**
  * A release note as the update cards render it. Mirrors
  * `hw_releasenotes::ReleaseNote`.
  */
@@ -8523,6 +8593,84 @@ public func FfiConverterTypeHwTranscript_lift(_ buf: RustBuffer) throws -> HwTra
 #endif
 public func FfiConverterTypeHwTranscript_lower(_ value: HwTranscript) -> RustBuffer {
     return FfiConverterTypeHwTranscript.lower(value)
+}
+
+
+/**
+ * The signed-in user's identifiers. A blank `user_name` means no
+ * account-name rule.
+ */
+public struct HwUserIdentifiers {
+    public var directories: [HwRedactionDirectory]
+    public var userName: String?
+    public var userToken: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(directories: [HwRedactionDirectory], userName: String?, userToken: String) {
+        self.directories = directories
+        self.userName = userName
+        self.userToken = userToken
+    }
+}
+
+
+
+extension HwUserIdentifiers: Equatable, Hashable {
+    public static func ==(lhs: HwUserIdentifiers, rhs: HwUserIdentifiers) -> Bool {
+        if lhs.directories != rhs.directories {
+            return false
+        }
+        if lhs.userName != rhs.userName {
+            return false
+        }
+        if lhs.userToken != rhs.userToken {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(directories)
+        hasher.combine(userName)
+        hasher.combine(userToken)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwUserIdentifiers: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwUserIdentifiers {
+        return
+            try HwUserIdentifiers(
+                directories: FfiConverterSequenceTypeHwRedactionDirectory.read(from: &buf), 
+                userName: FfiConverterOptionString.read(from: &buf), 
+                userToken: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwUserIdentifiers, into buf: inout [UInt8]) {
+        FfiConverterSequenceTypeHwRedactionDirectory.write(value.directories, into: &buf)
+        FfiConverterOptionString.write(value.userName, into: &buf)
+        FfiConverterString.write(value.userToken, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwUserIdentifiers_lift(_ buf: RustBuffer) throws -> HwUserIdentifiers {
+    return try FfiConverterTypeHwUserIdentifiers.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwUserIdentifiers_lower(_ value: HwUserIdentifiers) -> RustBuffer {
+    return FfiConverterTypeHwUserIdentifiers.lower(value)
 }
 
 
@@ -13219,6 +13367,101 @@ public func FfiConverterTypeHwCloudTransportFailure_lower(_ value: HwCloudTransp
 
 
 extension HwCloudTransportFailure: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * How a span, breadcrumb or context data key's value is scrubbed.
+ */
+
+public enum HwDataKeyPolicy {
+    
+    case headers
+    case fragment
+    case url
+    case query
+    case sensitive
+    case plain
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwDataKeyPolicy: FfiConverterRustBuffer {
+    typealias SwiftType = HwDataKeyPolicy
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwDataKeyPolicy {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .headers
+        
+        case 2: return .fragment
+        
+        case 3: return .url
+        
+        case 4: return .query
+        
+        case 5: return .sensitive
+        
+        case 6: return .plain
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwDataKeyPolicy, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .headers:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .fragment:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .url:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .query:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .sensitive:
+            writeInt(&buf, Int32(5))
+        
+        
+        case .plain:
+            writeInt(&buf, Int32(6))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwDataKeyPolicy_lift(_ buf: RustBuffer) throws -> HwDataKeyPolicy {
+    return try FfiConverterTypeHwDataKeyPolicy.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwDataKeyPolicy_lower(_ value: HwDataKeyPolicy) -> RustBuffer {
+    return FfiConverterTypeHwDataKeyPolicy.lower(value)
+}
+
+
+
+extension HwDataKeyPolicy: Equatable, Hashable {}
 
 
 
@@ -20339,6 +20582,31 @@ fileprivate struct FfiConverterSequenceTypeHwPttTimerCommand: FfiConverterRustBu
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeHwRedactionDirectory: FfiConverterRustBuffer {
+    typealias SwiftType = [HwRedactionDirectory]
+
+    public static func write(_ value: [HwRedactionDirectory], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeHwRedactionDirectory.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [HwRedactionDirectory] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [HwRedactionDirectory]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeHwRedactionDirectory.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeHwRun: FfiConverterRustBuffer {
     typealias SwiftType = [HwRun]
 
@@ -23452,6 +23720,124 @@ public func pttStep(state: HwPttMachineState, event: HwPttEvent, nowMs: UInt64, 
 })
 }
 /**
+ * Free text (an exception value, a message, a span description) with URL
+ * user-info, sensitively named URL parameters and key-shaped tokens redacted.
+ */
+public func redactCredentials(text: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_redact_credentials(
+        FfiConverterString.lower(text),$0
+    )
+})
+}
+/**
+ * One String data value under `key` as it may leave.
+ */
+public func redactDataString(key: String, value: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_redact_data_string(
+        FfiConverterString.lower(key),
+        FfiConverterString.lower(value),$0
+    )
+})
+}
+/**
+ * One header's value as it may leave.
+ */
+public func redactHeaderValue(name: String, value: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_redact_header_value(
+        FfiConverterString.lower(name),
+        FfiConverterString.lower(value),$0
+    )
+})
+}
+/**
+ * One recent-log line with home paths, IPv4 addresses, transcript-shaped
+ * content and email addresses redacted.
+ */
+public func redactLogLine(line: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_redact_log_line(
+        FfiConverterString.lower(line),$0
+    )
+})
+}
+/**
+ * A query string with sensitively named parameters' values redacted.
+ */
+public func redactQueryString(query: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_redact_query_string(
+        FfiConverterString.lower(query),$0
+    )
+})
+}
+/**
+ * A URL without its query, fragment and user-info, key-shaped segments redacted.
+ */
+public func redactUrl(url: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_redact_url(
+        FfiConverterString.lower(url),$0
+    )
+})
+}
+/**
+ * `value` with the user's directories and bare account name rewritten to
+ * their tokens. Every field of a Windows or Linux event goes through this.
+ */
+public func redactUserIdentifiers(value: String, identifiers: HwUserIdentifiers) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_redact_user_identifiers(
+        FfiConverterString.lower(value),
+        FfiConverterTypeHwUserIdentifiers.lower(identifiers),$0
+    )
+})
+}
+/**
+ * Every string in `values`, through [`redact_user_identifiers`] with the
+ * rules built once. One crossing for a whole event's fields.
+ */
+public func redactUserIdentifiersBatch(values: [String], identifiers: HwUserIdentifiers) -> [String] {
+    return try!  FfiConverterSequenceString.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_redact_user_identifiers_batch(
+        FfiConverterSequenceString.lower(values),
+        FfiConverterTypeHwUserIdentifiers.lower(identifiers),$0
+    )
+})
+}
+/**
+ * How a data key's value is scrubbed (case-insensitive).
+ */
+public func redactionDataKeyPolicy(key: String) -> HwDataKeyPolicy {
+    return try!  FfiConverterTypeHwDataKeyPolicy.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_redaction_data_key_policy(
+        FfiConverterString.lower(key),$0
+    )
+})
+}
+/**
+ * True when an event extra under `key` may hold content (the Linux deny-list).
+ */
+public func redactionIsContentExtraKey(key: String) -> Bool {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_redaction_is_content_extra_key(
+        FfiConverterString.lower(key),$0
+    )
+})
+}
+/**
+ * True for a header, query parameter or data key that names a credential.
+ */
+public func redactionIsSensitiveName(name: String) -> Bool {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_redaction_is_sensitive_name(
+        FfiConverterString.lower(name),$0
+    )
+})
+}
+/**
  * A release note split into its heading and its bullets — the release-notes
  * cards' view, and the single source of truth for the title rule (decision (c)
  * of #284: the first `<h2>` case-insensitively, else the content before the
@@ -24656,6 +25042,39 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_func_ptt_step() != 64268) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_redact_credentials() != 59578) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_redact_data_string() != 45468) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_redact_header_value() != 32054) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_redact_log_line() != 41465) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_redact_query_string() != 52049) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_redact_url() != 38941) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_redact_user_identifiers() != 28643) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_redact_user_identifiers_batch() != 13910) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_redaction_data_key_policy() != 33502) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_redaction_is_content_extra_key() != 54394) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_redaction_is_sensitive_name() != 59775) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_func_release_notes_parse() != 11115) {

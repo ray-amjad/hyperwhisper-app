@@ -1,0 +1,1376 @@
+{
+  "_comment": "Telemetry and log redaction rules (hw-diag, Rust-unification piece 8). Run by shared-core-rs/crates/hw-core/tests/redaction_vectors.rs, app/macos/hyperwhisperTests/RedactionVectorTests.swift, app/shared-dotnet/HyperWhisper.Telemetry.Tests and app/windows/HyperWhisper.SmokeTests. Every fake credential here is a made-up shape. decision: agreed = every copy that had the rule did this; windows / linux = the copies disagreed and that head's (stricter) rule won.",
+  "identifiers": [
+    {
+      "identifiers": {
+        "directories": [
+          {
+            "path": "/home/bob",
+            "token": "$HOME"
+          },
+          {
+            "path": "/home/bob/.local/share",
+            "token": "$XDG_DATA_HOME"
+          },
+          {
+            "path": "/srv/cache/bob/",
+            "token": "$XDG_CACHE_HOME"
+          }
+        ],
+        "userName": "bob",
+        "userToken": "$USER"
+      },
+      "input": "/home/bob/Music/x.wav",
+      "expected": "$HOME/Music/x.wav",
+      "decision": "agreed"
+    },
+    {
+      "identifiers": {
+        "directories": [
+          {
+            "path": "/home/bob",
+            "token": "$HOME"
+          },
+          {
+            "path": "/home/bob/.local/share",
+            "token": "$XDG_DATA_HOME"
+          },
+          {
+            "path": "/srv/cache/bob/",
+            "token": "$XDG_CACHE_HOME"
+          }
+        ],
+        "userName": "bob",
+        "userToken": "$USER"
+      },
+      "input": "/home/bob/.local/share/HyperWhisper/models/ggml-base.bin",
+      "expected": "$XDG_DATA_HOME/HyperWhisper/models/ggml-base.bin",
+      "decision": "agreed",
+      "note": "longest directory wins"
+    },
+    {
+      "identifiers": {
+        "directories": [
+          {
+            "path": "/home/bob",
+            "token": "$HOME"
+          },
+          {
+            "path": "/home/bob/.local/share",
+            "token": "$XDG_DATA_HOME"
+          },
+          {
+            "path": "/srv/cache/bob/",
+            "token": "$XDG_CACHE_HOME"
+          }
+        ],
+        "userName": "bob",
+        "userToken": "$USER"
+      },
+      "input": "/srv/cache/bob/hw",
+      "expected": "$XDG_CACHE_HOME/hw",
+      "decision": "agreed",
+      "note": "a directory outside home is its own rule; trailing separator trimmed"
+    },
+    {
+      "identifiers": {
+        "directories": [
+          {
+            "path": "/home/bob",
+            "token": "$HOME"
+          },
+          {
+            "path": "/home/bob/.local/share",
+            "token": "$XDG_DATA_HOME"
+          },
+          {
+            "path": "/srv/cache/bob/",
+            "token": "$XDG_CACHE_HOME"
+          }
+        ],
+        "userName": "bob",
+        "userToken": "$USER"
+      },
+      "input": "/home/bob",
+      "expected": "$HOME",
+      "decision": "agreed"
+    },
+    {
+      "identifiers": {
+        "directories": [
+          {
+            "path": "/home/bob",
+            "token": "$HOME"
+          },
+          {
+            "path": "/home/bob/.local/share",
+            "token": "$XDG_DATA_HOME"
+          },
+          {
+            "path": "/srv/cache/bob/",
+            "token": "$XDG_CACHE_HOME"
+          }
+        ],
+        "userName": "bob",
+        "userToken": "$USER"
+      },
+      "input": "/home/bobby/x",
+      "expected": "/home/bobby/x",
+      "decision": "agreed",
+      "note": "a directory must end a path segment"
+    },
+    {
+      "identifiers": {
+        "directories": [
+          {
+            "path": "/home/bob",
+            "token": "$HOME"
+          },
+          {
+            "path": "/home/bob/.local/share",
+            "token": "$XDG_DATA_HOME"
+          },
+          {
+            "path": "/srv/cache/bob/",
+            "token": "$XDG_CACHE_HOME"
+          }
+        ],
+        "userName": "bob",
+        "userToken": "$USER"
+      },
+      "input": "bob.wav and bob@corp.com",
+      "expected": "$USER.wav and $USER@corp.com",
+      "decision": "agreed"
+    },
+    {
+      "identifiers": {
+        "directories": [
+          {
+            "path": "/home/bob",
+            "token": "$HOME"
+          },
+          {
+            "path": "/home/bob/.local/share",
+            "token": "$XDG_DATA_HOME"
+          },
+          {
+            "path": "/srv/cache/bob/",
+            "token": "$XDG_CACHE_HOME"
+          }
+        ],
+        "userName": "bob",
+        "userToken": "$USER"
+      },
+      "input": "Headset (Bob's AirPods)",
+      "expected": "Headset ($USER's AirPods)",
+      "decision": "agreed",
+      "note": "case-insensitive"
+    },
+    {
+      "identifiers": {
+        "directories": [
+          {
+            "path": "/home/bob",
+            "token": "$HOME"
+          },
+          {
+            "path": "/home/bob/.local/share",
+            "token": "$XDG_DATA_HOME"
+          },
+          {
+            "path": "/srv/cache/bob/",
+            "token": "$XDG_CACHE_HOME"
+          }
+        ],
+        "userName": "bob",
+        "userToken": "$USER"
+      },
+      "input": "bob-laptop",
+      "expected": "$USER-laptop",
+      "decision": "agreed"
+    },
+    {
+      "identifiers": {
+        "directories": [
+          {
+            "path": "/home/bob",
+            "token": "$HOME"
+          },
+          {
+            "path": "/home/bob/.local/share",
+            "token": "$XDG_DATA_HOME"
+          },
+          {
+            "path": "/srv/cache/bob/",
+            "token": "$XDG_CACHE_HOME"
+          }
+        ],
+        "userName": "bob",
+        "userToken": "$USER"
+      },
+      "input": "bobsled team",
+      "expected": "bobsled team",
+      "decision": "agreed",
+      "note": "the name must be a whole word"
+    },
+    {
+      "identifiers": {
+        "directories": [
+          {
+            "path": "/home/bob",
+            "token": "$HOME"
+          },
+          {
+            "path": "/home/bob/.local/share",
+            "token": "$XDG_DATA_HOME"
+          },
+          {
+            "path": "/srv/cache/bob/",
+            "token": "$XDG_CACHE_HOME"
+          }
+        ],
+        "userName": "ed",
+        "userToken": "$USER"
+      },
+      "input": "HyperWhisper.SharedCore.dll (0x800711C7)",
+      "expected": "HyperWhisper.SharedCore.dll (0x800711C7)",
+      "decision": "agreed"
+    },
+    {
+      "identifiers": {
+        "directories": [
+          {
+            "path": "/home/bob",
+            "token": "$HOME"
+          },
+          {
+            "path": "/home/bob/.local/share",
+            "token": "$XDG_DATA_HOME"
+          },
+          {
+            "path": "/srv/cache/bob/",
+            "token": "$XDG_CACHE_HOME"
+          }
+        ],
+        "userName": "c",
+        "userToken": "$USER"
+      },
+      "input": "HyperWhisper.SharedCore.dll (0x800711C7)",
+      "expected": "HyperWhisper.SharedCore.dll (0x800711C7)",
+      "decision": "agreed"
+    },
+    {
+      "identifiers": {
+        "directories": [
+          {
+            "path": "/home/home",
+            "token": "$HOME"
+          }
+        ],
+        "userName": "home",
+        "userToken": "$USER"
+      },
+      "input": "/home/home/x",
+      "expected": "$HOME/x",
+      "decision": "agreed",
+      "note": "emitted tokens are never re-read"
+    },
+    {
+      "identifiers": {
+        "directories": [
+          {
+            "path": "/",
+            "token": "$HOME"
+          }
+        ],
+        "userName": " ",
+        "userToken": "$USER"
+      },
+      "input": "/usr/lib/x.so",
+      "expected": "/usr/lib/x.so",
+      "decision": "agreed",
+      "note": "a root and a blank name are not rules"
+    },
+    {
+      "identifiers": {
+        "directories": [
+          {
+            "path": "/home/bob",
+            "token": "$HOME"
+          },
+          {
+            "path": "/home/bob/.local/share",
+            "token": "$XDG_DATA_HOME"
+          },
+          {
+            "path": "/srv/cache/bob/",
+            "token": "$XDG_CACHE_HOME"
+          }
+        ],
+        "userName": "bob",
+        "userToken": "$USER"
+      },
+      "input": "",
+      "expected": "",
+      "decision": "agreed"
+    },
+    {
+      "identifiers": {
+        "directories": [
+          {
+            "path": "C:\\Users\\bob",
+            "token": "%USERPROFILE%"
+          },
+          {
+            "path": "C:\\Users\\bob\\AppData\\Local",
+            "token": "%LOCALAPPDATA%"
+          }
+        ],
+        "userName": "bob",
+        "userToken": "%USER%"
+      },
+      "input": "C:\\Users\\bob\\AppData\\Local\\Programs\\HyperWhisper\\x.dll",
+      "expected": "%LOCALAPPDATA%\\Programs\\HyperWhisper\\x.dll",
+      "decision": "agreed"
+    },
+    {
+      "identifiers": {
+        "directories": [
+          {
+            "path": "C:\\Users\\bob",
+            "token": "%USERPROFILE%"
+          },
+          {
+            "path": "C:\\Users\\bob\\AppData\\Local",
+            "token": "%LOCALAPPDATA%"
+          }
+        ],
+        "userName": "bob",
+        "userToken": "%USER%"
+      },
+      "input": "C:\\Users\\bob\\AppData\\LocalLow\\NVIDIA\\x.log",
+      "expected": "%USERPROFILE%\\AppData\\LocalLow\\NVIDIA\\x.log",
+      "decision": "agreed"
+    },
+    {
+      "identifiers": {
+        "directories": [
+          {
+            "path": "C:\\Users\\bob",
+            "token": "%USERPROFILE%"
+          },
+          {
+            "path": "C:\\Users\\bob\\AppData\\Local",
+            "token": "%LOCALAPPDATA%"
+          }
+        ],
+        "userName": "bob",
+        "userToken": "%USER%"
+      },
+      "input": "Could not load 'c:\\users\\BOB\\Documents\\bob.docx'",
+      "expected": "Could not load '%USERPROFILE%\\Documents\\%USER%.docx'",
+      "decision": "agreed"
+    },
+    {
+      "identifiers": {
+        "directories": [
+          {
+            "path": "C:\\Users\\bob",
+            "token": "%USERPROFILE%"
+          },
+          {
+            "path": "C:\\Users\\bob\\AppData\\Local",
+            "token": "%LOCALAPPDATA%"
+          }
+        ],
+        "userName": "bob",
+        "userToken": "%USER%"
+      },
+      "input": "C:\\Users\\bobby\\x",
+      "expected": "C:\\Users\\bobby\\x",
+      "decision": "agreed"
+    },
+    {
+      "identifiers": {
+        "directories": [
+          {
+            "path": "C:\\Users\\bob",
+            "token": "%USERPROFILE%"
+          },
+          {
+            "path": "C:\\Users\\bob\\AppData\\Local",
+            "token": "%LOCALAPPDATA%"
+          }
+        ],
+        "userName": "bob",
+        "userToken": "%USER%"
+      },
+      "input": "C:/Users/bob/x",
+      "expected": "C:/Users/%USER%/x",
+      "decision": "agreed",
+      "note": "separators inside an identifier are compared literally"
+    },
+    {
+      "identifiers": {
+        "directories": [
+          {
+            "path": "C:\\Users\\User",
+            "token": "%USERPROFILE%"
+          }
+        ],
+        "userName": "User",
+        "userToken": "%USER%"
+      },
+      "input": "C:\\Users\\User\\x and User",
+      "expected": "%USERPROFILE%\\x and %USER%",
+      "decision": "agreed",
+      "note": "an account named User cannot rewrite %USERPROFILE%"
+    },
+    {
+      "identifiers": {
+        "directories": [],
+        "userName": "ray",
+        "userToken": "%USER%"
+      },
+      "input": "RAY-DESKTOP-PC",
+      "expected": "%USER%-DESKTOP-PC",
+      "decision": "agreed"
+    },
+    {
+      "identifiers": {
+        "directories": [
+          {
+            "path": "C:\\",
+            "token": "%USERPROFILE%"
+          },
+          {
+            "path": "D:/",
+            "token": "%LOCALAPPDATA%"
+          }
+        ],
+        "userName": null,
+        "userToken": "%USER%"
+      },
+      "input": "C:\\x D:/y",
+      "expected": "C:\\x D:/y",
+      "decision": "agreed",
+      "note": "a bare drive is not a rule"
+    },
+    {
+      "identifiers": {
+        "directories": [
+          {
+            "path": "C:\\Users\\bob\\\\",
+            "token": "%USERPROFILE%"
+          }
+        ],
+        "userName": null,
+        "userToken": "%USER%"
+      },
+      "input": "C:\\Users\\bob\\x",
+      "expected": "%USERPROFILE%\\x",
+      "decision": "agreed",
+      "note": "trailing separators trimmed"
+    },
+    {
+      "identifiers": {
+        "directories": [],
+        "userName": "bob",
+        "userToken": "%USER%"
+      },
+      "input": "bob² bob𝔸 bobé",
+      "expected": "%USER%² %USER%𝔸 bobé",
+      "decision": "agreed",
+      "note": ".NET char.IsLetterOrDigit: a superscript digit and an astral letter (two surrogates) are boundaries, e-acute is a letter"
+    },
+    {
+      "identifiers": {
+        "directories": [
+          {
+            "path": "/home/bob",
+            "token": "$HOME"
+          }
+        ],
+        "userName": null,
+        "userToken": "$USER"
+      },
+      "input": "/home/bob\\notes.txt",
+      "expected": "$HOME\\notes.txt",
+      "decision": "windows",
+      "note": "Linux matched only '/' after a directory, so this path went out whole. Both separators now."
+    },
+    {
+      "identifiers": {
+        "directories": [
+          {
+            "path": "/home/bob/",
+            "token": "$HOME"
+          }
+        ],
+        "userName": null,
+        "userToken": "$USER"
+      },
+      "input": "/home/bob\\",
+      "expected": "$HOME\\",
+      "decision": "windows",
+      "note": "same rule: a '\\' ends the directory segment on Linux too"
+    },
+    {
+      "identifiers": {
+        "directories": [
+          {
+            "path": "/ab",
+            "token": "$HOME"
+          }
+        ],
+        "userName": null,
+        "userToken": "$USER"
+      },
+      "input": "/ab/x",
+      "expected": "$HOME/x",
+      "decision": "linux",
+      "note": "Windows ignored every directory of 3 characters or fewer (meant for C:\\). Now only a blank value, a root and a bare drive are ignored."
+    },
+    {
+      "identifiers": {
+        "directories": [
+          {
+            "path": "C:\\Users\\x",
+            "token": "%USERPROFILE%"
+          }
+        ],
+        "userName": "ᾀbc",
+        "userToken": "%USER%"
+      },
+      "input": "user ᾈbc here",
+      "expected": "user %USER% here",
+      "decision": "agreed",
+      "note": ".NET OrdinalIgnoreCase maps U+1F80 and U+1F88 to each other one-to-one"
+    },
+    {
+      "identifiers": {
+        "directories": [
+          {
+            "path": "ab",
+            "token": "$HOME"
+          }
+        ],
+        "userName": "ab/cd",
+        "userToken": "$USER"
+      },
+      "input": "ab/cd",
+      "expected": "$USER",
+      "decision": "windows",
+      "note": "Linux applied the account name after every directory (old: $HOME/cd). Longest identifier first now, as on Windows: the longer match removes more."
+    },
+    {
+      "identifiers": {
+        "directories": [
+          {
+            "path": "/home/bob\\",
+            "token": "$HOME"
+          }
+        ],
+        "userName": null,
+        "userToken": "$USER"
+      },
+      "input": "/home/bob/x",
+      "expected": "$HOME/x",
+      "decision": "windows",
+      "note": "Linux trimmed only a trailing / from a directory, so this one never matched. Both separators are trimmed now, as on Windows."
+    },
+    {
+      "identifiers": {
+        "directories": [],
+        "userName": "ısık",
+        "userToken": "%USER%"
+      },
+      "input": "name ISIK here",
+      "expected": "name %USER% here",
+      "decision": "new",
+      "note": "Neither .NET head matched dotless i (U+0131) or long s (U+017F) to their ASCII capitals; Rust case-maps them, so a Turkish account name in capitals is redacted too."
+    },
+    {
+      "identifiers": {
+        "directories": [],
+        "userName": "kk",
+        "userToken": "%USER%"
+      },
+      "input": "user K\u212a here",
+      "expected": "user %USER% here",
+      "decision": "new",
+      "note": "The Kelvin sign (U+212A) lower-cases to k in Rust; .NET OrdinalIgnoreCase keeps it apart. Redacts more; the managed fallback keeps the .NET mapping."
+    }
+  ],
+  "freeText": [
+    {
+      "input": "HTTP 503 for https://api.example.com/v1?key=ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12&model=x with Bearer ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12 and sk-test-FAKEKEY123 and HW-AB12-CD34-EF56-GH78",
+      "expected": "HTTP 503 for https://api.example.com/v1?key=[redacted]&model=x with Bearer [redacted] and [redacted] and [redacted]",
+      "decision": "agreed"
+    },
+    {
+      "input": "HTTP Client Error with status code: 503",
+      "expected": "HTTP Client Error with status code: 503",
+      "decision": "agreed"
+    },
+    {
+      "input": "Basic settings failed to load",
+      "expected": "Basic settings failed to load",
+      "decision": "agreed"
+    },
+    {
+      "input": "Token refreshing",
+      "expected": "Token refreshing",
+      "decision": "agreed"
+    },
+    {
+      "input": "task-force risk-assessment",
+      "expected": "task-force risk-assessment",
+      "decision": "agreed"
+    },
+    {
+      "input": "https://api.example.com/v1/listen?model=nova-3&language=en",
+      "expected": "https://api.example.com/v1/listen?model=nova-3&language=en",
+      "decision": "agreed"
+    },
+    {
+      "input": "utm_campaign=hw-launch",
+      "expected": "utm_campaign=hw-launch",
+      "decision": "agreed"
+    },
+    {
+      "input": "POST https://someone:fake-pw-9876@llm.example.com/v1/chat?key=ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12",
+      "expected": "POST https://llm.example.com/v1/chat?key=[redacted]",
+      "decision": "agreed"
+    },
+    {
+      "input": "Request to http://admin:fake-pw-9876@10.0.0.2:8080/v1 failed; contact ops@example.com",
+      "expected": "Request to http://10.0.0.2:8080/v1 failed; contact ops@example.com",
+      "decision": "agreed"
+    },
+    {
+      "input": "GET https://example.com/users/@me?mention=a@b",
+      "expected": "GET https://example.com/users/@me?mention=a@b",
+      "decision": "agreed",
+      "note": "an @ in a path or query is not user-info"
+    },
+    {
+      "input": "GET https://alice:fakepw4321;token=xyz987&k=xyz987@host.example.com/path returned 503",
+      "expected": "GET https://host.example.com/path returned 503",
+      "decision": "agreed",
+      "note": "user-info holding a parameter shape goes whole"
+    },
+    {
+      "input": "transcribe.cloud",
+      "expected": "transcribe.cloud",
+      "decision": "agreed"
+    },
+    {
+      "input": "Token Bearer abc12345xyz",
+      "expected": "Token Bearer [redacted]",
+      "decision": "agreed",
+      "note": "a rejected candidate does not hide a later one"
+    },
+    {
+      "input": "Authorization: Basic Zm9vOmJhcjEy",
+      "expected": "Authorization: Basic [redacted]",
+      "decision": "agreed"
+    },
+    {
+      "input": "token abc12345",
+      "expected": "token [redacted]",
+      "decision": "agreed"
+    },
+    {
+      "input": "Bearer abc1234",
+      "expected": "Bearer abc1234",
+      "decision": "agreed",
+      "note": "token under 8 characters"
+    },
+    {
+      "input": "groq gsk_A1b2C3d4E5",
+      "expected": "groq [redacted]",
+      "decision": "agreed"
+    },
+    {
+      "input": "google AIzaBBBBBBBBBBBBBBBBBBBBx1",
+      "expected": "google [redacted]",
+      "decision": "agreed"
+    },
+    {
+      "input": "eleven sk_abcdefgh12",
+      "expected": "eleven [redacted]",
+      "decision": "agreed"
+    },
+    {
+      "input": "task-12345678",
+      "expected": "task-12345678",
+      "decision": "agreed",
+      "note": "sk inside a word is not a key"
+    },
+    {
+      "input": "license%3DHW-AB12-CD34-EF56-GH78",
+      "expected": "license%3D[redacted]",
+      "decision": "agreed",
+      "note": "percent-encoded '=' before an Account Key"
+    },
+    {
+      "input": "hw-ab12-cd34-ef56-gh78",
+      "expected": "[redacted]",
+      "decision": "agreed"
+    },
+    {
+      "input": "HW-AB12-CD34-EF56-GH78X",
+      "expected": "HW-AB12-CD34-EF56-GH78X",
+      "decision": "agreed",
+      "note": "an Account Key shape that keeps going is not one"
+    },
+    {
+      "input": "https://x.example/?%74oken=ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12",
+      "expected": "https://x.example/?%74oken=[redacted]",
+      "decision": "agreed",
+      "note": "parameter names are percent-decoded"
+    },
+    {
+      "input": "https://x.example/?%zzkey=1",
+      "expected": "https://x.example/?%zzkey=[redacted]",
+      "decision": "agreed",
+      "note": "an undecodable name is matched as written"
+    },
+    {
+      "input": "https://x.example/a;jsessionid=ABC123?x=1",
+      "expected": "https://x.example/a;jsessionid=[redacted]",
+      "decision": "agreed",
+      "note": "the value class does not stop at ?"
+    },
+    {
+      "input": "https://x.example/cb#access_token=ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12&state=ok",
+      "expected": "https://x.example/cb#access_token=[redacted]&state=ok",
+      "decision": "agreed"
+    },
+    {
+      "input": "https://x.example/cb?code=abc&state=1",
+      "expected": "https://x.example/cb?code=[redacted]&state=1",
+      "decision": "agreed"
+    },
+    {
+      "input": "",
+      "expected": "",
+      "decision": "agreed"
+    },
+    {
+      "input": "key: \u200dsk-abcdefgh12345678",
+      "expected": "key: \u200d[redacted]",
+      "decision": "agreed",
+      "note": "ICU \\b looks back past a format character (U+200D); the regex crate does not. The old macOS rule matched here."
+    },
+    {
+      "input": "x \u0301sk-abcdefgh12345678",
+      "expected": "x \u0301[redacted]",
+      "decision": "agreed",
+      "note": "same, past a combining mark"
+    },
+    {
+      "input": "\u200dgsk_abcdefgh1234",
+      "expected": "\u200d[redacted]",
+      "decision": "agreed",
+      "note": "same, at the start of the text"
+    },
+    {
+      "input": "\u200dBearer abc12345xyz",
+      "expected": "\u200dBearer [redacted]",
+      "decision": "agreed",
+      "note": "same, for an auth scheme"
+    },
+    {
+      "input": "ask-abcdefgh12345678 tasks",
+      "expected": "ask-abcdefgh12345678 tasks",
+      "decision": "agreed",
+      "note": "no boundary inside a word"
+    }
+  ],
+  "url": [
+    {
+      "input": "https://user:fake-pw-9876@generativelanguage.googleapis.com/v1/models?key=ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12#t=ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12",
+      "expected": "https://generativelanguage.googleapis.com/v1/models",
+      "decision": "agreed"
+    },
+    {
+      "input": "https://api.example.com/license/HW-AB12-CD34-EF56-GH78/status",
+      "expected": "https://api.example.com/license/[redacted]/status",
+      "decision": "agreed"
+    },
+    {
+      "input": "https://alice:fakepw4321;token=xyz987&k=xyz987@host.example.com/path",
+      "expected": "https://host.example.com/path",
+      "decision": "agreed"
+    },
+    {
+      "input": "https://a.example/x#frag",
+      "expected": "https://a.example/x",
+      "decision": "agreed"
+    }
+  ],
+  "queryString": [
+    {
+      "input": "model=nova-3&key=ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12&api_key=ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12&licenseKey=HW-AB12-CD34-EF56-GH78&language=en&x=sk-test-FAKEKEY123",
+      "expected": "model=nova-3&key=[redacted]&api_key=[redacted]&licenseKey=[redacted]&language=en&x=[redacted]",
+      "decision": "agreed"
+    },
+    {
+      "input": "?token=ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12",
+      "expected": "?token=[redacted]",
+      "decision": "agreed"
+    },
+    {
+      "input": "",
+      "expected": "",
+      "decision": "agreed"
+    },
+    {
+      "input": "a&&b=1",
+      "expected": "a&&b=1",
+      "decision": "agreed"
+    },
+    {
+      "input": "%74oken=ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12",
+      "expected": "%74oken=[redacted]",
+      "decision": "agreed"
+    },
+    {
+      "input": "note=see sk-test-FAKEKEY123",
+      "expected": "note=see [redacted]",
+      "decision": "agreed"
+    },
+    {
+      "input": "sk-test-FAKEKEY123",
+      "expected": "[redacted]",
+      "decision": "agreed",
+      "note": "a bare value with no name"
+    },
+    {
+      "input": "x=\u0301password=hunter2abc&lang=en",
+      "expected": "x=\u0301password=[redacted]&lang=en",
+      "decision": "agreed",
+      "note": "Swift split a pair on the first = CHARACTER; an = joined to a combining mark is not one, so the old name ran on to password"
+    },
+    {
+      "input": "a=b=c&lang=en",
+      "expected": "a=b=c&lang=en",
+      "decision": "agreed",
+      "note": "a plain = still ends the name"
+    },
+    {
+      "input": "gsk_abcdefgh1234=\u200d",
+      "expected": "[redacted]=\u200d",
+      "decision": "agreed",
+      "note": "no plain = (it is joined to U+200D), so Swift scrubbed the whole pair as free text"
+    },
+    {
+      "input": "https://user:p=\u0301w@host.example.com/p",
+      "expected": "https://host.example.com/p",
+      "decision": "agreed",
+      "note": "same: the whole pair is free text, so the URL user-info goes"
+    },
+    {
+      "input": "token=abc&\u0301x=hunter2abc",
+      "expected": "token=[redacted]",
+      "decision": "agreed",
+      "note": "Swift split pairs on the & CHARACTER; one joined to a combining mark does not split, so token covers the rest"
+    },
+    {
+      "input": "password=\u200bhunter2abc",
+      "expected": "password=[redacted]",
+      "decision": "agreed",
+      "note": "a zero-width space does not join the = before it in Swift, so the split is a normal one"
+    },
+    {
+      "input": "token=\u00adabc123xyz&lang=en",
+      "expected": "token=[redacted]&lang=en",
+      "decision": "agreed",
+      "note": "same for a soft hyphen"
+    },
+    {
+      "input": "key=\u0301v",
+      "expected": "key=[redacted]",
+      "decision": "new",
+      "note": "Swift joined = with U+0301 and left this pair as free text; the byte-level name key is honoured too, so it is redacted (redacts more)"
+    },
+    {
+      "input": "gsk_abcdefgh1234auth=\u0301",
+      "expected": "[redacted]=[redacted]",
+      "decision": "new",
+      "note": "Swift scrubbed this whole pair as free text ([redacted]=\u0301); the sensitive byte-level name now also redacts the value, and the key in the name is scrubbed as before (redacts more)"
+    }
+  ],
+  "headerValue": [
+    {
+      "name": "Authorization",
+      "value": "ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12",
+      "expected": "[redacted]",
+      "decision": "agreed"
+    },
+    {
+      "name": "Proxy-Authorization",
+      "value": "ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12",
+      "expected": "[redacted]",
+      "decision": "agreed"
+    },
+    {
+      "name": "Cookie",
+      "value": "ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12",
+      "expected": "[redacted]",
+      "decision": "agreed"
+    },
+    {
+      "name": "Set-Cookie",
+      "value": "ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12",
+      "expected": "[redacted]",
+      "decision": "agreed"
+    },
+    {
+      "name": "X-Api-Key",
+      "value": "ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12",
+      "expected": "[redacted]",
+      "decision": "agreed"
+    },
+    {
+      "name": "xi-api-key",
+      "value": "ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12",
+      "expected": "[redacted]",
+      "decision": "agreed"
+    },
+    {
+      "name": "api-key",
+      "value": "ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12",
+      "expected": "[redacted]",
+      "decision": "agreed"
+    },
+    {
+      "name": "x-goog-api-key",
+      "value": "ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12",
+      "expected": "[redacted]",
+      "decision": "agreed"
+    },
+    {
+      "name": "X-License-Token",
+      "value": "ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12",
+      "expected": "[redacted]",
+      "decision": "agreed"
+    },
+    {
+      "name": "X-Client-Secret",
+      "value": "ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12",
+      "expected": "[redacted]",
+      "decision": "agreed"
+    },
+    {
+      "name": "X-Signature",
+      "value": "ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12",
+      "expected": "[redacted]",
+      "decision": "agreed"
+    },
+    {
+      "name": "X-Debug",
+      "value": "forwarded sk-test-FAKEKEY123",
+      "expected": "forwarded [redacted]",
+      "decision": "agreed"
+    },
+    {
+      "name": "Content-Type",
+      "value": "application/json",
+      "expected": "application/json",
+      "decision": "agreed"
+    },
+    {
+      "name": "User-Agent",
+      "value": "HyperWhisper/2.40",
+      "expected": "HyperWhisper/2.40",
+      "decision": "agreed"
+    },
+    {
+      "name": "anthropic-version",
+      "value": "2023-06-01",
+      "expected": "2023-06-01",
+      "decision": "agreed"
+    }
+  ],
+  "dataString": [
+    {
+      "key": "url",
+      "value": "https://api.groq.com/openai/v1/audio?key=ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12",
+      "expected": "https://api.groq.com/openai/v1/audio",
+      "decision": "agreed"
+    },
+    {
+      "key": "http.url",
+      "value": "https://api.example.com/?token=ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12",
+      "expected": "https://api.example.com/",
+      "decision": "agreed"
+    },
+    {
+      "key": "URL.FULL",
+      "value": "https://a.example/x?y=1",
+      "expected": "https://a.example/x",
+      "decision": "agreed"
+    },
+    {
+      "key": "url",
+      "value": "https://someone:fake-pw-9876@llm.example.com/v1",
+      "expected": "https://llm.example.com/v1",
+      "decision": "agreed"
+    },
+    {
+      "key": "http.query",
+      "value": "key=ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12&model=whisper-large-v3",
+      "expected": "key=[redacted]&model=whisper-large-v3",
+      "decision": "agreed"
+    },
+    {
+      "key": "url.query",
+      "value": "?token=ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12",
+      "expected": "?token=[redacted]",
+      "decision": "agreed"
+    },
+    {
+      "key": "http.fragment",
+      "value": "access_token=ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12",
+      "expected": "[redacted]",
+      "decision": "agreed"
+    },
+    {
+      "key": "url.fragment",
+      "value": "x",
+      "expected": "[redacted]",
+      "decision": "agreed"
+    },
+    {
+      "key": "http.request.method",
+      "value": "POST",
+      "expected": "POST",
+      "decision": "agreed"
+    },
+    {
+      "key": "apiKey",
+      "value": "ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12",
+      "expected": "[redacted]",
+      "decision": "agreed"
+    },
+    {
+      "key": "detail",
+      "value": "via sk-test-FAKEKEY123",
+      "expected": "via [redacted]",
+      "decision": "agreed"
+    },
+    {
+      "key": "headers",
+      "value": "plain text",
+      "expected": "plain text",
+      "decision": "agreed"
+    },
+    {
+      "key": "reason",
+      "value": "Bad Gateway",
+      "expected": "Bad Gateway",
+      "decision": "agreed"
+    }
+  ],
+  "dataKeyPolicy": [
+    {
+      "key": "headers",
+      "policy": "headers"
+    },
+    {
+      "key": "HEADERS",
+      "policy": "headers"
+    },
+    {
+      "key": "http.fragment",
+      "policy": "fragment"
+    },
+    {
+      "key": "url.fragment",
+      "policy": "fragment"
+    },
+    {
+      "key": "url",
+      "policy": "url"
+    },
+    {
+      "key": "http.url",
+      "policy": "url"
+    },
+    {
+      "key": "url.full",
+      "policy": "url"
+    },
+    {
+      "key": "http.query",
+      "policy": "query"
+    },
+    {
+      "key": "url.query",
+      "policy": "query"
+    },
+    {
+      "key": "apiKey",
+      "policy": "sensitive"
+    },
+    {
+      "key": "session_id",
+      "policy": "sensitive"
+    },
+    {
+      "key": "method",
+      "policy": "plain"
+    },
+    {
+      "key": "status_code",
+      "policy": "plain"
+    }
+  ],
+  "sensitiveName": [
+    {
+      "name": "Authorization",
+      "expected": true
+    },
+    {
+      "name": "PROXY-AUTHORIZATION",
+      "expected": true
+    },
+    {
+      "name": "cookie",
+      "expected": true
+    },
+    {
+      "name": "Set-Cookie",
+      "expected": true
+    },
+    {
+      "name": "x-api-key",
+      "expected": true
+    },
+    {
+      "name": "XI-API-KEY",
+      "expected": true
+    },
+    {
+      "name": "apiKey",
+      "expected": true
+    },
+    {
+      "name": "api_key",
+      "expected": true
+    },
+    {
+      "name": "access_token",
+      "expected": true
+    },
+    {
+      "name": "client_secret",
+      "expected": true
+    },
+    {
+      "name": "password",
+      "expected": true
+    },
+    {
+      "name": "X-Amz-Signature",
+      "expected": true
+    },
+    {
+      "name": "sig",
+      "expected": true
+    },
+    {
+      "name": "code",
+      "expected": true
+    },
+    {
+      "name": "PASS",
+      "expected": true
+    },
+    {
+      "name": "monkey",
+      "expected": true
+    },
+    {
+      "name": "author",
+      "expected": true
+    },
+    {
+      "name": "Content-Type",
+      "expected": false
+    },
+    {
+      "name": "User-Agent",
+      "expected": false
+    },
+    {
+      "name": "Accept",
+      "expected": false
+    },
+    {
+      "name": "model",
+      "expected": false
+    },
+    {
+      "name": "language",
+      "expected": false
+    },
+    {
+      "name": "url",
+      "expected": false
+    },
+    {
+      "name": "anthropic-version",
+      "expected": false
+    },
+    {
+      "name": "status_code",
+      "expected": false
+    },
+    {
+      "name": "passport",
+      "expected": false
+    }
+  ],
+  "logLine": [
+    {
+      "input": "Loaded /Users/alice/Library/x.bin",
+      "expected": "Loaded /Users/[REDACTED]/Library/x.bin",
+      "decision": "agreed"
+    },
+    {
+      "input": "/Users/alice",
+      "expected": "/Users/alice",
+      "decision": "agreed",
+      "note": "no trailing slash, no match"
+    },
+    {
+      "input": "connect 192.168.1.20:443",
+      "expected": "connect [IP_REDACTED]:443",
+      "decision": "agreed"
+    },
+    {
+      "input": "version 1.2.3.4",
+      "expected": "version [IP_REDACTED]",
+      "decision": "agreed",
+      "note": "any dotted quad, versions included"
+    },
+    {
+      "input": "text: hello world this is long enough",
+      "expected": "[CONTENT_REDACTED]",
+      "decision": "agreed"
+    },
+    {
+      "input": "Pasted text: short",
+      "expected": "Pasted text: short",
+      "decision": "agreed",
+      "note": "under 20 characters"
+    },
+    {
+      "input": "message: The operation could not be completed",
+      "expected": "[CONTENT_REDACTED]",
+      "decision": "agreed"
+    },
+    {
+      "input": "failed message=The network connection was lost.",
+      "expected": "failed message=The network connection was lost.",
+      "decision": "agreed",
+      "note": "message= is allowed metadata"
+    },
+    {
+      "input": "transcript=hello there this is a long dictation",
+      "expected": "[CONTENT_REDACTED]",
+      "decision": "agreed"
+    },
+    {
+      "input": "hasContext=true, context=abcdefghijklmnopqrstuvwxyz",
+      "expected": "hasContext=true, context=abcdefghijklmnopqrstuvwxyz",
+      "decision": "agreed"
+    },
+    {
+      "input": "Full text: anything",
+      "expected": "[CONTENT_REDACTED]",
+      "decision": "agreed"
+    },
+    {
+      "input": "Text preview: abc tail",
+      "expected": "[CONTENT_REDACTED] tail",
+      "decision": "agreed",
+      "note": "'.' stops at every ICU line terminator"
+    },
+    {
+      "input": "contact ops@example.com now",
+      "expected": "contact [EMAIL_REDACTED] now",
+      "decision": "agreed"
+    },
+    {
+      "input": "user bob@corp.io at 10.0.0.1",
+      "expected": "user [EMAIL_REDACTED] at [IP_REDACTED]",
+      "decision": "agreed"
+    },
+    {
+      "input": "",
+      "expected": "",
+      "decision": "agreed"
+    },
+    {
+      "input": "ip \u200d192.168.1.10 end",
+      "expected": "ip \u200d[IP_REDACTED] end",
+      "decision": "agreed",
+      "note": "ICU \\b looks back past U+200D"
+    },
+    {
+      "input": "mail \u0301bob@example.com end",
+      "expected": "mail \u0301[EMAIL_REDACTED] end",
+      "decision": "agreed",
+      "note": "ICU \\b looks back past a combining mark"
+    },
+    {
+      "input": "meßage: this is a long dictated sentence here",
+      "expected": "[CONTENT_REDACTED]",
+      "decision": "agreed",
+      "note": "ICU (?i) folds fully, so message matched meßage"
+    }
+  ],
+  "contentExtraKey": [
+    {
+      "key": "final_transcript",
+      "expected": true
+    },
+    {
+      "key": "selectedText",
+      "expected": true
+    },
+    {
+      "key": "systemPrompt",
+      "expected": true
+    },
+    {
+      "key": "audio_path",
+      "expected": true
+    },
+    {
+      "key": "modelPath",
+      "expected": true
+    },
+    {
+      "key": "CONTEXT_hint",
+      "expected": true
+    },
+    {
+      "key": "provider",
+      "expected": false
+    },
+    {
+      "key": "error_message",
+      "expected": false
+    },
+    {
+      "key": "status",
+      "expected": false
+    }
+  ]
+}

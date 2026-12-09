@@ -1370,6 +1370,28 @@ static class _UniFFILib {
     
     
     
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
 
     static _UniFFILib() {
         _UniFFILib.uniffiCheckContractApiVersion();
@@ -2436,6 +2458,50 @@ static class _UniFFILib {
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_ptt_step(RustBuffer @state,RustBuffer @event,ulong @nowMs,RustBuffer @config,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_redact_credentials(RustBuffer @text,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_redact_data_string(RustBuffer @key,RustBuffer @value,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_redact_header_value(RustBuffer @name,RustBuffer @value,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_redact_log_line(RustBuffer @line,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_redact_query_string(RustBuffer @query,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_redact_url(RustBuffer @url,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_redact_user_identifiers(RustBuffer @value,RustBuffer @identifiers,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_redact_user_identifiers_batch(RustBuffer @values,RustBuffer @identifiers,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_redaction_data_key_policy(RustBuffer @key,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern sbyte uniffi_hyperwhisper_core_fn_func_redaction_is_content_extra_key(RustBuffer @key,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern sbyte uniffi_hyperwhisper_core_fn_func_redaction_is_sensitive_name(RustBuffer @name,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -3740,6 +3806,50 @@ static class _UniFFILib {
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_hyperwhisper_core_checksum_func_ptt_step(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_redact_credentials(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_redact_data_string(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_redact_header_value(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_redact_log_line(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_redact_query_string(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_redact_url(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_redact_user_identifiers(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_redact_user_identifiers_batch(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_redaction_data_key_policy(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_redaction_is_content_extra_key(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_redaction_is_sensitive_name(
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -5402,6 +5512,72 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_ptt_step();
             if (checksum != 64268) {
                 throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_ptt_step` checksum `64268`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_redact_credentials();
+            if (checksum != 59578) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_redact_credentials` checksum `59578`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_redact_data_string();
+            if (checksum != 45468) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_redact_data_string` checksum `45468`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_redact_header_value();
+            if (checksum != 32054) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_redact_header_value` checksum `32054`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_redact_log_line();
+            if (checksum != 41465) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_redact_log_line` checksum `41465`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_redact_query_string();
+            if (checksum != 52049) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_redact_query_string` checksum `52049`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_redact_url();
+            if (checksum != 38941) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_redact_url` checksum `38941`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_redact_user_identifiers();
+            if (checksum != 28643) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_redact_user_identifiers` checksum `28643`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_redact_user_identifiers_batch();
+            if (checksum != 13910) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_redact_user_identifiers_batch` checksum `13910`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_redaction_data_key_policy();
+            if (checksum != 33502) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_redaction_data_key_policy` checksum `33502`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_redaction_is_content_extra_key();
+            if (checksum != 54394) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_redaction_is_content_extra_key` checksum `54394`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_redaction_is_sensitive_name();
+            if (checksum != 59775) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_redaction_is_sensitive_name` checksum `59775`, library returned `{checksum}`");
             }
         }
         {
@@ -10524,6 +10700,40 @@ class FfiConverterTypeHwPttTransition: FfiConverterRustBuffer<HwPttTransition> {
 
 
 /// <summary>
+/// One of the user's own directories and the token it becomes
+/// (`%USERPROFILE%`, `$HOME`, `$XDG_DATA_HOME`, …).
+/// </summary>
+internal record HwRedactionDirectory (
+    string @path, 
+    string @token
+) {
+}
+
+class FfiConverterTypeHwRedactionDirectory: FfiConverterRustBuffer<HwRedactionDirectory> {
+    public static FfiConverterTypeHwRedactionDirectory INSTANCE = new FfiConverterTypeHwRedactionDirectory();
+
+    public override HwRedactionDirectory Read(BigEndianStream stream) {
+        return new HwRedactionDirectory(
+            @path: FfiConverterString.INSTANCE.Read(stream),
+            @token: FfiConverterString.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HwRedactionDirectory value) {
+        return 0
+            + FfiConverterString.INSTANCE.AllocationSize(value.@path)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@token);
+    }
+
+    public override void Write(HwRedactionDirectory value, BigEndianStream stream) {
+            FfiConverterString.INSTANCE.Write(value.@path, stream);
+            FfiConverterString.INSTANCE.Write(value.@token, stream);
+    }
+}
+
+
+
+/// <summary>
 /// A release note as the update cards render it. Mirrors
 /// `hw_releasenotes::ReleaseNote`.
 /// </summary>
@@ -11277,6 +11487,44 @@ class FfiConverterTypeHwTranscript: FfiConverterRustBuffer<HwTranscript> {
             FfiConverterOptionalDouble.INSTANCE.Write(value.@creditsRemaining, stream);
             FfiConverterOptionalDouble.INSTANCE.Write(value.@cost, stream);
             FfiConverterOptionalString.INSTANCE.Write(value.@rawProvider, stream);
+    }
+}
+
+
+
+/// <summary>
+/// The signed-in user's identifiers. A blank `user_name` means no
+/// account-name rule.
+/// </summary>
+internal record HwUserIdentifiers (
+    List<HwRedactionDirectory> @directories, 
+    string? @userName, 
+    string @userToken
+) {
+}
+
+class FfiConverterTypeHwUserIdentifiers: FfiConverterRustBuffer<HwUserIdentifiers> {
+    public static FfiConverterTypeHwUserIdentifiers INSTANCE = new FfiConverterTypeHwUserIdentifiers();
+
+    public override HwUserIdentifiers Read(BigEndianStream stream) {
+        return new HwUserIdentifiers(
+            @directories: FfiConverterSequenceTypeHwRedactionDirectory.INSTANCE.Read(stream),
+            @userName: FfiConverterOptionalString.INSTANCE.Read(stream),
+            @userToken: FfiConverterString.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HwUserIdentifiers value) {
+        return 0
+            + FfiConverterSequenceTypeHwRedactionDirectory.INSTANCE.AllocationSize(value.@directories)
+            + FfiConverterOptionalString.INSTANCE.AllocationSize(value.@userName)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@userToken);
+    }
+
+    public override void Write(HwUserIdentifiers value, BigEndianStream stream) {
+            FfiConverterSequenceTypeHwRedactionDirectory.INSTANCE.Write(value.@directories, stream);
+            FfiConverterOptionalString.INSTANCE.Write(value.@userName, stream);
+            FfiConverterString.INSTANCE.Write(value.@userToken, stream);
     }
 }
 
@@ -14079,6 +14327,46 @@ class FfiConverterTypeHwCloudTransportFailure: FfiConverterRustBuffer<HwCloudTra
     }
 
     public override void Write(HwCloudTransportFailure value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
+/// How a span, breadcrumb or context data key's value is scrubbed.
+/// </summary>
+internal enum HwDataKeyPolicy: int {
+    
+    Headers,
+    Fragment,
+    Url,
+    Query,
+    Sensitive,
+    Plain
+}
+
+class FfiConverterTypeHwDataKeyPolicy: FfiConverterRustBuffer<HwDataKeyPolicy> {
+    public static FfiConverterTypeHwDataKeyPolicy INSTANCE = new FfiConverterTypeHwDataKeyPolicy();
+
+    public override HwDataKeyPolicy Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(HwDataKeyPolicy), value)) {
+            return (HwDataKeyPolicy)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwDataKeyPolicy.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwDataKeyPolicy value) {
+        return 4;
+    }
+
+    public override void Write(HwDataKeyPolicy value, BigEndianStream stream) {
         stream.WriteInt((int)value + 1);
     }
 }
@@ -19943,6 +20231,48 @@ class FfiConverterSequenceTypeHwPttTimerCommand: FfiConverterRustBuffer<List<HwP
 
 
 
+class FfiConverterSequenceTypeHwRedactionDirectory: FfiConverterRustBuffer<List<HwRedactionDirectory>> {
+    public static FfiConverterSequenceTypeHwRedactionDirectory INSTANCE = new FfiConverterSequenceTypeHwRedactionDirectory();
+
+    public override List<HwRedactionDirectory> Read(BigEndianStream stream) {
+        var length = stream.ReadInt();
+        var result = new List<HwRedactionDirectory>(length);
+        var readFn = FfiConverterTypeHwRedactionDirectory.INSTANCE.Read;
+        for (int i = 0; i < length; i++) {
+            result.Add(readFn(stream));
+        }
+        return result;
+    }
+
+    public override int AllocationSize(List<HwRedactionDirectory> value) {
+        var sizeForLength = 4;
+
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            return sizeForLength;
+        }
+
+        var allocationSizeFn = FfiConverterTypeHwRedactionDirectory.INSTANCE.AllocationSize;
+        var sizeForItems = value.Sum(item => allocationSizeFn(item));
+        return sizeForLength + sizeForItems;
+    }
+
+    public override void Write(List<HwRedactionDirectory> value, BigEndianStream stream) {
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            stream.WriteInt(0);
+            return;
+        }
+
+        stream.WriteInt(value.Count);
+        var writerFn = FfiConverterTypeHwRedactionDirectory.INSTANCE.Write;
+        value.ForEach(item => writerFn(item, stream));
+    }
+}
+
+
+
+
 class FfiConverterSequenceTypeHwRun: FfiConverterRustBuffer<List<HwRun>> {
     public static FfiConverterSequenceTypeHwRun INSTANCE = new FfiConverterSequenceTypeHwRun();
 
@@ -23634,6 +23964,131 @@ internal static class HyperwhisperCoreMethods {
         return FfiConverterTypeHwPttStepResult.INSTANCE.Lift(
     _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_hyperwhisper_core_fn_func_ptt_step(FfiConverterTypeHwPttMachineState.INSTANCE.Lower(@state), FfiConverterTypeHwPttEvent.INSTANCE.Lower(@event), FfiConverterUInt64.INSTANCE.Lower(@nowMs), FfiConverterTypeHwPttConfig.INSTANCE.Lower(@config), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// Free text (an exception value, a message, a span description) with URL
+    /// user-info, sensitively named URL parameters and key-shaped tokens redacted.
+    /// </summary>
+    public static string RedactCredentials(string @text) {
+        return FfiConverterString.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_redact_credentials(FfiConverterString.INSTANCE.Lower(@text), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// One String data value under `key` as it may leave.
+    /// </summary>
+    public static string RedactDataString(string @key, string @value) {
+        return FfiConverterString.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_redact_data_string(FfiConverterString.INSTANCE.Lower(@key), FfiConverterString.INSTANCE.Lower(@value), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// One header's value as it may leave.
+    /// </summary>
+    public static string RedactHeaderValue(string @name, string @value) {
+        return FfiConverterString.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_redact_header_value(FfiConverterString.INSTANCE.Lower(@name), FfiConverterString.INSTANCE.Lower(@value), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// One recent-log line with home paths, IPv4 addresses, transcript-shaped
+    /// content and email addresses redacted.
+    /// </summary>
+    public static string RedactLogLine(string @line) {
+        return FfiConverterString.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_redact_log_line(FfiConverterString.INSTANCE.Lower(@line), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// A query string with sensitively named parameters' values redacted.
+    /// </summary>
+    public static string RedactQueryString(string @query) {
+        return FfiConverterString.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_redact_query_string(FfiConverterString.INSTANCE.Lower(@query), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// A URL without its query, fragment and user-info, key-shaped segments redacted.
+    /// </summary>
+    public static string RedactUrl(string @url) {
+        return FfiConverterString.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_redact_url(FfiConverterString.INSTANCE.Lower(@url), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// `value` with the user's directories and bare account name rewritten to
+    /// their tokens. Every field of a Windows or Linux event goes through this.
+    /// </summary>
+    public static string RedactUserIdentifiers(string @value, HwUserIdentifiers @identifiers) {
+        return FfiConverterString.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_redact_user_identifiers(FfiConverterString.INSTANCE.Lower(@value), FfiConverterTypeHwUserIdentifiers.INSTANCE.Lower(@identifiers), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// Every string in `values`, through [`redact_user_identifiers`] with the
+    /// rules built once. One crossing for a whole event's fields.
+    /// </summary>
+    public static List<string> RedactUserIdentifiersBatch(List<string> @values, HwUserIdentifiers @identifiers) {
+        return FfiConverterSequenceString.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_redact_user_identifiers_batch(FfiConverterSequenceString.INSTANCE.Lower(@values), FfiConverterTypeHwUserIdentifiers.INSTANCE.Lower(@identifiers), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// How a data key's value is scrubbed (case-insensitive).
+    /// </summary>
+    public static HwDataKeyPolicy RedactionDataKeyPolicy(string @key) {
+        return FfiConverterTypeHwDataKeyPolicy.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_redaction_data_key_policy(FfiConverterString.INSTANCE.Lower(@key), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// True when an event extra under `key` may hold content (the Linux deny-list).
+    /// </summary>
+    public static bool RedactionIsContentExtraKey(string @key) {
+        return FfiConverterBoolean.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_redaction_is_content_extra_key(FfiConverterString.INSTANCE.Lower(@key), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// True for a header, query parameter or data key that names a credential.
+    /// </summary>
+    public static bool RedactionIsSensitiveName(string @name) {
+        return FfiConverterBoolean.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_redaction_is_sensitive_name(FfiConverterString.INSTANCE.Lower(@name), ref _status)
 ));
     }
 

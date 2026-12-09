@@ -79,6 +79,10 @@ mod ffi_stream;
 // heads. Public for the same reason as `ffi_catalog`:
 // `tests/vocabulary_transfer_vectors.rs` drives these functions directly.
 pub mod ffi_vocabulary_transfer;
+// Telemetry and log redaction rules (Rust-unification piece 8), shared by all
+// three heads. Public for the same reason as `ffi_catalog`:
+// `tests/redaction_vectors.rs` drives these functions directly.
+pub mod ffi_redaction;
 // Retired post-processing model redirects and the live-only cloud-STT ids
 // (hw_catalog::model_redirect). Public so `tests/model_redirect_vectors.rs`
 // drives these functions directly.
