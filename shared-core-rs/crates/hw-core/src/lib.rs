@@ -19,6 +19,10 @@ uniffi::setup_scaffolding!("hyperwhisper_core");
 //
 // The no-speech audio diagnostic, shared by Windows and macOS (#291).
 mod ffi_audio;
+// The silent-microphone warning rule (#2411) and the trailing-silence trim
+// (#1503), shared by all three heads. Public so
+// `tests/audio_policy_vectors.rs` can drive these functions directly.
+pub mod ffi_audio_policy;
 // Public for the same reason as `ffi_catalog` below: the backup conformance
 // vectors (`shared-conformance/backup-vectors.json`) are driven from these
 // functions by an integration test.
@@ -27,7 +31,15 @@ pub mod ffi_backup;
 // from the same functions the bindings export. The FFI items are `pub` either
 // way (UniFFI requires it); this only makes the module path reachable in-crate.
 pub mod ffi_catalog;
+// The cloud attempt driver (piece 11). Public so
+// `tests/cloud_attempt_vectors.rs` drives these functions directly.
+pub mod ffi_cloud_attempt;
+// `tests/cloud_preflight_vectors.rs` drives these functions directly.
+pub mod ffi_cloud_preflight;
 mod ffi_completion;
+// History auto-delete (retention) policy, shared by all three heads. Public
+// so `tests/history_retention_vectors.rs` can drive these functions directly.
+pub mod ffi_history_retention;
 // The push-to-talk state machine, shared by all three heads (#287).
 mod ffi_input;
 mod ffi_license;
@@ -37,6 +49,10 @@ mod ffi_license;
 mod ffi_llm;
 // Live-streaming websocket policy and capabilities (#281).
 mod ffi_live;
+// The live-session reconnect state machine: when a drop reconnects, the
+// backoff, and when the session gives up. Public for the same reason as
+// `ffi_catalog`: `tests/live_reconnect_vectors.rs` drives it directly.
+pub mod ffi_live_reconnect;
 // The Local API wire contract — origin guard, bearer token, failure envelope
 // (#289). Shared by all three heads.
 mod ffi_localapi;
@@ -49,8 +65,20 @@ mod ffi_net;
 // `tests/phonetic_vectors.rs` drive these functions directly.
 pub mod ffi_phonetic;
 mod ffi_prompt;
+// The shared settings contract (Rust-unification piece 4): the registry of
+// shared settings, validation and per-platform spelling. Public for the same
+// reason as `ffi_catalog`: `tests/settings_contract_vectors.rs` drives these
+// functions directly.
+pub mod ffi_settings;
+// The canonical settings document the .NET heads store (Rust-unification
+// piece 5). Public for `tests/settings_storage_vectors.rs`.
+pub mod ffi_settings_document;
 // The appcast release-notes HTML parser, shared by macOS and Windows (#284).
 mod ffi_releasenotes;
+// The shortcut recorder rules (#628, #1474, #1631, #2114), shared by all three
+// heads. Public so `tests/shortcut_rules_vectors.rs` can drive these functions
+// directly.
+pub mod ffi_shortcut_rules;
 // The home statistics formulas, shared by all three heads (#285). Public for
 // the same reason as `ffi_catalog`: `tests/stats_vectors.rs` drives these
 // functions directly.
@@ -58,6 +86,27 @@ pub mod ffi_stats;
 // The streaming word-agreement engines, shared by macOS and the parakeet
 // daemon (#286).
 mod ffi_stream;
+// Vocabulary import and export as CSV and TXT (#2409), shared by all three
+// heads. Public for the same reason as `ffi_catalog`:
+// `tests/vocabulary_transfer_vectors.rs` drives these functions directly.
+pub mod ffi_vocabulary_transfer;
+// Telemetry and log redaction rules (Rust-unification piece 8), shared by all
+// three heads. Public for the same reason as `ffi_catalog`:
+// `tests/redaction_vectors.rs` drives these functions directly.
+pub mod ffi_redaction;
+// Retired post-processing model redirects and the live-only cloud-STT ids
+// (hw_catalog::model_redirect). Public so `tests/model_redirect_vectors.rs`
+// drives these functions directly.
+pub mod ffi_model_redirect;
+// The BYOK post-processing model picker rows (hw_catalog::pp_model_list).
+// Public so `tests/pp_model_list_vectors.rs` drives them directly.
+pub mod ffi_pp_model_list;
+// Streamed (SSE) post-processing reply lines (hw_net::llm_stream). Public so
+// `tests/llm_stream_vectors.rs` drives it directly.
+pub mod ffi_llm_stream;
+// The local model registry: download URLs, exact sizes and SHA-256 per
+// platform. Public so `tests/local_model_vectors.rs` drives it directly.
+pub mod ffi_local_models;
 
 // ===========================================================================
 // hw-text (Milestone 1): pure text logic. Thin wrappers over the dep-free

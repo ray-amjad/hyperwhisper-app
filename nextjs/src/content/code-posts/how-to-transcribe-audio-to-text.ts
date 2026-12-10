@@ -7,13 +7,15 @@ import type { BlogPost } from "@/src/content/blog";
 // rejects WebM; Windows file import is wav/mp3/m4a only. Re-read those
 // sources before editing a claim.
 const html = `
-<p><strong>Updated November 27, 2026.</strong> <strong>How to transcribe audio to text:</strong> put the recording on your computer, run speech recognition on the file, then copy the transcript. In <a href="/en/download">HyperWhisper</a> that is three steps: open <strong>Transcribe File</strong>, pick the audio, copy the text from History. Local models keep the audio on the device and have no file-size limit; cloud transcription is optional and each provider has its own size cap.</p>
+<p><strong>Updated December 7, 2026.</strong> <strong>How to transcribe audio to text:</strong> put the recording on your computer, run speech recognition on the file, then copy the transcript. You do not have to upload it to a website. In <a href="/en/download">HyperWhisper</a> (free for Mac, Windows, and Linux) that is three steps: open <strong>Transcribe File</strong>, pick the audio, copy the text from History. Local models keep the audio on the device and have no file-size limit; cloud transcription is optional and each provider has its own size cap.</p>
 
 <ol>
   <li><strong>Open Transcribe File.</strong> On a Mac, click the menu bar icon, hover over <strong>Transcribe File</strong>, and select a mode. On Windows, right-click the tray icon and do the same. On Linux, use <strong>Transcribe file</strong> in the tray menu. On a Mac you can also right-click the file in Finder and choose <strong>Open With → HyperWhisper</strong>.</li>
   <li><strong>Pick the recording.</strong> macOS accepts <code>.wav</code>, <code>.mp3</code>, <code>.m4a</code>, <code>.aiff</code>, <code>.ogg</code>, <code>.flac</code>, and video containers <code>.mp4</code>, <code>.mov</code>, <code>.m4v</code> (it extracts the audio track); it does not support WebM. Windows accepts <code>.wav</code>, <code>.mp3</code>, and <code>.m4a</code> — not video; extract the audio first. Linux accepts <code>.wav</code>, <code>.mp3</code>, <code>.m4a</code>, <code>.flac</code>, <code>.ogg</code>, and <code>.webm</code>. Choose a local mode if the file must stay on the machine, or a cloud mode if you want a cloud engine.</li>
   <li><strong>Copy the transcript from History.</strong> A progress popup runs while it works. The result lands in History with the original audio, where you can copy it, edit it, or run a different mode on the same file.</li>
 </ol>
+
+<p><a href="/en/download">Download HyperWhisper</a> and transcribe the file you already have — no account for local models.</p>
 
 <h2>What HyperWhisper accepts</h2>
 
@@ -83,10 +85,10 @@ export const howToTranscribeAudioToText: BlogPost = {
   locale: "en",
   slug: "how-to-transcribe-audio-to-text",
   frontMatter: {
-    title: "How to Transcribe Audio to Text (3 Steps)",
+    title: "How to Transcribe Audio to Text (Free, Local)",
     description:
-      "How to transcribe audio to text from a recording: pick the file, transcribe it, copy the text. Works on Mac, Windows, and Linux.",
-    date: "2026-11-27T18:00:00.000Z",
+      "How to transcribe audio to text from a file in 3 steps. Free on Mac, Windows, and Linux. Local models keep the recording on your computer.",
+    date: "2026-12-07T18:00:00.000Z",
     tags: ["Transcription", "Audio to text", "How to"],
     slug: "how-to-transcribe-audio-to-text",
   },

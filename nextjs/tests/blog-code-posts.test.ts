@@ -118,26 +118,26 @@ test("the code comparisons are listed by date among stored posts", async () => {
   assert.deepEqual(
     (await blog.getBlogPosts()).map((post) => post.slug),
     [
+      IPHONE_SLUG,
+      WINDOWS_SLUG,
+      MEDICAL_DRAGON_SLUG,
+      TRANSCRIBE_SLUG,
+      PROGRAMS_SLUG,
       WISPR_FLOW_SLUG,
       SUPERWHISPER_SLUG,
       VOICEMAIL_SLUG,
-      PROGRAMS_SLUG,
       "newer",
       HIPAA_SLUG,
       THREE_WAY_SLUG,
-      IPHONE_SLUG,
       SPANISH_SLUG,
-      TRANSCRIBE_SLUG,
       VOICE_TO_TEXT_SLUG,
       FREE_SOFTWARE_SLUG,
       FREE_SLUG,
       VOICE_SLUG,
-      MEDICAL_DRAGON_SLUG,
       MEDICAL_MAC_SLUG,
       VOICEINK_SLUG,
       UMBRELLA_SLUG,
       MAC_SLUG,
-      WINDOWS_SLUG,
       WRITERS_SLUG,
       SLUG,
       "older",
@@ -206,12 +206,18 @@ test("the Windows dictation post answers Win+H vs Dragon and stays in the sitema
   assert.ok(post);
   assert.equal(
     post.frontMatter.title,
-    "Windows Dictation in 2026: Win+H vs Dragon",
+    "Best Dictation Software for Windows 11 & 10 (2026)",
   );
+  assert.match(post.frontMatter.title, /Best Dictation Software for Windows/i);
+  assert.match(post.frontMatter.description, /Best dictation software for Windows/i);
   assert.match(post.frontMatter.description, /Dragon/);
+  assert.match(post.frontMatter.description, /DirectML/);
   assert.ok(post.frontMatter.title.length <= 60);
   assert.ok(post.frontMatter.description.length <= 155);
   assert.match(post.html, /Win<\/kbd>\+<kbd>H/);
+  assert.match(post.html, /Best dictation software for Windows compared/);
+  assert.match(post.html, /On-device \/ offline speech-to-text on Windows/);
+  assert.match(post.html, /DirectML/);
   assert.match(post.html, /Voice Access \/ Speech Recognition vs Dragon/);
   assert.match(post.html, /replaced WSR with Voice Access/);
   assert.doesNotMatch(post.html, /Still present as the classic feature/);
@@ -223,7 +229,7 @@ test("the Windows dictation post answers Win+H vs Dragon and stays in the sitema
   assert.match(post.html, /href="\/en\/blog\/mac-voice-dictation-software"/);
   assert.match(post.html, /href="\/en\/blog\/hyperwhisper-vs-superwhisper"/);
   assert.match(post.html, /href="\/en\/blog\/hyperwhisper-vs-voiceink"/);
-  assert.match(post.html, /href="\/en\/download"/);
+  assert.match(post.html, /href="\/en\/download\?platform=windows"/);
   assert.match(post.html, /href="\/docs\/models"/);
   assert.match(post.html, /<h2>FAQ<\/h2>/);
   assert.match(post.html, /role="region"[^>]*>\s*<table/);
@@ -373,17 +379,25 @@ test("the medical Dragon post is a private cheaper alternative with HIPAA cautio
   rows = [stored(MEDICAL_DRAGON_SLUG, "2026-01-01", "<p>From Outrank</p>")];
   const post = await blog.getBlogPost(MEDICAL_DRAGON_SLUG);
   assert.ok(post);
-  assert.equal(post.frontMatter.title, "Dragon Medical One Alternative (2026)");
-  assert.match(post.frontMatter.title, /Dragon Medical/i);
-  assert.match(post.frontMatter.description, /HIPAA/i);
+  assert.equal(post.frontMatter.title, "Dragon Medical Dictation Software (2026)");
+  assert.match(post.frontMatter.title, /Dragon Medical Dictation/i);
+  assert.match(post.frontMatter.description, /Dragon medical dictation/i);
+  assert.match(post.frontMatter.description, /not HIPAA certified/i);
   assertSeoPost(post);
+  assert.match(post.html, /What is Dragon medical dictation/);
+  assert.match(post.html, /Pricing and limitations/);
   assert.match(post.html, /keeps audio on the device/);
+  assert.match(post.html, /not HIPAA certified/i);
   assert.match(post.html, /not offered as HIPAA-compliant/i);
   assert.match(post.html, /does not sign a BAA/);
   assert.doesNotMatch(post.html, /HIPAA-compliant dictation/i);
   assert.match(post.html, /href="https:\/\/www\.microsoft\.com\/en-us\/health-solutions\/clinical-workflow\/dragon-medical-one"/);
   assert.match(post.html, /href="\/en\/blog\/medical-dictation-software-mac"/);
   assert.match(post.html, /href="\/en\/blog\/hipaa-compliant-transcription"/);
+  assert.match(
+    post.html,
+    /href="\/en\/blog\/best-dictation-software">best dictation software</,
+  );
   assert.doesNotMatch(post.html, /From Outrank/);
 });
 
@@ -463,12 +477,20 @@ test("the iPhone AI apps post matches the head term and names HyperWhisper iOS h
   assert.match(post.frontMatter.title, /best AI apps for iPhone/i);
   assert.match(post.frontMatter.description, /best AI apps for iPhone/i);
   assertSeoPost(post);
+  assert.match(post.html, /voice typing and dictation/i);
+  assert.match(post.html, /not an iPhone App Store app/i);
+  assert.match(post.html, /Best free AI apps for iPhone/);
   assert.match(post.html, /what is the best AI app for iPhone/i);
-  assert.match(post.html, /HyperWhisper Cloud/);
-  assert.match(post.html, /Live Activity/);
+  assert.match(post.html, /Does HyperWhisper run on iPhone/);
+  assert.match(post.html, /No public iPhone app/);
   assert.match(post.html, /Arc Search is no longer an AI app/);
   assert.match(post.html, /href="\/en\/download"/);
+  assert.match(
+    post.html,
+    /href="\/en\/blog\/best-dictation-software">best dictation software</,
+  );
   assert.match(post.html, /href="https:\/\/apps\.apple\.com\/us\/app\/chatgpt\/id6448311069"/);
+  assert.doesNotMatch(post.html, /Live Activity/);
   assert.doesNotMatch(post.html, /770 million|100 million users|5\.23 billion/);
   assert.doesNotMatch(post.html, /From Outrank/);
   const entries = await sitemap();
@@ -503,7 +525,7 @@ test("the transcribe how-to answers the query in the intro and cites file-import
   assert.ok(post);
   assert.equal(
     post.frontMatter.title,
-    "How to Transcribe Audio to Text (3 Steps)",
+    "How to Transcribe Audio to Text (Free, Local)",
   );
   assert.match(post.frontMatter.title, /How to Transcribe Audio to Text/i);
   assert.match(post.frontMatter.description, /how to transcribe audio to text/i);
@@ -633,7 +655,7 @@ test("the programs post targets any-app AI dictation and points at the umbrella"
   assert.ok(post);
   assert.equal(
     post.frontMatter.title,
-    "AI Dictation Programs for Any App (2026)",
+    "AI Dictation Programs for Gmail, Word & Code",
   );
   assert.doesNotMatch(post.frontMatter.title, /10 Best Dictation Programs/i);
   assert.doesNotMatch(post.frontMatter.title, /Best Dictation Software/i);
@@ -646,6 +668,7 @@ test("the programs post targets any-app AI dictation and points at the umbrella"
     post.html,
     /href="\/en\/blog\/best-dictation-software">best dictation software</,
   );
+  assert.match(post.html, /Looking for the/);
   assert.match(post.html, /href="\/en\/blog\/mac-voice-dictation-software"/);
   assert.match(post.html, /href="\/en\/blog\/best-dictation-software-for-windows"/);
   assert.match(post.html, /href="\/docs\/models"/);

@@ -14,7 +14,9 @@
 //    recording, so pauses in speech can never bring it back (noise-gated Bluetooth
 //    headsets, AirPods and Voice Isolation output digital zero between words).
 //
-//  Pure value type with injected time, so the rule is unit-testable without a
+//  The rule itself is the shared Rust core's (`hw_audio::mic_silence`, pinned by
+//  `shared-conformance/mic-silence-vectors.json`); this value type keeps the
+//  state and steps it with injected time, so it stays unit-testable without a
 //  microphone (`SilentMicrophoneWatcherTests`).
 //
 
@@ -22,14 +24,15 @@ import Foundation
 
 struct SilentMicrophoneWatcher: Equatable, Sendable {
 
-    /// A block whose peak reaches this level is "heard". Speech peaks around
-    /// -40...-6 dBFS and a live mic's room noise above -60; a muted, blocked,
-    /// unplugged or idle virtual input reads exact zero or below -70. -60 is also
-    /// the floor the waveform maps to "flat" (`SimpleRecorder.minDb`).
-    static let silenceThresholdDbfs: Float = -60
+    /// A block whose peak reaches this level is "heard" (-60, the core's).
+    /// Speech peaks around -40...-6 dBFS and a live mic's room noise above -60;
+    /// a muted, blocked, unplugged or idle virtual input reads exact zero or
+    /// below -70. -60 is also the floor the waveform maps to "flat"
+    /// (`SimpleRecorder.minDb`).
+    static let silenceThresholdDbfs = Float(micSilenceThresholdDbfs())
 
-    /// How long capture must run with nothing heard before the warning shows.
-    static let warnAfter: TimeInterval = 2.0
+    /// How long capture must run with nothing heard before the warning shows (2.0 s, the core's).
+    static let warnAfter: TimeInterval = micSilenceWarnAfterSeconds()
 
     enum Phase: Equatable, Sendable {
         /// No recording is capturing. Blocks and ticks are ignored.
@@ -47,40 +50,49 @@ struct SilentMicrophoneWatcher: Equatable, Sendable {
 
     /// True when a block with this peak counts as sound. NaN never does.
     static func isHeard(peakDbfs: Float) -> Bool {
-        peakDbfs >= silenceThresholdDbfs
+        micSilenceIsHeard(peakDbfs: Double(peakDbfs))
     }
 
     /// Capture has actually started (not the hotkey, not a streaming connect).
     /// Re-arms the watcher for this recording.
     mutating func start(at now: TimeInterval) {
-        phase = .listening(since: now)
-        isWarning = false
+        step(.start(now: now))
     }
 
     /// One audio block's peak arrived.
     mutating func observe(peakDbfs: Float, at now: TimeInterval) {
+        // Idle or already heard: the core would change nothing, so skip the call
+        // on the audio thread.
         guard case .listening = phase else { return }
-        if Self.isHeard(peakDbfs: peakDbfs) {
-            phase = .heard
-            isWarning = false
-            return
-        }
-        tick(at: now)
+        step(.block(peakDbfs: Double(peakDbfs), now: now))
     }
 
     /// The clock moved on, with or without blocks.
     mutating func tick(at now: TimeInterval) {
-        guard case .listening(let since) = phase else {
-            isWarning = false
-            return
-        }
-        isWarning = now - since >= Self.warnAfter
+        step(.tick(now: now))
     }
 
     /// The recording stopped, was cancelled or failed.
     mutating func stop() {
-        phase = .idle
-        isWarning = false
+        step(.stop)
+    }
+
+    /// Steps the core's rule. This head never sends `.listen`, so the core's
+    /// `pending` phase cannot come back; it would read as idle.
+    private mutating func step(_ event: HwMicSilenceEvent) {
+        let current: HwMicSilencePhase
+        switch phase {
+        case .idle: current = .idle
+        case .listening(let since): current = .listening(since: since)
+        case .heard: current = .heard
+        }
+        let next = micSilenceStep(state: HwMicSilenceState(phase: current, warning: isWarning), event: event)
+        switch next.phase {
+        case .listening(let since): phase = .listening(since: since)
+        case .heard: phase = .heard
+        case .idle, .pending: phase = .idle
+        }
+        isWarning = next.warning
     }
 
     // MARK: - Peak helpers

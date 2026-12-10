@@ -1,0 +1,21 @@
+[package]
+name = "hw-diag"
+version = "0.1.0"
+edition = "2021"
+description = "Telemetry and log redaction rules: the user's own directories and account name, credentials in URLs, headers and free text, and transcript-shaped content in log lines. Plain Rust; hw-core mirrors its types for UniFFI."
+publish = false
+
+[lib]
+crate-type = ["lib"]
+
+[dependencies]
+# Already in the build graph (hw-text, hw-phonetic), so this adds no crate.
+regex = "1"
+
+# Panic-free-by-construction lints, as in hw-stats: these run inside every
+# platform's Sentry `beforeSend`, and the release profile sets
+# `panic = "abort"`, so a panic here would take the app down with the event.
+[lints.clippy]
+indexing_slicing = "deny"
+unwrap_used = "deny"
+expect_used = "deny"

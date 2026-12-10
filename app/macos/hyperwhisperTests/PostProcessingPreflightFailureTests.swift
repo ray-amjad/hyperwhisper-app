@@ -444,14 +444,29 @@ struct PostProcessingPreflightFailureTests {
     }
 
     /// Issue #1547: only the POST-PROCESSING pre-flight became non-fatal. The
-    /// speech provider's health check — the same `errorForHealthStatus`, in
-    /// `selectProvider` and the Local API's `resolveProvider` — still throws
-    /// straight out, and the pipeline still awaits `selectProvider` with a bare
-    /// `try`, before the one place the decision is used.
+    /// speech provider's health check — `preflightCloudProvider`, shared by
+    /// `selectProvider` and the Local API's `resolveProvider` (Rust-unification
+    /// piece 11 part 2) — still throws straight out, and the pipeline still
+    /// awaits `selectProvider` with a bare `try`, before the one place the
+    /// decision is used.
+    ///
+    /// The preflight asks the core twice: once with the key fact BEFORE the
+    /// key is configured or the health probe runs, once with every fact.
     @Test func theSpeechProviderHealthCheckStaysFatal() throws {
         let router = try ProductionSource.code(of: Self.routerSource)
-        let speechThrow = "throw errorForHealthStatus(status, providerDisplayName: cloudProviderType.displayName)"
-        #expect(router.components(separatedBy: speechThrow).count - 1 == 2)
+        let callers = "try await preflightCloudProvider(cloudProviderType)"
+        #expect(router.components(separatedBy: callers).count - 1 == 2)
+
+        let start = try #require(router.range(of: "private func preflightCloudProvider("))
+        let body = router[start.upperBound...]
+        let keyCheck = try #require(body.range(of: "cloudPreflightPlan(facts: facts)"))
+        let configure = try #require(body.range(of: "configureBYOKKey(apiKey, for: cloudProviderType)"))
+        let probe = try #require(body.range(of: "await healthManager.ensureHealthy(cloudProviderType)"))
+        #expect(keyCheck.lowerBound < configure.lowerBound)
+        #expect(configure.lowerBound < probe.lowerBound)
+        let afterProbe = body[probe.upperBound...]
+        #expect(afterProbe.contains("cloudPreflightPlan(facts: facts)"))
+        #expect(afterProbe.contains("throw RustCoreMapping.preflightError("))
 
         let pipeline = try ProductionSource.code(of: Self.pipelineSource)
         let selectCall = "let selection = try await providerCoordinator.selectProvider(for: mode, vocabulary: vocabulary)"

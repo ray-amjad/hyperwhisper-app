@@ -1,0 +1,320 @@
+{
+  "description": "Live-streaming reconnect decisions: whether a dropped socket reconnects, the wait before each attempt, and when the session gives up. One implementation, hw_net::live::LiveReconnect, exported as HwLiveReconnect. Before it each app kept its own copy and the numbers disagree, so each app keeps its own preset (decision says whose behaviour a row pins). Event names: connected (a socket opened at nowMs), transcript (a transcript frame arrived), stop (the app ends the session), drop (the socket dropped at nowMs, with optional closeCode / upgradeStatus and ending), attemptFailed (the requested attempt failed, with optional upgradeStatus and ending). expect is 'reconnect <attempt> <delayMs>', 'fail <reason> [detail]' or 'quiet'.",
+  "policies": {
+    "macos": {
+      "maxAttempts": 3,
+      "freshBudgetPerDrop": false,
+      "stableResetMs": 60000,
+      "retryFailedAttempt": false,
+      "backoffBaseMs": 1000,
+      "backoff": "constant",
+      "maxReconnectsWithoutTranscript": null
+    },
+    "windows": {
+      "maxAttempts": 3,
+      "freshBudgetPerDrop": true,
+      "stableResetMs": null,
+      "retryFailedAttempt": true,
+      "backoffBaseMs": 500,
+      "backoff": "linear",
+      "maxReconnectsWithoutTranscript": 5
+    },
+    "sharedDotnet": {
+      "maxAttempts": 2,
+      "freshBudgetPerDrop": false,
+      "stableResetMs": null,
+      "retryFailedAttempt": true,
+      "backoffBaseMs": 250,
+      "backoff": "linear",
+      "maxReconnectsWithoutTranscript": null
+    }
+  },
+  "closeVerdicts": [
+    { "code": 1000, "verdict": "transient", "decision": "agreed", "note": "An unexpected clean close still reconnects on every head; a close during the app's own stop is quiet through 'ending'." },
+    { "code": 1001, "verdict": "transient", "decision": "agreed" },
+    { "code": 1002, "verdict": "terminal", "decision": "agreed" },
+    { "code": 1003, "verdict": "terminal", "decision": "agreed" },
+    { "code": 1006, "verdict": "transient", "decision": "agreed", "note": "The ordinary dropped connection reconnecting exists for." },
+    { "code": 1007, "verdict": "terminal", "decision": "agreed" },
+    { "code": 1008, "verdict": "terminal", "decision": "agreed" },
+    { "code": 1009, "verdict": "terminal", "decision": "agreed" },
+    { "code": 1011, "verdict": "terminal", "decision": "agreed" },
+    { "code": 1012, "verdict": "transient", "decision": "agreed" },
+    { "code": 1013, "verdict": "transient", "decision": "agreed" },
+    { "code": 4001, "verdict": "creditsExhausted", "decision": "agreed" },
+    { "code": 4002, "verdict": "maxDuration", "decision": "agreed", "note": "All heads stop reconnecting. How it is surfaced stays native: Windows reports it, macOS ends quietly." },
+    { "code": 4999, "verdict": "transient", "decision": "agreed" }
+  ],
+  "sequences": [
+    {
+      "name": "macOS: the 3rd rapid drop reconnects, the 4th gives up",
+      "policy": "macos",
+      "decision": "macos",
+      "steps": [
+        { "event": "connected", "nowMs": 0 },
+        { "event": "drop", "nowMs": 1000, "expect": "reconnect 1 1000" },
+        { "event": "connected", "nowMs": 2000 },
+        { "event": "drop", "nowMs": 3000, "expect": "reconnect 2 1000" },
+        { "event": "connected", "nowMs": 4000 },
+        { "event": "drop", "nowMs": 5000, "expect": "reconnect 3 1000" },
+        { "event": "connected", "nowMs": 6000 },
+        { "event": "drop", "nowMs": 7000, "expect": "fail retriesExhausted" },
+        { "event": "drop", "nowMs": 8000, "expect": "quiet" }
+      ],
+      "attempts": 4
+    },
+    {
+      "name": "macOS: a drop after exactly 60 s up starts the budget over (#246)",
+      "policy": "macos",
+      "decision": "macos",
+      "steps": [
+        { "event": "connected", "nowMs": 0 },
+        { "event": "drop", "nowMs": 100, "expect": "reconnect 1 1000" },
+        { "event": "connected", "nowMs": 1200 },
+        { "event": "drop", "nowMs": 1300, "expect": "reconnect 2 1000" },
+        { "event": "connected", "nowMs": 2400 },
+        { "event": "drop", "nowMs": 62400, "expect": "reconnect 1 1000" }
+      ],
+      "attempts": 1
+    },
+    {
+      "name": "macOS: a drop after 59.999 s up adds to the count",
+      "policy": "macos",
+      "decision": "macos",
+      "steps": [
+        { "event": "connected", "nowMs": 0 },
+        { "event": "drop", "nowMs": 100, "expect": "reconnect 1 1000" },
+        { "event": "connected", "nowMs": 1200 },
+        { "event": "drop", "nowMs": 61199, "expect": "reconnect 2 1000" }
+      ],
+      "attempts": 2
+    },
+    {
+      "name": "macOS: a stable drop after 3 rapid drops is not exhausted",
+      "policy": "macos",
+      "decision": "macos",
+      "steps": [
+        { "event": "connected", "nowMs": 0 },
+        { "event": "drop", "nowMs": 1, "expect": "reconnect 1 1000" },
+        { "event": "connected", "nowMs": 2 },
+        { "event": "drop", "nowMs": 3, "expect": "reconnect 2 1000" },
+        { "event": "connected", "nowMs": 4 },
+        { "event": "drop", "nowMs": 5, "expect": "reconnect 3 1000" },
+        { "event": "connected", "nowMs": 6 },
+        { "event": "drop", "nowMs": 120006, "expect": "reconnect 1 1000" }
+      ],
+      "attempts": 1
+    },
+    {
+      "name": "macOS: a failed attempt ends the session",
+      "policy": "macos",
+      "decision": "macos",
+      "steps": [
+        { "event": "connected", "nowMs": 0 },
+        { "event": "drop", "nowMs": 10, "expect": "reconnect 1 1000" },
+        { "event": "attemptFailed", "expect": "fail reconnectFailed" },
+        { "event": "drop", "nowMs": 20, "expect": "quiet" }
+      ],
+      "attempts": 1
+    },
+    {
+      "name": "macOS: a stop while waiting abandons the reconnect quietly",
+      "policy": "macos",
+      "decision": "macos",
+      "steps": [
+        { "event": "connected", "nowMs": 0 },
+        { "event": "drop", "nowMs": 10, "expect": "reconnect 1 1000" },
+        { "event": "attemptFailed", "ending": true, "expect": "quiet" }
+      ],
+      "attempts": 1
+    },
+    {
+      "name": "Windows: 3 attempts per drop at 500, 1000, 1500 ms, then give up",
+      "policy": "windows",
+      "decision": "windows",
+      "steps": [
+        { "event": "connected", "nowMs": 0 },
+        { "event": "drop", "nowMs": 10, "closeCode": 1006, "expect": "reconnect 1 500" },
+        { "event": "attemptFailed", "expect": "reconnect 2 1000" },
+        { "event": "attemptFailed", "expect": "reconnect 3 1500" },
+        { "event": "attemptFailed", "expect": "fail retriesExhausted" }
+      ],
+      "attempts": 4
+    },
+    {
+      "name": "Windows: every drop gets a fresh 3-attempt budget",
+      "policy": "windows",
+      "decision": "windows",
+      "steps": [
+        { "event": "connected", "nowMs": 0 },
+        { "event": "drop", "nowMs": 10, "expect": "reconnect 1 500" },
+        { "event": "attemptFailed", "expect": "reconnect 2 1000" },
+        { "event": "connected", "nowMs": 2000 },
+        { "event": "transcript" },
+        { "event": "drop", "nowMs": 2010, "expect": "reconnect 1 500" }
+      ],
+      "attempts": 1
+    },
+    {
+      "name": "Windows: a refused upgrade on an attempt ends with the refusal",
+      "policy": "windows",
+      "decision": "windows",
+      "steps": [
+        { "event": "connected", "nowMs": 0 },
+        { "event": "drop", "nowMs": 10, "expect": "reconnect 1 500" },
+        { "event": "attemptFailed", "upgradeStatus": 402, "expect": "fail upgradeRefused insufficientCredits" }
+      ],
+      "attempts": 1
+    },
+    {
+      "name": "Windows: a 5xx on an attempt is not a refusal",
+      "policy": "windows",
+      "decision": "windows",
+      "steps": [
+        { "event": "connected", "nowMs": 0 },
+        { "event": "drop", "nowMs": 10, "expect": "reconnect 1 500" },
+        { "event": "attemptFailed", "upgradeStatus": 503, "expect": "reconnect 2 1000" },
+        { "event": "attemptFailed", "upgradeStatus": 401, "expect": "fail upgradeRefused unauthorized" }
+      ],
+      "attempts": 2
+    },
+    {
+      "name": "Windows: 5 reconnects in a row with no transcript frame, then give up (#2784)",
+      "policy": "windows",
+      "decision": "windows",
+      "steps": [
+        { "event": "connected", "nowMs": 0 },
+        { "event": "drop", "nowMs": 1, "expect": "reconnect 1 500" },
+        { "event": "connected", "nowMs": 2 },
+        { "event": "drop", "nowMs": 3, "expect": "reconnect 1 500" },
+        { "event": "connected", "nowMs": 4 },
+        { "event": "drop", "nowMs": 5, "expect": "reconnect 1 500" },
+        { "event": "connected", "nowMs": 6 },
+        { "event": "drop", "nowMs": 7, "expect": "reconnect 1 500" },
+        { "event": "connected", "nowMs": 8 },
+        { "event": "drop", "nowMs": 9, "expect": "reconnect 1 500" },
+        { "event": "connected", "nowMs": 10 },
+        { "event": "drop", "nowMs": 11, "expect": "fail noTranscript" }
+      ],
+      "attempts": 1
+    },
+    {
+      "name": "Windows: a transcript frame starts the no-transcript budget over",
+      "policy": "windows",
+      "decision": "windows",
+      "steps": [
+        { "event": "connected", "nowMs": 0 },
+        { "event": "drop", "nowMs": 1, "expect": "reconnect 1 500" },
+        { "event": "connected", "nowMs": 2 },
+        { "event": "drop", "nowMs": 3, "expect": "reconnect 1 500" },
+        { "event": "connected", "nowMs": 4 },
+        { "event": "drop", "nowMs": 5, "expect": "reconnect 1 500" },
+        { "event": "connected", "nowMs": 6 },
+        { "event": "drop", "nowMs": 7, "expect": "reconnect 1 500" },
+        { "event": "connected", "nowMs": 8 },
+        { "event": "drop", "nowMs": 9, "expect": "reconnect 1 500" },
+        { "event": "connected", "nowMs": 10 },
+        { "event": "transcript" },
+        { "event": "drop", "nowMs": 11, "expect": "reconnect 1 500" }
+      ],
+      "attempts": 1
+    },
+    {
+      "name": "Windows: a drop while stopping is quiet",
+      "policy": "windows",
+      "decision": "windows",
+      "steps": [
+        { "event": "connected", "nowMs": 0 },
+        { "event": "drop", "nowMs": 10, "ending": true, "expect": "quiet" },
+        { "event": "drop", "nowMs": 20, "expect": "quiet" }
+      ],
+      "attempts": 0
+    },
+    {
+      "name": "Windows: stop() makes every later drop quiet",
+      "policy": "windows",
+      "decision": "windows",
+      "steps": [
+        { "event": "connected", "nowMs": 0 },
+        { "event": "stop" },
+        { "event": "drop", "nowMs": 20, "expect": "quiet" }
+      ],
+      "attempts": 0
+    },
+    {
+      "name": "shared-dotnet: 2 reconnects per session at 250 and 500 ms, a failed attempt counting as one",
+      "policy": "sharedDotnet",
+      "decision": "dotnet",
+      "steps": [
+        { "event": "drop", "nowMs": 0, "expect": "reconnect 1 250" },
+        { "event": "attemptFailed", "expect": "reconnect 2 500" },
+        { "event": "attemptFailed", "expect": "fail retriesExhausted" }
+      ],
+      "attempts": 3
+    },
+    {
+      "name": "shared-dotnet: the budget does not reset after a long connection",
+      "policy": "sharedDotnet",
+      "decision": "dotnet",
+      "steps": [
+        { "event": "connected", "nowMs": 0 },
+        { "event": "drop", "nowMs": 1, "expect": "reconnect 1 250" },
+        { "event": "connected", "nowMs": 2 },
+        { "event": "transcript" },
+        { "event": "drop", "nowMs": 600000, "expect": "reconnect 2 500" },
+        { "event": "connected", "nowMs": 600001 },
+        { "event": "drop", "nowMs": 1200000, "expect": "fail retriesExhausted" }
+      ],
+      "attempts": 3
+    },
+    {
+      "name": "Every preset: 4001 ends with credits exhausted",
+      "policy": "*",
+      "decision": "agreed",
+      "steps": [
+        { "event": "connected", "nowMs": 0 },
+        { "event": "drop", "nowMs": 10, "closeCode": 4001, "expect": "fail creditsExhausted" }
+      ],
+      "attempts": 0
+    },
+    {
+      "name": "Every preset: 4002 ends with max duration",
+      "policy": "*",
+      "decision": "agreed",
+      "steps": [
+        { "event": "connected", "nowMs": 0 },
+        { "event": "drop", "nowMs": 10, "closeCode": 4002, "expect": "fail maxDuration" }
+      ],
+      "attempts": 0
+    },
+    {
+      "name": "Every preset: a protocol-level fatal close never reconnects",
+      "policy": "*",
+      "decision": "agreed",
+      "steps": [
+        { "event": "connected", "nowMs": 0 },
+        { "event": "drop", "nowMs": 10, "closeCode": 1007, "expect": "fail terminalClose 1007" }
+      ],
+      "attempts": 0
+    },
+    {
+      "name": "Every preset: a refused first upgrade never reconnects",
+      "policy": "*",
+      "decision": "agreed",
+      "steps": [
+        { "event": "drop", "nowMs": 0, "upgradeStatus": 403, "expect": "fail upgradeRefused unauthorized" }
+      ],
+      "attempts": 0
+    },
+    {
+      "name": "Every preset: an ending drop is quiet even with a fatal close code",
+      "policy": "*",
+      "decision": "agreed",
+      "steps": [
+        { "event": "connected", "nowMs": 0 },
+        { "event": "drop", "nowMs": 10, "closeCode": 1011, "ending": true, "expect": "quiet" }
+      ],
+      "attempts": 0
+    }
+  ]
+}

@@ -138,6 +138,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("the storage maintenance loop starts once and survives a failed tick", StorageMaintenanceLoopStartsOnce),
     ("a later window Opened retries only what has not yet succeeded", WindowStartupGateRetriesOnlyWhatFailed),
     ("shortcut recorder rules judge the key, not the role", ShortcutRecorderRulesJudgeTheKey),
+    ("shortcut recorder rules replay the shared vectors", ShortcutRecorderRulesReplayTheSharedVectors),
     ("shortcut recorder verdicts all carry a catalogued message", ShortcutRecorderVerdictsCarryMessages),
     ("diagnostic capabilities fail closed from platform evidence", DiagnosticCapabilitiesFailClosed),
     ("lifecycle diagnostics expose only fixed fields", LifecycleDiagnosticsAreContentFree),
@@ -983,6 +984,37 @@ static Task ShortcutRecorderVerdictsCarryMessages()
         Assert(!message.Contains("again", StringComparison.OrdinalIgnoreCase),
             $"{messageKey} asks for a second press; every KeyDown is judged on its own, so that instruction paints a contradictory refusal");
     }
+    return Task.CompletedTask;
+}
+
+static Task ShortcutRecorderRulesReplayTheSharedVectors()
+{
+    // shared-conformance/shortcut-rules-vectors.json: the core's verdicts, which Evaluate now asks
+    // for. Rust, macOS, shared-dotnet and the Windows smoke tests replay the same file.
+    var directory = new DirectoryInfo(AppContext.BaseDirectory);
+    while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "shared-conformance", "shortcut-rules-vectors.json")))
+        directory = directory.Parent;
+    Assert(directory is not null, "shared-conformance/shortcut-rules-vectors.json was not found above the test output");
+    using var document = System.Text.Json.JsonDocument.Parse(
+        File.ReadAllBytes(Path.Combine(directory!.FullName, "shared-conformance", "shortcut-rules-vectors.json")));
+    var rows = 0;
+    foreach (var row in document.RootElement.GetProperty("verdicts").EnumerateArray())
+    {
+        var count = row.GetProperty("modifierCount").GetInt32();
+        var key = row.GetProperty("key").GetString()!;
+        var expected = row.GetProperty("verdict").GetString() switch
+        {
+            "accept" => ShortcutRecorderVerdict.Accept,
+            "ignore" => ShortcutRecorderVerdict.Ignore,
+            "singleModifier" => ShortcutRecorderVerdict.SingleModifier,
+            "typingKey" => ShortcutRecorderVerdict.TypingKey,
+            var other => throw new InvalidOperationException($"unknown verdict {other}"),
+        };
+        var actual = LinuxShortcutRecorderRules.Evaluate(count, key);
+        Assert(actual == expected, $"Evaluate({count}, \"{key}\") gave {actual}, the vectors say {expected}");
+        rows++;
+    }
+    Assert(rows >= 15, $"only {rows} verdict rows were replayed");
     return Task.CompletedTask;
 }
 
