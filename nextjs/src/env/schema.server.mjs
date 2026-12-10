@@ -96,6 +96,12 @@ export const serverSchema = z.object({
   // deliveries).
   OUTRANK_WEBHOOK_TOKEN: z.string().min(1),
   OUTRANK_WEBHOOK_SIGNING_SECRET: z.string().optional(),
+
+  // Force feature flags on or off without PostHog (src/lib/feature-flags,
+  // FEATURE-FLAGS.md), e.g. `example-flag-do-not-use,!other-flag`. Not a
+  // secret. For local dev and verify runs: IGNORED with a warning on the
+  // production deployment (DEPLOY_ENV=production, set in wrangler.jsonc).
+  FEATURE_FLAG_OVERRIDES: z.string().optional(),
 });
 
 /**
@@ -143,4 +149,7 @@ export const serverEnv = {
   // Outrank blog publishing webhook (POST /api/webhooks/add-blog-post)
   OUTRANK_WEBHOOK_TOKEN: process.env.OUTRANK_WEBHOOK_TOKEN,
   OUTRANK_WEBHOOK_SIGNING_SECRET: process.env.OUTRANK_WEBHOOK_SIGNING_SECRET,
+
+  // Feature-flag overrides, refused on production (see the schema above)
+  FEATURE_FLAG_OVERRIDES: process.env.FEATURE_FLAG_OVERRIDES,
 };

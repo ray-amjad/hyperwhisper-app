@@ -41,6 +41,11 @@ The deployed site is the Cloudflare Workers build (`DEPLOY-CLOUDFLARE.md`). To c
 The locale codes are `src/i18n/locale-codes.mjs` (plain JS so `next.config.mjs` can read them; `src/i18n/locales.ts` re-exports them with the helpers), and the next-intl request config is `src/i18n/request.ts` (the plugin in `next.config.mjs` resolves it); translation JSON files live in `messages/` (see `messages/AGENTS.md` for JSON syntax rules).
 </important>
 
+<important if="you are putting a change behind a feature flag, or reading a PostHog flag on the server">
+
+Read `FEATURE-FLAGS.md`: add a registry entry in `src/lib/feature-flags/flags.ts` (owner, date, purpose, removal plan), read it with `isFeatureEnabled` from `src/lib/feature-flags/server.ts`, keep the OFF path as the old behaviour, and test both paths with `FEATURE_FLAG_OVERRIDES`.
+</important>
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 # This is NOT the Next.js you know
