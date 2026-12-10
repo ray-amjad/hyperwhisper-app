@@ -1,12 +1,13 @@
 import "server-only";
 
+import type { FeatureFlag } from "./flags";
+
 import { env } from "@env/server.mjs";
 
 import {
   createFeatureFlagEvaluator,
   type FeatureFlagSubject,
 } from "./evaluator";
-import type { FeatureFlag } from "./flags";
 
 export type { FeatureFlagSubject } from "./evaluator";
 export { FEATURE_FLAGS, type FeatureFlag } from "./flags";
