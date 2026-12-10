@@ -15,6 +15,7 @@ import {
   type EvaluatorEnv,
   FLAGS_CACHE_TTL_MS,
   FLAGS_TIMEOUT_MS,
+  FLAGS_USER_AGENT,
   parseFlagsResponse,
 } from "../src/lib/feature-flags/evaluator";
 import {
@@ -123,6 +124,19 @@ describe("PostHog /flags evaluation", () => {
       distinct_id: "u1",
       person_properties: { email: "a@example.test" },
     });
+  });
+
+  test("the request identifies as a server runtime (posthog-node User-Agent, no Origin or Referer)", async () => {
+    const h = harness(async () => jsonResponse(flagsBody({ enabled: true })));
+
+    await h.ask();
+    const headers = new Headers(h.calls[0].init?.headers);
+
+    assert.equal(FLAGS_USER_AGENT, "posthog-node/5.0.0 (hyperwhisper-feature-flags)");
+    assert.match(headers.get("user-agent") ?? "", /^posthog-node\/\d+\.\d+\.\d+ /);
+    assert.equal(headers.get("user-agent"), FLAGS_USER_AGENT);
+    assert.equal(headers.get("origin"), null);
+    assert.equal(headers.get("referer"), null);
   });
 
   test("a disabled flag, and a flag missing from the answer, are off", async () => {
@@ -262,6 +276,52 @@ describe("cache", () => {
     await h.ask({ distinctId: "b" });
     await h.ask({ distinctId: "a" });
     assert.equal(h.calls.length, 2);
+  });
+
+  test("the same id with different person properties is two lookups", async () => {
+    // An email-targeted rollout: without the email the flag is off, with it on.
+    const h = harness(async (n) => jsonResponse(flagsBody({ enabled: n === 2 })));
+
+    assert.equal(await h.ask({ distinctId: "u1" }), false);
+    assert.equal(
+      await h.ask({ distinctId: "u1", personProperties: { email: "a@example.test" } }),
+      true,
+      "the earlier answer without the email is not reused",
+    );
+    assert.equal(h.calls.length, 2);
+    assert.deepEqual(
+      JSON.parse(String(h.calls[1].init?.body)).person_properties,
+      { email: "a@example.test" },
+    );
+  });
+
+  test("the same properties in another key order share one entry", async () => {
+    const h = harness(async () => jsonResponse(flagsBody({ enabled: true })));
+
+    await h.ask({ distinctId: "u1", personProperties: { email: "a@example.test", plan: "pro" } });
+    await h.ask({ distinctId: "u1", personProperties: { plan: "pro", email: "a@example.test" } });
+    assert.equal(h.calls.length, 1);
+  });
+
+  test("concurrent asks share a request only when the properties match", async () => {
+    const pending: Array<(r: Response) => void> = [];
+    const h = harness(
+      () =>
+        new Promise<Response>((resolve) => {
+          pending.push(resolve);
+        }),
+    );
+    const asks = [
+      h.ask({ distinctId: "u1" }),
+      h.ask({ distinctId: "u1", personProperties: { email: "a@example.test" } }),
+      h.ask({ distinctId: "u1", personProperties: { email: "a@example.test" } }),
+    ];
+
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(h.calls.length, 2);
+    pending[0](jsonResponse(flagsBody({ enabled: false })));
+    pending[1](jsonResponse(flagsBody({ enabled: true })));
+    assert.deepEqual(await Promise.all(asks), [false, true, true]);
   });
 
   test("concurrent asks for one subject share one request", async () => {

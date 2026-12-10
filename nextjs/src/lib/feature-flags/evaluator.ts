@@ -15,14 +15,20 @@ import { resolveOverrides } from "./overrides";
  * the expected JSON, a multivariate variant, or no answer within
  * `timeoutMs` (1.5 s): all answer `false`.
  *
- * CACHE. Per isolate, keyed by distinct id, for `cacheTtlMs` (30 s). At most
- * `maxEntries` subjects; the oldest is evicted first. Concurrent asks for one
- * subject share one request. A failed request is remembered as "every flag
+ * CACHE. Per isolate, keyed by distinct id plus the person properties (keys
+ * sorted, see `cacheKey`), because the properties change the answer (a rollout
+ * by email). For `cacheTtlMs` (30 s). At most `maxEntries` keys; the oldest is
+ * evicted first. Concurrent asks with one key share one request. A failed request is remembered as "every flag
  * off" for `failureTtlMs` (5 s), so a PostHog outage costs one wait per
  * subject per 5 s rather than 1.5 s on every request.
  *
- * The cache key is the distinct id only, so `personProperties` are those of
- * the first ask in a window. Pass the same properties for one subject.
+ * SERVER RUNTIME. PostHog's `/flags` sorts a caller into a "server" or
+ * "client" evaluation runtime by its User-Agent (and by browser-only headers
+ * such as Origin, Referer and Sec-Fetch-*). An unknown runtime gets only the
+ * flags with no runtime restriction, so a flag limited to "server" would
+ * answer false for everyone. A server-style User-Agent forces server
+ * detection: https://posthog.com/docs/feature-flags/adding-feature-flag-code
+ * So the request sends `FLAGS_USER_AGENT` and no Origin or Referer.
  */
 
 export interface FeatureFlagSubject {
@@ -66,6 +72,26 @@ export const FLAGS_CACHE_TTL_MS = 30_000;
 export const FLAGS_FAILURE_TTL_MS = 5_000;
 export const FLAGS_CACHE_MAX_ENTRIES = 500;
 const WARN_EVERY_MS = 10 * 60 * 1000;
+
+/**
+ * `posthog-node/<version>` matches PostHog's server pattern (the version token
+ * is required); the suffix says who really sent the request.
+ */
+export const FLAGS_USER_AGENT =
+  "posthog-node/5.0.0 (hyperwhisper-feature-flags)";
+
+/**
+ * The cache and in-flight key: the distinct id plus the person properties in
+ * key order, so `{ a, b }` and `{ b, a }` share an entry and a different
+ * property set gets its own. JSON keeps any character in a value unambiguous.
+ */
+export function cacheKey(subject: FeatureFlagSubject): string {
+  const properties = Object.entries(subject.personProperties ?? {}).sort(
+    ([a], [b]) => (a < b ? -1 : a > b ? 1 : 0),
+  );
+
+  return JSON.stringify([subject.distinctId, properties]);
+}
 
 /** Flag key -> on. Only a flag present, enabled and without a variant is on. */
 type FlagValues = Readonly<Record<string, boolean>>;
@@ -131,9 +157,9 @@ export function createFeatureFlagEvaluator(options: EvaluatorOptions) {
     emit(line);
   }
 
-  function remember(distinctId: string, values: FlagValues, ttl: number) {
-    cache.delete(distinctId);
-    cache.set(distinctId, { values, expiresAt: now() + ttl });
+  function remember(key: string, values: FlagValues, ttl: number) {
+    cache.delete(key);
+    cache.set(key, { values, expiresAt: now() + ttl });
     while (cache.size > maxEntries) {
       // A Map iterates in insertion order: the first key is the oldest write.
       const oldest = cache.keys().next();
@@ -163,7 +189,11 @@ export function createFeatureFlagEvaluator(options: EvaluatorOptions) {
         `${env.host.replace(/\/+$/, "")}/flags?v=2`,
         {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          // Server runtime: see "SERVER RUNTIME" above. No Origin or Referer.
+          headers: {
+            "Content-Type": "application/json",
+            "User-Agent": FLAGS_USER_AGENT,
+          },
           body: JSON.stringify({
             api_key: apiKey,
             distinct_id: subject.distinctId,
@@ -225,7 +255,7 @@ export function createFeatureFlagEvaluator(options: EvaluatorOptions) {
     apiKey: string,
     subject: FeatureFlagSubject,
   ): Promise<FlagValues> {
-    const id = subject.distinctId;
+    const id = cacheKey(subject);
     const hit = cache.get(id);
 
     if (hit && hit.expiresAt > now()) return hit.values;

@@ -97,9 +97,17 @@ checks still decide who may do what.
   `NEXT_PUBLIC_POSTHOG_HOST` when set) with the public project key
   `NEXT_PUBLIC_POSTHOG_KEY`. No secret and no posthog-node. It sends no
   capture events.
-- One answer holds every flag for one distinct id, so answers are cached per
-  isolate for 30 s, keyed by distinct id (at most 500 ids, oldest evicted
-  first), and concurrent asks for one id share one request. A failure is
-  remembered as "all off" for 5 s. Pass the same `personProperties` for one
-  subject: the first ask in a 30 s window decides them.
+- The request says it is a server: `User-Agent: posthog-node/5.0.0
+  (hyperwhisper-feature-flags)` and no Origin or Referer. PostHog picks a
+  flag's evaluation runtime from these headers, and an unknown runtime gets
+  only flags with no runtime restriction, so a flag set to the "server"
+  runtime would otherwise answer false for everyone
+  ([PostHog docs](https://posthog.com/docs/feature-flags/adding-feature-flag-code)).
+- One answer holds every flag for one subject, so answers are cached per
+  isolate for 30 s, keyed by distinct id plus `personProperties` (key order
+  does not matter; at most 500 keys, oldest evicted first), and concurrent
+  asks with one key share one request. A different set of properties for the
+  same id is a separate lookup, so an ask with `{ email }` is never answered
+  from an earlier ask without it. A failure is remembered as "all off" for
+  5 s.
 - Warnings use `console.warn`, throttled, never `console.error`.
