@@ -25,19 +25,20 @@ final class Qwen3AsrModelManager: ObservableObject {
         /// component of `Qwen3AsrModels.defaultCacheDirectory(variant: .f32)`.
         static let remoteSubdirectory = "f32"
 
-        /// The entries directly under `f32/` that FluidAudio 0.15.2 reads:
-        /// `Qwen3AsrModels.load` opens the two `.mlmodelc` bundles, the
-        /// embeddings and `vocab.json`, and `modelsExist` probes the same set.
-        /// `metadata.json` is 2 KB and `downloadRepo` always fetched it.
+        /// The entries directly under `f32/` that the Qwen3 engine (vendored from
+        /// FluidAudio 0.15.2, `Qwen3AsrEngine/`) reads: `Qwen3AsrModels.load` opens
+        /// the two `.mlmodelc` bundles, the embeddings and `vocab.json`, and
+        /// `modelsExist` probes the same set. `metadata.json` is 2 KB and
+        /// FluidAudio's `downloadRepo` always fetched it.
         static let requiredRemoteEntries: Set<String> = [
-            ModelNames.Qwen3ASR.audioEncoderFile,
-            ModelNames.Qwen3ASR.decoderStatefulFile,
-            ModelNames.Qwen3ASR.embeddingsFile,
-            "vocab.json",
+            Qwen3AsrFileNames.audioEncoderFile,
+            Qwen3AsrFileNames.decoderStatefulFile,
+            Qwen3AsrFileNames.embeddingsFile,
+            Qwen3AsrFileNames.vocabularyFile,
             "metadata.json",
         ]
 
-        /// Skip predicate for `DownloadUtils.downloadSubdirectory`. The repo also
+        /// Skip predicate for `Qwen3AsrRepoDownloader.download`. The repo also
         /// ships an `.mlpackage` source beside each `.mlmodelc` and the older
         /// `qwen3_asr_audio_encoder.mlmodelc`, 2.31 GB in all. `load` takes a
         /// `.mlmodelc` before it ever looks for an `.mlpackage`, and nothing
@@ -132,23 +133,23 @@ final class Qwen3AsrModelManager: ObservableObject {
         logger.info("Starting Qwen3 ASR f32 download")
 
         do {
-            // `Qwen3AsrModels.download` takes no file filter, so call the
-            // downloader under it with one. Files land at
-            // `<repo folder>/f32/...`, the same place `download` put them.
+            // FluidAudio dropped its Qwen3 `Repo` case (0.15.3) and
+            // `DownloadUtils.downloadSubdirectory` (0.15.5), so the app walks
+            // the folder itself with the same filter. Files land at
+            // `<repo folder>/f32/...`, where FluidAudio's download put them.
             let repoDirectory = Qwen3AsrModels.defaultCacheDirectory(variant: .f32)
                 .deletingLastPathComponent()
-            try await DownloadUtils.downloadSubdirectory(
-                .qwen3Asr,
+            try await Qwen3AsrRepoDownloader.download(
+                remoteRepo: Qwen3AsrFileNames.remoteRepo,
                 subdirectory: Constants.remoteSubdirectory,
                 to: repoDirectory,
-                progressHandler: { progress in
+                shouldSkip: { Constants.shouldSkipRemotePath($0) },
+                progress: { fraction in
                     Task { @MainActor in
-                        // `downloadSubdirectory` sweeps 0→1 by completed file count
-                        // (no 0–0.5 download half as in `downloadRepo`).
-                        controller.report(Constants.modelId, fraction: progress.fractionCompleted)
+                        // Byte-weighted 0→1, reported as each file completes.
+                        controller.report(Constants.modelId, fraction: fraction)
                     }
-                },
-                shouldSkip: { Constants.shouldSkipRemotePath($0) }
+                }
             )
             guard Qwen3AsrModels.modelsExist(at: Qwen3AsrModels.defaultCacheDirectory(variant: .f32)) else {
                 throw Qwen3AsrError.modelNotFound(Constants.remoteSubdirectory)
