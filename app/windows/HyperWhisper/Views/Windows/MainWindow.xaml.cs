@@ -179,8 +179,24 @@ public partial class MainWindow : Window
         // If LaunchMinimized is enabled, hide the window after initialization
         Loaded += async (s, e) =>
         {
-            await _viewModel.OnNavigatedToAsync();
+            try
+            {
+                await _viewModel.OnNavigatedToAsync();
+            }
+            finally
+            {
+                // Free idle local models when Windows reports low memory (macOS
+                // memory-pressure parity). Stopped in CleanupAsync. Started even if
+                // OnNavigatedToAsync throws, but never once shutdown has begun (the
+                // window can be closed during that await, and CleanupAsync would
+                // already have run its stop); StartLowMemoryMonitor also checks.
+                if (!_shutdownStarted)
+                {
+                    _viewModel.StartLowMemoryMonitor();
+                }
+            }
             NavigateToPage(_viewModel.CurrentPage);
+
             UpdateSidebarLicenseState();
             ThemeService.Instance.ThemeChanged += OnThemeChanged;
             ApplyMacStyleWindowBackdrop();

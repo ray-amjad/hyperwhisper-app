@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Threading.Channels;
 using HyperWhisper.LocalInference;
+using HyperWhisper.Services.Memory;
 using HyperWhisper.WhisperWorker;
 using HyperWhisper.WhisperWorker.Tests;
 using Whisper.net.LibraryLoader;
@@ -362,6 +363,139 @@ await CheckAsync("client: a recording hold keeps the worker warm; releasing it a
     hold.Dispose(); // a second dispose is harmless
     await WaitUntilAsync(() => !client.IsRunning, "the idle shutdown after the hold");
     Assert(launcher.Processes.Count == 1, "warm-up and the request used different workers");
+});
+
+await CheckAsync("client: a low-memory stop frees an idle worker and keeps the selection", async () =>
+{
+    var launcher = new FakeLauncher();
+    await using var client = new WhisperWorkerClient(launcher, timings: fast with { IdleTimeout = TimeSpan.FromMinutes(1) });
+    await client.SelectModelAsync(model);
+    Assert(await client.TryStopIfIdleAsync() == WhisperWorkerIdleStopResult.NotRunning, "a stop with no worker did not say NotRunning");
+
+    await client.TranscribeAsync("/a.wav", null, options);
+    Assert(client.IsRunning, "no worker after the request");
+    Assert(await client.TryStopIfIdleAsync() == WhisperWorkerIdleStopResult.Stopped, "an idle worker was not stopped");
+    Assert(!client.IsRunning && launcher[0].ShutdownReceived, "the worker was not shut down cleanly");
+    Assert(client.Model == model, "the stop cleared the selection");
+
+    var again = await client.TranscribeAsync("/b.wav", null, options);
+    Assert(again.Text == "hello" && client.StartCount == 2, $"the next request did not start a fresh worker (starts {client.StartCount})");
+});
+
+await CheckAsync("client: a low-memory stop never touches a worker that is transcribing or held warm", async () =>
+{
+    var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    var launcher = new FakeLauncher(_ => new FakeBehavior
+    {
+        Handle = async (process, command) =>
+        {
+            if (command is WhisperWorkerTranscribeCommand)
+            {
+                started.TrySetResult();
+                await release.Task;
+            }
+            await FakeBehavior.DefaultHandle(process, command);
+        },
+    });
+    await using var client = new WhisperWorkerClient(launcher, timings: fast with { IdleTimeout = TimeSpan.FromMinutes(1) });
+    await client.SelectModelAsync(model);
+
+    var running = client.TranscribeAsync("/a.wav", null, options);
+    await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+    Assert(await client.TryStopIfIdleAsync() == WhisperWorkerIdleStopResult.Busy, "a transcribing worker did not read as busy");
+    Assert(client.IsRunning && !launcher[0].ShutdownReceived, "the stop touched a transcribing worker");
+    release.TrySetResult();
+    Assert((await running).Text == "hello", "the running request did not finish");
+
+    using (client.HoldWarm())
+    {
+        Assert(await client.TryStopIfIdleAsync() == WhisperWorkerIdleStopResult.Busy, "a held worker did not read as busy");
+        Assert(client.IsRunning, "the stop touched a held worker");
+    }
+
+    Assert(await client.TryStopIfIdleAsync() == WhisperWorkerIdleStopResult.Stopped, "the worker was not stopped once idle");
+    Assert(launcher.Processes.Count == 1, "the busy checks started another worker");
+});
+
+// =========================================================================
+// LOW-MEMORY POLICY (app/windows/HyperWhisper/Services/Memory/LowMemoryPolicy.cs, linked)
+// =========================================================================
+
+await CheckAsync("low memory: every idle resident model is freed, a busy one never, an absent one ignored", () =>
+{
+    var plan = LowMemoryPolicy.Plan(
+    [
+        new LocalModelResidency(LocalModelKind.Parakeet, Loaded: true, Busy: false),
+        new LocalModelResidency(LocalModelKind.Whisper, Loaded: true, Busy: true),
+        new LocalModelResidency(LocalModelKind.LocalLlm, Loaded: false, Busy: false),
+    ]);
+    Assert(plan.Count == 3, $"{plan.Count} decisions");
+    Assert(plan[0] is { Model.Kind: LocalModelKind.Parakeet, Action: LowMemoryAction.Free }, $"parakeet {plan[0].Action}");
+    Assert(plan[1] is { Model.Kind: LocalModelKind.Whisper, Action: LowMemoryAction.SkipBusy }, $"whisper {plan[1].Action}");
+    Assert(plan[2] is { Model.Kind: LocalModelKind.LocalLlm, Action: LowMemoryAction.NotLoaded }, $"llm {plan[2].Action}");
+    return Task.CompletedTask;
+});
+
+await CheckAsync("low memory: the local LLM is freed like a speech model (the critical tier), and busy beats loaded for every kind", () =>
+{
+    foreach (var kind in Enum.GetValues<LocalModelKind>())
+    {
+        Assert(LowMemoryPolicy.Decide(new(kind, Loaded: true, Busy: false)) == LowMemoryAction.Free, $"idle {kind} not freed");
+        Assert(LowMemoryPolicy.Decide(new(kind, Loaded: true, Busy: true)) == LowMemoryAction.SkipBusy, $"busy {kind} not skipped");
+        Assert(LowMemoryPolicy.Decide(new(kind, Loaded: false, Busy: true)) == LowMemoryAction.NotLoaded, $"absent {kind} acted on");
+        Assert(LowMemoryPolicy.Decide(new(kind, Loaded: false, Busy: false)) == LowMemoryAction.NotLoaded, $"absent idle {kind} acted on");
+    }
+    return Task.CompletedTask;
+});
+
+await CheckAsync("low memory: an in-flight GUI dictation pins the models its mode uses, and only those", () =>
+{
+    static bool Pin(LocalModelKind kind, bool inFlight, bool local, bool parakeet, bool llm, bool fileJob = false) =>
+        LowMemoryPolicy.PinnedByGui(kind, new GuiDictationState(inFlight, local, parakeet, llm), fileJob);
+
+    // Whisper dictation in flight: the worker is pinned even though the worker hold
+    // was released and the transcription has not counted itself in yet.
+    Assert(Pin(LocalModelKind.Whisper, inFlight: true, local: true, parakeet: false, llm: false), "whisper dictation did not pin the worker");
+    Assert(!Pin(LocalModelKind.Parakeet, inFlight: true, local: true, parakeet: false, llm: false), "whisper dictation pinned parakeet");
+    Assert(!Pin(LocalModelKind.LocalLlm, inFlight: true, local: true, parakeet: false, llm: false), "dictation without local post-processing pinned the LLM");
+
+    // Parakeet dictation in flight (including while its model loads): the daemon is pinned.
+    Assert(Pin(LocalModelKind.Parakeet, inFlight: true, local: true, parakeet: true, llm: false), "parakeet dictation did not pin the daemon");
+    Assert(!Pin(LocalModelKind.Whisper, inFlight: true, local: true, parakeet: true, llm: false), "parakeet dictation pinned the whisper worker");
+
+    // Local LLM post-processing: pinned for the whole dictation, whatever the speech engine.
+    Assert(Pin(LocalModelKind.LocalLlm, inFlight: true, local: true, parakeet: true, llm: true), "local post-processing did not pin the LLM (parakeet)");
+    Assert(Pin(LocalModelKind.LocalLlm, inFlight: true, local: false, parakeet: false, llm: true), "local post-processing did not pin the LLM (cloud speech)");
+
+    // A cloud dictation pins no speech model.
+    Assert(!Pin(LocalModelKind.Whisper, inFlight: true, local: false, parakeet: false, llm: false), "cloud dictation pinned whisper");
+    Assert(!Pin(LocalModelKind.Parakeet, inFlight: true, local: false, parakeet: true, llm: false), "cloud dictation pinned parakeet");
+
+    // Nothing in flight: nothing pinned, except a Transcribe File job's Parakeet daemon (#1609).
+    foreach (var kind in Enum.GetValues<LocalModelKind>())
+    {
+        Assert(!Pin(kind, inFlight: false, local: true, parakeet: kind == LocalModelKind.Parakeet, llm: true), $"idle GUI pinned {kind}");
+    }
+    Assert(Pin(LocalModelKind.Parakeet, inFlight: false, local: false, parakeet: false, llm: false, fileJob: true), "a file job's daemon was not pinned");
+    Assert(!Pin(LocalModelKind.Whisper, inFlight: false, local: true, parakeet: false, llm: false, fileJob: true), "a parakeet file job pinned whisper");
+
+    // A pin makes a loaded model SkipBusy even when its service reports idle.
+    var pinned = Pin(LocalModelKind.Whisper, inFlight: true, local: true, parakeet: false, llm: false);
+    Assert(LowMemoryPolicy.Decide(new(LocalModelKind.Whisper, Loaded: true, Busy: false || pinned)) == LowMemoryAction.SkipBusy, "a pinned whisper worker was freed");
+    return Task.CompletedTask;
+});
+
+await CheckAsync("low memory: the monitor re-arms only once the signal clears AND the cooldown has passed", () =>
+{
+    var cooldown = LowMemoryPolicy.MinimumCooldown;
+    Assert(!LowMemoryPolicy.CanRearm(stillLow: true, cooldown * 10, cooldown), "re-armed while memory is still low (level-triggered loop)");
+    Assert(!LowMemoryPolicy.CanRearm(stillLow: false, cooldown - TimeSpan.FromSeconds(1), cooldown), "re-armed inside the cooldown (a flapping signal would loop)");
+    Assert(LowMemoryPolicy.CanRearm(stillLow: false, cooldown, cooldown), "did not re-arm at the cooldown");
+    Assert(LowMemoryPolicy.CanRearm(stillLow: false, cooldown * 3, cooldown), "did not re-arm after recovery");
+    Assert(LowMemoryPolicy.MinimumCooldown >= TimeSpan.FromSeconds(60) && LowMemoryPolicy.RecoveryPollInterval > TimeSpan.Zero,
+        "the cooldown or poll interval is out of range");
+    return Task.CompletedTask;
 });
 
 await CheckAsync("client: a crash mid-request restarts once and retries", async () =>
