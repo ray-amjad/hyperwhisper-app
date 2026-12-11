@@ -99,15 +99,113 @@ enum CohereTranscribeRuntimeLoad {
     }
 }
 
+/// The resident Cohere checkpoint and the one load in flight, shared by every
+/// caller. Concurrent callers for the same model await the same load: two cold
+/// Local API requests, or the prepare fan-out at launch, used to start one
+/// load each, and the 2B alone is about 4 GB. A caller for the other model
+/// waits for the running load to end before it starts its own, so two
+/// checkpoints never load at once. Generic over the loaded value so the tests
+/// drive it with a fake loader instead of a CoreML model.
+actor CohereTranscribeModelCache<Models: Sendable> {
+
+    private struct InFlight {
+        let id: Int
+        let modelId: String
+        let generation: Int
+        let task: Task<Models, Error>
+    }
+
+    /// Never set together with `inFlight`: a load starts by dropping the
+    /// resident model and ends by storing its own.
+    private var loaded: (modelId: String, models: Models)?
+    private var inFlight: InFlight?
+    /// Bumped by `reset`. A load that started before the bump is not stored,
+    /// and its callers get a `CancellationError`.
+    private var generation = 0
+    private var nextLoadId = 0
+
+    /// The model held in memory, if any.
+    var residentModelId: String? { loaded?.modelId }
+
+    /// The models of `modelId`: the resident ones, the load already running
+    /// for it, or a new load through `load`. `load` runs once per load, however
+    /// many callers await it, so it is the place to log and report a failure.
+    func models(
+        for modelId: String,
+        load: @escaping @Sendable () async throws -> Models
+    ) async throws -> Models {
+        while true {
+            if let loaded, loaded.modelId == modelId {
+                return loaded.models
+            }
+            guard let running = inFlight else { break }
+            if running.modelId == modelId {
+                return try await finish(running)
+            }
+            // The other checkpoint is loading. Let it end (its callers get its
+            // result), then look again.
+            _ = try? await finish(running)
+        }
+
+        // Drop the other checkpoint first: two resident models can need
+        // several GB.
+        loaded = nil
+        nextLoadId += 1
+        let running = InFlight(
+            id: nextLoadId,
+            modelId: modelId,
+            generation: generation,
+            task: Task<Models, Error> { try await load() }
+        )
+        inFlight = running
+        return try await finish(running)
+    }
+
+    /// Awaits `running`. The first caller back stores the result (when no
+    /// `reset` came in between); every caller gets the same value or error.
+    private func finish(_ running: InFlight) async throws -> Models {
+        let result: Result<Models, Error>
+        do {
+            let models = try await running.task.value
+            result = .success(models)
+        } catch {
+            result = .failure(error)
+        }
+        if inFlight?.id == running.id {
+            inFlight = nil
+            if case .success(let models) = result, generation == running.generation {
+                loaded = (running.modelId, models)
+            }
+        }
+        let models = try result.get()
+        guard generation == running.generation else {
+            throw CancellationError()
+        }
+        return models
+    }
+
+    /// Drop `modelId` (every model when nil), loaded or loading, so the next
+    /// call reads the disk again. A load in flight finishes, but its result is
+    /// discarded.
+    func reset(modelId: String?) {
+        let dropsLoaded = loaded.map { modelId == nil || $0.modelId == modelId } ?? false
+        let dropsInFlight = inFlight.map { modelId == nil || $0.modelId == modelId } ?? false
+        guard modelId == nil || dropsLoaded || dropsInFlight else { return }
+        generation += 1
+        loaded = nil
+        inFlight = nil
+    }
+}
+
 final class CohereTranscribeProvider: TranscriptionProvider {
 
-    /// The loaded models, one entry per checkpoint, kept across calls. The 2B
-    /// keeps about 4 GB resident, so loading one checkpoint drops the other.
+    /// The loaded models, one checkpoint at a time, kept across calls. The 2B
+    /// keeps about 4 GB resident, so loading one checkpoint drops the other,
+    /// and concurrent callers share one load (`CohereTranscribeModelCache`).
     private actor Runtime {
-        private var loaded: (modelId: String, models: CoherePipeline.LoadedModels)?
+        private let cache = CohereTranscribeModelCache<CoherePipeline.LoadedModels>()
         private let pipeline = CoherePipeline()
-        private var loadGeneration = 0
-        private let logger = Logger(subsystem: "com.hyperwhisper.app", category: "CohereTranscribeProvider")
+        private static let logger = Logger(subsystem: "com.hyperwhisper.app", category: "CohereTranscribeProvider")
 
         private static func milliseconds(since start: ContinuousClock.Instant) -> Int {
             let elapsed = ContinuousClock.now - start
@@ -116,14 +214,15 @@ final class CohereTranscribeProvider: TranscriptionProvider {
         }
 
         func ensureLoaded(modelId: String, directory: URL, checkpoint: CohereAsrConfig.Model) async throws -> CoherePipeline.LoadedModels {
-            if let loaded, loaded.modelId == modelId {
-                return loaded.models
+            try await cache.models(for: modelId) {
+                try await Self.load(modelId: modelId, directory: directory, checkpoint: checkpoint)
             }
-            // Drop the other checkpoint first: two resident models can need
-            // several GB.
-            loaded = nil
+        }
 
-            let generation = loadGeneration
+        /// One load, on the Neural Engine and then on CPU + GPU. Runs once
+        /// per load however many callers wait for it, so it logs and reports
+        /// once.
+        private static func load(modelId: String, directory: URL, checkpoint: CohereAsrConfig.Model) async throws -> CoherePipeline.LoadedModels {
             let start = ContinuousClock.now
             let result: Qwen3AsrRuntimeLoad.Loaded<CoherePipeline.LoadedModels>
             do {
@@ -139,7 +238,7 @@ final class CohereTranscribeProvider: TranscriptionProvider {
                     )
                 }
             } catch let error as Qwen3AsrRuntimeLoad.AllAttemptsFailedError {
-                let elapsedMs = Self.milliseconds(since: start)
+                let elapsedMs = milliseconds(since: start)
                 for failure in error.failures {
                     let unitsLabel = Qwen3AsrRuntimeLoad.label(for: failure.computeUnits)
                     logger.error("Cohere Transcribe load failed model=\(modelId, privacy: .public) computeUnits=\(unitsLabel, privacy: .public) errorDomain=\(failure.errorDomain, privacy: .public) errorCode=\(failure.errorCode, privacy: .public)")
@@ -159,7 +258,7 @@ final class CohereTranscribeProvider: TranscriptionProvider {
                 throw error
             }
 
-            let elapsedMs = Self.milliseconds(since: start)
+            let elapsedMs = milliseconds(since: start)
             let unitsLabel = Qwen3AsrRuntimeLoad.label(for: result.computeUnits)
             logger.info("Cohere Transcribe loaded model=\(modelId, privacy: .public) computeUnits=\(unitsLabel, privacy: .public) durationMs=\(elapsedMs, privacy: .public) failedAttempts=\(result.failures.count, privacy: .public)")
             if !result.failures.isEmpty, AppLogger.isErrorLoggingEnabled {
@@ -173,10 +272,6 @@ final class CohereTranscribeProvider: TranscriptionProvider {
                     includeRecentLogs: false
                 )
             }
-            guard loadGeneration == generation else {
-                throw CancellationError()
-            }
-            loaded = (modelId, result.value)
             return result.value
         }
 
@@ -196,10 +291,8 @@ final class CohereTranscribeProvider: TranscriptionProvider {
             )
         }
 
-        func reset(modelId: String?) {
-            guard modelId == nil || loaded?.modelId == modelId else { return }
-            loadGeneration += 1
-            loaded = nil
+        func reset(modelId: String?) async {
+            await cache.reset(modelId: modelId)
         }
     }
 
@@ -263,15 +356,15 @@ final class CohereTranscribeProvider: TranscriptionProvider {
         do {
             return try await runtime.ensureLoaded(modelId: model.id, directory: model.directory, checkpoint: model.checkpoint)
         } catch is Qwen3AsrRuntimeLoad.AllAttemptsFailedError {
-            // Logged and sent to Sentry inside `ensureLoaded`.
-            await runtime.reset(modelId: nil)
+            // Logged and sent to Sentry inside the load. A failed load leaves
+            // nothing cached, so there is nothing to reset: a reset here would
+            // also discard a newer load another caller has started since.
             throw CohereTranscribeRuntimeLoad.userFacingError()
         } catch is CancellationError {
             throw CancellationError()
         } catch {
             let nsError = error as NSError
             logger.error("Failed to load Cohere Transcribe; errorDomain=\(nsError.domain, privacy: .public) errorCode=\(nsError.code, privacy: .public)")
-            await runtime.reset(modelId: nil)
             throw TranscriptionError.providerNotAvailable(provider: Self.engineName, reason: "Failed to load runtime")
         }
     }

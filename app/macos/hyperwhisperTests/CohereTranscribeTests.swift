@@ -201,3 +201,145 @@ struct CohereTranscribeTests {
         }
     }
 }
+
+/// The Cohere load cache. Two cold callers used to start one load each (the
+/// Local API twice at once, or the prepare fan-out at launch, where the Mac
+/// e2e logged the Nano loading twice 1 ms apart); the 2B alone is about 4 GB.
+/// A real load needs a CoreML model, so these drive
+/// `CohereTranscribeModelCache` with a fake loader that counts its calls and
+/// holds every load until the test opens its gate.
+struct CohereTranscribeLoadCoalescingTests {
+
+    private struct LoadFailed: Error {}
+
+    /// Counts the loads and holds each one until `open()`.
+    private actor FakeLoader {
+        private(set) var calls: [String] = []
+        private(set) var running = 0
+        private(set) var mostAtOnce = 0
+        private var isOpen = false
+        private var waiters: [CheckedContinuation<Void, Never>] = []
+
+        func load(_ modelId: String, failing: Bool = false) async throws -> String {
+            calls.append(modelId)
+            running += 1
+            mostAtOnce = max(mostAtOnce, running)
+            if !isOpen {
+                await withCheckedContinuation { waiters.append($0) }
+            }
+            running -= 1
+            if failing { throw LoadFailed() }
+            return "models:\(modelId)"
+        }
+
+        func open() {
+            isOpen = true
+            for waiter in waiters { waiter.resume() }
+            waiters.removeAll()
+        }
+    }
+
+    /// Waits until `loader` has started `count` loads, then gives every other
+    /// caller time to reach the cache before the gate opens.
+    private static func waitForLoads(_ count: Int, on loader: FakeLoader) async throws {
+        var polls = 0
+        while await loader.calls.count < count, polls < 500 {
+            try await Task.sleep(nanoseconds: 10_000_000)
+            polls += 1
+        }
+        #expect(await loader.calls.count == count)
+        try await Task.sleep(nanoseconds: 100_000_000)
+    }
+
+    @Test func concurrentCallersForOneModelShareOneLoad() async throws {
+        let cache = CohereTranscribeModelCache<String>()
+        let loader = FakeLoader()
+        let callers = (0..<5).map { _ in
+            Task { try await cache.models(for: "nano") { try await loader.load("nano") } }
+        }
+        try await Self.waitForLoads(1, on: loader)
+        await loader.open()
+
+        for caller in callers {
+            let models = try await caller.value
+            #expect(models == "models:nano")
+        }
+        #expect(await loader.calls == ["nano"])
+        #expect(await cache.residentModelId == "nano")
+
+        // Warm: no second load.
+        let warm = try await cache.models(for: "nano") { try await loader.load("nano") }
+        #expect(warm == "models:nano")
+        #expect(await loader.calls == ["nano"])
+    }
+
+    @Test func theOtherModelWaitsForTheRunningLoadThenReplacesIt() async throws {
+        let cache = CohereTranscribeModelCache<String>()
+        let loader = FakeLoader()
+        let nano = Task { try await cache.models(for: "nano") { try await loader.load("nano") } }
+        try await Self.waitForLoads(1, on: loader)
+        let large = (0..<2).map { _ in
+            Task { try await cache.models(for: "2b") { try await loader.load("2b") } }
+        }
+        try await Task.sleep(nanoseconds: 100_000_000)
+        // The 2B has not started while the Nano is still loading.
+        #expect(await loader.calls == ["nano"])
+        await loader.open()
+
+        let nanoModels = try await nano.value
+        #expect(nanoModels == "models:nano")
+        for caller in large {
+            let models = try await caller.value
+            #expect(models == "models:2b")
+        }
+        #expect(await loader.calls == ["nano", "2b"])
+        #expect(await loader.mostAtOnce == 1)
+        #expect(await cache.residentModelId == "2b")
+    }
+
+    @Test func aFailedLoadReachesEveryCallerOnceAndIsNotCached() async throws {
+        let cache = CohereTranscribeModelCache<String>()
+        let loader = FakeLoader()
+        let callers = (0..<3).map { _ in
+            Task { try await cache.models(for: "2b") { try await loader.load("2b", failing: true) } }
+        }
+        try await Self.waitForLoads(1, on: loader)
+        await loader.open()
+
+        for caller in callers {
+            await #expect(throws: LoadFailed.self) { try await caller.value }
+        }
+        #expect(await loader.calls == ["2b"])
+        #expect(await cache.residentModelId == nil)
+
+        // The next call tries again.
+        let retried = try await cache.models(for: "2b") { try await loader.load("2b") }
+        #expect(retried == "models:2b")
+        #expect(await loader.calls == ["2b", "2b"])
+    }
+
+    @Test func aResetDuringALoadDiscardsItsResult() async throws {
+        let cache = CohereTranscribeModelCache<String>()
+        let loader = FakeLoader()
+        let stale = Task { try await cache.models(for: "nano") { try await loader.load("nano") } }
+        try await Self.waitForLoads(1, on: loader)
+
+        // A delete or re-download of the model being loaded.
+        await cache.reset(modelId: "nano")
+        await loader.open()
+        await #expect(throws: CancellationError.self) { try await stale.value }
+        #expect(await cache.residentModelId == nil)
+
+        // The next call reads the disk again.
+        let reloaded = try await cache.models(for: "nano") { try await loader.load("nano") }
+        #expect(reloaded == "models:nano")
+        #expect(await loader.calls == ["nano", "nano"])
+        #expect(await cache.residentModelId == "nano")
+
+        // Resetting another model keeps this one.
+        await cache.reset(modelId: "2b")
+        #expect(await cache.residentModelId == "nano")
+        await cache.reset(modelId: nil)
+        #expect(await cache.residentModelId == nil)
+    }
+}
