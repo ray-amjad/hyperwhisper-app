@@ -782,12 +782,22 @@ static async Task ModelLoadChangeRepaintsOnDispatcher()
     dispatcher.Drain();
     Assert(fixture.ViewModel.StatusText == TestText.Get("recording.state.loadingModel"), "the queued repaint did not land");
 
-    // Changes queued out of order: only the latest paint lands, and it is the current truth.
+    // Several changes from worker threads queue up before the UI runs. Each paint is computed under
+    // the controller's gate in the order the changes happened, so draining them one by one walks
+    // through every intermediate truth and the last paint to land is the current state, never a
+    // stale "Loading model…" from an earlier change.
+    var loading = TestText.Get("recording.state.loadingModel");
     var second = await Task.Run(() => activity.Begin("parakeet"));
     await Task.Run(() => activity.End(token));
     await Task.Run(() => activity.End(second));
-    dispatcher.Drain();
-    Assert(fixture.ViewModel.StatusText == TestText.Get("recording.state.transcribing"),
+    Assert(dispatcher.Pending == 3 && fixture.ViewModel.StatusText == loading,
+        $"expected 3 queued paints and no early paint, got {dispatcher.Pending}");
+    dispatcher.DrainOne();
+    Assert(fixture.ViewModel.StatusText == loading, "the overlapping load's paint was not Loading model");
+    dispatcher.DrainOne();
+    Assert(fixture.ViewModel.StatusText == loading, "the first load ending painted Transcribing while one was still loading");
+    dispatcher.DrainOne();
+    Assert(dispatcher.Pending == 0 && fixture.ViewModel.StatusText == TestText.Get("recording.state.transcribing"),
         "the last of several queued changes did not paint the current state");
 }
 
@@ -945,6 +955,12 @@ sealed class QueueingDispatcher : ILinuxOverlayDispatcher
     {
         if (Inline) { action(); return; }
         lock (_queue) _queue.Enqueue(action);
+    }
+    public void DrainOne()
+    {
+        Action action;
+        lock (_queue) { if (!_queue.TryDequeue(out action!)) return; }
+        action();
     }
     public void Drain()
     {
