@@ -104,25 +104,34 @@ enum CohereTranscribeRuntimeLoad {
 /// Local API requests, or the prepare fan-out at launch, used to start one
 /// load each, and the 2B alone is about 4 GB. A caller for the other model
 /// waits for the running load to end before it starts its own, so two
-/// checkpoints never load at once. Generic over the loaded value so the tests
-/// drive it with a fake loader instead of a CoreML model.
+/// checkpoints never load at once. A cancelled caller stops waiting at once
+/// with `CancellationError`; the load itself keeps running for the other
+/// callers and is stored for later ones. Generic over the loaded value so the
+/// tests drive it with a fake loader instead of a CoreML model.
 actor CohereTranscribeModelCache<Models: Sendable> {
 
     private struct InFlight {
         let id: Int
         let modelId: String
-        let generation: Int
-        let task: Task<Models, Error>
+    }
+
+    private struct Waiter {
+        let loadId: Int
+        let continuation: CheckedContinuation<Models, Error>
     }
 
     /// Never set together with `inFlight`: a load starts by dropping the
     /// resident model and ends by storing its own.
     private var loaded: (modelId: String, models: Models)?
     private var inFlight: InFlight?
+    /// The callers awaiting a load, by waiter id. The load resumes them when
+    /// it ends; a cancelled caller is resumed early and removed.
+    private var waiters: [Int: Waiter] = [:]
     /// Bumped by `reset`. A load that started before the bump is not stored,
     /// and its callers get a `CancellationError`.
     private var generation = 0
     private var nextLoadId = 0
+    private var nextWaiterId = 0
 
     /// The model held in memory, if any.
     var residentModelId: String? { loaded?.modelId }
@@ -140,48 +149,77 @@ actor CohereTranscribeModelCache<Models: Sendable> {
             }
             guard let running = inFlight else { break }
             if running.modelId == modelId {
-                return try await finish(running)
+                return try await wait(for: running.id)
             }
             // The other checkpoint is loading. Let it end (its callers get its
-            // result), then look again.
-            _ = try? await finish(running)
+            // result), then look again. A cancelled caller leaves here.
+            do {
+                _ = try await wait(for: running.id)
+            } catch {
+                try Task.checkCancellation()
+            }
         }
+        try Task.checkCancellation()
 
         // Drop the other checkpoint first: two resident models can need
         // several GB.
         loaded = nil
         nextLoadId += 1
-        let running = InFlight(
-            id: nextLoadId,
-            modelId: modelId,
-            generation: generation,
-            task: Task<Models, Error> { try await load() }
-        )
+        let running = InFlight(id: nextLoadId, modelId: modelId)
+        let loadGeneration = generation
         inFlight = running
-        return try await finish(running)
+        // Unstructured on purpose: the load outlives any one caller, so a
+        // cancelled caller does not cancel it for the others. The task is
+        // isolated to this actor; `load` itself runs off it.
+        Task {
+            let result: Result<Models, Error>
+            do {
+                result = .success(try await load())
+            } catch {
+                result = .failure(error)
+            }
+            self.finish(running, generation: loadGeneration, result: result)
+        }
+        return try await wait(for: running.id)
     }
 
-    /// Awaits `running`. The first caller back stores the result (when no
-    /// `reset` came in between); every caller gets the same value or error.
-    private func finish(_ running: InFlight) async throws -> Models {
-        let result: Result<Models, Error>
-        do {
-            let models = try await running.task.value
-            result = .success(models)
-        } catch {
-            result = .failure(error)
+    /// Suspends until load `loadId` ends, or throws `CancellationError` as
+    /// soon as the calling task is cancelled.
+    private func wait(for loadId: Int) async throws -> Models {
+        nextWaiterId += 1
+        let waiterId = nextWaiterId
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Models, Error>) in
+                if Task.isCancelled {
+                    continuation.resume(throwing: CancellationError())
+                } else {
+                    waiters[waiterId] = Waiter(loadId: loadId, continuation: continuation)
+                }
+            }
+        } onCancel: {
+            Task { await self.cancelWaiter(waiterId) }
         }
+    }
+
+    private func cancelWaiter(_ waiterId: Int) {
+        waiters.removeValue(forKey: waiterId)?.continuation.resume(throwing: CancellationError())
+    }
+
+    /// Runs once per load, when it ends. Stores the result (when no `reset`
+    /// came in between) and hands every caller still waiting the same value
+    /// or error.
+    private func finish(_ running: InFlight, generation loadGeneration: Int, result: Result<Models, Error>) {
         if inFlight?.id == running.id {
             inFlight = nil
-            if case .success(let models) = result, generation == running.generation {
+            if case .success(let models) = result, generation == loadGeneration {
                 loaded = (running.modelId, models)
             }
         }
-        let models = try result.get()
-        guard generation == running.generation else {
-            throw CancellationError()
+        let outcome: Result<Models, Error> = generation == loadGeneration ? result : .failure(CancellationError())
+        let ids = waiters.filter { $0.value.loadId == running.id }.map(\.key)
+        for id in ids {
+            waiters.removeValue(forKey: id)?.continuation.resume(with: outcome)
         }
-        return models
     }
 
     /// Drop `modelId` (every model when nil), loaded or loading, so the next

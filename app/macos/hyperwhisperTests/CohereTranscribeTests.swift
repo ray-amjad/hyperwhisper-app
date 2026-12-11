@@ -318,6 +318,29 @@ struct CohereTranscribeLoadCoalescingTests {
         #expect(await loader.calls == ["2b", "2b"])
     }
 
+    @Test func aCancelledCallerLeavesAtOnceAndTheLoadGoesOn() async throws {
+        let cache = CohereTranscribeModelCache<String>()
+        let loader = FakeLoader()
+        let cancelled = Task { try await cache.models(for: "2b") { try await loader.load("2b") } }
+        let other = Task { try await cache.models(for: "2b") { try await loader.load("2b") } }
+        try await Self.waitForLoads(1, on: loader)
+
+        // A file transcription cancelled during a slow load.
+        cancelled.cancel()
+        let start = ContinuousClock.now
+        await #expect(throws: CancellationError.self) { try await cancelled.value }
+        #expect(ContinuousClock.now - start < .seconds(1))
+        // The load is still held: the cancelled caller did not wait for it.
+        #expect(await loader.running == 1)
+        #expect(await cache.residentModelId == nil)
+
+        await loader.open()
+        let models = try await other.value
+        #expect(models == "models:2b")
+        #expect(await loader.calls == ["2b"])
+        #expect(await cache.residentModelId == "2b")
+    }
+
     @Test func aResetDuringALoadDiscardsItsResult() async throws {
         let cache = CohereTranscribeModelCache<String>()
         let loader = FakeLoader()
