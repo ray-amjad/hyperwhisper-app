@@ -14226,6 +14226,26 @@ internal static class Program
                     "a real model set DisplayNameOverride - names belong in the catalog");
             });
 
+            Run("the Mode editor's daemon vocabulary notice names Parakeet only for Parakeet-daemon models that are not Cohere", () =>
+            {
+                // Cohere Transcribe runs on the Parakeet daemon but is not a Parakeet
+                // model: it said "not supported with Parakeet models" (PR #3182 e2e).
+                foreach (var model in ParakeetModelInfo.AllModels)
+                {
+                    var expected = model.Engine == ParakeetEngine.CohereTranscribe
+                        ? "mode.editor.warning.vocabularyUnsupported"
+                        : "mode.editor.warning.vocabularyUnsupported.parakeet";
+                    Assert(ModeEditorWindow.DaemonVocabularyWarningKey(model.Id) == expected,
+                        $"{model.Id}: expected the {expected} notice");
+                }
+                Assert(ModeEditorWindow.DaemonVocabularyWarningKey("cohere-transcribe-2.0-nano") == "mode.editor.warning.vocabularyUnsupported",
+                    "Cohere Transcribe 2 Nano must get the provider-neutral notice");
+                Assert(ModeEditorWindow.DaemonVocabularyWarningKey("parakeet-v3") == "mode.editor.warning.vocabularyUnsupported.parakeet",
+                    "Parakeet v3 keeps the Parakeet notice");
+                Assert(ModeEditorWindow.DaemonVocabularyWarningKey(null) == "mode.editor.warning.vocabularyUnsupported.parakeet",
+                    "an unknown daemon model keeps the Parakeet notice it always had");
+            });
+
             Run("the Mode editor's BYOK vocabulary warning reads the shared catalog", () =>
             {
                 // #681: UpdateVocabularyWarning used to hard-code ElevenLabs
