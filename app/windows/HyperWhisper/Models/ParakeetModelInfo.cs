@@ -215,8 +215,8 @@ public class ParakeetModelInfo
     /// Whether the packaged daemon can load this model. Only Cohere Transcribe has a
     /// floor: the daemon binaries under <c>Resources/parakeet-engine</c> are committed,
     /// and a build whose binaries predate sherpa-onnx 1.13.8 would offer a model its
-    /// daemon refuses (<c>Unknown --engine value</c>). Read from the ProductVersion of
-    /// the shipped <c>sherpa-onnx-c-api.dll</c> ("1.13.3", "2.0.4").
+    /// daemon refuses (<c>Unknown --engine value</c>). <paramref name="sherpaProductVersion"/>
+    /// is <see cref="PackagedSherpaVersion"/> ("1.13.3", "2.0.4"); null means unknown.
     /// </summary>
     public bool IsSupportedByEngine(string? sherpaProductVersion) =>
         Engine != ParakeetEngine.CohereTranscribe || IsAtLeast(sherpaProductVersion, MinimumCohereSherpaVersion);
@@ -230,8 +230,8 @@ public class ParakeetModelInfo
     }
 
     /// <summary>
-    /// The ProductVersion of <c>parakeet-engine/sherpa-onnx-c-api.dll</c> beside the app,
-    /// or null when the file is missing or unreadable. Read once.
+    /// The sherpa-onnx version of <c>parakeet-engine/sherpa-onnx-c-api.dll</c> beside the
+    /// app, or null when the file is missing or carries none. Read once.
     /// </summary>
     public static string? PackagedSherpaVersion => PackagedSherpaVersionLazy.Value;
 
@@ -240,13 +240,42 @@ public class ParakeetModelInfo
         try
         {
             var path = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "parakeet-engine", "sherpa-onnx-c-api.dll");
-            return System.IO.File.Exists(path) ? System.Diagnostics.FileVersionInfo.GetVersionInfo(path).ProductVersion : null;
+            return System.IO.File.Exists(path) ? ReadSherpaVersion(System.IO.File.ReadAllBytes(path)) : null;
         }
         catch (Exception)
         {
             return null;
         }
     });
+
+    /// <summary>
+    /// The version string a sherpa-onnx C API DLL returns from
+    /// <c>SherpaOnnxGetVersionStr</c>, read from the file instead of loading it into the
+    /// app's process. Neither the source build nor the NuGet build carries a Win32
+    /// version resource, but both hold that string as a NUL-terminated ASCII literal and
+    /// no other "major.minor.patch" literal ("1.13.3" in the binaries before this
+    /// change, "2.0.4" in the NuGet 2.0.4 runtime). The highest such literal wins; null
+    /// when there is none.
+    /// </summary>
+    internal static string? ReadSherpaVersion(byte[] dll)
+    {
+        Version? best = null;
+        var start = 0;
+        for (var i = 0; i <= dll.Length; i++)
+        {
+            if (i < dll.Length && dll[i] != 0) continue;
+            var length = i - start;
+            if (length is >= 5 and <= 11)
+            {
+                var text = System.Text.Encoding.ASCII.GetString(dll, start, length);
+                if (System.Text.RegularExpressions.Regex.IsMatch(text, @"^\d{1,3}\.\d{1,3}\.\d{1,3}$")
+                    && Version.TryParse(text, out var version) && (best is null || version > best))
+                    best = version;
+            }
+            start = i + 1;
+        }
+        return best?.ToString(3);
+    }
 
     /// <summary>
     /// A catalog row. The engine, repo, revision, flat file list and exact sizes come from

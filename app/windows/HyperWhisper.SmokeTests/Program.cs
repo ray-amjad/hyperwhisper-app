@@ -7988,6 +7988,14 @@ internal static class Program
                     "a 1.13.8+ engine refused Cohere");
                 Assert(ParakeetModelInfo.AllModels.Where(m => m.Engine != ParakeetEngine.CohereTranscribe)
                     .All(m => m.IsSupportedByEngine("1.13.3") && m.IsSupportedByEngine(null)), "the floor reached an older engine's model");
+                static byte[] Dll(params string[] literals) =>
+                    literals.SelectMany(s => System.Text.Encoding.ASCII.GetBytes(s).Append((byte)0)).Prepend((byte)0).ToArray();
+                Assert(ParakeetModelInfo.ReadSherpaVersion(Dll("MZ", "OfflineCohereTranscribeModelConfig(", "2.0.4", "x.y")) == "2.0.4", "version literal not read");
+                Assert(ParakeetModelInfo.ReadSherpaVersion(Dll("1.13.3", "v2.0.4", "1.2.3.4")) == "1.13.3", "a prefixed or 4-part literal counted");
+                Assert(ParakeetModelInfo.ReadSherpaVersion(Dll("none here")) is null, "a DLL without a version literal yielded one");
+                // The daemon that ships in this build: run against the real file when it is present.
+                var shipped = ParakeetModelInfo.PackagedSherpaVersion;
+                Assert(shipped is null || Version.TryParse(shipped, out _), $"unreadable packaged sherpa version '{shipped}'");
             });
 
             Run("Parakeet catalog pins the exact size of every file of every flat model (#1598)", () =>
