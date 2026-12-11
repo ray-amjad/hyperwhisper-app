@@ -840,17 +840,21 @@ internal sealed class EngineSession : IDisposable
     /// joined like VAD segments. A near-silent piece is skipped, as a VAD segment is.
     /// </summary>
     private string DecodeCohere(float[] samples, int sampleRate)
+        => DecodeCohere(samples, piece => DecodeOffline(piece, sampleRate), JoinSegments);
+
+    /// <summary>Test seam for <see cref="DecodeCohere(float[], int)"/>, with the recognizer and join injected.</summary>
+    internal static string DecodeCohere(float[] samples, Func<float[], string> decode, Func<List<string>, string> join)
     {
-        var pieces = Program.SplitForCohere(samples);
-        if (pieces.Count == 1) return DecodeOffline(samples, sampleRate);
         var parts = new List<string>();
-        foreach (var piece in pieces)
+        // Every piece is gated, a lone one too: with no VAD a short silent clip is one
+        // piece, and Cohere invents text for silence just as Qwen3 does (#3509).
+        foreach (var piece in Program.SplitForCohere(samples))
         {
             if (Program.Rms(piece) < SilenceRmsFloor) continue;
-            var text = DecodeOffline(piece, sampleRate);
+            var text = decode(piece);
             if (!string.IsNullOrWhiteSpace(text)) parts.Add(text.Trim());
         }
-        return JoinSegments(parts);
+        return join(parts);
     }
 
     private string DecodeOffline(float[] samples, int sampleRate)

@@ -32,6 +32,7 @@ internal static class DaemonTests
             ("Cohere gets one of its 14 languages, English for auto or any other", CohereLanguageFallback),
             ("Cohere audio is cut into pieces of at most 30 s, in the quietest spot", CohereChunking),
             ("Cohere decodes VAD speech in pause-bounded groups of at most 30 s", CohereVadGrouping),
+            ("Cohere skips near-silent audio of any length, one piece or many", CohereSilenceGate),
         };
 
         var failures = 0;
@@ -232,6 +233,32 @@ internal static class DaemonTests
         var cuts = Program.SplitForCohere(loud);
         True(cuts.All(piece => piece.Length <= Program.CohereMaxChunkSamples), "a piece is longer than 30 s");
         Equal(loud.Length, cuts.Sum(piece => piece.Length));
+    }
+
+    // Codex review of #3182: with no VAD, a clip of 30 s or less is one piece, and that
+    // piece used to reach the decoder without the RMS gate, so Cohere could invent text
+    // for a silent clip. The decoder here "hallucinates" on anything it is given.
+    private static void CohereSilenceGate()
+    {
+        const int rate = Program.TargetSampleRate;
+        var calls = 0;
+        string Hallucinate(float[] piece) { calls++; return "Thank you."; }
+        string Join(List<string> parts) => string.Join(" ", parts);
+
+        foreach (var seconds in new[] { 2, 30, 70 })
+        {
+            var hiss = new float[seconds * rate];
+            for (var i = 0; i < hiss.Length; i++) hiss[i] = 1e-4f * MathF.Sin(i * 0.05f);
+            Equal("", EngineSession.DecodeCohere(new float[seconds * rate], Hallucinate, Join));
+            Equal("", EngineSession.DecodeCohere(hiss, Hallucinate, Join));
+        }
+        Equal(0, calls);
+
+        // Speech still decodes, one piece or several.
+        var tone = new float[2 * rate];
+        for (var i = 0; i < tone.Length; i++) tone[i] = 0.3f * MathF.Sin(i * 0.05f);
+        Equal("Thank you.", EngineSession.DecodeCohere(tone, Hallucinate, Join));
+        Equal(1, calls);
     }
 
     /// <summary>
