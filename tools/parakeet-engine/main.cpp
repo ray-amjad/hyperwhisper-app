@@ -67,7 +67,7 @@ static void log_error(const char* msg) { fprintf(stderr, "[ERROR] %s\n", msg); }
 // =========================================================================
 // DIRECTML ADAPTER SELECTION (#1846)
 // =========================================================================
-// sherpa-onnx v1.13.3 always calls OrtSessionOptionsAppendExecutionProvider_DML
+// sherpa-onnx (v1.13.3 through v2.0.4) always calls OrtSessionOptionsAppendExecutionProvider_DML
 // with device_id 0 (session.cc), and DirectML's device_id is the DXGI adapter
 // index. On most PCs adapter 0 is the integrated GPU, so a discrete GPU sat idle
 // while Parakeet ran 2.5x slower than on the CPU. sherpa-onnx-c-api.dll imports
@@ -976,7 +976,8 @@ int main(int argc, char** argv) {
         // Qwen3-ASR offline branch — autoregressive decoder, separate config sub-struct.
         // ABI note: SherpaOnnxOfflineQwen3ASRModelConfig must match the EXACT sherpa-onnx
         // tag the shipped DLL is built from (the struct gained a `hotwords` field in
-        // v1.12.36 / #3468). Build header + DLL from one pinned tag (>= v1.13.3).
+        // v1.12.36 / #3468). Build header + DLL from one pinned tag (v2.0.4, see
+        // tools/build-sherpa-onnx.bat).
         config.model_config.qwen3_asr.conv_frontend = q_conv_path.c_str();
         config.model_config.qwen3_asr.encoder       = q_encoder_path.c_str();
         config.model_config.qwen3_asr.decoder       = q_decoder_path.c_str();

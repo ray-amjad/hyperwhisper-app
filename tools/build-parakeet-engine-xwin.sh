@@ -13,7 +13,7 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 XWIN=${XWIN:-$HOME/xbuild/xwin}
 LLVM_BIN=${LLVM_BIN:-/usr/lib/llvm-19/bin}
-SHERPA_TAG=v1.13.3   # the tag tools/build-sherpa-onnx.bat pins
+SHERPA_TAG=v2.0.4    # the tag tools/build-sherpa-onnx.bat pins
 RES="$ROOT/app/windows/HyperWhisper/Resources/parakeet-engine/x64"
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT

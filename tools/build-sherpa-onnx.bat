@@ -69,7 +69,16 @@ exit /b 1
 :: ===========================================================================
 :: PINNED sherpa-onnx VERSION
 :: Qwen3-ASR needs >= v1.12.36. Multilingual Nemotron-3.5 needs >= v1.13.3
-:: (PR #3671). Pin one tag that covers both: v1.13.3.
+:: (PR #3671). Cohere Transcribe 2.0 (cohere_transcribe) needs >= v1.13.8, and
+:: its exports use ONNX opset 23. Pin one tag that covers all three: v2.0.4,
+:: the version the managed daemon's NuGet package pins too.
+::
+:: OPSET 23: sherpa's DirectML build downloads ONNX Runtime DirectML 1.14.1
+:: (cmake/onnxruntime-win-x64-directml.cmake), which reads up to opset 18. The
+:: shipped x64 onnxruntime.dll is a 1.20 DirectML build (opset 21). Cohere needs
+:: ONNX Runtime >= 1.22 (opset 23): override the onnxruntime package with a
+:: DirectML build >= 1.22 for x64 (Microsoft.ML.OnnxRuntime.DirectML), then run
+:: Parakeet v3, Qwen3, Nemotron and Cohere through the daemon before committing.
 ::
 :: ABI FOOTGUN: the parakeet-engine daemon links sherpa-onnx/c-api/c-api.h from
 :: THIS source tree and loads the DLL built from it. Header and DLL MUST come
@@ -79,7 +88,7 @@ exit /b 1
 :: creation reports "Unsupported model IR version: 9", override sherpa's pinned
 :: onnxruntime package with a newer architecture-matching ONNX Runtime build.
 :: ===========================================================================
-set "SHERPA_TAG=v1.13.3"
+set "SHERPA_TAG=v2.0.4"
 
 if exist "%SHERPA_DIR%\.git" (
     echo Pinning sherpa-onnx to %SHERPA_TAG%...
