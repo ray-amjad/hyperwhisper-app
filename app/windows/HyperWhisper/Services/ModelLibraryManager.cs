@@ -152,7 +152,9 @@ public sealed class ModelLibraryManager
         foreach (var model in ParakeetModelInfo.AllModels)
         {
             var installed = _parakeet.IsModelDownloaded(model);
-            var unsupportedReason = PlatformHelper.SupportsParakeetTranscription ? null : ParakeetUnsupportedReason();
+            var unsupportedReason = !PlatformHelper.SupportsParakeetTranscription ? ParakeetUnsupportedReason()
+                : model.IsSupportedByEngine(ParakeetModelInfo.PackagedSherpaVersion) ? null
+                : EngineTooOldReason(model);
             var status = OfflineStatus(installed, unsupportedReason);
             var rating = ParakeetRatings.TryGetValue(model.Id, out var r) ? r : (speed: 5, accuracy: 3);
             // Parakeet v2 is English-only; v3 carries an explicit 25-language set
@@ -170,7 +172,9 @@ public sealed class ModelLibraryManager
                 Kind = LibraryModelKind.Voice,
                 LocationKind = LibraryModelLocationKind.Offline,
                 StatusKind = status,
-                StatusMessage = unsupportedReason != null ? UnsupportedArchitectureMessage() : null,
+                StatusMessage = unsupportedReason == null ? null
+                    : PlatformHelper.SupportsParakeetTranscription ? "Unavailable in this build"
+                    : UnsupportedArchitectureMessage(),
                 Source = LibraryModelSource.Parakeet,
                 SizeDescription = model.Size,
                 Speed = rating.speed,
@@ -283,6 +287,9 @@ public sealed class ModelLibraryManager
 
     private static string ParakeetUnsupportedReason()
         => $"Unavailable on {FormatArchitectureName()}: this build does not include a native {FormatArchitectureName()} sherpa-onnx engine daemon for Parakeet, Qwen3 ASR, and Nemotron.";
+
+    private static string EngineTooOldReason(ParakeetModelInfo model)
+        => $"Unavailable in this build: {model.DisplayName} needs sherpa-onnx {ParakeetModelInfo.MinimumCohereSherpaVersion} or newer in the bundled engine daemon.";
 
     private static string LocalLlmUnsupportedReason()
         => $"Unavailable on {FormatArchitectureName()}: this build does not include a compatible local-LLM runtime for this architecture.";

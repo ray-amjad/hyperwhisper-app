@@ -206,6 +206,49 @@ public class ParakeetModelInfo
     public override string ToString() => $"{DisplayName} ({Size})";
 
     /// <summary>
+    /// The oldest sherpa-onnx with the <c>cohere_transcribe</c> recognizer; the exports
+    /// also need its ONNX Runtime to read opset 23.
+    /// </summary>
+    internal static readonly Version MinimumCohereSherpaVersion = new(1, 13, 8);
+
+    /// <summary>
+    /// Whether the packaged daemon can load this model. Only Cohere Transcribe has a
+    /// floor: the daemon binaries under <c>Resources/parakeet-engine</c> are committed,
+    /// and a build whose binaries predate sherpa-onnx 1.13.8 would offer a model its
+    /// daemon refuses (<c>Unknown --engine value</c>). Read from the ProductVersion of
+    /// the shipped <c>sherpa-onnx-c-api.dll</c> ("1.13.3", "2.0.4").
+    /// </summary>
+    public bool IsSupportedByEngine(string? sherpaProductVersion) =>
+        Engine != ParakeetEngine.CohereTranscribe || IsAtLeast(sherpaProductVersion, MinimumCohereSherpaVersion);
+
+    internal static bool IsAtLeast(string? productVersion, Version minimum)
+    {
+        var text = productVersion?.Trim() ?? "";
+        var end = 0;
+        while (end < text.Length && (char.IsDigit(text[end]) || text[end] == '.')) end++;
+        return Version.TryParse(text[..end].TrimEnd('.'), out var version) && version >= minimum;
+    }
+
+    /// <summary>
+    /// The ProductVersion of <c>parakeet-engine/sherpa-onnx-c-api.dll</c> beside the app,
+    /// or null when the file is missing or unreadable. Read once.
+    /// </summary>
+    public static string? PackagedSherpaVersion => PackagedSherpaVersionLazy.Value;
+
+    private static readonly Lazy<string?> PackagedSherpaVersionLazy = new(() =>
+    {
+        try
+        {
+            var path = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "parakeet-engine", "sherpa-onnx-c-api.dll");
+            return System.IO.File.Exists(path) ? System.Diagnostics.FileVersionInfo.GetVersionInfo(path).ProductVersion : null;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    });
+
+    /// <summary>
     /// A catalog row. The engine, repo, revision, flat file list and exact sizes come from
     /// the shared local model registry. A tree download (Qwen3) has no file list there;
     /// <paramref name="treeFileNames"/> are its representative top-level artifacts, for

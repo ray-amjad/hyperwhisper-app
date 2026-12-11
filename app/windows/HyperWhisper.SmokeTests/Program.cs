@@ -7980,6 +7980,14 @@ internal static class Program
                 Assert(!args.Contains("--provider") && !args.Contains("--dml-adapter-luid"), "CPU engine: no device flags");
                 Assert(ParakeetDaemonLaunchPlan.Build(paths, @"C:\m\cohere-transcribe-2.0-nano", "ja", selection, device)
                     .StartInfo.ArgumentList.SkipWhile(a => a != "--language").Skip(1).First() == "ja", "a mode language reaches the daemon");
+
+                // A build whose committed daemon predates sherpa-onnx 1.13.8 must not offer it.
+                Assert(!nano.IsSupportedByEngine("1.13.3") && !nano.IsSupportedByEngine(null) && !nano.IsSupportedByEngine(""),
+                    "an engine older than 1.13.8 (or unknown) offered Cohere");
+                Assert(nano.IsSupportedByEngine("1.13.8") && nano.IsSupportedByEngine("2.0.4") && nano.IsSupportedByEngine("2.0.4+abc"),
+                    "a 1.13.8+ engine refused Cohere");
+                Assert(ParakeetModelInfo.AllModels.Where(m => m.Engine != ParakeetEngine.CohereTranscribe)
+                    .All(m => m.IsSupportedByEngine("1.13.3") && m.IsSupportedByEngine(null)), "the floor reached an older engine's model");
             });
 
             Run("Parakeet catalog pins the exact size of every file of every flat model (#1598)", () =>
