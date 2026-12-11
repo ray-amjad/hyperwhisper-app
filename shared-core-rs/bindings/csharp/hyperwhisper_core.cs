@@ -16919,7 +16919,11 @@ internal enum HwLocalEngine: int {
     SherpaQwen3,
     SherpaNemotron,
     FluidAudio,
-    LlamaGguf
+    LlamaGguf,
+    /// <summary>
+    /// Appended, never inserted: a UniFFI enum crosses the FFI by ordinal.
+    /// </summary>
+    SherpaCohere
 }
 
 class FfiConverterTypeHwLocalEngine: FfiConverterRustBuffer<HwLocalEngine> {

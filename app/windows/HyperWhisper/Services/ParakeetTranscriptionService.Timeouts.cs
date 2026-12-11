@@ -11,7 +11,8 @@ public partial class ParakeetTranscriptionService
     /// <summary>
     /// The response-timeout floor, in seconds, for one request: the whole budget
     /// for a short clip. Qwen3 decodes autoregressively and Nemotron-online streams
-    /// on CPU, so both get a longer floor than the Parakeet transducer.
+    /// on CPU, so both get a longer floor than the Parakeet transducer. Cohere
+    /// Transcribe decodes autoregressively too and is passed as <paramref name="isQwen3"/>.
     /// </summary>
     internal static int ResponseFloorSeconds(bool isQwen3, bool isOnline) =>
         isQwen3 ? 180 : (isOnline ? 120 : 60);

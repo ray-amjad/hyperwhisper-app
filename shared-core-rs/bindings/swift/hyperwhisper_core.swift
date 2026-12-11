@@ -16935,6 +16935,10 @@ public enum HwLocalEngine {
     case sherpaNemotron
     case fluidAudio
     case llamaGguf
+    /**
+     * Appended, never inserted: a UniFFI enum crosses the FFI by ordinal.
+     */
+    case sherpaCohere
 }
 
 
@@ -16959,6 +16963,8 @@ public struct FfiConverterTypeHwLocalEngine: FfiConverterRustBuffer {
         case 5: return .fluidAudio
         
         case 6: return .llamaGguf
+        
+        case 7: return .sherpaCohere
         
         default: throw UniffiInternalError.unexpectedEnumCase
         }
@@ -16990,6 +16996,10 @@ public struct FfiConverterTypeHwLocalEngine: FfiConverterRustBuffer {
         
         case .llamaGguf:
             writeInt(&buf, Int32(6))
+        
+        
+        case .sherpaCohere:
+            writeInt(&buf, Int32(7))
         
         }
     }

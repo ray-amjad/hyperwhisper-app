@@ -2960,6 +2960,7 @@ internal static class Program
                 var parakeet = new ParakeetDaemonLaunchPlan.EngineSelection("parakeet-v2", "nemo_transducer", false, false);
                 var qwen3 = new ParakeetDaemonLaunchPlan.EngineSelection("qwen3-asr", "qwen3", true, false);
                 var nemotron = new ParakeetDaemonLaunchPlan.EngineSelection("nemotron", "nemotron_ml", false, true);
+                var cohere = new ParakeetDaemonLaunchPlan.EngineSelection("cohere-transcribe-2.0-nano", "cohere_transcribe", false, false, IsCohere: true);
 
                 var rtx = ParakeetDaemonLaunchPlan.ResolveDevice(Gpu("NVIDIA GeForce RTX 4060", 0xb5cf), parakeet, isX64: true);
                 Assert(rtx.ProviderArg == null && rtx.DmlAdapterLuid == 0xb5cf, "discrete NVIDIA → its LUID");
@@ -2984,7 +2985,7 @@ internal static class Program
 
                 var arm = ParakeetDaemonLaunchPlan.ResolveDevice(Gpu("NVIDIA GeForce RTX 4060", 0xb5cf), parakeet, isX64: false);
                 Assert(arm.ProviderArg == null && arm.DmlAdapterLuid == null, "ARM64 → daemon default");
-                foreach (var engine in new[] { qwen3, nemotron })
+                foreach (var engine in new[] { qwen3, nemotron, cohere })
                 {
                     var other = ParakeetDaemonLaunchPlan.ResolveDevice(Gpu("NVIDIA GeForce RTX 4060", 0xb5cf), engine, isX64: true);
                     Assert(other.ProviderArg == null && other.DmlAdapterLuid == null, $"{engine.EngineArg} → daemon default");
@@ -4500,6 +4501,7 @@ internal static class Program
                     {
                         "sherpaQwen3" => ParakeetEngine.Qwen3,
                         "sherpaNemotron" => ParakeetEngine.NemotronMl,
+                        "sherpaCohere" => ParakeetEngine.CohereTranscribe,
                         _ => ParakeetEngine.NemoTransducer,
                     };
                     Assert(model.Engine == expectedEngine, $"{model.Id}: engine");
@@ -7951,6 +7953,33 @@ internal static class Program
                 {
                     try { Directory.Delete(dir, recursive: true); } catch { /* best effort */ }
                 }
+            });
+
+            Run("Cohere Transcribe 2.0 Nano is a CPU cohere_transcribe daemon model with 14 languages", () =>
+            {
+                var nano = ParakeetModelInfo.AllModels.Single(m => m.Id == "cohere-transcribe-2.0-nano");
+                Assert(nano.Engine == ParakeetEngine.CohereTranscribe, "engine");
+                Assert(nano.DaemonEngineArg == "cohere_transcribe", "--engine value");
+                Assert(nano.ProviderDisplayName == "Cohere", "provider label");
+                Assert(nano.DisplayName == "Transcribe 2 Nano", "name (no company prefix)");
+                Assert(!nano.IsHuggingFaceTreeDownload, "a flat, size-pinned download");
+                Assert(nano.OnnxFileNames.SequenceEqual(new[] { "encoder.onnx", "encoder.onnx.data", "decoder.onnx", "decoder.onnx.data", "tokens.txt" }), "files");
+                Assert(nano.SupportedLanguages.OrderBy(c => c, StringComparer.Ordinal).SequenceEqual(
+                    new[] { "ar", "de", "el", "en", "es", "fr", "it", "ja", "ko", "nl", "pl", "pt", "vi", "zh" }), "the 14 languages");
+                // Ids match exactly, never by prefix: the 2B id must not pick the Nano row.
+                Assert(ParakeetModelInfo.AllModels.All(m => m.Id != "cohere-transcribe-2.0" || m.Engine == ParakeetEngine.CohereTranscribe), "2B row engine");
+                var selection = ParakeetDaemonLaunchPlan.ResolveEngine(@"C:\m\cohere-transcribe-2.0-nano");
+                Assert(selection.IsCohere && !selection.IsQwen3 && !selection.IsOnline && selection.EngineArg == "cohere_transcribe", "ResolveEngine");
+                Assert(!ParakeetDaemonLaunchPlan.ResolveEngine(@"C:\m\cohere-transcribe-2.0-nan").IsCohere, "a prefix is not an id");
+                var paths = new ParakeetDaemonLaunchPlan.DaemonPaths(@"C:\app\parakeet-engine\parakeet-engine.exe", @"C:\app\parakeet-engine\silero_vad.onnx");
+                var device = ParakeetDaemonLaunchPlan.ResolveDevice(null, selection, isX64: true);
+                var spec = ParakeetDaemonLaunchPlan.Build(paths, @"C:\m\cohere-transcribe-2.0-nano", null, selection, device);
+                var args = spec.StartInfo.ArgumentList.ToList();
+                Assert(args[args.IndexOf("--engine") + 1] == "cohere_transcribe", "Build passes --engine cohere_transcribe");
+                Assert(args[args.IndexOf("--language") + 1] == "auto" && spec.SupportsLanguageHint, "auto reaches the daemon, which maps it to English");
+                Assert(!args.Contains("--provider") && !args.Contains("--dml-adapter-luid"), "CPU engine: no device flags");
+                Assert(ParakeetDaemonLaunchPlan.Build(paths, @"C:\m\cohere-transcribe-2.0-nano", "ja", selection, device)
+                    .StartInfo.ArgumentList.SkipWhile(a => a != "--language").Skip(1).First() == "ja", "a mode language reaches the daemon");
             });
 
             Run("Parakeet catalog pins the exact size of every file of every flat model (#1598)", () =>

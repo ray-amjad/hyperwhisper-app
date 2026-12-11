@@ -258,6 +258,7 @@ struct LocalModelRegistryVectorTests {
         case .sherpaNemotron: return "sherpaNemotron"
         case .fluidAudio: return "fluidAudio"
         case .llamaGguf: return "llamaGguf"
+        case .sherpaCohere: return "sherpaCohere"
         }
     }
 

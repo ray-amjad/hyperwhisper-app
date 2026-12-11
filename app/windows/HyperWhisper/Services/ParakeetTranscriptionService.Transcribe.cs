@@ -355,7 +355,7 @@ public partial class ParakeetTranscriptionService
         // grows with the audio length (#1562): the daemon replies once for the
         // whole file, so a fixed ceiling failed every long Transcribe File.
         var audioSeconds = TryGetAudioDurationSeconds(audioPath);
-        var responseTimeout = ComputeResponseTimeout(ResponseFloorSeconds(_isQwen3, _isOnline), audioSeconds);
+        var responseTimeout = ComputeResponseTimeout(ResponseFloorSeconds(_isQwen3 || _isCohere, _isOnline), audioSeconds);
         var responseSeconds = (long)responseTimeout.TotalSeconds;
         var responseDeadlineTicks = Environment.TickCount64 + (long)responseTimeout.TotalMilliseconds;
         var audioLabel = audioSeconds is { } knownSeconds ? $"{knownSeconds:F1}s" : "unknown";
@@ -441,7 +441,7 @@ public partial class ParakeetTranscriptionService
         // cancelled long job is killed instead of blocking the next request.
         var remainingBudget = TimeSpan.FromMilliseconds(
             Math.Max(0, responseDeadlineTicks - Environment.TickCount64));
-        var drainBudget = ComputeDrainBudget(ResponseFloorSeconds(_isQwen3, _isOnline), remainingBudget);
+        var drainBudget = ComputeDrainBudget(ResponseFloorSeconds(_isQwen3 || _isCohere, _isOnline), remainingBudget);
         readTimeoutCts.CancelAfter(drainBudget);
         StartInFlightDrain(responseReadTask, readTimeoutCts, teardownCts, daemonProcess);
         // Throw the standard cancellation shape so UI/API callers reach their

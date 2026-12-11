@@ -1353,6 +1353,7 @@ public partial class ModeEditorWindow : Window
         {
             ParakeetEngine.Qwen3 => "Ready - CPU inference",
             ParakeetEngine.NemotronMl => "Ready - CPU streaming",
+            ParakeetEngine.CohereTranscribe => "Ready - CPU inference",
             _ => PlatformHelper.IsArm64
                 ? "Ready - CPU inference"
                 : "Ready - DirectML acceleration with CPU fallback"

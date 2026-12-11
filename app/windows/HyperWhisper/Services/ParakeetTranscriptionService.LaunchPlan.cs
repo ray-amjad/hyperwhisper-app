@@ -20,7 +20,7 @@ internal static class ParakeetDaemonLaunchPlan
     /// The engine the daemon loads for one model directory, from the model catalog.
     /// <see cref="ModelId"/> is the directory's leaf name, which is the catalog id.
     /// </summary>
-    internal sealed record EngineSelection(string ModelId, string EngineArg, bool IsQwen3, bool IsOnline);
+    internal sealed record EngineSelection(string ModelId, string EngineArg, bool IsQwen3, bool IsOnline, bool IsCohere = false);
 
     /// <summary>
     /// What the service needs to start the daemon and to describe a failed start.
@@ -51,12 +51,12 @@ internal static class ParakeetDaemonLaunchPlan
     /// <item>The best GPU is a discrete ML-class part (NVIDIA, AMD RX/PRO, Intel Arc) with a DXGI LUID: DirectML on it.</item>
     /// <item>The best GPU is Intel UHD/HD graphics (the class measured): CPU.</item>
     /// <item>Anything else (APUs, Iris, newer Intel iGPUs, unknown parts, a WMI-only GPU, no GPU info,
-    /// ARM64, Qwen3, Nemotron): unchanged.</item>
+    /// ARM64, Qwen3, Nemotron, Cohere Transcribe): unchanged.</item>
     /// </list>
     /// </summary>
     internal static DeviceChoice ResolveDevice(GpuInfoService.GpuInfo? bestGpu, EngineSelection engine, bool isX64)
     {
-        if (!isX64 || engine.IsQwen3 || engine.IsOnline)
+        if (!isX64 || engine.IsQwen3 || engine.IsOnline || engine.IsCohere)
         {
             return new DeviceChoice(null, null, "engine default");
         }
@@ -161,7 +161,8 @@ internal static class ParakeetDaemonLaunchPlan
             modelId,
             engineArg,
             IsQwen3: modelInfo?.Engine == ParakeetEngine.Qwen3,
-            IsOnline: modelInfo?.Engine == ParakeetEngine.NemotronMl);
+            IsOnline: modelInfo?.Engine == ParakeetEngine.NemotronMl,
+            IsCohere: modelInfo?.Engine == ParakeetEngine.CohereTranscribe);
     }
 
     /// <summary>
@@ -181,7 +182,8 @@ internal static class ParakeetDaemonLaunchPlan
         // The caller passes null for "auto-detect" (MainViewModel converts the
         // "auto" UI value to null). Qwen3 and Nemotron have real auto language
         // handling, so forward "auto" instead of defaulting those engines to English.
-        var supportsLanguageHint = engine.IsOnline || engine.IsQwen3;
+        // Cohere has none: the daemon itself maps "auto" to English.
+        var supportsLanguageHint = engine.IsOnline || engine.IsQwen3 || engine.IsCohere;
         var loadedLanguage = language ?? "auto";
         var daemonLanguage = supportsLanguageHint ? loadedLanguage : "auto";
         if (supportsLanguageHint)

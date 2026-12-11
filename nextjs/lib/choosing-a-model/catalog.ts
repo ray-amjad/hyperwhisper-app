@@ -397,6 +397,10 @@ const DEVICE_MODELS_RAW = [
   { id: "device:nemotron-streaming", name: "Nemotron 3.5 Streaming", vendorLabel: "Nemotron", platforms: ["windows"], size: "~660 MB", wer: null, accuracyBasis: "appRating", speedRating: 5, accuracyRating: 4, languages: 2, languageScope: "narrow", streamingPlatforms: [], customVocabularyPlatforms: [] },
   { id: "device:qwen3-asr", name: "Qwen3 ASR", vendorLabel: "Qwen3", platforms: ["macos"], size: "~1.9 GB", wer: null, accuracyBasis: "appRating", speedRating: 4, accuracyRating: 1, languages: 30, languageScope: "wide", streamingPlatforms: [], customVocabularyPlatforms: [] },
   { id: "device:qwen3-asr-0.6b", name: "Qwen3 ASR 0.6B", vendorLabel: "Qwen3", platforms: ["windows"], size: "~985 MB", wer: null, accuracyBasis: "appRating", speedRating: 3, accuracyRating: 4, languages: 11, languageScope: "european", streamingPlatforms: [], customVocabularyPlatforms: [] },
+  // Windows (and Linux, which this page does not cover) through the sherpa-onnx daemon. No
+  // published benchmark and no entry in the app's rating table yet, so the ratings are the
+  // ones the Windows Model Library shows for an unrated model; wer stays null.
+  { id: "device:cohere-transcribe-2-nano", name: "Transcribe 2 Nano", vendorLabel: "Cohere", platforms: ["windows"], size: "518 MB", wer: null, accuracyBasis: "appRating", speedRating: 5, accuracyRating: 3, languages: 14, languageScope: "european", streamingPlatforms: [], customVocabularyPlatforms: [] },
   { id: "device:apple-speech", name: "Apple Speech", vendorLabel: "Apple", platforms: ["macos"], size: "Built-in", wer: null, accuracyBasis: "appRating", speedRating: 5, accuracyRating: 3, languages: 23, languageScope: "wide", streamingPlatforms: [], customVocabularyPlatforms: ["macos"] },
 ] as const;
 

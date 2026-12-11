@@ -145,6 +145,11 @@ public sealed class ManagedModelViewModel : ViewModelBase
         Capability.Deployment == ModelDeployment.Local
             && Capability.ModelId.StartsWith("nemotron-", StringComparison.OrdinalIgnoreCase)
             ? "Nemotron"
+        // Cohere Transcribe runs on the same sherpa-onnx daemon; its name carries no company
+        // prefix (shared-models/CLAUDE.md), so the sub-line says whose model it is.
+        : Capability.Deployment == ModelDeployment.Local
+            && Capability.ModelId.StartsWith("cohere-transcribe-", StringComparison.OrdinalIgnoreCase)
+            ? "Cohere"
         : ProviderDisplayNames.TryGetValue(Capability.ProviderId, out var name) ? name
         : Capability.ProviderId;
 

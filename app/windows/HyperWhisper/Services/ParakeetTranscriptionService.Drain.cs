@@ -61,7 +61,7 @@ public partial class ParakeetTranscriptionService
         lock (_drainSync)
         {
             _activeRequestTeardownCts = cts;
-            _activeRequestBudget = TimeSpan.FromSeconds(ResponseFloorSeconds(_isQwen3, _isOnline));
+            _activeRequestBudget = TimeSpan.FromSeconds(ResponseFloorSeconds(_isQwen3 || _isCohere, _isOnline));
         }
         return cts;
     }

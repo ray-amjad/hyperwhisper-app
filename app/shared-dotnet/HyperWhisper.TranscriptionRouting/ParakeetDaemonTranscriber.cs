@@ -444,16 +444,13 @@ public sealed class ParakeetDaemonTranscriber : IRecordedAudioTranscriber, IDisp
     {
         "qwen3-asr-0.6b" => _timeouts.Startup,
         "nemotron-3.5-ml-560ms" => Min(_timeouts.Startup, TimeSpan.FromSeconds(45)),
+        // Cohere Transcribe loads ~0.5 GB (Nano) to several GB (2B) of external ONNX weights.
+        _ when EngineFor(model) == "cohere_transcribe" => _timeouts.Startup,
         _ => Min(_timeouts.Startup, TimeSpan.FromSeconds(30)),
     };
 
     private static TimeSpan Min(TimeSpan left, TimeSpan right) => left <= right ? left : right;
-    private static string EngineFor(string model) => model switch
-    {
-        "qwen3-asr-0.6b" => "qwen3",
-        "nemotron-3.5-ml-560ms" => "nemotron_ml",
-        _ => "nemo_transducer",
-    };
+    private static string EngineFor(string model) => PortableModelCatalog.DaemonEngineFor(model);
     private static bool HasCompleteModel(ManagedModel model, string directory)
     {
         if (!Directory.Exists(directory)) return false;

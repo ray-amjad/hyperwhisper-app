@@ -8,9 +8,9 @@ var failures = 0;
 await CheckAsync("catalog matches authoritative Windows registries", () =>
 {
     Assert(PortableModelCatalog.Whisper.Count == 11, "Whisper catalog count changed");
-    Assert(PortableModelCatalog.Parakeet.Count == 4, "Parakeet catalog count changed");
+    Assert(PortableModelCatalog.Parakeet.Count == 5, "Parakeet catalog count changed");
     Assert(PortableModelCatalog.LocalLlm.Count == 5, "local LLM catalog count changed");
-    Assert(PortableModelCatalog.All.Count == 20, "combined catalog count changed");
+    Assert(PortableModelCatalog.All.Count == 21, "combined catalog count changed");
     Assert(PortableModelCatalog.Whisper.All(m => m.Artifacts.Single().ExactSizeBytes == m.ApproximateSizeBytes),
         "Whisper byte-exact sizes are not enforced");
     Assert(PortableModelCatalog.Parakeet.Single(m => m.Id == "parakeet-v3").SupportedLanguages.Count == 26,
@@ -22,6 +22,22 @@ await CheckAsync("catalog matches authoritative Windows registries", () =>
         "Nemotron production locale metadata changed");
     Assert(PortableModelCatalog.Parakeet.Count(m => m.SupportsStreaming) == 3,
         "local streaming model metadata changed");
+    // Cohere Transcribe 2.0 Nano: a flat, size-pinned sherpa-onnx model on its own daemon
+    // engine, batch only, in its 14 languages. Ids are matched exactly, so the 2B id
+    // (cohere-transcribe-2.0) can never resolve to the Nano row or its engine by prefix.
+    var cohere = PortableModelCatalog.Parakeet.Single(m => m.Id == "cohere-transcribe-2.0-nano");
+    Assert(cohere.Layout == ManagedModelLayout.FixedFiles && !cohere.SupportsStreaming
+        && cohere.SupportedLanguages.SequenceEqual(PortableModelCatalog.CohereLanguages)
+        && cohere.SupportedLanguages.Count == 14
+        && cohere.Artifacts.Select(a => a.RelativePath).SequenceEqual(
+            ["encoder.onnx", "encoder.onnx.data", "decoder.onnx", "decoder.onnx.data", "tokens.txt"]),
+        "Cohere Transcribe 2.0 Nano metadata changed");
+    Assert(PortableModelCatalog.DaemonEngineFor("cohere-transcribe-2.0-nano") == "cohere_transcribe"
+        && PortableModelCatalog.DaemonEngineFor("qwen3-asr-0.6b") == "qwen3"
+        && PortableModelCatalog.DaemonEngineFor("nemotron-3.5-ml-560ms") == "nemotron_ml"
+        && PortableModelCatalog.DaemonEngineFor("parakeet-v3") == "nemo_transducer"
+        && PortableModelCatalog.DaemonEngineFor("cohere-transcribe-2.0-nan") == "nemo_transducer",
+        "the daemon engine does not follow the registry's engine");
     Assert(PortableModelCatalog.Parakeet.Where(m => m.Layout == ManagedModelLayout.FixedFiles)
             .All(m => m.Artifacts.All(a => a.ExactSizeBytes > 0) && m.Artifacts.Sum(a => a.ExactSizeBytes) == m.ApproximateSizeBytes),
         "flat Parakeet/Nemotron file sizes are not pinned");
@@ -254,7 +270,8 @@ await CheckAsync("a Parakeet encoder cut short is not installed (#1632)", () =>
             output.SetLength(artifact.ExactSizeBytes!.Value);
         }
         Assert(scope.Manager.IsInstalled(model), $"exact-size {model.Id} not detected");
-        var encoder = Path.Combine(directory, "encoder.int8.onnx");
+        // The largest file: encoder.int8.onnx for the transducers, encoder.onnx.data for Cohere.
+        var encoder = Path.Combine(directory, model.Artifacts.MaxBy(a => a.ExactSizeBytes)!.RelativePath);
         using (var output = new FileStream(encoder, FileMode.Open, FileAccess.Write))
             output.SetLength(output.Length - 1_000_000);
         Assert(!scope.Manager.IsInstalled(model), $"{model.Id} with a truncated encoder counted as installed");

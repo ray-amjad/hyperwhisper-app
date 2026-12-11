@@ -2045,6 +2045,14 @@ static async Task ApplicationBackendModeRouting()
     Assert(transcriber.Request?.SelectedMode is { ProviderType: "local", LocalEngine: "parakeet", LocalParakeetModel: "parakeet-v3" },
         "engine/model did not construct a transient Windows-compatible mode");
     Assert(transcriber.Request?.ApplicationContext?.AppType == "terminal", "transcription applicationContext did not reach the workflow");
+    // Cohere Transcribe runs on the same daemon, so the Local API names it as a
+    // `parakeet` engine model (no new engine id, the same as Qwen3's model path).
+    var cohereResult = await backend.TranscribeAsync(new AudioUpload(
+        "cohere.wav", "audio/wav", new byte[] { 2 }, null,
+        "parakeet", "cohere-transcribe-2.0-nano", "de", null), CancellationToken.None);
+    Assert(transcriber.Request?.SelectedMode is { ProviderType: "local", LocalEngine: "parakeet", LocalParakeetModel: "cohere-transcribe-2.0-nano" }
+        && transcriber.Request.Language == "de" && cohereResult.Engine == "parakeet",
+        "engine parakeet + the Cohere Nano model did not build a daemon mode for it");
     _ = await backend.TranscribeAsync(new AudioUpload(
         "meta.wav", "audio/wav", new byte[] { 2 }, null,
         "MeTa", null, "en"), CancellationToken.None);
@@ -3061,6 +3069,15 @@ static async Task ApplicationBackendModelRoutesByEngine()
     row = await Stored(parakeet.Id);
     Assert(row.LocalParakeetModel == "parakeet-v3", $"model beat an explicit localParakeetModel: '{row.LocalParakeetModel}'");
 
+    // 3b. Cohere Transcribe 2.0 Nano is a daemon model like the others: a valid
+    //     localParakeetModel, and a prefix of its id is not.
+    _ = await backend.PatchModeAsync(parakeet.Id.ToString(), Json(""" {"localParakeetModel":"cohere-transcribe-2.0-nano"} """), CancellationToken.None);
+    row = await Stored(parakeet.Id);
+    Assert(row.LocalParakeetModel == "cohere-transcribe-2.0-nano", $"the Cohere Nano id was not stored: '{row.LocalParakeetModel}'");
+    await AssertThrowsAsync<ArgumentException>(() =>
+        backend.PatchModeAsync(parakeet.Id.ToString(), Json(""" {"localParakeetModel":"cohere-transcribe-2.0"} """), CancellationToken.None).AsTask());
+    _ = await backend.PatchModeAsync(parakeet.Id.ToString(), Json(""" {"localParakeetModel":"parakeet-v3"} """), CancellationToken.None);
+
     // 4. A null model on a Parakeet mode keeps its Parakeet model.
     _ = await backend.PatchModeAsync(parakeet.Id.ToString(), Json(""" {"model":null} """), CancellationToken.None);
     row = await Stored(parakeet.Id);
@@ -3729,7 +3746,7 @@ sealed class FullCatalog : ILocalApiCapabilityCatalog
     public IReadOnlyList<ModelEntry> Models { get; } =
     [
         .. new[] { "tiny", "tiny.en", "base", "base.en", "small", "small.en", "medium", "medium.en", "large-v3-turbo", "large-v2", "large-v3",
-            "parakeet-v2", "parakeet-v3", "qwen3-asr-0.6b", "nemotron-3.5-ml-560ms" }
+            "parakeet-v2", "parakeet-v3", "qwen3-asr-0.6b", "nemotron-3.5-ml-560ms", "cohere-transcribe-2.0-nano" }
             .Select(id => new ModelEntry(id, "voice", "local", id, true)),
     ];
     public IReadOnlyList<ProviderStatus> TranscriptionProviders => [];

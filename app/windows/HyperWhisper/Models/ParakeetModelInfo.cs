@@ -20,7 +20,16 @@ public enum ParakeetEngine
     /// (incl. Japanese), CPU-only. Same flat 4-file layout as Parakeet; language is
     /// selected at decode time via the daemon's per-stream prompt mechanism.
     /// </summary>
-    NemotronMl
+    NemotronMl,
+
+    /// <summary>
+    /// Cohere Transcribe 2.0 — offline encoder/decoder (sherpa-onnx
+    /// <c>cohere_transcribe</c>, &gt;= 1.13.8), CPU-only. Flat files: encoder and decoder
+    /// ONNX, each with an external <c>.onnx.data</c> weights file, plus tokens.txt.
+    /// No language detection: the daemon takes one of 14 codes (English for auto) and
+    /// decodes in pause-bounded pieces of at most 30 s.
+    /// </summary>
+    CohereTranscribe
 }
 
 /// <summary>
@@ -122,6 +131,7 @@ public class ParakeetModelInfo
     {
         ParakeetEngine.Qwen3 => "Qwen3 ASR",
         ParakeetEngine.NemotronMl => "Nemotron",
+        ParakeetEngine.CohereTranscribe => "Cohere",
         _ => "Parakeet"
     };
 
@@ -138,6 +148,7 @@ public class ParakeetModelInfo
     {
         ParakeetEngine.Qwen3 => "qwen3",
         ParakeetEngine.NemotronMl => "nemotron_ml",
+        ParakeetEngine.CohereTranscribe => "cohere_transcribe",
         _ => "nemo_transducer"
     };
 
@@ -214,6 +225,7 @@ public class ParakeetModelInfo
             PortableLocalEngine.SherpaTransducer => ParakeetEngine.NemoTransducer,
             PortableLocalEngine.SherpaQwen3 => ParakeetEngine.Qwen3,
             PortableLocalEngine.SherpaNemotron => ParakeetEngine.NemotronMl,
+            PortableLocalEngine.SherpaCohere => ParakeetEngine.CohereTranscribe,
             _ => throw new InvalidOperationException($"'{id}' is not a sherpa-onnx model ({download.Engine})."),
         };
         var flat = download.Layout == PortableLocalLayout.FixedFiles;
@@ -326,6 +338,24 @@ public class ParakeetModelInfo
             supportedLanguages:
             [
                 "en", "ja"
+            ]),
+
+        // Cohere Transcribe 2.0 Nano (450M, int8) — on-device multilingual ASR in 14
+        // languages, CPU-only, through --engine cohere_transcribe. Flat files with exact
+        // sizes, pinned to a commit in the registry. The export uses ONNX opset 23, so
+        // the daemon must be built on sherpa-onnx >= 1.13.8 (both daemons pin 2.0.4).
+        // The 2B (cohere-transcribe-2.0, "Transcribe 2") is one more Registry row here
+        // once the registry holds a working export; nothing else in this head changes.
+        Registry(
+            id: "cohere-transcribe-2.0-nano",
+            displayName: "Transcribe 2 Nano",
+            size: "518 MB",
+            isEnglishOnly: false,
+            supportedLanguages:
+            [
+                // The 14 languages the model decodes. It cannot detect one: the
+                // daemon uses English for a mode set to auto or to any other code.
+                "ar", "de", "el", "en", "es", "fr", "it", "ja", "ko", "nl", "pl", "pt", "vi", "zh"
             ])
     ];
 }
