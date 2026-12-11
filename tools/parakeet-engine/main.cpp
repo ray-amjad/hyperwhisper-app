@@ -533,21 +533,48 @@ static std::string qwen3_language_name(const std::string& code) {
     return ""; // unknown / "auto" -> no hint
 }
 
-// Cohere Transcribe takes an ISO code (it cannot detect the language). A
-// regional spelling uses its base code ("pt-BR" -> "pt"); "auto", an empty
-// value and a language the model does not speak fall back to English. Same rule
-// as Program.CohereLanguage in the managed daemon.
-static std::string cohere_language(const std::string& code) {
-    static const char* kCodes[] = {"ar", "de", "el", "en", "es", "fr", "it",
-                                   "ja", "ko", "nl", "pl", "pt", "vi", "zh"};
+// Cohere Transcribe's 14 languages: the ISO code it takes and the English name
+// the shared language catalog (hw-catalog language.rs) gives that code. This
+// daemon does not link the shared core, so the names are listed here;
+// parakeet-engine-dotnet.Tests reads this table and checks every name against
+// the catalog, so the two cannot drift.
+static const char* const kCohereLanguages[][2] = {
+    {"ar", "Arabic"},  {"de", "German"},     {"el", "Greek"},    {"en", "English"},
+    {"es", "Spanish"}, {"fr", "French"},     {"it", "Italian"},  {"ja", "Japanese"},
+    {"ko", "Korean"},  {"nl", "Dutch"},      {"pl", "Polish"},   {"pt", "Portuguese"},
+    {"vi", "Vietnamese"}, {"zh", "Chinese"},
+};
+
+// Cohere Transcribe takes an ISO code (it cannot detect the language). The
+// host's value is a code ("ja") or an English language name ("japanese": the
+// Linux mode editor's Language box is free text). A regional spelling uses its
+// base ("pt-BR" -> "pt", "Portuguese (Brazil)" -> "pt"); "auto", an empty value
+// and a language the model does not speak fall back to English. Same rule as
+// Program.CohereLanguage in the managed daemon.
+static std::string cohere_language(const std::string& value) {
+    std::string lowered;
+    for (char c : value) lowered += static_cast<char>(tolower(static_cast<unsigned char>(c)));
+    const auto first = lowered.find_first_not_of(" \t");
+    lowered = first == std::string::npos ? std::string() : lowered.substr(first);
+
     std::string base;
-    for (char c : code) {
+    for (char c : lowered) {
         if (c == '-' || c == '_') break;
         if (c == ' ' || c == '\t') continue;
-        base += static_cast<char>(tolower(static_cast<unsigned char>(c)));
+        base += c;
     }
-    for (const char* known : kCodes) {
-        if (base == known) return base;
+    for (const auto& language : kCohereLanguages) {
+        if (base == language[0]) return base;
+    }
+
+    // A name, with any "(Region)" suffix dropped.
+    std::string name = lowered.substr(0, lowered.find('('));
+    const auto last = name.find_last_not_of(" \t");
+    name = last == std::string::npos ? std::string() : name.substr(0, last + 1);
+    for (const auto& language : kCohereLanguages) {
+        std::string known;
+        for (const char* c = language[1]; *c; ++c) known += static_cast<char>(tolower(static_cast<unsigned char>(*c)));
+        if (name == known) return language[0];
     }
     return "en";
 }

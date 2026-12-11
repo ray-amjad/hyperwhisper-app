@@ -189,18 +189,44 @@ internal static class Program
 
     /// <summary>
     /// The language a Cohere Transcribe recognizer is configured with for the host's
-    /// <c>--language</c> value. A regional spelling (<c>pt-BR</c>, <c>zh-Hant</c>) uses
-    /// its base code. <c>auto</c>, an empty value and any language the model does not
-    /// speak fall back to English: Qwen3 leaves the language unset for those and lets
-    /// the model detect it, which Cohere cannot do, and English is the one language a
-    /// mode with no language set is most often dictated in.
+    /// <c>--language</c> value. The value is a code (<c>ja</c>) or an English language
+    /// name (<c>japanese</c>): the Linux mode editor's Language box is free text and its
+    /// host passes what was typed, lower-cased. A name is looked up in the shared core's
+    /// language catalog, so the names are the ones every picker shows. A regional
+    /// spelling (<c>pt-BR</c>, <c>zh-Hant</c>, <c>Portuguese (Brazil)</c>) uses its base
+    /// code. <c>auto</c>, an empty value and any language the model does not speak fall
+    /// back to English: Qwen3 leaves the language unset for those and lets the model
+    /// detect it, which Cohere cannot do, and English is the one language a mode with no
+    /// language set is most often dictated in.
     /// </summary>
-    public static string CohereLanguage(string? code)
+    public static string CohereLanguage(string? language)
+    {
+        var trimmed = (language ?? "").Trim();
+        return CohereBaseCode(trimmed) ?? CohereBaseCode(CodeForLanguageName(trimmed)) ?? "en";
+    }
+
+    /// <summary>The base of <paramref name="code"/> when it is one of <see cref="CohereLanguages"/>, else null.</summary>
+    private static string? CohereBaseCode(string? code)
     {
         var normalized = (code ?? "").Trim().ToLowerInvariant();
         var separator = normalized.IndexOfAny(['-', '_']);
         if (separator > 0) normalized = normalized[..separator];
-        return Array.IndexOf(CohereLanguages, normalized) >= 0 ? normalized : "en";
+        return Array.IndexOf(CohereLanguages, normalized) >= 0 ? normalized : null;
+    }
+
+    /// <summary>
+    /// The catalog code whose English display name is <paramref name="name"/>, ignoring
+    /// case (<c>japanese</c> → <c>ja</c>, <c>portuguese (brazil)</c> → <c>pt-BR</c>), or
+    /// null when no catalog row has that name.
+    /// </summary>
+    internal static string? CodeForLanguageName(string name)
+    {
+        if (name.Length == 0) return null;
+        foreach (var row in SharedCoreBridge.AllLanguages())
+        {
+            if (string.Equals(row.DisplayName, name, StringComparison.OrdinalIgnoreCase)) return row.Code;
+        }
+        return null;
     }
 
     /// <summary>

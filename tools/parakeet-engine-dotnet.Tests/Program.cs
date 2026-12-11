@@ -3,6 +3,7 @@
 // second global `Program` that shadows it — `Program.IsNoSpaceLanguage` then
 // fails to resolve (CS0436 + CS0117). A named entry point keeps the daemon's
 // type reachable.
+using HyperWhisper.SharedCore;
 using NAudio.Wave;
 
 internal static class DaemonTests
@@ -30,6 +31,8 @@ internal static class DaemonTests
             ("a header rate outside 4-768 kHz is refused before resampling", OutOfRangeRateRefused),
             ("--engine cohere_transcribe is accepted", CohereEngineArgument),
             ("Cohere gets one of its 14 languages, English for auto or any other", CohereLanguageFallback),
+            ("Cohere takes a language name as well as a code", CohereLanguageNames),
+            ("the C++ daemon's Cohere names are the shared catalog's", () => CohereCppLanguageTable()),
             ("Cohere audio is cut into pieces of at most 30 s, in the quietest spot", CohereChunking),
             ("Cohere decodes VAD speech in pause-bounded groups of at most 30 s", CohereVadGrouping),
             ("Cohere skips near-silent audio of any length, one piece or many", CohereSilenceGate),
@@ -196,6 +199,51 @@ internal static class DaemonTests
         Equal("en", Program.CohereLanguage(null));
         Equal("en", Program.CohereLanguage("ru"));
         Equal("en", Program.CohereLanguage("yue"));
+    }
+
+    private static void CohereLanguageNames()
+    {
+        // Every name the shared catalog gives one of the 14 codes, as typed and as the
+        // Linux host passes it (lower-cased).
+        foreach (var code in Program.CohereLanguages)
+        {
+            var name = SharedCoreBridge.LanguageInfo(code)?.DisplayName
+                ?? throw new InvalidOperationException($"the catalog has no name for {code}");
+            Equal(code, Program.CohereLanguage(name));
+            Equal(code, Program.CohereLanguage(name.ToLowerInvariant()));
+            Equal(code, Program.CohereLanguage($"  {name.ToUpperInvariant()} "));
+        }
+        Equal("ja", Program.CohereLanguage("japanese"));
+        Equal("de", Program.CohereLanguage("german"));
+        Equal("el", Program.CohereLanguage("greek"));
+        Equal("nl", Program.CohereLanguage("dutch"));
+        Equal("vi", Program.CohereLanguage("vietnamese"));
+        // Regional rows of the catalog use their base code.
+        Equal("pt", Program.CohereLanguage("portuguese (brazil)"));
+        Equal("zh", Program.CohereLanguage("Chinese (Traditional, Taiwan)"));
+        // A language the model does not speak, by name, still falls back to English,
+        // as do "auto"'s catalog name and a name nobody catalogues.
+        Equal("en", Program.CohereLanguage("russian"));
+        Equal("en", Program.CohereLanguage("cantonese"));
+        Equal("en", Program.CohereLanguage("automatic"));
+        Equal("en", Program.CohereLanguage("klingon"));
+    }
+
+    private static void CohereCppLanguageTable([System.Runtime.CompilerServices.CallerFilePath] string testFile = "")
+    {
+        // tools/parakeet-engine/main.cpp does not link the shared core, so it carries the 14
+        // names itself. Pin them to the catalog the managed daemon reads.
+        var mainCpp = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(testFile)!, "..", "parakeet-engine", "main.cpp"));
+        var source = File.ReadAllText(mainCpp);
+        var start = source.IndexOf("kCohereLanguages[][2] = {", StringComparison.Ordinal);
+        True(start >= 0, $"kCohereLanguages not found in {mainCpp}");
+        var body = source[start..source.IndexOf("};", start, StringComparison.Ordinal)];
+        var rows = System.Text.RegularExpressions.Regex.Matches(body, "\\{\"([a-z]+)\", \"([^\"]+)\"\\}")
+            .Select(match => (Code: match.Groups[1].Value, Name: match.Groups[2].Value))
+            .ToArray();
+        Equal(string.Join(",", Program.CohereLanguages), string.Join(",", rows.Select(row => row.Code)));
+        foreach (var (code, name) in rows)
+            Equal(SharedCoreBridge.LanguageInfo(code)?.DisplayName, name);
     }
 
     private static void CohereVadGrouping()
