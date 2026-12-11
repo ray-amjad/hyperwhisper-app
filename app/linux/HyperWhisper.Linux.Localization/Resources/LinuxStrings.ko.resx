@@ -54,4 +54,28 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>저장됨</value>
   </data>
+  <data name="settings.storage.maxRecordingDuration.title" xml:space="preserve">
+    <value>최대 녹음 시간</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.subtitle" xml:space="preserve">
+    <value>이 시간보다 길게 실행되는 녹음을 자동으로 중지하고 전사합니다.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>끄기</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hour" xml:space="preserve">
+    <value>1시간</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0}시간</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.minutes" xml:space="preserve">
+    <value>{0}분</value>
+  </data>
+  <data name="recording.maxDuration.reachedToast" xml:space="preserve">
+    <value>녹음이 중지되었습니다 — {0}분 제한에 도달했습니다</value>
+  </data>
+  <data name="streaming.maxDuration.reachedToast" xml:space="preserve">
+    <value>스트리밍이 중지되었습니다 — {0}분 제한에 도달했습니다</value>
+  </data>
 </root>

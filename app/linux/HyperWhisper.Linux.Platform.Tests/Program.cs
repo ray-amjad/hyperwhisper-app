@@ -219,6 +219,10 @@ var tests = new (string Name, Func<Task> Run)[]
     ("interaction duration limit stops UI and shortcut recordings once", InteractionDurationLimitStopsOnce),
     ("manual completion disarms interaction duration limit", InteractionDurationLimitManualCompletion),
     ("disposing interaction disarms duration limit callback", InteractionDurationLimitDisposal),
+    ("max recording duration defaults to one hour and Off arms nothing", InteractionDurationLimitDefaultAndOff),
+    ("max recording duration stops and transcribes once with the armed limit", InteractionDurationLimitStopsAndTranscribes),
+    ("a stale duration-limit callback never stops a newer recording", InteractionDurationLimitStaleAttemptIgnored),
+    ("a max duration change applies to the next recording, not the current one", InteractionDurationLimitSnapshotAtStart),
     ("device identity hashes machine id internally", DeviceIdentityHashesMachineId),
     ("device identity persists owner-only fallback", DeviceIdentityFallback),
     ("host device identity is privacy-preserving", HostDeviceIdentity),
@@ -4262,6 +4266,8 @@ static async Task InteractionDurationLimitEndsHeldStream()
     }));
     var errors = new List<PlatformError>();
     coordinator.OperationFailed += (_, error) => errors.Add(error);
+    var limits = new List<InteractionDurationLimitReachedEventArgs>();
+    coordinator.DurationLimitReached += (_, args) => limits.Add(args);
     await coordinator.StartStreamingAsync();
     Assert.True(shortcuts.Current.Any(item => item.Name == LinuxInteractionCoordinator.SessionCancelActionName));
     recording.Active = false;
@@ -4271,6 +4277,7 @@ static async Task InteractionDurationLimitEndsHeldStream()
     Assert.Equal(1, recording.StopCalls);
     Assert.True(!recording.HasOpenSession);
     Assert.Equal(0, errors.Count);
+    Assert.Equal(0, limits.Count);
     Assert.True(shortcuts.Current.All(item => item.Name != LinuxInteractionCoordinator.SessionCancelActionName));
     scheduler.Advance(TimeSpan.FromMinutes(1));
     Assert.Equal(1, recording.StopCalls);
@@ -4615,11 +4622,14 @@ static async Task InteractionDurationLimitStopsOnce()
     Assert.Success(coordinator.ConfigureAndStart(InteractionConfiguration()));
     var errors = new List<PlatformError>();
     coordinator.OperationFailed += (_, error) => errors.Add(error);
+    var limits = new List<InteractionDurationLimitReachedEventArgs>();
+    coordinator.DurationLimitReached += (_, args) => limits.Add(args);
 
     await coordinator.StartRecordingAsync();
     scheduler.Advance(TimeSpan.FromMilliseconds(25));
     Assert.Equal(1, recording.StopCalls);
-    Assert.Equal("interaction.recording_duration_limit_reached", errors.Single().Code);
+    Assert.True(!limits.Single().IsStreaming);
+    Assert.Equal(0, errors.Count);
     scheduler.Advance(TimeSpan.FromMinutes(1));
     Assert.Equal(1, recording.StopCalls);
 
@@ -4631,8 +4641,157 @@ static async Task InteractionDurationLimitStopsOnce()
     await coordinator.StartStreamingAsync();
     scheduler.Advance(TimeSpan.FromMilliseconds(25));
     Assert.Equal(2, recording.StopCalls);
-    Assert.Equal(2, errors.Count);
-    Assert.Equal("interaction.streaming_duration_limit_reached", errors[1].Code);
+    Assert.Equal(2, limits.Count);
+    // macOS stops a stream at its cap too, with its own "Streaming stopped" toast.
+    Assert.True(limits[1].IsStreaming);
+    Assert.Equal(0, errors.Count);
+}
+
+// macOS SettingsManager.maxRecordingDurationSeconds: 3600 by default; 0 is Off and arms no timer.
+static async Task InteractionDurationLimitDefaultAndOff()
+{
+    Assert.Equal(TimeSpan.FromHours(1), LinuxInteractionCoordinator.DefaultMaximumRecordingDuration);
+    using (var production = new LinuxInteractionCoordinator(
+        new FakeInteractionShortcutService(), new FakeInteractionPushToTalk(),
+        new FakeInteractionTextInjection(), new FakeInteractionRecordingSession(), new ImmediateUiDispatcher()))
+        Assert.Equal<TimeSpan?>(TimeSpan.FromHours(1), production.MaximumRecordingDuration);
+
+    var recording = new FakeInteractionRecordingSession();
+    var scheduler = new FakeInteractionDurationScheduler();
+    using var coordinator = new LinuxInteractionCoordinator(
+        new FakeInteractionShortcutService(), new FakeInteractionPushToTalk(),
+        new FakeInteractionTextInjection(), recording, new ImmediateUiDispatcher(), scheduler,
+        LinuxInteractionCoordinator.DefaultMaximumRecordingDuration);
+    var limits = 0;
+    coordinator.DurationLimitReached += (_, _) => limits++;
+
+    await coordinator.StartRecordingAsync();
+    Assert.Equal(1, scheduler.ScheduledCount);
+    Assert.Equal<TimeSpan?>(TimeSpan.FromHours(1), scheduler.LastDelay);
+    scheduler.Advance(TimeSpan.FromMinutes(59));
+    Assert.Equal(0, recording.StopCalls);
+    await coordinator.StopRecordingAsync();
+    Assert.Equal(1, recording.StopCalls);
+
+    foreach (var off in new TimeSpan?[] { null, TimeSpan.Zero, TimeSpan.FromSeconds(-5) })
+    {
+        coordinator.MaximumRecordingDuration = off;
+        Assert.Equal<TimeSpan?>(null, coordinator.MaximumRecordingDuration);
+        var scheduledBefore = scheduler.ScheduledCount;
+        await coordinator.StartRecordingAsync();
+        Assert.Equal(scheduledBefore, scheduler.ScheduledCount);
+        scheduler.Advance(TimeSpan.FromDays(1));
+        Assert.True(recording.IsActive);
+        await coordinator.StopRecordingAsync();
+    }
+    Assert.Equal(0, limits);
+    Assert.Equal(0, recording.CancelCalls);
+
+    // An "Off" picked while a recording from an armed cap is running leaves that cap alone; the next
+    // recording is the one that runs unbounded.
+    coordinator.MaximumRecordingDuration = TimeSpan.FromMinutes(20);
+    await coordinator.StartRecordingAsync();
+    Assert.Equal<TimeSpan?>(TimeSpan.FromMinutes(20), scheduler.LastDelay);
+}
+
+// The cap ends the recording through Stop (which transcribes), never Cancel, and says so once.
+static async Task InteractionDurationLimitStopsAndTranscribes()
+{
+    var recording = new FakeInteractionRecordingSession();
+    var scheduler = new FakeInteractionDurationScheduler();
+    var injection = new FakeInteractionTextInjection();
+    using var coordinator = new LinuxInteractionCoordinator(
+        new FakeInteractionShortcutService(), new FakeInteractionPushToTalk(), injection, recording,
+        new ImmediateUiDispatcher(), scheduler, TimeSpan.FromMinutes(20));
+    var limits = new List<InteractionDurationLimitReachedEventArgs>();
+    var stopCallsWhenRaised = -1;
+    coordinator.DurationLimitReached += (_, args) => { limits.Add(args); stopCallsWhenRaised = recording.StopCalls; };
+
+    await coordinator.StartRecordingAsync();
+    scheduler.Advance(TimeSpan.FromMinutes(20));
+    Assert.Equal(1, recording.StopCalls);
+    Assert.Equal(0, recording.CancelCalls);
+    Assert.Equal(0, recording.CancelRequestCalls);
+    Assert.True(!recording.HasOpenSession);
+    var reached = limits.Single();
+    Assert.True(!reached.IsStreaming);
+    Assert.Equal(TimeSpan.FromMinutes(20), reached.Limit);
+    Assert.Equal(20, reached.LimitMinutes);
+    // The toast goes up before the stop, as macOS shows its warning and then stops.
+    Assert.Equal(0, stopCallsWhenRaised);
+    scheduler.Advance(TimeSpan.FromHours(3));
+    Assert.Equal(1, recording.StopCalls);
+    Assert.Equal(1, limits.Count);
+
+    Assert.Equal(1, new InteractionDurationLimitReachedEventArgs(false, TimeSpan.FromSeconds(30)).LimitMinutes);
+    Assert.Equal(120, new InteractionDurationLimitReachedEventArgs(false, TimeSpan.FromHours(2)).LimitMinutes);
+}
+
+// macOS guards its timer with currentRecordingAttemptId; Linux with the duration generation. A
+// callback of recording A that is already queued on the UI thread when A is stopped and B starts
+// must leave B running and must not raise a toast.
+static async Task InteractionDurationLimitStaleAttemptIgnored()
+{
+    var recording = new FakeInteractionRecordingSession();
+    var scheduler = new FakeInteractionDurationScheduler();
+    var dispatcher = new QueuedInteractionUiDispatcher();
+    using var coordinator = new LinuxInteractionCoordinator(
+        new FakeInteractionShortcutService(), new FakeInteractionPushToTalk(),
+        new FakeInteractionTextInjection(), recording, dispatcher, scheduler,
+        TimeSpan.FromMilliseconds(25));
+    var limits = 0;
+    coordinator.DurationLimitReached += (_, _) => limits++;
+
+    await coordinator.StartRecordingAsync();
+    scheduler.Advance(TimeSpan.FromMilliseconds(25));   // A's callback is queued, not yet run
+    await coordinator.StopRecordingAsync();
+    await coordinator.StartRecordingAsync();            // B
+    dispatcher.RunAll();
+    Assert.Equal(1, recording.StopCalls);
+    Assert.True(recording.IsActive);
+    Assert.Equal(0, limits);
+
+    // B's own cap still fires.
+    scheduler.Advance(TimeSpan.FromMilliseconds(25));
+    dispatcher.RunAll();
+    Assert.Equal(2, recording.StopCalls);
+    Assert.Equal(1, limits);
+
+    // A stop already in progress when the cap fires: the stop disarms first, so the queued callback
+    // finds nothing to stop and raises nothing.
+    await coordinator.StartRecordingAsync();
+    scheduler.Advance(TimeSpan.FromMilliseconds(25));
+    await coordinator.CancelRecordingAsync();
+    dispatcher.RunAll();
+    Assert.Equal(2, recording.StopCalls);
+    Assert.Equal(1, recording.CancelCalls);
+    Assert.Equal(1, limits);
+}
+
+// macOS reads the setting when it arms the timer at start.
+static async Task InteractionDurationLimitSnapshotAtStart()
+{
+    var recording = new FakeInteractionRecordingSession();
+    var scheduler = new FakeInteractionDurationScheduler();
+    using var coordinator = new LinuxInteractionCoordinator(
+        new FakeInteractionShortcutService(), new FakeInteractionPushToTalk(),
+        new FakeInteractionTextInjection(), recording, new ImmediateUiDispatcher(), scheduler,
+        TimeSpan.FromMinutes(20));
+    var limits = new List<InteractionDurationLimitReachedEventArgs>();
+    coordinator.DurationLimitReached += (_, args) => limits.Add(args);
+
+    await coordinator.StartRecordingAsync();
+    coordinator.MaximumRecordingDuration = TimeSpan.FromHours(2);
+    scheduler.Advance(TimeSpan.FromMinutes(20));
+    Assert.Equal(1, recording.StopCalls);
+    Assert.Equal(20, limits.Single().LimitMinutes);
+
+    await coordinator.StartRecordingAsync();
+    scheduler.Advance(TimeSpan.FromMinutes(119));
+    Assert.Equal(1, recording.StopCalls);
+    scheduler.Advance(TimeSpan.FromMinutes(1));
+    Assert.Equal(2, recording.StopCalls);
+    Assert.Equal(120, limits[1].LimitMinutes);
 }
 
 static async Task InteractionDurationLimitManualCompletion()
@@ -5567,10 +5726,14 @@ sealed class FakeInteractionDurationScheduler : IInteractionDurationScheduler
     private readonly List<ScheduledInteractionDuration> _scheduled = [];
     private TimeSpan _now;
 
+    public int ScheduledCount => _scheduled.Count;
+    public TimeSpan? LastDelay { get; private set; }
+
     public IDisposable Schedule(TimeSpan delay, Action callback)
     {
         var scheduled = new ScheduledInteractionDuration(_now + delay, callback);
         _scheduled.Add(scheduled);
+        LastDelay = delay;
         return scheduled;
     }
 

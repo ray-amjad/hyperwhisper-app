@@ -34,6 +34,7 @@ try
     MicrophoneSelectionTests.Run();
     await MicrophonePickerTests.RunAsync(Path.Combine(root, "microphone-picker"));
     MicSilenceWatcherTests.Run();
+    MaxRecordingDurationSettingsTests.Run();
     SmallPolicyVectorTests.Run();
     await RunHistoryRetryTestsAsync(root);
     await RunParakeetRetryConversionTestsAsync(root);

@@ -93,6 +93,7 @@ if (args is [AccountLinkToastRenderTests.ProbeArgument])
 var tests = new (string Name, Func<Task> Run)[]
 {
     ("toggle owns safe injection lifecycle", ToggleOwnsSafeInjectionLifecycle),
+    ("max recording duration picker labels and toasts read the macOS copy", MaxRecordingDurationCopy),
     ("transcript database is owner-only under umask 022", TranscriptDatabaseIsOwnerOnly),
     ("failed start restores clipboard immediately", FailedStartRestoresImmediately),
     ("stop exception unwinds injection session", StopExceptionUnwindsInjection),
@@ -1484,6 +1485,40 @@ static Task BlankCloudProviderReadsAsHyperWhisperCloud()
         typeof(string), "cloud", CultureInfo.InvariantCulture) as string;
     Assert(card is not null && card.EndsWith(" · Grok Voice Transcribe 2", StringComparison.Ordinal),
         $"mode card read '{card}' for a stored Grok 1.0 mode, not '… · Grok Voice Transcribe 2'");
+    return Task.CompletedTask;
+}
+
+// macOS StorageSettingsSection.maxDurationLabel and recording/streaming.maxDuration.reachedToast,
+// in English and through a translated satellite (the macOS translation with %d as {0}).
+static Task MaxRecordingDurationCopy()
+{
+    using var english = new AvaloniaLocalizationBridge(CultureInfo.GetCultureInfo("en"));
+    var labels = new MaxRecordingDurationLabelConverter(english);
+    var expected = new Dictionary<int, string>
+    {
+        [1200] = "20 minutes", [3600] = "1 hour", [7200] = "2 hours", [0] = "Off",
+        [900] = "15 minutes", [10800] = "3 hours", [30] = "1 minutes",
+    };
+    foreach (var (seconds, label) in expected)
+        Assert(labels.Convert(seconds, typeof(string), null, CultureInfo.InvariantCulture) as string == label,
+            $"{seconds} s read '{labels.Label(seconds)}', not '{label}'");
+    Assert(SettingsViewModel.MaxRecordingDurationPresets.Select(labels.Label)
+        .SequenceEqual(["20 minutes", "1 hour", "2 hours", "Off"]), "the presets are not macOS' four");
+    Assert(english.GetRequired("settings.storage.maxRecordingDuration.title") == "Max recording duration",
+        "the row title is not the macOS one");
+    Assert(english.GetRequired("settings.storage.maxRecordingDuration.subtitle")
+        == "Automatically stop and transcribe recordings that run longer than this.", "the row subtitle is not the macOS one");
+    Assert(english.Format("recording.maxDuration.reachedToast", 60) == "Recording stopped — 60-minute limit reached",
+        "the recording toast is not the macOS one");
+    Assert(english.Format("streaming.maxDuration.reachedToast", 20) == "Streaming stopped — 20-minute limit reached",
+        "the streaming toast is not the macOS one");
+
+    using var german = new AvaloniaLocalizationBridge(CultureInfo.GetCultureInfo("de"));
+    var germanLabels = new MaxRecordingDurationLabelConverter(german);
+    Assert(germanLabels.Label(7200) == "2 Stunden" && germanLabels.Label(0) == "Aus",
+        $"the German picker read '{germanLabels.Label(7200)}' / '{germanLabels.Label(0)}'");
+    Assert(german.Format("recording.maxDuration.reachedToast", 60) == "Aufnahme gestoppt — 60-Minuten-Limit erreicht",
+        "the German toast is not the macOS translation");
     return Task.CompletedTask;
 }
 

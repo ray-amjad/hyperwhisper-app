@@ -657,4 +657,31 @@
   <data name="linux.section.linuxOnly" xml:space="preserve">
     <value>Linux options</value>
   </data>
+  <!-- Settings -> Storage -> Max recording duration and its auto-stop toasts, ported from macOS
+       under the macOS key names, so generate-satellites.py copies the macOS translations of
+       these exact keys (with %d rewritten to {0}). -->
+  <data name="settings.storage.maxRecordingDuration.title" xml:space="preserve">
+    <value>Max recording duration</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.subtitle" xml:space="preserve">
+    <value>Automatically stop and transcribe recordings that run longer than this.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hour" xml:space="preserve">
+    <value>1 hour</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} hours</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.minutes" xml:space="preserve">
+    <value>{0} minutes</value>
+  </data>
+  <data name="recording.maxDuration.reachedToast" xml:space="preserve">
+    <value>Recording stopped — {0}-minute limit reached</value>
+  </data>
+  <data name="streaming.maxDuration.reachedToast" xml:space="preserve">
+    <value>Streaming stopped — {0}-minute limit reached</value>
+  </data>
 </root>

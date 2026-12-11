@@ -1272,6 +1272,24 @@
           <CheckBox Grid.Column="1" x:Name="SettingsStoreAsM4A" IsChecked="{Binding Settings.StoreAsM4A}" VerticalAlignment="Center"/>
         </Grid></Border>
 
+        <!-- macOS StorageSettingsSection.maxRecordingDurationRow, between compression and auto-delete
+             as there: a safety cap that stops AND transcribes a runaway recording. Presets 20 min,
+             1 hour, 2 hours, Off; a stored value that is not a preset (imported from another
+             platform) is listed first so the picker still shows it. The selection binds through
+             MaxRecordingDurationChoice, which refuses the null a ComboBox writes while its items are
+             swapped, so that write can never read as Off. -->
+        <Border Classes="card" Margin="0,0,0,12"><Grid ColumnDefinitions="*,Auto">
+          <StackPanel Margin="0,0,12,0">
+            <TextBlock Text="{ReflectionBinding [settings.storage.maxRecordingDuration.title], Source={StaticResource Localization}}" Classes="rowTitle"/>
+            <TextBlock Text="{ReflectionBinding [settings.storage.maxRecordingDuration.subtitle], Source={StaticResource Localization}}" Classes="caption" Margin="0,2,0,0"/>
+          </StackPanel>
+          <ComboBox Grid.Column="1" x:Name="SettingsMaxRecordingDuration" Width="140" VerticalAlignment="Center"
+                    ItemsSource="{Binding Settings.MaxRecordingDurationOptions}"
+                    SelectedItem="{Binding Settings.MaxRecordingDurationChoice, Mode=TwoWay}">
+            <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Converter={StaticResource MaxRecordingDurationLabelConverter}}"/></DataTemplate></ComboBox.ItemTemplate>
+          </ComboBox>
+        </Grid></Border>
+
         <Border Classes="card" Margin="0,0,0,12"><StackPanel>
           <Grid ColumnDefinitions="*,Auto">
             <StackPanel Margin="0,0,12,0">
