@@ -143,6 +143,10 @@ struct RawOverrides {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct RawOverride {
     engine: Option<LocalEngine>,
+    /// Only `huggingFaceTree` is meaningful here: a platform that lists a
+    /// different repo's tree (macOS FluidAudio) instead of the base file list.
+    /// The base `files` are then dropped for that platform, as a tree row has none.
+    layout: Option<LocalLayout>,
     repo: Option<String>,
     revision: Option<String>,
     total_bytes: Option<u64>,
@@ -161,22 +165,28 @@ impl RawModel {
         .unwrap_or(&empty);
         let repo = o.repo.clone().unwrap_or_else(|| self.repo.clone());
         let revision = o.revision.clone().unwrap_or_else(|| self.revision.clone());
-        let files = self
-            .files
-            .iter()
-            .map(|f| LocalModelFile {
-                url: download_url(&repo, &revision, &f.path),
-                path: f.path.clone(),
-                exact_bytes: f.bytes,
-                sha256: o.sha256.get(&f.path).cloned(),
-            })
-            .collect();
+        let layout = o.layout.unwrap_or(self.layout);
+        // A tree layout lists the repo at the revision and has no file list, so
+        // an override to it drops the base files (they belong to the base repo).
+        let files = if layout == LocalLayout::HuggingFaceTree {
+            Vec::new()
+        } else {
+            self.files
+                .iter()
+                .map(|f| LocalModelFile {
+                    url: download_url(&repo, &revision, &f.path),
+                    path: f.path.clone(),
+                    exact_bytes: f.bytes,
+                    sha256: o.sha256.get(&f.path).cloned(),
+                })
+                .collect()
+        };
         LocalModel {
             id: self.id.clone(),
             engine: o.engine.unwrap_or(self.engine),
-            layout: self.layout,
+            layout,
             total_bytes: o.total_bytes.unwrap_or(self.total_bytes),
-            total_bytes_exact: o.total_bytes.is_none() && self.total_bytes_exact,
+            total_bytes_exact: o.total_bytes.is_none() && o.layout.is_none() && self.total_bytes_exact,
             repo,
             revision,
             files,
@@ -320,11 +330,10 @@ mod tests {
     }
 
     /// Cohere Transcribe 2.0 runs through the sherpa-onnx daemon on Windows and
-    /// Linux only (macOS goes through a different runtime, decided separately).
-    /// Lookups are exact, so the Nano id can never answer for the 2B id or the
-    /// other way round, whichever of them the registry holds.
+    /// Linux. Lookups are exact, so the Nano id can never answer for the 2B id
+    /// or the other way round, whichever of them the registry holds.
     #[test]
-    fn cohere_transcribe_is_sherpa_on_windows_and_linux_only() {
+    fn cohere_transcribe_is_sherpa_on_windows_and_linux() {
         for platform in [LocalPlatform::Windows, LocalPlatform::Linux] {
             let nano = local_model(platform, "cohere-transcribe-2.0-nano").expect("nano");
             assert_eq!(nano.engine, LocalEngine::SherpaCohere);
@@ -340,9 +349,52 @@ mod tests {
             assert!(local_model(platform, "cohere-transcribe-2.0-nano ").is_none());
             if let Some(big) = local_model(platform, "cohere-transcribe-2.0") {
                 assert_eq!(big.id, "cohere-transcribe-2.0");
+                assert_eq!(big.engine, LocalEngine::SherpaCohere);
                 assert_ne!(big.repo, nano.repo);
             }
         }
-        assert!(local_model(LocalPlatform::Macos, "cohere-transcribe-2.0-nano").is_none());
+    }
+
+    /// On macOS both Cohere models run through FluidAudio's CoreML exports. The
+    /// macOS override carries everything macOS needs (engine, tree layout, repo,
+    /// revision, size), so a Windows/Linux 2B row only adds platforms and its
+    /// sherpa repo and files to the base, and macOS does not change.
+    #[test]
+    fn cohere_transcribe_is_fluid_audio_on_macos() {
+        for (id, repo) in [
+            ("cohere-transcribe-2.0-nano", "FluidInference/cohere-transcribe-2.0-nano-coreml"),
+            ("cohere-transcribe-2.0", "FluidInference/cohere-transcribe-2.0-coreml"),
+        ] {
+            let mac = local_model(LocalPlatform::Macos, id).expect(id);
+            assert_eq!(mac.id, id);
+            assert_eq!(mac.engine, LocalEngine::FluidAudio, "{id}");
+            assert_eq!(mac.layout, LocalLayout::HuggingFaceTree, "{id}");
+            assert_eq!(mac.repo, repo);
+            assert_eq!(mac.revision, "main", "FluidAudio fetches the repo's main");
+            assert!(mac.files.is_empty(), "{id}: the sherpa files are not a macOS download");
+            assert!(!mac.total_bytes_exact, "{id}");
+        }
+        assert!(local_model(LocalPlatform::Macos, "cohere-transcribe-2.0-nan").is_none());
+        let nano = local_model(LocalPlatform::Macos, "cohere-transcribe-2.0-nano").unwrap();
+        let big = local_model(LocalPlatform::Macos, "cohere-transcribe-2.0").unwrap();
+        assert!(big.total_bytes > nano.total_bytes);
+    }
+
+    /// An override to the tree layout drops the base files for that platform
+    /// only; the other platforms keep them.
+    #[test]
+    fn a_tree_layout_override_drops_the_base_files() {
+        let nano: &RawModel = registry()
+            .iter()
+            .find(|m| m.id == "cohere-transcribe-2.0-nano")
+            .expect("nano");
+        assert_eq!(nano.layout, LocalLayout::FixedFiles);
+        assert!(!nano.files.is_empty());
+        let mac = nano.resolve(LocalPlatform::Macos);
+        assert_eq!(mac.layout, LocalLayout::HuggingFaceTree);
+        assert!(mac.files.is_empty());
+        let win = nano.resolve(LocalPlatform::Windows);
+        assert_eq!(win.layout, LocalLayout::FixedFiles);
+        assert_eq!(win.files.len(), nano.files.len());
     }
 }

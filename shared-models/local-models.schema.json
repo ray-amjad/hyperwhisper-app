@@ -34,6 +34,7 @@
       "description": "What one platform downloads differently today. Every field replaces the base value for that platform only.",
       "properties": {
         "engine": { "$ref": "#/definitions/engine" },
+        "layout": { "type": "string", "enum": ["huggingFaceTree"], "description": "A platform that lists another repo's tree instead of the base file list (macOS FluidAudio). The base files are dropped for that platform." },
         "repo": { "type": "string" },
         "revision": { "type": "string" },
         "totalBytes": { "type": "integer", "minimum": 1 },
