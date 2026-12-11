@@ -137,6 +137,94 @@ struct ModelSizeLabelTests {
         #expect(skip("README.md"))
     }
 
+    // MARK: - Cohere Transcribe 2
+
+    /// The files the app keeps under `q8/` (Nano) and `f16/` (2B), plus the
+    /// `pow` exports beside them, from the Hugging Face API on 2026-12-11. Each
+    /// folder also holds `.mlpackage` sources, `cohere_encoder_v2` and the
+    /// alignment heads; the folder predicate skips those as whole subtrees.
+    private static let cohereNanoFiles: [(path: String, bytes: Int64)] = [
+        ("q8/cohere_decoder_cache_external_v3.mlmodelc/analytics/coremldata.bin", 243),
+        ("q8/cohere_decoder_cache_external_v3.mlmodelc/coremldata.bin", 1_127),
+        ("q8/cohere_decoder_cache_external_v3.mlmodelc/metadata.json", 8_727),
+        ("q8/cohere_decoder_cache_external_v3.mlmodelc/model.mil", 198_499),
+        ("q8/cohere_decoder_cache_external_v3.mlmodelc/weights/weight.bin", 167_981_120),
+        ("q8/cohere_decoder_cache_external_v4.mlmodelc/analytics/coremldata.bin", 243),
+        ("q8/cohere_decoder_cache_external_v4.mlmodelc/coremldata.bin", 1_127),
+        ("q8/cohere_decoder_cache_external_v4.mlmodelc/metadata.json", 8_703),
+        ("q8/cohere_decoder_cache_external_v4.mlmodelc/model.mil", 193_766),
+        ("q8/cohere_decoder_cache_external_v4.mlmodelc/weights/weight.bin", 167_981_120),
+        ("q8/cohere_encoder.mlmodelc/analytics/coremldata.bin", 243),
+        ("q8/cohere_encoder.mlmodelc/coremldata.bin", 540),
+        ("q8/cohere_encoder.mlmodelc/metadata.json", 2_869),
+        ("q8/cohere_encoder.mlmodelc/model.mil", 1_301_280),
+        ("q8/cohere_encoder.mlmodelc/weights/weight.bin", 359_977_728),
+        ("q8/cohere_encoder_v3.mlmodelc/analytics/coremldata.bin", 243),
+        ("q8/cohere_encoder_v3.mlmodelc/coremldata.bin", 758),
+        ("q8/cohere_encoder_v3.mlmodelc/metadata.json", 3_600),
+        ("q8/cohere_encoder_v3.mlmodelc/model.mil", 1_276_775),
+        ("q8/cohere_encoder_v3.mlmodelc/weights/weight.bin", 359_977_728),
+        ("q8/vocab.json", 322_131),
+    ]
+
+    private static let cohereLargeFiles: [(path: String, bytes: Int64)] = [
+        ("f16/cohere_decoder_cache_external_v3.mlmodelc/analytics/coremldata.bin", 243),
+        ("f16/cohere_decoder_cache_external_v3.mlmodelc/coremldata.bin", 1_623),
+        ("f16/cohere_decoder_cache_external_v3.mlmodelc/metadata.json", 13_820),
+        ("f16/cohere_decoder_cache_external_v3.mlmodelc/model.mil", 384_935),
+        ("f16/cohere_decoder_cache_external_v3.mlmodelc/weights/weight.bin", 302_232_128),
+        ("f16/cohere_decoder_cache_external_v4.mlmodelc/analytics/coremldata.bin", 243),
+        ("f16/cohere_decoder_cache_external_v4.mlmodelc/coremldata.bin", 1_623),
+        ("f16/cohere_decoder_cache_external_v4.mlmodelc/metadata.json", 13_796),
+        ("f16/cohere_decoder_cache_external_v4.mlmodelc/model.mil", 375_594),
+        ("f16/cohere_decoder_cache_external_v4.mlmodelc/weights/weight.bin", 302_232_128),
+        ("f16/cohere_encoder.mlmodelc/analytics/coremldata.bin", 243),
+        ("f16/cohere_encoder.mlmodelc/coremldata.bin", 540),
+        ("f16/cohere_encoder.mlmodelc/metadata.json", 2_813),
+        ("f16/cohere_encoder.mlmodelc/model.mil", 2_321_010),
+        ("f16/cohere_encoder.mlmodelc/weights/weight.bin", 3_949_896_320),
+        ("f16/cohere_encoder_v3.mlmodelc/analytics/coremldata.bin", 243),
+        ("f16/cohere_encoder_v3.mlmodelc/coremldata.bin", 758),
+        ("f16/cohere_encoder_v3.mlmodelc/metadata.json", 3_548),
+        ("f16/cohere_encoder_v3.mlmodelc/model.mil", 2_272_105),
+        ("f16/cohere_encoder_v3.mlmodelc/weights/weight.bin", 3_949_896_320),
+        ("f16/vocab.json", 322_131),
+    ]
+
+    private static func isKeptByCohere(_ path: String, subdirectory: String) -> Bool {
+        var prefix = ""
+        for component in path.split(separator: "/") {
+            prefix = prefix.isEmpty ? String(component) : prefix + "/" + component
+            if CohereTranscribeModels.shouldSkipRemotePath(prefix, subdirectory: subdirectory) { return false }
+        }
+        return true
+    }
+
+    @Test func cohereLabelsMatchTheirTrimmedDownloads() {
+        let nano = CohereTranscribeModels.nanoModelId
+        let large = CohereTranscribeModels.largeModelId
+        Self.expectLabel(CohereTranscribeModels.nanoSizeDescription, matches: CohereTranscribeModels.downloadBytes(for: nano), "Cohere Transcribe 2 Nano")
+        Self.expectLabel(CohereTranscribeModels.largeSizeDescription, matches: CohereTranscribeModels.downloadBytes(for: large), "Cohere Transcribe 2")
+        #expect(CohereTranscribeModels.sizeDescription(for: nano) == CohereTranscribeModels.nanoSizeDescription)
+        #expect(CohereTranscribeModels.sizeDescription(for: large) == CohereTranscribeModels.largeSizeDescription)
+    }
+
+    @Test func cohereFilterKeepsExactlyTheBytesTheRegistryClaims() {
+        for (files, subdirectory, id) in [
+            (Self.cohereNanoFiles, "q8", CohereTranscribeModels.nanoModelId),
+            (Self.cohereLargeFiles, "f16", CohereTranscribeModels.largeModelId),
+        ] {
+            let kept = files.filter { Self.isKeptByCohere($0.path, subdirectory: subdirectory) }
+            #expect(kept.count == 11, "\(id): kept \(kept.count) files")
+            #expect(kept.reduce(Int64(0)) { $0 + $1.bytes } == CohereTranscribeModels.downloadBytes(for: id), "\(id)")
+            // Only the `x * x` exports and the vocabulary (FluidAudio #1242).
+            #expect(!kept.contains { $0.path.contains("/cohere_encoder.mlmodelc/") }, "\(id): kept the pow encoder")
+            #expect(!kept.contains { $0.path.contains("/cohere_decoder_cache_external_v3.mlmodelc/") }, "\(id): kept the pow decoder")
+        }
+        #expect(CohereTranscribeModels.downloadBytes(for: CohereTranscribeModels.nanoModelId) == 529_766_194)
+        #expect(CohereTranscribeModels.downloadBytes(for: CohereTranscribeModels.largeModelId) == 4_255_118_489)
+    }
+
     // MARK: - Nemotron
 
     @Test func nemotronLabelsMatchTheirDownloads() {
@@ -258,6 +346,7 @@ struct LocalModelRegistryVectorTests {
         case .sherpaNemotron: return "sherpaNemotron"
         case .fluidAudio: return "fluidAudio"
         case .llamaGguf: return "llamaGguf"
+        case .sherpaCohere: return "sherpaCohere"
         }
     }
 
@@ -346,5 +435,18 @@ struct LocalModelRegistryVectorTests {
         let qwen = try #require(rows.first { $0.id == Qwen3AsrModelManager.Constants.modelId })
         #expect(qwen.engine == "fluidAudio")
         #expect(Qwen3AsrModelManager.Constants.downloadBytes == Int64(qwen.totalBytes))
+
+        // Cohere Transcribe 2: FluidAudio's CoreML exports, sized by the trimmed download.
+        for (id, repo) in [
+            (CohereTranscribeModels.nanoModelId, "FluidInference/cohere-transcribe-2.0-nano-coreml"),
+            (CohereTranscribeModels.largeModelId, "FluidInference/cohere-transcribe-2.0-coreml"),
+        ] {
+            let row = try #require(rows.first { $0.id == id }, "\(id) is not a macOS registry row")
+            #expect(row.engine == "fluidAudio", "\(id)")
+            #expect(row.layout == "huggingFaceTree", "\(id)")
+            #expect(row.repo == repo, "\(id)")
+            #expect(row.files.isEmpty, "\(id)")
+            #expect(CohereTranscribeModels.downloadBytes(for: id) == Int64(row.totalBytes), "\(id)")
+        }
     }
 }

@@ -20,7 +20,16 @@ public enum ParakeetEngine
     /// (incl. Japanese), CPU-only. Same flat 4-file layout as Parakeet; language is
     /// selected at decode time via the daemon's per-stream prompt mechanism.
     /// </summary>
-    NemotronMl
+    NemotronMl,
+
+    /// <summary>
+    /// Cohere Transcribe 2.0 — offline encoder/decoder (sherpa-onnx
+    /// <c>cohere_transcribe</c>, &gt;= 1.13.8), CPU-only. Flat files: encoder and decoder
+    /// ONNX, each with an external <c>.onnx.data</c> weights file, plus tokens.txt.
+    /// No language detection: the daemon takes one of 14 codes (English for auto) and
+    /// decodes in pause-bounded pieces of at most 30 s.
+    /// </summary>
+    CohereTranscribe
 }
 
 /// <summary>
@@ -122,14 +131,18 @@ public class ParakeetModelInfo
     {
         ParakeetEngine.Qwen3 => "Qwen3 ASR",
         ParakeetEngine.NemotronMl => "Nemotron",
+        ParakeetEngine.CohereTranscribe => "Cohere",
         _ => "Parakeet"
     };
 
     /// <summary>
-    /// Provider asset used by Model Library rows. Qwen3 and Nemotron share the
-    /// local Parakeet daemon icon until dedicated brand marks are added.
+    /// Provider asset used by Model Library rows. Cohere Transcribe has its own
+    /// mark; Qwen3 and Nemotron share the local Parakeet daemon icon until
+    /// dedicated brand marks are added.
     /// </summary>
-    public string ProviderAssetName => "providerParakeet";
+    public string ProviderAssetName => Engine == ParakeetEngine.CohereTranscribe
+        ? "providerCohere"
+        : "providerParakeet";
 
     /// <summary>
     /// The value passed to the daemon's <c>--engine</c> flag.
@@ -138,6 +151,7 @@ public class ParakeetModelInfo
     {
         ParakeetEngine.Qwen3 => "qwen3",
         ParakeetEngine.NemotronMl => "nemotron_ml",
+        ParakeetEngine.CohereTranscribe => "cohere_transcribe",
         _ => "nemo_transducer"
     };
 
@@ -195,6 +209,78 @@ public class ParakeetModelInfo
     public override string ToString() => $"{DisplayName} ({Size})";
 
     /// <summary>
+    /// The oldest sherpa-onnx with the <c>cohere_transcribe</c> recognizer; the exports
+    /// also need its ONNX Runtime to read opset 23.
+    /// </summary>
+    internal static readonly Version MinimumCohereSherpaVersion = new(1, 13, 8);
+
+    /// <summary>
+    /// Whether the packaged daemon can load this model. Only Cohere Transcribe has a
+    /// floor: the daemon binaries under <c>Resources/parakeet-engine</c> are committed,
+    /// and a build whose binaries predate sherpa-onnx 1.13.8 would offer a model its
+    /// daemon refuses (<c>Unknown --engine value</c>). <paramref name="sherpaProductVersion"/>
+    /// is <see cref="PackagedSherpaVersion"/> ("1.13.3", "2.0.4"); null means unknown.
+    /// </summary>
+    public bool IsSupportedByEngine(string? sherpaProductVersion) =>
+        Engine != ParakeetEngine.CohereTranscribe || IsAtLeast(sherpaProductVersion, MinimumCohereSherpaVersion);
+
+    internal static bool IsAtLeast(string? productVersion, Version minimum)
+    {
+        var text = productVersion?.Trim() ?? "";
+        var end = 0;
+        while (end < text.Length && (char.IsDigit(text[end]) || text[end] == '.')) end++;
+        return Version.TryParse(text[..end].TrimEnd('.'), out var version) && version >= minimum;
+    }
+
+    /// <summary>
+    /// The sherpa-onnx version of <c>parakeet-engine/sherpa-onnx-c-api.dll</c> beside the
+    /// app, or null when the file is missing or carries none. Read once.
+    /// </summary>
+    public static string? PackagedSherpaVersion => PackagedSherpaVersionLazy.Value;
+
+    private static readonly Lazy<string?> PackagedSherpaVersionLazy = new(() =>
+    {
+        try
+        {
+            var path = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "parakeet-engine", "sherpa-onnx-c-api.dll");
+            return System.IO.File.Exists(path) ? ReadSherpaVersion(System.IO.File.ReadAllBytes(path)) : null;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    });
+
+    /// <summary>
+    /// The version string a sherpa-onnx C API DLL returns from
+    /// <c>SherpaOnnxGetVersionStr</c>, read from the file instead of loading it into the
+    /// app's process. Neither the source build nor the NuGet build carries a Win32
+    /// version resource, but both hold that string as a NUL-terminated ASCII literal and
+    /// no other "major.minor.patch" literal ("1.13.3" in the binaries before this
+    /// change, "2.0.4" in the NuGet 2.0.4 runtime). The highest such literal wins; null
+    /// when there is none.
+    /// </summary>
+    internal static string? ReadSherpaVersion(byte[] dll)
+    {
+        Version? best = null;
+        var start = 0;
+        for (var i = 0; i <= dll.Length; i++)
+        {
+            if (i < dll.Length && dll[i] != 0) continue;
+            var length = i - start;
+            if (length is >= 5 and <= 11)
+            {
+                var text = System.Text.Encoding.ASCII.GetString(dll, start, length);
+                if (System.Text.RegularExpressions.Regex.IsMatch(text, @"^\d{1,3}\.\d{1,3}\.\d{1,3}$")
+                    && Version.TryParse(text, out var version) && (best is null || version > best))
+                    best = version;
+            }
+            start = i + 1;
+        }
+        return best?.ToString(3);
+    }
+
+    /// <summary>
     /// A catalog row. The engine, repo, revision, flat file list and exact sizes come from
     /// the shared local model registry. A tree download (Qwen3) has no file list there;
     /// <paramref name="treeFileNames"/> are its representative top-level artifacts, for
@@ -214,6 +300,7 @@ public class ParakeetModelInfo
             PortableLocalEngine.SherpaTransducer => ParakeetEngine.NemoTransducer,
             PortableLocalEngine.SherpaQwen3 => ParakeetEngine.Qwen3,
             PortableLocalEngine.SherpaNemotron => ParakeetEngine.NemotronMl,
+            PortableLocalEngine.SherpaCohere => ParakeetEngine.CohereTranscribe,
             _ => throw new InvalidOperationException($"'{id}' is not a sherpa-onnx model ({download.Engine})."),
         };
         var flat = download.Layout == PortableLocalLayout.FixedFiles;
@@ -326,6 +413,24 @@ public class ParakeetModelInfo
             supportedLanguages:
             [
                 "en", "ja"
+            ]),
+
+        // Cohere Transcribe 2.0 Nano (450M, int8) — on-device multilingual ASR in 14
+        // languages, CPU-only, through --engine cohere_transcribe. Flat files with exact
+        // sizes, pinned to a commit in the registry. The export uses ONNX opset 23, so
+        // the daemon must be built on sherpa-onnx >= 1.13.8 (both daemons pin 2.0.4).
+        // The 2B (cohere-transcribe-2.0, "Transcribe 2") is one more Registry row here
+        // once the registry holds a working export; nothing else in this head changes.
+        Registry(
+            id: "cohere-transcribe-2.0-nano",
+            displayName: "Transcribe 2 Nano",
+            size: "518 MB",
+            isEnglishOnly: false,
+            supportedLanguages:
+            [
+                // The 14 languages the model decodes. It cannot detect one: the
+                // daemon uses English for a mode set to auto or to any other code.
+                "ar", "de", "el", "en", "es", "fr", "it", "ja", "ko", "nl", "pl", "pt", "vi", "zh"
             ])
     ];
 }

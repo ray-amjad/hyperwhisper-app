@@ -199,7 +199,13 @@ enum TranscribeEngineMapping {
         case .whisperLocal:
             mode.model = localModel ?? "base"
         case .parakeet:
-            mode.model = ParakeetModelManager.Constants.modelIdForSelection(localModel)
+            // Cohere Transcribe 2 is a model of the `parakeet` engine on the
+            // Local API, as on Windows and Linux.
+            if let localModel, let cohereModelId = CohereTranscribeModels.canonicalModelId(for: localModel) {
+                mode.model = cohereModelId
+            } else {
+                mode.model = ParakeetModelManager.Constants.modelIdForSelection(localModel)
+            }
         // The four `nemotron*` spellings are now `EngineId::Nemotron` in the
         // shared table; `NemotronModelManager.Constants.engineAliases` stays as
         // the pin that the two lists still agree
@@ -343,6 +349,8 @@ enum TranscribeEngineMapping {
                 throw APIInputError.whisperModelNotLocal(trimmedModel)
             }
         case .parakeet?:
+            // A Cohere Transcribe 2 id is a `parakeet` model, as in `resolveProvider`.
+            if let model, CohereTranscribeModels.canonicalModelId(for: model) != nil { return }
             // The same two calls, in the same order, as `resolveProvider`.
             let requestedModelId = ParakeetModelManager.Constants.modelIdForSelection(model)
             if ParakeetModelManager.Constants.canonicalModelId(for: requestedModelId) == nil {
@@ -415,6 +423,8 @@ enum TranscribeEngineMapping {
             return mode.cloudProvider ?? "cloud"
         }
         if modelString.hasPrefix("parakeet-tdt-") { return "parakeet" }
+        // Cohere Transcribe 2 answers `parakeet`, its Local API engine on every platform.
+        if CohereTranscribeModels.isCohereModel(modelString) { return "parakeet" }
         if modelString.hasPrefix("nemotron-asr-3.5-") { return "nemotron" }
         if modelString == "apple-speech-analyzer" { return "appleSpeech" }
         if modelString == Qwen3AsrModelManager.Constants.modelId { return "qwen3Asr" }

@@ -36,6 +36,7 @@ public static class ProviderAssets
         "providerApple",
         "providerAssemblyAI",
         "providerCerebras",
+        "providerCohere",
         "providerDeepgram",
         "providerElevenLabs",
         "providerGemini",

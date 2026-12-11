@@ -97,6 +97,12 @@ struct TranscriptionModelCatalog {
             )
         }
 
+        // "Cohere Transcribe 2 Nano": the model name carries no company prefix
+        // (catalog style rule), so single-line surfaces get the brand.
+        if let cohereName = CohereTranscribeModels.displayName(for: id), CohereTranscribeModels.canonicalModelId(for: id) == id {
+            return Self.branded(id: id, baseName: cohereName, providerName: CohereTranscribeModels.providerName)
+        }
+
         // Unknown id — surface it verbatim rather than inventing a name.
         return TranscriptionModelDescriptor(
             id: id, baseName: id, providerName: nil, isCloud: false, displayName: id

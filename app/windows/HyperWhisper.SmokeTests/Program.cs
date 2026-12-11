@@ -2960,6 +2960,7 @@ internal static class Program
                 var parakeet = new ParakeetDaemonLaunchPlan.EngineSelection("parakeet-v2", "nemo_transducer", false, false);
                 var qwen3 = new ParakeetDaemonLaunchPlan.EngineSelection("qwen3-asr", "qwen3", true, false);
                 var nemotron = new ParakeetDaemonLaunchPlan.EngineSelection("nemotron", "nemotron_ml", false, true);
+                var cohere = new ParakeetDaemonLaunchPlan.EngineSelection("cohere-transcribe-2.0-nano", "cohere_transcribe", false, false, IsCohere: true);
 
                 var rtx = ParakeetDaemonLaunchPlan.ResolveDevice(Gpu("NVIDIA GeForce RTX 4060", 0xb5cf), parakeet, isX64: true);
                 Assert(rtx.ProviderArg == null && rtx.DmlAdapterLuid == 0xb5cf, "discrete NVIDIA → its LUID");
@@ -2984,7 +2985,7 @@ internal static class Program
 
                 var arm = ParakeetDaemonLaunchPlan.ResolveDevice(Gpu("NVIDIA GeForce RTX 4060", 0xb5cf), parakeet, isX64: false);
                 Assert(arm.ProviderArg == null && arm.DmlAdapterLuid == null, "ARM64 → daemon default");
-                foreach (var engine in new[] { qwen3, nemotron })
+                foreach (var engine in new[] { qwen3, nemotron, cohere })
                 {
                     var other = ParakeetDaemonLaunchPlan.ResolveDevice(Gpu("NVIDIA GeForce RTX 4060", 0xb5cf), engine, isX64: true);
                     Assert(other.ProviderArg == null && other.DmlAdapterLuid == null, $"{engine.EngineArg} → daemon default");
@@ -4500,6 +4501,7 @@ internal static class Program
                     {
                         "sherpaQwen3" => ParakeetEngine.Qwen3,
                         "sherpaNemotron" => ParakeetEngine.NemotronMl,
+                        "sherpaCohere" => ParakeetEngine.CohereTranscribe,
                         _ => ParakeetEngine.NemoTransducer,
                     };
                     Assert(model.Engine == expectedEngine, $"{model.Id}: engine");
@@ -7951,6 +7953,53 @@ internal static class Program
                 {
                     try { Directory.Delete(dir, recursive: true); } catch { /* best effort */ }
                 }
+            });
+
+            Run("Cohere Transcribe 2.0 Nano is a CPU cohere_transcribe daemon model with 14 languages", () =>
+            {
+                var nano = ParakeetModelInfo.AllModels.Single(m => m.Id == "cohere-transcribe-2.0-nano");
+                Assert(nano.Engine == ParakeetEngine.CohereTranscribe, "engine");
+                Assert(nano.DaemonEngineArg == "cohere_transcribe", "--engine value");
+                Assert(nano.ProviderDisplayName == "Cohere", "provider label");
+                Assert(nano.ProviderAssetName == "providerCohere" && ProviderAssets.Exists(nano.ProviderAssetName),
+                    "the Cohere row draws Cohere's shipped mark, not a blank tile or the NVIDIA one");
+                Assert(ParakeetModelInfo.AllModels.Where(m => m.Engine != ParakeetEngine.CohereTranscribe)
+                    .All(m => m.ProviderAssetName == "providerParakeet"), "the other daemon models keep the Parakeet mark");
+                Assert(nano.DisplayName == "Transcribe 2 Nano", "name (no company prefix)");
+                Assert(!nano.IsHuggingFaceTreeDownload, "a flat, size-pinned download");
+                Assert(nano.OnnxFileNames.SequenceEqual(new[] { "encoder.onnx", "encoder.onnx.data", "decoder.onnx", "decoder.onnx.data", "tokens.txt" }), "files");
+                Assert(nano.SupportedLanguages.OrderBy(c => c, StringComparer.Ordinal).SequenceEqual(
+                    new[] { "ar", "de", "el", "en", "es", "fr", "it", "ja", "ko", "nl", "pl", "pt", "vi", "zh" }), "the 14 languages");
+                // Ids match exactly, never by prefix: the 2B id must not pick the Nano row.
+                Assert(ParakeetModelInfo.AllModels.All(m => m.Id != "cohere-transcribe-2.0" || m.Engine == ParakeetEngine.CohereTranscribe), "2B row engine");
+                var selection = ParakeetDaemonLaunchPlan.ResolveEngine(@"C:\m\cohere-transcribe-2.0-nano");
+                Assert(selection.IsCohere && !selection.IsQwen3 && !selection.IsOnline && selection.EngineArg == "cohere_transcribe", "ResolveEngine");
+                Assert(!ParakeetDaemonLaunchPlan.ResolveEngine(@"C:\m\cohere-transcribe-2.0-nan").IsCohere, "a prefix is not an id");
+                var paths = new ParakeetDaemonLaunchPlan.DaemonPaths(@"C:\app\parakeet-engine\parakeet-engine.exe", @"C:\app\parakeet-engine\silero_vad.onnx");
+                var device = ParakeetDaemonLaunchPlan.ResolveDevice(null, selection, isX64: true);
+                var spec = ParakeetDaemonLaunchPlan.Build(paths, @"C:\m\cohere-transcribe-2.0-nano", null, selection, device);
+                var args = spec.StartInfo.ArgumentList.ToList();
+                Assert(args[args.IndexOf("--engine") + 1] == "cohere_transcribe", "Build passes --engine cohere_transcribe");
+                Assert(args[args.IndexOf("--language") + 1] == "auto" && spec.SupportsLanguageHint, "auto reaches the daemon, which maps it to English");
+                Assert(!args.Contains("--provider") && !args.Contains("--dml-adapter-luid"), "CPU engine: no device flags");
+                Assert(ParakeetDaemonLaunchPlan.Build(paths, @"C:\m\cohere-transcribe-2.0-nano", "ja", selection, device)
+                    .StartInfo.ArgumentList.SkipWhile(a => a != "--language").Skip(1).First() == "ja", "a mode language reaches the daemon");
+
+                // A build whose committed daemon predates sherpa-onnx 1.13.8 must not offer it.
+                Assert(!nano.IsSupportedByEngine("1.13.3") && !nano.IsSupportedByEngine(null) && !nano.IsSupportedByEngine(""),
+                    "an engine older than 1.13.8 (or unknown) offered Cohere");
+                Assert(nano.IsSupportedByEngine("1.13.8") && nano.IsSupportedByEngine("2.0.4") && nano.IsSupportedByEngine("2.0.4+abc"),
+                    "a 1.13.8+ engine refused Cohere");
+                Assert(ParakeetModelInfo.AllModels.Where(m => m.Engine != ParakeetEngine.CohereTranscribe)
+                    .All(m => m.IsSupportedByEngine("1.13.3") && m.IsSupportedByEngine(null)), "the floor reached an older engine's model");
+                static byte[] Dll(params string[] literals) =>
+                    literals.SelectMany(s => System.Text.Encoding.ASCII.GetBytes(s).Append((byte)0)).Prepend((byte)0).ToArray();
+                Assert(ParakeetModelInfo.ReadSherpaVersion(Dll("MZ", "OfflineCohereTranscribeModelConfig(", "2.0.4", "x.y")) == "2.0.4", "version literal not read");
+                Assert(ParakeetModelInfo.ReadSherpaVersion(Dll("1.13.3", "v2.0.4", "1.2.3.4")) == "1.13.3", "a prefixed or 4-part literal counted");
+                Assert(ParakeetModelInfo.ReadSherpaVersion(Dll("none here")) is null, "a DLL without a version literal yielded one");
+                // The daemon that ships in this build: run against the real file when it is present.
+                var shipped = ParakeetModelInfo.PackagedSherpaVersion;
+                Assert(shipped is null || Version.TryParse(shipped, out _), $"unreadable packaged sherpa version '{shipped}'");
             });
 
             Run("Parakeet catalog pins the exact size of every file of every flat model (#1598)", () =>
@@ -14179,6 +14228,26 @@ internal static class Program
                     $"the HyperWhisper Cloud sentinel is named '{sentinel?.DisplayName}'");
                 Assert(!CloudTranscriptionModels.All.Any(m => m.DisplayNameOverride != null),
                     "a real model set DisplayNameOverride - names belong in the catalog");
+            });
+
+            Run("the Mode editor's daemon vocabulary notice names Parakeet only for Parakeet-daemon models that are not Cohere", () =>
+            {
+                // Cohere Transcribe runs on the Parakeet daemon but is not a Parakeet
+                // model: it said "not supported with Parakeet models" (PR #3182 e2e).
+                foreach (var model in ParakeetModelInfo.AllModels)
+                {
+                    var expected = model.Engine == ParakeetEngine.CohereTranscribe
+                        ? "mode.editor.warning.vocabularyUnsupported"
+                        : "mode.editor.warning.vocabularyUnsupported.parakeet";
+                    Assert(ModeEditorWindow.DaemonVocabularyWarningKey(model.Id) == expected,
+                        $"{model.Id}: expected the {expected} notice");
+                }
+                Assert(ModeEditorWindow.DaemonVocabularyWarningKey("cohere-transcribe-2.0-nano") == "mode.editor.warning.vocabularyUnsupported",
+                    "Cohere Transcribe 2 Nano must get the provider-neutral notice");
+                Assert(ModeEditorWindow.DaemonVocabularyWarningKey("parakeet-v3") == "mode.editor.warning.vocabularyUnsupported.parakeet",
+                    "Parakeet v3 keeps the Parakeet notice");
+                Assert(ModeEditorWindow.DaemonVocabularyWarningKey(null) == "mode.editor.warning.vocabularyUnsupported.parakeet",
+                    "an unknown daemon model keeps the Parakeet notice it always had");
             });
 
             Run("the Mode editor's BYOK vocabulary warning reads the shared catalog", () =>

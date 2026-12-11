@@ -3,6 +3,7 @@
 // second global `Program` that shadows it — `Program.IsNoSpaceLanguage` then
 // fails to resolve (CS0436 + CS0117). A named entry point keeps the daemon's
 // type reachable.
+using HyperWhisper.SharedCore;
 using NAudio.Wave;
 
 internal static class DaemonTests
@@ -28,6 +29,13 @@ internal static class DaemonTests
             ("the fold carries a partial frame across reads", MonoFoldCarriesPartialFrame),
             ("a WAV whose data ends mid-frame decodes its whole frames", WavEndingMidFrame),
             ("a header rate outside 4-768 kHz is refused before resampling", OutOfRangeRateRefused),
+            ("--engine cohere_transcribe is accepted", CohereEngineArgument),
+            ("Cohere gets one of its 14 languages, English for auto or any other", CohereLanguageFallback),
+            ("Cohere takes a language name as well as a code", CohereLanguageNames),
+            ("the C++ daemon's Cohere names are the shared catalog's", () => CohereCppLanguageTable()),
+            ("Cohere audio is cut into pieces of at most 30 s, in the quietest spot", CohereChunking),
+            ("Cohere decodes VAD speech in pause-bounded groups of at most 30 s", CohereVadGrouping),
+            ("Cohere skips near-silent audio of any length, one piece or many", CohereSilenceGate),
         };
 
         var failures = 0;
@@ -168,6 +176,137 @@ internal static class DaemonTests
         Equal("これはテスト", EngineSession.JoinSegments("en", "", new[] { "これは", "テスト" }));
         Equal("これはテスト", EngineSession.JoinSegments("auto", "", new[] { "これは", " ", "テスト" }));
         Equal("hello world", EngineSession.JoinSegments("en", null, new[] { "hello", "world" }));
+    }
+
+    private static void CohereEngineArgument()
+    {
+        var options = DaemonOptions.Parse(["--model", "m", "--engine", "cohere_transcribe", "--language", "de"]);
+        Equal("cohere_transcribe", options!.Engine);
+        Equal("de", options.Language);
+        True(DaemonOptions.Parse(["--model", "m", "--engine", "cohere"]) == null, "only the exact engine name is accepted");
+    }
+
+    private static void CohereLanguageFallback()
+    {
+        Equal(14, Program.CohereLanguages.Length);
+        foreach (var code in Program.CohereLanguages) Equal(code, Program.CohereLanguage(code));
+        Equal("ja", Program.CohereLanguage(" JA "));
+        Equal("pt", Program.CohereLanguage("pt-BR"));
+        Equal("zh", Program.CohereLanguage("zh-Hant"));
+        Equal("zh", Program.CohereLanguage("zh_TW"));
+        Equal("en", Program.CohereLanguage("auto"));
+        Equal("en", Program.CohereLanguage(""));
+        Equal("en", Program.CohereLanguage(null));
+        Equal("en", Program.CohereLanguage("ru"));
+        Equal("en", Program.CohereLanguage("yue"));
+    }
+
+    private static void CohereLanguageNames()
+    {
+        // Every name the shared catalog gives one of the 14 codes, as typed and as the
+        // Linux host passes it (lower-cased).
+        foreach (var code in Program.CohereLanguages)
+        {
+            var name = SharedCoreBridge.LanguageInfo(code)?.DisplayName
+                ?? throw new InvalidOperationException($"the catalog has no name for {code}");
+            Equal(code, Program.CohereLanguage(name));
+            Equal(code, Program.CohereLanguage(name.ToLowerInvariant()));
+            Equal(code, Program.CohereLanguage($"  {name.ToUpperInvariant()} "));
+        }
+        Equal("ja", Program.CohereLanguage("japanese"));
+        Equal("de", Program.CohereLanguage("german"));
+        Equal("el", Program.CohereLanguage("greek"));
+        Equal("nl", Program.CohereLanguage("dutch"));
+        Equal("vi", Program.CohereLanguage("vietnamese"));
+        // Regional rows of the catalog use their base code.
+        Equal("pt", Program.CohereLanguage("portuguese (brazil)"));
+        Equal("zh", Program.CohereLanguage("Chinese (Traditional, Taiwan)"));
+        // A language the model does not speak, by name, still falls back to English,
+        // as do "auto"'s catalog name and a name nobody catalogues.
+        Equal("en", Program.CohereLanguage("russian"));
+        Equal("en", Program.CohereLanguage("cantonese"));
+        Equal("en", Program.CohereLanguage("automatic"));
+        Equal("en", Program.CohereLanguage("klingon"));
+    }
+
+    private static void CohereCppLanguageTable([System.Runtime.CompilerServices.CallerFilePath] string testFile = "")
+    {
+        // tools/parakeet-engine/main.cpp does not link the shared core, so it carries the 14
+        // names itself. Pin them to the catalog the managed daemon reads.
+        var mainCpp = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(testFile)!, "..", "parakeet-engine", "main.cpp"));
+        var source = File.ReadAllText(mainCpp);
+        var start = source.IndexOf("kCohereLanguages[][2] = {", StringComparison.Ordinal);
+        True(start >= 0, $"kCohereLanguages not found in {mainCpp}");
+        var body = source[start..source.IndexOf("};", start, StringComparison.Ordinal)];
+        var rows = System.Text.RegularExpressions.Regex.Matches(body, "\\{\"([a-z]+)\", \"([^\"]+)\"\\}")
+            .Select(match => (Code: match.Groups[1].Value, Name: match.Groups[2].Value))
+            .ToArray();
+        Equal(string.Join(",", Program.CohereLanguages), string.Join(",", rows.Select(row => row.Code)));
+        foreach (var (code, name) in rows)
+            Equal(SharedCoreBridge.LanguageInfo(code)?.DisplayName, name);
+    }
+
+    private static void CohereVadGrouping()
+    {
+        const int s = Program.TargetSampleRate;
+        // Five 5 s utterances 2 s apart (0-5, 7-12, ... 28-33): the first four fit in
+        // 26 s and the fifth would make 33 s, so it opens a second group.
+        var spans = Enumerable.Range(0, 5).Select(i => (i * 7 * s, 5 * s)).ToList();
+        var groups = Program.GroupSpeechForCohere(spans, Program.CohereMaxChunkSamples);
+        Equal(2, groups.Count);
+        Equal((0, 26 * s), groups[0]);
+        Equal((28 * s, 5 * s), groups[1]);
+        // One 40 s span stays one group (SplitForCohere cuts it), and nothing is dropped.
+        var one = Program.GroupSpeechForCohere([(3 * s, 40 * s)], Program.CohereMaxChunkSamples);
+        Equal((3 * s, 40 * s), one.Single());
+        Equal(0, Program.GroupSpeechForCohere([], Program.CohereMaxChunkSamples).Count);
+    }
+
+    private static void CohereChunking()
+    {
+        const int rate = Program.TargetSampleRate;
+        // 30 s or less: one piece, untouched.
+        Equal(1, Program.SplitForCohere(new float[30 * rate]).Count);
+        // 55 s of tone with a 0.5 s pause at 27 s: the first cut lands in the pause.
+        var samples = new float[55 * rate];
+        for (var i = 0; i < samples.Length; i++) samples[i] = 0.3f * MathF.Sin(i * 0.05f);
+        for (var i = 27 * rate; i < 27 * rate + rate / 2; i++) samples[i] = 0;
+        var pieces = Program.SplitForCohere(samples);
+        Equal(2, pieces.Count);
+        Equal(samples.Length, pieces.Sum(piece => piece.Length));
+        True(pieces[0].Length > 27 * rate && pieces[0].Length < 27 * rate + rate / 2, $"first cut at {pieces[0].Length / (double)rate:F2} s");
+        // 95 s with no pause: every piece is at most 30 s and nothing is lost.
+        var loud = new float[95 * rate];
+        for (var i = 0; i < loud.Length; i++) loud[i] = 0.3f * MathF.Sin(i * 0.05f);
+        var cuts = Program.SplitForCohere(loud);
+        True(cuts.All(piece => piece.Length <= Program.CohereMaxChunkSamples), "a piece is longer than 30 s");
+        Equal(loud.Length, cuts.Sum(piece => piece.Length));
+    }
+
+    // Codex review of #3182: with no VAD, a clip of 30 s or less is one piece, and that
+    // piece used to reach the decoder without the RMS gate, so Cohere could invent text
+    // for a silent clip. The decoder here "hallucinates" on anything it is given.
+    private static void CohereSilenceGate()
+    {
+        const int rate = Program.TargetSampleRate;
+        var calls = 0;
+        string Hallucinate(float[] piece) { calls++; return "Thank you."; }
+        string Join(List<string> parts) => string.Join(" ", parts);
+
+        foreach (var seconds in new[] { 2, 30, 70 })
+        {
+            var hiss = new float[seconds * rate];
+            for (var i = 0; i < hiss.Length; i++) hiss[i] = 1e-4f * MathF.Sin(i * 0.05f);
+            Equal("", EngineSession.DecodeCohere(new float[seconds * rate], Hallucinate, Join));
+            Equal("", EngineSession.DecodeCohere(hiss, Hallucinate, Join));
+        }
+        Equal(0, calls);
+
+        // Speech still decodes, one piece or several.
+        var tone = new float[2 * rate];
+        for (var i = 0; i < tone.Length; i++) tone[i] = 0.3f * MathF.Sin(i * 0.05f);
+        Equal("Thank you.", EngineSession.DecodeCohere(tone, Hallucinate, Join));
+        Equal(1, calls);
     }
 
     /// <summary>

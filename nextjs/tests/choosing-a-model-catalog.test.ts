@@ -353,6 +353,7 @@ const REGISTRY_IDS: Record<
   "device:nemotron-streaming": { windows: "nemotron-3.5-ml-560ms" },
   "device:qwen3-asr": { macos: "qwen3-asr-0.6b" },
   "device:qwen3-asr-0.6b": { windows: "qwen3-asr-0.6b" },
+  "device:cohere-transcribe-2-nano": { windows: "cohere-transcribe-2.0-nano" },
   "device:apple-speech": { macos: "apple-speech-analyzer" },
 };
 
@@ -658,12 +659,30 @@ test("on-device speed and accuracy ratings match both apps' rating tables", asyn
   // above readSource. Their sizes and language sets are still guarded.
   const UNTABLED = new Set(["device:qwen3-asr", "device:apple-speech"]);
 
+  // Models no one has rated yet. Windows shows its fallback for a model missing
+  // from ParakeetRatings, so the page must carry exactly that fallback, and the
+  // table must still have no entry (a real rating then has to update the page).
+  const UNRATED_ON_WINDOWS = new Set(["device:cohere-transcribe-2-nano"]);
+  const windowsFallback = /ParakeetRatings\.TryGetValue\(model\.Id, out var r\) \? r : \(speed: (\d), accuracy: (\d)\)/.exec(
+    readSource(`${WINDOWS}/Services/ModelLibraryManager.cs`),
+  );
+  assert.ok(windowsFallback, "could not find the Windows Model Library's unrated Parakeet-family fallback");
+
   let checked = 0;
   for (const model of DEVICE_MODELS) {
     if (UNTABLED.has(model.id)) continue;
     for (const platform of model.platforms as readonly ("macos" | "windows")[]) {
       const registryId = REGISTRY_IDS[model.id]?.[platform];
       assert.ok(registryId, `no ${platform} registry id for ${model.id}`);
+      if (platform === "windows" && UNRATED_ON_WINDOWS.has(model.id)) {
+        assert.equal(ratings.windows[registryId], undefined, `${registryId} is rated now; update the page and this set`);
+        assert.deepEqual(
+          [model.speedRating, model.accuracyRating],
+          [Number(windowsFallback[1]), Number(windowsFallback[2])],
+          `${model.id} must show the Windows fallback rating`,
+        );
+        continue;
+      }
       const rating = ratings[platform][registryId];
       assert.ok(
         rating,

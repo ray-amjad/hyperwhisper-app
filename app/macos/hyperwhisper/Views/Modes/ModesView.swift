@@ -35,6 +35,7 @@ struct ModesView: View {
     @EnvironmentObject var parakeetModelManager: ParakeetModelManager
     @EnvironmentObject var qwen3AsrModelManager: Qwen3AsrModelManager
     @EnvironmentObject var nemotronModelManager: NemotronModelManager
+    @EnvironmentObject var cohereModelManager: CohereTranscribeModelManager
     @EnvironmentObject var licenseManager: LicenseManager
 
     // Fetch modes from Core Data
@@ -70,6 +71,10 @@ struct ModesView: View {
             for nemotron in nemotronModelManager.availableModels where nemotron.isDownloaded {
                 ids.append(nemotron.name)
             }
+        }
+        // Add each downloaded Cohere Transcribe 2 model (Nano and 2B download independently)
+        for modelId in CohereTranscribeModels.allModelIds where cohereModelManager.isDownloaded(modelId) {
+            ids.append(modelId)
         }
         #if canImport(Speech)
         if #available(macOS 26.0, *) {
@@ -327,6 +332,7 @@ struct ModesView: View {
         .environmentObject(ParakeetModelManager())
         .environmentObject(Qwen3AsrModelManager())
         .environmentObject(NemotronModelManager())
+        .environmentObject(CohereTranscribeModelManager())
         .environmentObject(LicenseManager())
         .frame(width: 900, height: 700)
 }

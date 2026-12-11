@@ -212,6 +212,28 @@
         "decision": "platforms disagree by design: macOS runs the FluidAudio CoreML export (a different repo and size), Windows/Linux the sherpa-onnx export. Each keeps its own (macos override)"
       },
       {
+        "id": "cohere-transcribe-2.0-nano",
+        "engine": "fluidAudio",
+        "layout": "huggingFaceTree",
+        "repo": "FluidInference/cohere-transcribe-2.0-nano-coreml",
+        "revision": "main",
+        "totalBytes": 529766194,
+        "totalBytesExact": false,
+        "files": [],
+        "decision": "new in the registry; macOS runs the FluidAudio CoreML export (macos override: engine, tree layout, repo, revision, size), not the sherpa-onnx files"
+      },
+      {
+        "id": "cohere-transcribe-2.0",
+        "engine": "fluidAudio",
+        "layout": "huggingFaceTree",
+        "repo": "FluidInference/cohere-transcribe-2.0-coreml",
+        "revision": "main",
+        "totalBytes": 4255118489,
+        "totalBytesExact": false,
+        "files": [],
+        "decision": "new in the registry; macOS runs the FluidAudio CoreML export (macos override: engine, tree layout, repo, revision, size), not the sherpa-onnx files"
+      },
+      {
         "id": "gemma-4-E2B-it-Q4_K_M.gguf",
         "engine": "llamaGguf",
         "layout": "singleFile",
@@ -619,6 +641,48 @@
           }
         ],
         "decision": "agreed (Windows head and shared-dotnet); not offered on macOS, which runs this family through FluidAudio"
+      },
+      {
+        "id": "cohere-transcribe-2.0-nano",
+        "engine": "sherpaCohere",
+        "layout": "fixedFiles",
+        "repo": "Sporer/sherpa-onnx-cohere-transcribe-2.0-nano-int8",
+        "revision": "9bff1a1247b6d156ed361deecbebbc644faeba79",
+        "totalBytes": 517940087,
+        "totalBytesExact": true,
+        "files": [
+          {
+            "path": "encoder.onnx",
+            "url": "https://huggingface.co/Sporer/sherpa-onnx-cohere-transcribe-2.0-nano-int8/resolve/9bff1a1247b6d156ed361deecbebbc644faeba79/encoder.onnx",
+            "bytes": 2434985,
+            "sha256": null
+          },
+          {
+            "path": "encoder.onnx.data",
+            "url": "https://huggingface.co/Sporer/sherpa-onnx-cohere-transcribe-2.0-nano-int8/resolve/9bff1a1247b6d156ed361deecbebbc644faeba79/encoder.onnx.data",
+            "bytes": 371791872,
+            "sha256": null
+          },
+          {
+            "path": "decoder.onnx",
+            "url": "https://huggingface.co/Sporer/sherpa-onnx-cohere-transcribe-2.0-nano-int8/resolve/9bff1a1247b6d156ed361deecbebbc644faeba79/decoder.onnx",
+            "bytes": 452998,
+            "sha256": null
+          },
+          {
+            "path": "decoder.onnx.data",
+            "url": "https://huggingface.co/Sporer/sherpa-onnx-cohere-transcribe-2.0-nano-int8/resolve/9bff1a1247b6d156ed361deecbebbc644faeba79/decoder.onnx.data",
+            "bytes": 143052800,
+            "sha256": null
+          },
+          {
+            "path": "tokens.txt",
+            "url": "https://huggingface.co/Sporer/sherpa-onnx-cohere-transcribe-2.0-nano-int8/resolve/9bff1a1247b6d156ed361deecbebbc644faeba79/tokens.txt",
+            "bytes": 207432,
+            "sha256": null
+          }
+        ],
+        "decision": "new in the registry (no earlier per-head copy to compare); Windows and Linux run it through the sherpa-onnx daemon"
       },
       {
         "id": "gemma-4-E2B-it-Q4_K_M.gguf",
@@ -1030,6 +1094,48 @@
         "decision": "agreed (Windows head and shared-dotnet); not offered on macOS, which runs this family through FluidAudio"
       },
       {
+        "id": "cohere-transcribe-2.0-nano",
+        "engine": "sherpaCohere",
+        "layout": "fixedFiles",
+        "repo": "Sporer/sherpa-onnx-cohere-transcribe-2.0-nano-int8",
+        "revision": "9bff1a1247b6d156ed361deecbebbc644faeba79",
+        "totalBytes": 517940087,
+        "totalBytesExact": true,
+        "files": [
+          {
+            "path": "encoder.onnx",
+            "url": "https://huggingface.co/Sporer/sherpa-onnx-cohere-transcribe-2.0-nano-int8/resolve/9bff1a1247b6d156ed361deecbebbc644faeba79/encoder.onnx",
+            "bytes": 2434985,
+            "sha256": null
+          },
+          {
+            "path": "encoder.onnx.data",
+            "url": "https://huggingface.co/Sporer/sherpa-onnx-cohere-transcribe-2.0-nano-int8/resolve/9bff1a1247b6d156ed361deecbebbc644faeba79/encoder.onnx.data",
+            "bytes": 371791872,
+            "sha256": null
+          },
+          {
+            "path": "decoder.onnx",
+            "url": "https://huggingface.co/Sporer/sherpa-onnx-cohere-transcribe-2.0-nano-int8/resolve/9bff1a1247b6d156ed361deecbebbc644faeba79/decoder.onnx",
+            "bytes": 452998,
+            "sha256": null
+          },
+          {
+            "path": "decoder.onnx.data",
+            "url": "https://huggingface.co/Sporer/sherpa-onnx-cohere-transcribe-2.0-nano-int8/resolve/9bff1a1247b6d156ed361deecbebbc644faeba79/decoder.onnx.data",
+            "bytes": 143052800,
+            "sha256": null
+          },
+          {
+            "path": "tokens.txt",
+            "url": "https://huggingface.co/Sporer/sherpa-onnx-cohere-transcribe-2.0-nano-int8/resolve/9bff1a1247b6d156ed361deecbebbc644faeba79/tokens.txt",
+            "bytes": 207432,
+            "sha256": null
+          }
+        ],
+        "decision": "new in the registry (no earlier per-head copy to compare); Windows and Linux run it through the sherpa-onnx daemon"
+      },
+      {
         "id": "gemma-4-E2B-it-Q4_K_M.gguf",
         "engine": "llamaGguf",
         "layout": "singleFile",
@@ -1169,6 +1275,42 @@
       "query": "TINY",
       "expectedId": null,
       "note": "ids are case-sensitive, as every native table was"
+    },
+    {
+      "platform": "linux",
+      "query": "cohere-transcribe-2.0-nano",
+      "expectedId": "cohere-transcribe-2.0-nano",
+      "note": ""
+    },
+    {
+      "platform": "windows",
+      "query": "cohere-transcribe-2.0-nano",
+      "expectedId": "cohere-transcribe-2.0-nano",
+      "note": ""
+    },
+    {
+      "platform": "macos",
+      "query": "cohere-transcribe-2.0-nano",
+      "expectedId": "cohere-transcribe-2.0-nano",
+      "note": ""
+    },
+    {
+      "platform": "macos",
+      "query": "cohere-transcribe-2.0",
+      "expectedId": "cohere-transcribe-2.0",
+      "note": ""
+    },
+    {
+      "platform": "linux",
+      "query": "cohere-transcribe-2.0-nan",
+      "expectedId": null,
+      "note": "lookups are exact, never by prefix: the Nano and the 2B ids share a prefix"
+    },
+    {
+      "platform": "macos",
+      "query": "cohere-transcribe-2.0-nan",
+      "expectedId": null,
+      "note": "lookups are exact on macOS too"
     }
   ]
 }

@@ -67,10 +67,11 @@ public sealed partial class ApplicationLocalApiBackend : ILocalApiBackend
         "tiny", "tiny.en", "base", "base.en", "small", "small.en", "medium", "medium.en",
         "large-v3-turbo", "large-v2", "large-v3",
     };
-    private static readonly HashSet<string> ParakeetModels = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "parakeet-v2", "parakeet-v3", "qwen3-asr-0.6b", "nemotron-3.5-ml-560ms",
-    };
+    // Every model the packaged sherpa-onnx daemon serves: the catalog's rows, so a new row
+    // (Cohere Transcribe 2.0 Nano, later the 2B) is a valid mode model with no edit here.
+    private static readonly HashSet<string> ParakeetModels = new(
+        HyperWhisper.ModelManagement.PortableModelCatalog.Parakeet.Select(model => model.Id),
+        StringComparer.OrdinalIgnoreCase);
     private static readonly JsonSerializerOptions WebJson = new(JsonSerializerDefaults.Web);
     private readonly ModeRepository _modes;
     private readonly HistoryRepository _history;

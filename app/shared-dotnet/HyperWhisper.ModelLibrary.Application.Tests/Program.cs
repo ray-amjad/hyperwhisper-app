@@ -43,6 +43,21 @@ try
         Assert(duplicateIds.Length == 0,
             "the library table repeats a local model id: " + string.Join(", ", duplicateIds));
 
+        // PR #3182: the Cohere row is filed under the "parakeet" runtime and drew the NVIDIA mark
+        // beside "Cohere". It takes Cohere's own logo; the Parakeet rows keep theirs.
+        var cohereRow = bundled.Items.Single(item => item.ModelId == "cohere-transcribe-2.0-nano");
+        Assert(cohereRow.ProviderName == "Cohere" && cohereRow.ProviderAssetName == "providerCohere"
+            && cohereRow.ProviderChipColor == "#F2F3F5",
+            $"the Cohere row's provider is {cohereRow.ProviderName}/{cohereRow.ProviderAssetName}/{cohereRow.ProviderChipColor}");
+        var parakeetRow = bundled.Items.Single(item => item.ModelId == "parakeet-v3");
+        Assert(parakeetRow.ProviderAssetName == "providerParakeet", "the Parakeet v3 row lost the Parakeet mark");
+        // ShippedNames is only worth anything if it is exactly the PNGs Linux links in from the
+        // Windows Assets folder (verify_onboarding.ps1 C7 checks the Windows copy of the list).
+        var providerPngs = Directory.GetFiles(ProviderAssetsDirectory(), "*.png")
+            .Select(Path.GetFileNameWithoutExtension).OrderBy(name => name, StringComparer.Ordinal);
+        Assert(providerPngs.SequenceEqual(HyperWhisper.PortableApplication.ProviderAssets.ShippedNames.OrderBy(name => name, StringComparer.Ordinal)),
+            "ProviderAssets.ShippedNames is not exactly the PNGs in app/windows/HyperWhisper/Assets/Providers");
+
         // #2203: a multi-word query matches when EVERY word matches some searched field, as on
         // macOS (#1447) and Windows (#2169). Before, the whole query had to sit in one field.
         string Found(string query)
@@ -243,6 +258,9 @@ finally
 {
     Directory.Delete(root, true);
 }
+
+static string ProviderAssetsDirectory([System.Runtime.CompilerServices.CallerFilePath] string testFile = "")
+    => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(testFile)!, "..", "..", "windows", "HyperWhisper", "Assets", "Providers"));
 
 static void Assert(bool condition, string message)
 {

@@ -19,6 +19,8 @@ public enum PortableLocalEngine
     SherpaNemotron,
     FluidAudio,
     LlamaGguf,
+    /// <summary>sherpa-onnx's offline Cohere Transcribe recognizer (<c>cohere_transcribe</c>).</summary>
+    SherpaCohere,
 }
 
 /// <summary>How a local model's files are laid out for download.</summary>
@@ -84,6 +86,7 @@ public static partial class SharedCoreBridge
             HwLocalEngine.SherpaNemotron => PortableLocalEngine.SherpaNemotron,
             HwLocalEngine.FluidAudio => PortableLocalEngine.FluidAudio,
             HwLocalEngine.LlamaGguf => PortableLocalEngine.LlamaGguf,
+            HwLocalEngine.SherpaCohere => PortableLocalEngine.SherpaCohere,
             _ => throw new ArgumentOutOfRangeException(nameof(model), model.@engine, "unknown local engine"),
         },
         model.@layout switch

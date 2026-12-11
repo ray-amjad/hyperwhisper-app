@@ -32,7 +32,7 @@ echo "Building ($CONFIG): $CSPROJ_WIN"
 #
 #   1. Clone sherpa-onnx at the pinned tag somewhere on the *Windows* drive
 #      (UNC/9P compiles are very slow), e.g. C:\src\sherpa-onnx, and check out
-#      v1.13.3 (see tools/build-sherpa-onnx.bat — it pins this).
+#      v2.0.4 (see tools/build-sherpa-onnx.bat — it pins this).
 #   2. Point SHERPA_DIR in tools/build-sherpa-onnx.bat at that clone, then run it
 #      from WSL via cmd.exe:
 #        cmd.exe /c "$(wslpath -w tools/build-sherpa-onnx.bat)"

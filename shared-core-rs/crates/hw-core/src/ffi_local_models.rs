@@ -43,6 +43,8 @@ pub enum HwLocalEngine {
     SherpaNemotron,
     FluidAudio,
     LlamaGguf,
+    /// Appended, never inserted: a UniFFI enum crosses the FFI by ordinal.
+    SherpaCohere,
 }
 
 impl From<LocalEngine> for HwLocalEngine {
@@ -54,6 +56,7 @@ impl From<LocalEngine> for HwLocalEngine {
             LocalEngine::SherpaNemotron => HwLocalEngine::SherpaNemotron,
             LocalEngine::FluidAudio => HwLocalEngine::FluidAudio,
             LocalEngine::LlamaGguf => HwLocalEngine::LlamaGguf,
+            LocalEngine::SherpaCohere => HwLocalEngine::SherpaCohere,
         }
     }
 }

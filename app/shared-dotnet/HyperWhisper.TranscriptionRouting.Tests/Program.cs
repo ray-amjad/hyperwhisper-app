@@ -18,6 +18,7 @@ try
     await TestLocalVocabularyAsync(root);
     await TestParakeetProtocolAsync(root);
     await TestParakeetCancellationAsync(root);
+    await TestCohereDaemonArgumentsAsync(root);
     TestParakeetResponseTimeoutFormula();
     TestWaveFileDuration(root);
     await TestParakeetScaledResponseTimeoutAsync(root);
@@ -518,6 +519,39 @@ static async Task TestParakeetProtocolAsync(string root)
     using var request = System.Text.Json.JsonDocument.Parse(lines[0]);
     Assert(request.RootElement.GetProperty("audio_path").GetString() == Path.GetFullPath(audio),
         "Parakeet audio path was not JSON encoded exactly");
+}
+
+// Cohere Transcribe 2.0 Nano: its five flat files make it installed, and the daemon is
+// started with the registry's engine (cohere_transcribe) and the mode's language, which
+// the daemon itself maps to English when it is auto.
+static async Task TestCohereDaemonArgumentsAsync(string root)
+{
+    var executable = Path.Combine(root, "cohere-engine");
+    await File.WriteAllBytesAsync(executable, [1]);
+    var models = Path.Combine(root, "cohere-models");
+    var modelDirectory = Path.Combine(models, "Parakeet", "cohere-transcribe-2.0-nano");
+    Directory.CreateDirectory(modelDirectory);
+    foreach (var file in new[] { "encoder.onnx", "encoder.onnx.data", "decoder.onnx", "decoder.onnx.data", "tokens.txt" })
+        await File.WriteAllBytesAsync(Path.Combine(modelDirectory, file), [1]);
+    var audio = Path.Combine(root, "cohere.wav");
+    await File.WriteAllBytesAsync(audio, [1]);
+    foreach (var (language, expected) in new[] { ("de", "de"), ("", "auto") })
+    {
+        var launcher = new RecordingLauncher(new FakeProcess(
+            "{\"status\":\"ready\",\"provider\":\"cpu\"}\n{\"text\":\"Guten Tag.\",\"duration_ms\":2}\n"));
+        using var service = new ParakeetDaemonTranscriber(
+            new StaticRuntime(executable), launcher, models,
+            timeouts: new(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1), TimeSpan.FromMilliseconds(20)));
+        var mode = new Mode { LocalEngine = "parakeet", LocalParakeetModel = "cohere-transcribe-2.0-nano", Language = language };
+        var result = await service.TranscribeAsync(audio, new TranscriptionWorkflowRequest(SelectedMode: mode));
+        Assert(result.IsSuccess && result.Text == "Guten Tag.", "the Cohere daemon reply was not mapped");
+        Assert(launcher.Request!.Arguments.SequenceEqual(new[]
+        {
+            "--model", modelDirectory,
+            "--language", expected,
+            "--engine", "cohere_transcribe",
+        }), $"Cohere daemon arguments for language '{language}' changed");
+    }
 }
 
 static async Task TestParakeetCancellationAsync(string root)

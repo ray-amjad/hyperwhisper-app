@@ -5,7 +5,8 @@
 //  Issue #1017: a failed Parakeet / Nemotron load reached Sentry as a domain
 //  and a code only, so HYPERWHISPER-Z7 / Z8 / W2 could not say WHY it failed.
 //  `LocalModelLoadFailureDetail` reads the error chain into fixed identifiers.
-//  These tests pin every FluidAudio 0.15.2 `HuggingFaceDownloadError` case,
+//  These tests pin every FluidAudio `DownloadError` case (0.15.2's
+//  `HuggingFaceDownloadError` cases plus those 0.18.6 added),
 //  the underlying-error paths, the phase box, and that no returned value ever
 //  carries the error's path, message or snippet.
 //
@@ -22,7 +23,7 @@ import FluidAudio
 struct ParakeetLoadFailureDetailTests {
 
     private typealias Detail = LocalModelLoadFailureDetail
-    private typealias HFError = DownloadUtils.HuggingFaceDownloadError
+    private typealias HFError = DownloadError
 
     /// Text that must never reach a report. The path holds a user name, like a
     /// real cache directory does.
@@ -103,6 +104,20 @@ struct ParakeetLoadFailureDetailTests {
         expectNoSecrets(in: error)
     }
 
+    /// The cases `DownloadError` has beyond 0.15.2's `HuggingFaceDownloadError`.
+    @Test func newerDownloadErrorCasesDropTheirText() {
+        let cases: [(HFError, String)] = [
+            (.invalidArtifact(path: Self.secretPath, reason: Self.secretSnippet), "invalid_artifact"),
+            (.stalled(path: Self.secretPath, window: 120), "stalled"),
+            (.networkDisabled(operation: "download(\(Self.secretPath))"), "network_disabled"),
+            (.modelMissing(repo: Self.secretMessage, missing: [Self.secretPath]), "model_missing"),
+        ]
+        for (error, slug) in cases {
+            #expect(Detail.fields(for: error) == Detail.Fields(hfErrorCase: slug))
+            expectNoSecrets(in: error)
+        }
+    }
+
     // MARK: - CoreML
 
     /// HYPERWHISPER-Z8: `com.apple.CoreML` code 0 with the cause one level down.
@@ -145,7 +160,7 @@ struct ParakeetLoadFailureDetailTests {
 
     // MARK: - Load phase
 
-    private func phase(_ phase: DownloadUtils.DownloadPhase) -> Detail.LoadPhase {
+    private func phase(_ phase: DownloadPhase) -> Detail.LoadPhase {
         Detail.LoadPhase(phase)
     }
 
@@ -167,10 +182,10 @@ struct ParakeetLoadFailureDetailTests {
     @Test func recorderKeepsOnlyTheLastPhase() {
         let recorder = LocalModelLoadPhaseRecorder()
         #expect(recorder.lastPhase == nil)
-        recorder.record(DownloadUtils.DownloadProgress(fractionCompleted: 0, phase: .listing))
-        recorder.record(DownloadUtils.DownloadProgress(
+        recorder.record(DownloadProgress(fractionCompleted: 0, phase: .listing))
+        recorder.record(DownloadProgress(
             fractionCompleted: 0.2, phase: .downloading(completedFiles: 2, totalFiles: 9)))
-        recorder.record(DownloadUtils.DownloadProgress(
+        recorder.record(DownloadProgress(
             fractionCompleted: 0.6, phase: .compiling(modelName: "Encoder.mlmodelc")))
         #expect(recorder.lastPhase == .compiling(modelSlug: "encoder"))
     }

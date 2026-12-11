@@ -76,7 +76,7 @@ public partial class ParakeetTranscriptionService
     /// Single source of truth for the previously copy-pasted call-site checks.
     ///
     /// - Not ready, or a different model → reload.
-    /// - Language-hint engines (Nemotron online, Qwen3) take the language at
+    /// - Language-hint engines (Nemotron online, Qwen3, Cohere) take the language at
     ///   spawn → reload on any normalized-language change.
     /// - Parakeet TDT auto-detects language; its spawn hint only picks the
     ///   segment join → reload only when the join CLASS changes
@@ -99,7 +99,7 @@ public partial class ParakeetTranscriptionService
         var requested = NormalizeLanguage(requestedLanguage);
         var loaded = NormalizeLanguage(_lastLanguage);
 
-        if (_isOnline || _isQwen3)
+        if (_isOnline || _isQwen3 || _isCohere)
         {
             return !string.Equals(requested, loaded, StringComparison.Ordinal);
         }

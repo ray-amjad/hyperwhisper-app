@@ -418,6 +418,73 @@
       ]
     },
     {
+      "id": "cohere-transcribe-2.0-nano",
+      "engine": "sherpaCohere",
+      "layout": "fixedFiles",
+      "platforms": [
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "repo": "Sporer/sherpa-onnx-cohere-transcribe-2.0-nano-int8",
+      "revision": "9bff1a1247b6d156ed361deecbebbc644faeba79",
+      "totalBytes": 517940087,
+      "totalBytesExact": true,
+      "files": [
+        {
+          "path": "encoder.onnx",
+          "bytes": 2434985
+        },
+        {
+          "path": "encoder.onnx.data",
+          "bytes": 371791872
+        },
+        {
+          "path": "decoder.onnx",
+          "bytes": 452998
+        },
+        {
+          "path": "decoder.onnx.data",
+          "bytes": 143052800
+        },
+        {
+          "path": "tokens.txt",
+          "bytes": 207432
+        }
+      ],
+      "platformOverrides": {
+        "macos": {
+          "engine": "fluidAudio",
+          "layout": "huggingFaceTree",
+          "repo": "FluidInference/cohere-transcribe-2.0-nano-coreml",
+          "revision": "main",
+          "totalBytes": 529766194
+        }
+      }
+    },
+    {
+      "id": "cohere-transcribe-2.0",
+      "engine": "sherpaCohere",
+      "layout": "huggingFaceTree",
+      "platforms": [
+        "macos"
+      ],
+      "repo": "FluidInference/cohere-transcribe-2.0-coreml",
+      "revision": "main",
+      "totalBytes": 4255118489,
+      "totalBytesExact": false,
+      "files": [],
+      "platformOverrides": {
+        "macos": {
+          "engine": "fluidAudio",
+          "layout": "huggingFaceTree",
+          "repo": "FluidInference/cohere-transcribe-2.0-coreml",
+          "revision": "main",
+          "totalBytes": 4255118489
+        }
+      }
+    },
+    {
       "id": "gemma-4-E2B-it-Q4_K_M.gguf",
       "engine": "llamaGguf",
       "layout": "singleFile",

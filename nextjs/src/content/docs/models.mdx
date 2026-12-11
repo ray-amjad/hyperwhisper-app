@@ -27,6 +27,7 @@ Sizes, languages, and platform notes below are the ones this documentation alrea
 | **Whisper Large v2 / Large v3** | 3.1 GB | 101 languages | Highest Whisper accuracy. Large v3 is the latest on-device Whisper checkpoint | macOS · Windows (x64) · Linux |
 | **Nemotron 3.5** | ~610–665 MB (macOS) · ~660 MB (Windows). Linux: shown in Model Library | Latin 6, or ~30 including Chinese, Japanese, Korean, Arabic on macOS. Streaming variant on Windows and Linux | Best on-device accuracy and broadest offline language coverage on macOS | macOS · Windows · Linux |
 | **Qwen3 ASR** | Shown in Model Library | Multilingual. Windows and Linux ship the 0.6B variant (Japanese, English, Chinese, Korean, Spanish, French, German, Italian, Portuguese, Russian, Arabic) | Additional multilingual on-device option | macOS · Windows · Linux |
+| **Cohere Transcribe 2 Nano** | 518 MB | 14: Arabic, Chinese, Dutch, English, French, German, Greek, Italian, Japanese, Korean, Polish, Portuguese, Spanish, Vietnamese | Clean multilingual dictation (no "um" or "uh") | Windows · Linux |
 
 The Whisper, Parakeet, and Nemotron sections below give the full size lists, the Parakeet V3 language split, and GPU vs CPU backends (including **DirectML** for Parakeet on Windows).
 
@@ -65,8 +66,9 @@ These models run on your machine and make no network calls. After you download a
 | **NVIDIA Nemotron 3.5** | macOS · Windows · Linux | 6 Latin · ~30 including Chinese, Japanese, Korean, Arabic (macOS). Smaller streaming variant on Windows and Linux | Best on-device accuracy and the **broadest offline language coverage** on macOS. The only local option that goes beyond European languages. |
 | **Whisper** | macOS · Windows · Linux | 101 languages | The general-purpose model from OpenAI, in many sizes (Tiny to Large). The universal fallback. It runs on almost all hardware, including CPU-only and older machines. |
 | **Qwen3 ASR** | macOS · Windows · Linux | Multilingual | An additional multilingual on-device option for users who want the ASR model from Alibaba. Windows and Linux ship a smaller 0.6B variant with the sherpa-onnx daemon. |
+| **Cohere Transcribe 2** | Windows · Linux | 14 | Multilingual dictation that leaves out filler words, with the sherpa-onnx daemon. |
 
-Windows and Linux download the same files for Whisper, Parakeet, Qwen3 ASR, and Nemotron 3.5. The two platforms thus give the same model sizes and the same language lists. Linux downloads them from the **Unified model library**.
+Windows and Linux download the same files for Whisper, Parakeet, Qwen3 ASR, Nemotron 3.5, and Cohere Transcribe 2. The two platforms thus give the same model sizes and the same language lists. Linux downloads them from the **Unified model library**.
 
 ### Whisper models
 
@@ -141,6 +143,12 @@ Nemotron 3.5 ASR from NVIDIA is the newest on-device option. macOS gets a broade
 
 - **Apple Speech** is built into macOS. There is no download, and it is available when you start the app. It is the fastest private option for daily Mac dictation. (It requires a recent macOS version.)
 - **Qwen3 ASR** is an additional multilingual on-device model for users who want the ASR model from Alibaba. It runs on macOS, Windows, and Linux. Windows and Linux run it with the sherpa-onnx daemon. The Windows and Linux variant is Qwen3 ASR 0.6B, and it covers Japanese, English, Chinese, Korean, Spanish, French, German, Italian, Portuguese, Russian, and Arabic.
+
+### Cohere Transcribe 2
+
+**Transcribe 2 Nano** is the on-device model from Cohere. It runs on Windows and Linux with the sherpa-onnx daemon, on the CPU. It writes clean text: it leaves out filler words such as "um" and "uh", and it adds punctuation and capital letters.
+
+It covers Arabic, Chinese, Dutch, English, French, German, Greek, Italian, Japanese, Korean, Polish, Portuguese, Spanish, and Vietnamese. It cannot detect the language, so set the language of your mode. A mode set to auto-detect, or to a language outside this list, is transcribed as English.
 
 ## Whisper vs Parakeet
 

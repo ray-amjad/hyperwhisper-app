@@ -110,6 +110,7 @@ public partial class ParakeetTranscriptionService
     {
         var engine = ParakeetDaemonLaunchPlan.ResolveEngine(modelDirectory);
         _isQwen3 = engine.IsQwen3;
+        _isCohere = engine.IsCohere;
         _isOnline = engine.IsOnline;
         var device = ParakeetDaemonLaunchPlan.ResolveDevice(
             GpuInfoService.GetBestGpu(),
@@ -189,7 +190,7 @@ public partial class ParakeetTranscriptionService
     {
         // STEP 3: Wait for READY signal on stdout.
         // Qwen3 loads ~1.2 GB of ONNX sessions on a cold cache — give it longer.
-        var readySeconds = _isQwen3 ? 90 : (_isOnline ? 45 : 30);
+        var readySeconds = _isQwen3 || _isCohere ? 90 : (_isOnline ? 45 : 30);
         LoggingService.Info($"Step 3: Waiting for daemon READY signal ({readySeconds}s timeout)...");
 
         var readyTimeout = TimeSpan.FromSeconds(readySeconds);

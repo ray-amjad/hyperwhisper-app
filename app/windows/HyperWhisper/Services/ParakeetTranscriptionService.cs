@@ -91,6 +91,13 @@ public partial class ParakeetTranscriptionService : ITranscriptionProvider, ILoc
     private bool _isQwen3;
 
     /// <summary>
+    /// True when the loaded model runs Cohere Transcribe. Like Qwen3 it decodes
+    /// autoregressively on CPU (the longer budgets) and takes the language at spawn;
+    /// it gets none of Qwen3's text cleanup.
+    /// </summary>
+    private bool _isCohere;
+
+    /// <summary>
     /// True when the loaded model runs the Nemotron-3.5 online/streaming engine.
     /// Online models take language as "auto" when no explicit language is set
     /// (the daemon maps it to the model's auto language detection) and stream

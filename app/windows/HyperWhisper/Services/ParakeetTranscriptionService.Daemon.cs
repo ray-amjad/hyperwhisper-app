@@ -320,7 +320,7 @@ public partial class ParakeetTranscriptionService
         var lockTaken = false;
         if (!transcriptionLockHeld)
         {
-            var floorSeconds = ResponseFloorSeconds(_isQwen3, _isOnline);
+            var floorSeconds = ResponseFloorSeconds(_isQwen3 || _isCohere, _isOnline);
             var teardownClock = Stopwatch.StartNew();
             var teardownWait = TeardownLockWait(floorSeconds);
             var grace = ComputeTeardownGrace(floorSeconds, SnapshotActiveRequestBudget());

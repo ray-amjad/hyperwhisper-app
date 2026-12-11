@@ -1353,6 +1353,7 @@ public partial class ModeEditorWindow : Window
         {
             ParakeetEngine.Qwen3 => "Ready - CPU inference",
             ParakeetEngine.NemotronMl => "Ready - CPU streaming",
+            ParakeetEngine.CohereTranscribe => "Ready - CPU inference",
             _ => PlatformHelper.IsArm64
                 ? "Ready - CPU inference"
                 : "Ready - DirectML acceleration with CPU fallback"
@@ -2059,11 +2060,11 @@ public partial class ModeEditorWindow : Window
         if (providerType == "local")
         {
             var tag = (LocalModelCombo.SelectedItem as ComboBoxItem)?.Tag?.ToString();
-            var (engine, _) = ParseModelTag(tag);
+            var (engine, modelId) = ParseModelTag(tag);
             if (engine == "parakeet")
             {
                 showWarning = true;
-                warningText = Loc.S("mode.editor.warning.vocabularyUnsupported.parakeet");
+                warningText = Loc.S(DaemonVocabularyWarningKey(modelId));
             }
         }
         else if (providerType == "cloud")
@@ -2113,6 +2114,20 @@ public partial class ModeEditorWindow : Window
         VocabularyWarning.Visibility = showWarning ? Visibility.Visible : Visibility.Collapsed;
         VocabularyWarningText.Text = warningText;
     }
+
+    /// <summary>
+    /// The vocabulary notice for a model on the Parakeet daemon (the "parakeet"
+    /// engine tag). Cohere Transcribe runs there too, but it is not a Parakeet
+    /// model, so it gets the provider-neutral notice; its combo row already names
+    /// the provider ("Cohere - Transcribe 2 Nano"). Every other daemon model keeps
+    /// the Parakeet notice it had.
+    ///
+    /// Static so SmokeTests can check it without a window.
+    /// </summary>
+    internal static string DaemonVocabularyWarningKey(string? modelId) =>
+        ParakeetModelInfo.AllModels.FirstOrDefault(m => m.Id == modelId)?.Engine == ParakeetEngine.CohereTranscribe
+            ? "mode.editor.warning.vocabularyUnsupported"
+            : "mode.editor.warning.vocabularyUnsupported.parakeet";
 
     /// <summary>
     /// Whether a BYOK (your own provider) transcription model does NOT support

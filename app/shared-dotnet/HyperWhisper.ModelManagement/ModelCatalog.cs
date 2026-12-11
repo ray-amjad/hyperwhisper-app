@@ -35,6 +35,14 @@ public sealed record ManagedModel(
 /// </summary>
 public static class PortableModelCatalog
 {
+    /// <summary>
+    /// The 14 languages Cohere Transcribe 2.0 decodes. It cannot detect the language, so the
+    /// daemon falls back to English for a mode set to auto or to any other language. Declared
+    /// before the tables: static initializers run in source order and the Parakeet table reads it.
+    /// </summary>
+    public static IReadOnlyList<string> CohereLanguages { get; } =
+        ["ar", "de", "el", "en", "es", "fr", "it", "ja", "ko", "nl", "pl", "pt", "vi", "zh"];
+
     public static IReadOnlyList<ManagedModel> Whisper { get; } =
     [
         WhisperModel("tiny", "Tiny", false, 1),
@@ -64,7 +72,24 @@ public static class PortableModelCatalog
                 "uk-UA", "pl-PL", "sv-SE", "cs-CZ", "nb-NO", "da-DK", "bg-BG", "fi-FI", "hr-HR",
                 "sk-SK", "zh-CN", "hu-HU", "ro-RO", "et-EE",
             ], supportsStreaming: true),
+        // Cohere Transcribe 2.0 runs through the same daemon (--engine cohere_transcribe,
+        // chosen from the registry's sherpaCohere engine). The 2B is one more row here once
+        // the registry holds it: FixedAsr("cohere-transcribe-2.0", "Transcribe 2", false, CohereLanguages).
+        FixedAsr("cohere-transcribe-2.0-nano", "Transcribe 2 Nano", false, CohereLanguages),
     ];
+
+    /// <summary>
+    /// The <c>--engine</c> value the packaged daemon loads <paramref name="modelId"/> with, from
+    /// the registry's engine, so a new row of an existing engine needs no code here.
+    /// </summary>
+    public static string DaemonEngineFor(string modelId) =>
+        SharedCoreBridge.LocalModelDownload(PortableLocalPlatform.Linux, modelId)?.Engine switch
+        {
+            PortableLocalEngine.SherpaQwen3 => "qwen3",
+            PortableLocalEngine.SherpaNemotron => "nemotron_ml",
+            PortableLocalEngine.SherpaCohere => "cohere_transcribe",
+            _ => "nemo_transducer",
+        };
 
     public static IReadOnlyList<ManagedModel> LocalLlm { get; } =
     [
