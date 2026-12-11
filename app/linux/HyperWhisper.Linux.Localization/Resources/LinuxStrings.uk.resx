@@ -54,4 +54,10 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>Збережено</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Видалити тишу перед транскрипцією</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Автоматично виявляє та видаляє першу та останню тишу за допомогою детектування голосу ШІ. Це може поліпшити точність транскрипції та зменшити час обробки.</value>
+  </data>
 </root>

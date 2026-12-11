@@ -53,6 +53,10 @@ if (args is [AutoDeleteDaysCommitRenderTests.ProbeArgument])
 {
     Environment.Exit(AutoDeleteDaysCommitRenderTests.RunProbe());
 }
+if (args is [VoiceActivityTrimToggleRenderTests.ProbeArgument])
+{
+    Environment.Exit(VoiceActivityTrimToggleRenderTests.RunProbe());
+}
 if (args is [StorageLastCleanupRenderTests.ProbeArgument])
 {
     Environment.Exit(StorageLastCleanupRenderTests.RunProbe());
@@ -168,6 +172,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("leaving Model Library keeps the Whisper and LLM backend picks in the view model and settings.json (#1967)", BackendPickerPageLeaveRenderTests.RunAsync),
     ("Settings → Sound shows the saved microphone (not connected) with the fallback line, an idle level bar, and Default clears it for Home too", MicrophonePickerRenderTests.RunAsync),
     ("the Storage auto-delete days box applies nothing until it loses focus (#2199)", AutoDeleteDaysCommitRenderTests.RunAsync),
+    ("the Sound page's silence-trim switch decides whether the next transcription is trimmed, and defaults on as macOS does", VoiceActivityTrimToggleRenderTests.RunAsync),
     ("Storage shows the start-up cleanup's Last cleanup line on the first visit and after a revisit (#1371)", StorageLastCleanupRenderTests.RunAsync),
     ("the Backup page shows an inspect failure and clears it on a good file (#2124)", BackupErrorRenderTests.RunAsync),
     ("a History revisit with nothing changed does not reload the list; a period change or a write still does (#2099)", HistoryRevisitRenderTests.RunAsync),

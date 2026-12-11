@@ -657,4 +657,6 @@
   <data name="linux.section.linuxOnly" xml:space="preserve">
     <value>Linux options</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve"><value>Remove silence before transcription</value></data>
+  <data name="settings.sound.vad.info" xml:space="preserve"><value>Automatically detects and removes leading and trailing silence using AI voice detection. This can improve transcription accuracy and reduce processing time.</value></data>
 </root>

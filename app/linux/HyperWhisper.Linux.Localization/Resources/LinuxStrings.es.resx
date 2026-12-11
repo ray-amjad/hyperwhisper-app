@@ -54,4 +54,10 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>Guardada</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Eliminar silencio antes de la transcripción</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Detecta y elimina automáticamente el silencio inicial y final usando detección de voz por IA. Esto puede mejorar la precisión y reducir el tiempo de procesamiento.</value>
+  </data>
 </root>

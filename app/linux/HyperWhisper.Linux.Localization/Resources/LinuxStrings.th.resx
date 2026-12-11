@@ -54,4 +54,10 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>บันทึกแล้ว</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>ลบความเงียบก่อนการสัญลักษณ์</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>โดยอัตโนมัติตรวจสอบและลบความเงียบด้านหน้าและด้านหลังโดยใช้การตรวจจับเสียงพูด AI สิ่งนี้สามารถปรับปรุงความแม่นยำของการสัญลักษณ์และลดเวลาการประมวลผล</value>
+  </data>
 </root>
