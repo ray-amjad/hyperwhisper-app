@@ -191,6 +191,14 @@ jobs:
         run: dotnet run --project app/windows/HyperWhisper.KeepWarm.Tests -c Release
 
       # ----------------------------------------------------------------
+      # 6d. Local model load activity tests (macOS #3151 parity)
+      # ----------------------------------------------------------------
+      # LocalModelLoadActivity and the overlay's "Loading model…" resolver.
+      # Compiles the one service file, so it needs nothing from the steps above.
+      - name: Run local model load activity tests
+        run: dotnet run --project app/windows/HyperWhisper.ModelLoadActivity.Tests -c Release
+
+      # ----------------------------------------------------------------
       # 7. Catalog conformance vectors
       # ----------------------------------------------------------------
       # shared-conformance/catalog-vectors.json is one file run by all three

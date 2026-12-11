@@ -185,7 +185,9 @@ static void AllCatalogsLoad()
     // `.importFailed` and `.exportFailed` (Windows and Linux).
     // 877 -> 878 (#2409 review): `vocabulary.transfer.saveFailed` tells a database failure
     // apart from an unreadable file.
-    Equal(878,PortableLocalizer.BaseKeyCount, "base key count");
+    // 878 -> 879 (macOS #3151 parity): `recording.state.loadingModel` (the Windows overlay says
+    // "Loading model…" while Parakeet cold-loads).
+    Equal(879,PortableLocalizer.BaseKeyCount, "base key count");
     var english = new PortableLocalizer(CultureInfo.InvariantCulture);
     var key = english.Key("home.welcome.title");
     NotBlank(english.Get(key), "base value");
