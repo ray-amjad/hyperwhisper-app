@@ -22,6 +22,7 @@ import { hipaaCompliantTranscription } from "@/src/content/code-posts/hipaa-comp
 import { howToTranscribeAudioToText } from "@/src/content/code-posts/how-to-transcribe-audio-to-text";
 import { speechToTextInSpanish } from "@/src/content/code-posts/speech-to-text-in-spanish";
 import { voicemailToText } from "@/src/content/code-posts/voicemail-to-text";
+import { whisperTextToSpeech } from "@/src/content/code-posts/whisper-text-to-speech";
 import { hyperwhisperVsHandyVsFluidvoice } from "@/src/content/code-posts/hyperwhisper-vs-handy-vs-fluidvoice";
 import { hyperwhisperVsSpokenly } from "@/src/content/code-posts/hyperwhisper-vs-spokenly";
 import { hyperwhisperVsSuperwhisper } from "@/src/content/code-posts/hyperwhisper-vs-superwhisper";
@@ -179,6 +180,7 @@ const CODE_POSTS: BlogPost[] = [
   howToTranscribeAudioToText,
   speechToTextInSpanish,
   voicemailToText,
+  whisperTextToSpeech,
   hyperwhisperVsSpokenly,
   hyperwhisperVsHandyVsFluidvoice,
   hyperwhisperVsSuperwhisper,
