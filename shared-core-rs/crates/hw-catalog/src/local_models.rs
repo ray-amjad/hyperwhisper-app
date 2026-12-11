@@ -51,6 +51,10 @@ pub enum LocalEngine {
     FluidAudio,
     /// llama.cpp GGUF for local post-processing.
     LlamaGguf,
+    /// sherpa-onnx offline Cohere Transcribe (`cohere_transcribe`): an encoder
+    /// and a decoder, each with an external `.onnx.data` weights file, plus
+    /// `tokens.txt`. Last so the FFI ordinals of the older engines never move.
+    SherpaCohere,
 }
 
 /// How the files of a model are laid out for download.
@@ -313,5 +317,32 @@ mod tests {
         assert_eq!(win.files[0].url, mac.files[0].url);
         assert!(local_model(LocalPlatform::Macos, "parakeet-v2").is_none());
         assert!(local_model(LocalPlatform::Linux, "nope").is_none());
+    }
+
+    /// Cohere Transcribe 2.0 runs through the sherpa-onnx daemon on Windows and
+    /// Linux only (macOS goes through a different runtime, decided separately).
+    /// Lookups are exact, so the Nano id can never answer for the 2B id or the
+    /// other way round, whichever of them the registry holds.
+    #[test]
+    fn cohere_transcribe_is_sherpa_on_windows_and_linux_only() {
+        for platform in [LocalPlatform::Windows, LocalPlatform::Linux] {
+            let nano = local_model(platform, "cohere-transcribe-2.0-nano").expect("nano");
+            assert_eq!(nano.engine, LocalEngine::SherpaCohere);
+            assert_eq!(nano.layout, LocalLayout::FixedFiles);
+            assert!(nano.total_bytes_exact);
+            assert_eq!(nano.revision.len(), 40, "pinned to a commit");
+            let paths: Vec<_> = nano.files.iter().map(|f| f.path.as_str()).collect();
+            assert_eq!(
+                paths,
+                ["encoder.onnx", "encoder.onnx.data", "decoder.onnx", "decoder.onnx.data", "tokens.txt"]
+            );
+            assert!(local_model(platform, "cohere-transcribe-2.0-nan").is_none());
+            assert!(local_model(platform, "cohere-transcribe-2.0-nano ").is_none());
+            if let Some(big) = local_model(platform, "cohere-transcribe-2.0") {
+                assert_eq!(big.id, "cohere-transcribe-2.0");
+                assert_ne!(big.repo, nano.repo);
+            }
+        }
+        assert!(local_model(LocalPlatform::Macos, "cohere-transcribe-2.0-nano").is_none());
     }
 }

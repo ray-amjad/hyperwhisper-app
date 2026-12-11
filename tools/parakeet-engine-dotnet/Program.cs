@@ -180,6 +180,85 @@ internal static class Program
     }
 
     /// <summary>
+    /// The 14 languages a Cohere Transcribe export decodes. sherpa-onnx's
+    /// <c>cohere_transcribe</c> recognizer has no language detection: it needs one
+    /// of these codes on every decode.
+    /// </summary>
+    internal static readonly string[] CohereLanguages =
+        ["ar", "de", "el", "en", "es", "fr", "it", "ja", "ko", "nl", "pl", "pt", "vi", "zh"];
+
+    /// <summary>
+    /// The language a Cohere Transcribe recognizer is configured with for the host's
+    /// <c>--language</c> value. A regional spelling (<c>pt-BR</c>, <c>zh-Hant</c>) uses
+    /// its base code. <c>auto</c>, an empty value and any language the model does not
+    /// speak fall back to English: Qwen3 leaves the language unset for those and lets
+    /// the model detect it, which Cohere cannot do, and English is the one language a
+    /// mode with no language set is most often dictated in.
+    /// </summary>
+    public static string CohereLanguage(string? code)
+    {
+        var normalized = (code ?? "").Trim().ToLowerInvariant();
+        var separator = normalized.IndexOfAny(['-', '_']);
+        if (separator > 0) normalized = normalized[..separator];
+        return Array.IndexOf(CohereLanguages, normalized) >= 0 ? normalized : "en";
+    }
+
+    /// <summary>
+    /// The longest piece of audio handed to one Cohere Transcribe decode. The export's
+    /// decoder has a static 384-position cache, so a decode of more than ~35 s loses
+    /// the end of the text without an error.
+    /// </summary>
+    internal const int CohereMaxChunkSamples = 30 * TargetSampleRate;
+
+    /// <summary>
+    /// Splits <paramref name="samples"/> into pieces no longer than
+    /// <paramref name="maxSamples"/>, for the Cohere decoder. A piece that already fits
+    /// is returned whole. Otherwise each cut goes in the quietest 0.2 s of the last
+    /// third of the window (20-30 s for the 30 s cap), so a cut lands in a pause when
+    /// there is one: the rule <c>Qwen3AsrChunker</c> uses on macOS, without its overlap
+    /// (a Cohere piece is decoded on its own, so there is nothing to de-duplicate).
+    /// The VAD already splits on pauses and its segments stay far under the cap; this
+    /// only guards a segment of unbroken speech and a daemon started without a VAD.
+    /// </summary>
+    internal static List<(int Start, int Length)> SplitForCohere(int totalSamples, Func<int, int, double> energy, int maxSamples)
+    {
+        var pieces = new List<(int Start, int Length)>();
+        var start = 0;
+        var frame = TargetSampleRate / 50;          // 20 ms
+        var quiet = TargetSampleRate / 5;           // 0.2 s
+        while (totalSamples - start > maxSamples)
+        {
+            var windowStart = start + maxSamples * 2 / 3;
+            var windowEnd = start + maxSamples;
+            var bestCut = windowEnd;
+            var bestEnergy = double.MaxValue;
+            for (var at = windowStart; at + quiet <= windowEnd; at += frame)
+            {
+                var e = energy(at, quiet);
+                if (e < bestEnergy) { bestEnergy = e; bestCut = at + quiet / 2; }
+            }
+            pieces.Add((start, bestCut - start));
+            start = bestCut;
+        }
+        if (totalSamples > start) pieces.Add((start, totalSamples - start));
+        return pieces;
+    }
+
+    /// <summary><see cref="SplitForCohere(int, Func{int, int, double}, int)"/> over real samples.</summary>
+    internal static List<float[]> SplitForCohere(float[] samples, int maxSamples = CohereMaxChunkSamples)
+    {
+        double Energy(int offset, int count)
+        {
+            double sum = 0;
+            for (var i = offset; i < offset + count; i++) sum += samples[i] * samples[i];
+            return sum;
+        }
+        return SplitForCohere(samples.Length, Energy, maxSamples)
+            .Select(piece => samples.AsSpan(piece.Start, piece.Length).ToArray())
+            .ToList();
+    }
+
+    /// <summary>
     /// Whether the daemon joins transcription segments for <paramref name="code"/>
     /// without spaces.
     /// <para>
@@ -468,7 +547,7 @@ internal sealed class DaemonOptions
         }
 
         if (string.IsNullOrWhiteSpace(model)) return null;
-        if (engine is not ("nemo_transducer" or "qwen3" or "nemotron_ml")) return null;
+        if (engine is not ("nemo_transducer" or "qwen3" or "nemotron_ml" or "cohere_transcribe")) return null;
 
         return new DaemonOptions
         {
@@ -492,6 +571,7 @@ internal sealed class EngineSession : IDisposable
     private readonly string _segmentJoin;
     private readonly string _qwen3Language;
     private readonly bool _isQwen3;
+    private readonly bool _isCohere;
     private readonly bool _isOnline;
     private LiveEngineSession? _live;
 
@@ -509,6 +589,7 @@ internal sealed class EngineSession : IDisposable
         _onlineRecognizer = onlineRecognizer;
         _vad = vad;
         _isQwen3 = options.Engine == "qwen3";
+        _isCohere = options.Engine == "cohere_transcribe";
         _isOnline = options.Engine == "nemotron_ml";
         _qwen3Language = _isQwen3 ? Program.Qwen3LanguageName(options.Language) : "";
         _segmentJoin = options.SegmentJoin ?? (Program.IsNoSpaceLanguage(options.Language) ? "" : " ");
@@ -532,6 +613,14 @@ internal sealed class EngineSession : IDisposable
         if (options.Engine == "qwen3")
         {
             var offline = new OfflineRecognizer(CreateQwen3Config(options.ModelDirectory));
+            return new EngineSession(options, offline, null, vad, "cpu");
+        }
+
+        if (options.Engine == "cohere_transcribe")
+        {
+            var language = Program.CohereLanguage(options.Language);
+            Program.LogInfo($"Cohere Transcribe language: {language}");
+            var offline = new OfflineRecognizer(CreateCohereConfig(options.ModelDirectory, language));
             return new EngineSession(options, offline, null, vad, "cpu");
         }
 
@@ -569,6 +658,11 @@ internal sealed class EngineSession : IDisposable
         if (_vad != null)
         {
             return DecodeOfflineWithVad(audio);
+        }
+
+        if (_isCohere)
+        {
+            return DecodeCohere(audio.Samples, audio.SampleRate);
         }
 
         return DecodeOffline(audio.Samples, audio.SampleRate);
@@ -622,9 +716,11 @@ internal sealed class EngineSession : IDisposable
         while (!_vad.IsEmpty())
         {
             var segment = _vad.Front();
-            if (segment.Samples.Length > 0 && (!_isQwen3 || Program.Rms(segment.Samples) >= SilenceRmsFloor))
+            if (segment.Samples.Length > 0 && (!GatesSilence || Program.Rms(segment.Samples) >= SilenceRmsFloor))
             {
-                var text = DecodeOffline(segment.Samples, audio.SampleRate);
+                var text = _isCohere
+                    ? DecodeCohere(segment.Samples, audio.SampleRate)
+                    : DecodeOffline(segment.Samples, audio.SampleRate);
                 if (!string.IsNullOrWhiteSpace(text)) parts.Add(text);
             }
             _vad.Pop();
@@ -632,7 +728,7 @@ internal sealed class EngineSession : IDisposable
 
         if (parts.Count == 0)
         {
-            if (_isQwen3)
+            if (GatesSilence)
             {
                 return "";
             }
@@ -685,6 +781,31 @@ internal sealed class EngineSession : IDisposable
         => segmentJoin == null
             ? SharedCoreBridge.JoinSegments(language, parts)
             : string.Join(segmentJoin, parts.Where(part => !string.IsNullOrWhiteSpace(part)));
+
+    /// <summary>
+    /// The autoregressive engines (Qwen3, Cohere Transcribe) skip near-silent VAD
+    /// segments and answer "" when no segment had speech, instead of decoding the
+    /// whole file: fed silence, they invent filler text (#3509).
+    /// </summary>
+    private bool GatesSilence => _isQwen3 || _isCohere;
+
+    /// <summary>
+    /// One Cohere decode per piece of at most 30 s (<see cref="Program.SplitForCohere(float[], int)"/>),
+    /// joined like VAD segments. A near-silent piece is skipped, as a VAD segment is.
+    /// </summary>
+    private string DecodeCohere(float[] samples, int sampleRate)
+    {
+        var pieces = Program.SplitForCohere(samples);
+        if (pieces.Count == 1) return DecodeOffline(samples, sampleRate);
+        var parts = new List<string>();
+        foreach (var piece in pieces)
+        {
+            if (Program.Rms(piece) < SilenceRmsFloor) continue;
+            var text = DecodeOffline(piece, sampleRate);
+            if (!string.IsNullOrWhiteSpace(text)) parts.Add(text.Trim());
+        }
+        return JoinSegments(parts);
+    }
 
     private string DecodeOffline(float[] samples, int sampleRate)
     {
@@ -773,6 +894,32 @@ internal sealed class EngineSession : IDisposable
         config.ModelConfig.Qwen3Asr.Seed = 42;
         config.ModelConfig.Qwen3Asr.Hotwords = "";
         config.ModelConfig.Tokens = "";
+        config.ModelConfig.NumThreads = 4;
+        config.ModelConfig.Debug = 0;
+        config.ModelConfig.Provider = "cpu";
+        config.ModelConfig.ModelType = "";
+        config.DecodingMethod = "greedy_search";
+        return config;
+    }
+
+    /// <summary>
+    /// sherpa-onnx's <c>cohere_transcribe</c> recognizer (sherpa-onnx &gt;= 1.13.8; the
+    /// exports use ONNX opset 23). The language is fixed per recognizer: the host
+    /// respawns the daemon when a mode's language changes. <c>UseItn = 1</c> is
+    /// Cohere's "clean" output (no "um"/"uh" fillers), the right default for
+    /// dictation. CPU only, like Qwen3: DirectML is unverified for this graph.
+    /// </summary>
+    private static OfflineRecognizerConfig CreateCohereConfig(string modelDir, string language)
+    {
+        var config = new OfflineRecognizerConfig();
+        config.FeatConfig.SampleRate = Program.TargetSampleRate;
+        config.FeatConfig.FeatureDim = 128;
+        config.ModelConfig.CohereTranscribe.Encoder = Program.PickOnnx(modelDir, "encoder");
+        config.ModelConfig.CohereTranscribe.Decoder = Program.PickOnnx(modelDir, "decoder");
+        config.ModelConfig.CohereTranscribe.Language = language;
+        config.ModelConfig.CohereTranscribe.UsePunct = 1;
+        config.ModelConfig.CohereTranscribe.UseItn = 1;
+        config.ModelConfig.Tokens = Path.Combine(modelDir, "tokens.txt");
         config.ModelConfig.NumThreads = 4;
         config.ModelConfig.Debug = 0;
         config.ModelConfig.Provider = "cpu";

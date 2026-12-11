@@ -418,6 +418,41 @@
       ]
     },
     {
+      "id": "cohere-transcribe-2.0-nano",
+      "engine": "sherpaCohere",
+      "layout": "fixedFiles",
+      "platforms": [
+        "windows",
+        "linux"
+      ],
+      "repo": "Sporer/sherpa-onnx-cohere-transcribe-2.0-nano-int8",
+      "revision": "9bff1a1247b6d156ed361deecbebbc644faeba79",
+      "totalBytes": 517940087,
+      "totalBytesExact": true,
+      "files": [
+        {
+          "path": "encoder.onnx",
+          "bytes": 2434985
+        },
+        {
+          "path": "encoder.onnx.data",
+          "bytes": 371791872
+        },
+        {
+          "path": "decoder.onnx",
+          "bytes": 452998
+        },
+        {
+          "path": "decoder.onnx.data",
+          "bytes": 143052800
+        },
+        {
+          "path": "tokens.txt",
+          "bytes": 207432
+        }
+      ]
+    },
+    {
       "id": "gemma-4-E2B-it-Q4_K_M.gguf",
       "engine": "llamaGguf",
       "layout": "singleFile",

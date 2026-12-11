@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "HyperWhisper local model registry",
-  "description": "Download data for every on-device model (Whisper ggml, sherpa-onnx ASR, FluidAudio, GGUF LLMs): where each file comes from, its exact size where pinned, and its SHA-256 where a platform checks one. Read through hw-catalog::local_models. Names, size labels and descriptions stay in each head's registry.",
+  "description": "Download data for every on-device model (Whisper ggml, sherpa-onnx ASR incl. Cohere Transcribe, FluidAudio, GGUF LLMs): where each file comes from, its exact size where pinned, and its SHA-256 where a platform checks one. Read through hw-catalog::local_models. Names, size labels and descriptions stay in each head's registry.",
   "type": "object",
   "required": ["version", "models"],
   "additionalProperties": false,
@@ -17,7 +17,7 @@
     "platform": { "type": "string", "enum": ["macos", "windows", "linux"] },
     "engine": {
       "type": "string",
-      "enum": ["whisperCpp", "sherpaTransducer", "sherpaQwen3", "sherpaNemotron", "fluidAudio", "llamaGguf"]
+      "enum": ["whisperCpp", "sherpaTransducer", "sherpaQwen3", "sherpaNemotron", "sherpaCohere", "fluidAudio", "llamaGguf"]
     },
     "file": {
       "type": "object",

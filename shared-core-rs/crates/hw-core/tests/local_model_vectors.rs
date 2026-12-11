@@ -83,6 +83,7 @@ fn engine_name(e: HwLocalEngine) -> &'static str {
         HwLocalEngine::SherpaNemotron => "sherpaNemotron",
         HwLocalEngine::FluidAudio => "fluidAudio",
         HwLocalEngine::LlamaGguf => "llamaGguf",
+        HwLocalEngine::SherpaCohere => "sherpaCohere",
     }
 }
 

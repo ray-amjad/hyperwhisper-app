@@ -28,6 +28,9 @@ internal static class DaemonTests
             ("the fold carries a partial frame across reads", MonoFoldCarriesPartialFrame),
             ("a WAV whose data ends mid-frame decodes its whole frames", WavEndingMidFrame),
             ("a header rate outside 4-768 kHz is refused before resampling", OutOfRangeRateRefused),
+            ("--engine cohere_transcribe is accepted", CohereEngineArgument),
+            ("Cohere gets one of its 14 languages, English for auto or any other", CohereLanguageFallback),
+            ("Cohere audio is cut into pieces of at most 30 s, in the quietest spot", CohereChunking),
         };
 
         var failures = 0;
@@ -168,6 +171,50 @@ internal static class DaemonTests
         Equal("これはテスト", EngineSession.JoinSegments("en", "", new[] { "これは", "テスト" }));
         Equal("これはテスト", EngineSession.JoinSegments("auto", "", new[] { "これは", " ", "テスト" }));
         Equal("hello world", EngineSession.JoinSegments("en", null, new[] { "hello", "world" }));
+    }
+
+    private static void CohereEngineArgument()
+    {
+        var options = DaemonOptions.Parse(["--model", "m", "--engine", "cohere_transcribe", "--language", "de"]);
+        Equal("cohere_transcribe", options!.Engine);
+        Equal("de", options.Language);
+        True(DaemonOptions.Parse(["--model", "m", "--engine", "cohere"]) == null, "only the exact engine name is accepted");
+    }
+
+    private static void CohereLanguageFallback()
+    {
+        Equal(14, Program.CohereLanguages.Length);
+        foreach (var code in Program.CohereLanguages) Equal(code, Program.CohereLanguage(code));
+        Equal("ja", Program.CohereLanguage(" JA "));
+        Equal("pt", Program.CohereLanguage("pt-BR"));
+        Equal("zh", Program.CohereLanguage("zh-Hant"));
+        Equal("zh", Program.CohereLanguage("zh_TW"));
+        Equal("en", Program.CohereLanguage("auto"));
+        Equal("en", Program.CohereLanguage(""));
+        Equal("en", Program.CohereLanguage(null));
+        Equal("en", Program.CohereLanguage("ru"));
+        Equal("en", Program.CohereLanguage("yue"));
+    }
+
+    private static void CohereChunking()
+    {
+        const int rate = Program.TargetSampleRate;
+        // 30 s or less: one piece, untouched.
+        Equal(1, Program.SplitForCohere(new float[30 * rate]).Count);
+        // 55 s of tone with a 0.5 s pause at 27 s: the first cut lands in the pause.
+        var samples = new float[55 * rate];
+        for (var i = 0; i < samples.Length; i++) samples[i] = 0.3f * MathF.Sin(i * 0.05f);
+        for (var i = 27 * rate; i < 27 * rate + rate / 2; i++) samples[i] = 0;
+        var pieces = Program.SplitForCohere(samples);
+        Equal(2, pieces.Count);
+        Equal(samples.Length, pieces.Sum(piece => piece.Length));
+        True(pieces[0].Length > 27 * rate && pieces[0].Length < 27 * rate + rate / 2, $"first cut at {pieces[0].Length / (double)rate:F2} s");
+        // 95 s with no pause: every piece is at most 30 s and nothing is lost.
+        var loud = new float[95 * rate];
+        for (var i = 0; i < loud.Length; i++) loud[i] = 0.3f * MathF.Sin(i * 0.05f);
+        var cuts = Program.SplitForCohere(loud);
+        True(cuts.All(piece => piece.Length <= Program.CohereMaxChunkSamples), "a piece is longer than 30 s");
+        Equal(loud.Length, cuts.Sum(piece => piece.Length));
     }
 
     /// <summary>
