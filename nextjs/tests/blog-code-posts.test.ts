@@ -87,6 +87,8 @@ const PROGRAMS_SLUG = "best-dictation-programs";
 const PROGRAMS_URL = `https://www.hyperwhisper.com/en/blog/${PROGRAMS_SLUG}`;
 const VOICEMAIL_SLUG = "voicemail-to-text";
 const VOICEMAIL_URL = `https://www.hyperwhisper.com/en/blog/${VOICEMAIL_SLUG}`;
+const WHISPER_TTS_SLUG = "whisper-text-to-speech";
+const WHISPER_TTS_URL = `https://www.hyperwhisper.com/en/blog/${WHISPER_TTS_SLUG}`;
 
 let blog: typeof import("../src/content/blog");
 let sitemap: typeof import("../app/sitemap").default;
@@ -118,6 +120,8 @@ test("the code comparisons are listed by date among stored posts", async () => {
   assert.deepEqual(
     (await blog.getBlogPosts()).map((post) => post.slug),
     [
+      WHISPER_TTS_SLUG,
+      VOICEMAIL_SLUG,
       IPHONE_SLUG,
       WINDOWS_SLUG,
       MEDICAL_DRAGON_SLUG,
@@ -125,7 +129,6 @@ test("the code comparisons are listed by date among stored posts", async () => {
       PROGRAMS_SLUG,
       WISPR_FLOW_SLUG,
       SUPERWHISPER_SLUG,
-      VOICEMAIL_SLUG,
       "newer",
       HIPAA_SLUG,
       THREE_WAY_SLUG,
@@ -678,31 +681,88 @@ test("the programs post targets any-app AI dictation and points at the umbrella"
   assert.equal(entries.filter((entry) => entry.url === PROGRAMS_URL).length, 1);
 });
 
-test("the voicemail post answers convert-to-text on iPhone and Android", async () => {
+test("the voicemail post answers Android and iPhone transcription without an App Store claim", async () => {
   rows = [stored(VOICEMAIL_SLUG, "2026-06-30", "<p>From Outrank 61.92% 99%+</p>")];
   const post = await blog.getBlogPost(VOICEMAIL_SLUG);
   assert.ok(post);
   assert.equal(
     post.frontMatter.title,
-    "Convert Voicemail to Text (iPhone & Android)",
+    "Voicemail to Text on Android and iPhone (2026)",
   );
-  assert.match(post.frontMatter.description, /convert voicemail to text/i);
-  assert.match(post.frontMatter.description, /iPhone/);
-  assert.match(post.frontMatter.description, /Android/);
-  assert.match(post.frontMatter.description, /free/i);
+  assert.match(post.frontMatter.title, /^Voicemail to Text on Android/i);
+  assert.match(post.frontMatter.description, /voicemail to text on Android and iPhone/i);
+  assert.match(post.frontMatter.description, /Live Voicemail/);
+  assert.match(post.frontMatter.description, /not an App Store app/i);
   assertSeoPost(post);
-  assert.match(post.html, /Convert voicemail to text/i);
-  assert.match(post.html, /Visual Voicemail/);
+  assert.match(post.html, /Voicemail to text on Android and iPhone/i);
+  assert.match(post.html, /Live Voicemail/);
   assert.match(post.html, /Android voicemail to text/i);
-  assert.match(post.html, /free voicemail to text/i);
   assert.match(post.html, /app to transcribe voicemail/i);
-  assert.match(post.html, /Transcribe File/);
-  assert.match(post.html, /not a phone voicemail client/i);
+  assert.match(post.html, /Visual voicemail/);
+  assert.match(post.html, /Voicemail transcription/);
+  assert.match(post.html, /Direct voicemail/);
+  assert.match(post.html, /Premium Visual Voicemail/);
+  assert.match(post.html, /AT&amp;T Visual Voicemail/);
+  assert.match(post.html, /not on the App Store/i);
   assert.match(post.html, /not an Android app/i);
+  assert.match(post.html, /Transcribe File/);
+  assert.match(
+    post.html,
+    /href="https:\/\/support\.apple\.com\/guide\/iphone\/set-up-voicemail-iph3c99490e\/ios"/,
+  );
+  assert.match(
+    post.html,
+    /href="https:\/\/support\.google\.com\/phoneapp\/answer\/2811844"/,
+  );
+  assert.match(
+    post.html,
+    /href="https:\/\/www\.samsung\.com\/us\/support\/answer\/ANS10012974\/"/,
+  );
   assert.match(post.html, /href="\/docs\/file-transcription"/);
   assert.match(post.html, /href="\/en\/blog\/how-to-transcribe-audio-to-text"/);
+  assert.doesNotMatch(post.html, /The iOS app transcribes/);
   assert.doesNotMatch(post.html, /61\.92%|11\.84%/);
+  assert.doesNotMatch(post.html, /\$2\.99|\$1\.99/);
   assert.doesNotMatch(post.html, /From Outrank/);
   const entries = await sitemap();
   assert.equal(entries.filter((entry) => entry.url === VOICEMAIL_URL).length, 1);
+});
+
+test("the Whisper TTS post answers that Whisper is speech-to-text, not TTS", async () => {
+  rows = [
+    stored(WHISPER_TTS_SLUG, "2026-05-10", "<p>From Outrank 70% Whisper TTS</p>"),
+  ];
+  const post = await blog.getBlogPost(WHISPER_TTS_SLUG);
+  assert.ok(post);
+  assert.equal(
+    post.frontMatter.title,
+    "Whisper TTS: Speech-to-Text, Not TTS",
+  );
+  assert.match(post.frontMatter.title, /^Whisper TTS/);
+  assert.match(post.frontMatter.description, /speech-to-text, not TTS/i);
+  assert.match(post.frontMatter.description, /OpenAI TTS/);
+  assertSeoPost(post);
+  assert.match(post.html, /Whisper TTS/);
+  assert.match(post.html, /speech-to-text/);
+  assert.match(post.html, /does not speak/i);
+  assert.match(post.html, /How to use Whisper/);
+  assert.match(post.html, /How does Whisper work/);
+  assert.match(post.html, /openai-whisper/);
+  assert.match(post.html, /encoder-decoder/);
+  assert.match(post.html, /680,000 hours/);
+  assert.match(post.html, /<code>marin<\/code>/);
+  assert.match(post.html, /href="https:\/\/openai\.com\/index\/whisper\/"/);
+  assert.match(
+    post.html,
+    /href="https:\/\/developers\.openai\.com\/api\/docs\/guides\/text-to-speech"/,
+  );
+  assert.match(post.html, /href="https:\/\/github\.com\/OHF-Voice\/piper1-gpl"/);
+  assert.match(post.html, /href="https:\/\/github\.com\/idiap\/coqui-ai-TTS"/);
+  assert.match(post.html, /href="\/en\/download"/);
+  assert.match(post.html, /href="\/docs\/models"/);
+  assert.match(post.html, /not a TTS app/i);
+  assert.doesNotMatch(post.html, /70%/);
+  assert.doesNotMatch(post.html, /From Outrank/);
+  const entries = await sitemap();
+  assert.equal(entries.filter((entry) => entry.url === WHISPER_TTS_URL).length, 1);
 });
