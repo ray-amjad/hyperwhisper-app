@@ -30549,45 +30549,19 @@ internal static class Program
     private static async Task<(int Status, string? Code, string? Message)> RawProbeAsync(
         int port, string framingHeader, byte[] payload, bool chunked, string path = "/probe", string extraHeaders = "")
     {
-        using var socket = new System.Net.Sockets.TcpClient();
-        await socket.ConnectAsync(IPAddress.Loopback, port);
-        using var stream = socket.GetStream();
-
-        await stream.WriteAsync(System.Text.Encoding.ASCII.GetBytes(
-            $"POST {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n{extraHeaders}Content-Type: application/json\r\n"
-            + $"Connection: close\r\n{framingHeader}\r\n"));
-
-        var received = new MemoryStream();
-        var reader = Task.Run(async () =>
-        {
-            try { await stream.CopyToAsync(received); }
-            catch (Exception ex) when (ex is IOException or ObjectDisposedException) { }
-        });
-
-        try
-        {
-            if (chunked) await stream.WriteAsync(System.Text.Encoding.ASCII.GetBytes($"{payload.Length:x}\r\n"));
-            // In slices, so a reset partway through ends the send instead of
-            // blocking on a socket buffer nobody is draining.
-            for (var offset = 0; offset < payload.Length; offset += 1 << 20)
-            {
-                await stream.WriteAsync(payload.AsMemory(offset, Math.Min(1 << 20, payload.Length - offset)));
-            }
-            if (chunked) await stream.WriteAsync("\r\n0\r\n\r\n"u8.ToArray());
-            await stream.FlushAsync();
-        }
-        catch (Exception ex) when (ex is IOException or ObjectDisposedException or System.Net.Sockets.SocketException)
-        {
-            // The server answered and reset. `reader` already has the answer.
-        }
-
-        await reader.WaitAsync(TimeSpan.FromSeconds(60));
-        var text = System.Text.Encoding.UTF8.GetString(received.ToArray());
+        // A refusal is answered and then the connection is reset, because body bytes
+        // the server never read are still in its buffer. On Windows a reset that
+        // lands before this side has read the answer DISCARDS it: the read fails
+        // with nothing received ("got 0 bytes"), though the server answered right.
+        // That flaked about 8% of declared-length probes under load (release run of
+        // 1.16.0). SendRawProbeAsync now lets a refusal made from the headers answer
+        // before any body is sent, so there is no unread body to reset over.
+        var text = await SendRawProbeAsync(port, framingHeader, payload, chunked, path, extraHeaders);
         var separator = text.IndexOf("\r\n\r\n", StringComparison.Ordinal);
         if (separator < 0)
         {
             throw new InvalidOperationException(
-                $"the server sent no complete HTTP response; got {received.Length} bytes: {text}");
+                $"the server sent no complete HTTP response; got {text.Length} chars: {text}");
         }
 
         var status = int.Parse(text.Split(' ')[1]);
@@ -30604,6 +30578,70 @@ internal static class Program
         using var document = JsonDocument.Parse(text[open..(close + 1)]);
         var error = document.RootElement.GetProperty("error");
         return (status, error.GetProperty("code").GetString(), error.GetProperty("message").GetString());
+    }
+
+    /// <summary>
+    /// The socket half of <see cref="RawProbeAsync"/>: everything the server sent, as text.
+    /// </summary>
+    private static async Task<string> SendRawProbeAsync(
+        int port, string framingHeader, byte[] payload, bool chunked, string path, string extraHeaders)
+    {
+        using var socket = new System.Net.Sockets.TcpClient();
+        await socket.ConnectAsync(IPAddress.Loopback, port);
+        using var stream = socket.GetStream();
+
+        await stream.WriteAsync(System.Text.Encoding.ASCII.GetBytes(
+            $"POST {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n{extraHeaders}Content-Type: application/json\r\n"
+            + $"Connection: close\r\n{framingHeader}\r\n"));
+
+        var received = new MemoryStream();
+        var firstBytes = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var reader = Task.Run(async () =>
+        {
+            var buffer = new byte[16 * 1024];
+            try
+            {
+                int read;
+                while ((read = await stream.ReadAsync(buffer)) > 0)
+                {
+                    lock (received) received.Write(buffer, 0, read);
+                    firstBytes.TrySetResult();
+                }
+            }
+            catch (Exception ex) when (ex is IOException or ObjectDisposedException) { }
+            finally { firstBytes.TrySetResult(); }
+        });
+
+        // A declared length the server refuses from the headers is answered before
+        // a byte of the body is read. Give it the chance to answer first: with no
+        // unread body in its buffer it closes cleanly instead of with a reset, and
+        // the answer cannot be lost. A server that waits for the body gets it after
+        // the pause, exactly as before.
+        var answeredFromHeaders = !chunked
+            && await Task.WhenAny(firstBytes.Task, Task.Delay(TimeSpan.FromSeconds(2))) == firstBytes.Task;
+
+        try
+        {
+            if (!answeredFromHeaders)
+            {
+                if (chunked) await stream.WriteAsync(System.Text.Encoding.ASCII.GetBytes($"{payload.Length:x}\r\n"));
+                // In slices, so a reset partway through ends the send instead of
+                // blocking on a socket buffer nobody is draining.
+                for (var offset = 0; offset < payload.Length; offset += 1 << 20)
+                {
+                    await stream.WriteAsync(payload.AsMemory(offset, Math.Min(1 << 20, payload.Length - offset)));
+                }
+                if (chunked) await stream.WriteAsync("\r\n0\r\n\r\n"u8.ToArray());
+                await stream.FlushAsync();
+            }
+        }
+        catch (Exception ex) when (ex is IOException or ObjectDisposedException or System.Net.Sockets.SocketException)
+        {
+            // The server answered and reset. `reader` already has the answer.
+        }
+
+        await reader.WaitAsync(TimeSpan.FromSeconds(60));
+        lock (received) return System.Text.Encoding.UTF8.GetString(received.ToArray());
     }
 
     /// <summary>
