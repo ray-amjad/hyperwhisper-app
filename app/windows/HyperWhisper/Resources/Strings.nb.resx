@@ -2035,6 +2035,12 @@ You can re-download it later.</value>
   <data name="settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
     <value>Keep a quiet idle input stream open between recordings to reduce startup delay, especially with Bluetooth microphones.</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Fjern stillhet før transkripsjon</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Detekterer og fjerner automatisk ledende og etterfølgende stillhet ved hjelp av AI-stemmedeteksjon. Dette kan forbedre transkripsjonsnøyaktighet og redusere behandlingstid.</value>
+  </data>
   <data name="settings.sound.microphone.subtitle" xml:space="preserve">
     <value>Brukes bare av HyperWhisper. Huskes etter omstart.</value>
   </data>

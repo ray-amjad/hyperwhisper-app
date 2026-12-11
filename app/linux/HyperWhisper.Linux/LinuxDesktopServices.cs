@@ -12,6 +12,7 @@ using HyperWhisper.PortableApplication.Transcription;
 using HyperWhisper.LiveStreaming;
 using HyperWhisper.Telemetry;
 using HyperWhisper.PortableApplication.Audio;
+using HyperWhisper.SileroVad;
 using HyperWhisper.TranscriptionRouting;
 
 namespace HyperWhisper.Linux;

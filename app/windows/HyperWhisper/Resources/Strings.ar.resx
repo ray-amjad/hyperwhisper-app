@@ -2035,6 +2035,12 @@ You can re-download it later.</value>
   <data name="settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
     <value>Keep a quiet idle input stream open between recordings to reduce startup delay, especially with Bluetooth microphones.</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>إزالة الصمت قبل النسخ</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>يكتشف تلقائياً ويزيل الصمت البادئ واللاحق باستخدام كشف الصوت بـ AI. هذا يمكن أن يحسن دقة النسخ ويقلل وقت المعالجة.</value>
+  </data>
   <data name="settings.sound.microphone.subtitle" xml:space="preserve">
     <value>يستخدمه HyperWhisper فقط. يُحفَظ بعد إعادة التشغيل.</value>
   </data>

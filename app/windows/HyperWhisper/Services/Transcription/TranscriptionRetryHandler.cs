@@ -17,6 +17,7 @@
 using System.IO;
 using HyperWhisper.Data.Entities;
 using HyperWhisper.Models;
+using HyperWhisper.PortableApplication.Audio;
 using HyperWhisper.ViewModels;
 
 namespace HyperWhisper.Services.Transcription;
@@ -140,6 +141,7 @@ public class TranscriptionRetryHandler : IDisposable
 
         // Update UI state
         transcript.IsRetrying = true;
+        SilenceTrimOutcome? silenceTrim = null;
 
         try
         {
@@ -165,8 +167,17 @@ public class TranscriptionRetryHandler : IDisposable
                 ? VocabularyService.Instance.GetVocabularyWords(100)
                 : null;
 
+            // VAD SILENCE TRIMMING (Remove silence before transcription), as macOS
+            // TranscriptionRetryController: the retry trims the original audio again with
+            // the current setting. Nothing is trimmed for a row under 30 s, an M4A row, or
+            // with the setting off; the original is transcribed then. The trimmed copy is
+            // scratch, deleted in the finally below; the row never records it.
+            silenceTrim = await SilenceTrimService.TrimForTranscriptionAsync(
+                transcript.AudioFilePath!, transcript.Duration, "Retry", cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+
             var result = await _transcribe(
-                transcript.AudioFilePath!,
+                silenceTrim.TranscriptionPath,
                 mode,
                 vocabulary,
                 localProvider,
@@ -190,6 +201,7 @@ public class TranscriptionRetryHandler : IDisposable
         }
         finally
         {
+            SilenceTrimService.DeleteTrimmedCopy(silenceTrim);
             transcript.IsRetrying = false;
         }
     }

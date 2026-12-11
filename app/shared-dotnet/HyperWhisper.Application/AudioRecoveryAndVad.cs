@@ -193,15 +193,100 @@ public sealed class PcmEnergyVoiceActivityDetector(float rootMeanSquareThreshold
 
 public sealed record VoiceActivityTrimResult(string TranscriptionPath, string? TrimmedAudioPath, bool WasTrimmed, string Reason);
 
+/// <summary>
+/// Where the PCM payload of a 16-bit PCM WAV starts and how long it is, for files that are not
+/// the canonical 44-byte layout <see cref="CanonicalPcmWave"/> reads. NAudio's
+/// <c>WaveFileWriter</c> (every Windows recording and file-import conversion) writes an 18-byte
+/// <c>fmt </c> chunk, so its payload starts at byte 46, and other writers add <c>LIST</c> or
+/// <c>fact</c> chunks before <c>data</c>. This walks the RIFF chunks instead of assuming offsets.
+/// </summary>
+public static class PcmWaveChunkLocator
+{
+    public static bool TryLocate(Stream stream, out WavePcmInfo? info, out long dataOffset)
+    {
+        info = null;
+        dataOffset = 0;
+        if (!stream.CanSeek || stream.Length < 12) return false;
+        Span<byte> head = stackalloc byte[12];
+        stream.Position = 0;
+        stream.ReadExactly(head);
+        if (!head[..4].SequenceEqual("RIFF"u8) || !head[8..12].SequenceEqual("WAVE"u8)) return false;
+        int sampleRate = 0;
+        short channels = 0, bits = 0;
+        var haveFormat = false;
+        Span<byte> chunk = stackalloc byte[8];
+        Span<byte> format = stackalloc byte[16];
+        var position = 12L;
+        while (position + 8 <= stream.Length)
+        {
+            stream.Position = position;
+            stream.ReadExactly(chunk);
+            var size = BinaryPrimitives.ReadUInt32LittleEndian(chunk[4..]);
+            var body = position + 8;
+            if (chunk[..4].SequenceEqual("fmt "u8))
+            {
+                if (size < 16 || body + 16 > stream.Length) return false;
+                stream.ReadExactly(format);
+                if (BinaryPrimitives.ReadUInt16LittleEndian(format) != 1) return false;
+                channels = BinaryPrimitives.ReadInt16LittleEndian(format[2..]);
+                sampleRate = BinaryPrimitives.ReadInt32LittleEndian(format[4..]);
+                bits = BinaryPrimitives.ReadInt16LittleEndian(format[14..]);
+                haveFormat = channels > 0 && sampleRate > 0 && bits is 8 or 16 or 24 or 32;
+            }
+            else if (chunk[..4].SequenceEqual("data"u8))
+            {
+                if (!haveFormat) return false;
+                var available = stream.Length - body;
+                // A writer that never finalized its header declares 0 (or 0xFFFFFFFF): the payload
+                // then runs to the end of the file, as CanonicalPcmWave resolves it.
+                long length = size == 0 || size > available ? available : size;
+                var blockAlign = channels * (bits / 8);
+                length -= length % blockAlign;
+                if (length <= 0) return false;
+                info = new WavePcmInfo(sampleRate, channels, bits, length);
+                dataOffset = body;
+                return true;
+            }
+            position = body + size + (size % 2);
+        }
+        return false;
+    }
+}
+
+/// <summary>
+/// Removes non-speech audio from a 16 kHz mono 16-bit PCM WAV before a batch transcription.
+/// Speech is decided per 32 ms window by an <see cref="IVoiceActivityDetector"/>. With the
+/// default zero padding and zero merge gap every non-speech window is dropped. A caller can ask
+/// for the macOS SilenceTrimmer's shape instead: speech segments closer than
+/// <paramref name="mergeGapMilliseconds"/> are merged (the pause between them is kept), and
+/// every kept segment is widened by <paramref name="speechPaddingMilliseconds"/> on both sides.
+/// <para>
+/// By default (Linux) the input must be the canonical 44-byte-header WAV and everything after
+/// the header is read as audio, exactly as before Windows used this class.
+/// <paramref name="followRiffChunks"/> (Windows only) also accepts a WAV whose <c>data</c> chunk
+/// is not at byte 44 (NAudio's 46-byte header, <c>LIST</c>/<c>fact</c> chunks), found by a RIFF
+/// chunk walk, and reads only the <c>data</c> payload, never a trailing chunk.
+/// </para>
+/// </summary>
 public sealed class PortableWaveVoiceActivityTrimmer(
     IVoiceActivityDetector detector,
     Func<bool>? enabled = null,
     double minimumDurationSeconds = 30,
-    int maximumDurationSeconds = 7200) : IBatchAudioPreprocessor
+    int maximumDurationSeconds = 7200,
+    int speechPaddingMilliseconds = 0,
+    int mergeGapMilliseconds = 0,
+    bool followRiffChunks = false) : IBatchAudioPreprocessor
 {
     private const int WindowSamples = 512;
+    private const int SamplesPerMillisecond = 16;
     private readonly IVoiceActivityDetector _detector = detector ?? throw new ArgumentNullException(nameof(detector));
     private readonly Func<bool> _enabled = enabled ?? (() => true);
+    private readonly int _paddingWindows = speechPaddingMilliseconds >= 0
+        ? (int)Math.Ceiling(speechPaddingMilliseconds * SamplesPerMillisecond / (double)WindowSamples)
+        : throw new ArgumentOutOfRangeException(nameof(speechPaddingMilliseconds));
+    private readonly int _mergeGapWindows = mergeGapMilliseconds >= 0
+        ? mergeGapMilliseconds * SamplesPerMillisecond / WindowSamples
+        : throw new ArgumentOutOfRangeException(nameof(mergeGapMilliseconds));
 
     public async Task<BatchAudioPreprocessResult> PreprocessAsync(string path, CancellationToken cancellationToken = default)
     {
@@ -213,8 +298,22 @@ public sealed class PortableWaveVoiceActivityTrimmer(
     public async Task<VoiceActivityTrimResult> TrimAsync(string path, string outputDirectory, CancellationToken cancellationToken = default)
     {
         var inspected = CanonicalPcmWave.InspectAndRepair(path, repair: false);
-        if (inspected.IsFailure) return new(path, null, false, inspected.Error!.Code);
-        var info = inspected.Value!;
+        WavePcmInfo info;
+        long dataOffset = CanonicalPcmWave.HeaderSize;
+        if (inspected.IsSuccess)
+        {
+            info = inspected.Value!;
+        }
+        else if (followRiffChunks && inspected.Error!.Code == "audio_recovery.invalid_wave"
+                 && TryLocateChunks(path, out var located, out var offset))
+        {
+            info = located!;
+            dataOffset = offset;
+        }
+        else
+        {
+            return new(path, null, false, inspected.Error!.Code);
+        }
         if (info.SampleRate != 16000 || info.Channels != 1 || info.BitsPerSample != 16)
             return new(path, null, false, "vad.unsupported_format");
         if (info.DurationSeconds < minimumDurationSeconds) return new(path, null, false, "vad.short_audio");
@@ -227,7 +326,31 @@ public sealed class PortableWaveVoiceActivityTrimmer(
             if (OperatingSystem.IsLinux())
                 File.SetUnixFileMode(outputDirectory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
             using var input = File.OpenRead(path);
-            input.Position = CanonicalPcmWave.HeaderSize;
+            // Linux (the default) reads to the end of the file, as it always has.
+            var dataEnd = followRiffChunks ? dataOffset + info.DataLength : input.Length;
+            var bytes = new byte[WindowSamples * 2];
+            var samples = new float[WindowSamples];
+
+            // Pass 1: one speech decision per window, in order, so a stateful detector (Silero)
+            // sees the stream exactly as before.
+            var speechWindows = new List<bool>();
+            input.Position = dataOffset;
+            await _detector.ResetAsync(cancellationToken);
+            while (input.Position < dataEnd)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var count = await ReadWindowAsync(input, bytes, dataEnd, cancellationToken);
+                if (count <= 0) break;
+                for (var index = 0; index < count / 2; index++)
+                    samples[index] = BinaryPrimitives.ReadInt16LittleEndian(bytes.AsSpan(index * 2, 2)) / 32768f;
+                var speech = await _detector.ContainsSpeechAsync(samples.AsMemory(0, count / 2), cancellationToken);
+                if (speech.IsFailure) return Fallback(speech.Error!.Code);
+                speechWindows.Add(speech.Value == true);
+            }
+            if (!speechWindows.Contains(true)) return Fallback("vad.no_speech");
+            var keep = KeptWindows(speechWindows, _paddingWindows, _mergeGapWindows);
+
+            // Pass 2: copy the kept windows.
             var outputOptions = new FileStreamOptions
             {
                 Mode = FileMode.CreateNew, Access = FileAccess.ReadWrite, Share = FileShare.Read,
@@ -235,31 +358,28 @@ public sealed class PortableWaveVoiceActivityTrimmer(
             };
             if (OperatingSystem.IsLinux())
                 outputOptions.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
-            await using var destination = new FileStream(output, outputOptions);
-            destination.Position = CanonicalPcmWave.HeaderSize;
-            var bytes = new byte[WindowSamples * 2];
-            var samples = new float[WindowSamples];
             long written = 0;
-            var speechWindows = 0;
-            await _detector.ResetAsync(cancellationToken);
-            while (input.Position < input.Length)
+            // Closed before any Fallback: Windows cannot delete a file that is still open.
+            await using (var destination = new FileStream(output, outputOptions))
             {
-                cancellationToken.ThrowIfCancellationRequested();
-                var count = await input.ReadAsync(bytes, cancellationToken);
-                if (count <= 0) break;
-                count -= count % 2;
-                for (var index = 0; index < count / 2; index++)
-                    samples[index] = BinaryPrimitives.ReadInt16LittleEndian(bytes.AsSpan(index * 2, 2)) / 32768f;
-                var speech = await _detector.ContainsSpeechAsync(samples.AsMemory(0, count / 2), cancellationToken);
-                if (speech.IsFailure) return Fallback(speech.Error!.Code);
-                if (speech.Value != true) continue;
-                await destination.WriteAsync(bytes.AsMemory(0, count), cancellationToken);
-                written += count;
-                speechWindows++;
+                destination.Position = CanonicalPcmWave.HeaderSize;
+                input.Position = dataOffset;
+                for (var window = 0; window < keep.Length; window++)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var count = await ReadWindowAsync(input, bytes, dataEnd, cancellationToken);
+                    if (count <= 0) break;
+                    if (!keep[window]) continue;
+                    await destination.WriteAsync(bytes.AsMemory(0, count), cancellationToken);
+                    written += count;
+                }
+                if (written > 0)
+                {
+                    CanonicalPcmWave.WriteHeader(destination, info, written);
+                    await destination.FlushAsync(cancellationToken);
+                }
             }
-            if (speechWindows == 0 || written == 0) return Fallback("vad.no_speech");
-            CanonicalPcmWave.WriteHeader(destination, info, written);
-            await destination.FlushAsync(cancellationToken);
+            if (written == 0) return Fallback("vad.no_speech");
             return new(output, output, true, "vad.trimmed");
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { return Fallback("vad.cancelled"); }
@@ -270,5 +390,59 @@ public sealed class PortableWaveVoiceActivityTrimmer(
             try { if (File.Exists(output)) File.Delete(output); } catch { }
             return new(path, null, false, reason);
         }
+    }
+
+    /// <summary>
+    /// The windows to keep: every speech window, the pauses of at most
+    /// <paramref name="mergeGapWindows"/> between two speech windows, and
+    /// <paramref name="paddingWindows"/> on each side of every kept run.
+    /// </summary>
+    internal static bool[] KeptWindows(IReadOnlyList<bool> speech, int paddingWindows, int mergeGapWindows)
+    {
+        var keep = new bool[speech.Count];
+        var lastSpeech = -1;
+        for (var index = 0; index < speech.Count; index++)
+        {
+            if (!speech[index]) continue;
+            var gap = lastSpeech < 0 ? int.MaxValue : index - lastSpeech - 1;
+            if (gap > 0 && gap <= mergeGapWindows)
+                for (var fill = lastSpeech + 1; fill < index; fill++) keep[fill] = true;
+            keep[index] = true;
+            lastSpeech = index;
+        }
+        if (paddingWindows == 0) return keep;
+        var padded = (bool[])keep.Clone();
+        for (var index = 0; index < keep.Length; index++)
+        {
+            if (!keep[index]) continue;
+            var from = Math.Max(0, index - paddingWindows);
+            var to = Math.Min(keep.Length - 1, index + paddingWindows);
+            for (var fill = from; fill <= to; fill++) padded[fill] = true;
+        }
+        return padded;
+    }
+
+    private static bool TryLocateChunks(string path, out WavePcmInfo? info, out long dataOffset)
+    {
+        try
+        {
+            using var stream = File.OpenRead(path);
+            return PcmWaveChunkLocator.TryLocate(stream, out info, out dataOffset);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            info = null;
+            dataOffset = 0;
+            return false;
+        }
+    }
+
+    /// <summary>One full window (fewer bytes only at the end of the payload), whole samples only.</summary>
+    private static async Task<int> ReadWindowAsync(Stream input, byte[] buffer, long dataEnd, CancellationToken cancellationToken)
+    {
+        var wanted = (int)Math.Min(buffer.Length, dataEnd - input.Position);
+        if (wanted <= 0) return 0;
+        var count = await input.ReadAtLeastAsync(buffer.AsMemory(0, wanted), wanted, throwOnEndOfStream: false, cancellationToken);
+        return count - count % 2;
     }
 }

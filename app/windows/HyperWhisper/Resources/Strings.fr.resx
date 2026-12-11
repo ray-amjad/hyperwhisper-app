@@ -2035,6 +2035,12 @@ Vous pourrez le télécharger à nouveau plus tard.</value>
   <data name="settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
     <value>Garder un flux d'entrée silencieux ouvert entre les enregistrements pour réduire le délai de démarrage, en particulier avec les microphones Bluetooth.</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Supprimer les silences avant transcription</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Détecte et supprime automatiquement les silences au début et à la fin grâce à la détection vocale par IA. Cela peut améliorer la précision et réduire le temps de traitement.</value>
+  </data>
   <data name="settings.sound.microphone.subtitle" xml:space="preserve">
     <value>Utilisé uniquement par HyperWhisper. Conservé après un redémarrage.</value>
   </data>

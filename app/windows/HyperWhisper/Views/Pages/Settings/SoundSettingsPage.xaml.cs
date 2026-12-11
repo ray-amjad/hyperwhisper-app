@@ -78,11 +78,17 @@ public partial class SoundSettingsPage : Page
         KeepMicrophoneWarmCheckbox.Checked += KeepMicrophoneWarmCheckbox_Checked;
         KeepMicrophoneWarmCheckbox.Unchecked += KeepMicrophoneWarmCheckbox_Unchecked;
 
+        EnableVADCheckbox.Checked -= EnableVADCheckbox_Checked;
+        EnableVADCheckbox.Unchecked -= EnableVADCheckbox_Unchecked;
+        EnableVADCheckbox.IsChecked = SettingsService.Instance.EnableVAD;
+        EnableVADCheckbox.Checked += EnableVADCheckbox_Checked;
+        EnableVADCheckbox.Unchecked += EnableVADCheckbox_Unchecked;
+
         MediaControlModeComboBox.SelectionChanged -= MediaControlModeComboBox_SelectionChanged;
         SelectMediaControlMode(SettingsService.Instance.MediaControlMode);
         MediaControlModeComboBox.SelectionChanged += MediaControlModeComboBox_SelectionChanged;
 
-        LoggingService.Debug($"SoundSettingsPage: Initialized (enableSoundEffects={SettingsService.Instance.EnableSoundEffects}, autoIncreaseMicVolume={SettingsService.Instance.AutoIncreaseMicVolume}, keepMicrophoneWarm={SettingsService.Instance.KeepMicrophoneWarm}, mediaControlMode={SettingsService.Instance.MediaControlMode})");
+        LoggingService.Debug($"SoundSettingsPage: Initialized (enableSoundEffects={SettingsService.Instance.EnableSoundEffects}, autoIncreaseMicVolume={SettingsService.Instance.AutoIncreaseMicVolume}, keepMicrophoneWarm={SettingsService.Instance.KeepMicrophoneWarm}, enableVAD={SettingsService.Instance.EnableVAD}, mediaControlMode={SettingsService.Instance.MediaControlMode})");
     }
 
     private void EnableSoundEffectsCheckbox_Checked(object sender, RoutedEventArgs e)
@@ -119,6 +125,18 @@ public partial class SoundSettingsPage : Page
     {
         SettingsService.Instance.KeepMicrophoneWarm = false;
         LoggingService.Info("SoundSettingsPage: Disabled microphone keep-warm");
+    }
+
+    private void EnableVADCheckbox_Checked(object sender, RoutedEventArgs e)
+    {
+        SettingsService.Instance.EnableVAD = true;
+        LoggingService.Info("SoundSettingsPage: Enabled silence removal before transcription");
+    }
+
+    private void EnableVADCheckbox_Unchecked(object sender, RoutedEventArgs e)
+    {
+        SettingsService.Instance.EnableVAD = false;
+        LoggingService.Info("SoundSettingsPage: Disabled silence removal before transcription");
     }
 
     private void MediaControlModeComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)

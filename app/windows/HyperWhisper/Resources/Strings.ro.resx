@@ -2035,6 +2035,12 @@ You can re-download it later.</value>
   <data name="settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
     <value>Keep a quiet idle input stream open between recordings to reduce startup delay, especially with Bluetooth microphones.</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Eliminați tăcerea înainte de transcriere</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Detectează și elimină automat tăcerea din față și din spate utilizând detectarea vocii AI. Aceasta poate îmbunătăți precizia transcrierii și reduce timpul de procesare.</value>
+  </data>
   <data name="settings.sound.microphone.subtitle" xml:space="preserve">
     <value>Folosit doar de HyperWhisper. Reținut după repornire.</value>
   </data>

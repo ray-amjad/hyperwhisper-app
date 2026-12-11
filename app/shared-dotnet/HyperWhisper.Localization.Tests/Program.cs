@@ -185,7 +185,9 @@ static void AllCatalogsLoad()
     // `.importFailed` and `.exportFailed` (Windows and Linux).
     // 877 -> 878 (#2409 review): `vocabulary.transfer.saveFailed` tells a database failure
     // apart from an unreadable file.
-    Equal(878,PortableLocalizer.BaseKeyCount, "base key count");
+    // 878 -> 880: `settings.sound.vad.title` and `settings.sound.vad.info`, the Sound page's
+    // "Remove silence before transcription" switch (macOS's enableVAD card).
+    Equal(880,PortableLocalizer.BaseKeyCount, "base key count");
     var english = new PortableLocalizer(CultureInfo.InvariantCulture);
     var key = english.Key("home.welcome.title");
     NotBlank(english.Get(key), "base value");

@@ -172,6 +172,9 @@ public partial class SettingsService
         public bool? AutoIncreaseMicVolume { get; set; }
         public bool? KeepMicrophoneWarm { get; set; }
         public string? MediaControlMode { get; set; }
+        // "Remove silence before transcription" (macOS enableVAD). Not in the universal backup:
+        // neither the format nor the macOS backup carries it.
+        public bool? EnableVAD { get; set; }
 
         // Streaming transcription settings
         public bool? StreamingEnabled { get; set; }

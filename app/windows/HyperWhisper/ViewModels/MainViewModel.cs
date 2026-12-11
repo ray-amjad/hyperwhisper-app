@@ -20,6 +20,7 @@ using CommunityToolkit.Mvvm.Input;
 using HyperWhisper.Data.Entities;
 using HyperWhisper.FileTranscription;
 using HyperWhisper.Models;
+using HyperWhisper.PortableApplication.Audio;
 using HyperWhisper.Localization;
 using HyperWhisper.Services;
 using HyperWhisper.Services.LocalApi;
@@ -2556,6 +2557,7 @@ public partial class MainViewModel : ViewModelBase
         _activeTranscriptionCts = transcriptionCts;
         Transcript? transcript = null;
         string? permanentAudioPath = null;
+        SilenceTrimOutcome? silenceTrim = null;
         var transcriptDeleted = false;
         _ = WarnOnSlowTranscriptionAsync(recordingMode, hangCts.Token);
 
@@ -2632,6 +2634,15 @@ public partial class MainViewModel : ViewModelBase
                 LoggingService.Warn($"TranscriptionFlow: Unable to log audio file info: {ex.Message}");
             }
 
+            // VAD SILENCE TRIMMING (Remove silence before transcription), as macOS
+            // RecordingTranscriptionFlow+StopRecording: recordings of 30 s or more are
+            // transcribed from a copy with the silence removed. Any failure, or a trim
+            // that does not pass the macOS checks, transcribes the original. The copy is
+            // scratch: the finally below deletes it, and the History row keeps the original.
+            silenceTrim = await SilenceTrimService.TrimForTranscriptionAsync(
+                permanentAudioPath, RecordingDuration.TotalSeconds, "Recording", transcriptionCts.Token);
+            transcriptionCts.Token.ThrowIfCancellationRequested();
+
             // HISTORY INTEGRATION - STEP 2: Create processing transcript immediately
             // This appears in History view with "Processing..." status right away.
             // Off the UI thread (#1589): a locked database makes the insert wait 30 s.
@@ -2655,9 +2666,9 @@ public partial class MainViewModel : ViewModelBase
             }
 
             var result = TranscribeRecordingOverride != null
-                ? await TranscribeRecordingOverride(permanentAudioPath, recordingMode)
+                ? await TranscribeRecordingOverride(silenceTrim.TranscriptionPath, recordingMode)
                 : await _transcriptionOrchestrator.TranscribeAsync(
-                    permanentAudioPath,
+                    silenceTrim.TranscriptionPath,
                     recordingMode,
                     vocabulary,
                     localTranscriptionProvider: GetLocalProvider(recordingMode),
@@ -2669,7 +2680,7 @@ public partial class MainViewModel : ViewModelBase
                     // is the PRIMARY target of the sub-120s sync fast path (the
                     // most latency-sensitive flow), so it must forward the known
                     // duration the same way the file-import call site does.
-                    knownDurationSeconds: RecordingDuration.TotalSeconds);
+                    knownDurationSeconds: silenceTrim.TranscriptionDurationSeconds);
             transcriptionCts.Token.ThrowIfCancellationRequested();
             if (ReferenceEquals(_activeTranscriptionCts, transcriptionCts))
             {
@@ -2863,6 +2874,9 @@ public partial class MainViewModel : ViewModelBase
         }
         finally
         {
+            // The silence-trimmed scratch copy ends with the transcription, however it ended.
+            SilenceTrimService.DeleteTrimmedCopy(silenceTrim);
+
             // SAFETY NET: Ensure the transcript is never left stuck in Processing.
             // If any code path above returned or threw without writing a terminal
             // status, flip it to Failed here so the History row doesn't spin forever.

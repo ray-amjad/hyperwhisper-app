@@ -43,6 +43,7 @@ try
     RunCanonicalPcmWaveTests(Path.Combine(root, "pcm-wave"));
     await RunCrashAudioRecoveryTestsAsync(Path.Combine(root, "crash-recovery"));
     await RunVoiceActivityTrimTestsAsync(Path.Combine(root, "vad"));
+    await RunSilenceTrimBeforeTranscriptionTestsAsync(Path.Combine(root, "vad-before-transcription"));
 
     var freshDatabase = new ApplicationDb(new TestPaths(Path.Combine(root, "fresh-defaults")));
     await freshDatabase.InitializeAsync();
@@ -3711,6 +3712,221 @@ static async Task RunVoiceActivityTrimTestsAsync(string root)
         "cancelled VAD did not preserve original audio");
 }
 
+// Windows "Remove silence before transcription" (macOS VADProcessingService): the decision of
+// whether a batch transcription runs on the original file or on a trimmed scratch copy. The app
+// runs it with Silero (HyperWhisper.SileroVad.Tests covers that detector on real speech); the
+// energy detector here keeps these synthetic fixtures deterministic.
+static async Task RunSilenceTrimBeforeTranscriptionTestsAsync(string root)
+{
+    Directory.CreateDirectory(root);
+    var service = SilenceTrimBeforeTranscription.Create(new PcmEnergyVoiceActivityDetector());
+    // The app-owned scratch folder; never the original's folder.
+    var scratch = Path.Combine(root, "scratch");
+    string[] VadFiles(string directory) => Directory.Exists(directory) ? Directory.GetFiles(directory, "vad-*.wav") : [];
+    bool NoCopies() => VadFiles(root).Length == 0 && VadFiles(scratch).Length == 0;
+    short Loud(int index) => (short)(index % 2 == 0 ? 8000 : -8000);
+
+    // 31 s: one second of speech at 1-2 s, silence around it.
+    var speechInSilence = WriteWave(Path.Combine(root, "speech-in-silence.wav"), 16000 * 31,
+        sample: index => index is >= 16000 and < 32000 ? Loud(index) : (short)0);
+    var originalBytes = File.ReadAllBytes(speechInSilence);
+
+    var disabled = await service.RunAsync(speechInSilence, 31, enabled: false, scratch);
+    Assert(disabled is { WasTrimmed: false, Reason: "vad.disabled" } && disabled.TranscriptionPath == speechInSilence
+        && NoCopies(), $"a disabled setting still trimmed ({disabled.Reason})");
+
+    var shortAudio = await service.RunAsync(speechInSilence, 29.9, enabled: true, scratch);
+    Assert(shortAudio is { WasTrimmed: false, Reason: "vad.short_audio" } && shortAudio.TranscriptionPath == speechInSilence
+        && NoCopies(), $"audio under 30 s was trimmed ({shortAudio.Reason})");
+    var reallyShort = WriteWave(Path.Combine(root, "short.wav"), 16000 * 5, sample: Loud);
+    var shortFile = await service.RunAsync(reallyShort, 31, enabled: true, scratch);
+    Assert(!shortFile.WasTrimmed && shortFile.TranscriptionPath == reallyShort && NoCopies(),
+        "a 5 s file was trimmed because the caller's duration was wrong");
+
+    var trimmed = await service.RunAsync(speechInSilence, 31, enabled: true, scratch);
+    Assert(trimmed is { WasTrimmed: true, Reason: "vad.trimmed" } && trimmed.TrimmedAudioPath == trimmed.TranscriptionPath
+        && File.Exists(trimmed.TrimmedAudioPath!) && Path.GetDirectoryName(trimmed.TrimmedAudioPath) == scratch
+        && VadFiles(root).Length == 0,
+        $"speech in silence was not trimmed into the scratch folder ({trimmed.Reason})");
+    Assert(File.ReadAllBytes(speechInSilence).AsSpan().SequenceEqual(originalBytes), "trimming changed the original recording");
+    // 1 s of speech plus 80 ms padding (rounded up to three 32 ms windows) each side.
+    Assert(trimmed.TranscriptionDurationSeconds is > 1.0 and < 1.3 && Math.Abs(trimmed.OriginalDurationSeconds - 31) < 0.01
+        && trimmed.SilenceRemovedSeconds > 29.5, $"unexpected trimmed duration {trimmed.TranscriptionDurationSeconds:F3}s");
+    // The caller's finally: the scratch copy goes, the original stays.
+    Assert(SilenceTrimBeforeTranscription.DeleteTrimmedCopy(trimmed) && !File.Exists(trimmed.TrimmedAudioPath!)
+        && File.ReadAllBytes(speechInSilence).AsSpan().SequenceEqual(originalBytes),
+        "deleting the trimmed copy did not remove it, or touched the original");
+    Assert(SilenceTrimBeforeTranscription.DeleteTrimmedCopy(disabled) && SilenceTrimBeforeTranscription.DeleteTrimmedCopy(null)
+        && File.Exists(speechInSilence), "deleting an untrimmed outcome touched the original");
+
+    var silent = WriteWave(Path.Combine(root, "silent.wav"), 16000 * 31);
+    var noSpeech = await service.RunAsync(silent, 31, enabled: true, scratch);
+    Assert(noSpeech is { WasTrimmed: false, Reason: "vad.no_speech" } && noSpeech.TranscriptionPath == silent
+        && NoCopies(), $"no speech did not fall back to the original ({noSpeech.Reason})");
+
+    // Speech throughout but for 0.3 s: not worth a second file (macOS minimumSilenceRemoved), and
+    // the rejected trim is deleted.
+    var almostAllSpeech = WriteWave(Path.Combine(root, "almost-all-speech.wav"), 16000 * 31,
+        sample: index => index < 16000 * 31 - 4800 ? Loud(index) : (short)0);
+    var notWorthIt = await service.RunAsync(almostAllSpeech, 31, enabled: true, scratch);
+    Assert(notWorthIt is { WasTrimmed: false, Reason: "vad.no_significant_silence" } && notWorthIt.TranscriptionPath == almostAllSpeech
+        && NoCopies(), $"a trim that removed under 0.5 s was kept ({notWorthIt.Reason})");
+
+    // Three 0.5 s words: a 100 ms pause between the first two stays in (macOS mergeGapMs = 200),
+    // the 2 s pause before the third goes. Kept: 1.1 s + 0.5 s of audio, plus 96 ms padding each
+    // side of the two segments (and window rounding); keeping the long pause would add 2 s.
+    var twoWords = WriteWave(Path.Combine(root, "two-words.wav"), 16000 * 31,
+        sample: index => index is >= 16000 and < 24000 or >= 25600 and < 33600 or >= 65600 and < 73600 ? Loud(index) : (short)0);
+    var merged = await service.RunAsync(twoWords, 31, enabled: true, scratch);
+    Assert(merged.WasTrimmed && merged.TranscriptionDurationSeconds is > 1.9 and < 2.1,
+        $"the short pause was not kept or the long one was not removed ({merged.TranscriptionDurationSeconds:F3}s)");
+    SilenceTrimBeforeTranscription.DeleteTrimmedCopy(merged);
+
+    // NAudio's WaveFileWriter (every Windows recording) writes an 18-byte fmt chunk, so its audio
+    // starts at byte 46, not 44.
+    var naudio = WriteNAudioStyleWave(Path.Combine(root, "naudio.wav"), 16000 * 31,
+        index => index is >= 16000 and < 32000 ? Loud(index) : (short)0);
+    var naudioTrim = await service.RunAsync(naudio, 31, enabled: true, scratch);
+    Assert(naudioTrim.WasTrimmed && naudioTrim.TranscriptionDurationSeconds is > 1.0 and < 1.3
+        && Math.Abs(naudioTrim.OriginalDurationSeconds - 31) < 0.01,
+        $"a 46-byte-header WAV was not trimmed ({naudioTrim.Reason})");
+    Assert(CanonicalPcmWave.InspectAndRepair(naudioTrim.TrimmedAudioPath!, false).IsSuccess,
+        "the trimmed WAV is not a canonical PCM WAV");
+    SilenceTrimBeforeTranscription.DeleteTrimmedCopy(naudioTrim);
+
+    // Not 16 kHz mono 16-bit, or not a WAV at all: transcribe the original.
+    var notWave = Path.Combine(root, "import.mp3");
+    File.WriteAllBytes(notWave, new byte[200_000]);
+    var unsupported = await service.RunAsync(notWave, 31, enabled: true, scratch);
+    Assert(!unsupported.WasTrimmed && unsupported.TranscriptionPath == notWave && NoCopies(),
+        $"a non-WAV import did not fall back to the original ({unsupported.Reason})");
+
+    using (var cancelled = new CancellationTokenSource())
+    {
+        cancelled.Cancel();
+        var cancellation = await service.RunAsync(speechInSilence, 31, enabled: true, scratch, cancelled.Token);
+        Assert(!cancellation.WasTrimmed && cancellation.TranscriptionPath == speechInSilence && NoCopies(),
+            $"a cancelled trim left a file or moved the transcription path ({cancellation.Reason})");
+    }
+
+    // A detector that fails (Silero's inference failing mid-file) transcribes the original and
+    // leaves nothing behind; there is no fallback detector.
+    var failing = SilenceTrimBeforeTranscription.Create(new FailingVoiceActivityDetector(failAfter: 100));
+    var failed = await failing.RunAsync(speechInSilence, 31, enabled: true, scratch);
+    Assert(failed is { WasTrimmed: false, Reason: "vad.test_failure" } && failed.TranscriptionPath == speechInSilence && NoCopies(),
+        $"a failing detector did not fall back to the original ({failed.Reason})");
+
+    // The macOS validateTrimResult checks, in order.
+    Assert(SilenceTrimBeforeTranscription.Validate(31, 30.6, true, 1_000_000) == "vad.no_significant_silence", "0.4 s removed was kept");
+    Assert(SilenceTrimBeforeTranscription.Validate(31, 0.2, true, 1_000_000) == "vad.trimmed_too_short", "0.2 s of audio was kept");
+    Assert(SilenceTrimBeforeTranscription.Validate(31, 10, false, 1_000_000) == "vad.trimmed_file_invalid", "a missing file was kept");
+    Assert(SilenceTrimBeforeTranscription.Validate(31, 10, true, 5_000) == "vad.trimmed_file_invalid", "a 5,000-byte file was kept");
+    Assert(SilenceTrimBeforeTranscription.Validate(31, 10, true, 5_001) is null, "a valid trim was rejected");
+
+    // Segment shape: merge gaps of at most 2 windows, then pad 1 window each side.
+    static bool[] W(string pattern) => pattern.Select(c => c == '1').ToArray();
+    static string S(bool[] windows) => new(windows.Select(b => b ? '1' : '0').ToArray());
+    Assert(S(PortableWaveVoiceActivityTrimmer.KeptWindows(W("0100100000001"), 0, 0)) == "0100100000001", "zero padding/merge changed the mask");
+    Assert(S(PortableWaveVoiceActivityTrimmer.KeptWindows(W("0100100000001"), 0, 2)) == "0111100000001", "a 2-window gap was not merged");
+    Assert(S(PortableWaveVoiceActivityTrimmer.KeptWindows(W("0100100000001"), 1, 2)) == "1111110000011", "padding was not applied");
+
+    await RunLinuxDefaultTrimUnchangedTestsAsync(Path.Combine(root, "linux-default"));
+}
+
+// Linux runs PortableWaveVoiceActivityTrimmer with its defaults (no padding, no merge, no RIFF
+// chunk walk). Windows' options must not change what Linux produces: the output must equal the
+// trimmer as it was before Windows used it (read 1024-byte windows from byte 44 to the end of the
+// file, keep each window the detector calls speech), a WAV the canonical 44-byte read rejects
+// must still be rejected, and a trailing chunk after the audio is still read as before.
+static async Task RunLinuxDefaultTrimUnchangedTestsAsync(string root)
+{
+    Directory.CreateDirectory(root);
+    var linux = new PortableWaveVoiceActivityTrimmer(new PcmEnergyVoiceActivityDetector(), minimumDurationSeconds: 30);
+    short Loud(int index) => (short)(index % 2 == 0 ? 8000 : -8000);
+
+    async Task<byte[]> LegacyPayload(string path)
+    {
+        var detector = new PcmEnergyVoiceActivityDetector();
+        using var input = File.OpenRead(path);
+        input.Position = CanonicalPcmWave.HeaderSize;
+        var bytes = new byte[1024];
+        var samples = new float[512];
+        using var kept = new MemoryStream();
+        while (input.Position < input.Length)
+        {
+            var count = await input.ReadAsync(bytes);
+            if (count <= 0) break;
+            count -= count % 2;
+            for (var index = 0; index < count / 2; index++)
+                samples[index] = System.Buffers.Binary.BinaryPrimitives.ReadInt16LittleEndian(bytes.AsSpan(index * 2, 2)) / 32768f;
+            var speech = await detector.ContainsSpeechAsync(samples.AsMemory(0, count / 2));
+            if (speech.Value == true) kept.Write(bytes, 0, count);
+        }
+        return kept.ToArray();
+    }
+
+    async Task AssertUnchanged(string path, string label)
+    {
+        var result = await linux.TrimAsync(path, root);
+        Assert(result.WasTrimmed, $"{label}: the Linux default no longer trims it ({result.Reason})");
+        var output = File.ReadAllBytes(result.TrimmedAudioPath!);
+        var expected = await LegacyPayload(path);
+        Assert(output.AsSpan(CanonicalPcmWave.HeaderSize).SequenceEqual(expected),
+            $"{label}: the Linux default trim changed ({output.Length - CanonicalPcmWave.HeaderSize} bytes, expected {expected.Length})");
+        File.Delete(result.TrimmedAudioPath!);
+    }
+
+    // Speech, short pauses (which Windows' merge would keep) and an odd-length window at the end.
+    await AssertUnchanged(WriteWave(Path.Combine(root, "words.wav"), 16000 * 31 + 300,
+        sample: index => index is >= 16000 and < 24000 or >= 25600 and < 33600 or >= 65600 and < 73600 ? Loud(index) : (short)0),
+        "canonical WAV");
+
+    // A canonical header followed by the audio and then a LIST chunk (CanonicalPcmWave accepts a
+    // trailing chunk). Linux read those bytes as audio before; it still does.
+    var trailing = WriteWave(Path.Combine(root, "trailing-list.wav"), 16000 * 31,
+        sample: index => index is >= 16000 and < 32000 ? Loud(index) : (short)0);
+    using (var stream = new FileStream(trailing, FileMode.Append))
+    {
+        var list = new byte[8 + 2048];
+        "LIST"u8.CopyTo(list);
+        System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(list.AsSpan(4), 2048);
+        for (var index = 8; index < list.Length; index++) list[index] = (byte)(index % 2 == 0 ? 0x40 : 0x1F);
+        stream.Write(list);
+    }
+    Assert(CanonicalPcmWave.InspectAndRepair(trailing, false).IsSuccess, "the trailing-chunk fixture is not accepted as canonical");
+    await AssertUnchanged(trailing, "canonical WAV with a trailing LIST chunk");
+
+    // NAudio's 46-byte header: Linux rejected it before and still does (only Windows walks chunks).
+    var naudio = WriteNAudioStyleWave(Path.Combine(root, "naudio.wav"), 16000 * 31,
+        index => index is >= 16000 and < 32000 ? Loud(index) : (short)0);
+    var rejected = await linux.TrimAsync(naudio, root);
+    Assert(rejected is { WasTrimmed: false, Reason: "audio_recovery.invalid_wave" } && rejected.TranscriptionPath == naudio,
+        $"the Linux default trimmed a non-canonical WAV ({rejected.Reason})");
+    Assert(Directory.GetFiles(root, "vad-*.wav").Length == 0, "the Linux default left a trimmed file behind");
+}
+
+static string WriteNAudioStyleWave(string path, int samples, Func<int, short> sample)
+{
+    using var stream = File.Create(path);
+    using var writer = new BinaryWriter(stream);
+    var dataLength = samples * 2;
+    writer.Write("RIFF"u8.ToArray());
+    writer.Write(38 + dataLength);
+    writer.Write("WAVEfmt "u8.ToArray());
+    writer.Write(18);
+    writer.Write((short)1);
+    writer.Write((short)1);
+    writer.Write(16000);
+    writer.Write(32000);
+    writer.Write((short)2);
+    writer.Write((short)16);
+    writer.Write((short)0);
+    writer.Write("data"u8.ToArray());
+    writer.Write(dataLength);
+    for (var index = 0; index < samples; index++) writer.Write(sample(index));
+    return path;
+}
+
 static string WriteWave(string path, int samples, bool incompleteHeader = false, Func<int, short>? sample = null)
 {
     Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -5588,4 +5804,14 @@ file sealed class FakeHistoryPlayback : IAudioPlaybackService
     public void EndNaturally() { IsPlaying = false; PlaybackEnded?.Invoke(this, EventArgs.Empty); }
     public void Fail() => PlaybackFailed?.Invoke(this, new PlatformError("playback.failed", "Playback failed"));
     public void Dispose() { }
+}
+
+sealed class FailingVoiceActivityDetector(int failAfter) : IVoiceActivityDetector
+{
+    private int _calls;
+
+    public ValueTask<PlatformResult<bool>> ContainsSpeechAsync(ReadOnlyMemory<float> mono16KhzPcm, CancellationToken cancellationToken = default)
+        => ValueTask.FromResult(++_calls > failAfter
+            ? PlatformResult<bool>.Failure("vad.test_failure", "The test detector failed.")
+            : PlatformResult<bool>.Success(true));
 }

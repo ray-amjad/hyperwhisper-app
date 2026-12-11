@@ -1896,6 +1896,12 @@
   <data name="settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
     <value>録音と録音の間も静かな入力ストリームを開いたままにして、開始時の遅延を減らします。Bluetooth マイクで特に効果があります。</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>文字起こし前に無音を除去</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>AI音声検出を使用して、音声の前後の無音部分を自動的に検出し除去します。これにより、文字起こしの精度が向上し、処理時間が短縮される場合があります。</value>
+  </data>
   <data name="settings.sound.microphone.subtitle" xml:space="preserve">
     <value>HyperWhisper でのみ使用されます。再起動後も保持されます。</value>
   </data>
