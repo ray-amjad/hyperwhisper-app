@@ -100,6 +100,10 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
             or TranscriptionWorkflowState.Stopping or TranscriptionWorkflowState.Transcribing
             or TranscriptionWorkflowState.Retrying;
     public bool IsStreaming => _streaming;
+    /// <summary>A batch recording has stopped and its transcription, or a history retry, is still running.</summary>
+    public bool IsProcessing => !_streaming
+        && _workflow.Snapshot.State is TranscriptionWorkflowState.Stopping
+            or TranscriptionWorkflowState.Transcribing or TranscriptionWorkflowState.Retrying;
     /// <summary>A live stream that lost its connection is no longer active but is still held
     /// until Stop or Cancel clears it, so Stop must reach it (#1246).</summary>
     public bool HasOpenSession => IsActive || IsLiveCaptureActive;

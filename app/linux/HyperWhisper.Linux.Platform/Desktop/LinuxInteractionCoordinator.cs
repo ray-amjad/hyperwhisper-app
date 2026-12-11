@@ -1,4 +1,5 @@
 using HyperWhisper.Platform.Abstractions;
+using HyperWhisper.SharedCore;
 
 namespace HyperWhisper.Linux.Platform.Desktop;
 
@@ -49,6 +50,9 @@ public interface IInteractionRecordingSession
     /// <summary>A session is held that only Stop or Cancel may end. Wider than IsActive: a live
     /// stream whose worker already ended (connection lost) is held but not active (#1246).</summary>
     bool HasOpenSession => IsActive;
+    /// <summary>A batch recording has stopped and its result is still in flight (transcription, or a
+    /// history retry). The dictation coordinator ignores a second press then, instead of queueing a Stop.</summary>
+    bool IsProcessing => false;
     /// <summary>A live stream ended by itself (the provider closed it, the connection failed) while no
     /// Stop or Cancel had begun. The coordinator ends the held session at once through Stop, so the user
     /// sees the failure now instead of on their next Stop (#2250).</summary>
@@ -334,27 +338,95 @@ public sealed class LinuxInteractionCoordinator : IDisposable
             _heldActions.Remove(args.Name);
             return;
         }
-        switch (args.Name)
+        DictationEvent? input = args.Name switch
         {
-            case ToggleActionName:
-                if (IsStreamingStartPending())
-                    RaiseFailure(new PlatformError("interaction.batch_while_streaming_starting", "Batch recording cannot start while live transcription is connecting."));
-                else if (!_recording.HasOpenSession) Dispatch(token => StartCoreAsync(InteractionRecordingKind.Batch, token));
-                else if (!_recording.IsStreaming) Dispatch(StopCoreAsync);
-                else RaiseFailure(new PlatformError("interaction.batch_while_streaming", "Use the live-transcription shortcut to stop live transcription."));
-                break;
-            case StreamingActionName:
-                HandleStreamingShortcut();
-                break;
-            case CancelActionName when _recording.HasOpenSession:
-            case SessionCancelActionName when _recording.HasOpenSession:
-                Dispatch(CancelCoreAsync);
-                break;
-            case ChangeModeActionName:
-                Dispatch(ChangeModeCoreAsync);
-                break;
+            ToggleActionName => DictationEvent.ToggleDown,
+            StreamingActionName => DictationEvent.StreamingDown,
+            CancelActionName or SessionCancelActionName => DictationEvent.CancelPressed,
+            ChangeModeActionName => DictationEvent.ChangeModePressed,
+            _ => null,
+        };
+        // The toggle key was just added to the held set; the press itself sees it as not held yet.
+        if (input is { } pressed)
+            Perform(Decide(pressed, toggleHeld: args.Name != ToggleActionName && _heldActions.Contains(ToggleActionName)), pressed);
+    }
+
+    /// <summary>
+    /// Asks the shared dictation coordinator (hw_input::dictation, Rust-unification piece 13) what
+    /// <paramref name="input"/> means right now. The state is rebuilt from the live session on every
+    /// call rather than kept here, so the coordinator can never drift from what is really running.
+    /// </summary>
+    private DictationStepResult Decide(DictationEvent input, bool toggleHeld) =>
+        SharedCoreBridge.DictationStep(
+            CurrentDictationState(toggleHeld),
+            // The recording session plays the start and stop sounds itself, at the same moments.
+            new DictationConfig(StreamingEnabled: _configuration.StreamingEnabled, SoundEffects: false),
+            input,
+            (ulong)Environment.TickCount64);
+
+    private DictationState CurrentDictationState(bool toggleHeld)
+    {
+        // An open session wins over a pending streaming start: the live session opens before the
+        // start's own cleanup clears the pending token, and in that window a Cancel or a second
+        // streaming press must end the session, not cancel a token nobody reads any more.
+        if (!_recording.HasOpenSession)
+            return IsStreamingStartPending()
+                ? new(DictationPhase.Starting, DictationKind.Streaming, toggleHeld)
+                : new(ToggleHeld: toggleHeld);
+        if (_recording.IsStreaming)
+            return new(DictationPhase.Recording, DictationKind.Streaming, toggleHeld, StreamLost: !_recording.IsActive);
+        return new(_recording.IsProcessing ? DictationPhase.Transcribing : DictationPhase.Recording, DictationKind.Batch, toggleHeld);
+    }
+
+    /// <summary>Performs the effects of an input decision. Sounds and the transcription pipeline are
+    /// the recording session's; this only starts, stops, cancels and reports.</summary>
+    private void Perform(DictationStepResult decision, DictationEvent input)
+    {
+        foreach (var effect in decision.Effects)
+        {
+            switch (effect.Action)
+            {
+                case DictationAction.StartBatch:
+                    Dispatch(token => StartCoreAsync(InteractionRecordingKind.Batch, token));
+                    break;
+                case DictationAction.StartStreaming:
+                    BeginStreamingStart();
+                    break;
+                case DictationAction.CancelStart:
+                    CancelStreamingStart();
+                    break;
+                case DictationAction.StopRecording:
+                    Dispatch(StopCoreAsync);
+                    break;
+                case DictationAction.RequestCancel:
+                    Dispatch(CancelCoreAsync);
+                    break;
+                case DictationAction.ChangeMode:
+                    Dispatch(ChangeModeCoreAsync);
+                    break;
+                case DictationAction.ResetPushToTalk:
+                    _pushToTalk.ResetToIdle();
+                    break;
+                case DictationAction.ShowError when effect.Error is { } error:
+                    RaiseFailure(ErrorFor(error, input));
+                    break;
+            }
         }
     }
+
+    private static PlatformError ErrorFor(DictationError error, DictationEvent input) => error switch
+    {
+        DictationError.BatchWhileStreamingStarting => new("interaction.batch_while_streaming_starting",
+            input == DictationEvent.PttDown
+                ? "Push-to-talk cannot start while live transcription is connecting."
+                : "Batch recording cannot start while live transcription is connecting."),
+        DictationError.BatchWhileStreaming => new("interaction.batch_while_streaming", "Use the live-transcription shortcut to stop live transcription."),
+        DictationError.StreamingWhileBatch => new("interaction.streaming_while_batch", "Live transcription cannot start while batch recording is active."),
+        DictationError.StreamingDisabled => new("interaction.streaming_disabled", "Enable live transcription before starting a streaming session."),
+        DictationError.StreamingDurationLimit => new("interaction.streaming_duration_limit_reached", "Streaming reached the 20-minute safety limit."),
+        DictationError.RecordingDurationLimit => new("interaction.recording_duration_limit_reached", "Recording stopped after reaching the 20-minute safety limit."),
+        _ => new("interaction.operation_failed", "The transcription interaction could not be completed."),
+    };
 
     private void OnShortcutReleased(object? sender, ShortcutTriggeredEventArgs args)
     {
@@ -366,26 +438,20 @@ public sealed class LinuxInteractionCoordinator : IDisposable
 
     private void OnPushToTalkPressed(object? sender, EventArgs args)
     {
-        if (IsStreamingStartPending())
-        {
-            _pushToTalk.ResetToIdle();
-            RaiseFailure(new PlatformError("interaction.batch_while_streaming_starting", "Push-to-talk cannot start while live transcription is connecting."));
-        }
-        else if (_started && !_heldActions.Contains(ToggleActionName) && !_recording.HasOpenSession)
-            Dispatch(token => StartCoreAsync(InteractionRecordingKind.Batch, token));
-        else if (_recording.HasOpenSession) _pushToTalk.ResetToIdle();
+        var decision = Decide(DictationEvent.PttDown, _heldActions.Contains(ToggleActionName));
+        // Before the shortcuts are started a press may only reset the monitor or explain a refusal.
+        if (!_started && decision.Has(DictationAction.StartBatch)) return;
+        Perform(decision, DictationEvent.PttDown);
     }
 
     private void OnPushToTalkReleased(object? sender, EventArgs args)
     {
-        if (_started && !_heldActions.Contains(ToggleActionName) && _recording.IsActive && !_recording.IsStreaming)
-            Dispatch(StopCoreAsync);
+        if (_started) Perform(Decide(DictationEvent.PttUp, _heldActions.Contains(ToggleActionName)), DictationEvent.PttUp);
     }
 
     private void OnPushToTalkInterfered(object? sender, EventArgs args)
     {
-        if (_started && !_heldActions.Contains(ToggleActionName) && _recording.IsActive && !_recording.IsStreaming)
-            Dispatch(CancelCoreAsync);
+        if (_started) Perform(Decide(DictationEvent.PttInterfered, _heldActions.Contains(ToggleActionName)), DictationEvent.PttInterfered);
     }
 
     // #2250: Windows stops the session as soon as the provider fails (MainViewModel.Streaming.cs,
@@ -400,10 +466,12 @@ public sealed class LinuxInteractionCoordinator : IDisposable
     private ValueTask StopEndedStreamCoreAsync(CancellationToken cancellationToken)
     {
         // Only a held stream whose worker is gone. A user Stop or Cancel that ran first left nothing
-        // open, and a session started since then is active, so this never ends someone else's session.
-        if (!_recording.IsStreaming || !_recording.HasOpenSession || _recording.IsActive)
-            return ValueTask.CompletedTask;
-        return StopCoreAsync(cancellationToken);
+        // open (the coordinator ignores the event then), and a session started since then is active,
+        // so this never ends someone else's session.
+        if (_recording.IsActive) return ValueTask.CompletedTask;
+        return Decide(DictationEvent.LiveStreamEnded, toggleHeld: false).Has(DictationAction.StopRecording)
+            ? StopCoreAsync(cancellationToken)
+            : ValueTask.CompletedTask;
     }
 
     private void Dispatch(Func<CancellationToken, ValueTask> operation)
@@ -504,22 +572,15 @@ public sealed class LinuxInteractionCoordinator : IDisposable
         }
     }
 
-    private void HandleStreamingShortcut()
+    private void CancelStreamingStart()
     {
         CancellationTokenSource? pending;
         lock (_streamingStartGate) pending = _streamingStartCancellation;
-        if (pending is not null)
-        {
-            pending.Cancel();
-            return;
-        }
-        if (_recording.HasOpenSession)
-        {
-            if (_recording.IsStreaming) Dispatch(StopCoreAsync);
-            else RaiseFailure(new PlatformError("interaction.streaming_while_batch", "Live transcription cannot start while batch recording is active."));
-            return;
-        }
+        pending?.Cancel();
+    }
 
+    private void BeginStreamingStart()
+    {
         var cancellation = new CancellationTokenSource();
         lock (_streamingStartGate)
         {
@@ -728,22 +789,16 @@ public sealed class LinuxInteractionCoordinator : IDisposable
             {
                 if (_disposed || generation != _durationGeneration) return;
             }
-            if (!_recording.HasOpenSession)
+            // A held live stream (#1246) is ended through the same Stop path, so the limit still
+            // bounds the session and the Escape grab. It gets no limit message: nothing has been
+            // streaming since the connection was lost, and Stop reports the stream's own failure.
+            var decision = Decide(DictationEvent.DurationLimitReached, toggleHeld: false);
+            if (!decision.Has(DictationAction.StopRecording))
             {
                 DisarmDurationLimit();
                 return;
             }
-            // A held live stream (#1246) is ended through the same Stop path, so the limit still
-            // bounds the session and the Escape grab. It gets no limit message: nothing has been
-            // streaming since the connection was lost, and Stop reports the stream's own failure.
-            if (_recording.IsActive)
-                RaiseFailure(_recording.IsStreaming
-                    ? new PlatformError(
-                        "interaction.streaming_duration_limit_reached",
-                        "Streaming reached the 20-minute safety limit.")
-                    : new PlatformError(
-                        "interaction.recording_duration_limit_reached",
-                        "Recording stopped after reaching the 20-minute safety limit."));
+            if (decision.Error is { } error) RaiseFailure(ErrorFor(error, DictationEvent.DurationLimitReached));
             await StopCoreAsync(CancellationToken.None);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)

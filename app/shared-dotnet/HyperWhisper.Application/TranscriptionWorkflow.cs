@@ -2,6 +2,7 @@ using HyperWhisper.Data.Entities;
 using HyperWhisper.FileTranscription;
 using HyperWhisper.Platform.Abstractions;
 using HyperWhisper.PortableApplication.Persistence;
+using HyperWhisper.SharedCore;
 using HyperWhisper.SpeechOutput;
 
 namespace HyperWhisper.PortableApplication.Transcription;
@@ -595,18 +596,34 @@ public sealed class TranscriptionWorkflow : IDisposable
                 ownsAudio: deleteOwnedAudioOnTerminalFailure).ConfigureAwait(false);
         }
 
-        if (operation.IsCancellationRequested || result.Failure?.Code == PortableTranscriptionErrorCode.Cancelled)
+        // From here the shared dictation coordinator (hw_input::dictation, Rust-unification piece
+        // 13) routes the result: what a cancelled, failed or empty transcript means, whether the
+        // mode's post-processing runs, and whether the text is delivered to the focused app.
+        var route = SharedCoreBridge.DictationStep(
+            new DictationState(
+                DictationPhase.Transcribing,
+                PostProcess: ShouldPostProcess(request.SelectedMode) && _postProcessor is not null,
+                InsertText: injectText && _textInjection is not null),
+            PipelineConfig,
+            TranscriptionOutcome(result, operation));
+        if (route.Has(DictationAction.DiscardRecording))
             return retryCancellation is not null
                 ? await CompleteRetryCancelledAsync(transcript, retryCancellation, operation).ConfigureAwait(false)
                 : await CompleteCancelledAsync(transcript, operation, audioPath, ownsAudio).ConfigureAwait(false);
-        if (!result.IsSuccess)
+        if (route.Has(DictationAction.SaveFailed))
             return await CompleteTerminalFailureAsync(
                 transcript,
                 // A backend that answers with no text heard no speech: a silent
                 // recording, or one Whisper only marked as non-speech (issue #1742).
-                $"workflow.{result.Failure?.Code.ToString().ToLowerInvariant() ?? "no_speech"}",
-                result.Failure?.Message ?? "No speech was detected.",
-                result.Failure?.Code ?? PortableTranscriptionErrorCode.TranscriptionFailed,
+                route.Error == DictationError.NoSpeech || result.Failure is null
+                    ? "workflow.no_speech"
+                    : $"workflow.{result.Failure.Code.ToString().ToLowerInvariant()}",
+                route.Error == DictationError.NoSpeech || result.Failure is null
+                    ? "No speech was detected."
+                    : result.Failure.Message,
+                route.Error == DictationError.NoSpeech || result.Failure is null
+                    ? PortableTranscriptionErrorCode.TranscriptionFailed
+                    : result.Failure.Code,
                 operation,
                 result.Provider,
                 audioPath,
@@ -625,8 +642,18 @@ public sealed class TranscriptionWorkflow : IDisposable
             // applied every replacement row a second time (issue #1622).
             var correctedText = ApplyLocalEngineVocabularyCorrection(rawText, request);
             string? postProcessedText = null;
-            var (processingInput, postProcessingProvider) =
-                await ApplyPostProcessingAsync(correctedText, request, operation.Token).ConfigureAwait(false);
+            var (processingInput, postProcessingProvider) = (correctedText, (string?)null);
+            if (route.Has(DictationAction.PostProcess))
+            {
+                var (enhanced, provider) =
+                    await ApplyPostProcessingAsync(correctedText, request, operation.Token).ConfigureAwait(false);
+                // A failed, skipped or empty enhancement keeps the raw text (insert_raw).
+                route = SharedCoreBridge.DictationStep(
+                    route.State,
+                    PipelineConfig,
+                    provider is null ? DictationEvent.PostProcessFailed : DictationEvent.PostProcessSucceeded);
+                if (provider is not null) (processingInput, postProcessingProvider) = (enhanced, provider);
+            }
 
             var output = SpeechOutputProcessor.Process(new SpeechOutputProcessingRequest(
                 processingInput,
@@ -645,12 +672,12 @@ public sealed class TranscriptionWorkflow : IDisposable
                     : await CompleteCancelledAsync(transcript, operation, audioPath, ownsAudio).ConfigureAwait(false);
 
             TextInjectionOutcome? injectionOutcome = null;
-            if (injectText && _textInjection is not null)
+            if (route.Has(DictationAction.InsertRaw) || route.Has(DictationAction.InsertPostProcessed))
             {
                 try
                 {
                     injectionOutcome = await TranscriptionTextDelivery.DeliverAsync(
-                        _textInjection,
+                        _textInjection!,
                         output.InjectionText,
                         request.PasteResultText,
                         operation.Token).ConfigureAwait(false);
@@ -719,6 +746,22 @@ public sealed class TranscriptionWorkflow : IDisposable
                 audioPath,
                 deleteOwnedAudioOnTerminalFailure).ConfigureAwait(false);
         }
+    }
+
+    /// <summary>The coordinator settings the batch pipeline reads. Sounds belong to the head.</summary>
+    private static readonly DictationConfig PipelineConfig = new(SoundEffects: false);
+
+    /// <summary>
+    /// The coordinator event for a transcriber's answer. A cancelled operation wins over any
+    /// answer; a failure with no reason, or a success with only whitespace, heard no speech.
+    /// </summary>
+    private static DictationEvent TranscriptionOutcome(PortableTranscriptionResult result, CancellationTokenSource operation)
+    {
+        if (operation.IsCancellationRequested || result.Failure?.Code == PortableTranscriptionErrorCode.Cancelled)
+            return DictationEvent.TranscriptionCancelled;
+        if (!result.IsSuccess)
+            return result.Failure is null ? DictationEvent.TranscriptionEmpty : DictationEvent.TranscriptionFailed;
+        return string.IsNullOrWhiteSpace(result.Text) ? DictationEvent.TranscriptionEmpty : DictationEvent.TranscriptionSucceeded;
     }
 
     /// <summary>

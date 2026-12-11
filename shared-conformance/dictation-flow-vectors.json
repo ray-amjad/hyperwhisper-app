@@ -1,0 +1,2634 @@
+{
+  "version": 1,
+  "description": "The dictation coordinator (Rust-unification piece 13): hw_input::dictation::step. Each case starts from `initial` (default: idle, nothing held) with `config` over the defaults, feeds `steps` in order and expects each step's effects (in order) and phase. A step may override `now_ms` (default 0), `config` (over the case config) and check `toggle_held`, `stream_lost` or `stop_pending`. `decision` says whose behaviour a row pins where the apps differ today: agreed, macos, dotnet (Windows and Linux), linux, new (no app did this), neither. `platforms` records what each app does today where it differs.",
+  "defaults": {
+    "config": {
+      "streaming_enabled": true,
+      "sound_effects": true,
+      "min_recording_ms": 0,
+      "post_process": false,
+      "insert_text": true,
+      "speech_check": false
+    },
+    "initial": {
+      "phase": "idle",
+      "kind": "batch",
+      "toggle_held": false,
+      "stream_lost": false,
+      "stop_pending": false,
+      "cancel_requested": false,
+      "recording_started_ms": null,
+      "post_process": false,
+      "insert_text": false,
+      "speech_check": false
+    }
+  },
+  "cases": [
+    {
+      "name": "batch toggle: record, transcribe, insert, save",
+      "steps": [
+        {
+          "event": "toggle_down",
+          "effects": [
+            "start_batch"
+          ],
+          "phase": "starting"
+        },
+        {
+          "event": "toggle_up",
+          "effects": [],
+          "phase": "starting"
+        },
+        {
+          "event": "recording_started",
+          "effects": [
+            "play_start_sound"
+          ],
+          "phase": "recording"
+        },
+        {
+          "event": "toggle_down",
+          "effects": [
+            "stop_recording",
+            "play_stop_sound"
+          ],
+          "phase": "stopping"
+        },
+        {
+          "event": "toggle_up",
+          "effects": [],
+          "phase": "stopping"
+        },
+        {
+          "event": "recording_stopped",
+          "effects": [
+            "transcribe"
+          ],
+          "phase": "transcribing"
+        },
+        {
+          "event": "transcription_succeeded",
+          "effects": [
+            "insert_raw"
+          ],
+          "phase": "inserting"
+        },
+        {
+          "event": "insert_finished",
+          "effects": [
+            "save_completed"
+          ],
+          "phase": "saving"
+        },
+        {
+          "event": "history_saved",
+          "effects": [
+            "show_completed"
+          ],
+          "phase": "idle"
+        }
+      ],
+      "decision": "agreed",
+      "note": "Insert before the history row is finalised: macOS, Windows and Linux all paste first."
+    },
+    {
+      "name": "batch with post-processing inserts the processed text",
+      "config": {
+        "post_process": true
+      },
+      "steps": [
+        {
+          "event": "toggle_down",
+          "effects": [
+            "start_batch"
+          ],
+          "phase": "starting"
+        },
+        {
+          "event": "toggle_up",
+          "effects": [],
+          "phase": "starting"
+        },
+        {
+          "event": "recording_started",
+          "effects": [
+            "play_start_sound"
+          ],
+          "phase": "recording"
+        },
+        {
+          "event": "toggle_down",
+          "effects": [
+            "stop_recording",
+            "play_stop_sound"
+          ],
+          "phase": "stopping"
+        },
+        {
+          "event": "toggle_up",
+          "effects": [],
+          "phase": "stopping"
+        },
+        {
+          "event": "recording_stopped",
+          "effects": [
+            "transcribe"
+          ],
+          "phase": "transcribing"
+        },
+        {
+          "event": "transcription_succeeded",
+          "effects": [
+            "post_process"
+          ],
+          "phase": "post_processing"
+        },
+        {
+          "event": "post_process_succeeded",
+          "effects": [
+            "insert_post_processed"
+          ],
+          "phase": "inserting"
+        },
+        {
+          "event": "insert_finished",
+          "effects": [
+            "save_completed"
+          ],
+          "phase": "saving"
+        },
+        {
+          "event": "history_saved",
+          "effects": [
+            "show_completed"
+          ],
+          "phase": "idle"
+        }
+      ],
+      "decision": "agreed"
+    },
+    {
+      "name": "post-processing failure falls back to the raw text",
+      "config": {
+        "post_process": true
+      },
+      "steps": [
+        {
+          "event": "toggle_down",
+          "effects": [
+            "start_batch"
+          ],
+          "phase": "starting"
+        },
+        {
+          "event": "toggle_up",
+          "effects": [],
+          "phase": "starting"
+        },
+        {
+          "event": "recording_started",
+          "effects": [
+            "play_start_sound"
+          ],
+          "phase": "recording"
+        },
+        {
+          "event": "toggle_down",
+          "effects": [
+            "stop_recording",
+            "play_stop_sound"
+          ],
+          "phase": "stopping"
+        },
+        {
+          "event": "toggle_up",
+          "effects": [],
+          "phase": "stopping"
+        },
+        {
+          "event": "recording_stopped",
+          "effects": [
+            "transcribe"
+          ],
+          "phase": "transcribing"
+        },
+        {
+          "event": "transcription_succeeded",
+          "effects": [
+            "post_process"
+          ],
+          "phase": "post_processing"
+        },
+        {
+          "event": "post_process_failed",
+          "effects": [
+            "insert_raw"
+          ],
+          "phase": "inserting"
+        },
+        {
+          "event": "insert_finished",
+          "effects": [
+            "save_completed"
+          ],
+          "phase": "saving"
+        },
+        {
+          "event": "history_saved",
+          "effects": [
+            "show_completed"
+          ],
+          "phase": "idle"
+        }
+      ],
+      "decision": "agreed",
+      "note": "All three keep the raw transcript. Windows also shows a non-fatal warning toast; that wording stays native."
+    },
+    {
+      "name": "no insertion (file or retry): straight to the history row",
+      "config": {
+        "insert_text": false
+      },
+      "steps": [
+        {
+          "event": "toggle_down",
+          "effects": [
+            "start_batch"
+          ],
+          "phase": "starting"
+        },
+        {
+          "event": "toggle_up",
+          "effects": [],
+          "phase": "starting"
+        },
+        {
+          "event": "recording_started",
+          "effects": [
+            "play_start_sound"
+          ],
+          "phase": "recording"
+        },
+        {
+          "event": "toggle_down",
+          "effects": [
+            "stop_recording",
+            "play_stop_sound"
+          ],
+          "phase": "stopping"
+        },
+        {
+          "event": "toggle_up",
+          "effects": [],
+          "phase": "stopping"
+        },
+        {
+          "event": "recording_stopped",
+          "effects": [
+            "transcribe"
+          ],
+          "phase": "transcribing"
+        },
+        {
+          "event": "transcription_succeeded",
+          "effects": [
+            "save_completed"
+          ],
+          "phase": "saving"
+        },
+        {
+          "event": "history_saved",
+          "effects": [
+            "show_completed"
+          ],
+          "phase": "idle"
+        }
+      ],
+      "decision": "agreed"
+    },
+    {
+      "name": "no insertion with post-processing",
+      "config": {
+        "insert_text": false,
+        "post_process": true
+      },
+      "steps": [
+        {
+          "event": "toggle_down",
+          "effects": [
+            "start_batch"
+          ],
+          "phase": "starting"
+        },
+        {
+          "event": "toggle_up",
+          "effects": [],
+          "phase": "starting"
+        },
+        {
+          "event": "recording_started",
+          "effects": [
+            "play_start_sound"
+          ],
+          "phase": "recording"
+        },
+        {
+          "event": "toggle_down",
+          "effects": [
+            "stop_recording",
+            "play_stop_sound"
+          ],
+          "phase": "stopping"
+        },
+        {
+          "event": "toggle_up",
+          "effects": [],
+          "phase": "stopping"
+        },
+        {
+          "event": "recording_stopped",
+          "effects": [
+            "transcribe"
+          ],
+          "phase": "transcribing"
+        },
+        {
+          "event": "transcription_succeeded",
+          "effects": [
+            "post_process"
+          ],
+          "phase": "post_processing"
+        },
+        {
+          "event": "post_process_succeeded",
+          "effects": [
+            "save_completed"
+          ],
+          "phase": "saving"
+        },
+        {
+          "event": "history_saved",
+          "effects": [
+            "show_completed"
+          ],
+          "phase": "idle"
+        }
+      ],
+      "decision": "agreed"
+    },
+    {
+      "name": "sound effects off: no sounds",
+      "config": {
+        "sound_effects": false
+      },
+      "steps": [
+        {
+          "event": "toggle_down",
+          "effects": [
+            "start_batch"
+          ],
+          "phase": "starting"
+        },
+        {
+          "event": "recording_started",
+          "effects": [],
+          "phase": "recording"
+        },
+        {
+          "event": "toggle_up",
+          "effects": [],
+          "phase": "recording"
+        },
+        {
+          "event": "toggle_down",
+          "effects": [
+            "stop_recording"
+          ],
+          "phase": "stopping"
+        }
+      ],
+      "decision": "agreed"
+    },
+    {
+      "name": "push-to-talk: hold records, release stops",
+      "steps": [
+        {
+          "event": "ptt_down",
+          "effects": [
+            "start_batch"
+          ],
+          "phase": "starting"
+        },
+        {
+          "event": "recording_started",
+          "effects": [
+            "play_start_sound"
+          ],
+          "phase": "recording"
+        },
+        {
+          "event": "ptt_up",
+          "effects": [
+            "stop_recording",
+            "play_stop_sound"
+          ],
+          "phase": "stopping"
+        },
+        {
+          "event": "recording_stopped",
+          "effects": [
+            "transcribe"
+          ],
+          "phase": "transcribing"
+        }
+      ],
+      "decision": "agreed"
+    },
+    {
+      "name": "push-to-talk released before the recorder opened: stop as soon as it opens",
+      "steps": [
+        {
+          "event": "ptt_down",
+          "effects": [
+            "start_batch"
+          ],
+          "phase": "starting"
+        },
+        {
+          "event": "ptt_up",
+          "effects": [],
+          "phase": "starting",
+          "stop_pending": true
+        },
+        {
+          "event": "recording_started",
+          "effects": [
+            "play_start_sound",
+            "stop_recording",
+            "play_stop_sound"
+          ],
+          "phase": "stopping",
+          "stop_pending": false
+        }
+      ],
+      "decision": "new",
+      "note": "No head handled this: a release during the start was dropped and the recording ran on until the next press. Linux does not reach it yet (it reports a batch start as idle until the recorder is open)."
+    },
+    {
+      "name": "second toggle while the recorder opens: stop as soon as it opens",
+      "steps": [
+        {
+          "event": "toggle_down",
+          "effects": [
+            "start_batch"
+          ],
+          "phase": "starting"
+        },
+        {
+          "event": "toggle_up",
+          "effects": [],
+          "phase": "starting"
+        },
+        {
+          "event": "toggle_down",
+          "effects": [],
+          "phase": "starting",
+          "stop_pending": true
+        },
+        {
+          "event": "recording_started",
+          "effects": [
+            "play_start_sound",
+            "stop_recording",
+            "play_stop_sound"
+          ],
+          "phase": "stopping"
+        }
+      ],
+      "decision": "new",
+      "note": "macOS and Windows debounce the hotkey (300 ms / 1000 ms) natively, so this needs a slow start to happen."
+    },
+    {
+      "name": "second press while transcribing is ignored",
+      "steps": [
+        {
+          "event": "toggle_down",
+          "effects": [
+            "start_batch"
+          ],
+          "phase": "starting"
+        },
+        {
+          "event": "toggle_up",
+          "effects": [],
+          "phase": "starting"
+        },
+        {
+          "event": "recording_started",
+          "effects": [
+            "play_start_sound"
+          ],
+          "phase": "recording"
+        },
+        {
+          "event": "toggle_down",
+          "effects": [
+            "stop_recording",
+            "play_stop_sound"
+          ],
+          "phase": "stopping"
+        },
+        {
+          "event": "toggle_up",
+          "effects": [],
+          "phase": "stopping"
+        },
+        {
+          "event": "recording_stopped",
+          "effects": [
+            "transcribe"
+          ],
+          "phase": "transcribing"
+        },
+        {
+          "event": "toggle_down",
+          "effects": [],
+          "phase": "transcribing"
+        },
+        {
+          "event": "toggle_up",
+          "effects": [],
+          "phase": "transcribing"
+        },
+        {
+          "event": "ptt_down",
+          "effects": [
+            "reset_push_to_talk"
+          ],
+          "phase": "transcribing"
+        },
+        {
+          "event": "ptt_up",
+          "effects": [],
+          "phase": "transcribing"
+        },
+        {
+          "event": "transcription_succeeded",
+          "effects": [
+            "insert_raw"
+          ],
+          "phase": "inserting"
+        }
+      ],
+      "decision": "agreed",
+      "note": "macOS (isStopInProgress), Windows (_hotkeyBlocked) and Linux (serialised stop) all ignore it. Linux used to queue a Stop that did nothing, except during a history retry, where it failed the retry's state with 'No recording is active'."
+    },
+    {
+      "name": "presses while post-processing, inserting and saving are ignored",
+      "initial": {
+        "phase": "post_processing",
+        "post_process": true,
+        "insert_text": true
+      },
+      "steps": [
+        {
+          "event": "toggle_down",
+          "effects": [],
+          "phase": "post_processing"
+        },
+        {
+          "event": "ptt_up",
+          "effects": [],
+          "phase": "post_processing"
+        },
+        {
+          "event": "toggle_up",
+          "effects": [],
+          "phase": "post_processing"
+        },
+        {
+          "event": "post_process_succeeded",
+          "effects": [
+            "insert_post_processed"
+          ],
+          "phase": "inserting"
+        },
+        {
+          "event": "toggle_down",
+          "effects": [],
+          "phase": "inserting"
+        },
+        {
+          "event": "toggle_up",
+          "effects": [],
+          "phase": "inserting"
+        },
+        {
+          "event": "insert_finished",
+          "effects": [
+            "save_completed"
+          ],
+          "phase": "saving"
+        },
+        {
+          "event": "toggle_down",
+          "effects": [],
+          "phase": "saving"
+        },
+        {
+          "event": "toggle_up",
+          "effects": [],
+          "phase": "saving"
+        },
+        {
+          "event": "history_saved",
+          "effects": [
+            "show_completed"
+          ],
+          "phase": "idle"
+        }
+      ],
+      "decision": "agreed"
+    },
+    {
+      "name": "push-to-talk is ignored while the toggle key is held",
+      "initial": {
+        "toggle_held": true
+      },
+      "steps": [
+        {
+          "event": "ptt_down",
+          "effects": [],
+          "phase": "idle"
+        },
+        {
+          "event": "toggle_up",
+          "effects": [],
+          "phase": "idle",
+          "toggle_held": false
+        },
+        {
+          "event": "ptt_down",
+          "effects": [
+            "start_batch"
+          ],
+          "phase": "starting"
+        }
+      ],
+      "decision": "agreed",
+      "note": "Linux's rule (the two shortcuts share keys); macOS and Windows never see both at once."
+    },
+    {
+      "name": "push-to-talk release with the toggle key held does not stop",
+      "initial": {
+        "phase": "recording",
+        "toggle_held": true,
+        "insert_text": true
+      },
+      "steps": [
+        {
+          "event": "ptt_up",
+          "effects": [],
+          "phase": "recording"
+        },
+        {
+          "event": "ptt_interfered",
+          "effects": [],
+          "phase": "recording"
+        }
+      ],
+      "decision": "agreed"
+    },
+    {
+      "name": "push-to-talk pressed during a toggle recording resets the monitor",
+      "initial": {
+        "phase": "recording",
+        "insert_text": true
+      },
+      "steps": [
+        {
+          "event": "ptt_down",
+          "effects": [
+            "reset_push_to_talk"
+          ],
+          "phase": "recording"
+        }
+      ],
+      "decision": "agreed"
+    },
+    {
+      "name": "push-to-talk interference cancels the recording",
+      "steps": [
+        {
+          "event": "ptt_down",
+          "effects": [
+            "start_batch"
+          ],
+          "phase": "starting"
+        },
+        {
+          "event": "recording_started",
+          "effects": [
+            "play_start_sound"
+          ],
+          "phase": "recording"
+        },
+        {
+          "event": "ptt_interfered",
+          "effects": [
+            "request_cancel"
+          ],
+          "phase": "recording"
+        },
+        {
+          "event": "cancelled",
+          "effects": [
+            "discard_recording",
+            "reset_push_to_talk"
+          ],
+          "phase": "idle"
+        }
+      ],
+      "decision": "agreed"
+    },
+    {
+      "name": "cancel while recording discards it",
+      "steps": [
+        {
+          "event": "toggle_down",
+          "effects": [
+            "start_batch"
+          ],
+          "phase": "starting"
+        },
+        {
+          "event": "recording_started",
+          "effects": [
+            "play_start_sound"
+          ],
+          "phase": "recording"
+        },
+        {
+          "event": "cancel_pressed",
+          "effects": [
+            "request_cancel"
+          ],
+          "phase": "recording"
+        },
+        {
+          "event": "cancelled",
+          "effects": [
+            "discard_recording",
+            "reset_push_to_talk"
+          ],
+          "phase": "idle"
+        },
+        {
+          "event": "recording_stopped",
+          "effects": [],
+          "phase": "idle"
+        }
+      ],
+      "decision": "agreed",
+      "note": "No sound on cancel anywhere. macOS and Windows confirm first when the recording is over 15 s; the confirmation stays native (the head reports cancelled once it is over)."
+    },
+    {
+      "name": "cancel declined: the recording goes on",
+      "initial": {
+        "phase": "recording",
+        "insert_text": true
+      },
+      "steps": [
+        {
+          "event": "cancel_pressed",
+          "effects": [
+            "request_cancel"
+          ],
+          "phase": "recording"
+        },
+        {
+          "event": "toggle_down",
+          "effects": [
+            "stop_recording",
+            "play_stop_sound"
+          ],
+          "phase": "stopping"
+        }
+      ],
+      "decision": "agreed"
+    },
+    {
+      "name": "cancel while the recorder stops",
+      "initial": {
+        "phase": "stopping",
+        "insert_text": true
+      },
+      "steps": [
+        {
+          "event": "cancel_pressed",
+          "effects": [
+            "request_cancel"
+          ],
+          "phase": "stopping"
+        },
+        {
+          "event": "cancelled",
+          "effects": [
+            "discard_recording",
+            "reset_push_to_talk"
+          ],
+          "phase": "idle"
+        },
+        {
+          "event": "recording_stopped",
+          "effects": [],
+          "phase": "idle"
+        }
+      ],
+      "decision": "agreed"
+    },
+    {
+      "name": "cancel while transcribing drops the result",
+      "steps": [
+        {
+          "event": "toggle_down",
+          "effects": [
+            "start_batch"
+          ],
+          "phase": "starting"
+        },
+        {
+          "event": "toggle_up",
+          "effects": [],
+          "phase": "starting"
+        },
+        {
+          "event": "recording_started",
+          "effects": [
+            "play_start_sound"
+          ],
+          "phase": "recording"
+        },
+        {
+          "event": "toggle_down",
+          "effects": [
+            "stop_recording",
+            "play_stop_sound"
+          ],
+          "phase": "stopping"
+        },
+        {
+          "event": "toggle_up",
+          "effects": [],
+          "phase": "stopping"
+        },
+        {
+          "event": "recording_stopped",
+          "effects": [
+            "transcribe"
+          ],
+          "phase": "transcribing"
+        },
+        {
+          "event": "cancel_pressed",
+          "effects": [
+            "request_cancel"
+          ],
+          "phase": "transcribing"
+        },
+        {
+          "event": "cancelled",
+          "effects": [
+            "discard_recording",
+            "reset_push_to_talk"
+          ],
+          "phase": "idle"
+        },
+        {
+          "event": "transcription_succeeded",
+          "effects": [],
+          "phase": "idle"
+        },
+        {
+          "event": "insert_finished",
+          "effects": [],
+          "phase": "idle"
+        }
+      ],
+      "decision": "dotnet",
+      "note": "A late transcript after Cancel is ignored, so it can never paste.",
+      "platforms": {
+        "macos": "keeps the processing row, marked failed with reason 'cancelled' (retryable)",
+        "windows": "deletes the row",
+        "linux": "deletes the row"
+      }
+    },
+    {
+      "name": "cancel while checking for speech",
+      "initial": {
+        "phase": "checking_speech",
+        "speech_check": true,
+        "insert_text": true
+      },
+      "steps": [
+        {
+          "event": "cancel_pressed",
+          "effects": [
+            "request_cancel"
+          ],
+          "phase": "checking_speech"
+        },
+        {
+          "event": "cancelled",
+          "effects": [
+            "discard_recording",
+            "reset_push_to_talk"
+          ],
+          "phase": "idle"
+        },
+        {
+          "event": "speech_detected",
+          "effects": [],
+          "phase": "idle"
+        }
+      ],
+      "decision": "agreed"
+    },
+    {
+      "name": "cancel while post-processing",
+      "initial": {
+        "phase": "post_processing",
+        "post_process": true,
+        "insert_text": true
+      },
+      "steps": [
+        {
+          "event": "cancel_pressed",
+          "effects": [
+            "request_cancel"
+          ],
+          "phase": "post_processing"
+        },
+        {
+          "event": "cancelled",
+          "effects": [
+            "discard_recording",
+            "reset_push_to_talk"
+          ],
+          "phase": "idle"
+        },
+        {
+          "event": "post_process_succeeded",
+          "effects": [],
+          "phase": "idle"
+        }
+      ],
+      "decision": "dotnet",
+      "platforms": {
+        "macos": "cancels; keeps a failed 'cancelled' row",
+        "windows": "cancels; deletes the row",
+        "linux": "cancels; deletes the row"
+      }
+    },
+    {
+      "name": "cancel while inserting",
+      "initial": {
+        "phase": "inserting",
+        "insert_text": true
+      },
+      "steps": [
+        {
+          "event": "cancel_pressed",
+          "effects": [
+            "request_cancel"
+          ],
+          "phase": "inserting"
+        },
+        {
+          "event": "cancelled",
+          "effects": [
+            "discard_recording",
+            "reset_push_to_talk"
+          ],
+          "phase": "idle"
+        },
+        {
+          "event": "insert_finished",
+          "effects": [],
+          "phase": "idle"
+        }
+      ],
+      "decision": "dotnet",
+      "platforms": {
+        "macos": "the cancel shortcut is off once the transcript is complete",
+        "windows": "no cancel check in the paste step",
+        "linux": "cancels the paste and the row"
+      }
+    },
+    {
+      "name": "cancel while saving is too late: the text is already delivered",
+      "initial": {
+        "phase": "saving",
+        "insert_text": true
+      },
+      "steps": [
+        {
+          "event": "cancel_pressed",
+          "effects": [],
+          "phase": "saving"
+        },
+        {
+          "event": "history_saved",
+          "effects": [
+            "show_completed"
+          ],
+          "phase": "idle"
+        }
+      ],
+      "decision": "new",
+      "note": "Not wired on Linux yet: its history write still honours the cancel token."
+    },
+    {
+      "name": "cancel while idle does nothing",
+      "steps": [
+        {
+          "event": "cancel_pressed",
+          "effects": [],
+          "phase": "idle"
+        },
+        {
+          "event": "cancelled",
+          "effects": [],
+          "phase": "idle"
+        }
+      ],
+      "decision": "agreed"
+    },
+    {
+      "name": "cancel while a live connection opens aborts the start",
+      "steps": [
+        {
+          "event": "streaming_down",
+          "effects": [
+            "start_streaming"
+          ],
+          "phase": "starting"
+        },
+        {
+          "event": "cancel_pressed",
+          "effects": [
+            "cancel_start"
+          ],
+          "phase": "starting"
+        },
+        {
+          "event": "start_cancelled",
+          "effects": [
+            "reset_push_to_talk"
+          ],
+          "phase": "idle"
+        }
+      ],
+      "decision": "new",
+      "platforms": {
+        "windows": "the streaming shortcut cancels a start; the cancel shortcut does not",
+        "linux": "the cancel shortcut was ignored until the connection opened",
+        "macos": "not handled"
+      }
+    },
+    {
+      "name": "streaming shortcut while its connection opens cancels the start",
+      "steps": [
+        {
+          "event": "streaming_down",
+          "effects": [
+            "start_streaming"
+          ],
+          "phase": "starting"
+        },
+        {
+          "event": "streaming_down",
+          "effects": [
+            "cancel_start"
+          ],
+          "phase": "starting",
+          "cancel_requested": true
+        },
+        {
+          "event": "start_cancelled",
+          "effects": [
+            "reset_push_to_talk"
+          ],
+          "phase": "idle"
+        }
+      ],
+      "decision": "dotnet",
+      "platforms": {
+        "macos": "not handled"
+      }
+    },
+    {
+      "name": "recording fails to start",
+      "steps": [
+        {
+          "event": "toggle_down",
+          "effects": [
+            "start_batch"
+          ],
+          "phase": "starting"
+        },
+        {
+          "event": "recording_start_failed",
+          "effects": [
+            "show_error:start_failed",
+            "reset_push_to_talk"
+          ],
+          "phase": "idle"
+        }
+      ],
+      "decision": "agreed"
+    },
+    {
+      "name": "live connection fails to open",
+      "steps": [
+        {
+          "event": "streaming_down",
+          "effects": [
+            "start_streaming"
+          ],
+          "phase": "starting"
+        },
+        {
+          "event": "recording_start_failed",
+          "effects": [
+            "show_error:start_failed",
+            "reset_push_to_talk"
+          ],
+          "phase": "idle"
+        }
+      ],
+      "decision": "agreed"
+    },
+    {
+      "name": "recorder fails to stop",
+      "initial": {
+        "phase": "stopping",
+        "insert_text": true
+      },
+      "steps": [
+        {
+          "event": "recording_stop_failed",
+          "effects": [
+            "discard_recording",
+            "show_error:stop_failed",
+            "reset_push_to_talk"
+          ],
+          "phase": "idle"
+        }
+      ],
+      "decision": "agreed"
+    },
+    {
+      "name": "transcription error saves a failed row and shows the error",
+      "steps": [
+        {
+          "event": "toggle_down",
+          "effects": [
+            "start_batch"
+          ],
+          "phase": "starting"
+        },
+        {
+          "event": "toggle_up",
+          "effects": [],
+          "phase": "starting"
+        },
+        {
+          "event": "recording_started",
+          "effects": [
+            "play_start_sound"
+          ],
+          "phase": "recording"
+        },
+        {
+          "event": "toggle_down",
+          "effects": [
+            "stop_recording",
+            "play_stop_sound"
+          ],
+          "phase": "stopping"
+        },
+        {
+          "event": "toggle_up",
+          "effects": [],
+          "phase": "stopping"
+        },
+        {
+          "event": "recording_stopped",
+          "effects": [
+            "transcribe"
+          ],
+          "phase": "transcribing"
+        },
+        {
+          "event": "transcription_failed",
+          "effects": [
+            "save_failed",
+            "show_error:transcription_failed"
+          ],
+          "phase": "idle"
+        },
+        {
+          "event": "transcription_succeeded",
+          "effects": [],
+          "phase": "idle"
+        }
+      ],
+      "decision": "agreed"
+    },
+    {
+      "name": "empty transcript is no speech: failed row and error",
+      "steps": [
+        {
+          "event": "toggle_down",
+          "effects": [
+            "start_batch"
+          ],
+          "phase": "starting"
+        },
+        {
+          "event": "toggle_up",
+          "effects": [],
+          "phase": "starting"
+        },
+        {
+          "event": "recording_started",
+          "effects": [
+            "play_start_sound"
+          ],
+          "phase": "recording"
+        },
+        {
+          "event": "toggle_down",
+          "effects": [
+            "stop_recording",
+            "play_stop_sound"
+          ],
+          "phase": "stopping"
+        },
+        {
+          "event": "toggle_up",
+          "effects": [],
+          "phase": "stopping"
+        },
+        {
+          "event": "recording_stopped",
+          "effects": [
+            "transcribe"
+          ],
+          "phase": "transcribing"
+        },
+        {
+          "event": "transcription_empty",
+          "effects": [
+            "save_failed",
+            "show_error:no_speech"
+          ],
+          "phase": "idle"
+        }
+      ],
+      "decision": "dotnet",
+      "platforms": {
+        "macos": "engines that return empty text (Apple Speech, Parakeet) complete the row with empty text",
+        "windows": "NoSpeechDetected: failed row + toast",
+        "linux": "no change: a result with blank text was already not a success, and fails as workflow.no_speech"
+      }
+    },
+    {
+      "name": "transcriber reports its own cancellation",
+      "steps": [
+        {
+          "event": "toggle_down",
+          "effects": [
+            "start_batch"
+          ],
+          "phase": "starting"
+        },
+        {
+          "event": "toggle_up",
+          "effects": [],
+          "phase": "starting"
+        },
+        {
+          "event": "recording_started",
+          "effects": [
+            "play_start_sound"
+          ],
+          "phase": "recording"
+        },
+        {
+          "event": "toggle_down",
+          "effects": [
+            "stop_recording",
+            "play_stop_sound"
+          ],
+          "phase": "stopping"
+        },
+        {
+          "event": "toggle_up",
+          "effects": [],
+          "phase": "stopping"
+        },
+        {
+          "event": "recording_stopped",
+          "effects": [
+            "transcribe"
+          ],
+          "phase": "transcribing"
+        },
+        {
+          "event": "transcription_cancelled",
+          "effects": [
+            "discard_recording"
+          ],
+          "phase": "idle"
+        }
+      ],
+      "decision": "agreed"
+    },
+    {
+      "name": "history write fails after delivery",
+      "initial": {
+        "phase": "saving",
+        "insert_text": true
+      },
+      "steps": [
+        {
+          "event": "history_save_failed",
+          "effects": [
+            "save_failed",
+            "show_error:history_save_failed"
+          ],
+          "phase": "idle"
+        }
+      ],
+      "decision": "agreed"
+    },
+    {
+      "name": "speech check: silence is discarded before sending",
+      "config": {
+        "speech_check": true
+      },
+      "steps": [
+        {
+          "event": "toggle_down",
+          "effects": [
+            "start_batch"
+          ],
+          "phase": "starting"
+        },
+        {
+          "event": "recording_started",
+          "effects": [
+            "play_start_sound"
+          ],
+          "phase": "recording"
+        },
+        {
+          "event": "toggle_up",
+          "effects": [],
+          "phase": "recording"
+        },
+        {
+          "event": "toggle_down",
+          "effects": [
+            "stop_recording",
+            "play_stop_sound"
+          ],
+          "phase": "stopping"
+        },
+        {
+          "event": "recording_stopped",
+          "effects": [
+            "check_speech"
+          ],
+          "phase": "checking_speech"
+        },
+        {
+          "event": "no_speech_detected",
+          "effects": [
+            "discard_recording",
+            "show_error:no_speech"
+          ],
+          "phase": "idle"
+        }
+      ],
+      "decision": "new",
+      "note": "No head runs a speech check before sending today (Linux trims silence, Windows rejects a device that sent no audio); the phase is here so one can."
+    },
+    {
+      "name": "speech check: speech goes on to transcription",
+      "initial": {
+        "phase": "stopping",
+        "speech_check": true,
+        "insert_text": true
+      },
+      "steps": [
+        {
+          "event": "recording_stopped",
+          "effects": [
+            "check_speech"
+          ],
+          "phase": "checking_speech"
+        },
+        {
+          "event": "speech_detected",
+          "effects": [
+            "transcribe"
+          ],
+          "phase": "transcribing"
+        }
+      ],
+      "decision": "agreed"
+    },
+    {
+      "name": "minimum length: a short clip is dropped silently",
+      "config": {
+        "min_recording_ms": 1000
+      },
+      "steps": [
+        {
+          "event": "toggle_down",
+          "effects": [
+            "start_batch"
+          ],
+          "phase": "starting",
+          "now_ms": 0
+        },
+        {
+          "event": "recording_started",
+          "effects": [
+            "play_start_sound"
+          ],
+          "phase": "recording",
+          "now_ms": 100
+        },
+        {
+          "event": "toggle_up",
+          "effects": [],
+          "phase": "recording",
+          "now_ms": 200
+        },
+        {
+          "event": "toggle_down",
+          "effects": [
+            "stop_recording",
+            "play_stop_sound",
+            "discard_recording",
+            "reset_push_to_talk"
+          ],
+          "phase": "idle",
+          "now_ms": 600
+        },
+        {
+          "event": "recording_stopped",
+          "effects": [],
+          "phase": "idle"
+        }
+      ],
+      "decision": "macos",
+      "platforms": {
+        "macos": "under 1.0 s: stop sound, then dropped with no error and no row",
+        "windows": "no minimum",
+        "linux": "no minimum (min_recording_ms 0)"
+      }
+    },
+    {
+      "name": "minimum length: exactly the minimum is kept",
+      "config": {
+        "min_recording_ms": 1000
+      },
+      "steps": [
+        {
+          "event": "toggle_down",
+          "effects": [
+            "start_batch"
+          ],
+          "phase": "starting",
+          "now_ms": 0
+        },
+        {
+          "event": "recording_started",
+          "effects": [
+            "play_start_sound"
+          ],
+          "phase": "recording",
+          "now_ms": 100
+        },
+        {
+          "event": "toggle_up",
+          "effects": [],
+          "phase": "recording",
+          "now_ms": 200
+        },
+        {
+          "event": "toggle_down",
+          "effects": [
+            "stop_recording",
+            "play_stop_sound"
+          ],
+          "phase": "stopping",
+          "now_ms": 1100
+        }
+      ],
+      "decision": "macos"
+    },
+    {
+      "name": "minimum length does not apply to live streaming",
+      "config": {
+        "min_recording_ms": 1000
+      },
+      "steps": [
+        {
+          "event": "streaming_down",
+          "effects": [
+            "start_streaming"
+          ],
+          "phase": "starting",
+          "now_ms": 0
+        },
+        {
+          "event": "recording_started",
+          "effects": [
+            "play_start_sound"
+          ],
+          "phase": "recording",
+          "now_ms": 100
+        },
+        {
+          "event": "streaming_down",
+          "effects": [
+            "stop_recording",
+            "play_stop_sound"
+          ],
+          "phase": "stopping",
+          "now_ms": 200
+        }
+      ],
+      "decision": "agreed"
+    },
+    {
+      "name": "live streaming: start, stop, finalise, insert, save",
+      "steps": [
+        {
+          "event": "streaming_down",
+          "effects": [
+            "start_streaming"
+          ],
+          "phase": "starting"
+        },
+        {
+          "event": "recording_started",
+          "effects": [
+            "play_start_sound"
+          ],
+          "phase": "recording"
+        },
+        {
+          "event": "streaming_down",
+          "effects": [
+            "stop_recording",
+            "play_stop_sound"
+          ],
+          "phase": "stopping"
+        },
+        {
+          "event": "recording_stopped",
+          "effects": [
+            "finalize_stream"
+          ],
+          "phase": "transcribing"
+        },
+        {
+          "event": "transcription_succeeded",
+          "effects": [
+            "insert_raw"
+          ],
+          "phase": "inserting"
+        },
+        {
+          "event": "insert_finished",
+          "effects": [
+            "save_completed"
+          ],
+          "phase": "saving"
+        },
+        {
+          "event": "history_saved",
+          "effects": [
+            "show_completed"
+          ],
+          "phase": "idle"
+        }
+      ],
+      "decision": "agreed"
+    },
+    {
+      "name": "live streaming skips the speech check",
+      "initial": {
+        "phase": "stopping",
+        "kind": "streaming",
+        "speech_check": true,
+        "insert_text": true
+      },
+      "steps": [
+        {
+          "event": "recording_stopped",
+          "effects": [
+            "finalize_stream"
+          ],
+          "phase": "transcribing"
+        }
+      ],
+      "decision": "agreed"
+    },
+    {
+      "name": "toggle while streaming is refused",
+      "initial": {
+        "phase": "recording",
+        "kind": "streaming",
+        "insert_text": true
+      },
+      "steps": [
+        {
+          "event": "toggle_down",
+          "effects": [
+            "show_error:batch_while_streaming"
+          ],
+          "phase": "recording"
+        }
+      ],
+      "decision": "dotnet",
+      "platforms": {
+        "macos": "the toggle stops the live session",
+        "windows": "toast 'Stop streaming before starting a standard recording'",
+        "linux": "interaction.batch_while_streaming"
+      }
+    },
+    {
+      "name": "toggle or push-to-talk while a live connection opens is refused",
+      "steps": [
+        {
+          "event": "streaming_down",
+          "effects": [
+            "start_streaming"
+          ],
+          "phase": "starting"
+        },
+        {
+          "event": "toggle_down",
+          "effects": [
+            "show_error:batch_while_streaming_starting"
+          ],
+          "phase": "starting"
+        },
+        {
+          "event": "toggle_up",
+          "effects": [],
+          "phase": "starting"
+        },
+        {
+          "event": "ptt_down",
+          "effects": [
+            "reset_push_to_talk",
+            "show_error:batch_while_streaming_starting"
+          ],
+          "phase": "starting"
+        }
+      ],
+      "decision": "dotnet"
+    },
+    {
+      "name": "streaming shortcut during a batch recording is refused",
+      "initial": {
+        "phase": "recording",
+        "insert_text": true
+      },
+      "steps": [
+        {
+          "event": "streaming_down",
+          "effects": [
+            "show_error:streaming_while_batch"
+          ],
+          "phase": "recording"
+        }
+      ],
+      "decision": "dotnet",
+      "platforms": {
+        "macos": "the streaming shortcut stops the recording",
+        "windows": "toast",
+        "linux": "interaction.streaming_while_batch"
+      }
+    },
+    {
+      "name": "streaming shortcut while a batch result is in flight is refused",
+      "initial": {
+        "phase": "transcribing",
+        "insert_text": true
+      },
+      "steps": [
+        {
+          "event": "streaming_down",
+          "effects": [
+            "show_error:streaming_while_batch"
+          ],
+          "phase": "transcribing"
+        }
+      ],
+      "decision": "linux",
+      "platforms": {
+        "windows": "ignored silently while transcribing",
+        "macos": "ignored (stop in progress)"
+      }
+    },
+    {
+      "name": "push-to-talk during a live session only resets the monitor",
+      "initial": {
+        "phase": "recording",
+        "kind": "streaming",
+        "insert_text": true
+      },
+      "steps": [
+        {
+          "event": "ptt_down",
+          "effects": [
+            "reset_push_to_talk"
+          ],
+          "phase": "recording"
+        },
+        {
+          "event": "ptt_up",
+          "effects": [],
+          "phase": "recording"
+        },
+        {
+          "event": "ptt_interfered",
+          "effects": [],
+          "phase": "recording"
+        }
+      ],
+      "decision": "agreed"
+    },
+    {
+      "name": "live stream ends by itself: stop and finalise now",
+      "initial": {
+        "phase": "recording",
+        "kind": "streaming",
+        "insert_text": true
+      },
+      "steps": [
+        {
+          "event": "live_stream_ended",
+          "effects": [
+            "stop_recording",
+            "play_stop_sound"
+          ],
+          "phase": "stopping",
+          "stream_lost": true
+        },
+        {
+          "event": "recording_stopped",
+          "effects": [
+            "finalize_stream"
+          ],
+          "phase": "transcribing"
+        }
+      ],
+      "decision": "agreed",
+      "note": "Windows stops as soon as the provider fails; Linux matches it since #2250."
+    },
+    {
+      "name": "duration limit stops a batch recording with a notice",
+      "initial": {
+        "phase": "recording",
+        "insert_text": true
+      },
+      "steps": [
+        {
+          "event": "duration_limit_reached",
+          "effects": [
+            "show_error:recording_duration_limit",
+            "stop_recording",
+            "play_stop_sound"
+          ],
+          "phase": "stopping"
+        }
+      ],
+      "decision": "agreed",
+      "note": "The limit itself (macOS 1 h default, Windows/Linux 20 min) stays a native setting; the head arms the timer."
+    },
+    {
+      "name": "duration limit stops a live session with a notice",
+      "initial": {
+        "phase": "recording",
+        "kind": "streaming",
+        "insert_text": true
+      },
+      "steps": [
+        {
+          "event": "duration_limit_reached",
+          "effects": [
+            "show_error:streaming_duration_limit",
+            "stop_recording",
+            "play_stop_sound"
+          ],
+          "phase": "stopping"
+        }
+      ],
+      "decision": "agreed"
+    },
+    {
+      "name": "duration limit on a lost live session stops it without a notice",
+      "initial": {
+        "phase": "recording",
+        "kind": "streaming",
+        "stream_lost": true,
+        "insert_text": true
+      },
+      "steps": [
+        {
+          "event": "duration_limit_reached",
+          "effects": [
+            "stop_recording",
+            "play_stop_sound"
+          ],
+          "phase": "stopping"
+        }
+      ],
+      "decision": "linux",
+      "note": "The lost stream reports its own failure at the stop."
+    },
+    {
+      "name": "duration limit after the recording ended does nothing",
+      "initial": {
+        "phase": "transcribing",
+        "insert_text": true
+      },
+      "steps": [
+        {
+          "event": "duration_limit_reached",
+          "effects": [],
+          "phase": "transcribing"
+        }
+      ],
+      "decision": "agreed"
+    },
+    {
+      "name": "live streaming disabled: the shortcut explains",
+      "config": {
+        "streaming_enabled": false
+      },
+      "steps": [
+        {
+          "event": "streaming_down",
+          "effects": [
+            "show_error:streaming_disabled"
+          ],
+          "phase": "idle"
+        }
+      ],
+      "decision": "agreed"
+    },
+    {
+      "name": "change mode works in every phase and touches nothing else",
+      "steps": [
+        {
+          "event": "change_mode_pressed",
+          "effects": [
+            "change_mode"
+          ],
+          "phase": "idle"
+        },
+        {
+          "event": "toggle_down",
+          "effects": [
+            "start_batch"
+          ],
+          "phase": "starting"
+        },
+        {
+          "event": "change_mode_pressed",
+          "effects": [
+            "change_mode"
+          ],
+          "phase": "starting"
+        },
+        {
+          "event": "recording_started",
+          "effects": [
+            "play_start_sound"
+          ],
+          "phase": "recording"
+        },
+        {
+          "event": "change_mode_pressed",
+          "effects": [
+            "change_mode"
+          ],
+          "phase": "recording"
+        }
+      ],
+      "decision": "agreed"
+    },
+    {
+      "name": "a mode switch mid-flow applies to the next dictation",
+      "config": {
+        "post_process": true
+      },
+      "steps": [
+        {
+          "event": "toggle_down",
+          "effects": [
+            "start_batch"
+          ],
+          "phase": "starting"
+        },
+        {
+          "event": "toggle_up",
+          "effects": [],
+          "phase": "starting"
+        },
+        {
+          "event": "recording_started",
+          "effects": [
+            "play_start_sound"
+          ],
+          "phase": "recording"
+        },
+        {
+          "event": "toggle_down",
+          "effects": [
+            "stop_recording",
+            "play_stop_sound"
+          ],
+          "phase": "stopping"
+        },
+        {
+          "event": "toggle_up",
+          "effects": [],
+          "phase": "stopping"
+        },
+        {
+          "event": "recording_stopped",
+          "effects": [
+            "transcribe"
+          ],
+          "phase": "transcribing"
+        },
+        {
+          "event": "change_mode_pressed",
+          "effects": [
+            "change_mode"
+          ],
+          "phase": "transcribing",
+          "config": {
+            "post_process": false,
+            "insert_text": false
+          }
+        },
+        {
+          "event": "transcription_succeeded",
+          "effects": [
+            "post_process"
+          ],
+          "phase": "post_processing",
+          "config": {
+            "post_process": false,
+            "insert_text": false
+          }
+        },
+        {
+          "event": "post_process_succeeded",
+          "effects": [
+            "insert_post_processed"
+          ],
+          "phase": "inserting",
+          "config": {
+            "post_process": false,
+            "insert_text": false
+          }
+        }
+      ],
+      "decision": "agreed",
+      "note": "macOS (setActiveSessionMode), Windows (_activeRecordingMode) and Linux (mode read at start) all pin the mode for the session."
+    },
+    {
+      "name": "stale outcomes are ignored",
+      "initial": {
+        "phase": "recording",
+        "insert_text": true
+      },
+      "steps": [
+        {
+          "event": "transcription_succeeded",
+          "effects": [],
+          "phase": "recording"
+        },
+        {
+          "event": "insert_finished",
+          "effects": [],
+          "phase": "recording"
+        },
+        {
+          "event": "history_saved",
+          "effects": [],
+          "phase": "recording"
+        },
+        {
+          "event": "recording_started",
+          "effects": [],
+          "phase": "recording"
+        },
+        {
+          "event": "start_cancelled",
+          "effects": [],
+          "phase": "recording"
+        }
+      ],
+      "decision": "agreed"
+    },
+    {
+      "name": "a result that beats the cancel never pastes",
+      "steps": [
+        {
+          "event": "toggle_down",
+          "effects": [
+            "start_batch"
+          ],
+          "phase": "starting"
+        },
+        {
+          "event": "toggle_up",
+          "effects": [],
+          "phase": "starting"
+        },
+        {
+          "event": "recording_started",
+          "effects": [
+            "play_start_sound"
+          ],
+          "phase": "recording"
+        },
+        {
+          "event": "toggle_down",
+          "effects": [
+            "stop_recording",
+            "play_stop_sound"
+          ],
+          "phase": "stopping"
+        },
+        {
+          "event": "toggle_up",
+          "effects": [],
+          "phase": "stopping"
+        },
+        {
+          "event": "recording_stopped",
+          "effects": [
+            "transcribe"
+          ],
+          "phase": "transcribing"
+        },
+        {
+          "event": "cancel_pressed",
+          "effects": [
+            "request_cancel"
+          ],
+          "phase": "transcribing",
+          "cancel_requested": true
+        },
+        {
+          "event": "transcription_succeeded",
+          "effects": [],
+          "phase": "transcribing"
+        },
+        {
+          "event": "transcription_failed",
+          "effects": [],
+          "phase": "transcribing"
+        },
+        {
+          "event": "cancelled",
+          "effects": [
+            "discard_recording",
+            "reset_push_to_talk"
+          ],
+          "phase": "idle",
+          "cancel_requested": false
+        }
+      ],
+      "decision": "agreed",
+      "note": "Until the head reports cancelled, no outcome moves the session: a transcript that arrives first is dropped, never pasted."
+    },
+    {
+      "name": "a post-processing result that beats the cancel never pastes",
+      "initial": {
+        "phase": "post_processing",
+        "post_process": true,
+        "insert_text": true
+      },
+      "steps": [
+        {
+          "event": "cancel_pressed",
+          "effects": [
+            "request_cancel"
+          ],
+          "phase": "post_processing"
+        },
+        {
+          "event": "post_process_succeeded",
+          "effects": [],
+          "phase": "post_processing"
+        },
+        {
+          "event": "cancelled",
+          "effects": [
+            "discard_recording",
+            "reset_push_to_talk"
+          ],
+          "phase": "idle"
+        }
+      ],
+      "decision": "agreed"
+    },
+    {
+      "name": "a recorder stop that beats the cancel is dropped",
+      "initial": {
+        "phase": "stopping",
+        "insert_text": true
+      },
+      "steps": [
+        {
+          "event": "cancel_pressed",
+          "effects": [
+            "request_cancel"
+          ],
+          "phase": "stopping"
+        },
+        {
+          "event": "recording_stopped",
+          "effects": [],
+          "phase": "stopping"
+        },
+        {
+          "event": "cancelled",
+          "effects": [
+            "discard_recording",
+            "reset_push_to_talk"
+          ],
+          "phase": "idle"
+        }
+      ],
+      "decision": "agreed"
+    },
+    {
+      "name": "a paste that finishes before the cancel keeps its row",
+      "initial": {
+        "phase": "inserting",
+        "insert_text": true
+      },
+      "steps": [
+        {
+          "event": "cancel_pressed",
+          "effects": [
+            "request_cancel"
+          ],
+          "phase": "inserting",
+          "cancel_requested": true
+        },
+        {
+          "event": "insert_finished",
+          "effects": [
+            "save_completed"
+          ],
+          "phase": "saving",
+          "cancel_requested": false
+        },
+        {
+          "event": "cancelled",
+          "effects": [],
+          "phase": "saving"
+        },
+        {
+          "event": "history_saved",
+          "effects": [
+            "show_completed"
+          ],
+          "phase": "idle"
+        }
+      ],
+      "decision": "new",
+      "note": "The text is already in the user's app, so the row is written as completed and the late cancelled is ignored."
+    },
+    {
+      "name": "cancel during a batch start that wins the race",
+      "steps": [
+        {
+          "event": "toggle_down",
+          "effects": [
+            "start_batch"
+          ],
+          "phase": "starting"
+        },
+        {
+          "event": "cancel_pressed",
+          "effects": [
+            "cancel_start"
+          ],
+          "phase": "starting",
+          "cancel_requested": true
+        },
+        {
+          "event": "recording_started",
+          "effects": [
+            "request_cancel"
+          ],
+          "phase": "recording",
+          "cancel_requested": false
+        },
+        {
+          "event": "cancelled",
+          "effects": [
+            "discard_recording",
+            "reset_push_to_talk"
+          ],
+          "phase": "idle"
+        }
+      ],
+      "decision": "new",
+      "note": "No start sound: the session ends as soon as it opens."
+    },
+    {
+      "name": "streaming shortcut during the connect, then the connection opens: the session ends",
+      "steps": [
+        {
+          "event": "streaming_down",
+          "effects": [
+            "start_streaming"
+          ],
+          "phase": "starting"
+        },
+        {
+          "event": "streaming_down",
+          "effects": [
+            "cancel_start"
+          ],
+          "phase": "starting",
+          "cancel_requested": true
+        },
+        {
+          "event": "recording_started",
+          "effects": [
+            "request_cancel"
+          ],
+          "phase": "recording"
+        },
+        {
+          "event": "cancelled",
+          "effects": [
+            "discard_recording",
+            "reset_push_to_talk"
+          ],
+          "phase": "idle"
+        }
+      ],
+      "decision": "new"
+    },
+    {
+      "name": "a head without key-up sends toggle_up after each press",
+      "steps": [
+        {
+          "event": "toggle_down",
+          "effects": [
+            "start_batch"
+          ],
+          "phase": "starting"
+        },
+        {
+          "event": "toggle_up",
+          "effects": [],
+          "phase": "starting"
+        },
+        {
+          "event": "recording_started",
+          "effects": [
+            "play_start_sound"
+          ],
+          "phase": "recording"
+        },
+        {
+          "event": "toggle_down",
+          "effects": [
+            "stop_recording",
+            "play_stop_sound"
+          ],
+          "phase": "stopping"
+        },
+        {
+          "event": "toggle_up",
+          "effects": [],
+          "phase": "stopping",
+          "toggle_held": false
+        }
+      ],
+      "decision": "agreed",
+      "note": "Windows' RegisterHotKey has no key-up: without the toggle_up, every later press would read as auto-repeat."
+    },
+    {
+      "name": "a pending stop whose start fails",
+      "steps": [
+        {
+          "event": "ptt_down",
+          "effects": [
+            "start_batch"
+          ],
+          "phase": "starting"
+        },
+        {
+          "event": "ptt_up",
+          "effects": [],
+          "phase": "starting",
+          "stop_pending": true
+        },
+        {
+          "event": "recording_start_failed",
+          "effects": [
+            "show_error:start_failed",
+            "reset_push_to_talk"
+          ],
+          "phase": "idle",
+          "stop_pending": false
+        }
+      ],
+      "decision": "agreed"
+    },
+    {
+      "name": "auto-repeat of the held toggle key is not a second press",
+      "steps": [
+        {
+          "event": "toggle_down",
+          "effects": [
+            "start_batch"
+          ],
+          "phase": "starting"
+        },
+        {
+          "event": "recording_started",
+          "effects": [
+            "play_start_sound"
+          ],
+          "phase": "recording"
+        },
+        {
+          "event": "toggle_down",
+          "effects": [],
+          "phase": "recording"
+        },
+        {
+          "event": "toggle_down",
+          "effects": [],
+          "phase": "recording"
+        },
+        {
+          "event": "toggle_up",
+          "effects": [],
+          "phase": "recording"
+        },
+        {
+          "event": "toggle_down",
+          "effects": [
+            "stop_recording",
+            "play_stop_sound"
+          ],
+          "phase": "stopping"
+        }
+      ],
+      "decision": "agreed",
+      "note": "Linux and Windows filter key repeat natively too (held-action set / debounce)."
+    },
+    {
+      "name": "live stream fails to finalise",
+      "initial": {
+        "phase": "transcribing",
+        "kind": "streaming",
+        "insert_text": true
+      },
+      "steps": [
+        {
+          "event": "transcription_failed",
+          "effects": [
+            "save_failed",
+            "show_error:transcription_failed"
+          ],
+          "phase": "idle"
+        }
+      ],
+      "decision": "agreed"
+    },
+    {
+      "name": "live stream finalises with no text",
+      "initial": {
+        "phase": "transcribing",
+        "kind": "streaming",
+        "insert_text": true
+      },
+      "steps": [
+        {
+          "event": "transcription_empty",
+          "effects": [
+            "save_failed",
+            "show_error:no_speech"
+          ],
+          "phase": "idle"
+        }
+      ],
+      "decision": "dotnet"
+    },
+    {
+      "name": "live streaming with post-processing",
+      "config": {
+        "post_process": true
+      },
+      "steps": [
+        {
+          "event": "streaming_down",
+          "effects": [
+            "start_streaming"
+          ],
+          "phase": "starting"
+        },
+        {
+          "event": "recording_started",
+          "effects": [
+            "play_start_sound"
+          ],
+          "phase": "recording"
+        },
+        {
+          "event": "streaming_down",
+          "effects": [
+            "stop_recording",
+            "play_stop_sound"
+          ],
+          "phase": "stopping"
+        },
+        {
+          "event": "recording_stopped",
+          "effects": [
+            "finalize_stream"
+          ],
+          "phase": "transcribing"
+        },
+        {
+          "event": "transcription_succeeded",
+          "effects": [
+            "post_process"
+          ],
+          "phase": "post_processing"
+        },
+        {
+          "event": "post_process_succeeded",
+          "effects": [
+            "insert_post_processed"
+          ],
+          "phase": "inserting"
+        }
+      ],
+      "decision": "agreed"
+    },
+    {
+      "name": "cancel during a live session",
+      "initial": {
+        "phase": "recording",
+        "kind": "streaming",
+        "insert_text": true
+      },
+      "steps": [
+        {
+          "event": "cancel_pressed",
+          "effects": [
+            "request_cancel"
+          ],
+          "phase": "recording"
+        },
+        {
+          "event": "cancelled",
+          "effects": [
+            "discard_recording",
+            "reset_push_to_talk"
+          ],
+          "phase": "idle"
+        }
+      ],
+      "decision": "agreed",
+      "note": "macOS and Windows cancel a live session at once, with no confirmation; Linux too."
+    },
+    {
+      "name": "minimum length: a short push-to-talk tap is dropped",
+      "config": {
+        "min_recording_ms": 1000
+      },
+      "steps": [
+        {
+          "event": "ptt_down",
+          "effects": [
+            "start_batch"
+          ],
+          "phase": "starting",
+          "now_ms": 0
+        },
+        {
+          "event": "recording_started",
+          "effects": [
+            "play_start_sound"
+          ],
+          "phase": "recording",
+          "now_ms": 100
+        },
+        {
+          "event": "ptt_up",
+          "effects": [
+            "stop_recording",
+            "play_stop_sound",
+            "discard_recording",
+            "reset_push_to_talk"
+          ],
+          "phase": "idle",
+          "now_ms": 300
+        },
+        {
+          "event": "recording_stopped",
+          "effects": [],
+          "phase": "idle"
+        }
+      ],
+      "decision": "macos"
+    },
+    {
+      "name": "live stream ended while starting or stopping is ignored",
+      "initial": {
+        "phase": "starting",
+        "kind": "streaming",
+        "insert_text": true
+      },
+      "steps": [
+        {
+          "event": "live_stream_ended",
+          "effects": [],
+          "phase": "starting"
+        },
+        {
+          "event": "recording_started",
+          "effects": [
+            "play_start_sound"
+          ],
+          "phase": "recording"
+        },
+        {
+          "event": "streaming_down",
+          "effects": [
+            "stop_recording",
+            "play_stop_sound"
+          ],
+          "phase": "stopping"
+        },
+        {
+          "event": "live_stream_ended",
+          "effects": [],
+          "phase": "stopping"
+        }
+      ],
+      "decision": "agreed"
+    },
+    {
+      "name": "the recorder dies mid-recording",
+      "initial": {
+        "phase": "recording",
+        "insert_text": true
+      },
+      "steps": [
+        {
+          "event": "recording_stop_failed",
+          "effects": [
+            "discard_recording",
+            "show_error:stop_failed",
+            "reset_push_to_talk"
+          ],
+          "phase": "idle"
+        }
+      ],
+      "decision": "new",
+      "note": "A device unplugged mid-recording: what was captured is dropped and the error shown."
+    }
+  ]
+}
