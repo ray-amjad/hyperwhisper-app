@@ -23,6 +23,7 @@ public static class ProviderAssets
         "providerApple",
         "providerAssemblyAI",
         "providerCerebras",
+        "providerCohere",
         "providerDeepgram",
         "providerElevenLabs",
         "providerGemini",
@@ -122,6 +123,9 @@ public static class ProviderAssets
         ["providerGrok"] = "#0F0F0F",
         ["providerAnthropic"] = "#D97757",
         ["providerCerebras"] = "#F15A27",
+        // Cohere's mark is its own three brand colours (dark green, coral, lilac), not one ink;
+        // the light chip keeps the dark-green piece legible.
+        ["providerCohere"] = "#F2F3F5",
         ["providerMicrosoft"] = "#1877F2",
         ["providerGoogle"] = "#FFFFFF",
         // No vendor brand stands behind an on-device engine or the Apple mark, so these four take

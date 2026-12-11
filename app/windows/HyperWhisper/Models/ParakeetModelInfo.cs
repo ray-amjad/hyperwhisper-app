@@ -136,10 +136,13 @@ public class ParakeetModelInfo
     };
 
     /// <summary>
-    /// Provider asset used by Model Library rows. Qwen3 and Nemotron share the
-    /// local Parakeet daemon icon until dedicated brand marks are added.
+    /// Provider asset used by Model Library rows. Cohere Transcribe has its own
+    /// mark; Qwen3 and Nemotron share the local Parakeet daemon icon until
+    /// dedicated brand marks are added.
     /// </summary>
-    public string ProviderAssetName => "providerParakeet";
+    public string ProviderAssetName => Engine == ParakeetEngine.CohereTranscribe
+        ? "providerCohere"
+        : "providerParakeet";
 
     /// <summary>
     /// The value passed to the daemon's <c>--engine</c> flag.

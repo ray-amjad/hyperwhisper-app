@@ -7961,6 +7961,10 @@ internal static class Program
                 Assert(nano.Engine == ParakeetEngine.CohereTranscribe, "engine");
                 Assert(nano.DaemonEngineArg == "cohere_transcribe", "--engine value");
                 Assert(nano.ProviderDisplayName == "Cohere", "provider label");
+                Assert(nano.ProviderAssetName == "providerCohere" && ProviderAssets.Exists(nano.ProviderAssetName),
+                    "the Cohere row draws Cohere's shipped mark, not a blank tile or the NVIDIA one");
+                Assert(ParakeetModelInfo.AllModels.Where(m => m.Engine != ParakeetEngine.CohereTranscribe)
+                    .All(m => m.ProviderAssetName == "providerParakeet"), "the other daemon models keep the Parakeet mark");
                 Assert(nano.DisplayName == "Transcribe 2 Nano", "name (no company prefix)");
                 Assert(!nano.IsHuggingFaceTreeDownload, "a flat, size-pinned download");
                 Assert(nano.OnnxFileNames.SequenceEqual(new[] { "encoder.onnx", "encoder.onnx.data", "decoder.onnx", "decoder.onnx.data", "tokens.txt" }), "files");

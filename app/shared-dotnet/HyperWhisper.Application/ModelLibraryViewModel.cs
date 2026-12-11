@@ -147,9 +147,7 @@ public sealed class ManagedModelViewModel : ViewModelBase
             ? "Nemotron"
         // Cohere Transcribe runs on the same sherpa-onnx daemon; its name carries no company
         // prefix (shared-models/CLAUDE.md), so the sub-line says whose model it is.
-        : Capability.Deployment == ModelDeployment.Local
-            && Capability.ModelId.StartsWith("cohere-transcribe-", StringComparison.OrdinalIgnoreCase)
-            ? "Cohere"
+        : IsLocalCohere ? "Cohere"
         : ProviderDisplayNames.TryGetValue(Capability.ProviderId, out var name) ? name
         : Capability.ProviderId;
 
@@ -162,10 +160,16 @@ public sealed class ManagedModelViewModel : ViewModelBase
     {
         get
         {
-            var name = ProviderAssets.AssetNameFor(Capability.ProviderId);
+            // A Cohere row is filed under the "parakeet" runtime like every sherpa-onnx model,
+            // which would draw the NVIDIA mark beside "Cohere". It takes Cohere's own mark, as
+            // on Windows (ParakeetModelInfo.ProviderAssetName).
+            var name = IsLocalCohere ? "providerCohere" : ProviderAssets.AssetNameFor(Capability.ProviderId);
             return ProviderAssets.Exists(name) ? name : null;
         }
     }
+
+    private bool IsLocalCohere => Capability.Deployment == ModelDeployment.Local
+        && Capability.ModelId.StartsWith("cohere-transcribe-", StringComparison.OrdinalIgnoreCase);
 
     public bool HasProviderAsset => ProviderAssetName is not null;
 
