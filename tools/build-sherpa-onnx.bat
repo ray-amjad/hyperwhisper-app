@@ -74,11 +74,18 @@ exit /b 1
 :: the version the managed daemon's NuGet package pins too.
 ::
 :: OPSET 23: sherpa's DirectML build downloads ONNX Runtime DirectML 1.14.1
-:: (cmake/onnxruntime-win-x64-directml.cmake), which reads up to opset 18. The
-:: shipped x64 onnxruntime.dll is a 1.20 DirectML build (opset 21). Cohere needs
-:: ONNX Runtime >= 1.22 (opset 23): override the onnxruntime package with a
-:: DirectML build >= 1.22 for x64 (Microsoft.ML.OnnxRuntime.DirectML), then run
-:: Parakeet v3, Qwen3, Nemotron and Cohere through the daemon before committing.
+:: (cmake/onnxruntime-win-x64-directml.cmake), which reads up to opset 18.
+:: Cohere needs ONNX Runtime >= 1.22 (opset 23). The committed x64 binaries
+:: (2026-12-11) were built by editing that cmake file in the sherpa-onnx clone
+:: before running this script (the clone is not part of this repo):
+::   onnxruntime: microsoft.ml.onnxruntime.directml.1.24.4.nupkg
+::     SHA256=57e9f11b73437bef7a309496135d4c1f96b1a8e9ddba60013fa27bfc1d788681
+::   DirectML:    Microsoft.AI.DirectML/1.15.4 (the version ORT 1.24.4 depends on)
+::     SHA256=4e7cb7ddce8cf837a7a75dc029209b520ca0101470fcdf275c1f49736a3615b9
+:: Replace the URL, the HASH and the four local file names of each package.
+:: The c-api DLL built this way asks ORT for API version 24, so it does not
+:: load with an older onnxruntime.dll. Run Parakeet v3 (DirectML and CPU),
+:: Qwen3, Nemotron and Cohere through the daemon before committing.
 ::
 :: ABI FOOTGUN: the parakeet-engine daemon links sherpa-onnx/c-api/c-api.h from
 :: THIS source tree and loads the DLL built from it. Header and DLL MUST come

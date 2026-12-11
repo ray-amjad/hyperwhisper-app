@@ -594,8 +594,9 @@ static std::vector<std::pair<int32_t, int32_t>> group_speech_for_cohere(
     for (const auto& span : spans) {
         if (span.second <= 0) continue;
         const int32_t end = span.first + span.second;
-        if (open && std::max(end, group_end) - group_start <= max_samples) {
-            group_end = std::max(end, group_end);
+        // (std::max): windows.h defines a max() macro, and this file includes it.
+        if (open && (std::max)(end, group_end) - group_start <= max_samples) {
+            group_end = (std::max)(end, group_end);
             continue;
         }
         if (open) groups.emplace_back(group_start, group_end - group_start);
