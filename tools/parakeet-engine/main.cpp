@@ -9,6 +9,12 @@
 //                    multilingual incl. Japanese. CPU. Language is selected at
 //                    decode time via the per-stream "language" option, which
 //                    sherpa maps to the encoder prompt_index (>= v1.13.3 only).
+//   cohere_transcribe Cohere Transcribe 2.0 (offline encoder/decoder, opset 23,
+//                    sherpa-onnx >= 1.13.8). CPU. The language is REQUIRED (no
+//                    detection): one of 14 codes, English for auto/unsupported.
+//                    Audio is decoded in pause-bounded pieces of <= 30 s: the
+//                    decoder's static 384-position cache drops the tail of a
+//                    longer decode without an error.
 //
 // PROTOCOL:
 //   Args:    --model <dir> --vad-model <path> [--engine <name>] [--language <code>] [--segment-join none|space] [--join-language <code>]
@@ -527,6 +533,80 @@ static std::string qwen3_language_name(const std::string& code) {
     return ""; // unknown / "auto" -> no hint
 }
 
+// Cohere Transcribe takes an ISO code (it cannot detect the language). A
+// regional spelling uses its base code ("pt-BR" -> "pt"); "auto", an empty
+// value and a language the model does not speak fall back to English. Same rule
+// as Program.CohereLanguage in the managed daemon.
+static std::string cohere_language(const std::string& code) {
+    static const char* kCodes[] = {"ar", "de", "el", "en", "es", "fr", "it",
+                                   "ja", "ko", "nl", "pl", "pt", "vi", "zh"};
+    std::string base;
+    for (char c : code) {
+        if (c == '-' || c == '_') break;
+        if (c == ' ' || c == '\t') continue;
+        base += static_cast<char>(tolower(static_cast<unsigned char>(c)));
+    }
+    for (const char* known : kCodes) {
+        if (base == known) return base;
+    }
+    return "en";
+}
+
+// The longest piece handed to one Cohere decode (30 s at 16 kHz).
+static constexpr int32_t kCohereMaxChunkSamples = 30 * 16000;
+
+// Cut [0, n) into pieces of at most `max_samples`: each cut goes in the
+// quietest 0.2 s of the last third of the window, so it lands in a pause when
+// there is one. Same rule as Program.SplitForCohere in the managed daemon.
+static std::vector<std::pair<int32_t, int32_t>> split_for_cohere(
+        const float* samples, int32_t n, int32_t max_samples) {
+    std::vector<std::pair<int32_t, int32_t>> pieces;
+    const int32_t frame = 16000 / 50;   // 20 ms
+    const int32_t quiet = 16000 / 5;    // 0.2 s
+    int32_t start = 0;
+    while (n - start > max_samples) {
+        const int32_t window_start = start + max_samples * 2 / 3;
+        const int32_t window_end = start + max_samples;
+        int32_t best_cut = window_end;
+        double best_energy = -1.0;
+        for (int32_t at = window_start; at + quiet <= window_end; at += frame) {
+            double e = 0.0;
+            for (int32_t i = at; i < at + quiet; ++i) e += static_cast<double>(samples[i]) * samples[i];
+            if (best_energy < 0.0 || e < best_energy) { best_energy = e; best_cut = at + quiet / 2; }
+        }
+        pieces.emplace_back(start, best_cut - start);
+        start = best_cut;
+    }
+    if (n > start) pieces.emplace_back(start, n - start);
+    return pieces;
+}
+
+// Merge consecutive VAD speech spans (start, length) into groups of at most
+// `max_samples`, from the first span's start to the last one's end (pauses
+// included), so Cohere decodes a sentence with its neighbours and every cut is
+// in a pause the VAD found. A longer span is a group of its own, which
+// split_for_cohere then cuts. Same rule as Program.GroupSpeechForCohere.
+static std::vector<std::pair<int32_t, int32_t>> group_speech_for_cohere(
+        const std::vector<std::pair<int32_t, int32_t>>& spans, int32_t max_samples) {
+    std::vector<std::pair<int32_t, int32_t>> groups;
+    bool open = false;
+    int32_t group_start = 0, group_end = 0;
+    for (const auto& span : spans) {
+        if (span.second <= 0) continue;
+        const int32_t end = span.first + span.second;
+        if (open && std::max(end, group_end) - group_start <= max_samples) {
+            group_end = std::max(end, group_end);
+            continue;
+        }
+        if (open) groups.emplace_back(group_start, group_end - group_start);
+        open = true;
+        group_start = span.first;
+        group_end = end;
+    }
+    if (open) groups.emplace_back(group_start, group_end - group_start);
+    return groups;
+}
+
 // Languages whose segments should be concatenated with no ASCII space between
 // VAD chunks (CJK has no inter-word spaces).
 // FALLBACK ONLY, for a host older than --segment-join. The Windows host decides
@@ -560,6 +640,17 @@ static bool sherpa_at_least_1_13_3() {
     if (major != 1) return major > 1;
     if (minor != 13) return minor > 13;
     return patch >= 3;
+}
+
+// The cohere_transcribe recognizer first shipped in sherpa-onnx 1.13.8.
+static bool sherpa_at_least_1_13_8() {
+    const char* v = SherpaOnnxGetVersionStr();
+    if (!v) return false;
+    int major = 0, minor = 0, patch = 0;
+    if (sscanf(v, "%d.%d.%d", &major, &minor, &patch) < 3) return false;
+    if (major != 1) return major > 1;
+    if (minor != 13) return minor > 13;
+    return patch >= 8;
 }
 
 // Create the online streaming recognizer for Nemotron-3.5. CPU provider only
@@ -698,6 +789,42 @@ static std::string decode_online_segment(
 }
 
 // =========================================================================
+// COHERE TRANSCRIBE DECODE
+// =========================================================================
+
+// Decode [samples, samples + n) with Cohere in pieces of <= 30 s
+// (split_for_cohere), skipping a near-silent piece, and append each piece's
+// text to `out` with `join`. False when no offline stream could be created.
+static bool decode_cohere(const SherpaOnnxOfflineRecognizer* recognizer,
+                          const float* samples, int32_t n, const char* join,
+                          float silence_rms_floor, std::string& out) {
+    for (const auto& piece : split_for_cohere(samples, n, kCohereMaxChunkSamples)) {
+        const float* p = samples + piece.first;
+        if (segment_rms(p, piece.second) < silence_rms_floor) continue;
+        const SherpaOnnxOfflineStream* stream = SherpaOnnxCreateOfflineStream(recognizer);
+        if (!stream) {
+            log_error("Failed to create offline stream (Cohere)");
+            return false;
+        }
+        SherpaOnnxAcceptWaveformOffline(stream, 16000, p, piece.second);
+        SherpaOnnxDecodeOfflineStream(recognizer, stream);
+        const SherpaOnnxOfflineRecognizerResult* result = SherpaOnnxGetOfflineStreamResult(stream);
+        if (result && result->text && result->text[0] != '\0') {
+            std::string text = result->text;
+            const size_t first = text.find_first_not_of(" \t\n\r");
+            const size_t last = text.find_last_not_of(" \t\n\r");
+            if (first != std::string::npos) {
+                if (!out.empty()) out += join;
+                out += text.substr(first, last - first + 1);
+            }
+        }
+        SherpaOnnxDestroyOfflineRecognizerResult(result);
+        SherpaOnnxDestroyOfflineStream(stream);
+    }
+    return true;
+}
+
+// =========================================================================
 // ARGUMENT PARSING
 // =========================================================================
 
@@ -707,7 +834,7 @@ struct DaemonArgs {
     std::string join_language;
     std::string segment_join; // "none" | "space" | "" (not passed: use the table)
     std::string vad_model_path;
-    std::string engine = "nemo_transducer"; // nemo_transducer | qwen3 | nemotron_ml
+    std::string engine = "nemo_transducer"; // nemo_transducer | qwen3 | nemotron_ml | cohere_transcribe
     std::string provider = "auto";          // auto (DirectML, then CPU) | cpu
     long long dml_adapter_luid = 0;         // DXGI adapter LUID; 0 = sherpa's adapter 0
 };
@@ -746,7 +873,7 @@ static bool parse_args(int argc, char** argv, DaemonArgs& args) {
     }
 
     if (args.engine != "nemo_transducer" && args.engine != "qwen3" &&
-        args.engine != "nemotron_ml") {
+        args.engine != "nemotron_ml" && args.engine != "cohere_transcribe") {
         log_error(("Unknown --engine value: " + args.engine).c_str());
         return false;
     }
@@ -786,6 +913,7 @@ int main(int argc, char** argv) {
 
     const bool is_qwen3 = (args.engine == "qwen3");
     const bool is_online = (args.engine == "nemotron_ml");
+    const bool is_cohere = (args.engine == "cohere_transcribe");
 
     if (is_online && !sherpa_at_least_1_13_3()) {
         log_error("Engine nemotron_ml requires sherpa-onnx >= 1.13.3 "
@@ -795,9 +923,16 @@ int main(int argc, char** argv) {
         return 1;
     }
 
+    if (is_cohere && !sherpa_at_least_1_13_8()) {
+        log_error("Engine cohere_transcribe requires sherpa-onnx >= 1.13.8");
+        fprintf(stdout, "{\"status\":\"error\",\"error\":\"sherpa-onnx too old for cohere_transcribe\"}\n");
+        fflush(stdout);
+        return 1;
+    }
+
     log_info(("Engine: " + args.engine).c_str());
     log_info(("Model directory: " + args.model_dir).c_str());
-    if (is_qwen3 || is_online) {
+    if (is_qwen3 || is_online || is_cohere) {
         log_info(("Language: " + args.language).c_str());
     } else {
         log_info("Language: auto-detected by Parakeet TDT (not applied)");
@@ -815,8 +950,15 @@ int main(int argc, char** argv) {
     std::string q_decoder_path = pick_onnx(args.model_dir, "decoder");
     std::string q_tokenizer    = args.model_dir + "/tokenizer";
 
+    // Cohere Transcribe path: encoder/decoder (each with an external .onnx.data
+    // weights file next to it) + tokens.txt.
+    std::string c_encoder_path = pick_onnx(args.model_dir, "encoder");
+    std::string c_decoder_path = pick_onnx(args.model_dir, "decoder");
+
     // Qwen3 language hint (English name; empty => auto)
     std::string qwen3_lang = is_qwen3 ? qwen3_language_name(args.language) : "";
+    // Cohere language (always set; English for auto/unsupported)
+    std::string cohere_lang = is_cohere ? cohere_language(args.language) : "";
     // Inter-segment joiner: "" for CJK, " " otherwise. The host's --segment-join
     // decides it; the language table is the fallback for an older host (#902).
     const std::string join_language = args.join_language.empty() ? args.language : args.join_language;
@@ -859,6 +1001,23 @@ int main(int argc, char** argv) {
         // sub-struct; "" avoids any strlen() on a null pointer in the C wrapper.
         config.model_config.model_type  = "";
         config.decoding_method          = "greedy_search";
+    } else if (is_cohere) {
+        // Cohere Transcribe. use_itn = 1 is Cohere's "clean" output (drops
+        // "um"/"uh"), the right default for dictation; use_punct has no effect
+        // on these exports but is set for the record.
+        config.feat_config.sample_rate = 16000;
+        config.feat_config.feature_dim = 128;
+        config.model_config.cohere_transcribe.encoder   = c_encoder_path.c_str();
+        config.model_config.cohere_transcribe.decoder   = c_decoder_path.c_str();
+        config.model_config.cohere_transcribe.language  = cohere_lang.c_str();
+        config.model_config.cohere_transcribe.use_punct = 1;
+        config.model_config.cohere_transcribe.use_itn   = 1;
+        config.model_config.tokens      = tokens_path.c_str();
+        config.model_config.num_threads = 4;
+        config.model_config.debug       = 0;
+        config.model_config.model_type  = "";
+        config.decoding_method          = "greedy_search";
+        log_info(("Cohere Transcribe language: " + cohere_lang).c_str());
     } else {
         // Parakeet TDT (nemo_transducer) — unchanged.
         config.model_config.transducer.encoder = encoder_path.c_str();
@@ -901,16 +1060,19 @@ int main(int argc, char** argv) {
             fflush(stdout);
             return 1;
         }
-    } else if (is_qwen3) {
-        // CPU-only by design — do NOT attempt DirectML (silent-garbage risk).
+    } else if (is_qwen3 || is_cohere) {
+        // CPU-only by design — do NOT attempt DirectML (silent-garbage risk for
+        // Qwen3; unverified for Cohere).
         config.model_config.provider = "cpu";
-        log_info("Qwen3: forcing CPU provider (DirectML disabled by design)");
+        log_info(is_qwen3 ? "Qwen3: forcing CPU provider (DirectML disabled by design)"
+                          : "Cohere Transcribe: CPU provider");
         recognizer = SherpaOnnxCreateOfflineRecognizer(&config);
         if (recognizer) {
             active_provider = "cpu";
             log_info("CPU provider initialized successfully");
         } else {
-            log_error("Failed to create Qwen3 offline recognizer");
+            log_error(is_qwen3 ? "Failed to create Qwen3 offline recognizer"
+                               : "Failed to create Cohere Transcribe offline recognizer");
             fprintf(stdout, "{\"status\":\"error\",\"error\":\"Failed to load model\"}\n");
             fflush(stdout);
             return 1;
@@ -1064,6 +1226,7 @@ int main(int argc, char** argv) {
             // utterances (measured). It streams the whole file in one pass below.
 
             SherpaOnnxVoiceActivityDetectorReset(vad);
+            std::vector<std::pair<int32_t, int32_t>> cohere_spans;
 
             const int window_size = 512;
 
@@ -1083,10 +1246,14 @@ int main(int argc, char** argv) {
                 if (segment && segment->n > 0) {
                     // Qwen3 silence guard: skip near-silent segments to avoid
                     // hallucinated filler (#3509). Parakeet is unaffected.
-                    bool skip_segment = is_qwen3 &&
+                    bool skip_segment = (is_qwen3 || is_cohere) &&
                         segment_rms(segment->samples, segment->n) < kSilenceRmsFloor;
 
-                    if (!skip_segment) {
+                    if (!skip_segment && is_cohere) {
+                        // Decoded below, a pause-bounded group at a time.
+                        const int32_t start = std::max<int32_t>(0, std::min<int32_t>(segment->start, num_samples));
+                        cohere_spans.emplace_back(start, std::min<int32_t>(segment->n, num_samples - start));
+                    } else if (!skip_segment) {
                         // Transcribe this segment (offline: Parakeet / Qwen3).
                         // The online engine never reaches here (it skips VAD).
                         const SherpaOnnxOfflineStream* stream =
@@ -1131,6 +1298,31 @@ int main(int argc, char** argv) {
             }
 
             if (stream_error) {
+                continue;
+            }
+
+            if (is_cohere) {
+                for (const auto& group : group_speech_for_cohere(cohere_spans, kCohereMaxChunkSamples)) {
+                    if (!decode_cohere(recognizer, samples + group.first, group.second,
+                                       segment_join, kSilenceRmsFloor, full_text)) {
+                        stream_error = true;
+                        break;
+                    }
+                }
+                if (stream_error) {
+                    fprintf(stdout, "{\"error\":\"Failed to create offline stream (provider=%s)\"}\n",
+                            active_provider.c_str());
+                    fflush(stdout);
+                    continue;
+                }
+            }
+        } else if (is_cohere) {
+            // ── No VAD: Cohere still decodes <= 30 s at a time ──
+            if (!decode_cohere(recognizer, samples, num_samples, segment_join,
+                               kSilenceRmsFloor, full_text)) {
+                fprintf(stdout, "{\"error\":\"Failed to create offline stream (provider=%s)\"}\n",
+                        active_provider.c_str());
+                fflush(stdout);
                 continue;
             }
         } else if (is_online) {

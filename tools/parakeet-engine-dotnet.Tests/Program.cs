@@ -31,6 +31,7 @@ internal static class DaemonTests
             ("--engine cohere_transcribe is accepted", CohereEngineArgument),
             ("Cohere gets one of its 14 languages, English for auto or any other", CohereLanguageFallback),
             ("Cohere audio is cut into pieces of at most 30 s, in the quietest spot", CohereChunking),
+            ("Cohere decodes VAD speech in pause-bounded groups of at most 30 s", CohereVadGrouping),
         };
 
         var failures = 0;
@@ -194,6 +195,22 @@ internal static class DaemonTests
         Equal("en", Program.CohereLanguage(null));
         Equal("en", Program.CohereLanguage("ru"));
         Equal("en", Program.CohereLanguage("yue"));
+    }
+
+    private static void CohereVadGrouping()
+    {
+        const int s = Program.TargetSampleRate;
+        // Five 5 s utterances 2 s apart (0-5, 7-12, ... 28-33): the first four fit in
+        // 26 s and the fifth would make 33 s, so it opens a second group.
+        var spans = Enumerable.Range(0, 5).Select(i => (i * 7 * s, 5 * s)).ToList();
+        var groups = Program.GroupSpeechForCohere(spans, Program.CohereMaxChunkSamples);
+        Equal(2, groups.Count);
+        Equal((0, 26 * s), groups[0]);
+        Equal((28 * s, 5 * s), groups[1]);
+        // One 40 s span stays one group (SplitForCohere cuts it), and nothing is dropped.
+        var one = Program.GroupSpeechForCohere([(3 * s, 40 * s)], Program.CohereMaxChunkSamples);
+        Equal((3 * s, 40 * s), one.Single());
+        Equal(0, Program.GroupSpeechForCohere([], Program.CohereMaxChunkSamples).Count);
     }
 
     private static void CohereChunking()

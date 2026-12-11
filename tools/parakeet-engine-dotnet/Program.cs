@@ -244,6 +244,38 @@ internal static class Program
         return pieces;
     }
 
+    /// <summary>
+    /// Merges consecutive VAD speech spans into groups no longer than
+    /// <paramref name="maxSamples"/>, from the first span's start to the last one's end
+    /// (the pauses between them included). Cohere then decodes each group in one call,
+    /// so every cut is in a pause the VAD found, yet a sentence keeps the context of
+    /// its neighbours: decoding the VAD's ~5 s segments one by one split
+    /// "version 2.4.1" into "version 2. four. One". A span longer than the cap is a
+    /// group of its own, which <see cref="SplitForCohere(float[], int)"/> then cuts.
+    /// </summary>
+    internal static List<(int Start, int Length)> GroupSpeechForCohere(
+        IReadOnlyList<(int Start, int Length)> spans, int maxSamples)
+    {
+        var groups = new List<(int Start, int Length)>();
+        int? groupStart = null;
+        var groupEnd = 0;
+        foreach (var (start, length) in spans)
+        {
+            if (length <= 0) continue;
+            var end = start + length;
+            if (groupStart is { } open && Math.Max(end, groupEnd) - open <= maxSamples)
+            {
+                groupEnd = Math.Max(end, groupEnd);
+                continue;
+            }
+            if (groupStart is { } done) groups.Add((done, groupEnd - done));
+            groupStart = start;
+            groupEnd = end;
+        }
+        if (groupStart is { } last) groups.Add((last, groupEnd - last));
+        return groups;
+    }
+
     /// <summary><see cref="SplitForCohere(int, Func{int, int, double}, int)"/> over real samples.</summary>
     internal static List<float[]> SplitForCohere(float[] samples, int maxSamples = CohereMaxChunkSamples)
     {
@@ -713,17 +745,31 @@ internal sealed class EngineSession : IDisposable
         _vad.Flush();
 
         var parts = new List<string>();
+        var speech = new List<(int Start, int Length)>();
         while (!_vad.IsEmpty())
         {
             var segment = _vad.Front();
             if (segment.Samples.Length > 0 && (!GatesSilence || Program.Rms(segment.Samples) >= SilenceRmsFloor))
             {
-                var text = _isCohere
-                    ? DecodeCohere(segment.Samples, audio.SampleRate)
-                    : DecodeOffline(segment.Samples, audio.SampleRate);
-                if (!string.IsNullOrWhiteSpace(text)) parts.Add(text);
+                if (_isCohere)
+                {
+                    // Decoded below, a pause-bounded group at a time.
+                    var start = (int)Math.Clamp(segment.Start, 0, audio.Samples.Length);
+                    speech.Add((start, Math.Min(segment.Samples.Length, audio.Samples.Length - start)));
+                }
+                else
+                {
+                    var text = DecodeOffline(segment.Samples, audio.SampleRate);
+                    if (!string.IsNullOrWhiteSpace(text)) parts.Add(text);
+                }
             }
             _vad.Pop();
+        }
+
+        foreach (var group in Program.GroupSpeechForCohere(speech, Program.CohereMaxChunkSamples))
+        {
+            var text = DecodeCohere(audio.Samples.AsSpan(group.Start, group.Length).ToArray(), audio.SampleRate);
+            if (!string.IsNullOrWhiteSpace(text)) parts.Add(text.Trim());
         }
 
         if (parts.Count == 0)
