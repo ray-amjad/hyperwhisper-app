@@ -1234,6 +1234,9 @@ class FileTranscriptionFlow {
         if id.hasPrefix("nemotron-asr-3.5-") {
             return NemotronProvider.engineName
         }
+        if CohereTranscribeModels.isCohereModel(id) {
+            return CohereTranscribeProvider.engineName
+        }
         if id.hasPrefix("parakeet-tdt-") {
             return ParakeetProvider.engineName
         }

@@ -203,6 +203,11 @@ extension SentryService {
         "qwen3_cpuAndGPU_error_domain", "qwen3_cpuAndGPU_error_code",
         "qwen3_cpuOnly_error_domain", "qwen3_cpuOnly_error_code",
         "qwen3_cpuAndNeuralEngine_error_domain", "qwen3_cpuAndNeuralEngine_error_code",
+        // CohereTranscribeProvider runtime load (`CohereTranscribeRuntimeLoad.sentryExtras`):
+        // compute-unit labels, durations and NSError domains/codes only.
+        "cohere_load_duration_ms", "cohere_load_attempts", "cohere_loaded_compute_units",
+        "cohere_first_error_domain", "cohere_first_error_code",
+        "cohere_last_error_domain", "cohere_last_error_code",
         "parakeet_load_stage", "parakeet_load_duration_ms", "parakeet_load_generation",
         "parakeet_another_version_was_loading", "parakeet_cache_present_after_failure",
         "parakeet_error_code", "parakeet_model_version", "parakeet_previous_version",

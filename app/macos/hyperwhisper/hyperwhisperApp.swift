@@ -126,6 +126,9 @@ struct HyperWhisperApp: App {
     /// Manages FluidAudio Nemotron 3.5 ASR models (latin + multilingual)
     @StateObject private var nemotronModelManager = NemotronModelManager()
 
+    /// Manages FluidAudio Cohere Transcribe 2 models (Nano + 2B)
+    @StateObject private var cohereModelManager = CohereTranscribeModelManager()
+
     /// Manages license validation and usage tracking
     @StateObject private var licenseManager: LicenseManager
     
@@ -291,6 +294,7 @@ struct MenuBarIconView: View {
                 .environmentObject(parakeetModelManager)
                 .environmentObject(qwen3AsrModelManager)
                 .environmentObject(nemotronModelManager)
+                .environmentObject(cohereModelManager)
                 .environmentObject(localModelManager)
                 .environmentObject(licenseManager)
                 .environmentObject(hyperWhisperCloudManager)
@@ -390,6 +394,20 @@ struct MenuBarIconView: View {
                             .filter { pair in !pair.0.isSubset(of: pair.1) }
                             .map { _ in () })
                 ) { _ in
+                    Task { @MainActor in
+                        await transcriptionPipeline.refreshParakeetReadiness(
+                            forModeId: appState.selectedModeId
+                        )
+                    }
+                }
+                // A finished or removed Cohere Transcribe download prepares the
+                // selected mode again, as for Qwen3 ASR (#2708).
+                .onReceive(
+                    cohereModelManager.$downloadedModelIds
+                        .dropFirst()
+                        .removeDuplicates()
+                ) { _ in
+                    transcriptionPipeline.rescanAvailableLocalModels()
                     Task { @MainActor in
                         await transcriptionPipeline.refreshParakeetReadiness(
                             forModeId: appState.selectedModeId
@@ -516,6 +534,7 @@ struct MenuBarIconView: View {
                 .environmentObject(parakeetModelManager)
                 .environmentObject(qwen3AsrModelManager)
                 .environmentObject(nemotronModelManager)
+                .environmentObject(cohereModelManager)
                 .environmentObject(localModelManager)
                 .environmentObject(customPostProcessingManager)
         } label: {
@@ -678,6 +697,7 @@ struct MenuBarIconView: View {
         transcriptionPipeline.setParakeetModelManager(parakeetModelManager)
         transcriptionPipeline.setQwen3AsrModelManager(qwen3AsrModelManager)
         transcriptionPipeline.setNemotronModelManager(nemotronModelManager)
+        transcriptionPipeline.setCohereModelManager(cohereModelManager)
         transcriptionPipeline.setLocalModelManager(localModelManager)
         transcriptionPipeline.setSpeechAnalyzerProvider()
         localModelManager.refreshCatalog()
@@ -690,7 +710,8 @@ struct MenuBarIconView: View {
             parakeetManager: parakeetModelManager,
             qwen3AsrManager: qwen3AsrModelManager,
             nemotronManager: nemotronModelManager,
-            localLLMManager: localModelManager
+            localLLMManager: localModelManager,
+            cohereManager: cohereModelManager
         )
 
         // Configure AudioRecordingManager with dependencies

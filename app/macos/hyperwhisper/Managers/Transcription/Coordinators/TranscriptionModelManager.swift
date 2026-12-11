@@ -49,6 +49,12 @@ class TranscriptionModelManager: ObservableObject {
     /// Nemotron 3.5 ASR provider
     private var nemotronProvider: (any TranscriptionProvider)?
 
+    /// Cohere Transcribe 2 model manager (Nano + 2B)
+    private weak var cohereModelManager: CohereTranscribeModelManager?
+
+    /// Cohere Transcribe 2 provider (FluidAudio)
+    private var cohereProvider: (any TranscriptionProvider)?
+
     /// Apple Speech Analyzer provider for macOS 26+ on-device transcription
     private var speechAnalyzerProvider: (any TranscriptionProvider)?
 
@@ -123,7 +129,9 @@ class TranscriptionModelManager: ObservableObject {
         nemotronModelManager: NemotronModelManager?,
         nemotronProvider: (any TranscriptionProvider)?,
         speechAnalyzerProvider: (any TranscriptionProvider)?,
-        appState: AppState?
+        appState: AppState?,
+        cohereModelManager: CohereTranscribeModelManager? = nil,
+        cohereProvider: (any TranscriptionProvider)? = nil
     ) {
         let parakeetManagerChanged = self.parakeetModelManager !== parakeetModelManager
         self.localProvider = localProvider
@@ -135,6 +143,8 @@ class TranscriptionModelManager: ObservableObject {
         self.nemotronProvider = nemotronProvider
         self.speechAnalyzerProvider = speechAnalyzerProvider
         self.appState = appState
+        if let cohereModelManager { self.cohereModelManager = cohereModelManager }
+        if let cohereProvider { self.cohereProvider = cohereProvider }
 
         if parakeetManagerChanged {
             observeParakeetAvailability(parakeetModelManager)
@@ -386,6 +396,43 @@ class TranscriptionModelManager: ObservableObject {
                    !Qwen3AsrRuntimeLoad.isReportedAtSource(error) {
                     SentryService.capture(error: error, message: "Qwen3 ASR prepare failed", extras: ["modelId": modelId], tags: ["component": "models"])
                 }
+            }
+            return
+        }
+
+        // COHERE TRANSCRIBE 2 MODEL CASE: load the Nano or the 2B through
+        // FluidAudio so the first dictation does not pay the CoreML load.
+        if CohereTranscribeModels.isCohereModel(modelId),
+           let provider = cohereProvider as? CohereTranscribeProvider,
+           let cohereModelManager {
+            let displayName = "\(CohereTranscribeModels.providerName) \(CohereTranscribeModels.displayName(for: modelId) ?? modelId)"
+            AppLogger.models.info("Preparing Cohere Transcribe model for mode selection: \(modelId, privacy: .public)")
+            cohereModelManager.refreshState()
+            guard provider.isAvailable(for: modelId) else {
+                // Missing weights are an expected state: show the Download prompt (#1988).
+                AppLogger.models.warning("Cohere Transcribe \(modelId, privacy: .public) is not downloaded")
+                modelReadyState = .unavailable(name: displayName)
+                return
+            }
+            modelReadyState = .loading(name: displayName)
+            do {
+                try await provider.prepareIfNeeded(language: extractLanguage(from: mode), modelId: modelId)
+                modelReadyState = .ready(name: displayName)
+            } catch is CancellationError {
+                AppLogger.models.info("Cohere Transcribe preparation cancelled")
+            } catch TranscriptionError.modelNotDownloaded {
+                AppLogger.models.warning("Cohere Transcribe \(modelId, privacy: .public) is not downloaded")
+                modelReadyState = .unavailable(name: displayName)
+            } catch {
+                let nsError = error as NSError
+                AppLogger.models.error("Failed to prepare Cohere Transcribe; errorDomain=\(nsError.domain, privacy: .public) errorCode=\(nsError.code, privacy: .public)")
+                modelReadyState = .none
+                // Both compute units failed: show the error that says what to
+                // do next. The runtime already sent it to Sentry.
+                let message = CohereTranscribeRuntimeLoad.isReportedAtSource(error)
+                    ? error.localizedDescription
+                    : "Failed to prepare \(displayName)."
+                onStateChange?(.error(message: message))
             }
             return
         }
