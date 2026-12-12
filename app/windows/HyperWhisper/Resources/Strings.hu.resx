@@ -2818,4 +2818,40 @@ You can re-download it later.</value>
   <data name="app.unknown.error" xml:space="preserve">
     <value>Ismeretlen hiba történt</value>
   </data>
+  <data name="settings.shortcuts.quickCapture.enable.title" xml:space="preserve">
+    <value>Gyors rögzítés</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.shortcut.title" xml:space="preserve">
+    <value>Billentyűparancs</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.title" xml:space="preserve">
+    <value>Mód</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.subtitle" xml:space="preserve">
+    <value>A használt átírási mód — szabályozza a modellt, a promptot és az utófeldolgozást.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.current" xml:space="preserve">
+    <value>Jelenlegi mód</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.enable.subtitle" xml:space="preserve">
+    <value>Rögzítse és mentse az átiratot egy új szövegfájlba — az alkalmazást nem kell előbb fókuszba hozni.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.shortcut.subtitle" xml:space="preserve">
+    <value>Nyomja meg bárhol a rögzítéshez és egy új szövegfájlba mentéshez.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.title" xml:space="preserve">
+    <value>Mappa</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.subtitle" xml:space="preserve">
+    <value>Minden rögzítés új szövegfájlként ide kerül.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.openFailed" xml:space="preserve">
+    <value>A(z) Gyors rögzítés mappája nem nyitható meg. {0}</value>
+  </data>
+  <data name="recording.success.savedToFile" xml:space="preserve">
+    <value>Fájlba mentve!</value>
+  </data>
+  <data name="errors.quickCaptureSaveFailed" xml:space="preserve">
+    <value>A(z) Gyors rögzítés fájlja nem menthető. A szöveg a vágólapra került.</value>
+  </data>
 </root>

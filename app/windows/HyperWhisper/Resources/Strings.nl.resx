@@ -2818,4 +2818,40 @@ Je kunt het later opnieuw downloaden.</value>
   <data name="app.unknown.error" xml:space="preserve">
     <value>Er is een onbekende fout opgetreden</value>
   </data>
+  <data name="settings.shortcuts.quickCapture.enable.title" xml:space="preserve">
+    <value>Snel vastleggen</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.shortcut.title" xml:space="preserve">
+    <value>Sneltoets</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.title" xml:space="preserve">
+    <value>Modus</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.subtitle" xml:space="preserve">
+    <value>De gebruikte transcriptiemodus — beheert model, prompt en nabewerking.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.current" xml:space="preserve">
+    <value>Huidige modus</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.enable.subtitle" xml:space="preserve">
+    <value>Neem op en sla de transcriptie op in een nieuw tekstbestand, zonder de app eerst te focussen.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.shortcut.subtitle" xml:space="preserve">
+    <value>Druk overal om op te nemen en op te slaan in een nieuw tekstbestand.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.title" xml:space="preserve">
+    <value>Map</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.subtitle" xml:space="preserve">
+    <value>Elke opname wordt hier opgeslagen als nieuw tekstbestand.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.openFailed" xml:space="preserve">
+    <value>Kan de map voor Snel vastleggen niet openen. {0}</value>
+  </data>
+  <data name="recording.success.savedToFile" xml:space="preserve">
+    <value>Opgeslagen in bestand!</value>
+  </data>
+  <data name="errors.quickCaptureSaveFailed" xml:space="preserve">
+    <value>Kan het bestand voor Snel vastleggen niet opslaan. De tekst is naar het klembord gekopieerd.</value>
+  </data>
 </root>

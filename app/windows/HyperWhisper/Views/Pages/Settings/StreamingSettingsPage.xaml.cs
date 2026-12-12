@@ -179,7 +179,8 @@ public partial class StreamingSettingsPage : Page
             _settings.ToggleShortcut,
             _settings.CancelShortcut,
             _settings.ChangeModeShortcut,
-            _settings.StreamingShortcut);
+            _settings.StreamingShortcut,
+            _settings.QuickCaptureEnabled ? _settings.QuickCaptureShortcut : new KeyboardShortcut());
     }
 
     private void FocusStreamingShortcut_Click(object sender, RoutedEventArgs e)

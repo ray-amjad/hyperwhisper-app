@@ -2818,4 +2818,40 @@ You can re-download it later.</value>
   <data name="app.unknown.error" xml:space="preserve">
     <value>A apărut o eroare necunoscută</value>
   </data>
+  <data name="settings.shortcuts.quickCapture.enable.title" xml:space="preserve">
+    <value>Captură rapidă</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.shortcut.title" xml:space="preserve">
+    <value>Comandă rapidă</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.title" xml:space="preserve">
+    <value>Mod</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.subtitle" xml:space="preserve">
+    <value>Modul de transcriere folosit — controlează modelul, promptul și postprocesarea.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.current" xml:space="preserve">
+    <value>Mod curent</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.enable.subtitle" xml:space="preserve">
+    <value>Înregistrează și salvează transcrierea într-un fișier text nou — fără să fie nevoie să activezi aplicația mai întâi.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.shortcut.subtitle" xml:space="preserve">
+    <value>Apasă oriunde pentru a înregistra și a salva într-un fișier text nou.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.title" xml:space="preserve">
+    <value>Dosar</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.subtitle" xml:space="preserve">
+    <value>Fiecare captură este salvată aici ca fișier text nou.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.openFailed" xml:space="preserve">
+    <value>Nu s-a putut deschide dosarul pentru Captură rapidă. {0}</value>
+  </data>
+  <data name="recording.success.savedToFile" xml:space="preserve">
+    <value>Salvat în fișier!</value>
+  </data>
+  <data name="errors.quickCaptureSaveFailed" xml:space="preserve">
+    <value>Nu s-a putut salva fișierul pentru Captură rapidă. Textul a fost copiat în clipboard.</value>
+  </data>
 </root>

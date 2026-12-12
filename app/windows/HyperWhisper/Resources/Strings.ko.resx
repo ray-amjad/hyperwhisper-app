@@ -2818,4 +2818,40 @@
   <data name="app.unknown.error" xml:space="preserve">
     <value>알 수 없는 오류가 발생했습니다</value>
   </data>
+  <data name="settings.shortcuts.quickCapture.enable.title" xml:space="preserve">
+    <value>빠른 캡처</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.shortcut.title" xml:space="preserve">
+    <value>단축키</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.title" xml:space="preserve">
+    <value>모드</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.subtitle" xml:space="preserve">
+    <value>사용할 전사 모드 — 모델, 프롬프트, 후처리를 제어합니다.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.current" xml:space="preserve">
+    <value>현재 모드</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.enable.subtitle" xml:space="preserve">
+    <value>앱에 먼저 포커스를 맞추지 않고 녹음하여 새 텍스트 파일에 저장합니다.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.shortcut.subtitle" xml:space="preserve">
+    <value>어디서든 눌러 녹음하고 새 텍스트 파일에 저장합니다.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.title" xml:space="preserve">
+    <value>폴더</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.subtitle" xml:space="preserve">
+    <value>각 캡처는 이곳에 새 텍스트 파일로 저장됩니다.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.openFailed" xml:space="preserve">
+    <value>빠른 캡처 폴더를 열 수 없습니다. {0}</value>
+  </data>
+  <data name="recording.success.savedToFile" xml:space="preserve">
+    <value>파일에 저장했습니다!</value>
+  </data>
+  <data name="errors.quickCaptureSaveFailed" xml:space="preserve">
+    <value>빠른 캡처 파일을 저장할 수 없습니다. 텍스트를 클립보드에 복사했습니다.</value>
+  </data>
 </root>

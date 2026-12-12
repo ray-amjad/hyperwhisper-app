@@ -2818,4 +2818,40 @@ You can re-download it later.</value>
   <data name="app.unknown.error" xml:space="preserve">
     <value>Notika nezināma kļūda</value>
   </data>
+  <data name="settings.shortcuts.quickCapture.enable.title" xml:space="preserve">
+    <value>Ātrā tveršana</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.shortcut.title" xml:space="preserve">
+    <value>Īsinājumtaustiņš</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.title" xml:space="preserve">
+    <value>Režīms</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.subtitle" xml:space="preserve">
+    <value>Izmantotais transkripcijas režīms — kontrolē modeli, uzvedni un pēcapstrādi.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.current" xml:space="preserve">
+    <value>Pašreizējais režīms</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.enable.subtitle" xml:space="preserve">
+    <value>Ierakstiet un saglabājiet transkripciju jaunā teksta failā — lietotne vispirms nav jāaktivizē.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.shortcut.subtitle" xml:space="preserve">
+    <value>Nospiediet jebkur, lai ierakstītu un saglabātu jaunā teksta failā.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.title" xml:space="preserve">
+    <value>Mape</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.subtitle" xml:space="preserve">
+    <value>Katrs tvēriens šeit tiek saglabāts kā jauns teksta fails.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.openFailed" xml:space="preserve">
+    <value>Neizdevās atvērt funkcijas “Ātrā tveršana” mapi. {0}</value>
+  </data>
+  <data name="recording.success.savedToFile" xml:space="preserve">
+    <value>Saglabāts failā!</value>
+  </data>
+  <data name="errors.quickCaptureSaveFailed" xml:space="preserve">
+    <value>Neizdevās saglabāt funkcijas “Ātrā tveršana” failu. Teksts ir nokopēts starpliktuvē.</value>
+  </data>
 </root>

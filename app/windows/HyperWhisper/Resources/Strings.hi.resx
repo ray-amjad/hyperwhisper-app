@@ -2818,4 +2818,40 @@ You can re-download it later.</value>
   <data name="app.unknown.error" xml:space="preserve">
     <value>एक अज्ञात त्रुटि हुई</value>
   </data>
+  <data name="settings.shortcuts.quickCapture.enable.title" xml:space="preserve">
+    <value>त्वरित कैप्चर</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.shortcut.title" xml:space="preserve">
+    <value>शॉर्टकट</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.title" xml:space="preserve">
+    <value>मोड</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.subtitle" xml:space="preserve">
+    <value>उपयोग किया जाने वाला ट्रांसक्रिप्शन मोड — मॉडल, प्रॉम्प्ट और पोस्ट-प्रोसेसिंग को नियंत्रित करता है।</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.current" xml:space="preserve">
+    <value>वर्तमान मोड</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.enable.subtitle" xml:space="preserve">
+    <value>रिकॉर्ड करें और ट्रांसक्रिप्शन को एक नई टेक्स्ट फ़ाइल में सहेजें — पहले ऐप पर फ़ोकस करने की ज़रूरत नहीं।</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.shortcut.subtitle" xml:space="preserve">
+    <value>रिकॉर्ड करने और नई टेक्स्ट फ़ाइल में सहेजने के लिए कहीं भी दबाएँ।</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.title" xml:space="preserve">
+    <value>फ़ोल्डर</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.subtitle" xml:space="preserve">
+    <value>हर कैप्चर यहाँ एक नई टेक्स्ट फ़ाइल के रूप में सहेजा जाता है।</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.openFailed" xml:space="preserve">
+    <value>त्वरित कैप्चर फ़ोल्डर नहीं खुल सका। {0}</value>
+  </data>
+  <data name="recording.success.savedToFile" xml:space="preserve">
+    <value>फ़ाइल में सहेजा गया!</value>
+  </data>
+  <data name="errors.quickCaptureSaveFailed" xml:space="preserve">
+    <value>त्वरित कैप्चर फ़ाइल सहेजी नहीं जा सकी। टेक्स्ट क्लिपबोर्ड पर कॉपी कर दिया गया।</value>
+  </data>
 </root>

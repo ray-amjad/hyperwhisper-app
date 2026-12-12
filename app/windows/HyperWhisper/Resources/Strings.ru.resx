@@ -2818,4 +2818,40 @@
   <data name="app.unknown.error" xml:space="preserve">
     <value>Произошла неизвестная ошибка</value>
   </data>
+  <data name="settings.shortcuts.quickCapture.enable.title" xml:space="preserve">
+    <value>Быстрый захват</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.shortcut.title" xml:space="preserve">
+    <value>Сочетание клавиш</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.title" xml:space="preserve">
+    <value>Режим</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.subtitle" xml:space="preserve">
+    <value>Используемый режим транскрипции — управляет моделью, подсказкой и постобработкой.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.current" xml:space="preserve">
+    <value>Текущий режим</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.enable.subtitle" xml:space="preserve">
+    <value>Записывайте и сохраняйте расшифровку в новый текстовый файл — не переключаясь на приложение.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.shortcut.subtitle" xml:space="preserve">
+    <value>Нажмите где угодно, чтобы записать и сохранить в новый текстовый файл.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.title" xml:space="preserve">
+    <value>Папка</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.subtitle" xml:space="preserve">
+    <value>Каждый захват сохраняется здесь как новый текстовый файл.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.openFailed" xml:space="preserve">
+    <value>Не удалось открыть папку для функции «Быстрый захват». {0}</value>
+  </data>
+  <data name="recording.success.savedToFile" xml:space="preserve">
+    <value>Сохранено в файл!</value>
+  </data>
+  <data name="errors.quickCaptureSaveFailed" xml:space="preserve">
+    <value>Не удалось сохранить файл для функции «Быстрый захват». Текст скопирован в буфер обмена.</value>
+  </data>
 </root>

@@ -2818,4 +2818,40 @@ Daha sonra yeniden indirebilirsiniz.</value>
   <data name="app.unknown.error" xml:space="preserve">
     <value>Bilinmeyen bir hata oluştu</value>
   </data>
+  <data name="settings.shortcuts.quickCapture.enable.title" xml:space="preserve">
+    <value>Hızlı Yakalama</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.shortcut.title" xml:space="preserve">
+    <value>Kısayol</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.title" xml:space="preserve">
+    <value>Mod</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.subtitle" xml:space="preserve">
+    <value>Kullanılan transkripsiyon modu — model, istem ve son işlemeyi kontrol eder.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.current" xml:space="preserve">
+    <value>Mevcut mod</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.enable.subtitle" xml:space="preserve">
+    <value>Kaydedin ve transkripsiyonu yeni bir metin dosyasına kaydedin — önce uygulamaya odaklanmanıza gerek yok.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.shortcut.subtitle" xml:space="preserve">
+    <value>Kaydetmek ve yeni bir metin dosyasına kaydetmek için her yerden basın.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.title" xml:space="preserve">
+    <value>Klasör</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.subtitle" xml:space="preserve">
+    <value>Her yakalama buraya yeni bir metin dosyası olarak kaydedilir.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.openFailed" xml:space="preserve">
+    <value>Hızlı Yakalama klasörü açılamadı. {0}</value>
+  </data>
+  <data name="recording.success.savedToFile" xml:space="preserve">
+    <value>Dosyaya kaydedildi!</value>
+  </data>
+  <data name="errors.quickCaptureSaveFailed" xml:space="preserve">
+    <value>Hızlı Yakalama dosyası kaydedilemedi. Metin panoya kopyalandı.</value>
+  </data>
 </root>

@@ -2818,4 +2818,40 @@ Możesz pobrać go ponownie później.</value>
   <data name="app.unknown.error" xml:space="preserve">
     <value>Wystąpił nieznany błąd</value>
   </data>
+  <data name="settings.shortcuts.quickCapture.enable.title" xml:space="preserve">
+    <value>Szybkie przechwytywanie</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.shortcut.title" xml:space="preserve">
+    <value>Skrót</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.title" xml:space="preserve">
+    <value>Tryb</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.subtitle" xml:space="preserve">
+    <value>Używany tryb transkrypcji — steruje modelem, podpowiedzią i przetwarzaniem końcowym.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.current" xml:space="preserve">
+    <value>Bieżący tryb</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.enable.subtitle" xml:space="preserve">
+    <value>Nagraj i zapisz transkrypcję w nowym pliku tekstowym — bez konieczności aktywowania aplikacji.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.shortcut.subtitle" xml:space="preserve">
+    <value>Naciśnij w dowolnym miejscu, aby nagrać i zapisać w nowym pliku tekstowym.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.title" xml:space="preserve">
+    <value>Folder docelowy</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.subtitle" xml:space="preserve">
+    <value>Każde przechwycenie jest zapisywane tutaj jako nowy plik tekstowy.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.openFailed" xml:space="preserve">
+    <value>Nie można otworzyć folderu funkcji Szybkie przechwytywanie. {0}</value>
+  </data>
+  <data name="recording.success.savedToFile" xml:space="preserve">
+    <value>Zapisano do pliku!</value>
+  </data>
+  <data name="errors.quickCaptureSaveFailed" xml:space="preserve">
+    <value>Nie można zapisać pliku funkcji Szybkie przechwytywanie. Tekst skopiowano do schowka.</value>
+  </data>
 </root>

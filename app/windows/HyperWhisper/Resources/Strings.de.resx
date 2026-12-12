@@ -2818,4 +2818,40 @@ Sie können es später erneut herunterladen.</value>
   <data name="app.unknown.error" xml:space="preserve">
     <value>Es ist ein unbekannter Fehler aufgetreten</value>
   </data>
+  <data name="settings.shortcuts.quickCapture.enable.title" xml:space="preserve">
+    <value>Schnellaufnahme</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.shortcut.title" xml:space="preserve">
+    <value>Tastenkürzel</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.title" xml:space="preserve">
+    <value>Modus</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.subtitle" xml:space="preserve">
+    <value>Der verwendete Transkriptionsmodus — steuert Modell, Prompt und Nachbearbeitung.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.mode.current" xml:space="preserve">
+    <value>Aktueller Modus</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.enable.subtitle" xml:space="preserve">
+    <value>Aufnahme machen und Transkription in einer neuen Textdatei speichern — ohne die App zuerst fokussieren zu müssen.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.shortcut.subtitle" xml:space="preserve">
+    <value>Überall drücken, um aufzunehmen und in einer neuen Textdatei zu speichern.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.title" xml:space="preserve">
+    <value>Ordner</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.subtitle" xml:space="preserve">
+    <value>Jede Aufnahme wird hier als neue Textdatei gespeichert.</value>
+  </data>
+  <data name="settings.shortcuts.quickCapture.folder.openFailed" xml:space="preserve">
+    <value>Der Ordner für die Schnellaufnahme konnte nicht geöffnet werden. {0}</value>
+  </data>
+  <data name="recording.success.savedToFile" xml:space="preserve">
+    <value>In Datei gespeichert!</value>
+  </data>
+  <data name="errors.quickCaptureSaveFailed" xml:space="preserve">
+    <value>Die Datei für die Schnellaufnahme konnte nicht gespeichert werden. Der Text wurde in die Zwischenablage kopiert.</value>
+  </data>
 </root>
