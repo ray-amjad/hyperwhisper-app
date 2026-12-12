@@ -407,8 +407,10 @@ static void MainWindowHasNoWindowManagerFrame()
     // No frame means no window-manager border or shadow on most X11 desktops, so the window draws
     // its own 1px edge. It must not take input, or it would eat clicks on the outermost pixel.
     var edge = Named("WindowEdge");
-    True(edge is not null, "the main window's 1px edge (WindowEdge) is gone; a frameless window has no edge");
-    Equal("1", (string?)edge!.Attribute("BorderThickness"), "WindowEdge BorderThickness");
+    if (edge is null)
+        throw new InvalidOperationException(
+            "the main window's 1px edge (WindowEdge) is gone; a frameless window has no edge");
+    Equal("1", (string?)edge.Attribute("BorderThickness"), "WindowEdge BorderThickness");
     Equal("False", (string?)edge.Attribute("IsHitTestVisible"), "WindowEdge IsHitTestVisible");
 }
 
