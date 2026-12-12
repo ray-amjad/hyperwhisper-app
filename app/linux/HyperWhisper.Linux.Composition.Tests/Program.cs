@@ -89,6 +89,10 @@ if (args is [AccountLinkToastRenderTests.ProbeArgument])
 {
     Environment.Exit(AccountLinkToastRenderTests.RunProbe());
 }
+if (args is [QuickCaptureCardRenderTests.ProbeArgument])
+{
+    Environment.Exit(QuickCaptureCardRenderTests.RunProbe());
+}
 
 var tests = new (string Name, Func<Task> Run)[]
 {
@@ -159,6 +163,12 @@ var tests = new (string Name, Func<Task> Run)[]
     ("streaming language picker offers the selected provider's catalog set", StreamingLanguagePickerFollowsProvider),
     ("a real Avalonia ComboBox shows Automatic after a provider or tier change resets the language", StreamingLanguageComboShowsResetToAutomatic),
     ("a finished batch dictation leaves the status bar reading Ready (#958)", RecordingStatusAfterStopTests.BatchStopLeavesReady),
+    ("Quick Capture saves the transcript to a new file and pastes nothing; the next recording pastes again", QuickCaptureSessionTests.SavesToANewFileWithoutPasting),
+    ("Quick Capture during an ordinary recording stops it into a file", QuickCaptureSessionTests.OrdinaryRecordingRoutedIntoAFile),
+    ("a failed Quick Capture save copies the text, keeps the copy and says so", QuickCaptureSessionTests.FailedSaveCopiesTheTextAndKeepsIt),
+    ("a Quick Capture transcript that processing empties is no speech, not a failed save", QuickCaptureSessionTests.EmptyAfterProcessingIsNoSpeech),
+    ("Quick Capture records with its pinned mode while it exists, else the selected mode", QuickCaptureSessionTests.PinnedModeIsUsedWhileItExists),
+    ("the Quick Capture file holds the macOS Notes snapshot (trailing period rule only)", QuickCaptureSessionTests.FileTextIsTheNotesSnapshot),
     ("a failed clipboard write shows Copy failed on the overlay and a paste-failed status line (#1703, #1402)", RecordingStatusAfterStopTests.FailedCopyShowsCopyFailed),
     ("a silent recording warns No sound from the opened mic and hides on sound, stop and cancel (#2411)", MicSilenceWarningSessionTests.SilentBatchRecordingWarnsWithTheOpenedDevice),
     ("speech heard while the start is still finishing counts, so a pause after it does not warn No sound (#2411)", MicSilenceWarningSessionTests.PeakDuringStartCounts),
@@ -187,6 +197,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("the real status bar drops the record hint while a stream is open, on a Busy line or an error line, and keeps History's hotkey line (#2599)", StatusHintRenderTests.RunAsync),
     ("an account page the browser could not open gets no Open Settings button; other account codes keep it (#2632)", AccountLinkToastRenderTests.ClassifierDropsTheButtonForAccountLinks),
     ("the real error toast shows the account-link failure with no button and a selectable URL (#2632)", AccountLinkToastRenderTests.RunAsync),
+    ("Settings → Shortcuts' Quick Capture card opens off, shows its rows when on, saves chord, mode and switch, and refuses the toggle's chord", QuickCaptureCardRenderTests.RunAsync),
     ("post-processing stores and emits the provider id (openai, local_llm), and the History badge maps it to a label (#1158)", PostProcessProviderIdTests.RunAsync),
 };
 

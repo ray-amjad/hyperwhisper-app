@@ -1757,6 +1757,63 @@
             <CheckBox Grid.Column="1" x:Name="SettingsPushToTalkDoubleLock" IsChecked="{Binding Settings.PushToTalkDoublePressLock}" VerticalAlignment="Center"/>
           </Grid>
         </StackPanel></Border>
+        <!-- QUICK CAPTURE (macOS ShortcutsSettingsSection.quickCaptureCard, Windows #3157). macOS sends the
+             capture to Apple Notes; Linux saves it as a new text file in the folder below. The switch is
+             off and the chord unassigned by default. The rows under the switch show only while it is on. -->
+        <Border x:Name="QuickCaptureCard" Classes="card" Margin="0,0,0,20"><StackPanel>
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Margin="0,0,16,0">
+              <TextBlock Text="{ReflectionBinding [settings.shortcuts.quickCapture.enable.title], Source={StaticResource Localization}}" Classes="rowTitle"/>
+              <TextBlock Text="{ReflectionBinding [settings.shortcuts.quickCapture.enable.subtitle], Source={StaticResource Localization}}" Classes="caption" Margin="0,2,0,0"/>
+            </StackPanel>
+            <CheckBox Grid.Column="1" x:Name="SettingsQuickCaptureEnabled" VerticalAlignment="Center"
+                      IsChecked="{Binding Settings.QuickCaptureEnabled}" IsCheckedChanged="OnQuickCaptureEnabledChanged"
+                      AutomationProperties.Name="{ReflectionBinding [settings.shortcuts.quickCapture.enable.title], Source={StaticResource Localization}}"/>
+          </Grid>
+          <StackPanel x:Name="QuickCaptureDetails" IsVisible="{Binding Settings.QuickCaptureEnabled}">
+            <Border Classes="divider"/>
+            <Grid ColumnDefinitions="*,240">
+              <StackPanel Margin="0,0,16,0">
+                <TextBlock Text="{ReflectionBinding [settings.shortcuts.quickCapture.shortcut.title], Source={StaticResource Localization}}" Classes="rowTitle"/>
+                <TextBlock Text="{ReflectionBinding [settings.shortcuts.quickCapture.shortcut.subtitle], Source={StaticResource Localization}}" Classes="caption" Margin="0,2,0,0"/>
+              </StackPanel>
+              <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBox x:Name="SettingsQuickCaptureKey" Classes="shortcutBox" Tag="quickCapture" IsReadOnly="True"
+                         KeyDown="OnShortcutBoxKeyDown" KeyUp="OnShortcutBoxKeyUp" GotFocus="OnShortcutBoxGotFocus"
+                         ToolTip.Tip="{ReflectionBinding [settings.shortcuts.tooltip], Source={StaticResource Localization}}"/>
+                <TextBlock x:Name="SettingsQuickCaptureKeyError" Classes="shortcutError"/>
+              </StackPanel>
+            </Grid>
+            <Border Classes="divider"/>
+            <Grid ColumnDefinitions="*,240">
+              <StackPanel Margin="0,0,16,0">
+                <TextBlock Text="{ReflectionBinding [settings.shortcuts.quickCapture.mode.title], Source={StaticResource Localization}}" Classes="rowTitle"/>
+                <TextBlock Text="{ReflectionBinding [settings.shortcuts.quickCapture.mode.subtitle], Source={StaticResource Localization}}" Classes="caption" Margin="0,2,0,0"/>
+              </StackPanel>
+              <!-- Filled in code: "Selected mode" (empty tag) first, then every Mode by id. -->
+              <ComboBox Grid.Column="1" x:Name="SettingsQuickCaptureMode" VerticalAlignment="Center" HorizontalAlignment="Stretch"
+                        SelectionChanged="OnQuickCaptureModeChanged"
+                        AutomationProperties.Name="{ReflectionBinding [settings.shortcuts.quickCapture.mode.title], Source={StaticResource Localization}}"/>
+            </Grid>
+            <Border Classes="divider"/>
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Margin="0,0,16,0">
+                <TextBlock Text="{ReflectionBinding [settings.shortcuts.quickCapture.folder.title], Source={StaticResource Localization}}" Classes="rowTitle"/>
+                <TextBlock Text="{ReflectionBinding [settings.shortcuts.quickCapture.folder.subtitle], Source={StaticResource Localization}}" Classes="caption" Margin="0,2,0,0"/>
+                <TextBlock x:Name="SettingsQuickCaptureFolder" Classes="monoValue secondary" Margin="0,6,0,0" TextWrapping="Wrap"/>
+              </StackPanel>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="SettingsChooseQuickCaptureFolder" Margin="0,0,8,0"
+                        Content="{ReflectionBinding [settings.storage.choose.button], Source={StaticResource Localization}}"
+                        Click="OnChooseQuickCaptureFolder"/>
+                <Button x:Name="SettingsOpenQuickCaptureFolder"
+                        Content="{ReflectionBinding [linux.storage.showFolder.button], Source={StaticResource Localization}}"
+                        Click="OnOpenQuickCaptureFolder"/>
+              </StackPanel>
+            </Grid>
+            <TextBlock x:Name="QuickCaptureErrorText" Classes="errorText" Margin="0,8,0,0" TextWrapping="Wrap" IsVisible="False"/>
+          </StackPanel>
+        </StackPanel></Border>
         <Button x:Name="SettingsResetShortcuts" Content="{ReflectionBinding [settings.shortcuts.reset.button], Source={StaticResource Localization}}" Command="{Binding Settings.ResetShortcutsCommand}" HorizontalAlignment="Left" Click="OnShortcutsReset"/>
       </StackPanel></ScrollViewer>
     </DataTemplate>

@@ -202,7 +202,7 @@ public partial class MainWindow : Window
             DismissCancelFromOverlay);
         _recordingSession = new LinuxInteractionRecordingSession(
             _viewModel, _workflow, _platformServices, contextCapture, _postProcessingRouter, history, _overlay,
-            _lifecycleDiagnostics);
+            _lifecycleDiagnostics, text: L);
         _interaction = new LinuxInteractionCoordinator(
             _platformServices.GlobalShortcuts, _platformServices.PushToTalk,
             _platformServices.TextInjection, _recordingSession, new AvaloniaUiDispatcher());
@@ -1242,7 +1242,12 @@ public partial class MainWindow : Window
         var cancel = ParseShortcut(settings.CancelShortcutModifiers, settings.CancelShortcutKey);
         var changeMode = ParseShortcut(settings.ChangeModeShortcutModifiers, settings.ChangeModeShortcutKey);
         var streaming = ParseShortcut(settings.StreamingShortcutModifiers, settings.StreamingShortcutKey);
-        var shortcutFailure = new[] { toggle, cancel, changeMode, streaming }.FirstOrDefault(item => item.IsFailure);
+        // Quick Capture is parsed only while it is on: a stored chord it cannot use must not stop the
+        // other shortcuts from registering while the feature is off.
+        var quickCapture = settings.QuickCaptureEnabled
+            ? ParseShortcut(settings.QuickCaptureShortcutModifiers, settings.QuickCaptureShortcutKey)
+            : PlatformResult<GlobalShortcut?>.Success(null);
+        var shortcutFailure = new[] { toggle, cancel, changeMode, streaming, quickCapture }.FirstOrDefault(item => item.IsFailure);
         if (shortcutFailure?.Error is { } shortcutError)
         {
             ShowPlatformStatus(LF("linux.platform.warning", shortcutError.Message), true);
@@ -1270,6 +1275,9 @@ public partial class MainWindow : Window
             SessionCancelShortcut = cancel.Value,
             StreamingEnabled = settings.StreamingEnabled,
             StreamingShortcut = streaming.Value,
+            // Registered only while it is on and a chord is recorded (no default chord, as on macOS).
+            QuickCaptureEnabled = settings.QuickCaptureEnabled,
+            QuickCaptureShortcut = quickCapture.Value,
         });
         if (result.IsFailure)
         {
@@ -1767,6 +1775,7 @@ public partial class MainWindow : Window
         ("cancel", nameof(SettingsViewModel.CancelShortcutModifiers), nameof(SettingsViewModel.CancelShortcutKey), "SettingsCancelKey"),
         ("changeMode", nameof(SettingsViewModel.ChangeModeShortcutModifiers), nameof(SettingsViewModel.ChangeModeShortcutKey), "SettingsChangeModeKey"),
         ("streaming", nameof(SettingsViewModel.StreamingShortcutModifiers), nameof(SettingsViewModel.StreamingShortcutKey), "SettingsStreamingShortcutKey"),
+        ("quickCapture", nameof(SettingsViewModel.QuickCaptureShortcutModifiers), nameof(SettingsViewModel.QuickCaptureShortcutKey), "SettingsQuickCaptureKey"),
         ("pushToTalk", nameof(SettingsViewModel.PushToTalkShortcutModifiers), nameof(SettingsViewModel.PushToTalkShortcutKey), "SettingsPushToTalkCustomKey"),
     ];
 
@@ -1784,6 +1793,123 @@ public partial class MainWindow : Window
         }
         SelectByTag("SettingsPushToTalkMode", settings.PushToTalkMode);
         SelectByTag("SettingsPushToTalkModifier", settings.PushToTalkModifier);
+        UpdateQuickCaptureUi();
+    }
+
+    // =====================================================================================
+    // QUICK CAPTURE (macOS ShortcutsSettingsSection.quickCaptureCard; Windows #3157)
+    // The Quick Capture shortcut records like the toggle and saves the transcript to a new text
+    // file in the folder chosen here. The enable switch and the details panel are bound; the mode
+    // picker, the folder line and the standing chord-clash line are filled from the view model each
+    // time the page loads, like the recorder boxes above.
+    // =====================================================================================
+    private bool _fillingQuickCaptureModes;
+
+    private void UpdateQuickCaptureUi()
+    {
+        var settings = _viewModel.Settings;
+        if (FindNamed<ComboBox>("SettingsQuickCaptureMode") is { } combo)
+        {
+            _fillingQuickCaptureModes = true;
+            try
+            {
+                combo.Items.Clear();
+                combo.Items.Add(new ComboBoxItem { Tag = string.Empty, Content = L("settings.shortcuts.quickCapture.mode.current") });
+                var selected = 0;
+                foreach (var mode in _viewModel.Modes.Items)
+                {
+                    var tag = mode.Id.ToString("D");
+                    combo.Items.Add(new ComboBoxItem { Tag = tag, Content = mode.Name });
+                    if (string.Equals(tag, settings.QuickCaptureModeId, StringComparison.OrdinalIgnoreCase))
+                        selected = combo.Items.Count - 1;
+                }
+                // A pinned Mode that was deleted shows (and records with) "Selected mode".
+                combo.SelectedIndex = selected;
+            }
+            finally { _fillingQuickCaptureModes = false; }
+        }
+        if (FindNamed<TextBlock>("SettingsQuickCaptureFolder") is { } folder)
+            folder.Text = LinuxQuickCaptureFileWriter.ResolveFolder(settings.QuickCaptureFolder);
+        ShowQuickCaptureError(null);
+        UpdateQuickCaptureConflict();
+    }
+
+    /// <summary>
+    /// The Quick Capture chord claims its key only while the feature is on, so a chord another action
+    /// was given meanwhile clashes the moment it is turned back on. Windows shows that as a standing
+    /// error on the row; so does this.
+    /// </summary>
+    private void UpdateQuickCaptureConflict()
+    {
+        if (FindNamed<TextBox>("SettingsQuickCaptureKey") is not { } box) return;
+        var settings = _viewModel.Settings;
+        var duplicate = settings.QuickCaptureEnabled
+            ? FindShortcutDuplicate("quickCapture", settings.QuickCaptureShortcutModifiers, settings.QuickCaptureShortcutKey)
+            : null;
+        if (duplicate is null) ClearShortcutError(box);
+        else ShowShortcutError(box, duplicate);
+    }
+
+    private void OnQuickCaptureEnabledChanged(object? sender, RoutedEventArgs e)
+        => Dispatcher.UIThread.Post(UpdateQuickCaptureConflict);
+
+    private void OnQuickCaptureModeChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (_fillingQuickCaptureModes || sender is not ComboBox { SelectedItem: ComboBoxItem item }) return;
+        _viewModel.Settings.QuickCaptureModeId = item.Tag?.ToString() ?? string.Empty;
+    }
+
+    private async void OnChooseQuickCaptureFolder(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var current = LinuxQuickCaptureFileWriter.ResolveFolder(_viewModel.Settings.QuickCaptureFolder);
+            var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+            {
+                // Windows titles its dialog with the row's own subtitle.
+                Title = L("settings.shortcuts.quickCapture.folder.subtitle"),
+                AllowMultiple = false,
+                SuggestedStartLocation = Directory.Exists(current)
+                    ? await StorageProvider.TryGetFolderFromPathAsync(current)
+                    : null,
+            });
+            var path = folders.FirstOrDefault()?.TryGetLocalPath();
+            if (path is null) return;
+            if (!Path.IsPathFullyQualified(path))
+            {
+                ShowQuickCaptureError(L("linux.error.file_picker_failed"));
+                return;
+            }
+            _viewModel.Settings.QuickCaptureFolder = Path.GetFullPath(path);
+            if (FindNamed<TextBlock>("SettingsQuickCaptureFolder") is { } folder)
+                folder.Text = _viewModel.Settings.QuickCaptureFolder;
+            ShowQuickCaptureError(null);
+        }
+        catch { ShowQuickCaptureError(L("linux.error.file_picker_failed")); }
+    }
+
+    private void OnOpenQuickCaptureFolder(object? sender, RoutedEventArgs e)
+    {
+        var path = LinuxQuickCaptureFileWriter.ResolveFolder(_viewModel.Settings.QuickCaptureFolder);
+        try
+        {
+            Directory.CreateDirectory(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            var start = new ProcessStartInfo("xdg-open") { UseShellExecute = false };
+            start.ArgumentList.Add(path);
+            _ = Process.Start(start);
+            ShowQuickCaptureError(null);
+        }
+        catch (Exception exception)
+        {
+            ShowQuickCaptureError(LF("settings.shortcuts.quickCapture.folder.openFailed", exception.Message));
+        }
+    }
+
+    private void ShowQuickCaptureError(string? message)
+    {
+        if (FindNamed<TextBlock>("QuickCaptureErrorText") is not { } line) return;
+        line.Text = message ?? string.Empty;
+        line.IsVisible = !string.IsNullOrWhiteSpace(message);
     }
 
     private static string ReadSetting(SettingsViewModel settings, string property)
@@ -1889,7 +2015,8 @@ public partial class MainWindow : Window
     /// </summary>
     private string? FindShortcutDuplicate(string editingTag, string modifiers, string key)
     {
-        if (modifiers.Length == 0 && key.Length == 0) return null;
+        // An unassigned chord ("None" and no key, as Quick Capture ships) clashes with nothing.
+        if (FormatChord(modifiers, key).Length == 0) return null;
 
         (string Tag, string Label)[] guarded =
         [
@@ -1897,11 +2024,16 @@ public partial class MainWindow : Window
             ("cancel", "settings.shortcuts.cancel.label"),
             ("changeMode", "settings.shortcuts.changeMode.label"),
             ("streaming", "settings.shortcuts.streaming.label"),
+            // Windows checks the Quick Capture chord against the four (ShortcutValidationService).
+            // Its chord blocks the others only while it is on: a disabled feature claims no chord, and
+            // turning it on with a clash is flagged by UpdateQuickCaptureConflict and by registration.
+            ("quickCapture", "settings.shortcuts.quickCapture.enable.title"),
         ];
 
         foreach (var (tag, labelKey) in guarded)
         {
             if (tag == editingTag) continue;
+            if (tag == "quickCapture" && !_viewModel.Settings.QuickCaptureEnabled) continue;
             var other = ShortcutRoles.FirstOrDefault(item => item.Tag == tag);
             if (other.Box is null) continue;
 

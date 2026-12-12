@@ -17,8 +17,11 @@ public sealed record TranscriptionWorkflowRequest(
     SpeechOutputProcessingOptions? OutputOptions = null,
     bool PasteResultText = true,
     PortableCursorContext CursorContext = PortableCursorContext.Unknown,
-    bool StoreWordTimestamps = true)
+    bool StoreWordTimestamps = true,
+    bool DeliverText = true)
 {
+    // DeliverText=false: the transcript is neither pasted nor copied by the workflow; the head delivers
+    // it itself (Linux Quick Capture writes it to a text file). Default true leaves every caller as it was.
     /// <summary>Freezes mutable mode and list state for one transcription operation.</summary>
     public TranscriptionWorkflowRequest Snapshot() => this with
     {
