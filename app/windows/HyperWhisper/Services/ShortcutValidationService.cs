@@ -12,6 +12,7 @@
 
 using HyperWhisper.Localization;
 using HyperWhisper.Models;
+using HyperWhisper.SharedCore;
 
 namespace HyperWhisper.Services;
 
@@ -33,23 +34,18 @@ public static class ShortcutValidationService
     /// Every recorder box reaches this - Commit calls it, and so does
     /// <see cref="ValidateDuplicate"/> - so the rule holds for all seven boxes in all
     /// three hosts, push-to-talk's custom key included.
+    ///
+    /// The rule is the shared core's (<c>hw_input::shortcut_rules</c>, pinned by
+    /// <c>shared-conformance/shortcut-rules-vectors.json</c>); this head keeps the messages.
     /// </summary>
-    public static string? ValidateActionShortcut(KeyboardShortcut shortcut)
-    {
-        if (shortcut.IsEmpty) return null; // Empty is okay (unassigned)
-
-        if (shortcut.IsSingleBareModifier)
+    public static string? ValidateActionShortcut(KeyboardShortcut shortcut) =>
+        SharedCoreBridge.ShortcutVerdict(shortcut.ModifierCount, CoreKeyName(shortcut)) switch
         {
-            return Loc.S("settings.shortcuts.error.singleModifier");
-        }
-
-        if (shortcut.Key is { } key && shortcut.ModifierCount == 0 && !IsDedicatedKey(key))
-        {
-            return Loc.S("settings.shortcuts.error.typingKey");
-        }
-
-        return null; // Valid
-    }
+            PortableShortcutVerdict.SingleModifier => Loc.S("settings.shortcuts.error.singleModifier"),
+            PortableShortcutVerdict.TypingKey => Loc.S("settings.shortcuts.error.typingKey"),
+            // Accept, or Ignore: empty is okay (unassigned).
+            _ => null,
+        };
 
     /// <summary>
     /// A STORED action shortcut that must not stay live (issue #2114): anything
@@ -62,22 +58,21 @@ public static class ShortcutValidationService
     /// Empty (Unassigned) is not unsafe. The caller resets an unsafe value to the
     /// role's default.
     /// </summary>
-    public static bool IsUnsafeStoredActionShortcut(KeyboardShortcut shortcut)
-    {
-        if (shortcut.IsEmpty) return false;
-        if (shortcut.IsSingleBareModifier) return true;
-        if (shortcut.Key is not { } key || shortcut.Control || shortcut.Alt || shortcut.Win) return false;
-        return key == System.Windows.Input.Key.Tab || (!shortcut.Shift && !IsDedicatedKey(key));
-    }
+    public static bool IsUnsafeStoredActionShortcut(KeyboardShortcut shortcut) =>
+        SharedCoreBridge.ShortcutIsUnsafeStored(ToCoreChord(shortcut));
 
     /// <summary>
-    /// A key that ordinary typing never produces, so it may be a shortcut with no
-    /// modifier held: F1-F24 and Esc. The same two classes Linux allows
-    /// (<c>LinuxShortcutRecorderRules.IsDedicatedKey</c>).
+    /// The core's spelling of the shortcut's key: the WPF <see cref="System.Windows.Input.Key"/>
+    /// name (<c>Escape</c>, <c>Tab</c>, <c>F1</c>..<c>F24</c>, <c>A</c>, <c>D1</c>...), empty
+    /// when only modifiers are held. The core reads Escape, Tab and F1-F24 (keys ordinary typing
+    /// never produces, the same two classes Linux allows).
     /// </summary>
-    internal static bool IsDedicatedKey(System.Windows.Input.Key key) =>
-        key == System.Windows.Input.Key.Escape
-        || key is >= System.Windows.Input.Key.F1 and <= System.Windows.Input.Key.F24;
+    internal static string CoreKeyName(KeyboardShortcut shortcut) =>
+        shortcut.Key is { } key ? key.ToString() : string.Empty;
+
+    /// <summary>The shortcut as the shared core's chord. Win is the core's meta.</summary>
+    internal static PortableShortcutChord ToCoreChord(KeyboardShortcut shortcut) =>
+        new(shortcut.Control, shortcut.Alt, shortcut.Shift, shortcut.Win, CoreKeyName(shortcut));
 
     /// <summary>
     /// The four action roles, each with the resource key for the label the
@@ -123,25 +118,23 @@ public static class ShortcutValidationService
 
         // Check against each of the four action shortcuts, skipping the one the
         // caller is setting. Order is the page's order, which is the order this
-        // used to test them in.
+        // used to test them in. The lookup is the shared core's (#1474).
         var assigned = new[]
         {
             toggleShortcut, cancelShortcut, changeModeShortcut, streamingShortcut,
             quickCaptureShortcut ?? new KeyboardShortcut(),
         };
-        for (var i = 0; i < ActionRoles.Length; i++)
+        var bindings = ActionRoles.Select((role, i) => new PortableShortcutBinding(
+            role.Role,
+            assigned[i] is { IsEmpty: false } saved ? ToCoreChord(saved) : null));
+        if (SharedCoreBridge.ShortcutFirstConflict(ToCoreChord(shortcut), currentRole, bindings) is not { } owner)
         {
-            var (role, labelKey) = ActionRoles[i];
-            if (currentRole == role || !shortcut.Equals(assigned[i]))
-            {
-                continue;
-            }
-
-            return Loc.S("settings.shortcuts.error.duplicate",
-                Loc.S(labelKey), assigned[i].ToDisplayString());
+            return null; // No duplicates
         }
 
-        return null; // No duplicates
+        var index = Array.FindIndex(ActionRoles, role => role.Role == owner);
+        return Loc.S("settings.shortcuts.error.duplicate",
+            Loc.S(ActionRoles[index].LabelKey), assigned[index].ToDisplayString());
     }
 
     /// <summary>

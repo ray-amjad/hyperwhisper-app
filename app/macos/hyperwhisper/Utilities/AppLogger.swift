@@ -731,73 +731,13 @@ final class AppLogger {
 
     /// Sanitizes a single log line to remove potential PII.
     /// This is a defense-in-depth measure - logs shouldn't contain PII,
-    /// but this catches anything that might have slipped through.
+    /// but this catches anything that might have slipped through: macOS home
+    /// paths, IPv4 addresses, transcript-shaped content after a `text:` /
+    /// `transcript=` style key (`message=` is allowed metadata), and email
+    /// addresses. The rules are the shared Rust core's (`hw_diag::log_line`,
+    /// pinned by shared-conformance/redaction-vectors.json).
     private static func sanitizeLogLine(_ line: String) -> String {
-        var result = line
-
-        // REDACT USER HOME PATHS
-        // Pattern: /Users/username/... → /Users/[REDACTED]/...
-        let homePathPattern = #"/Users/[^/\s]+/"#
-        if let regex = try? NSRegularExpression(pattern: homePathPattern, options: []) {
-            result = regex.stringByReplacingMatches(
-                in: result,
-                options: [],
-                range: NSRange(result.startIndex..., in: result),
-                withTemplate: "/Users/[REDACTED]/"
-            )
-        }
-
-        // REDACT IP ADDRESSES
-        // Pattern: xxx.xxx.xxx.xxx
-        let ipPattern = #"\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b"#
-        if let regex = try? NSRegularExpression(pattern: ipPattern, options: []) {
-            result = regex.stringByReplacingMatches(
-                in: result,
-                options: [],
-                range: NSRange(result.startIndex..., in: result),
-                withTemplate: "[IP_REDACTED]"
-            )
-        }
-
-        // REDACT POTENTIAL TRANSCRIPT CONTENT
-        // Look for patterns like: "text: ...", "transcript=...", "content: ..."
-        //
-        // Two separators, two key lists. Free-text messages use `key: value`,
-        // while this app's os.log lines use `key=value`. `message=` is left out
-        // of the `=` list on purpose: 15 error lines end in
-        // `message=\(error.localizedDescription)`, which is allowed metadata and
-        // the most useful part of the line. The word boundary keeps `context=`
-        // and `hasContext=` out of both matches.
-        let contentPatterns = [
-            #"(?i)\b(text|transcript|content|prompt|message)\b:\s*[^\n\r]{20,}"#,  // Long content after these keys
-            #"(?i)\b(text|transcript|content|prompt)\b=\s*[^\n\r]{20,}"#,          // Same, in key=value log lines
-            #"(?i)Full text:\s*.*"#,     // Old logging format (now removed, but catch any remnants)
-            #"(?i)Text preview:\s*.*"#   // Old logging format (now removed, but catch any remnants)
-        ]
-
-        for pattern in contentPatterns {
-            if let regex = try? NSRegularExpression(pattern: pattern, options: []) {
-                result = regex.stringByReplacingMatches(
-                    in: result,
-                    options: [],
-                    range: NSRange(result.startIndex..., in: result),
-                    withTemplate: "[CONTENT_REDACTED]"
-                )
-            }
-        }
-
-        // REDACT EMAIL-LIKE PATTERNS
-        let emailPattern = #"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"#
-        if let regex = try? NSRegularExpression(pattern: emailPattern, options: []) {
-            result = regex.stringByReplacingMatches(
-                in: result,
-                options: [],
-                range: NSRange(result.startIndex..., in: result),
-                withTemplate: "[EMAIL_REDACTED]"
-            )
-        }
-
-        return result
+        redactLogLine(line: line)
     }
 
 }

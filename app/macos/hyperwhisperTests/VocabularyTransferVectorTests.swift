@@ -3,7 +3,8 @@
 //  hyperwhisperTests
 //
 //  Runs `shared-conformance/vocabulary-transfer-vectors.json` (issue #2409)
-//  against the macOS CSV/TXT writer and reader, then round-trips the vectors'
+//  against the macOS CSV/TXT writer and reader (the shared Rust core's
+//  `hw_text::vocab_transfer`, through the binding), then round-trips the vectors'
 //  entries through a real (in-memory) store. The .NET heads run the same file.
 //
 
@@ -69,6 +70,13 @@ struct VocabularyTransferVectorTests {
     }
 
     // MARK: - The vectors
+
+    @Test("the core's word limit is the store's word limit")
+    func coreLimitMatchesStore() {
+        // Reading and writing are the shared Rust core's now; the store merge
+        // still checks its own constant, so the two must stay one number.
+        #expect(Int(vocabularyMaxWordChars()) == PersistenceController.vocabularyMaxWordChars)
+    }
 
     @Test("the CSV writer reproduces the round-trip file byte for byte")
     func csvWriterMatchesVector() {

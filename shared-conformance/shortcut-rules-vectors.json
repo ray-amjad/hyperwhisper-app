@@ -1,0 +1,860 @@
+{
+  "description": "Shortcut recorder rules (#628, #1474, #1631, #2114): which chords a recorder may save, which stored action shortcuts must not stay live, and which other action already uses a combo. One implementation in shared-core-rs (hw_input::shortcut_rules), replayed by Rust (hw-core tests/shortcut_rules_vectors.rs), macOS (SmallPolicyVectorTests.swift; conflicts also through ShortcutConflictGuard.conflictingAction), shared-dotnet (HyperWhisper.Application.Tests), Linux (HyperWhisper.Linux.Composition.Tests, through LinuxShortcutRecorderRules) and Windows (HyperWhisper.SmokeTests, through ShortcutValidationService). A key is the head's own key name, with Escape, Tab and F1..F24 spelled that way; an empty key means only modifiers are held. meta is Win on Windows, Super on Linux and Command on macOS. macOS has no verdict or stored-shortcut rule of its own (its recorder library decides); it replays those rows through the core only. `decision`: agreed = every old copy gave this; dotnet = the old Windows rule, now the core's.",
+  "dedicatedKeys": [
+    {
+      "key": "Escape",
+      "dedicated": true
+    },
+    {
+      "key": "F1",
+      "dedicated": true
+    },
+    {
+      "key": "F12",
+      "dedicated": true
+    },
+    {
+      "key": "F13",
+      "dedicated": true
+    },
+    {
+      "key": "F24",
+      "dedicated": true
+    },
+    {
+      "key": "F01",
+      "dedicated": true
+    },
+    {
+      "key": "F0",
+      "dedicated": false
+    },
+    {
+      "key": "F25",
+      "dedicated": false
+    },
+    {
+      "key": "F",
+      "dedicated": false
+    },
+    {
+      "key": "f1",
+      "dedicated": false
+    },
+    {
+      "key": "Esc",
+      "dedicated": false
+    },
+    {
+      "key": "Tab",
+      "dedicated": false
+    },
+    {
+      "key": "A",
+      "dedicated": false
+    },
+    {
+      "key": "Space",
+      "dedicated": false
+    },
+    {
+      "key": "Enter",
+      "dedicated": false
+    },
+    {
+      "key": "D1",
+      "dedicated": false
+    },
+    {
+      "key": "",
+      "dedicated": false
+    }
+  ],
+  "verdicts": [
+    {
+      "modifierCount": 0,
+      "key": "",
+      "verdict": "ignore",
+      "decision": "agreed",
+      "note": "Nothing held is not a capture yet; an empty shortcut is unassigned."
+    },
+    {
+      "modifierCount": 1,
+      "key": "",
+      "verdict": "singleModifier",
+      "decision": "agreed"
+    },
+    {
+      "modifierCount": 2,
+      "key": "",
+      "verdict": "accept",
+      "decision": "agreed",
+      "note": "Ctrl+Alt, the default toggle chord, stays recordable."
+    },
+    {
+      "modifierCount": 3,
+      "key": "",
+      "verdict": "accept",
+      "decision": "agreed"
+    },
+    {
+      "modifierCount": 4,
+      "key": "",
+      "verdict": "accept",
+      "decision": "agreed"
+    },
+    {
+      "modifierCount": 0,
+      "key": "A",
+      "verdict": "typingKey",
+      "decision": "agreed",
+      "note": "#628: a bare letter fired the action on every press."
+    },
+    {
+      "modifierCount": 0,
+      "key": "Tab",
+      "verdict": "typingKey",
+      "decision": "agreed",
+      "note": "#1631: a bare Tab was saved as the global toggle."
+    },
+    {
+      "modifierCount": 0,
+      "key": "Space",
+      "verdict": "typingKey",
+      "decision": "agreed"
+    },
+    {
+      "modifierCount": 0,
+      "key": "Enter",
+      "verdict": "typingKey",
+      "decision": "agreed"
+    },
+    {
+      "modifierCount": 0,
+      "key": "D1",
+      "verdict": "typingKey",
+      "decision": "agreed"
+    },
+    {
+      "modifierCount": 0,
+      "key": "Escape",
+      "verdict": "accept",
+      "decision": "agreed",
+      "note": "The shipped Cancel default is a bare Escape."
+    },
+    {
+      "modifierCount": 0,
+      "key": "F1",
+      "verdict": "accept",
+      "decision": "agreed"
+    },
+    {
+      "modifierCount": 0,
+      "key": "F13",
+      "verdict": "accept",
+      "decision": "agreed"
+    },
+    {
+      "modifierCount": 0,
+      "key": "F24",
+      "verdict": "accept",
+      "decision": "agreed"
+    },
+    {
+      "modifierCount": 0,
+      "key": "F25",
+      "verdict": "typingKey",
+      "decision": "agreed"
+    },
+    {
+      "modifierCount": 1,
+      "key": "A",
+      "verdict": "accept",
+      "decision": "agreed"
+    },
+    {
+      "modifierCount": 1,
+      "key": "Tab",
+      "verdict": "accept",
+      "decision": "agreed"
+    },
+    {
+      "modifierCount": 2,
+      "key": "A",
+      "verdict": "accept",
+      "decision": "agreed"
+    },
+    {
+      "modifierCount": 4,
+      "key": "F5",
+      "verdict": "accept",
+      "decision": "agreed"
+    }
+  ],
+  "unsafeStored": [
+    {
+      "chord": {
+        "ctrl": false,
+        "alt": false,
+        "shift": false,
+        "meta": false,
+        "key": ""
+      },
+      "unsafe": false,
+      "decision": "dotnet",
+      "note": "Empty (unassigned) is not unsafe."
+    },
+    {
+      "chord": {
+        "ctrl": false,
+        "alt": true,
+        "shift": false,
+        "meta": false,
+        "key": ""
+      },
+      "unsafe": true,
+      "decision": "dotnet",
+      "note": "A single bare modifier."
+    },
+    {
+      "chord": {
+        "ctrl": true,
+        "alt": true,
+        "shift": false,
+        "meta": false,
+        "key": ""
+      },
+      "unsafe": false,
+      "decision": "dotnet"
+    },
+    {
+      "chord": {
+        "ctrl": false,
+        "alt": false,
+        "shift": true,
+        "meta": false,
+        "key": ""
+      },
+      "unsafe": true,
+      "decision": "dotnet"
+    },
+    {
+      "chord": {
+        "ctrl": false,
+        "alt": false,
+        "shift": false,
+        "meta": false,
+        "key": "A"
+      },
+      "unsafe": true,
+      "decision": "dotnet",
+      "note": "A bare typing key."
+    },
+    {
+      "chord": {
+        "ctrl": false,
+        "alt": false,
+        "shift": false,
+        "meta": false,
+        "key": "Tab"
+      },
+      "unsafe": true,
+      "decision": "dotnet"
+    },
+    {
+      "chord": {
+        "ctrl": false,
+        "alt": false,
+        "shift": true,
+        "meta": false,
+        "key": "Tab"
+      },
+      "unsafe": true,
+      "decision": "dotnet",
+      "note": "#2114: Shift+Tab is focus navigation; only a build before #2110 or a backup stores it."
+    },
+    {
+      "chord": {
+        "ctrl": false,
+        "alt": false,
+        "shift": true,
+        "meta": false,
+        "key": "A"
+      },
+      "unsafe": false,
+      "decision": "dotnet",
+      "note": "#2110: Shift chords stay legal."
+    },
+    {
+      "chord": {
+        "ctrl": true,
+        "alt": false,
+        "shift": false,
+        "meta": false,
+        "key": "Tab"
+      },
+      "unsafe": false,
+      "decision": "dotnet"
+    },
+    {
+      "chord": {
+        "ctrl": false,
+        "alt": true,
+        "shift": false,
+        "meta": false,
+        "key": "Tab"
+      },
+      "unsafe": false,
+      "decision": "dotnet"
+    },
+    {
+      "chord": {
+        "ctrl": false,
+        "alt": false,
+        "shift": false,
+        "meta": true,
+        "key": "Tab"
+      },
+      "unsafe": false,
+      "decision": "dotnet"
+    },
+    {
+      "chord": {
+        "ctrl": false,
+        "alt": false,
+        "shift": false,
+        "meta": false,
+        "key": "Escape"
+      },
+      "unsafe": false,
+      "decision": "dotnet"
+    },
+    {
+      "chord": {
+        "ctrl": false,
+        "alt": false,
+        "shift": false,
+        "meta": false,
+        "key": "F5"
+      },
+      "unsafe": false,
+      "decision": "dotnet"
+    },
+    {
+      "chord": {
+        "ctrl": false,
+        "alt": false,
+        "shift": true,
+        "meta": false,
+        "key": "Escape"
+      },
+      "unsafe": false,
+      "decision": "dotnet"
+    },
+    {
+      "chord": {
+        "ctrl": true,
+        "alt": false,
+        "shift": false,
+        "meta": false,
+        "key": "Space"
+      },
+      "unsafe": false,
+      "decision": "dotnet"
+    }
+  ],
+  "conflicts": [
+    {
+      "name": "another action's combo names that action",
+      "candidate": {
+        "ctrl": true,
+        "alt": false,
+        "shift": true,
+        "meta": false,
+        "key": "J"
+      },
+      "editing": "cancel",
+      "bindings": [
+        {
+          "action": "toggle",
+          "chord": {
+            "ctrl": true,
+            "alt": false,
+            "shift": true,
+            "meta": false,
+            "key": "J"
+          }
+        },
+        {
+          "action": "cancel",
+          "chord": {
+            "ctrl": false,
+            "alt": false,
+            "shift": false,
+            "meta": false,
+            "key": "Escape"
+          }
+        },
+        {
+          "action": "changeMode",
+          "chord": {
+            "ctrl": true,
+            "alt": true,
+            "shift": false,
+            "meta": false,
+            "key": "M"
+          }
+        },
+        {
+          "action": "streaming",
+          "chord": null
+        }
+      ],
+      "conflict": "toggle",
+      "decision": "agreed"
+    },
+    {
+      "name": "the action being edited does not conflict with itself",
+      "candidate": {
+        "ctrl": true,
+        "alt": false,
+        "shift": true,
+        "meta": false,
+        "key": "J"
+      },
+      "editing": "toggle",
+      "bindings": [
+        {
+          "action": "toggle",
+          "chord": {
+            "ctrl": true,
+            "alt": false,
+            "shift": true,
+            "meta": false,
+            "key": "J"
+          }
+        },
+        {
+          "action": "cancel",
+          "chord": {
+            "ctrl": false,
+            "alt": false,
+            "shift": false,
+            "meta": false,
+            "key": "Escape"
+          }
+        },
+        {
+          "action": "changeMode",
+          "chord": {
+            "ctrl": true,
+            "alt": true,
+            "shift": false,
+            "meta": false,
+            "key": "M"
+          }
+        },
+        {
+          "action": "streaming",
+          "chord": null
+        }
+      ],
+      "conflict": null,
+      "decision": "agreed"
+    },
+    {
+      "name": "an unused combo is free",
+      "candidate": {
+        "ctrl": true,
+        "alt": false,
+        "shift": false,
+        "meta": false,
+        "key": "J"
+      },
+      "editing": "toggle",
+      "bindings": [
+        {
+          "action": "toggle",
+          "chord": {
+            "ctrl": true,
+            "alt": false,
+            "shift": true,
+            "meta": false,
+            "key": "J"
+          }
+        },
+        {
+          "action": "cancel",
+          "chord": {
+            "ctrl": false,
+            "alt": false,
+            "shift": false,
+            "meta": false,
+            "key": "Escape"
+          }
+        },
+        {
+          "action": "changeMode",
+          "chord": {
+            "ctrl": true,
+            "alt": true,
+            "shift": false,
+            "meta": false,
+            "key": "M"
+          }
+        },
+        {
+          "action": "streaming",
+          "chord": null
+        }
+      ],
+      "conflict": null,
+      "decision": "agreed"
+    },
+    {
+      "name": "modifiers must match exactly",
+      "candidate": {
+        "ctrl": true,
+        "alt": false,
+        "shift": false,
+        "meta": false,
+        "key": "J"
+      },
+      "editing": null,
+      "bindings": [
+        {
+          "action": "toggle",
+          "chord": {
+            "ctrl": true,
+            "alt": false,
+            "shift": true,
+            "meta": false,
+            "key": "J"
+          }
+        },
+        {
+          "action": "cancel",
+          "chord": {
+            "ctrl": false,
+            "alt": false,
+            "shift": false,
+            "meta": false,
+            "key": "Escape"
+          }
+        },
+        {
+          "action": "changeMode",
+          "chord": {
+            "ctrl": true,
+            "alt": true,
+            "shift": false,
+            "meta": false,
+            "key": "M"
+          }
+        },
+        {
+          "action": "streaming",
+          "chord": null
+        }
+      ],
+      "conflict": null,
+      "decision": "agreed"
+    },
+    {
+      "name": "a later action is found",
+      "candidate": {
+        "ctrl": true,
+        "alt": true,
+        "shift": false,
+        "meta": false,
+        "key": "M"
+      },
+      "editing": "toggle",
+      "bindings": [
+        {
+          "action": "toggle",
+          "chord": {
+            "ctrl": true,
+            "alt": false,
+            "shift": true,
+            "meta": false,
+            "key": "J"
+          }
+        },
+        {
+          "action": "cancel",
+          "chord": {
+            "ctrl": false,
+            "alt": false,
+            "shift": false,
+            "meta": false,
+            "key": "Escape"
+          }
+        },
+        {
+          "action": "changeMode",
+          "chord": {
+            "ctrl": true,
+            "alt": true,
+            "shift": false,
+            "meta": false,
+            "key": "M"
+          }
+        },
+        {
+          "action": "streaming",
+          "chord": null
+        }
+      ],
+      "conflict": "changeMode",
+      "decision": "agreed"
+    },
+    {
+      "name": "no action being edited checks every row",
+      "candidate": {
+        "ctrl": false,
+        "alt": false,
+        "shift": false,
+        "meta": false,
+        "key": "Escape"
+      },
+      "editing": null,
+      "bindings": [
+        {
+          "action": "toggle",
+          "chord": {
+            "ctrl": true,
+            "alt": false,
+            "shift": true,
+            "meta": false,
+            "key": "J"
+          }
+        },
+        {
+          "action": "cancel",
+          "chord": {
+            "ctrl": false,
+            "alt": false,
+            "shift": false,
+            "meta": false,
+            "key": "Escape"
+          }
+        },
+        {
+          "action": "changeMode",
+          "chord": {
+            "ctrl": true,
+            "alt": true,
+            "shift": false,
+            "meta": false,
+            "key": "M"
+          }
+        },
+        {
+          "action": "streaming",
+          "chord": null
+        }
+      ],
+      "conflict": "cancel",
+      "decision": "agreed"
+    },
+    {
+      "name": "an action with no combo never matches",
+      "candidate": {
+        "ctrl": true,
+        "alt": true,
+        "shift": false,
+        "meta": false,
+        "key": "M"
+      },
+      "editing": null,
+      "bindings": [
+        {
+          "action": "streaming",
+          "chord": null
+        },
+        {
+          "action": "changeMode",
+          "chord": {
+            "ctrl": true,
+            "alt": true,
+            "shift": false,
+            "meta": false,
+            "key": "M"
+          }
+        }
+      ],
+      "conflict": "changeMode",
+      "decision": "agreed"
+    },
+    {
+      "name": "an empty candidate never conflicts",
+      "candidate": {
+        "ctrl": false,
+        "alt": false,
+        "shift": false,
+        "meta": false,
+        "key": ""
+      },
+      "editing": null,
+      "bindings": [
+        {
+          "action": "toggle",
+          "chord": {
+            "ctrl": false,
+            "alt": false,
+            "shift": false,
+            "meta": false,
+            "key": ""
+          }
+        }
+      ],
+      "conflict": null,
+      "decision": "agreed"
+    },
+    {
+      "name": "two rows with the same combo: the first other one wins",
+      "candidate": {
+        "ctrl": true,
+        "alt": false,
+        "shift": false,
+        "meta": false,
+        "key": "J"
+      },
+      "editing": null,
+      "bindings": [
+        {
+          "action": "a",
+          "chord": {
+            "ctrl": true,
+            "alt": false,
+            "shift": false,
+            "meta": false,
+            "key": "J"
+          }
+        },
+        {
+          "action": "b",
+          "chord": {
+            "ctrl": true,
+            "alt": false,
+            "shift": false,
+            "meta": false,
+            "key": "J"
+          }
+        }
+      ],
+      "conflict": "a",
+      "decision": "agreed"
+    },
+    {
+      "name": "two rows with the same combo while editing the first: the second",
+      "candidate": {
+        "ctrl": true,
+        "alt": false,
+        "shift": false,
+        "meta": false,
+        "key": "J"
+      },
+      "editing": "a",
+      "bindings": [
+        {
+          "action": "a",
+          "chord": {
+            "ctrl": true,
+            "alt": false,
+            "shift": false,
+            "meta": false,
+            "key": "J"
+          }
+        },
+        {
+          "action": "b",
+          "chord": {
+            "ctrl": true,
+            "alt": false,
+            "shift": false,
+            "meta": false,
+            "key": "J"
+          }
+        }
+      ],
+      "conflict": "b",
+      "decision": "agreed"
+    },
+    {
+      "name": "a modifier-only chord conflicts like any other",
+      "candidate": {
+        "ctrl": true,
+        "alt": true,
+        "shift": false,
+        "meta": false,
+        "key": ""
+      },
+      "editing": "cancel",
+      "bindings": [
+        {
+          "action": "toggle",
+          "chord": {
+            "ctrl": true,
+            "alt": true,
+            "shift": false,
+            "meta": false,
+            "key": ""
+          }
+        },
+        {
+          "action": "cancel",
+          "chord": {
+            "ctrl": false,
+            "alt": false,
+            "shift": false,
+            "meta": false,
+            "key": "Escape"
+          }
+        }
+      ],
+      "conflict": "toggle",
+      "decision": "agreed"
+    },
+    {
+      "name": "key names compare exactly",
+      "candidate": {
+        "ctrl": true,
+        "alt": false,
+        "shift": false,
+        "meta": false,
+        "key": "j"
+      },
+      "editing": null,
+      "bindings": [
+        {
+          "action": "a",
+          "chord": {
+            "ctrl": true,
+            "alt": false,
+            "shift": false,
+            "meta": false,
+            "key": "J"
+          }
+        }
+      ],
+      "conflict": null,
+      "decision": "agreed"
+    },
+    {
+      "name": "no bindings",
+      "candidate": {
+        "ctrl": true,
+        "alt": false,
+        "shift": false,
+        "meta": false,
+        "key": "J"
+      },
+      "editing": null,
+      "bindings": [],
+      "conflict": null,
+      "decision": "agreed"
+    }
+  ]
+}

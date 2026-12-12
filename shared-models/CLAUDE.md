@@ -51,7 +51,7 @@ fails the build when they are not.
 
 Plus a `platforms` array so a model can sit in the catalog before any given app ships it — each app filters out entries whose platform isn't in the list.
 
-What is **not** in the catalog: pricing, descriptions, endpoint URLs, popular/curated flags, speed/accuracy benchmark scores. Those stay in the per-platform registries (`CloudTranscriptionModels.swift`, `CloudTranscriptionModel.cs`, `PostProcessingModels.swift`, `LanguageModelInfo.cs`) because they're large, change frequently for marketing reasons, or are computed from benchmarks.
+What is **not** in the catalog: pricing, descriptions, endpoint URLs, popular/curated flags, speed/accuracy benchmark scores. Those stay in the per-platform registries (`CloudTranscriptionModels.swift`, `CloudTranscriptionModel.cs`, and for post-processing `shared-conformance/pp-model-list.json`) because they're large, change frequently for marketing reasons, or are computed from benchmarks.
 
 ## Files
 

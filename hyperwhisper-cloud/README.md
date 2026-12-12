@@ -41,7 +41,7 @@ All endpoints are served from `transcribe-prod-v2.hyperwhisper.com` (production)
 HyperWhisper app
       │
       ▼
-Fly.io Anycast ──► Nearest of 17 regions (production)
+Fly.io Anycast ──► Nearest of 6 regions (production)
       │
       ├─► Deepgram / Groq / ElevenLabs / SpaceXAI / Meta  (speech-to-text)
       ├─► Cerebras / Groq / Anthropic / SpaceXAI          (post-process LLM)
@@ -99,7 +99,7 @@ The service runs on [Fly.io](https://fly.io) under three apps:
 
 | Environment | URL | Fly app | Regions | Deployed by |
 |---|---|---|---|---|
-| Production | `transcribe-prod-v2.hyperwhisper.com` | `hyperwhisper-transcribe` | 17 regions | GitHub Actions |
+| Production | `transcribe-prod-v2.hyperwhisper.com` | `hyperwhisper-transcribe` | 6 regions (iad sjc lhr fra nrt sin) | GitHub Actions |
 | Staging | `transcribe-staging-v2.hyperwhisper.com` | `hyperwhisper-transcribe-staging` | 1 region (iad) | GitHub Actions pre-prod gate |
 | Development | `transcribe-dev-v2.hyperwhisper.com` | `hyperwhisper-transcribe-dev` | 1 region (nrt) | manual / local |
 

@@ -313,6 +313,7 @@ dependencies = [
  "hw-audio",
  "hw-backup",
  "hw-catalog",
+ "hw-diag",
  "hw-input",
  "hw-license",
  "hw-localapi",
@@ -320,6 +321,7 @@ dependencies = [
  "hw-net",
  "hw-phonetic",
  "hw-releasenotes",
+ "hw-settings",
  "hw-stats",
  "hw-text",
  "serde",
@@ -328,6 +330,13 @@ dependencies = [
  "unicode-normalization",
  "unicode-segmentation",
  "uniffi",
+]
+
+[[package]]
+name = "hw-diag"
+version = "0.1.0"
+dependencies = [
+ "regex",
 ]
 
 [[package]]
@@ -374,6 +383,14 @@ dependencies = [
 [[package]]
 name = "hw-releasenotes"
 version = "0.1.0"
+
+[[package]]
+name = "hw-settings"
+version = "0.1.0"
+dependencies = [
+ "hw-backup",
+ "serde_json",
+]
 
 [[package]]
 name = "hw-stats"
