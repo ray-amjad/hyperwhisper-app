@@ -20,6 +20,8 @@ import { freeSpeechToTextApp } from "@/src/content/code-posts/free-speech-to-tex
 import { freeSpeechToTextSoftware } from "@/src/content/code-posts/free-speech-to-text-software";
 import { hipaaCompliantTranscription } from "@/src/content/code-posts/hipaa-compliant-transcription";
 import { howToTranscribeAudioToText } from "@/src/content/code-posts/how-to-transcribe-audio-to-text";
+import { speakerDiarization } from "@/src/content/code-posts/speaker-diarization";
+import { speechToTextAccuracy } from "@/src/content/code-posts/speech-to-text-accuracy";
 import { speechToTextInSpanish } from "@/src/content/code-posts/speech-to-text-in-spanish";
 import { voicemailToText } from "@/src/content/code-posts/voicemail-to-text";
 import { whisperTextToSpeech } from "@/src/content/code-posts/whisper-text-to-speech";
@@ -178,6 +180,8 @@ const CODE_POSTS: BlogPost[] = [
   freeSpeechToTextSoftware,
   hipaaCompliantTranscription,
   howToTranscribeAudioToText,
+  speakerDiarization,
+  speechToTextAccuracy,
   speechToTextInSpanish,
   voicemailToText,
   whisperTextToSpeech,
