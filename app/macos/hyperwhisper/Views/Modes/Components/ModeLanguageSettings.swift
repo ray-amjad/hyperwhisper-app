@@ -92,6 +92,13 @@ struct LanguageSelectionView: View {
         "da", "fi", "pl", "cs", "tl", "fa", "el", "hu", "mk", "ro"
     ]
 
+    /// Cohere Transcribe 2 (Nano and 2B): its 14 languages, English first.
+    /// Automatic is listed because the 2.0 models detect the language.
+    private static let cohereLanguageCodes: [String] = {
+        let rest = CohereTranscribeModels.supportedLanguages.keys.filter { $0 != "en" }.sorted()
+        return [LanguageData.automaticCode, "en"] + rest
+    }()
+
     private static let speechAnalyzerLanguageCodes: [String] = [
         LanguageData.automaticCode,
         "en", "es", "fr", "de", "it", "pt", "nl", "sv", "da", "no",
@@ -152,6 +159,10 @@ struct LanguageSelectionView: View {
         }
         if provider == .local, model == Self.qwen3AsrModelIdentifier {
             let infos = LanguageData.languages(for: Self.qwen3AsrLanguageCodes, context: "Qwen3 ASR language filter")
+            return LanguageData.prioritizeAutomatic(infos)
+        }
+        if provider == .local, CohereTranscribeModels.isCohereModel(model) {
+            let infos = LanguageData.languages(for: Self.cohereLanguageCodes, context: "Cohere Transcribe language filter")
             return LanguageData.prioritizeAutomatic(infos)
         }
         // Nemotron 3.5 (latin / multilingual): the on-disk variant determines the

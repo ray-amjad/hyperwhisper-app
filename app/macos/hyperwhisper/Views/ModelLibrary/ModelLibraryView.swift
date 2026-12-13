@@ -13,6 +13,7 @@ struct ModelLibraryView: View {
     @EnvironmentObject var parakeetManager: ParakeetModelManager
     @EnvironmentObject var qwen3AsrManager: Qwen3AsrModelManager
     @EnvironmentObject var nemotronManager: NemotronModelManager
+    @EnvironmentObject var cohereManager: CohereTranscribeModelManager
     @EnvironmentObject var localLLMManager: LocalModelManager
     @EnvironmentObject var appState: AppState
     @EnvironmentObject var customEndpointManager: CustomPostProcessingManager
@@ -70,7 +71,7 @@ struct ModelLibraryView: View {
                 return key == .cloud(.gemini) || key == .postProcessing(.gemini)
             case .local:
                 switch key {
-                case .appleSpeech, .localWhisper, .parakeet, .qwen3ASR, .nemotron, .postProcessing(.localLLM):
+                case .appleSpeech, .localWhisper, .parakeet, .qwen3ASR, .nemotron, .cohere, .postProcessing(.localLLM):
                     return true
                 default:
                     return false
@@ -143,6 +144,7 @@ struct ModelLibraryView: View {
             if #available(macOS 14.0, *) {
                 nemotronManager.refreshState()
             }
+            cohereManager.refreshState()
             localLLMManager.refreshCatalog()
             openAPIKeysManagerIfRequested()
         }
@@ -702,6 +704,8 @@ struct ModelLibraryView: View {
             if #available(macOS 14.0, *) {
                 nemotronManager.startDownload(canonical)
             }
+        case .cohere:
+            cohereManager.startDownload(canonical)
         case .postProcessing(.localLLM):
             localLLMManager.downloadModel(canonical)
         // Exhaustive on purpose: cloud, Apple Speech and non-localLLM
@@ -717,7 +721,7 @@ struct ModelLibraryView: View {
         // local LLM) and FluidAudio ones (Parakeet, Qwen3, Nemotron) — the latter
         // retain their download `Task` and cancel cooperatively.
         switch model.providerKey {
-        case .localWhisper, .postProcessing(.localLLM), .parakeet, .qwen3ASR:
+        case .localWhisper, .postProcessing(.localLLM), .parakeet, .qwen3ASR, .cohere:
             return { cancelDownload(for: model) }
         case .nemotron:
             if #available(macOS 14.0, *) {
@@ -744,6 +748,8 @@ struct ModelLibraryView: View {
             if #available(macOS 14.0, *) {
                 nemotronManager.cancelDownload(canonical)
             }
+        case .cohere:
+            cohereManager.cancelDownload(canonical)
         case .postProcessing, .cloud, .appleSpeech:
             break
         }
@@ -781,6 +787,8 @@ struct ModelLibraryView: View {
         case .nemotron:
             guard #available(macOS 14.0, *) else { return nil }
             return (modes: modesUsingVoiceModel(canonical), messageKey: "settings.models.localASR.inUse")
+        case .cohere:
+            return (modes: modesUsingVoiceModel(canonical), messageKey: "settings.models.localASR.inUse")
         case .postProcessing(.localLLM):
             return (modes: modesUsingLocalLLM(canonical), messageKey: "settings.models.local.inUse")
         case .postProcessing, .cloud, .appleSpeech:
@@ -806,6 +814,8 @@ struct ModelLibraryView: View {
             if #available(macOS 14.0, *) {
                 nemotronManager.deleteModel(canonical)
             }
+        case .cohere:
+            cohereManager.deleteModel(canonical)
         case .postProcessing(.localLLM):
             localLLMManager.deleteModel(canonical)
         case .postProcessing, .cloud, .appleSpeech:
