@@ -43,6 +43,10 @@ enum Qwen3AsrFileNames {
     /// `-coreml` folder made every existing Qwen3 install read as not
     /// downloaded after the update.
     static let repoFolderName = "qwen3-asr-0.6b"
+    /// The folder main used from #3188 until #3190 (never in a release, but
+    /// builds from main downloaded into it). Still read and deleted so such an
+    /// install is found, not downloaded a second time and not left behind.
+    static let coremlRepoFolderName = "qwen3-asr-0.6b-coreml"
 
     static let audioEncoderFile = "qwen3_asr_audio_encoder_v2.mlmodelc"
     static let decoderStatefulFile = "qwen3_asr_decoder_stateful.mlmodelc"
@@ -151,10 +155,48 @@ struct Qwen3AsrModels: Sendable {
             .appendingPathComponent("Models", isDirectory: true)
     }
 
-    /// Default cache directory for Qwen3-ASR models.
+    /// Default cache directory for Qwen3-ASR models: where new downloads go.
     static func defaultCacheDirectory(variant: Qwen3AsrVariant = .f32) -> URL {
         modelsRootDirectory()
             .appendingPathComponent(variant.folderName, isDirectory: true)
+    }
+
+    /// Every folder an install of `variant` may be in, preferred first:
+    /// `qwen3-asr-0.6b/<variant>` (2.52.0 and new downloads), then
+    /// `qwen3-asr-0.6b-coreml/<variant>` (builds of main after #3188).
+    static func cacheDirectories(variant: Qwen3AsrVariant = .f32, modelsRoot: URL? = nil) -> [URL] {
+        let root = modelsRoot ?? modelsRootDirectory()
+        return [Qwen3AsrFileNames.repoFolderName, Qwen3AsrFileNames.coremlRepoFolderName].map {
+            root.appendingPathComponent($0, isDirectory: true)
+                .appendingPathComponent(variant.rawValue, isDirectory: true)
+        }
+    }
+
+    /// The first of `cacheDirectories` that holds a complete install, if any.
+    static func installedDirectory(variant: Qwen3AsrVariant = .f32, modelsRoot: URL? = nil) -> URL? {
+        cacheDirectories(variant: variant, modelsRoot: modelsRoot).first { modelsExist(at: $0) }
+    }
+
+    /// Removes every variant folder in every candidate location. Tries them
+    /// all, then rethrows the last failure. Returns the folders removed.
+    @discardableResult
+    static func removeCachedModels(modelsRoot: URL? = nil) throws -> [URL] {
+        let fm = FileManager.default
+        var removed: [URL] = []
+        var lastError: Error?
+        for variant in Qwen3AsrVariant.allCases {
+            for directory in cacheDirectories(variant: variant, modelsRoot: modelsRoot)
+            where fm.fileExists(atPath: directory.path) {
+                do {
+                    try fm.removeItem(at: directory)
+                    removed.append(directory)
+                } catch {
+                    lastError = error
+                }
+            }
+        }
+        if let lastError { throw lastError }
+        return removed
     }
 
     // MARK: Private
