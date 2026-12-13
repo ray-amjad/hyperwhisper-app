@@ -251,6 +251,51 @@ struct CohereTranscribeLoadCoalescingTests {
         try await Task.sleep(nanoseconds: 100_000_000)
     }
 
+    /// Holds a `withModels` body (a transcription in progress) until `open()`.
+    private actor Gate {
+        private var isOpen = false
+        private var waiters: [CheckedContinuation<Void, Never>] = []
+
+        func wait() async {
+            if !isOpen {
+                await withCheckedContinuation { waiters.append($0) }
+            }
+        }
+
+        func open() {
+            isOpen = true
+            for waiter in waiters { waiter.resume() }
+            waiters.removeAll()
+        }
+    }
+
+    /// Polls until `condition` holds (or 5 s pass), then expects it.
+    private static func waitUntil(_ condition: @Sendable () async -> Bool) async throws {
+        var polls = 0
+        while await !condition(), polls < 500 {
+            try await Task.sleep(nanoseconds: 10_000_000)
+            polls += 1
+        }
+        #expect(await condition())
+    }
+
+    /// A 2B transcription in progress: the 2B loaded (the gate of `loader`
+    /// must be open) and leased until `gate` opens.
+    private static func transcribing2B(
+        on cache: CohereTranscribeModelCache<String>,
+        loader: FakeLoader,
+        gate: Gate
+    ) async throws -> Task<String, Error> {
+        let transcription = Task {
+            try await cache.withModels(for: "2b", load: { try await loader.load("2b") }) { models in
+                await gate.wait()
+                return "text from \(models)"
+            }
+        }
+        try await waitUntil { await cache.activeLeases == 1 }
+        return transcription
+    }
+
     @Test func concurrentCallersForOneModelShareOneLoad() async throws {
         let cache = CohereTranscribeModelCache<String>()
         let loader = FakeLoader()
@@ -364,5 +409,107 @@ struct CohereTranscribeLoadCoalescingTests {
         #expect(await cache.residentModelId == "nano")
         await cache.reset(modelId: nil)
         #expect(await cache.residentModelId == nil)
+    }
+
+    /// Two Local API requests at once, one for the 2B and one for the Nano:
+    /// the Nano used to start loading while the 2B was still transcribing.
+    @Test func theOtherModelWaitsForATranscriptionUsingTheResidentOne() async throws {
+        let cache = CohereTranscribeModelCache<String>()
+        let loader = FakeLoader()
+        await loader.open()
+        let gate = Gate()
+        let transcription = try await Self.transcribing2B(on: cache, loader: loader, gate: gate)
+
+        let nano = Task { try await cache.models(for: "nano") { try await loader.load("nano") } }
+        try await Task.sleep(nanoseconds: 200_000_000)
+        // The Nano has not started, and the 2B is still resident.
+        #expect(await loader.calls == ["2b"])
+        #expect(await cache.residentModelId == "2b")
+
+        await gate.open()
+        #expect(try await transcription.value == "text from models:2b")
+        #expect(try await nano.value == "models:nano")
+        #expect(await loader.calls == ["2b", "nano"])
+        #expect(await cache.residentModelId == "nano")
+        #expect(await cache.activeLeases == 0)
+    }
+
+    @Test func aCancelledSwitchWaiterLeavesAtOnce() async throws {
+        let cache = CohereTranscribeModelCache<String>()
+        let loader = FakeLoader()
+        await loader.open()
+        let gate = Gate()
+        let transcription = try await Self.transcribing2B(on: cache, loader: loader, gate: gate)
+
+        let nano = Task { try await cache.models(for: "nano") { try await loader.load("nano") } }
+        try await Task.sleep(nanoseconds: 100_000_000)
+        nano.cancel()
+        let start = ContinuousClock.now
+        await #expect(throws: CancellationError.self) { try await nano.value }
+        #expect(ContinuousClock.now - start < .seconds(1))
+        // The 2B transcription is still running and its model resident.
+        #expect(await cache.activeLeases == 1)
+        #expect(await cache.residentModelId == "2b")
+
+        // The switch it gave up no longer holds back callers for the 2B.
+        let warm = try await cache.models(for: "2b") { try await loader.load("2b") }
+        #expect(warm == "models:2b")
+        await gate.open()
+        _ = try await transcription.value
+        #expect(await loader.calls == ["2b"])
+        #expect(await cache.activeLeases == 0)
+    }
+
+    @Test func aLeaseIsReleasedWhenTheTranscriptionFailsOrIsCancelled() async throws {
+        struct TranscriptionFailed: Error {}
+        let cache = CohereTranscribeModelCache<String>()
+        let loader = FakeLoader()
+        await loader.open()
+
+        await #expect(throws: TranscriptionFailed.self) {
+            try await cache.withModels(for: "2b", load: { try await loader.load("2b") }) { _ in
+                throw TranscriptionFailed()
+            }
+        }
+        #expect(await cache.activeLeases == 0)
+
+        let cancelled = Task {
+            try await cache.withModels(for: "2b", load: { try await loader.load("2b") }) { _ in
+                try await Task.sleep(nanoseconds: 10_000_000_000)
+            }
+        }
+        try await Self.waitUntil { await cache.activeLeases == 1 }
+        cancelled.cancel()
+        await #expect(throws: CancellationError.self) { try await cancelled.value }
+        #expect(await cache.activeLeases == 0)
+
+        // Nothing holds the 2B, so the Nano loads at once.
+        #expect(try await cache.models(for: "nano") { try await loader.load("nano") } == "models:nano")
+        #expect(await loader.calls == ["2b", "nano"])
+    }
+
+    /// A busy model does not starve the other: once a caller waits to switch,
+    /// new callers for the resident model queue behind it.
+    @Test func callersForTheResidentModelQueueBehindASwitch() async throws {
+        let cache = CohereTranscribeModelCache<String>()
+        let loader = FakeLoader()
+        await loader.open()
+        let gate = Gate()
+        let transcription = try await Self.transcribing2B(on: cache, loader: loader, gate: gate)
+
+        let nano = Task { try await cache.models(for: "nano") { try await loader.load("nano") } }
+        try await Task.sleep(nanoseconds: 100_000_000)
+        let later2B = Task { try await cache.models(for: "2b") { try await loader.load("2b") } }
+        try await Task.sleep(nanoseconds: 100_000_000)
+        // The later 2B caller waits although the 2B is resident.
+        #expect(await cache.activeLeases == 1)
+
+        await gate.open()
+        _ = try await transcription.value
+        #expect(try await nano.value == "models:nano")
+        #expect(try await later2B.value == "models:2b")
+        #expect(await loader.calls == ["2b", "nano", "2b"])
+        #expect(await loader.mostAtOnce == 1)
+        #expect(await cache.activeLeases == 0)
     }
 }

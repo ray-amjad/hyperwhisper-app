@@ -99,15 +99,20 @@ enum CohereTranscribeRuntimeLoad {
     }
 }
 
-/// The resident Cohere checkpoint and the one load in flight, shared by every
-/// caller. Concurrent callers for the same model await the same load: two cold
-/// Local API requests, or the prepare fan-out at launch, used to start one
-/// load each, and the 2B alone is about 4 GB. A caller for the other model
-/// waits for the running load to end before it starts its own, so two
-/// checkpoints never load at once. A cancelled caller stops waiting at once
-/// with `CancellationError`; the load itself keeps running for the other
-/// callers and is stored for later ones. Generic over the loaded value so the
-/// tests drive it with a fake loader instead of a CoreML model.
+/// The resident Cohere checkpoint, the one load in flight, and the
+/// transcriptions using a model, shared by every caller. Concurrent callers
+/// for the same model await the same load: two cold Local API requests, or
+/// the prepare fan-out at launch, used to start one load each, and the 2B
+/// alone is about 4 GB. A caller for the other model waits until the running
+/// load has ended and no caller holds a lease (`withModels` is running its
+/// body), then drops the resident model and starts its own load. So two
+/// checkpoints never load at once, and a model is never dropped while a
+/// transcription still uses it. While such a caller waits, new callers for
+/// the resident model queue behind it, so a busy model cannot starve the
+/// other. A cancelled caller stops waiting at once with `CancellationError`;
+/// the load itself keeps running for the other callers and is stored for
+/// later ones. Generic over the loaded value so the tests drive it with a
+/// fake loader instead of a CoreML model.
 actor CohereTranscribeModelCache<Models: Sendable> {
 
     private struct InFlight {
@@ -125,8 +130,18 @@ actor CohereTranscribeModelCache<Models: Sendable> {
     private var loaded: (modelId: String, models: Models)?
     private var inFlight: InFlight?
     /// The callers awaiting a load, by waiter id. The load resumes them when
-    /// it ends; a cancelled caller is resumed early and removed.
+    /// it ends, each with a lease on success; a cancelled caller is resumed
+    /// early and removed.
     private var waiters: [Int: Waiter] = [:]
+    /// The callers waiting for the state to change (a lease released, a load
+    /// ended, a switch given up), by waiter id. Each looks again when woken.
+    private var changeWaiters: [Int: CheckedContinuation<Void, Error>] = [:]
+    /// Callers running a `withModels` body. Counted across models and across
+    /// `reset`: a model dropped by a reset stays in memory until its last
+    /// transcription ends, so no load starts before then.
+    private var leases = 0
+    /// Callers waiting to load a model other than the resident one.
+    private var switchWaiters = 0
     /// Bumped by `reset`. A load that started before the bump is not stored,
     /// and its callers get a `CancellationError`.
     private var generation = 0
@@ -136,33 +151,87 @@ actor CohereTranscribeModelCache<Models: Sendable> {
     /// The model held in memory, if any.
     var residentModelId: String? { loaded?.modelId }
 
-    /// The models of `modelId`: the resident ones, the load already running
-    /// for it, or a new load through `load`. `load` runs once per load, however
-    /// many callers await it, so it is the place to log and report a failure.
-    func models(
+    /// The number of `withModels` bodies running.
+    var activeLeases: Int { leases }
+
+    /// Runs `body` with the models of `modelId` (the resident ones, the load
+    /// already running for it, or a new load through `load`) and holds a
+    /// lease on them until `body` returns or throws, so no switch to the
+    /// other checkpoint drops them meanwhile. `load` runs once per load,
+    /// however many callers await it, so it is the place to log and report a
+    /// failure.
+    nonisolated func withModels<T>(
+        for modelId: String,
+        load: @escaping @Sendable () async throws -> Models,
+        body: (Models) async throws -> T
+    ) async throws -> T {
+        let models = try await acquire(for: modelId, load: load)
+        // The one release point: reached on success, error and cancellation.
+        let result: Result<T, Error>
+        do {
+            result = .success(try await body(models))
+        } catch {
+            result = .failure(error)
+        }
+        await release()
+        return try result.get()
+    }
+
+    /// The models of `modelId`, loaded as `withModels` loads them, without
+    /// holding them afterwards.
+    nonisolated func models(
         for modelId: String,
         load: @escaping @Sendable () async throws -> Models
     ) async throws -> Models {
+        try await withModels(for: modelId, load: load) { $0 }
+    }
+
+    /// Returns the models of `modelId` with a lease taken for the caller,
+    /// which must `release()` it.
+    private func acquire(
+        for modelId: String,
+        load: @escaping @Sendable () async throws -> Models
+    ) async throws -> Models {
+        var waitingToSwitch = false
+        var everWaitedToSwitch = false
+        defer {
+            if waitingToSwitch { switchWaiters -= 1 }
+            // A caller for the resident model may be queued behind this one.
+            if everWaitedToSwitch { notifyChange() }
+        }
         while true {
-            if let loaded, loaded.modelId == modelId {
-                return loaded.models
+            if waitingToSwitch {
+                switchWaiters -= 1
+                waitingToSwitch = false
             }
-            guard let running = inFlight else { break }
-            if running.modelId == modelId {
+            try Task.checkCancellation()
+            if let loaded, loaded.modelId == modelId {
+                if switchWaiters == 0 {
+                    leases += 1
+                    return loaded.models
+                }
+                // A caller for the other checkpoint is waiting for this one
+                // to go idle: queue behind it.
+                try await waitForChange()
+                continue
+            }
+            if let running = inFlight, running.modelId == modelId {
                 return try await wait(for: running.id)
             }
-            // The other checkpoint is loading. Let it end (its callers get its
-            // result), then look again. A cancelled caller leaves here.
-            do {
-                _ = try await wait(for: running.id)
-            } catch {
-                try Task.checkCancellation()
+            if inFlight != nil || leases > 0 {
+                // The other checkpoint is loading or in use. Let it end, then
+                // look again. A cancelled caller leaves here.
+                waitingToSwitch = true
+                everWaitedToSwitch = true
+                switchWaiters += 1
+                try await waitForChange()
+                continue
             }
+            break
         }
-        try Task.checkCancellation()
 
-        // Drop the other checkpoint first: two resident models can need
-        // several GB.
+        // Nothing uses the other checkpoint: drop it first, two resident
+        // models can need several GB.
         loaded = nil
         nextLoadId += 1
         let running = InFlight(id: nextLoadId, modelId: modelId)
@@ -183,8 +252,16 @@ actor CohereTranscribeModelCache<Models: Sendable> {
         return try await wait(for: running.id)
     }
 
+    private func release() {
+        leases -= 1
+        if leases == 0 {
+            notifyChange()
+        }
+    }
+
     /// Suspends until load `loadId` ends, or throws `CancellationError` as
-    /// soon as the calling task is cancelled.
+    /// soon as the calling task is cancelled. On success the caller holds a
+    /// lease, taken by `finish`.
     private func wait(for loadId: Int) async throws -> Models {
         nextWaiterId += 1
         let waiterId = nextWaiterId
@@ -205,9 +282,39 @@ actor CohereTranscribeModelCache<Models: Sendable> {
         waiters.removeValue(forKey: waiterId)?.continuation.resume(throwing: CancellationError())
     }
 
+    /// Suspends until the next `notifyChange`, or throws `CancellationError`
+    /// as soon as the calling task is cancelled.
+    private func waitForChange() async throws {
+        nextWaiterId += 1
+        let waiterId = nextWaiterId
+        try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+                if Task.isCancelled {
+                    continuation.resume(throwing: CancellationError())
+                } else {
+                    changeWaiters[waiterId] = continuation
+                }
+            }
+        } onCancel: {
+            Task { await self.cancelChangeWaiter(waiterId) }
+        }
+    }
+
+    private func cancelChangeWaiter(_ waiterId: Int) {
+        changeWaiters.removeValue(forKey: waiterId)?.resume(throwing: CancellationError())
+    }
+
+    private func notifyChange() {
+        let woken = changeWaiters.values
+        changeWaiters.removeAll()
+        for continuation in woken {
+            continuation.resume()
+        }
+    }
+
     /// Runs once per load, when it ends. Stores the result (when no `reset`
-    /// came in between) and hands every caller still waiting the same value
-    /// or error.
+    /// came in between), hands every caller still waiting the same value
+    /// (with a lease each) or error, and wakes the callers waiting to switch.
     private func finish(_ running: InFlight, generation loadGeneration: Int, result: Result<Models, Error>) {
         if inFlight?.id == running.id {
             inFlight = nil
@@ -218,13 +325,19 @@ actor CohereTranscribeModelCache<Models: Sendable> {
         let outcome: Result<Models, Error> = generation == loadGeneration ? result : .failure(CancellationError())
         let ids = waiters.filter { $0.value.loadId == running.id }.map(\.key)
         for id in ids {
-            waiters.removeValue(forKey: id)?.continuation.resume(with: outcome)
+            guard let waiter = waiters.removeValue(forKey: id) else { continue }
+            if case .success = outcome {
+                leases += 1
+            }
+            waiter.continuation.resume(with: outcome)
         }
+        notifyChange()
     }
 
     /// Drop `modelId` (every model when nil), loaded or loading, so the next
     /// call reads the disk again. A load in flight finishes, but its result is
-    /// discarded.
+    /// discarded. A transcription still using a dropped model keeps its lease,
+    /// so the next load waits for it.
     func reset(modelId: String?) {
         let dropsLoaded = loaded.map { modelId == nil || $0.modelId == modelId } ?? false
         let dropsInFlight = inFlight.map { modelId == nil || $0.modelId == modelId } ?? false
@@ -239,7 +352,8 @@ final class CohereTranscribeProvider: TranscriptionProvider {
 
     /// The loaded models, one checkpoint at a time, kept across calls. The 2B
     /// keeps about 4 GB resident, so loading one checkpoint drops the other,
-    /// and concurrent callers share one load (`CohereTranscribeModelCache`).
+    /// but only once no transcription uses it, and concurrent callers share
+    /// one load (`CohereTranscribeModelCache`).
     private actor Runtime {
         private let cache = CohereTranscribeModelCache<CoherePipeline.LoadedModels>()
         private let pipeline = CoherePipeline()
@@ -251,9 +365,37 @@ final class CohereTranscribeProvider: TranscriptionProvider {
                 + Int(elapsed.components.attoseconds / 1_000_000_000_000_000)
         }
 
-        func ensureLoaded(modelId: String, directory: URL, checkpoint: CohereAsrConfig.Model) async throws -> CoherePipeline.LoadedModels {
-            try await cache.models(for: modelId) {
-                try await Self.load(modelId: modelId, directory: directory, checkpoint: checkpoint)
+        /// Runs `body` with the models of `modelId`, loading them first if
+        /// need be. The models stay resident until `body` ends: a caller for
+        /// the other checkpoint waits for that before it loads.
+        nonisolated func withModels<T>(
+            modelId: String,
+            directory: URL,
+            checkpoint: CohereAsrConfig.Model,
+            body: (CoherePipeline.LoadedModels) async throws -> T
+        ) async throws -> T {
+            try await cache.withModels(
+                for: modelId,
+                load: { try await Self.loadReportingFailure(modelId: modelId, directory: directory, checkpoint: checkpoint) },
+                body: body
+            )
+        }
+
+        /// `load`, with its failure turned into the error the user sees. Runs
+        /// once per load, so a failure is logged once.
+        private static func loadReportingFailure(modelId: String, directory: URL, checkpoint: CohereAsrConfig.Model) async throws -> CoherePipeline.LoadedModels {
+            do {
+                return try await load(modelId: modelId, directory: directory, checkpoint: checkpoint)
+            } catch is Qwen3AsrRuntimeLoad.AllAttemptsFailedError {
+                // Logged and sent to Sentry inside `load`. A failed load
+                // leaves nothing cached, so there is nothing to reset.
+                throw CohereTranscribeRuntimeLoad.userFacingError()
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                let nsError = error as NSError
+                logger.error("Failed to load Cohere Transcribe; errorDomain=\(nsError.domain, privacy: .public) errorCode=\(nsError.code, privacy: .public)")
+                throw TranscriptionError.providerNotAvailable(provider: CohereTranscribeProvider.engineName, reason: "Failed to load runtime")
             }
         }
 
@@ -386,25 +528,8 @@ final class CohereTranscribeProvider: TranscriptionProvider {
     func prepareIfNeeded(language: String?, modelId: String? = nil) async throws {
         let model = try Self.resolvedModel(modelId ?? selectedModelId)
         selectedModelId = model.id
-        _ = try await loadModels(model)
+        try await runtime.withModels(modelId: model.id, directory: model.directory, checkpoint: model.checkpoint) { _ in }
         logger.info("Cohere Transcribe runtime ready model=\(model.id, privacy: .public)")
-    }
-
-    private func loadModels(_ model: (id: String, directory: URL, checkpoint: CohereAsrConfig.Model)) async throws -> CoherePipeline.LoadedModels {
-        do {
-            return try await runtime.ensureLoaded(modelId: model.id, directory: model.directory, checkpoint: model.checkpoint)
-        } catch is Qwen3AsrRuntimeLoad.AllAttemptsFailedError {
-            // Logged and sent to Sentry inside the load. A failed load leaves
-            // nothing cached, so there is nothing to reset: a reset here would
-            // also discard a newer load another caller has started since.
-            throw CohereTranscribeRuntimeLoad.userFacingError()
-        } catch is CancellationError {
-            throw CancellationError()
-        } catch {
-            let nsError = error as NSError
-            logger.error("Failed to load Cohere Transcribe; errorDomain=\(nsError.domain, privacy: .public) errorCode=\(nsError.code, privacy: .public)")
-            throw TranscriptionError.providerNotAvailable(provider: Self.engineName, reason: "Failed to load runtime")
-        }
     }
 
     func transcribe(audioURL: URL, language: String?, mode: Mode?, vocabulary: [Vocabulary]) async throws -> String {
@@ -427,8 +552,21 @@ final class CohereTranscribeProvider: TranscriptionProvider {
         // one `prepareIfNeeded` selected.
         let requestedId = mode?.model.flatMap(CohereTranscribeModels.canonicalModelId(for:)) ?? selectedModelId
         let model = try Self.resolvedModel(requestedId)
-        let models = try await loadModels(model)
+        // The models stay resident until this transcription ends: a request
+        // for the other checkpoint waits for it instead of loading alongside.
+        return try await runtime.withModels(modelId: model.id, directory: model.directory, checkpoint: model.checkpoint) { models in
+            try await transcribeLoaded(audioURL: audioURL, language: language, mode: mode, modelId: model.id, models: models)
+        }
+    }
 
+    /// The rest of `transcribe`, run while the models are leased.
+    private func transcribeLoaded(
+        audioURL: URL,
+        language: String?,
+        mode: Mode?,
+        modelId: String,
+        models: CoherePipeline.LoadedModels
+    ) async throws -> String {
         let audioSamples: [Float]
         do {
             audioSamples = try LocalAudioSampleLoader.loadMono16kSamples(from: audioURL, providerName: Self.engineName, logger: logger)
@@ -443,7 +581,7 @@ final class CohereTranscribeProvider: TranscriptionProvider {
 
         let cohereLanguage = CohereTranscribeLanguage.language(for: mode?.language ?? language)
         let languageLabel = cohereLanguage?.rawValue ?? "detect"
-        logger.info("Cohere Transcribe transcribing model=\(model.id, privacy: .public) samples=\(audioSamples.count, privacy: .public) language=\(languageLabel, privacy: .public)")
+        logger.info("Cohere Transcribe transcribing model=\(modelId, privacy: .public) samples=\(audioSamples.count, privacy: .public) language=\(languageLabel, privacy: .public)")
 
         do {
             try Task.checkCancellation()
@@ -479,7 +617,7 @@ final class CohereTranscribeProvider: TranscriptionProvider {
                         "errorCode": nsError.code,
                         "audioFileExtension": audioURL.pathExtension,
                         "language": languageLabel,
-                        "modelId": model.id
+                        "modelId": modelId
                     ]
                 )
             }
