@@ -23,7 +23,8 @@ enum Qwen3AsrVariant: String, CaseIterable, Sendable {
 
     /// Cache folder under `Application Support/FluidAudio/Models/`: the value
     /// `Repo.qwen3Asr` / `.qwen3AsrInt8`'s `folderName` had in FluidAudio
-    /// 0.15.2, so installs made through FluidAudio are found where they are.
+    /// 0.15.2 (`qwen3-asr-0.6b/f32`, `qwen3-asr-0.6b/int8`), so installs made
+    /// by HyperWhisper 2.52.0 and earlier are found where they are.
     var folderName: String {
         "\(Qwen3AsrFileNames.repoFolderName)/\(rawValue)"
     }
@@ -36,7 +37,12 @@ enum Qwen3AsrFileNames {
     /// Hugging Face repository the f32 / int8 folders are published in.
     static let remoteRepo = "FluidInference/qwen3-asr-0.6b-coreml"
     /// Local folder for that repository (`Repo.qwen3Asr.folderName` minus `/f32`).
-    static let repoFolderName = "qwen3-asr-0.6b-coreml"
+    /// 0.15.2's `Repo.folderName` has no explicit case for `.qwen3Asr`; its
+    /// `default:` returns `name` with "-coreml" removed, so 2.52.0 installed
+    /// into `qwen3-asr-0.6b/f32`, NOT `qwen3-asr-0.6b-coreml/f32`. Reading the
+    /// `-coreml` folder made every existing Qwen3 install read as not
+    /// downloaded after the update.
+    static let repoFolderName = "qwen3-asr-0.6b"
 
     static let audioEncoderFile = "qwen3_asr_audio_encoder_v2.mlmodelc"
     static let decoderStatefulFile = "qwen3_asr_decoder_stateful.mlmodelc"
