@@ -418,6 +418,32 @@
       ]
     },
     {
+      "id": "cohere-transcribe-2.0-nano",
+      "engine": "fluidAudio",
+      "layout": "huggingFaceTree",
+      "platforms": [
+        "macos"
+      ],
+      "repo": "FluidInference/cohere-transcribe-2.0-nano-coreml",
+      "revision": "main",
+      "totalBytes": 529766194,
+      "totalBytesExact": false,
+      "files": []
+    },
+    {
+      "id": "cohere-transcribe-2.0",
+      "engine": "fluidAudio",
+      "layout": "huggingFaceTree",
+      "platforms": [
+        "macos"
+      ],
+      "repo": "FluidInference/cohere-transcribe-2.0-coreml",
+      "revision": "main",
+      "totalBytes": 4255118489,
+      "totalBytesExact": false,
+      "files": []
+    },
+    {
       "id": "gemma-4-E2B-it-Q4_K_M.gguf",
       "engine": "llamaGguf",
       "layout": "singleFile",
