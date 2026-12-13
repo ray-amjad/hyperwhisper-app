@@ -102,8 +102,8 @@ final class Qwen3AsrModelManager: ObservableObject {
             isDownloaded = false
             return
         }
-        let f32Exists = Qwen3AsrModels.modelsExist(at: Qwen3AsrModels.defaultCacheDirectory(variant: .f32))
-        let int8Exists = Qwen3AsrModels.modelsExist(at: Qwen3AsrModels.defaultCacheDirectory(variant: .int8))
+        let f32Exists = Qwen3AsrModels.installedDirectory(variant: .f32) != nil
+        let int8Exists = Qwen3AsrModels.installedDirectory(variant: .int8) != nil
         let newValue = f32Exists || int8Exists
         if isDownloaded != newValue { isDownloaded = newValue }
         logger.debug("Qwen3 ASR f32=\(f32Exists) int8=\(int8Exists)")
@@ -170,19 +170,14 @@ final class Qwen3AsrModelManager: ObservableObject {
     @MainActor
     func deleteModel() {
         guard #available(macOS 15.0, *) else { return }
-        let f32Dir = Qwen3AsrModels.defaultCacheDirectory(variant: .f32)
-        let int8Dir = Qwen3AsrModels.defaultCacheDirectory(variant: .int8)
-
-        for directory in [f32Dir, int8Dir] {
-            do {
-                if FileManager.default.fileExists(atPath: directory.path) {
-                    try FileManager.default.removeItem(at: directory)
-                    logger.info("Removed Qwen3 ASR at \(directory.path, privacy: .public)")
-                }
-            } catch {
-                logger.error("Failed to delete Qwen3 ASR: \(error.localizedDescription, privacy: .public)")
-                errorMessage = error.localizedDescription
+        // Both folders (`qwen3-asr-0.6b` and `qwen3-asr-0.6b-coreml`), both variants.
+        do {
+            for directory in try Qwen3AsrModels.removeCachedModels() {
+                logger.info("Removed Qwen3 ASR at \(directory.path, privacy: .public)")
             }
+        } catch {
+            logger.error("Failed to delete Qwen3 ASR: \(error.localizedDescription, privacy: .public)")
+            errorMessage = error.localizedDescription
         }
         refreshState()
         // Drop the in-memory cached manager so the next transcription re-reads
