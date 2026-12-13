@@ -30,6 +30,7 @@ struct ModeCard: View {
 
     @EnvironmentObject var customEndpointManager: CustomPostProcessingManager
     @EnvironmentObject var nemotronModelManager: NemotronModelManager
+    @EnvironmentObject var cohereModelManager: CohereTranscribeModelManager
 
     private func displayName(for id: String) -> String {
         TranscriptionModelCatalog(whisper: whisperModelManager, parakeet: parakeetModelManager)
@@ -47,6 +48,9 @@ struct ModeCard: View {
         if id == "apple-speech-analyzer" { return true }
         if id == Qwen3AsrModelManager.Constants.modelId {
             return qwen3AsrModelManager.isDownloaded
+        }
+        if CohereTranscribeModels.isCohereModel(id) {
+            return cohereModelManager.isDownloaded(id)
         }
         let parakeetId = ParakeetModelManager.Constants.canonicalModelId(for: id) ?? id
         if let parakeet = parakeetModelManager.availableModels.first(where: { $0.name == parakeetId }) {

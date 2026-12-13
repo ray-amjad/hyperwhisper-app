@@ -167,6 +167,17 @@ enum HealthEndpoint {
                 )
             }
         }
+        // Cohere Transcribe 2 is a model of the `parakeet` engine on the Local
+        // API (as on Windows and Linux), so it is listed with Parakeet. Read
+        // from disk, so the health shape and its callers do not change.
+        for modelId in CohereTranscribeModels.allModelIds {
+            guard let name = CohereTranscribeModels.displayName(for: modelId) else { continue }
+            parakeet.append(HealthLocalModelEntry(
+                id: modelId,
+                displayName: "\(CohereTranscribeModels.providerName) \(name)",
+                installed: CohereTranscribeModels.isModelInstalled(modelId)
+            ))
+        }
 
         var nemotron: [HealthLocalModelEntry] = []
         if let nm = nemotronModelManager {
