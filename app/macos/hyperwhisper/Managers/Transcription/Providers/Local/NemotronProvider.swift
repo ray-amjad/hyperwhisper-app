@@ -52,6 +52,31 @@ final class NemotronProvider: TranscriptionProvider {
             // once per caller awaiting it.
             let task = Task<SharedNemotronMultilingualModels, Error> {
                 do {
+                    // AN INSTALLED VARIANT LOADS WHAT IS ON DISK (FluidAudio 0.18.x).
+                    // Since 0.18.4 `downloadAndPreloadShared` also fetches
+                    // `encoder_v2.mlmodelc` (566 MB, FluidAudio #1141) for a 2240 ms
+                    // variant cached by an earlier release, here, inside the first
+                    // dictation, with no progress shown. 0.15.2 reused the cache. So an
+                    // installed variant goes through `downloadVariant(includeEncoder:
+                    // false)`, which only repairs a corrupt cached tokenizer and never
+                    // fetches an encoder, then `preloadShared`, which opens
+                    // `encoder_v2.mlmodelc` when present (a fresh 0.18 download) and
+                    // `encoder.mlmodelc` otherwise (an older install). A variant that is
+                    // not installed keeps the old download-and-load call.
+                    let variantDirectory = NemotronModelManager.cacheDirectory(for: variant)
+                    if NemotronModelManager.variantDirectoryIsInstalled(variantDirectory) {
+                        let directory = try await StreamingNemotronMultilingualAsrManager.downloadVariant(
+                            languageCode: variant.downloadLanguageHint,
+                            chunkMs: NemotronModelManager.Constants.chunkMs,
+                            to: nil,
+                            includeEncoder: false,
+                            progressHandler: nil
+                        )
+                        return try await StreamingNemotronMultilingualAsrManager.preloadShared(
+                            from: directory,
+                            configuration: nil
+                        )
+                    }
                     return try await StreamingNemotronMultilingualAsrManager.downloadAndPreloadShared(
                         languageCode: variant.downloadLanguageHint,
                         chunkMs: NemotronModelManager.Constants.chunkMs,
