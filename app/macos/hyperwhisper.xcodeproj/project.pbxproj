@@ -25,7 +25,7 @@
 		71805AD02EDDE90D00E7A29A /* LaunchAtLogin in Frameworks */ = {isa = PBXBuildFile; productRef = 71805ACF2EDDE90D00E7A29A /* LaunchAtLogin */; };
 		719EC7D22E5343A600880D18 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 719EC7D12E5343A600880D18 /* Sparkle */; };
 		71A82C002E9542830068427B /* Sentry in Frameworks */ = {isa = PBXBuildFile; productRef = 71A82BFF2E9542830068427B /* Sentry */; };
-		71AEEF022E5D123400ABCDEF /* FluidAudio in Frameworks */ = {isa = PBXBuildFile; productRef = 71AEEF012E5D123400ABCDEF /* FluidAudio */; };
+		71AEEF022E5D123400ABCDEF /* FluidAudioShim in Frameworks */ = {isa = PBXBuildFile; productRef = 71AEEF012E5D123400ABCDEF /* FluidAudioShim */; };
 		71APPCLS2F0A000000000002 /* shared-app-classification in Resources */ = {isa = PBXBuildFile; fileRef = 71APPCLS2F0A000000000001 /* shared-app-classification */; };
 		71SHMODL2F0A000000000002 /* shared-models in Resources */ = {isa = PBXBuildFile; fileRef = 71SHMODL2F0A000000000001 /* shared-models */; };
 		71SHMODL2F0A000000000003 /* shared-models in Resources */ = {isa = PBXBuildFile; fileRef = 71SHMODL2F0A000000000001 /* shared-models */; };
@@ -129,7 +129,7 @@
 				71D98B662ED7E42A00A377A6 /* Atomics in Frameworks */,
 				716D3E1C2E52BB340018DCF5 /* KeyboardShortcuts in Frameworks */,
 				719EC7D22E5343A600880D18 /* Sparkle in Frameworks */,
-				71AEEF022E5D123400ABCDEF /* FluidAudio in Frameworks */,
+				71AEEF022E5D123400ABCDEF /* FluidAudioShim in Frameworks */,
 				71D982782ED74E1400A377A6 /* MediaRemoteAdapter in Frameworks */,
 				BCDA8BC9FE1EEA1C2909F0CE /* whisper.xcframework in Frameworks */,
 				71A82C002E9542830068427B /* Sentry in Frameworks */,
@@ -212,7 +212,7 @@
 			packageProductDependencies = (
 				716D3DE12E52B8910018DCF5 /* KeyboardShortcuts */,
 				719EC7D12E5343A600880D18 /* Sparkle */,
-				71AEEF012E5D123400ABCDEF /* FluidAudio */,
+				71AEEF012E5D123400ABCDEF /* FluidAudioShim */,
 				71A82BFF2E9542830068427B /* Sentry */,
 				71D982772ED74E1400A377A6 /* MediaRemoteAdapter */,
 				71ATOMIC2EF8B00000000002 /* Atomics */,
@@ -341,11 +341,11 @@
 				719EC7CF2E53428100880D18 /* XCRemoteSwiftPackageReference "Sparkle" */,
 				712082922E5409BB00212D08 /* XCRemoteSwiftPackageReference "ZIPFoundation" */,
 				7118D5CA2E5E8E39000F525A /* XCRemoteSwiftPackageReference "sentry-cocoa" */,
-				71AEEF202E5D123400ABCDEF /* XCRemoteSwiftPackageReference "FluidAudio" */,
 				71D982762ED74D8800A377A6 /* XCRemoteSwiftPackageReference "mediaremote-adapter" */,
 				71ATOMIC2EF8B00000000001 /* XCRemoteSwiftPackageReference "swift-atomics" */,
 				718C2CFD2EDDE83A00A255D5 /* XCRemoteSwiftPackageReference "LaunchAtLogin-Modern" */,
 				71FLYFOX2F0B000000000003 /* XCLocalSwiftPackageReference "Vendor/FlyingFox" */,
+				71FASHIM2F0C000000000003 /* XCLocalSwiftPackageReference "Vendor/FluidAudioShim" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 7142EF102E50808900DA9A2D /* Products */;
@@ -861,6 +861,10 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Vendor/FlyingFox;
 		};
+		71FASHIM2F0C000000000003 /* XCLocalSwiftPackageReference "Vendor/FluidAudioShim" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Vendor/FluidAudioShim;
+		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
@@ -904,14 +908,6 @@
 				minimumVersion = 2.7.1;
 			};
 		};
-		71AEEF202E5D123400ABCDEF /* XCRemoteSwiftPackageReference "FluidAudio" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/FluidInference/FluidAudio.git";
-			requirement = {
-				kind = exactVersion;
-				version = 0.15.2;
-			};
-		};
 		71ATOMIC2EF8B00000000001 /* XCRemoteSwiftPackageReference "swift-atomics" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/apple/swift-atomics.git";
@@ -951,10 +947,9 @@
 			package = 7118D5CA2E5E8E39000F525A /* XCRemoteSwiftPackageReference "sentry-cocoa" */;
 			productName = Sentry;
 		};
-		71AEEF012E5D123400ABCDEF /* FluidAudio */ = {
+		71AEEF012E5D123400ABCDEF /* FluidAudioShim */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 71AEEF202E5D123400ABCDEF /* XCRemoteSwiftPackageReference "FluidAudio" */;
-			productName = FluidAudio;
+			productName = FluidAudioShim;
 		};
 		71ATOMIC2EF8B00000000002 /* Atomics */ = {
 			isa = XCSwiftPackageProductDependency;

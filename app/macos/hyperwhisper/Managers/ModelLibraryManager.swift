@@ -21,6 +21,7 @@ final class ModelLibraryManager: ObservableObject {
     private weak var parakeetManager: ParakeetModelManager?
     private weak var qwen3AsrManager: Qwen3AsrModelManager?
     private weak var nemotronManager: NemotronModelManager?
+    private weak var cohereManager: CohereTranscribeModelManager?
     private weak var localLLMManager: LocalModelManager?
 
     private var cancellables: Set<AnyCancellable> = []
@@ -34,7 +35,8 @@ final class ModelLibraryManager: ObservableObject {
         parakeetManager: ParakeetModelManager,
         qwen3AsrManager: Qwen3AsrModelManager,
         nemotronManager: NemotronModelManager?,
-        localLLMManager: LocalModelManager
+        localLLMManager: LocalModelManager,
+        cohereManager: CohereTranscribeModelManager? = nil
     ) {
         self.cloudHealth = cloudHealth
         self.apiKeys = apiKeys
@@ -42,6 +44,7 @@ final class ModelLibraryManager: ObservableObject {
         self.parakeetManager = parakeetManager
         self.qwen3AsrManager = qwen3AsrManager
         self.nemotronManager = nemotronManager
+        self.cohereManager = cohereManager
         self.localLLMManager = localLLMManager
 
         cancellables.removeAll()
@@ -71,6 +74,10 @@ final class ModelLibraryManager: ObservableObject {
             immediate.append(nemotronManager.$downloadingModels.map { _ in () }.eraseToAnyPublisher())
             immediate.append(nemotronManager.$brokenVariants.map { _ in () }.eraseToAnyPublisher())
         }
+        if let cohereManager {
+            immediate.append(cohereManager.$downloadedModelIds.map { _ in () }.eraseToAnyPublisher())
+            immediate.append(cohereManager.downloads.$downloading.map { _ in () }.eraseToAnyPublisher())
+        }
         var throttledSources: [AnyPublisher<Void, Never>] = [
             whisperManager.$downloadProgress.map { _ in () }.eraseToAnyPublisher(),
             parakeetManager.downloads.$downloading.map { _ in () }.eraseToAnyPublisher(),
@@ -81,6 +88,11 @@ final class ModelLibraryManager: ObservableObject {
         if #available(macOS 14.0, *), let nemotronManager {
             throttledSources.append(
                 nemotronManager.$downloadProgress.map { _ in () }.eraseToAnyPublisher()
+            )
+        }
+        if let cohereManager {
+            throttledSources.append(
+                cohereManager.downloads.$progress.map { _ in () }.eraseToAnyPublisher()
             )
         }
         let throttled: [AnyPublisher<Void, Never>] = throttledSources.map {
@@ -111,6 +123,7 @@ final class ModelLibraryManager: ObservableObject {
         if #available(macOS 14.0, *) {
             voiceRows.append(contentsOf: nemotronRows())
         }
+        voiceRows.append(contentsOf: cohereRows())
 
         // Recommended ordering: rank by (accuracy + speed), tie-break on
         // accuracy then speed. Source numbers come from the empirical
@@ -494,6 +507,49 @@ final class ModelLibraryManager: ObservableObject {
                 speed: rating.speed,
                 accuracy: rating.accuracy,
                 tag: tag,
+                status: status,
+                supportsCustomVocabulary: vocab,
+                availableViaHyperWhisperCloud: cloud,
+                supportedLanguages: lang.codes,
+                supportsAllLanguages: lang.all
+            )
+        }
+    }
+
+    // MARK: - Cohere Transcribe 2 (local, FluidAudio)
+
+    // Unrated, as on Windows and Linux: no benchmark run has scored Cohere yet,
+    // so the rows carry the unrated fallback (speed 5, accuracy 3) the Parakeet
+    // rows default to, not numbers copied from another model.
+    private static let cohereRatings: [String: (speed: Int, accuracy: Int)] = [:]
+
+    private func cohereRows() -> [LibraryModel] {
+        guard let manager = cohereManager else { return [] }
+        // Cohere reads the `parakeet` wildcard row's flags, as on Windows: no
+        // custom vocabulary at request time (the phonetic pass runs after), not
+        // on HyperWhisper Cloud.
+        let vocab = SharedModelsCatalog.supportsCustomVocabulary(provider: "parakeet", kind: .voice, id: "*")
+        let cloud = SharedModelsCatalog.availableViaHyperWhisperCloud(provider: "parakeet", kind: .voice, id: "*")
+        return CohereTranscribeModels.allModelIds.compactMap { modelId in
+            guard let displayName = CohereTranscribeModels.displayName(for: modelId),
+                  let size = CohereTranscribeModels.sizeDescription(for: modelId) else { return nil }
+            let installed = manager.isDownloaded(modelId)
+            let isDownloading = manager.isDownloading(modelId)
+            let downloadProgress: Double? = isDownloading ? (manager.downloadProgress(modelId) ?? 0.01) : nil
+            let status: LibraryModelStatus = installed
+                ? .enabled
+                : .downloadable(progress: downloadProgress)
+            let rating = Self.cohereRatings[modelId] ?? (5, 3)
+            let lang = localLanguageSupport(modelId: modelId)
+            return LibraryModel(
+                id: modelId,
+                displayName: displayName,
+                providerKey: .cohere,
+                kind: .voice,
+                location: .offline(sizeDescription: size, installed: installed, downloadProgress: downloadProgress),
+                speed: rating.speed,
+                accuracy: rating.accuracy,
+                tag: "Multilingual",
                 status: status,
                 supportsCustomVocabulary: vocab,
                 availableViaHyperWhisperCloud: cloud,

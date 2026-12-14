@@ -43,6 +43,11 @@ class TranscriptionPipeline: ObservableObject {
     /// Local Nemotron 3.5 ASR provider (FluidAudio).
     private var nemotronProvider: (any TranscriptionProvider)?
 
+    /// Cohere Transcribe 2 model manager (FluidAudio, Nano + 2B).
+    private var cohereModelManager: CohereTranscribeModelManager?
+    /// Local Cohere Transcribe 2 provider (FluidAudio).
+    private var cohereProvider: (any TranscriptionProvider)?
+
     /// Concrete handle for the streaming client to share the provider's
     /// per-variant `Runtime` cache (avoids 1–3 s repeat CoreML preload on each PTT).
     @available(macOS 14.0, *)
@@ -357,7 +362,9 @@ class TranscriptionPipeline: ObservableObject {
             qwen3AsrProvider: qwen3AsrProvider,
             qwen3AsrModelManager: qwen3AsrModelManager,
             nemotronProvider: nemotronProvider,
-            nemotronModelManager: nemotronModelManager
+            nemotronModelManager: nemotronModelManager,
+            cohereProvider: cohereProvider,
+            cohereModelManager: cohereModelManager
         )
 
         modelCoordinator.setDependencies(
@@ -369,7 +376,9 @@ class TranscriptionPipeline: ObservableObject {
             nemotronModelManager: nemotronModelManager,
             nemotronProvider: nemotronProvider,
             speechAnalyzerProvider: speechAnalyzerProvider,
-            appState: appState
+            appState: appState,
+            cohereModelManager: cohereModelManager,
+            cohereProvider: cohereProvider
         )
     }
 
@@ -457,6 +466,22 @@ class TranscriptionPipeline: ObservableObject {
             }
         } else {
             nemotronProvider = nil
+        }
+        rewireCoordinators()
+    }
+
+    /// Injects the Cohere Transcribe 2 model manager and creates its FluidAudio provider.
+    func setCohereModelManager(_ modelManager: CohereTranscribeModelManager) {
+        cohereModelManager = modelManager
+        if cohereProvider == nil {
+            cohereProvider = CohereTranscribeProvider()
+            AppLogger.transcription.info("✅ CohereTranscribeProvider initialized")
+        }
+        // A delete or re-download drops the models loaded from that directory,
+        // so the next transcription re-reads from disk.
+        let provider = cohereProvider as? CohereTranscribeProvider
+        modelManager.onModelInvalidated = { [weak provider] modelId in
+            await provider?.invalidateRuntime(for: modelId)
         }
         rewireCoordinators()
     }
