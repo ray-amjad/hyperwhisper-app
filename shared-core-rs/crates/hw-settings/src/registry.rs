@@ -333,8 +333,9 @@ pub static REGISTRY: &[SettingSpec] = &[
         .note("What other audio does while recording. Linux spells the values unchanged/mute/muffle and adds duck. Windows reads its values ignoring case; Linux also trims."),
     spec("sound.voiceActivityTrimming", G::Sound, T::Bool)
         .mac("enableVAD", D::Bool(true))
+        .win("EnableVAD", D::Bool(true))
         .linux("audio.enableVoiceActivityTrimming", D::Bool(true))
-        .note("macOS registers true (its @AppStorage initial value false never applies). Windows has no setting."),
+        .note("macOS registers true (its @AppStorage initial value false never applies)."),
     // ------------------------------------------------------------- microphone
     spec("microphone.autoIncreaseMicVolume", G::Microphone, T::Bool)
         .mac("autoIncreaseMicVolume", D::Bool(true))
