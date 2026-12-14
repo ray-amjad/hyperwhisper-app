@@ -1560,6 +1560,92 @@
       "decision": "open: the platforms' defaults differ today and each keeps its own until decided",
       "defaultDrift": true,
       "defaults": {
+        "macos": null,
+        "windows": ""
+      },
+      "group": "shortcuts",
+      "intEnumPlatforms": [],
+      "key": "shortcuts.quickCapture",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "macos": "KeyboardShortcuts_quickCapture",
+        "windows": "QuickCaptureShortcut"
+      },
+      "note": "Each platform's own persisted shortcut form, passed through untranslated. No default chord on either platform, so it cannot collide with a shortcut the user already has. Linux has no Quick Capture yet.",
+      "nullAsFalse": [
+        "macos"
+      ],
+      "nullable": true,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "string"
+    },
+    {
+      "access": "setting",
+      "allowed": [],
+      "backup": null,
+      "caseInsensitiveRead": [],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "macos": false,
+        "windows": false
+      },
+      "group": "shortcuts",
+      "intEnumPlatforms": [],
+      "key": "shortcuts.quickCaptureEnabled",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "macos": "quickCaptureEnabled",
+        "windows": "QuickCaptureEnabled"
+      },
+      "note": "macOS sends a capture to a new Apple Notes note, Windows to a new text file (its folder, QuickCaptureFolder, is a Windows-only path and not a contract row).",
+      "nullAsFalse": [],
+      "nullable": false,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "bool"
+    },
+    {
+      "access": "setting",
+      "allowed": [],
+      "backup": null,
+      "caseInsensitiveRead": [],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "macos": "",
+        "windows": ""
+      },
+      "group": "shortcuts",
+      "intEnumPlatforms": [],
+      "key": "shortcuts.quickCaptureModeId",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "macos": "quickCaptureModeId",
+        "windows": "QuickCaptureModeId"
+      },
+      "note": "Device-local: the id of a mode row in the app's own store. Empty means the mode selected when the shortcut fires.",
+      "nullAsFalse": [],
+      "nullable": false,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "string"
+    },
+    {
+      "access": "setting",
+      "allowed": [],
+      "backup": null,
+      "caseInsensitiveRead": [],
+      "decision": "open: the platforms' defaults differ today and each keeps its own until decided",
+      "defaultDrift": true,
+      "defaults": {
         "linux": null,
         "macos": "",
         "windows": null

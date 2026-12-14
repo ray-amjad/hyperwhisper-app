@@ -143,6 +143,8 @@ public partial class SettingsService
         _settings.CancelShortcut ??= DefaultCancelShortcut.ToPersistedString();
         _settings.ChangeModeShortcut ??= DefaultChangeModeShortcut.ToPersistedString();
         _settings.StreamingShortcut ??= DefaultStreamingShortcut.ToPersistedString();
+        // Quick Capture has no default chord (macOS parity): unassigned is "".
+        _settings.QuickCaptureShortcut ??= string.Empty;
 
         // #2114: a bare typing key (Tab, K, Shift+Tab) or a single bare modifier saved
         // by an older build would otherwise be registered as a live global shortcut.

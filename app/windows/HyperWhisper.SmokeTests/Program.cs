@@ -4132,6 +4132,7 @@ internal static class Program
                     ["BackupUnknownSettings"] = "backup bookkeeping",
                     ["BackupForeignPlatformExtensions"] = "backup bookkeeping",
                     ["BackupUnknownRootKeys"] = "backup bookkeeping",
+                    ["QuickCaptureFolder"] = "Windows-only: a user path (macOS sends captures to Apple Notes)",
                 };
                 var windowsKeys = registry.Where(s => s.WindowsKey is not null && s.Access is "setting" or "notSettable")
                     .Select(s => s.WindowsKey!.Split('.')[0]).ToHashSet(StringComparer.Ordinal);
