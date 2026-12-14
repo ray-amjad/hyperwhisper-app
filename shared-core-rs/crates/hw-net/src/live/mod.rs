@@ -168,6 +168,7 @@ mod hw_cloud;
 mod language;
 mod openai;
 mod policy;
+mod reconnect;
 mod session;
 mod xai;
 
@@ -185,6 +186,10 @@ pub use language::{language_tag, normalize_language};
 pub use policy::{
     classify_error_message, is_terminal_close_code, upgrade_refusal, LiveErrorOutcome,
     LiveUpgradeRefusal, TERMINAL_ERROR_MARKERS,
+};
+pub use reconnect::{
+    close_verdict, LiveBackoff, LiveCloseVerdict, LiveGiveUp, LiveReconnect, LiveReconnectAction,
+    LiveReconnectPhase, LiveReconnectPolicy,
 };
 pub use session::LiveSession;
 

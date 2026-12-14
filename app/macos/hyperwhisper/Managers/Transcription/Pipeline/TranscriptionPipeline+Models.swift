@@ -126,9 +126,9 @@ extension TranscriptionPipeline {
     /// So does Whisper: a mode whose file was missing or truncated at launch
     /// says No Model until a download lands, and only a prepare makes it
     /// Ready (#1632). So does Qwen3 ASR: a mode with no weights says Download
-    /// (#1988) until the download lands (#2708). A Whisper or Qwen3 mode that
-    /// is already Ready is left alone, so downloading some other model does
-    /// not reload it.
+    /// (#1988) until the download lands (#2708). Cohere Transcribe follows
+    /// Qwen3. A Whisper, Qwen3 or Cohere mode that is already Ready is left
+    /// alone, so downloading some other model does not reload it.
     @MainActor
     static func installChangeNeedsPrepare(
         modelId: String,
@@ -140,7 +140,8 @@ extension TranscriptionPipeline {
 
         let isWhisperModel = mapModelIdToWhisperModel(modelId.lowercased()) != nil
         let isQwen3AsrModel = modelId.lowercased() == Qwen3AsrModelManager.Constants.modelId
-        guard isWhisperModel || isQwen3AsrModel else { return false }
+        let isCohereModel = CohereTranscribeModels.isCohereModel(modelId)
+        guard isWhisperModel || isQwen3AsrModel || isCohereModel else { return false }
         if case .ready = readyState { return false }
         return true
     }

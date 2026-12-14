@@ -4,27 +4,18 @@
 //
 //  Retry wrapper + boundary mappers for the Rust shared core (Wave 3 / M3-B).
 //
-//  The retry policy is owned by the core: `nextRetry(attempt:status:body:retryAfter:)`
-//  classifies the (status, body) and returns a `RetryDecision` — `.retry(delayMs:)`
-//  or `.giveUp`. This wrapper drives a single request through that decision loop
-//  via `RustHTTPExecutor`, keeping ALL I/O, cancellation, and `Retry-After`
-//  header parsing on the platform side.
-//
-//  Behavioral note (flagged in the PR): this unifies the previously-divergent
-//  per-provider retry loops onto the core's `nextRetry`. `nextRetry` is 1-based
-//  on the attempt that just FAILED and gives up at attempt >= MAX_ATTEMPTS (8),
-//  with exponential backoff (1s, 2s, 4s, … 64s), honoring `Retry-After` clamped
-//  to 10s. The core is RNG-free, so a small randomized jitter (0–30%) is added
-//  platform-side at the sleep point (see `sleep(_:)`) to avoid a thundering herd.
-//
-//  Backoff budget (issue #379): 8 attempts of raw exponential backoff is ~127s
-//  of sleep, so a hard-down provider used to take ~150s to fail. The core owns
-//  the rule (`nextRetryWithinBudget`); this wrapper just carries the running
-//  total of the actual jittered sleeps (`sleptMs`) back into the next decision.
-//  The core gives up when the next nominal sleep would push that total past
-//  `budgetMs` (default `retryDefaultBudgetMs()` == 30s), which stops the
-//  sequence at attempt 5 after 15s of backoff, before the 16/32/64s sleeps are
-//  ever reached. `budgetMs: 0` means unbounded, i.e. exactly the old behaviour.
+//  Every decision of a cloud attempt sequence is owned by the core
+//  (`hw_net::attempt`, Rust-unification piece 11): retry or give up, the
+//  backoff (1s, 2s, 4s, … honouring `Retry-After` clamped to 10s), the
+//  8-attempt ceiling, the 30s backoff budget (issue #379), the 0–30% jitter
+//  capped at the remaining budget, the transport caps (4 connection-level
+//  failures, 2 per-attempt timeouts) and when to run the one-shot recovery
+//  hook. This wrapper sends each attempt through `RustHTTPExecutor`, reports
+//  the outcome with `cloudAttemptNext`, and does what it says, keeping ALL
+//  I/O, cancellation, `Retry-After` header parsing and the sleep on the
+//  platform side. Windows `RustRetry.cs` and shared-dotnet's
+//  `CloudTranscriptionService` drive the same state machine, and
+//  `shared-conformance/cloud-attempt-vectors.json` pins it.
 //
 //  `sleptMs` is BACKOFF ONLY — the time a failed request itself took is
 //  deliberately NOT charged to it. Otherwise a long-running attempt would get
@@ -43,11 +34,10 @@ enum RustRetry {
     /// Drive `buildRequest()`'s output through the executor + core retry loop.
     ///
     /// - On a 2xx response, returns the captured `HttpResponse`.
-    /// - On a non-2xx, parses `Retry-After` natively, asks the core
-    ///   `nextRetryWithinBudget(...)`, and either sleeps `delayMs` and retries
-    ///   or gives up.
-    /// - On a `URLError` with no HTTP response (network blip), treats it as a
-    ///   retryable 503-equivalent (`nextRetryWithinBudget(attempt, 503, "", nil, …)`).
+    /// - On a non-2xx or a transport error, reports it to the core
+    ///   (`cloudAttemptNext`) and sleeps and retries, or gives up, as it says.
+    ///   An unreadable local audio file gives up at once as
+    ///   `audioFileNotFound`; a transport give-up is `transientNetwork`.
     /// - On cancellation, throws `CancellationError`.
     /// - On give-up, throws the core-mapped Swift `TranscriptionError` derived
     ///   from the last status/body (via `parseError`), so callers surface the
@@ -58,13 +48,13 @@ enum RustRetry {
     ///
     /// `onTransportError` is an OPTIONAL one-shot recovery hook invoked in the
     /// transport-error path (a `URLError` with no HTTP response) BEFORE the next
-    /// retry sleeps. It is fired at most once per `perform(...)` call (mirroring
-    /// the original `performRequestWithRetry`'s `didResetThisSequence` gate) so a
+    /// retry sleeps. It runs at most once per `perform(...)` call so a
     /// flapping network can't thrash the pool. HyperWhisper Cloud / routed pass a
     /// DNS-shaped session-reset closure here so a network flip
     /// (VPN/captive-portal/tether swap) re-resolves instead of burning all
     /// attempts against a poisoned connection pool. Default `nil` = no-op, so
-    /// other callers are unaffected.
+    /// other callers are unaffected. It runs on the first retry after a
+    /// `URLError` only; a non-`URLError` transport failure does not spend it.
     ///
     /// `budgetMs` bounds the TOTAL BACKOFF this sequence may sleep — not its
     /// wall clock, and explicitly not the time the failed requests themselves
@@ -87,28 +77,47 @@ enum RustRetry {
         budgetMs: UInt64 = retryDefaultBudgetMs(),
         execute: @escaping Executor = { request, session in
             try await RustHTTPExecutor.execute(request, session: session)
+        },
+        sleep: @escaping (UInt64) async throws -> Void = { admittedDelayMs in
+            try await Task.sleep(nanoseconds: admittedDelayMs * 1_000_000)
         }
     ) async throws -> HttpResponse {
-        var attempt: UInt32 = 0
-        // One-shot-per-sequence gate for the recovery hook (matches the original
-        // native `didResetThisSequence` semantics).
-        var didRecoverThisSequence = false
-        // Running total of the backoff the core has asked this sequence to sleep.
-        // Accumulated across the whole loop and never reset, so the budget bounds
-        // the sequence rather than any single sleep.
-        var sleptMs: UInt64 = 0
+        // Every decision is the core's (`hw_net::attempt`, piece 11): retry or
+        // give up, the backoff, the budget, the jitter cap, the transport caps
+        // (4 connection failures, 2 timeouts) and when to run the recovery hook.
+        // Windows `RustRetry.cs` and shared-dotnet drive the same state machine;
+        // `shared-conformance/cloud-attempt-vectors.json` pins it.
+        var policy = cloudAttemptDefaultPolicy()
+        policy.budgetMs = budgetMs
+        var state = cloudAttemptInitialState()
+        // The recovery hook is spent only on a `URLError`, as before piece 11.
+        // The core's `runRecoveryHook` fires on the first transport retry of
+        // any kind, so a non-URLError first (e.g. `RustHTTPExecutor`'s
+        // "Non-HTTP response") would otherwise spend it without running it and
+        // a later `URLError` would get no DNS/session reset.
+        var didRecover = false
 
         while true {
             try Task.checkCancellation()
-            attempt += 1
 
             let request = try buildRequest()
 
             // Perform one attempt. A thrown error here is either cancellation or
-            // a URLSession transport error (no HTTP response).
-            let response: HttpResponse
+            // a transport error (no HTTP response).
+            var response: HttpResponse?
+            var transportError: Error?
+            var retryAfter: Int?
+            let outcome: HwCloudAttemptOutcome
             do {
-                response = try await execute(request, session)
+                let received = try await execute(request, session)
+                response = received
+                let ok = (200...299).contains(Int(received.status))
+                retryAfter = ok ? nil : received.retryAfterSeconds
+                outcome = .response(
+                    status: received.status,
+                    body: ok ? "" : (String(data: received.body, encoding: .utf8) ?? ""),
+                    retryAfterSecs: retryAfter.map { Int64($0) }
+                )
             } catch is CancellationError {
                 throw CancellationError()
             } catch {
@@ -116,130 +125,68 @@ enum RustRetry {
                 if nsError.domain == NSURLErrorDomain && nsError.code == NSURLErrorCancelled {
                     throw CancellationError()
                 }
-
-                // Local file-read failures (the request body streams from a
-                // file) are NOT network blips: retrying can't make a missing or
-                // unreadable file appear, and would burn the full ~2-minute
-                // backoff budget before surfacing the real error. Fast-fail as
-                // the non-retryable audioFileNotFound instead. Covers all three
-                // upload paths (multipart / .fileStream / @raw), which all
-                // throw through the executor.
-                if Self.isLocalFileError(nsError) {
-                    throw TranscriptionError.audioFileNotFound
-                }
-
-                // No HTTP response — treat as a retryable 503-equivalent.
-                let decision = nextRetryWithinBudget(
-                    attempt: attempt,
-                    status: 503,
-                    body: "",
-                    retryAfter: nil,
-                    sleptMs: sleptMs,
-                    budgetMs: budgetMs
-                )
-                switch decision {
-                case let .retry(delayMs):
-                    // One-shot transport-error recovery (e.g. DNS-cache flush on a
-                    // network flip) BEFORE the retry sleeps. Gated to once per
-                    // sequence so a flapping network can't thrash the pool.
-                    if !didRecoverThisSequence, let hook = onTransportError, let urlError = error as? URLError {
-                        didRecoverThisSequence = true
-                        await hook(urlError)
-                    }
-                    let admittedDelayMs = Self.admittedSleepMs(
-                        coreDelayMs: delayMs,
-                        sleptMs: sleptMs,
-                        budgetMs: budgetMs
-                    )
-                    sleptMs += admittedDelayMs
-                    try await sleep(admittedDelayMs)
-                    continue
-                case .giveUp:
-                    Self.logGiveUp(
-                        attempt: attempt,
-                        status: 503,
-                        body: "",
-                        retryAfter: nil,
-                        sleptMs: sleptMs,
-                        budgetMs: budgetMs
-                    )
-                    throw TranscriptionError.transientNetwork(details: error.localizedDescription)
-                }
+                transportError = error
+                outcome = .transport(failure: Self.transportFailure(for: nsError))
             }
 
-            // 2xx → success.
-            if (200...299).contains(Int(response.status)) {
-                return response
-            }
-
-            // Non-2xx → consult the core retry decision.
-            let bodyText = String(data: response.body, encoding: .utf8) ?? ""
-            let retryAfter = response.retryAfterSeconds
-
-            // Clamp at the conversion: `retryAfterSeconds` uses `Int(...)` and so
-            // accepts negatives; `UInt64(-1)` would TRAP. A negative Retry-After
-            // is meaningless, so floor it at 0. (The `Int?` value is still passed
-            // to `enrichRateLimited` below for user messaging.)
-            let retryAfterMs = retryAfter.map { UInt64(max(0, $0)) }
-
-            let decision = nextRetryWithinBudget(
-                attempt: attempt,
-                status: response.status,
-                body: bodyText,
-                retryAfter: retryAfterMs,
-                sleptMs: sleptMs,
-                budgetMs: budgetMs
+            let step = cloudAttemptNext(
+                policy: policy,
+                state: state,
+                outcome: outcome,
+                jitterUnit: Double.random(in: 0...1)
             )
+            state = step.state
 
-            switch decision {
-            case let .retry(delayMs):
-                let admittedDelayMs = Self.admittedSleepMs(
-                    coreDelayMs: delayMs,
-                    sleptMs: sleptMs,
-                    budgetMs: budgetMs
-                )
-                sleptMs += admittedDelayMs
-                try await sleep(admittedDelayMs)
+            switch step.action {
+            case .accept:
+                guard let response else {
+                    throw TranscriptionError.invalidResponse(details: "accepted attempt had no response")
+                }
+                return response
+            case let .retry(delayMs, _):
+                // One-shot transport-error recovery (e.g. DNS-cache flush on a
+                // network flip) BEFORE the retry sleeps, on the first retry
+                // after a `URLError`. Once per sequence so a flapping network
+                // can't thrash the pool. Deliberately not gated on the core's
+                // `runRecoveryHook` (see `didRecover`).
+                if !didRecover, let hook = onTransportError, let urlError = transportError as? URLError {
+                    didRecover = true
+                    await hook(urlError)
+                }
+                try await sleep(delayMs)
                 continue
-            case .giveUp:
-                Self.logGiveUp(
-                    attempt: attempt,
-                    status: response.status,
-                    body: bodyText,
-                    retryAfter: retryAfterMs,
-                    sleptMs: sleptMs,
-                    budgetMs: budgetMs
+            case let .giveUp(reason, failure):
+                let reasonText = "\(reason)"
+                AppLogger.network.warning(
+                    "RustRetry: giving up after attempt \(state.attempt, privacy: .public) (\(reasonText, privacy: .public)) — \(state.sleptMs, privacy: .public)ms of backoff slept of \(policy.budgetMs, privacy: .public)ms"
                 )
-                // The core's RateLimited carries no Retry-After (it doesn't read
-                // the header); enrich the give-up error with the value we parsed
-                // here so the "try again in N seconds" UI is preserved.
-                throw enrichRateLimited(parseError(response), retryAfter: retryAfter)
+                switch failure {
+                case .audioFileUnreadable:
+                    // Retrying can't make a missing or unreadable file appear.
+                    throw TranscriptionError.audioFileNotFound
+                case .network:
+                    throw TranscriptionError.transientNetwork(
+                        details: transportError?.localizedDescription ?? "Network request failed"
+                    )
+                case .http:
+                    guard let response else {
+                        throw TranscriptionError.invalidResponse(details: "HTTP give-up without a response")
+                    }
+                    // The core's RateLimited carries no Retry-After (it doesn't
+                    // read the header); enrich the give-up error with the value we
+                    // parsed here so the "try again in N seconds" UI is preserved.
+                    throw enrichRateLimited(parseError(response), retryAfter: retryAfter)
+                }
             }
         }
     }
 
-    /// Log a give-up with a reason a support engineer can act on: the backoff
-    /// budget running out looks nothing like the attempt ceiling being hit, and
-    /// the two want different fixes. Determined by re-asking the core WITHOUT
-    /// the budget — if it would still have retried, the budget is what stopped
-    /// us. One extra FFI call, only ever on the give-up path.
-    private static func logGiveUp(
-        attempt: UInt32,
-        status: UInt16,
-        body: String,
-        retryAfter: UInt64?,
-        sleptMs: UInt64,
-        budgetMs: UInt64
-    ) {
-        if case .retry = nextRetry(attempt: attempt, status: status, body: body, retryAfter: retryAfter) {
-            AppLogger.network.warning(
-                "RustRetry: giving up on the retry BUDGET after attempt \(attempt, privacy: .public) — \(sleptMs, privacy: .public)ms of backoff slept of \(budgetMs, privacy: .public)ms (status \(status, privacy: .public))"
-            )
-        } else {
-            AppLogger.network.warning(
-                "RustRetry: giving up on the retry POLICY after attempt \(attempt, privacy: .public) of \(retryMaxAttempts(), privacy: .public) — \(sleptMs, privacy: .public)ms of backoff slept (status \(status, privacy: .public))"
-            )
-        }
+    /// Classify an error with no HTTP response for the core: an unreadable
+    /// local audio file, a per-attempt timeout, or a connection-level failure.
+    private static func transportFailure(for error: NSError) -> HwCloudTransportFailure {
+        if isLocalFileError(error) { return .localFile }
+        if error.domain == NSURLErrorDomain && error.code == NSURLErrorTimedOut { return .timeout }
+        return .connection
     }
 
     /// True when `error` is a local file-read failure rather than a network
@@ -272,26 +219,21 @@ enum RustRetry {
         return .rateLimited(retryAfter: retryAfter)
     }
 
-    /// Add 0–30% jitter, then admit no more than the declared remaining budget.
-    /// `jitterUnit` is injectable only as a pure seam for boundary tests; runtime
-    /// callers use a full-range random value. With an unbounded budget, no cap is
-    /// applied and this preserves the pre-#379 jittered retry series.
+    /// Add 0–30% jitter, then admit no more than the declared remaining budget —
+    /// the core's rule (`cloud_attempt_admitted_sleep_ms`). `jitterUnit` is
+    /// injectable only as a pure seam for boundary tests.
     static func admittedSleepMs(
         coreDelayMs: UInt64,
         sleptMs: UInt64,
         budgetMs: UInt64,
         jitterUnit: Double = Double.random(in: 0...1)
     ) -> UInt64 {
-        let boundedUnit = min(max(jitterUnit, 0), 1)
-        let jittered = UInt64(Double(coreDelayMs) * (1 + boundedUnit * 0.3))
-        guard budgetMs > 0 else { return jittered }
-        let remaining = budgetMs > sleptMs ? budgetMs - sleptMs : 0
-        return min(jittered, remaining)
-    }
-
-    private static func sleep(_ admittedDelayMs: UInt64) async throws {
-        let nanos = admittedDelayMs * 1_000_000
-        try await Task.sleep(nanoseconds: nanos)
+        cloudAttemptAdmittedSleepMs(
+            coreDelayMs: coreDelayMs,
+            sleptMs: sleptMs,
+            budgetMs: budgetMs,
+            jitterUnit: jitterUnit
+        )
     }
 }
 
@@ -351,35 +293,86 @@ enum RustCoreMapping {
         fileTooLargeLimit: Int64 = 0,
         httpStatus: Int? = nil
     ) -> TranscriptionError {
-        switch error {
-        case .Unauthorized:
-            return .unauthorized(provider: providerName, statusCode: httpStatus)
-        case .QuotaExceeded:
-            // HW Cloud / routed: a 402 is "out of credits". Prefer the richer
-            // .insufficientCredits when the caller pulled the credit context.
-            if insufficientCredits {
-                return .insufficientCredits(remaining: creditsRemaining, required: creditsRequired)
-            }
+        // The core picks the kind and the status (`hw_net::preflight::map_error`,
+        // pinned by shared-conformance/cloud-preflight-vectors.json); the
+        // wording and the error case stay here.
+        let mapping = cloudErrorMap(
+            error: error,
+            httpStatus: httpStatus.flatMap { UInt16(exactly: $0) },
+            insufficientCredits: insufficientCredits
+        )
+        let status = mapping.status.map { Int($0) }
+        switch mapping.kind {
+        case .unauthorized:
+            return .unauthorized(provider: providerName, statusCode: status)
+        case .insufficientCredits:
+            // HW Cloud / routed: a 402 with the credit context is "out of credits".
+            return .insufficientCredits(remaining: creditsRemaining, required: creditsRequired)
+        case .quotaExceeded:
             return .quotaExceeded(provider: providerName, message: nil)
-        case .FileTooLarge:
+        case .fileTooLarge:
             return .audioFileTooLarge(fileSize: fileTooLargeBytes, limit: fileTooLargeLimit, providerName: providerName)
-        case let .RateLimited(retryAfterSecs):
-            return .rateLimited(retryAfter: retryAfterSecs.map { Int($0) })
-        case let .ProviderUnavailable(status):
-            return .serverError(statusCode: Int(status), message: "Provider unavailable")
-        case .NoSpeech:
+        case .rateLimited:
+            // Saturated at Int32.max by the core.
+            return .rateLimited(retryAfter: mapping.retryAfterSecs.map { Int($0) })
+        case .providerUnavailable:
+            // macOS keeps its server error here (the .NET heads say
+            // ProviderUnavailable): a `per-platform` row in the vectors.
+            return .serverError(statusCode: status ?? 0, message: "Provider unavailable")
+        case .noSpeech:
             return .noSpeechDetected
-        case let .BadRequest(status, message):
-            // 400-class. Surface as a server error carrying the upstream message.
-            // Even when the message is empty, preserve the HTTP status (matching
-            // Windows `RustCoreMapping.cs`) rather than collapsing to a statusless
-            // .invalidRequest — the status is diagnostic.
-            if message.isEmpty {
-                return .serverError(statusCode: Int(status), message: "Invalid request")
-            }
-            return .serverError(statusCode: Int(status), message: message)
-        case let .Parse(message):
-            return .invalidResponse(details: message)
+        case .invalidRequest:
+            // 400-class. Surface as a server error carrying the upstream message
+            // and the HTTP status (the status is diagnostic). The .NET heads say
+            // InvalidRequest: a `per-platform` row in the vectors.
+            return .serverError(statusCode: status ?? 0, message: mapping.detail ?? "Invalid request")
+        case .invalidResponse:
+            return .invalidResponse(details: mapping.detail ?? "")
+        }
+    }
+
+    /// The `TranscriptionError` a cloud preflight block becomes
+    /// (`TranscriptionProviderRouter.preflightCloudProvider`). The wording is
+    /// the one `selectProvider` and its health map always used.
+    /// `providerName` is the provider instance's own name, used for a provider
+    /// that is not ready, as before.
+    static func preflightError(
+        _ reason: HwCloudBlockReason,
+        providerDisplayName: String,
+        providerName: String
+    ) -> TranscriptionError {
+        switch reason {
+        case .apiKeyMissing:
+            return .apiKeyMissing(provider: providerDisplayName)
+        case .unauthorized:
+            return .unauthorized(provider: providerDisplayName)
+        case .unreachable:
+            return .transientNetwork(details: "Provider unreachable")
+        case .notInstalled:
+            return .modelNotDownloaded()
+        case .healthUnknown:
+            return .providerNotAvailable(provider: providerDisplayName, reason: "Provider health check failed")
+        case .providerNotReady:
+            return .providerNotAvailable(provider: providerName, reason: "Provider is not configured or ready")
+        case .offline:
+            return .transientNetwork(details: "No internet connection")
+        case .unknownProvider, .accountRequired:
+            // Unreachable on macOS: `CloudProvider.forMode` always resolves a
+            // provider, and the account is checked inside the provider.
+            return .providerNotAvailable(provider: providerDisplayName, reason: "Provider is not configured or ready")
+        }
+    }
+
+    /// The preflight's view of a `ProviderHealth`.
+    static func preflightHealth(_ status: ProviderHealth) -> HwCloudPreflightHealth {
+        switch status {
+        case .unknown: return .unknown
+        case .checking: return .checking
+        case .configured: return .configured
+        case .healthy: return .healthy
+        case .unauthorized: return .unauthorized
+        case .unreachable: return .unreachable
+        case .notInstalled: return .notInstalled
         }
     }
 

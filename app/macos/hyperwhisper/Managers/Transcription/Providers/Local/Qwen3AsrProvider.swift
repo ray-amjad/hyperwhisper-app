@@ -314,10 +314,9 @@ final class Qwen3AsrProvider: TranscriptionProvider {
     }
 
     private static func resolvedModelDirectory() throws -> URL {
-        if Qwen3AsrModels.modelsExist(at: Qwen3AsrModels.defaultCacheDirectory(variant: .f32)) {
-            return Qwen3AsrModels.defaultCacheDirectory(variant: .f32)
-        } else if Qwen3AsrModels.modelsExist(at: Qwen3AsrModels.defaultCacheDirectory(variant: .int8)) {
-            return Qwen3AsrModels.defaultCacheDirectory(variant: .int8)
+        if let directory = Qwen3AsrModels.installedDirectory(variant: .f32)
+            ?? Qwen3AsrModels.installedDirectory(variant: .int8) {
+            return directory
         }
         // Named as Model Library names it (issue #1518).
         throw TranscriptionError.modelNotDownloaded(model: Qwen3AsrModelManager.Constants.displayName)

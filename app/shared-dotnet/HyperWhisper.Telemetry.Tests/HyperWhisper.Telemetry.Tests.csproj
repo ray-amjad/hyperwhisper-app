@@ -8,7 +8,29 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 
+  <!-- The redaction rules are the shared Rust core's, so this harness loads the native
+       library. Same resolution as HyperWhisper.StatsConformance.Tests. -->
+  <PropertyGroup>
+    <SharedCoreRoot>$(MSBuildThisFileDirectory)../../../shared-core-rs/target</SharedCoreRoot>
+    <SharedCoreNativeLibrary Condition="$([MSBuild]::IsOSPlatform('Windows'))">$(SharedCoreRoot)/x86_64-pc-windows-msvc/release/hyperwhisper_core.dll</SharedCoreNativeLibrary>
+    <SharedCoreNativeLibrary Condition="$([MSBuild]::IsOSPlatform('OSX'))">$(SharedCoreRoot)/release/libhyperwhisper_core.dylib</SharedCoreNativeLibrary>
+    <SharedCoreNativeLibrary Condition="'$(SharedCoreNativeLibrary)' == ''">$(SharedCoreRoot)/x86_64-unknown-linux-gnu/release/libhyperwhisper_core.so</SharedCoreNativeLibrary>
+  </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="../HyperWhisper.Telemetry/HyperWhisper.Telemetry.csproj" />
+    <!-- The vectors are the cross-platform contract: Rust, Swift and the Windows smoke
+         tests run the same file. -->
+    <Content Include="../../../shared-conformance/redaction-vectors.json"
+             Link="redaction-vectors.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="$(SharedCoreNativeLibrary)" Condition="Exists('$(SharedCoreNativeLibrary)')">
+      <Link>%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
   </ItemGroup>
+
+  <Target Name="EnsureSharedCoreNativeLibrary" BeforeTargets="Build">
+    <Error Condition="!Exists('$(SharedCoreNativeLibrary)')"
+           Text="Build shared-core-rs in release mode before running the telemetry tests - expected $(SharedCoreNativeLibrary)." />
+  </Target>
 </Project>

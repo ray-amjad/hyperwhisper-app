@@ -280,7 +280,11 @@ public sealed class LiveStreamingSessionController : IAsyncDisposable, IAudioBlo
         LiveTranscriptionFailure? transportFailure = null;
         try
         {
-            var reconnects = 0;
+            // The reconnect budget and back-off are the shared core's
+            // (hw_net::live::LiveReconnect, this head's preset: 2 reconnects per
+            // session at 250 ms x attempt). Every failed TranscribeAsync is one
+            // drop; whether it may reconnect at all stays CanReconnect's call.
+            using var reconnect = new PortableLiveReconnect(PortableLiveReconnectPreset.SharedDotnet);
             while (true)
             {
                 _attemptReadAudio = false;
@@ -288,14 +292,16 @@ public sealed class LiveStreamingSessionController : IAsyncDisposable, IAudioBlo
                 _attemptReadAudio = false;
                 if (transcription.Failure is { Code: not LiveTranscriptionFailureCode.Cancelled } attemptFailure)
                     transportFailure = attemptFailure;
-                if (transcription.IsSuccess || !CanReconnect(transcription.Failure) || reconnects >= 2
+                if (transcription.IsSuccess || !CanReconnect(transcription.Failure)
                     || !_capture.IsCapturing || cancellationToken.IsCancellationRequested)
                     break;
-                reconnects++;
+                var next = reconnect.OnDrop(Environment.TickCount64, closeCode: null, upgradeStatus: null, ending: false);
+                if (next.Kind != PortableLiveReconnectActionKind.Reconnect)
+                    break;
                 RaiseConnectionState(LiveStreamingConnectionState.Reconnecting);
                 try
                 {
-                    await Task.Delay(TimeSpan.FromMilliseconds(250 * reconnects), cancellationToken).ConfigureAwait(false);
+                    await Task.Delay(TimeSpan.FromMilliseconds(next.DelayMs), cancellationToken).ConfigureAwait(false);
                 }
                 catch (OperationCanceledException) when (BufferFilledUnread())
                 {

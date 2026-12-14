@@ -15,12 +15,13 @@ struct ModelDownloadProgressAggregatorTests {
     /// the two drifting apart.
     private static let downloadSpan = 0.9
 
-    /// Builds the exact value FluidAudio 0.15.2 hands to a `DownloadUtils.ProgressHandler`.
+    /// Builds the exact value FluidAudio hands to a `ProgressHandler`
+    /// (`DownloadUtils.ProgressHandler` before 0.15.5).
     private func update(
         _ fractionCompleted: Double,
-        _ phase: DownloadUtils.DownloadPhase
-    ) -> DownloadUtils.DownloadProgress {
-        DownloadUtils.DownloadProgress(fractionCompleted: fractionCompleted, phase: phase)
+        _ phase: DownloadPhase
+    ) -> DownloadProgress {
+        DownloadProgress(fractionCompleted: fractionCompleted, phase: phase)
     }
 
     /// The aggregator's own stage ordering, restated here so the tests assert against a
@@ -37,8 +38,8 @@ struct ModelDownloadProgressAggregatorTests {
     /// `AsrModels.download` runs `loadModels` once per component, but `loadModels` checks
     /// the cache for the *whole* repository, so only the first component transfers bytes;
     /// components 2-4 find every file on disk and emit their ticks instantly.
-    private func coldV2Sequence() -> [DownloadUtils.DownloadProgress] {
-        var updates: [DownloadUtils.DownloadProgress] = [update(0.0, .listing)]
+    private func coldV2Sequence() -> [DownloadProgress] {
+        var updates: [DownloadProgress] = [update(0.0, .listing)]
         // Component 1: the only one that downloads. FluidAudio emits a byte-weighted
         // fraction in 0...0.5 as each of the repository's 22 files completes.
         for file in 1...22 {
@@ -204,8 +205,9 @@ struct ModelDownloadProgressAggregatorTests {
         #expect(stages.last == ModelDownloadStage.processing)
     }
 
-    /// `DownloadUtils.loadModels` catches any load failure, deletes the whole repository
-    /// directory and re-runs with the *same* handler. That re-download is hundreds of
+    /// `ModelHub.loadModels` (`DownloadUtils.loadModels` on 0.15.2) catches a load failure,
+    /// deletes the failed files (0.15.2: the whole repository directory) and re-runs with
+    /// the *same* handler. That re-download is hundreds of
     /// megabytes of real network activity, and the monotonic guards were swallowing every
     /// callback of it — the bar sat still at 90% for minutes. A second `.listing` is the
     /// restart signal: `downloadRepo` emits exactly one, at its top, before it has

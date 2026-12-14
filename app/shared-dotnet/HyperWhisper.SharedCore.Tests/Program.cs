@@ -207,6 +207,9 @@ var tests = new (string Name, Func<Task> Run)[]
     ("observer diagnostics redact credentials and request bodies", TestObserverRedactionAsync),
     ("retry policy retries transient responses deterministically", TestRetryAsync),
     ("the retry backoff budget stops a hard-down provider early", TestRetryBudgetAsync),
+    ("SendWithRetryAsync: an HttpClient timeout gives up after one attempt as a Network timeout", TestRetryTimeoutAsync),
+    ("SendWithRetryAsync: a non-timeout cancellation (Dispose mid-request) is Cancelled at once", TestRetryNonCallerCancellationAsync),
+    ("SendWithRetryAsync: four connection failures give up as could not be reached", TestRetryConnectionCapAsync),
     ("unauthorized responses are classified without leaking provider bodies", TestUnauthorizedAsync),
     ("HyperWhisper Cloud with no account key is CloudAccountRequired, not Unauthorized", TestCloudAccountRequiredAsync),
     ("cancellation stops in-flight HTTP and returns structured cancellation", TestCancellationAsync),
@@ -552,6 +555,40 @@ var tests = new (string Name, Func<Task> Run)[]
         }
         return Task.CompletedTask;
     }),
+    // Replays shared-conformance/cloud-attempt-vectors.json (Rust-unification
+    // piece 11): the core decides every step of a cloud attempt sequence, and
+    // CloudTranscriptionService.SendWithRetryAsync drives it. Rust, Windows
+    // smoke and macOS replay the same file.
+    ("cloud attempt vectors match the core across the binding", () =>
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "cloud-attempt-vectors.json");
+        Assert.True(File.Exists(path), $"cloud-attempt-vectors.json not found at {path}");
+        var mismatches = SharedCoreBridge.ReplayCloudAttemptVectors(File.ReadAllText(path));
+        Assert.True(mismatches.Count == 0, string.Join("\n", mismatches));
+        return Task.CompletedTask;
+    }),
+    // Replays shared-conformance/cloud-preflight-vectors.json (Rust-unification
+    // piece 11 part 2): the core's preflight plan and final error-kind map, and
+    // the CloudTranscriptionErrorCode this service builds from each (the
+    // vector file's "dotnet" column). Rust, Windows smoke and macOS replay the
+    // same file.
+    ("cloud preflight and error-kind vectors match the core and this service", () =>
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "cloud-preflight-vectors.json");
+        Assert.True(File.Exists(path), $"cloud-preflight-vectors.json not found at {path}");
+        var mismatches = SharedCoreBridge.ReplayCloudPreflightVectors(
+            File.ReadAllText(path),
+            "dotnet",
+            (error, status, _) =>
+            {
+                var failure = CloudTranscriptionService.MapFailure(error, CloudTranscriptionProvider.Deepgram, status);
+                return (failure.Code.ToString(), failure.HttpStatus, failure.RetryAfterSeconds);
+            },
+            reason => CloudTranscriptionService.PreflightFailure(reason, CloudTranscriptionProvider.Deepgram).Code.ToString());
+        Assert.True(mismatches.Count == 0, string.Join("\n", mismatches));
+        return Task.CompletedTask;
+    }),
+    ("cloud preflight: a BYOK key without an account sends; whitespace keys count as missing", TestPreflightCredentialFactsAsync),
     ("Dictation uploads a corrected copy of an unpatched WAV and leaves the file alone (#2654)", TestDictationUnpatchedWaveAsync),
 };
 
@@ -963,6 +1000,122 @@ static async Task TestRetryAsync()
     }
 }
 
+// Piece 11: only HttpClient's own timeout (TaskCanceledException wrapping a
+// TimeoutException) is a timeout. It gives up on the first one (cap 1): no
+// second upload, no sleep.
+static async Task TestRetryTimeoutAsync()
+{
+    var audio = TempAudio();
+    try
+    {
+        var sends = 0;
+        var handler = new RecordingHandler((HttpRequestMessage _, CancellationToken _) =>
+        {
+            sends++;
+            return Task.FromException<HttpResponseMessage>(
+                new TaskCanceledException("The request was canceled due to the configured HttpClient.Timeout.", new TimeoutException()));
+        });
+        var delay = new ImmediateDelay();
+        using var service = new CloudTranscriptionService(handler, new StaticCredentials(), Sharing, delay);
+        var result = await service.TranscribeAsync(new CloudTranscriptionRequest(
+            CloudTranscriptionProvider.Groq, audio, "whisper-large-v3"));
+        Assert.False(result.IsSuccess);
+        Assert.Equal(CloudTranscriptionErrorCode.Network, result.Failure!.Code);
+        Assert.True(result.Failure.Message.Contains("timed out"), result.Failure.Message);
+        Assert.Equal(1, sends);
+        Assert.Equal(1, result.Attempts);
+        Assert.Equal(0, delay.Delays.Count);
+    }
+    finally
+    {
+        File.Delete(audio);
+    }
+}
+
+// Review of #3164: a cancellation the caller did not ask for and that is not an
+// HttpClient timeout (Dispose() cancels the in-flight send) must stay Cancelled
+// at once, as before piece 11, and not be retried into the disposed client.
+static async Task TestRetryNonCallerCancellationAsync()
+{
+    var audio = TempAudio();
+    try
+    {
+        // A bare OperationCanceledException from the handler.
+        var sends = 0;
+        var bare = new RecordingHandler((HttpRequestMessage _, CancellationToken _) =>
+        {
+            sends++;
+            return Task.FromException<HttpResponseMessage>(new OperationCanceledException());
+        });
+        var delay = new ImmediateDelay();
+        using (var service = new CloudTranscriptionService(bare, new StaticCredentials(), Sharing, delay))
+        {
+            var result = await service.TranscribeAsync(new CloudTranscriptionRequest(
+                CloudTranscriptionProvider.Groq, audio, "whisper-large-v3"));
+            Assert.Equal(CloudTranscriptionErrorCode.Cancelled, result.Failure!.Code);
+            Assert.Equal(1, sends);
+            Assert.Equal(0, delay.Delays.Count);
+        }
+
+        // The service disposed while its request is in flight.
+        CloudTranscriptionService? disposing = null;
+        var disposeSends = 0;
+        var hanging = new RecordingHandler(async (_, token) =>
+        {
+            disposeSends++;
+            disposing!.Dispose();
+            await Task.Delay(Timeout.Infinite, token);
+            return Json("{}");
+        });
+        var disposeDelay = new ImmediateDelay();
+        disposing = new CloudTranscriptionService(hanging, new StaticCredentials(), Sharing, disposeDelay);
+        var disposed = await disposing.TranscribeAsync(new CloudTranscriptionRequest(
+            CloudTranscriptionProvider.Groq, audio, "whisper-large-v3"));
+        Assert.Equal(CloudTranscriptionErrorCode.Cancelled, disposed.Failure!.Code);
+        Assert.Equal(1, disposeSends);
+        Assert.Equal(0, disposeDelay.Delays.Count);
+    }
+    finally
+    {
+        File.Delete(audio);
+    }
+}
+
+// Four connection-level failures (HttpRequestException): four sends, the core's
+// 1s/2s/4s backoff between them, then "could not be reached". Unchanged by piece 11.
+static async Task TestRetryConnectionCapAsync()
+{
+    var audio = TempAudio();
+    try
+    {
+        var sends = 0;
+        var handler = new RecordingHandler((HttpRequestMessage _, CancellationToken _) =>
+        {
+            sends++;
+            return Task.FromException<HttpResponseMessage>(new HttpRequestException("Connection refused"));
+        });
+        var delay = new ImmediateDelay();
+        var observer = new RecordingObserver();
+        using var service = new CloudTranscriptionService(handler, new StaticCredentials(), Sharing, delay, observer);
+        var result = await service.TranscribeAsync(new CloudTranscriptionRequest(
+            CloudTranscriptionProvider.Groq, audio, "whisper-large-v3"));
+        Assert.False(result.IsSuccess);
+        Assert.Equal(CloudTranscriptionErrorCode.Network, result.Failure!.Code);
+        Assert.True(result.Failure.Message.Contains("could not be reached"), result.Failure.Message);
+        Assert.Equal(4, sends);
+        Assert.Equal(4, result.Attempts);
+        Assert.True(
+            delay.Delays.SequenceEqual([TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(4)]),
+            string.Join(", ", delay.Delays));
+        Assert.Equal(4, observer.Events.Count);
+        Assert.True(observer.Events.All(e => e.Status is null));
+    }
+    finally
+    {
+        File.Delete(audio);
+    }
+}
+
 // Issue #379: an always-503 provider used to burn all 8 core attempts, which is
 // 1+2+4+8+16+32+64 = 127s of sleep and a ~150s user-visible hang. The budget cuts
 // the sequence at the attempt whose next sleep would push the RUNNING TOTAL of
@@ -1099,6 +1252,48 @@ static async Task TestCloudAccountRequiredAsync()
             audio,
             "whisper-1"));
         Assert.Equal(CloudTranscriptionErrorCode.Unauthorized, byok.Failure!.Code);
+    }
+    finally
+    {
+        File.Delete(audio);
+    }
+}
+
+// Piece 11 part 2: the core's preflight decides from the credential facts. A
+// BYOK provider needs only its own key (no HyperWhisper account); an account
+// provider needs only the account. A whitespace-only value is not a credential.
+static async Task TestPreflightCredentialFactsAsync()
+{
+    var audio = TempAudio();
+    try
+    {
+        var handler = new RecordingHandler((_, _) => Json("{\"text\":\"hello\"}"));
+        using var byokOnly = new CloudTranscriptionService(handler, new FixedCredentials(new CloudCredential("sk-test", null, null)), Sharing);
+        var sent = await byokOnly.TranscribeAsync(new CloudTranscriptionRequest(CloudTranscriptionProvider.OpenAi, audio, "whisper-1"));
+        Assert.True(sent.IsSuccess, sent.Failure?.Message ?? "");
+        Assert.True(handler.LastRequest is not null);
+
+        var account = await byokOnly.TranscribeAsync(new CloudTranscriptionRequest(CloudTranscriptionProvider.AzureMai, audio, "mai-transcribe-2"));
+        Assert.Equal(CloudTranscriptionErrorCode.CloudAccountRequired, account.Failure!.Code);
+
+        var blankHandler = new RecordingHandler((_, _) => Json("{\"text\":\"never\"}"));
+        using var blank = new CloudTranscriptionService(blankHandler, new FixedCredentials(new CloudCredential("   ", "  ", "test-device")), Sharing);
+        var noKey = await blank.TranscribeAsync(new CloudTranscriptionRequest(CloudTranscriptionProvider.Deepgram, audio, "nova-3"));
+        Assert.Equal(CloudTranscriptionErrorCode.Unauthorized, noKey.Failure!.Code);
+        var noAccount = await blank.TranscribeAsync(new CloudTranscriptionRequest(CloudTranscriptionProvider.HyperWhisperCloud, audio, "nova-3"));
+        Assert.Equal(CloudTranscriptionErrorCode.CloudAccountRequired, noAccount.Failure!.Code);
+        Assert.True(blankHandler.LastRequest is null);
+
+        // A header Retry-After wins over the error's own.
+        var rate = CloudTranscriptionService.MapFailure(
+            new uniffi.hyperwhisper_core.HwTranscriptionException.RateLimited(30), CloudTranscriptionProvider.Deepgram, 429, retryAfter: 7);
+        Assert.Equal(7, rate.RetryAfterSeconds);
+        var noHeader = CloudTranscriptionService.MapFailure(
+            new uniffi.hyperwhisper_core.HwTranscriptionException.RateLimited(30), CloudTranscriptionProvider.Deepgram, 429);
+        Assert.Equal(30, noHeader.RetryAfterSeconds);
+        // A provider value this build does not define is the router's "not supported".
+        Assert.Equal(CloudTranscriptionErrorCode.InvalidRequest,
+            (await blank.TranscribeAsync(new CloudTranscriptionRequest((CloudTranscriptionProvider)99, audio, "x"))).Failure!.Code);
     }
     finally
     {
@@ -2910,6 +3105,14 @@ sealed class StaticCredentials(string apiKey = "test-api-key") : ICloudCredentia
 }
 
 /// <summary>A device identity and nothing else: no API key, no account key.</summary>
+sealed class FixedCredentials(CloudCredential credential) : ICloudCredentialSource
+{
+    public ValueTask<CloudCredential?> GetCredentialAsync(
+        CloudTranscriptionProvider provider,
+        CancellationToken cancellationToken) =>
+        ValueTask.FromResult<CloudCredential?>(credential);
+}
+
 sealed class NoAccountKeyCredentials : ICloudCredentialSource
 {
     public ValueTask<CloudCredential?> GetCredentialAsync(

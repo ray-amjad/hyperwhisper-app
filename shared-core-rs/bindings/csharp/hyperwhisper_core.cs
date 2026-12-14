@@ -1276,6 +1276,156 @@ static class _UniFFILib {
     
     
     
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
 
     static _UniFFILib() {
         _UniFFILib.uniffiCheckContractApiVersion();
@@ -1306,6 +1456,58 @@ static class _UniFFILib {
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_hyperwhisper_core_fn_method_hwboundedagreementsession_preview(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern IntPtr uniffi_hyperwhisper_core_fn_clone_hwlivereconnect(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_hyperwhisper_core_fn_free_hwlivereconnect(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern IntPtr uniffi_hyperwhisper_core_fn_constructor_hwlivereconnect_new(RustBuffer @policy,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern uint uniffi_hyperwhisper_core_fn_method_hwlivereconnect_attempts(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_method_hwlivereconnect_on_attempt_failed(IntPtr @ptr,RustBuffer @upgradeStatus,sbyte @ending,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_hyperwhisper_core_fn_method_hwlivereconnect_on_connected(IntPtr @ptr,ulong @nowMs,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_method_hwlivereconnect_on_drop(IntPtr @ptr,ulong @nowMs,RustBuffer @closeCode,RustBuffer @upgradeStatus,sbyte @ending,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_hyperwhisper_core_fn_method_hwlivereconnect_on_stop(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_hyperwhisper_core_fn_method_hwlivereconnect_on_transcript(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_method_hwlivereconnect_phase(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_method_hwlivereconnect_policy(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern uint uniffi_hyperwhisper_core_fn_method_hwlivereconnect_reconnects_without_transcript(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_hyperwhisper_core_fn_method_hwlivereconnect_reset(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -1517,6 +1719,14 @@ static class _UniFFILib {
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ulong uniffi_hyperwhisper_core_fn_func_audio_trailing_silence_trim_point(RustBuffer @samples,uint @sampleRate,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ulong uniffi_hyperwhisper_core_fn_func_audio_trailing_silence_trim_point_from_windows(RustBuffer @windowRms,ulong @sampleCount,uint @sampleRate,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_azure_mai_build_transcribe_request(RustBuffer @params,ref UniffiRustCallStatus _uniffi_out_err
     );
 
@@ -1537,6 +1747,30 @@ static class _UniFFILib {
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ulong uniffi_hyperwhisper_core_fn_func_cloud_attempt_admitted_sleep_ms(ulong @coreDelayMs,ulong @sleptMs,ulong @budgetMs,double @jitterUnit,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_cloud_attempt_default_policy(ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_cloud_attempt_initial_state(ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_cloud_attempt_next(RustBuffer @policy,RustBuffer @state,RustBuffer @outcome,double @jitterUnit,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_cloud_credential_for(RustBuffer @provider,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_cloud_error_map(RustBuffer @error,RustBuffer @httpStatus,sbyte @insufficientCredits,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern sbyte uniffi_hyperwhisper_core_fn_func_cloud_pp_is_enabled(RustBuffer @id,ref UniffiRustCallStatus _uniffi_out_err
     );
 
@@ -1550,6 +1784,10 @@ static class _UniFFILib {
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_cloud_pp_providers(ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_cloud_preflight_plan(RustBuffer @facts,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -1585,7 +1823,15 @@ static class _UniFFILib {
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern sbyte uniffi_hyperwhisper_core_fn_func_cloud_stt_is_live_only_model(RustBuffer @modelId,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_cloud_stt_language_codes(RustBuffer @id,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_cloud_stt_live_only_model_ids(ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -1749,6 +1995,30 @@ static class _UniFFILib {
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern long uniffi_hyperwhisper_core_fn_func_history_retention_clamp_value(RustBuffer @unit,long @value,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_history_retention_cutoff(RustBuffer @policy,double @nowEpochSeconds,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern sbyte uniffi_hyperwhisper_core_fn_func_history_retention_is_due(double @createdAtEpochSeconds,double @cutoffEpochSeconds,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_history_retention_seconds(RustBuffer @policy,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern long uniffi_hyperwhisper_core_fn_func_history_retention_unit_maximum(RustBuffer @unit,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern long uniffi_hyperwhisper_core_fn_func_history_retention_unit_seconds(RustBuffer @unit,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_hyperwhisper_cloud_build_transcribe_request(RustBuffer @params,ref UniffiRustCallStatus _uniffi_out_err
     );
 
@@ -1861,6 +2131,10 @@ static class _UniFFILib {
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_live_close_verdict(ushort @code,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern sbyte uniffi_hyperwhisper_core_fn_func_live_complete_ends_session_before_stop(RustBuffer @provider,ref UniffiRustCallStatus _uniffi_out_err
     );
 
@@ -1874,6 +2148,18 @@ static class _UniFFILib {
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_live_provider_label(RustBuffer @provider,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_live_reconnect_policy_macos(ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_live_reconnect_policy_shared_dotnet(ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_live_reconnect_policy_windows(ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -1938,6 +2224,10 @@ static class _UniFFILib {
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_llm_parse_hw_cloud_post_process(RustBuffer @resp,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_llm_parse_stream_line(RustBuffer @line,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -2061,6 +2351,14 @@ static class _UniFFILib {
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_local_model_download(RustBuffer @platform,RustBuffer @id,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_local_model_downloads(RustBuffer @platform,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_macos_settings_to_universal_settings_json(RustBuffer @macosJson,RustBuffer @existingMacosExtJson,ref UniffiRustCallStatus _uniffi_out_err
     );
 
@@ -2070,6 +2368,26 @@ static class _UniFFILib {
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_meta_parse_transcribe_response(RustBuffer @resp,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_mic_silence_idle_state(ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern sbyte uniffi_hyperwhisper_core_fn_func_mic_silence_is_heard(double @peakDbfs,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_mic_silence_step(RustBuffer @state,RustBuffer @event,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern double uniffi_hyperwhisper_core_fn_func_mic_silence_threshold_dbfs(ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern double uniffi_hyperwhisper_core_fn_func_mic_silence_warn_after_seconds(ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -2197,6 +2515,18 @@ static class _UniFFILib {
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_pp_default_model_id(RustBuffer @platform,RustBuffer @provider,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_pp_migrate_model_id(RustBuffer @platform,RustBuffer @provider,RustBuffer @modelId,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_pp_model_rows(RustBuffer @platform,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_preset_from_raw(RustBuffer @raw,ref UniffiRustCallStatus _uniffi_out_err
     );
 
@@ -2214,6 +2544,50 @@ static class _UniFFILib {
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_ptt_step(RustBuffer @state,RustBuffer @event,ulong @nowMs,RustBuffer @config,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_redact_credentials(RustBuffer @text,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_redact_data_string(RustBuffer @key,RustBuffer @value,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_redact_header_value(RustBuffer @name,RustBuffer @value,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_redact_log_line(RustBuffer @line,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_redact_query_string(RustBuffer @query,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_redact_url(RustBuffer @url,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_redact_user_identifiers(RustBuffer @value,RustBuffer @identifiers,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_redact_user_identifiers_batch(RustBuffer @values,RustBuffer @identifiers,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_redaction_data_key_policy(RustBuffer @key,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern sbyte uniffi_hyperwhisper_core_fn_func_redaction_is_content_extra_key(RustBuffer @key,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern sbyte uniffi_hyperwhisper_core_fn_func_redaction_is_sensitive_name(RustBuffer @name,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -2258,6 +2632,70 @@ static class _UniFFILib {
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_sanitize_vocabulary_word(RustBuffer @word,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_settings_document_get(RustBuffer @documentJson,RustBuffer @key,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_settings_document_patch(RustBuffer @documentJson,RustBuffer @key,RustBuffer @value,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern uint uniffi_hyperwhisper_core_fn_func_settings_document_schema_version(ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_settings_document_to_native(RustBuffer @documentJson,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_settings_find(RustBuffer @key,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_settings_key_for_native(RustBuffer @platform,RustBuffer @nativeKey,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_settings_registry(ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_settings_storage_load(RustBuffer @platform,RustBuffer @canonicalText,RustBuffer @legacyText,RustBuffer @legacyBackupText,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_settings_storage_save(RustBuffer @platform,RustBuffer @legacyText,RustBuffer @previousDocumentJson,sbyte @carryUnknown,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_settings_to_canonical(RustBuffer @platform,RustBuffer @key,RustBuffer @value,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_settings_to_native(RustBuffer @platform,RustBuffer @key,RustBuffer @value,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_settings_validate(RustBuffer @key,RustBuffer @value,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_shortcut_first_conflict(RustBuffer @candidate,RustBuffer @editing,RustBuffer @bindings,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern sbyte uniffi_hyperwhisper_core_fn_func_shortcut_is_dedicated_key(RustBuffer @key,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern sbyte uniffi_hyperwhisper_core_fn_func_shortcut_is_unsafe_stored(RustBuffer @chord,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_shortcut_verdict(uint @modifierCount,RustBuffer @key,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -2330,6 +2768,22 @@ static class _UniFFILib {
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_validate_backup_json(RustBuffer @json,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern uint uniffi_hyperwhisper_core_fn_func_vocabulary_max_word_chars(ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_vocabulary_transfer_decode(RustBuffer @bytes,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_vocabulary_transfer_read(RustBuffer @format,RustBuffer @text,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_hyperwhisper_core_fn_func_vocabulary_transfer_write(RustBuffer @format,RustBuffer @entries,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -2681,6 +3135,14 @@ static class _UniFFILib {
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_audio_trailing_silence_trim_point(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_audio_trailing_silence_trim_point_from_windows(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_hyperwhisper_core_checksum_func_azure_mai_build_transcribe_request(
     );
 
@@ -2701,6 +3163,30 @@ static class _UniFFILib {
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_cloud_attempt_admitted_sleep_ms(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_cloud_attempt_default_policy(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_cloud_attempt_initial_state(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_cloud_attempt_next(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_cloud_credential_for(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_cloud_error_map(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_hyperwhisper_core_checksum_func_cloud_pp_is_enabled(
     );
 
@@ -2714,6 +3200,10 @@ static class _UniFFILib {
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_hyperwhisper_core_checksum_func_cloud_pp_providers(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_cloud_preflight_plan(
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -2749,7 +3239,15 @@ static class _UniFFILib {
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_cloud_stt_is_live_only_model(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_hyperwhisper_core_checksum_func_cloud_stt_language_codes(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_cloud_stt_live_only_model_ids(
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -2913,6 +3411,30 @@ static class _UniFFILib {
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_history_retention_clamp_value(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_history_retention_cutoff(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_history_retention_is_due(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_history_retention_seconds(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_history_retention_unit_maximum(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_history_retention_unit_seconds(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_hyperwhisper_core_checksum_func_hyperwhisper_cloud_build_transcribe_request(
     );
 
@@ -3025,6 +3547,10 @@ static class _UniFFILib {
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_live_close_verdict(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_hyperwhisper_core_checksum_func_live_complete_ends_session_before_stop(
     );
 
@@ -3038,6 +3564,18 @@ static class _UniFFILib {
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_hyperwhisper_core_checksum_func_live_provider_label(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_live_reconnect_policy_macos(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_live_reconnect_policy_shared_dotnet(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_live_reconnect_policy_windows(
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -3102,6 +3640,10 @@ static class _UniFFILib {
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_hyperwhisper_core_checksum_func_llm_parse_hw_cloud_post_process(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_llm_parse_stream_line(
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -3225,6 +3767,14 @@ static class _UniFFILib {
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_local_model_download(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_local_model_downloads(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_hyperwhisper_core_checksum_func_macos_settings_to_universal_settings_json(
     );
 
@@ -3234,6 +3784,26 @@ static class _UniFFILib {
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_hyperwhisper_core_checksum_func_meta_parse_transcribe_response(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_mic_silence_idle_state(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_mic_silence_is_heard(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_mic_silence_step(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_mic_silence_threshold_dbfs(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_mic_silence_warn_after_seconds(
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -3361,6 +3931,18 @@ static class _UniFFILib {
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_pp_default_model_id(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_pp_migrate_model_id(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_pp_model_rows(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_hyperwhisper_core_checksum_func_preset_from_raw(
     );
 
@@ -3378,6 +3960,50 @@ static class _UniFFILib {
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_hyperwhisper_core_checksum_func_ptt_step(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_redact_credentials(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_redact_data_string(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_redact_header_value(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_redact_log_line(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_redact_query_string(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_redact_url(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_redact_user_identifiers(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_redact_user_identifiers_batch(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_redaction_data_key_policy(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_redaction_is_content_extra_key(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_redaction_is_sensitive_name(
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -3422,6 +4048,70 @@ static class _UniFFILib {
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_hyperwhisper_core_checksum_func_sanitize_vocabulary_word(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_settings_document_get(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_settings_document_patch(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_settings_document_schema_version(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_settings_document_to_native(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_settings_find(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_settings_key_for_native(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_settings_registry(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_settings_storage_load(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_settings_storage_save(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_settings_to_canonical(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_settings_to_native(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_settings_validate(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_shortcut_first_conflict(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_shortcut_is_dedicated_key(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_shortcut_is_unsafe_stored(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_shortcut_verdict(
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -3497,6 +4187,22 @@ static class _UniFFILib {
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_vocabulary_max_word_chars(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_vocabulary_transfer_decode(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_vocabulary_transfer_read(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_func_vocabulary_transfer_write(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_hyperwhisper_core_checksum_func_windows_settings_to_universal_settings_json(
     );
 
@@ -3510,6 +4216,46 @@ static class _UniFFILib {
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_hyperwhisper_core_checksum_method_hwboundedagreementsession_preview(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_attempts(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_on_attempt_failed(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_on_connected(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_on_drop(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_on_stop(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_on_transcript(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_phase(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_policy(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_reconnects_without_transcript(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_reset(
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -3566,6 +4312,10 @@ static class _UniFFILib {
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_hyperwhisper_core_checksum_constructor_hwboundedagreementsession_new(
+    );
+
+    [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_hyperwhisper_core_checksum_constructor_hwlivereconnect_new(
     );
 
     [DllImport("hyperwhisper_core", CallingConvention = CallingConvention.Cdecl)]
@@ -3771,6 +4521,18 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_audio_trailing_silence_trim_point();
+            if (checksum != 1299) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_audio_trailing_silence_trim_point` checksum `1299`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_audio_trailing_silence_trim_point_from_windows();
+            if (checksum != 32644) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_audio_trailing_silence_trim_point_from_windows` checksum `32644`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_azure_mai_build_transcribe_request();
             if (checksum != 12803) {
                 throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_azure_mai_build_transcribe_request` checksum `12803`, library returned `{checksum}`");
@@ -3801,6 +4563,42 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_cloud_attempt_admitted_sleep_ms();
+            if (checksum != 55731) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_cloud_attempt_admitted_sleep_ms` checksum `55731`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_cloud_attempt_default_policy();
+            if (checksum != 37039) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_cloud_attempt_default_policy` checksum `37039`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_cloud_attempt_initial_state();
+            if (checksum != 54824) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_cloud_attempt_initial_state` checksum `54824`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_cloud_attempt_next();
+            if (checksum != 58058) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_cloud_attempt_next` checksum `58058`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_cloud_credential_for();
+            if (checksum != 32678) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_cloud_credential_for` checksum `32678`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_cloud_error_map();
+            if (checksum != 49294) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_cloud_error_map` checksum `49294`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_cloud_pp_is_enabled();
             if (checksum != 62116) {
                 throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_cloud_pp_is_enabled` checksum `62116`, library returned `{checksum}`");
@@ -3822,6 +4620,12 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_cloud_pp_providers();
             if (checksum != 60544) {
                 throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_cloud_pp_providers` checksum `60544`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_cloud_preflight_plan();
+            if (checksum != 16881) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_cloud_preflight_plan` checksum `16881`, library returned `{checksum}`");
             }
         }
         {
@@ -3873,9 +4677,21 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_cloud_stt_is_live_only_model();
+            if (checksum != 65444) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_cloud_stt_is_live_only_model` checksum `65444`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_cloud_stt_language_codes();
             if (checksum != 10318) {
                 throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_cloud_stt_language_codes` checksum `10318`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_cloud_stt_live_only_model_ids();
+            if (checksum != 6257) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_cloud_stt_live_only_model_ids` checksum `6257`, library returned `{checksum}`");
             }
         }
         {
@@ -4119,6 +4935,42 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_history_retention_clamp_value();
+            if (checksum != 499) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_history_retention_clamp_value` checksum `499`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_history_retention_cutoff();
+            if (checksum != 50449) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_history_retention_cutoff` checksum `50449`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_history_retention_is_due();
+            if (checksum != 46899) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_history_retention_is_due` checksum `46899`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_history_retention_seconds();
+            if (checksum != 42366) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_history_retention_seconds` checksum `42366`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_history_retention_unit_maximum();
+            if (checksum != 61006) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_history_retention_unit_maximum` checksum `61006`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_history_retention_unit_seconds();
+            if (checksum != 32790) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_history_retention_unit_seconds` checksum `32790`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_hyperwhisper_cloud_build_transcribe_request();
             if (checksum != 49953) {
                 throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_hyperwhisper_cloud_build_transcribe_request` checksum `49953`, library returned `{checksum}`");
@@ -4287,6 +5139,12 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_live_close_verdict();
+            if (checksum != 45894) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_live_close_verdict` checksum `45894`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_live_complete_ends_session_before_stop();
             if (checksum != 61878) {
                 throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_live_complete_ends_session_before_stop` checksum `61878`, library returned `{checksum}`");
@@ -4308,6 +5166,24 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_live_provider_label();
             if (checksum != 55784) {
                 throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_live_provider_label` checksum `55784`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_live_reconnect_policy_macos();
+            if (checksum != 29017) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_live_reconnect_policy_macos` checksum `29017`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_live_reconnect_policy_shared_dotnet();
+            if (checksum != 26753) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_live_reconnect_policy_shared_dotnet` checksum `26753`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_live_reconnect_policy_windows();
+            if (checksum != 63816) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_live_reconnect_policy_windows` checksum `63816`, library returned `{checksum}`");
             }
         }
         {
@@ -4404,6 +5280,12 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_llm_parse_hw_cloud_post_process();
             if (checksum != 31813) {
                 throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_llm_parse_hw_cloud_post_process` checksum `31813`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_llm_parse_stream_line();
+            if (checksum != 59132) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_llm_parse_stream_line` checksum `59132`, library returned `{checksum}`");
             }
         }
         {
@@ -4587,6 +5469,18 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_local_model_download();
+            if (checksum != 65126) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_local_model_download` checksum `65126`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_local_model_downloads();
+            if (checksum != 36048) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_local_model_downloads` checksum `36048`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_macos_settings_to_universal_settings_json();
             if (checksum != 44899) {
                 throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_macos_settings_to_universal_settings_json` checksum `44899`, library returned `{checksum}`");
@@ -4602,6 +5496,36 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_meta_parse_transcribe_response();
             if (checksum != 61443) {
                 throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_meta_parse_transcribe_response` checksum `61443`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_mic_silence_idle_state();
+            if (checksum != 55845) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_mic_silence_idle_state` checksum `55845`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_mic_silence_is_heard();
+            if (checksum != 45896) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_mic_silence_is_heard` checksum `45896`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_mic_silence_step();
+            if (checksum != 53356) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_mic_silence_step` checksum `53356`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_mic_silence_threshold_dbfs();
+            if (checksum != 25820) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_mic_silence_threshold_dbfs` checksum `25820`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_mic_silence_warn_after_seconds();
+            if (checksum != 13251) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_mic_silence_warn_after_seconds` checksum `13251`, library returned `{checksum}`");
             }
         }
         {
@@ -4791,6 +5715,24 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_pp_default_model_id();
+            if (checksum != 58188) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_pp_default_model_id` checksum `58188`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_pp_migrate_model_id();
+            if (checksum != 52338) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_pp_migrate_model_id` checksum `52338`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_pp_model_rows();
+            if (checksum != 52697) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_pp_model_rows` checksum `52697`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_preset_from_raw();
             if (checksum != 65395) {
                 throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_preset_from_raw` checksum `65395`, library returned `{checksum}`");
@@ -4818,6 +5760,72 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_ptt_step();
             if (checksum != 64268) {
                 throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_ptt_step` checksum `64268`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_redact_credentials();
+            if (checksum != 59578) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_redact_credentials` checksum `59578`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_redact_data_string();
+            if (checksum != 45468) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_redact_data_string` checksum `45468`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_redact_header_value();
+            if (checksum != 32054) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_redact_header_value` checksum `32054`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_redact_log_line();
+            if (checksum != 41465) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_redact_log_line` checksum `41465`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_redact_query_string();
+            if (checksum != 52049) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_redact_query_string` checksum `52049`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_redact_url();
+            if (checksum != 38941) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_redact_url` checksum `38941`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_redact_user_identifiers();
+            if (checksum != 28643) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_redact_user_identifiers` checksum `28643`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_redact_user_identifiers_batch();
+            if (checksum != 13910) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_redact_user_identifiers_batch` checksum `13910`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_redaction_data_key_policy();
+            if (checksum != 33502) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_redaction_data_key_policy` checksum `33502`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_redaction_is_content_extra_key();
+            if (checksum != 54394) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_redaction_is_content_extra_key` checksum `54394`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_redaction_is_sensitive_name();
+            if (checksum != 59775) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_redaction_is_sensitive_name` checksum `59775`, library returned `{checksum}`");
             }
         }
         {
@@ -4884,6 +5892,102 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_sanitize_vocabulary_word();
             if (checksum != 55760) {
                 throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_sanitize_vocabulary_word` checksum `55760`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_settings_document_get();
+            if (checksum != 50908) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_settings_document_get` checksum `50908`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_settings_document_patch();
+            if (checksum != 37256) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_settings_document_patch` checksum `37256`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_settings_document_schema_version();
+            if (checksum != 22582) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_settings_document_schema_version` checksum `22582`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_settings_document_to_native();
+            if (checksum != 17283) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_settings_document_to_native` checksum `17283`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_settings_find();
+            if (checksum != 2318) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_settings_find` checksum `2318`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_settings_key_for_native();
+            if (checksum != 4499) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_settings_key_for_native` checksum `4499`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_settings_registry();
+            if (checksum != 32183) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_settings_registry` checksum `32183`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_settings_storage_load();
+            if (checksum != 27480) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_settings_storage_load` checksum `27480`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_settings_storage_save();
+            if (checksum != 25872) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_settings_storage_save` checksum `25872`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_settings_to_canonical();
+            if (checksum != 33519) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_settings_to_canonical` checksum `33519`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_settings_to_native();
+            if (checksum != 48291) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_settings_to_native` checksum `48291`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_settings_validate();
+            if (checksum != 12336) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_settings_validate` checksum `12336`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_shortcut_first_conflict();
+            if (checksum != 60536) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_shortcut_first_conflict` checksum `60536`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_shortcut_is_dedicated_key();
+            if (checksum != 49559) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_shortcut_is_dedicated_key` checksum `49559`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_shortcut_is_unsafe_stored();
+            if (checksum != 1364) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_shortcut_is_unsafe_stored` checksum `1364`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_shortcut_verdict();
+            if (checksum != 52992) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_shortcut_verdict` checksum `52992`, library returned `{checksum}`");
             }
         }
         {
@@ -4995,6 +6099,30 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_vocabulary_max_word_chars();
+            if (checksum != 51859) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_vocabulary_max_word_chars` checksum `51859`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_vocabulary_transfer_decode();
+            if (checksum != 62791) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_vocabulary_transfer_decode` checksum `62791`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_vocabulary_transfer_read();
+            if (checksum != 58656) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_vocabulary_transfer_read` checksum `58656`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_vocabulary_transfer_write();
+            if (checksum != 21712) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_vocabulary_transfer_write` checksum `21712`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_func_windows_settings_to_universal_settings_json();
             if (checksum != 59780) {
                 throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_func_windows_settings_to_universal_settings_json` checksum `59780`, library returned `{checksum}`");
@@ -5016,6 +6144,66 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_method_hwboundedagreementsession_preview();
             if (checksum != 58427) {
                 throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_method_hwboundedagreementsession_preview` checksum `58427`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_attempts();
+            if (checksum != 63711) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_attempts` checksum `63711`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_on_attempt_failed();
+            if (checksum != 41752) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_on_attempt_failed` checksum `41752`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_on_connected();
+            if (checksum != 20776) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_on_connected` checksum `20776`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_on_drop();
+            if (checksum != 18928) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_on_drop` checksum `18928`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_on_stop();
+            if (checksum != 63648) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_on_stop` checksum `63648`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_on_transcript();
+            if (checksum != 6419) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_on_transcript` checksum `6419`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_phase();
+            if (checksum != 6263) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_phase` checksum `6263`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_policy();
+            if (checksum != 15566) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_policy` checksum `15566`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_reconnects_without_transcript();
+            if (checksum != 14230) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_reconnects_without_transcript` checksum `14230`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_reset();
+            if (checksum != 29889) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_reset` checksum `29889`, library returned `{checksum}`");
             }
         }
         {
@@ -5100,6 +6288,12 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_constructor_hwboundedagreementsession_new();
             if (checksum != 54930) {
                 throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_constructor_hwboundedagreementsession_new` checksum `54930`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_hyperwhisper_core_checksum_constructor_hwlivereconnect_new();
+            if (checksum != 28185) {
+                throw new UniffiContractChecksumException($"uniffi.hyperwhisper_core: uniffi bindings expected function `uniffi_hyperwhisper_core_checksum_constructor_hwlivereconnect_new` checksum `28185`, library returned `{checksum}`");
             }
         }
         {
@@ -5678,6 +6872,301 @@ class FfiConverterTypeHwBoundedAgreementSession: FfiConverter<HwBoundedAgreement
     }
 
     public override void Write(HwBoundedAgreementSession value, BigEndianStream stream) {
+        stream.WriteLong(Lower(value).ToInt64());
+    }
+}
+
+
+
+/// <summary>
+/// The reconnect state of one live session.
+///
+/// Disposable in C#, reference-counted in Swift: a consumer must dispose it.
+/// Thread safety is a plain `Mutex`; no method calls another through the FFI.
+/// </summary>
+internal interface IHwLiveReconnect {
+    /// <summary>
+    /// Attempts counted against the current budget.
+    /// </summary>
+    uint Attempts();
+    /// <summary>
+    /// The attempt the last `Reconnect` asked for failed.
+    /// </summary>
+    HwLiveReconnectAction OnAttemptFailed(ushort? @upgradeStatus, bool @ending);
+    /// <summary>
+    /// A socket opened at `now_ms`: the first one, or a reconnect that landed.
+    /// </summary>
+    void OnConnected(ulong @nowMs);
+    /// <summary>
+    /// The socket dropped at `now_ms`. See `lv::LiveReconnect::on_drop`.
+    /// </summary>
+    HwLiveReconnectAction OnDrop(ulong @nowMs, ushort? @closeCode, ushort? @upgradeStatus, bool @ending);
+    /// <summary>
+    /// The app is ending the session itself.
+    /// </summary>
+    void OnStop();
+    /// <summary>
+    /// A transcript frame arrived.
+    /// </summary>
+    void OnTranscript();
+    /// <summary>
+    /// The current phase.
+    /// </summary>
+    HwLiveReconnectPhase Phase();
+    /// <summary>
+    /// The policy this session runs under.
+    /// </summary>
+    HwLiveReconnectPolicy Policy();
+    /// <summary>
+    /// Successful reconnects since the last transcript frame.
+    /// </summary>
+    uint ReconnectsWithoutTranscript();
+    /// <summary>
+    /// Start over for a new session.
+    /// </summary>
+    void Reset();
+}
+/// <summary>
+/// The reconnect state of one live session.
+///
+/// Disposable in C#, reference-counted in Swift: a consumer must dispose it.
+/// Thread safety is a plain `Mutex`; no method calls another through the FFI.
+/// </summary>
+internal class HwLiveReconnect : IHwLiveReconnect, IDisposable {
+    protected IntPtr pointer;
+    private int _wasDestroyed = 0;
+    private long _callCounter = 1;
+
+    public HwLiveReconnect(IntPtr pointer) {
+        this.pointer = pointer;
+    }
+
+    ~HwLiveReconnect() {
+        Destroy();
+    }
+    /// <summary>
+    /// A fresh session under `policy`.
+    /// </summary>
+    public HwLiveReconnect(HwLiveReconnectPolicy @policy) :
+        this(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_constructor_hwlivereconnect_new(FfiConverterTypeHwLiveReconnectPolicy.INSTANCE.Lower(@policy), ref _status)
+)) {}
+
+    protected void FreeRustArcPtr() {
+        _UniffiHelpers.RustCall((ref UniffiRustCallStatus status) => {
+            _UniFFILib.uniffi_hyperwhisper_core_fn_free_hwlivereconnect(this.pointer, ref status);
+        });
+    }
+
+    protected IntPtr CloneRustArcPtr() {
+        return _UniffiHelpers.RustCall((ref UniffiRustCallStatus status) => {
+            return _UniFFILib.uniffi_hyperwhisper_core_fn_clone_hwlivereconnect(this.pointer, ref status);
+        });
+    }
+
+    public void Destroy()
+    {
+        // Only allow a single call to this method.
+        if (Interlocked.CompareExchange(ref _wasDestroyed, 1, 0) == 0)
+        {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (Interlocked.Decrement(ref _callCounter) == 0)
+            {
+                FreeRustArcPtr();
+            }
+        }
+    }
+
+    public void Dispose()
+    {
+        Destroy();
+        GC.SuppressFinalize(this); // Suppress finalization to avoid unnecessary GC overhead.
+    }
+
+    private void IncrementCallCounter() 
+    {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        long count;
+        do
+        {
+            count = Interlocked.Read(ref _callCounter);
+            if (count == 0L) throw new System.ObjectDisposedException(String.Format("'{0}' object has already been destroyed", this.GetType().Name));
+            if (count == long.MaxValue) throw new System.OverflowException(String.Format("'{0}' call counter would overflow", this.GetType().Name));
+
+        } while (Interlocked.CompareExchange(ref _callCounter, count + 1, count) != count);
+    }
+
+    private void DecrementCallCounter() 
+    {
+        // This decrement always matches the increment we performed above.
+        if (Interlocked.Decrement(ref _callCounter) == 0) {
+            FreeRustArcPtr();
+        }
+    }
+
+    internal void CallWithPointer(Action<IntPtr> action)
+    {
+        IncrementCallCounter();
+        try {
+            action(CloneRustArcPtr());
+        }
+        finally {
+            DecrementCallCounter();
+        }
+    }
+
+    internal T CallWithPointer<T>(Func<IntPtr, T> func)
+    {   
+        IncrementCallCounter();
+        try {
+            return func(CloneRustArcPtr());
+        }
+        finally {
+            DecrementCallCounter();
+        }
+    }
+
+    
+    /// <summary>
+    /// Attempts counted against the current budget.
+    /// </summary>
+    public uint Attempts() {
+        return CallWithPointer(thisPtr => FfiConverterUInt32.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_method_hwlivereconnect_attempts(thisPtr,  ref _status)
+)));
+    }
+    
+    
+    /// <summary>
+    /// The attempt the last `Reconnect` asked for failed.
+    /// </summary>
+    public HwLiveReconnectAction OnAttemptFailed(ushort? @upgradeStatus, bool @ending) {
+        return CallWithPointer(thisPtr => FfiConverterTypeHwLiveReconnectAction.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_method_hwlivereconnect_on_attempt_failed(thisPtr, FfiConverterOptionalUInt16.INSTANCE.Lower(@upgradeStatus), FfiConverterBoolean.INSTANCE.Lower(@ending), ref _status)
+)));
+    }
+    
+    
+    /// <summary>
+    /// A socket opened at `now_ms`: the first one, or a reconnect that landed.
+    /// </summary>
+    public void OnConnected(ulong @nowMs) {
+        CallWithPointer(thisPtr =>
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_method_hwlivereconnect_on_connected(thisPtr, FfiConverterUInt64.INSTANCE.Lower(@nowMs), ref _status)
+));
+    }
+    
+    
+    
+    /// <summary>
+    /// The socket dropped at `now_ms`. See `lv::LiveReconnect::on_drop`.
+    /// </summary>
+    public HwLiveReconnectAction OnDrop(ulong @nowMs, ushort? @closeCode, ushort? @upgradeStatus, bool @ending) {
+        return CallWithPointer(thisPtr => FfiConverterTypeHwLiveReconnectAction.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_method_hwlivereconnect_on_drop(thisPtr, FfiConverterUInt64.INSTANCE.Lower(@nowMs), FfiConverterOptionalUInt16.INSTANCE.Lower(@closeCode), FfiConverterOptionalUInt16.INSTANCE.Lower(@upgradeStatus), FfiConverterBoolean.INSTANCE.Lower(@ending), ref _status)
+)));
+    }
+    
+    
+    /// <summary>
+    /// The app is ending the session itself.
+    /// </summary>
+    public void OnStop() {
+        CallWithPointer(thisPtr =>
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_method_hwlivereconnect_on_stop(thisPtr,  ref _status)
+));
+    }
+    
+    
+    
+    /// <summary>
+    /// A transcript frame arrived.
+    /// </summary>
+    public void OnTranscript() {
+        CallWithPointer(thisPtr =>
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_method_hwlivereconnect_on_transcript(thisPtr,  ref _status)
+));
+    }
+    
+    
+    
+    /// <summary>
+    /// The current phase.
+    /// </summary>
+    public HwLiveReconnectPhase Phase() {
+        return CallWithPointer(thisPtr => FfiConverterTypeHwLiveReconnectPhase.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_method_hwlivereconnect_phase(thisPtr,  ref _status)
+)));
+    }
+    
+    
+    /// <summary>
+    /// The policy this session runs under.
+    /// </summary>
+    public HwLiveReconnectPolicy Policy() {
+        return CallWithPointer(thisPtr => FfiConverterTypeHwLiveReconnectPolicy.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_method_hwlivereconnect_policy(thisPtr,  ref _status)
+)));
+    }
+    
+    
+    /// <summary>
+    /// Successful reconnects since the last transcript frame.
+    /// </summary>
+    public uint ReconnectsWithoutTranscript() {
+        return CallWithPointer(thisPtr => FfiConverterUInt32.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_method_hwlivereconnect_reconnects_without_transcript(thisPtr,  ref _status)
+)));
+    }
+    
+    
+    /// <summary>
+    /// Start over for a new session.
+    /// </summary>
+    public void Reset() {
+        CallWithPointer(thisPtr =>
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_method_hwlivereconnect_reset(thisPtr,  ref _status)
+));
+    }
+    
+    
+    
+
+    
+}
+class FfiConverterTypeHwLiveReconnect: FfiConverter<HwLiveReconnect, IntPtr> {
+    public static FfiConverterTypeHwLiveReconnect INSTANCE = new FfiConverterTypeHwLiveReconnect();
+
+
+    public override IntPtr Lower(HwLiveReconnect value) {
+        return value.CallWithPointer(thisPtr => thisPtr);
+    }
+
+    public override HwLiveReconnect Lift(IntPtr value) {
+        return new HwLiveReconnect(value);
+    }
+
+    public override HwLiveReconnect Read(BigEndianStream stream) {
+        return Lift(new IntPtr(stream.ReadLong()));
+    }
+
+    public override int AllocationSize(HwLiveReconnect value) {
+        return 8;
+    }
+
+    public override void Write(HwLiveReconnect value, BigEndianStream stream) {
         stream.WriteLong(Lower(value).ToInt64());
     }
 }
@@ -7276,6 +8765,268 @@ class FfiConverterTypeHwBlock: FfiConverterRustBuffer<HwBlock> {
 
 
 /// <summary>
+/// The bounds one attempt sequence runs under. See
+/// [`cloud_attempt_default_policy`].
+/// </summary>
+/// <param name="budget_ms">
+/// Total backoff the sequence may sleep, in ms. `0` = unbounded.
+/// </param>
+/// <param name="max_connection_failures">
+/// Connection-level failures before giving up. `0` = no cap.
+/// </param>
+/// <param name="max_timeout_failures">
+/// Per-attempt timeouts before giving up. `0` = no cap.
+/// </param>
+internal record HwCloudAttemptPolicy (
+    /// <summary>
+    /// Total backoff the sequence may sleep, in ms. `0` = unbounded.
+    /// </summary>
+    ulong @budgetMs, 
+    /// <summary>
+    /// Connection-level failures before giving up. `0` = no cap.
+    /// </summary>
+    uint @maxConnectionFailures, 
+    /// <summary>
+    /// Per-attempt timeouts before giving up. `0` = no cap.
+    /// </summary>
+    uint @maxTimeoutFailures
+) {
+}
+
+class FfiConverterTypeHwCloudAttemptPolicy: FfiConverterRustBuffer<HwCloudAttemptPolicy> {
+    public static FfiConverterTypeHwCloudAttemptPolicy INSTANCE = new FfiConverterTypeHwCloudAttemptPolicy();
+
+    public override HwCloudAttemptPolicy Read(BigEndianStream stream) {
+        return new HwCloudAttemptPolicy(
+            @budgetMs: FfiConverterUInt64.INSTANCE.Read(stream),
+            @maxConnectionFailures: FfiConverterUInt32.INSTANCE.Read(stream),
+            @maxTimeoutFailures: FfiConverterUInt32.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HwCloudAttemptPolicy value) {
+        return 0
+            + FfiConverterUInt64.INSTANCE.AllocationSize(value.@budgetMs)
+            + FfiConverterUInt32.INSTANCE.AllocationSize(value.@maxConnectionFailures)
+            + FfiConverterUInt32.INSTANCE.AllocationSize(value.@maxTimeoutFailures);
+    }
+
+    public override void Write(HwCloudAttemptPolicy value, BigEndianStream stream) {
+            FfiConverterUInt64.INSTANCE.Write(value.@budgetMs, stream);
+            FfiConverterUInt32.INSTANCE.Write(value.@maxConnectionFailures, stream);
+            FfiConverterUInt32.INSTANCE.Write(value.@maxTimeoutFailures, stream);
+    }
+}
+
+
+
+/// <summary>
+/// Where one sequence stands. Start from [`cloud_attempt_initial_state`] and
+/// pass back the state each step returns.
+/// </summary>
+internal record HwCloudAttemptState (
+    uint @attempt, 
+    ulong @sleptMs, 
+    uint @connectionFailures, 
+    uint @timeoutFailures, 
+    bool @recoveryRequested
+) {
+}
+
+class FfiConverterTypeHwCloudAttemptState: FfiConverterRustBuffer<HwCloudAttemptState> {
+    public static FfiConverterTypeHwCloudAttemptState INSTANCE = new FfiConverterTypeHwCloudAttemptState();
+
+    public override HwCloudAttemptState Read(BigEndianStream stream) {
+        return new HwCloudAttemptState(
+            @attempt: FfiConverterUInt32.INSTANCE.Read(stream),
+            @sleptMs: FfiConverterUInt64.INSTANCE.Read(stream),
+            @connectionFailures: FfiConverterUInt32.INSTANCE.Read(stream),
+            @timeoutFailures: FfiConverterUInt32.INSTANCE.Read(stream),
+            @recoveryRequested: FfiConverterBoolean.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HwCloudAttemptState value) {
+        return 0
+            + FfiConverterUInt32.INSTANCE.AllocationSize(value.@attempt)
+            + FfiConverterUInt64.INSTANCE.AllocationSize(value.@sleptMs)
+            + FfiConverterUInt32.INSTANCE.AllocationSize(value.@connectionFailures)
+            + FfiConverterUInt32.INSTANCE.AllocationSize(value.@timeoutFailures)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@recoveryRequested);
+    }
+
+    public override void Write(HwCloudAttemptState value, BigEndianStream stream) {
+            FfiConverterUInt32.INSTANCE.Write(value.@attempt, stream);
+            FfiConverterUInt64.INSTANCE.Write(value.@sleptMs, stream);
+            FfiConverterUInt32.INSTANCE.Write(value.@connectionFailures, stream);
+            FfiConverterUInt32.INSTANCE.Write(value.@timeoutFailures, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@recoveryRequested, stream);
+    }
+}
+
+
+
+/// <summary>
+/// One step's answer: the action, and the state to pass to the next step.
+/// </summary>
+internal record HwCloudAttemptStep (
+    HwCloudAttemptAction @action, 
+    HwCloudAttemptState @state
+) {
+}
+
+class FfiConverterTypeHwCloudAttemptStep: FfiConverterRustBuffer<HwCloudAttemptStep> {
+    public static FfiConverterTypeHwCloudAttemptStep INSTANCE = new FfiConverterTypeHwCloudAttemptStep();
+
+    public override HwCloudAttemptStep Read(BigEndianStream stream) {
+        return new HwCloudAttemptStep(
+            @action: FfiConverterTypeHwCloudAttemptAction.INSTANCE.Read(stream),
+            @state: FfiConverterTypeHwCloudAttemptState.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HwCloudAttemptStep value) {
+        return 0
+            + FfiConverterTypeHwCloudAttemptAction.INSTANCE.AllocationSize(value.@action)
+            + FfiConverterTypeHwCloudAttemptState.INSTANCE.AllocationSize(value.@state);
+    }
+
+    public override void Write(HwCloudAttemptStep value, BigEndianStream stream) {
+            FfiConverterTypeHwCloudAttemptAction.INSTANCE.Write(value.@action, stream);
+            FfiConverterTypeHwCloudAttemptState.INSTANCE.Write(value.@state, stream);
+    }
+}
+
+
+
+/// <summary>
+/// [`cloud_error_map`]'s answer. Mirrors `hw_net::preflight::ErrorMapping`.
+/// </summary>
+/// <param name="retry_after_secs">
+/// Saturated at `i32::MAX`.
+/// </param>
+/// <param name="detail">
+/// The provider's message (bad request / parse); `None` when empty.
+/// </param>
+internal record HwCloudErrorMapping (
+    HwCloudErrorKind @kind, 
+    ushort? @status, 
+    /// <summary>
+    /// Saturated at `i32::MAX`.
+    /// </summary>
+    uint? @retryAfterSecs, 
+    /// <summary>
+    /// The provider's message (bad request / parse); `None` when empty.
+    /// </summary>
+    string? @detail
+) {
+}
+
+class FfiConverterTypeHwCloudErrorMapping: FfiConverterRustBuffer<HwCloudErrorMapping> {
+    public static FfiConverterTypeHwCloudErrorMapping INSTANCE = new FfiConverterTypeHwCloudErrorMapping();
+
+    public override HwCloudErrorMapping Read(BigEndianStream stream) {
+        return new HwCloudErrorMapping(
+            @kind: FfiConverterTypeHwCloudErrorKind.INSTANCE.Read(stream),
+            @status: FfiConverterOptionalUInt16.INSTANCE.Read(stream),
+            @retryAfterSecs: FfiConverterOptionalUInt32.INSTANCE.Read(stream),
+            @detail: FfiConverterOptionalString.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HwCloudErrorMapping value) {
+        return 0
+            + FfiConverterTypeHwCloudErrorKind.INSTANCE.AllocationSize(value.@kind)
+            + FfiConverterOptionalUInt16.INSTANCE.AllocationSize(value.@status)
+            + FfiConverterOptionalUInt32.INSTANCE.AllocationSize(value.@retryAfterSecs)
+            + FfiConverterOptionalString.INSTANCE.AllocationSize(value.@detail);
+    }
+
+    public override void Write(HwCloudErrorMapping value, BigEndianStream stream) {
+            FfiConverterTypeHwCloudErrorKind.INSTANCE.Write(value.@kind, stream);
+            FfiConverterOptionalUInt16.INSTANCE.Write(value.@status, stream);
+            FfiConverterOptionalUInt32.INSTANCE.Write(value.@retryAfterSecs, stream);
+            FfiConverterOptionalString.INSTANCE.Write(value.@detail, stream);
+    }
+}
+
+
+
+/// <summary>
+/// The facts one preflight decides from. `None` / `NotChecked` = not
+/// gathered; it never blocks. Mirrors `hw_net::preflight::Facts`.
+/// </summary>
+/// <param name="provider">
+/// `None` when the app could not parse the mode's stored provider id.
+/// </param>
+/// <param name="account_present">
+/// `None`: this app does not gate on the HyperWhisper account here.
+/// </param>
+/// <param name="provider_ready">
+/// The native provider instance is ready. `None`: not checked.
+/// </param>
+/// <param name="online">
+/// `None`: not checked.
+/// </param>
+internal record HwCloudPreflightFacts (
+    /// <summary>
+    /// `None` when the app could not parse the mode's stored provider id.
+    /// </summary>
+    HwProvider? @provider, 
+    bool @apiKeyPresent, 
+    /// <summary>
+    /// `None`: this app does not gate on the HyperWhisper account here.
+    /// </summary>
+    bool? @accountPresent, 
+    HwCloudPreflightHealth @health, 
+    /// <summary>
+    /// The native provider instance is ready. `None`: not checked.
+    /// </summary>
+    bool? @providerReady, 
+    /// <summary>
+    /// `None`: not checked.
+    /// </summary>
+    bool? @online
+) {
+}
+
+class FfiConverterTypeHwCloudPreflightFacts: FfiConverterRustBuffer<HwCloudPreflightFacts> {
+    public static FfiConverterTypeHwCloudPreflightFacts INSTANCE = new FfiConverterTypeHwCloudPreflightFacts();
+
+    public override HwCloudPreflightFacts Read(BigEndianStream stream) {
+        return new HwCloudPreflightFacts(
+            @provider: FfiConverterOptionalTypeHwProvider.INSTANCE.Read(stream),
+            @apiKeyPresent: FfiConverterBoolean.INSTANCE.Read(stream),
+            @accountPresent: FfiConverterOptionalBoolean.INSTANCE.Read(stream),
+            @health: FfiConverterTypeHwCloudPreflightHealth.INSTANCE.Read(stream),
+            @providerReady: FfiConverterOptionalBoolean.INSTANCE.Read(stream),
+            @online: FfiConverterOptionalBoolean.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HwCloudPreflightFacts value) {
+        return 0
+            + FfiConverterOptionalTypeHwProvider.INSTANCE.AllocationSize(value.@provider)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@apiKeyPresent)
+            + FfiConverterOptionalBoolean.INSTANCE.AllocationSize(value.@accountPresent)
+            + FfiConverterTypeHwCloudPreflightHealth.INSTANCE.AllocationSize(value.@health)
+            + FfiConverterOptionalBoolean.INSTANCE.AllocationSize(value.@providerReady)
+            + FfiConverterOptionalBoolean.INSTANCE.AllocationSize(value.@online);
+    }
+
+    public override void Write(HwCloudPreflightFacts value, BigEndianStream stream) {
+            FfiConverterOptionalTypeHwProvider.INSTANCE.Write(value.@provider, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@apiKeyPresent, stream);
+            FfiConverterOptionalBoolean.INSTANCE.Write(value.@accountPresent, stream);
+            FfiConverterTypeHwCloudPreflightHealth.INSTANCE.Write(value.@health, stream);
+            FfiConverterOptionalBoolean.INSTANCE.Write(value.@providerReady, stream);
+            FfiConverterOptionalBoolean.INSTANCE.Write(value.@online, stream);
+    }
+}
+
+
+
+/// <summary>
 /// What the head must write. Mirrors `hw_modes::DefaultModePlan`.
 /// </summary>
 /// <param name="default_id">
@@ -7726,6 +9477,101 @@ class FfiConverterTypeHwLiveFrame: FfiConverterRustBuffer<HwLiveFrame> {
     public override void Write(HwLiveFrame value, BigEndianStream stream) {
             FfiConverterString.INSTANCE.Write(value.@data, stream);
             FfiConverterBoolean.INSTANCE.Write(value.@binary, stream);
+    }
+}
+
+
+
+/// <summary>
+/// The numbers behind the reconnect decision. Mirrors `lv::LiveReconnectPolicy`.
+/// </summary>
+/// <param name="max_attempts">
+/// Attempts allowed in the current budget.
+/// </param>
+/// <param name="fresh_budget_per_drop">
+/// Every drop starts a fresh budget.
+/// </param>
+/// <param name="stable_reset_ms">
+/// A drop after a connection up at least this long starts a fresh budget.
+/// </param>
+/// <param name="retry_failed_attempt">
+/// A failed attempt may be followed by another while the budget lasts.
+/// </param>
+/// <param name="backoff_base_ms">
+/// The wait before attempt 1.
+/// </param>
+/// <param name="backoff">
+/// How the wait grows.
+/// </param>
+/// <param name="max_reconnects_without_transcript">
+/// Successful reconnects allowed in a row with no transcript frame.
+/// </param>
+internal record HwLiveReconnectPolicy (
+    /// <summary>
+    /// Attempts allowed in the current budget.
+    /// </summary>
+    uint @maxAttempts, 
+    /// <summary>
+    /// Every drop starts a fresh budget.
+    /// </summary>
+    bool @freshBudgetPerDrop, 
+    /// <summary>
+    /// A drop after a connection up at least this long starts a fresh budget.
+    /// </summary>
+    ulong? @stableResetMs, 
+    /// <summary>
+    /// A failed attempt may be followed by another while the budget lasts.
+    /// </summary>
+    bool @retryFailedAttempt, 
+    /// <summary>
+    /// The wait before attempt 1.
+    /// </summary>
+    uint @backoffBaseMs, 
+    /// <summary>
+    /// How the wait grows.
+    /// </summary>
+    HwLiveBackoff @backoff, 
+    /// <summary>
+    /// Successful reconnects allowed in a row with no transcript frame.
+    /// </summary>
+    uint? @maxReconnectsWithoutTranscript
+) {
+}
+
+class FfiConverterTypeHwLiveReconnectPolicy: FfiConverterRustBuffer<HwLiveReconnectPolicy> {
+    public static FfiConverterTypeHwLiveReconnectPolicy INSTANCE = new FfiConverterTypeHwLiveReconnectPolicy();
+
+    public override HwLiveReconnectPolicy Read(BigEndianStream stream) {
+        return new HwLiveReconnectPolicy(
+            @maxAttempts: FfiConverterUInt32.INSTANCE.Read(stream),
+            @freshBudgetPerDrop: FfiConverterBoolean.INSTANCE.Read(stream),
+            @stableResetMs: FfiConverterOptionalUInt64.INSTANCE.Read(stream),
+            @retryFailedAttempt: FfiConverterBoolean.INSTANCE.Read(stream),
+            @backoffBaseMs: FfiConverterUInt32.INSTANCE.Read(stream),
+            @backoff: FfiConverterTypeHwLiveBackoff.INSTANCE.Read(stream),
+            @maxReconnectsWithoutTranscript: FfiConverterOptionalUInt32.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HwLiveReconnectPolicy value) {
+        return 0
+            + FfiConverterUInt32.INSTANCE.AllocationSize(value.@maxAttempts)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@freshBudgetPerDrop)
+            + FfiConverterOptionalUInt64.INSTANCE.AllocationSize(value.@stableResetMs)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@retryFailedAttempt)
+            + FfiConverterUInt32.INSTANCE.AllocationSize(value.@backoffBaseMs)
+            + FfiConverterTypeHwLiveBackoff.INSTANCE.AllocationSize(value.@backoff)
+            + FfiConverterOptionalUInt32.INSTANCE.AllocationSize(value.@maxReconnectsWithoutTranscript);
+    }
+
+    public override void Write(HwLiveReconnectPolicy value, BigEndianStream stream) {
+            FfiConverterUInt32.INSTANCE.Write(value.@maxAttempts, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@freshBudgetPerDrop, stream);
+            FfiConverterOptionalUInt64.INSTANCE.Write(value.@stableResetMs, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@retryFailedAttempt, stream);
+            FfiConverterUInt32.INSTANCE.Write(value.@backoffBaseMs, stream);
+            FfiConverterTypeHwLiveBackoff.INSTANCE.Write(value.@backoff, stream);
+            FfiConverterOptionalUInt32.INSTANCE.Write(value.@maxReconnectsWithoutTranscript, stream);
     }
 }
 
@@ -8216,6 +10062,173 @@ class FfiConverterTypeHwLocalApiTranscriptionFailureParams: FfiConverterRustBuff
 
 
 /// <summary>
+/// A model as one platform downloads it.
+/// </summary>
+/// <param name="total_bytes">
+/// The download size for progress and disk-space checks.
+/// </param>
+/// <param name="total_bytes_exact">
+/// True when `total_bytes` is the exact sum of the pinned file sizes.
+/// </param>
+internal record HwLocalModelDownload (
+    string @id, 
+    HwLocalEngine @engine, 
+    HwLocalLayout @layout, 
+    string @repo, 
+    string @revision, 
+    /// <summary>
+    /// The download size for progress and disk-space checks.
+    /// </summary>
+    ulong @totalBytes, 
+    /// <summary>
+    /// True when `total_bytes` is the exact sum of the pinned file sizes.
+    /// </summary>
+    bool @totalBytesExact, 
+    List<HwLocalModelFile> @files
+) {
+}
+
+class FfiConverterTypeHwLocalModelDownload: FfiConverterRustBuffer<HwLocalModelDownload> {
+    public static FfiConverterTypeHwLocalModelDownload INSTANCE = new FfiConverterTypeHwLocalModelDownload();
+
+    public override HwLocalModelDownload Read(BigEndianStream stream) {
+        return new HwLocalModelDownload(
+            @id: FfiConverterString.INSTANCE.Read(stream),
+            @engine: FfiConverterTypeHwLocalEngine.INSTANCE.Read(stream),
+            @layout: FfiConverterTypeHwLocalLayout.INSTANCE.Read(stream),
+            @repo: FfiConverterString.INSTANCE.Read(stream),
+            @revision: FfiConverterString.INSTANCE.Read(stream),
+            @totalBytes: FfiConverterUInt64.INSTANCE.Read(stream),
+            @totalBytesExact: FfiConverterBoolean.INSTANCE.Read(stream),
+            @files: FfiConverterSequenceTypeHwLocalModelFile.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HwLocalModelDownload value) {
+        return 0
+            + FfiConverterString.INSTANCE.AllocationSize(value.@id)
+            + FfiConverterTypeHwLocalEngine.INSTANCE.AllocationSize(value.@engine)
+            + FfiConverterTypeHwLocalLayout.INSTANCE.AllocationSize(value.@layout)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@repo)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@revision)
+            + FfiConverterUInt64.INSTANCE.AllocationSize(value.@totalBytes)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@totalBytesExact)
+            + FfiConverterSequenceTypeHwLocalModelFile.INSTANCE.AllocationSize(value.@files);
+    }
+
+    public override void Write(HwLocalModelDownload value, BigEndianStream stream) {
+            FfiConverterString.INSTANCE.Write(value.@id, stream);
+            FfiConverterTypeHwLocalEngine.INSTANCE.Write(value.@engine, stream);
+            FfiConverterTypeHwLocalLayout.INSTANCE.Write(value.@layout, stream);
+            FfiConverterString.INSTANCE.Write(value.@repo, stream);
+            FfiConverterString.INSTANCE.Write(value.@revision, stream);
+            FfiConverterUInt64.INSTANCE.Write(value.@totalBytes, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@totalBytesExact, stream);
+            FfiConverterSequenceTypeHwLocalModelFile.INSTANCE.Write(value.@files, stream);
+    }
+}
+
+
+
+/// <summary>
+/// One file a head downloads.
+/// </summary>
+/// <param name="path">
+/// Path inside the repo, and the name the file is stored under.
+/// </param>
+/// <param name="exact_bytes">
+/// The exact size the install check demands, when the platform pins one.
+/// </param>
+/// <param name="sha256">
+/// Lower-case hex SHA-256, when the platform verifies one.
+/// </param>
+internal record HwLocalModelFile (
+    /// <summary>
+    /// Path inside the repo, and the name the file is stored under.
+    /// </summary>
+    string @path, 
+    string @url, 
+    /// <summary>
+    /// The exact size the install check demands, when the platform pins one.
+    /// </summary>
+    ulong? @exactBytes, 
+    /// <summary>
+    /// Lower-case hex SHA-256, when the platform verifies one.
+    /// </summary>
+    string? @sha256
+) {
+}
+
+class FfiConverterTypeHwLocalModelFile: FfiConverterRustBuffer<HwLocalModelFile> {
+    public static FfiConverterTypeHwLocalModelFile INSTANCE = new FfiConverterTypeHwLocalModelFile();
+
+    public override HwLocalModelFile Read(BigEndianStream stream) {
+        return new HwLocalModelFile(
+            @path: FfiConverterString.INSTANCE.Read(stream),
+            @url: FfiConverterString.INSTANCE.Read(stream),
+            @exactBytes: FfiConverterOptionalUInt64.INSTANCE.Read(stream),
+            @sha256: FfiConverterOptionalString.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HwLocalModelFile value) {
+        return 0
+            + FfiConverterString.INSTANCE.AllocationSize(value.@path)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@url)
+            + FfiConverterOptionalUInt64.INSTANCE.AllocationSize(value.@exactBytes)
+            + FfiConverterOptionalString.INSTANCE.AllocationSize(value.@sha256);
+    }
+
+    public override void Write(HwLocalModelFile value, BigEndianStream stream) {
+            FfiConverterString.INSTANCE.Write(value.@path, stream);
+            FfiConverterString.INSTANCE.Write(value.@url, stream);
+            FfiConverterOptionalUInt64.INSTANCE.Write(value.@exactBytes, stream);
+            FfiConverterOptionalString.INSTANCE.Write(value.@sha256, stream);
+    }
+}
+
+
+
+/// <summary>
+/// The silent-mic rule's whole state. Mirrors `MicSilenceState`.
+/// </summary>
+/// <param name="warning">
+/// Whether the warning should be on screen now.
+/// </param>
+internal record HwMicSilenceState (
+    HwMicSilencePhase @phase, 
+    /// <summary>
+    /// Whether the warning should be on screen now.
+    /// </summary>
+    bool @warning
+) {
+}
+
+class FfiConverterTypeHwMicSilenceState: FfiConverterRustBuffer<HwMicSilenceState> {
+    public static FfiConverterTypeHwMicSilenceState INSTANCE = new FfiConverterTypeHwMicSilenceState();
+
+    public override HwMicSilenceState Read(BigEndianStream stream) {
+        return new HwMicSilenceState(
+            @phase: FfiConverterTypeHwMicSilencePhase.INSTANCE.Read(stream),
+            @warning: FfiConverterBoolean.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HwMicSilenceState value) {
+        return 0
+            + FfiConverterTypeHwMicSilencePhase.INSTANCE.AllocationSize(value.@phase)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@warning);
+    }
+
+    public override void Write(HwMicSilenceState value, BigEndianStream stream) {
+            FfiConverterTypeHwMicSilencePhase.INSTANCE.Write(value.@phase, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@warning, stream);
+    }
+}
+
+
+
+/// <summary>
 /// One mode, projected down to the three columns the invariant reads. Mirrors
 /// `hw_modes::ModeFlags`.
 /// </summary>
@@ -8570,6 +10583,71 @@ class FfiConverterTypeHwPhoneticMatch: FfiConverterRustBuffer<HwPhoneticMatch> {
     public override void Write(HwPhoneticMatch value, BigEndianStream stream) {
             FfiConverterString.INSTANCE.Write(value.@token, stream);
             FfiConverterString.INSTANCE.Write(value.@replacement, stream);
+    }
+}
+
+
+
+/// <summary>
+/// One post-processing model picker row, as the asking head shows it.
+/// </summary>
+/// <param name="provider">
+/// The macOS `PostProcessingProvider` raw value (`openai`, `local_llm`, ...).
+/// </param>
+/// <param name="id">
+/// The model id sent to the provider API.
+/// </param>
+/// <param name="description">
+/// The head's description text, or (when `description_is_localization_key`)
+/// a macOS `Localizable.strings` key. Empty on Linux.
+/// </param>
+internal record HwPpModelRow (
+    /// <summary>
+    /// The macOS `PostProcessingProvider` raw value (`openai`, `local_llm`, ...).
+    /// </summary>
+    string @provider, 
+    /// <summary>
+    /// The model id sent to the provider API.
+    /// </summary>
+    string @id, 
+    string @displayName, 
+    /// <summary>
+    /// The head's description text, or (when `description_is_localization_key`)
+    /// a macOS `Localizable.strings` key. Empty on Linux.
+    /// </summary>
+    string @description, 
+    bool @descriptionIsLocalizationKey
+) {
+}
+
+class FfiConverterTypeHwPpModelRow: FfiConverterRustBuffer<HwPpModelRow> {
+    public static FfiConverterTypeHwPpModelRow INSTANCE = new FfiConverterTypeHwPpModelRow();
+
+    public override HwPpModelRow Read(BigEndianStream stream) {
+        return new HwPpModelRow(
+            @provider: FfiConverterString.INSTANCE.Read(stream),
+            @id: FfiConverterString.INSTANCE.Read(stream),
+            @displayName: FfiConverterString.INSTANCE.Read(stream),
+            @description: FfiConverterString.INSTANCE.Read(stream),
+            @descriptionIsLocalizationKey: FfiConverterBoolean.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HwPpModelRow value) {
+        return 0
+            + FfiConverterString.INSTANCE.AllocationSize(value.@provider)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@id)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@displayName)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@description)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@descriptionIsLocalizationKey);
+    }
+
+    public override void Write(HwPpModelRow value, BigEndianStream stream) {
+            FfiConverterString.INSTANCE.Write(value.@provider, stream);
+            FfiConverterString.INSTANCE.Write(value.@id, stream);
+            FfiConverterString.INSTANCE.Write(value.@displayName, stream);
+            FfiConverterString.INSTANCE.Write(value.@description, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@descriptionIsLocalizationKey, stream);
     }
 }
 
@@ -8933,6 +11011,40 @@ class FfiConverterTypeHwPttTransition: FfiConverterRustBuffer<HwPttTransition> {
 
 
 /// <summary>
+/// One of the user's own directories and the token it becomes
+/// (`%USERPROFILE%`, `$HOME`, `$XDG_DATA_HOME`, …).
+/// </summary>
+internal record HwRedactionDirectory (
+    string @path, 
+    string @token
+) {
+}
+
+class FfiConverterTypeHwRedactionDirectory: FfiConverterRustBuffer<HwRedactionDirectory> {
+    public static FfiConverterTypeHwRedactionDirectory INSTANCE = new FfiConverterTypeHwRedactionDirectory();
+
+    public override HwRedactionDirectory Read(BigEndianStream stream) {
+        return new HwRedactionDirectory(
+            @path: FfiConverterString.INSTANCE.Read(stream),
+            @token: FfiConverterString.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HwRedactionDirectory value) {
+        return 0
+            + FfiConverterString.INSTANCE.AllocationSize(value.@path)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@token);
+    }
+
+    public override void Write(HwRedactionDirectory value, BigEndianStream stream) {
+            FfiConverterString.INSTANCE.Write(value.@path, stream);
+            FfiConverterString.INSTANCE.Write(value.@token, stream);
+    }
+}
+
+
+
+/// <summary>
 /// A release note as the update cards render it. Mirrors
 /// `hw_releasenotes::ReleaseNote`.
 /// </summary>
@@ -8967,6 +11079,63 @@ class FfiConverterTypeHwReleaseNote: FfiConverterRustBuffer<HwReleaseNote> {
     public override void Write(HwReleaseNote value, BigEndianStream stream) {
             FfiConverterOptionalTypeHwBlock.INSTANCE.Write(value.@title, stream);
             FfiConverterSequenceTypeHwBlock.INSTANCE.Write(value.@bullets, stream);
+    }
+}
+
+
+
+/// <summary>
+/// One read of the auto-delete setting.
+/// </summary>
+/// <param name="enabled">
+/// Whether auto-delete is on.
+/// </param>
+/// <param name="unit">
+/// The unit of `value`.
+/// </param>
+/// <param name="value">
+/// How many units a transcript is kept. Below 1 means no cleanup; above
+/// 100 years counts as 100 years.
+/// </param>
+internal record HwRetentionPolicy (
+    /// <summary>
+    /// Whether auto-delete is on.
+    /// </summary>
+    bool @enabled, 
+    /// <summary>
+    /// The unit of `value`.
+    /// </summary>
+    HwRetentionUnit @unit, 
+    /// <summary>
+    /// How many units a transcript is kept. Below 1 means no cleanup; above
+    /// 100 years counts as 100 years.
+    /// </summary>
+    long @value
+) {
+}
+
+class FfiConverterTypeHwRetentionPolicy: FfiConverterRustBuffer<HwRetentionPolicy> {
+    public static FfiConverterTypeHwRetentionPolicy INSTANCE = new FfiConverterTypeHwRetentionPolicy();
+
+    public override HwRetentionPolicy Read(BigEndianStream stream) {
+        return new HwRetentionPolicy(
+            @enabled: FfiConverterBoolean.INSTANCE.Read(stream),
+            @unit: FfiConverterTypeHwRetentionUnit.INSTANCE.Read(stream),
+            @value: FfiConverterInt64.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HwRetentionPolicy value) {
+        return 0
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@enabled)
+            + FfiConverterTypeHwRetentionUnit.INSTANCE.AllocationSize(value.@unit)
+            + FfiConverterInt64.INSTANCE.AllocationSize(value.@value);
+    }
+
+    public override void Write(HwRetentionPolicy value, BigEndianStream stream) {
+            FfiConverterBoolean.INSTANCE.Write(value.@enabled, stream);
+            FfiConverterTypeHwRetentionUnit.INSTANCE.Write(value.@unit, stream);
+            FfiConverterInt64.INSTANCE.Write(value.@value, stream);
     }
 }
 
@@ -9017,6 +11186,491 @@ class FfiConverterTypeHwRun: FfiConverterRustBuffer<HwRun> {
             FfiConverterBoolean.INSTANCE.Write(value.@bold, stream);
             FfiConverterBoolean.INSTANCE.Write(value.@italic, stream);
             FfiConverterOptionalString.INSTANCE.Write(value.@link, stream);
+    }
+}
+
+
+
+/// <summary>
+/// A value a platform's reader accepts from its store beyond its own spelling
+/// (`hw_settings::ReadAlias`).
+/// </summary>
+internal record HwSettingReadAlias (
+    HwSettingPlatform @platform, 
+    string @stored, 
+    string @canonical
+) {
+}
+
+class FfiConverterTypeHwSettingReadAlias: FfiConverterRustBuffer<HwSettingReadAlias> {
+    public static FfiConverterTypeHwSettingReadAlias INSTANCE = new FfiConverterTypeHwSettingReadAlias();
+
+    public override HwSettingReadAlias Read(BigEndianStream stream) {
+        return new HwSettingReadAlias(
+            @platform: FfiConverterTypeHwSettingPlatform.INSTANCE.Read(stream),
+            @stored: FfiConverterString.INSTANCE.Read(stream),
+            @canonical: FfiConverterString.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HwSettingReadAlias value) {
+        return 0
+            + FfiConverterTypeHwSettingPlatform.INSTANCE.AllocationSize(value.@platform)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@stored)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@canonical);
+    }
+
+    public override void Write(HwSettingReadAlias value, BigEndianStream stream) {
+            FfiConverterTypeHwSettingPlatform.INSTANCE.Write(value.@platform, stream);
+            FfiConverterString.INSTANCE.Write(value.@stored, stream);
+            FfiConverterString.INSTANCE.Write(value.@canonical, stream);
+    }
+}
+
+
+
+/// <summary>
+/// One row of the settings registry (`hw_settings::SettingSpec`).
+/// </summary>
+/// <param name="group">
+/// `hw_settings::SettingGroup::as_str`: `general`, `shortcuts`, ...
+/// </param>
+/// <param name="int_enum_platforms">
+/// Platforms that store this enum as its integer (Windows `ThemeMode`).
+/// </param>
+/// <param name="case_insensitive_read_platforms">
+/// Platforms whose reader ignores case when it reads an enum value.
+/// </param>
+/// <param name="trimmed_read_platforms">
+/// Platforms whose reader trims an enum value before matching it.
+/// </param>
+/// <param name="null_as_false_platforms">
+/// Platforms that store "not set" as `false` (a cleared macOS shortcut).
+/// </param>
+internal record HwSettingSpec (
+    string @key, 
+    /// <summary>
+    /// `hw_settings::SettingGroup::as_str`: `general`, `shortcuts`, ...
+    /// </summary>
+    string @group, 
+    HwSettingType @kind, 
+    HwSettingAccess @access, 
+    bool @nullable, 
+    double? @min, 
+    double? @max, 
+    List<HwSettingSpelling> @allowed, 
+    /// <summary>
+    /// Platforms that store this enum as its integer (Windows `ThemeMode`).
+    /// </summary>
+    List<HwSettingPlatform> @intEnumPlatforms, 
+    /// <summary>
+    /// Platforms whose reader ignores case when it reads an enum value.
+    /// </summary>
+    List<HwSettingPlatform> @caseInsensitiveReadPlatforms, 
+    /// <summary>
+    /// Platforms whose reader trims an enum value before matching it.
+    /// </summary>
+    List<HwSettingPlatform> @trimmedReadPlatforms, 
+    List<HwSettingReadAlias> @readAliases, 
+    /// <summary>
+    /// Platforms that store "not set" as `false` (a cleared macOS shortcut).
+    /// </summary>
+    List<HwSettingPlatform> @nullAsFalsePlatforms, 
+    string? @macosKey, 
+    string? @windowsKey, 
+    string? @linuxKey, 
+    HwSettingValue? @macosDefault, 
+    HwSettingValue? @windowsDefault, 
+    HwSettingValue? @linuxDefault, 
+    string? @backupCategory, 
+    string? @backupKey, 
+    bool @defaultDrift, 
+    bool @spellingDrift, 
+    string @note
+) {
+}
+
+class FfiConverterTypeHwSettingSpec: FfiConverterRustBuffer<HwSettingSpec> {
+    public static FfiConverterTypeHwSettingSpec INSTANCE = new FfiConverterTypeHwSettingSpec();
+
+    public override HwSettingSpec Read(BigEndianStream stream) {
+        return new HwSettingSpec(
+            @key: FfiConverterString.INSTANCE.Read(stream),
+            @group: FfiConverterString.INSTANCE.Read(stream),
+            @kind: FfiConverterTypeHwSettingType.INSTANCE.Read(stream),
+            @access: FfiConverterTypeHwSettingAccess.INSTANCE.Read(stream),
+            @nullable: FfiConverterBoolean.INSTANCE.Read(stream),
+            @min: FfiConverterOptionalDouble.INSTANCE.Read(stream),
+            @max: FfiConverterOptionalDouble.INSTANCE.Read(stream),
+            @allowed: FfiConverterSequenceTypeHwSettingSpelling.INSTANCE.Read(stream),
+            @intEnumPlatforms: FfiConverterSequenceTypeHwSettingPlatform.INSTANCE.Read(stream),
+            @caseInsensitiveReadPlatforms: FfiConverterSequenceTypeHwSettingPlatform.INSTANCE.Read(stream),
+            @trimmedReadPlatforms: FfiConverterSequenceTypeHwSettingPlatform.INSTANCE.Read(stream),
+            @readAliases: FfiConverterSequenceTypeHwSettingReadAlias.INSTANCE.Read(stream),
+            @nullAsFalsePlatforms: FfiConverterSequenceTypeHwSettingPlatform.INSTANCE.Read(stream),
+            @macosKey: FfiConverterOptionalString.INSTANCE.Read(stream),
+            @windowsKey: FfiConverterOptionalString.INSTANCE.Read(stream),
+            @linuxKey: FfiConverterOptionalString.INSTANCE.Read(stream),
+            @macosDefault: FfiConverterOptionalTypeHwSettingValue.INSTANCE.Read(stream),
+            @windowsDefault: FfiConverterOptionalTypeHwSettingValue.INSTANCE.Read(stream),
+            @linuxDefault: FfiConverterOptionalTypeHwSettingValue.INSTANCE.Read(stream),
+            @backupCategory: FfiConverterOptionalString.INSTANCE.Read(stream),
+            @backupKey: FfiConverterOptionalString.INSTANCE.Read(stream),
+            @defaultDrift: FfiConverterBoolean.INSTANCE.Read(stream),
+            @spellingDrift: FfiConverterBoolean.INSTANCE.Read(stream),
+            @note: FfiConverterString.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HwSettingSpec value) {
+        return 0
+            + FfiConverterString.INSTANCE.AllocationSize(value.@key)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@group)
+            + FfiConverterTypeHwSettingType.INSTANCE.AllocationSize(value.@kind)
+            + FfiConverterTypeHwSettingAccess.INSTANCE.AllocationSize(value.@access)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@nullable)
+            + FfiConverterOptionalDouble.INSTANCE.AllocationSize(value.@min)
+            + FfiConverterOptionalDouble.INSTANCE.AllocationSize(value.@max)
+            + FfiConverterSequenceTypeHwSettingSpelling.INSTANCE.AllocationSize(value.@allowed)
+            + FfiConverterSequenceTypeHwSettingPlatform.INSTANCE.AllocationSize(value.@intEnumPlatforms)
+            + FfiConverterSequenceTypeHwSettingPlatform.INSTANCE.AllocationSize(value.@caseInsensitiveReadPlatforms)
+            + FfiConverterSequenceTypeHwSettingPlatform.INSTANCE.AllocationSize(value.@trimmedReadPlatforms)
+            + FfiConverterSequenceTypeHwSettingReadAlias.INSTANCE.AllocationSize(value.@readAliases)
+            + FfiConverterSequenceTypeHwSettingPlatform.INSTANCE.AllocationSize(value.@nullAsFalsePlatforms)
+            + FfiConverterOptionalString.INSTANCE.AllocationSize(value.@macosKey)
+            + FfiConverterOptionalString.INSTANCE.AllocationSize(value.@windowsKey)
+            + FfiConverterOptionalString.INSTANCE.AllocationSize(value.@linuxKey)
+            + FfiConverterOptionalTypeHwSettingValue.INSTANCE.AllocationSize(value.@macosDefault)
+            + FfiConverterOptionalTypeHwSettingValue.INSTANCE.AllocationSize(value.@windowsDefault)
+            + FfiConverterOptionalTypeHwSettingValue.INSTANCE.AllocationSize(value.@linuxDefault)
+            + FfiConverterOptionalString.INSTANCE.AllocationSize(value.@backupCategory)
+            + FfiConverterOptionalString.INSTANCE.AllocationSize(value.@backupKey)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@defaultDrift)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@spellingDrift)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@note);
+    }
+
+    public override void Write(HwSettingSpec value, BigEndianStream stream) {
+            FfiConverterString.INSTANCE.Write(value.@key, stream);
+            FfiConverterString.INSTANCE.Write(value.@group, stream);
+            FfiConverterTypeHwSettingType.INSTANCE.Write(value.@kind, stream);
+            FfiConverterTypeHwSettingAccess.INSTANCE.Write(value.@access, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@nullable, stream);
+            FfiConverterOptionalDouble.INSTANCE.Write(value.@min, stream);
+            FfiConverterOptionalDouble.INSTANCE.Write(value.@max, stream);
+            FfiConverterSequenceTypeHwSettingSpelling.INSTANCE.Write(value.@allowed, stream);
+            FfiConverterSequenceTypeHwSettingPlatform.INSTANCE.Write(value.@intEnumPlatforms, stream);
+            FfiConverterSequenceTypeHwSettingPlatform.INSTANCE.Write(value.@caseInsensitiveReadPlatforms, stream);
+            FfiConverterSequenceTypeHwSettingPlatform.INSTANCE.Write(value.@trimmedReadPlatforms, stream);
+            FfiConverterSequenceTypeHwSettingReadAlias.INSTANCE.Write(value.@readAliases, stream);
+            FfiConverterSequenceTypeHwSettingPlatform.INSTANCE.Write(value.@nullAsFalsePlatforms, stream);
+            FfiConverterOptionalString.INSTANCE.Write(value.@macosKey, stream);
+            FfiConverterOptionalString.INSTANCE.Write(value.@windowsKey, stream);
+            FfiConverterOptionalString.INSTANCE.Write(value.@linuxKey, stream);
+            FfiConverterOptionalTypeHwSettingValue.INSTANCE.Write(value.@macosDefault, stream);
+            FfiConverterOptionalTypeHwSettingValue.INSTANCE.Write(value.@windowsDefault, stream);
+            FfiConverterOptionalTypeHwSettingValue.INSTANCE.Write(value.@linuxDefault, stream);
+            FfiConverterOptionalString.INSTANCE.Write(value.@backupCategory, stream);
+            FfiConverterOptionalString.INSTANCE.Write(value.@backupKey, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@defaultDrift, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@spellingDrift, stream);
+            FfiConverterString.INSTANCE.Write(value.@note, stream);
+    }
+}
+
+
+
+/// <summary>
+/// One value of an enum setting and each platform's spelling of it. `None`
+/// means the platform does not offer the value.
+/// </summary>
+internal record HwSettingSpelling (
+    string @canonical, 
+    string? @macos, 
+    string? @windows, 
+    string? @linux
+) {
+}
+
+class FfiConverterTypeHwSettingSpelling: FfiConverterRustBuffer<HwSettingSpelling> {
+    public static FfiConverterTypeHwSettingSpelling INSTANCE = new FfiConverterTypeHwSettingSpelling();
+
+    public override HwSettingSpelling Read(BigEndianStream stream) {
+        return new HwSettingSpelling(
+            @canonical: FfiConverterString.INSTANCE.Read(stream),
+            @macos: FfiConverterOptionalString.INSTANCE.Read(stream),
+            @windows: FfiConverterOptionalString.INSTANCE.Read(stream),
+            @linux: FfiConverterOptionalString.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HwSettingSpelling value) {
+        return 0
+            + FfiConverterString.INSTANCE.AllocationSize(value.@canonical)
+            + FfiConverterOptionalString.INSTANCE.AllocationSize(value.@macos)
+            + FfiConverterOptionalString.INSTANCE.AllocationSize(value.@windows)
+            + FfiConverterOptionalString.INSTANCE.AllocationSize(value.@linux);
+    }
+
+    public override void Write(HwSettingSpelling value, BigEndianStream stream) {
+            FfiConverterString.INSTANCE.Write(value.@canonical, stream);
+            FfiConverterOptionalString.INSTANCE.Write(value.@macos, stream);
+            FfiConverterOptionalString.INSTANCE.Write(value.@windows, stream);
+            FfiConverterOptionalString.INSTANCE.Write(value.@linux, stream);
+    }
+}
+
+
+
+/// <summary>
+/// Something worth logging that did not stop a load or save.
+/// </summary>
+/// <param name="key">
+/// The native key, or "" for the file as a whole.
+/// </param>
+internal record HwSettingsDocumentIssue (
+    /// <summary>
+    /// The native key, or "" for the file as a whole.
+    /// </summary>
+    string @key, 
+    string @message
+) {
+}
+
+class FfiConverterTypeHwSettingsDocumentIssue: FfiConverterRustBuffer<HwSettingsDocumentIssue> {
+    public static FfiConverterTypeHwSettingsDocumentIssue INSTANCE = new FfiConverterTypeHwSettingsDocumentIssue();
+
+    public override HwSettingsDocumentIssue Read(BigEndianStream stream) {
+        return new HwSettingsDocumentIssue(
+            @key: FfiConverterString.INSTANCE.Read(stream),
+            @message: FfiConverterString.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HwSettingsDocumentIssue value) {
+        return 0
+            + FfiConverterString.INSTANCE.AllocationSize(value.@key)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@message);
+    }
+
+    public override void Write(HwSettingsDocumentIssue value, BigEndianStream stream) {
+            FfiConverterString.INSTANCE.Write(value.@key, stream);
+            FfiConverterString.INSTANCE.Write(value.@message, stream);
+    }
+}
+
+
+
+/// <summary>
+/// The answer of [`settings_storage_load`].
+/// </summary>
+/// <param name="native_json">
+/// The settings as a JSON object in the platform's own native shape
+/// (Windows `SettingsData`, the Linux `PortableSettingsService` map).
+/// </param>
+/// <param name="document_json">
+/// The canonical document, as JSON text.
+/// </param>
+/// <param name="write_canonical">
+/// Write `document_json` to the canonical document file.
+/// </param>
+/// <param name="rewrite_legacy">
+/// The legacy file is missing or damaged: save normally (legacy file,
+/// then the document from [`settings_storage_save`]) so an older build
+/// finds the settings.
+/// </param>
+internal record HwSettingsStorageLoad (
+    HwSettingsLoadSource @source, 
+    /// <summary>
+    /// The settings as a JSON object in the platform's own native shape
+    /// (Windows `SettingsData`, the Linux `PortableSettingsService` map).
+    /// </summary>
+    string @nativeJson, 
+    /// <summary>
+    /// The canonical document, as JSON text.
+    /// </summary>
+    string @documentJson, 
+    /// <summary>
+    /// Write `document_json` to the canonical document file.
+    /// </summary>
+    bool @writeCanonical, 
+    /// <summary>
+    /// The legacy file is missing or damaged: save normally (legacy file,
+    /// then the document from [`settings_storage_save`]) so an older build
+    /// finds the settings.
+    /// </summary>
+    bool @rewriteLegacy, 
+    List<HwSettingsDocumentIssue> @issues
+) {
+}
+
+class FfiConverterTypeHwSettingsStorageLoad: FfiConverterRustBuffer<HwSettingsStorageLoad> {
+    public static FfiConverterTypeHwSettingsStorageLoad INSTANCE = new FfiConverterTypeHwSettingsStorageLoad();
+
+    public override HwSettingsStorageLoad Read(BigEndianStream stream) {
+        return new HwSettingsStorageLoad(
+            @source: FfiConverterTypeHwSettingsLoadSource.INSTANCE.Read(stream),
+            @nativeJson: FfiConverterString.INSTANCE.Read(stream),
+            @documentJson: FfiConverterString.INSTANCE.Read(stream),
+            @writeCanonical: FfiConverterBoolean.INSTANCE.Read(stream),
+            @rewriteLegacy: FfiConverterBoolean.INSTANCE.Read(stream),
+            @issues: FfiConverterSequenceTypeHwSettingsDocumentIssue.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HwSettingsStorageLoad value) {
+        return 0
+            + FfiConverterTypeHwSettingsLoadSource.INSTANCE.AllocationSize(value.@source)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@nativeJson)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@documentJson)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@writeCanonical)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@rewriteLegacy)
+            + FfiConverterSequenceTypeHwSettingsDocumentIssue.INSTANCE.AllocationSize(value.@issues);
+    }
+
+    public override void Write(HwSettingsStorageLoad value, BigEndianStream stream) {
+            FfiConverterTypeHwSettingsLoadSource.INSTANCE.Write(value.@source, stream);
+            FfiConverterString.INSTANCE.Write(value.@nativeJson, stream);
+            FfiConverterString.INSTANCE.Write(value.@documentJson, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@writeCanonical, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@rewriteLegacy, stream);
+            FfiConverterSequenceTypeHwSettingsDocumentIssue.INSTANCE.Write(value.@issues, stream);
+    }
+}
+
+
+
+/// <summary>
+/// The answer of [`settings_storage_save`].
+/// </summary>
+/// <param name="document_json">
+/// The canonical document to write, as JSON text.
+/// </param>
+internal record HwSettingsStorageSave (
+    /// <summary>
+    /// The canonical document to write, as JSON text.
+    /// </summary>
+    string @documentJson, 
+    List<HwSettingsDocumentIssue> @issues
+) {
+}
+
+class FfiConverterTypeHwSettingsStorageSave: FfiConverterRustBuffer<HwSettingsStorageSave> {
+    public static FfiConverterTypeHwSettingsStorageSave INSTANCE = new FfiConverterTypeHwSettingsStorageSave();
+
+    public override HwSettingsStorageSave Read(BigEndianStream stream) {
+        return new HwSettingsStorageSave(
+            @documentJson: FfiConverterString.INSTANCE.Read(stream),
+            @issues: FfiConverterSequenceTypeHwSettingsDocumentIssue.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HwSettingsStorageSave value) {
+        return 0
+            + FfiConverterString.INSTANCE.AllocationSize(value.@documentJson)
+            + FfiConverterSequenceTypeHwSettingsDocumentIssue.INSTANCE.AllocationSize(value.@issues);
+    }
+
+    public override void Write(HwSettingsStorageSave value, BigEndianStream stream) {
+            FfiConverterString.INSTANCE.Write(value.@documentJson, stream);
+            FfiConverterSequenceTypeHwSettingsDocumentIssue.INSTANCE.Write(value.@issues, stream);
+    }
+}
+
+
+
+/// <summary>
+/// One action's saved combo, in the page's order. Mirrors `ShortcutBinding`.
+/// </summary>
+/// <param name="action">
+/// The head's own identifier for the action.
+/// </param>
+/// <param name="chord">
+/// The saved combo, or none.
+/// </param>
+internal record HwShortcutBinding (
+    /// <summary>
+    /// The head's own identifier for the action.
+    /// </summary>
+    string @action, 
+    /// <summary>
+    /// The saved combo, or none.
+    /// </summary>
+    HwShortcutChord? @chord
+) {
+}
+
+class FfiConverterTypeHwShortcutBinding: FfiConverterRustBuffer<HwShortcutBinding> {
+    public static FfiConverterTypeHwShortcutBinding INSTANCE = new FfiConverterTypeHwShortcutBinding();
+
+    public override HwShortcutBinding Read(BigEndianStream stream) {
+        return new HwShortcutBinding(
+            @action: FfiConverterString.INSTANCE.Read(stream),
+            @chord: FfiConverterOptionalTypeHwShortcutChord.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HwShortcutBinding value) {
+        return 0
+            + FfiConverterString.INSTANCE.AllocationSize(value.@action)
+            + FfiConverterOptionalTypeHwShortcutChord.INSTANCE.AllocationSize(value.@chord);
+    }
+
+    public override void Write(HwShortcutBinding value, BigEndianStream stream) {
+            FfiConverterString.INSTANCE.Write(value.@action, stream);
+            FfiConverterOptionalTypeHwShortcutChord.INSTANCE.Write(value.@chord, stream);
+    }
+}
+
+
+
+/// <summary>
+/// One chord. Mirrors `ShortcutChord`. `key` is the head's own key name, with
+/// `Escape`, `Tab` and `F1`..`F24` spelled that way; empty for no key.
+/// </summary>
+/// <param name="meta">
+/// Win on Windows, Super on Linux, Command on macOS.
+/// </param>
+internal record HwShortcutChord (
+    bool @ctrl, 
+    bool @alt, 
+    bool @shift, 
+    /// <summary>
+    /// Win on Windows, Super on Linux, Command on macOS.
+    /// </summary>
+    bool @meta, 
+    string @key
+) {
+}
+
+class FfiConverterTypeHwShortcutChord: FfiConverterRustBuffer<HwShortcutChord> {
+    public static FfiConverterTypeHwShortcutChord INSTANCE = new FfiConverterTypeHwShortcutChord();
+
+    public override HwShortcutChord Read(BigEndianStream stream) {
+        return new HwShortcutChord(
+            @ctrl: FfiConverterBoolean.INSTANCE.Read(stream),
+            @alt: FfiConverterBoolean.INSTANCE.Read(stream),
+            @shift: FfiConverterBoolean.INSTANCE.Read(stream),
+            @meta: FfiConverterBoolean.INSTANCE.Read(stream),
+            @key: FfiConverterString.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HwShortcutChord value) {
+        return 0
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@ctrl)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@alt)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@shift)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@meta)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@key);
+    }
+
+    public override void Write(HwShortcutChord value, BigEndianStream stream) {
+            FfiConverterBoolean.INSTANCE.Write(value.@ctrl, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@alt, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@shift, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@meta, stream);
+            FfiConverterString.INSTANCE.Write(value.@key, stream);
     }
 }
 
@@ -9304,6 +11958,44 @@ class FfiConverterTypeHwTranscript: FfiConverterRustBuffer<HwTranscript> {
 
 
 /// <summary>
+/// The signed-in user's identifiers. A blank `user_name` means no
+/// account-name rule.
+/// </summary>
+internal record HwUserIdentifiers (
+    List<HwRedactionDirectory> @directories, 
+    string? @userName, 
+    string @userToken
+) {
+}
+
+class FfiConverterTypeHwUserIdentifiers: FfiConverterRustBuffer<HwUserIdentifiers> {
+    public static FfiConverterTypeHwUserIdentifiers INSTANCE = new FfiConverterTypeHwUserIdentifiers();
+
+    public override HwUserIdentifiers Read(BigEndianStream stream) {
+        return new HwUserIdentifiers(
+            @directories: FfiConverterSequenceTypeHwRedactionDirectory.INSTANCE.Read(stream),
+            @userName: FfiConverterOptionalString.INSTANCE.Read(stream),
+            @userToken: FfiConverterString.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HwUserIdentifiers value) {
+        return 0
+            + FfiConverterSequenceTypeHwRedactionDirectory.INSTANCE.AllocationSize(value.@directories)
+            + FfiConverterOptionalString.INSTANCE.AllocationSize(value.@userName)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@userToken);
+    }
+
+    public override void Write(HwUserIdentifiers value, BigEndianStream stream) {
+            FfiConverterSequenceTypeHwRedactionDirectory.INSTANCE.Write(value.@directories, stream);
+            FfiConverterOptionalString.INSTANCE.Write(value.@userName, stream);
+            FfiConverterString.INSTANCE.Write(value.@userToken, stream);
+    }
+}
+
+
+
+/// <summary>
 /// One structural validation failure. Mirrors `hw_backup::ValidationError`.
 /// </summary>
 internal record HwValidationError (
@@ -9370,6 +12062,73 @@ class FfiConverterTypeHwVocabularyEntry: FfiConverterRustBuffer<HwVocabularyEntr
     public override void Write(HwVocabularyEntry value, BigEndianStream stream) {
             FfiConverterString.INSTANCE.Write(value.@word, stream);
             FfiConverterOptionalString.INSTANCE.Write(value.@replacement, stream);
+    }
+}
+
+
+
+/// <summary>
+/// One vocabulary term as a transfer file holds it. `None` means no replacement.
+/// </summary>
+internal record HwVocabularyTransferEntry (
+    string @word, 
+    string? @replacement
+) {
+}
+
+class FfiConverterTypeHwVocabularyTransferEntry: FfiConverterRustBuffer<HwVocabularyTransferEntry> {
+    public static FfiConverterTypeHwVocabularyTransferEntry INSTANCE = new FfiConverterTypeHwVocabularyTransferEntry();
+
+    public override HwVocabularyTransferEntry Read(BigEndianStream stream) {
+        return new HwVocabularyTransferEntry(
+            @word: FfiConverterString.INSTANCE.Read(stream),
+            @replacement: FfiConverterOptionalString.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HwVocabularyTransferEntry value) {
+        return 0
+            + FfiConverterString.INSTANCE.AllocationSize(value.@word)
+            + FfiConverterOptionalString.INSTANCE.AllocationSize(value.@replacement);
+    }
+
+    public override void Write(HwVocabularyTransferEntry value, BigEndianStream stream) {
+            FfiConverterString.INSTANCE.Write(value.@word, stream);
+            FfiConverterOptionalString.INSTANCE.Write(value.@replacement, stream);
+    }
+}
+
+
+
+/// <summary>
+/// The rows a file holds, in file order, and how many words were dropped for
+/// being longer than [`vocabulary_max_word_chars`].
+/// </summary>
+internal record HwVocabularyTransferParse (
+    List<HwVocabularyTransferEntry> @entries, 
+    uint @skipped
+) {
+}
+
+class FfiConverterTypeHwVocabularyTransferParse: FfiConverterRustBuffer<HwVocabularyTransferParse> {
+    public static FfiConverterTypeHwVocabularyTransferParse INSTANCE = new FfiConverterTypeHwVocabularyTransferParse();
+
+    public override HwVocabularyTransferParse Read(BigEndianStream stream) {
+        return new HwVocabularyTransferParse(
+            @entries: FfiConverterSequenceTypeHwVocabularyTransferEntry.INSTANCE.Read(stream),
+            @skipped: FfiConverterUInt32.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HwVocabularyTransferParse value) {
+        return 0
+            + FfiConverterSequenceTypeHwVocabularyTransferEntry.INSTANCE.AllocationSize(value.@entries)
+            + FfiConverterUInt32.INSTANCE.AllocationSize(value.@skipped);
+    }
+
+    public override void Write(HwVocabularyTransferParse value, BigEndianStream stream) {
+            FfiConverterSequenceTypeHwVocabularyTransferEntry.INSTANCE.Write(value.@entries, stream);
+            FfiConverterUInt32.INSTANCE.Write(value.@skipped, stream);
     }
 }
 
@@ -11437,6 +14196,653 @@ class FfiConverterTypeHwBlockKind: FfiConverterRustBuffer<HwBlockKind> {
 
 
 /// <summary>
+/// What the app does next.
+/// </summary>
+internal record HwCloudAttemptAction {
+    
+    /// <summary>
+    /// A 2xx: parse the response.
+    /// </summary>
+    public record Accept: HwCloudAttemptAction {}
+    
+    
+    /// <summary>
+    /// Run the recovery hook first when asked, then sleep `delay_ms` and send
+    /// again.
+    /// </summary>
+    public record Retry (
+        ulong @delayMs,
+        bool @runRecoveryHook
+    ) : HwCloudAttemptAction {}
+    
+    public record GiveUp (
+        HwCloudGiveUpReason @reason,
+        HwCloudAttemptFailure @failure
+    ) : HwCloudAttemptAction {}
+    
+
+    
+}
+
+class FfiConverterTypeHwCloudAttemptAction : FfiConverterRustBuffer<HwCloudAttemptAction>{
+    public static FfiConverterRustBuffer<HwCloudAttemptAction> INSTANCE = new FfiConverterTypeHwCloudAttemptAction();
+
+    public override HwCloudAttemptAction Read(BigEndianStream stream) {
+        var value = stream.ReadInt();
+        switch (value) {
+            case 1:
+                return new HwCloudAttemptAction.Accept(
+                );
+            case 2:
+                return new HwCloudAttemptAction.Retry(
+                    FfiConverterUInt64.INSTANCE.Read(stream),
+                    FfiConverterBoolean.INSTANCE.Read(stream)
+                );
+            case 3:
+                return new HwCloudAttemptAction.GiveUp(
+                    FfiConverterTypeHwCloudGiveUpReason.INSTANCE.Read(stream),
+                    FfiConverterTypeHwCloudAttemptFailure.INSTANCE.Read(stream)
+                );
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwCloudAttemptAction.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwCloudAttemptAction value) {
+        switch (value) {
+            case HwCloudAttemptAction.Accept variant_value:
+                return 4;
+            case HwCloudAttemptAction.Retry variant_value:
+                return 4
+                    + FfiConverterUInt64.INSTANCE.AllocationSize(variant_value.@delayMs)
+                    + FfiConverterBoolean.INSTANCE.AllocationSize(variant_value.@runRecoveryHook);
+            case HwCloudAttemptAction.GiveUp variant_value:
+                return 4
+                    + FfiConverterTypeHwCloudGiveUpReason.INSTANCE.AllocationSize(variant_value.@reason)
+                    + FfiConverterTypeHwCloudAttemptFailure.INSTANCE.AllocationSize(variant_value.@failure);
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwCloudAttemptAction.AllocationSize()", value));
+        }
+    }
+
+    public override void Write(HwCloudAttemptAction value, BigEndianStream stream) {
+        switch (value) {
+            case HwCloudAttemptAction.Accept variant_value:
+                stream.WriteInt(1);
+                break;
+            case HwCloudAttemptAction.Retry variant_value:
+                stream.WriteInt(2);
+                FfiConverterUInt64.INSTANCE.Write(variant_value.@delayMs, stream);
+                FfiConverterBoolean.INSTANCE.Write(variant_value.@runRecoveryHook, stream);
+                break;
+            case HwCloudAttemptAction.GiveUp variant_value:
+                stream.WriteInt(3);
+                FfiConverterTypeHwCloudGiveUpReason.INSTANCE.Write(variant_value.@reason, stream);
+                FfiConverterTypeHwCloudAttemptFailure.INSTANCE.Write(variant_value.@failure, stream);
+                break;
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwCloudAttemptAction.Write()", value));
+        }
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
+/// The failure to surface when a sequence gives up.
+/// </summary>
+internal record HwCloudAttemptFailure {
+    
+    /// <summary>
+    /// Run the provider parser over the last response; fill a rate limit's
+    /// missing retry-after from `retry_after_secs`.
+    /// </summary>
+    public record Http (
+        ushort @status,
+        ulong? @retryAfterSecs
+    ) : HwCloudAttemptFailure {}
+    
+    /// <summary>
+    /// No response; `timed_out` = the last failure was a timeout.
+    /// </summary>
+    public record Network (
+        bool @timedOut,
+        uint @failures
+    ) : HwCloudAttemptFailure {}
+    
+    public record AudioFileUnreadable: HwCloudAttemptFailure {}
+    
+    
+
+    
+}
+
+class FfiConverterTypeHwCloudAttemptFailure : FfiConverterRustBuffer<HwCloudAttemptFailure>{
+    public static FfiConverterRustBuffer<HwCloudAttemptFailure> INSTANCE = new FfiConverterTypeHwCloudAttemptFailure();
+
+    public override HwCloudAttemptFailure Read(BigEndianStream stream) {
+        var value = stream.ReadInt();
+        switch (value) {
+            case 1:
+                return new HwCloudAttemptFailure.Http(
+                    FfiConverterUInt16.INSTANCE.Read(stream),
+                    FfiConverterOptionalUInt64.INSTANCE.Read(stream)
+                );
+            case 2:
+                return new HwCloudAttemptFailure.Network(
+                    FfiConverterBoolean.INSTANCE.Read(stream),
+                    FfiConverterUInt32.INSTANCE.Read(stream)
+                );
+            case 3:
+                return new HwCloudAttemptFailure.AudioFileUnreadable(
+                );
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwCloudAttemptFailure.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwCloudAttemptFailure value) {
+        switch (value) {
+            case HwCloudAttemptFailure.Http variant_value:
+                return 4
+                    + FfiConverterUInt16.INSTANCE.AllocationSize(variant_value.@status)
+                    + FfiConverterOptionalUInt64.INSTANCE.AllocationSize(variant_value.@retryAfterSecs);
+            case HwCloudAttemptFailure.Network variant_value:
+                return 4
+                    + FfiConverterBoolean.INSTANCE.AllocationSize(variant_value.@timedOut)
+                    + FfiConverterUInt32.INSTANCE.AllocationSize(variant_value.@failures);
+            case HwCloudAttemptFailure.AudioFileUnreadable variant_value:
+                return 4;
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwCloudAttemptFailure.AllocationSize()", value));
+        }
+    }
+
+    public override void Write(HwCloudAttemptFailure value, BigEndianStream stream) {
+        switch (value) {
+            case HwCloudAttemptFailure.Http variant_value:
+                stream.WriteInt(1);
+                FfiConverterUInt16.INSTANCE.Write(variant_value.@status, stream);
+                FfiConverterOptionalUInt64.INSTANCE.Write(variant_value.@retryAfterSecs, stream);
+                break;
+            case HwCloudAttemptFailure.Network variant_value:
+                stream.WriteInt(2);
+                FfiConverterBoolean.INSTANCE.Write(variant_value.@timedOut, stream);
+                FfiConverterUInt32.INSTANCE.Write(variant_value.@failures, stream);
+                break;
+            case HwCloudAttemptFailure.AudioFileUnreadable variant_value:
+                stream.WriteInt(3);
+                break;
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwCloudAttemptFailure.Write()", value));
+        }
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
+/// What one attempt produced.
+/// </summary>
+internal record HwCloudAttemptOutcome {
+    
+    /// <summary>
+    /// Any HTTP response. `retry_after_secs` is the integer `Retry-After`
+    /// header as parsed by the app (negative = 0).
+    /// </summary>
+    public record Response (
+        ushort @status,
+        string @body,
+        long? @retryAfterSecs
+    ) : HwCloudAttemptOutcome {}
+    
+    public record Transport (
+        HwCloudTransportFailure @failure
+    ) : HwCloudAttemptOutcome {}
+    
+
+    
+}
+
+class FfiConverterTypeHwCloudAttemptOutcome : FfiConverterRustBuffer<HwCloudAttemptOutcome>{
+    public static FfiConverterRustBuffer<HwCloudAttemptOutcome> INSTANCE = new FfiConverterTypeHwCloudAttemptOutcome();
+
+    public override HwCloudAttemptOutcome Read(BigEndianStream stream) {
+        var value = stream.ReadInt();
+        switch (value) {
+            case 1:
+                return new HwCloudAttemptOutcome.Response(
+                    FfiConverterUInt16.INSTANCE.Read(stream),
+                    FfiConverterString.INSTANCE.Read(stream),
+                    FfiConverterOptionalInt64.INSTANCE.Read(stream)
+                );
+            case 2:
+                return new HwCloudAttemptOutcome.Transport(
+                    FfiConverterTypeHwCloudTransportFailure.INSTANCE.Read(stream)
+                );
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwCloudAttemptOutcome.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwCloudAttemptOutcome value) {
+        switch (value) {
+            case HwCloudAttemptOutcome.Response variant_value:
+                return 4
+                    + FfiConverterUInt16.INSTANCE.AllocationSize(variant_value.@status)
+                    + FfiConverterString.INSTANCE.AllocationSize(variant_value.@body)
+                    + FfiConverterOptionalInt64.INSTANCE.AllocationSize(variant_value.@retryAfterSecs);
+            case HwCloudAttemptOutcome.Transport variant_value:
+                return 4
+                    + FfiConverterTypeHwCloudTransportFailure.INSTANCE.AllocationSize(variant_value.@failure);
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwCloudAttemptOutcome.AllocationSize()", value));
+        }
+    }
+
+    public override void Write(HwCloudAttemptOutcome value, BigEndianStream stream) {
+        switch (value) {
+            case HwCloudAttemptOutcome.Response variant_value:
+                stream.WriteInt(1);
+                FfiConverterUInt16.INSTANCE.Write(variant_value.@status, stream);
+                FfiConverterString.INSTANCE.Write(variant_value.@body, stream);
+                FfiConverterOptionalInt64.INSTANCE.Write(variant_value.@retryAfterSecs, stream);
+                break;
+            case HwCloudAttemptOutcome.Transport variant_value:
+                stream.WriteInt(2);
+                FfiConverterTypeHwCloudTransportFailure.INSTANCE.Write(variant_value.@failure, stream);
+                break;
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwCloudAttemptOutcome.Write()", value));
+        }
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
+/// Why a cloud transcription may not start. Mirrors
+/// `hw_net::preflight::BlockReason`.
+/// </summary>
+internal enum HwCloudBlockReason: int {
+    
+    UnknownProvider,
+    ApiKeyMissing,
+    AccountRequired,
+    Unauthorized,
+    Unreachable,
+    NotInstalled,
+    HealthUnknown,
+    ProviderNotReady,
+    Offline
+}
+
+class FfiConverterTypeHwCloudBlockReason: FfiConverterRustBuffer<HwCloudBlockReason> {
+    public static FfiConverterTypeHwCloudBlockReason INSTANCE = new FfiConverterTypeHwCloudBlockReason();
+
+    public override HwCloudBlockReason Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(HwCloudBlockReason), value)) {
+            return (HwCloudBlockReason)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwCloudBlockReason.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwCloudBlockReason value) {
+        return 4;
+    }
+
+    public override void Write(HwCloudBlockReason value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
+/// What a provider authenticates with. Mirrors `hw_net::preflight::Credential`.
+/// </summary>
+internal enum HwCloudCredential: int {
+    
+    ApiKey,
+    Account
+}
+
+class FfiConverterTypeHwCloudCredential: FfiConverterRustBuffer<HwCloudCredential> {
+    public static FfiConverterTypeHwCloudCredential INSTANCE = new FfiConverterTypeHwCloudCredential();
+
+    public override HwCloudCredential Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(HwCloudCredential), value)) {
+            return (HwCloudCredential)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwCloudCredential.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwCloudCredential value) {
+        return 4;
+    }
+
+    public override void Write(HwCloudCredential value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
+/// The user-facing kind of a final transcription error. Mirrors
+/// `hw_net::preflight::ErrorKind`.
+/// </summary>
+internal enum HwCloudErrorKind: int {
+    
+    Unauthorized,
+    QuotaExceeded,
+    InsufficientCredits,
+    FileTooLarge,
+    RateLimited,
+    ProviderUnavailable,
+    NoSpeech,
+    InvalidRequest,
+    InvalidResponse
+}
+
+class FfiConverterTypeHwCloudErrorKind: FfiConverterRustBuffer<HwCloudErrorKind> {
+    public static FfiConverterTypeHwCloudErrorKind INSTANCE = new FfiConverterTypeHwCloudErrorKind();
+
+    public override HwCloudErrorKind Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(HwCloudErrorKind), value)) {
+            return (HwCloudErrorKind)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwCloudErrorKind.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwCloudErrorKind value) {
+        return 4;
+    }
+
+    public override void Write(HwCloudErrorKind value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
+/// Why a sequence gave up (for the log line).
+/// </summary>
+internal enum HwCloudGiveUpReason: int {
+    
+    Policy,
+    Budget,
+    ConnectionCap,
+    TimeoutCap,
+    LocalFile
+}
+
+class FfiConverterTypeHwCloudGiveUpReason: FfiConverterRustBuffer<HwCloudGiveUpReason> {
+    public static FfiConverterTypeHwCloudGiveUpReason INSTANCE = new FfiConverterTypeHwCloudGiveUpReason();
+
+    public override HwCloudGiveUpReason Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(HwCloudGiveUpReason), value)) {
+            return (HwCloudGiveUpReason)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwCloudGiveUpReason.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwCloudGiveUpReason value) {
+        return 4;
+    }
+
+    public override void Write(HwCloudGiveUpReason value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
+/// The preflight verdict. Mirrors `hw_net::preflight::Plan`.
+/// </summary>
+internal record HwCloudPreflight {
+    
+    public record Ready (
+        HwProvider @provider,
+        HwCloudCredential @credential
+    ) : HwCloudPreflight {}
+    
+    public record Blocked (
+        HwProvider? @provider,
+        HwCloudBlockReason @reason
+    ) : HwCloudPreflight {}
+    
+
+    
+}
+
+class FfiConverterTypeHwCloudPreflight : FfiConverterRustBuffer<HwCloudPreflight>{
+    public static FfiConverterRustBuffer<HwCloudPreflight> INSTANCE = new FfiConverterTypeHwCloudPreflight();
+
+    public override HwCloudPreflight Read(BigEndianStream stream) {
+        var value = stream.ReadInt();
+        switch (value) {
+            case 1:
+                return new HwCloudPreflight.Ready(
+                    FfiConverterTypeHwProvider.INSTANCE.Read(stream),
+                    FfiConverterTypeHwCloudCredential.INSTANCE.Read(stream)
+                );
+            case 2:
+                return new HwCloudPreflight.Blocked(
+                    FfiConverterOptionalTypeHwProvider.INSTANCE.Read(stream),
+                    FfiConverterTypeHwCloudBlockReason.INSTANCE.Read(stream)
+                );
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwCloudPreflight.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwCloudPreflight value) {
+        switch (value) {
+            case HwCloudPreflight.Ready variant_value:
+                return 4
+                    + FfiConverterTypeHwProvider.INSTANCE.AllocationSize(variant_value.@provider)
+                    + FfiConverterTypeHwCloudCredential.INSTANCE.AllocationSize(variant_value.@credential);
+            case HwCloudPreflight.Blocked variant_value:
+                return 4
+                    + FfiConverterOptionalTypeHwProvider.INSTANCE.AllocationSize(variant_value.@provider)
+                    + FfiConverterTypeHwCloudBlockReason.INSTANCE.AllocationSize(variant_value.@reason);
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwCloudPreflight.AllocationSize()", value));
+        }
+    }
+
+    public override void Write(HwCloudPreflight value, BigEndianStream stream) {
+        switch (value) {
+            case HwCloudPreflight.Ready variant_value:
+                stream.WriteInt(1);
+                FfiConverterTypeHwProvider.INSTANCE.Write(variant_value.@provider, stream);
+                FfiConverterTypeHwCloudCredential.INSTANCE.Write(variant_value.@credential, stream);
+                break;
+            case HwCloudPreflight.Blocked variant_value:
+                stream.WriteInt(2);
+                FfiConverterOptionalTypeHwProvider.INSTANCE.Write(variant_value.@provider, stream);
+                FfiConverterTypeHwCloudBlockReason.INSTANCE.Write(variant_value.@reason, stream);
+                break;
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwCloudPreflight.Write()", value));
+        }
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
+/// The provider health an app read. Mirrors `hw_net::preflight::Health`.
+/// </summary>
+internal enum HwCloudPreflightHealth: int {
+    
+    NotChecked,
+    Unknown,
+    Checking,
+    Configured,
+    Healthy,
+    Unauthorized,
+    Unreachable,
+    NotInstalled
+}
+
+class FfiConverterTypeHwCloudPreflightHealth: FfiConverterRustBuffer<HwCloudPreflightHealth> {
+    public static FfiConverterTypeHwCloudPreflightHealth INSTANCE = new FfiConverterTypeHwCloudPreflightHealth();
+
+    public override HwCloudPreflightHealth Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(HwCloudPreflightHealth), value)) {
+            return (HwCloudPreflightHealth)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwCloudPreflightHealth.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwCloudPreflightHealth value) {
+        return 4;
+    }
+
+    public override void Write(HwCloudPreflightHealth value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
+/// A failure with no HTTP response.
+/// </summary>
+internal enum HwCloudTransportFailure: int {
+    
+    /// <summary>
+    /// Refused, reset, DNS, TLS.
+    /// </summary>
+    Connection,
+    /// <summary>
+    /// The per-attempt timeout fired; the caller did not cancel.
+    /// </summary>
+    Timeout,
+    /// <summary>
+    /// The audio file the request streams from could not be read.
+    /// </summary>
+    LocalFile
+}
+
+class FfiConverterTypeHwCloudTransportFailure: FfiConverterRustBuffer<HwCloudTransportFailure> {
+    public static FfiConverterTypeHwCloudTransportFailure INSTANCE = new FfiConverterTypeHwCloudTransportFailure();
+
+    public override HwCloudTransportFailure Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(HwCloudTransportFailure), value)) {
+            return (HwCloudTransportFailure)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwCloudTransportFailure.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwCloudTransportFailure value) {
+        return 4;
+    }
+
+    public override void Write(HwCloudTransportFailure value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
+/// How a span, breadcrumb or context data key's value is scrubbed.
+/// </summary>
+internal enum HwDataKeyPolicy: int {
+    
+    Headers,
+    Fragment,
+    Url,
+    Query,
+    Sensitive,
+    Plain
+}
+
+class FfiConverterTypeHwDataKeyPolicy: FfiConverterRustBuffer<HwDataKeyPolicy> {
+    public static FfiConverterTypeHwDataKeyPolicy INSTANCE = new FfiConverterTypeHwDataKeyPolicy();
+
+    public override HwDataKeyPolicy Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(HwDataKeyPolicy), value)) {
+            return (HwDataKeyPolicy)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwDataKeyPolicy.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwDataKeyPolicy value) {
+        return 4;
+    }
+
+    public override void Write(HwDataKeyPolicy value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
 /// Whether the default flag may be cleared. Mirrors
 /// `hw_modes::DefaultFlagChange`.
 /// </summary>
@@ -11741,6 +15147,98 @@ class FfiConverterTypeHwLicenseStatus: FfiConverterRustBuffer<HwLicenseStatus> {
     }
 
     public override void Write(HwLicenseStatus value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
+/// How the wait before an attempt grows. Mirrors `lv::LiveBackoff`.
+/// </summary>
+internal enum HwLiveBackoff: int {
+    
+    /// <summary>
+    /// `base` before every attempt.
+    /// </summary>
+    Constant,
+    /// <summary>
+    /// `base × attempt` (1-based).
+    /// </summary>
+    Linear
+}
+
+class FfiConverterTypeHwLiveBackoff: FfiConverterRustBuffer<HwLiveBackoff> {
+    public static FfiConverterTypeHwLiveBackoff INSTANCE = new FfiConverterTypeHwLiveBackoff();
+
+    public override HwLiveBackoff Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(HwLiveBackoff), value)) {
+            return (HwLiveBackoff)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwLiveBackoff.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwLiveBackoff value) {
+        return 4;
+    }
+
+    public override void Write(HwLiveBackoff value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
+/// What a close code means. Mirrors `lv::LiveCloseVerdict`.
+/// </summary>
+internal enum HwLiveCloseVerdict: int {
+    
+    /// <summary>
+    /// An ordinary drop: a fresh socket may work.
+    /// </summary>
+    Transient,
+    /// <summary>
+    /// 4001: the balance ran out mid-session.
+    /// </summary>
+    CreditsExhausted,
+    /// <summary>
+    /// 4002: the session reached its maximum duration.
+    /// </summary>
+    MaxDuration,
+    /// <summary>
+    /// A protocol-level fatal code.
+    /// </summary>
+    Terminal
+}
+
+class FfiConverterTypeHwLiveCloseVerdict: FfiConverterRustBuffer<HwLiveCloseVerdict> {
+    public static FfiConverterTypeHwLiveCloseVerdict INSTANCE = new FfiConverterTypeHwLiveCloseVerdict();
+
+    public override HwLiveCloseVerdict Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(HwLiveCloseVerdict), value)) {
+            return (HwLiveCloseVerdict)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwLiveCloseVerdict.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwLiveCloseVerdict value) {
+        return 4;
+    }
+
+    public override void Write(HwLiveCloseVerdict value, BigEndianStream stream) {
         stream.WriteInt((int)value + 1);
     }
 }
@@ -12109,6 +15607,153 @@ class FfiConverterTypeHwLiveEvent : FfiConverterRustBuffer<HwLiveEvent>{
 
 
 /// <summary>
+/// Why the session ends instead of reconnecting. Mirrors `lv::LiveGiveUp`.
+/// </summary>
+internal record HwLiveGiveUp {
+    
+    /// <summary>
+    /// Close code 4001.
+    /// </summary>
+    public record CreditsExhausted: HwLiveGiveUp {}
+    
+    
+    /// <summary>
+    /// Close code 4002.
+    /// </summary>
+    public record MaxDuration: HwLiveGiveUp {}
+    
+    
+    /// <summary>
+    /// A protocol-level fatal close code.
+    /// </summary>
+    public record TerminalClose (
+        ushort @code
+    ) : HwLiveGiveUp {}
+    
+    /// <summary>
+    /// The server refused the websocket upgrade with a status the user must act on.
+    /// </summary>
+    public record UpgradeRefused (
+        HwLiveUpgradeRefusal @refusal
+    ) : HwLiveGiveUp {}
+    
+    /// <summary>
+    /// The attempt budget is spent.
+    /// </summary>
+    public record RetriesExhausted: HwLiveGiveUp {}
+    
+    
+    /// <summary>
+    /// Too many successful reconnects in a row with no transcript frame.
+    /// </summary>
+    public record NoTranscript: HwLiveGiveUp {}
+    
+    
+    /// <summary>
+    /// The one attempt the policy allows failed.
+    /// </summary>
+    public record ReconnectFailed: HwLiveGiveUp {}
+    
+    
+
+    
+}
+
+class FfiConverterTypeHwLiveGiveUp : FfiConverterRustBuffer<HwLiveGiveUp>{
+    public static FfiConverterRustBuffer<HwLiveGiveUp> INSTANCE = new FfiConverterTypeHwLiveGiveUp();
+
+    public override HwLiveGiveUp Read(BigEndianStream stream) {
+        var value = stream.ReadInt();
+        switch (value) {
+            case 1:
+                return new HwLiveGiveUp.CreditsExhausted(
+                );
+            case 2:
+                return new HwLiveGiveUp.MaxDuration(
+                );
+            case 3:
+                return new HwLiveGiveUp.TerminalClose(
+                    FfiConverterUInt16.INSTANCE.Read(stream)
+                );
+            case 4:
+                return new HwLiveGiveUp.UpgradeRefused(
+                    FfiConverterTypeHwLiveUpgradeRefusal.INSTANCE.Read(stream)
+                );
+            case 5:
+                return new HwLiveGiveUp.RetriesExhausted(
+                );
+            case 6:
+                return new HwLiveGiveUp.NoTranscript(
+                );
+            case 7:
+                return new HwLiveGiveUp.ReconnectFailed(
+                );
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwLiveGiveUp.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwLiveGiveUp value) {
+        switch (value) {
+            case HwLiveGiveUp.CreditsExhausted variant_value:
+                return 4;
+            case HwLiveGiveUp.MaxDuration variant_value:
+                return 4;
+            case HwLiveGiveUp.TerminalClose variant_value:
+                return 4
+                    + FfiConverterUInt16.INSTANCE.AllocationSize(variant_value.@code);
+            case HwLiveGiveUp.UpgradeRefused variant_value:
+                return 4
+                    + FfiConverterTypeHwLiveUpgradeRefusal.INSTANCE.AllocationSize(variant_value.@refusal);
+            case HwLiveGiveUp.RetriesExhausted variant_value:
+                return 4;
+            case HwLiveGiveUp.NoTranscript variant_value:
+                return 4;
+            case HwLiveGiveUp.ReconnectFailed variant_value:
+                return 4;
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwLiveGiveUp.AllocationSize()", value));
+        }
+    }
+
+    public override void Write(HwLiveGiveUp value, BigEndianStream stream) {
+        switch (value) {
+            case HwLiveGiveUp.CreditsExhausted variant_value:
+                stream.WriteInt(1);
+                break;
+            case HwLiveGiveUp.MaxDuration variant_value:
+                stream.WriteInt(2);
+                break;
+            case HwLiveGiveUp.TerminalClose variant_value:
+                stream.WriteInt(3);
+                FfiConverterUInt16.INSTANCE.Write(variant_value.@code, stream);
+                break;
+            case HwLiveGiveUp.UpgradeRefused variant_value:
+                stream.WriteInt(4);
+                FfiConverterTypeHwLiveUpgradeRefusal.INSTANCE.Write(variant_value.@refusal, stream);
+                break;
+            case HwLiveGiveUp.RetriesExhausted variant_value:
+                stream.WriteInt(5);
+                break;
+            case HwLiveGiveUp.NoTranscript variant_value:
+                stream.WriteInt(6);
+                break;
+            case HwLiveGiveUp.ReconnectFailed variant_value:
+                stream.WriteInt(7);
+                break;
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwLiveGiveUp.Write()", value));
+        }
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
 /// The six websocket transcription providers. Mirrors `lv::LiveProvider`.
 ///
 /// Local engines (Parakeet, Nemotron) are deliberately absent — they are not
@@ -12146,6 +15791,139 @@ class FfiConverterTypeHwLiveProvider: FfiConverterRustBuffer<HwLiveProvider> {
     }
 
     public override void Write(HwLiveProvider value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
+/// What the caller does next. Mirrors `lv::LiveReconnectAction`.
+/// </summary>
+internal record HwLiveReconnectAction {
+    
+    /// <summary>
+    /// Wait `delay_ms`, then open a fresh socket.
+    /// </summary>
+    public record Reconnect (
+        uint @attempt,
+        uint @delayMs
+    ) : HwLiveReconnectAction {}
+    
+    /// <summary>
+    /// End the session and report `reason`.
+    /// </summary>
+    public record Fail (
+        HwLiveGiveUp @reason
+    ) : HwLiveReconnectAction {}
+    
+    /// <summary>
+    /// End without a report.
+    /// </summary>
+    public record Quiet: HwLiveReconnectAction {}
+    
+    
+
+    
+}
+
+class FfiConverterTypeHwLiveReconnectAction : FfiConverterRustBuffer<HwLiveReconnectAction>{
+    public static FfiConverterRustBuffer<HwLiveReconnectAction> INSTANCE = new FfiConverterTypeHwLiveReconnectAction();
+
+    public override HwLiveReconnectAction Read(BigEndianStream stream) {
+        var value = stream.ReadInt();
+        switch (value) {
+            case 1:
+                return new HwLiveReconnectAction.Reconnect(
+                    FfiConverterUInt32.INSTANCE.Read(stream),
+                    FfiConverterUInt32.INSTANCE.Read(stream)
+                );
+            case 2:
+                return new HwLiveReconnectAction.Fail(
+                    FfiConverterTypeHwLiveGiveUp.INSTANCE.Read(stream)
+                );
+            case 3:
+                return new HwLiveReconnectAction.Quiet(
+                );
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwLiveReconnectAction.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwLiveReconnectAction value) {
+        switch (value) {
+            case HwLiveReconnectAction.Reconnect variant_value:
+                return 4
+                    + FfiConverterUInt32.INSTANCE.AllocationSize(variant_value.@attempt)
+                    + FfiConverterUInt32.INSTANCE.AllocationSize(variant_value.@delayMs);
+            case HwLiveReconnectAction.Fail variant_value:
+                return 4
+                    + FfiConverterTypeHwLiveGiveUp.INSTANCE.AllocationSize(variant_value.@reason);
+            case HwLiveReconnectAction.Quiet variant_value:
+                return 4;
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwLiveReconnectAction.AllocationSize()", value));
+        }
+    }
+
+    public override void Write(HwLiveReconnectAction value, BigEndianStream stream) {
+        switch (value) {
+            case HwLiveReconnectAction.Reconnect variant_value:
+                stream.WriteInt(1);
+                FfiConverterUInt32.INSTANCE.Write(variant_value.@attempt, stream);
+                FfiConverterUInt32.INSTANCE.Write(variant_value.@delayMs, stream);
+                break;
+            case HwLiveReconnectAction.Fail variant_value:
+                stream.WriteInt(2);
+                FfiConverterTypeHwLiveGiveUp.INSTANCE.Write(variant_value.@reason, stream);
+                break;
+            case HwLiveReconnectAction.Quiet variant_value:
+                stream.WriteInt(3);
+                break;
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwLiveReconnectAction.Write()", value));
+        }
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
+/// Where the session stands. Mirrors `lv::LiveReconnectPhase`.
+/// </summary>
+internal enum HwLiveReconnectPhase: int {
+    
+    Idle,
+    Connected,
+    Reconnecting,
+    Ended
+}
+
+class FfiConverterTypeHwLiveReconnectPhase: FfiConverterRustBuffer<HwLiveReconnectPhase> {
+    public static FfiConverterTypeHwLiveReconnectPhase INSTANCE = new FfiConverterTypeHwLiveReconnectPhase();
+
+    public override HwLiveReconnectPhase Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(HwLiveReconnectPhase), value)) {
+            return (HwLiveReconnectPhase)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwLiveReconnectPhase.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwLiveReconnectPhase value) {
+        return 4;
+    }
+
+    public override void Write(HwLiveReconnectPhase value, BigEndianStream stream) {
         stream.WriteInt((int)value + 1);
     }
 }
@@ -12470,6 +16248,99 @@ class FfiConverterTypeHwLlmProvider: FfiConverterRustBuffer<HwLlmProvider> {
 
     public override void Write(HwLlmProvider value, BigEndianStream stream) {
         stream.WriteInt((int)value + 1);
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
+/// What one line of a streamed post-processing reply means.
+/// </summary>
+internal record HwLlmStreamLine {
+    
+    /// <summary>
+    /// Skip it (comment, blank, `event:` line, not a JSON object, or a chunk
+    /// with neither content nor a finish reason).
+    /// </summary>
+    public record Ignore: HwLlmStreamLine {}
+    
+    
+    /// <summary>
+    /// `data: [DONE]`: the stream is over.
+    /// </summary>
+    public record Done: HwLlmStreamLine {}
+    
+    
+    /// <summary>
+    /// A chat-completions chunk; at least one field is set. Append `content`
+    /// before acting on `finish_reason`: one chunk can carry both.
+    /// </summary>
+    public record Chunk (
+        string? @content,
+        string? @finishReason
+    ) : HwLlmStreamLine {}
+    
+
+    
+}
+
+class FfiConverterTypeHwLlmStreamLine : FfiConverterRustBuffer<HwLlmStreamLine>{
+    public static FfiConverterRustBuffer<HwLlmStreamLine> INSTANCE = new FfiConverterTypeHwLlmStreamLine();
+
+    public override HwLlmStreamLine Read(BigEndianStream stream) {
+        var value = stream.ReadInt();
+        switch (value) {
+            case 1:
+                return new HwLlmStreamLine.Ignore(
+                );
+            case 2:
+                return new HwLlmStreamLine.Done(
+                );
+            case 3:
+                return new HwLlmStreamLine.Chunk(
+                    FfiConverterOptionalString.INSTANCE.Read(stream),
+                    FfiConverterOptionalString.INSTANCE.Read(stream)
+                );
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwLlmStreamLine.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwLlmStreamLine value) {
+        switch (value) {
+            case HwLlmStreamLine.Ignore variant_value:
+                return 4;
+            case HwLlmStreamLine.Done variant_value:
+                return 4;
+            case HwLlmStreamLine.Chunk variant_value:
+                return 4
+                    + FfiConverterOptionalString.INSTANCE.AllocationSize(variant_value.@content)
+                    + FfiConverterOptionalString.INSTANCE.AllocationSize(variant_value.@finishReason);
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwLlmStreamLine.AllocationSize()", value));
+        }
+    }
+
+    public override void Write(HwLlmStreamLine value, BigEndianStream stream) {
+        switch (value) {
+            case HwLlmStreamLine.Ignore variant_value:
+                stream.WriteInt(1);
+                break;
+            case HwLlmStreamLine.Done variant_value:
+                stream.WriteInt(2);
+                break;
+            case HwLlmStreamLine.Chunk variant_value:
+                stream.WriteInt(3);
+                FfiConverterOptionalString.INSTANCE.Write(variant_value.@content, stream);
+                FfiConverterOptionalString.INSTANCE.Write(variant_value.@finishReason, stream);
+                break;
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwLlmStreamLine.Write()", value));
+        }
     }
 }
 
@@ -13039,6 +16910,357 @@ class FfiConverterTypeHwLocalApiTranscriptionFailureReason: FfiConverterRustBuff
 
 
 /// <summary>
+/// The runtime that loads a model.
+/// </summary>
+internal enum HwLocalEngine: int {
+    
+    WhisperCpp,
+    SherpaTransducer,
+    SherpaQwen3,
+    SherpaNemotron,
+    FluidAudio,
+    LlamaGguf
+}
+
+class FfiConverterTypeHwLocalEngine: FfiConverterRustBuffer<HwLocalEngine> {
+    public static FfiConverterTypeHwLocalEngine INSTANCE = new FfiConverterTypeHwLocalEngine();
+
+    public override HwLocalEngine Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(HwLocalEngine), value)) {
+            return (HwLocalEngine)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwLocalEngine.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwLocalEngine value) {
+        return 4;
+    }
+
+    public override void Write(HwLocalEngine value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
+/// How a model's files are laid out for download.
+/// </summary>
+internal enum HwLocalLayout: int {
+    
+    SingleFile,
+    FixedFiles,
+    /// <summary>
+    /// The head lists the repo at the revision; `files` is empty.
+    /// </summary>
+    HuggingFaceTree
+}
+
+class FfiConverterTypeHwLocalLayout: FfiConverterRustBuffer<HwLocalLayout> {
+    public static FfiConverterTypeHwLocalLayout INSTANCE = new FfiConverterTypeHwLocalLayout();
+
+    public override HwLocalLayout Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(HwLocalLayout), value)) {
+            return (HwLocalLayout)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwLocalLayout.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwLocalLayout value) {
+        return 4;
+    }
+
+    public override void Write(HwLocalLayout value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
+/// The platform a head downloads for.
+/// </summary>
+internal enum HwLocalPlatform: int {
+    
+    Macos,
+    Windows,
+    Linux
+}
+
+class FfiConverterTypeHwLocalPlatform: FfiConverterRustBuffer<HwLocalPlatform> {
+    public static FfiConverterTypeHwLocalPlatform INSTANCE = new FfiConverterTypeHwLocalPlatform();
+
+    public override HwLocalPlatform Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(HwLocalPlatform), value)) {
+            return (HwLocalPlatform)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwLocalPlatform.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwLocalPlatform value) {
+        return 4;
+    }
+
+    public override void Write(HwLocalPlatform value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
+/// Something that happened to the recording. Mirrors `MicSilenceEvent`; every
+/// `now` is the head's monotonic clock in seconds.
+/// </summary>
+internal record HwMicSilenceEvent {
+    
+    /// <summary>
+    /// Capture is about to start; blocks may arrive before `Start`.
+    /// </summary>
+    public record Listen: HwMicSilenceEvent {}
+    
+    
+    /// <summary>
+    /// Capture has really started.
+    /// </summary>
+    public record Start (
+        double @now
+    ) : HwMicSilenceEvent {}
+    
+    /// <summary>
+    /// One audio block's peak, in dBFS (-infinity for all zeros).
+    /// </summary>
+    public record Block (
+        double @peakDbfs,
+        double @now
+    ) : HwMicSilenceEvent {}
+    
+    /// <summary>
+    /// The clock moved on, with or without blocks.
+    /// </summary>
+    public record Tick (
+        double @now
+    ) : HwMicSilenceEvent {}
+    
+    /// <summary>
+    /// The recording stopped, was cancelled or failed.
+    /// </summary>
+    public record Stop: HwMicSilenceEvent {}
+    
+    
+
+    
+}
+
+class FfiConverterTypeHwMicSilenceEvent : FfiConverterRustBuffer<HwMicSilenceEvent>{
+    public static FfiConverterRustBuffer<HwMicSilenceEvent> INSTANCE = new FfiConverterTypeHwMicSilenceEvent();
+
+    public override HwMicSilenceEvent Read(BigEndianStream stream) {
+        var value = stream.ReadInt();
+        switch (value) {
+            case 1:
+                return new HwMicSilenceEvent.Listen(
+                );
+            case 2:
+                return new HwMicSilenceEvent.Start(
+                    FfiConverterDouble.INSTANCE.Read(stream)
+                );
+            case 3:
+                return new HwMicSilenceEvent.Block(
+                    FfiConverterDouble.INSTANCE.Read(stream),
+                    FfiConverterDouble.INSTANCE.Read(stream)
+                );
+            case 4:
+                return new HwMicSilenceEvent.Tick(
+                    FfiConverterDouble.INSTANCE.Read(stream)
+                );
+            case 5:
+                return new HwMicSilenceEvent.Stop(
+                );
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwMicSilenceEvent.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwMicSilenceEvent value) {
+        switch (value) {
+            case HwMicSilenceEvent.Listen variant_value:
+                return 4;
+            case HwMicSilenceEvent.Start variant_value:
+                return 4
+                    + FfiConverterDouble.INSTANCE.AllocationSize(variant_value.@now);
+            case HwMicSilenceEvent.Block variant_value:
+                return 4
+                    + FfiConverterDouble.INSTANCE.AllocationSize(variant_value.@peakDbfs)
+                    + FfiConverterDouble.INSTANCE.AllocationSize(variant_value.@now);
+            case HwMicSilenceEvent.Tick variant_value:
+                return 4
+                    + FfiConverterDouble.INSTANCE.AllocationSize(variant_value.@now);
+            case HwMicSilenceEvent.Stop variant_value:
+                return 4;
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwMicSilenceEvent.AllocationSize()", value));
+        }
+    }
+
+    public override void Write(HwMicSilenceEvent value, BigEndianStream stream) {
+        switch (value) {
+            case HwMicSilenceEvent.Listen variant_value:
+                stream.WriteInt(1);
+                break;
+            case HwMicSilenceEvent.Start variant_value:
+                stream.WriteInt(2);
+                FfiConverterDouble.INSTANCE.Write(variant_value.@now, stream);
+                break;
+            case HwMicSilenceEvent.Block variant_value:
+                stream.WriteInt(3);
+                FfiConverterDouble.INSTANCE.Write(variant_value.@peakDbfs, stream);
+                FfiConverterDouble.INSTANCE.Write(variant_value.@now, stream);
+                break;
+            case HwMicSilenceEvent.Tick variant_value:
+                stream.WriteInt(4);
+                FfiConverterDouble.INSTANCE.Write(variant_value.@now, stream);
+                break;
+            case HwMicSilenceEvent.Stop variant_value:
+                stream.WriteInt(5);
+                break;
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwMicSilenceEvent.Write()", value));
+        }
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
+/// Where one recording is in the silent-mic rule. Mirrors `MicSilencePhase`.
+/// </summary>
+internal record HwMicSilencePhase {
+    
+    /// <summary>
+    /// No recording is capturing. Blocks and ticks are ignored.
+    /// </summary>
+    public record Idle: HwMicSilencePhase {}
+    
+    
+    /// <summary>
+    /// Capture is about to start; the clock does not run yet. `heard` remembers
+    /// a heard block from this window.
+    /// </summary>
+    public record Pending (
+        bool @heard
+    ) : HwMicSilencePhase {}
+    
+    /// <summary>
+    /// Capturing since `since` (monotonic seconds); nothing heard yet.
+    /// </summary>
+    public record Listening (
+        double @since
+    ) : HwMicSilencePhase {}
+    
+    /// <summary>
+    /// A block was heard in this recording. Disarmed until the next start.
+    /// </summary>
+    public record Heard: HwMicSilencePhase {}
+    
+    
+
+    
+}
+
+class FfiConverterTypeHwMicSilencePhase : FfiConverterRustBuffer<HwMicSilencePhase>{
+    public static FfiConverterRustBuffer<HwMicSilencePhase> INSTANCE = new FfiConverterTypeHwMicSilencePhase();
+
+    public override HwMicSilencePhase Read(BigEndianStream stream) {
+        var value = stream.ReadInt();
+        switch (value) {
+            case 1:
+                return new HwMicSilencePhase.Idle(
+                );
+            case 2:
+                return new HwMicSilencePhase.Pending(
+                    FfiConverterBoolean.INSTANCE.Read(stream)
+                );
+            case 3:
+                return new HwMicSilencePhase.Listening(
+                    FfiConverterDouble.INSTANCE.Read(stream)
+                );
+            case 4:
+                return new HwMicSilencePhase.Heard(
+                );
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwMicSilencePhase.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwMicSilencePhase value) {
+        switch (value) {
+            case HwMicSilencePhase.Idle variant_value:
+                return 4;
+            case HwMicSilencePhase.Pending variant_value:
+                return 4
+                    + FfiConverterBoolean.INSTANCE.AllocationSize(variant_value.@heard);
+            case HwMicSilencePhase.Listening variant_value:
+                return 4
+                    + FfiConverterDouble.INSTANCE.AllocationSize(variant_value.@since);
+            case HwMicSilencePhase.Heard variant_value:
+                return 4;
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwMicSilencePhase.AllocationSize()", value));
+        }
+    }
+
+    public override void Write(HwMicSilencePhase value, BigEndianStream stream) {
+        switch (value) {
+            case HwMicSilencePhase.Idle variant_value:
+                stream.WriteInt(1);
+                break;
+            case HwMicSilencePhase.Pending variant_value:
+                stream.WriteInt(2);
+                FfiConverterBoolean.INSTANCE.Write(variant_value.@heard, stream);
+                break;
+            case HwMicSilencePhase.Listening variant_value:
+                stream.WriteInt(3);
+                FfiConverterDouble.INSTANCE.Write(variant_value.@since, stream);
+                break;
+            case HwMicSilencePhase.Heard variant_value:
+                stream.WriteInt(4);
+                break;
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwMicSilencePhase.Write()", value));
+        }
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
 /// Whether a name may be written. Mirrors `hw_modes::ModeNameChange`.
 /// </summary>
 internal enum HwModeNameChange: int {
@@ -13230,6 +17452,45 @@ class FfiConverterTypeHwPart : FfiConverterRustBuffer<HwPart>{
             default:
                 throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwPart.Write()", value));
         }
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
+/// The head asking for a redirect. A row of
+/// `shared-conformance/pp-model-redirect-vectors.json` can be limited to some
+/// heads by its `platforms` field.
+/// </summary>
+internal enum HwPpPlatform: int {
+    
+    Macos,
+    Windows,
+    Linux
+}
+
+class FfiConverterTypeHwPpPlatform: FfiConverterRustBuffer<HwPpPlatform> {
+    public static FfiConverterTypeHwPpPlatform INSTANCE = new FfiConverterTypeHwPpPlatform();
+
+    public override HwPpPlatform Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(HwPpPlatform), value)) {
+            return (HwPpPlatform)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwPpPlatform.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwPpPlatform value) {
+        return 4;
+    }
+
+    public override void Write(HwPpPlatform value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
     }
 }
 
@@ -13718,6 +17979,912 @@ class FfiConverterTypeHwPttTimerAction: FfiConverterRustBuffer<HwPttTimerAction>
 
 
 /// <summary>
+/// The unit of the retention value. Mirrors `RetentionUnit`.
+/// </summary>
+internal enum HwRetentionUnit: int {
+    
+    Minutes,
+    Hours,
+    Days
+}
+
+class FfiConverterTypeHwRetentionUnit: FfiConverterRustBuffer<HwRetentionUnit> {
+    public static FfiConverterTypeHwRetentionUnit INSTANCE = new FfiConverterTypeHwRetentionUnit();
+
+    public override HwRetentionUnit Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(HwRetentionUnit), value)) {
+            return (HwRetentionUnit)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwRetentionUnit.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwRetentionUnit value) {
+        return 4;
+    }
+
+    public override void Write(HwRetentionUnit value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
+/// What kind of thing a setting is (`hw_settings::Access`).
+/// </summary>
+internal enum HwSettingAccess: int {
+    
+    Setting,
+    Secret,
+    OsPermission,
+    NotSettable
+}
+
+class FfiConverterTypeHwSettingAccess: FfiConverterRustBuffer<HwSettingAccess> {
+    public static FfiConverterTypeHwSettingAccess INSTANCE = new FfiConverterTypeHwSettingAccess();
+
+    public override HwSettingAccess Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(HwSettingAccess), value)) {
+            return (HwSettingAccess)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwSettingAccess.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwSettingAccess value) {
+        return 4;
+    }
+
+    public override void Write(HwSettingAccess value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
+/// Why a setting value was refused (`hw_settings::SettingError`).
+/// </summary>
+internal class HwSettingException: UniffiException {
+    HwSettingException() : base() {}
+    HwSettingException(String @Message) : base(@Message) {}
+
+    // Each variant is a nested class
+    
+    
+    public class UnknownKey : HwSettingException {
+        // Members
+        public string @key;
+
+        // Constructor
+        public UnknownKey(
+                string @key) : base(
+                "@key" + "=" + @key) {
+
+            this.@key = @key;
+        }
+    }
+    
+    
+    public class NotOnPlatform : HwSettingException {
+        // Members
+        public string @key;
+        public HwSettingPlatform @platform;
+
+        // Constructor
+        public NotOnPlatform(
+                string @key, 
+                HwSettingPlatform @platform) : base(
+                "@key" + "=" + @key+ ", " +
+                "@platform" + "=" + @platform) {
+
+            this.@key = @key;
+
+            this.@platform = @platform;
+        }
+    }
+    
+    
+    public class WrongType : HwSettingException {
+        // Members
+        public string @key;
+        public HwSettingType @expected;
+
+        // Constructor
+        public WrongType(
+                string @key, 
+                HwSettingType @expected) : base(
+                "@key" + "=" + @key+ ", " +
+                "@expected" + "=" + @expected) {
+
+            this.@key = @key;
+
+            this.@expected = @expected;
+        }
+    }
+    
+    
+    public class OutOfRange : HwSettingException {
+        // Members
+        public string @key;
+        public double? @min;
+        public double? @max;
+
+        // Constructor
+        public OutOfRange(
+                string @key, 
+                double? @min, 
+                double? @max) : base(
+                "@key" + "=" + @key+ ", " +
+                "@min" + "=" + @min+ ", " +
+                "@max" + "=" + @max) {
+
+            this.@key = @key;
+
+            this.@min = @min;
+
+            this.@max = @max;
+        }
+    }
+    
+    
+    public class NotAllowed : HwSettingException {
+        // Members
+        public string @key;
+        public List<string> @allowed;
+
+        // Constructor
+        public NotAllowed(
+                string @key, 
+                List<string> @allowed) : base(
+                "@key" + "=" + @key+ ", " +
+                "@allowed" + "=" + @allowed) {
+
+            this.@key = @key;
+
+            this.@allowed = @allowed;
+        }
+    }
+    
+    
+    public class NullNotAllowed : HwSettingException {
+        // Members
+        public string @key;
+
+        // Constructor
+        public NullNotAllowed(
+                string @key) : base(
+                "@key" + "=" + @key) {
+
+            this.@key = @key;
+        }
+    }
+    
+
+    
+}
+
+class FfiConverterTypeHwSettingError : FfiConverterRustBuffer<HwSettingException>, CallStatusErrorHandler<HwSettingException> {
+    public static FfiConverterTypeHwSettingError INSTANCE = new FfiConverterTypeHwSettingError();
+
+    public override HwSettingException Read(BigEndianStream stream) {
+        var value = stream.ReadInt();
+        switch (value) {
+            case 1:
+                return new HwSettingException.UnknownKey(
+                    FfiConverterString.INSTANCE.Read(stream));
+            case 2:
+                return new HwSettingException.NotOnPlatform(
+                    FfiConverterString.INSTANCE.Read(stream),
+                    FfiConverterTypeHwSettingPlatform.INSTANCE.Read(stream));
+            case 3:
+                return new HwSettingException.WrongType(
+                    FfiConverterString.INSTANCE.Read(stream),
+                    FfiConverterTypeHwSettingType.INSTANCE.Read(stream));
+            case 4:
+                return new HwSettingException.OutOfRange(
+                    FfiConverterString.INSTANCE.Read(stream),
+                    FfiConverterOptionalDouble.INSTANCE.Read(stream),
+                    FfiConverterOptionalDouble.INSTANCE.Read(stream));
+            case 5:
+                return new HwSettingException.NotAllowed(
+                    FfiConverterString.INSTANCE.Read(stream),
+                    FfiConverterSequenceString.INSTANCE.Read(stream));
+            case 6:
+                return new HwSettingException.NullNotAllowed(
+                    FfiConverterString.INSTANCE.Read(stream));
+            default:
+                throw new InternalException(String.Format("invalid error value '{0}' in FfiConverterTypeHwSettingError.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwSettingException value) {
+        switch (value) {
+
+            case HwSettingException.UnknownKey variant_value:
+                return 4
+                    + FfiConverterString.INSTANCE.AllocationSize(variant_value.@key);
+
+            case HwSettingException.NotOnPlatform variant_value:
+                return 4
+                    + FfiConverterString.INSTANCE.AllocationSize(variant_value.@key)
+                    + FfiConverterTypeHwSettingPlatform.INSTANCE.AllocationSize(variant_value.@platform);
+
+            case HwSettingException.WrongType variant_value:
+                return 4
+                    + FfiConverterString.INSTANCE.AllocationSize(variant_value.@key)
+                    + FfiConverterTypeHwSettingType.INSTANCE.AllocationSize(variant_value.@expected);
+
+            case HwSettingException.OutOfRange variant_value:
+                return 4
+                    + FfiConverterString.INSTANCE.AllocationSize(variant_value.@key)
+                    + FfiConverterOptionalDouble.INSTANCE.AllocationSize(variant_value.@min)
+                    + FfiConverterOptionalDouble.INSTANCE.AllocationSize(variant_value.@max);
+
+            case HwSettingException.NotAllowed variant_value:
+                return 4
+                    + FfiConverterString.INSTANCE.AllocationSize(variant_value.@key)
+                    + FfiConverterSequenceString.INSTANCE.AllocationSize(variant_value.@allowed);
+
+            case HwSettingException.NullNotAllowed variant_value:
+                return 4
+                    + FfiConverterString.INSTANCE.AllocationSize(variant_value.@key);
+            default:
+                throw new InternalException(String.Format("invalid error value '{0}' in FfiConverterTypeHwSettingError.AllocationSize()", value));
+        }
+    }
+
+    public override void Write(HwSettingException value, BigEndianStream stream) {
+        switch (value) {
+            case HwSettingException.UnknownKey variant_value:
+                stream.WriteInt(1);
+                FfiConverterString.INSTANCE.Write(variant_value.@key, stream);
+                break;
+            case HwSettingException.NotOnPlatform variant_value:
+                stream.WriteInt(2);
+                FfiConverterString.INSTANCE.Write(variant_value.@key, stream);
+                FfiConverterTypeHwSettingPlatform.INSTANCE.Write(variant_value.@platform, stream);
+                break;
+            case HwSettingException.WrongType variant_value:
+                stream.WriteInt(3);
+                FfiConverterString.INSTANCE.Write(variant_value.@key, stream);
+                FfiConverterTypeHwSettingType.INSTANCE.Write(variant_value.@expected, stream);
+                break;
+            case HwSettingException.OutOfRange variant_value:
+                stream.WriteInt(4);
+                FfiConverterString.INSTANCE.Write(variant_value.@key, stream);
+                FfiConverterOptionalDouble.INSTANCE.Write(variant_value.@min, stream);
+                FfiConverterOptionalDouble.INSTANCE.Write(variant_value.@max, stream);
+                break;
+            case HwSettingException.NotAllowed variant_value:
+                stream.WriteInt(5);
+                FfiConverterString.INSTANCE.Write(variant_value.@key, stream);
+                FfiConverterSequenceString.INSTANCE.Write(variant_value.@allowed, stream);
+                break;
+            case HwSettingException.NullNotAllowed variant_value:
+                stream.WriteInt(6);
+                FfiConverterString.INSTANCE.Write(variant_value.@key, stream);
+                break;
+            default:
+                throw new InternalException(String.Format("invalid error value '{0}' in FfiConverterTypeHwSettingError.Write()", value));
+        }
+    }
+}
+
+
+
+
+
+/// <summary>
+/// The three desktop apps.
+/// </summary>
+internal enum HwSettingPlatform: int {
+    
+    Macos,
+    Windows,
+    Linux
+}
+
+class FfiConverterTypeHwSettingPlatform: FfiConverterRustBuffer<HwSettingPlatform> {
+    public static FfiConverterTypeHwSettingPlatform INSTANCE = new FfiConverterTypeHwSettingPlatform();
+
+    public override HwSettingPlatform Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(HwSettingPlatform), value)) {
+            return (HwSettingPlatform)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwSettingPlatform.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwSettingPlatform value) {
+        return 4;
+    }
+
+    public override void Write(HwSettingPlatform value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
+/// A setting's value type in canonical form.
+/// </summary>
+internal enum HwSettingType: int {
+    
+    Bool,
+    Int,
+    Float,
+    Enum,
+    String,
+    List
+}
+
+class FfiConverterTypeHwSettingType: FfiConverterRustBuffer<HwSettingType> {
+    public static FfiConverterTypeHwSettingType INSTANCE = new FfiConverterTypeHwSettingType();
+
+    public override HwSettingType Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(HwSettingType), value)) {
+            return (HwSettingType)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwSettingType.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwSettingType value) {
+        return 4;
+    }
+
+    public override void Write(HwSettingType value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
+/// A setting value. `Null` means "not set".
+/// </summary>
+internal record HwSettingValue {
+    
+    public record Bool (
+        bool @v
+    ) : HwSettingValue {}
+    
+    public record Int (
+        long @v
+    ) : HwSettingValue {}
+    
+    public record Float (
+        double @v
+    ) : HwSettingValue {}
+    
+    public record Text (
+        string @v
+    ) : HwSettingValue {}
+    
+    public record Null: HwSettingValue {}
+    
+    
+
+    
+}
+
+class FfiConverterTypeHwSettingValue : FfiConverterRustBuffer<HwSettingValue>{
+    public static FfiConverterRustBuffer<HwSettingValue> INSTANCE = new FfiConverterTypeHwSettingValue();
+
+    public override HwSettingValue Read(BigEndianStream stream) {
+        var value = stream.ReadInt();
+        switch (value) {
+            case 1:
+                return new HwSettingValue.Bool(
+                    FfiConverterBoolean.INSTANCE.Read(stream)
+                );
+            case 2:
+                return new HwSettingValue.Int(
+                    FfiConverterInt64.INSTANCE.Read(stream)
+                );
+            case 3:
+                return new HwSettingValue.Float(
+                    FfiConverterDouble.INSTANCE.Read(stream)
+                );
+            case 4:
+                return new HwSettingValue.Text(
+                    FfiConverterString.INSTANCE.Read(stream)
+                );
+            case 5:
+                return new HwSettingValue.Null(
+                );
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwSettingValue.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwSettingValue value) {
+        switch (value) {
+            case HwSettingValue.Bool variant_value:
+                return 4
+                    + FfiConverterBoolean.INSTANCE.AllocationSize(variant_value.@v);
+            case HwSettingValue.Int variant_value:
+                return 4
+                    + FfiConverterInt64.INSTANCE.AllocationSize(variant_value.@v);
+            case HwSettingValue.Float variant_value:
+                return 4
+                    + FfiConverterDouble.INSTANCE.AllocationSize(variant_value.@v);
+            case HwSettingValue.Text variant_value:
+                return 4
+                    + FfiConverterString.INSTANCE.AllocationSize(variant_value.@v);
+            case HwSettingValue.Null variant_value:
+                return 4;
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwSettingValue.AllocationSize()", value));
+        }
+    }
+
+    public override void Write(HwSettingValue value, BigEndianStream stream) {
+        switch (value) {
+            case HwSettingValue.Bool variant_value:
+                stream.WriteInt(1);
+                FfiConverterBoolean.INSTANCE.Write(variant_value.@v, stream);
+                break;
+            case HwSettingValue.Int variant_value:
+                stream.WriteInt(2);
+                FfiConverterInt64.INSTANCE.Write(variant_value.@v, stream);
+                break;
+            case HwSettingValue.Float variant_value:
+                stream.WriteInt(3);
+                FfiConverterDouble.INSTANCE.Write(variant_value.@v, stream);
+                break;
+            case HwSettingValue.Text variant_value:
+                stream.WriteInt(4);
+                FfiConverterString.INSTANCE.Write(variant_value.@v, stream);
+                break;
+            case HwSettingValue.Null variant_value:
+                stream.WriteInt(5);
+                break;
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwSettingValue.Write()", value));
+        }
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
+/// Why a document call failed.
+/// </summary>
+internal class HwSettingsDocumentException: UniffiException {
+    HwSettingsDocumentException() : base() {}
+    HwSettingsDocumentException(String @Message) : base(@Message) {}
+
+    // Each variant is a nested class
+    
+    /// <summary>
+    /// Not a settings document, or a legacy text that is not a JSON object.
+    /// </summary>
+    
+    public class Invalid : HwSettingsDocumentException {
+        // Members
+        public string @message;
+
+        // Constructor
+        public Invalid(
+                string @message) : base(
+                "@message" + "=" + @message) {
+
+            this.@message = @message;
+        }
+    }
+    
+    /// <summary>
+    /// Written by a newer build with a schema this build does not read.
+    /// </summary>
+    
+    public class NewerSchema : HwSettingsDocumentException {
+        // Members
+        public uint @found;
+        public uint @supported;
+
+        // Constructor
+        public NewerSchema(
+                uint @found, 
+                uint @supported) : base(
+                "@found" + "=" + @found+ ", " +
+                "@supported" + "=" + @supported) {
+
+            this.@found = @found;
+
+            this.@supported = @supported;
+        }
+    }
+    
+    
+    public class UnknownKey : HwSettingsDocumentException {
+        // Members
+        public string @key;
+
+        // Constructor
+        public UnknownKey(
+                string @key) : base(
+                "@key" + "=" + @key) {
+
+            this.@key = @key;
+        }
+    }
+    
+    
+    public class NotOnPlatform : HwSettingsDocumentException {
+        // Members
+        public string @key;
+        public HwSettingPlatform @platform;
+
+        // Constructor
+        public NotOnPlatform(
+                string @key, 
+                HwSettingPlatform @platform) : base(
+                "@key" + "=" + @key+ ", " +
+                "@platform" + "=" + @platform) {
+
+            this.@key = @key;
+
+            this.@platform = @platform;
+        }
+    }
+    
+    
+    public class WrongType : HwSettingsDocumentException {
+        // Members
+        public string @key;
+        public HwSettingType @expected;
+
+        // Constructor
+        public WrongType(
+                string @key, 
+                HwSettingType @expected) : base(
+                "@key" + "=" + @key+ ", " +
+                "@expected" + "=" + @expected) {
+
+            this.@key = @key;
+
+            this.@expected = @expected;
+        }
+    }
+    
+    
+    public class OutOfRange : HwSettingsDocumentException {
+        // Members
+        public string @key;
+        public double? @min;
+        public double? @max;
+
+        // Constructor
+        public OutOfRange(
+                string @key, 
+                double? @min, 
+                double? @max) : base(
+                "@key" + "=" + @key+ ", " +
+                "@min" + "=" + @min+ ", " +
+                "@max" + "=" + @max) {
+
+            this.@key = @key;
+
+            this.@min = @min;
+
+            this.@max = @max;
+        }
+    }
+    
+    
+    public class NotAllowed : HwSettingsDocumentException {
+        // Members
+        public string @key;
+        public List<string> @allowed;
+
+        // Constructor
+        public NotAllowed(
+                string @key, 
+                List<string> @allowed) : base(
+                "@key" + "=" + @key+ ", " +
+                "@allowed" + "=" + @allowed) {
+
+            this.@key = @key;
+
+            this.@allowed = @allowed;
+        }
+    }
+    
+    
+    public class NullNotAllowed : HwSettingsDocumentException {
+        // Members
+        public string @key;
+
+        // Constructor
+        public NullNotAllowed(
+                string @key) : base(
+                "@key" + "=" + @key) {
+
+            this.@key = @key;
+        }
+    }
+    
+
+    
+}
+
+class FfiConverterTypeHwSettingsDocumentError : FfiConverterRustBuffer<HwSettingsDocumentException>, CallStatusErrorHandler<HwSettingsDocumentException> {
+    public static FfiConverterTypeHwSettingsDocumentError INSTANCE = new FfiConverterTypeHwSettingsDocumentError();
+
+    public override HwSettingsDocumentException Read(BigEndianStream stream) {
+        var value = stream.ReadInt();
+        switch (value) {
+            case 1:
+                return new HwSettingsDocumentException.Invalid(
+                    FfiConverterString.INSTANCE.Read(stream));
+            case 2:
+                return new HwSettingsDocumentException.NewerSchema(
+                    FfiConverterUInt32.INSTANCE.Read(stream),
+                    FfiConverterUInt32.INSTANCE.Read(stream));
+            case 3:
+                return new HwSettingsDocumentException.UnknownKey(
+                    FfiConverterString.INSTANCE.Read(stream));
+            case 4:
+                return new HwSettingsDocumentException.NotOnPlatform(
+                    FfiConverterString.INSTANCE.Read(stream),
+                    FfiConverterTypeHwSettingPlatform.INSTANCE.Read(stream));
+            case 5:
+                return new HwSettingsDocumentException.WrongType(
+                    FfiConverterString.INSTANCE.Read(stream),
+                    FfiConverterTypeHwSettingType.INSTANCE.Read(stream));
+            case 6:
+                return new HwSettingsDocumentException.OutOfRange(
+                    FfiConverterString.INSTANCE.Read(stream),
+                    FfiConverterOptionalDouble.INSTANCE.Read(stream),
+                    FfiConverterOptionalDouble.INSTANCE.Read(stream));
+            case 7:
+                return new HwSettingsDocumentException.NotAllowed(
+                    FfiConverterString.INSTANCE.Read(stream),
+                    FfiConverterSequenceString.INSTANCE.Read(stream));
+            case 8:
+                return new HwSettingsDocumentException.NullNotAllowed(
+                    FfiConverterString.INSTANCE.Read(stream));
+            default:
+                throw new InternalException(String.Format("invalid error value '{0}' in FfiConverterTypeHwSettingsDocumentError.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwSettingsDocumentException value) {
+        switch (value) {
+
+            case HwSettingsDocumentException.Invalid variant_value:
+                return 4
+                    + FfiConverterString.INSTANCE.AllocationSize(variant_value.@message);
+
+            case HwSettingsDocumentException.NewerSchema variant_value:
+                return 4
+                    + FfiConverterUInt32.INSTANCE.AllocationSize(variant_value.@found)
+                    + FfiConverterUInt32.INSTANCE.AllocationSize(variant_value.@supported);
+
+            case HwSettingsDocumentException.UnknownKey variant_value:
+                return 4
+                    + FfiConverterString.INSTANCE.AllocationSize(variant_value.@key);
+
+            case HwSettingsDocumentException.NotOnPlatform variant_value:
+                return 4
+                    + FfiConverterString.INSTANCE.AllocationSize(variant_value.@key)
+                    + FfiConverterTypeHwSettingPlatform.INSTANCE.AllocationSize(variant_value.@platform);
+
+            case HwSettingsDocumentException.WrongType variant_value:
+                return 4
+                    + FfiConverterString.INSTANCE.AllocationSize(variant_value.@key)
+                    + FfiConverterTypeHwSettingType.INSTANCE.AllocationSize(variant_value.@expected);
+
+            case HwSettingsDocumentException.OutOfRange variant_value:
+                return 4
+                    + FfiConverterString.INSTANCE.AllocationSize(variant_value.@key)
+                    + FfiConverterOptionalDouble.INSTANCE.AllocationSize(variant_value.@min)
+                    + FfiConverterOptionalDouble.INSTANCE.AllocationSize(variant_value.@max);
+
+            case HwSettingsDocumentException.NotAllowed variant_value:
+                return 4
+                    + FfiConverterString.INSTANCE.AllocationSize(variant_value.@key)
+                    + FfiConverterSequenceString.INSTANCE.AllocationSize(variant_value.@allowed);
+
+            case HwSettingsDocumentException.NullNotAllowed variant_value:
+                return 4
+                    + FfiConverterString.INSTANCE.AllocationSize(variant_value.@key);
+            default:
+                throw new InternalException(String.Format("invalid error value '{0}' in FfiConverterTypeHwSettingsDocumentError.AllocationSize()", value));
+        }
+    }
+
+    public override void Write(HwSettingsDocumentException value, BigEndianStream stream) {
+        switch (value) {
+            case HwSettingsDocumentException.Invalid variant_value:
+                stream.WriteInt(1);
+                FfiConverterString.INSTANCE.Write(variant_value.@message, stream);
+                break;
+            case HwSettingsDocumentException.NewerSchema variant_value:
+                stream.WriteInt(2);
+                FfiConverterUInt32.INSTANCE.Write(variant_value.@found, stream);
+                FfiConverterUInt32.INSTANCE.Write(variant_value.@supported, stream);
+                break;
+            case HwSettingsDocumentException.UnknownKey variant_value:
+                stream.WriteInt(3);
+                FfiConverterString.INSTANCE.Write(variant_value.@key, stream);
+                break;
+            case HwSettingsDocumentException.NotOnPlatform variant_value:
+                stream.WriteInt(4);
+                FfiConverterString.INSTANCE.Write(variant_value.@key, stream);
+                FfiConverterTypeHwSettingPlatform.INSTANCE.Write(variant_value.@platform, stream);
+                break;
+            case HwSettingsDocumentException.WrongType variant_value:
+                stream.WriteInt(5);
+                FfiConverterString.INSTANCE.Write(variant_value.@key, stream);
+                FfiConverterTypeHwSettingType.INSTANCE.Write(variant_value.@expected, stream);
+                break;
+            case HwSettingsDocumentException.OutOfRange variant_value:
+                stream.WriteInt(6);
+                FfiConverterString.INSTANCE.Write(variant_value.@key, stream);
+                FfiConverterOptionalDouble.INSTANCE.Write(variant_value.@min, stream);
+                FfiConverterOptionalDouble.INSTANCE.Write(variant_value.@max, stream);
+                break;
+            case HwSettingsDocumentException.NotAllowed variant_value:
+                stream.WriteInt(7);
+                FfiConverterString.INSTANCE.Write(variant_value.@key, stream);
+                FfiConverterSequenceString.INSTANCE.Write(variant_value.@allowed, stream);
+                break;
+            case HwSettingsDocumentException.NullNotAllowed variant_value:
+                stream.WriteInt(8);
+                FfiConverterString.INSTANCE.Write(variant_value.@key, stream);
+                break;
+            default:
+                throw new InternalException(String.Format("invalid error value '{0}' in FfiConverterTypeHwSettingsDocumentError.Write()", value));
+        }
+    }
+}
+
+
+
+
+
+/// <summary>
+/// Where the settings were read from (`hw_settings::document::LoadSource`).
+/// </summary>
+internal enum HwSettingsLoadSource: int {
+    
+    /// <summary>
+    /// No file: a fresh install.
+    /// </summary>
+    Fresh,
+    /// <summary>
+    /// The canonical document.
+    /// </summary>
+    Canonical,
+    /// <summary>
+    /// The legacy file, first launch of this build.
+    /// </summary>
+    LegacyMigrated,
+    /// <summary>
+    /// The legacy file, changed by an older build after the document was written.
+    /// </summary>
+    LegacyChanged,
+    /// <summary>
+    /// The previous-good legacy backup (the legacy file was damaged or missing).
+    /// </summary>
+    LegacyBackup,
+    /// <summary>
+    /// The readable entries of a damaged legacy file.
+    /// </summary>
+    LegacySalvaged,
+    /// <summary>
+    /// A legacy file exists but nothing in it could be read.
+    /// </summary>
+    Unreadable
+}
+
+class FfiConverterTypeHwSettingsLoadSource: FfiConverterRustBuffer<HwSettingsLoadSource> {
+    public static FfiConverterTypeHwSettingsLoadSource INSTANCE = new FfiConverterTypeHwSettingsLoadSource();
+
+    public override HwSettingsLoadSource Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(HwSettingsLoadSource), value)) {
+            return (HwSettingsLoadSource)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwSettingsLoadSource.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwSettingsLoadSource value) {
+        return 4;
+    }
+
+    public override void Write(HwSettingsLoadSource value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
+/// The recorder's verdict on a captured chord. Mirrors `ShortcutVerdict`.
+/// </summary>
+internal enum HwShortcutVerdict: int {
+    
+    /// <summary>
+    /// Save it.
+    /// </summary>
+    Accept,
+    /// <summary>
+    /// Nothing is held: not a capture yet.
+    /// </summary>
+    Ignore,
+    /// <summary>
+    /// One modifier alone would steal ordinary typing.
+    /// </summary>
+    SingleModifier,
+    /// <summary>
+    /// A key ordinary typing produces, with no modifier held.
+    /// </summary>
+    TypingKey
+}
+
+class FfiConverterTypeHwShortcutVerdict: FfiConverterRustBuffer<HwShortcutVerdict> {
+    public static FfiConverterTypeHwShortcutVerdict INSTANCE = new FfiConverterTypeHwShortcutVerdict();
+
+    public override HwShortcutVerdict Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(HwShortcutVerdict), value)) {
+            return (HwShortcutVerdict)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwShortcutVerdict.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwShortcutVerdict value) {
+        return 4;
+    }
+
+    public override void Write(HwShortcutVerdict value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
 /// Why a bounded session refused a hypothesis. Mirrors
 /// `hw_text::AgreementError`.
 ///
@@ -14023,6 +19190,101 @@ class FfiConverterTypeHwTranscriptionError : FfiConverterRustBuffer<HwTranscript
         }
     }
 }
+
+
+
+
+
+/// <summary>
+/// Why a vocabulary file could not be read.
+/// </summary>
+internal class HwVocabularyTransferException: UniffiException {
+    HwVocabularyTransferException() : base() {}
+    HwVocabularyTransferException(String @Message) : base(@Message) {}
+
+    // Each variant is a nested class
+    
+    /// <summary>
+    /// The bytes are not valid UTF-8.
+    /// </summary>
+    public class NotUtf8 : HwVocabularyTransferException {
+        public NotUtf8() : base() {}
+    }
+    
+    
+
+    
+}
+
+class FfiConverterTypeHwVocabularyTransferError : FfiConverterRustBuffer<HwVocabularyTransferException>, CallStatusErrorHandler<HwVocabularyTransferException> {
+    public static FfiConverterTypeHwVocabularyTransferError INSTANCE = new FfiConverterTypeHwVocabularyTransferError();
+
+    public override HwVocabularyTransferException Read(BigEndianStream stream) {
+        var value = stream.ReadInt();
+        switch (value) {
+            case 1:
+                return new HwVocabularyTransferException.NotUtf8();
+            default:
+                throw new InternalException(String.Format("invalid error value '{0}' in FfiConverterTypeHwVocabularyTransferError.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwVocabularyTransferException value) {
+        switch (value) {
+
+            case HwVocabularyTransferException.NotUtf8 variant_value:
+                return 4;
+            default:
+                throw new InternalException(String.Format("invalid error value '{0}' in FfiConverterTypeHwVocabularyTransferError.AllocationSize()", value));
+        }
+    }
+
+    public override void Write(HwVocabularyTransferException value, BigEndianStream stream) {
+        switch (value) {
+            case HwVocabularyTransferException.NotUtf8 variant_value:
+                stream.WriteInt(1);
+                break;
+            default:
+                throw new InternalException(String.Format("invalid error value '{0}' in FfiConverterTypeHwVocabularyTransferError.Write()", value));
+        }
+    }
+}
+
+
+
+
+
+/// <summary>
+/// The two file formats. The head picks one from the file extension.
+/// </summary>
+internal enum HwVocabularyTransferFormat: int {
+    
+    Csv,
+    Txt
+}
+
+class FfiConverterTypeHwVocabularyTransferFormat: FfiConverterRustBuffer<HwVocabularyTransferFormat> {
+    public static FfiConverterTypeHwVocabularyTransferFormat INSTANCE = new FfiConverterTypeHwVocabularyTransferFormat();
+
+    public override HwVocabularyTransferFormat Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(HwVocabularyTransferFormat), value)) {
+            return (HwVocabularyTransferFormat)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeHwVocabularyTransferFormat.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(HwVocabularyTransferFormat value) {
+        return 4;
+    }
+
+    public override void Write(HwVocabularyTransferFormat value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
+    }
+}
+
+
 
 
 
@@ -14558,6 +19820,37 @@ class FfiConverterOptionalTypeHwLocalApiFailure: FfiConverterRustBuffer<HwLocalA
 
 
 
+class FfiConverterOptionalTypeHwLocalModelDownload: FfiConverterRustBuffer<HwLocalModelDownload?> {
+    public static FfiConverterOptionalTypeHwLocalModelDownload INSTANCE = new FfiConverterOptionalTypeHwLocalModelDownload();
+
+    public override HwLocalModelDownload? Read(BigEndianStream stream) {
+        if (stream.ReadByte() == 0) {
+            return null;
+        }
+        return FfiConverterTypeHwLocalModelDownload.INSTANCE.Read(stream);
+    }
+
+    public override int AllocationSize(HwLocalModelDownload? value) {
+        if (value == null) {
+            return 1;
+        } else {
+            return 1 + FfiConverterTypeHwLocalModelDownload.INSTANCE.AllocationSize((HwLocalModelDownload)value);
+        }
+    }
+
+    public override void Write(HwLocalModelDownload? value, BigEndianStream stream) {
+        if (value == null) {
+            stream.WriteByte(0);
+        } else {
+            stream.WriteByte(1);
+            FfiConverterTypeHwLocalModelDownload.INSTANCE.Write((HwLocalModelDownload)value, stream);
+        }
+    }
+}
+
+
+
+
 class FfiConverterOptionalTypeHwModeIdentity: FfiConverterRustBuffer<HwModeIdentity?> {
     public static FfiConverterOptionalTypeHwModeIdentity INSTANCE = new FfiConverterOptionalTypeHwModeIdentity();
 
@@ -14582,6 +19875,68 @@ class FfiConverterOptionalTypeHwModeIdentity: FfiConverterRustBuffer<HwModeIdent
         } else {
             stream.WriteByte(1);
             FfiConverterTypeHwModeIdentity.INSTANCE.Write((HwModeIdentity)value, stream);
+        }
+    }
+}
+
+
+
+
+class FfiConverterOptionalTypeHwSettingSpec: FfiConverterRustBuffer<HwSettingSpec?> {
+    public static FfiConverterOptionalTypeHwSettingSpec INSTANCE = new FfiConverterOptionalTypeHwSettingSpec();
+
+    public override HwSettingSpec? Read(BigEndianStream stream) {
+        if (stream.ReadByte() == 0) {
+            return null;
+        }
+        return FfiConverterTypeHwSettingSpec.INSTANCE.Read(stream);
+    }
+
+    public override int AllocationSize(HwSettingSpec? value) {
+        if (value == null) {
+            return 1;
+        } else {
+            return 1 + FfiConverterTypeHwSettingSpec.INSTANCE.AllocationSize((HwSettingSpec)value);
+        }
+    }
+
+    public override void Write(HwSettingSpec? value, BigEndianStream stream) {
+        if (value == null) {
+            stream.WriteByte(0);
+        } else {
+            stream.WriteByte(1);
+            FfiConverterTypeHwSettingSpec.INSTANCE.Write((HwSettingSpec)value, stream);
+        }
+    }
+}
+
+
+
+
+class FfiConverterOptionalTypeHwShortcutChord: FfiConverterRustBuffer<HwShortcutChord?> {
+    public static FfiConverterOptionalTypeHwShortcutChord INSTANCE = new FfiConverterOptionalTypeHwShortcutChord();
+
+    public override HwShortcutChord? Read(BigEndianStream stream) {
+        if (stream.ReadByte() == 0) {
+            return null;
+        }
+        return FfiConverterTypeHwShortcutChord.INSTANCE.Read(stream);
+    }
+
+    public override int AllocationSize(HwShortcutChord? value) {
+        if (value == null) {
+            return 1;
+        } else {
+            return 1 + FfiConverterTypeHwShortcutChord.INSTANCE.AllocationSize((HwShortcutChord)value);
+        }
+    }
+
+    public override void Write(HwShortcutChord? value, BigEndianStream stream) {
+        if (value == null) {
+            stream.WriteByte(0);
+        } else {
+            stream.WriteByte(1);
+            FfiConverterTypeHwShortcutChord.INSTANCE.Write((HwShortcutChord)value, stream);
         }
     }
 }
@@ -15023,6 +20378,37 @@ class FfiConverterOptionalTypeHwLocalApiErrorCode: FfiConverterRustBuffer<HwLoca
 
 
 
+class FfiConverterOptionalTypeHwProvider: FfiConverterRustBuffer<HwProvider?> {
+    public static FfiConverterOptionalTypeHwProvider INSTANCE = new FfiConverterOptionalTypeHwProvider();
+
+    public override HwProvider? Read(BigEndianStream stream) {
+        if (stream.ReadByte() == 0) {
+            return null;
+        }
+        return FfiConverterTypeHwProvider.INSTANCE.Read(stream);
+    }
+
+    public override int AllocationSize(HwProvider? value) {
+        if (value == null) {
+            return 1;
+        } else {
+            return 1 + FfiConverterTypeHwProvider.INSTANCE.AllocationSize((HwProvider)value);
+        }
+    }
+
+    public override void Write(HwProvider? value, BigEndianStream stream) {
+        if (value == null) {
+            stream.WriteByte(0);
+        } else {
+            stream.WriteByte(1);
+            FfiConverterTypeHwProvider.INSTANCE.Write((HwProvider)value, stream);
+        }
+    }
+}
+
+
+
+
 class FfiConverterOptionalTypeHwPttSignal: FfiConverterRustBuffer<HwPttSignal?> {
     public static FfiConverterOptionalTypeHwPttSignal INSTANCE = new FfiConverterOptionalTypeHwPttSignal();
 
@@ -15047,6 +20433,37 @@ class FfiConverterOptionalTypeHwPttSignal: FfiConverterRustBuffer<HwPttSignal?> 
         } else {
             stream.WriteByte(1);
             FfiConverterTypeHwPttSignal.INSTANCE.Write((HwPttSignal)value, stream);
+        }
+    }
+}
+
+
+
+
+class FfiConverterOptionalTypeHwSettingValue: FfiConverterRustBuffer<HwSettingValue?> {
+    public static FfiConverterOptionalTypeHwSettingValue INSTANCE = new FfiConverterOptionalTypeHwSettingValue();
+
+    public override HwSettingValue? Read(BigEndianStream stream) {
+        if (stream.ReadByte() == 0) {
+            return null;
+        }
+        return FfiConverterTypeHwSettingValue.INSTANCE.Read(stream);
+    }
+
+    public override int AllocationSize(HwSettingValue? value) {
+        if (value == null) {
+            return 1;
+        } else {
+            return 1 + FfiConverterTypeHwSettingValue.INSTANCE.AllocationSize((HwSettingValue)value);
+        }
+    }
+
+    public override void Write(HwSettingValue? value, BigEndianStream stream) {
+        if (value == null) {
+            stream.WriteByte(0);
+        } else {
+            stream.WriteByte(1);
+            FfiConverterTypeHwSettingValue.INSTANCE.Write((HwSettingValue)value, stream);
         }
     }
 }
@@ -15079,6 +20496,90 @@ class FfiConverterOptionalSequenceString: FfiConverterRustBuffer<List<string>?> 
             stream.WriteByte(1);
             FfiConverterSequenceString.INSTANCE.Write((List<string>)value, stream);
         }
+    }
+}
+
+
+
+
+class FfiConverterSequenceFloat: FfiConverterRustBuffer<List<float>> {
+    public static FfiConverterSequenceFloat INSTANCE = new FfiConverterSequenceFloat();
+
+    public override List<float> Read(BigEndianStream stream) {
+        var length = stream.ReadInt();
+        var result = new List<float>(length);
+        var readFn = FfiConverterFloat.INSTANCE.Read;
+        for (int i = 0; i < length; i++) {
+            result.Add(readFn(stream));
+        }
+        return result;
+    }
+
+    public override int AllocationSize(List<float> value) {
+        var sizeForLength = 4;
+
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            return sizeForLength;
+        }
+
+        var allocationSizeFn = FfiConverterFloat.INSTANCE.AllocationSize;
+        var sizeForItems = value.Sum(item => allocationSizeFn(item));
+        return sizeForLength + sizeForItems;
+    }
+
+    public override void Write(List<float> value, BigEndianStream stream) {
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            stream.WriteInt(0);
+            return;
+        }
+
+        stream.WriteInt(value.Count);
+        var writerFn = FfiConverterFloat.INSTANCE.Write;
+        value.ForEach(item => writerFn(item, stream));
+    }
+}
+
+
+
+
+class FfiConverterSequenceDouble: FfiConverterRustBuffer<List<double>> {
+    public static FfiConverterSequenceDouble INSTANCE = new FfiConverterSequenceDouble();
+
+    public override List<double> Read(BigEndianStream stream) {
+        var length = stream.ReadInt();
+        var result = new List<double>(length);
+        var readFn = FfiConverterDouble.INSTANCE.Read;
+        for (int i = 0; i < length; i++) {
+            result.Add(readFn(stream));
+        }
+        return result;
+    }
+
+    public override int AllocationSize(List<double> value) {
+        var sizeForLength = 4;
+
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            return sizeForLength;
+        }
+
+        var allocationSizeFn = FfiConverterDouble.INSTANCE.AllocationSize;
+        var sizeForItems = value.Sum(item => allocationSizeFn(item));
+        return sizeForLength + sizeForItems;
+    }
+
+    public override void Write(List<double> value, BigEndianStream stream) {
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            stream.WriteInt(0);
+            return;
+        }
+
+        stream.WriteInt(value.Count);
+        var writerFn = FfiConverterDouble.INSTANCE.Write;
+        value.ForEach(item => writerFn(item, stream));
     }
 }
 
@@ -15379,6 +20880,90 @@ class FfiConverterSequenceTypeHwLiveFrame: FfiConverterRustBuffer<List<HwLiveFra
 
 
 
+class FfiConverterSequenceTypeHwLocalModelDownload: FfiConverterRustBuffer<List<HwLocalModelDownload>> {
+    public static FfiConverterSequenceTypeHwLocalModelDownload INSTANCE = new FfiConverterSequenceTypeHwLocalModelDownload();
+
+    public override List<HwLocalModelDownload> Read(BigEndianStream stream) {
+        var length = stream.ReadInt();
+        var result = new List<HwLocalModelDownload>(length);
+        var readFn = FfiConverterTypeHwLocalModelDownload.INSTANCE.Read;
+        for (int i = 0; i < length; i++) {
+            result.Add(readFn(stream));
+        }
+        return result;
+    }
+
+    public override int AllocationSize(List<HwLocalModelDownload> value) {
+        var sizeForLength = 4;
+
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            return sizeForLength;
+        }
+
+        var allocationSizeFn = FfiConverterTypeHwLocalModelDownload.INSTANCE.AllocationSize;
+        var sizeForItems = value.Sum(item => allocationSizeFn(item));
+        return sizeForLength + sizeForItems;
+    }
+
+    public override void Write(List<HwLocalModelDownload> value, BigEndianStream stream) {
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            stream.WriteInt(0);
+            return;
+        }
+
+        stream.WriteInt(value.Count);
+        var writerFn = FfiConverterTypeHwLocalModelDownload.INSTANCE.Write;
+        value.ForEach(item => writerFn(item, stream));
+    }
+}
+
+
+
+
+class FfiConverterSequenceTypeHwLocalModelFile: FfiConverterRustBuffer<List<HwLocalModelFile>> {
+    public static FfiConverterSequenceTypeHwLocalModelFile INSTANCE = new FfiConverterSequenceTypeHwLocalModelFile();
+
+    public override List<HwLocalModelFile> Read(BigEndianStream stream) {
+        var length = stream.ReadInt();
+        var result = new List<HwLocalModelFile>(length);
+        var readFn = FfiConverterTypeHwLocalModelFile.INSTANCE.Read;
+        for (int i = 0; i < length; i++) {
+            result.Add(readFn(stream));
+        }
+        return result;
+    }
+
+    public override int AllocationSize(List<HwLocalModelFile> value) {
+        var sizeForLength = 4;
+
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            return sizeForLength;
+        }
+
+        var allocationSizeFn = FfiConverterTypeHwLocalModelFile.INSTANCE.AllocationSize;
+        var sizeForItems = value.Sum(item => allocationSizeFn(item));
+        return sizeForLength + sizeForItems;
+    }
+
+    public override void Write(List<HwLocalModelFile> value, BigEndianStream stream) {
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            stream.WriteInt(0);
+            return;
+        }
+
+        stream.WriteInt(value.Count);
+        var writerFn = FfiConverterTypeHwLocalModelFile.INSTANCE.Write;
+        value.ForEach(item => writerFn(item, stream));
+    }
+}
+
+
+
+
 class FfiConverterSequenceTypeHwModeFlags: FfiConverterRustBuffer<List<HwModeFlags>> {
     public static FfiConverterSequenceTypeHwModeFlags INSTANCE = new FfiConverterSequenceTypeHwModeFlags();
 
@@ -15463,6 +21048,48 @@ class FfiConverterSequenceTypeHwPhoneticMatch: FfiConverterRustBuffer<List<HwPho
 
 
 
+class FfiConverterSequenceTypeHwPpModelRow: FfiConverterRustBuffer<List<HwPpModelRow>> {
+    public static FfiConverterSequenceTypeHwPpModelRow INSTANCE = new FfiConverterSequenceTypeHwPpModelRow();
+
+    public override List<HwPpModelRow> Read(BigEndianStream stream) {
+        var length = stream.ReadInt();
+        var result = new List<HwPpModelRow>(length);
+        var readFn = FfiConverterTypeHwPpModelRow.INSTANCE.Read;
+        for (int i = 0; i < length; i++) {
+            result.Add(readFn(stream));
+        }
+        return result;
+    }
+
+    public override int AllocationSize(List<HwPpModelRow> value) {
+        var sizeForLength = 4;
+
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            return sizeForLength;
+        }
+
+        var allocationSizeFn = FfiConverterTypeHwPpModelRow.INSTANCE.AllocationSize;
+        var sizeForItems = value.Sum(item => allocationSizeFn(item));
+        return sizeForLength + sizeForItems;
+    }
+
+    public override void Write(List<HwPpModelRow> value, BigEndianStream stream) {
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            stream.WriteInt(0);
+            return;
+        }
+
+        stream.WriteInt(value.Count);
+        var writerFn = FfiConverterTypeHwPpModelRow.INSTANCE.Write;
+        value.ForEach(item => writerFn(item, stream));
+    }
+}
+
+
+
+
 class FfiConverterSequenceTypeHwPttTimerCommand: FfiConverterRustBuffer<List<HwPttTimerCommand>> {
     public static FfiConverterSequenceTypeHwPttTimerCommand INSTANCE = new FfiConverterSequenceTypeHwPttTimerCommand();
 
@@ -15505,6 +21132,48 @@ class FfiConverterSequenceTypeHwPttTimerCommand: FfiConverterRustBuffer<List<HwP
 
 
 
+class FfiConverterSequenceTypeHwRedactionDirectory: FfiConverterRustBuffer<List<HwRedactionDirectory>> {
+    public static FfiConverterSequenceTypeHwRedactionDirectory INSTANCE = new FfiConverterSequenceTypeHwRedactionDirectory();
+
+    public override List<HwRedactionDirectory> Read(BigEndianStream stream) {
+        var length = stream.ReadInt();
+        var result = new List<HwRedactionDirectory>(length);
+        var readFn = FfiConverterTypeHwRedactionDirectory.INSTANCE.Read;
+        for (int i = 0; i < length; i++) {
+            result.Add(readFn(stream));
+        }
+        return result;
+    }
+
+    public override int AllocationSize(List<HwRedactionDirectory> value) {
+        var sizeForLength = 4;
+
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            return sizeForLength;
+        }
+
+        var allocationSizeFn = FfiConverterTypeHwRedactionDirectory.INSTANCE.AllocationSize;
+        var sizeForItems = value.Sum(item => allocationSizeFn(item));
+        return sizeForLength + sizeForItems;
+    }
+
+    public override void Write(List<HwRedactionDirectory> value, BigEndianStream stream) {
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            stream.WriteInt(0);
+            return;
+        }
+
+        stream.WriteInt(value.Count);
+        var writerFn = FfiConverterTypeHwRedactionDirectory.INSTANCE.Write;
+        value.ForEach(item => writerFn(item, stream));
+    }
+}
+
+
+
+
 class FfiConverterSequenceTypeHwRun: FfiConverterRustBuffer<List<HwRun>> {
     public static FfiConverterSequenceTypeHwRun INSTANCE = new FfiConverterSequenceTypeHwRun();
 
@@ -15540,6 +21209,216 @@ class FfiConverterSequenceTypeHwRun: FfiConverterRustBuffer<List<HwRun>> {
 
         stream.WriteInt(value.Count);
         var writerFn = FfiConverterTypeHwRun.INSTANCE.Write;
+        value.ForEach(item => writerFn(item, stream));
+    }
+}
+
+
+
+
+class FfiConverterSequenceTypeHwSettingReadAlias: FfiConverterRustBuffer<List<HwSettingReadAlias>> {
+    public static FfiConverterSequenceTypeHwSettingReadAlias INSTANCE = new FfiConverterSequenceTypeHwSettingReadAlias();
+
+    public override List<HwSettingReadAlias> Read(BigEndianStream stream) {
+        var length = stream.ReadInt();
+        var result = new List<HwSettingReadAlias>(length);
+        var readFn = FfiConverterTypeHwSettingReadAlias.INSTANCE.Read;
+        for (int i = 0; i < length; i++) {
+            result.Add(readFn(stream));
+        }
+        return result;
+    }
+
+    public override int AllocationSize(List<HwSettingReadAlias> value) {
+        var sizeForLength = 4;
+
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            return sizeForLength;
+        }
+
+        var allocationSizeFn = FfiConverterTypeHwSettingReadAlias.INSTANCE.AllocationSize;
+        var sizeForItems = value.Sum(item => allocationSizeFn(item));
+        return sizeForLength + sizeForItems;
+    }
+
+    public override void Write(List<HwSettingReadAlias> value, BigEndianStream stream) {
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            stream.WriteInt(0);
+            return;
+        }
+
+        stream.WriteInt(value.Count);
+        var writerFn = FfiConverterTypeHwSettingReadAlias.INSTANCE.Write;
+        value.ForEach(item => writerFn(item, stream));
+    }
+}
+
+
+
+
+class FfiConverterSequenceTypeHwSettingSpec: FfiConverterRustBuffer<List<HwSettingSpec>> {
+    public static FfiConverterSequenceTypeHwSettingSpec INSTANCE = new FfiConverterSequenceTypeHwSettingSpec();
+
+    public override List<HwSettingSpec> Read(BigEndianStream stream) {
+        var length = stream.ReadInt();
+        var result = new List<HwSettingSpec>(length);
+        var readFn = FfiConverterTypeHwSettingSpec.INSTANCE.Read;
+        for (int i = 0; i < length; i++) {
+            result.Add(readFn(stream));
+        }
+        return result;
+    }
+
+    public override int AllocationSize(List<HwSettingSpec> value) {
+        var sizeForLength = 4;
+
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            return sizeForLength;
+        }
+
+        var allocationSizeFn = FfiConverterTypeHwSettingSpec.INSTANCE.AllocationSize;
+        var sizeForItems = value.Sum(item => allocationSizeFn(item));
+        return sizeForLength + sizeForItems;
+    }
+
+    public override void Write(List<HwSettingSpec> value, BigEndianStream stream) {
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            stream.WriteInt(0);
+            return;
+        }
+
+        stream.WriteInt(value.Count);
+        var writerFn = FfiConverterTypeHwSettingSpec.INSTANCE.Write;
+        value.ForEach(item => writerFn(item, stream));
+    }
+}
+
+
+
+
+class FfiConverterSequenceTypeHwSettingSpelling: FfiConverterRustBuffer<List<HwSettingSpelling>> {
+    public static FfiConverterSequenceTypeHwSettingSpelling INSTANCE = new FfiConverterSequenceTypeHwSettingSpelling();
+
+    public override List<HwSettingSpelling> Read(BigEndianStream stream) {
+        var length = stream.ReadInt();
+        var result = new List<HwSettingSpelling>(length);
+        var readFn = FfiConverterTypeHwSettingSpelling.INSTANCE.Read;
+        for (int i = 0; i < length; i++) {
+            result.Add(readFn(stream));
+        }
+        return result;
+    }
+
+    public override int AllocationSize(List<HwSettingSpelling> value) {
+        var sizeForLength = 4;
+
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            return sizeForLength;
+        }
+
+        var allocationSizeFn = FfiConverterTypeHwSettingSpelling.INSTANCE.AllocationSize;
+        var sizeForItems = value.Sum(item => allocationSizeFn(item));
+        return sizeForLength + sizeForItems;
+    }
+
+    public override void Write(List<HwSettingSpelling> value, BigEndianStream stream) {
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            stream.WriteInt(0);
+            return;
+        }
+
+        stream.WriteInt(value.Count);
+        var writerFn = FfiConverterTypeHwSettingSpelling.INSTANCE.Write;
+        value.ForEach(item => writerFn(item, stream));
+    }
+}
+
+
+
+
+class FfiConverterSequenceTypeHwSettingsDocumentIssue: FfiConverterRustBuffer<List<HwSettingsDocumentIssue>> {
+    public static FfiConverterSequenceTypeHwSettingsDocumentIssue INSTANCE = new FfiConverterSequenceTypeHwSettingsDocumentIssue();
+
+    public override List<HwSettingsDocumentIssue> Read(BigEndianStream stream) {
+        var length = stream.ReadInt();
+        var result = new List<HwSettingsDocumentIssue>(length);
+        var readFn = FfiConverterTypeHwSettingsDocumentIssue.INSTANCE.Read;
+        for (int i = 0; i < length; i++) {
+            result.Add(readFn(stream));
+        }
+        return result;
+    }
+
+    public override int AllocationSize(List<HwSettingsDocumentIssue> value) {
+        var sizeForLength = 4;
+
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            return sizeForLength;
+        }
+
+        var allocationSizeFn = FfiConverterTypeHwSettingsDocumentIssue.INSTANCE.AllocationSize;
+        var sizeForItems = value.Sum(item => allocationSizeFn(item));
+        return sizeForLength + sizeForItems;
+    }
+
+    public override void Write(List<HwSettingsDocumentIssue> value, BigEndianStream stream) {
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            stream.WriteInt(0);
+            return;
+        }
+
+        stream.WriteInt(value.Count);
+        var writerFn = FfiConverterTypeHwSettingsDocumentIssue.INSTANCE.Write;
+        value.ForEach(item => writerFn(item, stream));
+    }
+}
+
+
+
+
+class FfiConverterSequenceTypeHwShortcutBinding: FfiConverterRustBuffer<List<HwShortcutBinding>> {
+    public static FfiConverterSequenceTypeHwShortcutBinding INSTANCE = new FfiConverterSequenceTypeHwShortcutBinding();
+
+    public override List<HwShortcutBinding> Read(BigEndianStream stream) {
+        var length = stream.ReadInt();
+        var result = new List<HwShortcutBinding>(length);
+        var readFn = FfiConverterTypeHwShortcutBinding.INSTANCE.Read;
+        for (int i = 0; i < length; i++) {
+            result.Add(readFn(stream));
+        }
+        return result;
+    }
+
+    public override int AllocationSize(List<HwShortcutBinding> value) {
+        var sizeForLength = 4;
+
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            return sizeForLength;
+        }
+
+        var allocationSizeFn = FfiConverterTypeHwShortcutBinding.INSTANCE.AllocationSize;
+        var sizeForItems = value.Sum(item => allocationSizeFn(item));
+        return sizeForLength + sizeForItems;
+    }
+
+    public override void Write(List<HwShortcutBinding> value, BigEndianStream stream) {
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            stream.WriteInt(0);
+            return;
+        }
+
+        stream.WriteInt(value.Count);
+        var writerFn = FfiConverterTypeHwShortcutBinding.INSTANCE.Write;
         value.ForEach(item => writerFn(item, stream));
     }
 }
@@ -15708,6 +21587,48 @@ class FfiConverterSequenceTypeHwVocabularyEntry: FfiConverterRustBuffer<List<HwV
 
         stream.WriteInt(value.Count);
         var writerFn = FfiConverterTypeHwVocabularyEntry.INSTANCE.Write;
+        value.ForEach(item => writerFn(item, stream));
+    }
+}
+
+
+
+
+class FfiConverterSequenceTypeHwVocabularyTransferEntry: FfiConverterRustBuffer<List<HwVocabularyTransferEntry>> {
+    public static FfiConverterSequenceTypeHwVocabularyTransferEntry INSTANCE = new FfiConverterSequenceTypeHwVocabularyTransferEntry();
+
+    public override List<HwVocabularyTransferEntry> Read(BigEndianStream stream) {
+        var length = stream.ReadInt();
+        var result = new List<HwVocabularyTransferEntry>(length);
+        var readFn = FfiConverterTypeHwVocabularyTransferEntry.INSTANCE.Read;
+        for (int i = 0; i < length; i++) {
+            result.Add(readFn(stream));
+        }
+        return result;
+    }
+
+    public override int AllocationSize(List<HwVocabularyTransferEntry> value) {
+        var sizeForLength = 4;
+
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            return sizeForLength;
+        }
+
+        var allocationSizeFn = FfiConverterTypeHwVocabularyTransferEntry.INSTANCE.AllocationSize;
+        var sizeForItems = value.Sum(item => allocationSizeFn(item));
+        return sizeForLength + sizeForItems;
+    }
+
+    public override void Write(List<HwVocabularyTransferEntry> value, BigEndianStream stream) {
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            stream.WriteInt(0);
+            return;
+        }
+
+        stream.WriteInt(value.Count);
+        var writerFn = FfiConverterTypeHwVocabularyTransferEntry.INSTANCE.Write;
         value.ForEach(item => writerFn(item, stream));
     }
 }
@@ -16131,6 +22052,48 @@ class FfiConverterSequenceTypeHwPart: FfiConverterRustBuffer<List<HwPart>> {
         value.ForEach(item => writerFn(item, stream));
     }
 }
+
+
+
+
+class FfiConverterSequenceTypeHwSettingPlatform: FfiConverterRustBuffer<List<HwSettingPlatform>> {
+    public static FfiConverterSequenceTypeHwSettingPlatform INSTANCE = new FfiConverterSequenceTypeHwSettingPlatform();
+
+    public override List<HwSettingPlatform> Read(BigEndianStream stream) {
+        var length = stream.ReadInt();
+        var result = new List<HwSettingPlatform>(length);
+        var readFn = FfiConverterTypeHwSettingPlatform.INSTANCE.Read;
+        for (int i = 0; i < length; i++) {
+            result.Add(readFn(stream));
+        }
+        return result;
+    }
+
+    public override int AllocationSize(List<HwSettingPlatform> value) {
+        var sizeForLength = 4;
+
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            return sizeForLength;
+        }
+
+        var allocationSizeFn = FfiConverterTypeHwSettingPlatform.INSTANCE.AllocationSize;
+        var sizeForItems = value.Sum(item => allocationSizeFn(item));
+        return sizeForLength + sizeForItems;
+    }
+
+    public override void Write(List<HwSettingPlatform> value, BigEndianStream stream) {
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            stream.WriteInt(0);
+            return;
+        }
+
+        stream.WriteInt(value.Count);
+        var writerFn = FfiConverterTypeHwSettingPlatform.INSTANCE.Write;
+        value.ForEach(item => writerFn(item, stream));
+    }
+}
 #pragma warning restore 8625
 internal static class HyperwhisperCoreMethods {
     /// <summary>
@@ -16489,6 +22452,31 @@ internal static class HyperwhisperCoreMethods {
     }
 
 
+    /// <summary>
+    /// How many of `samples` to keep so the audio ends 0.3 s after the last 50 ms
+    /// window loud enough to be speech, never less than 1.1 s (#1503, #1504).
+    /// </summary>
+    public static ulong AudioTrailingSilenceTrimPoint(List<float> @samples, uint @sampleRate) {
+        return FfiConverterUInt64.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_audio_trailing_silence_trim_point(FfiConverterSequenceFloat.INSTANCE.Lower(@samples), FfiConverterUInt32.INSTANCE.Lower(@sampleRate), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// [`audio_trailing_silence_trim_point`] from the RMS of each whole 50 ms
+    /// window, so a head can measure while it streams the decode. A partial window
+    /// at the end is not in `window_rms`; `sample_count` still counts it.
+    /// </summary>
+    public static ulong AudioTrailingSilenceTrimPointFromWindows(List<double> @windowRms, ulong @sampleCount, uint @sampleRate) {
+        return FfiConverterUInt64.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_audio_trailing_silence_trim_point_from_windows(FfiConverterSequenceDouble.INSTANCE.Lower(@windowRms), FfiConverterUInt64.INSTANCE.Lower(@sampleCount), FfiConverterUInt32.INSTANCE.Lower(@sampleRate), ref _status)
+));
+    }
+
+
     /// <exception cref="HwTranscriptionException"></exception>
     public static HttpRequest AzureMaiBuildTranscribeRequest(TranscribeParams @params) {
         return FfiConverterTypeHttpRequest.INSTANCE.Lift(
@@ -16541,6 +22529,77 @@ internal static class HyperwhisperCoreMethods {
 
 
     /// <summary>
+    /// The sleep admitted for a core delay: jitter, then the remaining-budget cap.
+    /// `budget_ms == 0` = no cap.
+    /// </summary>
+    public static ulong CloudAttemptAdmittedSleepMs(ulong @coreDelayMs, ulong @sleptMs, ulong @budgetMs, double @jitterUnit) {
+        return FfiConverterUInt64.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_cloud_attempt_admitted_sleep_ms(FfiConverterUInt64.INSTANCE.Lower(@coreDelayMs), FfiConverterUInt64.INSTANCE.Lower(@sleptMs), FfiConverterUInt64.INSTANCE.Lower(@budgetMs), FfiConverterDouble.INSTANCE.Lower(@jitterUnit), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The interactive policy: the 30 s backoff budget, 4 connection failures,
+    /// 2 timeouts.
+    /// </summary>
+    public static HwCloudAttemptPolicy CloudAttemptDefaultPolicy() {
+        return FfiConverterTypeHwCloudAttemptPolicy.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_cloud_attempt_default_policy( ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The state before the first attempt.
+    /// </summary>
+    public static HwCloudAttemptState CloudAttemptInitialState() {
+        return FfiConverterTypeHwCloudAttemptState.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_cloud_attempt_initial_state( ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// One step of the attempt state machine. `jitter_unit` in `0.0..=1.0` (a
+    /// uniform random draw; `0.0` = no jitter) scales a retry delay by
+    /// `1 + unit * 0.3` before the budget cap.
+    /// </summary>
+    public static HwCloudAttemptStep CloudAttemptNext(HwCloudAttemptPolicy @policy, HwCloudAttemptState @state, HwCloudAttemptOutcome @outcome, double @jitterUnit) {
+        return FfiConverterTypeHwCloudAttemptStep.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_cloud_attempt_next(FfiConverterTypeHwCloudAttemptPolicy.INSTANCE.Lower(@policy), FfiConverterTypeHwCloudAttemptState.INSTANCE.Lower(@state), FfiConverterTypeHwCloudAttemptOutcome.INSTANCE.Lower(@outcome), FfiConverterDouble.INSTANCE.Lower(@jitterUnit), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The credential `provider` authenticates with.
+    /// </summary>
+    public static HwCloudCredential CloudCredentialFor(HwProvider @provider) {
+        return FfiConverterTypeHwCloudCredential.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_cloud_credential_for(FfiConverterTypeHwProvider.INSTANCE.Lower(@provider), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The user-facing error kind (plus status, Retry-After and detail) a final
+    /// transcription error becomes. See `hw_net::preflight::map_error`.
+    /// </summary>
+    public static HwCloudErrorMapping CloudErrorMap(HwTranscriptionException @error, ushort? @httpStatus, bool @insufficientCredits) {
+        return FfiConverterTypeHwCloudErrorMapping.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_cloud_error_map(FfiConverterTypeHwTranscriptionError.INSTANCE.Lower(@error), FfiConverterOptionalUInt16.INSTANCE.Lower(@httpStatus), FfiConverterBoolean.INSTANCE.Lower(@insufficientCredits), ref _status)
+));
+    }
+
+
+    /// <summary>
     /// Whether the post-processing provider is enabled.
     /// </summary>
     public static bool CloudPpIsEnabled(string @id) {
@@ -16581,6 +22640,18 @@ internal static class HyperwhisperCoreMethods {
         return FfiConverterSequenceTypePpProvider.INSTANCE.Lift(
     _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_hyperwhisper_core_fn_func_cloud_pp_providers( ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// Decide whether a cloud transcription may start. See
+    /// `hw_net::preflight::plan` for the check order.
+    /// </summary>
+    public static HwCloudPreflight CloudPreflightPlan(HwCloudPreflightFacts @facts) {
+        return FfiConverterTypeHwCloudPreflight.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_cloud_preflight_plan(FfiConverterTypeHwCloudPreflightFacts.INSTANCE.Lower(@facts), ref _status)
 ));
     }
 
@@ -16681,12 +22752,36 @@ internal static class HyperwhisperCoreMethods {
 
 
     /// <summary>
+    /// Whether `model_id` is live-only (trimmed, case-insensitive; `None` or blank
+    /// is false).
+    /// </summary>
+    public static bool CloudSttIsLiveOnlyModel(string? @modelId) {
+        return FfiConverterBoolean.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_cloud_stt_is_live_only_model(FfiConverterOptionalString.INSTANCE.Lower(@modelId), ref _status)
+));
+    }
+
+
+    /// <summary>
     /// The provider's supported language codes, if enumerated.
     /// </summary>
     public static List<string>? CloudSttLanguageCodes(string @id) {
         return FfiConverterOptionalSequenceString.INSTANCE.Lift(
     _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_hyperwhisper_core_fn_func_cloud_stt_language_codes(FfiConverterString.INSTANCE.Lower(@id), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The cloud-STT model ids only the live WebSocket route can serve
+    /// (lower-case, from `shared-conformance/live-only-models.json`).
+    /// </summary>
+    public static List<string> CloudSttLiveOnlyModelIds() {
+        return FfiConverterSequenceString.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_cloud_stt_live_only_model_ids( ref _status)
 ));
     }
 
@@ -17116,6 +23211,74 @@ internal static class HyperwhisperCoreMethods {
     }
 
 
+    /// <summary>
+    /// `value` brought into 1 ..= the unit's maximum.
+    /// </summary>
+    public static long HistoryRetentionClampValue(HwRetentionUnit @unit, long @value) {
+        return FfiConverterInt64.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_history_retention_clamp_value(FfiConverterTypeHwRetentionUnit.INSTANCE.Lower(@unit), FfiConverterInt64.INSTANCE.Lower(@value), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The cutoff as epoch seconds (a transcript created before it is due), or
+    /// `None` when nothing is due.
+    /// </summary>
+    public static double? HistoryRetentionCutoff(HwRetentionPolicy @policy, double @nowEpochSeconds) {
+        return FfiConverterOptionalDouble.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_history_retention_cutoff(FfiConverterTypeHwRetentionPolicy.INSTANCE.Lower(@policy), FfiConverterDouble.INSTANCE.Lower(@nowEpochSeconds), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// Whether a transcript created at `created_at_epoch_seconds` is due under
+    /// `cutoff_epoch_seconds`. Strict: one exactly at the cutoff stays.
+    /// </summary>
+    public static bool HistoryRetentionIsDue(double @createdAtEpochSeconds, double @cutoffEpochSeconds) {
+        return FfiConverterBoolean.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_history_retention_is_due(FfiConverterDouble.INSTANCE.Lower(@createdAtEpochSeconds), FfiConverterDouble.INSTANCE.Lower(@cutoffEpochSeconds), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// How far back the cutoff lies, in seconds; `None` when nothing is ever due.
+    /// </summary>
+    public static long? HistoryRetentionSeconds(HwRetentionPolicy @policy) {
+        return FfiConverterOptionalInt64.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_history_retention_seconds(FfiConverterTypeHwRetentionPolicy.INSTANCE.Lower(@policy), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The largest value `unit` accepts: 100 years in that unit.
+    /// </summary>
+    public static long HistoryRetentionUnitMaximum(HwRetentionUnit @unit) {
+        return FfiConverterInt64.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_history_retention_unit_maximum(FfiConverterTypeHwRetentionUnit.INSTANCE.Lower(@unit), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// Seconds in one `unit`.
+    /// </summary>
+    public static long HistoryRetentionUnitSeconds(HwRetentionUnit @unit) {
+        return FfiConverterInt64.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_history_retention_unit_seconds(FfiConverterTypeHwRetentionUnit.INSTANCE.Lower(@unit), ref _status)
+));
+    }
+
+
     /// <exception cref="HwTranscriptionException"></exception>
     public static HttpRequest HyperwhisperCloudBuildTranscribeRequest(TranscribeParams @params) {
         return FfiConverterTypeHttpRequest.INSTANCE.Lift(
@@ -17442,6 +23605,17 @@ internal static class HyperwhisperCoreMethods {
 
 
     /// <summary>
+    /// What a websocket close code means for the session.
+    /// </summary>
+    public static HwLiveCloseVerdict LiveCloseVerdict(ushort @code) {
+        return FfiConverterTypeHwLiveCloseVerdict.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_live_close_verdict(FfiConverterUInt16.INSTANCE.Lower(@code), ref _status)
+));
+    }
+
+
+    /// <summary>
     /// Whether a session-complete event ends the session even when the client has
     /// not asked to stop yet.
     ///
@@ -17494,6 +23668,39 @@ internal static class HyperwhisperCoreMethods {
         return FfiConverterString.INSTANCE.Lift(
     _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_hyperwhisper_core_fn_func_live_provider_label(FfiConverterTypeHwLiveProvider.INSTANCE.Lower(@provider), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The macOS preset: one attempt per drop after 1 s, 3 rapid drops, reset after 60 s up.
+    /// </summary>
+    public static HwLiveReconnectPolicy LiveReconnectPolicyMacos() {
+        return FfiConverterTypeHwLiveReconnectPolicy.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_live_reconnect_policy_macos( ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The shared-dotnet (Linux) preset: 2 reconnects per session at 250 ms × attempt.
+    /// </summary>
+    public static HwLiveReconnectPolicy LiveReconnectPolicySharedDotnet() {
+        return FfiConverterTypeHwLiveReconnectPolicy.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_live_reconnect_policy_shared_dotnet( ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The Windows preset: 3 attempts per drop at 500 ms × attempt, 5 transcript-less reconnects.
+    /// </summary>
+    public static HwLiveReconnectPolicy LiveReconnectPolicyWindows() {
+        return FfiConverterTypeHwLiveReconnectPolicy.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_live_reconnect_policy_windows( ref _status)
 ));
     }
 
@@ -17702,6 +23909,18 @@ internal static class HyperwhisperCoreMethods {
         return FfiConverterString.INSTANCE.Lift(
     _UniffiHelpers.RustCallWithError(FfiConverterTypeHwLlmError.INSTANCE, (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_hyperwhisper_core_fn_func_llm_parse_hw_cloud_post_process(FfiConverterTypeHttpResponse.INSTANCE.Lower(@resp), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// Parses one line (without its line break) of an OpenAI-compatible
+    /// chat-completions SSE stream.
+    /// </summary>
+    public static HwLlmStreamLine LlmParseStreamLine(string @line) {
+        return FfiConverterTypeHwLlmStreamLine.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_llm_parse_stream_line(FfiConverterString.INSTANCE.Lower(@line), ref _status)
 ));
     }
 
@@ -18202,6 +24421,29 @@ internal static class HyperwhisperCoreMethods {
 
 
     /// <summary>
+    /// The model `id` (or an alias of it) as `platform` downloads it; `None` when
+    /// that platform does not offer it. Ids are case-sensitive.
+    /// </summary>
+    public static HwLocalModelDownload? LocalModelDownload(HwLocalPlatform @platform, string @id) {
+        return FfiConverterOptionalTypeHwLocalModelDownload.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_local_model_download(FfiConverterTypeHwLocalPlatform.INSTANCE.Lower(@platform), FfiConverterString.INSTANCE.Lower(@id), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// Every model `platform` can download, in registry order.
+    /// </summary>
+    public static List<HwLocalModelDownload> LocalModelDownloads(HwLocalPlatform @platform) {
+        return FfiConverterSequenceTypeHwLocalModelDownload.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_local_model_downloads(FfiConverterTypeHwLocalPlatform.INSTANCE.Lower(@platform), ref _status)
+));
+    }
+
+
+    /// <summary>
     /// Map a macOS 7-category native settings JSON into a universal-v2 5-category
     /// `SettingsRecord` JSON (macOS-only keys parked under `platformExtensions.macos`).
     /// `existing_macos_ext_json`, when present, is the existing
@@ -18230,6 +24472,61 @@ internal static class HyperwhisperCoreMethods {
         return FfiConverterTypeHwTranscript.INSTANCE.Lift(
     _UniffiHelpers.RustCallWithError(FfiConverterTypeHwTranscriptionError.INSTANCE, (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_hyperwhisper_core_fn_func_meta_parse_transcribe_response(FfiConverterTypeHttpResponse.INSTANCE.Lower(@resp), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The state before any recording: idle, no warning.
+    /// </summary>
+    public static HwMicSilenceState MicSilenceIdleState() {
+        return FfiConverterTypeHwMicSilenceState.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_mic_silence_idle_state( ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// True when a block with this peak counts as sound. NaN never does.
+    /// </summary>
+    public static bool MicSilenceIsHeard(double @peakDbfs) {
+        return FfiConverterBoolean.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_mic_silence_is_heard(FfiConverterDouble.INSTANCE.Lower(@peakDbfs), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The silent-mic state after `event`.
+    /// </summary>
+    public static HwMicSilenceState MicSilenceStep(HwMicSilenceState @state, HwMicSilenceEvent @event) {
+        return FfiConverterTypeHwMicSilenceState.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_mic_silence_step(FfiConverterTypeHwMicSilenceState.INSTANCE.Lower(@state), FfiConverterTypeHwMicSilenceEvent.INSTANCE.Lower(@event), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The level at or above which a block's peak is "heard", in dBFS (-60).
+    /// </summary>
+    public static double MicSilenceThresholdDbfs() {
+        return FfiConverterDouble.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_mic_silence_threshold_dbfs( ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// How long capture runs with nothing heard before the warning shows, in seconds (2).
+    /// </summary>
+    public static double MicSilenceWarnAfterSeconds() {
+        return FfiConverterDouble.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_mic_silence_warn_after_seconds( ref _status)
 ));
     }
 
@@ -18666,6 +24963,42 @@ internal static class HyperwhisperCoreMethods {
 
 
     /// <summary>
+    /// The default model of `provider` (the macOS raw value) on `platform`, or
+    /// `None` when that head shows no row of the provider.
+    /// </summary>
+    public static string? PpDefaultModelId(HwPpPlatform @platform, string @provider) {
+        return FfiConverterOptionalString.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_pp_default_model_id(FfiConverterTypeHwPpPlatform.INSTANCE.Lower(@platform), FfiConverterString.INSTANCE.Lower(@provider), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The live model a retired post-processing model id now runs on `platform`,
+    /// or `model_id` unchanged. Exact match; one hop. `provider` is the macOS
+    /// `PostProcessingProvider` raw value; `None` matches any provider.
+    /// </summary>
+    public static string PpMigrateModelId(HwPpPlatform @platform, string? @provider, string @modelId) {
+        return FfiConverterString.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_pp_migrate_model_id(FfiConverterTypeHwPpPlatform.INSTANCE.Lower(@platform), FfiConverterOptionalString.INSTANCE.Lower(@provider), FfiConverterString.INSTANCE.Lower(@modelId), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// Every post-processing model row `platform` shows, in its picker order.
+    /// </summary>
+    public static List<HwPpModelRow> PpModelRows(HwPpPlatform @platform) {
+        return FfiConverterSequenceTypeHwPpModelRow.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_pp_model_rows(FfiConverterTypeHwPpPlatform.INSTANCE.Lower(@platform), ref _status)
+));
+    }
+
+
+    /// <summary>
     /// Parse a raw `mode.preset` string. Unknown/empty → `Hyper`.
     /// </summary>
     public static Preset PresetFromRaw(string @raw) {
@@ -18722,6 +25055,131 @@ internal static class HyperwhisperCoreMethods {
         return FfiConverterTypeHwPttStepResult.INSTANCE.Lift(
     _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_hyperwhisper_core_fn_func_ptt_step(FfiConverterTypeHwPttMachineState.INSTANCE.Lower(@state), FfiConverterTypeHwPttEvent.INSTANCE.Lower(@event), FfiConverterUInt64.INSTANCE.Lower(@nowMs), FfiConverterTypeHwPttConfig.INSTANCE.Lower(@config), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// Free text (an exception value, a message, a span description) with URL
+    /// user-info, sensitively named URL parameters and key-shaped tokens redacted.
+    /// </summary>
+    public static string RedactCredentials(string @text) {
+        return FfiConverterString.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_redact_credentials(FfiConverterString.INSTANCE.Lower(@text), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// One String data value under `key` as it may leave.
+    /// </summary>
+    public static string RedactDataString(string @key, string @value) {
+        return FfiConverterString.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_redact_data_string(FfiConverterString.INSTANCE.Lower(@key), FfiConverterString.INSTANCE.Lower(@value), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// One header's value as it may leave.
+    /// </summary>
+    public static string RedactHeaderValue(string @name, string @value) {
+        return FfiConverterString.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_redact_header_value(FfiConverterString.INSTANCE.Lower(@name), FfiConverterString.INSTANCE.Lower(@value), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// One recent-log line with home paths, IPv4 addresses, transcript-shaped
+    /// content and email addresses redacted.
+    /// </summary>
+    public static string RedactLogLine(string @line) {
+        return FfiConverterString.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_redact_log_line(FfiConverterString.INSTANCE.Lower(@line), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// A query string with sensitively named parameters' values redacted.
+    /// </summary>
+    public static string RedactQueryString(string @query) {
+        return FfiConverterString.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_redact_query_string(FfiConverterString.INSTANCE.Lower(@query), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// A URL without its query, fragment and user-info, key-shaped segments redacted.
+    /// </summary>
+    public static string RedactUrl(string @url) {
+        return FfiConverterString.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_redact_url(FfiConverterString.INSTANCE.Lower(@url), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// `value` with the user's directories and bare account name rewritten to
+    /// their tokens. Every field of a Windows or Linux event goes through this.
+    /// </summary>
+    public static string RedactUserIdentifiers(string @value, HwUserIdentifiers @identifiers) {
+        return FfiConverterString.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_redact_user_identifiers(FfiConverterString.INSTANCE.Lower(@value), FfiConverterTypeHwUserIdentifiers.INSTANCE.Lower(@identifiers), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// Every string in `values`, through [`redact_user_identifiers`] with the
+    /// rules built once. One crossing for a whole event's fields.
+    /// </summary>
+    public static List<string> RedactUserIdentifiersBatch(List<string> @values, HwUserIdentifiers @identifiers) {
+        return FfiConverterSequenceString.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_redact_user_identifiers_batch(FfiConverterSequenceString.INSTANCE.Lower(@values), FfiConverterTypeHwUserIdentifiers.INSTANCE.Lower(@identifiers), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// How a data key's value is scrubbed (case-insensitive).
+    /// </summary>
+    public static HwDataKeyPolicy RedactionDataKeyPolicy(string @key) {
+        return FfiConverterTypeHwDataKeyPolicy.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_redaction_data_key_policy(FfiConverterString.INSTANCE.Lower(@key), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// True when an event extra under `key` may hold content (the Linux deny-list).
+    /// </summary>
+    public static bool RedactionIsContentExtraKey(string @key) {
+        return FfiConverterBoolean.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_redaction_is_content_extra_key(FfiConverterString.INSTANCE.Lower(@key), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// True for a header, query parameter or data key that names a credential.
+    /// </summary>
+    public static bool RedactionIsSensitiveName(string @name) {
+        return FfiConverterBoolean.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_redaction_is_sensitive_name(FfiConverterString.INSTANCE.Lower(@name), ref _status)
 ));
     }
 
@@ -18857,6 +25315,198 @@ internal static class HyperwhisperCoreMethods {
         return FfiConverterString.INSTANCE.Lift(
     _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_hyperwhisper_core_fn_func_sanitize_vocabulary_word(FfiConverterString.INSTANCE.Lower(@word), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The effective value of `key`: the stored canonical value, else the
+    /// registry's default on the document's platform.
+    /// </summary>
+    /// <exception cref="HwSettingsDocumentException"></exception>
+    public static HwSettingValue SettingsDocumentGet(string @documentJson, string @key) {
+        return FfiConverterTypeHwSettingValue.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypeHwSettingsDocumentError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_settings_document_get(FfiConverterString.INSTANCE.Lower(@documentJson), FfiConverterString.INSTANCE.Lower(@key), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// Validate-on-write: the document with `key` set to `value` (canonical
+    /// form), or the registry's refusal. A refusal leaves the document as it was.
+    /// </summary>
+    /// <exception cref="HwSettingsDocumentException"></exception>
+    public static string SettingsDocumentPatch(string @documentJson, string @key, HwSettingValue @value) {
+        return FfiConverterString.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypeHwSettingsDocumentError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_settings_document_patch(FfiConverterString.INSTANCE.Lower(@documentJson), FfiConverterString.INSTANCE.Lower(@key), FfiConverterTypeHwSettingValue.INSTANCE.Lower(@value), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The newest canonical document schema this build reads and writes.
+    /// </summary>
+    public static uint SettingsDocumentSchemaVersion() {
+        return FfiConverterUInt32.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_settings_document_schema_version( ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The native settings object (JSON text) a document stands for.
+    /// </summary>
+    /// <exception cref="HwSettingsDocumentException"></exception>
+    public static string SettingsDocumentToNative(string @documentJson) {
+        return FfiConverterString.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypeHwSettingsDocumentError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_settings_document_to_native(FfiConverterString.INSTANCE.Lower(@documentJson), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The registry row for a canonical key.
+    /// </summary>
+    public static HwSettingSpec? SettingsFind(string @key) {
+        return FfiConverterOptionalTypeHwSettingSpec.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_settings_find(FfiConverterString.INSTANCE.Lower(@key), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The canonical key a platform's native key name belongs to.
+    /// </summary>
+    public static string? SettingsKeyForNative(HwSettingPlatform @platform, string @nativeKey) {
+        return FfiConverterOptionalString.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_settings_key_for_native(FfiConverterTypeHwSettingPlatform.INSTANCE.Lower(@platform), FfiConverterString.INSTANCE.Lower(@nativeKey), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// Every shared setting, in registry order.
+    /// </summary>
+    public static List<HwSettingSpec> SettingsRegistry() {
+        return FfiConverterSequenceTypeHwSettingSpec.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_settings_registry( ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// Decide where the settings come from and return them in both forms. Never
+    /// fails: a damaged file is reported in `issues` and the next source is read.
+    /// </summary>
+    public static HwSettingsStorageLoad SettingsStorageLoad(HwSettingPlatform @platform, string? @canonicalText, string? @legacyText, string? @legacyBackupText) {
+        return FfiConverterTypeHwSettingsStorageLoad.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_settings_storage_load(FfiConverterTypeHwSettingPlatform.INSTANCE.Lower(@platform), FfiConverterOptionalString.INSTANCE.Lower(@canonicalText), FfiConverterOptionalString.INSTANCE.Lower(@legacyText), FfiConverterOptionalString.INSTANCE.Lower(@legacyBackupText), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The canonical document to write next to the legacy file the app has just
+    /// written (`legacy_text` is exactly that file's text). `previous_document_json`
+    /// is the document from the last load or save; with `carry_unknown` (a typed
+    /// store such as Windows `SettingsData`), its entries for keys the legacy text
+    /// no longer holds are kept.
+    /// </summary>
+    /// <exception cref="HwSettingsDocumentException"></exception>
+    public static HwSettingsStorageSave SettingsStorageSave(HwSettingPlatform @platform, string @legacyText, string? @previousDocumentJson, bool @carryUnknown) {
+        return FfiConverterTypeHwSettingsStorageSave.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypeHwSettingsDocumentError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_settings_storage_save(FfiConverterTypeHwSettingPlatform.INSTANCE.Lower(@platform), FfiConverterString.INSTANCE.Lower(@legacyText), FfiConverterOptionalString.INSTANCE.Lower(@previousDocumentJson), FfiConverterBoolean.INSTANCE.Lower(@carryUnknown), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// A value as `platform` stores it for `key`, in canonical form, validated.
+    /// </summary>
+    /// <exception cref="HwSettingException"></exception>
+    public static HwSettingValue SettingsToCanonical(HwSettingPlatform @platform, string @key, HwSettingValue @value) {
+        return FfiConverterTypeHwSettingValue.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypeHwSettingError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_settings_to_canonical(FfiConverterTypeHwSettingPlatform.INSTANCE.Lower(@platform), FfiConverterString.INSTANCE.Lower(@key), FfiConverterTypeHwSettingValue.INSTANCE.Lower(@value), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// A canonical value for `key`, validated, in `platform`'s own spelling.
+    /// </summary>
+    /// <exception cref="HwSettingException"></exception>
+    public static HwSettingValue SettingsToNative(HwSettingPlatform @platform, string @key, HwSettingValue @value) {
+        return FfiConverterTypeHwSettingValue.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypeHwSettingError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_settings_to_native(FfiConverterTypeHwSettingPlatform.INSTANCE.Lower(@platform), FfiConverterString.INSTANCE.Lower(@key), FfiConverterTypeHwSettingValue.INSTANCE.Lower(@value), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// A canonical value for `key`, accepted and normalised, or the reason it is
+    /// refused. Ranges are checked, never clamped.
+    /// </summary>
+    /// <exception cref="HwSettingException"></exception>
+    public static HwSettingValue SettingsValidate(string @key, HwSettingValue @value) {
+        return FfiConverterTypeHwSettingValue.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypeHwSettingError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_settings_validate(FfiConverterString.INSTANCE.Lower(@key), FfiConverterTypeHwSettingValue.INSTANCE.Lower(@value), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The first action other than `editing` whose saved combo is `candidate`, or
+    /// none when the combo is free.
+    /// </summary>
+    public static string? ShortcutFirstConflict(HwShortcutChord @candidate, string? @editing, List<HwShortcutBinding> @bindings) {
+        return FfiConverterOptionalString.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_shortcut_first_conflict(FfiConverterTypeHwShortcutChord.INSTANCE.Lower(@candidate), FfiConverterOptionalString.INSTANCE.Lower(@editing), FfiConverterSequenceTypeHwShortcutBinding.INSTANCE.Lower(@bindings), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// True for a key typing never produces: `Escape` and `F1`..`F24`.
+    /// </summary>
+    public static bool ShortcutIsDedicatedKey(string @key) {
+        return FfiConverterBoolean.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_shortcut_is_dedicated_key(FfiConverterString.INSTANCE.Lower(@key), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// True when a STORED action shortcut must not stay live (#2114).
+    /// </summary>
+    public static bool ShortcutIsUnsafeStored(HwShortcutChord @chord) {
+        return FfiConverterBoolean.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_shortcut_is_unsafe_stored(FfiConverterTypeHwShortcutChord.INSTANCE.Lower(@chord), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The verdict on `modifier_count` held modifiers plus `key` (empty for none).
+    /// </summary>
+    public static HwShortcutVerdict ShortcutVerdict(uint @modifierCount, string @key) {
+        return FfiConverterTypeHwShortcutVerdict.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_shortcut_verdict(FfiConverterUInt32.INSTANCE.Lower(@modifierCount), FfiConverterString.INSTANCE.Lower(@key), ref _status)
 ));
     }
 
@@ -19071,6 +25721,52 @@ internal static class HyperwhisperCoreMethods {
         return FfiConverterSequenceTypeHwValidationError.INSTANCE.Lift(
     _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_hyperwhisper_core_fn_func_validate_backup_json(FfiConverterString.INSTANCE.Lower(@json), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The longest word a vocabulary row may hold, in UTF-16 code units (#2390).
+    /// </summary>
+    public static uint VocabularyMaxWordChars() {
+        return FfiConverterUInt32.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_vocabulary_max_word_chars( ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// A file's bytes as text: strict UTF-8, one leading byte-order mark dropped.
+    /// </summary>
+    /// <exception cref="HwVocabularyTransferException"></exception>
+    public static string VocabularyTransferDecode(byte[] @bytes) {
+        return FfiConverterString.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypeHwVocabularyTransferError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_vocabulary_transfer_decode(FfiConverterByteArray.INSTANCE.Lower(@bytes), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The rows `text` holds, in file order, before the merge into the store.
+    /// </summary>
+    public static HwVocabularyTransferParse VocabularyTransferRead(HwVocabularyTransferFormat @format, string @text) {
+        return FfiConverterTypeHwVocabularyTransferParse.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_vocabulary_transfer_read(FfiConverterTypeHwVocabularyTransferFormat.INSTANCE.Lower(@format), FfiConverterString.INSTANCE.Lower(@text), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The file's text for `entries`, in `format`. The host encodes it as UTF-8
+    /// without a byte-order mark.
+    /// </summary>
+    public static string VocabularyTransferWrite(HwVocabularyTransferFormat @format, List<HwVocabularyTransferEntry> @entries) {
+        return FfiConverterString.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_hyperwhisper_core_fn_func_vocabulary_transfer_write(FfiConverterTypeHwVocabularyTransferFormat.INSTANCE.Lower(@format), FfiConverterSequenceTypeHwVocabularyTransferEntry.INSTANCE.Lower(@entries), ref _status)
 ));
     }
 

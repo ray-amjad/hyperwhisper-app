@@ -251,7 +251,7 @@ export default async function ChoosingAModelPage({ params }: Props) {
             <div className="p-6 md:px-[26px]">
               <dt className="font-semibold text-white">Your region</dt>
               <dd className="mt-1">
-                HyperWhisper Cloud runs in 17 regions and routes you to the
+                HyperWhisper Cloud runs in six regions and routes you to the
                 nearest one. We ask a small endpoint which of those you are
                 closest to so the speed numbers are the ones you would actually
                 get; the answer is used once to pick a row and is never stored.

@@ -548,7 +548,8 @@ final class ParakeetModelManager: ObservableObject {
 /// Collapses FluidAudio's download callbacks into a single monotonic 0→1 fraction plus a
 /// coarse `ModelDownloadStage`.
 ///
-/// `AsrModels.download` calls `DownloadUtils.loadModels` once per component
+/// `AsrModels.download` calls `ModelHub.loadModels` (`DownloadUtils.loadModels` before
+/// FluidAudio 0.15.5) once per component
 /// (Preprocessor/Encoder/Decoder/Joint), passing the same handler each time. Only the
 /// *first* of those calls transfers anything: `loadModels` checks the cache for the whole
 /// repository, so components 2…n find every file already on disk and emit their
@@ -578,14 +579,14 @@ final class ModelDownloadProgressAggregator {
     /// Without it the published stage runs `.processing → .preparing → .processing` once
     /// per cached component: `loadModels` re-checks the cache for the whole repository on
     /// every component, so components 2…n each emit the cache-hit sentinel
-    /// `.downloading(completedFiles: 0, totalFiles: 0)` (`DownloadUtils.swift:296-298`)
+    /// `.downloading(completedFiles: 0, totalFiles: 0)` (`ProgressReporter.cachedModelsAvailable`)
     /// *after* component 1 has already compiled.
     private var lastStage: ModelDownloadStage = .preparing
 
     init(componentCount: Int) { self.componentCount = max(componentCount, 1) }
 
     func aggregate(
-        _ update: DownloadUtils.DownloadProgress
+        _ update: DownloadProgress
     ) -> (fraction: Double, stage: ModelDownloadStage) {
         var fraction = lastFraction
         // No default: every branch assigns, so a FluidAudio bump that adds a phase
@@ -594,11 +595,11 @@ final class ModelDownloadProgressAggregator {
 
         switch update.phase {
         case .listing:
-            // `downloadRepo` emits `.listing` exactly once, at its top, before it has
-            // transferred a byte (`DownloadUtils.swift:495`). Seeing one therefore means a
-            // repository transfer is starting from zero — and the second one means
-            // `loadModels` caught a load failure, deleted the whole repo directory and
-            // re-ran with this same handler (`DownloadUtils.swift:173-213`). Rewind both
+            // `ModelHub.download` emits `.listing` exactly once, at its top, before it
+            // has transferred a byte. Seeing one therefore means a repository transfer is
+            // starting from zero — and the second one means `loadModels` caught a load
+            // failure, deleted the failed bundles (0.15.2 deleted the whole repo
+            // directory) and re-ran with this same handler. Rewind both
             // high-water marks, or the retry's several hundred megabytes of real network
             // activity are swallowed by the guards and the bar sits still for minutes.
             //

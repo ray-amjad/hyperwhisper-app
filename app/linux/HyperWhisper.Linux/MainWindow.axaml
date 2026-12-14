@@ -5,7 +5,7 @@
         TextOptions.TextRenderingMode="Antialias"
         Width="1000" Height="680" MinWidth="1000" MinHeight="680" MaxWidth="1000" MaxHeight="680"
         CanResize="False" WindowStartupLocation="CenterScreen"
-        ExtendClientAreaToDecorationsHint="True" ExtendClientAreaTitleBarHeightHint="-1"
+        WindowDecorations="None"
         Background="{DynamicResource HwContentBackgroundBrush}" Foreground="{DynamicResource HwTextPrimaryBrush}">
   <Window.Resources>
     <!-- One template per sidebar row. Content stays the localized string, so the row still
@@ -2476,8 +2476,13 @@
   </Window.DataTemplates>
   <Grid ColumnDefinitions="232,*" RowDefinitions="44,*,Auto">
     <!-- Custom title row. Windows owns its caption through WindowChrome and draws the two
-         buttons itself; ExtendClientAreaToDecorationsHint is the Avalonia equivalent, and the
-         row starts a manual drag so the window still moves without a system title bar. -->
+         buttons itself. Here the window asks the window manager for no frame at all
+         (WindowDecorations="None", as the overlays do), so this row is the only title bar: it
+         starts a manual drag (BeginMoveDrag) so the window still moves, and its two buttons
+         minimise and close. ExtendClientAreaToDecorationsHint is not used: Avalonia's X11
+         backend ignores it unless the experimental EnableDrawnDecorations flag is set, so
+         GNOME, KDE and every other window manager drew their own title bar above this row
+         (#3185). On a Wayland session the app runs through XWayland, so the same applies. -->
     <Border x:Name="TitleBar" Grid.ColumnSpan="2" Background="Transparent"
             BorderBrush="{DynamicResource HwBorderBrush}" BorderThickness="0,0,0,1"
             PointerPressed="OnTitleBarPressed">
@@ -2724,5 +2729,12 @@
         </Grid>
       </Border>
     </Border>
+    <!-- Window edge (#3185). The window has no window-manager frame, and Avalonia gives it a
+         32-bit visual, so mutter draws no shadow for it and KWin and Openbox draw nothing either:
+         against a background of the sidebar's colour the window's edge vanished. Windows gets
+         its 1px edge from DWM, not from MainWindow.xaml. This draws the same 1px line on top of
+         everything, the onboarding scrim included, takes no layout space and no input. -->
+    <Border x:Name="WindowEdge" Grid.ColumnSpan="2" Grid.RowSpan="3" ZIndex="101" IsHitTestVisible="False"
+            BorderBrush="{DynamicResource HwBorderBrush}" BorderThickness="1"/>
   </Grid>
 </Window>

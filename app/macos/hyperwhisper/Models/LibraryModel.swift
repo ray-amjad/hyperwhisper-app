@@ -13,6 +13,7 @@ enum LibraryProviderKey: Hashable {
     case parakeet
     case qwen3ASR
     case nemotron
+    case cohere
 
     var displayName: String {
         switch self {
@@ -30,6 +31,8 @@ enum LibraryProviderKey: Hashable {
             return "Qwen3 ASR"
         case .nemotron:
             return "NVIDIA"
+        case .cohere:
+            return CohereTranscribeModels.providerName
         }
     }
 
@@ -73,6 +76,7 @@ enum LibraryProviderKey: Hashable {
         case .parakeet:      return "providerNvidia"
         case .qwen3ASR:      return nil
         case .nemotron:      return "providerNvidia"
+        case .cohere:        return "providerCohere"
         }
     }
 
@@ -81,6 +85,8 @@ enum LibraryProviderKey: Hashable {
         // `.geminiTranscribe` renders the same multicolor Gemini mark, so it has
         // to opt out of template rendering alongside `.gemini`.
         case .cloud(.gemini), .cloud(.geminiTranscribe), .postProcessing(.gemini): return true
+        // Cohere's mark is three coloured shapes; a template tint would flatten it.
+        case .cohere: return true
         default: return false
         }
     }
@@ -126,6 +132,8 @@ enum LibraryProviderKey: Hashable {
             return "waveform.badge.magnifyingglass"
         case .nemotron:
             return "sparkles.rectangle.stack.fill"
+        case .cohere:
+            return "text.bubble"
         }
     }
 }
@@ -280,6 +288,7 @@ struct LibraryModel: Identifiable, Hashable {
         case .parakeet:     prefix = "parakeet-"
         case .nemotron:     prefix = "nemotron-"
         case .qwen3ASR:     prefix = nil
+        case .cohere:       prefix = nil
         case .appleSpeech:  prefix = nil
         case .postProcessing(.localLLM): prefix = "local-llm-"
         default:            prefix = nil
