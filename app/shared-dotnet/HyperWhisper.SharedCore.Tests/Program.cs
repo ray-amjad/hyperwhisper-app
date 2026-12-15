@@ -590,6 +590,7 @@ var tests = new (string Name, Func<Task> Run)[]
     }),
     ("cloud preflight: a BYOK key without an account sends; whitespace keys count as missing", TestPreflightCredentialFactsAsync),
     ("Dictation uploads a corrected copy of an unpatched WAV and leaves the file alone (#2654)", TestDictationUnpatchedWaveAsync),
+    ("a very quiet WAV goes to the local engine raised to -1 dBFS; loud, silent and unread files are left alone (#3199)", TestQuietSpeechGainAsync),
 };
 
 var failures = 0;
@@ -3072,6 +3073,87 @@ static async Task TestDictationUnpatchedWaveAsync()
     finally { File.Delete(path); }
 }
 
+// #3199: FLEURS English clips peak at -28 to -50 dBFS; the Parakeet daemon's VAD
+// missed their openings and Qwen3 dropped 8 of 20 as silence until they were raised.
+static Task TestQuietSpeechGainAsync()
+{
+    var dir = Path.Combine(Path.GetTempPath(), $"hw-3199-{Guid.NewGuid():N}");
+    Directory.CreateDirectory(dir);
+    try
+    {
+        // A 1.5 s 220 Hz tone peaking at -46 dBFS (0.005), as 16-bit PCM and as 32-bit float.
+        float[] Tone(float peak) => Enumerable.Range(0, 24_000).Select(i => peak * MathF.Sin(i * 2 * MathF.PI * 220 / 16_000)).ToArray();
+        foreach (var isFloat in new[] { false, true })
+        {
+            foreach (var extensible in new[] { false, true })
+            {
+                var quiet = QuietWave(Path.Combine(dir, $"quiet-{isFloat}-{extensible}.wav"), Tone(0.005f), isFloat, extensible);
+                var raised = QuietSpeechGain.WriteRaisedCopy(quiet, dir);
+                Assert.NotNull(raised);
+                Assert.True(File.Exists(quiet) && QuietWavePeak(quiet, isFloat) < 0.0051f); // the original is untouched
+                var peak = QuietWavePeak(raised!, isFloat);
+                Assert.True(peak > 0.87f && peak <= 0.892f);
+                Assert.Equal(new FileInfo(quiet).Length, new FileInfo(raised!).Length);
+                Assert.True(File.ReadAllBytes(quiet).AsSpan(0, extensible ? 68 : 44).SequenceEqual(File.ReadAllBytes(raised!).AsSpan(0, extensible ? 68 : 44)));
+            }
+        }
+        // Loud enough already (-6 dBFS), digital silence, dither, a 24-bit file and a non-WAV: no copy.
+        Assert.Equal<string?>(null, QuietSpeechGain.WriteRaisedCopy(QuietWave(Path.Combine(dir, "loud.wav"), Tone(0.5f), false, false), dir));
+        Assert.Equal<string?>(null, QuietSpeechGain.WriteRaisedCopy(QuietWave(Path.Combine(dir, "zeros.wav"), new float[16_000], false, false), dir));
+        Assert.Equal<string?>(null, QuietSpeechGain.WriteRaisedCopy(QuietWave(Path.Combine(dir, "dither.wav"), Tone(2f / 32768), false, false), dir));
+        var pcm24 = QuietWave(Path.Combine(dir, "pcm24.wav"), Tone(0.005f), false, false);
+        var bytes24 = File.ReadAllBytes(pcm24);
+        BitConverter.GetBytes((ushort)24).CopyTo(bytes24, 34);
+        File.WriteAllBytes(pcm24, bytes24);
+        Assert.Equal<string?>(null, QuietSpeechGain.WriteRaisedCopy(pcm24, dir));
+        File.WriteAllText(Path.Combine(dir, "text.wav"), "not a wave");
+        Assert.Equal<string?>(null, QuietSpeechGain.WriteRaisedCopy(Path.Combine(dir, "text.wav"), dir));
+        // The gain rule: capped at 60 dB, never under the silence floor or over -20 dBFS.
+        Assert.Equal(1f, QuietSpeechGain.GainFor(0f));
+        Assert.Equal(1f, QuietSpeechGain.GainFor(float.NaN));
+        Assert.Equal(1f, QuietSpeechGain.GainFor(QuietSpeechGain.QuietPeak));
+        Assert.Equal(QuietSpeechGain.MaxGain, QuietSpeechGain.GainFor(QuietSpeechGain.SilencePeak));
+        Assert.True(Math.Abs(QuietSpeechGain.GainFor(0.01f) - 89.1f) < 0.01f);
+    }
+    finally
+    {
+        Directory.Delete(dir, recursive: true);
+    }
+    return Task.CompletedTask;
+}
+
+static string QuietWave(string path, float[] samples, bool isFloat, bool extensible)
+{
+    using var w = new BinaryWriter(File.Create(path));
+    var bytesPer = isFloat ? 4 : 2;
+    var fmtSize = extensible ? 40 : 16;
+    w.Write("RIFF"u8); w.Write((uint)(4 + 8 + fmtSize + 8 + samples.Length * bytesPer)); w.Write("WAVE"u8);
+    w.Write("fmt "u8); w.Write((uint)fmtSize);
+    w.Write((ushort)(extensible ? 0xFFFE : isFloat ? 3 : 1)); w.Write((ushort)1); w.Write(16_000u);
+    w.Write((uint)(16_000 * bytesPer)); w.Write((ushort)bytesPer); w.Write((ushort)(bytesPer * 8));
+    if (extensible)
+    {
+        w.Write((ushort)22); w.Write((ushort)(bytesPer * 8)); w.Write(4u);
+        w.Write((ushort)(isFloat ? 3 : 1)); w.Write(new byte[] { 0, 0, 0, 0, 0x10, 0, 0x80, 0, 0, 0xAA, 0, 0x38, 0x9B, 0x71 });
+    }
+    w.Write("data"u8); w.Write((uint)(samples.Length * bytesPer));
+    foreach (var s in samples)
+    {
+        if (isFloat) w.Write(s); else w.Write((short)Math.Round(s * 32767));
+    }
+    return path;
+}
+
+static float QuietWavePeak(string path, bool isFloat)
+{
+    var b = File.ReadAllBytes(path);
+    var start = b.AsSpan().IndexOf("data"u8) + 8;
+    float peak = 0;
+    for (var i = start; i < b.Length; i += isFloat ? 4 : 2)
+        peak = Math.Max(peak, Math.Abs(isFloat ? BitConverter.ToSingle(b, i) : BitConverter.ToInt16(b, i) / 32768f));
+    return peak;
+}
+
 sealed record ProviderCase(
     CloudTranscriptionProvider Provider,
     string Model,
@@ -3578,3 +3660,4 @@ static class Assert
             throw new InvalidOperationException($"Unexpected sensitive value '{value}'.");
     }
 }
+
