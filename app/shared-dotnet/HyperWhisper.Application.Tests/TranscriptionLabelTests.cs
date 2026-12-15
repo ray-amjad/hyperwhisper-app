@@ -1,0 +1,178 @@
+using HyperWhisper.Data.Entities;
+using HyperWhisper.PortableApplication;
+using HyperWhisper.PortableApplication.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using IMigrator = Microsoft.EntityFrameworkCore.Migrations.IMigrator;
+
+// Option A (December 2026): every place that names a mode's transcription model draws the model
+// maker's logo, the model name and a route badge, from TranscriptionLabels. These pin the route
+// mapping, the ONE company name (the catalog's vendorDisplayName, "SpaceXAI" for Grok), the model
+// name per route, the history columns, and that a row saved before them keeps its old label.
+static class TranscriptionLabelTests
+{
+    private const string PreviousMigration = "20260827090000_MigrateGoogleChirp3TierToGeminiTranscribe";
+
+    public static async Task RunAsync(Func<string, ApplicationDb> openDatabase, string root)
+    {
+        HyperWhisperCloudGrok();
+        HyperWhisperCloudBlankProvider();
+        HyperWhisperCloudForeignModelFallsBackToTierDefault();
+        OwnKeyGrok();
+        OnDeviceModels();
+        RouteStorageRoundTrip();
+        LegacyHistoryRows();
+        StampRoundTrip();
+        await MigrationAddsNullableColumnsAsync(openDatabase, root);
+        Console.WriteLine("Transcription label tests passed.");
+    }
+
+    private static Mode Cloud(string? provider, string tier = "elevenLabsScribeV2", string? model = null) => new()
+    {
+        ProviderType = "cloud",
+        Model = "cloud",
+        CloudProvider = provider,
+        CloudAccuracyTier = tier,
+        CloudTranscriptionModel = model,
+    };
+
+    private static void HyperWhisperCloudGrok()
+    {
+        var label = TranscriptionLabels.ForMode(Cloud("hyperwhisper", "grokStt", "grok-voice-transcribe-2.0"))!;
+        Check(label.Route == TranscriptionRoute.HyperWhisperCloud, $"route {label.Route}");
+        Check(label.VendorName == "SpaceXAI", $"vendor '{label.VendorName}', want the catalog's 'SpaceXAI'");
+        Check(label.ModelName == "Grok Voice Transcribe 2", $"model '{label.ModelName}'");
+        Check(label.ModelId == "grok-voice-transcribe-2.0", $"model id '{label.ModelId}'");
+        Check(label.LogoAssetName == "providerGrok", $"logo '{label.LogoAssetName}'");
+        Check(label.Tooltip("this computer") == "Grok Voice Transcribe 2 · SpaceXAI · via HyperWhisper Cloud",
+            $"tooltip '{label.Tooltip("this computer")}'");
+    }
+
+    private static void HyperWhisperCloudBlankProvider()
+    {
+        // #1709: a blank provider on a cloud mode is HyperWhisper Cloud.
+        foreach (var blank in new string?[] { null, "", "  " })
+        {
+            var label = TranscriptionLabels.ForMode(Cloud(blank, "grokStt"))!;
+            Check(label.Route == TranscriptionRoute.HyperWhisperCloud && label.VendorName == "SpaceXAI",
+                $"blank provider read {label.Route} / {label.VendorName}");
+            // No stored model: the tier default, which is what the router sends.
+            Check(label.ModelName == "Grok Voice Transcribe 2", $"blank model read '{label.ModelName}'");
+        }
+    }
+
+    private static void HyperWhisperCloudForeignModelFallsBackToTierDefault()
+    {
+        var label = TranscriptionLabels.ForMode(Cloud("hyperwhisper", "grokStt", "scribe_v2"))!;
+        Check(label.ModelId == "grok-voice-transcribe-2.0" && label.ModelName == "Grok Voice Transcribe 2",
+            $"a model the tier does not offer drew '{label.ModelId}' / '{label.ModelName}', not the tier default");
+        var eleven = TranscriptionLabels.ForMode(Cloud("hyperwhisper", "elevenLabsScribeV2"))!;
+        Check(eleven.VendorName == "ElevenLabs" && eleven.ModelName == "Scribe v2", $"ElevenLabs read {eleven.VendorName} / {eleven.ModelName}");
+    }
+
+    private static void OwnKeyGrok()
+    {
+        var label = TranscriptionLabels.ForMode(Cloud("grok", model: "grok-voice-transcribe-2.0"))!;
+        Check(label.Route == TranscriptionRoute.OwnKey, $"own key route {label.Route}");
+        Check(label.VendorName == "SpaceXAI", $"own key vendor '{label.VendorName}', want 'SpaceXAI' (not 'Grok')");
+        Check(label.ModelName == "Grok Voice Transcribe 2", $"own key model '{label.ModelName}'");
+        Check(label.Tooltip("this PC") == "Grok Voice Transcribe 2 · SpaceXAI · your SpaceXAI key",
+            $"own key tooltip '{label.Tooltip("this PC")}'");
+        // #1908: the retired 1.0 id reads as its successor.
+        var retired = TranscriptionLabels.ForMode(Cloud("grok", model: "grok-voice-transcribe-1.0"))!;
+        Check(retired.ModelName == "Grok Voice Transcribe 2", $"retired Grok id read '{retired.ModelName}'");
+        var openai = TranscriptionLabels.ForMode(Cloud("openai", model: "gpt-4o-transcribe"))!;
+        Check(openai.VendorName == "OpenAI" && openai.ModelName == "GPT-4o Transcribe" && openai.LogoAssetName == "providerOpenAI",
+            $"OpenAI own key read {openai.VendorName} / {openai.ModelName} / {openai.LogoAssetName}");
+    }
+
+    private static void OnDeviceModels()
+    {
+        var parakeet = TranscriptionLabels.ForMode(
+            new Mode { ProviderType = "local", LocalEngine = "parakeet", LocalParakeetModel = "parakeet-v2" },
+            id => id == "parakeet-v2" ? "Parakeet V2 (English)" : null)!;
+        Check(parakeet.Route == TranscriptionRoute.OnDevice, $"parakeet route {parakeet.Route}");
+        Check(parakeet.VendorName == "NVIDIA" && parakeet.VendorKey == "nvidia", $"parakeet vendor {parakeet.VendorName}");
+        Check(parakeet.ModelName == "Parakeet V2 (English)", $"parakeet model '{parakeet.ModelName}'");
+        Check(parakeet.HasLogo, "parakeet has no logo");
+        Check(parakeet.Tooltip("this computer") == "Parakeet V2 (English) · NVIDIA · on this computer",
+            $"parakeet tooltip '{parakeet.Tooltip("this computer")}'");
+
+        var whisper = TranscriptionLabels.ForMode(new Mode { ProviderType = "local", LocalEngine = "whisper", Model = "base" })!;
+        Check(whisper.Route == TranscriptionRoute.OnDevice && whisper.VendorName == "OpenAI" && whisper.ModelName == "base",
+            $"whisper read {whisper.Route} / {whisper.VendorName} / {whisper.ModelName}");
+        Check(TranscriptionLabels.LocalVendor("nemotron-speech-streaming").Name == "NVIDIA", "nemotron is not NVIDIA");
+        Check(TranscriptionLabels.LocalVendor("cohere-transcribe").Name == "Cohere", "cohere is not Cohere");
+        Check(TranscriptionLabels.ForMode(null) is null, "no mode drew a label");
+    }
+
+    private static void RouteStorageRoundTrip()
+    {
+        foreach (var route in Enum.GetValues<TranscriptionRoute>())
+            Check(TranscriptionLabels.RouteFromStorage(TranscriptionLabels.RouteToStorage(route)) == route, $"route {route} did not round-trip");
+        Check(TranscriptionLabels.RouteFromStorage("cloud") is null, "an unknown route parsed");
+    }
+
+    private static void LegacyHistoryRows()
+    {
+        // Saved before the columns existed: no route, only the provider text. Nothing is guessed.
+        var legacy = new Transcript { TranscriptionProvider = "HyperWhisper Cloud" };
+        Check(TranscriptionLabels.ForHistory(legacy) is null, "a legacy row drew a model label");
+        Check(TranscriptionLabels.ForHistory(new Transcript { TranscriptionRoute = "hyperwhisperCloud" }) is null,
+            "a row with a route but no model drew a label");
+        Check(TranscriptionLabels.ForHistory(null) is null, "no row drew a label");
+    }
+
+    private static void StampRoundTrip()
+    {
+        var label = TranscriptionLabels.ForMode(Cloud("hyperwhisper", "grokStt", "grok-voice-transcribe-2.0"))!;
+        var row = new Transcript { TranscriptionProvider = "HyperWhisper Cloud" };
+        TranscriptionLabels.Stamp(row, label);
+        Check(row.TranscriptionRoute == "hyperwhisperCloud" && row.TranscriptionVendor == "xai"
+            && row.TranscriptionModelId == "grok-voice-transcribe-2.0" && row.TranscriptionModelName == "Grok Voice Transcribe 2",
+            $"stamp wrote {row.TranscriptionRoute}/{row.TranscriptionVendor}/{row.TranscriptionModelId}/{row.TranscriptionModelName}");
+        var back = TranscriptionLabels.ForHistory(row)!;
+        Check(back == label, $"the stamped row read back as {back}, not {label}");
+        var local = TranscriptionLabels.FromStored("onDevice", "nvidia", "parakeet-v2", "Parakeet V2 (English)")!;
+        Check(local.VendorName == "NVIDIA" && local.IsOnDevice, $"stored on-device row read {local.VendorName}");
+        TranscriptionLabels.Stamp(row, null);
+        Check(row.TranscriptionModelId == "grok-voice-transcribe-2.0", "stamping null cleared the row");
+    }
+
+    private static async Task MigrationAddsNullableColumnsAsync(Func<string, ApplicationDb> openDatabase, string root)
+    {
+        Directory.CreateDirectory(root);
+        var database = openDatabase(root);
+        var legacyId = Guid.NewGuid();
+        await using (var context = database.CreateContext())
+        {
+            await context.Database.GetService<IMigrator>().MigrateAsync(PreviousMigration);
+            await context.Database.ExecuteSqlRawAsync(
+                "INSERT INTO \"Transcripts\" (\"Id\", \"Text\", \"Date\", \"Duration\", \"Status\", \"TranscriptionProvider\", \"RetryCount\") "
+                + "VALUES ({0}, 'old', '2026-01-01 00:00:00', 1.0, 1, 'HyperWhisper Cloud', 0)", legacyId);
+        }
+        await database.MigrateAsync();
+        await using (var context = database.CreateContext())
+        {
+            var legacy = await context.Transcripts.SingleAsync(t => t.Id == legacyId);
+            Check(legacy.TranscriptionRoute is null && legacy.TranscriptionModelId is null && legacy.TranscriptionProvider == "HyperWhisper Cloud",
+                "the migration changed a legacy row");
+            Check(TranscriptionLabels.ForHistory(legacy) is null, "a migrated legacy row drew a model label");
+            var row = new Transcript { Text = "new", TranscriptionProvider = "HyperWhisper Cloud" };
+            TranscriptionLabels.Stamp(row, TranscriptionLabels.ForMode(Cloud("hyperwhisper", "grokStt")));
+            context.Transcripts.Add(row);
+            await context.SaveChangesAsync();
+        }
+        await using (var context = database.CreateContext())
+        {
+            var saved = TranscriptionLabels.ForHistory(await context.Transcripts.SingleAsync(t => t.Text == "new"));
+            Check(saved is { ModelName: "Grok Voice Transcribe 2", VendorName: "SpaceXAI", Route: TranscriptionRoute.HyperWhisperCloud },
+                $"a saved row read back as {saved}");
+        }
+    }
+
+    private static void Check(bool condition, string message)
+    {
+        if (!condition) throw new InvalidOperationException("Transcription label: " + message);
+    }
+}

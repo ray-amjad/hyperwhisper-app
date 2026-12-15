@@ -1539,11 +1539,21 @@ public partial class MainWindow : Window
             // (IsRefreshing -> false) schedules the publish instead.
             if (modes.IsRefreshing) return;
             _platformServices.Tray.PublishModeMenu(TrayModeMenu.Create(
-                modes.Items.Select(mode => new TrayModeEntry(mode.Id, mode.Name)).ToList(),
+                modes.Items.Select(mode => new TrayModeEntry(mode.Id, TrayModeName(mode))).ToList(),
                 modes.Selected?.Id,
                 enabled: _onboarding?.IsVisible != true));
         }
         catch { /* The tray mirrors state; it must never break the window. */ }
+    }
+
+    /// <summary>
+    /// A tray row: the mode name, then the model it runs and where (option A). The tray menu is a
+    /// text-only StatusNotifierItem, so the logo and badge become words here.
+    /// </summary>
+    private static string TrayModeName(HyperWhisper.Data.Entities.Mode mode)
+    {
+        try { return TranscriptionLabelText.TrayLine(mode.Name, TranscriptionLabelView.ForMode(mode)); }
+        catch (Exception) { return mode.Name; }
     }
 
     /// <summary>

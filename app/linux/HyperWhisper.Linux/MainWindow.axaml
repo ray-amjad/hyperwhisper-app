@@ -394,6 +394,8 @@
                         <TextBlock Text="{Binding Date, Converter={StaticResource LocalTimeConverter}}" FontSize="12" Foreground="{DynamicResource HwTextSecondaryBrush}"/>
                         <TextBlock Text=" · " FontSize="12" Foreground="{DynamicResource HwTextTertiaryBrush}"/>
                         <TextBlock Text="{Binding Duration, Converter={StaticResource ShortDurationConverter}}" FontSize="12" Foreground="{DynamicResource HwTextSecondaryBrush}"/>
+                        <!-- The saved model (option A); a row saved before the model was stored draws nothing. -->
+                        <local:TranscriptionLabelView Transcript="{Binding}" LogoSize="12" Margin="8,0,0,0" MaxWidth="150"/>
                       </StackPanel>
                       <!-- Up to three pills, exactly as the Windows row draws them. -->
                       <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
@@ -496,7 +498,12 @@
                    keeps the same left-to-right order and moves the overflow onto a second line;
                    the per-badge bottom margin is what spaces those lines. -->
               <WrapPanel Orientation="Horizontal" Margin="0,10,0,0">
-                <Border Classes="hBadge success" Margin="0,0,8,6" IsVisible="{Binding Selected.TranscriptionProvider, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}">
+                <!-- A row saved with its model draws the logo, model and route badge; an older row
+                     keeps the provider text it was saved with. -->
+                <Border Classes="hBadge" Margin="0,0,8,6" IsVisible="{Binding Selected, Converter={x:Static local:HistoryHasModelLabelConverter.Instance}}">
+                  <local:TranscriptionLabelView Transcript="{Binding Selected}" LogoSize="13"/>
+                </Border>
+                <Border Classes="hBadge success" Margin="0,0,8,6" IsVisible="{Binding Selected, Converter={x:Static local:HistoryHasModelLabelConverter.Inverse}}">
                   <TextBlock Text="{Binding Selected.TranscriptionProvider}" FontSize="11"/>
                 </Border>
                 <Border Classes="hBadge info" Margin="0,0,8,6" IsVisible="{Binding Selected.PostProcessingProvider, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}">
@@ -832,28 +839,11 @@
                   <!-- A Grid, not a StackPanel: the post-processing segment takes the slack
                        and ellipsises, so a long model id stops at the card edge. -->
                   <Grid Grid.Row="2" ColumnDefinitions="Auto,*">
-                    <StackPanel Orientation="Horizontal"
-                                IsVisible="{Binding Converter={StaticResource ModeProviderLineConverter}, ConverterParameter=cloudVisible}">
-                      <!-- Stroked, not filled. Windows draws Segoe MDL2 E753 here
-                           (ModesPage.xaml:203) and MDL2's Cloud is an outline glyph, not a solid
-                           one; probing w02_modes.png at 276,252 gives an 11x7 ink box with a hollow
-                           interior. A round of this loop filled it on the strength of a written
-                           brief rather than the reference pixels, which put the wrong shape on all
-                           ten mode cards. The silhouette geometry is reused as the stroke path. -->
-                      <Path Data="{StaticResource HwIconCloud}" Stroke="{DynamicResource HwAccentBrush}"
-                            StrokeThickness="1.4" Stretch="Uniform" Width="9.5" Height="9.5" VerticalAlignment="Center"/>
-                      <TextBlock Text="{Binding Converter={StaticResource ModeProviderLineConverter}, ConverterParameter=cloud}"
-                                 FontSize="11" Margin="4,0,0,0" VerticalAlignment="Center"
-                                 Foreground="{DynamicResource HwAccentBrush}"/>
-                    </StackPanel>
-                    <StackPanel Orientation="Horizontal"
-                                IsVisible="{Binding Converter={StaticResource ModeProviderLineConverter}, ConverterParameter=localVisible}">
-                      <Path Data="{StaticResource HwIconChip}" Fill="{DynamicResource HwSuccessBrush}"
-                            Stretch="Uniform" Width="11" Height="11" VerticalAlignment="Center"/>
-                      <TextBlock Text="{Binding Converter={StaticResource ModeProviderLineConverter}, ConverterParameter=local}"
-                                 FontSize="11" Margin="4,0,0,0" VerticalAlignment="Center"
-                                 Foreground="{DynamicResource HwSuccessBrush}"/>
-                    </StackPanel>
+                    <!-- Option A (Dec 2026): the model maker's logo with a corner badge for where it
+                         runs (cloud = HyperWhisper Cloud, key = own key, chip = on this computer),
+                         then the model name, green on-device and accent for cloud. One control for
+                         the card, the status bar and History (TranscriptionLabelView.cs). -->
+                    <local:TranscriptionLabelView Mode="{Binding}" UseRouteColor="True" LogoSize="14"/>
                     <Grid Grid.Column="1" ColumnDefinitions="Auto,Auto,*"
                           IsVisible="{Binding Converter={StaticResource ModePostProcessingConverter}, ConverterParameter=visible}">
                       <TextBlock Text=" · " FontSize="11" VerticalAlignment="Center"
@@ -2707,6 +2697,7 @@
           <!-- Mode.Model is the LOCAL engine's column and no seeded mode is a local mode, so this
                read "None" on every default install. The converter picks the column that matches
                the mode's own provider type. -->
+          <local:TranscriptionLabelView Mode="{Binding Modes.Selected}" ShowName="False" LogoSize="12" Margin="0,0,5,0"/>
           <TextBlock x:Name="StatusModelName" Text="{Binding Modes.Selected, Converter={StaticResource StatusBarModelConverter}, FallbackValue=None, TargetNullValue=None}" Foreground="{DynamicResource HwTextSecondaryBrush}" FontSize="11" TextTrimming="CharacterEllipsis" MaxWidth="200"/>
         </StackPanel>
       </Grid>

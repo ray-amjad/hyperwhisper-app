@@ -35,6 +35,7 @@ try
     await MicrophonePickerTests.RunAsync(Path.Combine(root, "microphone-picker"));
     MicSilenceWatcherTests.Run();
     SmallPolicyVectorTests.Run();
+    await TranscriptionLabelTests.RunAsync(path => new ApplicationDb(new TestPaths(path)), Path.Combine(root, "transcription-label"));
     await RunHistoryRetryTestsAsync(root);
     await RunParakeetRetryConversionTestsAsync(root);
     await RunHistoryExperienceTestsAsync(root);
@@ -65,7 +66,7 @@ try
     await using (var context = database.CreateContext())
     {
         var applied = await context.Database.GetAppliedMigrationsAsync();
-        Assert(applied.Count() == 16, $"expected all 16 EF migrations, got {applied.Count()}");
+        Assert(applied.Count() == 17, $"expected all 17 EF migrations, got {applied.Count()}");
         Assert(await context.Database.CanConnectAsync(), "SQLite database is not connectable");
     }
 

@@ -527,6 +527,7 @@ public sealed class TranscriptionWorkflow : IDisposable
             Mode = request.SelectedMode?.Name ?? request.ModeName,
             ModeId = request.SelectedMode?.Id ?? request.ModeId,
         };
+        if (existingTranscript is null) TranscriptionLabels.Stamp(transcript, ModelLabelFor(request.SelectedMode));
         try
         {
             if (existingTranscript is null)
@@ -809,6 +810,26 @@ public sealed class TranscriptionWorkflow : IDisposable
         transcript.PostProcessingProvider = postProcessingProvider;
         transcript.Mode = request.SelectedMode?.Name ?? request.ModeName;
         transcript.ModeId = request.SelectedMode?.Id ?? request.ModeId;
+        TranscriptionLabels.Stamp(transcript, ModelLabelFor(request.SelectedMode));
+    }
+
+    /// <summary>
+    /// The model a mode transcribes with, saved on its history row (route, vendor, model id and
+    /// name) so History can draw the provider logo, the model and the route badge. Null — and so
+    /// nothing saved — when there is no mode or the catalog cannot answer; History then keeps the
+    /// provider text, as it does for every row saved before this column existed.
+    /// </summary>
+    private static TranscriptionLabel? ModelLabelFor(Mode? mode)
+    {
+        try
+        {
+            return TranscriptionLabels.ForMode(mode, id => HyperWhisper.ModelManagement.PortableModelCatalog.All
+                .FirstOrDefault(model => string.Equals(model.Id, id, StringComparison.Ordinal))?.DisplayName);
+        }
+        catch (Exception)
+        {
+            return null;
+        }
     }
 
     private async Task DeleteCompletedAudioAsync(string audioPath, CancellationToken cancellationToken)
