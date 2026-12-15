@@ -202,6 +202,42 @@ static class AudioContextChecks
         }
     }
 
+    /// <summary>
+    /// With a real model: a Turbo model is never given the shortened window (issue
+    /// #3200), and every other model still is. The rule reads the model's file
+    /// name, so the same weights under a Turbo file name stand in for Turbo.
+    /// </summary>
+    public static async Task TurboKeepsTheFullWindowAsync(string model, string wav)
+    {
+        var samples = Read(wav);
+        var shortClip = Write(samples[..Math.Min(samples.Length, Samples(2.4))]);
+        var turboDir = Path.Combine(Path.GetTempPath(), $"hw-3200-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(turboDir);
+        var turbo = Path.Combine(turboDir, "ggml-large-v3-turbo-q5_0.bin");
+        File.Copy(model, turbo);
+        try
+        {
+            var shortContext = LocalWhisperService.AudioContextFor(Math.Min(samples.Length, Samples(2.4)));
+            Check(shortContext is > 0 and < LocalWhisperService.FullAudioContext, $"the short clip got window {shortContext}");
+            foreach (var (path, expected) in new[] { (model, shortContext), (turbo, 0) })
+            {
+                await using var service = new LocalWhisperService();
+                Check((await service.LoadAsync(new LocalWhisperLoadOptions(path, LocalWhisperBackend.Cpu))).IsSuccess,
+                    $"{Path.GetFileName(path)} did not load");
+                var result = await service.TranscribeAsync(new LocalWhisperRequest(shortClip, "en"));
+                Check(result.IsSuccess, result.Failure?.Message ?? "transcription failed");
+                Check(service.KeptAudioContext == expected,
+                    $"{Path.GetFileName(path)} kept window {service.KeptAudioContext}, expected {expected}");
+                Check(service.FullWindowRetries == 0, $"{Path.GetFileName(path)} needed {service.FullWindowRetries} full-window redos");
+            }
+        }
+        finally
+        {
+            File.Delete(shortClip);
+            Directory.Delete(turboDir, recursive: true);
+        }
+    }
+
     private static int Samples(double seconds) => (int)Math.Round(seconds * Rate);
 
     private static float[] Read(string wav)

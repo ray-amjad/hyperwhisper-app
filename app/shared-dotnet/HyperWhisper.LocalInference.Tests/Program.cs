@@ -375,6 +375,8 @@ if (args.Length is 2 or 3)
     });
     await CheckAsync("real model: one processor is kept past a bad file or a full-window redo, and dropped on a reload or cancel (issue #1006)",
         () => AudioContextChecks.KeepsOneProcessorAsync(args[0], args[1]));
+    await CheckAsync("real model: a Turbo model keeps the full 30 s window, other models still get the short one (issue #3200)",
+        () => AudioContextChecks.TurboKeepsTheFullWindowAsync(args[0], args[1]));
     await CheckAsync("real model: the ARM64 load holds one verified copy for every chunk (PR #1927)", async () =>
     {
         await using var service = new LocalWhisperService();
