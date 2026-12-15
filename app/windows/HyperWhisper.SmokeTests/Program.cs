@@ -28705,6 +28705,7 @@ internal static class Program
             OutputMuteOwnershipChecks.RunAll(Run);
             LoggingServiceFlushChecks.RunAll(Run);
             CloudCreditsWarningChecks.RunAll(Run);
+            TranscriptionLabelChecks.RunAll(Run);
             InsufficientCreditsMessageChecks.RunAll(Run);
             PendingHistoryUnreadableChecks.RunAll(Run);
             MonoFoldMidFrameChecks.RunAll(Run);

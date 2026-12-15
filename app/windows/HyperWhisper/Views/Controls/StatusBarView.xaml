@@ -1,7 +1,8 @@
 <UserControl x:Class="HyperWhisper.Views.Controls.StatusBarView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:loc="clr-namespace:HyperWhisper.Localization">
+             xmlns:loc="clr-namespace:HyperWhisper.Localization"
+             xmlns:controls="clr-namespace:HyperWhisper.Views.Controls">
     <!-- THE MAIN WINDOW'S STATUS BAR
          Lifted out of MainWindow.xaml unchanged, and only so it can be measured:
          MainWindow's constructor builds the whole MainViewModel and the tray
@@ -49,6 +50,9 @@
         </StackPanel>
         <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
             <TextBlock Text="{loc:Loc statusbar.model}" Foreground="{DynamicResource TextTertiaryBrush}" FontSize="11"/>
+            <!-- Option A: the model maker's logo with the route badge; ModelStatus beside it names the model. -->
+            <controls:TranscriptionLabelView x:Name="ModelLabelView" Label="{Binding CurrentTranscriptionLabel}"
+                                             ShowModelName="False" LogoSize="12" Margin="2,0,4,0"/>
             <TextBlock x:Name="ModelStatusText" Text="{Binding ModelStatus}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" TextTrimming="CharacterEllipsis" MaxWidth="200"/>
         </StackPanel>
     </Grid>

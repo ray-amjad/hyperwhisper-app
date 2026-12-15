@@ -284,6 +284,7 @@ public partial class MainViewModel : ViewModelBase
             transcript.TranscribedText = finalText;
             transcript.Status = TranscriptStatus.Completed;
             transcript.TranscriptionProvider = GetStreamingProviderDisplayName();
+            WindowsTranscriptionLabels.Stamp(transcript, _streamingMode);
 
             if (!string.IsNullOrWhiteSpace(_streamingFailureMessage) && !_streamingDurationLimitReached)
             {

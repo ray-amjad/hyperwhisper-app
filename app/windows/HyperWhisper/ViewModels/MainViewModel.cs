@@ -139,6 +139,11 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty] private string _statusText = "";
     [ObservableProperty] private Mode? _currentMode;
     [ObservableProperty] private string _modelStatus = "";
+    /// <summary>
+    /// Option A's model label for the status bar: the selected mode's model maker's logo, the
+    /// route badge and the hover text. Refreshed with <see cref="ModelStatus"/>.
+    /// </summary>
+    [ObservableProperty] private HyperWhisper.PortableApplication.TranscriptionLabel? _currentTranscriptionLabel;
     [ObservableProperty] private bool _hasLocalPostProcessingStatus;
     [ObservableProperty] private string _localPostProcessingStatus = "";
     [ObservableProperty] private string _hotkeyText = "Ctrl+Alt";
@@ -1862,6 +1867,7 @@ public partial class MainViewModel : ViewModelBase
     {
         UpdateLocalPostProcessingStatus();
 
+        CurrentTranscriptionLabel = WindowsTranscriptionLabels.ForMode(SelectedMode);
         if (SelectedMode == null) { ModelStatus = Loc.S("status.mode.none"); return; }
 
         var computeMode = PlatformHelper.IsArm64 ? "CPU" :
@@ -1891,9 +1897,13 @@ public partial class MainViewModel : ViewModelBase
             var providerName = provider.GetDisplayName();
             var model = CloudTranscriptionModels.GetById(SelectedMode.CloudTranscriptionModel, provider)
                         ?? CloudTranscriptionModels.GetDefault(provider);
-            var cloudStatus = provider == CloudTranscriptionProvider.HyperWhisperCloud || string.IsNullOrWhiteSpace(model?.DisplayName)
-                ? providerName
-                : $"{providerName} - {model.DisplayName}";
+            // Option A: name the MODEL (the logo and route badge beside it say who made it and
+            // where it runs). HyperWhisper Cloud used to read just "Cloud" / the provider here.
+            var cloudStatus = CurrentTranscriptionLabel?.ModelName is { Length: > 0 } labelModel
+                ? labelModel
+                : provider == CloudTranscriptionProvider.HyperWhisperCloud || string.IsNullOrWhiteSpace(model?.DisplayName)
+                    ? providerName
+                    : $"{providerName} - {model.DisplayName}";
             // Read only the credential this provider needs (#649).
             var usesAccountKey = WindowsLocalApiBackend.UsesCloudAccountKey(provider);
             var statusKey = CloudModelStatusKey(
@@ -2687,6 +2697,8 @@ public partial class MainViewModel : ViewModelBase
             transcript.Status = TranscriptStatus.Completed;
             transcript.TranscriptionProvider = result.TranscriptionProvider;
             transcript.PostProcessingProvider = result.PostProcessingProvider;
+            // Option A: save the model with the row so History can draw logo + model + badge.
+            WindowsTranscriptionLabels.Stamp(transcript, recordingMode);
 
             // No local usage recording — local transcription is unlimited (open source).
 

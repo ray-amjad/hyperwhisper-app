@@ -228,22 +228,17 @@
                                     <StackPanel x:Name="CloudProviderPanel"
                                                 Orientation="Horizontal"
                                                 Visibility="Collapsed">
-                                        <TextBlock Text="&#xE753;"
-                                                   FontFamily="Segoe MDL2 Assets"
-                                                   FontSize="11"
-                                                   Foreground="{DynamicResource AccentBrush}"
-                                                   VerticalAlignment="Center"/>
-                                        <TextBlock x:Name="CloudProviderText"
-                                                   FontSize="11"
-                                                   Foreground="{DynamicResource AccentBrush}"
-                                                   Margin="4,0,0,0"
-                                                   VerticalAlignment="Center"/>
+                                        <!-- Option A: provider logo + route badge + model name (TranscriptionLabelView). -->
+                                        <controls:TranscriptionLabelView x:Name="CloudModelLabel"
+                                                   LogoSize="14" UseRouteColor="True" MaxTextWidth="240"/>
                                     </StackPanel>
 
                                     <!-- Local Model (visible for local modes) -->
                                     <StackPanel x:Name="LocalModelPanel"
                                                 Orientation="Horizontal"
                                                 Visibility="Collapsed">
+                                        <controls:TranscriptionLabelView x:Name="LocalModelLabel"
+                                                   LogoSize="14" UseRouteColor="True" MaxTextWidth="240"/>
                                         <TextBlock x:Name="LocalModelIcon"
                                                    Text="&#xE964;"
                                                    FontFamily="Segoe MDL2 Assets"

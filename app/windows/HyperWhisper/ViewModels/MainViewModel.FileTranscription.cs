@@ -348,6 +348,7 @@ public partial class MainViewModel
             transcript.Status = TranscriptStatus.Completed;
             transcript.TranscriptionProvider = result.TranscriptionProvider;
             transcript.PostProcessingProvider = result.PostProcessingProvider;
+            WindowsTranscriptionLabels.Stamp(transcript, mode);
 
             // STORAGE: Optionally compress to M4A for space savings (local mode saves WAV).
             // The encode runs on the thread pool and this awaits it, so the window, the
