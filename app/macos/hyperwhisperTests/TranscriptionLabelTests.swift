@@ -87,6 +87,22 @@ struct TranscriptionLabelTests {
         #expect(TranscriptionRoute(rawValue: "onDevice") == .onDevice)
     }
 
+    @Test("Cloud vs on-device follows the router: a nil or blank model is a cloud mode")
+    func blankModelIsCloud() {
+        for model in [nil, "", "  ", "Cloud"] as [String?] {
+            let label = TranscriptionLabel.forMode(
+                model: model, cloudProvider: nil, cloudAccuracyTier: "grokStt",
+                cloudTranscriptionModel: nil, localDisplayName: nil
+            )
+            #expect(label.route == .hyperwhisperCloud, "model \(String(describing: model))")
+        }
+        let local = TranscriptionLabel.forMode(
+            model: "base", cloudProvider: "hyperwhisper", cloudAccuracyTier: "grokStt",
+            cloudTranscriptionModel: nil, localDisplayName: nil
+        )
+        #expect(local.route == .onDevice)
+    }
+
     // MARK: - Completing a recording saves the model (review round 1)
 
     private struct StampedRow: Sendable {

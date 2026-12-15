@@ -92,7 +92,7 @@ struct TranscriptionLabel: Hashable, Sendable {
 
     static func forMode(_ snapshot: ModeSnapshot, localDisplayName: String? = nil) -> TranscriptionLabel {
         forMode(
-            model: snapshot.model,
+            model: snapshot.rawModel,
             cloudProvider: snapshot.rawCloudProvider,
             cloudAccuracyTier: snapshot.cloudAccuracyTier,
             cloudTranscriptionModel: snapshot.cloudTranscriptionModel,
@@ -102,6 +102,10 @@ struct TranscriptionLabel: Hashable, Sendable {
 
     /// The label for a mode's stored fields. `localDisplayName` is the app's
     /// name for an on-device model id; nil keeps the id.
+    ///
+    /// Cloud vs on-device follows `TranscriptionProviderRouter.selectProvider`
+    /// exactly: a nil or blank model is a legacy/imported cloud mode, `cloud`
+    /// (any case) is cloud, anything else is that local model.
     static func forMode(
         model: String?,
         cloudProvider: String?,
@@ -109,8 +113,8 @@ struct TranscriptionLabel: Hashable, Sendable {
         cloudTranscriptionModel: String?,
         localDisplayName: String?
     ) -> TranscriptionLabel {
-        let modelId = (model ?? "base").trimmingCharacters(in: .whitespacesAndNewlines)
-        guard modelId.lowercased() == "cloud" else {
+        let modelId = (model ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard modelId.isEmpty || modelId.lowercased() == "cloud" else {
             return forLocalModel(modelId, displayName: localDisplayName)
         }
         return forCloud(

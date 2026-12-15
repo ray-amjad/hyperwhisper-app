@@ -59,6 +59,10 @@ struct ModeSnapshot: Sendable {
     let id: UUID
     let name: String
     let model: String
+    /// `Mode.model` as stored. A nil or blank model routes to the cloud
+    /// (`TranscriptionProviderRouter.selectProvider`), which `model`'s "base"
+    /// default hides; the option A label reads this one.
+    let rawModel: String?
     /// The Mode's transcription language, exactly as stored — including the
     /// literal `"auto"`. Kept raw so the snapshot stays a faithful copy;
     /// `ModeSnapshot.effectiveLanguage(_:)` below is what maps `"auto"` onto
@@ -84,6 +88,7 @@ struct ModeSnapshot: Sendable {
         self.id = mode.id ?? UUID()
         self.name = mode.name ?? "Default"
         self.model = mode.model ?? "base"
+        self.rawModel = mode.model
         self.language = mode.language
         self.cloudProvider = CloudProvider.effectiveModeStorageValue(mode.cloudProvider)
         self.rawCloudProvider = mode.cloudProvider

@@ -20,6 +20,7 @@ static class TranscriptionLabelTests
         HyperWhisperCloudForeignModelFallsBackToTierDefault();
         OwnKeyGrok();
         OnDeviceModels();
+        RoutesLikeTheRouter();
         RouteStorageRoundTrip();
         LegacyHistoryRows();
         StampRoundTrip();
@@ -104,6 +105,37 @@ static class TranscriptionLabelTests
         Check(TranscriptionLabels.LocalVendor("nemotron-speech-streaming").Name == "NVIDIA", "nemotron is not NVIDIA");
         Check(TranscriptionLabels.LocalVendor("cohere-transcribe").Name == "Cohere", "cohere is not Cohere");
         Check(TranscriptionLabels.ForMode(null) is null, "no mode drew a label");
+    }
+
+    // Review round 1: cloud vs on-device is the routers' own test (ProviderType == "cloud"), never
+    // the legacy Model column. A local mode an older editor left with Model = "cloud" runs on
+    // device (ModeAwareTranscriptionRouter, TranscriptionOrchestrator) and must say so.
+    private static void RoutesLikeTheRouter()
+    {
+        var legacyLocal = TranscriptionLabels.ForMode(new Mode
+        {
+            ProviderType = "local", LocalEngine = "whisper", Model = "cloud", ModelType = "small",
+            CloudProvider = "hyperwhisper", CloudAccuracyTier = "grokStt",
+        })!;
+        Check(legacyLocal.Route == TranscriptionRoute.OnDevice, $"local mode with Model=cloud read {legacyLocal.Route}");
+        Check(legacyLocal.ModelId == "small" && legacyLocal.VendorName == "OpenAI",
+            $"local mode with Model=cloud named {legacyLocal.ModelId} / {legacyLocal.VendorName}");
+
+        var noType = TranscriptionLabels.ForMode(new Mode { ProviderType = "local", LocalEngine = "whisper", Model = "cloud" })!;
+        Check(noType.Route == TranscriptionRoute.OnDevice && noType.ModelId == "base",
+            $"local mode with only Model=cloud read {noType.Route} / {noType.ModelId}");
+
+        var row = new Transcript();
+        TranscriptionLabels.Stamp(row, legacyLocal);
+        Check(row.TranscriptionRoute == "onDevice", $"local mode with Model=cloud saved route {row.TranscriptionRoute}");
+
+        var upper = TranscriptionLabels.ForMode(new Mode { ProviderType = "Cloud", Model = "base", CloudProvider = "hyperwhisper", CloudAccuracyTier = "grokStt" })!;
+        Check(upper.Route == TranscriptionRoute.HyperWhisperCloud, $"ProviderType=Cloud read {upper.Route}");
+
+        var parakeetBlank = TranscriptionLabels.ForMode(new Mode { ProviderType = "local", LocalEngine = "parakeet", LocalParakeetModel = " " })!;
+        Check(parakeetBlank.ModelId == "parakeet-v3", $"blank parakeet id read '{parakeetBlank.ModelId}'");
+
+        Check(!TranscriptionLabels.IsCloudMode(new Mode { ProviderType = "local", Model = "cloud" }), "IsCloudMode read Model");
     }
 
     private static void RouteStorageRoundTrip()

@@ -89,21 +89,44 @@ public static class TranscriptionLabels
     };
 
     /// <summary>The label for a mode, or null when there is no mode.</summary>
+    /// <remarks>
+    /// Cloud vs on-device is decided exactly as the routers decide it: <see cref="Mode.ProviderType"/>
+    /// is <c>"cloud"</c> (Linux <c>ModeAwareTranscriptionRouter</c>, Windows
+    /// <c>TranscriptionOrchestrator</c>), and anything else runs on this machine. The legacy
+    /// <see cref="Mode.Model"/> column is NOT read for routing: a local mode can still hold
+    /// <c>Model = "cloud"</c> from an older editor, and it runs on device.
+    /// </remarks>
     /// <param name="localModelName">The head's display name for an on-device model id; null keeps the id.</param>
     public static TranscriptionLabel? ForMode(Mode? mode, Func<string, string?>? localModelName = null)
     {
         if (mode is null) return null;
-        var isCloud = string.Equals(mode.ProviderType, "cloud", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(mode.Model, "cloud", StringComparison.OrdinalIgnoreCase);
-        if (!isCloud)
+        if (!IsCloudMode(mode))
         {
-            var localId = string.Equals(mode.LocalEngine, "parakeet", StringComparison.OrdinalIgnoreCase)
-                ? mode.LocalParakeetModel ?? "parakeet-v3"
-                : mode.ModelType ?? mode.Model ?? "base";
+            var localId = LocalModelId(mode);
             return ForLocalModel(localId, localModelName?.Invoke(localId));
         }
         return ForCloud(mode.CloudProvider, mode.CloudAccuracyTier, mode.CloudTranscriptionModel);
     }
+
+    /// <summary>The routers' one test: <c>ProviderType == "cloud"</c>.</summary>
+    public static bool IsCloudMode(Mode mode) =>
+        string.Equals(mode.ProviderType, "cloud", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The on-device model a local mode runs: the Parakeet id for the sherpa-onnx engine, else the
+    /// Whisper type. A blank or legacy <c>"cloud"</c> id is skipped (it names no local model).
+    /// </summary>
+    public static string LocalModelId(Mode mode)
+    {
+        if (string.Equals(mode.LocalEngine, "parakeet", StringComparison.OrdinalIgnoreCase))
+            return UsableLocalId(mode.LocalParakeetModel) ?? "parakeet-v3";
+        return UsableLocalId(mode.ModelType) ?? UsableLocalId(mode.Model) ?? "base";
+    }
+
+    private static string? UsableLocalId(string? id) =>
+        string.IsNullOrWhiteSpace(id) || string.Equals(id.Trim(), "cloud", StringComparison.OrdinalIgnoreCase)
+            ? null
+            : id.Trim();
 
     /// <summary>
     /// The label for a cloud mode. A blank or <c>hyperwhisper</c> provider is HyperWhisper Cloud,
