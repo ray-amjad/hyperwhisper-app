@@ -248,15 +248,15 @@ struct TranscriptionLabel: Hashable, Sendable {
         transcript.setValue(modelName, forKey: "transcriptionModelName")
     }
 
-    /// The label of the mode a transcription ran with, stamped when it completes.
-    /// `mode` is the mode the pipeline ran (it must live in `transcript`'s
-    /// context). Without one, the row's mode is resolved the way the recording
-    /// flow names it: new rows store only the mode NAME (`Transcript.mode`) and
-    /// no `modeRelationship`, so the relationship is tried first and then the
+    /// The label of the row's mode, stamped when a transcription completes
+    /// without the pipeline's own label (`TranscriptionResult.modeLabel`).
+    /// The row's mode is resolved the way the recording flow names it: new
+    /// rows store only the mode NAME (`Transcript.mode`) and no
+    /// `modeRelationship`, so the relationship is tried first and then the
     /// name. On-device names use the provider string the row already stores
     /// ("Tiny (Multilingual)", "Parakeet TDT"), the name the pipeline reports.
-    static func stampFromMode(_ mode: Mode? = nil, on transcript: Transcript, transcriptionProvider: String?) {
-        guard let mode = mode ?? resolveMode(of: transcript) else { return }
+    static func stampFromMode(on transcript: Transcript, transcriptionProvider: String?) {
+        guard let mode = resolveMode(of: transcript) else { return }
         forMode(mode, localDisplayName: transcriptionProvider).stamp(on: transcript)
     }
 

@@ -1456,7 +1456,7 @@ class PersistenceController: ObservableObject {
     /// 4. HistoryView receives the notification and refreshes its @FetchRequest results
     /// 5. The UI updates instantly to show the completed transcript
     @MainActor
-    func updateTranscriptWithTranscription(_ transcript: Transcript, transcribedText: String, postProcessedText: String? = nil, transcriptionProvider: String? = nil, postProcessingProvider: String? = nil, wordTimestampsJSON: String? = nil, mode: Mode? = nil) {
+    func updateTranscriptWithTranscription(_ transcript: Transcript, transcribedText: String, postProcessedText: String? = nil, transcriptionProvider: String? = nil, postProcessingProvider: String? = nil, wordTimestampsJSON: String? = nil, modeLabel: TranscriptionLabel? = nil) {
         // Update the transcript object with the final transcription
         // Use post-processed text if available, otherwise use raw transcribed text
         transcript.text = postProcessedText ?? transcribedText
@@ -1479,9 +1479,14 @@ class PersistenceController: ObservableObject {
         if let provider = transcriptionProvider {
             transcript.setValue(provider, forKey: "transcriptionProvider")
         }
-        // Option A: save the model that ran. `mode` is the mode the caller
-        // transcribed with; without it the row's mode is found by its name.
-        TranscriptionLabel.stampFromMode(mode, on: transcript, transcriptionProvider: transcriptionProvider)
+        // Option A: save the model that ran. `modeLabel` is the pipeline's label,
+        // taken when it selected the provider; without it the row's mode is
+        // found by its name.
+        if let modeLabel {
+            modeLabel.stamp(on: transcript)
+        } else {
+            TranscriptionLabel.stampFromMode(on: transcript, transcriptionProvider: transcriptionProvider)
+        }
 
         // Store the post-processing provider. Always overwrite, including
         // clearing to nil, in step with `postProcessedText`: a Retry with AI

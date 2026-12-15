@@ -2664,6 +2664,8 @@ public partial class MainViewModel : ViewModelBase
                 ShowStatusRequested?.Invoke(this, Loc.S("recording.state.enhancing"));
             }
 
+            // Read before the request: an edit to the mode while it runs must not relabel the row.
+            var modelLabel = WindowsTranscriptionLabels.CaptureForHistory(recordingMode);
             var result = TranscribeRecordingOverride != null
                 ? await TranscribeRecordingOverride(permanentAudioPath, recordingMode)
                 : await _transcriptionOrchestrator.TranscribeAsync(
@@ -2698,7 +2700,7 @@ public partial class MainViewModel : ViewModelBase
             transcript.TranscriptionProvider = result.TranscriptionProvider;
             transcript.PostProcessingProvider = result.PostProcessingProvider;
             // Option A: save the model with the row so History can draw logo + model + badge.
-            WindowsTranscriptionLabels.Stamp(transcript, recordingMode);
+            WindowsTranscriptionLabels.Stamp(transcript, modelLabel);
 
             // No local usage recording — local transcription is unlimited (open source).
 

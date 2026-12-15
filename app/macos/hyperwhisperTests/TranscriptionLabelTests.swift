@@ -147,14 +147,18 @@ struct TranscriptionLabelTests {
     private func result(mode: Mode?, provider: String) -> TranscriptionResult {
         TranscriptionResult(
             text: "hello", rawText: "hello", timestamp: Date(), duration: 0,
-            mode: mode, provider: provider, wasPostProcessed: false, postProcessingProvider: nil
+            mode: mode, provider: provider, wasPostProcessed: false, postProcessingProvider: nil,
+            // As the pipeline does: the label is taken when the provider is selected.
+            modeLabel: mode.map { TranscriptionLabel.forMode($0, localDisplayName: provider) }
         )
     }
 
     /// The dictation save: the row stores only the mode's NAME (no
-    /// `modeRelationship`), and the pipeline's mode rides on the result.
+    /// `modeRelationship`), and the pipeline's label rides on the result.
+    /// Review round 2: the mode is switched to on-device while the cloud
+    /// request is in flight; the row keeps the cloud model that ran.
     @MainActor
-    @Test("A completed dictation saves the model of the mode that ran")
+    @Test("A completed dictation saves the model that ran, even if the mode was edited mid-request")
     func dictationSaveStampsTheModel() async throws {
         let persistence = PersistenceController(inMemory: true)
         let mode = try makeMode("Label Cloud Mode", model: "cloud", in: persistence)
@@ -163,8 +167,12 @@ struct TranscriptionLabelTests {
         )
         let id = try #require(created)
 
+        let inFlight = result(mode: mode, provider: "HyperWhisper Cloud")
+        mode.model = "parakeet-tdt-0.6b-v2"
+        try persistence.container.viewContext.save()
+
         let saved = await RecordingTranscriptionFlow.saveBatchTranscript(
-            result(mode: mode, provider: "HyperWhisper Cloud"), to: id, persistence: persistence
+            inFlight, to: id, persistence: persistence
         )
         #expect(saved)
 

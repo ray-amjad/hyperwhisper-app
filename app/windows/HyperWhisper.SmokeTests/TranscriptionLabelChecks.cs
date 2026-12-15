@@ -53,7 +53,11 @@ internal static class TranscriptionLabelChecks
         {
             var mode = new Mode { ProviderType = "cloud", CloudProvider = "hyperwhisper", CloudAccuracyTier = "grokStt" };
             var row = new Transcript { TranscriptionProvider = "HyperWhisper Cloud" };
-            WindowsTranscriptionLabels.Stamp(row, mode);
+            // Taken as the request starts; an edit to the mode before it completes changes nothing.
+            var captured = WindowsTranscriptionLabels.CaptureForHistory(mode);
+            mode.ProviderType = "local";
+            mode.Model = "parakeet-v3";
+            WindowsTranscriptionLabels.Stamp(row, captured);
             Assert(row.TranscriptionRoute == "hyperwhisperCloud", $"route column {row.TranscriptionRoute}");
             Assert(row.TranscriptionVendor == "xai", $"vendor column {row.TranscriptionVendor}");
             var back = TranscriptionLabels.ForHistory(row);

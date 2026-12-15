@@ -219,6 +219,9 @@ extension TranscriptionPipeline {
             capturedProviderName = provider.name
             capturedModelString = mode?.model ?? "base"
             capturedUseCloud = (mode?.model ?? "base").lowercased() == "cloud"
+            // The History label, from the mode as this selection read it. A
+            // mode edit while the request runs must not relabel the result.
+            let modeLabel = mode.map { TranscriptionLabel.forMode($0, localDisplayName: provider.name) }
 
             // The peek above and the selection route the same way. Should they
             // ever disagree, hold the engine that actually runs this pass.
@@ -611,7 +614,8 @@ extension TranscriptionPipeline {
                 wasPostProcessed: wasPostProcessed,
                 postProcessingProvider: postProcessingProvider,
                 postProcessingSkipped: postProcessingSkipped,
-                timestamps: timestamps
+                timestamps: timestamps,
+                modeLabel: modeLabel
             )
 
             await MainActor.run {

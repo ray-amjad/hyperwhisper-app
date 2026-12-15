@@ -17,18 +17,25 @@ public static class WindowsTranscriptionLabels
         ParakeetModelInfo.AllModels.FirstOrDefault(m => string.Equals(m.Id, modelId, StringComparison.OrdinalIgnoreCase))?.DisplayName
         ?? WhisperModelInfo.AllModels.FirstOrDefault(m => string.Equals(m.Type, modelId, StringComparison.OrdinalIgnoreCase))?.DisplayName;
 
-    /// <summary>Stamps the mode's model on a new history row. Never throws: history must still save.</summary>
-    public static void Stamp(Transcript transcript, Mode? mode)
+    /// <summary>
+    /// The mode's label for a history row, read when its transcription starts: the editor edits
+    /// the mode in place, so reading it after the request could save a model that did not run.
+    /// Never throws (null): the label is decoration and a catalog fault must not lose the row.
+    /// </summary>
+    public static TranscriptionLabel? CaptureForHistory(Mode? mode)
     {
         try
         {
-            TranscriptionLabels.Stamp(transcript, ForMode(mode));
+            return ForMode(mode);
         }
         catch (Exception)
         {
-            // The label is decoration; a catalog fault must not lose the transcript.
+            return null;
         }
     }
+
+    /// <summary>Stamps a label taken by <see cref="CaptureForHistory"/> on a history row.</summary>
+    public static void Stamp(Transcript transcript, TranscriptionLabel? label) => TranscriptionLabels.Stamp(transcript, label);
 
     /// <summary>The tray menu's right-hand text: "Grok Voice Transcribe 2 · Cloud".</summary>
     public static string MenuText(TranscriptionLabel label)

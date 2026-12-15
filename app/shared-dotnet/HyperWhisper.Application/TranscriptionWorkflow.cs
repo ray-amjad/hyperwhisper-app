@@ -573,6 +573,9 @@ public sealed class TranscriptionWorkflow : IDisposable
             catch { transcriptionPath = audioPath; transcript.TrimmedAudioFilePath = null; }
         }
 
+        // The model label, read as the request starts: a mode edited while it runs must not
+        // relabel the row it completes.
+        var modelLabel = ModelLabelFor(request.SelectedMode);
         PortableTranscriptionResult result;
         try
         {
@@ -672,7 +675,7 @@ public sealed class TranscriptionWorkflow : IDisposable
             }
 
             PopulateCompletedTranscript(
-                transcript, request, result, finalText, rawText, postProcessedText, postProcessingProvider);
+                transcript, request, result, finalText, rawText, postProcessedText, postProcessingProvider, modelLabel);
             var deleteCompletedAudio = ownsAudio && _audioRetention is not null && !_audioRetention.ShouldKeepAudio;
             if (ownsAudio && _audioRetention is { ShouldKeepAudio: true })
             {
@@ -796,7 +799,8 @@ public sealed class TranscriptionWorkflow : IDisposable
         string finalText,
         string rawText,
         string? postProcessedText,
-        string? postProcessingProvider)
+        string? postProcessingProvider,
+        TranscriptionLabel? modelLabel)
     {
         transcript.Text = finalText;
         transcript.TranscribedText = rawText;
@@ -810,7 +814,7 @@ public sealed class TranscriptionWorkflow : IDisposable
         transcript.PostProcessingProvider = postProcessingProvider;
         transcript.Mode = request.SelectedMode?.Name ?? request.ModeName;
         transcript.ModeId = request.SelectedMode?.Id ?? request.ModeId;
-        TranscriptionLabels.Stamp(transcript, ModelLabelFor(request.SelectedMode));
+        TranscriptionLabels.Stamp(transcript, modelLabel);
     }
 
     /// <summary>
