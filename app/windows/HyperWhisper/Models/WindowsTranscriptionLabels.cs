@@ -31,10 +31,14 @@ public static class WindowsTranscriptionLabels
     }
 
     /// <summary>The tray menu's right-hand text: "Grok Voice Transcribe 2 · Cloud".</summary>
-    public static string MenuText(TranscriptionLabel label) => $"{label.ModelName} · " + label.Route switch
+    public static string MenuText(TranscriptionLabel label)
     {
-        TranscriptionRoute.HyperWhisperCloud => "Cloud",
-        TranscriptionRoute.OwnKey => "Own key",
-        _ => "On-device",
-    };
+        var route = label.Route switch
+        {
+            TranscriptionRoute.HyperWhisperCloud => "Cloud",
+            TranscriptionRoute.OwnKey => "Own key",
+            _ => "On-device",
+        };
+        return $"{label.ModelName} · {route}";
+    }
 }
