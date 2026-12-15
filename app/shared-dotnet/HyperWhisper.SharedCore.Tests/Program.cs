@@ -590,7 +590,7 @@ var tests = new (string Name, Func<Task> Run)[]
     }),
     ("cloud preflight: a BYOK key without an account sends; whitespace keys count as missing", TestPreflightCredentialFactsAsync),
     ("Dictation uploads a corrected copy of an unpatched WAV and leaves the file alone (#2654)", TestDictationUnpatchedWaveAsync),
-    ("a very quiet WAV goes to the local engine raised to -1 dBFS; loud, silent and unread files are left alone (#3199)", TestQuietSpeechGainAsync),
+    ("a very quiet WAV goes to the local engine raised to -1 dBFS; loud, silent, voiceless (hiss, breath) and unread files are left alone (#3199)", TestQuietSpeechGainAsync),
 };
 
 var failures = 0;
@@ -3108,6 +3108,19 @@ static Task TestQuietSpeechGainAsync()
         Assert.Equal<string?>(null, QuietSpeechGain.WriteRaisedCopy(pcm24, dir));
         File.WriteAllText(Path.Combine(dir, "text.wav"), "not a wave");
         Assert.Equal<string?>(null, QuietSpeechGain.WriteRaisedCopy(Path.Combine(dir, "text.wav"), dir));
+        // Quiet sound with no voice is not raised: both models invent words on breath at
+        // speech level. Hiss and breath-like bursts at -40 dBFS stay as they are.
+        var noise = new Random(3199);
+        float[] Hiss() => Enumerable.Range(0, 48_000).Select(_ => 0.01f * (float)(noise.NextDouble() * 2 - 1)).ToArray();
+        float[] Breaths() => Enumerable.Range(0, 48_000).Select(i =>
+            0.01f * (float)(noise.NextDouble() * 2 - 1) * MathF.Pow(MathF.Sin(MathF.PI * (i % 16_000) / 16_000f), 2)).ToArray();
+        Assert.Equal<string?>(null, QuietSpeechGain.WriteRaisedCopy(QuietWave(Path.Combine(dir, "hiss.wav"), Hiss(), false, false), dir));
+        Assert.Equal<string?>(null, QuietSpeechGain.WriteRaisedCopy(QuietWave(Path.Combine(dir, "breaths.wav"), Breaths(), true, false), dir));
+        Assert.False(QuietSpeechGain.HasVoicedSound(Breaths(), 16_000));
+        Assert.True(QuietSpeechGain.HasVoicedSound(Tone(0.005f), 16_000));
+        // 48 kHz: the same 220 Hz tone, three times as many samples, is still voiced.
+        Assert.True(QuietSpeechGain.HasVoicedSound(Enumerable.Range(0, 72_000).Select(i => 0.005f * MathF.Sin(i * 2 * MathF.PI * 220 / 48_000)).ToArray(), 48_000));
+        Assert.False(QuietSpeechGain.HasVoicedSound(Tone(0.005f)[..4_000], 16_000)); // 0.25 s is under the 0.5 s needed
         // The gain rule: capped at 60 dB, never under the silence floor or over -20 dBFS.
         Assert.Equal(1f, QuietSpeechGain.GainFor(0f));
         Assert.Equal(1f, QuietSpeechGain.GainFor(float.NaN));

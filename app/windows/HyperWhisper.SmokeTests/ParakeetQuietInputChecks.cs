@@ -26,6 +26,8 @@ internal static class ParakeetQuietInputChecks
             () => OffContext(QuietRecordingIsRaisedAsync));
         run("Parakeet: a WAV peaking at -6 dBFS reaches the daemon as the file itself, unchanged (#3199)",
             () => OffContext(NormalRecordingPassesThroughAsync));
+        run("Parakeet: a -40 dBFS recording of breath-like noise with no voice reaches the daemon as the file itself, not raised (#3199)",
+            () => OffContext(QuietNoiseIsNotRaisedAsync));
     }
 
     private static void OffContext(Func<Task> check) => Task.Run(check).GetAwaiter().GetResult();
@@ -64,6 +66,36 @@ internal static class ParakeetQuietInputChecks
             Assert(sent.Path == audio, $"a normal-level recording was sent as a copy ({sent.Path})");
             Assert(Math.Abs(sent.Peak - 0.5f) < 0.001f, $"a normal-level recording reached the daemon at peak {sent.Peak:F4}, not 0.5");
             Assert(File.Exists(audio), "the user's recording was deleted");
+        }
+        finally
+        {
+            try { Directory.Delete(dir, recursive: true); } catch { }
+        }
+    }
+
+    private static async Task QuietNoiseIsNotRaisedAsync()
+    {
+        // Both models invent words ("Yeah.", "A system.") on breath at speech level;
+        // a quiet breath-only recording must not be raised into that range.
+        var dir = NewScratchFolder("noise");
+        try
+        {
+            var random = new Random(3199);
+            var samples = new byte[48_000 * 2];
+            for (var i = 0; i < 48_000; i++)
+            {
+                var envelope = Math.Pow(Math.Sin(Math.PI * (i % 16_000) / 16_000.0), 2);
+                var value = (short)Math.Round(0.01 * 32767 * envelope * (random.NextDouble() * 2 - 1));
+                BinaryPrimitives.WriteInt16LittleEndian(samples.AsSpan(i * 2), value);
+            }
+            var audio = Path.Combine(dir, "breaths.wav");
+            using (var writer = new NAudio.Wave.WaveFileWriter(audio, new NAudio.Wave.WaveFormat(16000, 16, 1)))
+            {
+                writer.Write(samples, 0, samples.Length);
+            }
+
+            var sent = await TranscribeOnFakeDaemonAsync(audio);
+            Assert(sent.Path == audio, $"a voiceless -40 dBFS recording was sent as a raised copy (peak {20 * Math.Log10(sent.Peak):F1} dBFS)");
         }
         finally
         {
