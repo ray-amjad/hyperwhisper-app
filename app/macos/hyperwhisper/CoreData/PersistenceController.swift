@@ -1180,6 +1180,7 @@ class PersistenceController: ObservableObject {
         postProcessingProvider: String? = nil,
         wordTimestampsJSON: String? = nil,
         completesFailedRowByRetry: Bool = false,
+        modeLabel: TranscriptionLabel? = nil,
         stampsModeLabel: Bool = true
     ) async -> Bool {
         let result = await performWriteReportingSave { context -> Bool in
@@ -1206,8 +1207,15 @@ class PersistenceController: ObservableObject {
             // History can draw the logo + model + route badge.
             // Live streaming runs the streaming settings' model, not the
             // mode's, so its caller passes `stampsModeLabel: false`.
+            // `modeLabel` is the label of the mode that ran, built by the caller
+            // (a Mode cannot cross to this context); without it the row's mode
+            // is found by its stored name.
             if stampsModeLabel {
-                TranscriptionLabel.stampFromMode(on: transcript, transcriptionProvider: transcriptionProvider)
+                if let modeLabel {
+                    modeLabel.stamp(on: transcript)
+                } else {
+                    TranscriptionLabel.stampFromMode(on: transcript, transcriptionProvider: transcriptionProvider)
+                }
             }
             // Always overwrite, in step with `postProcessedText` — see the @MainActor variant.
             transcript.setValue(postProcessingProvider, forKey: "postProcessingProvider")
@@ -1448,7 +1456,7 @@ class PersistenceController: ObservableObject {
     /// 4. HistoryView receives the notification and refreshes its @FetchRequest results
     /// 5. The UI updates instantly to show the completed transcript
     @MainActor
-    func updateTranscriptWithTranscription(_ transcript: Transcript, transcribedText: String, postProcessedText: String? = nil, transcriptionProvider: String? = nil, postProcessingProvider: String? = nil, wordTimestampsJSON: String? = nil) {
+    func updateTranscriptWithTranscription(_ transcript: Transcript, transcribedText: String, postProcessedText: String? = nil, transcriptionProvider: String? = nil, postProcessingProvider: String? = nil, wordTimestampsJSON: String? = nil, mode: Mode? = nil) {
         // Update the transcript object with the final transcription
         // Use post-processed text if available, otherwise use raw transcribed text
         transcript.text = postProcessedText ?? transcribedText
@@ -1471,7 +1479,9 @@ class PersistenceController: ObservableObject {
         if let provider = transcriptionProvider {
             transcript.setValue(provider, forKey: "transcriptionProvider")
         }
-        TranscriptionLabel.stampFromMode(on: transcript, transcriptionProvider: transcriptionProvider)
+        // Option A: save the model that ran. `mode` is the mode the caller
+        // transcribed with; without it the row's mode is found by its name.
+        TranscriptionLabel.stampFromMode(mode, on: transcript, transcriptionProvider: transcriptionProvider)
 
         // Store the post-processing provider. Always overwrite, including
         // clearing to nil, in step with `postProcessedText`: a Retry with AI

@@ -670,7 +670,8 @@ class FileTranscriptionFlow {
                 transcribedText: result.rawText,
                 postProcessedText: result.historyPostProcessedText,
                 transcriptionProvider: result.provider,
-                postProcessingProvider: result.postProcessingProvider
+                postProcessingProvider: result.postProcessingProvider,
+                mode: mode
             )
             // The row is final now. A cancel during the short delay below must
             // not turn a finished transcript into a failed one.

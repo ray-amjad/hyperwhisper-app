@@ -244,12 +244,28 @@ struct TranscriptionLabel: Hashable, Sendable {
         transcript.setValue(modelName, forKey: "transcriptionModelName")
     }
 
-    /// The label of the row's own mode, stamped when a transcription completes.
-    /// On-device names use the provider string the row already stores
+    /// The label of the mode a transcription ran with, stamped when it completes.
+    /// `mode` is the mode the pipeline ran (it must live in `transcript`'s
+    /// context). Without one, the row's mode is resolved the way the recording
+    /// flow names it: new rows store only the mode NAME (`Transcript.mode`) and
+    /// no `modeRelationship`, so the relationship is tried first and then the
+    /// name. On-device names use the provider string the row already stores
     /// ("Tiny (Multilingual)", "Parakeet TDT"), the name the pipeline reports.
-    static func stampFromMode(on transcript: Transcript, transcriptionProvider: String?) {
-        guard let mode = transcript.value(forKey: "modeRelationship") as? Mode else { return }
+    static func stampFromMode(_ mode: Mode? = nil, on transcript: Transcript, transcriptionProvider: String?) {
+        guard let mode = mode ?? resolveMode(of: transcript) else { return }
         forMode(mode, localDisplayName: transcriptionProvider).stamp(on: transcript)
+    }
+
+    /// The row's mode: its relationship, else the mode with its stored name,
+    /// fetched in the row's own context. Call on that context's queue.
+    static func resolveMode(of transcript: Transcript) -> Mode? {
+        if let mode = transcript.modeRelationship { return mode }
+        guard let name = transcript.mode, !name.isEmpty,
+              let context = transcript.managedObjectContext else { return nil }
+        let request: NSFetchRequest<Mode> = Mode.fetchRequest()
+        request.predicate = NSPredicate(format: "name == %@", name)
+        request.fetchLimit = 1
+        return try? context.fetch(request).first
     }
 
     // MARK: - Vendor names

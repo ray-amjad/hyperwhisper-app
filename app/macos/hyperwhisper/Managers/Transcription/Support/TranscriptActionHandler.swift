@@ -333,7 +333,8 @@ class TranscriptActionHandler: ObservableObject {
                     transcribedText: result.rawText,
                     postProcessedText: result.historyPostProcessedText,
                     transcriptionProvider: result.provider,
-                    postProcessingProvider: result.postProcessingProvider
+                    postProcessingProvider: result.postProcessingProvider,
+                    mode: mode
                 )
                 
                 AppLogger.ui.info("Successfully retried transcription with new mode · modeId=\(mode.id?.uuidString ?? "nil", privacy: .public) · preset=\(PresetType.reportingValue(for: mode), privacy: .public)")

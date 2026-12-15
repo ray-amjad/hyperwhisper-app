@@ -6,6 +6,7 @@
 //  Windows/Linux counterpart is HyperWhisper.Application.Tests/TranscriptionLabelTests.cs.
 //
 
+import CoreData
 import Foundation
 import Testing
 @testable import HyperWhisper
@@ -84,5 +85,100 @@ struct TranscriptionLabelTests {
         #expect(TranscriptionLabel.fromStored(route: nil, vendorKey: nil, modelId: nil, modelName: nil) == nil)
         #expect(TranscriptionLabel.fromStored(route: "ownKey", vendorKey: "xai", modelId: "", modelName: nil) == nil)
         #expect(TranscriptionRoute(rawValue: "onDevice") == .onDevice)
+    }
+
+    // MARK: - Completing a recording saves the model (review round 1)
+
+    private struct StampedRow: Sendable {
+        let route: String?
+        let vendor: String?
+        let modelId: String?
+        let modelName: String?
+    }
+
+    private func stampedRow(_ id: NSManagedObjectID, in persistence: PersistenceController) async throws -> StampedRow {
+        let context = persistence.container.newBackgroundContext()
+        let row = await context.perform { () -> StampedRow? in
+            guard let transcript = try? context.existingObject(with: id) as? Transcript else { return nil }
+            return StampedRow(
+                route: transcript.value(forKey: "transcriptionRoute") as? String,
+                vendor: transcript.value(forKey: "transcriptionVendor") as? String,
+                modelId: transcript.value(forKey: "transcriptionModelId") as? String,
+                modelName: transcript.value(forKey: "transcriptionModelName") as? String
+            )
+        }
+        return try #require(row)
+    }
+
+    @MainActor
+    private func makeMode(_ name: String, model: String, in persistence: PersistenceController) throws -> Mode {
+        let mode = Mode(context: persistence.container.viewContext)
+        mode.id = UUID()
+        mode.name = name
+        mode.model = model
+        mode.createdDate = Date()
+        mode.modifiedDate = Date()
+        if model == "cloud" {
+            mode.cloudProvider = "hyperwhisper"
+            mode.cloudAccuracyTier = "grokStt"
+            mode.cloudTranscriptionModel = "grok-voice-transcribe-2.0"
+        }
+        try persistence.container.viewContext.save()
+        return mode
+    }
+
+    @MainActor
+    private func result(mode: Mode?, provider: String) -> TranscriptionResult {
+        TranscriptionResult(
+            text: "hello", rawText: "hello", timestamp: Date(), duration: 0,
+            mode: mode, provider: provider, wasPostProcessed: false, postProcessingProvider: nil
+        )
+    }
+
+    /// The dictation save: the row stores only the mode's NAME (no
+    /// `modeRelationship`), and the pipeline's mode rides on the result.
+    @MainActor
+    @Test("A completed dictation saves the model of the mode that ran")
+    func dictationSaveStampsTheModel() async throws {
+        let persistence = PersistenceController(inMemory: true)
+        let mode = try makeMode("Label Cloud Mode", model: "cloud", in: persistence)
+        let created = await persistence.createProcessingTranscriptInBackground(
+            duration: 2, mode: "Label Cloud Mode", audioFilePath: "/tmp/hw-3198-cloud.wav", trimmedAudioPath: nil
+        )
+        let id = try #require(created)
+
+        let saved = await RecordingTranscriptionFlow.saveBatchTranscript(
+            result(mode: mode, provider: "HyperWhisper Cloud"), to: id, persistence: persistence
+        )
+        #expect(saved)
+
+        let row = try await stampedRow(id, in: persistence)
+        #expect(row.route == "hyperwhisperCloud")
+        #expect(row.vendor == "xai")
+        #expect(row.modelId == "grok-voice-transcribe-2.0")
+        #expect(row.modelName == "Grok Voice Transcribe 2")
+    }
+
+    /// No mode on the result: the writer finds the row's mode by its stored name.
+    @MainActor
+    @Test("Without the mode, the save finds it by the row's mode name")
+    func saveResolvesTheModeByName() async throws {
+        let persistence = PersistenceController(inMemory: true)
+        _ = try makeMode("Label Parakeet Mode", model: "parakeet-tdt-0.6b-v2", in: persistence)
+        let created = await persistence.createProcessingTranscriptInBackground(
+            duration: 2, mode: "Label Parakeet Mode", audioFilePath: "/tmp/hw-3198-local.wav", trimmedAudioPath: nil
+        )
+        let id = try #require(created)
+
+        let saved = await RecordingTranscriptionFlow.saveBatchTranscript(
+            result(mode: nil, provider: "Parakeet V2 (English)"), to: id, persistence: persistence
+        )
+        #expect(saved)
+
+        let row = try await stampedRow(id, in: persistence)
+        #expect(row.route == "onDevice")
+        #expect(row.vendor == "nvidia")
+        #expect(row.modelId == "parakeet-tdt-0.6b-v2")
+        #expect(row.modelName == "Parakeet V2 (English)")
     }
 }

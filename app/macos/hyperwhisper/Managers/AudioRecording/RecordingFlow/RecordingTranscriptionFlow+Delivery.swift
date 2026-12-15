@@ -175,14 +175,20 @@ extension RecordingTranscriptionFlow {
         completesFailedRowByRetry: Bool = false,
         persistence: PersistenceController = .shared
     ) async -> Bool {
-        await persistence.updateTranscriptWithTranscriptionInBackground(
+        // The label of the mode the pipeline ran, built here on the main actor
+        // (the Mode lives in the view context); the writer stamps it (option A).
+        let modeLabel = transcriptionResult.mode.map {
+            TranscriptionLabel.forMode($0, localDisplayName: transcriptionResult.provider)
+        }
+        return await persistence.updateTranscriptWithTranscriptionInBackground(
             transcriptID: transcriptID,
             transcribedText: transcriptionResult.rawText,
             postProcessedText: transcriptionResult.historyPostProcessedText,
             transcriptionProvider: transcriptionResult.provider,
             postProcessingProvider: transcriptionResult.postProcessingProvider,
             wordTimestampsJSON: transcriptionResult.timestamps?.wordTimestampsJSON(),
-            completesFailedRowByRetry: completesFailedRowByRetry
+            completesFailedRowByRetry: completesFailedRowByRetry,
+            modeLabel: modeLabel
         )
     }
 

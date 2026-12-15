@@ -287,7 +287,8 @@ class TranscriptionRetryController {
                 transcribedText: result.rawText,
                 postProcessedText: result.historyPostProcessedText,
                 transcriptionProvider: result.provider,
-                postProcessingProvider: result.postProcessingProvider
+                postProcessingProvider: result.postProcessingProvider,
+                mode: mode
             )
 
             AppLogger.transcription.info("✅ Retry successful for transcript \(transcript.id?.uuidString ?? "unknown")")
