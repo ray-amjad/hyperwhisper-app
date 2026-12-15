@@ -103,6 +103,14 @@ struct TranscriptionLabelTests {
         #expect(local.route == .onDevice)
     }
 
+    @Test("The label of a HyperWhisper Cloud call is the tier and model it reports it sent")
+    func sentCloudModelLabel() {
+        let label = TranscriptionLabel.forSentCloudModel(accuracyTier: "grokStt", modelId: "grok-voice-transcribe-2.0")
+        #expect(label?.route == .hyperwhisperCloud)
+        #expect(label?.modelName == "Grok Voice Transcribe 2")
+        #expect(TranscriptionLabel.forSentCloudModel(accuracyTier: nil, modelId: nil) == nil)
+    }
+
     // MARK: - Completing a recording saves the model (review round 1)
 
     private struct StampedRow: Sendable {

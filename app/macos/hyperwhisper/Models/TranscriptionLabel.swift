@@ -184,6 +184,18 @@ struct TranscriptionLabel: Hashable, Sendable {
         )
     }
 
+    /// The label for the tier and X-STT-Model a HyperWhisper Cloud call
+    /// reports it sent (`TranscriptionOutcome.sentAccuracyTier/sentModelId`);
+    /// nil when the call reported none (every other provider).
+    static func forSentCloudModel(accuracyTier: String?, modelId: String?) -> TranscriptionLabel? {
+        guard let accuracyTier, let modelId else { return nil }
+        return forCloud(
+            cloudProvider: CloudProvider.hyperwhisper.rawValue,
+            cloudAccuracyTier: accuracyTier,
+            cloudTranscriptionModel: modelId
+        )
+    }
+
     /// An on-device model. The vendor follows the model family.
     static func forLocalModel(_ modelId: String, displayName: String? = nil) -> TranscriptionLabel {
         let vendor = localVendor(forModelId: modelId)

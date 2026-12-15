@@ -221,7 +221,10 @@ extension TranscriptionPipeline {
             capturedUseCloud = (mode?.model ?? "base").lowercased() == "cloud"
             // The History label, from the mode as this selection read it. A
             // mode edit while the request runs must not relabel the result.
-            let modeLabel = mode.map { TranscriptionLabel.forMode($0, localDisplayName: provider.name) }
+            // HyperWhisper Cloud picks its tier/model only after an awaited
+            // licence lookup, so its label is rebuilt below from what the
+            // call reports it sent.
+            var modeLabel = mode.map { TranscriptionLabel.forMode($0, localDisplayName: provider.name) }
 
             // The peek above and the selection route the same way. Should they
             // ever disagree, hold the engine that actually runs this pass.
@@ -360,6 +363,12 @@ extension TranscriptionPipeline {
             }
 
             // The engine's raw text for THIS call.
+            if let label = TranscriptionLabel.forSentCloudModel(
+                accuracyTier: outcome.sentAccuracyTier,
+                modelId: outcome.sentModelId
+            ) {
+                modeLabel = label
+            }
             let text = outcome.text
 
             // Timestamps produced by THIS call (nil unless the engine produced them).

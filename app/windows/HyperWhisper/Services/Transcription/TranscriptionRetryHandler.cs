@@ -18,6 +18,7 @@ using System.IO;
 using HyperWhisper.Data.Entities;
 using HyperWhisper.Models;
 using HyperWhisper.ViewModels;
+using HyperWhisper.Services.Onboarding;
 
 namespace HyperWhisper.Services.Transcription;
 
@@ -138,9 +139,14 @@ public class TranscriptionRetryHandler : IDisposable
 
         LoggingService.Info($"TranscriptionRetryHandler: Retrying transcript {transcript.Id} with mode '{mode.Name}'");
 
+        // One detached copy of the mode for the whole retry: the model load, the provider
+        // choice, the request and the History label all read it. The editor edits the live
+        // Mode in place, and the local model load below awaits, so reading the live mode
+        // again after it could run a cloud retry under an on-device label.
+        mode = WindowsOnboardingRestorePoint.Clone(mode);
+
         // Update UI state
         transcript.IsRetrying = true;
-        // Read before the request: an edit to the mode while it runs must not relabel the row.
         var modelLabel = HyperWhisper.Models.WindowsTranscriptionLabels.CaptureForHistory(mode);
 
         try
