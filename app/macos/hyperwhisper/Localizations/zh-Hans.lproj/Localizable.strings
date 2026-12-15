@@ -197,7 +197,6 @@
 "menu.bar.state.processing" = "处理中";
 "menu.bar.state.idle" = "空闲";
 "menu.command.check.updates" = "检查更新…";
-"menu.debug.title" = "调试";
 "menu.command.export.logs" = "导出更新日志…";
 "menu.command.export.diagnostics" = "导出诊断…";
 "menu.command.help.website" = "帮助网站";

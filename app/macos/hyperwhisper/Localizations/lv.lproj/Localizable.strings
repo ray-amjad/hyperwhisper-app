@@ -197,7 +197,6 @@
 "menu.bar.state.processing" = "Apstrāde";
 "menu.bar.state.idle" = "Dīkstāvē";
 "menu.command.check.updates" = "Pārbaudīt atjauninājumus…";
-"menu.debug.title" = "Atkļūdošana";
 "menu.command.export.logs" = "Eksportēt atjauninājuma žurnālus…";
 "menu.command.export.diagnostics" = "Eksportēt diagnostiku…";
 "menu.command.help.website" = "Palīdzības tīmeklis";

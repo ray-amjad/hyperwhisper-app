@@ -197,7 +197,6 @@
 "menu.bar.state.processing" = "Обробка";
 "menu.bar.state.idle" = "Неактивний";
 "menu.command.check.updates" = "Перевірити оновлення…";
-"menu.debug.title" = "Налагодження";
 "menu.command.export.logs" = "Експортувати журнали оновлень…";
 "menu.command.export.diagnostics" = "Експортувати діагностику…";
 "menu.command.help.website" = "Веб-сайт довідки";

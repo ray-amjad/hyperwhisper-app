@@ -197,7 +197,6 @@
 "menu.bar.state.processing" = "Processando";
 "menu.bar.state.idle" = "Ocioso";
 "menu.command.check.updates" = "Procurar Atualizações…";
-"menu.debug.title" = "Depuração";
 "menu.command.export.logs" = "Exportar Registros de Atualização…";
 "menu.command.export.diagnostics" = "Exportar Diagnósticos…";
 "menu.command.help.website" = "Site de Ajuda";

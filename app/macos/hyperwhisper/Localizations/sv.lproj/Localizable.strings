@@ -197,7 +197,6 @@
 "menu.bar.state.processing" = "Bearbetar";
 "menu.bar.state.idle" = "Inaktiv";
 "menu.command.check.updates" = "Sök efter uppdateringar...";
-"menu.debug.title" = "Felsökning";
 "menu.command.export.logs" = "Exportera uppdateringsloggar...";
 "menu.command.export.diagnostics" = "Exportera diagnostik...";
 "menu.command.help.website" = "Hjälpwebbplats";

@@ -197,7 +197,6 @@
 "menu.bar.state.processing" = "Behandler";
 "menu.bar.state.idle" = "Inaktiv";
 "menu.command.check.updates" = "Søk etter oppdateringer…";
-"menu.debug.title" = "Feilsøk";
 "menu.command.export.logs" = "Eksporter oppdateringslogger…";
 "menu.command.export.diagnostics" = "Eksporter diagnostikk…";
 "menu.command.help.website" = "Nettside for hjelp";
