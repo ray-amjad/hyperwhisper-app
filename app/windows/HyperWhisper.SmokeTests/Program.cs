@@ -17431,6 +17431,24 @@ internal static class Program
                 Assert(vm.ModelStatus.EndsWith(L("status.model.noApiKey", "").Trim(), StringComparison.Ordinal)
                        && !vm.ModelStatus.Contains(L("status.model.ready", "").Trim(), StringComparison.Ordinal),
                     $"an OpenAI mode with no key must say No API key, got '{vm.ModelStatus}'");
+
+                // #3198: an own-key mode's missing key names the company as the card, menu and
+                // History do, the catalog vendor display name: "SpaceXAI (No API key)", not
+                // "Grok - Grok Voice Transcribe 2 (No API key)".
+                var xaiVendor = HyperWhisper.SharedCore.SharedCoreBridge.CloudSttVendorForProvider("grok")?.VendorDisplayName;
+                Assert(xaiVendor is { Length: > 0 } && !xaiVendor.Contains("Grok", StringComparison.Ordinal),
+                    $"precondition: the catalog's vendor display name for the grok provider is the company, got '{xaiVendor}'");
+                selectedMode.SetValue(vm, new Mode { Name = "My xAI key", ProviderType = "cloud", CloudProvider = "grok" });
+                updateModelStatus.Invoke(vm, null);
+                Assert(vm.CurrentTranscriptionLabel is { IsOwnKey: true } xaiLabel && xaiLabel.VendorName == xaiVendor,
+                    $"the own-key Grok mode's label is not the catalog vendor: '{vm.CurrentTranscriptionLabel?.VendorName}'");
+                Assert(vm.ModelStatus == L("status.model.noApiKey", xaiVendor!),
+                    $"expected '{L("status.model.noApiKey", xaiVendor!)}', got '{vm.ModelStatus}'");
+                // A rejected key names the same company; Ready and the HyperWhisper Cloud route keep theirs.
+                Assert(MainViewModel.OwnKeyCredentialHolder("status.model.keyInvalid", vm.CurrentTranscriptionLabel) == xaiVendor
+                       && MainViewModel.OwnKeyCredentialHolder("status.model.ready", vm.CurrentTranscriptionLabel) is null
+                       && MainViewModel.OwnKeyCredentialHolder("status.model.notActivated", WindowsTranscriptionLabels.ForMode(hyper)) is null,
+                    "only an own-key mode's No API key / Key invalid names the catalog vendor");
             });
 
             Run("issue #2547: a BYOK key the provider rejected reads (Key invalid), not (Ready), and follows the health with no restart", () =>

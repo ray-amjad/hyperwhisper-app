@@ -483,6 +483,17 @@ public partial class MainViewModel : ViewModelBase
     }
 
     /// <summary>
+    /// The name a credential-missing state shows for an own-key mode (#3198): the catalog vendor
+    /// display name ("SpaceXAI"), whose key is missing or rejected. Null for every other state and
+    /// route, so HyperWhisper Cloud keeps "HyperWhisper Cloud (Not activated)" (#649).
+    /// </summary>
+    internal static string? OwnKeyCredentialHolder(string statusKey, HyperWhisper.PortableApplication.TranscriptionLabel? label) =>
+        statusKey is "status.model.noApiKey" or "status.model.keyInvalid"
+        && label is { IsOwnKey: true, VendorName.Length: > 0 }
+            ? label.VendorName
+            : null;
+
+    /// <summary>
     /// The status-bar key for a cloud mode (#649). The HyperWhisper-Cloud-routed
     /// providers (HyperWhisper Cloud, and the Azure MAI / Google Chirp models it
     /// serves) need the account key the transcription path refuses on with
@@ -1918,6 +1929,10 @@ public partial class MainViewModel : ViewModelBase
             var credentialHolder = provider == CloudTranscriptionProvider.HyperWhisperCloud || string.IsNullOrWhiteSpace(model?.DisplayName)
                 ? providerName
                 : $"{providerName} - {model.DisplayName}";
+            // An own-key mode's missing or rejected key belongs to the company, named the way the
+            // card, menu and History name it: the catalog vendor ("SpaceXAI (No API key)", not
+            // "Grok - Grok Voice Transcribe 2 (No API key)").
+            credentialHolder = OwnKeyCredentialHolder(statusKey, CurrentTranscriptionLabel) ?? credentialHolder;
             var cloudStatus = statusKey == "status.model.ready"
                 && CurrentTranscriptionLabel?.ModelName is { Length: > 0 } labelModel
                 ? labelModel
