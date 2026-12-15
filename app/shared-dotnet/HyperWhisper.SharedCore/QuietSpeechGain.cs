@@ -76,7 +76,7 @@ public static class QuietSpeechGain
 
         var gain = GainFor(peak);
         if (gain == 1f) return null;
-        if (!HasVoicedSound(FirstChannel(bytes, isFloat, start, length, channels), sampleRate)) return null;
+        if (!HasVoicedSound(bytes, isFloat, start, length, channels, sampleRate)) return null;
 
         if (isFloat)
         {
@@ -103,49 +103,64 @@ public static class QuietSpeechGain
     }
 
     /// <summary>
-    /// Whether <paramref name="samples"/> hold at least <see cref="MinVoicedSeconds"/> of
-    /// voiced sound: 30 ms frames every 10 ms whose autocorrelation, once it has dipped
-    /// below zero, peaks over 0.6 at a pitch of 70-400 Hz. Level does not matter. Only
-    /// the 1,000 loudest frames are looked at, so a long file costs no more than 10 s.
+    /// Whether <paramref name="samples"/> (mono) hold at least <see cref="MinVoicedSeconds"/>
+    /// of voiced sound. See <see cref="HasVoicedSound(int, int, Func{int, float})"/>.
     /// </summary>
-    public static bool HasVoicedSound(float[] samples, int sampleRate)
+    public static bool HasVoicedSound(float[] samples, int sampleRate) =>
+        HasVoicedSound(samples.Length, sampleRate, i => samples[i]);
+
+    /// <summary>
+    /// Whether a mono signal of <paramref name="length"/> samples, read one at a time
+    /// through <paramref name="sampleAt"/>, holds at least <see cref="MinVoicedSeconds"/> of
+    /// voiced sound: 30 ms frames every 10 ms whose autocorrelation, once it has dipped
+    /// below zero, peaks over 0.6 at a pitch of 70-400 Hz. Level does not matter. Above
+    /// 16 kHz the signal is averaged down by a whole factor first. Memory is a few
+    /// numbers per 10 ms, never a copy of the audio, and only the 1,000 loudest frames
+    /// (10 s) get the pitch test, so a long recording costs little more than a short one.
+    /// </summary>
+    public static bool HasVoicedSound(int length, int sampleRate, Func<int, float> sampleAt)
     {
-        if (sampleRate <= 0) return false;
-        // Above 16 kHz, average down by a whole factor: pitch sits far below 8 kHz.
+        if (sampleRate <= 0 || length <= 0) return false;
         var factor = Math.Max(1, sampleRate / 16_000);
-        if (factor > 1)
+        var rate = sampleRate / factor;
+        var count = length / factor;
+        float At(int i)
         {
-            var reduced = new float[samples.Length / factor];
-            for (var i = 0; i < reduced.Length; i++)
+            if (factor == 1) return sampleAt(i);
+            float sum = 0;
+            for (var k = 0; k < factor; k++) sum += sampleAt(i * factor + k);
+            return sum / factor;
+        }
+
+        var hop = rate / 100;
+        var frame = 3 * hop;
+        var minLag = rate / 400;
+        var maxLag = rate / 70;
+        if (hop <= 0 || count < frame || maxLag >= frame) return false;
+
+        // Sum and sum of squares per 10 ms block; a frame is three blocks.
+        var blocks = count / hop;
+        var blockSum = new double[blocks];
+        var blockSquares = new double[blocks];
+        for (var blk = 0; blk < blocks; blk++)
+        {
+            double sum = 0, squares = 0;
+            for (var i = blk * hop; i < (blk + 1) * hop; i++)
             {
-                float sum = 0;
-                for (var k = 0; k < factor; k++) sum += samples[i * factor + k];
-                reduced[i] = sum / factor;
+                double v = At(i);
+                sum += v;
+                squares += v * v;
             }
-            samples = reduced;
-            sampleRate /= factor;
+            blockSum[blk] = sum;
+            blockSquares[blk] = squares;
         }
-
-        var frame = (int)(0.03 * sampleRate);
-        var hop = (int)(0.01 * sampleRate);
-        var minLag = sampleRate / 400;
-        var maxLag = sampleRate / 70;
-        if (hop <= 0 || samples.Length < frame || maxLag >= frame) return false;
-
-        var count = (samples.Length - frame) / hop + 1;
-        var sums = new double[samples.Length + 1];
-        var squareSums = new double[samples.Length + 1];
-        for (var i = 0; i < samples.Length; i++)
+        var frames = blocks - 2;
+        var energy = new double[frames];
+        var index = new int[frames];
+        for (var f = 0; f < frames; f++)
         {
-            sums[i + 1] = sums[i] + samples[i];
-            squareSums[i + 1] = squareSums[i] + (double)samples[i] * samples[i];
-        }
-        var energy = new double[count];
-        var index = new int[count];
-        for (var f = 0; f < count; f++)
-        {
-            var sum = sums[f * hop + frame] - sums[f * hop];
-            var squares = squareSums[f * hop + frame] - squareSums[f * hop];
+            var sum = blockSum[f] + blockSum[f + 1] + blockSum[f + 2];
+            var squares = blockSquares[f] + blockSquares[f + 1] + blockSquares[f + 2];
             // Negated so Sort puts the loudest first; a rounding sliver below zero is silence.
             energy[f] = -Math.Max(0, squares - sum * sum / frame);
             index[f] = f;
@@ -156,16 +171,16 @@ public static class QuietSpeechGain
         var voiced = 0;
         var x = new double[frame];
         var prefix = new double[frame + 1];
-        for (var n = 0; n < Math.Min(count, 1_000); n++)
+        for (var n = 0; n < Math.Min(frames, 1_000); n++)
         {
             if (energy[n] >= 0) break; // the rest are silent
             var at = index[n] * hop;
             double mean = 0;
-            for (var i = 0; i < frame; i++) mean += samples[at + i];
+            for (var i = 0; i < frame; i++) mean += x[i] = At(at + i);
             mean /= frame;
             for (var i = 0; i < frame; i++)
             {
-                x[i] = samples[at + i] - mean;
+                x[i] -= mean;
                 prefix[i + 1] = prefix[i] + x[i] * x[i];
             }
 
@@ -185,18 +200,24 @@ public static class QuietSpeechGain
         return false;
     }
 
-    private static float[] FirstChannel(byte[] bytes, bool isFloat, int start, int length, int channels)
+    /// <summary>Every channel averaged, as the daemon hears the file (main.cpp, #1541).</summary>
+    private static bool HasVoicedSound(byte[] bytes, bool isFloat, int start, int length, int channels, int sampleRate)
     {
         var width = isFloat ? 4 : 2;
-        var stride = width * Math.Max(1, channels);
-        var samples = new float[length / stride];
-        for (var i = 0; i < samples.Length; i++)
+        channels = Math.Max(1, channels);
+        var stride = width * channels;
+        float At(int i)
         {
-            var at = bytes.AsSpan(start + i * stride);
-            var value = isFloat ? BinaryPrimitives.ReadSingleLittleEndian(at) : BinaryPrimitives.ReadInt16LittleEndian(at) / 32768f;
-            samples[i] = float.IsFinite(value) ? value : 0f;
+            float sum = 0;
+            for (var c = 0; c < channels; c++)
+            {
+                var span = bytes.AsSpan(start + i * stride + c * width);
+                var value = isFloat ? BinaryPrimitives.ReadSingleLittleEndian(span) : BinaryPrimitives.ReadInt16LittleEndian(span) / 32768f;
+                sum += float.IsFinite(value) ? value : 0f;
+            }
+            return sum / channels;
         }
-        return samples;
+        return HasVoicedSound(length / stride, sampleRate, At);
     }
 
     private static bool TryFindSamples(byte[] bytes, out bool isFloat, out int start, out int length, out int channels, out int sampleRate)

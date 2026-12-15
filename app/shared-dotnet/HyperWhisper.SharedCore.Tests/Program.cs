@@ -3121,6 +3121,15 @@ static Task TestQuietSpeechGainAsync()
         // 48 kHz: the same 220 Hz tone, three times as many samples, is still voiced.
         Assert.True(QuietSpeechGain.HasVoicedSound(Enumerable.Range(0, 72_000).Select(i => 0.005f * MathF.Sin(i * 2 * MathF.PI * 220 / 48_000)).ToArray(), 48_000));
         Assert.False(QuietSpeechGain.HasVoicedSound(Tone(0.005f)[..4_000], 16_000)); // 0.25 s is under the 0.5 s needed
+        // Stereo, silent left and the voice on the right: the daemon averages the channels, so this does too.
+        var rightOnly = Tone(0.005f).SelectMany(v => new[] { 0f, v }).ToArray();
+        var stereo = QuietWave(Path.Combine(dir, "stereo.wav"), rightOnly, false, false);
+        var stereoBytes = File.ReadAllBytes(stereo);
+        BitConverter.GetBytes((ushort)2).CopyTo(stereoBytes, 22);
+        BitConverter.GetBytes(16_000u * 4).CopyTo(stereoBytes, 28);
+        BitConverter.GetBytes((ushort)4).CopyTo(stereoBytes, 32);
+        File.WriteAllBytes(stereo, stereoBytes);
+        Assert.NotNull(QuietSpeechGain.WriteRaisedCopy(stereo, dir));
         // The gain rule: capped at 60 dB, never under the silence floor or over -20 dBFS.
         Assert.Equal(1f, QuietSpeechGain.GainFor(0f));
         Assert.Equal(1f, QuietSpeechGain.GainFor(float.NaN));

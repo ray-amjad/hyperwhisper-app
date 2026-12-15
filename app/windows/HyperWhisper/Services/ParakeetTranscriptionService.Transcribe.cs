@@ -287,11 +287,31 @@ public partial class ParakeetTranscriptionService
             if (releaseLockInFinally.Value)
             {
                 _transcriptionLock.Release();
-                // A cancelled request hands the read to the background drain, and the
-                // daemon may not have opened the copy yet: only a finished one deletes it.
                 DeleteRaisedCopy(raisedCopy);
             }
+            else if (raisedCopy != null)
+            {
+                // A cancelled request handed its read to the background drain, and the
+                // daemon may not have opened the copy yet: delete it once the drain ends
+                // (the reply arrived or the daemon was stopped).
+                Task? drain;
+                lock (_drainSync)
+                {
+                    drain = _inFlightDrainTask;
+                }
+                _ = DeleteRaisedCopyAfterAsync(drain, raisedCopy);
+            }
         }
+    }
+
+    private static async Task DeleteRaisedCopyAfterAsync(Task? drain, string path)
+    {
+        if (drain != null)
+        {
+            try { await drain.ConfigureAwait(false); }
+            catch (Exception ex) { LoggingService.Debug($"ParakeetTranscriptionService: drain ended with {ex.GetType().Name}; deleting the raised copy"); }
+        }
+        DeleteRaisedCopy(path);
     }
 
     /// <summary>
@@ -303,7 +323,9 @@ public partial class ParakeetTranscriptionService
     {
         try
         {
-            var copy = QuietSpeechGain.WriteRaisedCopy(audioPath, Path.Combine(Path.GetTempPath(), "HyperWhisper", "parakeet-gain"));
+            var directory = Path.Combine(Path.GetTempPath(), "HyperWhisper", "parakeet-gain");
+            DeleteStaleRaisedCopies(directory);
+            var copy = QuietSpeechGain.WriteRaisedCopy(audioPath, directory);
             if (copy != null)
             {
                 LoggingService.Info("  Quiet input: sending the daemon a copy raised to -1 dBFS (#3199)");
@@ -314,6 +336,29 @@ public partial class ParakeetTranscriptionService
         {
             LoggingService.Warn($"ParakeetTranscriptionService: could not write a raised copy, sending the file as is: {ex.Message}");
             return null;
+        }
+    }
+
+    /// <summary>
+    /// Copies a crashed or killed app never deleted: anything a day old. A copy in use
+    /// is minutes old at most, as a request's budget is bounded.
+    /// </summary>
+    private static void DeleteStaleRaisedCopies(string directory)
+    {
+        try
+        {
+            if (!Directory.Exists(directory)) return;
+            foreach (var path in Directory.EnumerateFiles(directory, "hw-quiet-gain-*.wav"))
+            {
+                if (File.GetLastWriteTimeUtc(path) < DateTime.UtcNow.AddDays(-1))
+                {
+                    DeleteRaisedCopy(path);
+                }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            LoggingService.Debug($"ParakeetTranscriptionService: stale raised copies not swept: {ex.Message}");
         }
     }
 
