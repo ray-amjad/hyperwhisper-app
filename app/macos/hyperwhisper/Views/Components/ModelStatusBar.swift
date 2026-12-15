@@ -110,9 +110,14 @@ struct ModelStatusBar: View {
                     .fill(streamingStartupStatusText == nil ? (name == "Cloud" ? Color.blue : Color.green) : Color.orange)
                     .frame(width: 6, height: 6)
                     .opacity(streamingStartupStatusText == nil ? 1.0 : (isPulsing ? 0.3 : 1.0))
-                Text(name)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
+                if let label = readyLabel(for: name) {
+                    TranscriptionLabelView(label: label)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text(name)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                }
                 if let streamingStartupStatusText {
                     Text("(\(streamingStartupStatusText))")
                         .font(.system(size: 11))
@@ -137,6 +142,16 @@ struct ModelStatusBar: View {
                 .help("transcription.guidance.modelNotDownloaded".localized)
             }
         }
+    }
+
+    /// Option A: the ready model as logo + name + route badge, instead of the
+    /// bare "Cloud". Only when the pipeline's model and the selected mode agree
+    /// on cloud vs on-device; otherwise the plain name stays.
+    private func readyLabel(for name: String) -> TranscriptionLabel? {
+        guard let mode = modeSnapshot else { return nil }
+        let modeIsCloud = mode.model.lowercased() == "cloud"
+        guard modeIsCloud == (name == "Cloud") else { return nil }
+        return TranscriptionLabel.forMode(mode, localDisplayName: modeIsCloud ? nil : name)
     }
 
     private var streamingStartupStatusText: String? {

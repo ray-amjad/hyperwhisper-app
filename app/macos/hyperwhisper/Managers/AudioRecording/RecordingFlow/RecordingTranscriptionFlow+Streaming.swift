@@ -1127,7 +1127,8 @@ extension RecordingTranscriptionFlow {
                     transcribedText: commitText,
                     postProcessedText: nil, // No post-processing for streaming yet
                     transcriptionProvider: providerLabel,
-                    postProcessingProvider: nil
+                    postProcessingProvider: nil,
+                    stampsModeLabel: false
                 )
                 AppLogger.audio.info("💾 Saved streaming transcript: \(commitText.count, privacy: .public) chars")
             } else {

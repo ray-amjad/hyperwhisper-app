@@ -69,6 +69,10 @@ struct ModeSnapshot: Sendable {
     let language: String?
     let cloudProvider: String
     let rawCloudProvider: String?
+    /// The HyperWhisper Cloud tier and chosen model, as stored. Read by the
+    /// status bar and the menu bar's mode list to name the model (option A).
+    let cloudAccuracyTier: String?
+    let cloudTranscriptionModel: String?
     let postProcessingMode: Int16
     let postProcessingProvider: String
     let rawPostProcessingProvider: String?
@@ -83,6 +87,8 @@ struct ModeSnapshot: Sendable {
         self.language = mode.language
         self.cloudProvider = CloudProvider.effectiveModeStorageValue(mode.cloudProvider)
         self.rawCloudProvider = mode.cloudProvider
+        self.cloudAccuracyTier = mode.cloudAccuracyTier
+        self.cloudTranscriptionModel = mode.cloudTranscriptionModel
         self.postProcessingMode = mode.postProcessingMode
         self.postProcessingProvider = mode.postProcessingProvider ?? "hyperwhisper"
         self.rawPostProcessingProvider = mode.postProcessingProvider

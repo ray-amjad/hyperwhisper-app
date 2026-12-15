@@ -1179,7 +1179,8 @@ class PersistenceController: ObservableObject {
         transcriptionProvider: String? = nil,
         postProcessingProvider: String? = nil,
         wordTimestampsJSON: String? = nil,
-        completesFailedRowByRetry: Bool = false
+        completesFailedRowByRetry: Bool = false,
+        stampsModeLabel: Bool = true
     ) async -> Bool {
         let result = await performWriteReportingSave { context -> Bool in
             guard let transcript = try? context.existingObject(with: transcriptID) as? Transcript else {
@@ -1200,6 +1201,13 @@ class PersistenceController: ObservableObject {
             transcript.setValue(postProcessedText, forKey: "postProcessedText")
             if let transcriptionProvider {
                 transcript.setValue(transcriptionProvider, forKey: "transcriptionProvider")
+            }
+            // Option A: save the model that ran (route, vendor, id, name) so
+            // History can draw the logo + model + route badge.
+            // Live streaming runs the streaming settings' model, not the
+            // mode's, so its caller passes `stampsModeLabel: false`.
+            if stampsModeLabel {
+                TranscriptionLabel.stampFromMode(on: transcript, transcriptionProvider: transcriptionProvider)
             }
             // Always overwrite, in step with `postProcessedText` — see the @MainActor variant.
             transcript.setValue(postProcessingProvider, forKey: "postProcessingProvider")
@@ -1463,6 +1471,7 @@ class PersistenceController: ObservableObject {
         if let provider = transcriptionProvider {
             transcript.setValue(provider, forKey: "transcriptionProvider")
         }
+        TranscriptionLabel.stampFromMode(on: transcript, transcriptionProvider: transcriptionProvider)
 
         // Store the post-processing provider. Always overwrite, including
         // clearing to nil, in step with `postProcessedText`: a Retry with AI
