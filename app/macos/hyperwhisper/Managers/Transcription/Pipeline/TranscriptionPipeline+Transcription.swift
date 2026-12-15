@@ -224,7 +224,7 @@ extension TranscriptionPipeline {
             // HyperWhisper Cloud picks its tier/model only after an awaited
             // licence lookup, so its label is rebuilt below from what the
             // call reports it sent.
-            var modeLabel = mode.map { TranscriptionLabel.forMode($0, localDisplayName: provider.name) }
+            var modeLabel = mode.map { historyLabel(for: $0, providerName: provider.name) }
 
             // The peek above and the selection route the same way. Should they
             // ever disagree, hold the engine that actually runs this pass.

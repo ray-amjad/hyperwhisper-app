@@ -151,7 +151,10 @@ struct ModelStatusBar: View {
         guard let mode = modeSnapshot else { return nil }
         let modeIsCloud = mode.model.lowercased() == "cloud"
         guard modeIsCloud == (name == "Cloud") else { return nil }
-        return TranscriptionLabel.forMode(mode, localDisplayName: modeIsCloud ? nil : name)
+        // The card's catalog name ("Parakeet V2 (English)"), the same one
+        // History stamps; the manager's short ready name is the fallback.
+        let localName = modeIsCloud ? nil : (transcriptionPipeline.localModelDisplayName(for: mode.model) ?? name)
+        return TranscriptionLabel.forMode(mode, localDisplayName: localName)
     }
 
     private var streamingStartupStatusText: String? {

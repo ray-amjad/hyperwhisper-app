@@ -213,4 +213,35 @@ struct TranscriptionLabelTests {
         #expect(row.modelId == "parakeet-tdt-0.6b-v2")
         #expect(row.modelName == "Parakeet V2 (English)")
     }
+
+    /// Mac verify: the History row said "Parakeet TDT" (the engine's provider
+    /// string) while the card and status bar said Parakeet V2. The pipeline's
+    /// label now takes the card's catalog name for the model id.
+    @MainActor
+    @Test("On-device History label uses the card's catalog name, not the engine string")
+    func onDeviceHistoryNameMatchesTheCard() throws {
+        let persistence = PersistenceController(inMemory: true)
+        let mode = try makeMode("Label Parakeet Name", model: "parakeet-tdt-0.6b-v2", in: persistence)
+        let whisper = WhisperModelManager()
+        let parakeet = ParakeetModelManager()
+        let pipeline = TranscriptionPipeline()
+        pipeline.setModelManager(whisper)
+        pipeline.setParakeetModelManager(parakeet)
+
+        let cardName = TranscriptionModelCatalog(whisper: whisper, parakeet: parakeet)
+            .displayName(for: "parakeet-tdt-0.6b-v2")
+        #expect(cardName == "Parakeet V2 (English)")
+
+        let label = pipeline.historyLabel(for: mode, providerName: "Parakeet TDT")
+        #expect(label.route == .onDevice)
+        #expect(label.modelId == "parakeet-tdt-0.6b-v2")
+        #expect(label.modelName == cardName)
+        #expect(pipeline.localModelDisplayName(for: "parakeet-tdt-0.6b-v2") == cardName)
+
+        // Cloud keeps its own name; the local lookup does not touch it.
+        mode.model = "cloud"
+        mode.cloudProvider = "hyperwhisper"
+        mode.cloudAccuracyTier = "grokStt"
+        #expect(pipeline.historyLabel(for: mode, providerName: "HyperWhisper Cloud").route == .hyperwhisperCloud)
+    }
 }

@@ -50,7 +50,7 @@ public static class TranscriptionLabelMetrics
     public static string BadgeGlyphColor(TranscriptionRoute route) => route switch
     {
         TranscriptionRoute.HyperWhisperCloud => "#0A6CFF",
-        TranscriptionRoute.OwnKey => "#5F5F66",
+        TranscriptionRoute.OwnKey => "#48484E",
         _ => "#1F9D45",
     };
 

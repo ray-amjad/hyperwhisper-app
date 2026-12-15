@@ -27,6 +27,12 @@ enum TranscriptionLabelMetrics {
     static let badgeGlyph: CGFloat = 8
     /// How far the badge sits past the logo's trailing and bottom edges.
     static let badgeOverhang: CGFloat = 4
+    /// Single-colour marks sit on a dark rounded tile in white (the mock-up's
+    /// Grok tile, the .NET heads' neutral chip), so a white or a thin mark
+    /// reads on a light bar and a dark one alike.
+    static let tileColor = Color(red: 0x1F / 255, green: 0x20 / 255, blue: 0x24 / 255)
+    static let tileCornerRatio: CGFloat = 0.25
+    static let tileInsetRatio: CGFloat = 0.14
 }
 
 struct TranscriptionLabelView: View {
@@ -55,9 +61,6 @@ struct TranscriptionLabelView: View {
 struct TranscriptionLogoBadge: View {
     let label: TranscriptionLabel
     var size: CGFloat = TranscriptionLabelMetrics.inlineLogo
-    /// The ink for single-colour (template) logos. `.primary` adapts to light
-    /// and dark; the menu image passes a fixed grey because it is rendered once.
-    var logoInk: Color = .primary
 
     var body: some View {
         logo
@@ -68,20 +71,34 @@ struct TranscriptionLogoBadge: View {
             .padding(.trailing, TranscriptionLabelMetrics.badgeOverhang)
     }
 
+    /// Multicolour marks (Gemini, Google, Cohere) draw as they are. Every
+    /// other mark, and the monogram, is white on the dark tile: several marks
+    /// ship as white glyphs (Grok, OpenAI, ...) and a template tinted with the
+    /// surrounding style came out faint in the light status bar and History.
     @ViewBuilder
     private var logo: some View {
-        if let asset = label.logoAssetName {
+        if let asset = label.logoAssetName, label.logoIsMulticolor {
             Image(asset)
-                .renderingMode(label.logoIsMulticolor ? .original : .template)
+                .renderingMode(.original)
                 .resizable()
                 .aspectRatio(contentMode: .fit)
-                .foregroundStyle(logoInk)
         } else {
-            Text(label.monogram)
-                .font(.system(size: size * 0.6, weight: .bold))
-                .foregroundStyle(logoInk)
-                .frame(width: size, height: size)
-                .background(Circle().fill(Color.secondary.opacity(0.2)))
+            RoundedRectangle(cornerRadius: size * TranscriptionLabelMetrics.tileCornerRatio, style: .continuous)
+                .fill(TranscriptionLabelMetrics.tileColor)
+                .overlay {
+                    if let asset = label.logoAssetName {
+                        Image(asset)
+                            .renderingMode(.template)
+                            .resizable()
+                            .aspectRatio(contentMode: .fit)
+                            .foregroundStyle(Color.white)
+                            .padding(size * TranscriptionLabelMetrics.tileInsetRatio)
+                    } else {
+                        Text(label.monogram)
+                            .font(.system(size: size * 0.6, weight: .bold))
+                            .foregroundStyle(Color.white)
+                    }
+                }
         }
     }
 
@@ -93,6 +110,8 @@ struct TranscriptionLogoBadge: View {
         return Image(systemName: Self.symbol(for: label.route))
             .resizable()
             .aspectRatio(contentMode: .fit)
+            .fontWeight(.bold)
+            .symbolRenderingMode(.monochrome)
             .foregroundStyle(Self.color(for: label.route))
             .frame(width: TranscriptionLabelMetrics.badgeGlyph, height: TranscriptionLabelMetrics.badgeGlyph)
             .frame(width: diameter, height: diameter)
@@ -111,11 +130,13 @@ struct TranscriptionLogoBadge: View {
 
     /// Today's semantics: green on-device, blue cloud; own key is neutral.
     /// Fixed tones (the mock-up's, same hex as the .NET heads) because the
-    /// glyph always sits on the white disc, in light and dark mode.
+    /// glyph always sits on the white disc, in light and dark mode. The key's
+    /// grey is #48484E, 9:1 against the white disc, and the thin key glyph is
+    /// drawn bold so it does not wash out at 8 pt (Mac verify).
     static func color(for route: TranscriptionRoute) -> Color {
         switch route {
         case .hyperwhisperCloud: return Color(red: 0x0A / 255, green: 0x6C / 255, blue: 0xFF / 255)
-        case .ownKey: return Color(red: 0x5F / 255, green: 0x5F / 255, blue: 0x66 / 255)
+        case .ownKey: return Color(red: 0x48 / 255, green: 0x48 / 255, blue: 0x4E / 255)
         case .onDevice: return Color(red: 0x1F / 255, green: 0x9D / 255, blue: 0x45 / 255)
         }
     }
@@ -126,7 +147,7 @@ struct TranscriptionLogoBadge: View {
 enum TranscriptionLabelImage {
     static func render(_ label: TranscriptionLabel, size: CGFloat = TranscriptionLabelMetrics.inlineLogo) -> NSImage? {
         let renderer = ImageRenderer(
-            content: TranscriptionLogoBadge(label: label, size: size, logoInk: Color(white: 0.5))
+            content: TranscriptionLogoBadge(label: label, size: size)
                 .padding(.bottom, TranscriptionLabelMetrics.badgeOverhang)
         )
         renderer.scale = NSScreen.main?.backingScaleFactor ?? 2
