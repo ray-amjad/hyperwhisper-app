@@ -98,7 +98,7 @@ struct ModelStatusBar: View {
                     .fill(Color.gray)
                     .frame(width: 6, height: 6)
                     .opacity(isPulsing ? 0.3 : 1.0)
-                Text("\(name)")
+                Text(displayName(forReported: name))
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                 Text("(Loading…)")
@@ -114,7 +114,7 @@ struct ModelStatusBar: View {
                     TranscriptionLabelView(label: label)
                         .foregroundStyle(.secondary)
                 } else {
-                    Text(name)
+                    Text(displayName(forReported: name))
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                 }
@@ -128,7 +128,7 @@ struct ModelStatusBar: View {
                 Circle()
                     .fill(Color.orange)
                     .frame(width: 6, height: 6)
-                Text(name)
+                Text(displayName(forReported: name))
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                 Button {
@@ -144,16 +144,29 @@ struct ModelStatusBar: View {
         }
     }
 
+    /// The selected mode, only while the coordinator's state describes the
+    /// mode's own model. A switch during a transcription defers preparation,
+    /// so the state can still name the previously loaded model (V2 while the
+    /// mode says V3); the bar then follows the state, not the mode.
+    private func modeForReportedModel(_ name: String) -> ModeSnapshot? {
+        guard let mode = modeSnapshot,
+              TranscriptionModelManager.readyName(for: mode.rawModel ?? "") == name else { return nil }
+        return mode
+    }
+
+    /// The reported model as the card names it ("Parakeet V2 (English)", the
+    /// same one History stamps); the coordinator's short name otherwise.
+    private func displayName(forReported name: String) -> String {
+        guard let mode = modeForReportedModel(name), name != "Cloud" else { return name }
+        return transcriptionPipeline.localModelDisplayName(for: mode.rawModel ?? "") ?? name
+    }
+
     /// Option A: the ready model as logo + name + route badge, instead of the
-    /// bare "Cloud". Only when the pipeline's model and the selected mode agree
-    /// on cloud vs on-device; otherwise the plain name stays.
+    /// bare "Cloud". Only when the state describes the selected mode's model;
+    /// otherwise the plain name stays.
     private func readyLabel(for name: String) -> TranscriptionLabel? {
-        guard let mode = modeSnapshot else { return nil }
-        let modeIsCloud = mode.model.lowercased() == "cloud"
-        guard modeIsCloud == (name == "Cloud") else { return nil }
-        // The card's catalog name ("Parakeet V2 (English)"), the same one
-        // History stamps; the manager's short ready name is the fallback.
-        let localName = modeIsCloud ? nil : (transcriptionPipeline.localModelDisplayName(for: mode.model) ?? name)
+        guard let mode = modeForReportedModel(name) else { return nil }
+        let localName = name == "Cloud" ? nil : displayName(forReported: name)
         return TranscriptionLabel.forMode(mode, localDisplayName: localName)
     }
 

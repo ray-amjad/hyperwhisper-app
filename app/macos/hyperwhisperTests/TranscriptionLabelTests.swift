@@ -244,4 +244,23 @@ struct TranscriptionLabelTests {
         mode.cloudAccuracyTier = "grokStt"
         #expect(pipeline.historyLabel(for: mode, providerName: "HyperWhisper Cloud").route == .hyperwhisperCloud)
     }
+
+    /// Codex on 385ea04b: a V2 -> V3 mode switch during a transcription defers
+    /// preparation, so `modelReadyState` still says "Parakeet V2" while the
+    /// mode says V3. `ModelStatusBar` takes the mode's catalog name, logo and
+    /// badge only when the state's name is the one the coordinator gives the
+    /// mode's own model.
+    @MainActor
+    @Test("Status bar follows the loaded model, not a mode whose preparation is deferred")
+    func statusBarReadyNameMatchesOnlyTheLoadedModel() {
+        let v2 = TranscriptionModelManager.readyName(for: "parakeet-tdt-0.6b-v2")
+        let v3 = TranscriptionModelManager.readyName(for: "parakeet-tdt-0.6b-v3")
+        #expect(v2 == "Parakeet V2")
+        #expect(v3 == "Parakeet V3")
+        #expect(v3 != v2)
+        #expect(TranscriptionModelManager.readyName(for: "cloud") == "Cloud")
+        #expect(TranscriptionModelManager.readyName(for: "") == "Cloud")
+        #expect(TranscriptionModelManager.readyName(for: "apple-speech-analyzer") == "Apple Speech")
+        #expect(TranscriptionModelManager.readyName(for: "parakeet-tdt-0.6b-v2") != "Cloud")
+    }
 }

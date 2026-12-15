@@ -1882,12 +1882,15 @@ public partial class MainViewModel : ViewModelBase
                     _modelService.GetModelPath(m) == _transcriptionService.LoadedModelPath);
                 if (loadedModel != null)
                 {
+                    // The text names the loaded local model, not the mode's: no mode logo beside it.
+                    CurrentTranscriptionLabel = null;
                     ModelStatus = Loc.S("status.model.localReady", loadedModel.DisplayName, computeMode);
                     return;
                 }
             }
             if (_parakeetTranscriptionService.IsInitialized)
             {
+                CurrentTranscriptionLabel = null;
                 ModelStatus = Loc.S("status.model.parakeet.ready",
                     _parakeetTranscriptionService.LoadedModelId ?? "Parakeet",
                     _parakeetTranscriptionService.ActiveProvider ?? "CPU");
