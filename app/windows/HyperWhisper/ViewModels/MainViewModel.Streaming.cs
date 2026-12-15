@@ -284,7 +284,8 @@ public partial class MainViewModel : ViewModelBase
             transcript.TranscribedText = finalText;
             transcript.Status = TranscriptStatus.Completed;
             transcript.TranscriptionProvider = GetStreamingProviderDisplayName();
-            WindowsTranscriptionLabels.Stamp(transcript, _streamingMode);
+            // Not stamped: live streaming runs the streaming settings' model, not the mode's
+            // (macOS and Linux leave streaming rows unstamped too), so the row keeps its provider label.
 
             if (!string.IsNullOrWhiteSpace(_streamingFailureMessage) && !_streamingDurationLimitReached)
             {
