@@ -52,7 +52,7 @@
             <TextBlock Text="{loc:Loc statusbar.model}" Foreground="{DynamicResource TextTertiaryBrush}" FontSize="11"/>
             <!-- Option A: the model maker's logo with the route badge; ModelStatus beside it names the model. -->
             <controls:TranscriptionLabelView x:Name="ModelLabelView" Label="{Binding CurrentTranscriptionLabel}"
-                                             ShowModelName="False" LogoSize="12" Margin="2,0,4,0"/>
+                                             ShowModelName="False" Margin="2,0,4,0"/>
             <TextBlock x:Name="ModelStatusText" Text="{Binding ModelStatus}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" TextTrimming="CharacterEllipsis" MaxWidth="200"/>
         </StackPanel>
     </Grid>

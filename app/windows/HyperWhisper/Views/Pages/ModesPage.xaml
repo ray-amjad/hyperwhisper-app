@@ -230,7 +230,7 @@
                                                 Visibility="Collapsed">
                                         <!-- Option A: provider logo + route badge + model name (TranscriptionLabelView). -->
                                         <controls:TranscriptionLabelView x:Name="CloudModelLabel"
-                                                   LogoSize="14" UseRouteColor="True" MaxTextWidth="240"/>
+                                                   OnModeCard="True" UseRouteColor="True" MaxTextWidth="240"/>
                                     </StackPanel>
 
                                     <!-- Local Model (visible for local modes) -->
@@ -238,7 +238,7 @@
                                                 Orientation="Horizontal"
                                                 Visibility="Collapsed">
                                         <controls:TranscriptionLabelView x:Name="LocalModelLabel"
-                                                   LogoSize="14" UseRouteColor="True" MaxTextWidth="240"/>
+                                                   OnModeCard="True" UseRouteColor="True" MaxTextWidth="240"/>
                                         <TextBlock x:Name="LocalModelIcon"
                                                    Text="&#xE964;"
                                                    FontFamily="Segoe MDL2 Assets"

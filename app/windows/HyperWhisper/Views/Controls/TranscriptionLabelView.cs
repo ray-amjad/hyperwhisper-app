@@ -35,9 +35,9 @@ public sealed class TranscriptionLabelView : WpfUserControl
         nameof(Label), typeof(TranscriptionLabel), typeof(TranscriptionLabelView),
         new PropertyMetadata(null, (d, _) => ((TranscriptionLabelView)d).Rebuild()));
 
-    public static readonly DependencyProperty LogoSizeProperty = DependencyProperty.Register(
-        nameof(LogoSize), typeof(double), typeof(TranscriptionLabelView),
-        new PropertyMetadata(14.0, (d, _) => ((TranscriptionLabelView)d).Rebuild()));
+    public static readonly DependencyProperty OnModeCardProperty = DependencyProperty.Register(
+        nameof(OnModeCard), typeof(bool), typeof(TranscriptionLabelView),
+        new PropertyMetadata(false, (d, _) => ((TranscriptionLabelView)d).Rebuild()));
 
     public static readonly DependencyProperty ShowModelNameProperty = DependencyProperty.Register(
         nameof(ShowModelName), typeof(bool), typeof(TranscriptionLabelView),
@@ -64,11 +64,18 @@ public sealed class TranscriptionLabelView : WpfUserControl
         set => SetValue(LabelProperty, value);
     }
 
-    public double LogoSize
+    /// <summary>
+    /// The mode card's larger logo (<see cref="TranscriptionLabelMetrics.CardLogo"/>); otherwise the
+    /// inline size. Sizes live in <see cref="TranscriptionLabelMetrics"/>, shared with Linux.
+    /// </summary>
+    public bool OnModeCard
     {
-        get => (double)GetValue(LogoSizeProperty);
-        set => SetValue(LogoSizeProperty, value);
+        get => (bool)GetValue(OnModeCardProperty);
+        set => SetValue(OnModeCardProperty, value);
     }
+
+    /// <summary>The logo tile's size in DIPs for this placement.</summary>
+    public double LogoSize => TranscriptionLabelMetrics.LogoSize(OnModeCard);
 
     public bool ShowModelName
     {
@@ -88,14 +95,6 @@ public sealed class TranscriptionLabelView : WpfUserControl
         get => (double)GetValue(MaxTextWidthProperty);
         set => SetValue(MaxTextWidthProperty, value);
     }
-
-    /// <summary>The theme brush key of a route's badge: green on-device, blue cloud, grey own key.</summary>
-    public static string BadgeBrushKey(TranscriptionRoute route) => route switch
-    {
-        TranscriptionRoute.OnDevice => "SuccessBrush",
-        TranscriptionRoute.HyperWhisperCloud => "AccentBrush",
-        _ => "TextSecondaryBrush",
-    };
 
     /// <summary>The Segoe MDL2 glyph of a route's badge: chip, cloud or key.</summary>
     public static string BadgeGlyph(TranscriptionRoute route) => route switch
@@ -150,33 +149,39 @@ public sealed class TranscriptionLabelView : WpfUserControl
             };
         }
 
-        var badgeSize = Math.Round(size * 0.62);
+        // The route badge: a white disc ringed in the card colour, the glyph in the route colour.
+        const double badgeSize = TranscriptionLabelMetrics.Badge;
+        const double overhang = TranscriptionLabelMetrics.BadgeOverhang;
         var badge = new WpfBorder
         {
             Width = badgeSize,
             Height = badgeSize,
             CornerRadius = new CornerRadius(badgeSize / 2),
-            BorderThickness = new Thickness(1),
+            BorderThickness = new Thickness(TranscriptionLabelMetrics.BadgeRing),
+            Background = ChipBrush(TranscriptionLabelMetrics.BadgeDiscColor),
             HorizontalAlignment = WpfHorizontalAlignment.Right,
             VerticalAlignment = WpfVerticalAlignment.Bottom,
-            Margin = new Thickness(0, 0, -badgeSize / 3, -badgeSize / 3),
+            Margin = new Thickness(0, 0, -overhang, -overhang),
             Child = new WpfTextBlock
             {
                 Text = BadgeGlyph(label.Route),
                 FontFamily = new WpfFontFamily("Segoe MDL2 Assets"),
-                FontSize = Math.Max(5, badgeSize * 0.6),
-                Foreground = WpfBrushes.White,
+                // MDL2 glyphs fill their em box, so the font size is the glyph size.
+                FontSize = TranscriptionLabelMetrics.BadgeGlyph,
+                Foreground = ChipBrush(TranscriptionLabelMetrics.BadgeGlyphColor(label.Route)),
                 HorizontalAlignment = WpfHorizontalAlignment.Center,
                 VerticalAlignment = WpfVerticalAlignment.Center,
+                TextAlignment = System.Windows.TextAlignment.Center,
             },
         };
-        badge.SetResourceReference(WpfBorder.BackgroundProperty, BadgeBrushKey(label.Route));
         badge.SetResourceReference(WpfBorder.BorderBrushProperty, "CardBackgroundBrush");
 
         var logo = new WpfGrid
         {
+            Width = size,
+            Height = size,
             VerticalAlignment = WpfVerticalAlignment.Center,
-            Margin = new Thickness(0, 0, badgeSize / 3, 0),
+            Margin = new Thickness(0, 0, overhang, 0),
         };
         logo.Children.Add(tile);
         logo.Children.Add(badge);

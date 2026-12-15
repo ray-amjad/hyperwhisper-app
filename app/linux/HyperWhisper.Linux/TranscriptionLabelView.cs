@@ -45,15 +45,22 @@ public sealed class TranscriptionLabelView : StackPanel
     public static readonly StyledProperty<bool> ShowNameProperty =
         AvaloniaProperty.Register<TranscriptionLabelView, bool>(nameof(ShowName), true);
 
-    public static readonly StyledProperty<double> LogoSizeProperty =
-        AvaloniaProperty.Register<TranscriptionLabelView, double>(nameof(LogoSize), 14);
+    public static readonly StyledProperty<bool> OnModeCardProperty =
+        AvaloniaProperty.Register<TranscriptionLabelView, bool>(nameof(OnModeCard));
 
     public TranscriptionLabel? Label { get => GetValue(LabelProperty); set => SetValue(LabelProperty, value); }
     public Mode? Mode { get => GetValue(ModeProperty); set => SetValue(ModeProperty, value); }
     public Transcript? Transcript { get => GetValue(TranscriptProperty); set => SetValue(TranscriptProperty, value); }
     public bool UseRouteColor { get => GetValue(UseRouteColorProperty); set => SetValue(UseRouteColorProperty, value); }
     public bool ShowName { get => GetValue(ShowNameProperty); set => SetValue(ShowNameProperty, value); }
-    public double LogoSize { get => GetValue(LogoSizeProperty); set => SetValue(LogoSizeProperty, value); }
+    /// <summary>
+    /// The mode card's larger logo; otherwise the inline size. Sizes live in the shared
+    /// <see cref="TranscriptionLabelMetrics"/>, the same numbers Windows draws.
+    /// </summary>
+    public bool OnModeCard { get => GetValue(OnModeCardProperty); set => SetValue(OnModeCardProperty, value); }
+
+    /// <summary>The logo tile's size for this placement.</summary>
+    public double LogoSize => TranscriptionLabelMetrics.LogoSize(OnModeCard);
 
     /// <summary>The label this control currently draws (null draws nothing).</summary>
     public TranscriptionLabel? Effective { get; private set; }
@@ -73,7 +80,7 @@ public sealed class TranscriptionLabelView : StackPanel
         base.OnPropertyChanged(change);
         if (change.Property == LabelProperty || change.Property == ModeProperty
             || change.Property == TranscriptProperty || change.Property == UseRouteColorProperty
-            || change.Property == LogoSizeProperty || change.Property == ShowNameProperty)
+            || change.Property == OnModeCardProperty || change.Property == ShowNameProperty)
             Rebuild();
     }
 
@@ -130,33 +137,37 @@ public sealed class TranscriptionLabelView : StackPanel
             };
         }
 
-        var badgeSize = Math.Round(size * 0.64);
-        var (iconKey, badgeBrushKey, filled) = label.Route switch
+        // The route badge: a white disc ringed in the card colour, the glyph in the route colour.
+        const double badgeSize = TranscriptionLabelMetrics.Badge;
+        const double overhang = TranscriptionLabelMetrics.BadgeOverhang;
+        var iconKey = label.Route switch
         {
-            TranscriptionRoute.HyperWhisperCloud => ("HwIconCloud", "HwAccentBrush", true),
-            TranscriptionRoute.OwnKey => ("HwIconKey", "HwTextSecondaryBrush", true),
-            _ => ("HwIconChip", "HwSuccessBrush", true),
+            TranscriptionRoute.HyperWhisperCloud => "HwIconCloud",
+            TranscriptionRoute.OwnKey => "HwIconKey",
+            _ => "HwIconChip",
         };
-        var badgeBrush = Resource(badgeBrushKey) ?? Brushes.Gray;
         var badge = new Border
         {
             Width = badgeSize,
             Height = badgeSize,
             CornerRadius = new CornerRadius(badgeSize / 2),
-            Background = badgeBrush,
-            BorderBrush = Resource("HwCardBackgroundBrush") ?? Brushes.White,
-            BorderThickness = new Thickness(1),
+            Background = Brush.Parse(TranscriptionLabelMetrics.BadgeDiscColor),
+            BorderBrush = Resource("HwCardBackgroundBrush") ?? Brushes.Black,
+            BorderThickness = new Thickness(TranscriptionLabelMetrics.BadgeRing),
             HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Bottom,
-            Margin = new Thickness(0, 0, -badgeSize * 0.35, -badgeSize * 0.35),
+            Margin = new Thickness(0, 0, -overhang, -overhang),
             Child = Application.Current?.Resources.TryGetResource(iconKey, null, out var geometry) == true
-                && geometry is Geometry g && filled
+                && geometry is Geometry g
                 ? new Avalonia.Controls.Shapes.Path
                 {
                     Data = g,
-                    Fill = Brushes.White,
+                    Fill = Brush.Parse(TranscriptionLabelMetrics.BadgeGlyphColor(label.Route)),
                     Stretch = Stretch.Uniform,
-                    Margin = new Thickness(1.5),
+                    Width = TranscriptionLabelMetrics.BadgeGlyph,
+                    Height = TranscriptionLabelMetrics.BadgeGlyph,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center,
                 }
                 : null,
         };
@@ -165,7 +176,7 @@ public sealed class TranscriptionLabelView : StackPanel
             Width = size,
             Height = size,
             VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0, 0, badgeSize * 0.3, 0),
+            Margin = new Thickness(0, 0, overhang, 0),
             Children = { tile, badge },
         };
         Children.Add(logo);

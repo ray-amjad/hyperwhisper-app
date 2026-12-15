@@ -195,7 +195,7 @@
                                     <!-- Option A: the model saved with this recording (logo + route badge + model).
                                          Rows saved before it was stored draw nothing here. -->
                                     <controls:TranscriptionLabelView Label="{Binding TranscriptionLabel}"
-                                                                     LogoSize="12" MaxTextWidth="170" Margin="8,0,0,0"/>
+                                                                     MaxTextWidth="170" Margin="8,0,0,0"/>
                                 </StackPanel>
 
                                 <!-- Status Indicators -->
@@ -393,7 +393,7 @@
                             <!-- Option A: logo + model + route badge when the row saved its model... -->
                             <Border Visibility="{Binding SelectedTranscript.HasTranscriptionLabel, Converter={StaticResource BoolToVisibility}}"
                                     Background="{DynamicResource SuccessBackgroundBrush}" CornerRadius="10" Padding="6,3,8,3" Margin="0,0,8,0">
-                                <controls:TranscriptionLabelView Label="{Binding SelectedTranscript.TranscriptionLabel}" LogoSize="13" MaxTextWidth="260"/>
+                                <controls:TranscriptionLabelView Label="{Binding SelectedTranscript.TranscriptionLabel}" MaxTextWidth="260"/>
                             </Border>
                             <!-- ...else the provider label it was saved with (older recordings). -->
                             <Border Visibility="{Binding SelectedTranscript.LegacyTranscriptionProvider, Converter={StaticResource NullToVisibility}}"

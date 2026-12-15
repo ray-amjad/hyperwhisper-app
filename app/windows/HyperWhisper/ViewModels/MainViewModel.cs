@@ -1897,13 +1897,6 @@ public partial class MainViewModel : ViewModelBase
             var providerName = provider.GetDisplayName();
             var model = CloudTranscriptionModels.GetById(SelectedMode.CloudTranscriptionModel, provider)
                         ?? CloudTranscriptionModels.GetDefault(provider);
-            // Option A: name the MODEL (the logo and route badge beside it say who made it and
-            // where it runs). HyperWhisper Cloud used to read just "Cloud" / the provider here.
-            var cloudStatus = CurrentTranscriptionLabel?.ModelName is { Length: > 0 } labelModel
-                ? labelModel
-                : provider == CloudTranscriptionProvider.HyperWhisperCloud || string.IsNullOrWhiteSpace(model?.DisplayName)
-                    ? providerName
-                    : $"{providerName} - {model.DisplayName}";
             // Read only the credential this provider needs (#649).
             var usesAccountKey = WindowsLocalApiBackend.UsesCloudAccountKey(provider);
             var statusKey = CloudModelStatusKey(
@@ -1914,6 +1907,18 @@ public partial class MainViewModel : ViewModelBase
                     && ModelStatusApiKeys.HasApiKey(provider),
                 // The cached probe verdict only; the status bar never probes.
                 health: ModelStatusProviderHealth.GetStatus(provider));
+            // Option A: when it is Ready, name the MODEL (the logo and route badge beside it say
+            // who made it and where it runs). While a credential is missing or rejected, name what
+            // holds that credential instead: "HyperWhisper Cloud (Not activated)", not
+            // "Grok Voice Transcribe 2 (Not activated)", because it is the licence that is not
+            // activated (or the provider's key that is missing), not the model (#649).
+            var credentialHolder = provider == CloudTranscriptionProvider.HyperWhisperCloud || string.IsNullOrWhiteSpace(model?.DisplayName)
+                ? providerName
+                : $"{providerName} - {model.DisplayName}";
+            var cloudStatus = statusKey == "status.model.ready"
+                && CurrentTranscriptionLabel?.ModelName is { Length: > 0 } labelModel
+                ? labelModel
+                : credentialHolder;
             ModelStatus = Loc.S(statusKey, cloudStatus);
             return;
         }

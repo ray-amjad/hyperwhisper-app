@@ -15,6 +15,50 @@ public enum TranscriptionRoute
 }
 
 /// <summary>
+/// The one set of sizes and colours for the logo + route badge, used by the Windows and Linux
+/// controls (macOS mirrors them in <c>TranscriptionLabelView.swift</c>). Ray's mock-up (option A):
+/// a 16 px logo on the mode card, 14 px wherever the label sits inline (status bar, History), and
+/// a 12 px badge on the logo's bottom-right corner: a white disc with the route glyph (cloud, key,
+/// chip) drawn in the route colour at 8 px, ringed in the card colour so it stands off the logo.
+/// A white disc reads on the dark theme and on every logo tile; a white glyph on a coloured disc
+/// at this size turned into a coloured dot.
+/// </summary>
+public static class TranscriptionLabelMetrics
+{
+    /// <summary>The logo tile on a mode card.</summary>
+    public const double CardLogo = 16;
+
+    /// <summary>The logo tile inline: status bar, History list and detail.</summary>
+    public const double InlineLogo = 14;
+
+    /// <summary>The badge's outer diameter, ring included.</summary>
+    public const double Badge = 12;
+
+    /// <summary>The ring around the badge disc (card colour).</summary>
+    public const double BadgeRing = 1;
+
+    /// <summary>The route glyph's box inside the badge.</summary>
+    public const double BadgeGlyph = 8;
+
+    /// <summary>How far the badge sits past the logo's right and bottom edges.</summary>
+    public const double BadgeOverhang = 4;
+
+    /// <summary>The badge disc.</summary>
+    public const string BadgeDiscColor = "#FFFFFF";
+
+    /// <summary>The route glyph's colour on the white disc (the mock-up's blue / grey / green).</summary>
+    public static string BadgeGlyphColor(TranscriptionRoute route) => route switch
+    {
+        TranscriptionRoute.HyperWhisperCloud => "#0A6CFF",
+        TranscriptionRoute.OwnKey => "#5F5F66",
+        _ => "#1F9D45",
+    };
+
+    /// <summary>The logo size for a placement.</summary>
+    public static double LogoSize(bool onModeCard) => onModeCard ? CardLogo : InlineLogo;
+}
+
+/// <summary>
 /// What every place that names a mode's transcription model draws (option A, December 2026): the
 /// logo of the company that made the model, the model's display name, and a corner badge saying
 /// where it runs. The mode card, the status bar, the mode menu and the history rows all build

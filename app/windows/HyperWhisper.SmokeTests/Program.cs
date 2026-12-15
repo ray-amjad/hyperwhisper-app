@@ -17405,7 +17405,13 @@ internal static class Program
                     Assert(vm.ModelStatus == L("status.model.notActivated", cloudName), "still not activated before the licence lands");
 
                     statusSetter.Invoke(manager, new object[] { LicenseStatus.Active });
-                    Assert(vm.ModelStatus == L("status.model.ready", cloudName),
+                    // Option A (#3198): Ready names the MODEL the mode runs (its logo and route
+                    // badge sit beside it), where it used to name "HyperWhisper Cloud". The
+                    // not-activated wording above and below still names HyperWhisper Cloud.
+                    var readyLabel = vm.CurrentTranscriptionLabel;
+                    Assert(readyLabel is { IsHyperWhisperCloud: true, ModelName.Length: > 0 },
+                        $"the status bar's label is not the Hyper mode's HyperWhisper Cloud model: '{readyLabel?.ModelName}'");
+                    Assert(vm.ModelStatus == L("status.model.ready", readyLabel!.ModelName),
                         $"LicenseStatusChanged did not refresh the status bar to Ready: '{vm.ModelStatus}'");
 
                     statusSetter.Invoke(manager, new object[] { LicenseStatus.Trial });

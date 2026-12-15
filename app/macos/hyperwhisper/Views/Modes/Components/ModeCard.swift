@@ -156,11 +156,15 @@ struct ModeCard: View {
                             // corner badge for where it runs (HyperWhisper Cloud,
                             // your own key, on-device). Hover text spells it out.
                             if modelString.lowercased() == "cloud" {
-                                TranscriptionLabelView(label: TranscriptionLabel.forMode(mode))
-                                    .foregroundColor(.blue)
+                                TranscriptionLabelView(
+                                    label: TranscriptionLabel.forMode(mode),
+                                    logoSize: TranscriptionLabelMetrics.cardLogo
+                                )
+                                .foregroundColor(.blue)
                             } else {
                                 TranscriptionLabelView(
-                                    label: TranscriptionLabel.forMode(mode, localDisplayName: displayName(for: modelString))
+                                    label: TranscriptionLabel.forMode(mode, localDisplayName: displayName(for: modelString)),
+                                    logoSize: TranscriptionLabelMetrics.cardLogo
                                 )
                                 .foregroundColor(isModelDownloaded(modelString) ? .green : .orange)
                             }
