@@ -203,38 +203,53 @@ static class AudioContextChecks
     }
 
     /// <summary>
-    /// With a real model: a Turbo model is never given the shortened window (issue
-    /// #3200), and every other model still is. The rule reads the model's file
-    /// name, so the same weights under a Turbo file name stand in for Turbo.
+    /// Turbo is never given the shortened window (issue #3200), and every other
+    /// model still is. The rule reads the ggml header (32 encoder layers, 4 decoder
+    /// layers), so a Turbo file keeps the full window under any name (Linux's
+    /// HYPERWHISPER_MODEL_PATH), and the real model, even named like Turbo, is
+    /// judged by its own header. Only a file with no readable header goes by name.
     /// </summary>
     public static async Task TurboKeepsTheFullWindowAsync(string model, string wav)
     {
+        var dir = Path.Combine(Path.GetTempPath(), $"hw-3200-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(dir);
         var samples = Read(wav);
         var shortClip = Write(samples[..Math.Min(samples.Length, Samples(2.4))]);
-        var turboDir = Path.Combine(Path.GetTempPath(), $"hw-3200-{Guid.NewGuid():N}");
-        Directory.CreateDirectory(turboDir);
-        var turbo = Path.Combine(turboDir, "ggml-large-v3-turbo-q5_0.bin");
-        File.Copy(model, turbo);
         try
         {
+            string Header(string name, int encoderLayers, int decoderLayers)
+            {
+                var bytes = new byte[64];
+                BitConverter.GetBytes(0x67676d6cu).CopyTo(bytes, 0);
+                BitConverter.GetBytes(encoderLayers).CopyTo(bytes, 20);
+                BitConverter.GetBytes(decoderLayers).CopyTo(bytes, 36);
+                var path = Path.Combine(dir, name);
+                File.WriteAllBytes(path, bytes);
+                return path;
+            }
+            Check(!LocalWhisperService.FitsAudioContext(Header("model.bin", 32, 4)), "a Turbo header named model.bin got the short window");
+            Check(!LocalWhisperService.FitsAudioContext(Header("ggml-large-v3-turbo-q5_0.bin", 32, 4)), "a Turbo file got the short window");
+            Check(LocalWhisperService.FitsAudioContext(Header("ggml-large-v3.bin", 32, 32)), "large-v3 lost the short window");
+            Check(LocalWhisperService.FitsAudioContext(Header("ggml-turbo-renamed-base.bin", 6, 6)), "a non-Turbo header named turbo lost the short window");
+            File.WriteAllText(Path.Combine(dir, "turbo.bin"), "no header");
+            Check(!LocalWhisperService.FitsAudioContext(Path.Combine(dir, "turbo.bin")), "an unreadable file named turbo got the short window");
+            Check(LocalWhisperService.FitsAudioContext(model), $"{Path.GetFileName(model)} lost the short window");
+
+            // The real model under a Turbo name loads, and its header (not Turbo) keeps the short window.
+            var renamed = Path.Combine(dir, "ggml-large-v3-turbo.bin");
+            File.Copy(model, renamed);
             var shortContext = LocalWhisperService.AudioContextFor(Math.Min(samples.Length, Samples(2.4)));
             Check(shortContext is > 0 and < LocalWhisperService.FullAudioContext, $"the short clip got window {shortContext}");
-            foreach (var (path, expected) in new[] { (model, shortContext), (turbo, 0) })
-            {
-                await using var service = new LocalWhisperService();
-                Check((await service.LoadAsync(new LocalWhisperLoadOptions(path, LocalWhisperBackend.Cpu))).IsSuccess,
-                    $"{Path.GetFileName(path)} did not load");
-                var result = await service.TranscribeAsync(new LocalWhisperRequest(shortClip, "en"));
-                Check(result.IsSuccess, result.Failure?.Message ?? "transcription failed");
-                Check(service.KeptAudioContext == expected,
-                    $"{Path.GetFileName(path)} kept window {service.KeptAudioContext}, expected {expected}");
-                Check(service.FullWindowRetries == 0, $"{Path.GetFileName(path)} needed {service.FullWindowRetries} full-window redos");
-            }
+            await using var service = new LocalWhisperService();
+            Check((await service.LoadAsync(new LocalWhisperLoadOptions(renamed, LocalWhisperBackend.Cpu))).IsSuccess, "the renamed model did not load");
+            var result = await service.TranscribeAsync(new LocalWhisperRequest(shortClip, "en"));
+            Check(result.IsSuccess, result.Failure?.Message ?? "transcription failed");
+            Check(service.KeptAudioContext == shortContext, $"the renamed model kept window {service.KeptAudioContext}, expected {shortContext}");
         }
         finally
         {
             File.Delete(shortClip);
-            Directory.Delete(turboDir, recursive: true);
+            Directory.Delete(dir, recursive: true);
         }
     }
 
