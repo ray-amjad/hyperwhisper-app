@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
 using HyperWhisper.Linux.Platform.Desktop;
+using HyperWhisper.Linux.Platform.Input;
 using HyperWhisper.Platform.Abstractions;
 using HyperWhisper.Platform.Abstractions.Audio;
 using System.Runtime.InteropServices;
@@ -139,6 +140,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("shortcut recorder rules judge the key, not the role", ShortcutRecorderRulesJudgeTheKey),
     ("shortcut recorder rules replay the shared vectors", ShortcutRecorderRulesReplayTheSharedVectors),
     ("shortcut recorder verdicts all carry a catalogued message", ShortcutRecorderVerdictsCarryMessages),
+    ("a keyboard-permission start failure shows its fix, other failures keep their text", ShortcutStartPermissionMessages),
     ("diagnostic capabilities fail closed from platform evidence", DiagnosticCapabilitiesFailClosed),
     ("lifecycle diagnostics expose only fixed fields", LifecycleDiagnosticsAreContentFree),
     ("M4A storage performs a real private FFmpeg encode", M4aStorageEncodes),
@@ -954,6 +956,34 @@ static Task ShortcutRecorderRulesJudgeTheKey()
     foreach (var count in new[] { 2, 3 })
         Assert(LinuxShortcutRecorderRules.Evaluate(count, "") == ShortcutRecorderVerdict.Accept,
             $"a deliberate {count}-modifier chord was refused; Ctrl+Alt is the shipped toggle default");
+    return Task.CompletedTask;
+}
+
+static Task ShortcutStartPermissionMessages()
+{
+    using var strings = new AvaloniaLocalizationBridge(CultureInfo.GetCultureInfo("en"));
+    var join = LinuxShortcutStartMessages.Describe(
+        new PlatformError(EvdevErrorCodes.PermissionDenied, "platform text"), strings.GetRequired);
+    Assert(join.Contains("sudo usermod -aG hyperwhisper-input $USER", StringComparison.Ordinal),
+        $"the not-a-member banner does not give the exact usermod command: {join}");
+    Assert(join.Contains("log out and back in", StringComparison.Ordinal),
+        "the not-a-member banner does not say to log out and back in");
+
+    var relogin = LinuxShortcutStartMessages.Describe(
+        new PlatformError(EvdevErrorCodes.PermissionRelogin, "platform text"), strings.GetRequired);
+    Assert(relogin.Contains("Log out and back in", StringComparison.Ordinal),
+        $"the already-a-member banner does not say to log out and back in: {relogin}");
+    Assert(!relogin.Contains("usermod", StringComparison.Ordinal),
+        "the already-a-member banner tells the user to join a group they are already in");
+
+    // Every other failure keeps the platform text the banner shows today.
+    foreach (var code in new[] { "evdev_unavailable", "evdev_enumeration_failed", "x11_grab_failed" })
+    {
+        Assert(LinuxShortcutStartMessages.MessageKey(code) is null, $"{code} was given a permission message");
+        Assert(LinuxShortcutStartMessages.Describe(new PlatformError(code, "No readable keyboard event devices were found."),
+                strings.GetRequired) == "No readable keyboard event devices were found.",
+            $"{code} lost its platform message");
+    }
     return Task.CompletedTask;
 }
 
