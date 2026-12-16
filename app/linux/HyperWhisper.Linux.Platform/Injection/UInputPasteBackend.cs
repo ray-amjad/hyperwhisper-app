@@ -59,6 +59,7 @@ internal sealed class UInputPasteBackend : IUInputPasteBackend
     private IUInputDevice? _device;
     private long _createdAtMs;
     private long _lastWriteAtMs;
+    private bool _writeInFlight;
     private bool _disposed;
     // A dictation session holds the device (Prepare to Release). Bumped by Prepare, Release and
     // an out-of-session paste, so a deferred destroy that is no longer current does nothing.
@@ -177,17 +178,25 @@ internal sealed class UInputPasteBackend : IUInputPasteBackend
 
     private bool TryWrite(IUInputDevice device, ushort type, ushort code, int value)
     {
-        // Stamped before the write, so whoever takes the device gate next sees it.
-        _lastWriteAtMs = _clockMs();
+        // The release delay runs from when the write returned: a write that blocks must not
+        // use up the readers' time. While it is in flight, a timer that gets the device gate
+        // reschedules instead of destroying.
+        _writeInFlight = true;
         try { device.Write(type, code, value); return true; }
         catch { return false; }
+        finally
+        {
+            _lastWriteAtMs = _clockMs();
+            _writeInFlight = false;
+        }
     }
 
     /// <summary>
     /// Destroys the device <paramref name="delay"/> from now, unless the hold or generation
     /// changed by then. The timer may wait for the device gate while a paste writes (a session
-    /// ending during the settle wait), so it re-checks the last write and, if that was less than
-    /// <see cref="ReleaseDelay"/> ago, reschedules itself for the rest instead of destroying.
+    /// ending during the settle wait), so it re-checks the last write and, if that returned less
+    /// than <see cref="ReleaseDelay"/> ago (or is still in flight), reschedules itself for the
+    /// rest instead of destroying.
     /// </summary>
     private void ScheduleDestroy(long generation) => ScheduleDestroy(generation, ReleaseDelay);
 
@@ -202,6 +211,11 @@ internal sealed class UInputPasteBackend : IUInputPasteBackend
                     lock (_deviceGate)
                     {
                         if (_disposed || _held || Interlocked.Read(ref _generation) != generation) return;
+                        if (_writeInFlight)
+                        {
+                            ScheduleDestroy(generation, ReleaseDelay);
+                            return;
+                        }
                         if (_device is not null && _lastWriteAtMs != long.MinValue)
                         {
                             var remaining = (long)ReleaseDelay.TotalMilliseconds - (_clockMs() - _lastWriteAtMs);

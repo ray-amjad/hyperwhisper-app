@@ -119,6 +119,51 @@ static class UInputPasteBackendTests
         return Task.CompletedTask;
     }
 
+    public static Task SlowFinalWriteDelaysTheDestroyFromItsReturn()
+    {
+        // The session ends during the settle wait and the final write blocks for longer than the
+        // release delay. The release timer comes due during the write and takes the device gate
+        // as the write returns (run here from the write, after the clock has moved). The destroy
+        // must come at least the release delay after the write returned, not after it started.
+        var h = new UInputHarness();
+        h.Backend.Prepare();
+        h.RunBackground();
+        h.OnSleep = d => { if (d == UInputPasteBackend.SettleTime) h.Backend.Release(); };
+        var writeReturnedAt = 0L;
+        var writes = 0;
+        h.Factory.OnWrite = () =>
+        {
+            if (++writes != 6) return;
+            h.Now += 250;
+            writeReturnedAt = h.Now;
+            h.RunScheduled();
+        };
+        Assert.Success(h.Backend.Paste());
+        Assert.Equal(0, h.Factory.Destroyed);
+        h.RunDue();
+        Assert.Equal(1, h.Factory.Destroyed);
+        Assert.True(h.Factory.DestroyedAt - writeReturnedAt >= (long)UInputPasteBackend.ReleaseDelay.TotalMilliseconds,
+            $"Destroyed {h.Factory.DestroyedAt - writeReturnedAt} ms after the slow write returned.");
+        return Task.CompletedTask;
+    }
+
+    public static Task DisposeAfterSlowWriteWaitsFromItsReturn()
+    {
+        var h = new UInputHarness();
+        h.Backend.Prepare();
+        h.RunBackground();
+        h.Now += 1_000;
+        var writes = 0;
+        h.Factory.OnWrite = () => { if (++writes == 6) h.Now += 250; };
+        Assert.Success(h.Backend.Paste());
+        var writeReturnedAt = h.Now;
+        h.Backend.Dispose();
+        Assert.Equal(1, h.Factory.Destroyed);
+        Assert.True(h.Factory.DestroyedAt - writeReturnedAt >= (long)UInputPasteBackend.ReleaseDelay.TotalMilliseconds,
+            $"Destroyed {h.Factory.DestroyedAt - writeReturnedAt} ms after the slow write returned.");
+        return Task.CompletedTask;
+    }
+
     public static Task DisposeDestroysTheDevice()
     {
         var h = new UInputHarness();
