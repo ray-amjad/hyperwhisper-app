@@ -20,6 +20,7 @@ static class TranscriptionLabelTests
         HyperWhisperCloudForeignModelFallsBackToTierDefault();
         OwnKeyGrok();
         OnDeviceModels();
+        RoutePhrasesComeFromTheCatalog();
         RoutesLikeTheRouter();
         RouteStorageRoundTrip();
         LegacyHistoryRows();
@@ -45,8 +46,8 @@ static class TranscriptionLabelTests
         Check(label.ModelName == "Grok Voice Transcribe 2", $"model '{label.ModelName}'");
         Check(label.ModelId == "grok-voice-transcribe-2.0", $"model id '{label.ModelId}'");
         Check(label.LogoAssetName == "providerGrok", $"logo '{label.LogoAssetName}'");
-        Check(label.Tooltip("this computer") == "Grok Voice Transcribe 2 · SpaceXAI · via HyperWhisper Cloud",
-            $"tooltip '{label.Tooltip("this computer")}'");
+        Check(label.Tooltip(TranscriptionRoutePhrases.ThisComputerKey) == "Grok Voice Transcribe 2 · SpaceXAI · via HyperWhisper Cloud",
+            $"tooltip '{label.Tooltip(TranscriptionRoutePhrases.ThisComputerKey)}'");
     }
 
     private static void HyperWhisperCloudBlankProvider()
@@ -77,8 +78,8 @@ static class TranscriptionLabelTests
         Check(label.Route == TranscriptionRoute.OwnKey, $"own key route {label.Route}");
         Check(label.VendorName == "SpaceXAI", $"own key vendor '{label.VendorName}', want 'SpaceXAI' (not 'Grok')");
         Check(label.ModelName == "Grok Voice Transcribe 2", $"own key model '{label.ModelName}'");
-        Check(label.Tooltip("this PC") == "Grok Voice Transcribe 2 · SpaceXAI · your SpaceXAI key",
-            $"own key tooltip '{label.Tooltip("this PC")}'");
+        Check(label.Tooltip(TranscriptionRoutePhrases.ThisPcKey) == "Grok Voice Transcribe 2 · SpaceXAI · your SpaceXAI key",
+            $"own key tooltip '{label.Tooltip(TranscriptionRoutePhrases.ThisPcKey)}'");
         // #1908: the retired 1.0 id reads as its successor.
         var retired = TranscriptionLabels.ForMode(Cloud("grok", model: "grok-voice-transcribe-1.0"))!;
         Check(retired.ModelName == "Grok Voice Transcribe 2", $"retired Grok id read '{retired.ModelName}'");
@@ -96,8 +97,8 @@ static class TranscriptionLabelTests
         Check(parakeet.VendorName == "NVIDIA" && parakeet.VendorKey == "nvidia", $"parakeet vendor {parakeet.VendorName}");
         Check(parakeet.ModelName == "Parakeet V2 (English)", $"parakeet model '{parakeet.ModelName}'");
         Check(parakeet.HasLogo, "parakeet has no logo");
-        Check(parakeet.Tooltip("this computer") == "Parakeet V2 (English) · NVIDIA · on this computer",
-            $"parakeet tooltip '{parakeet.Tooltip("this computer")}'");
+        Check(parakeet.Tooltip(TranscriptionRoutePhrases.ThisComputerKey) == "Parakeet V2 (English) · NVIDIA · on this computer",
+            $"parakeet tooltip '{parakeet.Tooltip(TranscriptionRoutePhrases.ThisComputerKey)}'");
 
         var whisper = TranscriptionLabels.ForMode(new Mode { ProviderType = "local", LocalEngine = "whisper", Model = "base" })!;
         Check(whisper.Route == TranscriptionRoute.OnDevice && whisper.VendorName == "OpenAI" && whisper.ModelName == "base",
@@ -110,6 +111,34 @@ static class TranscriptionLabelTests
     // Review round 1: cloud vs on-device is the routers' own test (ProviderType == "cloud"), never
     // the legacy Model column. A local mode an older editor left with Model = "cloud" runs on
     // device (ModeAwareTranscriptionRouter, TranscriptionOrchestrator) and must say so.
+    private static void RoutePhrasesComeFromTheCatalog()
+    {
+        // The hover text's route phrase is read from the head's catalog; the vendor and model
+        // stay as the catalog spells them, and the vendor fills the own-key placeholder.
+        var german = new Dictionary<string, string>
+        {
+            [TranscriptionRoutePhrases.HyperWhisperCloudKey] = "über HyperWhisper Cloud",
+            [TranscriptionRoutePhrases.OwnKeyKey] = "dein {0}-Schlüssel",
+            [TranscriptionRoutePhrases.ThisComputerKey] = "auf diesem Computer",
+        };
+        string? Text(string key) => german.TryGetValue(key, out var value) ? value : null;
+        var cloud = TranscriptionLabels.ForMode(Cloud("hyperwhisper", "grokStt"))!;
+        Check(cloud.Tooltip(TranscriptionRoutePhrases.ThisComputerKey, Text) == "Grok Voice Transcribe 2 · SpaceXAI · über HyperWhisper Cloud",
+            $"translated cloud tooltip '{cloud.Tooltip(TranscriptionRoutePhrases.ThisComputerKey, Text)}'");
+        var own = TranscriptionLabels.ForMode(Cloud("grok", model: "grok-voice-transcribe-2.0"))!;
+        Check(own.RoutePhrase(TranscriptionRoutePhrases.ThisComputerKey, Text) == "dein SpaceXAI-Schlüssel",
+            $"translated own-key phrase '{own.RoutePhrase(TranscriptionRoutePhrases.ThisComputerKey, Text)}'");
+        var local = TranscriptionLabels.ForLocalModel("parakeet-v3", "Parakeet V3");
+        Check(local.RoutePhrase(TranscriptionRoutePhrases.ThisComputerKey, Text) == "auf diesem Computer",
+            $"translated on-device phrase '{local.RoutePhrase(TranscriptionRoutePhrases.ThisComputerKey, Text)}'");
+        // A catalog that misses (Linux hands the key back) reads the English, never the key.
+        Check(local.RoutePhrase(TranscriptionRoutePhrases.ThisPcKey, key => key) == "on this PC",
+            $"missing key read '{local.RoutePhrase(TranscriptionRoutePhrases.ThisPcKey, key => key)}'");
+        // A broken translation (no placeholder slot it can fill) falls back, it does not throw.
+        Check(own.RoutePhrase(TranscriptionRoutePhrases.ThisPcKey, key => key == TranscriptionRoutePhrases.OwnKeyKey ? "{1} key" : null)
+            == "your SpaceXAI key", "a malformed own-key format threw or read wrong");
+    }
+
     private static void RoutesLikeTheRouter()
     {
         var legacyLocal = TranscriptionLabels.ForMode(new Mode

@@ -879,6 +879,9 @@
 "modes.badge.recommended" = "Препоручено";
 "modes.source.label" = "Извор";
 "modes.source.onDevice" = "На уређају";
+"model.label.route.hyperwhisperCloud" = "преко HyperWhisper Cloud";
+"model.label.route.ownKey" = "твој %@ кључ";
+"model.label.route.thisMac" = "на овом Mac рачунару";
 "modes.source.hyperwhisperCloud" = "HyperWhisper Cloud";
 "modes.source.yourProvider" = "API кључ";
 "modes.field.engine" = "Mотор";

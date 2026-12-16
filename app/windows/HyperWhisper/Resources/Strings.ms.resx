@@ -814,6 +814,18 @@ Tindakan ini tidak boleh dibuat asal.</value>
   <data name="status.model.keyInvalid" xml:space="preserve">
     <value>{0} (Kunci tidak sah)</value>
   </data>
+  <data name="model.label.route.hyperwhisperCloud" xml:space="preserve">
+    <value>melalui HyperWhisper Cloud</value>
+  </data>
+  <data name="model.label.route.ownKey" xml:space="preserve">
+    <value>kunci {0} anda</value>
+  </data>
+  <data name="model.label.route.thisPc" xml:space="preserve">
+    <value>pada PC ini</value>
+  </data>
+  <data name="model.label.route.thisComputer" xml:space="preserve">
+    <value>pada komputer ini</value>
+  </data>
   <data name="status.model.loadFailed" xml:space="preserve">
     <value>Load failed</value>
   </data>

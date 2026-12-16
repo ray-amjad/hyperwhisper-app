@@ -28,8 +28,8 @@ namespace HyperWhisper.Views.Controls;
 /// </summary>
 public sealed class TranscriptionLabelView : WpfUserControl
 {
-    /// <summary>Windows' word for the machine in the on-device hover text.</summary>
-    public const string DeviceNoun = "this PC";
+    /// <summary>Windows' catalog key for the machine in the on-device hover text ("on this PC").</summary>
+    public const string OnDeviceKey = TranscriptionRoutePhrases.ThisPcKey;
 
     public static readonly DependencyProperty LabelProperty = DependencyProperty.Register(
         nameof(Label), typeof(TranscriptionLabel), typeof(TranscriptionLabelView),
@@ -115,7 +115,7 @@ public sealed class TranscriptionLabelView : WpfUserControl
             return;
         }
         Visibility = Visibility.Visible;
-        ToolTip = label.Tooltip(DeviceNoun);
+        ToolTip = HyperWhisper.Models.WindowsTranscriptionLabels.Tooltip(label);
 
         var size = LogoSize;
         var tile = new WpfBorder

@@ -47,12 +47,13 @@ struct TranscriptionLabel: Hashable, Sendable {
 
     var monogram: String { String(vendorName.prefix(1)).uppercased() }
 
-    /// "via HyperWhisper Cloud", "your SpaceXAI key", "on this Mac".
+    /// "via HyperWhisper Cloud", "your SpaceXAI key", "on this Mac", in the UI
+    /// language. The company name fills the own-key placeholder untranslated.
     var routePhrase: String {
         switch route {
-        case .hyperwhisperCloud: return "via HyperWhisper Cloud"
-        case .ownKey: return "your \(vendorName) key"
-        case .onDevice: return "on this Mac"
+        case .hyperwhisperCloud: return "model.label.route.hyperwhisperCloud".localized
+        case .ownKey: return "model.label.route.ownKey".localized(arguments: vendorName)
+        case .onDevice: return "model.label.route.thisMac".localized
         }
     }
 

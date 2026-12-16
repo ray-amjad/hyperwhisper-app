@@ -879,6 +879,9 @@ Redaguokite tuos režimus, kad pasirinktumėte kitą modelį prieš jį pašalin
 "modes.badge.recommended" = "Rekomenduojama";
 "modes.source.label" = "Šaltinis";
 "modes.source.onDevice" = "Įrenginyje";
+"model.label.route.hyperwhisperCloud" = "per HyperWhisper Cloud";
+"model.label.route.ownKey" = "jūsų %@ raktas";
+"model.label.route.thisMac" = "šiame Mac";
 "modes.source.hyperwhisperCloud" = "HyperWhisper Cloud";
 "modes.source.yourProvider" = "API raktas";
 "modes.field.engine" = "Variklis";

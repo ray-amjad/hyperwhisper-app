@@ -879,6 +879,9 @@ Chỉnh sửa các chế độ đó để chọn mô hình khác trước khi x�
 "modes.badge.recommended" = "Được đề xuất";
 "modes.source.label" = "Nguồn";
 "modes.source.onDevice" = "Trên thiết bị";
+"model.label.route.hyperwhisperCloud" = "qua HyperWhisper Cloud";
+"model.label.route.ownKey" = "key %@ của bạn";
+"model.label.route.thisMac" = "trên máy Mac này";
 "modes.source.hyperwhisperCloud" = "HyperWhisper Cloud";
 "modes.source.yourProvider" = "Khóa API";
 "modes.field.engine" = "Công cụ";

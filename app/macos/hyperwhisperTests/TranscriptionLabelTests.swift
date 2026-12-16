@@ -12,6 +12,23 @@ import Testing
 @testable import HyperWhisper
 
 struct TranscriptionLabelTests {
+    @Test("Route phrases are catalogued in every locale; the company fills the own-key slot")
+    func routePhrasesAreLocalized() throws {
+        let locales = try ProductionSource.localeDirectories()
+        #expect(locales.count == 40)
+        for locale in locales {
+            let lines = try ProductionSource.localizableLines(of: locale)
+            let name = locale.lastPathComponent
+            if let cloud = ProductionSource.onlyLine(forKey: "model.label.route.hyperwhisperCloud", in: lines, locale: locale) {
+                #expect(cloud.contains("HyperWhisper Cloud"), "\(name): \(cloud)")
+            }
+            if let ownKey = ProductionSource.onlyLine(forKey: "model.label.route.ownKey", in: lines, locale: locale) {
+                #expect(ownKey.components(separatedBy: "%@").count == 2, "\(name): \(ownKey)")
+            }
+            _ = ProductionSource.onlyLine(forKey: "model.label.route.thisMac", in: lines, locale: locale)
+        }
+    }
+
     @Test("HyperWhisper Cloud names the tier's model and the catalog vendor")
     func hyperWhisperCloudGrok() {
         let label = TranscriptionLabel.forMode(

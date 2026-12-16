@@ -951,7 +951,7 @@ public partial class MainWindow : Window
                 modeItem.ShortcutKeyDisplayString = MenuItemText.Bound(WindowsTranscriptionLabels.MenuText(modelLabel));
                 modeItem.ShowShortcutKeys = true;
                 modeItem.ToolTipText = MenuItemText.Tooltip(modeName) + "\n"
-                    + modelLabel.Tooltip(HyperWhisper.Views.Controls.TranscriptionLabelView.DeviceNoun);
+                    + WindowsTranscriptionLabels.Tooltip(modelLabel);
             }
 
             modeItem.Click += (s, e) =>

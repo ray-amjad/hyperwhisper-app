@@ -1,4 +1,5 @@
 using HyperWhisper.Data.Entities;
+using HyperWhisper.Localization;
 using HyperWhisper.PortableApplication;
 
 namespace HyperWhisper.Models;
@@ -37,15 +38,25 @@ public static class WindowsTranscriptionLabels
     /// <summary>Stamps a label taken by <see cref="CaptureForHistory"/> on a history row.</summary>
     public static void Stamp(Transcript transcript, TranscriptionLabel? label) => TranscriptionLabels.Stamp(transcript, label);
 
-    /// <summary>The tray menu's right-hand text: "Grok Voice Transcribe 2 · Cloud".</summary>
-    public static string MenuText(TranscriptionLabel label)
+    /// <summary>
+    /// The hover text in the UI language: "Grok Voice Transcribe 2 · SpaceXAI · via HyperWhisper
+    /// Cloud". Company and model names stay as the catalog spells them.
+    /// </summary>
+    public static string Tooltip(TranscriptionLabel label) =>
+        label.Tooltip(TranscriptionRoutePhrases.ThisPcKey, key => Loc.S(key));
+
+    /// <summary>
+    /// The tray menu's right-hand text: "Grok Voice Transcribe 2 · HyperWhisper Cloud". The route
+    /// word is the mode editor's own Source label for that route (HyperWhisper Cloud / API key /
+    /// On-device), so it is translated wherever the editor is.
+    /// </summary>
+    public static string MenuText(TranscriptionLabel label) => $"{label.ModelName} · {RouteWord(label.Route)}";
+
+    /// <summary>The mode editor's Source label for a route, in the UI language.</summary>
+    public static string RouteWord(TranscriptionRoute route) => Loc.S(route switch
     {
-        var route = label.Route switch
-        {
-            TranscriptionRoute.HyperWhisperCloud => "Cloud",
-            TranscriptionRoute.OwnKey => "Own key",
-            _ => "On-device",
-        };
-        return $"{label.ModelName} · {route}";
-    }
+        TranscriptionRoute.HyperWhisperCloud => "mode.editor.source.hyperwhisperCloud",
+        TranscriptionRoute.OwnKey => "mode.editor.source.yourProvider",
+        _ => "mode.editor.source.onDevice",
+    });
 }

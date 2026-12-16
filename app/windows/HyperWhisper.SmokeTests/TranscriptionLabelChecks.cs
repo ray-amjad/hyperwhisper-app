@@ -25,7 +25,7 @@ internal static class TranscriptionLabelChecks
             Assert(label!.Route == TranscriptionRoute.HyperWhisperCloud, $"route {label.Route}");
             Assert(label.ModelName == "Grok Voice Transcribe 2", $"model {label.ModelName}");
             Assert(label.VendorName == "SpaceXAI", $"vendor {label.VendorName}");
-            Assert(label.Tooltip("this PC") == "Grok Voice Transcribe 2 · SpaceXAI · via HyperWhisper Cloud", label.Tooltip("this PC"));
+            Assert(label.Tooltip(TranscriptionRoutePhrases.ThisPcKey) == "Grok Voice Transcribe 2 · SpaceXAI · via HyperWhisper Cloud", label.Tooltip(TranscriptionRoutePhrases.ThisPcKey));
             Assert(label.LogoAssetName == "providerGrok", $"logo {label.LogoAssetName}");
         });
 
@@ -35,7 +35,7 @@ internal static class TranscriptionLabelChecks
             var label = WindowsTranscriptionLabels.ForMode(mode)!;
             Assert(label.Route == TranscriptionRoute.OwnKey, $"route {label.Route}");
             Assert(label.VendorName == "SpaceXAI", $"vendor {label.VendorName}");
-            Assert(label.Tooltip("this PC").EndsWith("· your SpaceXAI key", StringComparison.Ordinal), label.Tooltip("this PC"));
+            Assert(label.Tooltip(TranscriptionRoutePhrases.ThisPcKey).EndsWith("· your SpaceXAI key", StringComparison.Ordinal), label.Tooltip(TranscriptionRoutePhrases.ThisPcKey));
         });
 
         run("model label: an on-device Parakeet mode is NVIDIA, on this PC, with Windows' model name", () =>
@@ -46,7 +46,7 @@ internal static class TranscriptionLabelChecks
             Assert(label.Route == TranscriptionRoute.OnDevice, $"route {label.Route}");
             Assert(label.VendorName == "NVIDIA", $"vendor {label.VendorName}");
             Assert(label.ModelName == parakeet.DisplayName, $"model {label.ModelName}");
-            Assert(label.Tooltip("this PC").EndsWith("· on this PC", StringComparison.Ordinal), label.Tooltip("this PC"));
+            Assert(label.Tooltip(TranscriptionRoutePhrases.ThisPcKey).EndsWith("· on this PC", StringComparison.Ordinal), label.Tooltip(TranscriptionRoutePhrases.ThisPcKey));
         });
 
         run("model label: a new history row stamps the model and reads it back; a legacy row draws none", () =>

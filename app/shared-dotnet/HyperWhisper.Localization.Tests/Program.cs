@@ -185,7 +185,9 @@ static void AllCatalogsLoad()
     // `.importFailed` and `.exportFailed` (Windows and Linux).
     // 877 -> 878 (#2409 review): `vocabulary.transfer.saveFailed` tells a database failure
     // apart from an unreadable file.
-    Equal(878,PortableLocalizer.BaseKeyCount, "base key count");
+    // 878 -> 882 (#3198): `model.label.route.hyperwhisperCloud`, `.ownKey`, `.thisPc` and
+    // `.thisComputer` are new (the model label's hover text, Windows and Linux).
+    Equal(882,PortableLocalizer.BaseKeyCount, "base key count");
     var english = new PortableLocalizer(CultureInfo.InvariantCulture);
     var key = english.Key("home.welcome.title");
     NotBlank(english.Get(key), "base value");

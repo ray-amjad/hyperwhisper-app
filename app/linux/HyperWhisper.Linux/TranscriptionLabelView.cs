@@ -23,7 +23,8 @@ namespace HyperWhisper.Linux;
 /// </summary>
 public sealed class TranscriptionLabelView : StackPanel
 {
-    public const string DeviceNoun = "this computer";
+    /// <summary>Linux's catalog key for the machine in the on-device hover text ("on this computer").</summary>
+    public const string OnDeviceKey = TranscriptionRoutePhrases.ThisComputerKey;
 
     public static readonly StyledProperty<TranscriptionLabel?> LabelProperty =
         AvaloniaProperty.Register<TranscriptionLabelView, TranscriptionLabel?>(nameof(Label));
@@ -191,7 +192,7 @@ public sealed class TranscriptionLabelView : StackPanel
                 ? Resource(label.IsOnDevice ? "HwSuccessBrush" : "HwAccentBrush")
                 : Resource("HwTextSecondaryBrush"),
         });
-        ToolTip.SetTip(this, label.Tooltip(DeviceNoun));
+        ToolTip.SetTip(this, TranscriptionLabelText.Tooltip(label));
     }
 
     private IBrush? Resource(string key) =>
@@ -202,16 +203,33 @@ public sealed class TranscriptionLabelView : StackPanel
 
 /// <summary>
 /// The text form of a <see cref="TranscriptionLabel"/> for places that can only draw a string (the
-/// tray's StatusNotifierItem menu): "Grok Voice Transcribe 2 (HyperWhisper Cloud)".
+/// tray's StatusNotifierItem menu): "Grok Voice Transcribe 2 (HyperWhisper Cloud)", and the hover
+/// text, both in the UI language. Company and model names stay as the catalog spells them.
 /// </summary>
 public static class TranscriptionLabelText
 {
-    public static string RouteWord(TranscriptionRoute route) => route switch
+    /// <summary>A key from the app's catalog, or null before the app has one (English then).</summary>
+    private static string? Text(string key) => (Application.Current as App)?.Localization[key];
+
+    /// <summary>"Grok Voice Transcribe 2 · SpaceXAI · via HyperWhisper Cloud".</summary>
+    public static string Tooltip(TranscriptionLabel label) =>
+        label.Tooltip(TranscriptionLabelView.OnDeviceKey, Text);
+
+    /// <summary>
+    /// The route word: the mode editor's own Source label for that route (HyperWhisper Cloud /
+    /// API key / On-device), so the tray says it in the language the editor does.
+    /// </summary>
+    public static string RouteWord(TranscriptionRoute route)
     {
-        TranscriptionRoute.HyperWhisperCloud => "HyperWhisper Cloud",
-        TranscriptionRoute.OwnKey => "own key",
-        _ => "on device",
-    };
+        var (key, english) = route switch
+        {
+            TranscriptionRoute.HyperWhisperCloud => ("mode.editor.source.hyperwhisperCloud", "HyperWhisper Cloud"),
+            TranscriptionRoute.OwnKey => ("mode.editor.source.yourProvider", "API key"),
+            _ => ("mode.editor.source.onDevice", "On-device"),
+        };
+        var value = Text(key);
+        return string.IsNullOrWhiteSpace(value) || value == key ? english : value;
+    }
 
     /// <summary>"Default — Grok Voice Transcribe 2 (HyperWhisper Cloud)". The mode name is cut
     /// first so the model survives the tray's 60-character label cap.</summary>

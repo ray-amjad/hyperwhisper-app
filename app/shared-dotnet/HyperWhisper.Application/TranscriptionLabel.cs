@@ -96,18 +96,62 @@ public sealed record TranscriptionLabel(
     public string RouteStorageValue => TranscriptionLabels.RouteToStorage(Route);
 
     /// <summary>
-    /// "via HyperWhisper Cloud", "your SpaceXAI key" or "on this PC". <paramref name="deviceNoun"/>
-    /// is the head's own word for the machine ("this PC" on Windows, "this computer" on Linux).
+    /// "via HyperWhisper Cloud", "your SpaceXAI key" or "on this PC", in the UI language.
+    /// <paramref name="onDeviceKey"/> is the head's own catalog key for the machine
+    /// (<see cref="TranscriptionRoutePhrases.ThisPcKey"/> on Windows,
+    /// <see cref="TranscriptionRoutePhrases.ThisComputerKey"/> on Linux). <paramref name="text"/>
+    /// reads a key from the head's catalog (Windows <c>Loc.S</c>, the Linux bridge); null, or a
+    /// miss, reads the English.
     /// </summary>
-    public string RoutePhrase(string deviceNoun) => Route switch
+    public string RoutePhrase(string onDeviceKey, Func<string, string?>? text = null) => Route switch
     {
-        TranscriptionRoute.HyperWhisperCloud => "via HyperWhisper Cloud",
-        TranscriptionRoute.OwnKey => $"your {VendorName} key",
-        _ => $"on {deviceNoun}",
+        TranscriptionRoute.HyperWhisperCloud => TranscriptionRoutePhrases.Text(TranscriptionRoutePhrases.HyperWhisperCloudKey, text),
+        TranscriptionRoute.OwnKey => TranscriptionRoutePhrases.Format(TranscriptionRoutePhrases.OwnKeyKey, text, VendorName),
+        _ => TranscriptionRoutePhrases.Text(onDeviceKey, text),
     };
 
     /// <summary>The hover text: "Grok Voice Transcribe 2 · SpaceXAI · via HyperWhisper Cloud".</summary>
-    public string Tooltip(string deviceNoun) => $"{ModelName} · {VendorName} · {RoutePhrase(deviceNoun)}";
+    public string Tooltip(string onDeviceKey, Func<string, string?>? text = null) =>
+        $"{ModelName} · {VendorName} · {RoutePhrase(onDeviceKey, text)}";
+}
+
+/// <summary>
+/// The catalog keys of the route phrase in a model label's hover text (Strings.resx, shared by
+/// Windows and Linux). Company and model names are never translated: the vendor goes into
+/// <see cref="OwnKeyKey"/>'s <c>{0}</c>.
+/// </summary>
+public static class TranscriptionRoutePhrases
+{
+    public const string HyperWhisperCloudKey = "model.label.route.hyperwhisperCloud";
+    public const string OwnKeyKey = "model.label.route.ownKey";
+    public const string ThisPcKey = "model.label.route.thisPc";
+    public const string ThisComputerKey = "model.label.route.thisComputer";
+
+    // The base catalog's English, for a caller with no catalog (tests, a view built before the
+    // app's localizer). Strings.resx stays the source the translations follow.
+    private static readonly Dictionary<string, string> English = new(StringComparer.Ordinal)
+    {
+        [HyperWhisperCloudKey] = "via HyperWhisper Cloud",
+        [OwnKeyKey] = "your {0} key",
+        [ThisPcKey] = "on this PC",
+        [ThisComputerKey] = "on this computer",
+    };
+
+    public static string Text(string key, Func<string, string?>? text)
+    {
+        var value = text?.Invoke(key);
+        // A catalog that does not know the key hands the key back (Linux) or an empty string.
+        if (string.IsNullOrWhiteSpace(value) || string.Equals(value, key, StringComparison.Ordinal))
+            value = English.TryGetValue(key, out var english) ? english : key;
+        return value;
+    }
+
+    public static string Format(string key, Func<string, string?>? text, string argument)
+    {
+        var format = Text(key, text);
+        try { return string.Format(System.Globalization.CultureInfo.CurrentCulture, format, argument); }
+        catch (FormatException) { return string.Format(System.Globalization.CultureInfo.InvariantCulture, English[key], argument); }
+    }
 }
 
 /// <summary>Builds a <see cref="TranscriptionLabel"/> from a mode or from a saved history row.</summary>

@@ -880,6 +880,9 @@
 "modes.badge.recommended" = "おすすめ";
 "modes.source.label" = "ソース";
 "modes.source.onDevice" = "オンデバイス";
+"model.label.route.hyperwhisperCloud" = "HyperWhisper Cloud 経由";
+"model.label.route.ownKey" = "自分の %@ キー";
+"model.label.route.thisMac" = "このMac上";
 "modes.source.hyperwhisperCloud" = "HyperWhisper Cloud";
 "modes.source.yourProvider" = "APIキー";
 "modes.field.engine" = "エンジン";
