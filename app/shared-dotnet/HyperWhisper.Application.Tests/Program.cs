@@ -36,6 +36,7 @@ try
     MicSilenceWatcherTests.Run();
     SmallPolicyVectorTests.Run();
     await TranscriptionLabelTests.RunAsync(path => new ApplicationDb(new TestPaths(path)), Path.Combine(root, "transcription-label"));
+    ModelRatingsTests.Run();
     await RunHistoryRetryTestsAsync(root);
     await RunParakeetRetryConversionTestsAsync(root);
     await RunHistoryExperienceTestsAsync(root);
