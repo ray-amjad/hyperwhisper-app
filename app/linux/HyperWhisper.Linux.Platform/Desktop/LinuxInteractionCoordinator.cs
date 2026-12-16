@@ -475,6 +475,8 @@ public sealed class LinuxInteractionCoordinator : IDisposable
             return;
         }
         if (_recording.HasOpenSession) return;
+        // On Wayland this returns at once: the AT-SPI walk that records the focused field runs in the
+        // background and the paste awaits it, so it no longer delays the recording start.
         _textInjection.CaptureTarget();
         _textInjection.StartSession();
         try

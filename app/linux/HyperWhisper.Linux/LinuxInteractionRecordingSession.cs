@@ -1,6 +1,7 @@
 using HyperWhisper.Data.Entities;
 using HyperWhisper.Linux.Platform.Audio;
 using HyperWhisper.Linux.Platform.Desktop;
+using HyperWhisper.Linux.Platform.Injection;
 using HyperWhisper.LiveStreaming;
 using HyperWhisper.Platform.Abstractions;
 using HyperWhisper.Platform.Abstractions.Audio;
@@ -738,13 +739,22 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
 
     private Task ReportInjectionAsync(TextInjectionOutcome outcome) => ReportAsync(
         DiagnosticComponent.Clipboard,
+        MapInjectionDiagnostic(outcome,
+            _services.TextInjection is LinuxTextInjectionService { PastedWithoutFocusCheck: true }));
+
+    /// <summary>
+    /// A Wayland paste made with no AT-SPI focus check (the user's opt-in) logs Clipboard/Unverified,
+    /// not Clipboard/Succeeded, so support can tell it from a paste into a verified target.
+    /// </summary>
+    internal static DiagnosticOutcome MapInjectionDiagnostic(TextInjectionOutcome outcome, bool pastedWithoutFocusCheck) =>
         outcome switch
         {
+            TextInjectionOutcome.Pasted when pastedWithoutFocusCheck => DiagnosticOutcome.Unverified,
             TextInjectionOutcome.Pasted => DiagnosticOutcome.Succeeded,
             TextInjectionOutcome.CopiedToClipboard => DiagnosticOutcome.Degraded,
             TextInjectionOutcome.SecureFieldSkipped => DiagnosticOutcome.Unavailable,
             _ => DiagnosticOutcome.Failed,
-        });
+        };
 
     private TranscriptionWorkflowRequest BuildRequest() =>
         _viewModel.CreateTranscriptionRequest(_mode, _context, _cursorContext);
