@@ -137,6 +137,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("uinput out-of-session paste destroys the device only after the release delay", UInputPasteBackendTests.OutOfSessionDestroyIsDeferred),
     ("uinput session reuses one device and releases it after the session", UInputPasteBackendTests.SessionReusesOneDeviceAndReleasesIt),
     ("uinput next session keeps the device a released session left", UInputPasteBackendTests.NextSessionKeepsTheDeviceOfAReleasedOne),
+    ("uinput session ending during the settle wait still destroys only after the release delay", UInputPasteBackendTests.SessionEndDuringSettleStillDefersTheDestroy),
     ("uinput dispose destroys the device and refuses later work", UInputPasteBackendTests.DisposeDestroysTheDevice),
     ("uinput release before the warm runs creates no device", UInputPasteBackendTests.ReleaseBeforeTheWarmRunsCreatesNothing),
     ("uinput writes the key-ups after a failed write", UInputPasteBackendTests.KeyUpsWrittenAfterAFailedWrite),

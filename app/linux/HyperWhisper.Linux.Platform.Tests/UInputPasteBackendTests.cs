@@ -52,7 +52,7 @@ static class UInputPasteBackendTests
         Assert.True(h.Backend.HasDevice, "The device must outlive the write.");
         Assert.Equal(1, h.Scheduled.Count);
         Assert.Equal(UInputPasteBackend.ReleaseDelay, h.Scheduled[0].Delay);
-        h.RunScheduled();
+        h.RunDue();
         Assert.Equal(1, h.Factory.Destroyed);
         Assert.True(!h.Backend.HasDevice);
         Assert.Equal("destroy1", h.Factory.Log[^1]);
@@ -74,7 +74,7 @@ static class UInputPasteBackendTests
         h.Backend.Release();
         Assert.Equal(0, h.Factory.Destroyed);
         Assert.Equal(UInputPasteBackend.ReleaseDelay, h.Scheduled[0].Delay);
-        h.RunScheduled();
+        h.RunDue();
         Assert.Equal(1, h.Factory.Destroyed);
         return Task.CompletedTask;
     }
@@ -91,6 +91,31 @@ static class UInputPasteBackendTests
         Assert.Equal(1, h.Factory.Created);
         Assert.Equal(0, h.Factory.Destroyed);
         Assert.True(h.Backend.HasDevice);
+        return Task.CompletedTask;
+    }
+
+    public static Task SessionEndDuringSettleStillDefersTheDestroy()
+    {
+        // The session ends while a paste waits out the settle time. The release timer comes due
+        // during that wait and takes the device gate right after the last write (run here from the
+        // write itself, the earliest it could). It must not destroy the device then.
+        var h = new UInputHarness();
+        h.Backend.Prepare();
+        h.RunBackground();
+        h.OnSleep = d => { if (d == UInputPasteBackend.SettleTime) h.Backend.Release(); };
+        var lastWriteAt = 0L;
+        var writes = 0;
+        h.Factory.OnWrite = () =>
+        {
+            lastWriteAt = h.Now;
+            if (++writes == 6) h.RunScheduled();
+        };
+        Assert.Success(h.Backend.Paste());
+        Assert.Equal(0, h.Factory.Destroyed);
+        h.RunDue();
+        Assert.Equal(1, h.Factory.Destroyed);
+        Assert.True(h.Factory.DestroyedAt - lastWriteAt >= (long)UInputPasteBackend.ReleaseDelay.TotalMilliseconds,
+            $"Destroyed {h.Factory.DestroyedAt - lastWriteAt} ms after the last write.");
         return Task.CompletedTask;
     }
 
@@ -193,13 +218,19 @@ sealed class UInputHarness
     public long Now = 1_000;
     public List<TimeSpan> Sleeps { get; } = [];
     public List<(TimeSpan Delay, Action Action)> Scheduled { get; } = [];
+    private readonly List<long> _scheduledAt = [];
+    public Action<TimeSpan>? OnSleep { get; set; }
     public List<Action> Background { get; } = [];
     public FakeUInputDeviceFactory Factory { get; } = new();
     public UInputPasteBackend Backend { get; }
 
-    public UInputHarness() => Backend = new UInputPasteBackend(Factory, () => Now,
-        d => { Sleeps.Add(d); Now += (long)d.TotalMilliseconds; },
-        (d, a) => Scheduled.Add((d, a)), a => Background.Add(a));
+    public UInputHarness()
+    {
+        Factory.Clock = () => Now;
+        Backend = new UInputPasteBackend(Factory, () => Now,
+            d => { Sleeps.Add(d); OnSleep?.Invoke(d); Now += (long)d.TotalMilliseconds; },
+            (d, a) => { Scheduled.Add((d, a)); _scheduledAt.Add(Now); }, a => Background.Add(a));
+    }
 
     public void RunBackground()
     {
@@ -209,8 +240,26 @@ sealed class UInputHarness
 
     public void RunScheduled()
     {
-        var work = Scheduled.ToArray(); Scheduled.Clear();
+        var work = Scheduled.ToArray(); Scheduled.Clear(); _scheduledAt.Clear();
         foreach (var (_, action) in work) action();
+    }
+
+    /// <summary>Runs timers (including ones they schedule) in due order, moving the clock to each due time.</summary>
+    public void RunDue()
+    {
+        while (Scheduled.Count > 0)
+        {
+            var next = 0;
+            for (var i = 1; i < Scheduled.Count; i++)
+            {
+                if (_scheduledAt[i] + (long)Scheduled[i].Delay.TotalMilliseconds
+                    < _scheduledAt[next] + (long)Scheduled[next].Delay.TotalMilliseconds) next = i;
+            }
+            Now = Math.Max(Now, _scheduledAt[next] + (long)Scheduled[next].Delay.TotalMilliseconds);
+            var action = Scheduled[next].Action;
+            Scheduled.RemoveAt(next); _scheduledAt.RemoveAt(next);
+            action();
+        }
     }
 }
 
@@ -223,6 +272,9 @@ sealed class FakeUInputDeviceFactory : IUInputDeviceFactory
     public int FailWriteAt { get; set; } = -1;
     public bool FailCreate { get; set; }
     public ManualResetEventSlim? CreateGate { get; set; }
+    public Func<long>? Clock { get; set; }
+    public Action? OnWrite { get; set; }
+    public long DestroyedAt { get; private set; } = -1;
     public bool IsAvailable => true;
 
     public PlatformResult<IUInputDevice> Create()
@@ -246,6 +298,7 @@ sealed class FakeUInputDeviceFactory : IUInputDeviceFactory
                 if (owner._writes++ == owner.FailWriteAt) throw new IOException("simulated");
                 owner.Log.Add($"{type}/{code}/{value}");
             }
+            owner.OnWrite?.Invoke();
         }
 
         public void Dispose()
@@ -253,6 +306,7 @@ sealed class FakeUInputDeviceFactory : IUInputDeviceFactory
             lock (owner.Log)
             {
                 owner.Destroyed++;
+                owner.DestroyedAt = owner.Clock?.Invoke() ?? -1;
                 owner.Log.Add($"destroy{id}");
             }
         }

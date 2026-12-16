@@ -27,7 +27,8 @@ internal interface IUInputDeviceFactory
 /// reader's unread events are lost when the device is destroyed (evdev_read returns -ENODEV).
 /// So the device is never written to right after it is created, nor destroyed right after the
 /// write: <see cref="Prepare"/> creates it at recording start, off the caller's thread, and it
-/// lives until <see cref="Release"/> plus <see cref="ReleaseDelay"/>. A paste waits until the
+/// lives until <see cref="Release"/> plus <see cref="ReleaseDelay"/>, and never less than
+/// <see cref="ReleaseDelay"/> after its last write, whatever order a release and a paste run in. A paste waits until the
 /// device is at least <see cref="SettleTime"/> old (only an un-warmed, on-demand device waits),
 /// and an out-of-session paste destroys its device <see cref="ReleaseDelay"/> after the write.
 ///
@@ -126,7 +127,6 @@ internal sealed class UInputPasteBackend : IUInputPasteBackend
             var remaining = (long)SettleTime.TotalMilliseconds - age;
             if (remaining > 0) _sleep(TimeSpan.FromMilliseconds(remaining));
             result = WriteChordLocked(_device!);
-            _lastWriteAtMs = _clockMs();
             // A failed write may leave the node broken; a fresh device serves the next paste.
             if (result.IsFailure) DestroyLocked(waitForReaders: true);
         }
@@ -175,23 +175,42 @@ internal sealed class UInputPasteBackend : IUInputPasteBackend
             : PlatformResult.Failure("uinput_write_failed", "The virtual keyboard could not send the paste shortcut.");
     }
 
-    private static bool TryWrite(IUInputDevice device, ushort type, ushort code, int value)
+    private bool TryWrite(IUInputDevice device, ushort type, ushort code, int value)
     {
+        // Stamped before the write, so whoever takes the device gate next sees it.
+        _lastWriteAtMs = _clockMs();
         try { device.Write(type, code, value); return true; }
         catch { return false; }
     }
 
-    private void ScheduleDestroy(long generation)
+    /// <summary>
+    /// Destroys the device <paramref name="delay"/> from now, unless the hold or generation
+    /// changed by then. The timer may wait for the device gate while a paste writes (a session
+    /// ending during the settle wait), so it re-checks the last write and, if that was less than
+    /// <see cref="ReleaseDelay"/> ago, reschedules itself for the rest instead of destroying.
+    /// </summary>
+    private void ScheduleDestroy(long generation) => ScheduleDestroy(generation, ReleaseDelay);
+
+    private void ScheduleDestroy(long generation, TimeSpan delay)
     {
         try
         {
-            _schedule(ReleaseDelay, () =>
+            _schedule(delay, () =>
             {
                 try
                 {
                     lock (_deviceGate)
                     {
                         if (_disposed || _held || Interlocked.Read(ref _generation) != generation) return;
+                        if (_device is not null && _lastWriteAtMs != long.MinValue)
+                        {
+                            var remaining = (long)ReleaseDelay.TotalMilliseconds - (_clockMs() - _lastWriteAtMs);
+                            if (remaining > 0)
+                            {
+                                ScheduleDestroy(generation, TimeSpan.FromMilliseconds(remaining));
+                                return;
+                            }
+                        }
                         DestroyLocked(waitForReaders: false);
                     }
                 }
