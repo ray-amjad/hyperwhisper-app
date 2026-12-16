@@ -208,6 +208,73 @@ struct TranscriptionLabelTests {
         #expect(row.modelName == "Grok Voice Transcribe 2")
     }
 
+    @Test("Live streaming names the streaming provider's model, from the values the client was built with")
+    func streamingLabels() throws {
+        // HyperWhisper Cloud live: the tier's streaming model; a tier with no
+        // live route reads as the relay's Deepgram fallback.
+        for tier in [nil, "deepgramNova3", "grokStt"] as [String?] {
+            let cloud = try #require(TranscriptionLabel.forStreaming(provider: .hyperwhisperCloud, model: "nova-3-general", cloudTier: tier))
+            #expect(cloud.route == .hyperwhisperCloud)
+            #expect(cloud.vendorKey == "deepgram")
+            #expect(cloud.modelId == "nova-3-general")
+            #expect(cloud.modelName == "Nova 3 General")
+        }
+        let gemini = try #require(TranscriptionLabel.forStreaming(provider: .hyperwhisperCloud, model: nil, cloudTier: "geminiTranscribe"))
+        #expect(gemini.modelId == "gemini-3.5-transcribe-live")
+
+        // SpaceXAI's socket pins the grokStt default; the Deepgram model box
+        // it is also handed is not its model.
+        let grok = try #require(TranscriptionLabel.forStreaming(provider: .xai, model: "nova-3-general", cloudTier: nil))
+        #expect(grok.route == .ownKey)
+        #expect(grok.vendorName == "SpaceXAI")
+        #expect(grok.modelName == "Grok Voice Transcribe 2")
+
+        let deepgram = try #require(TranscriptionLabel.forStreaming(provider: .deepgram, model: "nova-3-medical", cloudTier: nil))
+        #expect(deepgram.route == .ownKey)
+        #expect(deepgram.modelName == "Nova 3 Medical")
+
+        // ElevenLabs' live model has no catalog row: the company, never the batch Scribe v2.
+        let eleven = try #require(TranscriptionLabel.forStreaming(provider: .elevenLabs, model: nil, cloudTier: nil))
+        #expect(eleven.vendorName == "ElevenLabs")
+        #expect(eleven.modelName == "ElevenLabs")
+        #expect(eleven.modelId == "")
+
+        let parakeet = try #require(TranscriptionLabel.forStreaming(
+            provider: .parakeetLocal, model: "parakeet-tdt-0.6b-v2", cloudTier: nil, localDisplayName: "Parakeet V2 (English)"
+        ))
+        #expect(parakeet.route == .onDevice)
+        #expect(parakeet.vendorName == "NVIDIA")
+        #expect(parakeet.modelName == "Parakeet V2 (English)")
+    }
+
+    /// The streaming save passes the label captured at stream start; the row's
+    /// mode (here on-device) did not run and must not label it.
+    @MainActor
+    @Test("A live-streaming save stamps the streaming model, not the mode's")
+    func streamingSaveStampsTheStreamingModel() async throws {
+        let persistence = PersistenceController(inMemory: true)
+        _ = try makeMode("Label Streaming Mode", model: "parakeet-tdt-0.6b-v2", in: persistence)
+        let created = await persistence.createProcessingTranscriptInBackground(
+            duration: 0, mode: "Label Streaming Mode", audioFilePath: nil, trimmedAudioPath: nil
+        )
+        let id = try #require(created)
+        let label = TranscriptionLabel.forStreaming(provider: .xai, model: nil, cloudTier: nil)
+
+        let saved = await persistence.updateTranscriptWithTranscriptionInBackground(
+            transcriptID: id,
+            transcribedText: "streamed words",
+            transcriptionProvider: "SpaceXAI (Streaming)",
+            modeLabel: label,
+            stampsModeLabel: label != nil
+        )
+        #expect(saved)
+
+        let row = try await stampedRow(id, in: persistence)
+        #expect(row.route == "ownKey")
+        #expect(row.vendor == "xai")
+        #expect(row.modelName == "Grok Voice Transcribe 2")
+    }
+
     /// No mode on the result: the writer finds the row's mode by its stored name.
     @MainActor
     @Test("Without the mode, the save finds it by the row's mode name")

@@ -140,6 +140,16 @@ public static partial class SharedCoreBridge
             .Where(group => group.Models.Count > 0)
             .ToArray();
 
+    /// <summary>
+    /// The model a catalog entry serves LIVE: its <c>streaming: true</c> row (the default one
+    /// first), or null when the entry lists none.
+    /// </summary>
+    public static string? CloudSttLiveModel(string entryId)
+    {
+        var live = HyperwhisperCoreMethods.CloudSttModels(entryId).Where(model => model.@streaming == true).ToArray();
+        return (live.FirstOrDefault(model => model.@isDefault == true) ?? live.FirstOrDefault())?.@id;
+    }
+
     public static string? CloudSttDefaultModel(string tierId) =>
         HyperwhisperCoreMethods.CloudSttDefaultModelId(tierId);
 

@@ -35,6 +35,31 @@ public static class WindowsTranscriptionLabels
         }
     }
 
+    /// <summary>
+    /// The label for a live-streaming session, read from the Streaming settings the session
+    /// factory has just built its config from (provider, Deepgram model, HyperWhisper Cloud live
+    /// tier), so the History row names what was streamed to, not the mode. Never throws (null).
+    /// </summary>
+    public static TranscriptionLabel? CaptureForStreaming(HyperWhisper.Services.SettingsService settings)
+    {
+        try
+        {
+            var provider = StreamingTranscriptionProviderExtensions.FromStorageValue(settings.StreamingProvider);
+            return ForStreaming(provider,
+                HyperWhisper.Services.Streaming.StreamingTranscriptionSessionFactory.ModelFor(provider, settings),
+                settings.StreamingCloudTier);
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The label for a live-streaming provider, model and HyperWhisper Cloud live tier.</summary>
+    public static TranscriptionLabel? ForStreaming(StreamingTranscriptionProvider provider, string? model, string? cloudTier) =>
+        TranscriptionLabels.ForStreaming(
+            HyperWhisper.Services.Streaming.LiveProtocolStreamingStrategy.CoreProvider(provider), model, cloudTier);
+
     /// <summary>Stamps a label taken by <see cref="CaptureForHistory"/> on a history row.</summary>
     public static void Stamp(Transcript transcript, TranscriptionLabel? label) => TranscriptionLabels.Stamp(transcript, label);
 

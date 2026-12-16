@@ -25,6 +25,11 @@ public partial class MainViewModel : ViewModelBase
     // as _activeRecordingMode does for batch dictation (#2241).
     private Mode? _streamingMode;
 
+    // The streaming model the session started with, read from the same Streaming settings
+    // the session factory built its config from. The History row is stamped with it, not
+    // with the mode (live streaming does not run the mode's model).
+    private PortableApplication.TranscriptionLabel? _streamingModelLabel;
+
     private bool IsStreamingActive() => _isStreamingSession || _isStreamingStarting || _isStoppingStreaming;
 
     private bool IsActiveStreamingGeneration(int generation) =>
@@ -95,6 +100,7 @@ public partial class MainViewModel : ViewModelBase
         _streamingLastPasteResult = SmartPasteResult.Failed;
         _streamingPendingFinalFallbackText = string.Empty;
         _streamingMode = SelectedMode;
+        _streamingModelLabel = WindowsTranscriptionLabels.CaptureForStreaming(SettingsService.Instance);
 
         _streamingClient = clientResult.Value!;
         _streamingClient.ErrorReceived += OnStreamingErrorReceived;
@@ -242,6 +248,7 @@ public partial class MainViewModel : ViewModelBase
         ShowTranscribingRequested?.Invoke(this, EventArgs.Empty);
 
         Transcript? transcript = null;
+        var streamingModelLabel = _streamingModelLabel;
         // Set once the success/copied hide is scheduled; the finally then leaves
         // the overlay up for it instead of hiding at once (#983).
         var overlayHideDeferred = false;
@@ -284,8 +291,6 @@ public partial class MainViewModel : ViewModelBase
             transcript.TranscribedText = finalText;
             transcript.Status = TranscriptStatus.Completed;
             transcript.TranscriptionProvider = GetStreamingProviderDisplayName();
-            // Not stamped: live streaming runs the streaming settings' model, not the mode's
-            // (macOS and Linux leave streaming rows unstamped too), so the row keeps its provider label.
 
             if (!string.IsNullOrWhiteSpace(_streamingFailureMessage) && !_streamingDurationLimitReached)
             {
@@ -301,6 +306,10 @@ public partial class MainViewModel : ViewModelBase
             }
 
             // No local usage recording — local transcription is unlimited (open source).
+
+            // The streaming model, captured as the session started (a failed row above keeps
+            // its provider label, as a failed batch row does).
+            WindowsTranscriptionLabels.Stamp(transcript, streamingModelLabel);
 
             // #1495: the streaming chord that stopped this session can still be
             // down. Wait for its Shift/Alt/Win keys to come up (awaited, bounded)
@@ -741,6 +750,7 @@ public partial class MainViewModel : ViewModelBase
         _streamingFailureMessage = null;
         _streamingTargetLost = false;
         _streamingMode = null;
+        _streamingModelLabel = null;
 
         if (_streamingAudioCapture != null)
         {

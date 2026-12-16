@@ -171,6 +171,7 @@ extension RecordingTranscriptionFlow {
 
         await classifyStreamingDeliveryMode(provider: provider)
 
+        streamingModelLabel = nil
         guard let client = await makeStreamingClient(
             for: selectedStreamingProvider,
             model: model,
@@ -360,6 +361,9 @@ extension RecordingTranscriptionFlow {
         // their own dedicated clients.
         let service: any StreamingClientProtocol
         var apiKey: String?
+        // The live tier the HyperWhisper Cloud strategy is built with, for the
+        // History label below. Nil for every other provider.
+        var cloudTierSent: String?
 
         switch selectedStreamingProvider {
         case .deepgram:
@@ -493,15 +497,29 @@ extension RecordingTranscriptionFlow {
             // points at staging under `#if DEBUG`; leaving it nil takes the
             // core's production default and bills a developer's key against
             // production. The core does the https→wss / http→ws substitution.
+            let cloudTier = settingsManager?.streamingCloudTier
+                ?? StreamingCloudTier.defaultCloudTier
+            cloudTierSent = cloudTier
             service = StreamingTranscriptionClient(
                 strategy: RustLiveStreamingStrategy(
                     provider: selectedStreamingProvider,
                     baseURL: NetworkConfig.hyperwhisperCloudURL,
-                    cloudTier: settingsManager?.streamingCloudTier
-                        ?? StreamingCloudTier.defaultCloudTier),
+                    cloudTier: cloudTier),
                 streamingProvider: selectedStreamingProvider
             )
         }
+
+        // The History label, from the values the client was just built with
+        // (Nemotron: the variant the fallback actually loaded).
+        let labelModel = selectedStreamingProvider == .nemotronLocal
+            ? (pendingNemotronVariantPreferenceUpdate ?? model)
+            : model
+        streamingModelLabel = TranscriptionLabel.forStreaming(
+            provider: selectedStreamingProvider,
+            model: labelModel,
+            cloudTier: cloudTierSent,
+            localDisplayName: labelModel.flatMap { transcriptionPipeline?.localModelDisplayName(for: $0) }
+        )
 
         return (service, apiKey)
     }
@@ -1062,6 +1080,9 @@ extension RecordingTranscriptionFlow {
             return
         }
 
+        // Taken before the first await: a new session could replace it.
+        let modelLabel = streamingModelLabel
+
         // Stop the streaming session
         await service.stopSession()
         await Task.yield()
@@ -1128,7 +1149,10 @@ extension RecordingTranscriptionFlow {
                     postProcessedText: nil, // No post-processing for streaming yet
                     transcriptionProvider: providerLabel,
                     postProcessingProvider: nil,
-                    stampsModeLabel: false
+                    // The streaming model the session started with; the mode's
+                    // model did not run. No label (catalog miss) stamps nothing.
+                    modeLabel: modelLabel,
+                    stampsModeLabel: modelLabel != nil
                 )
                 AppLogger.audio.info("💾 Saved streaming transcript: \(commitText.count, privacy: .public) chars")
             } else {
