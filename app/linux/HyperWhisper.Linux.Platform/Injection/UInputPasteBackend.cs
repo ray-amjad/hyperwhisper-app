@@ -4,7 +4,226 @@ using HyperWhisper.Platform.Abstractions;
 
 namespace HyperWhisper.Linux.Platform.Injection;
 
+/// <summary>One created uinput virtual keyboard. Dispose destroys it (UI_DEV_DESTROY) and closes the node.</summary>
+internal interface IUInputDevice : IDisposable
+{
+    /// <summary>Writes one input_event. Throws IOException (or similar) when the write fails.</summary>
+    void Write(ushort type, ushort code, int value);
+}
+
+internal interface IUInputDeviceFactory
+{
+    bool IsAvailable { get; }
+    /// <summary>Configures and creates a virtual keyboard; a failure result when /dev/uinput refuses.</summary>
+    PlatformResult<IUInputDevice> Create();
+}
+
+/// <summary>
+/// Pastes with a synthetic Ctrl+V through a uinput virtual keyboard.
+///
+/// A new uinput device is only usable once udev has processed it and the compositor (libinput
+/// in cosmic-comp, Mutter, KWin, or Xorg's input driver) has opened its /dev/input/event* node.
+/// The kernel delivers an event only to readers that have the node open at the time, and a
+/// reader's unread events are lost when the device is destroyed (evdev_read returns -ENODEV).
+/// So the device is never written to right after it is created, nor destroyed right after the
+/// write: <see cref="Prepare"/> creates it at recording start, off the caller's thread, and it
+/// lives until <see cref="Release"/> plus <see cref="ReleaseDelay"/>. A paste waits until the
+/// device is at least <see cref="SettleTime"/> old (only an un-warmed, on-demand device waits),
+/// and an out-of-session paste destroys its device <see cref="ReleaseDelay"/> after the write.
+///
+/// The device registers only KEY_LEFTCTRL and KEY_V. udev tags it ID_INPUT_KEY (not
+/// ID_INPUT_KEYBOARD, which needs all of keys 1..31), and libinput maps ID_INPUT_KEY to its
+/// keyboard capability, so compositors attach it as a keyboard; a full keyboard range would also
+/// match the hyperwhisper-input keyboard udev rule and count as a physical keyboard.
+/// </summary>
 internal sealed class UInputPasteBackend : IUInputPasteBackend
+{
+    internal static readonly TimeSpan SettleTime = TimeSpan.FromMilliseconds(300);
+    internal static readonly TimeSpan ReleaseDelay = TimeSpan.FromMilliseconds(200);
+    internal static readonly TimeSpan KeyGap = TimeSpan.FromMilliseconds(10);
+
+    internal const ushort EventSync = 0;
+    internal const ushort EventKey = 1;
+    internal const ushort KeyLeftControl = 29;
+    internal const ushort KeyV = 47;
+
+    private readonly IUInputDeviceFactory _factory;
+    private readonly Func<long> _clockMs;
+    private readonly Action<TimeSpan> _sleep;
+    private readonly Action<TimeSpan, Action> _schedule;
+    private readonly Action<Action> _runInBackground;
+    // Serializes device creation, writes and destruction. Prepare and Release never take it on
+    // the caller's thread.
+    private readonly object _deviceGate = new();
+    private IUInputDevice? _device;
+    private long _createdAtMs;
+    private long _lastWriteAtMs;
+    private bool _disposed;
+    // A dictation session holds the device (Prepare to Release). Bumped by Prepare, Release and
+    // an out-of-session paste, so a deferred destroy that is no longer current does nothing.
+    private volatile bool _held;
+    private long _generation;
+
+    public UInputPasteBackend() : this(new NativeUInputDeviceFactory(), static () => Environment.TickCount64,
+        Thread.Sleep, ScheduleOnTimer, static action => ThreadPool.QueueUserWorkItem(_ => action()))
+    {
+    }
+
+    internal UInputPasteBackend(IUInputDeviceFactory factory, Func<long> clockMs, Action<TimeSpan> sleep,
+        Action<TimeSpan, Action> schedule, Action<Action> runInBackground)
+    {
+        _factory = factory ?? throw new ArgumentNullException(nameof(factory));
+        _clockMs = clockMs ?? throw new ArgumentNullException(nameof(clockMs));
+        _sleep = sleep ?? throw new ArgumentNullException(nameof(sleep));
+        _schedule = schedule ?? throw new ArgumentNullException(nameof(schedule));
+        _runInBackground = runInBackground ?? throw new ArgumentNullException(nameof(runInBackground));
+    }
+
+    public bool IsAvailable => _factory.IsAvailable;
+
+    /// <summary>Test seam: whether a virtual keyboard currently exists.</summary>
+    internal bool HasDevice { get { lock (_deviceGate) return _device is not null; } }
+
+    /// <summary>
+    /// Starts creating the virtual keyboard for a dictation session and keeps it until
+    /// <see cref="Release"/>. Returns at once: the creation runs on the thread pool.
+    /// </summary>
+    public void Prepare()
+    {
+        if (Volatile.Read(ref _disposed)) return;
+        _held = true;
+        Interlocked.Increment(ref _generation);
+        _runInBackground(() =>
+        {
+            try
+            {
+                lock (_deviceGate)
+                {
+                    if (!_disposed && _held) EnsureDeviceLocked();
+                }
+            }
+            catch { }
+        });
+    }
+
+    /// <summary>Ends the session hold; the device is destroyed after <see cref="ReleaseDelay"/>.</summary>
+    public void Release()
+    {
+        if (Volatile.Read(ref _disposed)) return;
+        _held = false;
+        ScheduleDestroy(Interlocked.Increment(ref _generation));
+    }
+
+    public PlatformResult Paste()
+    {
+        PlatformResult result;
+        lock (_deviceGate)
+        {
+            if (_disposed) return PlatformResult.Failure("uinput_disposed", "The virtual keyboard is disposed.");
+            var created = EnsureDeviceLocked();
+            if (created.IsFailure) return created;
+            var age = _clockMs() - _createdAtMs;
+            var remaining = (long)SettleTime.TotalMilliseconds - age;
+            if (remaining > 0) _sleep(TimeSpan.FromMilliseconds(remaining));
+            result = WriteChordLocked(_device!);
+            _lastWriteAtMs = _clockMs();
+            // A failed write may leave the node broken; a fresh device serves the next paste.
+            if (result.IsFailure) DestroyLocked(waitForReaders: true);
+        }
+        if (result.IsSuccess && !_held) ScheduleDestroy(Interlocked.Increment(ref _generation));
+        return result;
+    }
+
+    public void Dispose()
+    {
+        lock (_deviceGate)
+        {
+            if (_disposed) return;
+            _disposed = true;
+            DestroyLocked(waitForReaders: true);
+        }
+    }
+
+    private PlatformResult EnsureDeviceLocked()
+    {
+        if (_device is not null) return PlatformResult.Success();
+        PlatformResult<IUInputDevice> created;
+        try { created = _factory.Create(); }
+        catch { return PlatformResult.Failure("uinput_unavailable", "The virtual keyboard is unavailable."); }
+        if (created.IsFailure) return PlatformResult.Failure(created.Error!.Code, created.Error.Message);
+        _device = created.Value;
+        _createdAtMs = _clockMs();
+        _lastWriteAtMs = long.MinValue;
+        return PlatformResult.Success();
+    }
+
+    /// <summary>
+    /// Ctrl down, V down, SYN; a short gap; V up, Ctrl up, SYN. The release frame is written
+    /// even when the press frame failed, so no key is left held down.
+    /// </summary>
+    private PlatformResult WriteChordLocked(IUInputDevice device)
+    {
+        var pressed = TryWrite(device, EventKey, KeyLeftControl, 1)
+            && TryWrite(device, EventKey, KeyV, 1)
+            && TryWrite(device, EventSync, 0, 0);
+        _sleep(KeyGap);
+        var released = TryWrite(device, EventKey, KeyV, 0);
+        released &= TryWrite(device, EventKey, KeyLeftControl, 0);
+        released &= TryWrite(device, EventSync, 0, 0);
+        return pressed && released
+            ? PlatformResult.Success()
+            : PlatformResult.Failure("uinput_write_failed", "The virtual keyboard could not send the paste shortcut.");
+    }
+
+    private static bool TryWrite(IUInputDevice device, ushort type, ushort code, int value)
+    {
+        try { device.Write(type, code, value); return true; }
+        catch { return false; }
+    }
+
+    private void ScheduleDestroy(long generation)
+    {
+        try
+        {
+            _schedule(ReleaseDelay, () =>
+            {
+                try
+                {
+                    lock (_deviceGate)
+                    {
+                        if (_disposed || _held || Interlocked.Read(ref _generation) != generation) return;
+                        DestroyLocked(waitForReaders: false);
+                    }
+                }
+                catch { }
+            });
+        }
+        catch { }
+    }
+
+    /// <summary>
+    /// Destroys the device. With <paramref name="waitForReaders"/>, a write less than
+    /// <see cref="ReleaseDelay"/> ago is given the rest of that time to be read first.
+    /// </summary>
+    private void DestroyLocked(bool waitForReaders)
+    {
+        var device = _device;
+        if (device is null) return;
+        _device = null;
+        if (waitForReaders && _lastWriteAtMs != long.MinValue)
+        {
+            var remaining = (long)ReleaseDelay.TotalMilliseconds - (_clockMs() - _lastWriteAtMs);
+            if (remaining > 0) _sleep(TimeSpan.FromMilliseconds(remaining));
+        }
+        try { device.Dispose(); } catch { }
+    }
+
+    private static void ScheduleOnTimer(TimeSpan delay, Action action) =>
+        _ = Task.Delay(delay).ContinueWith(static (_, state) => ((Action)state!)(), action,
+            CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
+}
+
+internal sealed class NativeUInputDeviceFactory : IUInputDeviceFactory
 {
     private const string DevicePath = "/dev/uinput";
     private const ulong SetEventBit = 0x40045564;
@@ -12,10 +231,6 @@ internal sealed class UInputPasteBackend : IUInputPasteBackend
     private const ulong DeviceSetup = 0x405C5503;
     private const ulong DeviceCreate = 0x5501;
     private const ulong DeviceDestroy = 0x5502;
-    private const int EventKey = 1;
-    private const int EventSync = 0;
-    private const int KeyLeftControl = 29;
-    private const int KeyV = 47;
 
     public bool IsAvailable
     {
@@ -33,20 +248,22 @@ internal sealed class UInputPasteBackend : IUInputPasteBackend
         }
     }
 
-    public PlatformResult Paste()
+    public PlatformResult<IUInputDevice> Create()
     {
         FileStream? stream = null;
-        var created = false;
         try
         {
-            stream = new FileStream(DevicePath, FileMode.Open, FileAccess.Write, FileShare.ReadWrite);
+            // Unbuffered: every input_event reaches the kernel when it is written, so the gap
+            // between the press and release frames is real.
+            stream = new FileStream(DevicePath, FileMode.Open, FileAccess.Write, FileShare.ReadWrite, bufferSize: 0);
             var descriptor = checked((int)stream.SafeFileHandle.DangerousGetHandle());
-            if (IoctlValue(descriptor, SetEventBit, EventKey) < 0
-                || IoctlValue(descriptor, SetEventBit, EventSync) < 0
-                || IoctlValue(descriptor, SetKeyBit, KeyLeftControl) < 0
-                || IoctlValue(descriptor, SetKeyBit, KeyV) < 0)
+            if (IoctlValue(descriptor, SetEventBit, UInputPasteBackend.EventKey) < 0
+                || IoctlValue(descriptor, SetEventBit, UInputPasteBackend.EventSync) < 0
+                || IoctlValue(descriptor, SetKeyBit, UInputPasteBackend.KeyLeftControl) < 0
+                || IoctlValue(descriptor, SetKeyBit, UInputPasteBackend.KeyV) < 0)
             {
-                return PlatformResult.Failure("uinput_configure_failed", "The virtual keyboard could not be configured.");
+                stream.Dispose();
+                return PlatformResult<IUInputDevice>.Failure("uinput_configure_failed", "The virtual keyboard could not be configured.");
             }
 
             var setup = new UInputSetup
@@ -56,19 +273,12 @@ internal sealed class UInputPasteBackend : IUInputPasteBackend
             };
             if (IoctlSetup(descriptor, DeviceSetup, ref setup) < 0 || Ioctl(descriptor, DeviceCreate) < 0)
             {
-                return PlatformResult.Failure("uinput_create_failed", "The virtual keyboard could not be created.");
+                stream.Dispose();
+                return PlatformResult<IUInputDevice>.Failure("uinput_create_failed", "The virtual keyboard could not be created.");
             }
-            created = true;
-            Thread.Sleep(50);
-
-            WriteEvent(stream, EventKey, KeyLeftControl, 1);
-            WriteEvent(stream, EventKey, KeyV, 1);
-            WriteEvent(stream, EventSync, 0, 0);
-            WriteEvent(stream, EventKey, KeyV, 0);
-            WriteEvent(stream, EventKey, KeyLeftControl, 0);
-            WriteEvent(stream, EventSync, 0, 0);
-            stream.Flush(flushToDisk: false);
-            return PlatformResult.Success();
+            var device = new NativeUInputDevice(stream);
+            stream = null;
+            return PlatformResult<IUInputDevice>.Success(device);
         }
         catch (Exception exception) when (exception is IOException
             or UnauthorizedAccessException
@@ -76,25 +286,27 @@ internal sealed class UInputPasteBackend : IUInputPasteBackend
             or NotSupportedException
             or InvalidOperationException)
         {
-            return PlatformResult.Failure("uinput_unavailable", "The virtual keyboard is unavailable.");
-        }
-        finally
-        {
-            if (created && stream is not null)
-            {
-                try { Ioctl(checked((int)stream.SafeFileHandle.DangerousGetHandle()), DeviceDestroy); } catch { }
-            }
             try { stream?.Dispose(); } catch { }
+            return PlatformResult<IUInputDevice>.Failure("uinput_unavailable", "The virtual keyboard is unavailable.");
         }
     }
 
-    private static void WriteEvent(Stream stream, ushort type, ushort code, int value)
+    private sealed class NativeUInputDevice(FileStream stream) : IUInputDevice
     {
-        Span<byte> input = stackalloc byte[24];
-        BinaryPrimitives.WriteUInt16LittleEndian(input[16..18], type);
-        BinaryPrimitives.WriteUInt16LittleEndian(input[18..20], code);
-        BinaryPrimitives.WriteInt32LittleEndian(input[20..24], value);
-        stream.Write(input);
+        public void Write(ushort type, ushort code, int value)
+        {
+            Span<byte> input = stackalloc byte[24];
+            BinaryPrimitives.WriteUInt16LittleEndian(input[16..18], type);
+            BinaryPrimitives.WriteUInt16LittleEndian(input[18..20], code);
+            BinaryPrimitives.WriteInt32LittleEndian(input[20..24], value);
+            stream.Write(input);
+        }
+
+        public void Dispose()
+        {
+            try { _ = Ioctl(checked((int)stream.SafeFileHandle.DangerousGetHandle()), DeviceDestroy); } catch { }
+            try { stream.Dispose(); } catch { }
+        }
     }
 
     [DllImport("libc", EntryPoint = "ioctl", SetLastError = true)]

@@ -129,6 +129,20 @@ var tests = new (string Name, Func<Task> Run)[]
     ("AT-SPI insertion context rejects content-bearing output", AtSpiInsertionContextPrivacy),
     ("clipboard failure prevents uinput", ClipboardFailurePreventsUInput),
     ("uinput exception preserves clipboard fallback", UInputExceptionFallsBack),
+    ("injection session start warms uinput and session end releases it", InjectionSessionWarmsAndReleasesUInput),
+    ("injection survives a throwing uinput warm and release", InjectionSurvivesThrowingUInputWarm),
+    ("uinput on-demand paste waits out the settle time, then writes the chord in order", UInputPasteBackendTests.OnDemandPasteWaitsForSettle),
+    ("uinput paste on a young warmed device waits only the remainder", UInputPasteBackendTests.WarmedDeviceWaitsOnlyTheRemainder),
+    ("uinput paste on a device warmed long ago does not wait", UInputPasteBackendTests.WarmedLongAgoDoesNotWait),
+    ("uinput out-of-session paste destroys the device only after the release delay", UInputPasteBackendTests.OutOfSessionDestroyIsDeferred),
+    ("uinput session reuses one device and releases it after the session", UInputPasteBackendTests.SessionReusesOneDeviceAndReleasesIt),
+    ("uinput next session keeps the device a released session left", UInputPasteBackendTests.NextSessionKeepsTheDeviceOfAReleasedOne),
+    ("uinput dispose destroys the device and refuses later work", UInputPasteBackendTests.DisposeDestroysTheDevice),
+    ("uinput release before the warm runs creates no device", UInputPasteBackendTests.ReleaseBeforeTheWarmRunsCreatesNothing),
+    ("uinput writes the key-ups after a failed write", UInputPasteBackendTests.KeyUpsWrittenAfterAFailedWrite),
+    ("uinput create failure writes nothing", UInputPasteBackendTests.CreateFailureIsReported),
+    ("uinput warm does not block and a paste waits for it", UInputPasteBackendTests.WarmDoesNotBlockAndPasteWaitsForIt),
+    ("uinput native factory reports a missing /dev/uinput", UInputPasteBackendTests.NativeFactoryReportsMissingUInput),
     ("Wayland fallback advertises partial multi-MIME restore", CommandClipboardCapability),
     ("Wayland capture reads with --no-newline", CommandClipboardReadArguments),
     ("clipboard write returns when the helper forks a selection server", CommandClipboardWriteForkingHelper),
@@ -2711,6 +2725,34 @@ static async Task UInputExceptionFallsBack()
     service.CaptureTarget();
     var outcome = await service.InjectTranscriptAsync("transcript");
     Assert.Equal(TextInjectionOutcome.CopiedToClipboard, outcome);
+    Assert.Equal("transcript", clipboard.Text);
+}
+
+static Task InjectionSessionWarmsAndReleasesUInput()
+{
+    var clipboard = new FakeClipboard("old");
+    var uinput = new FakeUInput(true);
+    var service = NewInjection(clipboard, uinput);
+    service.StartSession();
+    Assert.Equal(1, uinput.PrepareCalls);
+    Assert.Equal(0, uinput.ReleaseCalls);
+    service.EndSession();
+    Assert.Equal(1, uinput.ReleaseCalls);
+    service.Dispose();
+    Assert.True(uinput.Disposed);
+    service.StartSession();
+    Assert.Equal(1, uinput.PrepareCalls);
+    return Task.CompletedTask;
+}
+
+static async Task InjectionSurvivesThrowingUInputWarm()
+{
+    var clipboard = new FakeClipboard("old");
+    using var service = NewInjection(clipboard, new ThrowingUInput());
+    service.StartSession();
+    service.CaptureTarget();
+    Assert.Equal(TextInjectionOutcome.CopiedToClipboard, await service.InjectTranscriptAsync("transcript"));
+    service.EndSession();
     Assert.Equal("transcript", clipboard.Text);
 }
 
@@ -5729,6 +5771,12 @@ sealed class FakeUInput(bool succeeds) : IUInputPasteBackend
 {
     public bool IsAvailable => succeeds;
     public int PasteCalls { get; private set; }
+    public int PrepareCalls { get; private set; }
+    public int ReleaseCalls { get; private set; }
+    public bool Disposed { get; private set; }
+    public void Prepare() => PrepareCalls++;
+    public void Release() => ReleaseCalls++;
+    public void Dispose() => Disposed = true;
     public PlatformResult Paste()
     {
         PasteCalls++;
@@ -5739,6 +5787,9 @@ sealed class FakeUInput(bool succeeds) : IUInputPasteBackend
 sealed class ThrowingUInput : IUInputPasteBackend
 {
     public bool IsAvailable => true;
+    public void Prepare() => throw new IOException("simulated");
+    public void Release() => throw new IOException("simulated");
+    public void Dispose() => throw new IOException("simulated");
     public PlatformResult Paste() => throw new IOException("simulated");
 }
 

@@ -33,7 +33,15 @@ internal interface ICapturedTargetService
     PlatformResult<CapturedTarget?> Capture();
     ValueTask<TargetFocusState> ValidateAndFocusAsync(CapturedTarget target, CancellationToken cancellationToken);
 }
-internal interface IUInputPasteBackend { bool IsAvailable { get; } PlatformResult Paste(); }
+internal interface IUInputPasteBackend : IDisposable
+{
+    bool IsAvailable { get; }
+    /// <summary>Starts creating the session's virtual keyboard without blocking the caller.</summary>
+    void Prepare();
+    /// <summary>Ends the session's hold on the virtual keyboard; it is destroyed shortly after.</summary>
+    void Release();
+    PlatformResult Paste();
+}
 
 public sealed class LinuxTextInjectionService : ITextInjectionService
 {
@@ -129,6 +137,9 @@ public sealed class LinuxTextInjectionService : ITextInjectionService
     public void StartSession()
     {
         if (_disposed) return;
+        // The compositor needs time to attach a new virtual keyboard before it can receive the
+        // paste shortcut, so it is created now, off this thread, and kept for the session.
+        try { _uinput.Prepare(); } catch { }
         // Before the cancel: a restore already inside RestoreAsync may still finish, and must not
         // clear the state this session is about to keep or replace.
         lock (_gate) _sessionGeneration++;
@@ -167,6 +178,7 @@ public sealed class LinuxTextInjectionService : ITextInjectionService
     {
         _capturedTarget = null;
         lock (_gate) _sessionOpen = false;
+        try { _uinput.Release(); } catch { }
     }
     public void CancelPendingClipboardRestore()
     {
@@ -436,6 +448,7 @@ public sealed class LinuxTextInjectionService : ITextInjectionService
         lock (_gate) { _snapshot = null; _scheduledTranscript = null; _unscheduledTranscript = null; _emptyClipboardTranscript = null; _sessionOpen = false; }
         _capturedTarget = null;
         if (_clipboard is IDisposable disposable) disposable.Dispose();
+        try { _uinput.Dispose(); } catch { }
         GC.SuppressFinalize(this);
     }
 }
