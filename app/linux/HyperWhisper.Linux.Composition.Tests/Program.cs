@@ -978,7 +978,7 @@ static Task ShortcutStartPermissionMessages()
 
     var rules = LinuxShortcutStartMessages.Describe(
         new PlatformError(EvdevErrorCodes.PermissionRules, "platform text"), strings.GetRequired);
-    Assert(rules.Contains("sudo udevadm control --reload-rules && sudo udevadm trigger --subsystem-match=input", StringComparison.Ordinal),
+    Assert(rules.Contains("sudo udevadm control --reload-rules && sudo udevadm trigger --subsystem-match=input && sudo udevadm trigger --subsystem-match=misc --sysname-match=uinput", StringComparison.Ordinal),
         $"the rule-not-applied banner does not give the exact udevadm commands: {rules}");
     Assert(rules.Contains("restart HyperWhisper", StringComparison.Ordinal),
         "the rule-not-applied banner does not say to restart HyperWhisper");
