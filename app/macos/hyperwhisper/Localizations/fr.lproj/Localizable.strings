@@ -879,6 +879,9 @@ Modifiez ces modes pour sélectionner un modèle différent avant de le supprime
 "modes.badge.recommended" = "Recommandé";
 "modes.source.label" = "Source";
 "modes.source.onDevice" = "Sur l'appareil";
+"model.label.route.hyperwhisperCloud" = "par HyperWhisper Cloud";
+"model.label.route.ownKey" = "votre clé %@";
+"model.label.route.thisMac" = "sur ce Mac";
 "modes.source.hyperwhisperCloud" = "HyperWhisper Cloud";
 "modes.source.yourProvider" = "Clé API";
 "modes.field.engine" = "Moteur";

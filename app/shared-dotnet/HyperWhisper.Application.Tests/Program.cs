@@ -35,6 +35,7 @@ try
     await MicrophonePickerTests.RunAsync(Path.Combine(root, "microphone-picker"));
     MicSilenceWatcherTests.Run();
     SmallPolicyVectorTests.Run();
+    await TranscriptionLabelTests.RunAsync(path => new ApplicationDb(new TestPaths(path)), Path.Combine(root, "transcription-label"));
     ModelRatingsTests.Run();
     await RunHistoryRetryTestsAsync(root);
     await RunParakeetRetryConversionTestsAsync(root);
@@ -66,7 +67,7 @@ try
     await using (var context = database.CreateContext())
     {
         var applied = await context.Database.GetAppliedMigrationsAsync();
-        Assert(applied.Count() == 16, $"expected all 16 EF migrations, got {applied.Count()}");
+        Assert(applied.Count() == 17, $"expected all 17 EF migrations, got {applied.Count()}");
         Assert(await context.Database.CanConnectAsync(), "SQLite database is not connectable");
     }
 
@@ -4128,6 +4129,35 @@ static async Task RunTranscriptionWorkflowTestsAsync(string root)
         Assert(fileResult.IsSuccess && fileResult.Timestamps is null && afterOptOut.Count == 2
             && afterOptOut.Single(item => item.Mode == "File test").WordTimestampsJson is null,
             "word-timestamp opt-out did not omit result and persisted timing data");
+    }
+
+    // PR #3198 review round 2: the mode is switched from cloud to on-device while its cloud
+    // request is in flight; the completed row keeps the cloud model that ran.
+    var editedStore = await CreateStoreAsync(root, "workflow-mode-edited-mid-request");
+    var editedAudio = Path.Combine(root, "edited.wav");
+    await File.WriteAllBytesAsync(editedAudio, [1]);
+    var editedMode = new Mode
+    {
+        Name = "Edited mid-request", ProviderType = "cloud", Model = "cloud",
+        CloudProvider = "hyperwhisper", CloudAccuracyTier = "grokStt", CloudTranscriptionModel = "grok-voice-transcribe-2.0",
+    };
+    using (var recorder = new FakeRecorder(editedAudio))
+    using (var devices = new FakeDevices())
+    using (var workflow = new TranscriptionWorkflow(
+        recorder,
+        devices,
+        new FakeTranscriber((_, _, _) =>
+        {
+            editedMode.ProviderType = "local";
+            editedMode.Model = "parakeet-v3";
+            return Task.FromResult(PortableTranscriptionResult.Success("cloud words", "HyperWhisper Cloud"));
+        }),
+        editedStore.History))
+    {
+        var result = await workflow.TranscribeFileAsync(editedAudio, new TranscriptionWorkflowRequest("en", SelectedMode: editedMode));
+        var row = (await editedStore.History.ListAsync()).Single();
+        Assert(result.IsSuccess && row.TranscriptionRoute == "hyperwhisperCloud" && row.TranscriptionModelId == "grok-voice-transcribe-2.0",
+            $"a mode edited mid-request relabelled the row: {row.TranscriptionRoute}/{row.TranscriptionModelId}");
     }
 
     var outputStore = await CreateStoreAsync(root, "workflow-speech-output");

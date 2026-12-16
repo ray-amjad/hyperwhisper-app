@@ -525,6 +525,7 @@ struct MenuBarIconView: View {
             // The content shown when clicking the menu bar icon
             MenuBarContentView()
                 .environmentObject(appState)
+                .environmentObject(whisperModelManager)
                 .environmentObject(audioManager)
                 .environmentObject(transcriptionPipeline)
                 .environmentObject(settingsManager)

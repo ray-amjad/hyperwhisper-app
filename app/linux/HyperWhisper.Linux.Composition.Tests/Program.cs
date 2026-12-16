@@ -108,6 +108,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("OCR survives unavailable context", OcrSurvivesUnavailableContext),
     ("context survives OCR failure", ContextSurvivesOcrFailure),
     ("live post-processing failure persists raw transcript", LivePostProcessingFailurePersistsRaw),
+    ("a live History row names the streaming model the session started with (#3198)", LiveRowNamesTheStreamingModel),
     ("live output processing matches batch semantics", LiveOutputProcessingMatchesBatch),
     ("live auto-paste off copies and persists", LiveAutoPasteOffCopiesAndPersists),
     ("live delivered final is not injected twice", LiveDeliveredFinalIsNotDuplicated),
@@ -1313,6 +1314,30 @@ static async Task ContextSurvivesOcrFailure()
     var outcome = await new LinuxContextCaptureCoordinator(provider, ocr).CaptureAsync(true);
     Assert(outcome.Snapshot?.ProcessName == "editor", "context was lost after OCR failure");
     Assert(outcome.OcrFailure?.Code == "ocr.denied", "OCR failure was lost");
+}
+
+static async Task LiveRowNamesTheStreamingModel()
+{
+    // HyperWhisper Cloud live on its default tier: the relay serves Deepgram's live model.
+    var cloudLabel = LinuxLiveTranscriptionFinalizer.ModelLabelFor(
+        new LiveTranscriptionConfig(LiveTranscriptionProvider.HyperWhisperCloud, CloudTier: "deepgramNova3"));
+    var transcript = new Transcript { Status = TranscriptStatus.Processing, Text = "processing" };
+    var history = new FakeHistory(transcript);
+    // The mode is on-device; the row must still name the streaming model, not the mode's.
+    var mode = new Mode { Name = "Local", ProviderType = "local", LocalEngine = "parakeet", LocalParakeetModel = "parakeet-v3" };
+    var result = await LinuxLiveTranscriptionFinalizer.FinalizeAndPersistAsync(
+        "live words", transcript, mode, null, new ThrowingPostProcessor(),
+        new FakeTextInjection(), history, new TranscriptionWorkflowRequest(), modelLabel: cloudLabel);
+    Assert(result.Result.IsSuccess, "live finalization failed");
+    Assert(history.Updated?.TranscriptionRoute == "hyperwhisperCloud" && history.Updated.TranscriptionVendor == "deepgram"
+        && history.Updated.TranscriptionModelId == "nova-3-general",
+        $"the live row saved {history.Updated?.TranscriptionRoute} / {history.Updated?.TranscriptionVendor} / {history.Updated?.TranscriptionModelId}");
+
+    // On-device Parakeet live names the Linux catalog's model.
+    var local = LinuxLiveTranscriptionFinalizer.ModelLabelFor(
+        new LiveTranscriptionConfig(LiveTranscriptionProvider.ParakeetLocal, Model: "parakeet-v2"));
+    Assert(local is { Route: HyperWhisper.PortableApplication.TranscriptionRoute.OnDevice, VendorName: "NVIDIA", ModelId: "parakeet-v2" }
+        && local.ModelName != "parakeet-v2", $"parakeet live label read {local?.Route} / {local?.VendorName} / {local?.ModelName}");
 }
 
 static async Task LivePostProcessingFailurePersistsRaw()

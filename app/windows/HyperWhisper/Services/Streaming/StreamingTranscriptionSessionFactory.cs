@@ -34,10 +34,7 @@ public static class StreamingTranscriptionSessionFactory
             Language: settings.StreamingLanguage,
             Vocabulary: BuildVocabulary(provider, vocabularyWords),
             ApiKey: apiKey,
-            // Model stays Deepgram-only. Gemini Live has exactly one model, so its
-            // strategy defaults to it rather than reading the Deepgram model box,
-            // which is what this free-text setting really is.
-            Model: provider == StreamingTranscriptionProvider.Deepgram ? settings.StreamingDeepgramModel : null,
+            Model: ModelFor(provider, settings),
             FastFormatting: settings.StreamingFastFormatting,
             RemoveFillerWords: settings.RemoveFillerWords,
             // Read for HyperWhisper Cloud only; the core ignores it elsewhere.
@@ -47,6 +44,15 @@ public static class StreamingTranscriptionSessionFactory
         return Result<StreamingTranscriptionClient>.Success(
             new StreamingTranscriptionClient(new LiveProtocolStreamingStrategy(provider, config), config));
     }
+
+    /// <summary>
+    /// The model the session config carries. Deepgram-only: Gemini Live has exactly one model, so
+    /// its strategy defaults to it rather than reading the Deepgram model box, which is what this
+    /// free-text setting really is. Also what the History row's model label reads
+    /// (<see cref="WindowsTranscriptionLabels.CaptureForStreaming"/>), so the two cannot differ.
+    /// </summary>
+    internal static string? ModelFor(StreamingTranscriptionProvider provider, SettingsService settings) =>
+        provider == StreamingTranscriptionProvider.Deepgram ? settings.StreamingDeepgramModel : null;
 
     /// <summary>
     /// Whether this provider's live API consumes custom vocabulary at all.

@@ -98,7 +98,7 @@ struct ModelStatusBar: View {
                     .fill(Color.gray)
                     .frame(width: 6, height: 6)
                     .opacity(isPulsing ? 0.3 : 1.0)
-                Text("\(name)")
+                Text(displayName(forReported: name))
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                 Text("(Loading…)")
@@ -110,9 +110,14 @@ struct ModelStatusBar: View {
                     .fill(streamingStartupStatusText == nil ? (name == "Cloud" ? Color.blue : Color.green) : Color.orange)
                     .frame(width: 6, height: 6)
                     .opacity(streamingStartupStatusText == nil ? 1.0 : (isPulsing ? 0.3 : 1.0))
-                Text(name)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
+                if let label = readyLabel(for: name) {
+                    TranscriptionLabelView(label: label)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text(displayName(forReported: name))
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                }
                 if let streamingStartupStatusText {
                     Text("(\(streamingStartupStatusText))")
                         .font(.system(size: 11))
@@ -123,7 +128,7 @@ struct ModelStatusBar: View {
                 Circle()
                     .fill(Color.orange)
                     .frame(width: 6, height: 6)
-                Text(name)
+                Text(displayName(forReported: name))
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                 Button {
@@ -137,6 +142,32 @@ struct ModelStatusBar: View {
                 .help("transcription.guidance.modelNotDownloaded".localized)
             }
         }
+    }
+
+    /// The selected mode, only while the coordinator's state describes the
+    /// mode's own model. A switch during a transcription defers preparation,
+    /// so the state can still name the previously loaded model (V2 while the
+    /// mode says V3); the bar then follows the state, not the mode.
+    private func modeForReportedModel(_ name: String) -> ModeSnapshot? {
+        guard let mode = modeSnapshot,
+              TranscriptionModelManager.readyName(for: mode.rawModel ?? "") == name else { return nil }
+        return mode
+    }
+
+    /// The reported model as the card names it ("Parakeet V2 (English)", the
+    /// same one History stamps); the coordinator's short name otherwise.
+    private func displayName(forReported name: String) -> String {
+        guard let mode = modeForReportedModel(name), name != "Cloud" else { return name }
+        return transcriptionPipeline.localModelDisplayName(for: mode.rawModel ?? "") ?? name
+    }
+
+    /// Option A: the ready model as logo + name + route badge, instead of the
+    /// bare "Cloud". Only when the state describes the selected mode's model;
+    /// otherwise the plain name stays.
+    private func readyLabel(for name: String) -> TranscriptionLabel? {
+        guard let mode = modeForReportedModel(name) else { return nil }
+        let localName = name == "Cloud" ? nil : displayName(forReported: name)
+        return TranscriptionLabel.forMode(mode, localDisplayName: localName)
     }
 
     private var streamingStartupStatusText: String? {
