@@ -36,6 +36,99 @@ static class AtSpiCaptureTests
     }
 
     /// <summary>
+    /// The walk starts at the hotkey, not later: python3 is launched before CaptureTarget returns,
+    /// on the caller's thread, even while the one-time availability probe has not answered yet.
+    /// Queued on the thread pool, or held behind the probe, it could see a field focused after the
+    /// hotkey and treat it as the target.
+    /// </summary>
+    public static async Task CaptureLaunchesWalkBeforeReturning()
+    {
+        var probeGate = new ManualResetEventSlim(false);
+        var walk = new TaskCompletionSource<ExternalProcessResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var launches = 0;
+        var launchThread = -1;
+        var probeAnswered = false;
+        var probeAnsweredAtLaunch = true;
+        var query = new PythonAtSpiFocusQuery("/usr/bin/python3",
+            _ => { probeGate.Wait(TimeSpan.FromSeconds(3)); Volatile.Write(ref probeAnswered, true); return true; },
+            (_, _, _) =>
+            {
+                launchThread = Environment.CurrentManagedThreadId;
+                probeAnsweredAtLaunch = Volatile.Read(ref probeAnswered);
+                Interlocked.Increment(ref launches);
+                return walk.Task;
+            });
+        var uinput = new FakeUInput(true);
+        using var service = new LinuxTextInjectionService(new FakeClipboard("old"), uinput,
+            new AtSpiSecureFieldGuard(query), new AtSpiCapturedTargetService(query));
+        var caller = Environment.CurrentManagedThreadId;
+        service.CaptureTarget();
+        var launchedBeforeReturn = Volatile.Read(ref launches);
+        probeGate.Set();
+        walk.SetResult(new ExternalProcessResult(0, "FOCUS|42|0.1|CLEAR\n"u8.ToArray()));
+        Assert.Equal(1, launchedBeforeReturn);
+        Assert.Equal(caller, launchThread);
+        Assert.True(!probeAnsweredAtLaunch, "the walk waited for the availability probe");
+        service.StartSession();
+        // The walk launched at the hotkey is the target the paste checks against.
+        Assert.Equal(TextInjectionOutcome.Pasted, await service.InjectTranscriptAsync("transcript"));
+        Assert.Equal(1, uinput.PasteCalls);
+    }
+
+    /// <summary>A probe that already said no (no python3-gi) still skips the walk.</summary>
+    public static async Task ProbeSaidNoSkipsWalk()
+    {
+        var launches = 0;
+        var query = new PythonAtSpiFocusQuery("/usr/bin/python3", _ => false,
+            (_, _, _) => { Interlocked.Increment(ref launches); return Task.FromResult(new ExternalProcessResult(1, [])); });
+        Assert.True(!query.IsAvailable);
+        Assert.True(await query.GetFocusedAsync(CancellationToken.None) is null);
+        Assert.Equal(0, launches);
+    }
+
+    /// <summary>
+    /// A walk that answers more than CaptureStaleLimit after the hotkey may have found a field the
+    /// user focused later, so it counts as nothing captured: copy only, even though the paste-time
+    /// walk finds that same field focused (with the opt-in on, too: a field AT-SPI sees now is a
+    /// positive signal).
+    /// </summary>
+    public static async Task SlowCaptureCountsAsNothing()
+    {
+        foreach (var optIn in new[] { false, true })
+        {
+            var now = 1_000L;
+            var gate = new TaskCompletionSource<AtSpiFocusInfo?>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var query = new ScriptedAtSpiQuery(call => call == 1 ? gate.Task : Answer(Clear("42:0.2")));
+            var clipboard = new FakeClipboard("old");
+            var uinput = new FakeUInput(true);
+            using var service = NewWayland(clipboard, uinput, query);
+            service.TickCountMs = () => Volatile.Read(ref now);
+            service.SetPasteWithoutFocusCheck(optIn);
+            service.CaptureTarget();
+            service.StartSession();
+            Volatile.Write(ref now, 1_000L + 1_600);
+            gate.SetResult(Clear("42:0.2"));
+            Assert.Equal(TextInjectionOutcome.CopiedToClipboard, await service.InjectTranscriptAsync("transcript"));
+            Assert.Equal(0, uinput.PasteCalls);
+            Assert.Equal("transcript", clipboard.Text);
+        }
+
+        // Within the limit the same walk is the target.
+        var fast = 1_000L;
+        var fastGate = new TaskCompletionSource<AtSpiFocusInfo?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var fastQuery = new ScriptedAtSpiQuery(call => call == 1 ? fastGate.Task : Answer(Clear("42:0.2")));
+        var fastUInput = new FakeUInput(true);
+        using var fastService = NewWayland(new FakeClipboard("old"), fastUInput, fastQuery);
+        fastService.TickCountMs = () => Volatile.Read(ref fast);
+        fastService.CaptureTarget();
+        fastService.StartSession();
+        Volatile.Write(ref fast, 1_000L + 1_400);
+        fastGate.SetResult(Clear("42:0.2"));
+        Assert.Equal(TextInjectionOutcome.Pasted, await fastService.InjectTranscriptAsync("transcript"));
+        Assert.Equal(1, fastUInput.PasteCalls);
+    }
+
+    /// <summary>
     /// Session 1's walk answers only after session 2 started. Its node must not become session 2's
     /// target: session 2 saw no focused element, so it copies only, even though the paste-time walk
     /// finds session 1's node focused.

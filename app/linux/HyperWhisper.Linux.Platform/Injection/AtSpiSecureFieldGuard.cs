@@ -50,21 +50,33 @@ except Exception:
 print('UNKNOWN')
 """;
 
-    private readonly string? _python = CommandClipboardBackend.FindExecutable("python3");
-    // The one-time probe spawns python3. Capture now runs it on a background thread while the
-    // Settings and diagnostics surfaces may read it on the UI thread, so it runs once, not once per caller.
-    private readonly Lazy<bool> _available;
+    private readonly string? _python;
+    // The one-time probe spawns python3. It starts in the background when the query is built (app
+    // start), so the walk CaptureTarget launches at the hotkey never waits behind it: until the
+    // probe answers, the walk runs anyway (no gi/Atspi just exits non-zero or prints UNKNOWN).
+    // The Settings and diagnostics surfaces read IsAvailable, which waits for the probe.
+    private readonly Task<bool> _available;
+    private readonly Func<string, IReadOnlyList<string>, CancellationToken, Task<ExternalProcessResult>> _run;
 
-    public PythonAtSpiFocusQuery() => _available = new Lazy<bool>(Probe, LazyThreadSafetyMode.ExecutionAndPublication);
+    public PythonAtSpiFocusQuery() : this(CommandClipboardBackend.FindExecutable("python3"), null, null) { }
 
-    public bool IsAvailable => _available.Value;
-
-    private bool Probe()
+    /// <summary>Test seam: the python3 path, the probe, and the process runner.</summary>
+    internal PythonAtSpiFocusQuery(string? python, Func<string, bool>? probe,
+        Func<string, IReadOnlyList<string>, CancellationToken, Task<ExternalProcessResult>>? run)
     {
-        if (_python is null) return false;
+        _python = python;
+        _run = run ?? (static (executable, arguments, token) => ExternalProcessRunner.RunAsync(executable, arguments, null, token));
+        var probeWith = probe ?? Probe;
+        _available = python is null ? Task.FromResult(false) : Task.Run(() => probeWith(python));
+    }
+
+    public bool IsAvailable => _available.GetAwaiter().GetResult();
+
+    private static bool Probe(string python)
+    {
         try
         {
-            var result = ExternalProcessRunner.RunAsync(_python, ["-c", ProbeScript], null,
+            var result = ExternalProcessRunner.RunAsync(python, ["-c", ProbeScript], null,
                 CancellationToken.None).GetAwaiter().GetResult();
             return result.ExitCode == 0;
         }
@@ -73,11 +85,12 @@ print('UNKNOWN')
 
     public async ValueTask<AtSpiFocusInfo?> GetFocusedAsync(CancellationToken cancellationToken)
     {
-        if (!IsAvailable || _python is null) return null;
+        // Only a probe that already said no skips the walk; one still running never delays it, so
+        // the process starts before this first awaits (CaptureTarget relies on that).
+        if (_python is null || _available is { IsCompletedSuccessfully: true, Result: false }) return null;
         try
         {
-            var result = await ExternalProcessRunner.RunAsync(_python, ["-c", FocusScript], null,
-                cancellationToken).ConfigureAwait(false);
+            var result = await _run(_python, ["-c", FocusScript], cancellationToken).ConfigureAwait(false);
             if (result.ExitCode != 0) return null;
             var parts = Encoding.UTF8.GetString(result.Output).Trim().Split('|');
             if (parts.Length != 4 || parts[0] != "FOCUS") return null;

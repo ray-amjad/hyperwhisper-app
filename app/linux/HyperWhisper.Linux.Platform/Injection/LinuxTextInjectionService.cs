@@ -109,6 +109,12 @@ public sealed class LinuxTextInjectionService : ITextInjectionService
     /// <summary>The longest a paste waits for a background capture still in flight before it treats the capture as failed.</summary>
     internal TimeSpan CaptureWaitLimit { get; set; } = TimeSpan.FromSeconds(2);
 
+    /// <summary>
+    /// A Wayland capture walk that takes longer than this counts as nothing captured: the walk reads
+    /// live focus while it runs, so a slow one may latch onto a field focused after the hotkey.
+    /// </summary>
+    internal TimeSpan CaptureStaleLimit { get; set; } = TimeSpan.FromMilliseconds(1500);
+
     public bool IsCapturedTargetAvailable
     {
         get
@@ -151,9 +157,10 @@ public sealed class LinuxTextInjectionService : ITextInjectionService
             CapturedTargetFocusAvailable = _targets.CanRestoreFocus };
     }
     /// <summary>
-    /// Records the target focused at the hotkey. On Wayland the AT-SPI walk (and its one-time probe)
-    /// spawns python3 and takes tens of ms to over a second on a large accessibility tree, so it is
-    /// started in the background and this returns at once; InjectTranscriptAsync awaits it. The
+    /// Records the target focused at the hotkey. On Wayland the AT-SPI walk spawns python3 and takes
+    /// tens of ms to over a second on a large accessibility tree, so the walk is launched here (at the
+    /// same moment the synchronous capture started it) and this returns without waiting for its
+    /// answer; InjectTranscriptAsync awaits it. The one-time availability probe runs at app start, never here. The
     /// overlay never takes focus (ShowActivated and Focusable are false, the X11 input hint is 0),
     /// so the walk still sees the window that was focused when the hotkey was pressed. X11 capture
     /// is one xprop call and stays synchronous, as before.
@@ -173,11 +180,7 @@ public sealed class LinuxTextInjectionService : ITextInjectionService
         previous?.Cancel();
         Task<CapturedTarget?> target;
         if (_targets is IAtSpiTargetService atSpi)
-            target = Task.Run(async () =>
-            {
-                var focused = await atSpi.QueryFocusedAsync(cancellation.Token).ConfigureAwait(false);
-                return focused is null ? null : new CapturedTarget(focused.Identity);
-            }, cancellation.Token);
+            target = CaptureAtSpiAsync(atSpi, cancellation.Token);
         else
         {
             CapturedTarget? captured;
@@ -421,6 +424,21 @@ public sealed class LinuxTextInjectionService : ITextInjectionService
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
         catch { return TextInjectionOutcome.CopiedToClipboard; }
+    }
+
+    /// <summary>
+    /// The Wayland capture. The walk is launched here, on the caller's thread, before CaptureTarget
+    /// returns (python3 starts before the first await), so it starts at the hotkey exactly as the
+    /// synchronous capture did; only its result is awaited later. A walk that answers more than
+    /// CaptureStaleLimit after it started may have found a field focused well after the hotkey, so
+    /// it counts as no target.
+    /// </summary>
+    private async Task<CapturedTarget?> CaptureAtSpiAsync(IAtSpiTargetService atSpi, CancellationToken token)
+    {
+        var started = TickCountMs();
+        var focused = await atSpi.QueryFocusedAsync(token).ConfigureAwait(false);
+        if (focused is null || TickCountMs() - started > (long)CaptureStaleLimit.TotalMilliseconds) return null;
+        return new CapturedTarget(focused.Identity);
     }
 
     /// <summary>
