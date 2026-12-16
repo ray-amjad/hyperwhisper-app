@@ -454,6 +454,13 @@ static Task EvdevAllDeniedReportsPermission()
     var relogin = new LinuxKeyboardSourceFactory(() => paths, Deny, new FakeInputGroups("alice", "hyperwhisper-input:x:990:bob,alice\n", 1000))
         .OpenKeyboardSources();
     Assert.Equal(EvdevErrorCodes.PermissionRelogin, relogin.ErrorCode);
+
+    // The process already carries gid 990 and is still refused: joining cannot help, the udev rule
+    // has not been applied, so this must not fall through to the join code.
+    var active = new LinuxKeyboardSourceFactory(() => paths, Deny, new FakeInputGroups("alice", "hyperwhisper-input:x:990:alice\n", 1000, 990))
+        .OpenKeyboardSources();
+    Assert.Equal(0, active.Sources.Count);
+    Assert.Equal(EvdevErrorCodes.PermissionRules, active.ErrorCode);
     return Task.CompletedTask;
 }
 

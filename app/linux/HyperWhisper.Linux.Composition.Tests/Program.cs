@@ -976,6 +976,15 @@ static Task ShortcutStartPermissionMessages()
     Assert(!relogin.Contains("usermod", StringComparison.Ordinal),
         "the already-a-member banner tells the user to join a group they are already in");
 
+    var rules = LinuxShortcutStartMessages.Describe(
+        new PlatformError(EvdevErrorCodes.PermissionRules, "platform text"), strings.GetRequired);
+    Assert(rules.Contains("sudo udevadm control --reload-rules && sudo udevadm trigger --subsystem-match=input", StringComparison.Ordinal),
+        $"the rule-not-applied banner does not give the exact udevadm commands: {rules}");
+    Assert(rules.Contains("restart HyperWhisper", StringComparison.Ordinal),
+        "the rule-not-applied banner does not say to restart HyperWhisper");
+    Assert(!rules.Contains("usermod", StringComparison.Ordinal) && !rules.Contains("log out", StringComparison.OrdinalIgnoreCase),
+        "the rule-not-applied banner tells a member to join or log in again, which cannot restore access");
+
     // Every other failure keeps the platform text the banner shows today.
     foreach (var code in new[] { "evdev_unavailable", "evdev_enumeration_failed", "x11_grab_failed" })
     {

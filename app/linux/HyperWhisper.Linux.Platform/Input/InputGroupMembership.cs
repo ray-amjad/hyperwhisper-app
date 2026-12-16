@@ -7,6 +7,8 @@ public static class EvdevErrorCodes
     public const string PermissionDenied = "evdev_permission_denied";
     /// <summary>Every keyboard node refused, /etc/group lists the user, but this session predates it.</summary>
     public const string PermissionRelogin = "evdev_permission_relogin";
+    /// <summary>Every keyboard node refused although the process already has the group: the udev rule is not applied.</summary>
+    public const string PermissionRules = "evdev_permission_rules";
 }
 
 /// <summary>Where the running process stands with the hyperwhisper-input group.</summary>

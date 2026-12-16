@@ -126,11 +126,17 @@ internal sealed class LinuxKeyboardSourceFactory : IEvdevSourceFactory
             // group, or joined and has not logged in again. Only the code leaves this module.
             if (paths.Length > 0 && denied == paths.Length)
             {
-                return InputGroupCheck.Check(_groups) == InputGroupMembership.NeedsRelogin
-                    ? new PlatformOpenResult([], EvdevErrorCodes.PermissionRelogin,
-                        "Keyboard event devices are not readable until you log out and back in.")
-                    : new PlatformOpenResult([], EvdevErrorCodes.PermissionDenied,
-                        "Keyboard event devices are not readable without hyperwhisper-input group membership.");
+                // A process that already carries the group and is still refused cannot fix this by
+                // joining or logging in again: the udev rule has not been applied to the nodes.
+                return InputGroupCheck.Check(_groups) switch
+                {
+                    InputGroupMembership.NeedsRelogin => new PlatformOpenResult([], EvdevErrorCodes.PermissionRelogin,
+                        "Keyboard event devices are not readable until you log out and back in."),
+                    InputGroupMembership.Active => new PlatformOpenResult([], EvdevErrorCodes.PermissionRules,
+                        "Keyboard event devices are not readable although the process has hyperwhisper-input; the udev rule is not applied."),
+                    _ => new PlatformOpenResult([], EvdevErrorCodes.PermissionDenied,
+                        "Keyboard event devices are not readable without hyperwhisper-input group membership."),
+                };
             }
             return new PlatformOpenResult([], "evdev_unavailable", "No readable keyboard event devices were found.");
         }
