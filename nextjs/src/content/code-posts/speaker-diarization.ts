@@ -20,7 +20,7 @@ import type { BlogPost } from "@/src/content/blog";
 // Do not claim HyperWhisper labels speakers. Re-read those sources before
 // editing a claim.
 const html = `
-<p><strong>Updated December 13, 2026.</strong> <strong>Speaker diarization</strong> (British spelling: <strong>speaker diarisation</strong>) is the process of splitting a recording into stretches that belong to the same voice, then labelling those stretches Speaker 0, Speaker 1, and so on. It answers one question: <strong>who spoke when?</strong> It does not transcribe the words (that is speech-to-text) and it does not name the person (that is speaker identification). The two spellings are the same task.</p>
+<p><strong>Updated December 13, 2026.</strong> <strong>Speaker diarization</strong> (British spelling: <strong>speaker diarisation</strong>) is the process of splitting a recording into stretches that belong to the same voice, then labelling those stretches Speaker 0, Speaker 1, and so on. It answers one question: <strong>who spoke when?</strong> It does not transcribe the words (that is speech-to-text) and it does not name the person (that is <a href="/en/blog/speaker-identification">speaker identification</a>). The two spellings are the same task.</p>
 
 <p><a href="/en/download">HyperWhisper</a> is a desktop dictation app for Mac, Windows, and Linux. It turns one speaker’s voice (or an imported file) into text. It does <strong>not</strong> attach speaker labels. Use this page for the definition, the current models, and the APIs that actually diarize. Use HyperWhisper when the job is typing by voice, not meeting speaker attribution. <a href="/en/download">Download HyperWhisper</a>.</p>
 
@@ -41,7 +41,7 @@ const html = `
       <td>What was said — words, not speakers</td>
     </tr>
     <tr>
-      <td>Speaker identification</td>
+      <td><a href="/en/blog/speaker-identification">Speaker identification</a></td>
       <td>Which known person it is (a voiceprint / enrollment step)</td>
     </tr>
     <tr>

@@ -814,6 +814,18 @@
   <data name="status.model.keyInvalid" xml:space="preserve">
     <value>{0} (Недійсний ключ)</value>
   </data>
+  <data name="model.label.route.hyperwhisperCloud" xml:space="preserve">
+    <value>через HyperWhisper Cloud</value>
+  </data>
+  <data name="model.label.route.ownKey" xml:space="preserve">
+    <value>ваш ключ {0}</value>
+  </data>
+  <data name="model.label.route.thisPc" xml:space="preserve">
+    <value>на цьому ПК</value>
+  </data>
+  <data name="model.label.route.thisComputer" xml:space="preserve">
+    <value>на цьому комп’ютері</value>
+  </data>
   <data name="status.model.loadFailed" xml:space="preserve">
     <value>Load failed</value>
   </data>

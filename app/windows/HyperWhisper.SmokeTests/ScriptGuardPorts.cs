@@ -1251,6 +1251,35 @@ internal static class ScriptGuardPorts
             Assert(session.TranscribingShown == 1, "the stop path did not show the transcribing state");
             Assert(session.SavedRows() == 1, "the stop path did not save the streamed text to History, so the cancel check proves nothing");
         });
+
+        run("streaming: the History row names the streaming model the session started with, not the mode's (#3198)", () =>
+        {
+            var settings = SettingsService.Instance;
+            var previousProvider = settings.StreamingProvider;
+            try
+            {
+                // Own-key SpaceXAI live: its socket sends the catalog's grokStt default.
+                settings.StreamingProvider = "xai";
+                using var session = StreamingSession.Start();
+                // A Streaming settings change mid-session must not relabel the row.
+                settings.StreamingProvider = "deepgram";
+                var stop = typeof(MainViewModel).GetMethod("StopStreamingRecordingAsync", InstanceField)
+                    ?? throw new MissingMethodException(nameof(MainViewModel), "StopStreamingRecordingAsync");
+                ((Task)stop.Invoke(session.Vm, null)!).GetAwaiter().GetResult();
+
+                var row = session.SavedRow();
+                Assert(row is not null, "the stop path did not save the streamed text to History");
+                Assert(row!.TranscriptionRoute == "ownKey" && row.TranscriptionVendor == "xai",
+                    $"the streaming row saved route '{row.TranscriptionRoute}' vendor '{row.TranscriptionVendor}', not ownKey/xai");
+                var label = HyperWhisper.PortableApplication.TranscriptionLabels.ForHistory(row);
+                Assert(label is not null && label.VendorName == "SpaceXAI" && label.ModelName == "Grok Voice Transcribe 2",
+                    $"the streaming row reads {label?.VendorName} / {label?.ModelName}");
+            }
+            finally
+            {
+                settings.StreamingProvider = previousProvider;
+            }
+        });
     }
 
     /// <summary>
@@ -1329,6 +1358,13 @@ internal static class ScriptGuardPorts
                 session.Dispose();
                 throw;
             }
+        }
+
+        /// <summary>The History row holding this session's streamed text, or null.</summary>
+        public Transcript? SavedRow()
+        {
+            using var db = new HyperWhisperDbContext();
+            return db.Transcripts.AsNoTracking().FirstOrDefault(t => t.Text != null && t.Text.Contains(_marker));
         }
 
         /// <summary>History rows holding this session's streamed text.</summary>

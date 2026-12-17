@@ -814,6 +814,18 @@ Hành động này không thể được hoàn tác.</value>
   <data name="status.model.keyInvalid" xml:space="preserve">
     <value>{0} (Khóa không hợp lệ)</value>
   </data>
+  <data name="model.label.route.hyperwhisperCloud" xml:space="preserve">
+    <value>qua HyperWhisper Cloud</value>
+  </data>
+  <data name="model.label.route.ownKey" xml:space="preserve">
+    <value>key {0} của bạn</value>
+  </data>
+  <data name="model.label.route.thisPc" xml:space="preserve">
+    <value>trên PC này</value>
+  </data>
+  <data name="model.label.route.thisComputer" xml:space="preserve">
+    <value>trên máy tính này</value>
+  </data>
   <data name="status.model.loadFailed" xml:space="preserve">
     <value>Load failed</value>
   </data>

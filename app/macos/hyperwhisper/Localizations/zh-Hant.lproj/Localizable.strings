@@ -879,6 +879,9 @@
 "modes.badge.recommended" = "推薦";
 "modes.source.label" = "來源";
 "modes.source.onDevice" = "本地";
+"model.label.route.hyperwhisperCloud" = "透過 HyperWhisper Cloud";
+"model.label.route.ownKey" = "您自己的 %@ 金鑰";
+"model.label.route.thisMac" = "在這台 Mac 上";
 "modes.source.hyperwhisperCloud" = "HyperWhisper Cloud";
 "modes.source.yourProvider" = "API 金鑰";
 "modes.field.engine" = "引擎";

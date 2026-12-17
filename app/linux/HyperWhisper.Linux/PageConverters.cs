@@ -193,6 +193,15 @@ public sealed class StatusBarModelConverter : IValueConverter
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
         if (value is not Mode mode) return "None";
+        // Option A: the model name every place draws comes from the one shared label, so a
+        // HyperWhisper Cloud mode reads its MODEL ("Grok Voice Transcribe 2"), not its tier.
+        try
+        {
+            if (TranscriptionLabelView.ForMode(mode) is { } shared && !string.IsNullOrWhiteSpace(shared.ModelName)
+                && !(shared.IsHyperWhisperCloud && shared.ModelId.Length == 0))
+                return shared.ModelName;
+        }
+        catch (Exception) { /* fall through to the per-column reading below */ }
         string? id;
         if (string.Equals(mode.ProviderType, "local", StringComparison.OrdinalIgnoreCase))
         {

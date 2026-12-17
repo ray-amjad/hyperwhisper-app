@@ -879,6 +879,9 @@ Breyttu þessum stillingum til að velja annað líkan áður en þú fjarlægir
 "modes.badge.recommended" = "Mælt með";
 "modes.source.label" = "Uppspretta";
 "modes.source.onDevice" = "Á tækinu";
+"model.label.route.hyperwhisperCloud" = "í gegnum HyperWhisper Cloud";
+"model.label.route.ownKey" = "þinn %@-lykill";
+"model.label.route.thisMac" = "á þessum Mac";
 "modes.source.hyperwhisperCloud" = "HyperWhisper Cloud";
 "modes.source.yourProvider" = "API-lykill";
 "modes.field.engine" = "Vél";

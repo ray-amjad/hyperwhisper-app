@@ -879,6 +879,9 @@
 "modes.badge.recommended" = "מומלץ";
 "modes.source.label" = "מקור";
 "modes.source.onDevice" = "במכשיר";
+"model.label.route.hyperwhisperCloud" = "דרך HyperWhisper Cloud";
+"model.label.route.ownKey" = "המפתח שלכם ל-%@";
+"model.label.route.thisMac" = "ב-Mac הזה";
 "modes.source.hyperwhisperCloud" = "HyperWhisper Cloud";
 "modes.source.yourProvider" = "מפתח API";
 "modes.field.engine" = "מנוע";

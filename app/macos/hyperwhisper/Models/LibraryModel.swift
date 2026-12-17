@@ -224,6 +224,12 @@ struct LibraryModel: Identifiable, Hashable {
     /// When true the model passes every language filter — text models,
     /// Whisper-family, Gemini, Google Chirp, etc.
     var supportsAllLanguages: Bool = true
+    /// Short caveat shown as a caption next to the name (e.g. "8 GB: slow" on
+    /// Cohere Transcribe 2, which runs slower than real time on 8 GB Macs).
+    /// Nil on almost every row.
+    var note: String? = nil
+    /// Tooltip that explains `note`.
+    var noteHelp: String? = nil
 
     /// Whether this model should remain visible when the library is filtered to
     /// `baseCode` (already region-stripped). Voice-only concept; callers gate on

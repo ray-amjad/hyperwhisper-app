@@ -880,6 +880,9 @@
 "modes.badge.recommended" = "推荐";
 "modes.source.label" = "来源";
 "modes.source.onDevice" = "本地";
+"model.label.route.hyperwhisperCloud" = "通过 HyperWhisper Cloud";
+"model.label.route.ownKey" = "您自己的 %@ 密钥";
+"model.label.route.thisMac" = "在这台 Mac 上";
 "modes.source.hyperwhisperCloud" = "HyperWhisper Cloud";
 "modes.source.yourProvider" = "API 密钥";
 "modes.field.engine" = "引擎";

@@ -303,7 +303,7 @@ class TranscriptionModelManager: ObservableObject {
            isParakeetModel(modelId),
            let parakeetProvider,
            let parakeetModelManager {
-            let parakeetDisplayName = modelId.lowercased().contains("v2") ? "Parakeet V2" : "Parakeet V3"
+            let parakeetDisplayName = Self.parakeetReadyName(for: modelId)
 
             AppLogger.models.info("Preparing Parakeet model for mode selection: \(modelId)")
             parakeetModelManager.refreshState()
@@ -405,7 +405,7 @@ class TranscriptionModelManager: ObservableObject {
         if CohereTranscribeModels.isCohereModel(modelId),
            let provider = cohereProvider as? CohereTranscribeProvider,
            let cohereModelManager {
-            let displayName = "\(CohereTranscribeModels.providerName) \(CohereTranscribeModels.displayName(for: modelId) ?? modelId)"
+            let displayName = Self.cohereReadyName(for: modelId)
             AppLogger.models.info("Preparing Cohere Transcribe model for mode selection: \(modelId, privacy: .public)")
             cohereModelManager.refreshState()
             guard provider.isAvailable(for: modelId) else {
@@ -445,9 +445,7 @@ class TranscriptionModelManager: ObservableObject {
            isNemotronModel(modelId),
            let provider = nemotronProvider as? NemotronProvider,
            let nemotronModelManager {
-            let displayName = modelId.lowercased().contains("multilingual")
-                ? NemotronModelManager.Constants.multilingualDisplayName
-                : NemotronModelManager.Constants.latinDisplayName
+            let displayName = Self.nemotronReadyName(for: modelId)
             AppLogger.models.info("Preparing Nemotron model for mode selection: \(modelId)")
             modelReadyState = .loading(name: displayName)
             nemotronModelManager.refreshState()
@@ -635,6 +633,39 @@ class TranscriptionModelManager: ObservableObject {
             // Non-fatal: we'll still be able to load on first use
             AppLogger.models.debug("Failed to preload model \(model.rawValue): \(error.localizedDescription, privacy: .public)")
         }
+    }
+
+    // MARK: - Ready Names
+
+    /// The name `modelReadyState` carries while it describes `modelId` (the
+    /// same id `prepareModel` reads: `Mode.model` as stored); nil for an id
+    /// no branch prepares. `ModelStatusBar` compares it with the state's own
+    /// name, so a mode switch whose preparation was deferred (a transcription
+    /// was running) does not borrow the new mode's name, logo or badge for
+    /// the model still loaded.
+    static func readyName(for modelId: String) -> String? {
+        let id = modelId.lowercased()
+        if id.isEmpty || id == "cloud" { return "Cloud" }
+        if id == "apple-speech-analyzer" { return "Apple Speech" }
+        if id.hasPrefix("parakeet-tdt-") { return parakeetReadyName(for: id) }
+        if id == Qwen3AsrModelManager.Constants.modelId { return Qwen3AsrModelManager.Constants.displayName }
+        if CohereTranscribeModels.isCohereModel(id) { return cohereReadyName(for: id) }
+        if id.hasPrefix("nemotron-asr-3.5-") { return nemotronReadyName(for: id) }
+        return mapModelIdToWhisperModel(id)?.name
+    }
+
+    static func parakeetReadyName(for modelId: String) -> String {
+        modelId.lowercased().contains("v2") ? "Parakeet V2" : "Parakeet V3"
+    }
+
+    static func cohereReadyName(for modelId: String) -> String {
+        "\(CohereTranscribeModels.providerName) \(CohereTranscribeModels.displayName(for: modelId) ?? modelId)"
+    }
+
+    static func nemotronReadyName(for modelId: String) -> String {
+        modelId.lowercased().contains("multilingual")
+            ? NemotronModelManager.Constants.multilingualDisplayName
+            : NemotronModelManager.Constants.latinDisplayName
     }
 
     // MARK: - Private Helper Methods

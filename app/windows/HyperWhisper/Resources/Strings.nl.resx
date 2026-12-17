@@ -814,6 +814,18 @@ Dit kan niet ongedaan worden gemaakt.</value>
   <data name="status.model.keyInvalid" xml:space="preserve">
     <value>{0} (ongeldige sleutel)</value>
   </data>
+  <data name="model.label.route.hyperwhisperCloud" xml:space="preserve">
+    <value>met HyperWhisper Cloud</value>
+  </data>
+  <data name="model.label.route.ownKey" xml:space="preserve">
+    <value>je eigen {0}-sleutel</value>
+  </data>
+  <data name="model.label.route.thisPc" xml:space="preserve">
+    <value>op deze pc</value>
+  </data>
+  <data name="model.label.route.thisComputer" xml:space="preserve">
+    <value>op deze computer</value>
+  </data>
   <data name="status.model.loadFailed" xml:space="preserve">
     <value>Laden mislukt</value>
   </data>

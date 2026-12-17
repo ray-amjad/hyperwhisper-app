@@ -62,19 +62,30 @@ struct TranscriptionOutcome: Sendable {
     /// HyperWhisper Cloud's server-side post-processed text for THIS call, or
     /// nil when the server did not correct it. Every other provider: nil.
     let serverCorrectedText: String?
+    /// HyperWhisper Cloud: the accuracy tier (storage value) and the
+    /// X-STT-Model id THIS call sent, as resolved after its awaited licence
+    /// lookup. The History label is built from these, so a tier or model edit
+    /// during the call cannot label the row with a model that was not used.
+    /// Every other provider: nil.
+    let sentAccuracyTier: String?
+    let sentModelId: String?
 
     init(
         text: String,
         detectedLanguage: String? = nil,
         timestamps: TranscriptionTimestamps? = nil,
         diagnostics: TranscriptionAttemptDiagnostics? = nil,
-        serverCorrectedText: String? = nil
+        serverCorrectedText: String? = nil,
+        sentAccuracyTier: String? = nil,
+        sentModelId: String? = nil
     ) {
         self.text = text
         self.detectedLanguage = detectedLanguage
         self.timestamps = timestamps
         self.diagnostics = diagnostics
         self.serverCorrectedText = serverCorrectedText
+        self.sentAccuracyTier = sentAccuracyTier
+        self.sentModelId = sentModelId
     }
 }
 

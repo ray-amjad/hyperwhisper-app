@@ -814,6 +814,18 @@
   <data name="status.model.keyInvalid" xml:space="preserve">
     <value>{0} (키가 유효하지 않음)</value>
   </data>
+  <data name="model.label.route.hyperwhisperCloud" xml:space="preserve">
+    <value>HyperWhisper Cloud 경유</value>
+  </data>
+  <data name="model.label.route.ownKey" xml:space="preserve">
+    <value>내 {0} 키</value>
+  </data>
+  <data name="model.label.route.thisPc" xml:space="preserve">
+    <value>이 PC에서</value>
+  </data>
+  <data name="model.label.route.thisComputer" xml:space="preserve">
+    <value>이 컴퓨터에서</value>
+  </data>
   <data name="status.model.loadFailed" xml:space="preserve">
     <value>로드 실패</value>
   </data>

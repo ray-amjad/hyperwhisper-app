@@ -814,6 +814,18 @@
   <data name="status.model.keyInvalid" xml:space="preserve">
     <value>{0} (Nederīga atslēga)</value>
   </data>
+  <data name="model.label.route.hyperwhisperCloud" xml:space="preserve">
+    <value>caur HyperWhisper Cloud</value>
+  </data>
+  <data name="model.label.route.ownKey" xml:space="preserve">
+    <value>jūsu {0} atslēga</value>
+  </data>
+  <data name="model.label.route.thisPc" xml:space="preserve">
+    <value>šajā datorā</value>
+  </data>
+  <data name="model.label.route.thisComputer" xml:space="preserve">
+    <value>šajā datorā</value>
+  </data>
   <data name="status.model.loadFailed" xml:space="preserve">
     <value>Load failed</value>
   </data>

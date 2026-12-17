@@ -950,6 +950,17 @@ public partial class MainWindow : Window
                 Tag = mode
             };
 
+            // Option A in the tray: the mode's model and where it runs, right-aligned in the
+            // grey shortcut column ("Grok Voice Transcribe 2 · Cloud"), and spelled out in
+            // the tooltip. The image margin keeps the check mark; a logo there would replace it.
+            if (WindowsTranscriptionLabelSafe(mode) is { } modelLabel)
+            {
+                modeItem.ShortcutKeyDisplayString = MenuItemText.Bound(WindowsTranscriptionLabels.MenuText(modelLabel));
+                modeItem.ShowShortcutKeys = true;
+                modeItem.ToolTipText = MenuItemText.Tooltip(modeName) + "\n"
+                    + WindowsTranscriptionLabels.Tooltip(modelLabel);
+            }
+
             modeItem.Click += (s, e) =>
             {
                 if (s is System.Windows.Forms.ToolStripMenuItem item && item.Tag is Mode m)
@@ -965,6 +976,12 @@ public partial class MainWindow : Window
         }
 
         AddMoreModesItem(_modeMenu, modes.Count);
+    }
+
+    private static HyperWhisper.PortableApplication.TranscriptionLabel? WindowsTranscriptionLabelSafe(Mode mode)
+    {
+        try { return WindowsTranscriptionLabels.ForMode(mode); }
+        catch (Exception) { return null; }
     }
 
     /// <summary>
