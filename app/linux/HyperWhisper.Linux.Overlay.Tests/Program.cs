@@ -118,6 +118,11 @@ static async Task CompletionOutcomesAreDistinct()
     Assert(fixture.ViewModel.IsPasted, "pasted completion was not shown");
     fixture.Controller.ShowCompletion(LinuxRecordingOverlayCompletion.Copied);
     Assert(fixture.ViewModel.IsCopied, "copied completion was not shown");
+    // Quick Capture: the green success face, reading "Saved to file!".
+    fixture.Controller.ShowCompletion(LinuxRecordingOverlayCompletion.SavedToFile);
+    Assert(fixture.ViewModel.IsPasted && fixture.ViewModel.StatusText == TestText.Get("recording.success.savedToFile"),
+        "a Quick Capture save did not read Saved to file");
+    Assert(fixture.Delay.LatestDuration != TimeSpan.FromSeconds(8), "a Quick Capture save stayed up as long as an error");
     fixture.Controller.ShowCompletion(LinuxRecordingOverlayCompletion.SecureField);
     Assert(fixture.ViewModel.IsSecureField
         && fixture.ViewModel.StatusText == TestText.Get("linux.overlay.secure_field"),

@@ -266,7 +266,8 @@ sealed class StatusTestTranscriber : IRecordedAudioTranscriber
     public TranscriptionBackendCapability Capability { get; } = new(true, "Status test transcriber");
     public Task<PortableTranscriptionResult> TranscribeAsync(string audioPath, string? language,
         CancellationToken cancellationToken = default) =>
-        Task.FromResult(PortableTranscriptionResult.Success("hello from the status test", Capability.DisplayName));
+        Task.FromResult(PortableTranscriptionResult.Success(Text, Capability.DisplayName));
+    public string Text { get; init; } = "hello from the status test";
 }
 
 sealed class StatusTestOverlay : ILinuxRecordingOverlayFeedback

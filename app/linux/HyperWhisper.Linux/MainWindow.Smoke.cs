@@ -390,8 +390,10 @@ public partial class MainWindow
                 ["output"] = ["SettingsPasteResultText", "SettingsRemoveFillerWords", "SettingsAutocapitalizeInsert",
                     "SettingsRestoreClipboard", "SettingsHideClipboardHistory"],
                 ["localapi"] = ["SettingsLocalApiEnabled", "SettingsLocalApiStatus"],
+                // The Quick Capture card's switch is always shown; its rows follow it (below).
                 ["shortcuts"] = ["SettingsToggleKey", "SettingsCancelKey", "SettingsChangeModeKey",
-                    "SettingsStreamingShortcutKey", "SettingsPushToTalkMode", "SettingsResetShortcuts"],
+                    "SettingsStreamingShortcutKey", "SettingsPushToTalkMode", "QuickCaptureCard",
+                    "SettingsQuickCaptureEnabled", "SettingsResetShortcuts"],
                 ["appearance"] = ["SettingsThemeMode"],
                 // The local Whisper and LLM runtime pickers moved off Appearance, which Windows
                 // draws as one Theme card, onto the end of the Model Library page.
@@ -424,6 +426,10 @@ public partial class MainWindow
                 ["output"] = ["SettingsClipboardRestoreDelay"],
                 ["localapi"] = ["SettingsLocalApiPort", "SettingsLocalApiToken", "SettingsLocalApiDiscoveryPath",
                     "SettingsLocalApiMcpSnippet", "SettingsLocalApiCurlSnippet"],
+                // Quick Capture is off by default (macOS parity), so its recorder, mode picker and
+                // folder row are in the tree but hidden until the switch is turned on.
+                ["shortcuts"] = ["QuickCaptureDetails", "SettingsQuickCaptureKey", "SettingsQuickCaptureMode",
+                    "SettingsQuickCaptureFolder", "SettingsChooseQuickCaptureFolder", "SettingsOpenQuickCaptureFolder"],
             };
             foreach (var section in conditionalSections)
             {

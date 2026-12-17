@@ -209,6 +209,21 @@ var tests = new (string Name, Func<Task> Run)[]
     ("a live stream that ends by itself is stopped at once and its failure shown", InteractionLiveSessionEndedStopsAtOnce),
     ("a late live-stream end never stops a stopped or newer session", InteractionLiveSessionEndedIgnoresOtherSessions),
     ("interaction accepts unassigned and multi-modifier shortcuts", InteractionFlexibleShortcutValidation),
+    ("Quick Capture registers only while enabled with a chord set", QuickCaptureRegistration),
+    ("Quick Capture toggles a file-routed batch recording without touching the clipboard session", QuickCaptureStartsAndStops),
+    ("Quick Capture during an ordinary recording stops it into a file", QuickCaptureStopsOrdinaryRecordingIntoFile),
+    ("Quick Capture never stops or starts over a live stream", QuickCaptureRespectsStreaming),
+    ("Quick Capture cancel or failed stop never restores a stale clipboard snapshot", QuickCaptureSkipsClipboardRestoreOnAbort),
+    ("A held Quick Capture chord keeps push-to-talk out, as the toggle does", QuickCaptureHeldBlocksPushToTalk),
+    ("Quick Capture chord conflicts are validated only while it is enabled", QuickCaptureConflictValidation),
+    ("Quick Capture file name is culture-invariant local time", QuickCaptureFileName),
+    ("Quick Capture default folder follows user-dirs.dirs DOCUMENTS", QuickCaptureDefaultFolder),
+    ("Quick Capture writes UTF-8 without BOM into a created private folder", QuickCaptureWritesNoBom),
+    ("Quick Capture never overwrites a same-second capture", QuickCaptureNeverOverwrites),
+    ("Quick Capture concurrent writes land in distinct files", QuickCaptureConcurrentWrites),
+    ("Quick Capture refuses empty text and a relative folder", QuickCaptureRefusesEmptyAndRelative),
+    ("Quick Capture fails cleanly when the folder path is a file", QuickCaptureFolderIsAFile),
+    ("Quick Capture write failure removes the partial file and tries no other name", QuickCaptureWriteFailureLeavesNoFile),
     ("interaction conflicts and registration failures restore prior bindings", InteractionActionRollback),
     ("interaction restores live X11 grabs after registration failure", InteractionX11Rollback),
     ("bare Escape is armed only for an active recording", SessionCancelLifecycle),
@@ -4459,6 +4474,398 @@ static async Task WaitUntilAsync(Func<bool> condition)
     }
 }
 
+static LinuxInteractionConfiguration QuickCaptureConfiguration(bool enabled = true, GlobalShortcut? chord = null) =>
+    InteractionConfiguration() with
+    {
+        QuickCaptureEnabled = enabled,
+        QuickCaptureShortcut = chord ?? new GlobalShortcut(ShortcutModifiers.Control | ShortcutModifiers.Alt, new("Q")),
+    };
+
+static Task QuickCaptureRegistration()
+{
+    var shortcuts = new FakeInteractionShortcutService();
+    using var coordinator = new LinuxInteractionCoordinator(
+        shortcuts, new FakeInteractionPushToTalk(), new FakeInteractionTextInjection(),
+        new FakeInteractionRecordingSession(), new ImmediateUiDispatcher());
+    Assert.Success(coordinator.ConfigureAndStart(QuickCaptureConfiguration(enabled: false)));
+    Assert.True(shortcuts.Current.All(item => item.Name != LinuxInteractionCoordinator.QuickCaptureActionName),
+        "a disabled Quick Capture registered its chord");
+    Assert.Success(coordinator.ConfigureAndStart(InteractionConfiguration() with { QuickCaptureEnabled = true }));
+    Assert.True(shortcuts.Current.All(item => item.Name != LinuxInteractionCoordinator.QuickCaptureActionName),
+        "Quick Capture registered with no chord (it has no default)");
+    Assert.Success(coordinator.ConfigureAndStart(QuickCaptureConfiguration(chord: new GlobalShortcut(ShortcutModifiers.None))));
+    Assert.True(shortcuts.Current.All(item => item.Name != LinuxInteractionCoordinator.QuickCaptureActionName),
+        "an empty Quick Capture chord was registered");
+    Assert.Success(coordinator.ConfigureAndStart(QuickCaptureConfiguration()));
+    var registered = shortcuts.Current.Single(item => item.Name == LinuxInteractionCoordinator.QuickCaptureActionName);
+    Assert.Equal("Q", registered.Shortcut.Key.Value);
+    return Task.CompletedTask;
+}
+
+static Task QuickCaptureStartsAndStops()
+{
+    var shortcuts = new FakeInteractionShortcutService();
+    var recording = new FakeInteractionRecordingSession();
+    var injection = new FakeInteractionTextInjection();
+    using var coordinator = new LinuxInteractionCoordinator(
+        shortcuts, new FakeInteractionPushToTalk(), injection, recording, new ImmediateUiDispatcher());
+    Assert.Success(coordinator.ConfigureAndStart(QuickCaptureConfiguration()));
+
+    shortcuts.Emit(LinuxInteractionCoordinator.QuickCaptureActionName, true);
+    Assert.Equal(1, recording.QuickCaptureStartCalls);
+    Assert.True(recording.StartKinds.SequenceEqual([InteractionRecordingKind.Batch]), "Quick Capture did not start a batch recording");
+    Assert.True(recording.QuickCapture, "the started recording is not routed to a file");
+    // Nothing is pasted, so no target is captured and the clipboard session is left alone.
+    Assert.Equal(0, injection.CaptureTargetCalls);
+    Assert.Equal(0, injection.StartSessionCalls);
+    // A held key repeats no action.
+    shortcuts.Emit(LinuxInteractionCoordinator.QuickCaptureActionName, true);
+    Assert.Equal(0, recording.StopCalls);
+    shortcuts.Emit(LinuxInteractionCoordinator.QuickCaptureActionName, false);
+
+    shortcuts.Emit(LinuxInteractionCoordinator.QuickCaptureActionName, true);
+    shortcuts.Emit(LinuxInteractionCoordinator.QuickCaptureActionName, false);
+    Assert.Equal(1, recording.StopCalls);
+    Assert.True(recording.StoppedQuickCapture.SequenceEqual([true]), "the Quick Capture stop was not routed to a file");
+    Assert.Equal(0, injection.RestoreClipboardImmediatelyCalls);
+
+    // The toggle after it starts an ordinary recording that captures its paste target.
+    shortcuts.Emit(LinuxInteractionCoordinator.ToggleActionName, true);
+    Assert.Equal(1, injection.CaptureTargetCalls);
+    Assert.Equal(1, injection.StartSessionCalls);
+    Assert.True(!recording.QuickCapture, "the toggle inherited the Quick Capture routing");
+    return Task.CompletedTask;
+}
+
+static async Task QuickCaptureStopsOrdinaryRecordingIntoFile()
+{
+    var shortcuts = new FakeInteractionShortcutService();
+    var recording = new FakeInteractionRecordingSession();
+    using var coordinator = new LinuxInteractionCoordinator(
+        shortcuts, new FakeInteractionPushToTalk(), new FakeInteractionTextInjection(), recording, new ImmediateUiDispatcher());
+    Assert.Success(coordinator.ConfigureAndStart(QuickCaptureConfiguration()));
+    shortcuts.Emit(LinuxInteractionCoordinator.ToggleActionName, true);
+    shortcuts.Emit(LinuxInteractionCoordinator.ToggleActionName, false);
+    Assert.Equal(1, recording.StartCalls);
+    Assert.Equal(0, recording.QuickCaptureStartCalls);
+
+    shortcuts.Emit(LinuxInteractionCoordinator.QuickCaptureActionName, true);
+    Assert.Equal(1, recording.RouteToQuickCaptureCalls);
+    Assert.True(recording.StoppedQuickCapture.SequenceEqual([true]), "the ordinary recording was not stopped into a file");
+    Assert.Equal(1, recording.StartCalls);
+
+    // The public entry point (tray, tests) starts a Quick Capture too.
+    await coordinator.StartQuickCaptureAsync().WaitAsync(TimeSpan.FromSeconds(2));
+    Assert.Equal(1, recording.QuickCaptureStartCalls);
+    Assert.True(recording.QuickCapture, "StartQuickCaptureAsync did not route to a file");
+}
+
+static Task QuickCaptureRespectsStreaming()
+{
+    var shortcuts = new FakeInteractionShortcutService();
+    var recording = new FakeInteractionRecordingSession { Active = true, Streaming = true };
+    using var coordinator = new LinuxInteractionCoordinator(
+        shortcuts, new FakeInteractionPushToTalk(), new FakeInteractionTextInjection(), recording, new ImmediateUiDispatcher());
+    Assert.Success(coordinator.ConfigureAndStart(QuickCaptureConfiguration() with
+    {
+        StreamingEnabled = true,
+        StreamingShortcut = new(ShortcutModifiers.Control | ShortcutModifiers.Alt, new("S")),
+    }));
+    var failures = new List<PlatformError>();
+    coordinator.OperationFailed += (_, error) => failures.Add(error);
+    shortcuts.Emit(LinuxInteractionCoordinator.QuickCaptureActionName, true);
+    Assert.Equal("interaction.batch_while_streaming", failures.Single().Code);
+    Assert.Equal(0, recording.StopCalls);
+    Assert.Equal(0, recording.RouteToQuickCaptureCalls);
+    Assert.Equal(0, recording.QuickCaptureStartCalls);
+    return Task.CompletedTask;
+}
+
+static async Task QuickCaptureSkipsClipboardRestoreOnAbort()
+{
+    var shortcuts = new FakeInteractionShortcutService();
+    var recording = new FakeInteractionRecordingSession();
+    var injection = new FakeInteractionTextInjection();
+    using var coordinator = new LinuxInteractionCoordinator(
+        shortcuts, new FakeInteractionPushToTalk(), injection, recording, new ImmediateUiDispatcher());
+    Assert.Success(coordinator.ConfigureAndStart(QuickCaptureConfiguration()));
+    var failures = new List<PlatformError>();
+    coordinator.OperationFailed += (_, error) => failures.Add(error);
+
+    // An ordinary recording's cancel puts back the snapshot its StartSession took.
+    await coordinator.StartRecordingAsync().WaitAsync(TimeSpan.FromSeconds(2));
+    await coordinator.CancelRecordingAsync().WaitAsync(TimeSpan.FromSeconds(2));
+    Assert.Equal(1, injection.RestoreClipboardImmediatelyCalls);
+
+    // A Quick Capture took no snapshot: Escape must not restore the earlier dictation's one.
+    await coordinator.StartQuickCaptureAsync().WaitAsync(TimeSpan.FromSeconds(2));
+    await coordinator.CancelRecordingAsync().WaitAsync(TimeSpan.FromSeconds(2));
+    Assert.Equal(1, injection.RestoreClipboardImmediatelyCalls);
+
+    // Nor a Quick Capture stop that throws (the fallback copy of a failed save must survive).
+    await coordinator.StartQuickCaptureAsync().WaitAsync(TimeSpan.FromSeconds(2));
+    recording.ThrowOnStop = true;
+    await coordinator.StopRecordingAsync().WaitAsync(TimeSpan.FromSeconds(2));
+    Assert.Equal(1, injection.RestoreClipboardImmediatelyCalls);
+    Assert.Equal("interaction.operation_failed", failures.Last().Code);
+
+    // An ordinary recording rerouted into a file pasted nothing; the clipboard is left alone too.
+    recording.ThrowOnStop = false;
+    shortcuts.Emit(LinuxInteractionCoordinator.ToggleActionName, true);
+    shortcuts.Emit(LinuxInteractionCoordinator.ToggleActionName, false);
+    recording.ThrowOnStop = true;
+    shortcuts.Emit(LinuxInteractionCoordinator.QuickCaptureActionName, true);
+    shortcuts.Emit(LinuxInteractionCoordinator.QuickCaptureActionName, false);
+    Assert.True(recording.StoppedQuickCapture[^1], "the rerouted stop was not routed to a file");
+    Assert.Equal(1, injection.RestoreClipboardImmediatelyCalls);
+
+    // The next ordinary recording restores on cancel again.
+    recording.ThrowOnStop = false;
+    await coordinator.StartRecordingAsync().WaitAsync(TimeSpan.FromSeconds(2));
+    await coordinator.CancelRecordingAsync().WaitAsync(TimeSpan.FromSeconds(2));
+    Assert.Equal(2, injection.RestoreClipboardImmediatelyCalls);
+}
+
+static Task QuickCaptureHeldBlocksPushToTalk()
+{
+    var shortcuts = new FakeInteractionShortcutService();
+    var recording = new FakeInteractionRecordingSession();
+    var pushToTalk = new FakeInteractionPushToTalk();
+    using var coordinator = new LinuxInteractionCoordinator(
+        shortcuts, pushToTalk, new FakeInteractionTextInjection(), recording, new ImmediateUiDispatcher());
+    Assert.Success(coordinator.ConfigureAndStart(QuickCaptureConfiguration() with
+    {
+        PushToTalk = new PushToTalkConfiguration(PushToTalkMode.Modifier, ModifierSide.LeftAlt),
+    }));
+
+    // Quick Capture starts while its chord (holding Alt) is down: releasing the push-to-talk
+    // modifier inside that chord must not stop it, nor an interference cancel it.
+    shortcuts.Emit(LinuxInteractionCoordinator.QuickCaptureActionName, true);
+    Assert.Equal(1, recording.QuickCaptureStartCalls);
+    pushToTalk.Release();
+    pushToTalk.Interfere();
+    Assert.Equal(0, recording.StopCalls);
+    Assert.Equal(0, recording.CancelCalls);
+    shortcuts.Emit(LinuxInteractionCoordinator.QuickCaptureActionName, false);
+
+    // The chord stops it; pressing the modifier while the chord is still down starts nothing.
+    shortcuts.Emit(LinuxInteractionCoordinator.QuickCaptureActionName, true);
+    Assert.Equal(1, recording.StopCalls);
+    pushToTalk.Press();
+    Assert.Equal(1, recording.StartCalls);
+    shortcuts.Emit(LinuxInteractionCoordinator.QuickCaptureActionName, false);
+
+    // With the chord up, push-to-talk works as before.
+    pushToTalk.Press();
+    Assert.Equal(2, recording.StartCalls);
+    pushToTalk.Release();
+    Assert.Equal(2, recording.StopCalls);
+    return Task.CompletedTask;
+}
+
+static Task QuickCaptureConflictValidation()
+{
+    var shortcuts = new FakeInteractionShortcutService();
+    using var coordinator = new LinuxInteractionCoordinator(
+        shortcuts, new FakeInteractionPushToTalk(), new FakeInteractionTextInjection(),
+        new FakeInteractionRecordingSession(), new ImmediateUiDispatcher());
+    var toggleChord = InteractionConfiguration().ToggleShortcut!;
+    var conflict = coordinator.ConfigureAndStart(QuickCaptureConfiguration(chord: toggleChord));
+    Assert.True(conflict.IsFailure && conflict.Error!.Code == "interaction.shortcut_conflict",
+        "a Quick Capture chord equal to the toggle was accepted");
+    Assert.Success(coordinator.ConfigureAndStart(QuickCaptureConfiguration(enabled: false, chord: toggleChord)));
+    var pushToTalkChord = new GlobalShortcut(ShortcutModifiers.Control | ShortcutModifiers.Alt, new("P"));
+    var pushToTalkConflict = coordinator.ConfigureAndStart(QuickCaptureConfiguration(chord: pushToTalkChord) with
+    {
+        PushToTalk = new PushToTalkConfiguration(PushToTalkMode.CustomShortcut, CustomShortcut: pushToTalkChord),
+    });
+    Assert.True(pushToTalkConflict.IsFailure && pushToTalkConflict.Error!.Code == "interaction.shortcut_conflict",
+        "a Quick Capture chord equal to push-to-talk was accepted");
+    var bare = coordinator.ConfigureAndStart(QuickCaptureConfiguration(chord: new GlobalShortcut(ShortcutModifiers.Alt)));
+    Assert.True(bare.IsFailure && bare.Error!.Code == $"interaction.{LinuxInteractionCoordinator.QuickCaptureActionName}_invalid",
+        "a bare-modifier Quick Capture chord was accepted");
+    return Task.CompletedTask;
+}
+
+static Task QuickCaptureFileName()
+{
+    var previous = System.Globalization.CultureInfo.CurrentCulture;
+    try
+    {
+        foreach (var culture in new[] { "th-TH", "ar-SA", "fa-IR", "en-US" })
+        {
+            System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo(culture);
+            Assert.Equal("HyperWhisper 2026-12-07 09-04-05.txt",
+                LinuxQuickCaptureFileWriter.FileNameFor(new DateTime(2026, 12, 7, 9, 4, 5, DateTimeKind.Local)));
+        }
+    }
+    finally { System.Globalization.CultureInfo.CurrentCulture = previous; }
+    return Task.CompletedTask;
+}
+
+static Task QuickCaptureDefaultFolder()
+{
+    var root = Directory.CreateTempSubdirectory("hw-quick-capture-dirs-");
+    try
+    {
+        var home = Path.Combine(root.FullName, "home");
+        var config = Path.Combine(home, ".config");
+        Directory.CreateDirectory(config);
+        // No user-dirs.dirs: ~/Documents.
+        Assert.Equal(Path.Combine(home, "Documents", "HyperWhisper", "Quick Capture"),
+            LinuxQuickCaptureFileWriter.DefaultFolder(home, config));
+        // A localized Documents ($HOME-relative), with comments and other keys around it.
+        File.WriteAllText(Path.Combine(config, "user-dirs.dirs"),
+            "# This file is written by xdg-user-dirs-update\n#XDG_DOCUMENTS_DIR=\"$HOME/Wrong\"\nXDG_DESKTOP_DIR=\"$HOME/Schreibtisch\"\nXDG_DOCUMENTS_DIR=\"$HOME/Dokumente\"\nXDG_MUSIC_DIR=\"$HOME/Musik\"\n");
+        Assert.Equal(Path.Combine(home, "Dokumente", "HyperWhisper", "Quick Capture"),
+            LinuxQuickCaptureFileWriter.DefaultFolder(home, config));
+        // XDG_CONFIG_HOME elsewhere; an absolute value.
+        var otherConfig = Path.Combine(root.FullName, "xdg-config");
+        Directory.CreateDirectory(otherConfig);
+        File.WriteAllText(Path.Combine(otherConfig, "user-dirs.dirs"), "XDG_DOCUMENTS_DIR=\"/srv/docs/\"\n");
+        Assert.Equal(Path.Combine("/srv/docs", "HyperWhisper", "Quick Capture"),
+            LinuxQuickCaptureFileWriter.DefaultFolder(home, otherConfig));
+        // A relative XDG_CONFIG_HOME is ignored, as the XDG spec requires.
+        Assert.Equal(Path.Combine(home, "Dokumente", "HyperWhisper", "Quick Capture"),
+            LinuxQuickCaptureFileWriter.DefaultFolder(home, "relative/config"));
+        // "$HOME/" disables the directory: xdg-user-dir answers $HOME.
+        Assert.Equal(home, LinuxQuickCaptureFileWriter.ParseUserDirsDocuments("XDG_DOCUMENTS_DIR=\"$HOME/\"", home));
+        Assert.Equal(null, LinuxQuickCaptureFileWriter.ParseUserDirsDocuments("XDG_DOCUMENTS_DIR=\"Documents\"", home));
+        Assert.Equal(null, LinuxQuickCaptureFileWriter.ParseUserDirsDocuments("XDG_DOCUMENTS_DIRX=\"/x\"", home));
+        Assert.Equal(null, LinuxQuickCaptureFileWriter.ParseUserDirsDocuments(null, home));
+        // A stored choice wins and is trimmed.
+        Assert.Equal("/data/captures", LinuxQuickCaptureFileWriter.ResolveFolder("  /data/captures "));
+        Assert.True(LinuxQuickCaptureFileWriter.ResolveFolder("  ").EndsWith(Path.Combine("HyperWhisper", "Quick Capture"), StringComparison.Ordinal),
+            "an empty stored folder did not resolve to the default");
+    }
+    finally { root.Delete(recursive: true); }
+    return Task.CompletedTask;
+}
+
+static Task QuickCaptureWritesNoBom()
+{
+    var root = Directory.CreateTempSubdirectory("hw-quick-capture-write-");
+    try
+    {
+        var folder = Path.Combine(root.FullName, "Documents", "HyperWhisper", "Quick Capture");
+        var text = "Grüße, 世界 — a capture.";
+        var written = LinuxQuickCaptureFileWriter.Write(folder, text, new DateTime(2026, 12, 7, 10, 4, 5));
+        Assert.True(written.IsSuccess, written.Error?.Message);
+        Assert.Equal(Path.Combine(folder, "HyperWhisper 2026-12-07 10-04-05.txt"), written.Value);
+        var bytes = File.ReadAllBytes(written.Value!);
+        Assert.True(bytes.Length >= 3 && !(bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF), "the file starts with a UTF-8 BOM");
+        Assert.SequenceEqual(new System.Text.UTF8Encoding(false).GetBytes(text), bytes);
+        Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(written.Value!));
+        Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute, File.GetUnixFileMode(folder));
+    }
+    finally { root.Delete(recursive: true); }
+    return Task.CompletedTask;
+}
+
+static Task QuickCaptureNeverOverwrites()
+{
+    var root = Directory.CreateTempSubdirectory("hw-quick-capture-same-second-");
+    try
+    {
+        var when = new DateTime(2026, 12, 7, 10, 4, 5);
+        var first = LinuxQuickCaptureFileWriter.Write(root.FullName, "first", when);
+        var second = LinuxQuickCaptureFileWriter.Write(root.FullName, "second", when);
+        var third = LinuxQuickCaptureFileWriter.Write(root.FullName, "third", when);
+        Assert.Equal(Path.Combine(root.FullName, "HyperWhisper 2026-12-07 10-04-05.txt"), first.Value);
+        Assert.Equal(Path.Combine(root.FullName, "HyperWhisper 2026-12-07 10-04-05 (2).txt"), second.Value);
+        Assert.Equal(Path.Combine(root.FullName, "HyperWhisper 2026-12-07 10-04-05 (3).txt"), third.Value);
+        Assert.Equal("first", File.ReadAllText(first.Value!));
+        Assert.Equal("second", File.ReadAllText(second.Value!));
+        Assert.Equal("third", File.ReadAllText(third.Value!));
+    }
+    finally { root.Delete(recursive: true); }
+    return Task.CompletedTask;
+}
+
+static async Task QuickCaptureConcurrentWrites()
+{
+    var root = Directory.CreateTempSubdirectory("hw-quick-capture-concurrent-");
+    try
+    {
+        var when = new DateTime(2026, 12, 7, 10, 4, 5);
+        var results = await Task.WhenAll(Enumerable.Range(0, 20).Select(index =>
+            Task.Run(() => LinuxQuickCaptureFileWriter.Write(root.FullName, $"capture {index}", when))));
+        Assert.True(results.All(result => result.IsSuccess), "a concurrent write failed");
+        Assert.Equal(20, results.Select(result => result.Value).Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(20, Directory.GetFiles(root.FullName).Length);
+        var contents = results.Select(result => File.ReadAllText(result.Value!)).OrderBy(value => value, StringComparer.Ordinal);
+        Assert.True(contents.SequenceEqual(Enumerable.Range(0, 20).Select(index => $"capture {index}").OrderBy(value => value, StringComparer.Ordinal)),
+            "a concurrent write lost or mixed a capture");
+    }
+    finally { root.Delete(recursive: true); }
+}
+
+static Task QuickCaptureRefusesEmptyAndRelative()
+{
+    var root = Directory.CreateTempSubdirectory("hw-quick-capture-empty-");
+    try
+    {
+        var folder = Path.Combine(root.FullName, "never-created");
+        foreach (var text in new[] { "", "   \n", null })
+        {
+            var result = LinuxQuickCaptureFileWriter.Write(folder, text, DateTime.Now);
+            Assert.True(result.IsFailure && result.Error!.Code == "quick_capture.empty", "empty text was not refused");
+        }
+        Assert.True(!Directory.Exists(folder), "an empty capture created the folder");
+        var relative = LinuxQuickCaptureFileWriter.Write("relative/folder", "text", DateTime.Now);
+        Assert.True(relative.IsFailure && relative.Error!.Code == "quick_capture.folder_invalid", "a relative folder was accepted");
+    }
+    finally { root.Delete(recursive: true); }
+    return Task.CompletedTask;
+}
+
+static Task QuickCaptureFolderIsAFile()
+{
+    var root = Directory.CreateTempSubdirectory("hw-quick-capture-file-");
+    try
+    {
+        var blocker = Path.Combine(root.FullName, "Quick Capture");
+        File.WriteAllText(blocker, "keep me");
+        var result = LinuxQuickCaptureFileWriter.Write(blocker, "text", DateTime.Now);
+        Assert.True(result.IsFailure && result.Error!.Code == "quick_capture.folder_failed",
+            $"a folder that is a file returned {result.Error?.Code ?? "success"}");
+        Assert.True(!result.Error!.Message.Contains(root.FullName, StringComparison.Ordinal), "the error names the path");
+        Assert.Equal("keep me", File.ReadAllText(blocker));
+    }
+    finally { root.Delete(recursive: true); }
+    return Task.CompletedTask;
+}
+
+static Task QuickCaptureWriteFailureLeavesNoFile()
+{
+    var root = Directory.CreateTempSubdirectory("hw-quick-capture-disk-full-");
+    try
+    {
+        var when = new DateTime(2026, 12, 7, 10, 4, 5);
+        var calls = 0;
+        // CreateNew succeeded, then the write fails part-way, as on a full disk.
+        var result = LinuxQuickCaptureFileWriter.Write(root.FullName, "a transcript", when, (stream, bytes) =>
+        {
+            calls++;
+            stream.Write(bytes, 0, 3);
+            stream.Flush();
+            throw new IOException("No space left on device");
+        });
+        Assert.True(result.IsFailure && result.Error!.Code == "quick_capture.write_failed",
+            $"a failed write returned {result.Error?.Code ?? "success"}");
+        Assert.Equal(1, calls);
+        Assert.Equal(0, Directory.GetFiles(root.FullName).Length);
+        Assert.True(!result.Error!.Message.Contains(root.FullName, StringComparison.Ordinal), "the error names the path");
+
+        // A real collision still moves on to the next name.
+        Assert.True(LinuxQuickCaptureFileWriter.Write(root.FullName, "first", when).IsSuccess, "the first capture failed");
+        var second = LinuxQuickCaptureFileWriter.Write(root.FullName, "second", when);
+        Assert.Equal(Path.Combine(root.FullName, "HyperWhisper 2026-12-07 10-04-05 (2).txt"), second.Value);
+    }
+    finally { root.Delete(recursive: true); }
+    return Task.CompletedTask;
+}
+
 static LinuxInteractionConfiguration InteractionConfiguration() => new(
     new GlobalShortcut(ShortcutModifiers.Control | ShortcutModifiers.Shift, new("Space")),
     new PushToTalkConfiguration(PushToTalkMode.Disabled),
@@ -5491,9 +5898,12 @@ sealed class FakeInteractionPushToTalk : IPushToTalkMonitor
 {
     public int StartCalls { get; private set; }
     public PushToTalkConfiguration Configuration { get; private set; } = new(PushToTalkMode.Disabled);
-    public event EventHandler? Pressed { add { } remove { } }
-    public event EventHandler? Released { add { } remove { } }
-    public event EventHandler? Interfered { add { } remove { } }
+    public event EventHandler? Pressed;
+    public event EventHandler? Released;
+    public event EventHandler? Interfered;
+    public void Press() => Pressed?.Invoke(this, EventArgs.Empty);
+    public void Release() => Released?.Invoke(this, EventArgs.Empty);
+    public void Interfere() => Interfered?.Invoke(this, EventArgs.Empty);
     public void Configure(PushToTalkConfiguration configuration) => Configuration = configuration;
     public PlatformResult Start() { StartCalls++; return PlatformResult.Success(); }
     public void Reset() { }
@@ -5518,12 +5928,36 @@ sealed class FakeInteractionRecordingSession : IInteractionRecordingSession
     public bool DeferCancelRequest { get; set; }
     public PlatformResult StartResult { get; set; } = PlatformResult.Success();
     public List<InteractionRecordingKind> StartKinds { get; } = [];
+    public int QuickCaptureStartCalls { get; private set; }
+    public int RouteToQuickCaptureCalls { get; private set; }
+    public bool QuickCapture { get; private set; }
+    /// <summary>Whether each stop was routed to a Quick Capture file, in order.</summary>
+    public List<bool> StoppedQuickCapture { get; } = [];
     public ValueTask<PlatformResult> StartAsync(
         InteractionRecordingKind kind,
         CancellationToken cancellationToken = default)
-    { cancellationToken.ThrowIfCancellationRequested(); StartCalls++; StartKinds.Add(kind); Streaming = kind == InteractionRecordingKind.Streaming; Active = StartResult.IsSuccess && !WorkerEndsOnStart; Held = StartResult.IsSuccess && WorkerEndsOnStart && Streaming; return ValueTask.FromResult(StartResult); }
+    { cancellationToken.ThrowIfCancellationRequested(); StartCalls++; StartKinds.Add(kind); QuickCapture = false; Streaming = kind == InteractionRecordingKind.Streaming; Active = StartResult.IsSuccess && !WorkerEndsOnStart; Held = StartResult.IsSuccess && WorkerEndsOnStart && Streaming; return ValueTask.FromResult(StartResult); }
+    public async ValueTask<PlatformResult> StartQuickCaptureAsync(CancellationToken cancellationToken = default)
+    {
+        QuickCaptureStartCalls++;
+        var result = await StartAsync(InteractionRecordingKind.Batch, cancellationToken);
+        QuickCapture = result.IsSuccess;
+        return result;
+    }
+    public void RouteToQuickCapture() { RouteToQuickCaptureCalls++; if (HasOpenSession && !Streaming) QuickCapture = true; }
+    /// <summary>The stop ends the session and then throws, as an unexpected processing failure does.</summary>
+    public bool ThrowOnStop { get; set; }
     public ValueTask<InteractionStopOutcome> StopAsync(CancellationToken cancellationToken = default)
-    { cancellationToken.ThrowIfCancellationRequested(); StopCalls++; Active = false; Held = false; return ValueTask.FromResult(new InteractionStopOutcome(PlatformResult.Success())); }
+    {
+        if (ThrowOnStop)
+        {
+            StopCalls++; StoppedQuickCapture.Add(QuickCapture); QuickCapture = false; Active = false; Held = false;
+            throw new InvalidOperationException("stop failed");
+        }
+        return StopNormallyAsync(cancellationToken);
+    }
+    private ValueTask<InteractionStopOutcome> StopNormallyAsync(CancellationToken cancellationToken)
+    { cancellationToken.ThrowIfCancellationRequested(); StopCalls++; StoppedQuickCapture.Add(QuickCapture); QuickCapture = false; Active = false; Held = false; return ValueTask.FromResult(new InteractionStopOutcome(PlatformResult.Success(), RestoreClipboard: StoppedQuickCapture[^1] ? false : true)); }
     public ValueTask CancelAsync(CancellationToken cancellationToken = default)
     { cancellationToken.ThrowIfCancellationRequested(); CancelCalls++; Active = false; Held = false; return ValueTask.CompletedTask; }
     public ValueTask<bool> RequestCancelAsync(CancellationToken cancellationToken = default)
@@ -5599,9 +6033,11 @@ sealed class FakeInteractionTextInjection : ITextInjectionService
 {
     public int EndSessionCalls { get; private set; }
     public int RestoreClipboardImmediatelyCalls { get; private set; }
+    public int CaptureTargetCalls { get; private set; }
+    public int StartSessionCalls { get; private set; }
     public bool IsCapturedTargetAvailable => true;
-    public void CaptureTarget() { }
-    public void StartSession() { }
+    public void CaptureTarget() => CaptureTargetCalls++;
+    public void StartSession() => StartSessionCalls++;
     public void EndSession() => EndSessionCalls++;
     public void CancelPendingClipboardRestore() { }
     public void ScheduleClipboardRestore(TimeSpan delay) { }

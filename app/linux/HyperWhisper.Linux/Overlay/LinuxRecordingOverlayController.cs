@@ -255,6 +255,8 @@ public sealed class LinuxRecordingOverlayController : IDisposable
         var state = completion switch
         {
             LinuxRecordingOverlayCompletion.Pasted => LinuxRecordingOverlayState.Pasted,
+            // The same green success face as "Pasted!" (Windows ShowSavedToFile reuses it too).
+            LinuxRecordingOverlayCompletion.SavedToFile => LinuxRecordingOverlayState.Pasted,
             LinuxRecordingOverlayCompletion.Copied => LinuxRecordingOverlayState.Copied,
             LinuxRecordingOverlayCompletion.CopyFailed => LinuxRecordingOverlayState.Error,
             _ => LinuxRecordingOverlayState.SecureField,
@@ -262,6 +264,7 @@ public sealed class LinuxRecordingOverlayController : IDisposable
         var text = completion switch
         {
             LinuxRecordingOverlayCompletion.Pasted => _text("recording.success.pasted"),
+            LinuxRecordingOverlayCompletion.SavedToFile => _text("recording.success.savedToFile"),
             LinuxRecordingOverlayCompletion.Copied => _text("recording.copy.copied"),
             LinuxRecordingOverlayCompletion.CopyFailed => _text("linux.overlay.error.copy"),
             _ => _text("linux.overlay.secure_field"),

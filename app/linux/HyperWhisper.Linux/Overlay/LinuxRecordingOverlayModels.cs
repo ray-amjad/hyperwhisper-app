@@ -30,6 +30,8 @@ public enum LinuxRecordingOverlayCompletion
     SecureField,
     /// <summary>The transcript is saved, but neither the paste nor the clipboard write landed (#1703).</summary>
     CopyFailed,
+    /// <summary>Quick Capture saved the transcript to a new text file: "Saved to file!".</summary>
+    SavedToFile,
 }
 
 public enum LinuxRecordingOverlayError
