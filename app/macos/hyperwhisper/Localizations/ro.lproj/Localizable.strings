@@ -1059,12 +1059,10 @@ Actualizați aceste moduri pentru a utiliza un model diferit înainte de șterge
 "models.postProcessing.gpt5.mini.description" = "Precizie excelentă (97%), viteză moderată (~2-3s). Echilibru ideal pentru e-mailuri profesionale, rapoarte și note de întâlnire.";
 "models.postProcessing.gpt5.description" = "Precizie maximă (99%+), viteză cea mai lentă (~3-5s). Cel mai bun pentru documente critice, juridice, transcrieri medicale unde precizia este paramount.";
 "models.postProcessing.gpt5.1.description" = "Precizie de ultimă generație (98%+), viteză moderată (~2-3s). Excelent pentru sarcini complexe, documente juridice și conținut tehnic cu raționament superior.";
-"models.postProcessing.gpt5.2.description" = "Cea mai nouă serie GPT-5 cu raționament îmbunătățit și inferență mai rapidă. Cea mai bună alegere generală pentru procesare text de înaltă calitate.";
 "models.postProcessing.claude4.5.haiku.description" = "Cel mai nou Claude Haiku cu raționament îmbunătățit menținând timp de răspuns rapid.";
 "models.postProcessing.claude4.sonnet.description" = "Performanță echilibrată. Capabilități superioare de raționament și formatare pentru documente profesionale.";
 "models.postProcessing.gemini3.flash.description" = "Serie Gemini 3 cu inteligență la nivel Pro la viteză Flash. Raționament avansat cu capacități de gândire dinamică.";
 "models.postProcessing.gemini2.5.flash.description" = "Cel mai bun în ceea ce privește raportul preț-performanță. Optimizat pentru viteză menținând precizie bună pentru utilizare zilnică.";
-"models.postProcessing.gemini2.5.flashLite.description" = "Model ultra rapid optimizat pentru eficiență de cost și debit ridicat.";
 "models.postProcessing.groq.llama33.70b.description" = "Model versatil 70B cu calitate excelentă. ~280 tokeni/sec. Recomandat.";
 "models.postProcessing.groq.llama31.8b.description" = "Model ultra rapid 8B. ~560 tokeni/sec pentru procesare text instantanee.";
 "models.postProcessing.groq.gptoss.120b.description" = "Model open-source 120B al OpenAI. ~500 tokeni/sec pentru procesare de înaltă calitate.";

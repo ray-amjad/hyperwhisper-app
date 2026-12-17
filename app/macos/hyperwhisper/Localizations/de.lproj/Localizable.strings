@@ -1059,12 +1059,10 @@ Aktualisiere diese Modi, um ein anderes Modell zu verwenden, bevor du es löschs
 "models.postProcessing.gpt5.mini.description" = "Ausgezeichnete Genauigkeit (97 %), mäßige Geschwindigkeit (~2–3 Sekunden). Ideale Balance für professionelle E-Mails, Berichte und Besprechungsnotizen.";
 "models.postProcessing.gpt5.description" = "Höchste Genauigkeit (99 %+), langsamste Geschwindigkeit (~3–5 Sekunden). Am besten geeignet für kritische Dokumente, juristische und medizinische Transkriptionen, bei denen Präzision im Vordergrund steht.";
 "models.postProcessing.gpt5.1.description" = "Hochmoderne Genauigkeit (98 %+), moderate Geschwindigkeit (~2–3 Sekunden). Hervorragend geeignet für komplexe Aufgaben, juristische Dokumente und technische Inhalte mit überlegener Argumentation.";
-"models.postProcessing.gpt5.2.description" = "Neueste GPT-5-Serie mit verbesserter Argumentation und schnellerer Schlussfolgerung. Beste Gesamtwahl für hochwertige Textverarbeitung.";
 "models.postProcessing.claude4.5.haiku.description" = "Neuestes Claude Haiku mit verbesserter Argumentation bei gleichzeitig kurzen Reaktionszeiten.";
 "models.postProcessing.claude4.sonnet.description" = "Ausgewogene Leistung. Hervorragende Argumentations- und Formatierungsfunktionen für professionelle Dokumente.";
 "models.postProcessing.gemini3.flash.description" = "Gemini 3-Serie mit Profi-Intelligenz und Flash-Geschwindigkeit. Fortgeschrittenes Denken mit dynamischen Denkfähigkeiten.";
 "models.postProcessing.gemini2.5.flash.description" = "Bestes Preis-Leistungs-Verhältnis. Optimiert für Geschwindigkeit bei gleichzeitig guter Genauigkeit für den täglichen Gebrauch.";
-"models.postProcessing.gemini2.5.flashLite.description" = "Ultraschnelles Modell, optimiert für Kosteneffizienz und hohen Durchsatz.";
 "models.postProcessing.groq.llama33.70b.description" = "Vielseitiges 70B-Modell mit hervorragender Qualität. ~280 Token/Sek. Empfohlen.";
 "models.postProcessing.groq.llama31.8b.description" = "Ultraschnelles 8B-Modell. ~560 Token/Sek. für sofortige Textverarbeitung.";
 "models.postProcessing.groq.gptoss.120b.description" = "OpenAIs Open-Source-120B-Modell. ~500 Token/Sek. für hochwertige Verarbeitung.";

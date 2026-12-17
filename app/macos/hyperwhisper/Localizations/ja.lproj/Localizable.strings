@@ -1060,12 +1060,10 @@
 "models.postProcessing.gpt5.mini.description" = "精度97%、中速（2〜3秒）。専門的なメール、レポート、会議メモに最適なバランスです。";
 "models.postProcessing.gpt5.description" = "精度99%以上、低速（3〜5秒）。重要文書、法律、医療など正確性が最重要な文字起こしに最適です。";
 "models.postProcessing.gpt5.1.description" = "最先端の精度（98%以上）、中速（2〜3秒）。優れた推論能力により、複雑なタスク、法律文書、技術的な内容に優れています。";
-"models.postProcessing.gpt5.2.description" = "最新のGPT-5シリーズ。推論能力が向上し、高速化されました。高品質なテキスト処理に最適です。";
 "models.postProcessing.claude4.5.haiku.description" = "最新の Claude Haiku 4.5。高速性を維持しつつ推論力が向上しました。";
 "models.postProcessing.claude4.sonnet.description" = "バランスの取れたパフォーマンス。専門文書向けの優れた推論と書式設定能力を発揮します。";
 "models.postProcessing.gemini3.flash.description" = "Gemini 3シリーズ。Flashの速度でPro級の知能を発揮。動的思考機能による高度な推論が可能です。";
 "models.postProcessing.gemini2.5.flash.description" = "コストパフォーマンスに優れています。日常的な用途に十分な精度を保ちながら速度を最適化しています。";
-"models.postProcessing.gemini2.5.flashLite.description" = "超高速でコスト効率と高スループットに最適化されたモデルです。";
 "models.postProcessing.groq.llama33.70b.description" = "高品質な700億パラメータモデル。毎秒280トークン。推奨。";
 "models.postProcessing.groq.llama31.8b.description" = "超高速の80億パラメータモデル。毎秒560トークンで瞬時にテキスト処理。";
 "models.postProcessing.groq.gptoss.120b.description" = "OpenAIのオープンソース1200億パラメータモデル。毎秒500トークン。";

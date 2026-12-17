@@ -288,13 +288,13 @@ You can use cloud post-processing through HyperWhisper Cloud with no key, or wit
 | Provider | Bring-your-own-key needed? | Character |
 | --- | --- | --- |
 | **HyperWhisper Cloud** | No | Built-in, credit-based |
-| **OpenAI** | Yes | GPT-5 family and GPT-6 Luna. Fast and accurate |
+| **OpenAI** | Yes | GPT-6 Luna and GPT-6.1 Terra. Fast and accurate |
 | **Anthropic (Claude)** | Yes | Claude Haiku and Sonnet. High-quality reasoning |
-| **Google Gemini** | Yes | Gemini Flash and Pro. Efficient and multilingual |
-| **Groq** | Yes | GPT OSS 120B, GPT OSS 20B, and Qwen 3.8 27B models |
-| **SpaceXAI (Grok)** | Yes | Grok 4.3, Grok 4.5, and Grok 4.6. High accuracy with low latency |
-| **Cerebras** | Yes | GPT OSS 120B and Qwen 3.8 27B models |
-| **Mistral** | Yes | Good for many languages. Mistral Small and Mistral Medium 3.5 |
+| **Google Gemini** | Yes | Gemini 3.8 Flash and Gemini 3.5 Flash Lite. Efficient and multilingual |
+| **Groq** | Yes | GPT OSS 120B and GPT OSS 20B models |
+| **SpaceXAI (Grok)** | Yes | Grok 4.3 and Grok 4.7. High accuracy |
+| **Cerebras** | Yes | GPT OSS 120B model |
+| **Mistral** | Yes | Good for many languages. Mistral Small |
 
 Every cloud post-processing model has a **speed** rating and an **accuracy** rating. The [Rating scale](#rating-scale) section explains these ratings. They let you choose the trade that is important to you.
 
@@ -305,9 +305,9 @@ API key and through HyperWhisper Cloud. The model appears in the Gemini model
 picker on macOS and Windows. On Linux, select it from the HyperWhisper Cloud
 model list, or enter `gemini-3.8-flash` for Google Gemini with your own key.
 Gemini 3.8 Flash is the default Google Gemini model on HyperWhisper Cloud, on
-every platform. A mode that you saved with Gemini 2.5 Flash Lite on HyperWhisper
-Cloud keeps that model. Gemini 2.5 Flash is retired on HyperWhisper Cloud, so a
-mode that you saved with it now runs Gemini 3.8 Flash. With your own key, Gemini 3.8 Flash
+every platform, and the only Google Gemini model there. Gemini 2.5 Flash and
+Gemini 2.5 Flash Lite are retired for post-processing on HyperWhisper Cloud, so a
+mode that you saved with either of them now runs Gemini 3.8 Flash. With your own key, Gemini 3.8 Flash
 is the default model on macOS and Windows. On Linux it is not the default
 model for your own key, so select it explicitly when you want to use it.
 
@@ -327,6 +327,29 @@ Flash Lite keeps that model. Gemini 3.8 Flash is different from
 **Gemini 3.5 Transcribe**, which is a separate speech engine with its own key
 slot.
 
+### GPT-6 Luna
+
+GPT-6 Luna (OpenAI) is available for post-processing through HyperWhisper Cloud
+and with your own OpenAI API key. It is the only OpenAI model on HyperWhisper
+Cloud: choose HyperWhisper Cloud for post-processing in a mode, then select
+**OpenAI**. With your own key, GPT-6 Luna is the default OpenAI model. GPT-5.6
+Luna is retired, so a mode that you saved with it, on HyperWhisper Cloud or with
+your own key, now runs GPT-6 Luna.
+
+HyperWhisper Cloud uses the lowest reasoning level for GPT-6 Luna, because
+post-processing needs text cleanup rather than a reasoning response. The Cloud
+route charges for the input and output tokens: \$0.10 per 1 million input tokens
+and \$0.50 per 1 million output tokens (100 and 500 credits per 1 million tokens).
+
+### GPT-6.1 Terra and Grok 4.7
+
+GPT-6.1 Terra (OpenAI) and Grok 4.7 (SpaceXAI) are available for post-processing
+with your own API key only. They are not available through HyperWhisper Cloud.
+You pay the provider directly: OpenAI lists GPT-6.1 Terra at \$1 per 1 million
+input tokens and \$5 per 1 million output tokens, and SpaceXAI lists Grok 4.7 at
+\$2 and \$6. Grok 4.7 reasons by default, so it is slower than Grok 4.3, which
+stays the default Grok model.
+
 ### Retired post-processing models
 
 A provider can retire a post-processing model. HyperWhisper then removes the model from the picker and maps it to a current model. Your saved modes continue to work. The app applies the map when it reads the mode, thus you do not edit the mode yourself. macOS and Windows use the same map.
@@ -335,26 +358,26 @@ The replacement is always a model of the same provider, except for the local Gem
 
 | Retired model | Replacement |
 | --- | --- |
-| Mistral Nemo | Mistral Small |
-| GPT-4.1 Nano, GPT-5, GPT-5 Mini, GPT-5 Nano and GPT-5.1 (OpenAI) | GPT-5.6 Luna |
-| GPT-4.1, GPT-4.1 Mini and GPT-5.4 Nano (OpenAI) | GPT-6 Luna |
+| Mistral Nemo and Mistral Medium 3.5 | Mistral Small |
+| GPT-4.1, GPT-4.1 Mini, GPT-4.1 Nano, GPT-5, GPT-5 Mini, GPT-5 Nano, GPT-5.1, GPT-5.4 Nano and GPT-5.6 Luna (OpenAI) | GPT-6 Luna |
+| GPT-5.2, GPT-5.4 and GPT-5.4 Mini (OpenAI) | GPT-6.1 Terra |
 | Kimi K2 (Groq) | GPT OSS 120B |
 | Llama 3.3 70B (Groq and Cerebras) | GPT OSS 120B |
-| Gemma 4 31B and Llama 3.1 8B (Cerebras) | Qwen 3.8 27B |
+| Gemma 4 31B, Llama 3.1 8B and Qwen 3.8 27B (Cerebras) | GPT OSS 120B |
 | Qwen 3 235B Instruct (Cerebras) | GPT OSS 120B |
 | Z.ai GLM 4.7 (Cerebras) | GPT OSS 120B |
 | Grok 4 and Grok 4.1 Fast (SpaceXAI) | Grok 4.3 |
+| Grok 4.5 and Grok 4.6 (SpaceXAI) | Grok 4.7 |
 | Gemma 3 12B and 27B (Gemini) | Gemini 3.8 Flash |
-| Gemini 2.0 Flash (Gemini) | Gemini 3.6 Flash |
-| Gemini 2.0 Flash Lite (Gemini) | Gemini 3.5 Flash Lite |
-| Gemini 3 Pro (Gemini) | Gemini 3.1 Pro |
+| Gemini 2.0 Flash, Gemini 3.5 Flash and Gemini 3.6 Flash (Gemini) | Gemini 3.8 Flash |
+| Gemini 2.0 Flash Lite and Gemini 2.5 Flash Lite (Gemini) | Gemini 3.5 Flash Lite |
+| Gemini 3 Pro and Gemini 3.1 Pro (Gemini) | Gemini 3.8 Flash |
 | Gemini 3.1 Flash Lite and Gemini 3.1 Flash Lite Preview (Gemini) | Gemini 3.5 Flash Lite |
-| Gemini 3.5 Flash (Gemini) | Gemini 3.6 Flash |
 | Gemini 3.7 Flash (Gemini) | Gemini 3.8 Flash |
 | Gemini 3 Flash (Gemini) | Gemini 3.8 Flash |
 | Claude Haiku 4.5 (Anthropic) | Claude Haiku 5.5 |
-| Claude Sonnet 4.5 (Anthropic) | Claude Sonnet 5.5 |
-| Qwen 3.6 27B (Groq) | Qwen 3.8 27B |
+| Claude Sonnet 4.5, Claude Sonnet 4.6 and Claude Sonnet 5 (Anthropic) | Claude Sonnet 5.5 |
+| Qwen 3.6 27B and Qwen 3.8 27B (Groq) | GPT OSS 120B |
 | Qwen 3.5 (local) | Gemma 4 |
 
 ## Local LLM post-processing

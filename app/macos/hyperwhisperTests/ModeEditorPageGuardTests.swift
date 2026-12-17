@@ -164,7 +164,7 @@ struct ModeEditorPageGuardTests {
             capitalization: true,
             profanityFilter: false,
             customInstructions: "",
-            languageModel: "gpt-5.6-luna",
+            languageModel: "gpt-6-luna",
             postProcessingMode: .off,
             postProcessingProvider: "hyperwhisper",
             cloudProvider: "hyperwhisper",

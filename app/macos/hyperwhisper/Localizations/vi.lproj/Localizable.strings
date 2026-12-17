@@ -1059,12 +1059,10 @@ Cập nhật các chế độ này để sử dụng mô hình khác trước kh
 "models.postProcessing.gpt5.mini.description" = "Độ chính xác xuất sắc (97%), tốc độ trung bình (~2-3s). Lý tưởng cho email chuyên nghiệp, báo cáo và ghi chú cuộc họp.";
 "models.postProcessing.gpt5.description" = "Độ chính xác cao nhất (99%+), tốc độ chậm nhất (~3-5s). Tốt nhất cho tài liệu quan trọng, pháp lý, bản chuyển đổi y tế nơi độ chính xác là tối quan trọng.";
 "models.postProcessing.gpt5.1.description" = "Độ chính xác tối tân (98%+), tốc độ trung bình (~2-3s). Xuất sắc cho các tác vụ phức tạp, tài liệu pháp lý và nội dung kỹ thuật với suy luận vượt trội.";
-"models.postProcessing.gpt5.2.description" = "Loạt GPT-5 mới nhất với suy luận nâng cao và suy luận nhanh hơn. Lựa chọn tốt nhất cho xử lý văn bản chất lượng cao.";
 "models.postProcessing.claude4.5.haiku.description" = "Claude Haiku mới nhất với suy luận được cải thiện trong khi giữ thời gian phản ứng nhanh.";
 "models.postProcessing.claude4.sonnet.description" = "Hiệu suất cân bằng. Khả năng suy luận vượt trội và định dạng cho các tài liệu chuyên nghiệp.";
 "models.postProcessing.gemini3.flash.description" = "Loạt Gemini 3 với trí thông minh cấp Pro ở tốc độ Flash. Suy luận nâng cao với khả năng tư duy động.";
 "models.postProcessing.gemini2.5.flash.description" = "Tốt nhất về mặt giá/hiệu suất. Được tối ưu hóa cho tốc độ trong khi duy trì độ chính xác tốt cho mục đích hàng ngày.";
-"models.postProcessing.gemini2.5.flashLite.description" = "Mô hình siêu nhanh được tối ưu hóa cho hiệu quả chi phí và thông lượng cao.";
 "models.postProcessing.groq.llama33.70b.description" = "Mô hình đa năng 70B với chất lượng xuất sắc. ~280 token/giây. Được đề xuất.";
 "models.postProcessing.groq.llama31.8b.description" = "Mô hình 8B siêu nhanh. ~560 token/giây để xử lý văn bản tức thời.";
 "models.postProcessing.groq.gptoss.120b.description" = "Mô hình mã nguồn mở 120B của OpenAI. ~500 token/giây để xử lý chất lượng cao.";

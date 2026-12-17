@@ -213,13 +213,13 @@ enum PostProcessEndpoint {
     /// AND IT NAMES THE FIELD THAT MODE'S OWN ENGINE READS. A HyperWhisper Cloud
     /// run never reads `Mode.languageModel` — its engine is
     /// `Mode.cloudPostProcessingModel` — and `PersistenceController` stamps
-    /// `languageModel = "gpt-5.6-luna"` (an OpenAI BYOK id) on EVERY non-local
+    /// `languageModel = "gpt-6-luna"` (an OpenAI BYOK id) on EVERY non-local
     /// mode created without an explicit value, including via `POST /modes`. So
     /// the stored fallback for a cloud mode is `storedCloudModel` — the caller
     /// passes `CloudPostProcessingModel.fromStorageValue(...).llmModelHeader ??
     /// .modelId`, the same expression the run path reports — and everything else
     /// keeps `storedModel`. Otherwise a failed cloud call answered
-    /// `provider: "hyperwhisper", model: "gpt-5.6-luna"`, a pair that cannot
+    /// `provider: "hyperwhisper", model: "gpt-6-luna"`, a pair that cannot
     /// exist. (A `custom:<uuid>` mode still falls back to `storedModel`: the
     /// endpoint's own model name lives on the endpoint, not on the Mode.)
     static func responseLabels(
