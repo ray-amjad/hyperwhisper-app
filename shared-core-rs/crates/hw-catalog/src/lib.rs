@@ -11,6 +11,12 @@ mod cloud_pp;
 mod cloud_stt;
 // Legacy cloud-STT model-id aliases (ported from the Windows dictionaries).
 mod model_alias;
+// Retired post-processing model redirects and the live-only cloud-STT ids,
+// read from the shared-conformance JSON that used to pin three hand copies.
+mod model_redirect;
+// The BYOK post-processing model picker rows of every head, read from
+// shared-conformance/pp-model-list.json.
+mod pp_model_list;
 // The one rule for how a model and a company are named, and the cross-catalog
 // tests that hold every catalog to it (#837).
 mod names;
@@ -42,6 +48,14 @@ mod language;
     clippy::expect_used
 )]
 mod mode_seed;
+// The local model registry: download URLs, exact sizes and SHA-256 for every
+// on-device model, from `shared-models/local-models.json`.
+mod local_models;
+
+pub use local_models::{
+    download_url as local_model_download_url, local_model, local_models, LocalEngine, LocalLayout,
+    LocalModel, LocalModelFile, LocalPlatform, LOCAL_MODELS,
+};
 
 pub use models::{CatalogError, Entry, Kind, LanguageSupport, ModelsCatalog};
 
@@ -57,6 +71,15 @@ pub use names::style_violation;
 pub use model_alias::{
     resolve_assemblyai_model_alias, resolve_deepgram_model_alias, resolve_elevenlabs_model_alias,
     resolve_gemini_model_alias, resolve_model_alias, resolve_soniox_model_alias,
+};
+
+pub use model_redirect::{
+    is_live_only_model, live_only_model_ids, pp_migrate_model_id, pp_model_redirects,
+    PpModelRedirect, PpPlatform, LIVE_ONLY_MODELS, PP_MODEL_REDIRECTS,
+};
+
+pub use pp_model_list::{
+    pp_default_model_id, pp_model_rows, pp_models_for_provider, PpModelRow, PP_MODEL_LIST,
 };
 
 pub use app_type::{

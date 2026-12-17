@@ -879,6 +879,9 @@
 "modes.badge.recommended" = "추천";
 "modes.source.label" = "소스";
 "modes.source.onDevice" = "온디바이스";
+"model.label.route.hyperwhisperCloud" = "HyperWhisper Cloud 경유";
+"model.label.route.ownKey" = "내 %@ 키";
+"model.label.route.thisMac" = "이 Mac에서";
 "modes.source.hyperwhisperCloud" = "HyperWhisper Cloud";
 "modes.source.yourProvider" = "API 키";
 "modes.field.engine" = "엔진";

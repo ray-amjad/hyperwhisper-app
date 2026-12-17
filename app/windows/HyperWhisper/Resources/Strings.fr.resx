@@ -817,6 +817,18 @@ Cette action est irréversible.</value>
   <data name="status.model.keyInvalid" xml:space="preserve">
     <value>{0} (clé non valide)</value>
   </data>
+  <data name="model.label.route.hyperwhisperCloud" xml:space="preserve">
+    <value>par HyperWhisper Cloud</value>
+  </data>
+  <data name="model.label.route.ownKey" xml:space="preserve">
+    <value>votre clé {0}</value>
+  </data>
+  <data name="model.label.route.thisPc" xml:space="preserve">
+    <value>sur ce PC</value>
+  </data>
+  <data name="model.label.route.thisComputer" xml:space="preserve">
+    <value>sur cet ordinateur</value>
+  </data>
   <data name="status.model.loadFailed" xml:space="preserve">
     <value>Échec du chargement</value>
   </data>

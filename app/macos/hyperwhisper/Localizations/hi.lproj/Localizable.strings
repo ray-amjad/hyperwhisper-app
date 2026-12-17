@@ -879,6 +879,9 @@
 "modes.badge.recommended" = "अनुशंसित";
 "modes.source.label" = "स्रोत";
 "modes.source.onDevice" = "डिवाइस पर";
+"model.label.route.hyperwhisperCloud" = "HyperWhisper Cloud के ज़रिए";
+"model.label.route.ownKey" = "आपकी %@ कुंजी";
+"model.label.route.thisMac" = "इस Mac पर";
 "modes.source.hyperwhisperCloud" = "HyperWhisper Cloud";
 "modes.source.yourProvider" = "API कुंजी";
 "modes.field.engine" = "इंजन";

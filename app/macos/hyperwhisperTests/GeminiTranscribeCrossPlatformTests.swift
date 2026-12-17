@@ -336,6 +336,34 @@ struct LiveOnlyCloudModelTests {
         }
     }
 
+    /// `shared-conformance/live-only-models.json`, the set every head asks the
+    /// shared core for. Read from the source tree like the other vector tests.
+    private struct LiveOnlyVectors: Decodable {
+        let liveOnlyModelIds: [String]
+        let notLiveOnly: [String]
+    }
+
+    @Test("live-only-models.json: the macOS predicate agrees for every id")
+    func liveOnlyVectorsReplay() throws {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("shared-conformance/live-only-models.json")
+        let vectors = try JSONDecoder().decode(LiveOnlyVectors.self, from: Data(contentsOf: url))
+        #expect(!vectors.liveOnlyModelIds.isEmpty && !vectors.notLiveOnly.isEmpty)
+
+        #expect(CloudSTTCatalog.liveOnlyModelIds == Set(vectors.liveOnlyModelIds))
+        for id in vectors.liveOnlyModelIds {
+            #expect(CloudSTTCatalog.isLiveOnlyModel(id), "\(id) must be live-only")
+        }
+        for id in vectors.notLiveOnly {
+            #expect(!CloudSTTCatalog.isLiveOnlyModel(id), "\(id) must not be live-only")
+            #expect(!CloudSTTCatalog.liveOnlyModelIds.contains(id))
+        }
+    }
+
     @Test("The send path rejects a stored live-only model instead of posting it")
     func sendPathValidationDropsTheLiveOnlyModel() {
         // Runs the PRODUCTION resolver — the one `transcribe(...)` calls to fill

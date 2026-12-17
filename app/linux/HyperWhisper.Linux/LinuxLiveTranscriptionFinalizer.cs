@@ -1,7 +1,9 @@
 using HyperWhisper.Data.Entities;
 using HyperWhisper.Platform.Abstractions;
+using HyperWhisper.PortableApplication;
 using HyperWhisper.PortableApplication.Persistence;
 using HyperWhisper.PortableApplication.Transcription;
+using HyperWhisper.SharedCore;
 using HyperWhisper.SpeechOutput;
 
 namespace HyperWhisper.Linux;
@@ -12,6 +14,16 @@ public sealed record LinuxLiveFinalizationOutcome(
 
 public static class LinuxLiveTranscriptionFinalizer
 {
+    /// <summary>
+    /// The model a live session streams to, read from the config it was started with (the
+    /// Streaming settings' provider, model and cloud tier, not the mode). Taken when the stream
+    /// starts and stamped on the History row when it completes. Null when the catalog cannot say.
+    /// </summary>
+    public static TranscriptionLabel? ModelLabelFor(LiveTranscriptionConfig config) =>
+        TranscriptionLabels.ForStreaming(config.Provider, config.Model, config.CloudTier,
+            id => HyperWhisper.ModelManagement.PortableModelCatalog.All
+                .FirstOrDefault(model => string.Equals(model.Id, id, StringComparison.Ordinal))?.DisplayName);
+
     public static async Task<LinuxLiveFinalizationOutcome> FinalizeAndPersistAsync(
         string rawTranscript,
         Transcript transcript,
@@ -22,7 +34,8 @@ public static class LinuxLiveTranscriptionFinalizer
         ITranscriptionHistoryStore history,
         TranscriptionWorkflowRequest outputRequest,
         CancellationToken cancellationToken = default,
-        TextInjectionOutcome? deliveredOutcome = null)
+        TextInjectionOutcome? deliveredOutcome = null,
+        TranscriptionLabel? modelLabel = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(rawTranscript);
         ArgumentNullException.ThrowIfNull(transcript);
@@ -85,6 +98,7 @@ public static class LinuxLiveTranscriptionFinalizer
         transcript.PostProcessedText = processingProvider is null ? null : output.TranscriptText;
         transcript.PostProcessingProvider = processingProvider;
         transcript.Status = TranscriptStatus.Completed;
+        TranscriptionLabels.Stamp(transcript, modelLabel);
         if (!await history.UpdateAsync(transcript, cancellationToken))
             return new(PlatformResult.Failure(
                 "streaming.persistence_failed", "The live transcription could not be saved."), injection);

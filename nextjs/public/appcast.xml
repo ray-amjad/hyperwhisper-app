@@ -3,6 +3,21 @@
     <channel>
         <title>hyperwhisper</title>
         <item>
+            <title>2.53.0</title>
+            <pubDate>Mon, 14 Dec 2026 04:56:55 +0000</pubDate>
+            <sparkle:version>123</sparkle:version>
+            <sparkle:shortVersionString>2.53.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.6</sparkle:minimumSystemVersion>
+            <enclosure url="https://builds.hyperwhisper.com/hyperwhisper-2.53.0.dmg" length="41099129" type="application/octet-stream" sparkle:edSignature="o8GAGFN/nhi6vWpoK7sPCfrMeqN4HdBW40UpsR+oOXSycahL/6AJcs3ROlfEfeWAUy2vumVsPmk0izXNHZwFDw=="/>
+            <description>
+                <![CDATA[
+                <ul>
+                    <li>New on-device models: Cohere Transcribe 2 Nano (530 MB, fast) and Cohere Transcribe 2 (4.3 GB, most accurate, best on Macs with 16 GB or more). 14 languages, detected automatically, fully offline</li><li>Parakeet stays loaded through routine memory warnings, and the recording window shows Loading model… while Parakeet loads</li><li>Updated on-device speech engine for Parakeet, Qwen3 and Nemotron, with better accuracy in several languages</li>
+                </ul>
+                ]]>
+            </description>
+        </item>
+        <item>
             <title>2.52.0</title>
             <pubDate>Sat, 05 Dec 2026 04:32:54 +0000</pubDate>
             <sparkle:version>122</sparkle:version>

@@ -870,6 +870,293 @@ public func FfiConverterTypeHwBoundedAgreementSession_lower(_ value: HwBoundedAg
 
 
 /**
+ * The reconnect state of one live session.
+ *
+ * Disposable in C#, reference-counted in Swift: a consumer must dispose it.
+ * Thread safety is a plain `Mutex`; no method calls another through the FFI.
+ */
+public protocol HwLiveReconnectProtocol : AnyObject {
+    
+    /**
+     * Attempts counted against the current budget.
+     */
+    func attempts()  -> UInt32
+    
+    /**
+     * The attempt the last `Reconnect` asked for failed.
+     */
+    func onAttemptFailed(upgradeStatus: UInt16?, ending: Bool)  -> HwLiveReconnectAction
+    
+    /**
+     * A socket opened at `now_ms`: the first one, or a reconnect that landed.
+     */
+    func onConnected(nowMs: UInt64) 
+    
+    /**
+     * The socket dropped at `now_ms`. See `lv::LiveReconnect::on_drop`.
+     */
+    func onDrop(nowMs: UInt64, closeCode: UInt16?, upgradeStatus: UInt16?, ending: Bool)  -> HwLiveReconnectAction
+    
+    /**
+     * The app is ending the session itself.
+     */
+    func onStop() 
+    
+    /**
+     * A transcript frame arrived.
+     */
+    func onTranscript() 
+    
+    /**
+     * The current phase.
+     */
+    func phase()  -> HwLiveReconnectPhase
+    
+    /**
+     * The policy this session runs under.
+     */
+    func policy()  -> HwLiveReconnectPolicy
+    
+    /**
+     * Successful reconnects since the last transcript frame.
+     */
+    func reconnectsWithoutTranscript()  -> UInt32
+    
+    /**
+     * Start over for a new session.
+     */
+    func reset() 
+    
+}
+
+/**
+ * The reconnect state of one live session.
+ *
+ * Disposable in C#, reference-counted in Swift: a consumer must dispose it.
+ * Thread safety is a plain `Mutex`; no method calls another through the FFI.
+ */
+open class HwLiveReconnect:
+    HwLiveReconnectProtocol {
+    fileprivate let pointer: UnsafeMutableRawPointer!
+
+    /// Used to instantiate a [FFIObject] without an actual pointer, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoPointer {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+    required public init(unsafeFromRawPointer pointer: UnsafeMutableRawPointer) {
+        self.pointer = pointer
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noPointer: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing [Pointer] the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noPointer: NoPointer) {
+        self.pointer = nil
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiClonePointer() -> UnsafeMutableRawPointer {
+        return try! rustCall { uniffi_hyperwhisper_core_fn_clone_hwlivereconnect(self.pointer, $0) }
+    }
+    /**
+     * A fresh session under `policy`.
+     */
+public convenience init(policy: HwLiveReconnectPolicy) {
+    let pointer =
+        try! rustCall() {
+    uniffi_hyperwhisper_core_fn_constructor_hwlivereconnect_new(
+        FfiConverterTypeHwLiveReconnectPolicy.lower(policy),$0
+    )
+}
+    self.init(unsafeFromRawPointer: pointer)
+}
+
+    deinit {
+        guard let pointer = pointer else {
+            return
+        }
+
+        try! rustCall { uniffi_hyperwhisper_core_fn_free_hwlivereconnect(pointer, $0) }
+    }
+
+    
+
+    
+    /**
+     * Attempts counted against the current budget.
+     */
+open func attempts() -> UInt32 {
+    return try!  FfiConverterUInt32.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_method_hwlivereconnect_attempts(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+    /**
+     * The attempt the last `Reconnect` asked for failed.
+     */
+open func onAttemptFailed(upgradeStatus: UInt16?, ending: Bool) -> HwLiveReconnectAction {
+    return try!  FfiConverterTypeHwLiveReconnectAction.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_method_hwlivereconnect_on_attempt_failed(self.uniffiClonePointer(),
+        FfiConverterOptionUInt16.lower(upgradeStatus),
+        FfiConverterBool.lower(ending),$0
+    )
+})
+}
+    
+    /**
+     * A socket opened at `now_ms`: the first one, or a reconnect that landed.
+     */
+open func onConnected(nowMs: UInt64) {try! rustCall() {
+    uniffi_hyperwhisper_core_fn_method_hwlivereconnect_on_connected(self.uniffiClonePointer(),
+        FfiConverterUInt64.lower(nowMs),$0
+    )
+}
+}
+    
+    /**
+     * The socket dropped at `now_ms`. See `lv::LiveReconnect::on_drop`.
+     */
+open func onDrop(nowMs: UInt64, closeCode: UInt16?, upgradeStatus: UInt16?, ending: Bool) -> HwLiveReconnectAction {
+    return try!  FfiConverterTypeHwLiveReconnectAction.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_method_hwlivereconnect_on_drop(self.uniffiClonePointer(),
+        FfiConverterUInt64.lower(nowMs),
+        FfiConverterOptionUInt16.lower(closeCode),
+        FfiConverterOptionUInt16.lower(upgradeStatus),
+        FfiConverterBool.lower(ending),$0
+    )
+})
+}
+    
+    /**
+     * The app is ending the session itself.
+     */
+open func onStop() {try! rustCall() {
+    uniffi_hyperwhisper_core_fn_method_hwlivereconnect_on_stop(self.uniffiClonePointer(),$0
+    )
+}
+}
+    
+    /**
+     * A transcript frame arrived.
+     */
+open func onTranscript() {try! rustCall() {
+    uniffi_hyperwhisper_core_fn_method_hwlivereconnect_on_transcript(self.uniffiClonePointer(),$0
+    )
+}
+}
+    
+    /**
+     * The current phase.
+     */
+open func phase() -> HwLiveReconnectPhase {
+    return try!  FfiConverterTypeHwLiveReconnectPhase.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_method_hwlivereconnect_phase(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+    /**
+     * The policy this session runs under.
+     */
+open func policy() -> HwLiveReconnectPolicy {
+    return try!  FfiConverterTypeHwLiveReconnectPolicy.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_method_hwlivereconnect_policy(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+    /**
+     * Successful reconnects since the last transcript frame.
+     */
+open func reconnectsWithoutTranscript() -> UInt32 {
+    return try!  FfiConverterUInt32.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_method_hwlivereconnect_reconnects_without_transcript(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+    /**
+     * Start over for a new session.
+     */
+open func reset() {try! rustCall() {
+    uniffi_hyperwhisper_core_fn_method_hwlivereconnect_reset(self.uniffiClonePointer(),$0
+    )
+}
+}
+    
+
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwLiveReconnect: FfiConverter {
+
+    typealias FfiType = UnsafeMutableRawPointer
+    typealias SwiftType = HwLiveReconnect
+
+    public static func lift(_ pointer: UnsafeMutableRawPointer) throws -> HwLiveReconnect {
+        return HwLiveReconnect(unsafeFromRawPointer: pointer)
+    }
+
+    public static func lower(_ value: HwLiveReconnect) -> UnsafeMutableRawPointer {
+        return value.uniffiClonePointer()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwLiveReconnect {
+        let v: UInt64 = try readInt(&buf)
+        // The Rust code won't compile if a pointer won't fit in a UInt64.
+        // We have to go via `UInt` because that's the thing that's the size of a pointer.
+        let ptr = UnsafeMutableRawPointer(bitPattern: UInt(truncatingIfNeeded: v))
+        if (ptr == nil) {
+            throw UniffiInternalError.unexpectedNullPointer
+        }
+        return try lift(ptr!)
+    }
+
+    public static func write(_ value: HwLiveReconnect, into buf: inout [UInt8]) {
+        // This fiddling is because `Int` is the thing that's the same size as a pointer.
+        // The Rust code won't compile if a pointer won't fit in a `UInt64`.
+        writeInt(&buf, UInt64(bitPattern: Int64(Int(bitPattern: lower(value)))))
+    }
+}
+
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLiveReconnect_lift(_ pointer: UnsafeMutableRawPointer) throws -> HwLiveReconnect {
+    return try FfiConverterTypeHwLiveReconnect.lift(pointer)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLiveReconnect_lower(_ value: HwLiveReconnect) -> UnsafeMutableRawPointer {
+    return FfiConverterTypeHwLiveReconnect.lower(value)
+}
+
+
+
+
+/**
  * One live-streaming session: a config in, and every value the platform's
  * socket loop needs out.
  *
@@ -3010,6 +3297,488 @@ public func FfiConverterTypeHwBlock_lower(_ value: HwBlock) -> RustBuffer {
 
 
 /**
+ * The bounds one attempt sequence runs under. See
+ * [`cloud_attempt_default_policy`].
+ */
+public struct HwCloudAttemptPolicy {
+    /**
+     * Total backoff the sequence may sleep, in ms. `0` = unbounded.
+     */
+    public var budgetMs: UInt64
+    /**
+     * Connection-level failures before giving up. `0` = no cap.
+     */
+    public var maxConnectionFailures: UInt32
+    /**
+     * Per-attempt timeouts before giving up. `0` = no cap.
+     */
+    public var maxTimeoutFailures: UInt32
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * Total backoff the sequence may sleep, in ms. `0` = unbounded.
+         */budgetMs: UInt64, 
+        /**
+         * Connection-level failures before giving up. `0` = no cap.
+         */maxConnectionFailures: UInt32, 
+        /**
+         * Per-attempt timeouts before giving up. `0` = no cap.
+         */maxTimeoutFailures: UInt32) {
+        self.budgetMs = budgetMs
+        self.maxConnectionFailures = maxConnectionFailures
+        self.maxTimeoutFailures = maxTimeoutFailures
+    }
+}
+
+
+
+extension HwCloudAttemptPolicy: Equatable, Hashable {
+    public static func ==(lhs: HwCloudAttemptPolicy, rhs: HwCloudAttemptPolicy) -> Bool {
+        if lhs.budgetMs != rhs.budgetMs {
+            return false
+        }
+        if lhs.maxConnectionFailures != rhs.maxConnectionFailures {
+            return false
+        }
+        if lhs.maxTimeoutFailures != rhs.maxTimeoutFailures {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(budgetMs)
+        hasher.combine(maxConnectionFailures)
+        hasher.combine(maxTimeoutFailures)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwCloudAttemptPolicy: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwCloudAttemptPolicy {
+        return
+            try HwCloudAttemptPolicy(
+                budgetMs: FfiConverterUInt64.read(from: &buf), 
+                maxConnectionFailures: FfiConverterUInt32.read(from: &buf), 
+                maxTimeoutFailures: FfiConverterUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwCloudAttemptPolicy, into buf: inout [UInt8]) {
+        FfiConverterUInt64.write(value.budgetMs, into: &buf)
+        FfiConverterUInt32.write(value.maxConnectionFailures, into: &buf)
+        FfiConverterUInt32.write(value.maxTimeoutFailures, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwCloudAttemptPolicy_lift(_ buf: RustBuffer) throws -> HwCloudAttemptPolicy {
+    return try FfiConverterTypeHwCloudAttemptPolicy.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwCloudAttemptPolicy_lower(_ value: HwCloudAttemptPolicy) -> RustBuffer {
+    return FfiConverterTypeHwCloudAttemptPolicy.lower(value)
+}
+
+
+/**
+ * Where one sequence stands. Start from [`cloud_attempt_initial_state`] and
+ * pass back the state each step returns.
+ */
+public struct HwCloudAttemptState {
+    public var attempt: UInt32
+    public var sleptMs: UInt64
+    public var connectionFailures: UInt32
+    public var timeoutFailures: UInt32
+    public var recoveryRequested: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(attempt: UInt32, sleptMs: UInt64, connectionFailures: UInt32, timeoutFailures: UInt32, recoveryRequested: Bool) {
+        self.attempt = attempt
+        self.sleptMs = sleptMs
+        self.connectionFailures = connectionFailures
+        self.timeoutFailures = timeoutFailures
+        self.recoveryRequested = recoveryRequested
+    }
+}
+
+
+
+extension HwCloudAttemptState: Equatable, Hashable {
+    public static func ==(lhs: HwCloudAttemptState, rhs: HwCloudAttemptState) -> Bool {
+        if lhs.attempt != rhs.attempt {
+            return false
+        }
+        if lhs.sleptMs != rhs.sleptMs {
+            return false
+        }
+        if lhs.connectionFailures != rhs.connectionFailures {
+            return false
+        }
+        if lhs.timeoutFailures != rhs.timeoutFailures {
+            return false
+        }
+        if lhs.recoveryRequested != rhs.recoveryRequested {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(attempt)
+        hasher.combine(sleptMs)
+        hasher.combine(connectionFailures)
+        hasher.combine(timeoutFailures)
+        hasher.combine(recoveryRequested)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwCloudAttemptState: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwCloudAttemptState {
+        return
+            try HwCloudAttemptState(
+                attempt: FfiConverterUInt32.read(from: &buf), 
+                sleptMs: FfiConverterUInt64.read(from: &buf), 
+                connectionFailures: FfiConverterUInt32.read(from: &buf), 
+                timeoutFailures: FfiConverterUInt32.read(from: &buf), 
+                recoveryRequested: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwCloudAttemptState, into buf: inout [UInt8]) {
+        FfiConverterUInt32.write(value.attempt, into: &buf)
+        FfiConverterUInt64.write(value.sleptMs, into: &buf)
+        FfiConverterUInt32.write(value.connectionFailures, into: &buf)
+        FfiConverterUInt32.write(value.timeoutFailures, into: &buf)
+        FfiConverterBool.write(value.recoveryRequested, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwCloudAttemptState_lift(_ buf: RustBuffer) throws -> HwCloudAttemptState {
+    return try FfiConverterTypeHwCloudAttemptState.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwCloudAttemptState_lower(_ value: HwCloudAttemptState) -> RustBuffer {
+    return FfiConverterTypeHwCloudAttemptState.lower(value)
+}
+
+
+/**
+ * One step's answer: the action, and the state to pass to the next step.
+ */
+public struct HwCloudAttemptStep {
+    public var action: HwCloudAttemptAction
+    public var state: HwCloudAttemptState
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(action: HwCloudAttemptAction, state: HwCloudAttemptState) {
+        self.action = action
+        self.state = state
+    }
+}
+
+
+
+extension HwCloudAttemptStep: Equatable, Hashable {
+    public static func ==(lhs: HwCloudAttemptStep, rhs: HwCloudAttemptStep) -> Bool {
+        if lhs.action != rhs.action {
+            return false
+        }
+        if lhs.state != rhs.state {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(action)
+        hasher.combine(state)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwCloudAttemptStep: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwCloudAttemptStep {
+        return
+            try HwCloudAttemptStep(
+                action: FfiConverterTypeHwCloudAttemptAction.read(from: &buf), 
+                state: FfiConverterTypeHwCloudAttemptState.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwCloudAttemptStep, into buf: inout [UInt8]) {
+        FfiConverterTypeHwCloudAttemptAction.write(value.action, into: &buf)
+        FfiConverterTypeHwCloudAttemptState.write(value.state, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwCloudAttemptStep_lift(_ buf: RustBuffer) throws -> HwCloudAttemptStep {
+    return try FfiConverterTypeHwCloudAttemptStep.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwCloudAttemptStep_lower(_ value: HwCloudAttemptStep) -> RustBuffer {
+    return FfiConverterTypeHwCloudAttemptStep.lower(value)
+}
+
+
+/**
+ * [`cloud_error_map`]'s answer. Mirrors `hw_net::preflight::ErrorMapping`.
+ */
+public struct HwCloudErrorMapping {
+    public var kind: HwCloudErrorKind
+    public var status: UInt16?
+    /**
+     * Saturated at `i32::MAX`.
+     */
+    public var retryAfterSecs: UInt32?
+    /**
+     * The provider's message (bad request / parse); `None` when empty.
+     */
+    public var detail: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(kind: HwCloudErrorKind, status: UInt16?, 
+        /**
+         * Saturated at `i32::MAX`.
+         */retryAfterSecs: UInt32?, 
+        /**
+         * The provider's message (bad request / parse); `None` when empty.
+         */detail: String?) {
+        self.kind = kind
+        self.status = status
+        self.retryAfterSecs = retryAfterSecs
+        self.detail = detail
+    }
+}
+
+
+
+extension HwCloudErrorMapping: Equatable, Hashable {
+    public static func ==(lhs: HwCloudErrorMapping, rhs: HwCloudErrorMapping) -> Bool {
+        if lhs.kind != rhs.kind {
+            return false
+        }
+        if lhs.status != rhs.status {
+            return false
+        }
+        if lhs.retryAfterSecs != rhs.retryAfterSecs {
+            return false
+        }
+        if lhs.detail != rhs.detail {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(kind)
+        hasher.combine(status)
+        hasher.combine(retryAfterSecs)
+        hasher.combine(detail)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwCloudErrorMapping: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwCloudErrorMapping {
+        return
+            try HwCloudErrorMapping(
+                kind: FfiConverterTypeHwCloudErrorKind.read(from: &buf), 
+                status: FfiConverterOptionUInt16.read(from: &buf), 
+                retryAfterSecs: FfiConverterOptionUInt32.read(from: &buf), 
+                detail: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwCloudErrorMapping, into buf: inout [UInt8]) {
+        FfiConverterTypeHwCloudErrorKind.write(value.kind, into: &buf)
+        FfiConverterOptionUInt16.write(value.status, into: &buf)
+        FfiConverterOptionUInt32.write(value.retryAfterSecs, into: &buf)
+        FfiConverterOptionString.write(value.detail, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwCloudErrorMapping_lift(_ buf: RustBuffer) throws -> HwCloudErrorMapping {
+    return try FfiConverterTypeHwCloudErrorMapping.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwCloudErrorMapping_lower(_ value: HwCloudErrorMapping) -> RustBuffer {
+    return FfiConverterTypeHwCloudErrorMapping.lower(value)
+}
+
+
+/**
+ * The facts one preflight decides from. `None` / `NotChecked` = not
+ * gathered; it never blocks. Mirrors `hw_net::preflight::Facts`.
+ */
+public struct HwCloudPreflightFacts {
+    /**
+     * `None` when the app could not parse the mode's stored provider id.
+     */
+    public var provider: HwProvider?
+    public var apiKeyPresent: Bool
+    /**
+     * `None`: this app does not gate on the HyperWhisper account here.
+     */
+    public var accountPresent: Bool?
+    public var health: HwCloudPreflightHealth
+    /**
+     * The native provider instance is ready. `None`: not checked.
+     */
+    public var providerReady: Bool?
+    /**
+     * `None`: not checked.
+     */
+    public var online: Bool?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * `None` when the app could not parse the mode's stored provider id.
+         */provider: HwProvider?, apiKeyPresent: Bool, 
+        /**
+         * `None`: this app does not gate on the HyperWhisper account here.
+         */accountPresent: Bool?, health: HwCloudPreflightHealth, 
+        /**
+         * The native provider instance is ready. `None`: not checked.
+         */providerReady: Bool?, 
+        /**
+         * `None`: not checked.
+         */online: Bool?) {
+        self.provider = provider
+        self.apiKeyPresent = apiKeyPresent
+        self.accountPresent = accountPresent
+        self.health = health
+        self.providerReady = providerReady
+        self.online = online
+    }
+}
+
+
+
+extension HwCloudPreflightFacts: Equatable, Hashable {
+    public static func ==(lhs: HwCloudPreflightFacts, rhs: HwCloudPreflightFacts) -> Bool {
+        if lhs.provider != rhs.provider {
+            return false
+        }
+        if lhs.apiKeyPresent != rhs.apiKeyPresent {
+            return false
+        }
+        if lhs.accountPresent != rhs.accountPresent {
+            return false
+        }
+        if lhs.health != rhs.health {
+            return false
+        }
+        if lhs.providerReady != rhs.providerReady {
+            return false
+        }
+        if lhs.online != rhs.online {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(provider)
+        hasher.combine(apiKeyPresent)
+        hasher.combine(accountPresent)
+        hasher.combine(health)
+        hasher.combine(providerReady)
+        hasher.combine(online)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwCloudPreflightFacts: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwCloudPreflightFacts {
+        return
+            try HwCloudPreflightFacts(
+                provider: FfiConverterOptionTypeHwProvider.read(from: &buf), 
+                apiKeyPresent: FfiConverterBool.read(from: &buf), 
+                accountPresent: FfiConverterOptionBool.read(from: &buf), 
+                health: FfiConverterTypeHwCloudPreflightHealth.read(from: &buf), 
+                providerReady: FfiConverterOptionBool.read(from: &buf), 
+                online: FfiConverterOptionBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwCloudPreflightFacts, into buf: inout [UInt8]) {
+        FfiConverterOptionTypeHwProvider.write(value.provider, into: &buf)
+        FfiConverterBool.write(value.apiKeyPresent, into: &buf)
+        FfiConverterOptionBool.write(value.accountPresent, into: &buf)
+        FfiConverterTypeHwCloudPreflightHealth.write(value.health, into: &buf)
+        FfiConverterOptionBool.write(value.providerReady, into: &buf)
+        FfiConverterOptionBool.write(value.online, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwCloudPreflightFacts_lift(_ buf: RustBuffer) throws -> HwCloudPreflightFacts {
+    return try FfiConverterTypeHwCloudPreflightFacts.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwCloudPreflightFacts_lower(_ value: HwCloudPreflightFacts) -> RustBuffer {
+    return FfiConverterTypeHwCloudPreflightFacts.lower(value)
+}
+
+
+/**
  * What the head must write. Mirrors `hw_modes::DefaultModePlan`.
  */
 public struct HwDefaultModePlan {
@@ -3846,6 +4615,157 @@ public func FfiConverterTypeHwLiveFrame_lower(_ value: HwLiveFrame) -> RustBuffe
 
 
 /**
+ * The numbers behind the reconnect decision. Mirrors `lv::LiveReconnectPolicy`.
+ */
+public struct HwLiveReconnectPolicy {
+    /**
+     * Attempts allowed in the current budget.
+     */
+    public var maxAttempts: UInt32
+    /**
+     * Every drop starts a fresh budget.
+     */
+    public var freshBudgetPerDrop: Bool
+    /**
+     * A drop after a connection up at least this long starts a fresh budget.
+     */
+    public var stableResetMs: UInt64?
+    /**
+     * A failed attempt may be followed by another while the budget lasts.
+     */
+    public var retryFailedAttempt: Bool
+    /**
+     * The wait before attempt 1.
+     */
+    public var backoffBaseMs: UInt32
+    /**
+     * How the wait grows.
+     */
+    public var backoff: HwLiveBackoff
+    /**
+     * Successful reconnects allowed in a row with no transcript frame.
+     */
+    public var maxReconnectsWithoutTranscript: UInt32?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * Attempts allowed in the current budget.
+         */maxAttempts: UInt32, 
+        /**
+         * Every drop starts a fresh budget.
+         */freshBudgetPerDrop: Bool, 
+        /**
+         * A drop after a connection up at least this long starts a fresh budget.
+         */stableResetMs: UInt64?, 
+        /**
+         * A failed attempt may be followed by another while the budget lasts.
+         */retryFailedAttempt: Bool, 
+        /**
+         * The wait before attempt 1.
+         */backoffBaseMs: UInt32, 
+        /**
+         * How the wait grows.
+         */backoff: HwLiveBackoff, 
+        /**
+         * Successful reconnects allowed in a row with no transcript frame.
+         */maxReconnectsWithoutTranscript: UInt32?) {
+        self.maxAttempts = maxAttempts
+        self.freshBudgetPerDrop = freshBudgetPerDrop
+        self.stableResetMs = stableResetMs
+        self.retryFailedAttempt = retryFailedAttempt
+        self.backoffBaseMs = backoffBaseMs
+        self.backoff = backoff
+        self.maxReconnectsWithoutTranscript = maxReconnectsWithoutTranscript
+    }
+}
+
+
+
+extension HwLiveReconnectPolicy: Equatable, Hashable {
+    public static func ==(lhs: HwLiveReconnectPolicy, rhs: HwLiveReconnectPolicy) -> Bool {
+        if lhs.maxAttempts != rhs.maxAttempts {
+            return false
+        }
+        if lhs.freshBudgetPerDrop != rhs.freshBudgetPerDrop {
+            return false
+        }
+        if lhs.stableResetMs != rhs.stableResetMs {
+            return false
+        }
+        if lhs.retryFailedAttempt != rhs.retryFailedAttempt {
+            return false
+        }
+        if lhs.backoffBaseMs != rhs.backoffBaseMs {
+            return false
+        }
+        if lhs.backoff != rhs.backoff {
+            return false
+        }
+        if lhs.maxReconnectsWithoutTranscript != rhs.maxReconnectsWithoutTranscript {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(maxAttempts)
+        hasher.combine(freshBudgetPerDrop)
+        hasher.combine(stableResetMs)
+        hasher.combine(retryFailedAttempt)
+        hasher.combine(backoffBaseMs)
+        hasher.combine(backoff)
+        hasher.combine(maxReconnectsWithoutTranscript)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwLiveReconnectPolicy: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwLiveReconnectPolicy {
+        return
+            try HwLiveReconnectPolicy(
+                maxAttempts: FfiConverterUInt32.read(from: &buf), 
+                freshBudgetPerDrop: FfiConverterBool.read(from: &buf), 
+                stableResetMs: FfiConverterOptionUInt64.read(from: &buf), 
+                retryFailedAttempt: FfiConverterBool.read(from: &buf), 
+                backoffBaseMs: FfiConverterUInt32.read(from: &buf), 
+                backoff: FfiConverterTypeHwLiveBackoff.read(from: &buf), 
+                maxReconnectsWithoutTranscript: FfiConverterOptionUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwLiveReconnectPolicy, into buf: inout [UInt8]) {
+        FfiConverterUInt32.write(value.maxAttempts, into: &buf)
+        FfiConverterBool.write(value.freshBudgetPerDrop, into: &buf)
+        FfiConverterOptionUInt64.write(value.stableResetMs, into: &buf)
+        FfiConverterBool.write(value.retryFailedAttempt, into: &buf)
+        FfiConverterUInt32.write(value.backoffBaseMs, into: &buf)
+        FfiConverterTypeHwLiveBackoff.write(value.backoff, into: &buf)
+        FfiConverterOptionUInt32.write(value.maxReconnectsWithoutTranscript, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLiveReconnectPolicy_lift(_ buf: RustBuffer) throws -> HwLiveReconnectPolicy {
+    return try FfiConverterTypeHwLiveReconnectPolicy.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLiveReconnectPolicy_lower(_ value: HwLiveReconnectPolicy) -> RustBuffer {
+    return FfiConverterTypeHwLiveReconnectPolicy.lower(value)
+}
+
+
+/**
  * Inputs for [`llm_build_request`]. Mirrors `l::LlmParams`.
  *
  * `system_prompt` and `system_info` both come from `hw-text` (see
@@ -4626,6 +5546,313 @@ public func FfiConverterTypeHwLocalApiTranscriptionFailureParams_lower(_ value: 
 
 
 /**
+ * A model as one platform downloads it.
+ */
+public struct HwLocalModelDownload {
+    public var id: String
+    public var engine: HwLocalEngine
+    public var layout: HwLocalLayout
+    public var repo: String
+    public var revision: String
+    /**
+     * The download size for progress and disk-space checks.
+     */
+    public var totalBytes: UInt64
+    /**
+     * True when `total_bytes` is the exact sum of the pinned file sizes.
+     */
+    public var totalBytesExact: Bool
+    public var files: [HwLocalModelFile]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, engine: HwLocalEngine, layout: HwLocalLayout, repo: String, revision: String, 
+        /**
+         * The download size for progress and disk-space checks.
+         */totalBytes: UInt64, 
+        /**
+         * True when `total_bytes` is the exact sum of the pinned file sizes.
+         */totalBytesExact: Bool, files: [HwLocalModelFile]) {
+        self.id = id
+        self.engine = engine
+        self.layout = layout
+        self.repo = repo
+        self.revision = revision
+        self.totalBytes = totalBytes
+        self.totalBytesExact = totalBytesExact
+        self.files = files
+    }
+}
+
+
+
+extension HwLocalModelDownload: Equatable, Hashable {
+    public static func ==(lhs: HwLocalModelDownload, rhs: HwLocalModelDownload) -> Bool {
+        if lhs.id != rhs.id {
+            return false
+        }
+        if lhs.engine != rhs.engine {
+            return false
+        }
+        if lhs.layout != rhs.layout {
+            return false
+        }
+        if lhs.repo != rhs.repo {
+            return false
+        }
+        if lhs.revision != rhs.revision {
+            return false
+        }
+        if lhs.totalBytes != rhs.totalBytes {
+            return false
+        }
+        if lhs.totalBytesExact != rhs.totalBytesExact {
+            return false
+        }
+        if lhs.files != rhs.files {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(id)
+        hasher.combine(engine)
+        hasher.combine(layout)
+        hasher.combine(repo)
+        hasher.combine(revision)
+        hasher.combine(totalBytes)
+        hasher.combine(totalBytesExact)
+        hasher.combine(files)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwLocalModelDownload: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwLocalModelDownload {
+        return
+            try HwLocalModelDownload(
+                id: FfiConverterString.read(from: &buf), 
+                engine: FfiConverterTypeHwLocalEngine.read(from: &buf), 
+                layout: FfiConverterTypeHwLocalLayout.read(from: &buf), 
+                repo: FfiConverterString.read(from: &buf), 
+                revision: FfiConverterString.read(from: &buf), 
+                totalBytes: FfiConverterUInt64.read(from: &buf), 
+                totalBytesExact: FfiConverterBool.read(from: &buf), 
+                files: FfiConverterSequenceTypeHwLocalModelFile.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwLocalModelDownload, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterTypeHwLocalEngine.write(value.engine, into: &buf)
+        FfiConverterTypeHwLocalLayout.write(value.layout, into: &buf)
+        FfiConverterString.write(value.repo, into: &buf)
+        FfiConverterString.write(value.revision, into: &buf)
+        FfiConverterUInt64.write(value.totalBytes, into: &buf)
+        FfiConverterBool.write(value.totalBytesExact, into: &buf)
+        FfiConverterSequenceTypeHwLocalModelFile.write(value.files, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLocalModelDownload_lift(_ buf: RustBuffer) throws -> HwLocalModelDownload {
+    return try FfiConverterTypeHwLocalModelDownload.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLocalModelDownload_lower(_ value: HwLocalModelDownload) -> RustBuffer {
+    return FfiConverterTypeHwLocalModelDownload.lower(value)
+}
+
+
+/**
+ * One file a head downloads.
+ */
+public struct HwLocalModelFile {
+    /**
+     * Path inside the repo, and the name the file is stored under.
+     */
+    public var path: String
+    public var url: String
+    /**
+     * The exact size the install check demands, when the platform pins one.
+     */
+    public var exactBytes: UInt64?
+    /**
+     * Lower-case hex SHA-256, when the platform verifies one.
+     */
+    public var sha256: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * Path inside the repo, and the name the file is stored under.
+         */path: String, url: String, 
+        /**
+         * The exact size the install check demands, when the platform pins one.
+         */exactBytes: UInt64?, 
+        /**
+         * Lower-case hex SHA-256, when the platform verifies one.
+         */sha256: String?) {
+        self.path = path
+        self.url = url
+        self.exactBytes = exactBytes
+        self.sha256 = sha256
+    }
+}
+
+
+
+extension HwLocalModelFile: Equatable, Hashable {
+    public static func ==(lhs: HwLocalModelFile, rhs: HwLocalModelFile) -> Bool {
+        if lhs.path != rhs.path {
+            return false
+        }
+        if lhs.url != rhs.url {
+            return false
+        }
+        if lhs.exactBytes != rhs.exactBytes {
+            return false
+        }
+        if lhs.sha256 != rhs.sha256 {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(path)
+        hasher.combine(url)
+        hasher.combine(exactBytes)
+        hasher.combine(sha256)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwLocalModelFile: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwLocalModelFile {
+        return
+            try HwLocalModelFile(
+                path: FfiConverterString.read(from: &buf), 
+                url: FfiConverterString.read(from: &buf), 
+                exactBytes: FfiConverterOptionUInt64.read(from: &buf), 
+                sha256: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwLocalModelFile, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.path, into: &buf)
+        FfiConverterString.write(value.url, into: &buf)
+        FfiConverterOptionUInt64.write(value.exactBytes, into: &buf)
+        FfiConverterOptionString.write(value.sha256, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLocalModelFile_lift(_ buf: RustBuffer) throws -> HwLocalModelFile {
+    return try FfiConverterTypeHwLocalModelFile.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLocalModelFile_lower(_ value: HwLocalModelFile) -> RustBuffer {
+    return FfiConverterTypeHwLocalModelFile.lower(value)
+}
+
+
+/**
+ * The silent-mic rule's whole state. Mirrors `MicSilenceState`.
+ */
+public struct HwMicSilenceState {
+    public var phase: HwMicSilencePhase
+    /**
+     * Whether the warning should be on screen now.
+     */
+    public var warning: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(phase: HwMicSilencePhase, 
+        /**
+         * Whether the warning should be on screen now.
+         */warning: Bool) {
+        self.phase = phase
+        self.warning = warning
+    }
+}
+
+
+
+extension HwMicSilenceState: Equatable, Hashable {
+    public static func ==(lhs: HwMicSilenceState, rhs: HwMicSilenceState) -> Bool {
+        if lhs.phase != rhs.phase {
+            return false
+        }
+        if lhs.warning != rhs.warning {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(phase)
+        hasher.combine(warning)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwMicSilenceState: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwMicSilenceState {
+        return
+            try HwMicSilenceState(
+                phase: FfiConverterTypeHwMicSilencePhase.read(from: &buf), 
+                warning: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwMicSilenceState, into buf: inout [UInt8]) {
+        FfiConverterTypeHwMicSilencePhase.write(value.phase, into: &buf)
+        FfiConverterBool.write(value.warning, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwMicSilenceState_lift(_ buf: RustBuffer) throws -> HwMicSilenceState {
+    return try FfiConverterTypeHwMicSilenceState.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwMicSilenceState_lower(_ value: HwMicSilenceState) -> RustBuffer {
+    return FfiConverterTypeHwMicSilenceState.lower(value)
+}
+
+
+/**
  * One mode, projected down to the three columns the invariant reads. Mirrors
  * `hw_modes::ModeFlags`.
  */
@@ -5242,6 +6469,119 @@ public func FfiConverterTypeHwPhoneticMatch_lift(_ buf: RustBuffer) throws -> Hw
 #endif
 public func FfiConverterTypeHwPhoneticMatch_lower(_ value: HwPhoneticMatch) -> RustBuffer {
     return FfiConverterTypeHwPhoneticMatch.lower(value)
+}
+
+
+/**
+ * One post-processing model picker row, as the asking head shows it.
+ */
+public struct HwPpModelRow {
+    /**
+     * The macOS `PostProcessingProvider` raw value (`openai`, `local_llm`, ...).
+     */
+    public var provider: String
+    /**
+     * The model id sent to the provider API.
+     */
+    public var id: String
+    public var displayName: String
+    /**
+     * The head's description text, or (when `description_is_localization_key`)
+     * a macOS `Localizable.strings` key. Empty on Linux.
+     */
+    public var description: String
+    public var descriptionIsLocalizationKey: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * The macOS `PostProcessingProvider` raw value (`openai`, `local_llm`, ...).
+         */provider: String, 
+        /**
+         * The model id sent to the provider API.
+         */id: String, displayName: String, 
+        /**
+         * The head's description text, or (when `description_is_localization_key`)
+         * a macOS `Localizable.strings` key. Empty on Linux.
+         */description: String, descriptionIsLocalizationKey: Bool) {
+        self.provider = provider
+        self.id = id
+        self.displayName = displayName
+        self.description = description
+        self.descriptionIsLocalizationKey = descriptionIsLocalizationKey
+    }
+}
+
+
+
+extension HwPpModelRow: Equatable, Hashable {
+    public static func ==(lhs: HwPpModelRow, rhs: HwPpModelRow) -> Bool {
+        if lhs.provider != rhs.provider {
+            return false
+        }
+        if lhs.id != rhs.id {
+            return false
+        }
+        if lhs.displayName != rhs.displayName {
+            return false
+        }
+        if lhs.description != rhs.description {
+            return false
+        }
+        if lhs.descriptionIsLocalizationKey != rhs.descriptionIsLocalizationKey {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(provider)
+        hasher.combine(id)
+        hasher.combine(displayName)
+        hasher.combine(description)
+        hasher.combine(descriptionIsLocalizationKey)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwPpModelRow: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwPpModelRow {
+        return
+            try HwPpModelRow(
+                provider: FfiConverterString.read(from: &buf), 
+                id: FfiConverterString.read(from: &buf), 
+                displayName: FfiConverterString.read(from: &buf), 
+                description: FfiConverterString.read(from: &buf), 
+                descriptionIsLocalizationKey: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwPpModelRow, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.provider, into: &buf)
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.displayName, into: &buf)
+        FfiConverterString.write(value.description, into: &buf)
+        FfiConverterBool.write(value.descriptionIsLocalizationKey, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwPpModelRow_lift(_ buf: RustBuffer) throws -> HwPpModelRow {
+    return try FfiConverterTypeHwPpModelRow.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwPpModelRow_lower(_ value: HwPpModelRow) -> RustBuffer {
+    return FfiConverterTypeHwPpModelRow.lower(value)
 }
 
 
@@ -5879,6 +7219,76 @@ public func FfiConverterTypeHwPttTransition_lower(_ value: HwPttTransition) -> R
 
 
 /**
+ * One of the user's own directories and the token it becomes
+ * (`%USERPROFILE%`, `$HOME`, `$XDG_DATA_HOME`, …).
+ */
+public struct HwRedactionDirectory {
+    public var path: String
+    public var token: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(path: String, token: String) {
+        self.path = path
+        self.token = token
+    }
+}
+
+
+
+extension HwRedactionDirectory: Equatable, Hashable {
+    public static func ==(lhs: HwRedactionDirectory, rhs: HwRedactionDirectory) -> Bool {
+        if lhs.path != rhs.path {
+            return false
+        }
+        if lhs.token != rhs.token {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(path)
+        hasher.combine(token)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwRedactionDirectory: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwRedactionDirectory {
+        return
+            try HwRedactionDirectory(
+                path: FfiConverterString.read(from: &buf), 
+                token: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwRedactionDirectory, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.path, into: &buf)
+        FfiConverterString.write(value.token, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwRedactionDirectory_lift(_ buf: RustBuffer) throws -> HwRedactionDirectory {
+    return try FfiConverterTypeHwRedactionDirectory.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwRedactionDirectory_lower(_ value: HwRedactionDirectory) -> RustBuffer {
+    return FfiConverterTypeHwRedactionDirectory.lower(value)
+}
+
+
+/**
  * A release note as the update cards render it. Mirrors
  * `hw_releasenotes::ReleaseNote`.
  */
@@ -5951,6 +7361,103 @@ public func FfiConverterTypeHwReleaseNote_lift(_ buf: RustBuffer) throws -> HwRe
 #endif
 public func FfiConverterTypeHwReleaseNote_lower(_ value: HwReleaseNote) -> RustBuffer {
     return FfiConverterTypeHwReleaseNote.lower(value)
+}
+
+
+/**
+ * One read of the auto-delete setting.
+ */
+public struct HwRetentionPolicy {
+    /**
+     * Whether auto-delete is on.
+     */
+    public var enabled: Bool
+    /**
+     * The unit of `value`.
+     */
+    public var unit: HwRetentionUnit
+    /**
+     * How many units a transcript is kept. Below 1 means no cleanup; above
+     * 100 years counts as 100 years.
+     */
+    public var value: Int64
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * Whether auto-delete is on.
+         */enabled: Bool, 
+        /**
+         * The unit of `value`.
+         */unit: HwRetentionUnit, 
+        /**
+         * How many units a transcript is kept. Below 1 means no cleanup; above
+         * 100 years counts as 100 years.
+         */value: Int64) {
+        self.enabled = enabled
+        self.unit = unit
+        self.value = value
+    }
+}
+
+
+
+extension HwRetentionPolicy: Equatable, Hashable {
+    public static func ==(lhs: HwRetentionPolicy, rhs: HwRetentionPolicy) -> Bool {
+        if lhs.enabled != rhs.enabled {
+            return false
+        }
+        if lhs.unit != rhs.unit {
+            return false
+        }
+        if lhs.value != rhs.value {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(enabled)
+        hasher.combine(unit)
+        hasher.combine(value)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwRetentionPolicy: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwRetentionPolicy {
+        return
+            try HwRetentionPolicy(
+                enabled: FfiConverterBool.read(from: &buf), 
+                unit: FfiConverterTypeHwRetentionUnit.read(from: &buf), 
+                value: FfiConverterInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwRetentionPolicy, into buf: inout [UInt8]) {
+        FfiConverterBool.write(value.enabled, into: &buf)
+        FfiConverterTypeHwRetentionUnit.write(value.unit, into: &buf)
+        FfiConverterInt64.write(value.value, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwRetentionPolicy_lift(_ buf: RustBuffer) throws -> HwRetentionPolicy {
+    return try FfiConverterTypeHwRetentionPolicy.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwRetentionPolicy_lower(_ value: HwRetentionPolicy) -> RustBuffer {
+    return FfiConverterTypeHwRetentionPolicy.lower(value)
 }
 
 
@@ -6045,6 +7552,907 @@ public func FfiConverterTypeHwRun_lift(_ buf: RustBuffer) throws -> HwRun {
 #endif
 public func FfiConverterTypeHwRun_lower(_ value: HwRun) -> RustBuffer {
     return FfiConverterTypeHwRun.lower(value)
+}
+
+
+/**
+ * A value a platform's reader accepts from its store beyond its own spelling
+ * (`hw_settings::ReadAlias`).
+ */
+public struct HwSettingReadAlias {
+    public var platform: HwSettingPlatform
+    public var stored: String
+    public var canonical: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(platform: HwSettingPlatform, stored: String, canonical: String) {
+        self.platform = platform
+        self.stored = stored
+        self.canonical = canonical
+    }
+}
+
+
+
+extension HwSettingReadAlias: Equatable, Hashable {
+    public static func ==(lhs: HwSettingReadAlias, rhs: HwSettingReadAlias) -> Bool {
+        if lhs.platform != rhs.platform {
+            return false
+        }
+        if lhs.stored != rhs.stored {
+            return false
+        }
+        if lhs.canonical != rhs.canonical {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(platform)
+        hasher.combine(stored)
+        hasher.combine(canonical)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwSettingReadAlias: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwSettingReadAlias {
+        return
+            try HwSettingReadAlias(
+                platform: FfiConverterTypeHwSettingPlatform.read(from: &buf), 
+                stored: FfiConverterString.read(from: &buf), 
+                canonical: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwSettingReadAlias, into buf: inout [UInt8]) {
+        FfiConverterTypeHwSettingPlatform.write(value.platform, into: &buf)
+        FfiConverterString.write(value.stored, into: &buf)
+        FfiConverterString.write(value.canonical, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwSettingReadAlias_lift(_ buf: RustBuffer) throws -> HwSettingReadAlias {
+    return try FfiConverterTypeHwSettingReadAlias.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwSettingReadAlias_lower(_ value: HwSettingReadAlias) -> RustBuffer {
+    return FfiConverterTypeHwSettingReadAlias.lower(value)
+}
+
+
+/**
+ * One row of the settings registry (`hw_settings::SettingSpec`).
+ */
+public struct HwSettingSpec {
+    public var key: String
+    /**
+     * `hw_settings::SettingGroup::as_str`: `general`, `shortcuts`, ...
+     */
+    public var group: String
+    public var kind: HwSettingType
+    public var access: HwSettingAccess
+    public var nullable: Bool
+    public var min: Double?
+    public var max: Double?
+    public var allowed: [HwSettingSpelling]
+    /**
+     * Platforms that store this enum as its integer (Windows `ThemeMode`).
+     */
+    public var intEnumPlatforms: [HwSettingPlatform]
+    /**
+     * Platforms whose reader ignores case when it reads an enum value.
+     */
+    public var caseInsensitiveReadPlatforms: [HwSettingPlatform]
+    /**
+     * Platforms whose reader trims an enum value before matching it.
+     */
+    public var trimmedReadPlatforms: [HwSettingPlatform]
+    public var readAliases: [HwSettingReadAlias]
+    /**
+     * Platforms that store "not set" as `false` (a cleared macOS shortcut).
+     */
+    public var nullAsFalsePlatforms: [HwSettingPlatform]
+    public var macosKey: String?
+    public var windowsKey: String?
+    public var linuxKey: String?
+    public var macosDefault: HwSettingValue?
+    public var windowsDefault: HwSettingValue?
+    public var linuxDefault: HwSettingValue?
+    public var backupCategory: String?
+    public var backupKey: String?
+    public var defaultDrift: Bool
+    public var spellingDrift: Bool
+    public var note: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(key: String, 
+        /**
+         * `hw_settings::SettingGroup::as_str`: `general`, `shortcuts`, ...
+         */group: String, kind: HwSettingType, access: HwSettingAccess, nullable: Bool, min: Double?, max: Double?, allowed: [HwSettingSpelling], 
+        /**
+         * Platforms that store this enum as its integer (Windows `ThemeMode`).
+         */intEnumPlatforms: [HwSettingPlatform], 
+        /**
+         * Platforms whose reader ignores case when it reads an enum value.
+         */caseInsensitiveReadPlatforms: [HwSettingPlatform], 
+        /**
+         * Platforms whose reader trims an enum value before matching it.
+         */trimmedReadPlatforms: [HwSettingPlatform], readAliases: [HwSettingReadAlias], 
+        /**
+         * Platforms that store "not set" as `false` (a cleared macOS shortcut).
+         */nullAsFalsePlatforms: [HwSettingPlatform], macosKey: String?, windowsKey: String?, linuxKey: String?, macosDefault: HwSettingValue?, windowsDefault: HwSettingValue?, linuxDefault: HwSettingValue?, backupCategory: String?, backupKey: String?, defaultDrift: Bool, spellingDrift: Bool, note: String) {
+        self.key = key
+        self.group = group
+        self.kind = kind
+        self.access = access
+        self.nullable = nullable
+        self.min = min
+        self.max = max
+        self.allowed = allowed
+        self.intEnumPlatforms = intEnumPlatforms
+        self.caseInsensitiveReadPlatforms = caseInsensitiveReadPlatforms
+        self.trimmedReadPlatforms = trimmedReadPlatforms
+        self.readAliases = readAliases
+        self.nullAsFalsePlatforms = nullAsFalsePlatforms
+        self.macosKey = macosKey
+        self.windowsKey = windowsKey
+        self.linuxKey = linuxKey
+        self.macosDefault = macosDefault
+        self.windowsDefault = windowsDefault
+        self.linuxDefault = linuxDefault
+        self.backupCategory = backupCategory
+        self.backupKey = backupKey
+        self.defaultDrift = defaultDrift
+        self.spellingDrift = spellingDrift
+        self.note = note
+    }
+}
+
+
+
+extension HwSettingSpec: Equatable, Hashable {
+    public static func ==(lhs: HwSettingSpec, rhs: HwSettingSpec) -> Bool {
+        if lhs.key != rhs.key {
+            return false
+        }
+        if lhs.group != rhs.group {
+            return false
+        }
+        if lhs.kind != rhs.kind {
+            return false
+        }
+        if lhs.access != rhs.access {
+            return false
+        }
+        if lhs.nullable != rhs.nullable {
+            return false
+        }
+        if lhs.min != rhs.min {
+            return false
+        }
+        if lhs.max != rhs.max {
+            return false
+        }
+        if lhs.allowed != rhs.allowed {
+            return false
+        }
+        if lhs.intEnumPlatforms != rhs.intEnumPlatforms {
+            return false
+        }
+        if lhs.caseInsensitiveReadPlatforms != rhs.caseInsensitiveReadPlatforms {
+            return false
+        }
+        if lhs.trimmedReadPlatforms != rhs.trimmedReadPlatforms {
+            return false
+        }
+        if lhs.readAliases != rhs.readAliases {
+            return false
+        }
+        if lhs.nullAsFalsePlatforms != rhs.nullAsFalsePlatforms {
+            return false
+        }
+        if lhs.macosKey != rhs.macosKey {
+            return false
+        }
+        if lhs.windowsKey != rhs.windowsKey {
+            return false
+        }
+        if lhs.linuxKey != rhs.linuxKey {
+            return false
+        }
+        if lhs.macosDefault != rhs.macosDefault {
+            return false
+        }
+        if lhs.windowsDefault != rhs.windowsDefault {
+            return false
+        }
+        if lhs.linuxDefault != rhs.linuxDefault {
+            return false
+        }
+        if lhs.backupCategory != rhs.backupCategory {
+            return false
+        }
+        if lhs.backupKey != rhs.backupKey {
+            return false
+        }
+        if lhs.defaultDrift != rhs.defaultDrift {
+            return false
+        }
+        if lhs.spellingDrift != rhs.spellingDrift {
+            return false
+        }
+        if lhs.note != rhs.note {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(key)
+        hasher.combine(group)
+        hasher.combine(kind)
+        hasher.combine(access)
+        hasher.combine(nullable)
+        hasher.combine(min)
+        hasher.combine(max)
+        hasher.combine(allowed)
+        hasher.combine(intEnumPlatforms)
+        hasher.combine(caseInsensitiveReadPlatforms)
+        hasher.combine(trimmedReadPlatforms)
+        hasher.combine(readAliases)
+        hasher.combine(nullAsFalsePlatforms)
+        hasher.combine(macosKey)
+        hasher.combine(windowsKey)
+        hasher.combine(linuxKey)
+        hasher.combine(macosDefault)
+        hasher.combine(windowsDefault)
+        hasher.combine(linuxDefault)
+        hasher.combine(backupCategory)
+        hasher.combine(backupKey)
+        hasher.combine(defaultDrift)
+        hasher.combine(spellingDrift)
+        hasher.combine(note)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwSettingSpec: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwSettingSpec {
+        return
+            try HwSettingSpec(
+                key: FfiConverterString.read(from: &buf), 
+                group: FfiConverterString.read(from: &buf), 
+                kind: FfiConverterTypeHwSettingType.read(from: &buf), 
+                access: FfiConverterTypeHwSettingAccess.read(from: &buf), 
+                nullable: FfiConverterBool.read(from: &buf), 
+                min: FfiConverterOptionDouble.read(from: &buf), 
+                max: FfiConverterOptionDouble.read(from: &buf), 
+                allowed: FfiConverterSequenceTypeHwSettingSpelling.read(from: &buf), 
+                intEnumPlatforms: FfiConverterSequenceTypeHwSettingPlatform.read(from: &buf), 
+                caseInsensitiveReadPlatforms: FfiConverterSequenceTypeHwSettingPlatform.read(from: &buf), 
+                trimmedReadPlatforms: FfiConverterSequenceTypeHwSettingPlatform.read(from: &buf), 
+                readAliases: FfiConverterSequenceTypeHwSettingReadAlias.read(from: &buf), 
+                nullAsFalsePlatforms: FfiConverterSequenceTypeHwSettingPlatform.read(from: &buf), 
+                macosKey: FfiConverterOptionString.read(from: &buf), 
+                windowsKey: FfiConverterOptionString.read(from: &buf), 
+                linuxKey: FfiConverterOptionString.read(from: &buf), 
+                macosDefault: FfiConverterOptionTypeHwSettingValue.read(from: &buf), 
+                windowsDefault: FfiConverterOptionTypeHwSettingValue.read(from: &buf), 
+                linuxDefault: FfiConverterOptionTypeHwSettingValue.read(from: &buf), 
+                backupCategory: FfiConverterOptionString.read(from: &buf), 
+                backupKey: FfiConverterOptionString.read(from: &buf), 
+                defaultDrift: FfiConverterBool.read(from: &buf), 
+                spellingDrift: FfiConverterBool.read(from: &buf), 
+                note: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwSettingSpec, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.key, into: &buf)
+        FfiConverterString.write(value.group, into: &buf)
+        FfiConverterTypeHwSettingType.write(value.kind, into: &buf)
+        FfiConverterTypeHwSettingAccess.write(value.access, into: &buf)
+        FfiConverterBool.write(value.nullable, into: &buf)
+        FfiConverterOptionDouble.write(value.min, into: &buf)
+        FfiConverterOptionDouble.write(value.max, into: &buf)
+        FfiConverterSequenceTypeHwSettingSpelling.write(value.allowed, into: &buf)
+        FfiConverterSequenceTypeHwSettingPlatform.write(value.intEnumPlatforms, into: &buf)
+        FfiConverterSequenceTypeHwSettingPlatform.write(value.caseInsensitiveReadPlatforms, into: &buf)
+        FfiConverterSequenceTypeHwSettingPlatform.write(value.trimmedReadPlatforms, into: &buf)
+        FfiConverterSequenceTypeHwSettingReadAlias.write(value.readAliases, into: &buf)
+        FfiConverterSequenceTypeHwSettingPlatform.write(value.nullAsFalsePlatforms, into: &buf)
+        FfiConverterOptionString.write(value.macosKey, into: &buf)
+        FfiConverterOptionString.write(value.windowsKey, into: &buf)
+        FfiConverterOptionString.write(value.linuxKey, into: &buf)
+        FfiConverterOptionTypeHwSettingValue.write(value.macosDefault, into: &buf)
+        FfiConverterOptionTypeHwSettingValue.write(value.windowsDefault, into: &buf)
+        FfiConverterOptionTypeHwSettingValue.write(value.linuxDefault, into: &buf)
+        FfiConverterOptionString.write(value.backupCategory, into: &buf)
+        FfiConverterOptionString.write(value.backupKey, into: &buf)
+        FfiConverterBool.write(value.defaultDrift, into: &buf)
+        FfiConverterBool.write(value.spellingDrift, into: &buf)
+        FfiConverterString.write(value.note, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwSettingSpec_lift(_ buf: RustBuffer) throws -> HwSettingSpec {
+    return try FfiConverterTypeHwSettingSpec.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwSettingSpec_lower(_ value: HwSettingSpec) -> RustBuffer {
+    return FfiConverterTypeHwSettingSpec.lower(value)
+}
+
+
+/**
+ * One value of an enum setting and each platform's spelling of it. `None`
+ * means the platform does not offer the value.
+ */
+public struct HwSettingSpelling {
+    public var canonical: String
+    public var macos: String?
+    public var windows: String?
+    public var linux: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(canonical: String, macos: String?, windows: String?, linux: String?) {
+        self.canonical = canonical
+        self.macos = macos
+        self.windows = windows
+        self.linux = linux
+    }
+}
+
+
+
+extension HwSettingSpelling: Equatable, Hashable {
+    public static func ==(lhs: HwSettingSpelling, rhs: HwSettingSpelling) -> Bool {
+        if lhs.canonical != rhs.canonical {
+            return false
+        }
+        if lhs.macos != rhs.macos {
+            return false
+        }
+        if lhs.windows != rhs.windows {
+            return false
+        }
+        if lhs.linux != rhs.linux {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(canonical)
+        hasher.combine(macos)
+        hasher.combine(windows)
+        hasher.combine(linux)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwSettingSpelling: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwSettingSpelling {
+        return
+            try HwSettingSpelling(
+                canonical: FfiConverterString.read(from: &buf), 
+                macos: FfiConverterOptionString.read(from: &buf), 
+                windows: FfiConverterOptionString.read(from: &buf), 
+                linux: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwSettingSpelling, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.canonical, into: &buf)
+        FfiConverterOptionString.write(value.macos, into: &buf)
+        FfiConverterOptionString.write(value.windows, into: &buf)
+        FfiConverterOptionString.write(value.linux, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwSettingSpelling_lift(_ buf: RustBuffer) throws -> HwSettingSpelling {
+    return try FfiConverterTypeHwSettingSpelling.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwSettingSpelling_lower(_ value: HwSettingSpelling) -> RustBuffer {
+    return FfiConverterTypeHwSettingSpelling.lower(value)
+}
+
+
+/**
+ * Something worth logging that did not stop a load or save.
+ */
+public struct HwSettingsDocumentIssue {
+    /**
+     * The native key, or "" for the file as a whole.
+     */
+    public var key: String
+    public var message: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * The native key, or "" for the file as a whole.
+         */key: String, message: String) {
+        self.key = key
+        self.message = message
+    }
+}
+
+
+
+extension HwSettingsDocumentIssue: Equatable, Hashable {
+    public static func ==(lhs: HwSettingsDocumentIssue, rhs: HwSettingsDocumentIssue) -> Bool {
+        if lhs.key != rhs.key {
+            return false
+        }
+        if lhs.message != rhs.message {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(key)
+        hasher.combine(message)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwSettingsDocumentIssue: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwSettingsDocumentIssue {
+        return
+            try HwSettingsDocumentIssue(
+                key: FfiConverterString.read(from: &buf), 
+                message: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwSettingsDocumentIssue, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.key, into: &buf)
+        FfiConverterString.write(value.message, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwSettingsDocumentIssue_lift(_ buf: RustBuffer) throws -> HwSettingsDocumentIssue {
+    return try FfiConverterTypeHwSettingsDocumentIssue.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwSettingsDocumentIssue_lower(_ value: HwSettingsDocumentIssue) -> RustBuffer {
+    return FfiConverterTypeHwSettingsDocumentIssue.lower(value)
+}
+
+
+/**
+ * The answer of [`settings_storage_load`].
+ */
+public struct HwSettingsStorageLoad {
+    public var source: HwSettingsLoadSource
+    /**
+     * The settings as a JSON object in the platform's own native shape
+     * (Windows `SettingsData`, the Linux `PortableSettingsService` map).
+     */
+    public var nativeJson: String
+    /**
+     * The canonical document, as JSON text.
+     */
+    public var documentJson: String
+    /**
+     * Write `document_json` to the canonical document file.
+     */
+    public var writeCanonical: Bool
+    /**
+     * The legacy file is missing or damaged: save normally (legacy file,
+     * then the document from [`settings_storage_save`]) so an older build
+     * finds the settings.
+     */
+    public var rewriteLegacy: Bool
+    public var issues: [HwSettingsDocumentIssue]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(source: HwSettingsLoadSource, 
+        /**
+         * The settings as a JSON object in the platform's own native shape
+         * (Windows `SettingsData`, the Linux `PortableSettingsService` map).
+         */nativeJson: String, 
+        /**
+         * The canonical document, as JSON text.
+         */documentJson: String, 
+        /**
+         * Write `document_json` to the canonical document file.
+         */writeCanonical: Bool, 
+        /**
+         * The legacy file is missing or damaged: save normally (legacy file,
+         * then the document from [`settings_storage_save`]) so an older build
+         * finds the settings.
+         */rewriteLegacy: Bool, issues: [HwSettingsDocumentIssue]) {
+        self.source = source
+        self.nativeJson = nativeJson
+        self.documentJson = documentJson
+        self.writeCanonical = writeCanonical
+        self.rewriteLegacy = rewriteLegacy
+        self.issues = issues
+    }
+}
+
+
+
+extension HwSettingsStorageLoad: Equatable, Hashable {
+    public static func ==(lhs: HwSettingsStorageLoad, rhs: HwSettingsStorageLoad) -> Bool {
+        if lhs.source != rhs.source {
+            return false
+        }
+        if lhs.nativeJson != rhs.nativeJson {
+            return false
+        }
+        if lhs.documentJson != rhs.documentJson {
+            return false
+        }
+        if lhs.writeCanonical != rhs.writeCanonical {
+            return false
+        }
+        if lhs.rewriteLegacy != rhs.rewriteLegacy {
+            return false
+        }
+        if lhs.issues != rhs.issues {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(source)
+        hasher.combine(nativeJson)
+        hasher.combine(documentJson)
+        hasher.combine(writeCanonical)
+        hasher.combine(rewriteLegacy)
+        hasher.combine(issues)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwSettingsStorageLoad: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwSettingsStorageLoad {
+        return
+            try HwSettingsStorageLoad(
+                source: FfiConverterTypeHwSettingsLoadSource.read(from: &buf), 
+                nativeJson: FfiConverterString.read(from: &buf), 
+                documentJson: FfiConverterString.read(from: &buf), 
+                writeCanonical: FfiConverterBool.read(from: &buf), 
+                rewriteLegacy: FfiConverterBool.read(from: &buf), 
+                issues: FfiConverterSequenceTypeHwSettingsDocumentIssue.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwSettingsStorageLoad, into buf: inout [UInt8]) {
+        FfiConverterTypeHwSettingsLoadSource.write(value.source, into: &buf)
+        FfiConverterString.write(value.nativeJson, into: &buf)
+        FfiConverterString.write(value.documentJson, into: &buf)
+        FfiConverterBool.write(value.writeCanonical, into: &buf)
+        FfiConverterBool.write(value.rewriteLegacy, into: &buf)
+        FfiConverterSequenceTypeHwSettingsDocumentIssue.write(value.issues, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwSettingsStorageLoad_lift(_ buf: RustBuffer) throws -> HwSettingsStorageLoad {
+    return try FfiConverterTypeHwSettingsStorageLoad.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwSettingsStorageLoad_lower(_ value: HwSettingsStorageLoad) -> RustBuffer {
+    return FfiConverterTypeHwSettingsStorageLoad.lower(value)
+}
+
+
+/**
+ * The answer of [`settings_storage_save`].
+ */
+public struct HwSettingsStorageSave {
+    /**
+     * The canonical document to write, as JSON text.
+     */
+    public var documentJson: String
+    public var issues: [HwSettingsDocumentIssue]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * The canonical document to write, as JSON text.
+         */documentJson: String, issues: [HwSettingsDocumentIssue]) {
+        self.documentJson = documentJson
+        self.issues = issues
+    }
+}
+
+
+
+extension HwSettingsStorageSave: Equatable, Hashable {
+    public static func ==(lhs: HwSettingsStorageSave, rhs: HwSettingsStorageSave) -> Bool {
+        if lhs.documentJson != rhs.documentJson {
+            return false
+        }
+        if lhs.issues != rhs.issues {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(documentJson)
+        hasher.combine(issues)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwSettingsStorageSave: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwSettingsStorageSave {
+        return
+            try HwSettingsStorageSave(
+                documentJson: FfiConverterString.read(from: &buf), 
+                issues: FfiConverterSequenceTypeHwSettingsDocumentIssue.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwSettingsStorageSave, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.documentJson, into: &buf)
+        FfiConverterSequenceTypeHwSettingsDocumentIssue.write(value.issues, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwSettingsStorageSave_lift(_ buf: RustBuffer) throws -> HwSettingsStorageSave {
+    return try FfiConverterTypeHwSettingsStorageSave.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwSettingsStorageSave_lower(_ value: HwSettingsStorageSave) -> RustBuffer {
+    return FfiConverterTypeHwSettingsStorageSave.lower(value)
+}
+
+
+/**
+ * One action's saved combo, in the page's order. Mirrors `ShortcutBinding`.
+ */
+public struct HwShortcutBinding {
+    /**
+     * The head's own identifier for the action.
+     */
+    public var action: String
+    /**
+     * The saved combo, or none.
+     */
+    public var chord: HwShortcutChord?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * The head's own identifier for the action.
+         */action: String, 
+        /**
+         * The saved combo, or none.
+         */chord: HwShortcutChord?) {
+        self.action = action
+        self.chord = chord
+    }
+}
+
+
+
+extension HwShortcutBinding: Equatable, Hashable {
+    public static func ==(lhs: HwShortcutBinding, rhs: HwShortcutBinding) -> Bool {
+        if lhs.action != rhs.action {
+            return false
+        }
+        if lhs.chord != rhs.chord {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(action)
+        hasher.combine(chord)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwShortcutBinding: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwShortcutBinding {
+        return
+            try HwShortcutBinding(
+                action: FfiConverterString.read(from: &buf), 
+                chord: FfiConverterOptionTypeHwShortcutChord.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwShortcutBinding, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.action, into: &buf)
+        FfiConverterOptionTypeHwShortcutChord.write(value.chord, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwShortcutBinding_lift(_ buf: RustBuffer) throws -> HwShortcutBinding {
+    return try FfiConverterTypeHwShortcutBinding.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwShortcutBinding_lower(_ value: HwShortcutBinding) -> RustBuffer {
+    return FfiConverterTypeHwShortcutBinding.lower(value)
+}
+
+
+/**
+ * One chord. Mirrors `ShortcutChord`. `key` is the head's own key name, with
+ * `Escape`, `Tab` and `F1`..`F24` spelled that way; empty for no key.
+ */
+public struct HwShortcutChord {
+    public var ctrl: Bool
+    public var alt: Bool
+    public var shift: Bool
+    /**
+     * Win on Windows, Super on Linux, Command on macOS.
+     */
+    public var meta: Bool
+    public var key: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(ctrl: Bool, alt: Bool, shift: Bool, 
+        /**
+         * Win on Windows, Super on Linux, Command on macOS.
+         */meta: Bool, key: String) {
+        self.ctrl = ctrl
+        self.alt = alt
+        self.shift = shift
+        self.meta = meta
+        self.key = key
+    }
+}
+
+
+
+extension HwShortcutChord: Equatable, Hashable {
+    public static func ==(lhs: HwShortcutChord, rhs: HwShortcutChord) -> Bool {
+        if lhs.ctrl != rhs.ctrl {
+            return false
+        }
+        if lhs.alt != rhs.alt {
+            return false
+        }
+        if lhs.shift != rhs.shift {
+            return false
+        }
+        if lhs.meta != rhs.meta {
+            return false
+        }
+        if lhs.key != rhs.key {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(ctrl)
+        hasher.combine(alt)
+        hasher.combine(shift)
+        hasher.combine(meta)
+        hasher.combine(key)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwShortcutChord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwShortcutChord {
+        return
+            try HwShortcutChord(
+                ctrl: FfiConverterBool.read(from: &buf), 
+                alt: FfiConverterBool.read(from: &buf), 
+                shift: FfiConverterBool.read(from: &buf), 
+                meta: FfiConverterBool.read(from: &buf), 
+                key: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwShortcutChord, into buf: inout [UInt8]) {
+        FfiConverterBool.write(value.ctrl, into: &buf)
+        FfiConverterBool.write(value.alt, into: &buf)
+        FfiConverterBool.write(value.shift, into: &buf)
+        FfiConverterBool.write(value.meta, into: &buf)
+        FfiConverterString.write(value.key, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwShortcutChord_lift(_ buf: RustBuffer) throws -> HwShortcutChord {
+    return try FfiConverterTypeHwShortcutChord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwShortcutChord_lower(_ value: HwShortcutChord) -> RustBuffer {
+    return FfiConverterTypeHwShortcutChord.lower(value)
 }
 
 
@@ -6542,6 +8950,84 @@ public func FfiConverterTypeHwTranscript_lower(_ value: HwTranscript) -> RustBuf
 
 
 /**
+ * The signed-in user's identifiers. A blank `user_name` means no
+ * account-name rule.
+ */
+public struct HwUserIdentifiers {
+    public var directories: [HwRedactionDirectory]
+    public var userName: String?
+    public var userToken: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(directories: [HwRedactionDirectory], userName: String?, userToken: String) {
+        self.directories = directories
+        self.userName = userName
+        self.userToken = userToken
+    }
+}
+
+
+
+extension HwUserIdentifiers: Equatable, Hashable {
+    public static func ==(lhs: HwUserIdentifiers, rhs: HwUserIdentifiers) -> Bool {
+        if lhs.directories != rhs.directories {
+            return false
+        }
+        if lhs.userName != rhs.userName {
+            return false
+        }
+        if lhs.userToken != rhs.userToken {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(directories)
+        hasher.combine(userName)
+        hasher.combine(userToken)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwUserIdentifiers: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwUserIdentifiers {
+        return
+            try HwUserIdentifiers(
+                directories: FfiConverterSequenceTypeHwRedactionDirectory.read(from: &buf), 
+                userName: FfiConverterOptionString.read(from: &buf), 
+                userToken: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwUserIdentifiers, into buf: inout [UInt8]) {
+        FfiConverterSequenceTypeHwRedactionDirectory.write(value.directories, into: &buf)
+        FfiConverterOptionString.write(value.userName, into: &buf)
+        FfiConverterString.write(value.userToken, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwUserIdentifiers_lift(_ buf: RustBuffer) throws -> HwUserIdentifiers {
+    return try FfiConverterTypeHwUserIdentifiers.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwUserIdentifiers_lower(_ value: HwUserIdentifiers) -> RustBuffer {
+    return FfiConverterTypeHwUserIdentifiers.lower(value)
+}
+
+
+/**
  * One structural validation failure. Mirrors `hw_backup::ValidationError`.
  */
 public struct HwValidationError {
@@ -6682,6 +9168,145 @@ public func FfiConverterTypeHwVocabularyEntry_lift(_ buf: RustBuffer) throws -> 
 #endif
 public func FfiConverterTypeHwVocabularyEntry_lower(_ value: HwVocabularyEntry) -> RustBuffer {
     return FfiConverterTypeHwVocabularyEntry.lower(value)
+}
+
+
+/**
+ * One vocabulary term as a transfer file holds it. `None` means no replacement.
+ */
+public struct HwVocabularyTransferEntry {
+    public var word: String
+    public var replacement: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(word: String, replacement: String?) {
+        self.word = word
+        self.replacement = replacement
+    }
+}
+
+
+
+extension HwVocabularyTransferEntry: Equatable, Hashable {
+    public static func ==(lhs: HwVocabularyTransferEntry, rhs: HwVocabularyTransferEntry) -> Bool {
+        if lhs.word != rhs.word {
+            return false
+        }
+        if lhs.replacement != rhs.replacement {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(word)
+        hasher.combine(replacement)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwVocabularyTransferEntry: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwVocabularyTransferEntry {
+        return
+            try HwVocabularyTransferEntry(
+                word: FfiConverterString.read(from: &buf), 
+                replacement: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwVocabularyTransferEntry, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.word, into: &buf)
+        FfiConverterOptionString.write(value.replacement, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwVocabularyTransferEntry_lift(_ buf: RustBuffer) throws -> HwVocabularyTransferEntry {
+    return try FfiConverterTypeHwVocabularyTransferEntry.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwVocabularyTransferEntry_lower(_ value: HwVocabularyTransferEntry) -> RustBuffer {
+    return FfiConverterTypeHwVocabularyTransferEntry.lower(value)
+}
+
+
+/**
+ * The rows a file holds, in file order, and how many words were dropped for
+ * being longer than [`vocabulary_max_word_chars`].
+ */
+public struct HwVocabularyTransferParse {
+    public var entries: [HwVocabularyTransferEntry]
+    public var skipped: UInt32
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(entries: [HwVocabularyTransferEntry], skipped: UInt32) {
+        self.entries = entries
+        self.skipped = skipped
+    }
+}
+
+
+
+extension HwVocabularyTransferParse: Equatable, Hashable {
+    public static func ==(lhs: HwVocabularyTransferParse, rhs: HwVocabularyTransferParse) -> Bool {
+        if lhs.entries != rhs.entries {
+            return false
+        }
+        if lhs.skipped != rhs.skipped {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(entries)
+        hasher.combine(skipped)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwVocabularyTransferParse: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwVocabularyTransferParse {
+        return
+            try HwVocabularyTransferParse(
+                entries: FfiConverterSequenceTypeHwVocabularyTransferEntry.read(from: &buf), 
+                skipped: FfiConverterUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HwVocabularyTransferParse, into buf: inout [UInt8]) {
+        FfiConverterSequenceTypeHwVocabularyTransferEntry.write(value.entries, into: &buf)
+        FfiConverterUInt32.write(value.skipped, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwVocabularyTransferParse_lift(_ buf: RustBuffer) throws -> HwVocabularyTransferParse {
+    return try FfiConverterTypeHwVocabularyTransferParse.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwVocabularyTransferParse_lower(_ value: HwVocabularyTransferParse) -> RustBuffer {
+    return FfiConverterTypeHwVocabularyTransferParse.lower(value)
 }
 
 
@@ -10188,6 +12813,1014 @@ extension HwBlockKind: Equatable, Hashable {}
 // Note that we don't yet support `indirect` for enums.
 // See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
 /**
+ * What the app does next.
+ */
+
+public enum HwCloudAttemptAction {
+    
+    /**
+     * A 2xx: parse the response.
+     */
+    case accept
+    /**
+     * Run the recovery hook first when asked, then sleep `delay_ms` and send
+     * again.
+     */
+    case retry(delayMs: UInt64, runRecoveryHook: Bool
+    )
+    case giveUp(reason: HwCloudGiveUpReason, failure: HwCloudAttemptFailure
+    )
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwCloudAttemptAction: FfiConverterRustBuffer {
+    typealias SwiftType = HwCloudAttemptAction
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwCloudAttemptAction {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .accept
+        
+        case 2: return .retry(delayMs: try FfiConverterUInt64.read(from: &buf), runRecoveryHook: try FfiConverterBool.read(from: &buf)
+        )
+        
+        case 3: return .giveUp(reason: try FfiConverterTypeHwCloudGiveUpReason.read(from: &buf), failure: try FfiConverterTypeHwCloudAttemptFailure.read(from: &buf)
+        )
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwCloudAttemptAction, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .accept:
+            writeInt(&buf, Int32(1))
+        
+        
+        case let .retry(delayMs,runRecoveryHook):
+            writeInt(&buf, Int32(2))
+            FfiConverterUInt64.write(delayMs, into: &buf)
+            FfiConverterBool.write(runRecoveryHook, into: &buf)
+            
+        
+        case let .giveUp(reason,failure):
+            writeInt(&buf, Int32(3))
+            FfiConverterTypeHwCloudGiveUpReason.write(reason, into: &buf)
+            FfiConverterTypeHwCloudAttemptFailure.write(failure, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwCloudAttemptAction_lift(_ buf: RustBuffer) throws -> HwCloudAttemptAction {
+    return try FfiConverterTypeHwCloudAttemptAction.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwCloudAttemptAction_lower(_ value: HwCloudAttemptAction) -> RustBuffer {
+    return FfiConverterTypeHwCloudAttemptAction.lower(value)
+}
+
+
+
+extension HwCloudAttemptAction: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * The failure to surface when a sequence gives up.
+ */
+
+public enum HwCloudAttemptFailure {
+    
+    /**
+     * Run the provider parser over the last response; fill a rate limit's
+     * missing retry-after from `retry_after_secs`.
+     */
+    case http(status: UInt16, retryAfterSecs: UInt64?
+    )
+    /**
+     * No response; `timed_out` = the last failure was a timeout.
+     */
+    case network(timedOut: Bool, failures: UInt32
+    )
+    case audioFileUnreadable
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwCloudAttemptFailure: FfiConverterRustBuffer {
+    typealias SwiftType = HwCloudAttemptFailure
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwCloudAttemptFailure {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .http(status: try FfiConverterUInt16.read(from: &buf), retryAfterSecs: try FfiConverterOptionUInt64.read(from: &buf)
+        )
+        
+        case 2: return .network(timedOut: try FfiConverterBool.read(from: &buf), failures: try FfiConverterUInt32.read(from: &buf)
+        )
+        
+        case 3: return .audioFileUnreadable
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwCloudAttemptFailure, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case let .http(status,retryAfterSecs):
+            writeInt(&buf, Int32(1))
+            FfiConverterUInt16.write(status, into: &buf)
+            FfiConverterOptionUInt64.write(retryAfterSecs, into: &buf)
+            
+        
+        case let .network(timedOut,failures):
+            writeInt(&buf, Int32(2))
+            FfiConverterBool.write(timedOut, into: &buf)
+            FfiConverterUInt32.write(failures, into: &buf)
+            
+        
+        case .audioFileUnreadable:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwCloudAttemptFailure_lift(_ buf: RustBuffer) throws -> HwCloudAttemptFailure {
+    return try FfiConverterTypeHwCloudAttemptFailure.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwCloudAttemptFailure_lower(_ value: HwCloudAttemptFailure) -> RustBuffer {
+    return FfiConverterTypeHwCloudAttemptFailure.lower(value)
+}
+
+
+
+extension HwCloudAttemptFailure: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * What one attempt produced.
+ */
+
+public enum HwCloudAttemptOutcome {
+    
+    /**
+     * Any HTTP response. `retry_after_secs` is the integer `Retry-After`
+     * header as parsed by the app (negative = 0).
+     */
+    case response(status: UInt16, body: String, retryAfterSecs: Int64?
+    )
+    case transport(failure: HwCloudTransportFailure
+    )
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwCloudAttemptOutcome: FfiConverterRustBuffer {
+    typealias SwiftType = HwCloudAttemptOutcome
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwCloudAttemptOutcome {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .response(status: try FfiConverterUInt16.read(from: &buf), body: try FfiConverterString.read(from: &buf), retryAfterSecs: try FfiConverterOptionInt64.read(from: &buf)
+        )
+        
+        case 2: return .transport(failure: try FfiConverterTypeHwCloudTransportFailure.read(from: &buf)
+        )
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwCloudAttemptOutcome, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case let .response(status,body,retryAfterSecs):
+            writeInt(&buf, Int32(1))
+            FfiConverterUInt16.write(status, into: &buf)
+            FfiConverterString.write(body, into: &buf)
+            FfiConverterOptionInt64.write(retryAfterSecs, into: &buf)
+            
+        
+        case let .transport(failure):
+            writeInt(&buf, Int32(2))
+            FfiConverterTypeHwCloudTransportFailure.write(failure, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwCloudAttemptOutcome_lift(_ buf: RustBuffer) throws -> HwCloudAttemptOutcome {
+    return try FfiConverterTypeHwCloudAttemptOutcome.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwCloudAttemptOutcome_lower(_ value: HwCloudAttemptOutcome) -> RustBuffer {
+    return FfiConverterTypeHwCloudAttemptOutcome.lower(value)
+}
+
+
+
+extension HwCloudAttemptOutcome: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * Why a cloud transcription may not start. Mirrors
+ * `hw_net::preflight::BlockReason`.
+ */
+
+public enum HwCloudBlockReason {
+    
+    case unknownProvider
+    case apiKeyMissing
+    case accountRequired
+    case unauthorized
+    case unreachable
+    case notInstalled
+    case healthUnknown
+    case providerNotReady
+    case offline
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwCloudBlockReason: FfiConverterRustBuffer {
+    typealias SwiftType = HwCloudBlockReason
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwCloudBlockReason {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .unknownProvider
+        
+        case 2: return .apiKeyMissing
+        
+        case 3: return .accountRequired
+        
+        case 4: return .unauthorized
+        
+        case 5: return .unreachable
+        
+        case 6: return .notInstalled
+        
+        case 7: return .healthUnknown
+        
+        case 8: return .providerNotReady
+        
+        case 9: return .offline
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwCloudBlockReason, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .unknownProvider:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .apiKeyMissing:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .accountRequired:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .unauthorized:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .unreachable:
+            writeInt(&buf, Int32(5))
+        
+        
+        case .notInstalled:
+            writeInt(&buf, Int32(6))
+        
+        
+        case .healthUnknown:
+            writeInt(&buf, Int32(7))
+        
+        
+        case .providerNotReady:
+            writeInt(&buf, Int32(8))
+        
+        
+        case .offline:
+            writeInt(&buf, Int32(9))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwCloudBlockReason_lift(_ buf: RustBuffer) throws -> HwCloudBlockReason {
+    return try FfiConverterTypeHwCloudBlockReason.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwCloudBlockReason_lower(_ value: HwCloudBlockReason) -> RustBuffer {
+    return FfiConverterTypeHwCloudBlockReason.lower(value)
+}
+
+
+
+extension HwCloudBlockReason: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * What a provider authenticates with. Mirrors `hw_net::preflight::Credential`.
+ */
+
+public enum HwCloudCredential {
+    
+    case apiKey
+    case account
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwCloudCredential: FfiConverterRustBuffer {
+    typealias SwiftType = HwCloudCredential
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwCloudCredential {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .apiKey
+        
+        case 2: return .account
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwCloudCredential, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .apiKey:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .account:
+            writeInt(&buf, Int32(2))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwCloudCredential_lift(_ buf: RustBuffer) throws -> HwCloudCredential {
+    return try FfiConverterTypeHwCloudCredential.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwCloudCredential_lower(_ value: HwCloudCredential) -> RustBuffer {
+    return FfiConverterTypeHwCloudCredential.lower(value)
+}
+
+
+
+extension HwCloudCredential: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * The user-facing kind of a final transcription error. Mirrors
+ * `hw_net::preflight::ErrorKind`.
+ */
+
+public enum HwCloudErrorKind {
+    
+    case unauthorized
+    case quotaExceeded
+    case insufficientCredits
+    case fileTooLarge
+    case rateLimited
+    case providerUnavailable
+    case noSpeech
+    case invalidRequest
+    case invalidResponse
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwCloudErrorKind: FfiConverterRustBuffer {
+    typealias SwiftType = HwCloudErrorKind
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwCloudErrorKind {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .unauthorized
+        
+        case 2: return .quotaExceeded
+        
+        case 3: return .insufficientCredits
+        
+        case 4: return .fileTooLarge
+        
+        case 5: return .rateLimited
+        
+        case 6: return .providerUnavailable
+        
+        case 7: return .noSpeech
+        
+        case 8: return .invalidRequest
+        
+        case 9: return .invalidResponse
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwCloudErrorKind, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .unauthorized:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .quotaExceeded:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .insufficientCredits:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .fileTooLarge:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .rateLimited:
+            writeInt(&buf, Int32(5))
+        
+        
+        case .providerUnavailable:
+            writeInt(&buf, Int32(6))
+        
+        
+        case .noSpeech:
+            writeInt(&buf, Int32(7))
+        
+        
+        case .invalidRequest:
+            writeInt(&buf, Int32(8))
+        
+        
+        case .invalidResponse:
+            writeInt(&buf, Int32(9))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwCloudErrorKind_lift(_ buf: RustBuffer) throws -> HwCloudErrorKind {
+    return try FfiConverterTypeHwCloudErrorKind.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwCloudErrorKind_lower(_ value: HwCloudErrorKind) -> RustBuffer {
+    return FfiConverterTypeHwCloudErrorKind.lower(value)
+}
+
+
+
+extension HwCloudErrorKind: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * Why a sequence gave up (for the log line).
+ */
+
+public enum HwCloudGiveUpReason {
+    
+    case policy
+    case budget
+    case connectionCap
+    case timeoutCap
+    case localFile
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwCloudGiveUpReason: FfiConverterRustBuffer {
+    typealias SwiftType = HwCloudGiveUpReason
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwCloudGiveUpReason {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .policy
+        
+        case 2: return .budget
+        
+        case 3: return .connectionCap
+        
+        case 4: return .timeoutCap
+        
+        case 5: return .localFile
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwCloudGiveUpReason, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .policy:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .budget:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .connectionCap:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .timeoutCap:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .localFile:
+            writeInt(&buf, Int32(5))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwCloudGiveUpReason_lift(_ buf: RustBuffer) throws -> HwCloudGiveUpReason {
+    return try FfiConverterTypeHwCloudGiveUpReason.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwCloudGiveUpReason_lower(_ value: HwCloudGiveUpReason) -> RustBuffer {
+    return FfiConverterTypeHwCloudGiveUpReason.lower(value)
+}
+
+
+
+extension HwCloudGiveUpReason: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * The preflight verdict. Mirrors `hw_net::preflight::Plan`.
+ */
+
+public enum HwCloudPreflight {
+    
+    case ready(provider: HwProvider, credential: HwCloudCredential
+    )
+    case blocked(provider: HwProvider?, reason: HwCloudBlockReason
+    )
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwCloudPreflight: FfiConverterRustBuffer {
+    typealias SwiftType = HwCloudPreflight
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwCloudPreflight {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .ready(provider: try FfiConverterTypeHwProvider.read(from: &buf), credential: try FfiConverterTypeHwCloudCredential.read(from: &buf)
+        )
+        
+        case 2: return .blocked(provider: try FfiConverterOptionTypeHwProvider.read(from: &buf), reason: try FfiConverterTypeHwCloudBlockReason.read(from: &buf)
+        )
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwCloudPreflight, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case let .ready(provider,credential):
+            writeInt(&buf, Int32(1))
+            FfiConverterTypeHwProvider.write(provider, into: &buf)
+            FfiConverterTypeHwCloudCredential.write(credential, into: &buf)
+            
+        
+        case let .blocked(provider,reason):
+            writeInt(&buf, Int32(2))
+            FfiConverterOptionTypeHwProvider.write(provider, into: &buf)
+            FfiConverterTypeHwCloudBlockReason.write(reason, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwCloudPreflight_lift(_ buf: RustBuffer) throws -> HwCloudPreflight {
+    return try FfiConverterTypeHwCloudPreflight.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwCloudPreflight_lower(_ value: HwCloudPreflight) -> RustBuffer {
+    return FfiConverterTypeHwCloudPreflight.lower(value)
+}
+
+
+
+extension HwCloudPreflight: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * The provider health an app read. Mirrors `hw_net::preflight::Health`.
+ */
+
+public enum HwCloudPreflightHealth {
+    
+    case notChecked
+    case unknown
+    case checking
+    case configured
+    case healthy
+    case unauthorized
+    case unreachable
+    case notInstalled
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwCloudPreflightHealth: FfiConverterRustBuffer {
+    typealias SwiftType = HwCloudPreflightHealth
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwCloudPreflightHealth {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .notChecked
+        
+        case 2: return .unknown
+        
+        case 3: return .checking
+        
+        case 4: return .configured
+        
+        case 5: return .healthy
+        
+        case 6: return .unauthorized
+        
+        case 7: return .unreachable
+        
+        case 8: return .notInstalled
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwCloudPreflightHealth, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .notChecked:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .unknown:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .checking:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .configured:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .healthy:
+            writeInt(&buf, Int32(5))
+        
+        
+        case .unauthorized:
+            writeInt(&buf, Int32(6))
+        
+        
+        case .unreachable:
+            writeInt(&buf, Int32(7))
+        
+        
+        case .notInstalled:
+            writeInt(&buf, Int32(8))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwCloudPreflightHealth_lift(_ buf: RustBuffer) throws -> HwCloudPreflightHealth {
+    return try FfiConverterTypeHwCloudPreflightHealth.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwCloudPreflightHealth_lower(_ value: HwCloudPreflightHealth) -> RustBuffer {
+    return FfiConverterTypeHwCloudPreflightHealth.lower(value)
+}
+
+
+
+extension HwCloudPreflightHealth: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * A failure with no HTTP response.
+ */
+
+public enum HwCloudTransportFailure {
+    
+    /**
+     * Refused, reset, DNS, TLS.
+     */
+    case connection
+    /**
+     * The per-attempt timeout fired; the caller did not cancel.
+     */
+    case timeout
+    /**
+     * The audio file the request streams from could not be read.
+     */
+    case localFile
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwCloudTransportFailure: FfiConverterRustBuffer {
+    typealias SwiftType = HwCloudTransportFailure
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwCloudTransportFailure {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .connection
+        
+        case 2: return .timeout
+        
+        case 3: return .localFile
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwCloudTransportFailure, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .connection:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .timeout:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .localFile:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwCloudTransportFailure_lift(_ buf: RustBuffer) throws -> HwCloudTransportFailure {
+    return try FfiConverterTypeHwCloudTransportFailure.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwCloudTransportFailure_lower(_ value: HwCloudTransportFailure) -> RustBuffer {
+    return FfiConverterTypeHwCloudTransportFailure.lower(value)
+}
+
+
+
+extension HwCloudTransportFailure: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * How a span, breadcrumb or context data key's value is scrubbed.
+ */
+
+public enum HwDataKeyPolicy {
+    
+    case headers
+    case fragment
+    case url
+    case query
+    case sensitive
+    case plain
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwDataKeyPolicy: FfiConverterRustBuffer {
+    typealias SwiftType = HwDataKeyPolicy
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwDataKeyPolicy {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .headers
+        
+        case 2: return .fragment
+        
+        case 3: return .url
+        
+        case 4: return .query
+        
+        case 5: return .sensitive
+        
+        case 6: return .plain
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwDataKeyPolicy, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .headers:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .fragment:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .url:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .query:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .sensitive:
+            writeInt(&buf, Int32(5))
+        
+        
+        case .plain:
+            writeInt(&buf, Int32(6))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwDataKeyPolicy_lift(_ buf: RustBuffer) throws -> HwDataKeyPolicy {
+    return try FfiConverterTypeHwDataKeyPolicy.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwDataKeyPolicy_lower(_ value: HwDataKeyPolicy) -> RustBuffer {
+    return FfiConverterTypeHwDataKeyPolicy.lower(value)
+}
+
+
+
+extension HwDataKeyPolicy: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
  * Whether the default flag may be cleared. Mirrors
  * `hw_modes::DefaultFlagChange`.
  */
@@ -10826,6 +14459,172 @@ extension HwLicenseStatus: Equatable, Hashable {}
 
 
 
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * How the wait before an attempt grows. Mirrors `lv::LiveBackoff`.
+ */
+
+public enum HwLiveBackoff {
+    
+    /**
+     * `base` before every attempt.
+     */
+    case constant
+    /**
+     * `base × attempt` (1-based).
+     */
+    case linear
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwLiveBackoff: FfiConverterRustBuffer {
+    typealias SwiftType = HwLiveBackoff
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwLiveBackoff {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .constant
+        
+        case 2: return .linear
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwLiveBackoff, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .constant:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .linear:
+            writeInt(&buf, Int32(2))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLiveBackoff_lift(_ buf: RustBuffer) throws -> HwLiveBackoff {
+    return try FfiConverterTypeHwLiveBackoff.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLiveBackoff_lower(_ value: HwLiveBackoff) -> RustBuffer {
+    return FfiConverterTypeHwLiveBackoff.lower(value)
+}
+
+
+
+extension HwLiveBackoff: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * What a close code means. Mirrors `lv::LiveCloseVerdict`.
+ */
+
+public enum HwLiveCloseVerdict {
+    
+    /**
+     * An ordinary drop: a fresh socket may work.
+     */
+    case transient
+    /**
+     * 4001: the balance ran out mid-session.
+     */
+    case creditsExhausted
+    /**
+     * 4002: the session reached its maximum duration.
+     */
+    case maxDuration
+    /**
+     * A protocol-level fatal code.
+     */
+    case terminal
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwLiveCloseVerdict: FfiConverterRustBuffer {
+    typealias SwiftType = HwLiveCloseVerdict
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwLiveCloseVerdict {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .transient
+        
+        case 2: return .creditsExhausted
+        
+        case 3: return .maxDuration
+        
+        case 4: return .terminal
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwLiveCloseVerdict, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .transient:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .creditsExhausted:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .maxDuration:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .terminal:
+            writeInt(&buf, Int32(4))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLiveCloseVerdict_lift(_ buf: RustBuffer) throws -> HwLiveCloseVerdict {
+    return try FfiConverterTypeHwLiveCloseVerdict.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLiveCloseVerdict_lower(_ value: HwLiveCloseVerdict) -> RustBuffer {
+    return FfiConverterTypeHwLiveCloseVerdict.lower(value)
+}
+
+
+
+extension HwLiveCloseVerdict: Equatable, Hashable {}
+
+
+
 
 /**
  * Why a session could not produce a connection descriptor. Mirrors
@@ -11212,6 +15011,135 @@ extension HwLiveEvent: Equatable, Hashable {}
 // Note that we don't yet support `indirect` for enums.
 // See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
 /**
+ * Why the session ends instead of reconnecting. Mirrors `lv::LiveGiveUp`.
+ */
+
+public enum HwLiveGiveUp {
+    
+    /**
+     * Close code 4001.
+     */
+    case creditsExhausted
+    /**
+     * Close code 4002.
+     */
+    case maxDuration
+    /**
+     * A protocol-level fatal close code.
+     */
+    case terminalClose(code: UInt16
+    )
+    /**
+     * The server refused the websocket upgrade with a status the user must act on.
+     */
+    case upgradeRefused(refusal: HwLiveUpgradeRefusal
+    )
+    /**
+     * The attempt budget is spent.
+     */
+    case retriesExhausted
+    /**
+     * Too many successful reconnects in a row with no transcript frame.
+     */
+    case noTranscript
+    /**
+     * The one attempt the policy allows failed.
+     */
+    case reconnectFailed
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwLiveGiveUp: FfiConverterRustBuffer {
+    typealias SwiftType = HwLiveGiveUp
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwLiveGiveUp {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .creditsExhausted
+        
+        case 2: return .maxDuration
+        
+        case 3: return .terminalClose(code: try FfiConverterUInt16.read(from: &buf)
+        )
+        
+        case 4: return .upgradeRefused(refusal: try FfiConverterTypeHwLiveUpgradeRefusal.read(from: &buf)
+        )
+        
+        case 5: return .retriesExhausted
+        
+        case 6: return .noTranscript
+        
+        case 7: return .reconnectFailed
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwLiveGiveUp, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .creditsExhausted:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .maxDuration:
+            writeInt(&buf, Int32(2))
+        
+        
+        case let .terminalClose(code):
+            writeInt(&buf, Int32(3))
+            FfiConverterUInt16.write(code, into: &buf)
+            
+        
+        case let .upgradeRefused(refusal):
+            writeInt(&buf, Int32(4))
+            FfiConverterTypeHwLiveUpgradeRefusal.write(refusal, into: &buf)
+            
+        
+        case .retriesExhausted:
+            writeInt(&buf, Int32(5))
+        
+        
+        case .noTranscript:
+            writeInt(&buf, Int32(6))
+        
+        
+        case .reconnectFailed:
+            writeInt(&buf, Int32(7))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLiveGiveUp_lift(_ buf: RustBuffer) throws -> HwLiveGiveUp {
+    return try FfiConverterTypeHwLiveGiveUp.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLiveGiveUp_lower(_ value: HwLiveGiveUp) -> RustBuffer {
+    return FfiConverterTypeHwLiveGiveUp.lower(value)
+}
+
+
+
+extension HwLiveGiveUp: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
  * The six websocket transcription providers. Mirrors `lv::LiveProvider`.
  *
  * Local engines (Parakeet, Nemotron) are deliberately absent — they are not
@@ -11309,6 +15237,177 @@ public func FfiConverterTypeHwLiveProvider_lower(_ value: HwLiveProvider) -> Rus
 
 
 extension HwLiveProvider: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * What the caller does next. Mirrors `lv::LiveReconnectAction`.
+ */
+
+public enum HwLiveReconnectAction {
+    
+    /**
+     * Wait `delay_ms`, then open a fresh socket.
+     */
+    case reconnect(attempt: UInt32, delayMs: UInt32
+    )
+    /**
+     * End the session and report `reason`.
+     */
+    case fail(reason: HwLiveGiveUp
+    )
+    /**
+     * End without a report.
+     */
+    case quiet
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwLiveReconnectAction: FfiConverterRustBuffer {
+    typealias SwiftType = HwLiveReconnectAction
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwLiveReconnectAction {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .reconnect(attempt: try FfiConverterUInt32.read(from: &buf), delayMs: try FfiConverterUInt32.read(from: &buf)
+        )
+        
+        case 2: return .fail(reason: try FfiConverterTypeHwLiveGiveUp.read(from: &buf)
+        )
+        
+        case 3: return .quiet
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwLiveReconnectAction, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case let .reconnect(attempt,delayMs):
+            writeInt(&buf, Int32(1))
+            FfiConverterUInt32.write(attempt, into: &buf)
+            FfiConverterUInt32.write(delayMs, into: &buf)
+            
+        
+        case let .fail(reason):
+            writeInt(&buf, Int32(2))
+            FfiConverterTypeHwLiveGiveUp.write(reason, into: &buf)
+            
+        
+        case .quiet:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLiveReconnectAction_lift(_ buf: RustBuffer) throws -> HwLiveReconnectAction {
+    return try FfiConverterTypeHwLiveReconnectAction.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLiveReconnectAction_lower(_ value: HwLiveReconnectAction) -> RustBuffer {
+    return FfiConverterTypeHwLiveReconnectAction.lower(value)
+}
+
+
+
+extension HwLiveReconnectAction: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * Where the session stands. Mirrors `lv::LiveReconnectPhase`.
+ */
+
+public enum HwLiveReconnectPhase {
+    
+    case idle
+    case connected
+    case reconnecting
+    case ended
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwLiveReconnectPhase: FfiConverterRustBuffer {
+    typealias SwiftType = HwLiveReconnectPhase
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwLiveReconnectPhase {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .idle
+        
+        case 2: return .connected
+        
+        case 3: return .reconnecting
+        
+        case 4: return .ended
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwLiveReconnectPhase, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .idle:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .connected:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .reconnecting:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .ended:
+            writeInt(&buf, Int32(4))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLiveReconnectPhase_lift(_ buf: RustBuffer) throws -> HwLiveReconnectPhase {
+    return try FfiConverterTypeHwLiveReconnectPhase.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLiveReconnectPhase_lower(_ value: HwLiveReconnectPhase) -> RustBuffer {
+    return FfiConverterTypeHwLiveReconnectPhase.lower(value)
+}
+
+
+
+extension HwLiveReconnectPhase: Equatable, Hashable {}
 
 
 
@@ -11688,6 +15787,95 @@ public func FfiConverterTypeHwLlmProvider_lower(_ value: HwLlmProvider) -> RustB
 
 
 extension HwLlmProvider: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * What one line of a streamed post-processing reply means.
+ */
+
+public enum HwLlmStreamLine {
+    
+    /**
+     * Skip it (comment, blank, `event:` line, not a JSON object, or a chunk
+     * with neither content nor a finish reason).
+     */
+    case ignore
+    /**
+     * `data: [DONE]`: the stream is over.
+     */
+    case done
+    /**
+     * A chat-completions chunk; at least one field is set. Append `content`
+     * before acting on `finish_reason`: one chunk can carry both.
+     */
+    case chunk(content: String?, finishReason: String?
+    )
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwLlmStreamLine: FfiConverterRustBuffer {
+    typealias SwiftType = HwLlmStreamLine
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwLlmStreamLine {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .ignore
+        
+        case 2: return .done
+        
+        case 3: return .chunk(content: try FfiConverterOptionString.read(from: &buf), finishReason: try FfiConverterOptionString.read(from: &buf)
+        )
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwLlmStreamLine, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .ignore:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .done:
+            writeInt(&buf, Int32(2))
+        
+        
+        case let .chunk(content,finishReason):
+            writeInt(&buf, Int32(3))
+            FfiConverterOptionString.write(content, into: &buf)
+            FfiConverterOptionString.write(finishReason, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLlmStreamLine_lift(_ buf: RustBuffer) throws -> HwLlmStreamLine {
+    return try FfiConverterTypeHwLlmStreamLine.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLlmStreamLine_lower(_ value: HwLlmStreamLine) -> RustBuffer {
+    return FfiConverterTypeHwLlmStreamLine.lower(value)
+}
+
+
+
+extension HwLlmStreamLine: Equatable, Hashable {}
 
 
 
@@ -12736,6 +16924,466 @@ extension HwLocalApiTranscriptionFailureReason: Equatable, Hashable {}
 // Note that we don't yet support `indirect` for enums.
 // See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
 /**
+ * The runtime that loads a model.
+ */
+
+public enum HwLocalEngine {
+    
+    case whisperCpp
+    case sherpaTransducer
+    case sherpaQwen3
+    case sherpaNemotron
+    case fluidAudio
+    case llamaGguf
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwLocalEngine: FfiConverterRustBuffer {
+    typealias SwiftType = HwLocalEngine
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwLocalEngine {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .whisperCpp
+        
+        case 2: return .sherpaTransducer
+        
+        case 3: return .sherpaQwen3
+        
+        case 4: return .sherpaNemotron
+        
+        case 5: return .fluidAudio
+        
+        case 6: return .llamaGguf
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwLocalEngine, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .whisperCpp:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .sherpaTransducer:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .sherpaQwen3:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .sherpaNemotron:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .fluidAudio:
+            writeInt(&buf, Int32(5))
+        
+        
+        case .llamaGguf:
+            writeInt(&buf, Int32(6))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLocalEngine_lift(_ buf: RustBuffer) throws -> HwLocalEngine {
+    return try FfiConverterTypeHwLocalEngine.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLocalEngine_lower(_ value: HwLocalEngine) -> RustBuffer {
+    return FfiConverterTypeHwLocalEngine.lower(value)
+}
+
+
+
+extension HwLocalEngine: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * How a model's files are laid out for download.
+ */
+
+public enum HwLocalLayout {
+    
+    case singleFile
+    case fixedFiles
+    /**
+     * The head lists the repo at the revision; `files` is empty.
+     */
+    case huggingFaceTree
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwLocalLayout: FfiConverterRustBuffer {
+    typealias SwiftType = HwLocalLayout
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwLocalLayout {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .singleFile
+        
+        case 2: return .fixedFiles
+        
+        case 3: return .huggingFaceTree
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwLocalLayout, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .singleFile:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .fixedFiles:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .huggingFaceTree:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLocalLayout_lift(_ buf: RustBuffer) throws -> HwLocalLayout {
+    return try FfiConverterTypeHwLocalLayout.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLocalLayout_lower(_ value: HwLocalLayout) -> RustBuffer {
+    return FfiConverterTypeHwLocalLayout.lower(value)
+}
+
+
+
+extension HwLocalLayout: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * The platform a head downloads for.
+ */
+
+public enum HwLocalPlatform {
+    
+    case macos
+    case windows
+    case linux
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwLocalPlatform: FfiConverterRustBuffer {
+    typealias SwiftType = HwLocalPlatform
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwLocalPlatform {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .macos
+        
+        case 2: return .windows
+        
+        case 3: return .linux
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwLocalPlatform, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .macos:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .windows:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .linux:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLocalPlatform_lift(_ buf: RustBuffer) throws -> HwLocalPlatform {
+    return try FfiConverterTypeHwLocalPlatform.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwLocalPlatform_lower(_ value: HwLocalPlatform) -> RustBuffer {
+    return FfiConverterTypeHwLocalPlatform.lower(value)
+}
+
+
+
+extension HwLocalPlatform: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * Something that happened to the recording. Mirrors `MicSilenceEvent`; every
+ * `now` is the head's monotonic clock in seconds.
+ */
+
+public enum HwMicSilenceEvent {
+    
+    /**
+     * Capture is about to start; blocks may arrive before `Start`.
+     */
+    case listen
+    /**
+     * Capture has really started.
+     */
+    case start(now: Double
+    )
+    /**
+     * One audio block's peak, in dBFS (-infinity for all zeros).
+     */
+    case block(peakDbfs: Double, now: Double
+    )
+    /**
+     * The clock moved on, with or without blocks.
+     */
+    case tick(now: Double
+    )
+    /**
+     * The recording stopped, was cancelled or failed.
+     */
+    case stop
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwMicSilenceEvent: FfiConverterRustBuffer {
+    typealias SwiftType = HwMicSilenceEvent
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwMicSilenceEvent {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .listen
+        
+        case 2: return .start(now: try FfiConverterDouble.read(from: &buf)
+        )
+        
+        case 3: return .block(peakDbfs: try FfiConverterDouble.read(from: &buf), now: try FfiConverterDouble.read(from: &buf)
+        )
+        
+        case 4: return .tick(now: try FfiConverterDouble.read(from: &buf)
+        )
+        
+        case 5: return .stop
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwMicSilenceEvent, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .listen:
+            writeInt(&buf, Int32(1))
+        
+        
+        case let .start(now):
+            writeInt(&buf, Int32(2))
+            FfiConverterDouble.write(now, into: &buf)
+            
+        
+        case let .block(peakDbfs,now):
+            writeInt(&buf, Int32(3))
+            FfiConverterDouble.write(peakDbfs, into: &buf)
+            FfiConverterDouble.write(now, into: &buf)
+            
+        
+        case let .tick(now):
+            writeInt(&buf, Int32(4))
+            FfiConverterDouble.write(now, into: &buf)
+            
+        
+        case .stop:
+            writeInt(&buf, Int32(5))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwMicSilenceEvent_lift(_ buf: RustBuffer) throws -> HwMicSilenceEvent {
+    return try FfiConverterTypeHwMicSilenceEvent.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwMicSilenceEvent_lower(_ value: HwMicSilenceEvent) -> RustBuffer {
+    return FfiConverterTypeHwMicSilenceEvent.lower(value)
+}
+
+
+
+extension HwMicSilenceEvent: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * Where one recording is in the silent-mic rule. Mirrors `MicSilencePhase`.
+ */
+
+public enum HwMicSilencePhase {
+    
+    /**
+     * No recording is capturing. Blocks and ticks are ignored.
+     */
+    case idle
+    /**
+     * Capture is about to start; the clock does not run yet. `heard` remembers
+     * a heard block from this window.
+     */
+    case pending(heard: Bool
+    )
+    /**
+     * Capturing since `since` (monotonic seconds); nothing heard yet.
+     */
+    case listening(since: Double
+    )
+    /**
+     * A block was heard in this recording. Disarmed until the next start.
+     */
+    case heard
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwMicSilencePhase: FfiConverterRustBuffer {
+    typealias SwiftType = HwMicSilencePhase
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwMicSilencePhase {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .idle
+        
+        case 2: return .pending(heard: try FfiConverterBool.read(from: &buf)
+        )
+        
+        case 3: return .listening(since: try FfiConverterDouble.read(from: &buf)
+        )
+        
+        case 4: return .heard
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwMicSilencePhase, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .idle:
+            writeInt(&buf, Int32(1))
+        
+        
+        case let .pending(heard):
+            writeInt(&buf, Int32(2))
+            FfiConverterBool.write(heard, into: &buf)
+            
+        
+        case let .listening(since):
+            writeInt(&buf, Int32(3))
+            FfiConverterDouble.write(since, into: &buf)
+            
+        
+        case .heard:
+            writeInt(&buf, Int32(4))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwMicSilencePhase_lift(_ buf: RustBuffer) throws -> HwMicSilencePhase {
+    return try FfiConverterTypeHwMicSilencePhase.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwMicSilencePhase_lower(_ value: HwMicSilencePhase) -> RustBuffer {
+    return FfiConverterTypeHwMicSilencePhase.lower(value)
+}
+
+
+
+extension HwMicSilencePhase: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
  * Whether a name may be written. Mirrors `hw_modes::ModeNameChange`.
  */
 
@@ -12975,6 +17623,82 @@ public func FfiConverterTypeHwPart_lower(_ value: HwPart) -> RustBuffer {
 
 
 extension HwPart: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * The head asking for a redirect. A row of
+ * `shared-conformance/pp-model-redirect-vectors.json` can be limited to some
+ * heads by its `platforms` field.
+ */
+
+public enum HwPpPlatform {
+    
+    case macos
+    case windows
+    case linux
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwPpPlatform: FfiConverterRustBuffer {
+    typealias SwiftType = HwPpPlatform
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwPpPlatform {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .macos
+        
+        case 2: return .windows
+        
+        case 3: return .linux
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwPpPlatform, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .macos:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .windows:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .linux:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwPpPlatform_lift(_ buf: RustBuffer) throws -> HwPpPlatform {
+    return try FfiConverterTypeHwPpPlatform.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwPpPlatform_lower(_ value: HwPpPlatform) -> RustBuffer {
+    return FfiConverterTypeHwPpPlatform.lower(value)
+}
+
+
+
+extension HwPpPlatform: Equatable, Hashable {}
 
 
 
@@ -13845,6 +18569,910 @@ extension HwPttTimerAction: Equatable, Hashable {}
 
 
 
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * The unit of the retention value. Mirrors `RetentionUnit`.
+ */
+
+public enum HwRetentionUnit {
+    
+    case minutes
+    case hours
+    case days
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwRetentionUnit: FfiConverterRustBuffer {
+    typealias SwiftType = HwRetentionUnit
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwRetentionUnit {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .minutes
+        
+        case 2: return .hours
+        
+        case 3: return .days
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwRetentionUnit, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .minutes:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .hours:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .days:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwRetentionUnit_lift(_ buf: RustBuffer) throws -> HwRetentionUnit {
+    return try FfiConverterTypeHwRetentionUnit.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwRetentionUnit_lower(_ value: HwRetentionUnit) -> RustBuffer {
+    return FfiConverterTypeHwRetentionUnit.lower(value)
+}
+
+
+
+extension HwRetentionUnit: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * What kind of thing a setting is (`hw_settings::Access`).
+ */
+
+public enum HwSettingAccess {
+    
+    case setting
+    case secret
+    case osPermission
+    case notSettable
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwSettingAccess: FfiConverterRustBuffer {
+    typealias SwiftType = HwSettingAccess
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwSettingAccess {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .setting
+        
+        case 2: return .secret
+        
+        case 3: return .osPermission
+        
+        case 4: return .notSettable
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwSettingAccess, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .setting:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .secret:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .osPermission:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .notSettable:
+            writeInt(&buf, Int32(4))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwSettingAccess_lift(_ buf: RustBuffer) throws -> HwSettingAccess {
+    return try FfiConverterTypeHwSettingAccess.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwSettingAccess_lower(_ value: HwSettingAccess) -> RustBuffer {
+    return FfiConverterTypeHwSettingAccess.lower(value)
+}
+
+
+
+extension HwSettingAccess: Equatable, Hashable {}
+
+
+
+
+/**
+ * Why a setting value was refused (`hw_settings::SettingError`).
+ */
+public enum HwSettingError {
+
+    
+    
+    case UnknownKey(key: String
+    )
+    case NotOnPlatform(key: String, platform: HwSettingPlatform
+    )
+    case WrongType(key: String, expected: HwSettingType
+    )
+    case OutOfRange(key: String, min: Double?, max: Double?
+    )
+    case NotAllowed(key: String, allowed: [String]
+    )
+    case NullNotAllowed(key: String
+    )
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwSettingError: FfiConverterRustBuffer {
+    typealias SwiftType = HwSettingError
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwSettingError {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+
+        
+
+        
+        case 1: return .UnknownKey(
+            key: try FfiConverterString.read(from: &buf)
+            )
+        case 2: return .NotOnPlatform(
+            key: try FfiConverterString.read(from: &buf), 
+            platform: try FfiConverterTypeHwSettingPlatform.read(from: &buf)
+            )
+        case 3: return .WrongType(
+            key: try FfiConverterString.read(from: &buf), 
+            expected: try FfiConverterTypeHwSettingType.read(from: &buf)
+            )
+        case 4: return .OutOfRange(
+            key: try FfiConverterString.read(from: &buf), 
+            min: try FfiConverterOptionDouble.read(from: &buf), 
+            max: try FfiConverterOptionDouble.read(from: &buf)
+            )
+        case 5: return .NotAllowed(
+            key: try FfiConverterString.read(from: &buf), 
+            allowed: try FfiConverterSequenceString.read(from: &buf)
+            )
+        case 6: return .NullNotAllowed(
+            key: try FfiConverterString.read(from: &buf)
+            )
+
+         default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwSettingError, into buf: inout [UInt8]) {
+        switch value {
+
+        
+
+        
+        
+        case let .UnknownKey(key):
+            writeInt(&buf, Int32(1))
+            FfiConverterString.write(key, into: &buf)
+            
+        
+        case let .NotOnPlatform(key,platform):
+            writeInt(&buf, Int32(2))
+            FfiConverterString.write(key, into: &buf)
+            FfiConverterTypeHwSettingPlatform.write(platform, into: &buf)
+            
+        
+        case let .WrongType(key,expected):
+            writeInt(&buf, Int32(3))
+            FfiConverterString.write(key, into: &buf)
+            FfiConverterTypeHwSettingType.write(expected, into: &buf)
+            
+        
+        case let .OutOfRange(key,min,max):
+            writeInt(&buf, Int32(4))
+            FfiConverterString.write(key, into: &buf)
+            FfiConverterOptionDouble.write(min, into: &buf)
+            FfiConverterOptionDouble.write(max, into: &buf)
+            
+        
+        case let .NotAllowed(key,allowed):
+            writeInt(&buf, Int32(5))
+            FfiConverterString.write(key, into: &buf)
+            FfiConverterSequenceString.write(allowed, into: &buf)
+            
+        
+        case let .NullNotAllowed(key):
+            writeInt(&buf, Int32(6))
+            FfiConverterString.write(key, into: &buf)
+            
+        }
+    }
+}
+
+
+extension HwSettingError: Equatable, Hashable {}
+
+extension HwSettingError: Foundation.LocalizedError {
+    public var errorDescription: String? {
+        String(reflecting: self)
+    }
+}
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * The three desktop apps.
+ */
+
+public enum HwSettingPlatform {
+    
+    case macos
+    case windows
+    case linux
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwSettingPlatform: FfiConverterRustBuffer {
+    typealias SwiftType = HwSettingPlatform
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwSettingPlatform {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .macos
+        
+        case 2: return .windows
+        
+        case 3: return .linux
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwSettingPlatform, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .macos:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .windows:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .linux:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwSettingPlatform_lift(_ buf: RustBuffer) throws -> HwSettingPlatform {
+    return try FfiConverterTypeHwSettingPlatform.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwSettingPlatform_lower(_ value: HwSettingPlatform) -> RustBuffer {
+    return FfiConverterTypeHwSettingPlatform.lower(value)
+}
+
+
+
+extension HwSettingPlatform: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * A setting's value type in canonical form.
+ */
+
+public enum HwSettingType {
+    
+    case bool
+    case int
+    case float
+    case `enum`
+    case string
+    case list
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwSettingType: FfiConverterRustBuffer {
+    typealias SwiftType = HwSettingType
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwSettingType {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .bool
+        
+        case 2: return .int
+        
+        case 3: return .float
+        
+        case 4: return .`enum`
+        
+        case 5: return .string
+        
+        case 6: return .list
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwSettingType, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .bool:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .int:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .float:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .`enum`:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .string:
+            writeInt(&buf, Int32(5))
+        
+        
+        case .list:
+            writeInt(&buf, Int32(6))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwSettingType_lift(_ buf: RustBuffer) throws -> HwSettingType {
+    return try FfiConverterTypeHwSettingType.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwSettingType_lower(_ value: HwSettingType) -> RustBuffer {
+    return FfiConverterTypeHwSettingType.lower(value)
+}
+
+
+
+extension HwSettingType: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * A setting value. `Null` means "not set".
+ */
+
+public enum HwSettingValue {
+    
+    case bool(v: Bool
+    )
+    case int(v: Int64
+    )
+    case float(v: Double
+    )
+    case text(v: String
+    )
+    case null
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwSettingValue: FfiConverterRustBuffer {
+    typealias SwiftType = HwSettingValue
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwSettingValue {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .bool(v: try FfiConverterBool.read(from: &buf)
+        )
+        
+        case 2: return .int(v: try FfiConverterInt64.read(from: &buf)
+        )
+        
+        case 3: return .float(v: try FfiConverterDouble.read(from: &buf)
+        )
+        
+        case 4: return .text(v: try FfiConverterString.read(from: &buf)
+        )
+        
+        case 5: return .null
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwSettingValue, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case let .bool(v):
+            writeInt(&buf, Int32(1))
+            FfiConverterBool.write(v, into: &buf)
+            
+        
+        case let .int(v):
+            writeInt(&buf, Int32(2))
+            FfiConverterInt64.write(v, into: &buf)
+            
+        
+        case let .float(v):
+            writeInt(&buf, Int32(3))
+            FfiConverterDouble.write(v, into: &buf)
+            
+        
+        case let .text(v):
+            writeInt(&buf, Int32(4))
+            FfiConverterString.write(v, into: &buf)
+            
+        
+        case .null:
+            writeInt(&buf, Int32(5))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwSettingValue_lift(_ buf: RustBuffer) throws -> HwSettingValue {
+    return try FfiConverterTypeHwSettingValue.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwSettingValue_lower(_ value: HwSettingValue) -> RustBuffer {
+    return FfiConverterTypeHwSettingValue.lower(value)
+}
+
+
+
+extension HwSettingValue: Equatable, Hashable {}
+
+
+
+
+/**
+ * Why a document call failed.
+ */
+public enum HwSettingsDocumentError {
+
+    
+    
+    /**
+     * Not a settings document, or a legacy text that is not a JSON object.
+     */
+    case Invalid(message: String
+    )
+    /**
+     * Written by a newer build with a schema this build does not read.
+     */
+    case NewerSchema(found: UInt32, supported: UInt32
+    )
+    case UnknownKey(key: String
+    )
+    case NotOnPlatform(key: String, platform: HwSettingPlatform
+    )
+    case WrongType(key: String, expected: HwSettingType
+    )
+    case OutOfRange(key: String, min: Double?, max: Double?
+    )
+    case NotAllowed(key: String, allowed: [String]
+    )
+    case NullNotAllowed(key: String
+    )
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwSettingsDocumentError: FfiConverterRustBuffer {
+    typealias SwiftType = HwSettingsDocumentError
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwSettingsDocumentError {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+
+        
+
+        
+        case 1: return .Invalid(
+            message: try FfiConverterString.read(from: &buf)
+            )
+        case 2: return .NewerSchema(
+            found: try FfiConverterUInt32.read(from: &buf), 
+            supported: try FfiConverterUInt32.read(from: &buf)
+            )
+        case 3: return .UnknownKey(
+            key: try FfiConverterString.read(from: &buf)
+            )
+        case 4: return .NotOnPlatform(
+            key: try FfiConverterString.read(from: &buf), 
+            platform: try FfiConverterTypeHwSettingPlatform.read(from: &buf)
+            )
+        case 5: return .WrongType(
+            key: try FfiConverterString.read(from: &buf), 
+            expected: try FfiConverterTypeHwSettingType.read(from: &buf)
+            )
+        case 6: return .OutOfRange(
+            key: try FfiConverterString.read(from: &buf), 
+            min: try FfiConverterOptionDouble.read(from: &buf), 
+            max: try FfiConverterOptionDouble.read(from: &buf)
+            )
+        case 7: return .NotAllowed(
+            key: try FfiConverterString.read(from: &buf), 
+            allowed: try FfiConverterSequenceString.read(from: &buf)
+            )
+        case 8: return .NullNotAllowed(
+            key: try FfiConverterString.read(from: &buf)
+            )
+
+         default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwSettingsDocumentError, into buf: inout [UInt8]) {
+        switch value {
+
+        
+
+        
+        
+        case let .Invalid(message):
+            writeInt(&buf, Int32(1))
+            FfiConverterString.write(message, into: &buf)
+            
+        
+        case let .NewerSchema(found,supported):
+            writeInt(&buf, Int32(2))
+            FfiConverterUInt32.write(found, into: &buf)
+            FfiConverterUInt32.write(supported, into: &buf)
+            
+        
+        case let .UnknownKey(key):
+            writeInt(&buf, Int32(3))
+            FfiConverterString.write(key, into: &buf)
+            
+        
+        case let .NotOnPlatform(key,platform):
+            writeInt(&buf, Int32(4))
+            FfiConverterString.write(key, into: &buf)
+            FfiConverterTypeHwSettingPlatform.write(platform, into: &buf)
+            
+        
+        case let .WrongType(key,expected):
+            writeInt(&buf, Int32(5))
+            FfiConverterString.write(key, into: &buf)
+            FfiConverterTypeHwSettingType.write(expected, into: &buf)
+            
+        
+        case let .OutOfRange(key,min,max):
+            writeInt(&buf, Int32(6))
+            FfiConverterString.write(key, into: &buf)
+            FfiConverterOptionDouble.write(min, into: &buf)
+            FfiConverterOptionDouble.write(max, into: &buf)
+            
+        
+        case let .NotAllowed(key,allowed):
+            writeInt(&buf, Int32(7))
+            FfiConverterString.write(key, into: &buf)
+            FfiConverterSequenceString.write(allowed, into: &buf)
+            
+        
+        case let .NullNotAllowed(key):
+            writeInt(&buf, Int32(8))
+            FfiConverterString.write(key, into: &buf)
+            
+        }
+    }
+}
+
+
+extension HwSettingsDocumentError: Equatable, Hashable {}
+
+extension HwSettingsDocumentError: Foundation.LocalizedError {
+    public var errorDescription: String? {
+        String(reflecting: self)
+    }
+}
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * Where the settings were read from (`hw_settings::document::LoadSource`).
+ */
+
+public enum HwSettingsLoadSource {
+    
+    /**
+     * No file: a fresh install.
+     */
+    case fresh
+    /**
+     * The canonical document.
+     */
+    case canonical
+    /**
+     * The legacy file, first launch of this build.
+     */
+    case legacyMigrated
+    /**
+     * The legacy file, changed by an older build after the document was written.
+     */
+    case legacyChanged
+    /**
+     * The previous-good legacy backup (the legacy file was damaged or missing).
+     */
+    case legacyBackup
+    /**
+     * The readable entries of a damaged legacy file.
+     */
+    case legacySalvaged
+    /**
+     * A legacy file exists but nothing in it could be read.
+     */
+    case unreadable
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwSettingsLoadSource: FfiConverterRustBuffer {
+    typealias SwiftType = HwSettingsLoadSource
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwSettingsLoadSource {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .fresh
+        
+        case 2: return .canonical
+        
+        case 3: return .legacyMigrated
+        
+        case 4: return .legacyChanged
+        
+        case 5: return .legacyBackup
+        
+        case 6: return .legacySalvaged
+        
+        case 7: return .unreadable
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwSettingsLoadSource, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .fresh:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .canonical:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .legacyMigrated:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .legacyChanged:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .legacyBackup:
+            writeInt(&buf, Int32(5))
+        
+        
+        case .legacySalvaged:
+            writeInt(&buf, Int32(6))
+        
+        
+        case .unreadable:
+            writeInt(&buf, Int32(7))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwSettingsLoadSource_lift(_ buf: RustBuffer) throws -> HwSettingsLoadSource {
+    return try FfiConverterTypeHwSettingsLoadSource.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwSettingsLoadSource_lower(_ value: HwSettingsLoadSource) -> RustBuffer {
+    return FfiConverterTypeHwSettingsLoadSource.lower(value)
+}
+
+
+
+extension HwSettingsLoadSource: Equatable, Hashable {}
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * The recorder's verdict on a captured chord. Mirrors `ShortcutVerdict`.
+ */
+
+public enum HwShortcutVerdict {
+    
+    /**
+     * Save it.
+     */
+    case accept
+    /**
+     * Nothing is held: not a capture yet.
+     */
+    case ignore
+    /**
+     * One modifier alone would steal ordinary typing.
+     */
+    case singleModifier
+    /**
+     * A key ordinary typing produces, with no modifier held.
+     */
+    case typingKey
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwShortcutVerdict: FfiConverterRustBuffer {
+    typealias SwiftType = HwShortcutVerdict
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwShortcutVerdict {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .accept
+        
+        case 2: return .ignore
+        
+        case 3: return .singleModifier
+        
+        case 4: return .typingKey
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwShortcutVerdict, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .accept:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .ignore:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .singleModifier:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .typingKey:
+            writeInt(&buf, Int32(4))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwShortcutVerdict_lift(_ buf: RustBuffer) throws -> HwShortcutVerdict {
+    return try FfiConverterTypeHwShortcutVerdict.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwShortcutVerdict_lower(_ value: HwShortcutVerdict) -> RustBuffer {
+    return FfiConverterTypeHwShortcutVerdict.lower(value)
+}
+
+
+
+extension HwShortcutVerdict: Equatable, Hashable {}
+
+
+
 
 /**
  * Why a bounded session refused a hypothesis. Mirrors
@@ -14101,6 +19729,130 @@ extension HwTranscriptionError: Foundation.LocalizedError {
         String(reflecting: self)
     }
 }
+
+
+/**
+ * Why a vocabulary file could not be read.
+ */
+public enum HwVocabularyTransferError {
+
+    
+    
+    /**
+     * The bytes are not valid UTF-8.
+     */
+    case NotUtf8
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwVocabularyTransferError: FfiConverterRustBuffer {
+    typealias SwiftType = HwVocabularyTransferError
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwVocabularyTransferError {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+
+        
+
+        
+        case 1: return .NotUtf8
+
+         default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwVocabularyTransferError, into buf: inout [UInt8]) {
+        switch value {
+
+        
+
+        
+        
+        case .NotUtf8:
+            writeInt(&buf, Int32(1))
+        
+        }
+    }
+}
+
+
+extension HwVocabularyTransferError: Equatable, Hashable {}
+
+extension HwVocabularyTransferError: Foundation.LocalizedError {
+    public var errorDescription: String? {
+        String(reflecting: self)
+    }
+}
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * The two file formats. The head picks one from the file extension.
+ */
+
+public enum HwVocabularyTransferFormat {
+    
+    case csv
+    case txt
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHwVocabularyTransferFormat: FfiConverterRustBuffer {
+    typealias SwiftType = HwVocabularyTransferFormat
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HwVocabularyTransferFormat {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .csv
+        
+        case 2: return .txt
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HwVocabularyTransferFormat, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .csv:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .txt:
+            writeInt(&buf, Int32(2))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwVocabularyTransferFormat_lift(_ buf: RustBuffer) throws -> HwVocabularyTransferFormat {
+    return try FfiConverterTypeHwVocabularyTransferFormat.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHwVocabularyTransferFormat_lower(_ value: HwVocabularyTransferFormat) -> RustBuffer {
+    return FfiConverterTypeHwVocabularyTransferFormat.lower(value)
+}
+
+
+
+extension HwVocabularyTransferFormat: Equatable, Hashable {}
+
+
 
 // Note that we don't yet support `indirect` for enums.
 // See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
@@ -14735,6 +20487,30 @@ fileprivate struct FfiConverterOptionTypeHwLocalApiFailure: FfiConverterRustBuff
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeHwLocalModelDownload: FfiConverterRustBuffer {
+    typealias SwiftType = HwLocalModelDownload?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeHwLocalModelDownload.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeHwLocalModelDownload.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeHwModeIdentity: FfiConverterRustBuffer {
     typealias SwiftType = HwModeIdentity?
 
@@ -14751,6 +20527,54 @@ fileprivate struct FfiConverterOptionTypeHwModeIdentity: FfiConverterRustBuffer 
         switch try readInt(&buf) as Int8 {
         case 0: return nil
         case 1: return try FfiConverterTypeHwModeIdentity.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeHwSettingSpec: FfiConverterRustBuffer {
+    typealias SwiftType = HwSettingSpec?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeHwSettingSpec.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeHwSettingSpec.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeHwShortcutChord: FfiConverterRustBuffer {
+    typealias SwiftType = HwShortcutChord?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeHwShortcutChord.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeHwShortcutChord.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
     }
@@ -15095,6 +20919,30 @@ fileprivate struct FfiConverterOptionTypeHwLocalApiErrorCode: FfiConverterRustBu
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeHwProvider: FfiConverterRustBuffer {
+    typealias SwiftType = HwProvider?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeHwProvider.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeHwProvider.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeHwPttSignal: FfiConverterRustBuffer {
     typealias SwiftType = HwPttSignal?
 
@@ -15111,6 +20959,30 @@ fileprivate struct FfiConverterOptionTypeHwPttSignal: FfiConverterRustBuffer {
         switch try readInt(&buf) as Int8 {
         case 0: return nil
         case 1: return try FfiConverterTypeHwPttSignal.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeHwSettingValue: FfiConverterRustBuffer {
+    typealias SwiftType = HwSettingValue?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeHwSettingValue.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeHwSettingValue.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
     }
@@ -15137,6 +21009,56 @@ fileprivate struct FfiConverterOptionSequenceString: FfiConverterRustBuffer {
         case 1: return try FfiConverterSequenceString.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceFloat: FfiConverterRustBuffer {
+    typealias SwiftType = [Float]
+
+    public static func write(_ value: [Float], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterFloat.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [Float] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [Float]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterFloat.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceDouble: FfiConverterRustBuffer {
+    typealias SwiftType = [Double]
+
+    public static func write(_ value: [Double], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterDouble.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [Double] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [Double]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterDouble.read(from: &buf))
+        }
+        return seq
     }
 }
 
@@ -15318,6 +21240,56 @@ fileprivate struct FfiConverterSequenceTypeHwLiveFrame: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeHwLocalModelDownload: FfiConverterRustBuffer {
+    typealias SwiftType = [HwLocalModelDownload]
+
+    public static func write(_ value: [HwLocalModelDownload], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeHwLocalModelDownload.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [HwLocalModelDownload] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [HwLocalModelDownload]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeHwLocalModelDownload.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeHwLocalModelFile: FfiConverterRustBuffer {
+    typealias SwiftType = [HwLocalModelFile]
+
+    public static func write(_ value: [HwLocalModelFile], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeHwLocalModelFile.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [HwLocalModelFile] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [HwLocalModelFile]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeHwLocalModelFile.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeHwModeFlags: FfiConverterRustBuffer {
     typealias SwiftType = [HwModeFlags]
 
@@ -15368,6 +21340,31 @@ fileprivate struct FfiConverterSequenceTypeHwPhoneticMatch: FfiConverterRustBuff
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeHwPpModelRow: FfiConverterRustBuffer {
+    typealias SwiftType = [HwPpModelRow]
+
+    public static func write(_ value: [HwPpModelRow], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeHwPpModelRow.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [HwPpModelRow] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [HwPpModelRow]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeHwPpModelRow.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeHwPttTimerCommand: FfiConverterRustBuffer {
     typealias SwiftType = [HwPttTimerCommand]
 
@@ -15393,6 +21390,31 @@ fileprivate struct FfiConverterSequenceTypeHwPttTimerCommand: FfiConverterRustBu
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeHwRedactionDirectory: FfiConverterRustBuffer {
+    typealias SwiftType = [HwRedactionDirectory]
+
+    public static func write(_ value: [HwRedactionDirectory], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeHwRedactionDirectory.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [HwRedactionDirectory] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [HwRedactionDirectory]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeHwRedactionDirectory.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeHwRun: FfiConverterRustBuffer {
     typealias SwiftType = [HwRun]
 
@@ -15410,6 +21432,131 @@ fileprivate struct FfiConverterSequenceTypeHwRun: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeHwRun.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeHwSettingReadAlias: FfiConverterRustBuffer {
+    typealias SwiftType = [HwSettingReadAlias]
+
+    public static func write(_ value: [HwSettingReadAlias], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeHwSettingReadAlias.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [HwSettingReadAlias] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [HwSettingReadAlias]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeHwSettingReadAlias.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeHwSettingSpec: FfiConverterRustBuffer {
+    typealias SwiftType = [HwSettingSpec]
+
+    public static func write(_ value: [HwSettingSpec], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeHwSettingSpec.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [HwSettingSpec] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [HwSettingSpec]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeHwSettingSpec.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeHwSettingSpelling: FfiConverterRustBuffer {
+    typealias SwiftType = [HwSettingSpelling]
+
+    public static func write(_ value: [HwSettingSpelling], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeHwSettingSpelling.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [HwSettingSpelling] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [HwSettingSpelling]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeHwSettingSpelling.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeHwSettingsDocumentIssue: FfiConverterRustBuffer {
+    typealias SwiftType = [HwSettingsDocumentIssue]
+
+    public static func write(_ value: [HwSettingsDocumentIssue], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeHwSettingsDocumentIssue.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [HwSettingsDocumentIssue] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [HwSettingsDocumentIssue]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeHwSettingsDocumentIssue.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeHwShortcutBinding: FfiConverterRustBuffer {
+    typealias SwiftType = [HwShortcutBinding]
+
+    public static func write(_ value: [HwShortcutBinding], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeHwShortcutBinding.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [HwShortcutBinding] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [HwShortcutBinding]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeHwShortcutBinding.read(from: &buf))
         }
         return seq
     }
@@ -15510,6 +21657,31 @@ fileprivate struct FfiConverterSequenceTypeHwVocabularyEntry: FfiConverterRustBu
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeHwVocabularyEntry.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeHwVocabularyTransferEntry: FfiConverterRustBuffer {
+    typealias SwiftType = [HwVocabularyTransferEntry]
+
+    public static func write(_ value: [HwVocabularyTransferEntry], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeHwVocabularyTransferEntry.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [HwVocabularyTransferEntry] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [HwVocabularyTransferEntry]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeHwVocabularyTransferEntry.read(from: &buf))
         }
         return seq
     }
@@ -15760,6 +21932,31 @@ fileprivate struct FfiConverterSequenceTypeHwPart: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeHwPart.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeHwSettingPlatform: FfiConverterRustBuffer {
+    typealias SwiftType = [HwSettingPlatform]
+
+    public static func write(_ value: [HwSettingPlatform], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeHwSettingPlatform.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [HwSettingPlatform] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [HwSettingPlatform]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeHwSettingPlatform.read(from: &buf))
         }
         return seq
     }
@@ -16080,6 +22277,32 @@ public func audioToDbfs(linear: Double) -> Double {
     )
 })
 }
+/**
+ * How many of `samples` to keep so the audio ends 0.3 s after the last 50 ms
+ * window loud enough to be speech, never less than 1.1 s (#1503, #1504).
+ */
+public func audioTrailingSilenceTrimPoint(samples: [Float], sampleRate: UInt32) -> UInt64 {
+    return try!  FfiConverterUInt64.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_audio_trailing_silence_trim_point(
+        FfiConverterSequenceFloat.lower(samples),
+        FfiConverterUInt32.lower(sampleRate),$0
+    )
+})
+}
+/**
+ * [`audio_trailing_silence_trim_point`] from the RMS of each whole 50 ms
+ * window, so a head can measure while it streams the decode. A partial window
+ * at the end is not in `window_rms`; `sample_count` still counts it.
+ */
+public func audioTrailingSilenceTrimPointFromWindows(windowRms: [Double], sampleCount: UInt64, sampleRate: UInt32) -> UInt64 {
+    return try!  FfiConverterUInt64.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_audio_trailing_silence_trim_point_from_windows(
+        FfiConverterSequenceDouble.lower(windowRms),
+        FfiConverterUInt64.lower(sampleCount),
+        FfiConverterUInt32.lower(sampleRate),$0
+    )
+})
+}
 public func azureMaiBuildTranscribeRequest(params: TranscribeParams)throws  -> HttpRequest {
     return try  FfiConverterTypeHttpRequest.lift(try rustCallWithError(FfiConverterTypeHwTranscriptionError.lift) {
     uniffi_hyperwhisper_core_fn_func_azure_mai_build_transcribe_request(
@@ -16126,6 +22349,77 @@ public func buildSystemPrompt(ctx: PromptContext) -> String {
 })
 }
 /**
+ * The sleep admitted for a core delay: jitter, then the remaining-budget cap.
+ * `budget_ms == 0` = no cap.
+ */
+public func cloudAttemptAdmittedSleepMs(coreDelayMs: UInt64, sleptMs: UInt64, budgetMs: UInt64, jitterUnit: Double) -> UInt64 {
+    return try!  FfiConverterUInt64.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_cloud_attempt_admitted_sleep_ms(
+        FfiConverterUInt64.lower(coreDelayMs),
+        FfiConverterUInt64.lower(sleptMs),
+        FfiConverterUInt64.lower(budgetMs),
+        FfiConverterDouble.lower(jitterUnit),$0
+    )
+})
+}
+/**
+ * The interactive policy: the 30 s backoff budget, 4 connection failures,
+ * 2 timeouts.
+ */
+public func cloudAttemptDefaultPolicy() -> HwCloudAttemptPolicy {
+    return try!  FfiConverterTypeHwCloudAttemptPolicy.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_cloud_attempt_default_policy($0
+    )
+})
+}
+/**
+ * The state before the first attempt.
+ */
+public func cloudAttemptInitialState() -> HwCloudAttemptState {
+    return try!  FfiConverterTypeHwCloudAttemptState.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_cloud_attempt_initial_state($0
+    )
+})
+}
+/**
+ * One step of the attempt state machine. `jitter_unit` in `0.0..=1.0` (a
+ * uniform random draw; `0.0` = no jitter) scales a retry delay by
+ * `1 + unit * 0.3` before the budget cap.
+ */
+public func cloudAttemptNext(policy: HwCloudAttemptPolicy, state: HwCloudAttemptState, outcome: HwCloudAttemptOutcome, jitterUnit: Double) -> HwCloudAttemptStep {
+    return try!  FfiConverterTypeHwCloudAttemptStep.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_cloud_attempt_next(
+        FfiConverterTypeHwCloudAttemptPolicy.lower(policy),
+        FfiConverterTypeHwCloudAttemptState.lower(state),
+        FfiConverterTypeHwCloudAttemptOutcome.lower(outcome),
+        FfiConverterDouble.lower(jitterUnit),$0
+    )
+})
+}
+/**
+ * The credential `provider` authenticates with.
+ */
+public func cloudCredentialFor(provider: HwProvider) -> HwCloudCredential {
+    return try!  FfiConverterTypeHwCloudCredential.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_cloud_credential_for(
+        FfiConverterTypeHwProvider.lower(provider),$0
+    )
+})
+}
+/**
+ * The user-facing error kind (plus status, Retry-After and detail) a final
+ * transcription error becomes. See `hw_net::preflight::map_error`.
+ */
+public func cloudErrorMap(error: HwTranscriptionError, httpStatus: UInt16?, insufficientCredits: Bool) -> HwCloudErrorMapping {
+    return try!  FfiConverterTypeHwCloudErrorMapping.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_cloud_error_map(
+        FfiConverterTypeHwTranscriptionError.lower(error),
+        FfiConverterOptionUInt16.lower(httpStatus),
+        FfiConverterBool.lower(insufficientCredits),$0
+    )
+})
+}
+/**
  * Whether the post-processing provider is enabled.
  */
 public func cloudPpIsEnabled(id: String) -> Bool {
@@ -16164,6 +22458,17 @@ public func cloudPpModel(id: String, modelId: String) -> PpModel? {
 public func cloudPpProviders() -> [PpProvider] {
     return try!  FfiConverterSequenceTypePpProvider.lift(try! rustCall() {
     uniffi_hyperwhisper_core_fn_func_cloud_pp_providers($0
+    )
+})
+}
+/**
+ * Decide whether a cloud transcription may start. See
+ * `hw_net::preflight::plan` for the check order.
+ */
+public func cloudPreflightPlan(facts: HwCloudPreflightFacts) -> HwCloudPreflight {
+    return try!  FfiConverterTypeHwCloudPreflight.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_cloud_preflight_plan(
+        FfiConverterTypeHwCloudPreflightFacts.lower(facts),$0
     )
 })
 }
@@ -16254,12 +22559,33 @@ public func cloudSttEntryByMigrateFrom(alias: String) -> SttEntry? {
 })
 }
 /**
+ * Whether `model_id` is live-only (trimmed, case-insensitive; `None` or blank
+ * is false).
+ */
+public func cloudSttIsLiveOnlyModel(modelId: String?) -> Bool {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_cloud_stt_is_live_only_model(
+        FfiConverterOptionString.lower(modelId),$0
+    )
+})
+}
+/**
  * The provider's supported language codes, if enumerated.
  */
 public func cloudSttLanguageCodes(id: String) -> [String]? {
     return try!  FfiConverterOptionSequenceString.lift(try! rustCall() {
     uniffi_hyperwhisper_core_fn_func_cloud_stt_language_codes(
         FfiConverterString.lower(id),$0
+    )
+})
+}
+/**
+ * The cloud-STT model ids only the live WebSocket route can serve
+ * (lower-case, from `shared-conformance/live-only-models.json`).
+ */
+public func cloudSttLiveOnlyModelIds() -> [String] {
+    return try!  FfiConverterSequenceString.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_cloud_stt_live_only_model_ids($0
     )
 })
 }
@@ -16634,6 +22960,71 @@ public func groqParseTranscribeResponse(resp: HttpResponse)throws  -> HwTranscri
     )
 })
 }
+/**
+ * `value` brought into 1 ..= the unit's maximum.
+ */
+public func historyRetentionClampValue(unit: HwRetentionUnit, value: Int64) -> Int64 {
+    return try!  FfiConverterInt64.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_history_retention_clamp_value(
+        FfiConverterTypeHwRetentionUnit.lower(unit),
+        FfiConverterInt64.lower(value),$0
+    )
+})
+}
+/**
+ * The cutoff as epoch seconds (a transcript created before it is due), or
+ * `None` when nothing is due.
+ */
+public func historyRetentionCutoff(policy: HwRetentionPolicy, nowEpochSeconds: Double) -> Double? {
+    return try!  FfiConverterOptionDouble.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_history_retention_cutoff(
+        FfiConverterTypeHwRetentionPolicy.lower(policy),
+        FfiConverterDouble.lower(nowEpochSeconds),$0
+    )
+})
+}
+/**
+ * Whether a transcript created at `created_at_epoch_seconds` is due under
+ * `cutoff_epoch_seconds`. Strict: one exactly at the cutoff stays.
+ */
+public func historyRetentionIsDue(createdAtEpochSeconds: Double, cutoffEpochSeconds: Double) -> Bool {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_history_retention_is_due(
+        FfiConverterDouble.lower(createdAtEpochSeconds),
+        FfiConverterDouble.lower(cutoffEpochSeconds),$0
+    )
+})
+}
+/**
+ * How far back the cutoff lies, in seconds; `None` when nothing is ever due.
+ */
+public func historyRetentionSeconds(policy: HwRetentionPolicy) -> Int64? {
+    return try!  FfiConverterOptionInt64.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_history_retention_seconds(
+        FfiConverterTypeHwRetentionPolicy.lower(policy),$0
+    )
+})
+}
+/**
+ * The largest value `unit` accepts: 100 years in that unit.
+ */
+public func historyRetentionUnitMaximum(unit: HwRetentionUnit) -> Int64 {
+    return try!  FfiConverterInt64.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_history_retention_unit_maximum(
+        FfiConverterTypeHwRetentionUnit.lower(unit),$0
+    )
+})
+}
+/**
+ * Seconds in one `unit`.
+ */
+public func historyRetentionUnitSeconds(unit: HwRetentionUnit) -> Int64 {
+    return try!  FfiConverterInt64.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_history_retention_unit_seconds(
+        FfiConverterTypeHwRetentionUnit.lower(unit),$0
+    )
+})
+}
 public func hyperwhisperCloudBuildTranscribeRequest(params: TranscribeParams)throws  -> HttpRequest {
     return try  FfiConverterTypeHttpRequest.lift(try rustCallWithError(FfiConverterTypeHwTranscriptionError.lift) {
     uniffi_hyperwhisper_core_fn_func_hyperwhisper_cloud_build_transcribe_request(
@@ -16934,6 +23325,16 @@ public func liveClassifyErrorMessage(message: String) -> HwLiveErrorOutcome {
 })
 }
 /**
+ * What a websocket close code means for the session.
+ */
+public func liveCloseVerdict(code: UInt16) -> HwLiveCloseVerdict {
+    return try!  FfiConverterTypeHwLiveCloseVerdict.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_live_close_verdict(
+        FfiConverterUInt16.lower(code),$0
+    )
+})
+}
+/**
  * Whether a session-complete event ends the session even when the client has
  * not asked to stop yet.
  *
@@ -16983,6 +23384,33 @@ public func liveProviderLabel(provider: HwLiveProvider) -> String {
     return try!  FfiConverterString.lift(try! rustCall() {
     uniffi_hyperwhisper_core_fn_func_live_provider_label(
         FfiConverterTypeHwLiveProvider.lower(provider),$0
+    )
+})
+}
+/**
+ * The macOS preset: one attempt per drop after 1 s, 3 rapid drops, reset after 60 s up.
+ */
+public func liveReconnectPolicyMacos() -> HwLiveReconnectPolicy {
+    return try!  FfiConverterTypeHwLiveReconnectPolicy.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_live_reconnect_policy_macos($0
+    )
+})
+}
+/**
+ * The shared-dotnet (Linux) preset: 2 reconnects per session at 250 ms × attempt.
+ */
+public func liveReconnectPolicySharedDotnet() -> HwLiveReconnectPolicy {
+    return try!  FfiConverterTypeHwLiveReconnectPolicy.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_live_reconnect_policy_shared_dotnet($0
+    )
+})
+}
+/**
+ * The Windows preset: 3 attempts per drop at 500 ms × attempt, 5 transcript-less reconnects.
+ */
+public func liveReconnectPolicyWindows() -> HwLiveReconnectPolicy {
+    return try!  FfiConverterTypeHwLiveReconnectPolicy.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_live_reconnect_policy_windows($0
     )
 })
 }
@@ -17173,6 +23601,17 @@ public func llmParseHwCloudPostProcess(resp: HttpResponse)throws  -> String {
     return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeHwLlmError.lift) {
     uniffi_hyperwhisper_core_fn_func_llm_parse_hw_cloud_post_process(
         FfiConverterTypeHttpResponse.lower(resp),$0
+    )
+})
+}
+/**
+ * Parses one line (without its line break) of an OpenAI-compatible
+ * chat-completions SSE stream.
+ */
+public func llmParseStreamLine(line: String) -> HwLlmStreamLine {
+    return try!  FfiConverterTypeHwLlmStreamLine.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_llm_parse_stream_line(
+        FfiConverterString.lower(line),$0
     )
 })
 }
@@ -17641,6 +24080,28 @@ public func localApiValidateMode(input: HwLocalApiModeValidationInput) -> HwLoca
 })
 }
 /**
+ * The model `id` (or an alias of it) as `platform` downloads it; `None` when
+ * that platform does not offer it. Ids are case-sensitive.
+ */
+public func localModelDownload(platform: HwLocalPlatform, id: String) -> HwLocalModelDownload? {
+    return try!  FfiConverterOptionTypeHwLocalModelDownload.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_local_model_download(
+        FfiConverterTypeHwLocalPlatform.lower(platform),
+        FfiConverterString.lower(id),$0
+    )
+})
+}
+/**
+ * Every model `platform` can download, in registry order.
+ */
+public func localModelDownloads(platform: HwLocalPlatform) -> [HwLocalModelDownload] {
+    return try!  FfiConverterSequenceTypeHwLocalModelDownload.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_local_model_downloads(
+        FfiConverterTypeHwLocalPlatform.lower(platform),$0
+    )
+})
+}
+/**
  * Map a macOS 7-category native settings JSON into a universal-v2 5-category
  * `SettingsRecord` JSON (macOS-only keys parked under `platformExtensions.macos`).
  * `existing_macos_ext_json`, when present, is the existing
@@ -17665,6 +24126,54 @@ public func metaParseTranscribeResponse(resp: HttpResponse)throws  -> HwTranscri
     return try  FfiConverterTypeHwTranscript.lift(try rustCallWithError(FfiConverterTypeHwTranscriptionError.lift) {
     uniffi_hyperwhisper_core_fn_func_meta_parse_transcribe_response(
         FfiConverterTypeHttpResponse.lower(resp),$0
+    )
+})
+}
+/**
+ * The state before any recording: idle, no warning.
+ */
+public func micSilenceIdleState() -> HwMicSilenceState {
+    return try!  FfiConverterTypeHwMicSilenceState.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_mic_silence_idle_state($0
+    )
+})
+}
+/**
+ * True when a block with this peak counts as sound. NaN never does.
+ */
+public func micSilenceIsHeard(peakDbfs: Double) -> Bool {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_mic_silence_is_heard(
+        FfiConverterDouble.lower(peakDbfs),$0
+    )
+})
+}
+/**
+ * The silent-mic state after `event`.
+ */
+public func micSilenceStep(state: HwMicSilenceState, event: HwMicSilenceEvent) -> HwMicSilenceState {
+    return try!  FfiConverterTypeHwMicSilenceState.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_mic_silence_step(
+        FfiConverterTypeHwMicSilenceState.lower(state),
+        FfiConverterTypeHwMicSilenceEvent.lower(event),$0
+    )
+})
+}
+/**
+ * The level at or above which a block's peak is "heard", in dBFS (-60).
+ */
+public func micSilenceThresholdDbfs() -> Double {
+    return try!  FfiConverterDouble.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_mic_silence_threshold_dbfs($0
+    )
+})
+}
+/**
+ * How long capture runs with nothing heard before the warning shows, in seconds (2).
+ */
+public func micSilenceWarnAfterSeconds() -> Double {
+    return try!  FfiConverterDouble.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_mic_silence_warn_after_seconds($0
     )
 })
 }
@@ -18087,6 +24596,42 @@ public func phoneticEncode(word: String) -> [String] {
 })
 }
 /**
+ * The default model of `provider` (the macOS raw value) on `platform`, or
+ * `None` when that head shows no row of the provider.
+ */
+public func ppDefaultModelId(platform: HwPpPlatform, provider: String) -> String? {
+    return try!  FfiConverterOptionString.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_pp_default_model_id(
+        FfiConverterTypeHwPpPlatform.lower(platform),
+        FfiConverterString.lower(provider),$0
+    )
+})
+}
+/**
+ * The live model a retired post-processing model id now runs on `platform`,
+ * or `model_id` unchanged. Exact match; one hop. `provider` is the macOS
+ * `PostProcessingProvider` raw value; `None` matches any provider.
+ */
+public func ppMigrateModelId(platform: HwPpPlatform, provider: String?, modelId: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_pp_migrate_model_id(
+        FfiConverterTypeHwPpPlatform.lower(platform),
+        FfiConverterOptionString.lower(provider),
+        FfiConverterString.lower(modelId),$0
+    )
+})
+}
+/**
+ * Every post-processing model row `platform` shows, in its picker order.
+ */
+public func ppModelRows(platform: HwPpPlatform) -> [HwPpModelRow] {
+    return try!  FfiConverterSequenceTypeHwPpModelRow.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_pp_model_rows(
+        FfiConverterTypeHwPpPlatform.lower(platform),$0
+    )
+})
+}
+/**
  * Parse a raw `mode.preset` string. Unknown/empty → `Hyper`.
  */
 public func presetFromRaw(raw: String) -> Preset {
@@ -18143,6 +24688,124 @@ public func pttStep(state: HwPttMachineState, event: HwPttEvent, nowMs: UInt64, 
         FfiConverterTypeHwPttEvent.lower(event),
         FfiConverterUInt64.lower(nowMs),
         FfiConverterTypeHwPttConfig.lower(config),$0
+    )
+})
+}
+/**
+ * Free text (an exception value, a message, a span description) with URL
+ * user-info, sensitively named URL parameters and key-shaped tokens redacted.
+ */
+public func redactCredentials(text: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_redact_credentials(
+        FfiConverterString.lower(text),$0
+    )
+})
+}
+/**
+ * One String data value under `key` as it may leave.
+ */
+public func redactDataString(key: String, value: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_redact_data_string(
+        FfiConverterString.lower(key),
+        FfiConverterString.lower(value),$0
+    )
+})
+}
+/**
+ * One header's value as it may leave.
+ */
+public func redactHeaderValue(name: String, value: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_redact_header_value(
+        FfiConverterString.lower(name),
+        FfiConverterString.lower(value),$0
+    )
+})
+}
+/**
+ * One recent-log line with home paths, IPv4 addresses, transcript-shaped
+ * content and email addresses redacted.
+ */
+public func redactLogLine(line: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_redact_log_line(
+        FfiConverterString.lower(line),$0
+    )
+})
+}
+/**
+ * A query string with sensitively named parameters' values redacted.
+ */
+public func redactQueryString(query: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_redact_query_string(
+        FfiConverterString.lower(query),$0
+    )
+})
+}
+/**
+ * A URL without its query, fragment and user-info, key-shaped segments redacted.
+ */
+public func redactUrl(url: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_redact_url(
+        FfiConverterString.lower(url),$0
+    )
+})
+}
+/**
+ * `value` with the user's directories and bare account name rewritten to
+ * their tokens. Every field of a Windows or Linux event goes through this.
+ */
+public func redactUserIdentifiers(value: String, identifiers: HwUserIdentifiers) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_redact_user_identifiers(
+        FfiConverterString.lower(value),
+        FfiConverterTypeHwUserIdentifiers.lower(identifiers),$0
+    )
+})
+}
+/**
+ * Every string in `values`, through [`redact_user_identifiers`] with the
+ * rules built once. One crossing for a whole event's fields.
+ */
+public func redactUserIdentifiersBatch(values: [String], identifiers: HwUserIdentifiers) -> [String] {
+    return try!  FfiConverterSequenceString.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_redact_user_identifiers_batch(
+        FfiConverterSequenceString.lower(values),
+        FfiConverterTypeHwUserIdentifiers.lower(identifiers),$0
+    )
+})
+}
+/**
+ * How a data key's value is scrubbed (case-insensitive).
+ */
+public func redactionDataKeyPolicy(key: String) -> HwDataKeyPolicy {
+    return try!  FfiConverterTypeHwDataKeyPolicy.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_redaction_data_key_policy(
+        FfiConverterString.lower(key),$0
+    )
+})
+}
+/**
+ * True when an event extra under `key` may hold content (the Linux deny-list).
+ */
+public func redactionIsContentExtraKey(key: String) -> Bool {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_redaction_is_content_extra_key(
+        FfiConverterString.lower(key),$0
+    )
+})
+}
+/**
+ * True for a header, query parameter or data key that names a credential.
+ */
+public func redactionIsSensitiveName(name: String) -> Bool {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_redaction_is_sensitive_name(
+        FfiConverterString.lower(name),$0
     )
 })
 }
@@ -18267,6 +24930,191 @@ public func sanitizeVocabularyWord(word: String) -> String {
     return try!  FfiConverterString.lift(try! rustCall() {
     uniffi_hyperwhisper_core_fn_func_sanitize_vocabulary_word(
         FfiConverterString.lower(word),$0
+    )
+})
+}
+/**
+ * The effective value of `key`: the stored canonical value, else the
+ * registry's default on the document's platform.
+ */
+public func settingsDocumentGet(documentJson: String, key: String)throws  -> HwSettingValue {
+    return try  FfiConverterTypeHwSettingValue.lift(try rustCallWithError(FfiConverterTypeHwSettingsDocumentError.lift) {
+    uniffi_hyperwhisper_core_fn_func_settings_document_get(
+        FfiConverterString.lower(documentJson),
+        FfiConverterString.lower(key),$0
+    )
+})
+}
+/**
+ * Validate-on-write: the document with `key` set to `value` (canonical
+ * form), or the registry's refusal. A refusal leaves the document as it was.
+ */
+public func settingsDocumentPatch(documentJson: String, key: String, value: HwSettingValue)throws  -> String {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeHwSettingsDocumentError.lift) {
+    uniffi_hyperwhisper_core_fn_func_settings_document_patch(
+        FfiConverterString.lower(documentJson),
+        FfiConverterString.lower(key),
+        FfiConverterTypeHwSettingValue.lower(value),$0
+    )
+})
+}
+/**
+ * The newest canonical document schema this build reads and writes.
+ */
+public func settingsDocumentSchemaVersion() -> UInt32 {
+    return try!  FfiConverterUInt32.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_settings_document_schema_version($0
+    )
+})
+}
+/**
+ * The native settings object (JSON text) a document stands for.
+ */
+public func settingsDocumentToNative(documentJson: String)throws  -> String {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeHwSettingsDocumentError.lift) {
+    uniffi_hyperwhisper_core_fn_func_settings_document_to_native(
+        FfiConverterString.lower(documentJson),$0
+    )
+})
+}
+/**
+ * The registry row for a canonical key.
+ */
+public func settingsFind(key: String) -> HwSettingSpec? {
+    return try!  FfiConverterOptionTypeHwSettingSpec.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_settings_find(
+        FfiConverterString.lower(key),$0
+    )
+})
+}
+/**
+ * The canonical key a platform's native key name belongs to.
+ */
+public func settingsKeyForNative(platform: HwSettingPlatform, nativeKey: String) -> String? {
+    return try!  FfiConverterOptionString.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_settings_key_for_native(
+        FfiConverterTypeHwSettingPlatform.lower(platform),
+        FfiConverterString.lower(nativeKey),$0
+    )
+})
+}
+/**
+ * Every shared setting, in registry order.
+ */
+public func settingsRegistry() -> [HwSettingSpec] {
+    return try!  FfiConverterSequenceTypeHwSettingSpec.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_settings_registry($0
+    )
+})
+}
+/**
+ * Decide where the settings come from and return them in both forms. Never
+ * fails: a damaged file is reported in `issues` and the next source is read.
+ */
+public func settingsStorageLoad(platform: HwSettingPlatform, canonicalText: String?, legacyText: String?, legacyBackupText: String?) -> HwSettingsStorageLoad {
+    return try!  FfiConverterTypeHwSettingsStorageLoad.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_settings_storage_load(
+        FfiConverterTypeHwSettingPlatform.lower(platform),
+        FfiConverterOptionString.lower(canonicalText),
+        FfiConverterOptionString.lower(legacyText),
+        FfiConverterOptionString.lower(legacyBackupText),$0
+    )
+})
+}
+/**
+ * The canonical document to write next to the legacy file the app has just
+ * written (`legacy_text` is exactly that file's text). `previous_document_json`
+ * is the document from the last load or save; with `carry_unknown` (a typed
+ * store such as Windows `SettingsData`), its entries for keys the legacy text
+ * no longer holds are kept.
+ */
+public func settingsStorageSave(platform: HwSettingPlatform, legacyText: String, previousDocumentJson: String?, carryUnknown: Bool)throws  -> HwSettingsStorageSave {
+    return try  FfiConverterTypeHwSettingsStorageSave.lift(try rustCallWithError(FfiConverterTypeHwSettingsDocumentError.lift) {
+    uniffi_hyperwhisper_core_fn_func_settings_storage_save(
+        FfiConverterTypeHwSettingPlatform.lower(platform),
+        FfiConverterString.lower(legacyText),
+        FfiConverterOptionString.lower(previousDocumentJson),
+        FfiConverterBool.lower(carryUnknown),$0
+    )
+})
+}
+/**
+ * A value as `platform` stores it for `key`, in canonical form, validated.
+ */
+public func settingsToCanonical(platform: HwSettingPlatform, key: String, value: HwSettingValue)throws  -> HwSettingValue {
+    return try  FfiConverterTypeHwSettingValue.lift(try rustCallWithError(FfiConverterTypeHwSettingError.lift) {
+    uniffi_hyperwhisper_core_fn_func_settings_to_canonical(
+        FfiConverterTypeHwSettingPlatform.lower(platform),
+        FfiConverterString.lower(key),
+        FfiConverterTypeHwSettingValue.lower(value),$0
+    )
+})
+}
+/**
+ * A canonical value for `key`, validated, in `platform`'s own spelling.
+ */
+public func settingsToNative(platform: HwSettingPlatform, key: String, value: HwSettingValue)throws  -> HwSettingValue {
+    return try  FfiConverterTypeHwSettingValue.lift(try rustCallWithError(FfiConverterTypeHwSettingError.lift) {
+    uniffi_hyperwhisper_core_fn_func_settings_to_native(
+        FfiConverterTypeHwSettingPlatform.lower(platform),
+        FfiConverterString.lower(key),
+        FfiConverterTypeHwSettingValue.lower(value),$0
+    )
+})
+}
+/**
+ * A canonical value for `key`, accepted and normalised, or the reason it is
+ * refused. Ranges are checked, never clamped.
+ */
+public func settingsValidate(key: String, value: HwSettingValue)throws  -> HwSettingValue {
+    return try  FfiConverterTypeHwSettingValue.lift(try rustCallWithError(FfiConverterTypeHwSettingError.lift) {
+    uniffi_hyperwhisper_core_fn_func_settings_validate(
+        FfiConverterString.lower(key),
+        FfiConverterTypeHwSettingValue.lower(value),$0
+    )
+})
+}
+/**
+ * The first action other than `editing` whose saved combo is `candidate`, or
+ * none when the combo is free.
+ */
+public func shortcutFirstConflict(candidate: HwShortcutChord, editing: String?, bindings: [HwShortcutBinding]) -> String? {
+    return try!  FfiConverterOptionString.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_shortcut_first_conflict(
+        FfiConverterTypeHwShortcutChord.lower(candidate),
+        FfiConverterOptionString.lower(editing),
+        FfiConverterSequenceTypeHwShortcutBinding.lower(bindings),$0
+    )
+})
+}
+/**
+ * True for a key typing never produces: `Escape` and `F1`..`F24`.
+ */
+public func shortcutIsDedicatedKey(key: String) -> Bool {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_shortcut_is_dedicated_key(
+        FfiConverterString.lower(key),$0
+    )
+})
+}
+/**
+ * True when a STORED action shortcut must not stay live (#2114).
+ */
+public func shortcutIsUnsafeStored(chord: HwShortcutChord) -> Bool {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_shortcut_is_unsafe_stored(
+        FfiConverterTypeHwShortcutChord.lower(chord),$0
+    )
+})
+}
+/**
+ * The verdict on `modifier_count` held modifiers plus `key` (empty for none).
+ */
+public func shortcutVerdict(modifierCount: UInt32, key: String) -> HwShortcutVerdict {
+    return try!  FfiConverterTypeHwShortcutVerdict.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_shortcut_verdict(
+        FfiConverterUInt32.lower(modifierCount),
+        FfiConverterString.lower(key),$0
     )
 })
 }
@@ -18462,6 +25310,48 @@ public func validateBackupJson(json: String) -> [HwValidationError] {
 })
 }
 /**
+ * The longest word a vocabulary row may hold, in UTF-16 code units (#2390).
+ */
+public func vocabularyMaxWordChars() -> UInt32 {
+    return try!  FfiConverterUInt32.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_vocabulary_max_word_chars($0
+    )
+})
+}
+/**
+ * A file's bytes as text: strict UTF-8, one leading byte-order mark dropped.
+ */
+public func vocabularyTransferDecode(bytes: Data)throws  -> String {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeHwVocabularyTransferError.lift) {
+    uniffi_hyperwhisper_core_fn_func_vocabulary_transfer_decode(
+        FfiConverterData.lower(bytes),$0
+    )
+})
+}
+/**
+ * The rows `text` holds, in file order, before the merge into the store.
+ */
+public func vocabularyTransferRead(format: HwVocabularyTransferFormat, text: String) -> HwVocabularyTransferParse {
+    return try!  FfiConverterTypeHwVocabularyTransferParse.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_vocabulary_transfer_read(
+        FfiConverterTypeHwVocabularyTransferFormat.lower(format),
+        FfiConverterString.lower(text),$0
+    )
+})
+}
+/**
+ * The file's text for `entries`, in `format`. The host encodes it as UTF-8
+ * without a byte-order mark.
+ */
+public func vocabularyTransferWrite(format: HwVocabularyTransferFormat, entries: [HwVocabularyTransferEntry]) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_func_vocabulary_transfer_write(
+        FfiConverterTypeHwVocabularyTransferFormat.lower(format),
+        FfiConverterSequenceTypeHwVocabularyTransferEntry.lower(entries),$0
+    )
+})
+}
+/**
  * Map WINDOWS native settings JSON (flat, PascalCase — `settings.json`'s own
  * casing) into the universal-v2 `settings` block.
  *
@@ -18588,6 +25478,12 @@ private var initializationResult: InitializationResult = {
     if (uniffi_hyperwhisper_core_checksum_func_audio_to_dbfs() != 47745) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_hyperwhisper_core_checksum_func_audio_trailing_silence_trim_point() != 1299) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_audio_trailing_silence_trim_point_from_windows() != 32644) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_hyperwhisper_core_checksum_func_azure_mai_build_transcribe_request() != 12803) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -18603,6 +25499,24 @@ private var initializationResult: InitializationResult = {
     if (uniffi_hyperwhisper_core_checksum_func_build_system_prompt() != 19711) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_hyperwhisper_core_checksum_func_cloud_attempt_admitted_sleep_ms() != 55731) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_cloud_attempt_default_policy() != 37039) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_cloud_attempt_initial_state() != 54824) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_cloud_attempt_next() != 58058) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_cloud_credential_for() != 32678) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_cloud_error_map() != 49294) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_hyperwhisper_core_checksum_func_cloud_pp_is_enabled() != 62116) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -18613,6 +25527,9 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_func_cloud_pp_providers() != 60544) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_cloud_preflight_plan() != 16881) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_func_cloud_stt_cloud_tier_vendor_groups() != 36207) {
@@ -18639,7 +25556,13 @@ private var initializationResult: InitializationResult = {
     if (uniffi_hyperwhisper_core_checksum_func_cloud_stt_entry_by_migrate_from() != 47910) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_hyperwhisper_core_checksum_func_cloud_stt_is_live_only_model() != 65444) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_hyperwhisper_core_checksum_func_cloud_stt_language_codes() != 10318) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_cloud_stt_live_only_model_ids() != 6257) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_func_cloud_stt_models() != 58061) {
@@ -18762,6 +25685,24 @@ private var initializationResult: InitializationResult = {
     if (uniffi_hyperwhisper_core_checksum_func_groq_parse_transcribe_response() != 63704) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_hyperwhisper_core_checksum_func_history_retention_clamp_value() != 499) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_history_retention_cutoff() != 50449) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_history_retention_is_due() != 46899) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_history_retention_seconds() != 42366) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_history_retention_unit_maximum() != 61006) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_history_retention_unit_seconds() != 32790) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_hyperwhisper_core_checksum_func_hyperwhisper_cloud_build_transcribe_request() != 49953) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -18846,6 +25787,9 @@ private var initializationResult: InitializationResult = {
     if (uniffi_hyperwhisper_core_checksum_func_live_classify_error_message() != 33535) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_hyperwhisper_core_checksum_func_live_close_verdict() != 45894) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_hyperwhisper_core_checksum_func_live_complete_ends_session_before_stop() != 61878) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -18856,6 +25800,15 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_func_live_provider_label() != 55784) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_live_reconnect_policy_macos() != 29017) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_live_reconnect_policy_shared_dotnet() != 26753) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_live_reconnect_policy_windows() != 63816) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_func_live_required_sample_rate() != 26616) {
@@ -18904,6 +25857,9 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_func_llm_parse_hw_cloud_post_process() != 31813) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_llm_parse_stream_line() != 59132) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_func_llm_validate_existing_custom_endpoint() != 49909) {
@@ -18996,6 +25952,12 @@ private var initializationResult: InitializationResult = {
     if (uniffi_hyperwhisper_core_checksum_func_local_api_validate_mode() != 46155) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_hyperwhisper_core_checksum_func_local_model_download() != 65126) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_local_model_downloads() != 36048) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_hyperwhisper_core_checksum_func_macos_settings_to_universal_settings_json() != 44899) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -19003,6 +25965,21 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_func_meta_parse_transcribe_response() != 61443) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_mic_silence_idle_state() != 55845) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_mic_silence_is_heard() != 45896) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_mic_silence_step() != 53356) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_mic_silence_threshold_dbfs() != 25820) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_mic_silence_warn_after_seconds() != 13251) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_func_migrate_cloud_accuracy_tier() != 39469) {
@@ -19098,6 +26075,15 @@ private var initializationResult: InitializationResult = {
     if (uniffi_hyperwhisper_core_checksum_func_phonetic_encode() != 39783) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_hyperwhisper_core_checksum_func_pp_default_model_id() != 58188) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_pp_migrate_model_id() != 52338) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_pp_model_rows() != 52697) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_hyperwhisper_core_checksum_func_preset_from_raw() != 65395) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -19111,6 +26097,39 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_func_ptt_step() != 64268) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_redact_credentials() != 59578) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_redact_data_string() != 45468) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_redact_header_value() != 32054) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_redact_log_line() != 41465) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_redact_query_string() != 52049) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_redact_url() != 38941) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_redact_user_identifiers() != 28643) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_redact_user_identifiers_batch() != 13910) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_redaction_data_key_policy() != 33502) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_redaction_is_content_extra_key() != 54394) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_redaction_is_sensitive_name() != 59775) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_func_release_notes_parse() != 11115) {
@@ -19144,6 +26163,54 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_func_sanitize_vocabulary_word() != 55760) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_settings_document_get() != 50908) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_settings_document_patch() != 37256) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_settings_document_schema_version() != 22582) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_settings_document_to_native() != 17283) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_settings_find() != 2318) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_settings_key_for_native() != 4499) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_settings_registry() != 32183) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_settings_storage_load() != 27480) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_settings_storage_save() != 25872) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_settings_to_canonical() != 33519) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_settings_to_native() != 48291) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_settings_validate() != 12336) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_shortcut_first_conflict() != 60536) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_shortcut_is_dedicated_key() != 49559) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_shortcut_is_unsafe_stored() != 1364) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_shortcut_verdict() != 52992) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_func_soniox_build_create_request() != 46958) {
@@ -19200,6 +26267,18 @@ private var initializationResult: InitializationResult = {
     if (uniffi_hyperwhisper_core_checksum_func_validate_backup_json() != 15252) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_hyperwhisper_core_checksum_func_vocabulary_max_word_chars() != 51859) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_vocabulary_transfer_decode() != 62791) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_vocabulary_transfer_read() != 58656) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_func_vocabulary_transfer_write() != 21712) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_hyperwhisper_core_checksum_func_windows_settings_to_universal_settings_json() != 59780) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -19210,6 +26289,36 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_method_hwboundedagreementsession_preview() != 58427) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_attempts() != 63711) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_on_attempt_failed() != 41752) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_on_connected() != 20776) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_on_drop() != 18928) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_on_stop() != 63648) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_on_transcript() != 6419) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_phase() != 6263) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_policy() != 15566) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_reconnects_without_transcript() != 14230) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_method_hwlivereconnect_reset() != 29889) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_method_hwlivesession_connect() != 14844) {
@@ -19252,6 +26361,9 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_constructor_hwboundedagreementsession_new() != 54930) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_constructor_hwlivereconnect_new() != 28185) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_constructor_hwlivesession_new() != 27481) {

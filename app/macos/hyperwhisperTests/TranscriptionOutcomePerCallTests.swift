@@ -41,6 +41,7 @@ private final class ScriptedCloudBackend: @unchecked Sendable {
     private var answerNoSpeech = false
     private var held: [ScriptedCloudURLProtocol] = []
     private var transcribeLanguages: [String] = []
+    private var sttModelHeaders: [String] = []
     private var postProcessTexts: [String] = []
 
     func reset(holdFirstPostProcess: Bool = false, answerNoSpeech: Bool = false) {
@@ -49,12 +50,14 @@ private final class ScriptedCloudBackend: @unchecked Sendable {
             self.answerNoSpeech = answerNoSpeech
             held = []
             transcribeLanguages = []
+            sttModelHeaders = []
             postProcessTexts = []
         }
     }
 
     var heldCount: Int { lock.withLock { held.count } }
     var languagesSeen: [String] { lock.withLock { transcribeLanguages } }
+    var sttModelsSeen: [String] { lock.withLock { sttModelHeaders } }
     var postProcessTextsSeen: [String] { lock.withLock { postProcessTexts } }
 
     enum Reply {
@@ -69,6 +72,7 @@ private final class ScriptedCloudBackend: @unchecked Sendable {
             let language = query.first { $0.name == "language" }?.value ?? "none"
             let noSpeech = lock.withLock { () -> Bool in
                 transcribeLanguages.append(language)
+                sttModelHeaders.append(request.value(forHTTPHeaderField: "X-STT-Model") ?? "")
                 return answerNoSpeech
             }
             let json: [String: Any] = noSpeech
@@ -378,6 +382,35 @@ struct TranscriptionOutcomePerCallTests {
         #expect(outcomeB.diagnostics?.backendRequestId == "req-fr")
         #expect(outcomeB.serverCorrectedText == "corrected speech fr")
         #expect(outcomeB.timestamps == nil)
+    }
+
+    /// The History label is built from the tier and X-STT-Model the call
+    /// reports it sent (Codex, last pass): the provider resolves them after its
+    /// awaited licence lookup, so a label taken from the mode before the call
+    /// could name a model this request did not use.
+    @Test func cloudOutcomeReportsTheModelItSent() async throws {
+        let backend = ScriptedCloudBackend.shared
+        backend.reset()
+
+        let persistence = PersistenceController(inMemory: true)
+        let mode = Self.mode(persistence, postProcessing: false)
+        mode.cloudProvider = "hyperwhisper"
+        mode.cloudAccuracyTier = "grokStt"
+        mode.cloudTranscriptionModel = "whisper-1" // not offered by the tier: the default is sent
+        let provider = Self.cloudProvider()
+        let audio = try Self.toneWAV()
+        defer { try? FileManager.default.removeItem(at: audio.deletingLastPathComponent()) }
+
+        let outcome = try await provider.transcribeDetailed(audioURL: audio, language: "en", mode: mode, vocabulary: [])
+
+        #expect(outcome.sentAccuracyTier == "grokStt")
+        #expect(outcome.sentModelId == "grok-voice-transcribe-2.0")
+        #expect(backend.sttModelsSeen == ["grok-voice-transcribe-2.0"])
+        let label = TranscriptionLabel.forSentCloudModel(
+            accuracyTier: outcome.sentAccuracyTier, modelId: outcome.sentModelId
+        )
+        #expect(label?.route == .hyperwhisperCloud)
+        #expect(label?.modelId == "grok-voice-transcribe-2.0")
     }
 
     /// A no-speech answer still reaches `lastFailedAttemptDiagnostics` through

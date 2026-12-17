@@ -164,7 +164,15 @@ public sealed class AutoDeleteService : IDisposable
         try
         {
             int daysOld = Settings.AutoDeleteDaysOld;
-            var cutoffDate = DateTime.UtcNow.AddDays(-daysOld);
+            // The cutoff is the shared core's (hw_stats::retention): null for a stored value below
+            // 1, which used to make the cutoff "now" and delete every transcript.
+            if (HyperWhisper.SharedCore.SharedCoreBridge.HistoryRetentionCutoff(
+                    true, HyperWhisper.SharedCore.PortableRetentionUnit.Days, daysOld, DateTimeOffset.UtcNow) is not { } cutoffAt)
+            {
+                LoggingService.Warn($"AutoDeleteService: Retention of {daysOld} days deletes nothing, skipping cleanup");
+                return 0;
+            }
+            var cutoffDate = cutoffAt.UtcDateTime;
 
             LoggingService.Info($"AutoDeleteService: Starting cleanup. Cutoff date: {cutoffDate:yyyy-MM-dd HH:mm:ss} (older than {daysOld} days)");
 

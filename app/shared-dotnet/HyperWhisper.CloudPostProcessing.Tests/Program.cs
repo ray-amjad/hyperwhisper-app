@@ -9,6 +9,8 @@ var tests = new (string Name, Func<Task> Run)[]
 {
     ("Windows-parity model registry", TestModelRegistry),
     ("retired model redirects match shared-conformance", TestRedirectVectors),
+    ("model picker rows match shared-conformance", TestModelListVectors),
+    ("streamed reply lines match shared-conformance", TestStreamLineVectors),
     ("OpenAI request and shared evaluation", TestOpenAi),
     ("Anthropic request and shared evaluation", TestAnthropic),
     ("OpenAI-compatible provider routes", TestOpenAiCompatibleRoutes),
@@ -143,7 +145,7 @@ static Task TestModelRegistry()
 }
 
 // Replays shared-conformance/pp-model-redirect-vectors.json through THIS head's
-// redirect table (#1083). macOS and Windows replay the same file through theirs:
+// Migrate (#1083), which asks the shared core's table (hw_catalog::model_redirect). macOS and Windows replay the same file through theirs:
 //   app/macos/hyperwhisperTests/PostProcessingModelResolutionTests.swift
 //   app/windows/HyperWhisper.SmokeTests/Program.cs
 // Each row is checked twice. Migrate itself must name `to`, because ResolveModel
@@ -167,11 +169,16 @@ static Task TestRedirectVectors()
     var checkedRows = 0;
     foreach (var row in vectors.EnumerateArray())
     {
-        if (row.TryGetProperty("platforms", out var platforms)
-            && platforms.EnumerateArray().All(item => item.GetString() != "linux"))
-            continue;
         var providerName = row.GetProperty("provider").GetString()!;
         var from = row.GetProperty("from").GetString()!;
+        if (row.TryGetProperty("platforms", out var platforms)
+            && platforms.EnumerateArray().All(item => item.GetString() != "linux"))
+        {
+            // The shared core honours the `platforms` filter: a row Linux does not
+            // carry leaves the id alone here.
+            Assert((string?)migrate.Invoke(null, [from]) == from, $"Linux redirects {from}, a row it does not carry");
+            continue;
+        }
         var to = row.GetProperty("to").GetString()!;
         Assert(Enum.TryParse<CloudPostProcessingProvider>(providerName, ignoreCase: true, out var provider),
             $"{from}: provider '{providerName}' is not a Linux BYOK provider");
@@ -184,6 +191,75 @@ static Task TestRedirectVectors()
         checkedRows++;
     }
     Console.WriteLine($"  read {path}: {checkedRows} Linux redirect rows checked");
+    return Task.CompletedTask;
+}
+
+static string SharedConformancePath(string name)
+{
+    var repoRoot = new DirectoryInfo(AppContext.BaseDirectory);
+    while (repoRoot is not null && !Directory.Exists(Path.Combine(repoRoot.FullName, "shared-conformance")))
+        repoRoot = repoRoot.Parent;
+    Assert(repoRoot is not null, "the repo root is locatable from the test output directory");
+    return Path.Combine(repoRoot!.FullName, "shared-conformance", name);
+}
+
+// Replays shared-conformance/pp-model-list.json (order.linux) through THIS head's
+// picker API. macOS and Windows replay their own `order` through theirs.
+static Task TestModelListVectors()
+{
+    var path = SharedConformancePath("pp-model-list.json");
+    using var document = JsonDocument.Parse(File.ReadAllText(path));
+    var names = document.RootElement.GetProperty("rows").EnumerateArray().ToDictionary(
+        row => $"{row.GetProperty("provider").GetString()}:{row.GetProperty("id").GetString()}",
+        row => row.GetProperty("displayName").GetString()!);
+    var order = document.RootElement.GetProperty("order").GetProperty("linux").EnumerateArray()
+        .Select(item => item.GetString()!).ToList();
+    Assert(order.Count >= 20, "pp-model-list.json order.linux looks truncated");
+    var byProvider = order.GroupBy(key => key[..key.IndexOf(':')]);
+    var providers = 0;
+    foreach (var group in byProvider)
+    {
+        Assert(Enum.TryParse<CloudPostProcessingProvider>(group.Key, ignoreCase: true, out var provider),
+            $"provider '{group.Key}' is not a Linux BYOK provider");
+        var expected = group.Select(key => $"{key[(key.IndexOf(':') + 1)..]}|{names[key]}").ToList();
+        var actual = PostProcessingModelCatalog.ForProvider(provider).Select(model => $"{model.Id}|{model.DisplayName}").ToList();
+        Assert(expected.SequenceEqual(actual), $"{provider} rows differ: [{string.Join(", ", actual)}]");
+        Assert(PostProcessingModelCatalog.ResolveModel(provider, null) == expected[0].Split('|')[0],
+            $"{provider} fallback is not its first row");
+        Assert(SharedCoreBridge.PostProcessingDefaultModelId(PostProcessingRedirectHead.Linux, group.Key) == expected[0].Split('|')[0],
+            $"{provider} shared default is not its first row");
+        providers++;
+    }
+    Assert(providers == 7, $"Linux shows {providers} BYOK providers, expected 7");
+    Assert(PostProcessingModelCatalog.ForProvider(CloudPostProcessingProvider.HyperWhisperCloud).Count == 0, "HyperWhisper Cloud has BYOK rows");
+    Assert(PostProcessingModelCatalog.ForProvider(CloudPostProcessingProvider.Custom).Count == 0, "Custom has BYOK rows");
+    Console.WriteLine($"  read {path}: {order.Count} Linux rows across {providers} providers checked");
+    return Task.CompletedTask;
+}
+
+// Replays shared-conformance/llm-stream-vectors.json through the bridge's SSE line parser.
+static Task TestStreamLineVectors()
+{
+    var path = SharedConformancePath("llm-stream-vectors.json");
+    using var document = JsonDocument.Parse(File.ReadAllText(path));
+    var lines = document.RootElement.GetProperty("lines");
+    Assert(lines.GetArrayLength() >= 30, "llm-stream-vectors.json looks truncated");
+    foreach (var vector in lines.EnumerateArray())
+    {
+        var name = vector.GetProperty("name").GetString();
+        var expect = vector.GetProperty("expect").GetString();
+        var got = SharedCoreBridge.ParseLlmStreamLine(vector.GetProperty("line").GetString()!);
+        var want = expect switch
+        {
+            "ignore" => new LlmStreamLine(LlmStreamLineKind.Ignore, null, null),
+            "done" => new LlmStreamLine(LlmStreamLineKind.Done, null, null),
+            "chunk" => new LlmStreamLine(LlmStreamLineKind.Chunk,
+                vector.GetProperty("content").GetString(), vector.GetProperty("finishReason").GetString()),
+            _ => throw new InvalidOperationException($"{name}: unknown expect {expect}"),
+        };
+        Assert(got == want, $"{name}: got {got}");
+    }
+    Console.WriteLine($"  read {path}: {lines.GetArrayLength()} lines checked");
     return Task.CompletedTask;
 }
 

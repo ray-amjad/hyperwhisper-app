@@ -817,6 +817,18 @@
   <data name="status.model.keyInvalid" xml:space="preserve">
     <value>{0} (คีย์ไม่ถูกต้อง)</value>
   </data>
+  <data name="model.label.route.hyperwhisperCloud" xml:space="preserve">
+    <value>ผ่าน HyperWhisper Cloud</value>
+  </data>
+  <data name="model.label.route.ownKey" xml:space="preserve">
+    <value>คีย์ {0} ของคุณ</value>
+  </data>
+  <data name="model.label.route.thisPc" xml:space="preserve">
+    <value>บนพีซีเครื่องนี้</value>
+  </data>
+  <data name="model.label.route.thisComputer" xml:space="preserve">
+    <value>บนคอมพิวเตอร์เครื่องนี้</value>
+  </data>
   <data name="status.model.loadFailed" xml:space="preserve">
     <value>Load failed</value>
   </data>

@@ -1,0 +1,3519 @@
+{
+  "description": "The shared settings contract (hw-settings, Rust-unification piece 4). `settings` pins every registry row: canonical key, type, range, enum values and each platform's spelling of them, the native key name on each platform (a platform that lacks the setting has no entry) and each platform's default when its store has no value. Where defaults differ, `defaultDrift` is true and `decision` is open: no app default changes in this contract. Case values are typed ({\"bool\"|\"int\"|\"float\"|\"text\": v} or null) because JSON alone cannot tell 3 from 3.0. `expect` is {\"ok\": value} or {\"error\": code} with code one of unknownKey, notOnPlatform, wrongType, outOfRange, notAllowed, nullNotAllowed. A Windows key with a dot is a nested property in settings.json; a Linux key `a+b` is two store keys (a shortcut's modifiers and its key).",
+  "settings": [
+    {
+      "access": "setting",
+      "allowed": [],
+      "backup": "general.launchMinimized",
+      "caseInsensitiveRead": [],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "linux": false,
+        "macos": false,
+        "windows": false
+      },
+      "group": "general",
+      "intEnumPlatforms": [],
+      "key": "general.launchMinimized",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "general.launchMinimized",
+        "macos": "launchMinimized",
+        "windows": "LaunchMinimized"
+      },
+      "note": "",
+      "nullAsFalse": [],
+      "nullable": false,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "bool"
+    },
+    {
+      "access": "setting",
+      "allowed": [],
+      "backup": "general.showRecordingWindow",
+      "caseInsensitiveRead": [],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "linux": true,
+        "macos": true,
+        "windows": true
+      },
+      "group": "general",
+      "intEnumPlatforms": [],
+      "key": "general.showRecordingWindow",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "general.showRecordingWindow",
+        "macos": "showRecordingWindow",
+        "windows": "ShowRecordingWindow"
+      },
+      "note": "",
+      "nullAsFalse": [],
+      "nullable": false,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "bool"
+    },
+    {
+      "access": "setting",
+      "allowed": [],
+      "backup": "general.checkForUpdatesAutomatically",
+      "caseInsensitiveRead": [],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "linux": true,
+        "macos": true,
+        "windows": true
+      },
+      "group": "general",
+      "intEnumPlatforms": [],
+      "key": "general.checkForUpdatesAutomatically",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "general.checkForUpdatesAutomatically",
+        "macos": "checkForUpdatesAutomatically",
+        "windows": "CheckForUpdatesAutomatically"
+      },
+      "note": "Linux: only the backup reads and writes this key; the Linux updates switch is `autoUpdateEnabled` (device-local, never in a backup).",
+      "nullAsFalse": [],
+      "nullable": false,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "bool"
+    },
+    {
+      "access": "setting",
+      "allowed": [],
+      "backup": "general.enableErrorLogging",
+      "caseInsensitiveRead": [],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "linux": true,
+        "macos": true,
+        "windows": true
+      },
+      "group": "general",
+      "intEnumPlatforms": [],
+      "key": "general.enableErrorLogging",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "general.enableErrorLogging",
+        "macos": "enableErrorLogging",
+        "windows": "EnableErrorLogging"
+      },
+      "note": "",
+      "nullAsFalse": [],
+      "nullable": false,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "bool"
+    },
+    {
+      "access": "setting",
+      "allowed": [],
+      "backup": "general.shareAnonymousSpeedData",
+      "caseInsensitiveRead": [],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "linux": true,
+        "macos": true,
+        "windows": true
+      },
+      "group": "general",
+      "intEnumPlatforms": [],
+      "key": "general.shareAnonymousSpeedData",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "general.shareAnonymousSpeedData",
+        "macos": "shareAnonymousSpeedData",
+        "windows": "ShareAnonymousSpeedData"
+      },
+      "note": "",
+      "nullAsFalse": [],
+      "nullable": false,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "bool"
+    },
+    {
+      "access": "setting",
+      "allowed": [],
+      "backup": null,
+      "caseInsensitiveRead": [],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "linux": false,
+        "macos": false
+      },
+      "group": "general",
+      "intEnumPlatforms": [],
+      "key": "general.launchAtLogin",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "autostartEnabled",
+        "macos": "SMAppService.mainApp"
+      },
+      "note": "macOS keeps no store key: the state is the system login item (SMAppService.mainApp), off until the user turns it on. The registered UserDefaults launchAtLogin=true is never read. Windows keeps no setting for it.",
+      "nullAsFalse": [],
+      "nullable": false,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "bool"
+    },
+    {
+      "access": "setting",
+      "allowed": [],
+      "backup": null,
+      "caseInsensitiveRead": [],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "linux": true,
+        "windows": true
+      },
+      "group": "general",
+      "intEnumPlatforms": [],
+      "key": "general.minimizeToTray",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "minimizeToTray",
+        "windows": "MinimizeToTray"
+      },
+      "note": "",
+      "nullAsFalse": [],
+      "nullable": false,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "bool"
+    },
+    {
+      "access": "setting",
+      "allowed": [],
+      "backup": null,
+      "caseInsensitiveRead": [],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "macos": true
+      },
+      "group": "appearance",
+      "intEnumPlatforms": [],
+      "key": "appearance.showInDock",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "macos": "showInDock"
+      },
+      "note": "macOS only. false is menu-bar-only.",
+      "nullAsFalse": [],
+      "nullable": false,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "bool"
+    },
+    {
+      "access": "setting",
+      "allowed": [
+        {
+          "canonical": "system",
+          "linux": "system",
+          "macos": null,
+          "windows": "0"
+        },
+        {
+          "canonical": "light",
+          "linux": "light",
+          "macos": null,
+          "windows": "1"
+        },
+        {
+          "canonical": "dark",
+          "linux": "dark",
+          "macos": null,
+          "windows": "2"
+        }
+      ],
+      "backup": null,
+      "caseInsensitiveRead": [
+        "linux"
+      ],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "linux": "system",
+        "windows": "system"
+      },
+      "group": "appearance",
+      "intEnumPlatforms": [
+        "windows"
+      ],
+      "key": "appearance.theme",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "themeMode",
+        "windows": "ThemeMode"
+      },
+      "note": "Windows and Linux only. Windows stores the ThemeMode enum as an integer (0 System, 1 Light, 2 Dark).",
+      "nullAsFalse": [],
+      "nullable": false,
+      "readAliases": [],
+      "spellingDrift": true,
+      "trimmedRead": [
+        "linux"
+      ],
+      "type": "enum"
+    },
+    {
+      "access": "setting",
+      "allowed": [],
+      "backup": "general.enableSoundEffects",
+      "caseInsensitiveRead": [],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "linux": true,
+        "macos": true,
+        "windows": true
+      },
+      "group": "sound",
+      "intEnumPlatforms": [],
+      "key": "general.enableSoundEffects",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "general.enableSoundEffects",
+        "macos": "enableSoundEffects",
+        "windows": "EnableSoundEffects"
+      },
+      "note": "",
+      "nullAsFalse": [],
+      "nullable": false,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "bool"
+    },
+    {
+      "access": "setting",
+      "allowed": [],
+      "backup": null,
+      "caseInsensitiveRead": [],
+      "decision": "open: the platforms' defaults differ today and each keeps its own until decided",
+      "defaultDrift": true,
+      "defaults": {
+        "linux": 1.0,
+        "macos": 0.5
+      },
+      "group": "sound",
+      "intEnumPlatforms": [],
+      "key": "sound.soundEffectsVolume",
+      "max": 1.0,
+      "min": 0.0,
+      "nativeKeys": {
+        "linux": "soundEffectsVolume",
+        "macos": "soundEffectsVolume"
+      },
+      "note": "macOS registers 0.5 (its @AppStorage initial value 1.0 never applies). Windows has no volume setting.",
+      "nullAsFalse": [],
+      "nullable": false,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "float"
+    },
+    {
+      "access": "setting",
+      "allowed": [
+        {
+          "canonical": "off",
+          "linux": "unchanged",
+          "macos": "off",
+          "windows": "off"
+        },
+        {
+          "canonical": "muteAudio",
+          "linux": "mute",
+          "macos": "muteAudio",
+          "windows": "muteAudio"
+        },
+        {
+          "canonical": "muffleAudio",
+          "linux": "muffle",
+          "macos": "muffleAudio",
+          "windows": "muffleAudio"
+        },
+        {
+          "canonical": "duck",
+          "linux": "duck",
+          "macos": null,
+          "windows": null
+        }
+      ],
+      "backup": null,
+      "caseInsensitiveRead": [
+        "windows",
+        "linux"
+      ],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "linux": "off",
+        "macos": "off",
+        "windows": "off"
+      },
+      "group": "sound",
+      "intEnumPlatforms": [],
+      "key": "sound.mediaWhileRecording",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "audioEnvironmentPolicy",
+        "macos": "mediaControlMode",
+        "windows": "MediaControlMode"
+      },
+      "note": "What other audio does while recording. Linux spells the values unchanged/mute/muffle and adds duck. Windows reads its values ignoring case; Linux also trims.",
+      "nullAsFalse": [],
+      "nullable": false,
+      "readAliases": [],
+      "spellingDrift": true,
+      "trimmedRead": [
+        "linux"
+      ],
+      "type": "enum"
+    },
+    {
+      "access": "setting",
+      "allowed": [],
+      "backup": null,
+      "caseInsensitiveRead": [],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "linux": true,
+        "macos": true
+      },
+      "group": "sound",
+      "intEnumPlatforms": [],
+      "key": "sound.voiceActivityTrimming",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "audio.enableVoiceActivityTrimming",
+        "macos": "enableVAD"
+      },
+      "note": "macOS registers true (its @AppStorage initial value false never applies). Windows has no setting.",
+      "nullAsFalse": [],
+      "nullable": false,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "bool"
+    },
+    {
+      "access": "setting",
+      "allowed": [],
+      "backup": null,
+      "caseInsensitiveRead": [],
+      "decision": "open: the platforms' defaults differ today and each keeps its own until decided",
+      "defaultDrift": true,
+      "defaults": {
+        "linux": false,
+        "macos": true,
+        "windows": true
+      },
+      "group": "microphone",
+      "intEnumPlatforms": [],
+      "key": "microphone.autoIncreaseMicVolume",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "autoIncreaseMicVolume",
+        "macos": "autoIncreaseMicVolume",
+        "windows": "AutoIncreaseMicVolume"
+      },
+      "note": "",
+      "nullAsFalse": [],
+      "nullable": false,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "bool"
+    },
+    {
+      "access": "setting",
+      "allowed": [],
+      "backup": null,
+      "caseInsensitiveRead": [],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "linux": false,
+        "macos": false,
+        "windows": false
+      },
+      "group": "microphone",
+      "intEnumPlatforms": [],
+      "key": "microphone.keepMicrophoneWarm",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "keepMicrophoneWarm",
+        "macos": "keepMicrophoneWarm",
+        "windows": "KeepMicrophoneWarm"
+      },
+      "note": "",
+      "nullAsFalse": [],
+      "nullable": false,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "bool"
+    },
+    {
+      "access": "setting",
+      "allowed": [],
+      "backup": null,
+      "caseInsensitiveRead": [],
+      "decision": "open: the platforms' defaults differ today and each keeps its own until decided",
+      "defaultDrift": true,
+      "defaults": {
+        "linux": null,
+        "macos": "",
+        "windows": null
+      },
+      "group": "microphone",
+      "intEnumPlatforms": [],
+      "key": "microphone.selectedDevice",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "audio.inputDeviceName",
+        "macos": "selectedMicrophoneId",
+        "windows": "LastSelectedMicrophone"
+      },
+      "note": "Device-local. Empty or absent follows the system default input. macOS stores the CoreAudio device UID; Windows and Linux store the device name.",
+      "nullAsFalse": [],
+      "nullable": true,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "string"
+    },
+    {
+      "access": "setting",
+      "allowed": [],
+      "backup": "textOutput.pasteResultText",
+      "caseInsensitiveRead": [],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "linux": true,
+        "macos": true,
+        "windows": true
+      },
+      "group": "output",
+      "intEnumPlatforms": [],
+      "key": "textOutput.pasteResultText",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "textOutput.pasteResultText",
+        "macos": "pasteResultText",
+        "windows": "AutoPasteEnabled"
+      },
+      "note": "",
+      "nullAsFalse": [],
+      "nullable": false,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "bool"
+    },
+    {
+      "access": "setting",
+      "allowed": [],
+      "backup": "textOutput.removeFillerWords",
+      "caseInsensitiveRead": [],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "linux": true,
+        "macos": true,
+        "windows": true
+      },
+      "group": "output",
+      "intEnumPlatforms": [],
+      "key": "textOutput.removeFillerWords",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "textOutput.removeFillerWords",
+        "macos": "removeFillerWords",
+        "windows": "RemoveFillerWords"
+      },
+      "note": "",
+      "nullAsFalse": [],
+      "nullable": false,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "bool"
+    },
+    {
+      "access": "setting",
+      "allowed": [],
+      "backup": "textOutput.restoreClipboardAfterPaste",
+      "caseInsensitiveRead": [],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "linux": true,
+        "macos": true,
+        "windows": true
+      },
+      "group": "output",
+      "intEnumPlatforms": [],
+      "key": "textOutput.restoreClipboardAfterPaste",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "textOutput.restoreClipboardAfterPaste",
+        "macos": "restoreClipboardAfterPaste",
+        "windows": "RestoreClipboardAfterPaste"
+      },
+      "note": "",
+      "nullAsFalse": [],
+      "nullable": false,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "bool"
+    },
+    {
+      "access": "setting",
+      "allowed": [],
+      "backup": "textOutput.hideFromClipboardHistory",
+      "caseInsensitiveRead": [],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "linux": true,
+        "macos": true,
+        "windows": true
+      },
+      "group": "output",
+      "intEnumPlatforms": [],
+      "key": "textOutput.hideFromClipboardHistory",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "textOutput.hideFromClipboardHistory",
+        "macos": "hideFromClipboardHistory",
+        "windows": "HideFromClipboardHistory"
+      },
+      "note": "",
+      "nullAsFalse": [],
+      "nullable": false,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "bool"
+    },
+    {
+      "access": "setting",
+      "allowed": [],
+      "backup": "textOutput.clipboardRestoreDelaySeconds",
+      "caseInsensitiveRead": [],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "linux": 10.0,
+        "macos": 10.0,
+        "windows": 10.0
+      },
+      "group": "output",
+      "intEnumPlatforms": [],
+      "key": "textOutput.clipboardRestoreDelaySeconds",
+      "max": 60.0,
+      "min": 1.0,
+      "nativeKeys": {
+        "linux": "textOutput.clipboardRestoreDelaySeconds",
+        "macos": "clipboardRestoreDelaySeconds",
+        "windows": "ClipboardRestoreDelaySeconds"
+      },
+      "note": "Seconds. Windows and Linux clamp writes to 1-60; macOS limits it in the UI stepper only.",
+      "nullAsFalse": [],
+      "nullable": false,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "float"
+    },
+    {
+      "access": "setting",
+      "allowed": [],
+      "backup": "textOutput.autocapitalizeInsert",
+      "caseInsensitiveRead": [],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "linux": true,
+        "macos": true,
+        "windows": true
+      },
+      "group": "output",
+      "intEnumPlatforms": [],
+      "key": "textOutput.autocapitalizeInsert",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "textOutput.autocapitalizeInsert",
+        "macos": "autocapitalizeInsert",
+        "windows": "AutocapitalizeInsert"
+      },
+      "note": "",
+      "nullAsFalse": [],
+      "nullable": false,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "bool"
+    },
+    {
+      "access": "setting",
+      "allowed": [],
+      "backup": "textOutput.storeWordTimestamps",
+      "caseInsensitiveRead": [],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "linux": true,
+        "macos": true
+      },
+      "group": "output",
+      "intEnumPlatforms": [],
+      "key": "textOutput.storeWordTimestamps",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "textOutput.storeWordTimestamps",
+        "macos": "storeWordTimestamps"
+      },
+      "note": "Windows has no setting for it (#288).",
+      "nullAsFalse": [],
+      "nullable": false,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "bool"
+    },
+    {
+      "access": "setting",
+      "allowed": [],
+      "backup": "storage.keepAudioFiles",
+      "caseInsensitiveRead": [],
+      "decision": "open: the platforms' defaults differ today and each keeps its own until decided",
+      "defaultDrift": true,
+      "defaults": {
+        "linux": true,
+        "macos": false,
+        "windows": true
+      },
+      "group": "storage",
+      "intEnumPlatforms": [],
+      "key": "storage.keepAudioFiles",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "storage.keepAudioFiles",
+        "macos": "keepAudioFiles",
+        "windows": "KeepAudioFiles"
+      },
+      "note": "Windows stores and round-trips it but does not act on it.",
+      "nullAsFalse": [],
+      "nullable": false,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "bool"
+    },
+    {
+      "access": "setting",
+      "allowed": [],
+      "backup": "storage.storeAsM4A",
+      "caseInsensitiveRead": [],
+      "decision": "open: the platforms' defaults differ today and each keeps its own until decided",
+      "defaultDrift": true,
+      "defaults": {
+        "linux": false,
+        "macos": true,
+        "windows": true
+      },
+      "group": "storage",
+      "intEnumPlatforms": [],
+      "key": "storage.storeAsM4A",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "storage.storeAsM4A",
+        "macos": "storeAsM4A",
+        "windows": "StoreAsM4A"
+      },
+      "note": "Windows: true on a fresh install, false when an older settings file already existed.",
+      "nullAsFalse": [],
+      "nullable": false,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "bool"
+    },
+    {
+      "access": "setting",
+      "allowed": [],
+      "backup": null,
+      "caseInsensitiveRead": [],
+      "decision": "open: the platforms' defaults differ today and each keeps its own until decided",
+      "defaultDrift": true,
+      "defaults": {
+        "linux": "",
+        "macos": null,
+        "windows": null
+      },
+      "group": "storage",
+      "intEnumPlatforms": [],
+      "key": "storage.recordingsDirectory",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "storage.recordingsDirectory",
+        "macos": "recordingsFolder",
+        "windows": "RecordingsFolder"
+      },
+      "note": "Device-local path. macOS and Windows compute a default folder under Documents when it is unset; Linux stores \"\" and uses its own default.",
+      "nullAsFalse": [],
+      "nullable": true,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "string"
+    },
+    {
+      "access": "setting",
+      "allowed": [],
+      "backup": null,
+      "caseInsensitiveRead": [],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "linux": false,
+        "macos": false,
+        "windows": false
+      },
+      "group": "storage",
+      "intEnumPlatforms": [],
+      "key": "storage.autoDeleteEnabled",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "autoDeleteEnabled",
+        "macos": "autoDeleteEnabled",
+        "windows": "AutoDeleteEnabled"
+      },
+      "note": "",
+      "nullAsFalse": [],
+      "nullable": false,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "bool"
+    },
+    {
+      "access": "setting",
+      "allowed": [],
+      "backup": null,
+      "caseInsensitiveRead": [],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "linux": 30,
+        "windows": 30
+      },
+      "group": "storage",
+      "intEnumPlatforms": [],
+      "key": "storage.autoDeleteDaysOld",
+      "max": 365.0,
+      "min": 1.0,
+      "nativeKeys": {
+        "linux": "autoDeleteDaysOld",
+        "windows": "AutoDeleteDaysOld"
+      },
+      "note": "Days. macOS stores autoDeleteValue (default 30) with a unit, autoDeleteTimeUnit (minutes/hours/days, default days), so it has no single native key for this.",
+      "nullAsFalse": [],
+      "nullable": false,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "int"
+    },
+    {
+      "access": "setting",
+      "allowed": [],
+      "backup": "streaming.enabled",
+      "caseInsensitiveRead": [],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "linux": false,
+        "macos": false,
+        "windows": false
+      },
+      "group": "streaming",
+      "intEnumPlatforms": [],
+      "key": "streaming.enabled",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "streaming.enabled",
+        "macos": "streamingEnabled",
+        "windows": "StreamingEnabled"
+      },
+      "note": "",
+      "nullAsFalse": [],
+      "nullable": false,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "bool"
+    },
+    {
+      "access": "setting",
+      "allowed": [
+        {
+          "canonical": "hyperwhisperCloud",
+          "linux": "hyperwhisper",
+          "macos": "hyperwhisperCloud",
+          "windows": "hyperwhisperCloud"
+        },
+        {
+          "canonical": "deepgram",
+          "linux": "deepgram",
+          "macos": "deepgram",
+          "windows": "deepgram"
+        },
+        {
+          "canonical": "elevenLabs",
+          "linux": "elevenlabs",
+          "macos": "elevenLabs",
+          "windows": "elevenLabs"
+        },
+        {
+          "canonical": "openAI",
+          "linux": "openai",
+          "macos": "openAI",
+          "windows": "openAI"
+        },
+        {
+          "canonical": "xai",
+          "linux": "grok",
+          "macos": "xai",
+          "windows": "xai"
+        },
+        {
+          "canonical": "geminiTranscribe",
+          "linux": "geminiTranscribe",
+          "macos": "geminiTranscribe",
+          "windows": "geminiTranscribe"
+        },
+        {
+          "canonical": "parakeetLocal",
+          "linux": "parakeetLocal",
+          "macos": "parakeetLocal",
+          "windows": null
+        },
+        {
+          "canonical": "nemotronLocal",
+          "linux": "nemotronLocal",
+          "macos": "nemotronLocal",
+          "windows": null
+        }
+      ],
+      "backup": "streaming.provider",
+      "caseInsensitiveRead": [
+        "linux"
+      ],
+      "decision": "open: the platforms' defaults differ today and each keeps its own until decided",
+      "defaultDrift": true,
+      "defaults": {
+        "linux": "deepgram",
+        "macos": "hyperwhisperCloud",
+        "windows": "hyperwhisperCloud"
+      },
+      "group": "streaming",
+      "intEnumPlatforms": [],
+      "key": "streaming.provider",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "streaming.provider",
+        "macos": "streamingProvider",
+        "windows": "StreamingProvider"
+      },
+      "note": "xAI is `xai` on macOS and Windows, `grok` on Linux. Linux reads the macOS/Windows spellings too (a restored backup leaves them), trimmed and ignoring case, and rewrites them on its next save. Linux's backup export writes null when unset.",
+      "nullAsFalse": [],
+      "nullable": false,
+      "readAliases": [
+        {
+          "canonical": "hyperwhisperCloud",
+          "platform": "linux",
+          "stored": "hyperwhispercloud"
+        },
+        {
+          "canonical": "xai",
+          "platform": "linux",
+          "stored": "xai"
+        },
+        {
+          "canonical": "geminiTranscribe",
+          "platform": "linux",
+          "stored": "gemini-transcribe"
+        },
+        {
+          "canonical": "geminiTranscribe",
+          "platform": "linux",
+          "stored": "gemini_transcribe"
+        },
+        {
+          "canonical": "parakeetLocal",
+          "platform": "linux",
+          "stored": "parakeet_local"
+        },
+        {
+          "canonical": "nemotronLocal",
+          "platform": "linux",
+          "stored": "nemotron_local"
+        }
+      ],
+      "spellingDrift": true,
+      "trimmedRead": [
+        "linux"
+      ],
+      "type": "enum"
+    },
+    {
+      "access": "setting",
+      "allowed": [],
+      "backup": "streaming.language",
+      "caseInsensitiveRead": [],
+      "decision": "open: the platforms' defaults differ today and each keeps its own until decided",
+      "defaultDrift": true,
+      "defaults": {
+        "linux": "auto",
+        "macos": "en",
+        "windows": "en"
+      },
+      "group": "streaming",
+      "intEnumPlatforms": [],
+      "key": "streaming.language",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "streaming.language",
+        "macos": "streamingLanguage",
+        "windows": "StreamingLanguage"
+      },
+      "note": "A language code or `auto`. Linux's backup export writes null when unset.",
+      "nullAsFalse": [],
+      "nullable": false,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "string"
+    },
+    {
+      "access": "setting",
+      "allowed": [],
+      "backup": "streaming.deepgramModel",
+      "caseInsensitiveRead": [],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "linux": "nova-3-general",
+        "macos": "nova-3-general",
+        "windows": "nova-3-general"
+      },
+      "group": "streaming",
+      "intEnumPlatforms": [],
+      "key": "streaming.deepgramModel",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "streaming.deepgramModel",
+        "macos": "streamingDeepgramModel",
+        "windows": "StreamingDeepgramModel"
+      },
+      "note": "Known values nova-3-general and nova-3-medical. Free text, because Linux stores any text here (it also reuses the key for the local Parakeet version); Windows reads anything but nova-3-medical as nova-3-general. Linux's backup export writes null when unset.",
+      "nullAsFalse": [],
+      "nullable": false,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "string"
+    },
+    {
+      "access": "setting",
+      "allowed": [
+        {
+          "canonical": "deepgramNova3",
+          "linux": "deepgramNova3",
+          "macos": "deepgramNova3",
+          "windows": "deepgramNova3"
+        },
+        {
+          "canonical": "geminiTranscribe",
+          "linux": "geminiTranscribe",
+          "macos": "geminiTranscribe",
+          "windows": "geminiTranscribe"
+        }
+      ],
+      "backup": "streaming.cloudTier",
+      "caseInsensitiveRead": [
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "linux": "deepgramNova3",
+        "macos": "deepgramNova3",
+        "windows": "deepgramNova3"
+      },
+      "group": "streaming",
+      "intEnumPlatforms": [],
+      "key": "streaming.cloudTier",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "streaming.cloudTier",
+        "macos": "streamingCloudTier",
+        "windows": "StreamingCloudTier"
+      },
+      "note": "The live-eligible HyperWhisper Cloud tiers from the cloud STT catalog. All three apps read it trimmed and ignoring case; Linux also reads the legacy tier aliases that land on a live tier. Linux's backup export writes null when unset.",
+      "nullAsFalse": [],
+      "nullable": false,
+      "readAliases": [
+        {
+          "canonical": "deepgramNova3",
+          "platform": "linux",
+          "stored": "high"
+        },
+        {
+          "canonical": "deepgramNova3",
+          "platform": "linux",
+          "stored": "deepgram"
+        },
+        {
+          "canonical": "geminiTranscribe",
+          "platform": "linux",
+          "stored": "googlespeech"
+        },
+        {
+          "canonical": "geminiTranscribe",
+          "platform": "linux",
+          "stored": "chirp"
+        },
+        {
+          "canonical": "geminiTranscribe",
+          "platform": "linux",
+          "stored": "google-chirp"
+        },
+        {
+          "canonical": "geminiTranscribe",
+          "platform": "linux",
+          "stored": "googlechirp"
+        },
+        {
+          "canonical": "geminiTranscribe",
+          "platform": "linux",
+          "stored": "googlechirp3"
+        },
+        {
+          "canonical": "geminiTranscribe",
+          "platform": "linux",
+          "stored": "chirp_3"
+        }
+      ],
+      "spellingDrift": false,
+      "trimmedRead": [
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "type": "enum"
+    },
+    {
+      "access": "setting",
+      "allowed": [],
+      "backup": "streaming.fastFormatting",
+      "caseInsensitiveRead": [],
+      "decision": "open: the platforms' defaults differ today and each keeps its own until decided",
+      "defaultDrift": true,
+      "defaults": {
+        "linux": false,
+        "macos": true,
+        "windows": true
+      },
+      "group": "streaming",
+      "intEnumPlatforms": [],
+      "key": "streaming.fastFormatting",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "streaming.fastFormatting",
+        "macos": "streamingFastFormatting",
+        "windows": "StreamingFastFormatting"
+      },
+      "note": "",
+      "nullAsFalse": [],
+      "nullable": false,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "bool"
+    },
+    {
+      "access": "setting",
+      "allowed": [],
+      "backup": "streaming.shortcut",
+      "caseInsensitiveRead": [],
+      "decision": "open: the platforms' defaults differ today and each keeps its own until decided",
+      "defaultDrift": true,
+      "defaults": {
+        "linux": null,
+        "macos": "{\"carbonKeyCode\":49,\"carbonModifiers\":2560}",
+        "windows": "Ctrl+Shift+Space"
+      },
+      "group": "shortcuts",
+      "intEnumPlatforms": [],
+      "key": "streaming.shortcut",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "streaming.shortcut",
+        "macos": "KeyboardShortcuts_startStreaming",
+        "windows": "StreamingShortcut"
+      },
+      "note": "Each platform's own persisted shortcut form, passed through untranslated. Linux: only the backup uses this key; the live shortcut is streamingShortcutModifiers + streamingShortcutKey (default Control, Shift + Space).",
+      "nullAsFalse": [
+        "macos"
+      ],
+      "nullable": true,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "string"
+    },
+    {
+      "access": "setting",
+      "allowed": [],
+      "backup": null,
+      "caseInsensitiveRead": [],
+      "decision": "open: the platforms' defaults differ today and each keeps its own until decided",
+      "defaultDrift": true,
+      "defaults": {
+        "linux": "Control, Alt+",
+        "macos": "{\"carbonKeyCode\":49,\"carbonModifiers\":2048}",
+        "windows": "Ctrl+Alt"
+      },
+      "group": "shortcuts",
+      "intEnumPlatforms": [],
+      "key": "shortcuts.toggleRecording",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "toggleShortcutModifiers+toggleShortcutKey",
+        "macos": "KeyboardShortcuts_toggleRecordingWithTranscription",
+        "windows": "ToggleShortcut"
+      },
+      "note": "Each platform's own persisted shortcut form, passed through untranslated. macOS default is Option+Space. Cleared: macOS stores false (read as null), Windows \"\", Linux an empty key.",
+      "nullAsFalse": [
+        "macos"
+      ],
+      "nullable": true,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "string"
+    },
+    {
+      "access": "setting",
+      "allowed": [],
+      "backup": null,
+      "caseInsensitiveRead": [],
+      "decision": "open: the platforms' defaults differ today and each keeps its own until decided",
+      "defaultDrift": true,
+      "defaults": {
+        "linux": "None+Escape",
+        "macos": "{\"carbonKeyCode\":53,\"carbonModifiers\":0}",
+        "windows": "Esc"
+      },
+      "group": "shortcuts",
+      "intEnumPlatforms": [],
+      "key": "shortcuts.cancelRecording",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "cancelShortcutModifiers+cancelShortcutKey",
+        "macos": "KeyboardShortcuts_cancelRecording",
+        "windows": "CancelShortcut"
+      },
+      "note": "Each platform's own persisted shortcut form, passed through untranslated.",
+      "nullAsFalse": [
+        "macos"
+      ],
+      "nullable": true,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "string"
+    },
+    {
+      "access": "setting",
+      "allowed": [],
+      "backup": null,
+      "caseInsensitiveRead": [],
+      "decision": "open: the platforms' defaults differ today and each keeps its own until decided",
+      "defaultDrift": true,
+      "defaults": {
+        "linux": "Control, Shift+Period",
+        "macos": "{\"carbonKeyCode\":40,\"carbonModifiers\":4608}",
+        "windows": "Ctrl+Shift+."
+      },
+      "group": "shortcuts",
+      "intEnumPlatforms": [],
+      "key": "shortcuts.changeMode",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "changeModeShortcutModifiers+changeModeShortcutKey",
+        "macos": "KeyboardShortcuts_changeMode",
+        "windows": "ChangeModeShortcut"
+      },
+      "note": "Each platform's own persisted shortcut form, passed through untranslated. macOS default is Control+Shift+K.",
+      "nullAsFalse": [
+        "macos"
+      ],
+      "nullable": true,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "string"
+    },
+    {
+      "access": "setting",
+      "allowed": [
+        {
+          "canonical": "disabled",
+          "linux": "Disabled",
+          "macos": "disabled",
+          "windows": "0"
+        },
+        {
+          "canonical": "modifier",
+          "linux": "Modifier",
+          "macos": null,
+          "windows": "1"
+        },
+        {
+          "canonical": "custom",
+          "linux": "CustomShortcut",
+          "macos": "custom",
+          "windows": "2"
+        },
+        {
+          "canonical": "fn",
+          "linux": null,
+          "macos": "fn",
+          "windows": null
+        },
+        {
+          "canonical": "control",
+          "linux": null,
+          "macos": "control",
+          "windows": null
+        },
+        {
+          "canonical": "leftOption",
+          "linux": null,
+          "macos": "leftOption",
+          "windows": null
+        },
+        {
+          "canonical": "rightOption",
+          "linux": null,
+          "macos": "rightOption",
+          "windows": null
+        },
+        {
+          "canonical": "fnControl",
+          "linux": null,
+          "macos": "fnControl",
+          "windows": null
+        },
+        {
+          "canonical": "fnOption",
+          "linux": null,
+          "macos": "fnOption",
+          "windows": null
+        }
+      ],
+      "backup": null,
+      "caseInsensitiveRead": [],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "linux": "disabled",
+        "macos": "disabled",
+        "windows": "disabled"
+      },
+      "group": "shortcuts",
+      "intEnumPlatforms": [
+        "windows"
+      ],
+      "key": "shortcuts.pushToTalkMode",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "pushToTalkMode",
+        "macos": "pushToTalkMode",
+        "windows": "PushToTalk.Mode"
+      },
+      "note": "macOS folds the modifier into the mode (fn, leftOption, ...); Windows and Linux use `modifier` plus shortcuts.pushToTalkModifier. Windows stores PushToTalkMode as an integer.",
+      "nullAsFalse": [],
+      "nullable": false,
+      "readAliases": [],
+      "spellingDrift": true,
+      "trimmedRead": [],
+      "type": "enum"
+    },
+    {
+      "access": "setting",
+      "allowed": [
+        {
+          "canonical": "LeftAlt",
+          "linux": "LeftAlt",
+          "macos": null,
+          "windows": "LeftAlt"
+        },
+        {
+          "canonical": "RightAlt",
+          "linux": "RightAlt",
+          "macos": null,
+          "windows": "RightAlt"
+        },
+        {
+          "canonical": "Shift",
+          "linux": "Shift",
+          "macos": null,
+          "windows": "Shift"
+        },
+        {
+          "canonical": "Control",
+          "linux": "Control",
+          "macos": null,
+          "windows": null
+        },
+        {
+          "canonical": "Alt",
+          "linux": "Alt",
+          "macos": null,
+          "windows": null
+        },
+        {
+          "canonical": "Meta",
+          "linux": "Meta",
+          "macos": null,
+          "windows": null
+        },
+        {
+          "canonical": "LeftControl",
+          "linux": "LeftControl",
+          "macos": null,
+          "windows": null
+        },
+        {
+          "canonical": "RightControl",
+          "linux": "RightControl",
+          "macos": null,
+          "windows": null
+        },
+        {
+          "canonical": "LeftShift",
+          "linux": "LeftShift",
+          "macos": null,
+          "windows": null
+        },
+        {
+          "canonical": "RightShift",
+          "linux": "RightShift",
+          "macos": null,
+          "windows": null
+        },
+        {
+          "canonical": "LeftMeta",
+          "linux": "LeftMeta",
+          "macos": null,
+          "windows": null
+        },
+        {
+          "canonical": "RightMeta",
+          "linux": "RightMeta",
+          "macos": null,
+          "windows": null
+        }
+      ],
+      "backup": null,
+      "caseInsensitiveRead": [
+        "linux"
+      ],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "linux": "LeftAlt",
+        "windows": "LeftAlt"
+      },
+      "group": "shortcuts",
+      "intEnumPlatforms": [],
+      "key": "shortcuts.pushToTalkModifier",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "pushToTalkModifier",
+        "windows": "PushToTalk.Modifier"
+      },
+      "note": "Windows offers LeftAlt, RightAlt and Shift; Linux every modifier side.",
+      "nullAsFalse": [],
+      "nullable": false,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "enum"
+    },
+    {
+      "access": "setting",
+      "allowed": [],
+      "backup": null,
+      "caseInsensitiveRead": [],
+      "decision": "open: the platforms' defaults differ today and each keeps its own until decided",
+      "defaultDrift": true,
+      "defaults": {
+        "linux": false,
+        "macos": true,
+        "windows": false
+      },
+      "group": "shortcuts",
+      "intEnumPlatforms": [],
+      "key": "shortcuts.pushToTalkDoublePressLock",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "pushToTalkDoublePressLock",
+        "macos": "pushToTalkDoublePressEnabled",
+        "windows": "PushToTalk.DoublePressLock"
+      },
+      "note": "",
+      "nullAsFalse": [],
+      "nullable": false,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "bool"
+    },
+    {
+      "access": "setting",
+      "allowed": [],
+      "backup": null,
+      "caseInsensitiveRead": [],
+      "decision": "open: the platforms' defaults differ today and each keeps its own until decided",
+      "defaultDrift": true,
+      "defaults": {
+        "linux": null,
+        "macos": "",
+        "windows": null
+      },
+      "group": "models",
+      "intEnumPlatforms": [],
+      "key": "models.selectedModeId",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "selectedModeId",
+        "macos": "currentModeId",
+        "windows": "SelectedModeId"
+      },
+      "note": "Device-local: the id of a mode row in the app's own store. Empty or absent picks the default mode.",
+      "nullAsFalse": [],
+      "nullable": true,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "string"
+    },
+    {
+      "access": "setting",
+      "allowed": [],
+      "backup": null,
+      "caseInsensitiveRead": [],
+      "decision": "open: the platforms' defaults differ today and each keeps its own until decided",
+      "defaultDrift": true,
+      "defaults": {
+        "linux": "auto",
+        "macos": "en"
+      },
+      "group": "models",
+      "intEnumPlatforms": [],
+      "key": "models.defaultLanguage",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "language",
+        "macos": "defaultLanguage"
+      },
+      "note": "A language code or `auto`. A mode's own language overrides it. Windows has no app-wide setting.",
+      "nullAsFalse": [],
+      "nullable": false,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "string"
+    },
+    {
+      "access": "setting",
+      "allowed": [
+        {
+          "canonical": "auto",
+          "linux": "auto",
+          "macos": null,
+          "windows": null
+        },
+        {
+          "canonical": "cpu",
+          "linux": "cpu",
+          "macos": null,
+          "windows": null
+        },
+        {
+          "canonical": "vulkan",
+          "linux": "vulkan",
+          "macos": null,
+          "windows": null
+        },
+        {
+          "canonical": "cuda12",
+          "linux": "cuda12",
+          "macos": null,
+          "windows": null
+        }
+      ],
+      "backup": null,
+      "caseInsensitiveRead": [
+        "linux"
+      ],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "linux": "auto"
+      },
+      "group": "models",
+      "intEnumPlatforms": [],
+      "key": "models.localWhisperBackend",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "localWhisperBackend"
+      },
+      "note": "Linux only: the GPU backend for local Whisper.",
+      "nullAsFalse": [],
+      "nullable": false,
+      "readAliases": [
+        {
+          "canonical": "cuda12",
+          "platform": "linux",
+          "stored": "cuda"
+        }
+      ],
+      "spellingDrift": false,
+      "trimmedRead": [
+        "linux"
+      ],
+      "type": "enum"
+    },
+    {
+      "access": "setting",
+      "allowed": [],
+      "backup": null,
+      "caseInsensitiveRead": [],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "linux": true
+      },
+      "group": "models",
+      "intEnumPlatforms": [],
+      "key": "models.allowLocalWhisperCpuFallback",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "allowLocalWhisperCpuFallback"
+      },
+      "note": "Linux only.",
+      "nullAsFalse": [],
+      "nullable": false,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "bool"
+    },
+    {
+      "access": "setting",
+      "allowed": [
+        {
+          "canonical": "cpu",
+          "linux": "cpu",
+          "macos": null,
+          "windows": null
+        },
+        {
+          "canonical": "vulkan",
+          "linux": "vulkan",
+          "macos": null,
+          "windows": null
+        },
+        {
+          "canonical": "cuda",
+          "linux": "cuda",
+          "macos": null,
+          "windows": null
+        }
+      ],
+      "backup": null,
+      "caseInsensitiveRead": [
+        "linux"
+      ],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "linux": "cpu"
+      },
+      "group": "models",
+      "intEnumPlatforms": [],
+      "key": "models.localLlmBackend",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "localLlmBackend"
+      },
+      "note": "Linux only: the GPU backend for local post-processing.",
+      "nullAsFalse": [],
+      "nullable": false,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [
+        "linux"
+      ],
+      "type": "enum"
+    },
+    {
+      "access": "setting",
+      "allowed": [],
+      "backup": null,
+      "caseInsensitiveRead": [],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "linux": true
+      },
+      "group": "models",
+      "intEnumPlatforms": [],
+      "key": "models.allowLocalLlmCpuFallback",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "allowLocalLlmCpuFallback"
+      },
+      "note": "Linux only.",
+      "nullAsFalse": [],
+      "nullable": false,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "bool"
+    },
+    {
+      "access": "setting",
+      "allowed": [],
+      "backup": "advanced.maxRecordingDuration",
+      "caseInsensitiveRead": [],
+      "decision": "open: the platforms' defaults differ today and each keeps its own until decided",
+      "defaultDrift": true,
+      "defaults": {
+        "linux": 3600,
+        "macos": 3600,
+        "windows": 1200
+      },
+      "group": "advanced",
+      "intEnumPlatforms": [],
+      "key": "advanced.maxRecordingDuration",
+      "max": null,
+      "min": 0.0,
+      "nativeKeys": {
+        "linux": "advanced.maxRecordingDuration",
+        "macos": "maxRecordingDurationSeconds",
+        "windows": "MaxRecordingDuration"
+      },
+      "note": "Seconds. macOS: 0 is no limit. Windows clamps to 1-1200 (0 or less reads as 1200). Linux: only the backup uses this key.",
+      "nullAsFalse": [],
+      "nullable": false,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "int"
+    },
+    {
+      "access": "setting",
+      "allowed": [],
+      "backup": "advanced.typingSpeedWPM",
+      "caseInsensitiveRead": [],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "linux": 40,
+        "macos": 40,
+        "windows": 40
+      },
+      "group": "advanced",
+      "intEnumPlatforms": [],
+      "key": "advanced.typingSpeedWPM",
+      "max": 300.0,
+      "min": 1.0,
+      "nativeKeys": {
+        "linux": "advanced.typingSpeedWPM",
+        "macos": "homeStats.typingSpeedWPM",
+        "windows": "TypingSpeedWPM"
+      },
+      "note": "Words per minute for the time-saved figure. Linux clamps to 1-300; the menus offer 30-100.",
+      "nullAsFalse": [],
+      "nullable": false,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "int"
+    },
+    {
+      "access": "notSettable",
+      "allowed": [],
+      "backup": null,
+      "caseInsensitiveRead": [],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "linux": false,
+        "macos": false,
+        "windows": false
+      },
+      "group": "localApi",
+      "intEnumPlatforms": [],
+      "key": "localApi.enabled",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "localApiEnabled",
+        "macos": "localAPIServerEnabled",
+        "windows": "LocalApiServerEnabled"
+      },
+      "note": "The Local API server switch itself.",
+      "nullAsFalse": [],
+      "nullable": false,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "bool"
+    },
+    {
+      "access": "setting",
+      "allowed": [],
+      "backup": null,
+      "caseInsensitiveRead": [],
+      "decision": "open: the platforms' defaults differ today and each keeps its own until decided",
+      "defaultDrift": true,
+      "defaults": {
+        "linux": 51671,
+        "macos": 0,
+        "windows": 0
+      },
+      "group": "localApi",
+      "intEnumPlatforms": [],
+      "key": "localApi.port",
+      "max": 65535.0,
+      "min": 0.0,
+      "nativeKeys": {
+        "linux": "localApiPort",
+        "macos": "localAPIServerPersistedPort",
+        "windows": "LocalApiServerPersistedPort"
+      },
+      "note": "macOS and Windows persist the port they last bound (0 lets the OS pick); Linux stores the user's chosen port.",
+      "nullAsFalse": [],
+      "nullable": false,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "int"
+    },
+    {
+      "access": "setting",
+      "allowed": [],
+      "backup": null,
+      "caseInsensitiveRead": [],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "linux": null,
+        "macos": null,
+        "windows": null
+      },
+      "group": "customEndpoints",
+      "intEnumPlatforms": [],
+      "key": "customEndpoints.endpoints",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "customEndpoints",
+        "macos": "customPostProcessingEndpoints",
+        "windows": "CustomEndpoints"
+      },
+      "note": "A list of {id, name, endpointURL, modelName}; each endpoint's API key is a secret. Absent is an empty list.",
+      "nullAsFalse": [],
+      "nullable": false,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "list"
+    },
+    {
+      "access": "secret",
+      "allowed": [],
+      "backup": null,
+      "caseInsensitiveRead": [],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "linux": null,
+        "macos": null,
+        "windows": null
+      },
+      "group": "account",
+      "intEnumPlatforms": [],
+      "key": "secrets.licenseKey",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "LicenseKey",
+        "macos": "license-state-v1",
+        "windows": "LicenseKey"
+      },
+      "note": "Keychain (macOS) or the credential store (Windows, Linux); never in the settings store.",
+      "nullAsFalse": [],
+      "nullable": true,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "string"
+    },
+    {
+      "access": "secret",
+      "allowed": [],
+      "backup": null,
+      "caseInsensitiveRead": [],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "linux": null,
+        "macos": null,
+        "windows": null
+      },
+      "group": "account",
+      "intEnumPlatforms": [],
+      "key": "secrets.openaiApiKey",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "OpenAIApiKey",
+        "macos": "openai",
+        "windows": "OpenAIApiKey"
+      },
+      "note": "",
+      "nullAsFalse": [],
+      "nullable": true,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "string"
+    },
+    {
+      "access": "secret",
+      "allowed": [],
+      "backup": null,
+      "caseInsensitiveRead": [],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "linux": null,
+        "macos": null,
+        "windows": null
+      },
+      "group": "account",
+      "intEnumPlatforms": [],
+      "key": "secrets.anthropicApiKey",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "AnthropicApiKey",
+        "macos": "anthropic",
+        "windows": "AnthropicApiKey"
+      },
+      "note": "",
+      "nullAsFalse": [],
+      "nullable": true,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "string"
+    },
+    {
+      "access": "secret",
+      "allowed": [],
+      "backup": null,
+      "caseInsensitiveRead": [],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "linux": null,
+        "macos": null,
+        "windows": null
+      },
+      "group": "account",
+      "intEnumPlatforms": [],
+      "key": "secrets.groqApiKey",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "GroqApiKey",
+        "macos": "groq",
+        "windows": "GroqApiKey"
+      },
+      "note": "",
+      "nullAsFalse": [],
+      "nullable": true,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "string"
+    },
+    {
+      "access": "secret",
+      "allowed": [],
+      "backup": null,
+      "caseInsensitiveRead": [],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "linux": null,
+        "macos": null,
+        "windows": null
+      },
+      "group": "account",
+      "intEnumPlatforms": [],
+      "key": "secrets.geminiApiKey",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "GeminiApiKey",
+        "macos": "gemini",
+        "windows": "GeminiApiKey"
+      },
+      "note": "",
+      "nullAsFalse": [],
+      "nullable": true,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "string"
+    },
+    {
+      "access": "secret",
+      "allowed": [],
+      "backup": null,
+      "caseInsensitiveRead": [],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "linux": null,
+        "macos": null,
+        "windows": null
+      },
+      "group": "account",
+      "intEnumPlatforms": [],
+      "key": "secrets.geminiTranscribeApiKey",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "GeminiTranscribeApiKey",
+        "macos": "geminitranscribe",
+        "windows": "GeminiTranscribeApiKey"
+      },
+      "note": "",
+      "nullAsFalse": [],
+      "nullable": true,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "string"
+    },
+    {
+      "access": "secret",
+      "allowed": [],
+      "backup": null,
+      "caseInsensitiveRead": [],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "linux": null,
+        "macos": null,
+        "windows": null
+      },
+      "group": "account",
+      "intEnumPlatforms": [],
+      "key": "secrets.deepgramApiKey",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "DeepgramApiKey",
+        "macos": "deepgram",
+        "windows": "DeepgramApiKey"
+      },
+      "note": "",
+      "nullAsFalse": [],
+      "nullable": true,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "string"
+    },
+    {
+      "access": "secret",
+      "allowed": [],
+      "backup": null,
+      "caseInsensitiveRead": [],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "linux": null,
+        "macos": null,
+        "windows": null
+      },
+      "group": "account",
+      "intEnumPlatforms": [],
+      "key": "secrets.assemblyaiApiKey",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "AssemblyAIApiKey",
+        "macos": "assemblyai",
+        "windows": "AssemblyAIApiKey"
+      },
+      "note": "",
+      "nullAsFalse": [],
+      "nullable": true,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "string"
+    },
+    {
+      "access": "secret",
+      "allowed": [],
+      "backup": null,
+      "caseInsensitiveRead": [],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "linux": null,
+        "macos": null,
+        "windows": null
+      },
+      "group": "account",
+      "intEnumPlatforms": [],
+      "key": "secrets.elevenlabsApiKey",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "ElevenLabsApiKey",
+        "macos": "elevenlabs",
+        "windows": "ElevenLabsApiKey"
+      },
+      "note": "",
+      "nullAsFalse": [],
+      "nullable": true,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "string"
+    },
+    {
+      "access": "secret",
+      "allowed": [],
+      "backup": null,
+      "caseInsensitiveRead": [],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "linux": null,
+        "macos": null,
+        "windows": null
+      },
+      "group": "account",
+      "intEnumPlatforms": [],
+      "key": "secrets.mistralApiKey",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "MistralApiKey",
+        "macos": "mistral",
+        "windows": "MistralApiKey"
+      },
+      "note": "",
+      "nullAsFalse": [],
+      "nullable": true,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "string"
+    },
+    {
+      "access": "secret",
+      "allowed": [],
+      "backup": null,
+      "caseInsensitiveRead": [],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "linux": null,
+        "macos": null,
+        "windows": null
+      },
+      "group": "account",
+      "intEnumPlatforms": [],
+      "key": "secrets.sonioxApiKey",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "SonioxApiKey",
+        "macos": "soniox",
+        "windows": "SonioxApiKey"
+      },
+      "note": "",
+      "nullAsFalse": [],
+      "nullable": true,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "string"
+    },
+    {
+      "access": "secret",
+      "allowed": [],
+      "backup": null,
+      "caseInsensitiveRead": [],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "linux": null,
+        "macos": null,
+        "windows": null
+      },
+      "group": "account",
+      "intEnumPlatforms": [],
+      "key": "secrets.cerebrasApiKey",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "CerebrasApiKey",
+        "macos": "cerebras",
+        "windows": "CerebrasApiKey"
+      },
+      "note": "",
+      "nullAsFalse": [],
+      "nullable": true,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "string"
+    },
+    {
+      "access": "secret",
+      "allowed": [],
+      "backup": null,
+      "caseInsensitiveRead": [],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "linux": null,
+        "macos": null,
+        "windows": null
+      },
+      "group": "account",
+      "intEnumPlatforms": [],
+      "key": "secrets.xaiApiKey",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "GrokApiKey",
+        "macos": "grok",
+        "windows": "GrokApiKey"
+      },
+      "note": "",
+      "nullAsFalse": [],
+      "nullable": true,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "string"
+    },
+    {
+      "access": "secret",
+      "allowed": [],
+      "backup": null,
+      "caseInsensitiveRead": [],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "linux": null,
+        "macos": null,
+        "windows": null
+      },
+      "group": "account",
+      "intEnumPlatforms": [],
+      "key": "secrets.metaApiKey",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "MetaApiKey",
+        "macos": "MetaApiKey",
+        "windows": "MetaApiKey"
+      },
+      "note": "",
+      "nullAsFalse": [],
+      "nullable": true,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "string"
+    },
+    {
+      "access": "secret",
+      "allowed": [],
+      "backup": null,
+      "caseInsensitiveRead": [],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "linux": null,
+        "macos": null,
+        "windows": null
+      },
+      "group": "localApi",
+      "intEnumPlatforms": [],
+      "key": "secrets.localApiToken",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "linux": "local-api-token",
+        "macos": "bearer_token",
+        "windows": "local-api-token.bin"
+      },
+      "note": "The Local API bearer token: Keychain on macOS, a DPAPI file on Windows, a private file in the data directory on Linux.",
+      "nullAsFalse": [],
+      "nullable": true,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "string"
+    },
+    {
+      "access": "osPermission",
+      "allowed": [],
+      "backup": null,
+      "caseInsensitiveRead": [],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "macos": null,
+        "windows": null
+      },
+      "group": "permissions",
+      "intEnumPlatforms": [],
+      "key": "permissions.microphone",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "macos": "kTCCServiceMicrophone",
+        "windows": "privacy-microphone"
+      },
+      "note": "Granted by the OS, not held in any settings store.",
+      "nullAsFalse": [],
+      "nullable": true,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "bool"
+    },
+    {
+      "access": "osPermission",
+      "allowed": [],
+      "backup": null,
+      "caseInsensitiveRead": [],
+      "decision": "agreed",
+      "defaultDrift": false,
+      "defaults": {
+        "macos": null
+      },
+      "group": "permissions",
+      "intEnumPlatforms": [],
+      "key": "permissions.accessibility",
+      "max": null,
+      "min": null,
+      "nativeKeys": {
+        "macos": "kTCCServiceAccessibility"
+      },
+      "note": "macOS only: needed to paste and for bare-modifier push-to-talk.",
+      "nullAsFalse": [],
+      "nullable": true,
+      "readAliases": [],
+      "spellingDrift": false,
+      "trimmedRead": [],
+      "type": "bool"
+    }
+  ],
+  "toCanonical": [
+    {
+      "expect": {
+        "ok": {
+          "text": "xai"
+        }
+      },
+      "key": "streaming.provider",
+      "platform": "linux",
+      "value": {
+        "text": "grok"
+      }
+    },
+    {
+      "expect": {
+        "allowed": [
+          "hyperwhisperCloud",
+          "deepgram",
+          "elevenLabs",
+          "openAI",
+          "xai",
+          "geminiTranscribe",
+          "parakeetLocal",
+          "nemotronLocal"
+        ],
+        "error": "notAllowed"
+      },
+      "key": "streaming.provider",
+      "platform": "macos",
+      "value": {
+        "text": "grok"
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "text": "xai"
+        }
+      },
+      "key": "streaming.provider",
+      "platform": "windows",
+      "value": {
+        "text": "xai"
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "text": "xai"
+        }
+      },
+      "key": "streaming.provider",
+      "platform": "linux",
+      "value": {
+        "text": "xai"
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "text": "off"
+        }
+      },
+      "key": "sound.mediaWhileRecording",
+      "platform": "linux",
+      "value": {
+        "text": "unchanged"
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "text": "duck"
+        }
+      },
+      "key": "sound.mediaWhileRecording",
+      "platform": "linux",
+      "value": {
+        "text": "duck"
+      }
+    },
+    {
+      "expect": {
+        "allowed": [
+          "off",
+          "muteAudio",
+          "muffleAudio"
+        ],
+        "error": "notAllowed"
+      },
+      "key": "sound.mediaWhileRecording",
+      "platform": "macos",
+      "value": {
+        "text": "pauseMedia"
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "text": "system"
+        }
+      },
+      "key": "appearance.theme",
+      "platform": "windows",
+      "value": {
+        "int": 0
+      }
+    },
+    {
+      "expect": {
+        "allowed": [
+          "0",
+          "1",
+          "2"
+        ],
+        "error": "notAllowed"
+      },
+      "key": "appearance.theme",
+      "platform": "windows",
+      "value": {
+        "int": 7
+      }
+    },
+    {
+      "expect": {
+        "error": "wrongType"
+      },
+      "key": "appearance.theme",
+      "platform": "windows",
+      "value": {
+        "text": "dark"
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "text": "modifier"
+        }
+      },
+      "key": "shortcuts.pushToTalkMode",
+      "platform": "windows",
+      "value": {
+        "int": 1
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "text": "disabled"
+        }
+      },
+      "key": "shortcuts.pushToTalkMode",
+      "platform": "linux",
+      "value": {
+        "text": "Disabled"
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "text": "leftOption"
+        }
+      },
+      "key": "shortcuts.pushToTalkMode",
+      "platform": "macos",
+      "value": {
+        "text": "leftOption"
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "float": 10.0
+        }
+      },
+      "key": "textOutput.clipboardRestoreDelaySeconds",
+      "platform": "windows",
+      "value": {
+        "float": 10.0
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "int": 3600
+        }
+      },
+      "key": "advanced.maxRecordingDuration",
+      "platform": "linux",
+      "value": {
+        "float": 3600.0
+      }
+    },
+    {
+      "expect": {
+        "error": "unknownKey"
+      },
+      "key": "no.suchSetting",
+      "platform": "macos",
+      "value": {
+        "bool": true
+      }
+    },
+    {
+      "expect": {
+        "ok": null
+      },
+      "key": "shortcuts.cancelRecording",
+      "platform": "macos",
+      "value": {
+        "bool": false
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "text": "dark"
+        }
+      },
+      "key": "appearance.theme",
+      "platform": "windows",
+      "value": {
+        "float": 2.0
+      }
+    },
+    {
+      "expect": {
+        "error": "wrongType"
+      },
+      "key": "appearance.theme",
+      "platform": "windows",
+      "value": {
+        "float": 2.5
+      }
+    },
+    {
+      "expect": {
+        "error": "nullNotAllowed"
+      },
+      "key": "appearance.theme",
+      "platform": "windows",
+      "value": null
+    },
+    {
+      "expect": {
+        "ok": {
+          "text": "hyperwhisperCloud"
+        }
+      },
+      "key": "streaming.provider",
+      "platform": "linux",
+      "value": {
+        "text": " HyperWhisperCloud "
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "text": "xai"
+        }
+      },
+      "key": "streaming.provider",
+      "platform": "linux",
+      "value": {
+        "text": "GROK"
+      }
+    },
+    {
+      "expect": {
+        "allowed": [
+          "hyperwhisperCloud",
+          "deepgram",
+          "elevenLabs",
+          "openAI",
+          "xai",
+          "geminiTranscribe",
+          "parakeetLocal",
+          "nemotronLocal"
+        ],
+        "error": "notAllowed"
+      },
+      "key": "streaming.provider",
+      "platform": "macos",
+      "value": {
+        "text": "XAI"
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "text": "muteAudio"
+        }
+      },
+      "key": "sound.mediaWhileRecording",
+      "platform": "windows",
+      "value": {
+        "text": "MUTEAUDIO"
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "text": "cuda12"
+        }
+      },
+      "key": "models.localWhisperBackend",
+      "platform": "linux",
+      "value": {
+        "text": "cuda"
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "text": "deepgramNova3"
+        }
+      },
+      "key": "streaming.cloudTier",
+      "platform": "windows",
+      "value": {
+        "text": "DEEPGRAMNOVA3"
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "text": ""
+        }
+      },
+      "key": "streaming.deepgramModel",
+      "platform": "linux",
+      "value": {
+        "text": ""
+      }
+    },
+    {
+      "expect": {
+        "ok": null
+      },
+      "key": "microphone.selectedDevice",
+      "platform": "macos",
+      "value": null
+    },
+    {
+      "expect": {
+        "ok": {
+          "text": "geminiTranscribe"
+        }
+      },
+      "key": "streaming.cloudTier",
+      "platform": "windows",
+      "value": {
+        "text": " geminiTranscribe "
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "text": "geminiTranscribe"
+        }
+      },
+      "key": "streaming.cloudTier",
+      "platform": "macos",
+      "value": {
+        "text": " geminiTranscribe "
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "text": "geminiTranscribe"
+        }
+      },
+      "key": "streaming.cloudTier",
+      "platform": "macos",
+      "value": {
+        "text": "GEMINITRANSCRIBE"
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "text": "geminiTranscribe"
+        }
+      },
+      "key": "streaming.cloudTier",
+      "platform": "linux",
+      "value": {
+        "text": " geminiTranscribe "
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "text": "geminiTranscribe"
+        }
+      },
+      "key": "streaming.cloudTier",
+      "platform": "linux",
+      "value": {
+        "text": "GEMINITRANSCRIBE"
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "text": "geminiTranscribe"
+        }
+      },
+      "key": "streaming.cloudTier",
+      "platform": "linux",
+      "value": {
+        "text": "googleChirp3"
+      }
+    }
+  ],
+  "toNative": [
+    {
+      "expect": {
+        "ok": {
+          "text": "grok"
+        }
+      },
+      "key": "streaming.provider",
+      "platform": "linux",
+      "value": {
+        "text": "xai"
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "text": "xai"
+        }
+      },
+      "key": "streaming.provider",
+      "platform": "macos",
+      "value": {
+        "text": "xai"
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "text": "xai"
+        }
+      },
+      "key": "streaming.provider",
+      "platform": "windows",
+      "value": {
+        "text": "xai"
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "text": "hyperwhisper"
+        }
+      },
+      "key": "streaming.provider",
+      "platform": "linux",
+      "value": {
+        "text": "hyperwhisperCloud"
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "text": "elevenlabs"
+        }
+      },
+      "key": "streaming.provider",
+      "platform": "linux",
+      "value": {
+        "text": "elevenLabs"
+      }
+    },
+    {
+      "expect": {
+        "allowed": [
+          "hyperwhisperCloud",
+          "deepgram",
+          "elevenLabs",
+          "openAI",
+          "xai",
+          "geminiTranscribe"
+        ],
+        "error": "notAllowed"
+      },
+      "key": "streaming.provider",
+      "platform": "windows",
+      "value": {
+        "text": "parakeetLocal"
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "text": "unchanged"
+        }
+      },
+      "key": "sound.mediaWhileRecording",
+      "platform": "linux",
+      "value": {
+        "text": "off"
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "text": "muffle"
+        }
+      },
+      "key": "sound.mediaWhileRecording",
+      "platform": "linux",
+      "value": {
+        "text": "muffleAudio"
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "text": "muteAudio"
+        }
+      },
+      "key": "sound.mediaWhileRecording",
+      "platform": "windows",
+      "value": {
+        "text": "muteAudio"
+      }
+    },
+    {
+      "expect": {
+        "allowed": [
+          "off",
+          "muteAudio",
+          "muffleAudio"
+        ],
+        "error": "notAllowed"
+      },
+      "key": "sound.mediaWhileRecording",
+      "platform": "macos",
+      "value": {
+        "text": "duck"
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "int": 2
+        }
+      },
+      "key": "appearance.theme",
+      "platform": "windows",
+      "value": {
+        "text": "dark"
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "text": "dark"
+        }
+      },
+      "key": "appearance.theme",
+      "platform": "linux",
+      "value": {
+        "text": "dark"
+      }
+    },
+    {
+      "expect": {
+        "error": "notOnPlatform"
+      },
+      "key": "appearance.theme",
+      "platform": "macos",
+      "value": {
+        "text": "dark"
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "bool": false
+        }
+      },
+      "key": "appearance.showInDock",
+      "platform": "macos",
+      "value": {
+        "bool": false
+      }
+    },
+    {
+      "expect": {
+        "error": "notOnPlatform"
+      },
+      "key": "appearance.showInDock",
+      "platform": "windows",
+      "value": {
+        "bool": false
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "text": "cuda12"
+        }
+      },
+      "key": "models.localWhisperBackend",
+      "platform": "linux",
+      "value": {
+        "text": "cuda12"
+      }
+    },
+    {
+      "expect": {
+        "error": "notOnPlatform"
+      },
+      "key": "models.localWhisperBackend",
+      "platform": "windows",
+      "value": {
+        "text": "cuda12"
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "int": 2
+        }
+      },
+      "key": "shortcuts.pushToTalkMode",
+      "platform": "windows",
+      "value": {
+        "text": "custom"
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "text": "CustomShortcut"
+        }
+      },
+      "key": "shortcuts.pushToTalkMode",
+      "platform": "linux",
+      "value": {
+        "text": "custom"
+      }
+    },
+    {
+      "expect": {
+        "allowed": [
+          "disabled",
+          "custom",
+          "fn",
+          "control",
+          "leftOption",
+          "rightOption",
+          "fnControl",
+          "fnOption"
+        ],
+        "error": "notAllowed"
+      },
+      "key": "shortcuts.pushToTalkMode",
+      "platform": "macos",
+      "value": {
+        "text": "modifier"
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "int": 80
+        }
+      },
+      "key": "advanced.typingSpeedWPM",
+      "platform": "windows",
+      "value": {
+        "float": 80.0
+      }
+    },
+    {
+      "expect": {
+        "error": "outOfRange",
+        "max": 300.0,
+        "min": 1.0
+      },
+      "key": "advanced.typingSpeedWPM",
+      "platform": "linux",
+      "value": {
+        "int": 0
+      }
+    },
+    {
+      "expect": {
+        "error": "notOnPlatform"
+      },
+      "key": "textOutput.storeWordTimestamps",
+      "platform": "windows",
+      "value": {
+        "bool": true
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "bool": false
+        }
+      },
+      "key": "shortcuts.toggleRecording",
+      "platform": "macos",
+      "value": null
+    },
+    {
+      "expect": {
+        "ok": null
+      },
+      "key": "shortcuts.toggleRecording",
+      "platform": "windows",
+      "value": null
+    },
+    {
+      "expect": {
+        "allowed": [
+          "disabled",
+          "modifier",
+          "custom"
+        ],
+        "error": "notAllowed"
+      },
+      "key": "shortcuts.pushToTalkMode",
+      "platform": "windows",
+      "value": {
+        "text": "fn"
+      }
+    },
+    {
+      "expect": {
+        "error": "nullNotAllowed"
+      },
+      "key": "streaming.enabled",
+      "platform": "macos",
+      "value": null
+    },
+    {
+      "expect": {
+        "ok": null
+      },
+      "key": "secrets.localApiToken",
+      "platform": "linux",
+      "value": null
+    }
+  ],
+  "validate": [
+    {
+      "expect": {
+        "ok": {
+          "bool": true
+        }
+      },
+      "key": "general.launchMinimized",
+      "value": {
+        "bool": true
+      }
+    },
+    {
+      "expect": {
+        "error": "wrongType"
+      },
+      "key": "general.launchMinimized",
+      "value": {
+        "text": "true"
+      }
+    },
+    {
+      "expect": {
+        "error": "nullNotAllowed"
+      },
+      "key": "general.launchMinimized",
+      "value": null
+    },
+    {
+      "expect": {
+        "ok": {
+          "int": 60
+        }
+      },
+      "key": "advanced.typingSpeedWPM",
+      "value": {
+        "int": 60
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "int": 60
+        }
+      },
+      "key": "advanced.typingSpeedWPM",
+      "value": {
+        "float": 60.0
+      }
+    },
+    {
+      "expect": {
+        "error": "wrongType"
+      },
+      "key": "advanced.typingSpeedWPM",
+      "value": {
+        "float": 60.5
+      }
+    },
+    {
+      "expect": {
+        "error": "outOfRange",
+        "max": 300.0,
+        "min": 1.0
+      },
+      "key": "advanced.typingSpeedWPM",
+      "value": {
+        "int": 0
+      }
+    },
+    {
+      "expect": {
+        "error": "outOfRange",
+        "max": 300.0,
+        "min": 1.0
+      },
+      "key": "advanced.typingSpeedWPM",
+      "value": {
+        "int": 301
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "int": 300
+        }
+      },
+      "key": "advanced.typingSpeedWPM",
+      "value": {
+        "int": 300
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "int": 0
+        }
+      },
+      "key": "advanced.maxRecordingDuration",
+      "value": {
+        "int": 0
+      }
+    },
+    {
+      "expect": {
+        "error": "outOfRange",
+        "max": null,
+        "min": 0.0
+      },
+      "key": "advanced.maxRecordingDuration",
+      "value": {
+        "int": -1
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "float": 5.0
+        }
+      },
+      "key": "textOutput.clipboardRestoreDelaySeconds",
+      "value": {
+        "int": 5
+      }
+    },
+    {
+      "expect": {
+        "error": "outOfRange",
+        "max": 60.0,
+        "min": 1.0
+      },
+      "key": "textOutput.clipboardRestoreDelaySeconds",
+      "value": {
+        "float": 0.5
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "float": 60.0
+        }
+      },
+      "key": "textOutput.clipboardRestoreDelaySeconds",
+      "value": {
+        "float": 60.0
+      }
+    },
+    {
+      "expect": {
+        "error": "outOfRange",
+        "max": 1.0,
+        "min": 0.0
+      },
+      "key": "sound.soundEffectsVolume",
+      "value": {
+        "float": 1.5
+      }
+    },
+    {
+      "expect": {
+        "error": "outOfRange",
+        "max": 65535.0,
+        "min": 0.0
+      },
+      "key": "localApi.port",
+      "value": {
+        "int": 65536
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "text": "xai"
+        }
+      },
+      "key": "streaming.provider",
+      "value": {
+        "text": "xai"
+      }
+    },
+    {
+      "expect": {
+        "allowed": [
+          "hyperwhisperCloud",
+          "deepgram",
+          "elevenLabs",
+          "openAI",
+          "xai",
+          "geminiTranscribe",
+          "parakeetLocal",
+          "nemotronLocal"
+        ],
+        "error": "notAllowed"
+      },
+      "key": "streaming.provider",
+      "value": {
+        "text": "grok"
+      }
+    },
+    {
+      "expect": {
+        "allowed": [
+          "hyperwhisperCloud",
+          "deepgram",
+          "elevenLabs",
+          "openAI",
+          "xai",
+          "geminiTranscribe",
+          "parakeetLocal",
+          "nemotronLocal"
+        ],
+        "error": "notAllowed"
+      },
+      "key": "streaming.provider",
+      "value": {
+        "text": "XAI"
+      }
+    },
+    {
+      "expect": {
+        "error": "wrongType"
+      },
+      "key": "streaming.provider",
+      "value": {
+        "int": 1
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "text": "duck"
+        }
+      },
+      "key": "sound.mediaWhileRecording",
+      "value": {
+        "text": "duck"
+      }
+    },
+    {
+      "expect": {
+        "allowed": [
+          "off",
+          "muteAudio",
+          "muffleAudio",
+          "duck"
+        ],
+        "error": "notAllowed"
+      },
+      "key": "sound.mediaWhileRecording",
+      "value": {
+        "text": "unchanged"
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "text": "dark"
+        }
+      },
+      "key": "appearance.theme",
+      "value": {
+        "text": "dark"
+      }
+    },
+    {
+      "expect": {
+        "error": "wrongType"
+      },
+      "key": "appearance.theme",
+      "value": {
+        "int": 2
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "text": "auto"
+        }
+      },
+      "key": "streaming.language",
+      "value": {
+        "text": "auto"
+      }
+    },
+    {
+      "expect": {
+        "ok": null
+      },
+      "key": "microphone.selectedDevice",
+      "value": null
+    },
+    {
+      "expect": {
+        "error": "wrongType"
+      },
+      "key": "customEndpoints.endpoints",
+      "value": {
+        "text": "[]"
+      }
+    },
+    {
+      "expect": {
+        "ok": null
+      },
+      "key": "secrets.openaiApiKey",
+      "value": null
+    },
+    {
+      "expect": {
+        "error": "unknownKey"
+      },
+      "key": "no.suchSetting",
+      "value": {
+        "bool": true
+      }
+    },
+    {
+      "expect": {
+        "error": "wrongType"
+      },
+      "key": "advanced.maxRecordingDuration",
+      "value": {
+        "float": 9.223372036854776e+18
+      }
+    },
+    {
+      "expect": {
+        "ok": {
+          "text": "nova-3-custom"
+        }
+      },
+      "key": "streaming.deepgramModel",
+      "value": {
+        "text": "nova-3-custom"
+      }
+    }
+  ]
+}

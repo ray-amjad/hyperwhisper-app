@@ -41,6 +41,16 @@ struct ModelRow: View {
                                 .clipShape(Capsule())
                                 .foregroundColor(.secondary)
                         }
+                        if let note = model.note {
+                            Text(note)
+                                .font(.system(size: 10, weight: .semibold))
+                                .padding(.horizontal, 5)
+                                .padding(.vertical, 1.5)
+                                .background(Color.orange.opacity(0.15))
+                                .clipShape(Capsule())
+                                .foregroundColor(.orange)
+                                .help(model.noteHelp ?? note)
+                        }
                     }
                     Text(model.providerKey.displayName)
                         .font(.system(size: 11))

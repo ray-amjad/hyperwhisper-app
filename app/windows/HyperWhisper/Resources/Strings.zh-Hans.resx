@@ -905,6 +905,18 @@
   <data name="status.model.keyInvalid" xml:space="preserve">
     <value>{0}（密钥无效）</value>
   </data>
+  <data name="model.label.route.hyperwhisperCloud" xml:space="preserve">
+    <value>通过 HyperWhisper Cloud</value>
+  </data>
+  <data name="model.label.route.ownKey" xml:space="preserve">
+    <value>您自己的 {0} 密钥</value>
+  </data>
+  <data name="model.label.route.thisPc" xml:space="preserve">
+    <value>在这台电脑上</value>
+  </data>
+  <data name="model.label.route.thisComputer" xml:space="preserve">
+    <value>在这台电脑上</value>
+  </data>
   <data name="status.model.loadFailed" xml:space="preserve">
     <value>加载失败</value>
   </data>

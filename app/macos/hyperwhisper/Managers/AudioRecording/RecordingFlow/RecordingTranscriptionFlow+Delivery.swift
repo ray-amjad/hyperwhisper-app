@@ -175,6 +175,8 @@ extension RecordingTranscriptionFlow {
         completesFailedRowByRetry: Bool = false,
         persistence: PersistenceController = .shared
     ) async -> Bool {
+        // The label the pipeline took when it selected the provider, not the
+        // live mode (edited mid-request it would relabel the row); option A.
         await persistence.updateTranscriptWithTranscriptionInBackground(
             transcriptID: transcriptID,
             transcribedText: transcriptionResult.rawText,
@@ -182,7 +184,8 @@ extension RecordingTranscriptionFlow {
             transcriptionProvider: transcriptionResult.provider,
             postProcessingProvider: transcriptionResult.postProcessingProvider,
             wordTimestampsJSON: transcriptionResult.timestamps?.wordTimestampsJSON(),
-            completesFailedRowByRetry: completesFailedRowByRetry
+            completesFailedRowByRetry: completesFailedRowByRetry,
+            modeLabel: transcriptionResult.modeLabel
         )
     }
 

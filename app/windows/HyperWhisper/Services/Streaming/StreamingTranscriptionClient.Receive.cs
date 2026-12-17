@@ -36,7 +36,7 @@ public sealed partial class StreamingTranscriptionClient
                 or StreamingProviderEvent.FinalTranscript
                 or StreamingProviderEvent.FinalTranscriptAndSessionComplete)
             {
-                _reconnectsWithoutTranscript = 0;
+                _reconnect.OnTranscript();
             }
 
             HandleProviderEvent(providerEvent);

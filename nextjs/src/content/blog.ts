@@ -20,8 +20,12 @@ import { freeSpeechToTextApp } from "@/src/content/code-posts/free-speech-to-tex
 import { freeSpeechToTextSoftware } from "@/src/content/code-posts/free-speech-to-text-software";
 import { hipaaCompliantTranscription } from "@/src/content/code-posts/hipaa-compliant-transcription";
 import { howToTranscribeAudioToText } from "@/src/content/code-posts/how-to-transcribe-audio-to-text";
+import { speakerDiarization } from "@/src/content/code-posts/speaker-diarization";
+import { speakerIdentification } from "@/src/content/code-posts/speaker-identification";
+import { speechToTextAccuracy } from "@/src/content/code-posts/speech-to-text-accuracy";
 import { speechToTextInSpanish } from "@/src/content/code-posts/speech-to-text-in-spanish";
 import { voicemailToText } from "@/src/content/code-posts/voicemail-to-text";
+import { whisperTextToSpeech } from "@/src/content/code-posts/whisper-text-to-speech";
 import { hyperwhisperVsHandyVsFluidvoice } from "@/src/content/code-posts/hyperwhisper-vs-handy-vs-fluidvoice";
 import { hyperwhisperVsSpokenly } from "@/src/content/code-posts/hyperwhisper-vs-spokenly";
 import { hyperwhisperVsSuperwhisper } from "@/src/content/code-posts/hyperwhisper-vs-superwhisper";
@@ -177,8 +181,12 @@ const CODE_POSTS: BlogPost[] = [
   freeSpeechToTextSoftware,
   hipaaCompliantTranscription,
   howToTranscribeAudioToText,
+  speakerDiarization,
+  speakerIdentification,
+  speechToTextAccuracy,
   speechToTextInSpanish,
   voicemailToText,
+  whisperTextToSpeech,
   hyperwhisperVsSpokenly,
   hyperwhisperVsHandyVsFluidvoice,
   hyperwhisperVsSuperwhisper,

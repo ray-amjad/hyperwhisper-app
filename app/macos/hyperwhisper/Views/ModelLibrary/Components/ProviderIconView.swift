@@ -123,6 +123,7 @@ struct ProviderIconView: View {
         static let mistral    = Color(red: 0.980, green: 0.314, blue: 0.059) // #FA500F
         static let soniox     = Color(red: 0.165, green: 0.427, blue: 0.957) // #2A6DF4
         static let cerebras   = Color(red: 0.945, green: 0.353, blue: 0.153) // #F15A27
+        static let cohereChip = Color(red: 0.949, green: 0.953, blue: 0.961) // #F2F3F5
     }
 
     private var tileColor: Color {
@@ -166,6 +167,10 @@ struct ProviderIconView: View {
             return .purple
         case .nemotron:
             return .teal
+        case .cohere:
+            // A light chip, as on Windows and Linux, so the mark's dark-green
+            // shape stays legible.
+            return Brand.cohereChip
         }
     }
 }

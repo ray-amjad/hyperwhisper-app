@@ -817,6 +817,18 @@ Tätä toimintoa ei voi perua.</value>
   <data name="status.model.keyInvalid" xml:space="preserve">
     <value>{0} (Virheellinen avain)</value>
   </data>
+  <data name="model.label.route.hyperwhisperCloud" xml:space="preserve">
+    <value>HyperWhisper Cloudin kautta</value>
+  </data>
+  <data name="model.label.route.ownKey" xml:space="preserve">
+    <value>oma {0}-avaimesi</value>
+  </data>
+  <data name="model.label.route.thisPc" xml:space="preserve">
+    <value>tällä tietokoneella</value>
+  </data>
+  <data name="model.label.route.thisComputer" xml:space="preserve">
+    <value>tällä tietokoneella</value>
+  </data>
   <data name="status.model.loadFailed" xml:space="preserve">
     <value>Load failed</value>
   </data>

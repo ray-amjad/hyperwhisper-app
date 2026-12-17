@@ -879,6 +879,9 @@
 "modes.badge.recommended" = "موصى به";
 "modes.source.label" = "المصدر";
 "modes.source.onDevice" = "على الجهاز";
+"model.label.route.hyperwhisperCloud" = "عبر HyperWhisper Cloud";
+"model.label.route.ownKey" = "مفتاح %@ الخاص بك";
+"model.label.route.thisMac" = "على جهاز Mac هذا";
 "modes.source.hyperwhisperCloud" = "سحابة HyperWhisper";
 "modes.source.yourProvider" = "مفتاح API";
 "modes.field.engine" = "المحرك";

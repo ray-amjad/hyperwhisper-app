@@ -61,6 +61,9 @@
          stop sequence are asserted against it directly rather than inferred from
          a socket transcript. -->
     <InternalsVisibleTo Include="HyperWhisper.SharedCore.Tests" />
+    <!-- The redaction vectors' credential and data-key sections call the generated
+         functions directly (no production .NET caller needs a wrapper for them). -->
+    <InternalsVisibleTo Include="HyperWhisper.Telemetry.Tests" />
     <!-- The parakeet daemon's bounded word-agreement engine is the core's
          `HwBoundedAgreementSession` now (issue #286), and that object and its
          `HwStreamUpdate` / `HwStreamException` are `internal`. The adapter that

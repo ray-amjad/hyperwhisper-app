@@ -817,6 +817,18 @@
   <data name="status.model.keyInvalid" xml:space="preserve">
     <value>{0} (Μη έγκυρο κλειδί)</value>
   </data>
+  <data name="model.label.route.hyperwhisperCloud" xml:space="preserve">
+    <value>μέσω HyperWhisper Cloud</value>
+  </data>
+  <data name="model.label.route.ownKey" xml:space="preserve">
+    <value>το κλειδί σου για {0}</value>
+  </data>
+  <data name="model.label.route.thisPc" xml:space="preserve">
+    <value>σε αυτόν τον υπολογιστή</value>
+  </data>
+  <data name="model.label.route.thisComputer" xml:space="preserve">
+    <value>σε αυτόν τον υπολογιστή</value>
+  </data>
   <data name="status.model.loadFailed" xml:space="preserve">
     <value>Load failed</value>
   </data>

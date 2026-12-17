@@ -1,0 +1,2038 @@
+{
+  "cases": [
+    {
+      "decision": "agreed",
+      "jitterUnit": 0.0,
+      "name": "a 2xx is accepted on the first attempt",
+      "steps": [
+        {
+          "expected": {
+            "action": {
+              "kind": "accept"
+            },
+            "state": {
+              "attempt": 1,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 0,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 200
+          }
+        }
+      ],
+      "was": ""
+    },
+    {
+      "decision": "agreed",
+      "jitterUnit": 0.0,
+      "name": "a 204 is accepted too",
+      "steps": [
+        {
+          "expected": {
+            "action": {
+              "kind": "accept"
+            },
+            "state": {
+              "attempt": 1,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 0,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 204
+          }
+        }
+      ],
+      "was": ""
+    },
+    {
+      "decision": "agreed",
+      "jitterUnit": 0.0,
+      "name": "401 gives up at once on the policy",
+      "steps": [
+        {
+          "expected": {
+            "action": {
+              "failure": {
+                "kind": "http",
+                "retryAfterSecs": null,
+                "status": 401
+              },
+              "kind": "giveUp",
+              "reason": "policy"
+            },
+            "state": {
+              "attempt": 1,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 0,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 401
+          }
+        }
+      ],
+      "was": ""
+    },
+    {
+      "decision": "agreed",
+      "jitterUnit": 0.0,
+      "name": "413 gives up at once on the policy",
+      "steps": [
+        {
+          "expected": {
+            "action": {
+              "failure": {
+                "kind": "http",
+                "retryAfterSecs": null,
+                "status": 413
+              },
+              "kind": "giveUp",
+              "reason": "policy"
+            },
+            "state": {
+              "attempt": 1,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 0,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 413
+          }
+        }
+      ],
+      "was": ""
+    },
+    {
+      "decision": "agreed",
+      "jitterUnit": 0.0,
+      "name": "a 500 then a 200 retries once after 1s",
+      "steps": [
+        {
+          "expected": {
+            "action": {
+              "delayMs": 1000,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 1,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 1000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 500
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "kind": "accept"
+            },
+            "state": {
+              "attempt": 2,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 1000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 200
+          }
+        }
+      ],
+      "was": ""
+    },
+    {
+      "decision": "agreed",
+      "jitterUnit": 0.0,
+      "name": "five 503s stop on the 30s backoff budget at attempt 5",
+      "steps": [
+        {
+          "expected": {
+            "action": {
+              "delayMs": 1000,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 1,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 1000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 503
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "delayMs": 2000,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 2,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 3000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 503
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "delayMs": 4000,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 3,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 7000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 503
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "delayMs": 8000,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 4,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 15000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 503
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "failure": {
+                "kind": "http",
+                "retryAfterSecs": null,
+                "status": 503
+              },
+              "kind": "giveUp",
+              "reason": "budget"
+            },
+            "state": {
+              "attempt": 5,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 15000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 503
+          }
+        }
+      ],
+      "was": ""
+    },
+    {
+      "decision": "agreed",
+      "jitterUnit": 0.0,
+      "name": "Retry-After is honoured",
+      "steps": [
+        {
+          "expected": {
+            "action": {
+              "delayMs": 3000,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 1,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 3000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": 3,
+            "status": 429
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "kind": "accept"
+            },
+            "state": {
+              "attempt": 2,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 3000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 200
+          }
+        }
+      ],
+      "was": ""
+    },
+    {
+      "decision": "agreed",
+      "jitterUnit": 0.0,
+      "name": "Retry-After is clamped to 10s per sleep, and the budget still ends the sequence",
+      "steps": [
+        {
+          "expected": {
+            "action": {
+              "delayMs": 10000,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 1,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 10000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": 60,
+            "status": 429
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "delayMs": 10000,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 2,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 20000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": 60,
+            "status": 429
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "delayMs": 10000,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 3,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 30000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": 60,
+            "status": 429
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "failure": {
+                "kind": "http",
+                "retryAfterSecs": 60,
+                "status": 429
+              },
+              "kind": "giveUp",
+              "reason": "budget"
+            },
+            "state": {
+              "attempt": 4,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 30000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": 60,
+            "status": 429
+          }
+        }
+      ],
+      "was": ""
+    },
+    {
+      "decision": "agreed",
+      "jitterUnit": 0.0,
+      "name": "a negative Retry-After is treated as 0",
+      "steps": [
+        {
+          "expected": {
+            "action": {
+              "delayMs": 0,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 1,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 0,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": -1,
+            "status": 429
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "kind": "accept"
+            },
+            "state": {
+              "attempt": 2,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 0,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 200
+          }
+        }
+      ],
+      "was": ""
+    },
+    {
+      "decision": "agreed",
+      "jitterUnit": 0.0,
+      "name": "a 429 whose body says quota gives up on the policy",
+      "steps": [
+        {
+          "expected": {
+            "action": {
+              "failure": {
+                "kind": "http",
+                "retryAfterSecs": null,
+                "status": 429
+              },
+              "kind": "giveUp",
+              "reason": "policy"
+            },
+            "state": {
+              "attempt": 1,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 0,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "{\"error\":{\"code\":\"insufficient_quota\",\"message\":\"You exceeded your current quota\"}}",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 429
+          }
+        }
+      ],
+      "was": ""
+    },
+    {
+      "decision": "agreed",
+      "jitterUnit": 0.0,
+      "name": "a 5xx then a terminal 400 gives up on the 400",
+      "steps": [
+        {
+          "expected": {
+            "action": {
+              "delayMs": 1000,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 1,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 1000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 502
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "failure": {
+                "kind": "http",
+                "retryAfterSecs": null,
+                "status": 400
+              },
+              "kind": "giveUp",
+              "reason": "policy"
+            },
+            "state": {
+              "attempt": 2,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 1000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "{\"error\":\"bad\"}",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 400
+          }
+        }
+      ],
+      "was": ""
+    },
+    {
+      "decision": "agreed",
+      "jitterUnit": 0.0,
+      "name": "an unbounded policy runs to the 8-attempt ceiling",
+      "policy": {
+        "budgetMs": 0,
+        "maxConnectionFailures": 0,
+        "maxTimeoutFailures": 0
+      },
+      "steps": [
+        {
+          "expected": {
+            "action": {
+              "delayMs": 1000,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 1,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 1000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 503
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "delayMs": 2000,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 2,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 3000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 503
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "delayMs": 4000,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 3,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 7000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 503
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "delayMs": 8000,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 4,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 15000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 503
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "delayMs": 16000,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 5,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 31000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 503
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "delayMs": 32000,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 6,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 63000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 503
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "delayMs": 64000,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 7,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 127000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 503
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "failure": {
+                "kind": "http",
+                "retryAfterSecs": null,
+                "status": 503
+              },
+              "kind": "giveUp",
+              "reason": "policy"
+            },
+            "state": {
+              "attempt": 8,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 127000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 503
+          }
+        }
+      ],
+      "was": "budgetMs 0 = the pre-#379 behaviour on every app"
+    },
+    {
+      "decision": "windows",
+      "jitterUnit": 0.0,
+      "name": "four connection failures hit the connection cap; the recovery hook runs once",
+      "steps": [
+        {
+          "expected": {
+            "action": {
+              "delayMs": 1000,
+              "kind": "retry",
+              "runRecoveryHook": true
+            },
+            "state": {
+              "attempt": 1,
+              "connectionFailures": 1,
+              "recoveryRequested": true,
+              "sleptMs": 1000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "kind": "connection"
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "delayMs": 2000,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 2,
+              "connectionFailures": 2,
+              "recoveryRequested": true,
+              "sleptMs": 3000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "kind": "connection"
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "delayMs": 4000,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 3,
+              "connectionFailures": 3,
+              "recoveryRequested": true,
+              "sleptMs": 7000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "kind": "connection"
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "failure": {
+                "failures": 4,
+                "kind": "network",
+                "timedOut": false
+              },
+              "kind": "giveUp",
+              "reason": "connectionCap"
+            },
+            "state": {
+              "attempt": 4,
+              "connectionFailures": 4,
+              "recoveryRequested": true,
+              "sleptMs": 7000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "kind": "connection"
+          }
+        }
+      ],
+      "was": "macOS had no cap and gave up on the budget at the 5th failure; shared-dotnet capped at 4 with no hook"
+    },
+    {
+      "decision": "windows",
+      "jitterUnit": 0.0,
+      "name": "two timeouts hit the timeout cap",
+      "steps": [
+        {
+          "expected": {
+            "action": {
+              "delayMs": 1000,
+              "kind": "retry",
+              "runRecoveryHook": true
+            },
+            "state": {
+              "attempt": 1,
+              "connectionFailures": 0,
+              "recoveryRequested": true,
+              "sleptMs": 1000,
+              "timeoutFailures": 1
+            }
+          },
+          "outcome": {
+            "kind": "timeout"
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "failure": {
+                "failures": 2,
+                "kind": "network",
+                "timedOut": true
+              },
+              "kind": "giveUp",
+              "reason": "timeoutCap"
+            },
+            "state": {
+              "attempt": 2,
+              "connectionFailures": 0,
+              "recoveryRequested": true,
+              "sleptMs": 1000,
+              "timeoutFailures": 2
+            }
+          },
+          "outcome": {
+            "kind": "timeout"
+          }
+        }
+      ],
+      "was": "macOS treated a timeout as any transport error (budget only); shared-dotnet let the timeout escape as Cancelled"
+    },
+    {
+      "decision": "agreed",
+      "jitterUnit": 0.0,
+      "name": "a connection failure then a 503 then a 200: the hook runs only on the transport retry",
+      "steps": [
+        {
+          "expected": {
+            "action": {
+              "delayMs": 1000,
+              "kind": "retry",
+              "runRecoveryHook": true
+            },
+            "state": {
+              "attempt": 1,
+              "connectionFailures": 1,
+              "recoveryRequested": true,
+              "sleptMs": 1000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "kind": "connection"
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "delayMs": 2000,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 2,
+              "connectionFailures": 1,
+              "recoveryRequested": true,
+              "sleptMs": 3000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 503
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "kind": "accept"
+            },
+            "state": {
+              "attempt": 3,
+              "connectionFailures": 1,
+              "recoveryRequested": true,
+              "sleptMs": 3000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 200
+          }
+        }
+      ],
+      "was": ""
+    },
+    {
+      "decision": "windows",
+      "jitterUnit": 0.0,
+      "name": "a timeout then connection failures count separately",
+      "steps": [
+        {
+          "expected": {
+            "action": {
+              "delayMs": 1000,
+              "kind": "retry",
+              "runRecoveryHook": true
+            },
+            "state": {
+              "attempt": 1,
+              "connectionFailures": 0,
+              "recoveryRequested": true,
+              "sleptMs": 1000,
+              "timeoutFailures": 1
+            }
+          },
+          "outcome": {
+            "kind": "timeout"
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "delayMs": 2000,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 2,
+              "connectionFailures": 1,
+              "recoveryRequested": true,
+              "sleptMs": 3000,
+              "timeoutFailures": 1
+            }
+          },
+          "outcome": {
+            "kind": "connection"
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "delayMs": 4000,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 3,
+              "connectionFailures": 2,
+              "recoveryRequested": true,
+              "sleptMs": 7000,
+              "timeoutFailures": 1
+            }
+          },
+          "outcome": {
+            "kind": "connection"
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "kind": "accept"
+            },
+            "state": {
+              "attempt": 4,
+              "connectionFailures": 2,
+              "recoveryRequested": true,
+              "sleptMs": 7000,
+              "timeoutFailures": 1
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 200
+          }
+        }
+      ],
+      "was": ""
+    },
+    {
+      "decision": "macos",
+      "jitterUnit": 0.0,
+      "name": "an unreadable audio file gives up at once",
+      "steps": [
+        {
+          "expected": {
+            "action": {
+              "failure": {
+                "kind": "audioFileUnreadable"
+              },
+              "kind": "giveUp",
+              "reason": "localFile"
+            },
+            "state": {
+              "attempt": 1,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 0,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "kind": "localFile"
+          }
+        }
+      ],
+      "was": "macOS fast-failed as audioFileNotFound; the .NET heads never retried it because the IOException escaped the loop"
+    },
+    {
+      "decision": "agreed",
+      "jitterUnit": 1.0,
+      "name": "full jitter scales each sleep by 1.3",
+      "steps": [
+        {
+          "expected": {
+            "action": {
+              "delayMs": 1300,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 1,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 1300,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 503
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "delayMs": 2600,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 2,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 3900,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 503
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "delayMs": 5200,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 3,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 9100,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 503
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "delayMs": 10400,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 4,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 19500,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 503
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "failure": {
+                "kind": "http",
+                "retryAfterSecs": null,
+                "status": 503
+              },
+              "kind": "giveUp",
+              "reason": "budget"
+            },
+            "state": {
+              "attempt": 5,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 19500,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 503
+          }
+        }
+      ],
+      "was": "shared-dotnet slept without jitter (it passes 0.0 and still does)"
+    },
+    {
+      "decision": "agreed",
+      "jitterUnit": 1.0,
+      "name": "jitter is capped at what is left of the budget",
+      "policy": {
+        "budgetMs": 31000,
+        "maxConnectionFailures": 4,
+        "maxTimeoutFailures": 2
+      },
+      "steps": [
+        {
+          "expected": {
+            "action": {
+              "delayMs": 6500,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 1,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 6500,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": 5,
+            "status": 429
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "delayMs": 6500,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 2,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 13000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": 5,
+            "status": 429
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "delayMs": 6500,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 3,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 19500,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": 5,
+            "status": 429
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "delayMs": 6500,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 4,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 26000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": 5,
+            "status": 429
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "delayMs": 5000,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 5,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 31000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": 5,
+            "status": 429
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "failure": {
+                "kind": "http",
+                "retryAfterSecs": 5,
+                "status": 429
+              },
+              "kind": "giveUp",
+              "reason": "budget"
+            },
+            "state": {
+              "attempt": 6,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 31000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": 5,
+            "status": 429
+          }
+        }
+      ],
+      "was": ""
+    },
+    {
+      "decision": "agreed",
+      "jitterUnit": 0.0,
+      "name": "a connection failure after four 503s gives up on the budget, not a cap",
+      "steps": [
+        {
+          "expected": {
+            "action": {
+              "delayMs": 1000,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 1,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 1000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 503
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "delayMs": 2000,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 2,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 3000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 503
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "delayMs": 4000,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 3,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 7000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 503
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "delayMs": 8000,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 4,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 15000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 503
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "failure": {
+                "failures": 1,
+                "kind": "network",
+                "timedOut": false
+              },
+              "kind": "giveUp",
+              "reason": "budget"
+            },
+            "state": {
+              "attempt": 5,
+              "connectionFailures": 1,
+              "recoveryRequested": false,
+              "sleptMs": 15000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "kind": "connection"
+          }
+        }
+      ],
+      "was": ""
+    },
+    {
+      "decision": "agreed",
+      "jitterUnit": 0.0,
+      "name": "a connection failure on the 8th attempt gives up on the attempt ceiling",
+      "policy": {
+        "budgetMs": 0,
+        "maxConnectionFailures": 0,
+        "maxTimeoutFailures": 0
+      },
+      "steps": [
+        {
+          "expected": {
+            "action": {
+              "delayMs": 1000,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 1,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 1000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 503
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "delayMs": 2000,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 2,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 3000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 503
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "delayMs": 4000,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 3,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 7000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 503
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "delayMs": 8000,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 4,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 15000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 503
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "delayMs": 16000,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 5,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 31000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 503
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "delayMs": 32000,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 6,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 63000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 503
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "delayMs": 64000,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 7,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 127000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 503
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "failure": {
+                "failures": 1,
+                "kind": "network",
+                "timedOut": false
+              },
+              "kind": "giveUp",
+              "reason": "policy"
+            },
+            "state": {
+              "attempt": 8,
+              "connectionFailures": 1,
+              "recoveryRequested": false,
+              "sleptMs": 127000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "kind": "connection"
+          }
+        }
+      ],
+      "was": "budgetMs 0 and no caps: only the ceiling can end it"
+    },
+    {
+      "decision": "macos",
+      "jitterUnit": 0.0,
+      "name": "connection failures under a no-cap policy run to the budget",
+      "policy": {
+        "budgetMs": 30000,
+        "maxConnectionFailures": 0,
+        "maxTimeoutFailures": 0
+      },
+      "steps": [
+        {
+          "expected": {
+            "action": {
+              "delayMs": 1000,
+              "kind": "retry",
+              "runRecoveryHook": true
+            },
+            "state": {
+              "attempt": 1,
+              "connectionFailures": 1,
+              "recoveryRequested": true,
+              "sleptMs": 1000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "kind": "connection"
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "delayMs": 2000,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 2,
+              "connectionFailures": 2,
+              "recoveryRequested": true,
+              "sleptMs": 3000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "kind": "connection"
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "delayMs": 4000,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 3,
+              "connectionFailures": 3,
+              "recoveryRequested": true,
+              "sleptMs": 7000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "kind": "connection"
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "delayMs": 8000,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 4,
+              "connectionFailures": 4,
+              "recoveryRequested": true,
+              "sleptMs": 15000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "kind": "connection"
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "failure": {
+                "failures": 5,
+                "kind": "network",
+                "timedOut": false
+              },
+              "kind": "giveUp",
+              "reason": "budget"
+            },
+            "state": {
+              "attempt": 5,
+              "connectionFailures": 5,
+              "recoveryRequested": true,
+              "sleptMs": 15000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "kind": "connection"
+          }
+        }
+      ],
+      "was": "macOS before piece 11: no transport cap, the budget ended it at the 5th failure"
+    },
+    {
+      "decision": "windows",
+      "jitterUnit": 0.0,
+      "name": "timeouts after 5xx sleeps still hit the timeout cap",
+      "steps": [
+        {
+          "expected": {
+            "action": {
+              "delayMs": 1000,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 1,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 1000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 503
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "delayMs": 2000,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 2,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 3000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 503
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "delayMs": 4000,
+              "kind": "retry",
+              "runRecoveryHook": true
+            },
+            "state": {
+              "attempt": 3,
+              "connectionFailures": 0,
+              "recoveryRequested": true,
+              "sleptMs": 7000,
+              "timeoutFailures": 1
+            }
+          },
+          "outcome": {
+            "kind": "timeout"
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "failure": {
+                "failures": 2,
+                "kind": "network",
+                "timedOut": true
+              },
+              "kind": "giveUp",
+              "reason": "timeoutCap"
+            },
+            "state": {
+              "attempt": 4,
+              "connectionFailures": 0,
+              "recoveryRequested": true,
+              "sleptMs": 7000,
+              "timeoutFailures": 2
+            }
+          },
+          "outcome": {
+            "kind": "timeout"
+          }
+        }
+      ],
+      "was": ""
+    },
+    {
+      "decision": "macos",
+      "jitterUnit": 0.0,
+      "name": "an unreadable audio file after retries gives up at once",
+      "steps": [
+        {
+          "expected": {
+            "action": {
+              "delayMs": 1000,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 1,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 1000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 503
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "delayMs": 2000,
+              "kind": "retry",
+              "runRecoveryHook": true
+            },
+            "state": {
+              "attempt": 2,
+              "connectionFailures": 1,
+              "recoveryRequested": true,
+              "sleptMs": 3000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "kind": "connection"
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "failure": {
+                "kind": "audioFileUnreadable"
+              },
+              "kind": "giveUp",
+              "reason": "localFile"
+            },
+            "state": {
+              "attempt": 3,
+              "connectionFailures": 1,
+              "recoveryRequested": true,
+              "sleptMs": 3000,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "kind": "localFile"
+          }
+        }
+      ],
+      "was": ""
+    },
+    {
+      "decision": "agreed",
+      "jitterUnit": 0.5,
+      "name": "mid-range jitter scales each sleep by 1.15",
+      "steps": [
+        {
+          "expected": {
+            "action": {
+              "delayMs": 1150,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 1,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 1150,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 503
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "delayMs": 2300,
+              "kind": "retry",
+              "runRecoveryHook": false
+            },
+            "state": {
+              "attempt": 2,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 3450,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 503
+          }
+        },
+        {
+          "expected": {
+            "action": {
+              "kind": "accept"
+            },
+            "state": {
+              "attempt": 3,
+              "connectionFailures": 0,
+              "recoveryRequested": false,
+              "sleptMs": 3450,
+              "timeoutFailures": 0
+            }
+          },
+          "outcome": {
+            "body": "",
+            "kind": "response",
+            "retryAfterSecs": null,
+            "status": 200
+          }
+        }
+      ],
+      "was": "shared-dotnet passes 0.0"
+    }
+  ],
+  "defaultPolicy": {
+    "budgetMs": 30000,
+    "maxConnectionFailures": 4,
+    "maxTimeoutFailures": 2
+  },
+  "description": "Golden vectors for the cloud transcription attempt driver (hw_net::attempt, Rust-unification piece 11). Each case replays a sequence of attempt outcomes from the initial state; every step pins the action and the state the core returns. `policy` absent = cloud_attempt_default_policy(). Regenerate the `expected` blocks with `cargo test -p hw-core --test cloud_attempt_vectors -- --ignored regenerate`. `decision` names which native copy the unified rule came from: agreed / macos / windows / dotnet / neither / new; `was` says what the others did."
+}

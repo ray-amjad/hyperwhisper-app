@@ -817,6 +817,18 @@ Questa azione non può essere annullata.</value>
   <data name="status.model.keyInvalid" xml:space="preserve">
     <value>{0} (chiave non valida)</value>
   </data>
+  <data name="model.label.route.hyperwhisperCloud" xml:space="preserve">
+    <value>tramite HyperWhisper Cloud</value>
+  </data>
+  <data name="model.label.route.ownKey" xml:space="preserve">
+    <value>la tua chiave {0}</value>
+  </data>
+  <data name="model.label.route.thisPc" xml:space="preserve">
+    <value>su questo PC</value>
+  </data>
+  <data name="model.label.route.thisComputer" xml:space="preserve">
+    <value>su questo computer</value>
+  </data>
   <data name="status.model.loadFailed" xml:space="preserve">
     <value>Caricamento non riuscito</value>
   </data>

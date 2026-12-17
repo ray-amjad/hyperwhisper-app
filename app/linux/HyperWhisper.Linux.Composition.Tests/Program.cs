@@ -108,6 +108,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("OCR survives unavailable context", OcrSurvivesUnavailableContext),
     ("context survives OCR failure", ContextSurvivesOcrFailure),
     ("live post-processing failure persists raw transcript", LivePostProcessingFailurePersistsRaw),
+    ("a live History row names the streaming model the session started with (#3198)", LiveRowNamesTheStreamingModel),
     ("live output processing matches batch semantics", LiveOutputProcessingMatchesBatch),
     ("live auto-paste off copies and persists", LiveAutoPasteOffCopiesAndPersists),
     ("live delivered final is not injected twice", LiveDeliveredFinalIsNotDuplicated),
@@ -137,6 +138,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("the storage maintenance loop starts once and survives a failed tick", StorageMaintenanceLoopStartsOnce),
     ("a later window Opened retries only what has not yet succeeded", WindowStartupGateRetriesOnlyWhatFailed),
     ("shortcut recorder rules judge the key, not the role", ShortcutRecorderRulesJudgeTheKey),
+    ("shortcut recorder rules replay the shared vectors", ShortcutRecorderRulesReplayTheSharedVectors),
     ("shortcut recorder verdicts all carry a catalogued message", ShortcutRecorderVerdictsCarryMessages),
     ("diagnostic capabilities fail closed from platform evidence", DiagnosticCapabilitiesFailClosed),
     ("lifecycle diagnostics expose only fixed fields", LifecycleDiagnosticsAreContentFree),
@@ -985,6 +987,37 @@ static Task ShortcutRecorderVerdictsCarryMessages()
     return Task.CompletedTask;
 }
 
+static Task ShortcutRecorderRulesReplayTheSharedVectors()
+{
+    // shared-conformance/shortcut-rules-vectors.json: the core's verdicts, which Evaluate now asks
+    // for. Rust, macOS, shared-dotnet and the Windows smoke tests replay the same file.
+    var directory = new DirectoryInfo(AppContext.BaseDirectory);
+    while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "shared-conformance", "shortcut-rules-vectors.json")))
+        directory = directory.Parent;
+    Assert(directory is not null, "shared-conformance/shortcut-rules-vectors.json was not found above the test output");
+    using var document = System.Text.Json.JsonDocument.Parse(
+        File.ReadAllBytes(Path.Combine(directory!.FullName, "shared-conformance", "shortcut-rules-vectors.json")));
+    var rows = 0;
+    foreach (var row in document.RootElement.GetProperty("verdicts").EnumerateArray())
+    {
+        var count = row.GetProperty("modifierCount").GetInt32();
+        var key = row.GetProperty("key").GetString()!;
+        var expected = row.GetProperty("verdict").GetString() switch
+        {
+            "accept" => ShortcutRecorderVerdict.Accept,
+            "ignore" => ShortcutRecorderVerdict.Ignore,
+            "singleModifier" => ShortcutRecorderVerdict.SingleModifier,
+            "typingKey" => ShortcutRecorderVerdict.TypingKey,
+            var other => throw new InvalidOperationException($"unknown verdict {other}"),
+        };
+        var actual = LinuxShortcutRecorderRules.Evaluate(count, key);
+        Assert(actual == expected, $"Evaluate({count}, \"{key}\") gave {actual}, the vectors say {expected}");
+        rows++;
+    }
+    Assert(rows >= 15, $"only {rows} verdict rows were replayed");
+    return Task.CompletedTask;
+}
+
 static Task ModeCyclingIsDeterministic()
 {
     var alpha = new Mode { Id = Guid.Parse("00000000-0000-0000-0000-000000000003"), Name = "Alpha", SortOrder = 1 };
@@ -1281,6 +1314,30 @@ static async Task ContextSurvivesOcrFailure()
     var outcome = await new LinuxContextCaptureCoordinator(provider, ocr).CaptureAsync(true);
     Assert(outcome.Snapshot?.ProcessName == "editor", "context was lost after OCR failure");
     Assert(outcome.OcrFailure?.Code == "ocr.denied", "OCR failure was lost");
+}
+
+static async Task LiveRowNamesTheStreamingModel()
+{
+    // HyperWhisper Cloud live on its default tier: the relay serves Deepgram's live model.
+    var cloudLabel = LinuxLiveTranscriptionFinalizer.ModelLabelFor(
+        new LiveTranscriptionConfig(LiveTranscriptionProvider.HyperWhisperCloud, CloudTier: "deepgramNova3"));
+    var transcript = new Transcript { Status = TranscriptStatus.Processing, Text = "processing" };
+    var history = new FakeHistory(transcript);
+    // The mode is on-device; the row must still name the streaming model, not the mode's.
+    var mode = new Mode { Name = "Local", ProviderType = "local", LocalEngine = "parakeet", LocalParakeetModel = "parakeet-v3" };
+    var result = await LinuxLiveTranscriptionFinalizer.FinalizeAndPersistAsync(
+        "live words", transcript, mode, null, new ThrowingPostProcessor(),
+        new FakeTextInjection(), history, new TranscriptionWorkflowRequest(), modelLabel: cloudLabel);
+    Assert(result.Result.IsSuccess, "live finalization failed");
+    Assert(history.Updated?.TranscriptionRoute == "hyperwhisperCloud" && history.Updated.TranscriptionVendor == "deepgram"
+        && history.Updated.TranscriptionModelId == "nova-3-general",
+        $"the live row saved {history.Updated?.TranscriptionRoute} / {history.Updated?.TranscriptionVendor} / {history.Updated?.TranscriptionModelId}");
+
+    // On-device Parakeet live names the Linux catalog's model.
+    var local = LinuxLiveTranscriptionFinalizer.ModelLabelFor(
+        new LiveTranscriptionConfig(LiveTranscriptionProvider.ParakeetLocal, Model: "parakeet-v2"));
+    Assert(local is { Route: HyperWhisper.PortableApplication.TranscriptionRoute.OnDevice, VendorName: "NVIDIA", ModelId: "parakeet-v2" }
+        && local.ModelName != "parakeet-v2", $"parakeet live label read {local?.Route} / {local?.VendorName} / {local?.ModelName}");
 }
 
 static async Task LivePostProcessingFailurePersistsRaw()

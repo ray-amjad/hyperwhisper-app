@@ -8,6 +8,7 @@ using HyperWhisper.Localization;
 using HyperWhisper.Models;
 using HyperWhisper.Services;
 using HyperWhisper.Utilities;
+using HyperWhisper.Views.Controls;
 using HyperWhisper.Views.Windows;
 
 namespace HyperWhisper.Views.Pages;
@@ -137,31 +138,18 @@ public partial class ModesPage : Page
             return;
 
         // Find child elements using the visual tree
-        var cloudText = FindChildByName<TextBlock>(border, "CloudProviderText");
+        var cloudLabel = FindChildByName<TranscriptionLabelView>(border, "CloudModelLabel");
+        var localLabel = FindChildByName<TranscriptionLabelView>(border, "LocalModelLabel");
         var localIcon = FindChildByName<TextBlock>(border, "LocalModelIcon");
         var localText = FindChildByName<TextBlock>(border, "LocalModelText");
 
         if (mode.ProviderType == "cloud")
         {
-            if (cloudText != null)
-            {
-                var provider = CloudTranscriptionProviderExtensions.FromModeCloudProvider(mode.CloudProvider);
-                var providerName = provider == CloudTranscriptionProvider.HyperWhisperCloud
-                    ? "HyperWhisper"
-                    : provider.GetDisplayName();
-
-                if (provider == CloudTranscriptionProvider.HyperWhisperCloud)
-                {
-                    cloudText.Text = providerName;
-                }
-                else
-                {
-                    var model = CloudTranscriptionModels.GetById(mode.CloudTranscriptionModel, provider);
-                    cloudText.Text = model != null
-                        ? $"{providerName} · {model.DisplayName}"
-                        : providerName;
-                }
-            }
+            // Option A: the model's maker's logo, a route badge (cloud = HyperWhisper Cloud,
+            // key = own key) and the model's name. HyperWhisper Cloud used to draw just
+            // "HyperWhisper", so nothing said which model it ran.
+            if (cloudLabel != null)
+                cloudLabel.Label = WindowsTranscriptionLabels.ForMode(mode);
         }
         else
         {
@@ -169,27 +157,29 @@ public partial class ModesPage : Page
             // Check for ARM64 - local transcription not available
             if (!PlatformHelper.SupportsLocalTranscription)
             {
+                if (localLabel != null)
+                    localLabel.Label = null;
                 if (localIcon != null)
                 {
+                    localIcon.Visibility = Visibility.Visible;
                     localIcon.Text = "\uE7BA"; // Warning icon
                     localIcon.SetResourceReference(TextBlock.ForegroundProperty, "WarningBrush");
                 }
                 if (localText != null)
                 {
+                    localText.Visibility = Visibility.Visible;
                     localText.Text = Loc.S("modes.arm64.notAvailable");
                     localText.SetResourceReference(TextBlock.ForegroundProperty, "WarningBrush");
                 }
                 return;
             }
 
-            string displayName;
             bool isDownloaded;
 
             if (mode.LocalEngine == "parakeet")
             {
                 var parakeetModel = ParakeetModelInfo.AllModels
                     .FirstOrDefault(m => m.Id == mode.LocalParakeetModel);
-                displayName = parakeetModel?.DisplayName ?? "Unknown";
                 var parakeetService = new ParakeetModelService();
                 isDownloaded = parakeetModel != null && parakeetService.IsModelDownloaded(parakeetModel);
             }
@@ -197,23 +187,24 @@ public partial class ModesPage : Page
             {
                 var whisperModel = WhisperModelInfo.AllModels
                     .FirstOrDefault(m => m.Type == mode.ModelType);
-                displayName = whisperModel?.DisplayName ??
-                    (string.IsNullOrEmpty(mode.ModelType)
-                        ? "Unknown"
-                        : char.ToUpper(mode.ModelType[0]) + mode.ModelType[1..]);
                 var whisperService = new WhisperModelService();
                 isDownloaded = whisperModel != null && whisperService.IsModelDownloaded(whisperModel);
             }
 
+            // Logo (NVIDIA for Parakeet, OpenAI for Whisper) + chip badge + model name, in the
+            // on-device green. A model that is not downloaded keeps today's orange marker
+            // after the label.
+            if (localLabel != null)
+                localLabel.Label = WindowsTranscriptionLabels.ForMode(mode);
             if (localText != null)
-                localText.Text = displayName;
-
-            if (localIcon != null && localText != null)
+                localText.Visibility = Visibility.Collapsed;
+            if (localIcon != null)
             {
-                var brushKey = isDownloaded ? "SuccessBrush" : "WarningBrush";
-
-                localIcon.SetResourceReference(TextBlock.ForegroundProperty, brushKey);
-                localText.SetResourceReference(TextBlock.ForegroundProperty, brushKey);
+                localIcon.Visibility = isDownloaded ? Visibility.Collapsed : Visibility.Visible;
+                localIcon.Text = "\uE896"; // Download
+                localIcon.Margin = new Thickness(4, 0, 0, 0);
+                localIcon.SetResourceReference(TextBlock.ForegroundProperty, "WarningBrush");
+                localIcon.ToolTip = isDownloaded ? null : Loc.S("mode.editor.model.notDownloaded").Trim(' ', '-');
             }
         }
     }

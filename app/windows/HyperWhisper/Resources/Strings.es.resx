@@ -905,6 +905,18 @@
   <data name="status.model.keyInvalid" xml:space="preserve">
     <value>{0} (Clave no válida)</value>
   </data>
+  <data name="model.label.route.hyperwhisperCloud" xml:space="preserve">
+    <value>a través de HyperWhisper Cloud</value>
+  </data>
+  <data name="model.label.route.ownKey" xml:space="preserve">
+    <value>tu clave de {0}</value>
+  </data>
+  <data name="model.label.route.thisPc" xml:space="preserve">
+    <value>en este PC</value>
+  </data>
+  <data name="model.label.route.thisComputer" xml:space="preserve">
+    <value>en este equipo</value>
+  </data>
   <data name="status.model.loadFailed" xml:space="preserve">
     <value>La carga falló</value>
   </data>

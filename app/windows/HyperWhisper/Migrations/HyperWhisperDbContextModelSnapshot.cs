@@ -240,6 +240,18 @@ namespace HyperWhisper.Migrations
                     b.Property<string>("TranscriptionProvider")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("TranscriptionModelId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TranscriptionModelName")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TranscriptionRoute")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TranscriptionVendor")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("TrimmedAudioFilePath")
                         .HasColumnType("TEXT");
 

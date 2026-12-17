@@ -329,6 +329,8 @@ public partial class MainViewModel
             UpdateFileProgressRequested?.Invoke(this, FileTranscribingRampTarget);
 
             var vocabulary = _vocabularyService.GetVocabularyWords(100);
+            // Read before the request: an edit to the mode while it runs must not relabel the row.
+            var modelLabel = WindowsTranscriptionLabels.CaptureForHistory(mode);
             var result = await _transcriptionOrchestrator.TranscribeAsync(
                 permanentPath, mode, vocabulary,
                 localTranscriptionProvider: GetLocalProvider(mode),
@@ -348,6 +350,7 @@ public partial class MainViewModel
             transcript.Status = TranscriptStatus.Completed;
             transcript.TranscriptionProvider = result.TranscriptionProvider;
             transcript.PostProcessingProvider = result.PostProcessingProvider;
+            WindowsTranscriptionLabels.Stamp(transcript, modelLabel);
 
             // STORAGE: Optionally compress to M4A for space savings (local mode saves WAV).
             // The encode runs on the thread pool and this awaits it, so the window, the

@@ -144,19 +144,12 @@ public sealed class CloudSttCatalog
     /// pre-recorded models. Filtering the dictation picker on that flag would
     /// delete the default dictation model from it.
     ///
-    /// The catalog has no "live-only" field, so this list is the Windows mirror of
-    /// the same fact the other heads state literally:
-    /// <c>GEMINI_TRANSCRIBE_LIVE_MODEL</c> in
-    /// <c>hyperwhisper-cloud/src/providers/gemini-transcribe.ts</c> (which raises
-    /// the 400), <c>LIVE_MODEL</c> in hw-net's <c>gemini_transcribe/mod.rs</c>,
-    /// <c>CloudSTTCatalog.liveOnlyModelIds</c> on macOS, and the deliberate
-    /// omission from <c>CloudTranscriptionModel.GeminiTranscribe</c> here. Adding
-    /// a catalog field would let all of them derive it — raised as a follow-up.
+    /// The catalog has no "live-only" field. The set is the shared core's
+    /// (<c>hw_catalog::model_redirect</c>, read from
+    /// <c>shared-conformance/live-only-models.json</c>), the same one macOS and
+    /// shared-dotnet ask.
     /// </summary>
-    public static readonly IReadOnlySet<string> LiveOnlyModelIds =
-        new HashSet<string>(
-            ["gemini-3.5-transcribe-live", "gpt-live-transcribe"],
-            StringComparer.OrdinalIgnoreCase);
+    public static IReadOnlySet<string> LiveOnlyModelIds => global::HyperWhisper.SharedCore.SharedCoreBridge.LiveOnlyCloudSttModelIds;
 
     /// <summary>
     /// Whether <paramref name="modelId"/> is one of <see cref="LiveOnlyModelIds"/>
@@ -165,7 +158,7 @@ public sealed class CloudSttCatalog
     /// default, which is never live-only.
     /// </summary>
     public static bool IsLiveOnlyModel(string? modelId)
-        => !string.IsNullOrWhiteSpace(modelId) && LiveOnlyModelIds.Contains(modelId.Trim());
+        => global::HyperWhisper.SharedCore.SharedCoreBridge.IsLiveOnlyCloudSttModel(modelId);
 
     /// <summary>
     /// Every DICTATION model offered by a vendor group, each paired with the tier

@@ -1,6 +1,7 @@
 using System.Text;
 using HyperWhisper.Data;
 using HyperWhisper.Data.Entities;
+using HyperWhisper.SharedCore;
 
 namespace HyperWhisper.PortableApplication.Persistence;
 
@@ -25,7 +26,9 @@ public sealed class VocabularyTransferException(string message, Exception? inner
 
 /// <summary>
 /// Vocabulary import and export as CSV and TXT (issue #2409), shared by the Windows and Linux
-/// heads. The format rules are the contract in shared-conformance/vocabulary-transfer-vectors.json:
+/// heads. Reading and writing the format is the shared Rust core's (<c>hw_text::vocab_transfer</c>,
+/// through <see cref="SharedCoreBridge"/>), the same code macOS calls; this class keeps the merge
+/// into the EF Core store. The format rules are the contract in shared-conformance/vocabulary-transfer-vectors.json:
 /// <list type="bullet">
 /// <item>CSV is UTF-8 RFC 4180 with a <c>word,replacement</c> header and CRLF rows; a field is
 /// quoted only when it holds a comma, a double quote, CR or LF. The reader accepts a BOM, LF or
@@ -55,53 +58,22 @@ public static class VocabularyTransfer
             : VocabularyTransferFormat.Csv;
 
     // ---- WRITE ------------------------------------------------------------------------------
+    // The format itself is the shared core's (hw_text::vocab_transfer), the same code macOS calls.
 
-    public static string Write(VocabularyTransferFormat format, IEnumerable<VocabularyTransferEntry> entries) =>
-        format == VocabularyTransferFormat.Txt ? WriteTxt(entries) : WriteCsv(entries);
-
-    public static string WriteCsv(IEnumerable<VocabularyTransferEntry> entries)
+    public static string Write(VocabularyTransferFormat format, IEnumerable<VocabularyTransferEntry> entries)
     {
         ArgumentNullException.ThrowIfNull(entries);
-        var builder = new StringBuilder("word,replacement\r\n");
-        foreach (var entry in entries)
-        {
-            builder.Append(CsvField(entry.Word)).Append(',').Append(CsvField(entry.Replacement ?? string.Empty)).Append("\r\n");
-        }
-        return builder.ToString();
+        return SharedCoreBridge.VocabularyTransferWrite(
+            ToPortable(format),
+            entries.Select(entry => new PortableVocabularyTransferEntry(entry.Word, entry.Replacement)));
     }
 
-    public static string WriteTxt(IEnumerable<VocabularyTransferEntry> entries)
-    {
-        ArgumentNullException.ThrowIfNull(entries);
-        var builder = new StringBuilder();
-        foreach (var entry in entries)
-        {
-            // A word is one line already (#1777); a tab would split it from itself on the way back.
-            builder.Append(entry.Word.Replace('\t', ' '));
-            if (!string.IsNullOrEmpty(entry.Replacement))
-            {
-                builder.Append('\t');
-                // The format has one line-break escape, so CRLF and a lone CR are written as \n.
-                var replacement = entry.Replacement.Replace("\r\n", "\n").Replace('\r', '\n');
-                foreach (var character in replacement)
-                {
-                    if (character == '\\') builder.Append(@"\\");
-                    else if (character == '\n') builder.Append(@"\n");
-                    else builder.Append(character);
-                }
-            }
-            builder.Append('\n');
-        }
-        return builder.ToString();
-    }
+    public static string WriteCsv(IEnumerable<VocabularyTransferEntry> entries) => Write(VocabularyTransferFormat.Csv, entries);
+
+    public static string WriteTxt(IEnumerable<VocabularyTransferEntry> entries) => Write(VocabularyTransferFormat.Txt, entries);
 
     /// <summary>The file's bytes: UTF-8 without a BOM, as the vectors are.</summary>
     public static byte[] Encode(string text) => StrictUtf8.GetBytes(text);
-
-    private static string CsvField(string value) =>
-        value.IndexOfAny([',', '"', '\r', '\n']) >= 0
-            ? "\"" + value.Replace("\"", "\"\"") + "\""
-            : value;
 
     // ---- READ -------------------------------------------------------------------------------
 
@@ -112,138 +84,24 @@ public static class VocabularyTransfer
     public static string Decode(byte[] bytes)
     {
         ArgumentNullException.ThrowIfNull(bytes);
-        string text;
-        try { text = StrictUtf8.GetString(bytes); }
-        catch (DecoderFallbackException error) { throw new VocabularyTransferException("The file is not UTF-8 text.", error); }
-        return text.Length > 0 && text[0] == '﻿' ? text[1..] : text;
+        try { return SharedCoreBridge.VocabularyTransferDecode(bytes); }
+        catch (PortableVocabularyNotUtf8Exception error) { throw new VocabularyTransferException("The file is not UTF-8 text.", error); }
     }
 
-    public static VocabularyTransferParse Read(VocabularyTransferFormat format, string text) =>
-        format == VocabularyTransferFormat.Txt ? ReadTxt(text) : ReadCsv(text);
-
-    public static VocabularyTransferParse ReadCsv(string text)
+    public static VocabularyTransferParse Read(VocabularyTransferFormat format, string text)
     {
         ArgumentNullException.ThrowIfNull(text);
-        // Blank rows go first, so a blank line above the header still finds the header (as macOS).
-        var rows = ParseCsvRows(StripBom(text)).Where(fields => !fields.All(string.IsNullOrWhiteSpace)).ToList();
-        var builder = new EntryBuilder();
-        for (var index = 0; index < rows.Count; index++)
-        {
-            var fields = rows[index];
-            if (index == 0 && string.Equals(fields[0].Trim(), "word", StringComparison.OrdinalIgnoreCase)) continue;
-            builder.Add(fields[0], fields.Count > 1 ? fields[1] : null);
-        }
-        return builder.Build();
+        var parse = SharedCoreBridge.VocabularyTransferRead(ToPortable(format), text);
+        var entries = parse.Entries.Select(entry => new VocabularyTransferEntry(entry.Word, entry.Replacement)).ToList();
+        return new VocabularyTransferParse(entries, parse.Skipped);
     }
 
-    public static VocabularyTransferParse ReadTxt(string text)
-    {
-        ArgumentNullException.ThrowIfNull(text);
-        var builder = new EntryBuilder();
-        // LF, CRLF and a lone CR each end a line, as in the CSV reader and on macOS.
-        foreach (var line in StripBom(text).Split(TxtLineBreaks, StringSplitOptions.None))
-        {
-            var tab = line.IndexOf('\t');
-            if (tab < 0) builder.Add(line, null);
-            else builder.Add(line[..tab], UnescapeTxt(line[(tab + 1)..]));
-        }
-        return builder.Build();
-    }
+    public static VocabularyTransferParse ReadCsv(string text) => Read(VocabularyTransferFormat.Csv, text);
 
-    private static readonly string[] TxtLineBreaks = ["\r\n", "\r", "\n"];
+    public static VocabularyTransferParse ReadTxt(string text) => Read(VocabularyTransferFormat.Txt, text);
 
-    private static string StripBom(string text) => text.Length > 0 && text[0] == '﻿' ? text[1..] : text;
-
-    // Left to right, so "\\n" is a backslash then n. Any other backslash reads as itself.
-    private static string UnescapeTxt(string value)
-    {
-        if (value.IndexOf('\\') < 0) return value;
-        var builder = new StringBuilder(value.Length);
-        for (var index = 0; index < value.Length; index++)
-        {
-            var character = value[index];
-            if (character == '\\' && index + 1 < value.Length && value[index + 1] is '\\' or 'n')
-            {
-                builder.Append(value[index + 1] == 'n' ? '\n' : '\\');
-                index++;
-            }
-            else builder.Append(character);
-        }
-        return builder.ToString();
-    }
-
-    /// <summary>
-    /// RFC 4180 records. LF, CRLF and a lone CR end a record outside quotes. Lenient where the RFC
-    /// is not: a quote inside an unquoted field is kept as text, text after a closing quote is
-    /// kept, and an unclosed quote runs to the end of the file.
-    /// </summary>
-    private static List<List<string>> ParseCsvRows(string text)
-    {
-        var rows = new List<List<string>>();
-        var row = new List<string>();
-        var field = new StringBuilder();
-        var inQuotes = false;
-        var fieldStarted = false;
-        for (var index = 0; index < text.Length; index++)
-        {
-            var character = text[index];
-            if (inQuotes)
-            {
-                if (character != '"') { field.Append(character); continue; }
-                if (index + 1 < text.Length && text[index + 1] == '"') { field.Append('"'); index++; continue; }
-                inQuotes = false;
-                continue;
-            }
-            switch (character)
-            {
-                case '"' when !fieldStarted:
-                    inQuotes = true;
-                    fieldStarted = true;
-                    break;
-                case ',':
-                    row.Add(field.ToString());
-                    field.Clear();
-                    fieldStarted = false;
-                    break;
-                case '\r' or '\n':
-                    if (character == '\r' && index + 1 < text.Length && text[index + 1] == '\n') index++;
-                    row.Add(field.ToString());
-                    rows.Add(row);
-                    row = [];
-                    field.Clear();
-                    fieldStarted = false;
-                    break;
-                default:
-                    field.Append(character);
-                    fieldStarted = true;
-                    break;
-            }
-        }
-        if (fieldStarted || field.Length > 0 || row.Count > 0)
-        {
-            row.Add(field.ToString());
-            rows.Add(row);
-        }
-        return rows;
-    }
-
-    private sealed class EntryBuilder
-    {
-        private readonly List<VocabularyTransferEntry> _entries = [];
-        private int _skipped;
-
-        public void Add(string word, string? replacement)
-        {
-            var trimmedReplacement = string.IsNullOrWhiteSpace(replacement) ? null : replacement.Trim();
-            foreach (var line in VocabularyWords.SplitLines(word))
-            {
-                if (line.Length > VocabularyWords.MaxWordChars) { _skipped++; continue; }
-                _entries.Add(new VocabularyTransferEntry(line, trimmedReplacement));
-            }
-        }
-
-        public VocabularyTransferParse Build() => new(_entries, _skipped);
-    }
+    private static PortableVocabularyTransferFormat ToPortable(VocabularyTransferFormat format) =>
+        format == VocabularyTransferFormat.Txt ? PortableVocabularyTransferFormat.Txt : PortableVocabularyTransferFormat.Csv;
 
     // ---- MERGE ------------------------------------------------------------------------------
 

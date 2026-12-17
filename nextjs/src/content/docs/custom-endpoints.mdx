@@ -1,9 +1,11 @@
 ---
-title: Custom OpenAI-Compatible Endpoints
-description: Add any OpenAI-compatible server — Ollama, LM Studio, OpenRouter, or your own — as a post-processing provider in HyperWhisper.
+title: Custom OpenAI Endpoints (Ollama, LM Studio, OpenRouter)
+description: Add a custom OpenAI-compatible API endpoint in HyperWhisper for post-processing. Ollama, LM Studio, OpenRouter, or any local chat-completions server.
 ---
 
-HyperWhisper can send your transcripts to any server that supports the OpenAI chat-completions API. That server does the AI post-processing. You can use a local model on your own machine, a self-hosted server, or a hosted gateway such as OpenRouter. After you configure the endpoint, your Modes need no changes.
+A **custom OpenAI endpoint** in HyperWhisper is an OpenAI-compatible chat-completions server — **Ollama**, **LM Studio**, OpenRouter, or your own **local OpenAI API** — that runs the **post-processing** pass after transcription. HyperWhisper sends the raw transcript to that server in the standard OpenAI chat-completions format and uses the reply as the cleaned-up output. Custom endpoints are not a transcription engine.
+
+You can use a local model on your own machine (Ollama on `http://localhost:11434`, LM Studio on `http://localhost:1234/v1`), a self-hosted server, or a hosted gateway such as OpenRouter. After you configure the endpoint, your Modes need no changes.
 
 ## What custom endpoints do
 

@@ -96,10 +96,10 @@ export const DOCS_NAV: DocGroup[] = [
   ]),
   group("Transcription & Models", [
     page("transcription-modes", "Transcription Modes"),
-    page("models", "Models"),
+    page("models", "Whisper & Parakeet Models: Sizes, Speed, Languages"),
     page("choosing-a-provider", "Providers"),
     page("api-keys", "API Keys"),
-    page("custom-endpoints", "Custom OpenAI-Compatible Endpoints"),
+    page("custom-endpoints", "Custom OpenAI Endpoints (Ollama, LM Studio, OpenRouter)"),
     page("language-detection", "Language & Detection"),
   ]),
   group("The Interface", [
