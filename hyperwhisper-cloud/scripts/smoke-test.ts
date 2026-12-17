@@ -88,7 +88,7 @@ const LLM_CHECKS: Record<string, string> = Object.fromEntries(
 );
 
 // The X-STT-Provider response header echoes the served name as `base/model`
-// (e.g. "deepgram/nova-3-general", "openai/gpt-4o-transcribe"). We check the
+// (e.g. "deepgram/nova-3-general", "openai/gpt-transcribe"). We check the
 // served name starts with the requested provider's base so we can tell a
 // model-name echo apart from a genuine fallback to another provider.
 //

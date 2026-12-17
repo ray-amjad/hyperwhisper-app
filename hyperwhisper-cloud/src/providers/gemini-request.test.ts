@@ -7,7 +7,7 @@
 //
 // NAMING: this file tests `gemini.ts` — the Gemini LLM-as-transcriber adapter —
 // and was called `gemini-transcribe.test.ts` until issue #331 added a real
-// `gemini-transcribe.ts` (the Gemini 3.5 Transcribe `/v1beta/interactions`
+// `gemini-transcribe.ts` (the Gemini Transcribe `/v1beta/interactions`
 // adapter, whose own suite now owns that name). Two different providers from
 // one vendor; do not merge the two files.
 //
@@ -159,11 +159,12 @@ describe('transcribeWithGemini — request shape', () => {
     expect(captured.body!.contents[0].role).toBe('user');
   });
 
-  test('sends temperature only to the 2.5 rows; 3.x models get thinking only (#3009)', async () => {
+  test('3.x models get thinking only, no temperature (#3009)', async () => {
+    // Only a `thinkingBudget` (2.5) row would get temperature; the last one,
+    // 2.5 Flash Lite, was retired in Dec 2026, so every row is 3.x now.
     const cases: Array<[string, boolean]> = [
-      ['gemini-2.5-flash-lite', true],
       ['gemini-3.8-flash', false],
-      ['gemini-3.1-pro-preview', false],
+      ['gemini-3.5-flash-lite', false],
     ];
     for (const [model, sendsTemperature] of cases) {
       const captured = captureRequest(generateContentResponse('hello'));
@@ -186,8 +187,9 @@ describe('transcribeWithGemini — request shape', () => {
 
   test('keeps thinking at the lowest value each model family allows', async () => {
     const cases: Array<[string, Record<string, unknown>]> = [
-      ['gemini-2.5-flash-lite', { thinkingBudget: 0 }],
-      ['gemini-3.1-pro-preview', { thinkingLevel: 'low' }],
+      // 3.5 Flash Lite accepts minimal/low/medium/high (default minimal) and
+      // no thinkingBudget.
+      ['gemini-3.5-flash-lite', { thinkingLevel: 'minimal' }],
       // 3.8 Flash has no 'minimal' and cannot turn thinking off (#1019).
       ['gemini-3.8-flash', { thinkingLevel: 'low' }],
       // An id with no registry row (the route canonicalizes aliases and rejects
@@ -195,9 +197,13 @@ describe('transcribeWithGemini — request shape', () => {
       // thinkingBudget 0 guess, which Pro models reject.
       ['gemini-3-flash-preview', { thinkingLevel: 'low' }],
       // 2.5 Pro's and 2.5 Flash's rows are gone (#3009); the route serves both
-      // as 3.8 Flash.
+      // as 3.8 Flash. Likewise the retired 2.5 Flash Lite / 3.1 Pro preview ids
+      // (Dec 2026): the route aliases them first, so the adapter only ever sees
+      // a raw one in a direct call, and then sends the default's config.
       ['gemini-2.5-pro', { thinkingLevel: 'low' }],
       ['gemini-2.5-flash', { thinkingLevel: 'low' }],
+      ['gemini-2.5-flash-lite', { thinkingLevel: 'low' }],
+      ['gemini-3.1-pro-preview', { thinkingLevel: 'low' }],
       ['some-future-model', { thinkingLevel: 'low' }],
     ];
 
@@ -349,7 +355,7 @@ describe('transcribeWithGemini — result and billing', () => {
     expect(result.durationSeconds).toBe(1920 / AUDIO_TOKENS_PER_SECOND);
   });
 
-  test('bills the prompt-text remainder at the text rate, not the audio rate', async () => {
+  test('bills the prompt-text remainder as text input, plus thinking as output', async () => {
     globalThis.fetch = mock(async () => Response.json(generateContentResponse('hello', {
       promptTokenCount: 2000,
       promptTokensDetails: [{ modality: 'AUDIO', tokenCount: 1920 }],
@@ -357,16 +363,16 @@ describe('transcribeWithGemini — result and billing', () => {
       thoughtsTokenCount: 50,
     }))) as unknown as typeof fetch;
 
-    // Pinned to 2.5 Flash Lite, not the default: 3.8 Flash has ONE input rate, so
-    // it cannot tell text billing from audio billing. (2.5 Flash, retired in
-    // #3009, was the case here before.)
-    const result = await transcribeWithGemini(audio(), 'audio/wav', undefined, undefined, { model: 'gemini-2.5-flash-lite' });
+    // No current row bills text below audio (2.5 Flash Lite did until it was
+    // retired in Dec 2026), so pin the remainder against 3.5 Flash Lite's own
+    // rates: the 80 text tokens must be billed, not dropped.
+    const result = await transcribeWithGemini(audio(), 'audio/wav', undefined, undefined, { model: 'gemini-3.5-flash-lite' });
 
-    // gemini-2.5-flash-lite: audio $0.30/M, text $0.10/M, output $0.40/M.
+    // gemini-3.5-flash-lite: audio $0.30/M, text $0.30/M, output $2.50/M.
     // 1920 audio + 80 text + (100 + 50) output.
-    expect(result.costUsd).toBeCloseTo(0.000644, 9);
-    // Billing the 80 text tokens at the audio rate would give 0.00066.
-    expect(result.costUsd).toBeLessThan(0.00066);
+    expect(result.costUsd).toBeCloseTo(1920 * 0.3e-6 + 80 * 0.3e-6 + 150 * 2.5e-6, 9);
+    // Dropping the 80 text tokens would give less.
+    expect(result.costUsd).toBeGreaterThan(1920 * 0.3e-6 + 150 * 2.5e-6);
   });
 
   test('bills thinking tokens as output, not as free', async () => {
@@ -377,14 +383,14 @@ describe('transcribeWithGemini — result and billing', () => {
         candidatesTokenCount: 100,
         thoughtsTokenCount,
       }))) as unknown as typeof fetch;
-      const result = await transcribeWithGemini(audio(), 'audio/wav', undefined, undefined, { model: 'gemini-2.5-flash-lite' });
+      const result = await transcribeWithGemini(audio(), 'audio/wav', undefined, undefined, { model: 'gemini-3.5-flash-lite' });
       return result.costUsd;
     };
 
     const withoutThinking = await costFor(0);
     const withThinking = await costFor(400);
-    // 400 extra output tokens at $0.40/M (2.5 Flash Lite).
-    expect(withThinking - withoutThinking).toBeCloseTo(400 * 0.4e-6, 9);
+    // 400 extra output tokens at $2.50/M (3.5 Flash Lite).
+    expect(withThinking - withoutThinking).toBeCloseTo(400 * 2.5e-6, 9);
   });
 
   // #2634: the endpoint is token-billed, so silent audio is charged what Google
@@ -464,10 +470,10 @@ describe('transcribeWithGemini — result and billing', () => {
     globalThis.fetch = mock(async () => Response.json(generateContentResponse('hello'))) as unknown as typeof fetch;
 
     // 480_000 bytes ≈ 1 minute at the 64 kbps estimate → 1920 audio tokens.
-    const result = await transcribeWithGemini(audio(480_000), 'audio/wav', undefined, undefined, { model: 'gemini-2.5-flash-lite' });
+    const result = await transcribeWithGemini(audio(480_000), 'audio/wav', undefined, undefined, { model: 'gemini-3.5-flash-lite' });
     expect(result.durationSeconds).toBeCloseTo(60, 6);
     // No usage total → no text tokens are invented, so it is audio-only billing
-    // (2.5 Flash Lite audio $0.30/M).
+    // (3.5 Flash Lite audio $0.30/M).
     expect(result.costUsd).toBeCloseTo(1920 * 0.3e-6, 9);
   });
 
@@ -479,9 +485,9 @@ describe('transcribeWithGemini — result and billing', () => {
     }))) as unknown as typeof fetch;
 
     const result = await transcribeWithGemini(audio(), 'audio/wav', undefined, undefined, {
-      model: 'gemini-2.5-flash-lite',
+      model: 'gemini-3.5-flash-lite',
     });
-    // flash-lite audio input is $0.30/M against flash's $1.00/M.
+    // 3.5 Flash Lite audio input is $0.30/M against 3.8 Flash's $0.75/M.
     expect(result.costUsd).toBeCloseTo(1920 * 0.3e-6, 9);
   });
 });

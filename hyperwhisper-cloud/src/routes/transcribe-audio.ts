@@ -56,7 +56,7 @@ export function estimateCreditsForProviderFallbacks({
     language,
     estimatedSeconds,
   });
-  // Token-billed providers (Gemini, OpenAI gpt-4o*) charge the prompt text as
+  // Token-billed providers (Gemini, Gemini Transcribe) charge the prompt text as
   // input tokens on top of the audio. Reserve that flat cost for the primary
   // provider (these are self-only chains) so a large vocabulary prompt on a
   // short clip can't be deducted beyond what was reserved.

@@ -819,10 +819,10 @@ describe('latency clip length and model', () => {
         return Response.json({ success: true });
       }
       if (url.includes('api.openai.com')) {
-        // gpt-4o-transcribe (openai's default) returns tokens, never a
-        // duration, so the adapter bills against the flat 64 kbps estimate:
-        // 12 seconds for this buffer, four times its real length.
-        return Response.json({ text: 'hello', usage: { input_tokens: 10, output_tokens: 3 } });
+        // A response with no duration and no `usage.seconds`, so the adapter
+        // bills against the flat 64 kbps estimate: 12 seconds for this buffer,
+        // four times its real length.
+        return Response.json({ text: 'hello' });
       }
 
       throw new Error(`Unexpected fetch: ${url}`);
