@@ -5,7 +5,7 @@
 //
 // REQUEST FORMAT: multipart/form-data
 // - file: Audio file
-// - model: Model ID (voxtral-mini-latest, voxtral-small-transcribe-3)
+// - model: Model ID (voxtral-mini-transcribe-3-0, voxtral-small-transcribe-3)
 // - language: ISO 639-1 language code (optional)
 //
 // RESPONSE FORMAT: { "text": "transcribed text" }
@@ -58,7 +58,7 @@ public class MistralService : ApiKeyTranscriptionServiceBase
     // =========================================================================
 
     public MistralService(HttpMessageHandler? httpHandler = null)
-        : base(TimeSpan.FromSeconds(DefaultTimeoutSeconds), "voxtral-mini-latest", httpHandler: httpHandler)
+        : base(TimeSpan.FromSeconds(DefaultTimeoutSeconds), "voxtral-mini-transcribe-3-0", httpHandler: httpHandler)
     {
     }
 

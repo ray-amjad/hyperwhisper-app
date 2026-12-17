@@ -2350,7 +2350,7 @@ public partial class ModeEditorWindow : Window
             }
 
             // HyperWhisper Cloud Deepgram tier: the medical models
-            // (nova-3-medical / nova-2-medical) are ENGLISH-ONLY (vendor-confirmed),
+            // (nova-3-medical) are ENGLISH-ONLY (vendor-confirmed),
             // unlike the broad language set of the general models. The catalog-codes
             // fallback below keys on the TIER, not the model, so restrict to English
             // here before it runs. Gated on isHyperWhisperCloud (mirrors the
@@ -2367,20 +2367,19 @@ public partial class ModeEditorWindow : Window
             }
 
             // HyperWhisper Cloud Azure MAI tier: the two models do NOT share a
-            // language set. mai-transcribe-2 documents 60 locales, 1.5 only 42,
+            // language set. mai-transcribe-2.5 documents 65 locales, v2 60,
             // and `cloud-stt-catalog.json`'s provider-level `languages.codes` is
-            // their UNION — so the tier-keyed fallback below would offer a 1.5
-            // user the 18 codes only v2 has, and Azure would silently fall back
+            // their UNION — so the tier-keyed fallback below would offer a v2
+            // user the 5 codes only 2.5 has, and Azure would silently fall back
             // to auto-detect on each of them. The per-model split lives in
             // `shared-models/models-catalog.json` (`supportedLanguages`), which
             // is the same data macOS reads through STTLanguageTemplates; reading
             // it over the FFI here keeps the two heads on one source rather than
             // retyping the list.
             //
-            // Mistral is the same shape: voxtral-mini-latest has 13 languages,
-            // voxtral-small-transcribe-3 has 53, and the tier list is the union,
-            // so the tier branch would offer Bengali on Voxtral Mini. Both rows'
-            // `supportedLanguages` are Mistral's published lists.
+            // Mistral is the same shape: the tier list is the union of its rows'
+            // `supportedLanguages`, so a per-model read keeps a future narrower row
+            // narrow. (Both Voxtral 3 rows carry the same 52-code list today.)
             //
             // Deliberately scoped to these two. The tier branch below is NOT
             // generalised to per-model for every provider: nova-3-medical's

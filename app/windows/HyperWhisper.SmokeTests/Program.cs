@@ -4798,9 +4798,19 @@ internal static class Program
             {
                 var cases = new (string OldId, CloudTranscriptionProvider Provider, string Replacement)[]
                 {
-                    ("slam-1", CloudTranscriptionProvider.AssemblyAI, "universal-3-5-pro"),
-                    ("universal-3-pro", CloudTranscriptionProvider.AssemblyAI, "universal-3-5-pro"),
-                    ("universal-3-pro-medical", CloudTranscriptionProvider.AssemblyAI, "universal-3-5-pro-medical"),
+                    // 15 Dec 2026 lineup review: every retired Pro id lands on STT-3.7 in one
+                    // hop, a medical id keeps medical, and the other removed rows follow.
+                    ("slam-1", CloudTranscriptionProvider.AssemblyAI, "assemblyai-stt-3-7"),
+                    ("universal-3-pro", CloudTranscriptionProvider.AssemblyAI, "assemblyai-stt-3-7"),
+                    ("universal-3-5-pro", CloudTranscriptionProvider.AssemblyAI, "assemblyai-stt-3-7"),
+                    ("universal-3-pro-medical", CloudTranscriptionProvider.AssemblyAI, "assemblyai-stt-3-7-medical"),
+                    ("universal-3-5-pro-medical", CloudTranscriptionProvider.AssemblyAI, "assemblyai-stt-3-7-medical"),
+                    ("nova-2", CloudTranscriptionProvider.Deepgram, "nova-3-general"),
+                    ("nova-2-general", CloudTranscriptionProvider.Deepgram, "nova-3-general"),
+                    ("nova-2-medical", CloudTranscriptionProvider.Deepgram, "nova-3-medical"),
+                    ("voxtral-mini-latest", CloudTranscriptionProvider.Mistral, "voxtral-mini-transcribe-3-0"),
+                    ("mai-transcribe-1.5", CloudTranscriptionProvider.MicrosoftAzureSpeech, "mai-transcribe-2"),
+                    ("scribe_v1", CloudTranscriptionProvider.ElevenLabs, "scribe_v2"),
                     // #3030: Soniox removes v5 on 2026-12-15; v4 and v5 both land on v6.
                     ("stt-async-v4", CloudTranscriptionProvider.Soniox, "stt-async-v6"),
                     ("stt-async-v5", CloudTranscriptionProvider.Soniox, "stt-async-v6"),
@@ -4825,7 +4835,7 @@ internal static class Program
                 }
             });
 
-            Run("AssemblyAI STT-3.7 BYOK rows are additive (#3106)", () =>
+            Run("AssemblyAI STT-3.7 rows replace universal-3-5-pro as the default (#3106, 15 Dec 2026 review)", () =>
             {
                 var stt37 = CloudTranscriptionModels.GetById("assemblyai-stt-3-7", CloudTranscriptionProvider.AssemblyAI);
                 var stt37Medical = CloudTranscriptionModels.GetById("assemblyai-stt-3-7-medical", CloudTranscriptionProvider.AssemblyAI);
@@ -4837,9 +4847,20 @@ internal static class Program
                     "STT-3.7 Medical must send speech model assemblyai-stt-3-7 with domain medical-v1");
                 Assert(CloudTranscriptionModels.GetAssemblyAIRequestParams("assemblyai-stt-3-7") == ("assemblyai-stt-3-7", false),
                     "STT-3.7 must not enable Medical Mode");
-                // The 3.5 Pro rows are untouched until the Cloud pricing decision.
-                Assert(CloudTranscriptionModels.GetById("universal-3-5-pro", CloudTranscriptionProvider.AssemblyAI)?.Id == "universal-3-5-pro",
-                    "universal-3-5-pro must stay selectable");
+                // The 3.5 Pro rows left in the 15 Dec 2026 lineup review: a saved id now
+                // resolves to the STT-3.7 row, which is the AssemblyAI default.
+                Assert(CloudTranscriptionModels.GetById("universal-3-5-pro", CloudTranscriptionProvider.AssemblyAI)?.Id == "assemblyai-stt-3-7",
+                    "a saved universal-3-5-pro must resolve to the STT-3.7 row");
+                Assert(CloudTranscriptionModels.GetDefault(CloudTranscriptionProvider.AssemblyAI)?.Id == "assemblyai-stt-3-7",
+                    "STT-3.7 must be the AssemblyAI default");
+                Assert(CloudTranscriptionModels.GetDefault(CloudTranscriptionProvider.Mistral)?.Id == "voxtral-mini-transcribe-3-0",
+                    "Voxtral Mini Transcribe 3 must be the Mistral default");
+                Assert(CloudTranscriptionModels.GetById("voxtral-mini-transcribe-3-0", CloudTranscriptionProvider.Mistral)?.DisplayName == "Voxtral Mini Transcribe 3",
+                    "Voxtral Mini Transcribe 3 display name drifted from the catalog");
+                Assert(CloudTranscriptionModels.GetById("mai-transcribe-2.5", CloudTranscriptionProvider.MicrosoftAzureSpeech)?.DisplayName == "MAI-Transcribe 2.5",
+                    "MAI-Transcribe 2.5 display name drifted from the catalog");
+                Assert(CloudTranscriptionModels.GetDefault(CloudTranscriptionProvider.MicrosoftAzureSpeech)?.Id == "mai-transcribe-2",
+                    "MAI-Transcribe 2 stays the Azure MAI default");
                 Assert(CloudTranscriptionModels.GetById("stt-async-v6", CloudTranscriptionProvider.Soniox)?.DisplayName == "Async v6",
                     "Soniox row should read Async v6");
             });
@@ -7292,28 +7313,28 @@ internal static class Program
                     !AssemblyAIService.IsSyncEligible(Result<double>.Success(cap - 1), cap, isMedicalModel: true),
                     "a medical model should NOT be sync-eligible even with an otherwise-eligible duration — sync has no medical/domain concept");
 
-                // #3106: sync always sends X-AAI-Model universal-3-5-pro, so STT-3.7
-                // (and its medical variant) must go straight to async. universal-2 and
-                // 3.5 Pro keep their sync path.
-                foreach (var model in new[] { "assemblyai-stt-3-7", "assemblyai-stt-3-7-medical" })
+                // A request runs the model it asked for: the sync API runs ONLY
+                // universal-3-6-pro (hw-net SYNC_MODELS), so every selectable model -
+                // STT-3.7, its medical variant, universal-2, and a saved universal-3-5-pro
+                // (which resolves to STT-3.7) - goes straight to async. An empty model is
+                // the core default (STT-3.7), so it goes async too.
+                foreach (var model in new[] { "assemblyai-stt-3-7", "assemblyai-stt-3-7-medical", "universal-2", "universal-3-5-pro", "" })
                 {
                     var (speechModel, medical) = CloudTranscriptionModels.GetAssemblyAIRequestParams(model);
                     Assert(!AssemblyAIService.SyncServesModel(speechModel), $"{model}: sync must not serve {speechModel}");
                     Assert(
                         !AssemblyAIService.IsSyncEligible(Result<double>.Success(cap - 1), cap, medical, AssemblyAIService.SyncServesModel(speechModel)),
-                        $"{model} should NOT be sync-eligible — sync would silently run universal-3-5-pro");
+                        $"{model} should NOT be sync-eligible - sync would silently run universal-3-6-pro");
                 }
                 Assert(
                     AssemblyAIService.DescribeSyncSkipReason(Result<double>.Success(cap - 1), cap, isMedicalModel: false, syncServesModel: false)
-                        == "model not served by sync (sync always runs universal-3-5-pro)",
-                    "an STT-3.7 skip should name the model, not a duration");
-                foreach (var model in new[] { "universal-2", "universal-3-5-pro" })
-                {
-                    Assert(AssemblyAIService.SyncServesModel(model), $"{model} must keep the sync fast path");
-                    Assert(
-                        AssemblyAIService.IsSyncEligible(Result<double>.Success(cap - 1), cap, isMedicalModel: false, AssemblyAIService.SyncServesModel(model)),
-                        $"{model} under the cap should stay sync-eligible");
-                }
+                        == "model not served by sync (sync runs only universal-3-6-pro)",
+                    "a non-sync model skip should name the model, not a duration");
+                // The sync path is kept for a future sync-capable row.
+                Assert(AssemblyAIService.SyncServesModel("universal-3-6-pro"), "universal-3-6-pro is the model sync runs");
+                Assert(
+                    AssemblyAIService.IsSyncEligible(Result<double>.Success(cap - 1), cap, isMedicalModel: false, AssemblyAIService.SyncServesModel("universal-3-6-pro")),
+                    "a sync model under the cap stays sync-eligible");
             });
 
             Run("TranscriptionDiagnosticsService.ShouldCaptureAsNoSpeech skips confirmed dead silence", () =>
@@ -14205,8 +14226,10 @@ internal static class Program
                         $"{model.Provider.GetIdentifier()}/{model.Id}: the combo tag does not map back to its provider");
                 }
 
-                Assert(ModeEditorWindow.ByokVocabularyUnsupported(CloudTranscriptionProvider.ElevenLabs, "scribe_v1"),
-                    "ElevenLabs scribe_v1 must warn: the catalog says it has no custom vocabulary");
+                // scribe_v1 was the last cloud row without custom vocabulary; its catalog
+                // row left in the 15 Dec 2026 lineup review, so it is an unknown id now.
+                Assert(!ModeEditorWindow.ByokVocabularyUnsupported(CloudTranscriptionProvider.ElevenLabs, "scribe_v1"),
+                    "ElevenLabs scribe_v1 has no catalog row any more and must not warn");
                 Assert(!ModeEditorWindow.ByokVocabularyUnsupported(CloudTranscriptionProvider.ElevenLabs, "scribe_v2"),
                     "ElevenLabs scribe_v2 supports keyterms and must not warn");
                 Assert(!ModeEditorWindow.ByokVocabularyUnsupported(CloudTranscriptionProvider.Deepgram, "nova-3-general"),
@@ -14231,7 +14254,12 @@ internal static class Program
             Run("AssemblyAI Dictation stays selected on the cloud send path", () =>
             {
                 Assert(HyperWhisperCloudService.ResolveDictationModelId("assemblyAI", "dictation") == "dictation", "Dictation was replaced by the provider default");
-                Assert(HyperWhisperCloudService.ResolveDictationModelId("assemblyAI", null) == "universal-3-5-pro", "AssemblyAI default changed");
+                Assert(HyperWhisperCloudService.ResolveDictationModelId("assemblyAI", null) == "assemblyai-stt-3-7", "AssemblyAI default changed");
+                // A Cloud mode pinned to a removed row keeps the matching live row, not the tier default.
+                Assert(HyperWhisperCloudService.ResolveDictationModelId("assemblyAI", "universal-3-5-pro") == "assemblyai-stt-3-7", "a saved universal-3-5-pro must run STT-3.7");
+                Assert(HyperWhisperCloudService.ResolveDictationModelId("deepgramNova3", "nova-2-medical") == "nova-3-medical", "nova-2-medical must keep medical");
+                Assert(HyperWhisperCloudService.ResolveDictationModelId("mistralVoxtral", "voxtral-mini-latest") == "voxtral-mini-transcribe-3-0", "voxtral-mini-latest must run Voxtral Mini 3");
+                Assert(HyperWhisperCloudService.ResolveDictationModelId("azureMaiTranscribe", "mai-transcribe-2.5") == "mai-transcribe-2.5", "MAI 2.5 must stay pinned");
                 Assert(CloudTranscriptionModels.AssemblyAI.Any(model => model.Id == "dictation"), "BYOK Dictation is missing");
                 Assert(!CloudTranscriptionModels.AssemblyAI.Any(model => model.Id == "dictation-medical"), "Dictation gained Medical Mode");
             });
@@ -14312,13 +14340,17 @@ internal static class Program
                 // from `routed_model`, never from `model`). Before this was
                 // wired the service sent nothing, so a mode pinned to
                 // mai-transcribe-1.5 transcribed and billed as mai-transcribe-2.
+                // (1.5 left in the 15 Dec 2026 lineup review; 2.5 is the non-default row now.)
                 //
                 // The model is CONSTRUCTOR state, not a settable property: the
                 // service is built once per request precisely so two overlapping
                 // requests cannot overwrite each other's model.
+                Assert(new HyperWhisper.Services.AzureMAITranscriptionService("mai-transcribe-2.5")
+                        .ResolveRoutedModel() == "mai-transcribe-2.5",
+                    "a mode pinned to mai-transcribe-2.5 did not resolve that model for X-STT-Model");
                 Assert(new HyperWhisper.Services.AzureMAITranscriptionService("mai-transcribe-1.5")
-                        .ResolveRoutedModel() == "mai-transcribe-1.5",
-                    "a mode pinned to mai-transcribe-1.5 did not resolve that model for X-STT-Model");
+                        .ResolveRoutedModel() == "mai-transcribe-2",
+                    "a mode pinned to the retired mai-transcribe-1.5 must run its successor mai-transcribe-2");
 
                 Assert(new HyperWhisper.Services.AzureMAITranscriptionService("mai-transcribe-2")
                         .ResolveRoutedModel() == "mai-transcribe-2",
@@ -14339,16 +14371,16 @@ internal static class Program
             // Chirp) is driven end to end with a scripted HttpClient and an
             // explicit licensed identity, so the request it builds and the
             // errors it maps are pinned, not just ResolveRoutedModel above.
-            RunAsync("routed: azure-mai sends X-STT-Provider azure-mai and X-STT-Model mai-transcribe-1.5", async () =>
+            RunAsync("routed: azure-mai sends X-STT-Provider azure-mai and X-STT-Model mai-transcribe-2.5", async () =>
             {
-                var (handler, error) = await RunRoutedAsync("azure-mai", "mai-transcribe-1.5",
+                var (handler, error) = await RunRoutedAsync("azure-mai", "mai-transcribe-2.5",
                     HttpStatusCode.OK, "{\"text\":\"hello\"}");
                 Assert(error == null, $"a 200 threw: {error}");
                 Assert(handler.Sends == 1, $"expected 1 request, got {handler.Sends}");
                 Assert(handler.Header("X-STT-Provider") == "azure-mai",
                     $"X-STT-Provider was '{handler.Header("X-STT-Provider")}'");
-                Assert(handler.Header("X-STT-Model") == "mai-transcribe-1.5",
-                    $"X-STT-Model was '{handler.Header("X-STT-Model")}': the user's model (and price) is lost on the wire");
+                Assert(handler.Header("X-STT-Model") == "mai-transcribe-2.5",
+                    $"X-STT-Model was '{handler.Header("X-STT-Model")}': the user's model is lost on the wire");
             });
 
             RunAsync("routed: google-chirp sends X-STT-Provider google-chirp and no X-STT-Model", async () =>
@@ -14430,7 +14462,7 @@ internal static class Program
                 try
                 {
                     var requestA = factory.GetConfiguredCloudProvider(
-                        CloudTranscriptionProvider.MicrosoftAzureSpeech, "mai-transcribe-1.5");
+                        CloudTranscriptionProvider.MicrosoftAzureSpeech, "mai-transcribe-2.5");
                     var requestB = factory.GetConfiguredCloudProvider(
                         CloudTranscriptionProvider.MicrosoftAzureSpeech, "mai-transcribe-2");
 
@@ -14444,7 +14476,7 @@ internal static class Program
 
                     // Resolve AFTER both were built - this is the interleaving
                     // that produced the wrong bill.
-                    Assert(routedA!.ResolveRoutedModel() == "mai-transcribe-1.5",
+                    Assert(routedA!.ResolveRoutedModel() == "mai-transcribe-2.5",
                         "request A's model was overwritten by a later overlapping request");
                     Assert(routedB!.ResolveRoutedModel() == "mai-transcribe-2",
                         "request B did not carry its own model");
@@ -14471,7 +14503,7 @@ internal static class Program
                 // both have arrived, so the two calls are in flight together, and
                 // it answers each with the model ITS OWN request carried — so
                 // each caller's text says which model was sent on its behalf.
-                const string modelA = "nova-2-medical";
+                const string modelA = "nova-3-medical";
                 const string modelB = "nova-3-general";
                 using var handler = new HeldModelEchoHandler(expectedRequests: 2);
                 var factory = new HyperWhisper.Services.Transcription.TranscriptionProviderFactory(
@@ -14519,45 +14551,49 @@ internal static class Program
                 // The Mode editor's Azure branch (ModeEditorWindow.xaml.cs) is WPF
                 // UI with no unit-test home, so pin the DATA it reads instead.
                 //
-                // The two Azure models have different language sets, and
-                // cloud-stt-catalog.json's provider-level `languages.codes` is
-                // their UNION — so a tier-keyed filter would offer a 1.5 user the
-                // 18 codes only v2 has, and Azure would silently auto-detect on
+                // The two Azure models (mai-transcribe-2 and, since the 15 Dec 2026
+                // lineup review, mai-transcribe-2.5) have different language sets,
+                // and cloud-stt-catalog.json's provider-level `languages.codes` is
+                // their UNION — so a tier-keyed filter would offer a v2 user the
+                // 5 codes only 2.5 has, and Azure would silently auto-detect on
                 // each of them. `models-catalog.json` is the only file that
                 // carries the split; this is the assertion that keeps it honest.
                 var key = HyperWhisper.Services.SharedModelsCatalog.CatalogKey(
                     CloudTranscriptionProvider.MicrosoftAzureSpeech);
 
-                var v15 = HyperWhisper.Services.SharedModelsCatalog.GetLanguageSupport(
-                    key, HyperWhisper.Services.CatalogKind.Voice, "mai-transcribe-1.5");
+                var v25 = HyperWhisper.Services.SharedModelsCatalog.GetLanguageSupport(
+                    key, HyperWhisper.Services.CatalogKind.Voice, "mai-transcribe-2.5");
                 var v2 = HyperWhisper.Services.SharedModelsCatalog.GetLanguageSupport(
                     key, HyperWhisper.Services.CatalogKind.Voice, "mai-transcribe-2");
 
-                Assert(!v15.SupportsAll && !v2.SupportsAll,
+                Assert(!v25.SupportsAll && !v2.SupportsAll,
                     "an Azure model lost its per-model language set - the picker would fall back to every language");
-                Assert(v15.Codes.Count == 41,
-                    $"mai-transcribe-1.5 should carry 41 picker codes, got {v15.Codes.Count}");
+                Assert(v25.Codes.Count == 64,
+                    $"mai-transcribe-2.5 should carry 64 picker codes, got {v25.Codes.Count}");
                 Assert(v2.Codes.Count == 59,
                     $"mai-transcribe-2 should carry 59 picker codes, got {v2.Codes.Count}");
 
-                // `he` (Hebrew) is the code that proves the split is real: v2
-                // lists it, 1.5 does not.
-                Assert(v2.Supports("he") && !v15.Supports("he"),
-                    "Hebrew must be v2-only - if both or neither carry it the per-model split is not being read");
+                // Welsh, Croatian, Javanese (jv folded to jw), Burmese and Serbian
+                // prove the split is real: 2.5 lists them, v2 does not.
+                foreach (var code in new[] { "cy", "hr", "jw", "my", "sr" })
+                {
+                    Assert(v25.Supports(code) && !v2.Supports(code),
+                        $"'{code}' must be 2.5-only - if both or neither carry it the per-model split is not being read");
+                }
                 Assert(v2.Supports("tl") && v2.Supports("yue") && v2.Supports("zh"),
                     "v2 lost one of the codes the upstream->picker fold produces (fil->tl, yue, zh)");
 
                 // The fold drops Odia on BOTH: upstream lists `or`, the shared
                 // language catalog has no row for it, so no picker can offer it.
-                Assert(!v2.Supports("or") && !v15.Supports("or"),
+                Assert(!v2.Supports("or") && !v25.Supports("or"),
                     "`or` (Odia) reached a picker set - it has no shared language-catalog row");
 
-                // 1.5's set must be a strict subset of v2's, or one of the two
+                // v2's set must be a strict subset of 2.5's, or one of the two
                 // lists was hand-edited rather than folded from the same source.
-                foreach (var code in v15.Codes)
+                foreach (var code in v2.Codes)
                 {
-                    Assert(v2.Codes.Contains(code),
-                        $"mai-transcribe-1.5 carries '{code}' but mai-transcribe-2 does not - the two lists have diverged");
+                    Assert(v25.Codes.Contains(code),
+                        $"mai-transcribe-2 carries '{code}' but mai-transcribe-2.5 does not - the two lists have diverged");
                 }
 
                 // And the tier default is v2, which is what the picker preselects.
@@ -14598,10 +14634,12 @@ internal static class Program
 
             Run("the Mistral language picker narrows per model, not per tier", () =>
             {
-                // Same shape as Azure above: voxtral-mini-latest has 13 languages,
-                // voxtral-small-transcribe-3 has 53, and the mistralVoxtral tier's
-                // `languages.codes` is the union. The Mode editor's per-model
-                // branch reads these rows; this pins them and the path to them.
+                // Same shape as Azure above: the mistralVoxtral tier's
+                // `languages.codes` is the union of its rows. The Mode editor's
+                // per-model branch reads these rows; this pins them and the path
+                // to them. Since the 15 Dec 2026 lineup review both rows are
+                // Voxtral 3 and carry the same 52-code list (Mistral publishes
+                // "over 50 languages" for Mini 3 with no list of its own).
                 Assert(CloudTranscriptionProviderExtensions.FromCatalogSttProvider(
                         CloudSttCatalog.Shared.SttProviderForId("mistralVoxtral"))
                         == CloudTranscriptionProvider.Mistral,
@@ -14609,23 +14647,23 @@ internal static class Program
 
                 var key = HyperWhisper.Services.SharedModelsCatalog.CatalogKey(CloudTranscriptionProvider.Mistral);
                 var mini = HyperWhisper.Services.SharedModelsCatalog.GetLanguageSupport(
-                    key, HyperWhisper.Services.CatalogKind.Voice, "voxtral-mini-latest");
+                    key, HyperWhisper.Services.CatalogKind.Voice, "voxtral-mini-transcribe-3-0");
                 var small = HyperWhisper.Services.SharedModelsCatalog.GetLanguageSupport(
                     key, HyperWhisper.Services.CatalogKind.Voice, "voxtral-small-transcribe-3");
 
                 Assert(!mini.SupportsAll && !small.SupportsAll,
                     "a Mistral model lost its per-model language set - the picker would fall back to the tier union");
-                Assert(mini.Codes.Count == 13, $"voxtral-mini-latest should carry 13 picker codes, got {mini.Codes.Count}");
-                Assert(small.Codes.Count >= 51, $"voxtral-small-transcribe-3 should carry ~53 picker codes, got {small.Codes.Count}");
-                Assert(small.Supports("bn") && !mini.Supports("bn"),
-                    "Bengali must be Voxtral Small 3 only - Voxtral Mini does not transcribe it");
+                Assert(mini.Codes.Count == 52, $"voxtral-mini-transcribe-3-0 should carry 52 picker codes, got {mini.Codes.Count}");
+                Assert(small.Codes.Count == 52, $"voxtral-small-transcribe-3 should carry 52 picker codes, got {small.Codes.Count}");
+                Assert(mini.Supports("bn") && small.Supports("bn"),
+                    "Bengali is on the Voxtral 3 list for both rows");
                 foreach (var code in mini.Codes)
                 {
                     Assert(small.Codes.Contains(code),
-                        $"voxtral-mini-latest carries '{code}' but voxtral-small-transcribe-3 does not");
+                        $"voxtral-mini-transcribe-3-0 carries '{code}' but voxtral-small-transcribe-3 does not");
                 }
-                Assert(CloudSttCatalog.Shared.DefaultModelIdForId("mistralVoxtral") == "voxtral-mini-latest",
-                    "the mistralVoxtral tier default is no longer voxtral-mini-latest");
+                Assert(CloudSttCatalog.Shared.DefaultModelIdForId("mistralVoxtral") == "voxtral-mini-transcribe-3-0",
+                    "the mistralVoxtral tier default is no longer voxtral-mini-transcribe-3-0");
             });
 
             Run("the Gemini 3.5 Transcribe API key survives a backup export/restore round trip", () =>
@@ -28704,8 +28742,13 @@ internal static class Program
                     };
                     const string completed = "{\"status\":\"completed\",\"text\":\"async words\"}";
 
+                    // The sync API runs only universal-3-6-pro (hw-net SYNC_MODELS): no
+                    // catalog row qualifies since the 15 Dec 2026 lineup review, so the
+                    // sync scenarios drive that id directly to keep the path covered.
+                    const string syncModel = "universal-3-6-pro";
+
                     // 1. A short clip: one sync call, and nothing else.
-                    var r1 = await Drive("universal-2", 5, (key, _) => key == sync
+                    var r1 = await Drive(syncModel, 5, (key, _) => key == sync
                         ? (HttpStatusCode.OK, "{\"text\":\"sync words\"}")
                         : (HttpStatusCode.NotFound, "{}"));
                     Assert(r1.Text == "sync words", $"sync: text '{r1.Text}', error {r1.Error?.Message}");
@@ -28713,15 +28756,18 @@ internal static class Program
 
                     // 2. The sync call fails: the async workflow runs, and one pending
                     // poll is waited out before the completed one.
-                    var r2 = await Drive("universal-2", 5, (key, seen) => key == sync
+                    var r2 = await Drive(syncModel, 5, (key, seen) => key == sync
                         ? (HttpStatusCode.InternalServerError, "{\"error\":\"down\"}")
                         : Async(key, seen, seen == 0 ? "{\"status\":\"processing\"}" : completed));
                     Assert(r2.Text == "async words", $"fallback: text '{r2.Text}', error {r2.Error?.Message}");
                     Assert(string.Join(",", r2.Calls) == string.Join(",", new[] { sync, upload, create, poll, poll }),
                         $"fallback: calls {string.Join(",", r2.Calls)}");
 
-                    // 3. Over the cap, and 4. a medical model: no sync call at all.
-                    foreach (var (model, seconds) in new[] { ("universal-2", cap + 10), ("universal-3-5-pro-medical", 5.0), ("assemblyai-stt-3-7-medical", 5.0) })
+                    // 3. Over the cap, 4. a medical model, and a model sync does not run
+                    // (every catalog row, plus a saved universal-3-5-pro that resolves to
+                    // STT-3.7): no sync call at all.
+                    foreach (var (model, seconds) in new[] { (syncModel, cap + 10), ("assemblyai-stt-3-7-medical", 5.0),
+                        ("universal-2", 5.0), ("assemblyai-stt-3-7", 5.0), ("universal-3-5-pro", 5.0) })
                     {
                         var r = await Drive(model, seconds, (key, seen) => Async(key, seen, completed));
                         Assert(r.Text == "async words", $"{model} {seconds}s: text '{r.Text}', error {r.Error?.Message}");
@@ -28730,7 +28776,7 @@ internal static class Program
                     }
 
                     // 5. A sync answer with no speech is terminal: no async fallback.
-                    var r5 = await Drive("universal-2", 5, (key, _) => key == sync
+                    var r5 = await Drive(syncModel, 5, (key, _) => key == sync
                         ? (HttpStatusCode.OK, "{\"text\":\"  \"}")
                         : (HttpStatusCode.NotFound, "{}"));
                     Assert(r5.Error?.Code == TranscriptionErrorCode.NoSpeechDetected, $"no speech: code {r5.Error?.Code}, text '{r5.Text}'");
