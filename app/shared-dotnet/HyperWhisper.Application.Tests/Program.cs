@@ -809,7 +809,7 @@ try
             && legacyByokMode.CloudTranscriptionModel == "nova-3-general",
             "saving after a vendor change persisted the previous vendor's model id "
             + $"('{legacyByokMode.CloudProvider}' + '{legacyByokMode.CloudTranscriptionModel}')");
-        shell.Modes.CloudTranscriptionModel = "nova-2-medical";
+        shell.Modes.CloudTranscriptionModel = "nova-3-medical";
         Assert(ReferenceEquals(deepgramModels, shell.Modes.CloudModels),
             "CloudModels changed instance while the combo committed a selection on the new vendor (issue #645)");
 
