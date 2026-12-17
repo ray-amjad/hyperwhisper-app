@@ -490,7 +490,7 @@ mod tests {
     #[test]
     fn language_support_all_when_supports_all_languages_flag() {
         let c = catalog();
-        let ls = c.language_support("openai", Kind::Voice, "whisper-1");
+        let ls = c.language_support("openai", Kind::Voice, "gpt-transcribe");
         assert!(ls.supports_all);
         assert!(ls.codes.is_empty());
         // supports_all short-circuits to true for any code.

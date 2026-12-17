@@ -559,7 +559,7 @@ mod tests {
     fn direct_vendor_requests_never_carry_the_opt_out() {
         let mut p = base_params();
         p.api_key = "sk-test".to_string();
-        p.model = "whisper-1".to_string();
+        p.model = "gpt-transcribe".to_string();
         p.share_anonymous_speed_data = false;
 
         let req = crate::providers::openai::build_transcribe_request(&p).unwrap();
