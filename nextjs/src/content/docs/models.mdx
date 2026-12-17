@@ -204,6 +204,10 @@ The Microsoft row of the Model picker gives two models. **MAI-Transcribe 2** is 
 
 Both models accept WAV, MP3, and FLAC files only, to the 128 MB upload limit of HyperWhisper Cloud. Read [File Transcription](/docs/file-transcription) for the automatic conversion that macOS applies. Microsoft documents speaker diarization and word-level timestamps for MAI-Transcribe 2, but HyperWhisper does not request them. Your transcript thus contains the text only.
 
+### Gemini Transcribe 1 and Gemini 3.5 Flash Lite
+
+**Gemini Transcribe 1** is the Gemini 3.5 Transcribe provider's default model, the model that the provider selects first. It replaced the batch model Gemini 3.5 Transcribe, and it costs approximately 3.3 credits per audio minute on HyperWhisper Cloud. **Gemini 3.5 Flash Lite** is the low-cost model of the Google Gemini engine, at approximately 1.1 credits per audio minute on HyperWhisper Cloud. With your own Google key, Google charges \$0.30 per 1 million input tokens and \$2.50 per 1 million output tokens for it. Both models are available through HyperWhisper Cloud and with your own key, and both bill on tokens, so each rate is an estimate for one minute of speech.
+
 ### Meta Muse Voice Transcribe 1
 
 Muse is available through HyperWhisper Cloud credits or with your own Meta Model API key. The Cloud route costs 3 credits per audio minute. The Model Library marks code switching, endpointing, context bias, language bias, turn-level timestamps, and speaker diarization as supported. It marks word-level timestamps as not supported.
@@ -256,25 +260,28 @@ model.
 | ElevenLabs Scribe v1 | Scribe v2 |
 | SpaceXAI Grok Voice Transcribe 1 | Grok Voice Transcribe 2 |
 | Soniox Async v4 and Async v5 | Async v6 |
-| Gemini 3.1 Flash Lite Preview | Gemini 3.1 Flash Lite |
-| Gemini 2.0 Flash (Windows) | Gemini 3.6 Flash |
+| Gemini 2.5 Flash Lite, Gemini 3.1 Flash Lite, and Gemini 3.1 Flash Lite Preview | Gemini 3.5 Flash Lite |
+| Gemini 2.0 Flash and Gemini 3.6 Flash (Windows) | Gemini 3.8 Flash |
+| Gemini 3.1 Pro | Gemini 3.8 Flash |
 | Gemini 3 Flash | Gemini 3.8 Flash |
 | Gemini 2.5 Pro and Gemini 2.5 Flash | Gemini 3.8 Flash |
 | Deepgram Nova, Nova-2 domain models, and all Enhanced, Base, and Whisper models | Nova 3 General |
-| Google Chirp 3 | Google Gemini 3.5 Transcribe |
-| OpenAI Whisper and GPT-4o Transcribe | GPT Transcribe |
-| OpenAI GPT-4o Mini Transcribe | GPT-4o Mini Transcribe (2025-12-15) |
+| Google Chirp 3 | Gemini Transcribe 1 |
+| Gemini 3.5 Transcribe (the batch model) | Gemini Transcribe 1 |
+| OpenAI Whisper, GPT-4o Transcribe, GPT-4o Mini Transcribe, and GPT-4o Mini Transcribe (2025-12-15) | GPT Transcribe |
 
-The three retired OpenAI rows remain in the picker for one release. They are
-not promoted. New OpenAI modes use GPT Transcribe by default, and saved modes
-move to the replacements in the table.
+OpenAI turns off the four retired OpenAI models on February 26, 2027. New
+OpenAI modes use GPT Transcribe, and saved modes move to GPT Transcribe. A mode
+that moves to a replacement bills the rate of the replacement. For example, a
+HyperWhisper Cloud mode that you saved with GPT-4o Mini Transcribe now costs
+approximately 4.5 credits per minute, the rate of GPT Transcribe.
 
 The Deepgram row covers the domain-tuned Nova-2 models (Meeting, Phone Call, Voicemail, Finance, Conversational AI, Automotive, Video) and every Enhanced, Base, and Whisper model. Nova 2 General and Nova 2 Medical are not retired.
 
-The Google Chirp 3 row is different from the other rows. Chirp 3 was the Google engine of HyperWhisper Cloud, and Google Gemini 3.5 Transcribe replaced it. The app changes each saved mode one time, at the first start after the update. A mode that used Chirp 3 then uses Gemini 3.5 Transcribe, and it bills the rate of Gemini 3.5 Transcribe. Your imported backups get the same change.
+The Google Chirp 3 row is different from the other rows. Chirp 3 was the Google engine of HyperWhisper Cloud, and Google Gemini 3.5 Transcribe replaced it. The app changes each saved mode one time, at the first start after the update. A mode that used Chirp 3 then uses Gemini Transcribe 1, and it bills the rate of Gemini Transcribe 1. Your imported backups get the same change.
 
 <Note>
-  HyperWhisper Cloud applies the same map on the server. If a request gives a retired AssemblyAI or Soniox model, the server transcribes with the replacement model and bills the rate of the replacement model.
+  HyperWhisper Cloud applies the same map on the server. If a request gives a retired AssemblyAI, Soniox, OpenAI, or Gemini speech model, the server transcribes with the replacement model and bills the rate of the replacement model.
 </Note>
 
 # Post-processing models
@@ -318,13 +325,12 @@ for the input and output tokens. Its introductory rates are \$0.75 per 1 million
 input tokens and \$3.75 per 1 million output tokens through December 31, 2026.
 
 Gemini 3.8 Flash is also the default transcription model of the **Google
-Gemini** engine, on macOS and Windows and through HyperWhisper Cloud. Google
-limits the Gemini 2.5 models to accounts that used them before September 18,
-2026, so a new API key can fail on Gemini 2.5 Flash Lite. Google retired Gemini
-2.5 Pro and Gemini 2.5 Flash for transcription, so a mode that you saved with
-either of them now runs Gemini 3.8 Flash. A mode that you saved with Gemini 2.5
-Flash Lite keeps that model. Gemini 3.8 Flash is different from
-**Gemini 3.5 Transcribe**, which is a separate speech engine with its own key
+Gemini** engine, on macOS and Windows and through HyperWhisper Cloud. A mode
+that you saved with Gemini 2.5 Pro, Gemini 2.5 Flash, Gemini 3.1 Pro, or (on
+Windows) Gemini 3.6 Flash for transcription now runs Gemini 3.8 Flash. A mode
+that you saved with Gemini 2.5 Flash Lite or Gemini 3.1 Flash Lite for
+transcription now runs Gemini 3.5 Flash Lite. Gemini 3.8 Flash is different
+from **Gemini 3.5 Transcribe**, which is a separate speech engine with its own key
 slot.
 
 ### Retired post-processing models
