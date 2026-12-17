@@ -63,7 +63,8 @@ static class ModelRatingsTests
                         ? ModelRatings.Parakeet
                         : ModelRatings.Whisper)
                     : ModelRatings.Cloud;
-            if (!table.ContainsKey(capability.ModelId) && !KnownUnrated.Contains(capability.ModelId))
+            if (!table.ContainsKey(capability.ModelId) && !KnownUnrated.Contains(capability.ModelId)
+                && !(table == ModelRatings.Cloud && ModelRatings.CloudNotYetRated.Contains(capability.ModelId)))
                 missing.Add($"{capability.Key} ({capability.ModelId})");
         }
         Check(missing.Count == 0, "library rows with no rating: " + string.Join(", ", missing));
@@ -75,6 +76,13 @@ static class ModelRatingsTests
             Check(ModelRatings.PostProcessing.ContainsKey(id), $"{id} is marked not measured but has no bars");
         foreach (var id in ModelRatings.CloudSpeedNotMeasured)
             Check(ModelRatings.Cloud.ContainsKey(id), $"{id} is marked not measured but has no bars");
+        // A not-yet-rated row carries no copied rating, and the rows the 15 Dec 2026 lineup
+        // review removed carry none either.
+        foreach (var id in ModelRatings.CloudNotYetRated)
+            Check(!ModelRatings.Cloud.ContainsKey(id), $"{id} is not yet rated but has bars");
+        foreach (var id in new[] { "universal-3-5-pro", "universal-3-5-pro-medical", "nova-2-general", "nova-2-medical",
+                     "mai-transcribe-1.5", "voxtral-mini-latest", "scribe_v1" })
+            Check(!ModelRatings.Cloud.ContainsKey(id), $"{id} left the lineup but still has bars");
     }
 
     private static void WindowsTablesMatchShared()

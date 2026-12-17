@@ -188,6 +188,19 @@ public static class ModelRatings
         new HashSet<string>(StringComparer.Ordinal) { "muse-voice-transcribe-1.0" };
 
     /// <summary>
+    /// New cloud speech rows with no benchmark yet. They carry NO entry in <see cref="Cloud"/>
+    /// (never a predecessor's numbers) and show <see cref="Default"/> until they are measured.
+    /// PARITY: macOS <c>ModelLibraryManager.cloudNotYetRated</c>.
+    /// </summary>
+    public static readonly IReadOnlySet<string> CloudNotYetRated =
+        new HashSet<string>(StringComparer.Ordinal)
+        {
+            "voxtral-small-transcribe-3",
+            "voxtral-mini-transcribe-3-0",
+            "mai-transcribe-2.5",
+        };
+
+    /// <summary>
     /// The rating for one catalog row, picking the table the Windows row builder would have
     /// picked. Windows chooses by which builder emitted the row, not by provider, so the
     /// selection below reproduces that split from the capability instead:

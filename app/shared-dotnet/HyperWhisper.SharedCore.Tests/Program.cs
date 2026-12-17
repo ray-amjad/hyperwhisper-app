@@ -645,7 +645,7 @@ static async Task TestSingleShotProvidersAsync()
         new ProviderCase(CloudTranscriptionProvider.OpenAi, "whisper-1", "{\"text\":\"openai text\"}", "openai text"),
         new ProviderCase(CloudTranscriptionProvider.Groq, "whisper-large-v3", "{\"text\":\"groq text\"}", "groq text"),
         new ProviderCase(CloudTranscriptionProvider.ElevenLabs, "scribe_v2", "{\"text\":\"eleven text\"}", "eleven text"),
-        new ProviderCase(CloudTranscriptionProvider.Mistral, "voxtral-mini-latest", "{\"text\":\"mistral text\"}", "mistral text"),
+        new ProviderCase(CloudTranscriptionProvider.Mistral, "voxtral-mini-transcribe-3-0", "{\"text\":\"mistral text\"}", "mistral text"),
         new ProviderCase(CloudTranscriptionProvider.Grok, "grok-2-audio", "{\"text\":\"grok text\"}", "grok text"),
         new ProviderCase(CloudTranscriptionProvider.Deepgram, "nova-3", "{\"results\":{\"channels\":[{\"alternatives\":[{\"transcript\":\"deepgram text\"}]}]}}", "deepgram text"),
         new ProviderCase(CloudTranscriptionProvider.AzureMai, "mai-1.5", "{\"text\":\"azure text\",\"cost\":{\"credits\":1.0}}", "azure text", true),
@@ -913,7 +913,7 @@ static async Task TestMultiStepProvidersAsync()
 }
 
 /// <summary>
-/// #3106: STT-3.7 accepts up to 1,000 keyterms like universal-3-5-pro. The cap is
+/// #3106: STT-3.7 accepts up to 1,000 keyterms (as the retired universal-3-5-pro did). The cap is
 /// keyed on a SET in hw-net (HIGH_KEYTERM_CAP_MODELS); a model missing from it
 /// silently falls to 200. -medical strips to speech model assemblyai-stt-3-7 and
 /// adds domain medical-v1.

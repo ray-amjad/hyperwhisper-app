@@ -314,26 +314,47 @@ static async Task TestRouterAsync(string root)
     dictationMode.CloudProvider = "assemblyai";
     await router.TranscribeAsync(audio, new TranscriptionWorkflowRequest(SelectedMode: dictationMode));
     Assert(cloud.LastRequest is { Provider: CloudTranscriptionProvider.AssemblyAi, Model: "dictation", RoutedModel: null }, "BYOK Dictation must retain its vendor model");
-    Assert(SharedCoreBridge.CloudSttDefaultModel("assemblyAI") == "universal-3-5-pro", "Dictation changed the AssemblyAI default");
+    Assert(SharedCoreBridge.CloudSttDefaultModel("assemblyAI") == "assemblyai-stt-3-7", "Dictation changed the AssemblyAI default");
     Assert(SharedCoreBridge.CloudSttDictationModels("assemblyAI").Contains("dictation"), "Linux cloud picker lacks Dictation");
 
     // AZURE MAI — a standalone `microsoftazurespeech` mode is not a BYOK mode.
     // It terminates at the same HW Cloud /transcribe proxy, where the model is
     // `X-STT-Model`, built by hw-net from `routed_model` and never from `model`.
     // A null RoutedModel let the backend apply its own default, so a mode pinned
-    // to 1.5 transcribed AND billed as mai-transcribe-2.
+    // to the non-default model transcribed AND billed as mai-transcribe-2.
     var azurePinnedMode = new Mode
     {
         ProviderType = "cloud",
         CloudProvider = "microsoftazurespeech",
-        CloudTranscriptionModel = "mai-transcribe-1.5",
+        CloudTranscriptionModel = "mai-transcribe-2.5",
     };
     await router.TranscribeAsync(audio, new TranscriptionWorkflowRequest(SelectedMode: azurePinnedMode));
     Assert(cloud.LastRequest is
         {
             Provider: CloudTranscriptionProvider.AzureMai,
-            RoutedModel: "mai-transcribe-1.5",
-        }, "an Azure MAI mode pinned to 1.5 did not carry that model as the routed (X-STT-Model) value");
+            RoutedModel: "mai-transcribe-2.5",
+        }, "an Azure MAI mode pinned to 2.5 did not carry that model as the routed (X-STT-Model) value");
+
+    // 15 Dec 2026 lineup review: a mode still pinned to a removed row runs its
+    // successor, not merely the tier default (nova-2-medical keeps medical).
+    azurePinnedMode.CloudTranscriptionModel = "mai-transcribe-1.5";
+    await router.TranscribeAsync(audio, new TranscriptionWorkflowRequest(SelectedMode: azurePinnedMode));
+    Assert(cloud.LastRequest is { Provider: CloudTranscriptionProvider.AzureMai, RoutedModel: "mai-transcribe-2" },
+        "an Azure MAI mode pinned to the retired 1.5 did not run mai-transcribe-2");
+    foreach (var (tierId, stored, successor) in new[]
+    {
+        ("deepgramNova3", "nova-2-medical", "nova-3-medical"),
+        ("deepgramNova3", "nova-2-general", "nova-3-general"),
+        ("assemblyAI", "universal-3-5-pro", "assemblyai-stt-3-7"),
+        ("mistralVoxtral", "voxtral-mini-latest", "voxtral-mini-transcribe-3-0"),
+        ("azureMaiTranscribe", "mai-transcribe-1.5", "mai-transcribe-2"),
+    })
+    {
+        var retiredCloudMode = new Mode { ProviderType = "cloud", CloudProvider = "hyperwhisper", CloudAccuracyTier = tierId, CloudTranscriptionModel = stored };
+        await router.TranscribeAsync(audio, new TranscriptionWorkflowRequest(SelectedMode: retiredCloudMode));
+        Assert(cloud.LastRequest?.RoutedModel == successor,
+            $"a {tierId} Cloud mode pinned to retired {stored} routed {cloud.LastRequest?.RoutedModel}, not {successor}");
+    }
 
     // A model id that is not one of this entry's pre-recorded models — a stale
     // save, a BYOK id left in the shared field — degrades to the catalog default
@@ -375,7 +396,7 @@ static async Task TestRouterAsync(string root)
 
     var assemblyMode = new Mode { ProviderType = "cloud", CloudProvider = "assemblyai", CloudTranscriptionModel = null };
     await router.TranscribeAsync(audio, new TranscriptionWorkflowRequest(SelectedMode: assemblyMode));
-    Assert(cloud.LastRequest?.Model == "universal-3-5-pro",
+    Assert(cloud.LastRequest?.Model == "assemblyai-stt-3-7",
         "AssemblyAI default drifted from the authoritative shared catalog");
     Assert(router.Capability.IsAvailable,
         "cloud-only routing was blocked by unavailable local models");
