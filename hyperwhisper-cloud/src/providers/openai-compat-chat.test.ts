@@ -164,17 +164,17 @@ describe('provider endpoint and auth', () => {
   test('the multi-model providers send the model they were handed, not a default', async () => {
     // resolveLLMModel() has already validated the model against the provider
     // allowlist upstream; the client must not quietly substitute its own.
-    await requestOpenAIChat(PAYLOAD, 'req-1', 'gpt-5.6-luna');
+    await requestOpenAIChat(PAYLOAD, 'req-1', 'gpt-6-luna');
     expect(calls[0].url).toBe('https://api.openai.com/v1/chat/completions');
-    expect(lastBody().model).toBe('gpt-5.6-luna');
+    expect(lastBody().model).toBe('gpt-6-luna');
 
-    await requestGeminiChat(PAYLOAD, 'req-1', 'gemini-2.5-flash-lite');
+    await requestGeminiChat(PAYLOAD, 'req-1', 'gemini-3.8-flash');
     expect(calls[1].url).toBe('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions');
-    expect(lastBody().model).toBe('gemini-2.5-flash-lite');
+    expect(lastBody().model).toBe('gemini-3.8-flash');
 
-    // OpenAI (above) and Mistral are each down to a single allowlisted model, so the
-    // handed model and the provider default coincide — the client still must send
-    // what it was handed.
+    // OpenAI, Gemini and Mistral are each down to a single allowlisted model, so
+    // the handed model and the provider default coincide — the client still must
+    // send what it was handed.
     await requestMistralChat(PAYLOAD, 'req-1', 'mistral-small-latest');
     expect(calls[2].url).toBe('https://api.mistral.ai/v1/chat/completions');
     expect(lastBody().model).toBe('mistral-small-latest');
@@ -200,7 +200,7 @@ describe('request body construction', () => {
       () => requestCerebrasChat(PAYLOAD, 'req-1'),
       () => requestGroqChat(PAYLOAD, 'req-1'),
       () => requestXaiGrokChat(PAYLOAD, 'req-1'),
-      () => requestOpenAIChat(PAYLOAD, 'req-1', 'gpt-5.6-luna'),
+      () => requestOpenAIChat(PAYLOAD, 'req-1', 'gpt-6-luna'),
       () => requestGeminiChat(PAYLOAD, 'req-1', 'gemini-3.8-flash'),
       () => requestMistralChat(PAYLOAD, 'req-1', 'mistral-small-latest'),
     ];
@@ -214,14 +214,15 @@ describe('request body construction', () => {
     }
   });
 
-  test('openai drops temperature and sends the lowest reasoning effort gpt-5.6-luna accepts', async () => {
+  test('openai drops temperature and sends the lowest reasoning effort gpt-6-luna accepts', async () => {
     expect(PAYLOAD.temperature).toBe(0);
 
-    await requestOpenAIChat(PAYLOAD, 'req-1', 'gpt-5.6-luna');
+    await requestOpenAIChat(PAYLOAD, 'req-1', 'gpt-6-luna');
 
     // Sending `temperature: 0` here is a hard 400 from OpenAI, not a nudge.
     expect(lastBody()).not.toHaveProperty('temperature');
-    // gpt-5.6-luna rejects 'minimal'; 'none' is its lowest setting.
+    // gpt-6-luna (none|low|medium|high|xhigh|max, like gpt-5.6-luna before it)
+    // rejects 'minimal'; 'none' is its lowest setting.
     expect(lastBody().reasoning_effort).toBe('none');
   });
 
@@ -233,12 +234,14 @@ describe('request body construction', () => {
     expect(lastBody().temperature).toBe(0);
   });
 
-  test('gemini sends the lowest thinking level on 2.5 Flash-Lite and 3.8 Flash only', async () => {
-    // Both families default to a dynamic thinking budget and bill thinking
-    // tokens as output — pure cost on a text-cleanup call.
-    // (gemini-2.5-flash itself is gone, #3009: a saved id resolves to 3.8 Flash.)
+  test('gemini sends the lowest thinking level on 3.8 Flash only', async () => {
+    // 3.8 Flash defaults to a dynamic thinking budget and bills thinking tokens
+    // as output — pure cost on a text-cleanup call. 2.5 Flash (#3009) and 2.5
+    // Flash Lite (2026-12-17) are no longer PP rows: resolveLLMModel maps a saved
+    // id to 3.8 Flash before it gets here, so the old 2.5-flash-lite 'none'
+    // entry is gone and a raw 2.5 id gets no reasoning_effort.
     await requestGeminiChat(PAYLOAD, 'req-1', 'gemini-2.5-flash-lite');
-    expect(lastBody().reasoning_effort).toBe('none');
+    expect(lastBody()).not.toHaveProperty('reasoning_effort');
 
     // Cloud-routed since 2026-09; at $3.75/1M output, thinking tokens are the
     // single most expensive thing this model can do on a cleanup call. 3.8 Flash
@@ -317,7 +320,7 @@ describe('successful completion', () => {
       [() => requestCerebrasChat(PAYLOAD, 'req-1'), computeLLMChatCost('cerebras', 'gpt-oss-120b', USAGE)],
       [() => requestGroqChat(PAYLOAD, 'req-1'), computeLLMChatCost('groq', 'openai/gpt-oss-120b', USAGE)],
       [() => requestXaiGrokChat(PAYLOAD, 'req-1'), computeLLMChatCost('grok', 'grok-4.3', USAGE)],
-      [() => requestOpenAIChat(PAYLOAD, 'req-1', 'gpt-5.6-luna'), computeLLMChatCost('openai', 'gpt-5.6-luna', USAGE)],
+      [() => requestOpenAIChat(PAYLOAD, 'req-1', 'gpt-6-luna'), computeLLMChatCost('openai', 'gpt-6-luna', USAGE)],
       [() => requestGeminiChat(PAYLOAD, 'req-1', 'gemini-3.8-flash'), computeLLMChatCost('gemini', 'gemini-3.8-flash', USAGE)],
       [
         () => requestMistralChat(PAYLOAD, 'req-1', 'mistral-small-latest'),
@@ -332,15 +335,17 @@ describe('successful completion', () => {
     }
   });
 
-  test('prices the multi-model providers on the model actually used', async () => {
+  test('a retired id handed straight to the client bills at the provider default row', async () => {
+    // resolveLLMModel never hands these over in production; if one slips through,
+    // it must bill at the default row (fail closed), never at its old cheaper rate.
     const flash = await requestGeminiChat(PAYLOAD, 'req-1', 'gemini-3.8-flash');
     const flashLite = await requestGeminiChat(PAYLOAD, 'req-1', 'gemini-2.5-flash-lite');
+    expect(flashLite.costUsd).toBe(flash.costUsd);
 
-    expect(flash.costUsd).toBe(computeLLMChatCost('gemini', 'gemini-3.8-flash', USAGE));
-    expect(flashLite.costUsd).toBe(computeLLMChatCost('gemini', 'gemini-2.5-flash-lite', USAGE));
-    // Billing the cheap model at the expensive model's rate (or the reverse)
-    // is invisible in the response, so pin that they differ.
-    expect(flash.costUsd).not.toBe(flashLite.costUsd);
+    const luna6 = await requestOpenAIChat(PAYLOAD, 'req-1', 'gpt-6-luna');
+    const luna56 = await requestOpenAIChat(PAYLOAD, 'req-1', 'gpt-5.6-luna');
+    expect(luna56.costUsd).toBe(luna6.costUsd);
+    expect(luna6.costUsd).toBe(computeLLMChatCost('openai', 'gpt-6-luna', USAGE));
   });
 });
 
@@ -445,7 +450,7 @@ describe('upstream error propagation', () => {
     const grokError = await captureError(() => requestXaiGrokChat(PAYLOAD, 'req-1'));
     expect(errorProvider(grokError)).toBe('grok');
     expect((grokError as Error).message).toBe('SpaceXAI Grok chat failed with status 500');
-    expect(errorProvider(await captureError(() => requestOpenAIChat(PAYLOAD, 'req-1', 'gpt-5.6-luna')))).toBe('openai');
+    expect(errorProvider(await captureError(() => requestOpenAIChat(PAYLOAD, 'req-1', 'gpt-6-luna')))).toBe('openai');
     expect(errorProvider(await captureError(() => requestGeminiChat(PAYLOAD, 'req-1', 'gemini-3.8-flash')))).toBe('gemini');
     expect(errorProvider(await captureError(() => requestMistralChat(PAYLOAD, 'req-1', 'mistral-small-latest')))).toBe('mistral');
   });
@@ -484,7 +489,7 @@ describe('missing API key', () => {
 
     await captureError(() => requestCerebrasChat(PAYLOAD, 'req-1'));
     await captureError(() => requestGroqChat(PAYLOAD, 'req-1'));
-    await captureError(() => requestOpenAIChat(PAYLOAD, 'req-1', 'gpt-5.6-luna'));
+    await captureError(() => requestOpenAIChat(PAYLOAD, 'req-1', 'gpt-6-luna'));
     await captureError(() => requestGeminiChat(PAYLOAD, 'req-1', 'gemini-3.8-flash'));
     await captureError(() => requestMistralChat(PAYLOAD, 'req-1', 'mistral-small-latest'));
     await captureError(() => requestXaiGrokChat(PAYLOAD, 'req-1'));
@@ -499,7 +504,7 @@ describe('missing API key', () => {
     const cases: Array<[() => Promise<unknown>, string, string]> = [
       [() => requestCerebrasChat(PAYLOAD, 'req-1'), 'cerebras', 'CEREBRAS_API_KEY'],
       [() => requestGroqChat(PAYLOAD, 'req-1'), 'groq', 'GROQ_API_KEY'],
-      [() => requestOpenAIChat(PAYLOAD, 'req-1', 'gpt-5.6-luna'), 'openai', 'OPENAI_API_KEY'],
+      [() => requestOpenAIChat(PAYLOAD, 'req-1', 'gpt-6-luna'), 'openai', 'OPENAI_API_KEY'],
       [() => requestGeminiChat(PAYLOAD, 'req-1', 'gemini-3.8-flash'), 'gemini', 'GEMINI_API_KEY'],
       [() => requestMistralChat(PAYLOAD, 'req-1', 'mistral-small-latest'), 'mistral', 'MISTRAL_API_KEY'],
       [() => requestXaiGrokChat(PAYLOAD, 'req-1'), 'grok', 'XAI_API_KEY'],
@@ -606,7 +611,7 @@ describe('bounded wait on a silent upstream', () => {
     await requestCerebrasChat(PAYLOAD, 'req-1');
     await requestGroqChat(PAYLOAD, 'req-1');
     await requestXaiGrokChat(PAYLOAD, 'req-1');
-    await requestOpenAIChat(PAYLOAD, 'req-1', 'gpt-5.6-luna');
+    await requestOpenAIChat(PAYLOAD, 'req-1', 'gpt-6-luna');
     await requestGeminiChat(PAYLOAD, 'req-1', 'gemini-3.8-flash');
     await requestMistralChat(PAYLOAD, 'req-1', 'mistral-small-latest');
 
@@ -643,7 +648,7 @@ describe('timeout scales with the transcript', () => {
       await requestCerebrasChat(LONG_PAYLOAD, 'req-long');
       await requestGroqChat(LONG_PAYLOAD, 'req-long');
       await requestXaiGrokChat(LONG_PAYLOAD, 'req-long');
-      await requestOpenAIChat(LONG_PAYLOAD, 'req-long', 'gpt-5.6-luna');
+      await requestOpenAIChat(LONG_PAYLOAD, 'req-long', 'gpt-6-luna');
       await requestGeminiChat(LONG_PAYLOAD, 'req-long', 'gemini-3.8-flash');
       await requestMistralChat(LONG_PAYLOAD, 'req-long', 'mistral-small-latest');
     });

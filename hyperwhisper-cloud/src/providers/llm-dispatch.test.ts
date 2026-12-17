@@ -43,18 +43,20 @@ describe('extractLLMProvider', () => {
 
 describe('resolveLLMModel', () => {
   test('echoes a valid allowlisted model id', () => {
-    expect(resolveLLMModel('openai', requestWith({ 'x-llm-model': 'gpt-5.6-luna' }))).toBe('gpt-5.6-luna');
-    expect(resolveLLMModel('gemini', requestWith({ 'x-llm-model': 'gemini-2.5-flash-lite' }))).toBe('gemini-2.5-flash-lite');
+    expect(resolveLLMModel('openai', requestWith({ 'x-llm-model': 'gpt-6-luna' }))).toBe('gpt-6-luna');
     expect(resolveLLMModel('gemini', requestWith({ 'x-llm-model': 'gemini-3.8-flash' }))).toBe('gemini-3.8-flash');
     expect(resolveLLMModel('mistral', requestWith({ 'x-llm-model': 'mistral-small-latest' }))).toBe('mistral-small-latest');
   });
 
-  test('the retired gpt-5-mini and gpt-5-nano ids resolve to gpt-5.6-luna', () => {
-    // OpenAI removes both snapshots 2026-12-11 (#1018). Old clients still send
-    // them; they must route to luna, never to a dead model and never error.
-    expect(defaultModelFor('openai')).toBe('gpt-5.6-luna');
-    expect(resolveLLMModel('openai', requestWith({ 'x-llm-model': 'gpt-5-mini' }))).toBe('gpt-5.6-luna');
-    expect(resolveLLMModel('openai', requestWith({ 'x-llm-model': 'gpt-5-nano' }))).toBe('gpt-5.6-luna');
+  test('the retired gpt-5.6-luna, gpt-5-mini and gpt-5-nano ids resolve to the gpt-6-luna default', () => {
+    // gpt-5-mini / gpt-5-nano lost their snapshots 2026-12-11 (#1018), and
+    // gpt-5.6-luna left the lineup 2026-12-17. Old clients still send all three;
+    // they must route to the default, never to a dead model and never error.
+    expect(defaultModelFor('openai')).toBe('gpt-6-luna');
+    expect(resolveLLMModel('openai', requestWith({}))).toBe('gpt-6-luna');
+    expect(resolveLLMModel('openai', requestWith({ 'x-llm-model': 'gpt-5.6-luna' }))).toBe('gpt-6-luna');
+    expect(resolveLLMModel('openai', requestWith({ 'x-llm-model': 'gpt-5-mini' }))).toBe('gpt-6-luna');
+    expect(resolveLLMModel('openai', requestWith({ 'x-llm-model': 'gpt-5-nano' }))).toBe('gpt-6-luna');
   });
 
   test('the retired open-mistral-nemo id falls back to the mistral default', () => {
@@ -80,20 +82,23 @@ describe('resolveLLMModel', () => {
   });
 
   test('rejects a model that belongs to a different provider', () => {
-    // gpt-5.6-luna is valid for openai but not for gemini → default.
-    expect(resolveLLMModel('gemini', requestWith({ 'x-llm-model': 'gpt-5.6-luna' }))).toBe('gemini-3.8-flash');
+    // gpt-6-luna is valid for openai but not for gemini → default.
+    expect(resolveLLMModel('gemini', requestWith({ 'x-llm-model': 'gpt-6-luna' }))).toBe('gemini-3.8-flash');
   });
 
-  test('the gemini default is 3.8 Flash, and the 2.5 ids stay selectable', () => {
-    // Google limits gemini-2.5-* to past users, so a blank, typo'd or BYOK-only
-    // gemini id falls back to 3.8 Flash. 2.5 Flash Lite is still served by name;
-    // the retired 2.5 Flash is served as 3.8 Flash (Ray, #3009).
+  test('the gemini default is 3.8 Flash, and the retired 2.5 ids resolve to it', () => {
+    // A blank, typo'd or BYOK-only gemini id falls back to 3.8 Flash. So do the
+    // retired 2.5 Flash (Ray, #3009) and 2.5 Flash Lite (PP row dropped
+    // 2026-12-17; there is no 3.5 Flash Lite PP row to take its place).
     expect(defaultModelFor('gemini')).toBe('gemini-3.8-flash');
     expect(resolveLLMModel('gemini', requestWith({}))).toBe('gemini-3.8-flash');
     expect(resolveLLMModel('gemini', requestWith({ 'x-llm-model': 'gemini-3.7-flash' }))).toBe('gemini-3.8-flash');
     expect(resolveLLMModel('gemini', requestWith({ 'x-llm-model': 'gemini-3.8-flassh' }))).toBe('gemini-3.8-flash');
     expect(resolveLLMModel('gemini', requestWith({ 'x-llm-model': 'gemini-2.5-flash' }))).toBe('gemini-3.8-flash');
-    expect(resolveLLMModel('gemini', requestWith({ 'x-llm-model': 'gemini-2.5-flash-lite' }))).toBe('gemini-2.5-flash-lite');
+    expect(resolveLLMModel('gemini', requestWith({ 'x-llm-model': 'gemini-2.5-flash-lite' }))).toBe('gemini-3.8-flash');
+    expect(resolveLLMModel('gemini', requestWith({ 'x-llm-model': 'gemini-3.5-flash-lite' }))).toBe('gemini-3.8-flash');
+    expect(resolveLLMModel('gemini', requestWith({ 'x-llm-model': 'gemini-3.6-flash' }))).toBe('gemini-3.8-flash');
+    expect(resolveLLMModel('gemini', requestWith({ 'x-llm-model': 'gemini-3.1-pro-preview' }))).toBe('gemini-3.8-flash');
   });
 });
 
@@ -101,19 +106,24 @@ describe('cost functions', () => {
   // 1,000,000 prompt + 1,000,000 completion tokens → cost == (in$ + out$) per 1M.
   const oneM: GroqUsage = { prompt_tokens: 1_000_000, completion_tokens: 1_000_000, total_tokens: 2_000_000 };
 
-  test('openai bills every id at the one luna rate', () => {
-    expect(computeLLMChatCost('openai', 'gpt-5.6-luna', oneM)).toBeCloseTo(0.20 + 1.20, 6);
-    // Unknown model bills at the default (gpt-5.6-luna) rate, never $0 — and so
-    // do the retired gpt-5-mini / gpt-5-nano ids.
-    expect(computeLLMChatCost('openai', 'unknown', oneM)).toBeCloseTo(0.20 + 1.20, 6);
-    expect(computeLLMChatCost('openai', 'gpt-5-mini', oneM)).toBeCloseTo(0.20 + 1.20, 6);
-    expect(computeLLMChatCost('openai', 'gpt-5-nano', oneM)).toBeCloseTo(0.20 + 1.20, 6);
+  test('openai bills every id at the one gpt-6-luna rate', () => {
+    expect(computeLLMChatCost('openai', 'gpt-6-luna', oneM)).toBeCloseTo(0.10 + 0.50, 6);
+    // Unknown model bills at the default (gpt-6-luna) rate, never $0 — and so
+    // do the retired gpt-5.6-luna (old apps) and gpt-5-mini / gpt-5-nano ids.
+    expect(computeLLMChatCost('openai', 'gpt-5.6-luna', oneM)).toBeCloseTo(0.10 + 0.50, 6);
+    expect(computeLLMChatCost('openai', 'unknown', oneM)).toBeCloseTo(0.10 + 0.50, 6);
+    expect(computeLLMChatCost('openai', 'gpt-5-mini', oneM)).toBeCloseTo(0.10 + 0.50, 6);
+    expect(computeLLMChatCost('openai', 'gpt-5-nano', oneM)).toBeCloseTo(0.10 + 0.50, 6);
+    expect(computeLLMChatCost('openai', '', oneM)).toBeCloseTo(0.10 + 0.50, 6);
   });
 
-  test('gemini bills per model', () => {
-    // Retired (#3009): bills at the 3.8 Flash default it is served as.
-    expect(computeLLMChatCost('gemini', 'gemini-2.5-flash', oneM)).toBe(computeLLMChatCost('gemini', 'gemini-3.8-flash', oneM));
-    expect(computeLLMChatCost('gemini', 'gemini-2.5-flash-lite', oneM)).toBeCloseTo(0.10 + 0.40, 6);
+  test('gemini bills every id at the 3.8 Flash row', () => {
+    // Retired (2.5 Flash #3009; 2.5 Flash Lite's PP row 2026-12-17): each bills
+    // at the 3.8 Flash default it is served as, never at its old cheaper rate.
+    const flash = computeLLMChatCost('gemini', 'gemini-3.8-flash', oneM);
+    expect(computeLLMChatCost('gemini', 'gemini-2.5-flash', oneM)).toBe(flash);
+    expect(computeLLMChatCost('gemini', 'gemini-2.5-flash-lite', oneM)).toBe(flash);
+    expect(computeLLMChatCost('gemini', 'gemini-2.5-flash-lite', oneM)).not.toBeCloseTo(0.10 + 0.40, 6);
     // gemini-3.8-flash has no hand-written price line: its rate is pinned
     // generically, against the catalog, by the parity block in
     // src/lib/cost-calculator.test.ts, and its introductory price expires
@@ -127,11 +137,11 @@ describe('cost functions', () => {
     expect(computeLLMChatCost('mistral', 'open-mistral-nemo', oneM)).toBeCloseTo(0.15 + 0.60, 6);
   });
 
-  test('a small realistic usage hand-computes correctly (gpt-5.6-luna)', () => {
-    // 1500 prompt @ 0.20/1M + 300 completion @ 1.20/1M
+  test('a small realistic usage hand-computes correctly (gpt-6-luna)', () => {
+    // 1500 prompt @ 0.10/1M + 300 completion @ 0.50/1M
     const usage: GroqUsage = { prompt_tokens: 1500, completion_tokens: 300, total_tokens: 1800 };
-    const expected = 1500 * (0.20 / 1_000_000) + 300 * (1.20 / 1_000_000);
-    expect(computeLLMChatCost('openai', 'gpt-5.6-luna', usage)).toBeCloseTo(expected, 9);
+    const expected = 1500 * (0.10 / 1_000_000) + 300 * (0.50 / 1_000_000);
+    expect(computeLLMChatCost('openai', 'gpt-6-luna', usage)).toBeCloseTo(expected, 9);
   });
 });
 
@@ -143,15 +153,15 @@ describe('servedLLMName', () => {
       groq: 'groq-gpt-oss-120b',
       anthropic: 'claude-haiku-5-5',
       grok: 'xai-grok-4.3',
-      openai: 'openai-gpt-5.6-luna',
+      openai: 'openai-gpt-6-luna',
       gemini: 'gemini-3.8-flash',
       mistral: 'mistral-small-latest',
     });
   });
 
-  test('non-default multi-model models echo the resolved model, not the default', () => {
-    expect(servedLLMName('gemini', 'gemini-2.5-flash-lite')).toBe('gemini-2.5-flash-lite');
-    expect(servedLLMName('gemini', 'gemini-2.5-flash-lite')).not.toBe(providerLabel('gemini'));
+  test('the retired gemini-2.5-flash-lite has no served name of its own', () => {
+    // Its PP row is gone (2026-12-17), so it is served, and labelled, as 3.8 Flash.
+    expect(servedLLMName('gemini', 'gemini-2.5-flash-lite')).toBe('gemini-3.8-flash');
     expect(servedLLMName('gemini', 'gemini-3.8-flash')).toBe('gemini-3.8-flash');
   });
 
@@ -159,7 +169,8 @@ describe('servedLLMName', () => {
     expect(servedLLMName('mistral', 'open-mistral-nemo')).toBe(providerLabel('mistral'));
   });
 
-  test('the retired gpt-5-mini / gpt-5-nano have no served name of their own', () => {
+  test('the retired gpt-5.6-luna / gpt-5-mini / gpt-5-nano have no served name of their own', () => {
+    expect(servedLLMName('openai', 'gpt-5.6-luna')).toBe('openai-gpt-6-luna');
     expect(servedLLMName('openai', 'gpt-5-mini')).toBe(providerLabel('openai'));
     expect(servedLLMName('openai', 'gpt-5-nano')).toBe(providerLabel('openai'));
   });
