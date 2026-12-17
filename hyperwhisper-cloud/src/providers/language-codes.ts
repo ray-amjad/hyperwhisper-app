@@ -396,12 +396,9 @@ const DEEPGRAM_MODEL_LANGUAGES: Readonly<Record<string, ReadonlySet<string>>> = 
     'tl', 'tr', 'uk', 'ur', 'vi',
   ]),
   'nova-3-medical': new Set(['en']),
-  'nova-2-general': new Set([
-    'bg', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'et', 'fi', 'fr', 'hi', 'hu', 'id',
-    'it', 'ja', 'ko', 'lt', 'lv', 'ms', 'nl', 'no', 'pl', 'pt', 'ro', 'ru', 'sk', 'sv',
-    'th', 'tr', 'uk', 'vi', 'zh',
-  ]),
-  'nova-2-medical': new Set(['en']),
+  // nova-2-general / nova-2-medical left the lineup in the 15 Dec 2026 review;
+  // their ids now resolve to the Nova-3 rows (registry aliases) before a
+  // language is resolved, so they need no rows here.
 };
 
 const DEEPGRAM_DEFAULT_MODEL = 'nova-3-general';
@@ -465,22 +462,15 @@ function resolveDeepgramLanguage(model: string, language: string): Resolution {
 // ---------------------------------------------------------------------------
 
 // Mirror of `azureMaiTranscribe.languages.codes` in cloud-stt-catalog.json, split
-// PER MODEL — the two models do not have the same table, and the difference is
-// large (18 codes), so a single flat set would silently send a v2-only language
-// on 1.5 and drop 18 languages to auto-detect on v2.
+// PER MODEL — the models do not have the same table, so a single flat set would
+// silently send a 2.5-only language to v2.
 //
-// 1.5: the 42 codes we have verified. Microsoft's table now also lists `zh` for
-// 1.5, which we do NOT carry yet — see the open question in the change notes;
-// adding it is a separate, separately-verified change.
 // v2: all 60 codes from the doc's MAI-Transcribe-2 column, verbatim (mixed
 // format — `fil` and `yue` are not ISO-639-1).
+// 2.5: v2's 60 plus cy, hr, jv, my, sr (65), from the doc's MAI-Transcribe-2.5
+// column. (mai-transcribe-1.5 and its 42-code row left in the 15 Dec 2026
+// review; its id resolves to v2 before a locale is resolved.)
 // Ref: https://learn.microsoft.com/en-us/azure/ai-services/speech-service/mai-transcribe
-const AZURE_MAI_LOCALES: ReadonlySet<string> = new Set([
-  'ar', 'as', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'et', 'fi', 'fr',
-  'gu', 'hi', 'hu', 'id', 'it', 'ja', 'kn', 'ko', 'lt', 'ml', 'mr', 'nb', 'nl', 'or',
-  'pa', 'pl', 'pt', 'ro', 'ru', 'sk', 'sl', 'sv', 'ta', 'te', 'th', 'tr', 'uk', 'vi',
-]);
-
 const AZURE_MAI_V2_LOCALES: ReadonlySet<string> = new Set([
   'af', 'ar', 'as', 'az', 'bg', 'bn', 'bs', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es',
   'et', 'fa', 'fi', 'fil', 'fr', 'gl', 'gu', 'he', 'hi', 'hu', 'hy', 'id', 'is', 'it',
@@ -489,18 +479,23 @@ const AZURE_MAI_V2_LOCALES: ReadonlySet<string> = new Set([
   'ur', 'vi', 'yue', 'zh',
 ]);
 
+const AZURE_MAI_V2_5_LOCALES: ReadonlySet<string> = new Set([
+  ...AZURE_MAI_V2_LOCALES,
+  'cy', 'hr', 'jv', 'my', 'sr',
+]);
+
 /**
  * Per-model locale tables.
  *
- * Unknown model ids fall back to 1.5's list — the narrower of the two, so an
+ * Unknown model ids fall back to v2's list — the narrowest, so an
  * unrecognised id cannot send a locale the model may not have. The parity test
  * asserts these keys are exactly the azure-mai model ids the catalog ships.
  */
 const AZURE_MAI_MODEL_LOCALES: Readonly<Record<string, ReadonlySet<string>>> = {
-  'mai-transcribe-1.5': AZURE_MAI_LOCALES,
   'mai-transcribe-2': AZURE_MAI_V2_LOCALES,
+  'mai-transcribe-2.5': AZURE_MAI_V2_5_LOCALES,
 };
-const AZURE_MAI_DEFAULT_LOCALES = AZURE_MAI_LOCALES;
+const AZURE_MAI_DEFAULT_LOCALES = AZURE_MAI_V2_LOCALES;
 
 // EDITORIAL: the picker offers Norwegian as `no` (the macro-language). Azure
 // lists only `nb` (Bokmål). `nn` (Nynorsk) has no Azure entry either, so it folds
@@ -514,6 +509,7 @@ const AZURE_MAI_ALIASES: Readonly<Record<string, string>> = {
   nn: 'nb',
   tl: 'fil',
   iw: 'he', // legacy Hebrew code → the form Azure lists on v2
+  jw: 'jv', // the picker's Whisper-ism for Javanese; Azure lists `jv` (2.5)
 };
 
 /** Resolve a client language code to an Azure MAI locale for a given model. */
@@ -543,16 +539,14 @@ function resolveAzureMaiLocale(model: string, language: string): Resolution {
 // Mistral's codes are the picker's here (`no`, `tl`), so a listed code goes out
 // unchanged.
 //
-// Per model because the two differ: voxtral-mini-latest has the 13 from the
-// Voxtral Transcribe 2 launch, voxtral-small-transcribe-3 the 53 on Mistral's
-// Languages page. The provider-level `languages.codes` in cloud-stt-catalog.json
-// is their union, so a client that scopes by provider would offer Bengali on
-// Voxtral Mini; this table is what stops `language=bn` reaching that model.
-const VOXTRAL_MINI_LANGUAGES: ReadonlySet<string> = new Set([
-  'en', 'zh', 'hi', 'es', 'ar', 'fr', 'pt', 'ru', 'de', 'ja', 'ko', 'it', 'nl',
-]);
-
-const VOXTRAL_SMALL_3_LANGUAGES: ReadonlySet<string> = new Set([
+// Per model, so a future Voxtral row with a narrower list cannot be sent a
+// language it lacks. Today both rows are Voxtral 3 and share the 53 on
+// Mistral's Languages page: voxtral-mini-transcribe-3-0's page says only "over
+// 50 languages" and gives no list of its own, so it uses the same list as
+// voxtral-small-transcribe-3. (voxtral-mini-latest and its 13-language row left
+// in the 15 Dec 2026 review; its id resolves to Mini 3 before a language is
+// resolved.)
+const VOXTRAL_3_LANGUAGES: ReadonlySet<string> = new Set([
   'ar', 'bn', 'bg', 'my', 'ca', 'zh', 'cs', 'da', 'nl', 'en', 'et', 'tl', 'fi',
   'fr', 'de', 'el', 'gu', 'hi', 'hu', 'is', 'id', 'it', 'ja', 'kn', 'km', 'ko',
   'lv', 'lt', 'lb', 'mk', 'ms', 'ml', 'mt', 'mr', 'no', 'or', 'fa', 'pl', 'pt',
@@ -561,13 +555,13 @@ const VOXTRAL_SMALL_3_LANGUAGES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Unknown model ids fall back to Voxtral Mini's list — the narrowest, so an
- * unrecognised id cannot send a language the model may not have. The parity
- * test asserts these keys are exactly the mistral model ids the registry ships.
+ * Unknown model ids fall back to the Voxtral 3 list (the only list left). The
+ * parity test asserts these keys are exactly the mistral model ids the registry
+ * ships.
  */
 const MISTRAL_MODEL_LANGUAGES: Readonly<Record<string, ReadonlySet<string>>> = {
-  'voxtral-mini-latest': VOXTRAL_MINI_LANGUAGES,
-  'voxtral-small-transcribe-3': VOXTRAL_SMALL_3_LANGUAGES,
+  'voxtral-mini-transcribe-3-0': VOXTRAL_3_LANGUAGES,
+  'voxtral-small-transcribe-3': VOXTRAL_3_LANGUAGES,
 };
 
 // Legacy/alternate spellings of a listed language.
@@ -581,7 +575,7 @@ function resolveMistralLanguage(model: string, language: string): Resolution {
   const base = primarySubtag(language);
   if (base.length === 0) return NO_LOCALE;
   const aliased = MISTRAL_ALIASES[base] ?? base;
-  const supported = MISTRAL_MODEL_LANGUAGES[model] ?? VOXTRAL_MINI_LANGUAGES;
+  const supported = MISTRAL_MODEL_LANGUAGES[model] ?? VOXTRAL_3_LANGUAGES;
   if (!supported.has(aliased)) {
     const anyModel = Object.values(MISTRAL_MODEL_LANGUAGES).some(set => set.has(aliased));
     return anyModel ? MODEL_UNSUPPORTED : NO_LOCALE;
@@ -771,7 +765,6 @@ export const __tables = {
   GOOGLE_CHIRP_LOCALES,
   DEEPGRAM_MODEL_LANGUAGES,
   DEEPGRAM_REGIONAL_CODES,
-  AZURE_MAI_LOCALES,
   AZURE_MAI_MODEL_LOCALES,
   AZURE_MAI_ALIASES,
   ELEVENLABS_LANGUAGES,

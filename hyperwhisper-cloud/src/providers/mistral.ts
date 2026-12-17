@@ -100,8 +100,8 @@ export async function transcribeWithMistral(
   formData.append('model', model);
 
   // Voxtral expects a bare ISO-639-1 code ("en"), not a hyphenated BCP-47
-  // locale, and only one its MODEL lists: Voxtral Mini has 13 languages,
-  // Voxtral Small Transcribe 3 has 53. A language the model lacks is omitted
+  // locale, and only one its MODEL lists (per-model tables; both Voxtral 3
+  // rows have 53 today). A language the model lacks is omitted
   // (auto-detect) and logged as `language_unmappable`, never forwarded.
   const langCode = resolveProviderLanguage({ provider, model, language, context });
   if (langCode !== null) {

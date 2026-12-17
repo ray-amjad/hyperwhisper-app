@@ -202,14 +202,14 @@ Without the secret, Chirp falls back to inline-only and 413s any audio > 9.5 MB.
 
 <important if="you are touching azure-mai.ts or anything that routes audio to Azure MAI-Transcribe">
 
-`azure-mai` serves **two models**, chosen by `X-STT-Model`: `mai-transcribe-2` (the registry default, $0.10/hr — a Microsoft limited-time offer) and `mai-transcribe-1.5` ($0.006/min). A client that sends no `X-STT-Model` is migrated onto v2 — that is what `defaultModel` in `stt-models.ts` means, and `azure-mai.ts` READS that field rather than restating it, so the two cannot disagree.
+`azure-mai` serves **two models**, chosen by `X-STT-Model`: `mai-transcribe-2` (the registry default, $0.10/hr — a Microsoft limited-time offer) and `mai-transcribe-2.5` (preview, billed at v2's $0.10/hr: Microsoft publishes no separate price). A client that sends no `X-STT-Model` gets v2 — that is what `defaultModel` in `stt-models.ts` means, and `azure-mai.ts` READS that field rather than restating it, so the two cannot disagree. `mai-transcribe-1.5` left the lineup on 15 Dec 2026: the provider's `aliases` map serves it as v2.
 
-The two differ on the wire and the difference is not cosmetic:
-- Wire model string: `mai-transcribe-1.5` stays lowercase (that is what shipped and works); v2 is `MAI-Transcribe-2`, the doc's capitalisation. An explicit two-entry map, never a case transform.
-- v2 only sends `enhancedMode.modelOptions.transcribeStyle: "clean"`. v2's upstream default flipped to `verbatim`, so omitting it would start returning "um"/"uh" to dictation users. Do NOT add `diarization` (a top-level sibling) or `modelOptions.timestamps` — both change the response shape, and the parser reads `combinedPhrases[0].text`.
-- Locales differ: 60 for v2, 42 for 1.5 (`AZURE_MAI_MODEL_LOCALES` in `providers/language-codes.ts`), and the rates differ (each model's `billing` row in `lib/stt-models.ts`, which both the reservation and the charge read). Locales are keyed on the resolved model, so a model added to the registry needs a locale row too.
+On the wire:
+- Wire model string: `MAI-Transcribe-2` / `MAI-Transcribe-2.5`, the doc's capitalisation, from an explicit map (`AZURE_MAI_WIRE_MODELS`), never a case transform (1.5 used to go out lowercase).
+- Both send `enhancedMode.modelOptions.transcribeStyle: "clean"` (`CLEAN_STYLE_MODELS`). Their upstream default is `verbatim`, so omitting it would start returning "um"/"uh" to dictation users. Do NOT add `diarization` (a top-level sibling) or `modelOptions.timestamps` — both change the response shape, and the parser reads `combinedPhrases[0].text`.
+- Locales differ: 60 for v2, 65 for 2.5 (v2's plus cy, hr, jv, my, sr; `AZURE_MAI_MODEL_LOCALES` in `providers/language-codes.ts`; the picker's `jw` folds to `jv`). Rates live in each model's `billing` row in `lib/stt-models.ts`, which both the reservation and the charge read. Locales are keyed on the resolved model, so a model added to the registry needs a locale row too.
 
-Both models accept only **WAV, MP3, FLAC**. Anything else (m4a, mp4, webm, opus, ogg, aac, wma) throws `UnsupportedAudioFormatError` BEFORE the multipart upload is built and surfaces as HTTP **415**. Logs `provider.unsupported_audio_format`. Client implication: macOS/Windows must pre-convert non-accepted formats before sending — usually to WAV.
+Both models are gated to **WAV, MP3, FLAC** here (2.5's doc also lists Ogg-Opus; the gate is unchanged). Anything else (m4a, mp4, webm, opus, ogg, aac, wma) throws `UnsupportedAudioFormatError` BEFORE the multipart upload is built and surfaces as HTTP **415**. Logs `provider.unsupported_audio_format`. Client implication: macOS/Windows must pre-convert non-accepted formats before sending — usually to WAV.
 
 Upload cap: 300 MB. Larger payloads throw `AudioTooLargeError('Azure MAI', ...)` at entry → HTTP 413.
 
@@ -231,7 +231,7 @@ Fly only honours replay for bodies ≤ 1 MB (we gate at 900 KB / `FLY_REPLAY_MAX
 
 To add an STT provider: register it in `src/lib/stt-models.ts` (add `servedName` only if its public label differs from its id), then add its adapter row to `src/providers/dispatch.ts`. The route dispatches by id through `transcribeWithProvider()` and labels by `servedNameFor()`, so it needs no edit. The deploy smoke test reads the same label function — do not write a second label rule anywhere.
 
-Add a row to `PREMIUM_ROUTES` in `src/providers/reservation.ts` as well **if** the provider can route a request to a tier that costs more than any of its `models[]` rows — an adapter-chosen fast path, not a model the caller can select. AssemblyAI's sync path is the one today. A missing row under-reserves credits, and an under-reservation lets the request deduct more than was held for it. Everything else prices itself from the registry, so most providers need no row.
+Add a row to `PREMIUM_ROUTES` in `src/providers/reservation.ts` as well **if** the provider can route a request to a tier that costs more than any of its `models[]` rows — an adapter-chosen fast path, not a model the caller can select. AssemblyAI's sync path is the one row. A missing row under-reserves credits, and an under-reservation lets the request deduct more than was held for it. Since 2026-12 that sync path is **model-gated**: sync runs only `universal-3-6-pro` (`SYNC_MODELS` in `providers/assemblyai.ts`), no registry row is one, so nothing routes through it and the reservation does not price it. Both the adapter and the reservation ask `couldRouteThroughSync` (which includes the model term), so they cannot disagree. Everything else prices itself from the registry, so most providers need no row.
 </important>
 
 <important if="you are touching a provider's data retention / logging / training opt-out behaviour, or adding a new provider">

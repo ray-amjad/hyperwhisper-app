@@ -176,11 +176,14 @@ export const MEDICAL_DOMAIN = 'medical';
 // AssemblyAI medical is a +$0.15/hr add-on (not a model) on either async tier.
 const ASSEMBLYAI_MEDICAL_ADDON_USD_PER_MINUTE = 0.15 / 60;
 // AssemblyAI's separate sync product (<=120s clips, single blocking request)
-// always runs universal-3-5-pro at its own published rate ("the same rate as
-// Universal-3.5 Pro Realtime") — HIGHER than either async tier below and not
-// modeled by a `models[]` entry (sync isn't a selectable model; it's a
-// routing decision the sync-eligibility gate makes for a request that could
-// have asked for either async model). No medical/keyterms add-ons: the sync
+// runs only universal-3-6-pro (providers/assemblyai.ts `SYNC_MODELS`) at its
+// own published rate — HIGHER than the async tiers below and not modeled by a
+// `models[]` entry. Since 2026-12 the sync path is model-gated: it is taken
+// only when the requested model is one sync runs, and no row below is, so
+// today nothing routes through it and the reservation stops pricing it. Kept
+// for a future sync-capable row. NOTE: AssemblyAI's pricing page listed Sync
+// at $0.30/hr in 2026-12; this rate is deliberately left at $0.45/hr
+// (over-, never under-reserve) pending Ray. No medical/keyterms add-ons: the sync
 // API doesn't support them. The one copy of this rate: actual billing
 // (`computeAssemblyAISyncTranscriptionCost`) and the preflight reservation
 // (`maxReservationUsdPerMinute` in providers/reservation.ts) both read it, so a
@@ -215,6 +218,18 @@ export const SCRIBE_V3_USD_PER_MINUTE = 0.20 / 60;
 export const SCRIBE_V3_KEYTERMS_SURCHARGE = 0.25;
 // Voxtral Small Transcribe 3 batch: $0.004 per audio minute.
 export const VOXTRAL_SMALL_TRANSCRIBE_3_USD_PER_MINUTE = 0.004;
+// Voxtral Mini Transcribe 3 (replaces voxtral-mini-latest, 15 Dec 2026 review):
+// $0.0035 per audio minute — dearer than the $0.003 row it replaces.
+export const VOXTRAL_MINI_TRANSCRIBE_3_USD_PER_MINUTE = 0.0035;
+
+// ── Rates of rows added in the 15 Dec 2026 lineup review (list prices) ──
+// Same parity rule as above: each matches its cloud-stt-catalog.json row.
+// MAI-Transcribe 2.5: no separate price published, so v2's $0.10/hr (open
+// question for Ray).
+export const MAI_TRANSCRIBE_2_5_USD_PER_MINUTE = 0.10 / 60;
+// AssemblyAI STT-3.7 (Cloud default from the 15 Dec 2026 review): $0.21/hr,
+// the same as Universal-3.5 Pro it replaces, with the same add-ons.
+export const ASSEMBLYAI_STT_3_7_USD_PER_MINUTE = 0.21 / 60;
 
 const PROVIDER_SPECS: Record<SttProviderId, SttProviderSpec> = {
   // ── Original cheap trio: cross-provider fallback retained ──
@@ -227,9 +242,16 @@ const PROVIDER_SPECS: Record<SttProviderId, SttProviderSpec> = {
       // Nova-3: base $0.0043 + features $0.0012 per audio minute.
       { id: 'nova-3-general', supportsVocabulary: true, billing: { kind: 'perMinute', usdPerMinute: 0.0055 } },
       { id: 'nova-3-medical', supportsVocabulary: true, billing: { kind: 'perMinute', usdPerMinute: 0.0055 } },
-      { id: 'nova-2-general', supportsVocabulary: true, billing: { kind: 'perMinute', usdPerMinute: 0.0055 } },
-      { id: 'nova-2-medical', supportsVocabulary: true, billing: { kind: 'perMinute', usdPerMinute: 0.0055 } },
     ],
+    // nova-2-general / nova-2-medical left the lineup in the 15 Dec 2026 review.
+    // A mode still sending one is served by the Nova-3 row of the same domain at
+    // the same 0.0055/min, never a 400. Whole-id keys, so `nova-2` cannot
+    // prefix-match `nova-2-general`. PARITY: hw-catalog DEEPGRAM_ALIASES.
+    aliases: {
+      'nova-2': 'nova-3-general',
+      'nova-2-general': 'nova-3-general',
+      'nova-2-medical': 'nova-3-medical',
+    },
   },
   groq: {
     id: 'groq',
@@ -321,7 +343,7 @@ const PROVIDER_SPECS: Record<SttProviderId, SttProviderSpec> = {
     fallbackChain: ['azure-mai'],
     async: false,
     // Each row reserves at the rate it actually bills (both derive from
-    // `billing`). 1.5 bills $0.006/min. v2 is published at $0.10 per hour of
+    // `billing`). v2 is published at $0.10 per hour of
     // audio (≈ $0.001667/min), which Microsoft describes as a LIMITED-TIME OFFER
     // running until the end of the year — revisit this rate, and the 1.67
     // credits/min it backs in cloud-stt-catalog.json, when the offer ends.
@@ -336,9 +358,19 @@ const PROVIDER_SPECS: Record<SttProviderId, SttProviderSpec> = {
     // advertise for this exact model. Fail-closed for an UNKNOWN model id is now
     // `dearestUsdPerMinute`, which does not need this array in any order.
     models: [
-      { id: 'mai-transcribe-1.5', supportsVocabulary: true, billing: { kind: 'perMinute', usdPerMinute: 0.006 } },
       { id: 'mai-transcribe-2', supportsVocabulary: true, billing: { kind: 'perMinute', usdPerMinute: 0.10 / 60 } },
+      // MAI-Transcribe 2.5 (preview, 2026-12): same endpoint, wire shape and
+      // transcribeStyle as v2; 65 locales. Learn gives no separate price, so it
+      // bills v2's $0.10/hr (open question for Ray). Not the default.
+      {
+        id: 'mai-transcribe-2.5', isPreview: true, supportsVocabulary: true,
+        billing: { kind: 'perMinute', usdPerMinute: MAI_TRANSCRIBE_2_5_USD_PER_MINUTE },
+      },
     ],
+    // mai-transcribe-1.5 left the lineup in the 15 Dec 2026 review. A mode still
+    // sending it is served by v2 — cheaper ($0.10/hr vs $0.006/min), so the
+    // alias cannot raise a bill. PARITY: hw-catalog MAI_ALIASES.
+    aliases: { 'mai-transcribe-1.5': 'mai-transcribe-2' },
   },
   'google-chirp': {
     id: 'google-chirp',
@@ -540,11 +572,20 @@ const PROVIDER_SPECS: Record<SttProviderId, SttProviderSpec> = {
   },
   mistral: {
     id: 'mistral',
-    defaultModel: 'voxtral-mini-latest',
+    // Voxtral Mini Transcribe 3 replaced voxtral-mini-latest (15 Dec 2026
+    // review) as the row and the default. Wire id `voxtral-mini-transcribe-3-0`.
+    defaultModel: 'voxtral-mini-transcribe-3-0',
     fallbackChain: ['mistral'],
     async: false,
+    // A mode still sending the retired id is served by Mini 3 at its (higher)
+    // rate — a decided increase (3.0 → 3.5 credits/min), pending Ray.
+    // PARITY: hw-catalog MISTRAL_ALIASES.
+    aliases: { 'voxtral-mini-latest': 'voxtral-mini-transcribe-3-0' },
     models: [
-      { id: 'voxtral-mini-latest', supportsVocabulary: true, billing: { kind: 'perMinute', usdPerMinute: 0.003 } },
+      {
+        id: 'voxtral-mini-transcribe-3-0', isPreview: true, supportsVocabulary: true,
+        billing: { kind: 'perMinute', usdPerMinute: VOXTRAL_MINI_TRANSCRIBE_3_USD_PER_MINUTE },
+      },
       // Voxtral Small Transcribe 3 (2026-11): same endpoint and multipart shape.
       // Not the default. Rate: see VOXTRAL_SMALL_TRANSCRIBE_3_USD_PER_MINUTE
       // above (pending Ray, Ask #3771).
@@ -559,25 +600,27 @@ const PROVIDER_SPECS: Record<SttProviderId, SttProviderSpec> = {
   // ── New asynchronous (upload + poll) proxy providers ──
   assemblyai: {
     id: 'assemblyai',
-    // Universal-3.5 Pro is the canonical successor. Old Pro callers are
-    // redirected instead of forwarding an id that now errors upstream.
-    defaultModel: 'universal-3-5-pro',
+    // STT-3.7 is the canonical Pro tier since the 15 Dec 2026 review. Old Pro
+    // callers are redirected (one hop) instead of forwarding a retired id.
+    // PARITY: hw-catalog ASSEMBLYAI_ALIASES.
+    defaultModel: 'assemblyai-stt-3-7',
     fallbackChain: ['assemblyai'],
     async: true,
     aliases: {
-      'universal-3-pro': 'universal-3-5-pro',
-      'slam-1': 'universal-3-5-pro',
+      'universal-3-5-pro': 'assemblyai-stt-3-7',
+      'universal-3-pro': 'assemblyai-stt-3-7',
+      'slam-1': 'assemblyai-stt-3-7',
     },
     models: [
-      // Universal-3.5 Pro (GA 2026-07-01, now the default) publishes the same
-      // $0.21/hr pre-recorded rate as its Universal-3 Pro predecessor —
-      // confirmed unchanged. The keyterms add-on (~$0.05/hr) applies only to
-      // this Pro tier; universal-2 keyterms are free/beta and must not be
-      // charged.
+      // STT-3.7 publishes the same $0.21/hr pre-recorded rate as
+      // Universal-3.5 Pro before it, with the same add-ons
+      // (https://www.assemblyai.com/llms/pricing.md). The keyterms add-on
+      // (~$0.05/hr) applies only to this Pro tier; universal-2 keyterms are
+      // free/beta and must not be charged.
       {
-        id: 'universal-3-5-pro',
+        id: 'assemblyai-stt-3-7',
         supportsVocabulary: true,
-        billing: { kind: 'perMinute', usdPerMinute: 0.21 / 60 },
+        billing: { kind: 'perMinute', usdPerMinute: ASSEMBLYAI_STT_3_7_USD_PER_MINUTE },
         addOns: { medicalUsdPerMinute: ASSEMBLYAI_MEDICAL_ADDON_USD_PER_MINUTE, keytermsUsdPerMinute: 0.05 / 60 },
       },
       {

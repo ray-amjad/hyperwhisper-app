@@ -60,7 +60,7 @@ export function buildTranscriptionSuccess({
   // named a provider that was never contacted. In that case the answer is filed
   // under the provider that actually produced it, with ITS model (`usedModel`,
   // which is also the field an adapter uses to report a model it silently
-  // substituted, e.g. AssemblyAI universal-3-5-pro → universal-2).
+  // substituted, e.g. AssemblyAI assemblyai-stt-3-7 → universal-2).
   // (review r2)
   const resultProvider: SttProviderId = noSpeech
     ? (chosenProviderAttempted ? requestedProvider : servedBy ?? requestedProvider)

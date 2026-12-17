@@ -227,10 +227,10 @@ describe('completeTranscription billing', () => {
   });
 
   test('meters the model that actually ran, not the one the client asked for', async () => {
-    // AssemblyAI silently downgrades universal-3-5-pro to universal-2 for some
+    // AssemblyAI silently downgrades assemblyai-stt-3-7 to universal-2 for some
     // languages and bills at the model that ran.
     const response = await complete({
-      preparation: { provider: 'assemblyai', model: 'universal-3-5-pro' },
+      preparation: { provider: 'assemblyai', model: 'assemblyai-stt-3-7' },
       result: transcript({ source: 'assemblyai', model: 'universal-2' }),
       usedModel: 'universal-2',
       servedBy: 'assemblyai',

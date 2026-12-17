@@ -36,11 +36,14 @@ import {
   SCRIBE_V3_KEYTERMS_SURCHARGE,
   SCRIBE_V3_USD_PER_MINUTE,
   VOXTRAL_SMALL_TRANSCRIBE_3_USD_PER_MINUTE,
+  VOXTRAL_MINI_TRANSCRIBE_3_USD_PER_MINUTE,
+  MAI_TRANSCRIBE_2_5_USD_PER_MINUTE,
+  ASSEMBLYAI_STT_3_7_USD_PER_MINUTE,
 } from './stt-models';
 
 describe('new STT provider cost functions', () => {
-  test('Mistral Voxtral bills $0.003/min', () => {
-    expect(computeMistralTranscriptionCost(120)).toBeCloseTo(0.006, 6);
+  test('Mistral Voxtral (default Voxtral Mini Transcribe 3) bills $0.0035/min', () => {
+    expect(computeMistralTranscriptionCost(120)).toBeCloseTo(0.007, 6);
   });
 
   test('Meta Muse bills $0.003/min', () => {
@@ -68,16 +71,16 @@ describe('new STT provider cost functions', () => {
   });
 
   test('AssemblyAI medical add-on stacks on the base model', () => {
-    const base = computeAssemblyAITranscriptionCost(60, 'universal-3-5-pro', false);
-    const medical = computeAssemblyAITranscriptionCost(60, 'universal-3-5-pro', true);
+    const base = computeAssemblyAITranscriptionCost(60, 'assemblyai-stt-3-7', false);
+    const medical = computeAssemblyAITranscriptionCost(60, 'assemblyai-stt-3-7', true);
     expect(base).toBeCloseTo(0.0035, 6);
     expect(medical).toBeCloseTo(0.0060, 6); // 0.0035 + 0.0025 add-on
   });
 
-  test('AssemblyAI keyterms add-on charges for universal-3-5-pro but is free on universal-2', () => {
-    // universal-3-5-pro: keyterms layers the ~$0.05/hr prompt add-on on top of base.
-    const proBase = computeAssemblyAITranscriptionCost(60, 'universal-3-5-pro', false, false);
-    const proKeyterms = computeAssemblyAITranscriptionCost(60, 'universal-3-5-pro', false, true);
+  test('AssemblyAI keyterms add-on charges for assemblyai-stt-3-7 but is free on universal-2', () => {
+    // assemblyai-stt-3-7: keyterms layers the ~$0.05/hr prompt add-on on top of base.
+    const proBase = computeAssemblyAITranscriptionCost(60, 'assemblyai-stt-3-7', false, false);
+    const proKeyterms = computeAssemblyAITranscriptionCost(60, 'assemblyai-stt-3-7', false, true);
     expect(proKeyterms).toBeGreaterThan(proBase);
     // 60s @ $0.05/hr = $0.05/60 ≈ $0.000833 add-on.
     expect(proKeyterms - proBase).toBeCloseTo(0.05 / 60, 6);
@@ -436,7 +439,7 @@ describe('flat per-audio-minute STT rates', () => {
     // One audio minute at each provider's documented rate. These are the
     // numbers we actually pay upstream, so a silent edit here is a margin bug.
     expect(computeDeepgramTranscriptionCost(60)).toBeCloseTo(0.0055, 6);   // $0.0055/min
-    expect(computeAzureMaiTranscriptionCost(60)).toBeCloseTo(0.006, 6);    // $0.006/min
+    expect(computeAzureMaiTranscriptionCost(60)).toBeCloseTo(0.10 / 60, 6); // $0.10/hour
     expect(computeGoogleChirpTranscriptionCost(60)).toBeCloseTo(0.016, 6); // $0.016/min
     expect(computeXaiTranscriptionCost(3600)).toBeCloseTo(0.10, 6);        // $0.10/hour
   });
@@ -449,22 +452,24 @@ describe('flat per-audio-minute STT rates', () => {
     expect(computeAzureMaiTranscriptionCost(0)).toBe(0);
   });
 
-  test('Azure MAI bills per model, and an unknown model bills at the dearer rate', () => {
-    // 1.5 is $0.006/min; v2 is published at $0.10/hour (a limited-time offer).
-    expect(computeAzureMaiTranscriptionCost(60, 'mai-transcribe-1.5')).toBeCloseTo(0.006, 6);
+  test('Azure MAI bills per model, and an unknown model bills at the dearest rate', () => {
+    // v2 is published at $0.10/hour (a limited-time offer); 2.5 has no separate
+    // published price and bills v2's (open question for Ray).
     expect(computeAzureMaiTranscriptionCost(3600, 'mai-transcribe-2')).toBeCloseTo(0.10, 6);
     expect(computeAzureMaiTranscriptionCost(60, 'mai-transcribe-2')).toBeCloseTo(0.10 / 60, 6);
+    expect(computeAzureMaiTranscriptionCost(60, 'mai-transcribe-2.5')).toBeCloseTo(MAI_TRANSCRIBE_2_5_USD_PER_MINUTE, 6);
 
-    // Absent or unrecognised model falls back to 1.5 — the dearer of the two,
-    // so a bad model string can never under-bill.
-    expect(computeAzureMaiTranscriptionCost(60)).toBeCloseTo(0.006, 6);
-    expect(computeAzureMaiTranscriptionCost(60, 'mai-transcribe-99')).toBeCloseTo(0.006, 6);
+    // Absent or unrecognised model falls back to the dearest row, so a bad
+    // model string can never under-bill.
+    const dearest = Math.max(...getProviderDef('azure-mai').models.map((m) => m.estimatedUsdPerMinute));
+    expect(computeAzureMaiTranscriptionCost(60)).toBeCloseTo(dearest, 6);
+    expect(computeAzureMaiTranscriptionCost(60, 'mai-transcribe-99')).toBeCloseTo(dearest, 6);
 
     // An inherited Object.prototype key is an unrecognised model, not a rate.
     // A bare index lookup returns the Object constructor for 'constructor', so
     // `?? fallback` never fires and the invoice reads NaN.
     for (const proto of ['constructor', 'toString', 'hasOwnProperty', '__proto__']) {
-      expect(computeAzureMaiTranscriptionCost(60, proto)).toBeCloseTo(0.006, 6);
+      expect(computeAzureMaiTranscriptionCost(60, proto)).toBeCloseTo(dearest, 6);
     }
   });
 
@@ -472,7 +477,7 @@ describe('flat per-audio-minute STT rates', () => {
     // Sibling of azure-mai.test.ts's "every model the registry routes here has
     // a wire string". That map is guarded; this one was not, so a third MAI
     // model added to `stt-models.ts` would have shipped billing silently at
-    // 1.5's rate — the reservation would be right and the charge wrong.
+    // another row's rate — the reservation would be right and the charge wrong.
     const models = getProviderDef('azure-mai').models;
     expect(models.length).toBeGreaterThan(1);
     for (const model of models) {
@@ -484,11 +489,13 @@ describe('flat per-audio-minute STT rates', () => {
   });
 
   test('AssemblyAI sync bills its own $0.45/hr rate, above every async tier', () => {
-    // The sync product always runs universal-3-5-pro and publishes a higher
-    // rate than the async tiers. Reserving at the async rate would under-bill.
+    // The sync product runs only universal-3-6-pro and is priced above the
+    // async tiers. Reserving at the async rate would under-bill. (AssemblyAI's
+    // pricing page listed Sync at $0.30/hr in 2026-12; the code keeps 0.45 on
+    // purpose pending Ray — nothing routes through sync today anyway.)
     expect(computeAssemblyAISyncTranscriptionCost(3600)).toBeCloseTo(0.45, 6);
     expect(computeAssemblyAISyncTranscriptionCost(60))
-      .toBeGreaterThan(computeAssemblyAITranscriptionCost(60, 'universal-3-5-pro', true, true));
+      .toBeGreaterThan(computeAssemblyAITranscriptionCost(60, 'assemblyai-stt-3-7', true, true));
   });
 });
 
@@ -922,8 +929,8 @@ describe('ElevenLabs and Mistral bill the requested model row, not the default',
   });
 
   test('no model, or an id with no row, still bills the default row', () => {
-    expect(computeMistralTranscriptionCost(120)).toBeCloseTo(0.006, 6);
-    expect(computeMistralTranscriptionCost(120, 'not-a-model')).toBeCloseTo(0.006, 6);
+    expect(computeMistralTranscriptionCost(120)).toBeCloseTo(0.007, 6);
+    expect(computeMistralTranscriptionCost(120, 'not-a-model')).toBeCloseTo(0.007, 6);
     expect(computeElevenLabsTranscriptionCost(60, false, 'not-a-model')).toBeCloseTo(0.00983, 6);
     expect(computeElevenLabsTranscriptionCost(60, true, undefined)).toBeCloseTo(0.00983 * 1.2, 6);
   });
@@ -942,7 +949,7 @@ describe('Cloud rows for scribe_v3 and voxtral-small-transcribe-3', () => {
     const noModel = resolveModel('elevenlabs');
     expect(noModel.ok && noModel.model.id).toBe('scribe_v2');
     const noMistralModel = resolveModel('mistral');
-    expect(noMistralModel.ok && noMistralModel.model.id).toBe('voxtral-mini-latest');
+    expect(noMistralModel.ok && noMistralModel.model.id).toBe('voxtral-mini-transcribe-3-0');
   });
 
   // roundUsd keeps 6 decimals, so compare at that precision.
@@ -955,9 +962,48 @@ describe('Cloud rows for scribe_v3 and voxtral-small-transcribe-3', () => {
     expect(computeElevenLabsTranscriptionCost(60, true, 'scribe_v2')).toBeCloseTo(0.00983 * 1.2, 6);
   });
 
-  test('voxtral-small-transcribe-3 bills its own rate; voxtral-mini-latest is untouched', () => {
+  test('voxtral-small-transcribe-3 bills its own rate; Voxtral Mini 3 bills its own', () => {
     expect(computeMistralTranscriptionCost(60, 'voxtral-small-transcribe-3'))
       .toBeCloseTo(VOXTRAL_SMALL_TRANSCRIBE_3_USD_PER_MINUTE, 6);
-    expect(computeMistralTranscriptionCost(60, 'voxtral-mini-latest')).toBeCloseTo(0.003, 6);
+    expect(computeMistralTranscriptionCost(60, 'voxtral-mini-transcribe-3-0'))
+      .toBeCloseTo(VOXTRAL_MINI_TRANSCRIBE_3_USD_PER_MINUTE, 6);
+  });
+});
+
+// 15 Dec 2026 lineup rows. Each rate must equal its cloud-stt-catalog.json
+// creditsPerMinute / 1000 (the catalog the clients price from), and the
+// charge must equal it too.
+describe('lineup rows bill the catalog rate (cloud-stt-catalog.json parity)', () => {
+  const STT_CATALOG_PATH = `${import.meta.dir}/../../../shared-app-classification/cloud-stt-catalog.json`;
+  async function catalogCredits(provider: string, id: string): Promise<number> {
+    const catalog = await Bun.file(STT_CATALOG_PATH).json() as {
+      providers: Record<string, { sttProvider?: string; models?: Array<{ id: string; creditsPerMinute: number }> }>;
+    };
+    for (const p of Object.values(catalog.providers)) {
+      if (p.sttProvider !== provider) continue;
+      const row = p.models?.find((m) => m.id === id);
+      if (row) return row.creditsPerMinute;
+    }
+    throw new Error(`${provider}/${id} not in cloud-stt-catalog.json`);
+  }
+
+  test('assemblyai-stt-3-7 is 3.5 credits/min, with the Pro-tier add-ons', async () => {
+    expect(await catalogCredits('assemblyai', 'assemblyai-stt-3-7')).toBe(3.5);
+    expect(ASSEMBLYAI_STT_3_7_USD_PER_MINUTE * 1000).toBeCloseTo(3.5, 9);
+    expect(computeAssemblyAITranscriptionCost(60, 'assemblyai-stt-3-7', false, false)).toBeCloseTo(0.0035, 6);
+    expect(computeAssemblyAITranscriptionCost(3600, 'assemblyai-stt-3-7', true, false)).toBeCloseTo(0.21 + 0.15, 6);
+    expect(computeAssemblyAITranscriptionCost(3600, 'assemblyai-stt-3-7', false, true)).toBeCloseTo(0.21 + 0.05, 6);
+  });
+
+  test('mai-transcribe-2.5 is 1.67 credits/min', async () => {
+    expect(await catalogCredits('azure-mai', 'mai-transcribe-2.5')).toBe(1.67);
+    expect(Math.abs(MAI_TRANSCRIBE_2_5_USD_PER_MINUTE * 1000 - 1.67)).toBeLessThanOrEqual(0.005);
+    expect(computeAzureMaiTranscriptionCost(3600, 'mai-transcribe-2.5')).toBeCloseTo(0.10, 6);
+  });
+
+  test('voxtral-mini-transcribe-3-0 is 3.5 credits/min', async () => {
+    expect(await catalogCredits('mistral', 'voxtral-mini-transcribe-3-0')).toBe(3.5);
+    expect(VOXTRAL_MINI_TRANSCRIBE_3_USD_PER_MINUTE * 1000).toBeCloseTo(3.5, 9);
+    expect(computeMistralTranscriptionCost(60, 'voxtral-mini-transcribe-3-0')).toBeCloseTo(0.0035, 6);
   });
 });

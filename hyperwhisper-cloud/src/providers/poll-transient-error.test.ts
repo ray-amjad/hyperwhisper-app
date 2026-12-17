@@ -94,7 +94,7 @@ describe('async poll loop survives one transport blip (#2923)', () => {
       if (url.endsWith('/v2/transcript/tr-1') && method === 'GET') {
         polls += 1;
         if (polls === 1) networkBlip();
-        return json({ status: 'completed', text: 'hello world', audio_duration: 5, speech_model_used: 'universal-3-5-pro' });
+        return json({ status: 'completed', text: 'hello world', audio_duration: 5, speech_model_used: 'assemblyai-stt-3-7' });
       }
       if (method === 'DELETE') return json({});
       throw new Error(`unexpected ${method} ${url}`);
@@ -125,7 +125,7 @@ describe('async poll loop survives one transport blip (#2923)', () => {
       if (url.endsWith('/v2/transcript/tr-1') && method === 'GET') {
         polls += 1;
         if (polls === 1) perRequestTimeout();
-        return json({ status: 'completed', text: 'hello world', audio_duration: 5, speech_model_used: 'universal-3-5-pro' });
+        return json({ status: 'completed', text: 'hello world', audio_duration: 5, speech_model_used: 'assemblyai-stt-3-7' });
       }
       if (method === 'DELETE') return json({});
       throw new Error(`unexpected ${method} ${url}`);

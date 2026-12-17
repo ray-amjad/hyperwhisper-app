@@ -39,10 +39,10 @@ describe('transcribeWithDeepgram — URL/param building', () => {
     expect(cap.params().get('model')).toBe('nova-3');
   });
 
-  test('nova-2-general maps to the bare "nova-2"; other model ids pass through unchanged', async () => {
+  test('nova-3-general maps to the bare "nova-3"; other model ids pass through unchanged', async () => {
     const cap1 = mockFetchOnce(() => jsonResponse({ results: {} }));
-    await transcribeWithDeepgram(AUDIO, 'audio/wav', 'en-US', undefined, { model: 'nova-2-general' });
-    expect(cap1.params().get('model')).toBe('nova-2');
+    await transcribeWithDeepgram(AUDIO, 'audio/wav', 'en-US', undefined, { model: 'nova-3-general' });
+    expect(cap1.params().get('model')).toBe('nova-3');
 
     const cap2 = mockFetchOnce(() => jsonResponse({ results: {} }));
     await transcribeWithDeepgram(AUDIO, 'audio/wav', 'en-US', undefined, { model: 'nova-3-medical' });
@@ -106,11 +106,13 @@ describe('transcribeWithDeepgram — vocabulary boosting', () => {
     expect(cap.params().getAll('keywords')).toEqual([]);
   });
 
-  test('a Nova-2 model uses the legacy keywords= param instead of keyterm', async () => {
-    const cap = mockFetchOnce(() => jsonResponse({ results: {} }));
-    await transcribeWithDeepgram(AUDIO, 'audio/wav', 'en-US', 'foo,bar', { model: 'nova-2-general' });
-    expect(cap.params().getAll('keywords')).toEqual(['foo', 'bar']);
-    expect(cap.params().getAll('keyterm')).toEqual([]);
+  test('every registry Deepgram model uses keyterm= (no Nova-2 row is left to take legacy keywords=)', async () => {
+    for (const model of ['nova-3-general', 'nova-3-medical']) {
+      const cap = mockFetchOnce(() => jsonResponse({ results: {} }));
+      await transcribeWithDeepgram(AUDIO, 'audio/wav', 'en-US', 'foo,bar', { model });
+      expect(cap.params().getAll('keyterm'), model).toEqual(['foo', 'bar']);
+      expect(cap.params().getAll('keywords'), model).toEqual([]);
+    }
   });
 
   test('blank terms and over-length (>50 char) terms are dropped', async () => {
