@@ -582,8 +582,31 @@ test("AssemblyAI Dictation retains its model-specific language coverage", async 
       model.modelId,
       model.languages,
     ]),
-    [["universal-3-5-pro", 98], ["universal-2", 98], ["dictation", 32]],
+    [["assemblyai-stt-3-7", 98], ["universal-2", 98], ["dictation", 32]],
   );
+});
+
+test("15 Dec 2026 lineup: retired rows are gone, new rows carry no copied benchmark", async () => {
+  const { CLOUD_MODELS } = await loadCatalog();
+  const ids = CLOUD_MODELS.map((model: { modelId: string }) => model.modelId);
+  for (const retired of ["universal-3-5-pro", "nova-2-general", "nova-2-medical", "mai-transcribe-1.5", "voxtral-mini-latest"]) {
+    assert.ok(!ids.includes(retired), `${retired} left the lineup but is still on the page`);
+  }
+  const byId = (modelId: string) =>
+    CLOUD_MODELS.find((model: { modelId: string }) => model.modelId === modelId);
+  for (const [modelId, isDefault] of [
+    ["assemblyai-stt-3-7", true],
+    ["mai-transcribe-2.5", false],
+    ["voxtral-mini-transcribe-3-0", true],
+  ] as const) {
+    const row = byId(modelId);
+    assert.ok(row, `${modelId} should be on the page`);
+    assert.equal(row.wer, null, `${modelId} is not benchmarked: wer must be null, never copied`);
+    assert.equal(row.speedFactor, null, `${modelId} is not benchmarked: speedFactor must be null, never copied`);
+    assert.equal(row.isDefault, isDefault, `${modelId} isDefault`);
+  }
+  // MAI-Transcribe 2 stays the Microsoft default.
+  assert.equal(byId("mai-transcribe-2")?.isDefault, true);
 });
 
 test("Meta Muse keeps streaming benchmark values out of the batch ranking", async () => {

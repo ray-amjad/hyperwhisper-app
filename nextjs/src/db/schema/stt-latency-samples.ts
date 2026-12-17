@@ -32,8 +32,10 @@ export const sttLatencySamples = pgTable(
     provider: text("provider").notNull(),
     // Which model the row is about, and it is NOT the same question on both
     // sides of `ok`: a successful attempt stores the model that actually RAN
-    // (AssemblyAI's sync path runs universal-3-5-pro whatever was requested, so
-    // this matches the X-STT-Model the caller got back), while a failed attempt
+    // (e.g. AssemblyAI's async Pro tier falls back from assemblyai-stt-3-7 to
+    // universal-2 for some languages, so this matches the X-STT-Model the caller
+    // got back; rows before 2026-12 can also hold universal-3-5-pro from the
+    // since model-gated sync path), while a failed attempt
     // stores the model it was ATTEMPTED with, since no model ever ran. Null when
     // the client sent no model id, which every grok row before 2026-09-19 did.
     //
