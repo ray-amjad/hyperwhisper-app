@@ -1273,8 +1273,10 @@ public partial class MainWindow : Window
         });
         if (result.IsFailure)
         {
-            ShowPlatformStatus(LF("linux.platform.warning", result.Error!.Message), true);
-            ReportShortcutConflict(result.Error.Message);
+            // A keyboard-permission failure names its fix (usermod, or log out and back in).
+            var message = LinuxShortcutStartMessages.Describe(result.Error!, L);
+            ShowPlatformStatus(LF("linux.platform.warning", message), true);
+            ReportShortcutConflict(message);
         }
         else
         {

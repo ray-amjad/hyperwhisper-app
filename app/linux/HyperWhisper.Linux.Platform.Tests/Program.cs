@@ -37,6 +37,10 @@ var tests = new (string Name, Func<Task> Run)[]
     ("evdev push-to-talk modifier-only chord fires on press", EvdevPushToTalkChordFiresOnPress),
     ("evdev service toggles a modifier-only chord on its release", EvdevServiceModifierChordFiresOnRelease),
     ("evdev disposal is bounded for uncooperative devices", EvdevDisposalBounded),
+    ("evdev all-EACCES opens report the group fix, not missing devices", EvdevAllDeniedReportsPermission),
+    ("evdev mixed or empty opens keep today's codes", EvdevMixedOrEmptyKeepsTodaysCodes),
+    ("evdev permission code reaches Start unchanged", EvdevPermissionCodeReachesStart),
+    ("input group membership reads /etc/group against the process groups", InputGroupMembershipCheck),
     ("global shortcut capability probe is content-free and closes sources", ShortcutCapabilityProbe),
     ("X11 mapper preserves logical shortcut privacy", X11ShortcutPrivacy),
     ("X11 modifier-only shortcuts emit press and release", X11ModifierShortcut),
@@ -455,6 +459,87 @@ static Task PrivateDeleteIsIdempotent() => WithTemporaryDirectory(directory =>
     var autostart = new LinuxAutostartService(directory, Path.Combine(directory, "hyperwhisper"), "/bin/true", service);
     Assert.Success(autostart.Disable());
 });
+
+static Task EvdevAllDeniedReportsPermission()
+{
+    string[] paths = ["/dev/input/event0", "/dev/input/event1"];
+    var notMember = new LinuxKeyboardSourceFactory(() => paths, Deny, new FakeInputGroups("alice", "hyperwhisper-input:x:990:bob\n", 1000))
+        .OpenKeyboardSources();
+    Assert.Equal(0, notMember.Sources.Count);
+    Assert.Equal(EvdevErrorCodes.PermissionDenied, notMember.ErrorCode);
+
+    var relogin = new LinuxKeyboardSourceFactory(() => paths, Deny, new FakeInputGroups("alice", "hyperwhisper-input:x:990:bob,alice\n", 1000))
+        .OpenKeyboardSources();
+    Assert.Equal(EvdevErrorCodes.PermissionRelogin, relogin.ErrorCode);
+
+    // The process already carries gid 990 and is still refused: joining cannot help, the udev rule
+    // has not been applied, so this must not fall through to the join code.
+    var active = new LinuxKeyboardSourceFactory(() => paths, Deny, new FakeInputGroups("alice", "hyperwhisper-input:x:990:alice\n", 1000, 990))
+        .OpenKeyboardSources();
+    Assert.Equal(0, active.Sources.Count);
+    Assert.Equal(EvdevErrorCodes.PermissionRules, active.ErrorCode);
+    return Task.CompletedTask;
+}
+
+static Task EvdevMixedOrEmptyKeepsTodaysCodes()
+{
+    var groups = new FakeInputGroups("alice", "hyperwhisper-input:x:990:\n", 1000);
+    var mixed = new LinuxKeyboardSourceFactory(() => ["/dev/input/event0", "/dev/input/event1"],
+        path => path.EndsWith('0') ? throw new UnauthorizedAccessException() : throw new IOException("ENODEV"), groups)
+        .OpenKeyboardSources();
+    Assert.Equal("evdev_unavailable", mixed.ErrorCode);
+
+    var empty = new LinuxKeyboardSourceFactory(() => [], Deny, groups).OpenKeyboardSources();
+    Assert.Equal("evdev_unavailable", empty.ErrorCode);
+
+    var keyboard = new FakeSource("event1");
+    var partial = new LinuxKeyboardSourceFactory(() => ["/dev/input/event0", "/dev/input/event1"],
+        path => path.EndsWith('0') ? throw new UnauthorizedAccessException() : keyboard, groups)
+        .OpenKeyboardSources();
+    Assert.Equal(null, partial.ErrorCode);
+    Assert.Equal(1, partial.Sources.Count);
+
+    var enumeration = new LinuxKeyboardSourceFactory(() => throw new UnauthorizedAccessException(), Deny, groups)
+        .OpenKeyboardSources();
+    Assert.Equal("evdev_enumeration_failed", enumeration.ErrorCode);
+    return Task.CompletedTask;
+}
+
+static Task EvdevPermissionCodeReachesStart()
+{
+    var factory = new LinuxKeyboardSourceFactory(() => ["/dev/input/event0"], Deny,
+        new FakeInputGroups("alice", "hyperwhisper-input:x:990:\n", 1000));
+    using var service = new LinuxGlobalShortcutService(factory, null);
+    var started = service.Start();
+    Assert.True(started.IsFailure, "Start succeeded with every keyboard node refused");
+    Assert.Equal(EvdevErrorCodes.PermissionDenied, started.Error!.Code);
+    Assert.Equal(false, service.GetCapabilities().Available);
+    return Task.CompletedTask;
+}
+
+static Task InputGroupMembershipCheck()
+{
+    const string groups = "root:x:0:\ninput:x:104:alice\nhyperwhisper-input:x:990:bob,alice\n";
+    // Listed in /etc/group but the session's groups predate it: log out and back in.
+    Assert.Equal(InputGroupMembership.NeedsRelogin, InputGroupCheck.Check(new FakeInputGroups("alice", groups, 1000, 104)));
+    // The process carries gid 990: already active.
+    Assert.Equal(InputGroupMembership.Active, InputGroupCheck.Check(new FakeInputGroups("alice", groups, 1000, 104, 990)));
+    // Not listed, and a name that only prefixes a member does not count.
+    Assert.Equal(InputGroupMembership.NotMember, InputGroupCheck.Check(new FakeInputGroups("ali", groups, 1000)));
+    Assert.Equal(InputGroupMembership.NotMember, InputGroupCheck.Check(new FakeInputGroups("carol", groups, 1000)));
+    // Membership in another group (input) is not membership in hyperwhisper-input.
+    Assert.Equal(InputGroupMembership.NotMember,
+        InputGroupCheck.Check(new FakeInputGroups("alice", "input:x:104:alice\nhyperwhisper-input:x:990:\n", 1000)));
+    // No group line, or no readable /etc/group: the join instruction is the safe answer.
+    Assert.Equal(InputGroupMembership.NotMember, InputGroupCheck.Check(new FakeInputGroups("alice", "root:x:0:\n", 1000)));
+    Assert.Equal(InputGroupMembership.NotMember, InputGroupCheck.Check(new FakeInputGroups("alice", null, 1000)));
+    // CRLF line endings and spaces around members still parse.
+    Assert.Equal(InputGroupMembership.NeedsRelogin,
+        InputGroupCheck.Check(new FakeInputGroups("alice", "hyperwhisper-input:x:990:bob, alice\r\n", 1000)));
+    return Task.CompletedTask;
+}
+
+static IEvdevSource Deny(string path) => throw new UnauthorizedAccessException("EACCES");
 
 static async Task DropsUnrelatedKeys()
 {
@@ -5078,6 +5163,13 @@ sealed class FailingReplace : IAtomicReplace
 {
     public void Replace(string temporaryPath, string targetPath) => throw new IOException("simulated");
     public void TryDelete(string path) => File.Delete(path);
+}
+
+sealed class FakeInputGroups(string userName, string? groupFile, params uint[] processGroups) : IInputGroupSource
+{
+    public string UserName => userName;
+    public string? ReadGroupFile() => groupFile;
+    public IReadOnlyCollection<uint> ProcessGroupIds() => processGroups;
 }
 
 sealed class FakeSourceFactory(params IEvdevSource[] sources) : IEvdevSourceFactory
