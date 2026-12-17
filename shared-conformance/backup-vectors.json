@@ -869,14 +869,14 @@
       "mode": {
         "id": "00000000-0000-4000-8000-000000000058",
         "name": "vec-058",
-        "cloudPostProcessingModel": "openai:gpt-5.6-luna"
+        "cloudPostProcessingModel": "openai:gpt-6-luna"
       },
       "expected": {
         "cloudProvider": null,
         "cloudTranscriptionModel": null,
         "cloudTranscriptionDomain": null,
         "cloudAccuracyTier": "elevenLabsScribeV2",
-        "cloudPostProcessingModel": "openai:gpt-5.6-luna"
+        "cloudPostProcessingModel": "openai:gpt-6-luna"
       }
     },
     {
