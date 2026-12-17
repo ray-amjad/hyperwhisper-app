@@ -805,7 +805,7 @@ Upravte tyto režimy a vyberte jiný model před jeho odebráním.";
 "modes.cloudAccuracy.elevenLabsScribeV2.description" = "ElevenLabs Scribe v2 - Nejvyssi presnost s pomalejsim zpracovanim. Nejlepsi pro dulezite prepisy.";
 "modes.cloudAccuracy.creditsPerMinute" = "~%@ kreditů/min";
 "modes.cloudAccuracy.grokStt.description" = "SpaceXAI Grok STT - Nejvyssi presnost s pomalejsim zpracovanim. Nejlepsi pro dulezite prepisy.";
-"modes.cloudAccuracy.geminiTranscribe.description" = "Google Gemini 3.5 Transcribe. Vícejazyčný, s podporou vlastního slovníku.";
+"modes.cloudAccuracy.geminiTranscribe.description" = "Google Gemini Transcribe 1. Vícejazyčný, s podporou vlastního slovníku.";
 "modes.cloudAccuracy.azureMaiTranscribe.description" = "Microsoft MAI-Transcribe přes Azure Speech. Až 60 jazyků s kontextovým přizpůsobením.";
 
 "modes.create.title" = "Vytvorit novy rezim";

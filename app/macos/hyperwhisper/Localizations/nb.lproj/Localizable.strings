@@ -805,7 +805,7 @@ Rediger disse modusene for å velge en annen modell før du fjerner den.";
 "modes.cloudAccuracy.elevenLabsScribeV2.description" = "ElevenLabs Scribe v2 - Høyeste nøyaktighet med langsommere behandling. Best for viktige transkripsjoner.";
 "modes.cloudAccuracy.creditsPerMinute" = "~%@ kreditter/min";
 "modes.cloudAccuracy.grokStt.description" = "SpaceXAI Grok STT - Høyeste nøyaktighet med langsommere behandling. Best for viktige transkripsjoner.";
-"modes.cloudAccuracy.geminiTranscribe.description" = "Google Gemini 3.5 Transcribe. Flerspråklig, med støtte for tilpasset ordforråd.";
+"modes.cloudAccuracy.geminiTranscribe.description" = "Google Gemini Transcribe 1. Flerspråklig, med støtte for tilpasset ordforråd.";
 "modes.cloudAccuracy.azureMaiTranscribe.description" = "Microsoft MAI-Transcribe via Azure Speech. Opptil 60 språk med kontekstuell tilpasning.";
 
 "modes.create.title" = "Opprett ny modus";

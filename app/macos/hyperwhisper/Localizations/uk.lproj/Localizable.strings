@@ -805,7 +805,7 @@
 "modes.cloudAccuracy.elevenLabsScribeV2.description" = "ElevenLabs Scribe v2 - Найвища точність з повільнішою обробкою. Найкраще для важливих транскрипцій.";
 "modes.cloudAccuracy.creditsPerMinute" = "~%@ кредитів/хв";
 "modes.cloudAccuracy.grokStt.description" = "SpaceXAI Grok STT - Найвища точність з повільнішою обробкою. Найкраще для важливих транскрипцій.";
-"modes.cloudAccuracy.geminiTranscribe.description" = "Google Gemini 3.5 Transcribe. Багатомовна модель із підтримкою власного словника.";
+"modes.cloudAccuracy.geminiTranscribe.description" = "Google Gemini Transcribe 1. Багатомовна модель із підтримкою власного словника.";
 "modes.cloudAccuracy.azureMaiTranscribe.description" = "Microsoft MAI-Transcribe через Azure Speech. До 60 мов з контекстним підлаштуванням.";
 
 "modes.create.title" = "Створити новий режим";

@@ -805,7 +805,7 @@ Muokkaa näitä tiloja valitaksesi eri mallin ennen sen poistamista.";
 "modes.cloudAccuracy.elevenLabsScribeV2.description" = "ElevenLabs Scribe v2 - Korkein tarkkuus hitaamman käsittelyn kustannuksella. Paras tärkeisiin transkriptioihin.";
 "modes.cloudAccuracy.creditsPerMinute" = "~%@ krediittiä/min";
 "modes.cloudAccuracy.grokStt.description" = "SpaceXAI Grok STT - Korkein tarkkuus hitaamman käsittelyn kustannuksella. Paras tärkeisiin transkriptioihin.";
-"modes.cloudAccuracy.geminiTranscribe.description" = "Google Gemini 3.5 Transcribe. Monikielinen, tukee mukautettua sanastoa.";
+"modes.cloudAccuracy.geminiTranscribe.description" = "Google Gemini Transcribe 1. Monikielinen, tukee mukautettua sanastoa.";
 "modes.cloudAccuracy.azureMaiTranscribe.description" = "Microsoft MAI-Transcribe Azure Speech -palvelun kautta. Jopa 60 kieltä ja kontekstipohjainen painotus.";
 
 "modes.create.title" = "Luo uusi tila";

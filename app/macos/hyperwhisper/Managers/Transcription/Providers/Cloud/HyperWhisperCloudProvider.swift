@@ -71,10 +71,17 @@ class HyperWhisperCloudProvider: TranscriptionProvider {
     /// `cloudTranscriptionModel` is shared with the BYOK path (Core Data default
     /// `"whisper-1"`), so an unrelated id is the normal case, not an edge one.
     ///
+    /// A retired id is folded onto its successor (chain-all alias resolution)
+    /// BEFORE the membership test, so a Cloud mode saved on e.g.
+    /// `gemini-2.5-flash-lite` lands on `gemini-3.5-flash-lite`, its successor in
+    /// the same tier, instead of the tier default (Ray's model review,
+    /// 2026-12-15).
+    ///
     /// Static and pure so the resolution is testable on its own — the caller
     /// needs a license manager, a credit manager and an audio file.
     static func resolvedSTTModelId(tier: CloudAccuracyTier, storedModelId: String?) -> String {
-        let raw = (storedModelId ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = (storedModelId ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let raw = CloudTranscriptionModels.resolveModelAlias(trimmed, provider: nil)
         return tier.dictationModels.contains { $0.id == raw } ? raw : tier.defaultModelId
     }
 

@@ -805,7 +805,7 @@ Editează acele moduri pentru a selecta un alt model înainte de a-l elimina.";
 "modes.cloudAccuracy.elevenLabsScribeV2.description" = "ElevenLabs Scribe v2 - Precizie maximă cu procesare mai lentă. Cel mai bun pentru transcrieri importante.";
 "modes.cloudAccuracy.creditsPerMinute" = "~%@ credite/min";
 "modes.cloudAccuracy.grokStt.description" = "SpaceXAI Grok STT - Precizie maximă cu procesare mai lentă. Cel mai bun pentru transcrieri importante.";
-"modes.cloudAccuracy.geminiTranscribe.description" = "Google Gemini 3.5 Transcribe. Multilingv, cu suport pentru vocabular personalizat.";
+"modes.cloudAccuracy.geminiTranscribe.description" = "Google Gemini Transcribe 1. Multilingv, cu suport pentru vocabular personalizat.";
 "modes.cloudAccuracy.azureMaiTranscribe.description" = "Microsoft MAI-Transcribe prin Azure Speech. Până la 60 de limbi, cu adaptare contextuală.";
 
 "modes.create.title" = "Creați mod nou";

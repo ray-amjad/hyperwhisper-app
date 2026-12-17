@@ -805,7 +805,7 @@ Modifica queste modalità per selezionare un modello diverso prima di rimuoverlo
 "modes.cloudAccuracy.elevenLabsScribeV2.description" = "ElevenLabs Scribe v2 - Massima accuratezza con elaborazione più lenta. Migliore per trascrizioni importanti.";
 "modes.cloudAccuracy.creditsPerMinute" = "~%@ crediti/min";
 "modes.cloudAccuracy.grokStt.description" = "SpaceXAI Grok STT - Massima accuratezza con elaborazione più lenta. Migliore per trascrizioni importanti.";
-"modes.cloudAccuracy.geminiTranscribe.description" = "Google Gemini 3.5 Transcribe. Multilingue, con supporto per il vocabolario personalizzato.";
+"modes.cloudAccuracy.geminiTranscribe.description" = "Google Gemini Transcribe 1. Multilingue, con supporto per il vocabolario personalizzato.";
 "modes.cloudAccuracy.azureMaiTranscribe.description" = "Microsoft MAI-Transcribe tramite Azure Speech. Fino a 60 lingue con adattamento contestuale.";
 
 "modes.create.title" = "Crea Nuova Modalità";

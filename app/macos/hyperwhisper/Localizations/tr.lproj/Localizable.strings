@@ -805,7 +805,7 @@ Kaldırmadan önce farklı bir model seçmek için o modları düzenleyin.";
 "modes.cloudAccuracy.elevenLabsScribeV2.description" = "ElevenLabs Scribe v2 - Daha yavaş işlenmeyle birlikte en yüksek doğruluk. Önemli transkripsiyon'lar için en iyisi.";
 "modes.cloudAccuracy.creditsPerMinute" = "~%@ kredi/dk";
 "modes.cloudAccuracy.grokStt.description" = "SpaceXAI Grok STT - Daha yavaş işlenmeyle birlikte en yüksek doğruluk. Önemli transkripsiyon'lar için en iyisi.";
-"modes.cloudAccuracy.geminiTranscribe.description" = "Google Gemini 3.5 Transcribe. Çok dilli, özel sözcük dağarcığı desteğiyle.";
+"modes.cloudAccuracy.geminiTranscribe.description" = "Google Gemini Transcribe 1. Çok dilli, özel sözcük dağarcığı desteğiyle.";
 "modes.cloudAccuracy.azureMaiTranscribe.description" = "Azure Speech üzerinden Microsoft MAI-Transcribe. Bağlamsal yönlendirme ile en fazla 60 dil.";
 
 "modes.create.title" = "Yeni Mod Oluştur";

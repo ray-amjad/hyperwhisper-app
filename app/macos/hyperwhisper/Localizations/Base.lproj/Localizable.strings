@@ -853,7 +853,7 @@
 "modes.cloudAccuracy.deepgramNova3.description" = "Balanced speed and accuracy. Recommended for most users.";
 "modes.cloudAccuracy.grokStt.description" = "SpaceXAI Grok STT - high-accuracy transcription with strong multilingual coverage.";
 "modes.cloudAccuracy.azureMaiTranscribe.description" = "Microsoft MAI-Transcribe via Azure Speech. Up to 60 languages with contextual biasing.";
-"modes.cloudAccuracy.geminiTranscribe.description" = "Google Gemini 3.5 Transcribe. Multilingual, with custom vocabulary support.";
+"modes.cloudAccuracy.geminiTranscribe.description" = "Google Gemini Transcribe 1. Multilingual, with custom vocabulary support.";
 "modes.cloudAccuracy.elevenLabsScribeV2.description" = "ElevenLabs Scribe v2 - highest accuracy transcription. Best for important transcriptions.";
 "modes.cloudAccuracy.creditsPerMinute" = "~%@ credits/min";
 "modes.postProcessing.accuracy" = "Accuracy";
