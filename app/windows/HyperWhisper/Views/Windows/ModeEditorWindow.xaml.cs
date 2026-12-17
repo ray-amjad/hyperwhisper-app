@@ -912,6 +912,16 @@ public partial class ModeEditorWindow : Window
             var match = FindCloudTierModelItem(targetId);
             if (match == null && !string.IsNullOrEmpty(preferredModelId))
             {
+                // A saved id that left the lineup opens on its successor, never the
+                // tier default: `nova-2-medical` must land on `nova-3-medical`, or
+                // opening and saving the mode drops medical (Codex review, #3217).
+                // The HyperWhisper Cloud arm of the shared alias table skips OpenAI,
+                // so a live Cloud row such as `whisper-1` is never rewritten.
+                match = FindCloudTierModelItem(CloudTranscriptionModels.ResolveModelAlias(
+                    preferredModelId, CloudTranscriptionProvider.HyperWhisperCloud));
+            }
+            if (match == null && !string.IsNullOrEmpty(preferredModelId))
+            {
                 // The saved model isn't offered by this company any more (retired
                 // id, or a BYOK leftover). Land on the fallback tier's default
                 // rather than the first item in the list, which for a merged row

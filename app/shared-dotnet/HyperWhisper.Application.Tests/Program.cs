@@ -1013,6 +1013,28 @@ try
             + $"'{shell.Modes.CloudTranscriptionModel}' from [{string.Join(", ", shell.Modes.CloudModels)}]");
         AssertCloudSelectionIsListed("loading a mode saved on the retired Grok 1.0");
 
+        // 15 Dec 2026 lineup review (Codex review on #3217): an own-key mode saved on any removed
+        // id loads as its successor, medical staying medical, and the removed id is never offered.
+        foreach (var (byokProvider, retiredId, successorId) in new[]
+        {
+            ("deepgram", "nova-2-medical", "nova-3-medical"),
+            ("deepgram", "nova-2-general", "nova-3-general"),
+            ("assemblyai", "universal-3-5-pro", "assemblyai-stt-3-7"),
+            ("mistral", "voxtral-mini-latest", "voxtral-mini-transcribe-3-0"),
+        })
+        {
+            legacyByokMode.CloudProvider = byokProvider;
+            legacyByokMode.CloudTranscriptionModel = retiredId;
+            await new ModeRepository(database).UpsertAsync(legacyByokMode);
+            await shell.Modes.RefreshAsync();
+            shell.Modes.Selected = shell.Modes.Items.Single(item => item.Name == "Byok legacy model");
+            Assert(shell.Modes.CloudTranscriptionModel == successorId
+                && !shell.Modes.CloudModels.Contains(retiredId, StringComparer.OrdinalIgnoreCase),
+                $"a stored {byokProvider} mode on {retiredId} did not load as {successorId}; it selected "
+                + $"'{shell.Modes.CloudTranscriptionModel}' from [{string.Join(", ", shell.Modes.CloudModels)}]");
+            AssertCloudSelectionIsListed($"loading a mode saved on the removed {retiredId}");
+        }
+
         // VERIFY ROUND. A field run on a real X screen drove this dialog and found the Cloud Model
         // combo BLANK after a vendor change, over a CloudTranscriptionModel that was correct and
         // saved correctly. AssertCloudSelectionIsListed above cannot see that: it asserts the view
@@ -3164,6 +3186,31 @@ static async Task RunCloudVendorPickerTestsAsync(string root)
     editor.CloudTierModel = "gemini-2.5-flash-lite";
     Assert(editor.CloudAccuracyTier == "gemini", $"the tier stayed '{editor.CloudAccuracyTier}'");
     Assert(tierNotified, "the tier moved with no reveal notification");
+
+    // A Cloud mode saved on an id the 15 Dec 2026 review removed shows, and saves, its
+    // successor, never the tier default: nova-2-medical falling to nova-3-general would drop
+    // medical (Codex review, #3217). A live Cloud row (whisper-1) is never rewritten.
+    foreach (var (tierId, savedId, expected) in new[]
+    {
+        ("deepgramNova3", "nova-2-medical", "nova-3-medical"),
+        ("deepgramNova3", "nova-2-general", "nova-3-general"),
+        ("assemblyAI", "universal-3-5-pro", "assemblyai-stt-3-7"),
+        ("azureMaiTranscribe", "mai-transcribe-1.5", "mai-transcribe-2"),
+        ("mistralVoxtral", "voxtral-mini-latest", "voxtral-mini-transcribe-3-0"),
+        ("openaiWhisper", "whisper-1", "whisper-1"),
+    })
+    {
+        var retired = new Mode { Name = $"Retired {savedId}", ProviderType = "cloud", CloudProvider = "hyperwhisper", CloudAccuracyTier = tierId, CloudTranscriptionModel = savedId, Language = "en" };
+        await repository.UpsertAsync(retired);
+        editor.Selected = retired;
+        Assert(editor.CloudTierModel == expected, $"a Cloud mode on {savedId} shows '{editor.CloudTierModel}', not {expected}");
+        // The dialog writes the shown value back after a list change; that must store the successor.
+        editor.CloudTierModel = editor.CloudTierModel;
+        await editor.SaveAsync();
+        var retiredSaved = (await repository.ListAsync()).Single(row => row.Id == retired.Id);
+        Assert(retiredSaved.CloudTranscriptionModel == expected && retiredSaved.CloudAccuracyTier == tierId,
+            $"a Cloud mode on {savedId} saved '{retiredSaved.CloudTranscriptionModel}' on '{retiredSaved.CloudAccuracyTier}'");
+    }
 
     // Every company can seat a model, on every tier it owns. A group whose default
     // resolves to nothing would draw an empty Model row for that whole company.

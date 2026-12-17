@@ -97,6 +97,9 @@ extension CloudTranscriptionModels {
             "base-finance", "base-conversationalai", "base-video",
             "whisper-tiny", "whisper-base", "whisper-small", "whisper-medium", "whisper-large",
             "nova-2", "nova-2-general",
+            // Legacy Windows bare id (hw-catalog DEEPGRAM_ALIASES). A Cloud mode
+            // restored from a Windows backup can carry it (backup vector 130).
+            "nova-3",
         ] {
             map[id] = "nova-3-general"
         }
@@ -164,11 +167,19 @@ extension CloudTranscriptionModels {
             return resolveGrokModelAlias(id)
         case .mistral:
             return resolveMistralModelAlias(id)
-        case .microsoftAzureSpeech, .hyperwhisper:
-            // A HyperWhisper Cloud mode stores the routed tier's model id. Only the
-            // MAI table applies: Cloud sells no other retired id under its own
-            // provider (same scoping as hw-catalog `model_alias`).
+        case .microsoftAzureSpeech:
+            // A legacy standalone Azure mode can only hold an MAI id.
             return resolveAzureMAIModelAlias(id)
+        case .hyperwhisper:
+            // A HyperWhisper Cloud mode stores the routed tier's model id, and Cloud
+            // sold ids from several vendors that later left the lineup
+            // (`nova-2-medical`, `universal-3-5-pro`, `voxtral-mini-latest`,
+            // `mai-transcribe-1.5`). Every table applies, so a Cloud mode on
+            // `nova-2-medical` opens and saves as `nova-3-medical`, never the tier
+            // default. This file has no OpenAI table, so live Cloud rows such as
+            // `whisper-1` are never rewritten. PARITY: hw-catalog
+            // `resolve_cloud_mode_model_alias` (every table but OpenAI).
+            return resolveModelAlias(id, provider: nil)
         case nil:
             return resolveDeepgramModelAlias(
                 resolveAzureMAIModelAlias(

@@ -1919,16 +1919,17 @@
       }
     },
     {
-      "name": "model alias: hyperwhisper is NOT one of the five tables, so a legacy id is kept",
+      "name": "model alias: a hyperwhisper (Cloud) mode resolves every table but OpenAI, so a removed medical id keeps medical",
+      "note": "Cloud sold nova-2-medical until the 15 Dec 2026 review; it must land on nova-3-medical, never the tier default nova-3-general. OpenAI keys (whisper-1) stay: they are live Cloud rows.",
       "mode": {
         "id": "00000000-0000-4000-8000-000000000117",
         "name": "vec-117",
         "cloudProvider": "hyperwhisper",
-        "cloudTranscriptionModel": "nova-3"
+        "cloudTranscriptionModel": "nova-2-medical"
       },
       "expected": {
         "cloudProvider": "hyperwhisper",
-        "cloudTranscriptionModel": "nova-3",
+        "cloudTranscriptionModel": "nova-3-medical",
         "cloudTranscriptionDomain": null,
         "cloudAccuracyTier": "elevenLabsScribeV2",
         "cloudPostProcessingModel": "anthropic:claude-haiku-4-5"
@@ -2159,7 +2160,7 @@
       },
       "expected": {
         "cloudProvider": "hyperwhisper",
-        "cloudTranscriptionModel": "nova-3",
+        "cloudTranscriptionModel": "nova-3-general",
         "cloudTranscriptionDomain": "medical",
         "cloudAccuracyTier": "deepgramNova3",
         "cloudPostProcessingModel": "anthropic:claude-haiku-4-5"

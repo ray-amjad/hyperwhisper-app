@@ -179,4 +179,48 @@ struct ModeEditorSeedTests {
         #expect(seed.model == "large-v3")
         #expect(seed.missingLocalModelId == "large-v3")
     }
+
+    // MARK: - Removed ids (15 Dec 2026 lineup review, Codex review on #3217)
+
+    /// A HyperWhisper Cloud mode saved with a removed id opens on its successor, so
+    /// opening and saving it cannot drop medical (`nova-2-medical` used to fall to
+    /// the tier default `nova-3-general`). Live Cloud rows are never rewritten.
+    @Test func aCloudModeOnARemovedIdOpensOnItsSuccessor() {
+        let persistence = PersistenceController(inMemory: true)
+        let cases: [(saved: String, tier: CloudAccuracyTier, expected: String)] = [
+            ("nova-2-medical", .deepgramNova3, "nova-3-medical"),
+            ("nova-2-general", .deepgramNova3, "nova-3-general"),
+            ("universal-3-5-pro", .assemblyAI, "assemblyai-stt-3-7"),
+            ("mai-transcribe-1.5", .azureMaiTranscribe, "mai-transcribe-2"),
+            ("voxtral-mini-latest", .mistralVoxtral, "voxtral-mini-transcribe-3-0"),
+            ("whisper-1", .openaiWhisper, "whisper-1"),
+        ]
+        for c in cases {
+            let mode = makeMode(in: persistence)
+            mode.cloudProvider = CloudProvider.hyperwhisper.rawValue
+            mode.cloudAccuracyTier = c.tier.rawValue
+            mode.cloudTranscriptionModel = c.saved
+            let seed = ModeEditorSeed.make(mode: mode, availableModelIds: [])
+            #expect(seed.cloudTranscriptionModel == c.expected, "\(c.saved)")
+        }
+    }
+
+    /// The same for an own-key mode, scoped by its provider.
+    @Test func anOwnKeyModeOnARemovedIdOpensOnItsSuccessor() {
+        let persistence = PersistenceController(inMemory: true)
+        let cases: [(saved: String, provider: CloudProvider, expected: String)] = [
+            ("nova-2-medical", .deepgram, "nova-3-medical"),
+            ("nova-2-general", .deepgram, "nova-3-general"),
+            ("universal-3-5-pro", .assemblyAI, "assemblyai-stt-3-7"),
+            ("universal-3-5-pro-medical", .assemblyAI, "assemblyai-stt-3-7-medical"),
+            ("voxtral-mini-latest", .mistral, "voxtral-mini-transcribe-3-0"),
+        ]
+        for c in cases {
+            let mode = makeMode(in: persistence)
+            mode.cloudProvider = c.provider.rawValue
+            mode.cloudTranscriptionModel = c.saved
+            let seed = ModeEditorSeed.make(mode: mode, availableModelIds: [])
+            #expect(seed.cloudTranscriptionModel == c.expected, "\(c.saved)")
+        }
+    }
 }

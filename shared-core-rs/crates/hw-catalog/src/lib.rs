@@ -69,9 +69,9 @@ pub use cloud_pp::{CloudPpCatalog, CloudPpError, PpModel, PpProvider};
 pub use names::style_violation;
 
 pub use model_alias::{
-    resolve_assemblyai_model_alias, resolve_deepgram_model_alias, resolve_elevenlabs_model_alias,
-    resolve_gemini_model_alias, resolve_mai_model_alias, resolve_mistral_model_alias,
-    resolve_model_alias, resolve_soniox_model_alias,
+    resolve_assemblyai_model_alias, resolve_cloud_mode_model_alias, resolve_deepgram_model_alias,
+    resolve_elevenlabs_model_alias, resolve_gemini_model_alias, resolve_mai_model_alias,
+    resolve_mistral_model_alias, resolve_model_alias, resolve_soniox_model_alias,
 };
 
 pub use model_redirect::{
