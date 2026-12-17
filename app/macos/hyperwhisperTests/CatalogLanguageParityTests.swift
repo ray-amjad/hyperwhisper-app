@@ -107,7 +107,7 @@ struct CatalogLanguageParityTests {
 
     @Test("English-only cloud models filter to English only")
     func englishOnlyModels() throws {
-        for id in ["nova-3-medical", "nova-2-medical"] {
+        for id in ["nova-3-medical"] {
             let support = SharedModelsCatalog.languageSupport(provider: "deepgram", kind: .voice, id: id)
             #expect(!support.supportsAll, "\(id) should not be supportsAllLanguages")
             #expect(support.supports("en"), "\(id) should support English")

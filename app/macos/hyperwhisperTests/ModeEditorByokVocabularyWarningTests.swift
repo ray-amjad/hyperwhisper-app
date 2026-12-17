@@ -59,9 +59,12 @@ struct ModeEditorByokVocabularyWarningTests {
     }
 
     @MainActor
-    @Test("Known catalog rows: scribe_v1 warns, scribe_v2, scribe_v3 and nova-3-general do not")
+    @Test("Known catalog rows: scribe_v2, scribe_v3 and nova-3-general do not warn")
     func knownRows() {
-        #expect(ModeEditorView.byokVocabularyUnsupported(provider: .elevenLabs, modelId: "scribe_v1"))
+        // scribe_v1 was the last cloud row without custom vocabulary; its catalog
+        // row left in the 15 Dec 2026 lineup review, so it is now an unknown id
+        // (no guess, no warning) and a saved one resolves to scribe_v2 anyway.
+        #expect(!ModeEditorView.byokVocabularyUnsupported(provider: .elevenLabs, modelId: "scribe_v1"))
         #expect(!ModeEditorView.byokVocabularyUnsupported(provider: .elevenLabs, modelId: "scribe_v2"))
         // Scribe v3 (#3049) takes keyterms like v2, so it must not warn.
         #expect(!ModeEditorView.byokVocabularyUnsupported(provider: .elevenLabs, modelId: "scribe_v3"))

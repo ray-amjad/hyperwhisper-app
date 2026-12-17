@@ -344,14 +344,14 @@ struct CatalogConformanceVectorTests {
     @Test("A per-model set narrower than its tier stays narrow on HyperWhisper Cloud")
     func modeEditorPickerKeepsPerModelSets() throws {
         let assembly = try #require(try Self.vectors().pickerLanguageCodes.first { $0.id == "assemblyAI" }?.codes)
-        let u35 = Set(Self.modeEditorPickerCodes(.assemblyAI, modelId: "universal-3-5-pro"))
-        let vendor = Set(STTCapabilities.languages(providerId: "assemblyai", modelId: "universal-3-5-pro").map(\.code))
+        let stt37 = Set(Self.modeEditorPickerCodes(.assemblyAI, modelId: "assemblyai-stt-3-7"))
+        let vendor = Set(STTCapabilities.languages(providerId: "assemblyai", modelId: "assemblyai-stt-3-7").map(\.code))
         #expect(!vendor.isEmpty)
-        #expect(u35.subtracting([LanguageData.automaticCode]) == vendor.subtracting([LanguageData.automaticCode]))
-        #expect(u35.count < Self.tierRows(assembly).count, "Universal 3.5 Pro must not widen to the AssemblyAI tier set")
+        #expect(stt37.subtracting([LanguageData.automaticCode]) == vendor.subtracting([LanguageData.automaticCode]))
+        #expect(stt37.count < Self.tierRows(assembly).count, "STT-3.7 must not widen to the AssemblyAI tier set")
 
-        let medical = Set(Self.modeEditorPickerCodes(.assemblyAI, modelId: "universal-3-5-pro-medical"))
-        let medicalVendor = Set(STTCapabilities.languages(providerId: "assemblyai", modelId: "universal-3-5-pro-medical").map(\.code))
+        let medical = Set(Self.modeEditorPickerCodes(.assemblyAI, modelId: "assemblyai-stt-3-7-medical"))
+        let medicalVendor = Set(STTCapabilities.languages(providerId: "assemblyai", modelId: "assemblyai-stt-3-7-medical").map(\.code))
         #expect(!medicalVendor.isEmpty)
         #expect(medical.subtracting([LanguageData.automaticCode]) == medicalVendor.subtracting([LanguageData.automaticCode]))
     }

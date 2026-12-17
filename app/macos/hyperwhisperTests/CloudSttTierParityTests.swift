@@ -22,7 +22,7 @@ struct CloudSttTierParityTests {
     @Test("AssemblyAI Dictation preserves the cloud model and explicit language contract")
     func assemblyAIDictation() throws {
         #expect(HyperWhisperCloudProvider.resolvedSTTModelId(tier: .assemblyAI, storedModelId: "dictation") == "dictation")
-        #expect(HyperWhisperCloudProvider.resolvedSTTModelId(tier: .assemblyAI, storedModelId: nil) == "universal-3-5-pro")
+        #expect(HyperWhisperCloudProvider.resolvedSTTModelId(tier: .assemblyAI, storedModelId: nil) == "assemblyai-stt-3-7")
         let languages = STTCapabilities.languages(providerId: "assemblyai", modelId: "dictation")
         #expect(languages.count == 32)
         #expect(!languages.contains { $0.code == "auto" })
@@ -112,9 +112,20 @@ struct CloudSttTierParityTests {
     @Test("Retired cloud model ids resolve to selectable canonical models")
     func retiredCloudModelIdsResolve() {
         let cases: [(String, CloudProvider, String)] = [
-            ("slam-1", .assemblyAI, "universal-3-5-pro"),
-            ("universal-3-pro", .assemblyAI, "universal-3-5-pro"),
-            ("universal-3-pro-medical", .assemblyAI, "universal-3-5-pro-medical"),
+            // 15 Dec 2026 lineup review: every retired Pro id lands on STT-3.7 in
+            // one hop, and a medical id keeps medical.
+            ("slam-1", .assemblyAI, "assemblyai-stt-3-7"),
+            ("universal-3-pro", .assemblyAI, "assemblyai-stt-3-7"),
+            ("universal-3-5-pro", .assemblyAI, "assemblyai-stt-3-7"),
+            ("universal-3-pro-medical", .assemblyAI, "assemblyai-stt-3-7-medical"),
+            ("universal-3-5-pro-medical", .assemblyAI, "assemblyai-stt-3-7-medical"),
+            // Deepgram: whole-id match, medical keeps medical (nova-2 is not a prefix rule).
+            ("nova-2", .deepgram, "nova-3-general"),
+            ("nova-2-general", .deepgram, "nova-3-general"),
+            ("nova-2-medical", .deepgram, "nova-3-medical"),
+            ("voxtral-mini-latest", .mistral, "voxtral-mini-transcribe-3-0"),
+            ("mai-transcribe-1.5", .microsoftAzureSpeech, "mai-transcribe-2"),
+            ("scribe_v1", .elevenLabs, "scribe_v2"),
             // Soniox removes v5 on 2026-12-15 (#3030): v4 and v5 both land on v6 in one hop.
             ("stt-async-v4", .soniox, "stt-async-v6"),
             ("stt-async-v5", .soniox, "stt-async-v6"),
@@ -141,6 +152,21 @@ struct CloudSttTierParityTests {
         #expect(CloudTranscriptionModels.resolveModelAlias("gemini-2.5-pro", provider: nil) == "gemini-3.8-flash")
         #expect(CloudTranscriptionModels.resolveModelAlias("gemini-2.5-flash", provider: nil) == "gemini-3.8-flash")
         #expect(CloudTranscriptionModels.resolveModelAlias("stt-async-v5", provider: nil) == "stt-async-v6")
+        // ...and the 15 Dec 2026 lineup-review ids.
+        #expect(CloudTranscriptionModels.resolveModelAlias("universal-3-5-pro-medical", provider: nil) == "assemblyai-stt-3-7-medical")
+        #expect(CloudTranscriptionModels.resolveModelAlias("nova-2-medical", provider: nil) == "nova-3-medical")
+        #expect(CloudTranscriptionModels.resolveModelAlias("voxtral-mini-latest", provider: nil) == "voxtral-mini-transcribe-3-0")
+        #expect(CloudTranscriptionModels.resolveModelAlias("mai-transcribe-1.5", provider: nil) == "mai-transcribe-2")
+        // A HyperWhisper Cloud mode carries the routed model id.
+        #expect(CloudTranscriptionModels.resolveModelAlias("mai-transcribe-1.5", provider: .hyperwhisper) == "mai-transcribe-2")
+        // Prefix traps: live ids that share a prefix with a retired one pass through.
+        for live in ["mai-transcribe-2", "mai-transcribe-2.5", "nova-3-general", "nova-3-medical",
+                     "assemblyai-stt-3-7", "assemblyai-stt-3-7-medical", "voxtral-mini-transcribe-3-0"] {
+            #expect(CloudTranscriptionModels.resolveModelAlias(live, provider: nil) == live)
+        }
+        // A Cloud mode pinned to a retired id keeps the matching live row, not the tier default.
+        #expect(HyperWhisperCloudProvider.resolvedSTTModelId(tier: .deepgramNova3, storedModelId: "nova-2-medical") == "nova-3-medical")
+        #expect(HyperWhisperCloudProvider.resolvedSTTModelId(tier: .azureMaiTranscribe, storedModelId: "mai-transcribe-1.5") == "mai-transcribe-2")
         // 2.5 Flash Lite is NOT retired: it keeps its own id.
         #expect(CloudTranscriptionModels.resolveModelAlias("gemini-2.5-flash-lite", provider: .gemini) == "gemini-2.5-flash-lite")
         #expect(CloudTranscriptionModels.defaultModel(for: .soniox) == "stt-async-v6")
@@ -158,23 +184,22 @@ struct CloudSttTierParityTests {
         }
     }
 
-    /// AssemblyAI STT-3.7 (#3106) is BYOK only: a selectable direct-AssemblyAI
-    /// row with its own language sets, absent from the HyperWhisper Cloud tier
-    /// until Cloud prices it. Its `-medical` variant splits to the base speech
-    /// model + `domain: medical-v1`, and the core keeps the 1,000-term keyterm
-    /// cap for it (a cap keyed on universal-3-5-pro alone cut it to 200).
-    @Test("AssemblyAI STT-3.7 is a BYOK row with the 1,000-term keyterm cap")
+    /// AssemblyAI STT-3.7 (#3106) is the AssemblyAI default since the 15 Dec 2026
+    /// lineup review: a selectable direct-AssemblyAI row with its own language
+    /// sets, and a HyperWhisper Cloud row (the medical variant stays BYOK only).
+    /// Its `-medical` variant splits to the base speech model + `domain:
+    /// medical-v1`, and the core keeps the 1,000-term keyterm cap for it.
+    @Test("AssemblyAI STT-3.7 is the default with the 1,000-term keyterm cap")
     func assemblyAISTT37IsByokOnly() throws {
         for id in ["assemblyai-stt-3-7", "assemblyai-stt-3-7-medical"] {
             #expect(CloudTranscriptionModels.model(withId: id, provider: .assemblyAI) != nil, "\(id) must be selectable on BYOK")
             #expect(!STTCapabilities.languages(providerId: "assemblyai", modelId: id).isEmpty, "\(id) needs a per-model language set")
-            #expect(
-                !CloudSTTCatalog.shared.models(forEntryId: "assemblyAI").contains { $0.id == id },
-                "\(id) must not be sold on the HyperWhisper Cloud tier yet")
             // Not a retired id: it passes through the alias dispatcher untouched.
             #expect(CloudTranscriptionModels.resolveModelAlias(id, provider: .assemblyAI) == id)
         }
-        #expect(CloudTranscriptionModels.defaultModel(for: .assemblyAI) == "universal-3-5-pro")
+        #expect(CloudTranscriptionModels.defaultModel(for: .assemblyAI) == "assemblyai-stt-3-7")
+        #expect(CloudSTTCatalog.shared.models(forEntryId: "assemblyAI").contains { $0.id == "assemblyai-stt-3-7" })
+        #expect(!CloudSTTCatalog.shared.models(forEntryId: "assemblyAI").contains { $0.id == "assemblyai-stt-3-7-medical" })
         #expect(STTCapabilities.languages(providerId: "assemblyai", modelId: "assemblyai-stt-3-7").contains { $0.code == "zu" })
 
         let medical = CloudTranscriptionModels.assemblyAIRequestParams(for: "assemblyai-stt-3-7-medical")
@@ -184,6 +209,7 @@ struct CloudSttTierParityTests {
         let terms = (0..<1001).map { "t\($0)" }
         for (model, cap) in [
             ("assemblyai-stt-3-7", 1000), ("assemblyai-stt-3-7-medical", 1000),
+            // A saved universal-3-5-pro runs STT-3.7 (core alias) with its cap.
             ("universal-3-5-pro", 1000), ("universal-2", 200),
         ] {
             let params = RustCoreMapping.transcribeParams(
@@ -197,7 +223,7 @@ struct CloudSttTierParityTests {
                 continue
             }
             #expect((json["keyterms_prompt"] as? [Any])?.count == cap, "\(model): keyterms_prompt cap")
-            if model.hasPrefix("assemblyai-stt-3-7") {
+            if model.hasPrefix("assemblyai-stt-3-7") || model == "universal-3-5-pro" {
                 #expect(json["speech_models"] as? [String] == ["assemblyai-stt-3-7"], "\(model): speech_models")
             }
             if model.hasSuffix("-medical") {
@@ -474,6 +500,9 @@ struct CloudSttTierParityTests {
             "universal-3-pro", "universal-3-pro-medical",
             "stt-async-v4", "stt-async-v5", "gemini-3.1-flash-lite-preview",
             "gemini-2.5-pro", "gemini-2.5-flash",
+            // 15 Dec 2026 lineup review.
+            "universal-3-5-pro", "universal-3-5-pro-medical", "nova-2-general", "nova-2-medical",
+            "mai-transcribe-1.5", "voxtral-mini-latest", "scribe_v1",
         ])
         #expect(CloudTranscriptionModels.availableModels.allSatisfy { !retired.contains($0.id) })
     }
