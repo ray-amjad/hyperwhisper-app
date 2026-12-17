@@ -205,6 +205,26 @@ struct ModeEditorSeedTests {
         }
     }
 
+    /// An alias never moves a Cloud mode to a sibling tier (Codex review round 2,
+    /// #3217): `gemini-2.0-flash` aliases to `gemini-3.8-flash`, a row of tier
+    /// `gemini`, not of the saved `geminiTranscribe`, so the seed keeps the saved
+    /// id, the tier stays put, and the tier picker shows the tier default that the
+    /// send path runs.
+    @Test func aCloudAliasIntoASiblingTierIsRejected() {
+        let persistence = PersistenceController(inMemory: true)
+        let mode = makeMode(in: persistence)
+        mode.cloudProvider = CloudProvider.hyperwhisper.rawValue
+        mode.cloudAccuracyTier = CloudAccuracyTier.geminiTranscribe.rawValue
+        mode.cloudTranscriptionModel = "gemini-2.0-flash"
+        let seed = ModeEditorSeed.make(mode: mode, availableModelIds: [])
+        #expect(seed.cloudTranscriptionModel == "gemini-2.0-flash")
+        #expect(seed.cloudAccuracyTier == CloudAccuracyTier.geminiTranscribe.rawValue)
+        #expect(CloudTranscriptionModels.cloudTierModelId(
+            forSaved: "gemini-2.0-flash", tierId: CloudAccuracyTier.geminiTranscribe.rawValue) == nil)
+        #expect(CloudTranscriptionModels.cloudTierModelId(
+            forSaved: "nova-2-medical", tierId: CloudAccuracyTier.deepgramNova3.rawValue) == "nova-3-medical")
+    }
+
     /// The same for an own-key mode, scoped by its provider.
     @Test func anOwnKeyModeOnARemovedIdOpensOnItsSuccessor() {
         let persistence = PersistenceController(inMemory: true)

@@ -588,6 +588,32 @@ var tests = new (string Name, Func<Task> Run)[]
         Assert.True(mismatches.Count == 0, string.Join("\n", mismatches));
         return Task.CompletedTask;
     }),
+    // Codex review rounds 1-2 on #3217: a Cloud mode's saved id resolves to its alias
+    // successor only when the SAVED tier lists it; an alias into a sibling tier is rejected.
+    ("a Cloud tier picker takes an alias successor only from the saved tier", () =>
+    {
+        Assert.True(SharedCoreBridge.CloudTierModelForSavedId("deepgramNova3", "nova-2-medical") == "nova-3-medical",
+            "nova-2-medical under deepgramNova3 did not land on nova-3-medical");
+        Assert.True(SharedCoreBridge.CloudTierModelForSavedId("assemblyAI", "universal-3-5-pro") == "assemblyai-stt-3-7",
+            "universal-3-5-pro under assemblyAI did not land on STT-3.7");
+        Assert.True(SharedCoreBridge.CloudTierModelForSavedId("azureMaiTranscribe", "mai-transcribe-1.5") == "mai-transcribe-2",
+            "mai-transcribe-1.5 did not land on mai-transcribe-2");
+        Assert.True(SharedCoreBridge.CloudTierModelForSavedId("mistralVoxtral", "voxtral-mini-latest") == "voxtral-mini-transcribe-3-0",
+            "voxtral-mini-latest did not land on Voxtral Mini Transcribe 3");
+        // A live row is never rewritten, even though whisper-1 is an OpenAI alias key.
+        Assert.True(SharedCoreBridge.CloudTierModelForSavedId("openaiWhisper", "whisper-1") == "whisper-1",
+            "whisper-1 under openaiWhisper was rewritten");
+        // The cross-tier case: gemini-2.0-flash aliases to gemini-3.8-flash, a row of tier
+        // gemini, not of the saved geminiTranscribe, so there is no match (tier default runs).
+        Assert.True(SharedCoreBridge.CloudTierModelForSavedId("geminiTranscribe", "gemini-2.0-flash") is null,
+            "an alias moved a geminiTranscribe mode onto the gemini tier's row");
+        Assert.True(SharedCoreBridge.CloudTierModelForSavedId("gemini", "gemini-2.0-flash") == "gemini-3.8-flash",
+            "gemini-2.0-flash under the gemini tier did not land on gemini-3.8-flash");
+        // A successor in another company's tier is rejected too.
+        Assert.True(SharedCoreBridge.CloudTierModelForSavedId("elevenLabsScribeV2", "nova-2-medical") is null,
+            "nova-2-medical under an ElevenLabs tier resolved to a Deepgram row");
+        return Task.CompletedTask;
+    }),
     ("cloud preflight: a BYOK key without an account sends; whitespace keys count as missing", TestPreflightCredentialFactsAsync),
     ("Dictation uploads a corrected copy of an unpatched WAV and leaves the file alone (#2654)", TestDictationUnpatchedWaveAsync),
     ("a very quiet WAV goes to the local engine raised to -1 dBFS; loud, silent, voiceless (hiss, breath) and unread files are left alone (#3199)", TestQuietSpeechGainAsync),

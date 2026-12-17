@@ -915,10 +915,14 @@ public partial class ModeEditorWindow : Window
                 // A saved id that left the lineup opens on its successor, never the
                 // tier default: `nova-2-medical` must land on `nova-3-medical`, or
                 // opening and saving the mode drops medical (Codex review, #3217).
-                // The HyperWhisper Cloud arm of the shared alias table skips OpenAI,
-                // so a live Cloud row such as `whisper-1` is never rewritten.
-                match = FindCloudTierModelItem(CloudTranscriptionModels.ResolveModelAlias(
-                    preferredModelId, CloudTranscriptionProvider.HyperWhisperCloud));
+                // The successor counts only when the SAVED tier lists it, and only that
+                // tier's row is selected: an alias into a sibling tier (`gemini-2.0-flash`
+                // under geminiTranscribe -> `gemini-3.8-flash` of tier gemini) would
+                // change the route on Save, so it falls back to the tier default below.
+                var successor = global::HyperWhisper.SharedCore.SharedCoreBridge
+                    .CloudTierModelForSavedId(persistedTierId, preferredModelId);
+                if (successor != null)
+                    match = FindCloudTierModelItem(successor, persistedTierId);
             }
             if (match == null && !string.IsNullOrEmpty(preferredModelId))
             {
@@ -946,6 +950,17 @@ public partial class ModeEditorWindow : Window
     /// Tag and id are compared as "" when null, so a mode that recorded no model
     /// still matches an item rather than throwing on the null.
     /// </summary>
+    private ComboBoxItem? FindCloudTierModelItem(string? modelId, string? tierId)
+    {
+        foreach (ComboBoxItem item in CloudTierModelCombo.Items)
+        {
+            if (string.Equals(item.Tag?.ToString() ?? "", modelId ?? "", StringComparison.OrdinalIgnoreCase)
+                && string.Equals(item.DataContext as string, tierId, StringComparison.OrdinalIgnoreCase))
+                return item;
+        }
+        return null;
+    }
+
     private ComboBoxItem? FindCloudTierModelItem(string? modelId)
     {
         foreach (ComboBoxItem item in CloudTierModelCombo.Items)

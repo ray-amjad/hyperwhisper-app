@@ -3212,6 +3212,21 @@ static async Task RunCloudVendorPickerTestsAsync(string root)
             $"a Cloud mode on {savedId} saved '{retiredSaved.CloudTranscriptionModel}' on '{retiredSaved.CloudAccuracyTier}'");
     }
 
+    // Codex review round 2 (#3217): an alias successor counts only when the SAVED tier lists
+    // it. gemini-2.0-flash aliases to gemini-3.8-flash, a row of tier gemini, so a
+    // geminiTranscribe mode keeps its tier and shows that tier's default, as before.
+    var siblingAlias = new Mode { Name = "Sibling alias", ProviderType = "cloud", CloudProvider = "hyperwhisper", CloudAccuracyTier = "geminiTranscribe", CloudTranscriptionModel = "gemini-2.0-flash", Language = "en" };
+    await repository.UpsertAsync(siblingAlias);
+    editor.Selected = siblingAlias;
+    Assert(editor.CloudTierModel == "gemini-3.5-transcribe",
+        $"a geminiTranscribe mode on gemini-2.0-flash shows '{editor.CloudTierModel}', not its tier default");
+    editor.CloudTierModel = editor.CloudTierModel;
+    Assert(editor.CloudAccuracyTier == "geminiTranscribe", $"the alias moved the tier to '{editor.CloudAccuracyTier}'");
+    await editor.SaveAsync();
+    var siblingSaved = (await repository.ListAsync()).Single(row => row.Id == siblingAlias.Id);
+    Assert(siblingSaved.CloudAccuracyTier == "geminiTranscribe" && siblingSaved.CloudTranscriptionModel != "gemini-3.8-flash",
+        $"saving moved the mode to '{siblingSaved.CloudAccuracyTier}' / '{siblingSaved.CloudTranscriptionModel}'");
+
     // Every company can seat a model, on every tier it owns. A group whose default
     // resolves to nothing would draw an empty Model row for that whole company.
     foreach (var tier in editor.CloudAccuracyTiers)

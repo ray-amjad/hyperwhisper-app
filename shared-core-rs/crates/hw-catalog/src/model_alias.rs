@@ -239,19 +239,6 @@ const KNOWN_PROVIDER_IDS: &[&str] = &[
     "meta",
 ];
 
-/// The alias pass for a HyperWhisper Cloud mode's saved model id: every table
-/// except OpenAI, in the chain order. Each table's keys are ids no other table
-/// names, so the order cannot change a result. OpenAI is left out because its
-/// keys are still live Cloud rows (`whisper-1` is the Cloud `openaiWhisper`
-/// tier's own model); the Cloud server serves its own OpenAI aliases.
-pub fn resolve_cloud_mode_model_alias(model_id: &str) -> String {
-    resolve_mai_model_alias(&resolve_mistral_model_alias(&resolve_grok_model_alias(
-        &resolve_gemini_model_alias(&resolve_soniox_model_alias(&resolve_deepgram_model_alias(
-            &resolve_assemblyai_model_alias(&resolve_elevenlabs_model_alias(model_id)),
-        ))),
-    )))
-}
-
 /// Resolve provider-specific model aliases before display, import or request
 /// configuration. Mirrors `CloudTranscriptionModels.ResolveModelAlias` exactly:
 ///
@@ -279,16 +266,11 @@ pub fn resolve_cloud_mode_model_alias(model_id: &str) -> String {
 /// (`added_keys_collide_with_no_other_table` pins it). Mistral and MAI followed
 /// (15 Dec 2026 lineup review) on the same terms, outermost.
 ///
-/// `microsoftazurespeech` consults ONLY the MAI table (MAI models are
-/// Cloud-only, so a legacy standalone Azure mode can hold nothing else).
-///
-/// `hyperwhisper` (a HyperWhisper Cloud mode, whose model id is a Cloud catalog
-/// id of ANY routed vendor) chains every table EXCEPT OpenAI — see
-/// [`resolve_cloud_mode_model_alias`]. Cloud sold `nova-2-medical`,
-/// `universal-3-5-pro`, `voxtral-mini-latest` and `mai-transcribe-1.5`, so a
-/// Cloud mode can hold any of them; OpenAI stays out because its alias keys
-/// (`whisper-1`, `gpt-4o-transcribe`, `gpt-4o-mini-transcribe`) are still live
-/// Cloud rows that must not be rewritten.
+/// `microsoftazurespeech` and `hyperwhisper` consult ONLY the MAI table: MAI
+/// models are Cloud-only, so a saved MAI id lives on a HyperWhisper Cloud mode
+/// (or a legacy standalone Azure mode). The other tables are deliberately NOT
+/// applied to `hyperwhisper`: a Cloud mode's model id is a Cloud catalog id,
+/// and some BYOK alias keys (`whisper-1`) are still live Cloud rows.
 pub fn resolve_model_alias(model_id: &str, provider: Option<&str>) -> String {
     if model_id.is_empty() {
         return String::new();
@@ -304,8 +286,7 @@ pub fn resolve_model_alias(model_id: &str, provider: Option<&str>) -> String {
         Some("openai") => resolve_openai_model_alias(model_id),
         Some("grok") => resolve_grok_model_alias(model_id),
         Some("mistral") => resolve_mistral_model_alias(model_id),
-        Some("microsoftazurespeech") => resolve_mai_model_alias(model_id),
-        Some("hyperwhisper") => resolve_cloud_mode_model_alias(model_id),
+        Some("microsoftazurespeech") | Some("hyperwhisper") => resolve_mai_model_alias(model_id),
         // Known provider with no alias table → pass through.
         Some(p) if KNOWN_PROVIDER_IDS.contains(&p) => model_id.to_string(),
         // `null` / `None` / unrecognized → chain everything, innermost first.
@@ -562,7 +543,7 @@ mod tests {
     fn known_provider_without_a_table_passes_through() {
         // Windows' `_ => modelId` arm.
         assert_eq!(resolve_model_alias("nova-2", Some("groq")), "nova-2");
-        assert_eq!(resolve_model_alias("scribe_v1", Some("googlespeech")), "scribe_v1");
+        assert_eq!(resolve_model_alias("scribe_v1", Some("hyperwhisper")), "scribe_v1");
         assert_eq!(
             resolve_model_alias("nova-2", Some("meta")),
             "nova-2",
@@ -686,51 +667,12 @@ mod tests {
     }
 
     #[test]
-    fn hyperwhisper_arm_skips_only_the_openai_table() {
+    fn hyperwhisper_arm_consults_only_the_mai_table() {
         // `whisper-1` is an OpenAI BYOK alias key but still a live Cloud row, so
-        // a Cloud mode carrying it must not move. Every other table applies: a
-        // Cloud mode can hold any retired Cloud id (Codex review, #3217).
+        // a Cloud mode carrying it must not move. Same for every other table.
         assert_eq!(resolve_model_alias("whisper-1", Some("hyperwhisper")), "whisper-1");
-        assert_eq!(resolve_model_alias("nova-2-general", Some("hyperwhisper")), "nova-3-general");
-        for (alias, _) in OPENAI_ALIASES {
-            assert_eq!(resolve_model_alias(alias, Some("hyperwhisper")), *alias);
-        }
-    }
-
-    /// A HyperWhisper Cloud mode saved with any id the 15 Dec 2026 review removed
-    /// lands on its successor (medical stays medical); ids that are still live
-    /// Cloud rows are never rewritten.
-    #[test]
-    fn hyperwhisper_provider_resolves_every_removed_cloud_id() {
-        for (saved, expected) in [
-            ("nova-2-medical", "nova-3-medical"),
-            ("nova-2-general", "nova-3-general"),
-            ("nova-2", "nova-3-general"),
-            ("universal-3-5-pro", "assemblyai-stt-3-7"),
-            ("universal-3-pro", "assemblyai-stt-3-7"),
-            ("universal-3-5-pro-medical", "assemblyai-stt-3-7-medical"),
-            ("voxtral-mini-latest", "voxtral-mini-transcribe-3-0"),
-            ("mai-transcribe-1.5", "mai-transcribe-2"),
-            ("scribe_v1", "scribe_v2"),
-        ] {
-            assert_eq!(resolve_model_alias(saved, Some("hyperwhisper")), expected, "{saved}");
-        }
-        for live in [
-            "whisper-1",
-            "gpt-4o-transcribe",
-            "gpt-4o-mini-transcribe",
-            "nova-3-medical",
-            "mai-transcribe-2",
-            "mai-transcribe-2.5",
-            "universal-2",
-        ] {
-            assert_eq!(resolve_model_alias(live, Some("hyperwhisper")), live, "{live}");
-        }
-        // The standalone Azure provider still consults only the MAI table.
-        assert_eq!(
-            resolve_model_alias("nova-2-medical", Some("microsoftazurespeech")),
-            "nova-2-medical"
-        );
+        assert_eq!(resolve_model_alias("nova-2-general", Some("hyperwhisper")), "nova-2-general");
+        assert_eq!(resolve_model_alias("scribe_v1", Some("hyperwhisper")), "scribe_v1");
     }
 
     #[test]

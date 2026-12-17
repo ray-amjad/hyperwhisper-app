@@ -97,9 +97,6 @@ extension CloudTranscriptionModels {
             "base-finance", "base-conversationalai", "base-video",
             "whisper-tiny", "whisper-base", "whisper-small", "whisper-medium", "whisper-large",
             "nova-2", "nova-2-general",
-            // Legacy Windows bare id (hw-catalog DEEPGRAM_ALIASES). A Cloud mode
-            // restored from a Windows backup can carry it (backup vector 130).
-            "nova-3",
         ] {
             map[id] = "nova-3-general"
         }
@@ -167,19 +164,11 @@ extension CloudTranscriptionModels {
             return resolveGrokModelAlias(id)
         case .mistral:
             return resolveMistralModelAlias(id)
-        case .microsoftAzureSpeech:
-            // A legacy standalone Azure mode can only hold an MAI id.
+        case .microsoftAzureSpeech, .hyperwhisper:
+            // A HyperWhisper Cloud mode stores the routed tier's model id. Only the
+            // MAI table applies: Cloud sells no other retired id under its own
+            // provider (same scoping as hw-catalog `model_alias`).
             return resolveAzureMAIModelAlias(id)
-        case .hyperwhisper:
-            // A HyperWhisper Cloud mode stores the routed tier's model id, and Cloud
-            // sold ids from several vendors that later left the lineup
-            // (`nova-2-medical`, `universal-3-5-pro`, `voxtral-mini-latest`,
-            // `mai-transcribe-1.5`). Every table applies, so a Cloud mode on
-            // `nova-2-medical` opens and saves as `nova-3-medical`, never the tier
-            // default. This file has no OpenAI table, so live Cloud rows such as
-            // `whisper-1` are never rewritten. PARITY: hw-catalog
-            // `resolve_cloud_mode_model_alias` (every table but OpenAI).
-            return resolveModelAlias(id, provider: nil)
         case nil:
             return resolveDeepgramModelAlias(
                 resolveAzureMAIModelAlias(
@@ -197,6 +186,25 @@ extension CloudTranscriptionModels {
         default:
             return id
         }
+    }
+
+    /// The model a HyperWhisper Cloud mode's editor should show for a saved id,
+    /// SCOPED TO THE SAVED TIER: the id itself when the tier lists it, else its alias
+    /// successor (every table) when the SAME tier lists that, else `nil` and the
+    /// caller falls back to the tier default exactly as before. An alias never moves
+    /// a mode to a sibling tier: `gemini-2.0-flash` saved under `geminiTranscribe`
+    /// aliases to `gemini-3.8-flash`, a row of tier `gemini`, so it is rejected and
+    /// the editor shows what the send path runs (the tier default). A removed id
+    /// whose successor is in the saved tier opens on it, so `nova-2-medical` under
+    /// `deepgramNova3` keeps medical (Codex review rounds 1-2, #3217). Same rule as
+    /// the send path (`HyperWhisperCloudProvider`) and Windows / shared .NET.
+    static func cloudTierModelId(forSaved savedId: String, tierId: String) -> String? {
+        let catalog = CloudSTTCatalog.shared
+        let trimmed = savedId.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        if catalog.model(forEntryId: tierId, modelId: trimmed) != nil { return trimmed }
+        let successor = resolveModelAlias(trimmed, provider: nil)
+        return catalog.model(forEntryId: tierId, modelId: successor) != nil ? successor : nil
     }
 
     /// Splits a (possibly medical) model ID into the canonical AssemblyAI

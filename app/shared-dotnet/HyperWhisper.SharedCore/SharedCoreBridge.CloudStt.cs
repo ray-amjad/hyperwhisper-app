@@ -241,6 +241,30 @@ public static partial class SharedCoreBridge
             : HyperwhisperCoreMethods.CloudSttResolveModelAlias(modelId, providerIdentifier);
 
     /// <summary>
+    /// The model a HyperWhisper Cloud mode's editor shows for a saved id, SCOPED TO THE
+    /// SAVED TIER: the id itself when <paramref name="tierId"/> lists it, else its alias
+    /// successor when the SAME tier lists that, else <c>null</c> (the caller falls back to
+    /// the tier default, as before). An alias never moves a mode onto a sibling tier:
+    /// <c>gemini-2.0-flash</c> under <c>geminiTranscribe</c> aliases to
+    /// <c>gemini-3.8-flash</c>, a row of tier <c>gemini</c>, so it is rejected (Codex
+    /// review round 2, #3217). A removed id whose successor is in the saved tier opens on
+    /// it, so <c>nova-2-medical</c> under <c>deepgramNova3</c> keeps medical (round 1).
+    /// The alias pass chains every table: a live row is returned before any alias runs,
+    /// and the tier check rejects anything else that is not the tier's own, so OpenAI's
+    /// keys (still live Cloud rows) cannot be rewritten. Same rule as the send paths
+    /// (Windows <c>ResolveDictationModelId</c>, macOS <c>resolvedSTTModelId</c>).
+    /// </summary>
+    public static string? CloudTierModelForSavedId(string? tierId, string? savedId)
+    {
+        var trimmed = savedId?.Trim();
+        if (string.IsNullOrEmpty(tierId) || string.IsNullOrEmpty(trimmed)) return null;
+        var rows = HyperwhisperCoreMethods.CloudSttModels(tierId);
+        string? Row(string id) => rows.FirstOrDefault(
+            model => string.Equals(model.id, id, StringComparison.OrdinalIgnoreCase))?.id;
+        return Row(trimmed) ?? Row(ResolveCloudSttModelAlias(trimmed, null));
+    }
+
+    /// <summary>
     /// Tier membership that resolves legacy aliases first — the alias-resolving
     /// half of a foreign-model guard.
     /// </summary>

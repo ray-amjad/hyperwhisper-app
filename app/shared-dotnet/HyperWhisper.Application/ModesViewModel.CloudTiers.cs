@@ -149,12 +149,13 @@ public sealed partial class ModesViewModel
 
     /// <summary>
     /// The stored model as the current tier offers it: the id itself when the tier lists
-    /// it, else its successor through the HyperWhisper Cloud arm of the shared alias table
-    /// when the tier lists that, else null. A Cloud mode saved on an id the 15 Dec 2026
+    /// it, else its alias successor when the SAME tier lists that, else null
+    /// (<see cref="SharedCoreBridge.CloudTierModelForSavedId"/>); an alias never moves the
+    /// mode onto a sibling tier (Codex review round 2). A Cloud mode saved on an id the 15 Dec 2026
     /// review removed (<c>nova-2-medical</c>) therefore shows, and saves, its successor
     /// (<c>nova-3-medical</c>), never the tier default — which would drop medical (Codex
-    /// review, #3217). The Cloud arm skips the OpenAI table, so a live Cloud row such as
-    /// <c>whisper-1</c> is never rewritten; a listed id is returned before any alias runs.
+    /// review, #3217). A listed id is returned before any alias runs, so a live Cloud row
+    /// such as <c>whisper-1</c> is never rewritten.
     /// </summary>
     private string? SavedTierModel()
     {
@@ -162,7 +163,8 @@ public sealed partial class ModesViewModel
         // The on-device placeholder "base" is also a legacy Deepgram alias key; it is not a
         // cloud choice, so it keeps the display fallback (and is never stored as one).
         if (string.IsNullOrWhiteSpace(_transcriptionModel) || IsLocalTranscriptionModelId(_transcriptionModel)) return null;
-        var successor = SharedCoreBridge.ResolveCloudSttModelAlias(_transcriptionModel.Trim(), "hyperwhisper");
+        // The shared tier-scoped rule: the alias successor only when THIS tier lists it.
+        var successor = SharedCoreBridge.CloudTierModelForSavedId(_cloudAccuracyTier, _transcriptionModel);
         return TierOffers(_cloudAccuracyTier, successor) ? successor : null;
     }
 
