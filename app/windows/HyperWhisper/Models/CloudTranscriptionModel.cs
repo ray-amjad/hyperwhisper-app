@@ -3,13 +3,9 @@
 // This mirrors the macOS CloudTranscriptionModels.swift for cross-platform consistency.
 //
 // MODEL SELECTION:
-// Each mode can specify a cloudTranscriptionModel (e.g., "whisper-1").
-// The model ID is sent directly to the cloud API.
-//
-// PRICING (as of Dec 2024):
-// - whisper-1: $0.006/min
-// - gpt-4o-transcribe: ~$0.006/min (varies)
-// - gpt-4o-mini-transcribe: ~$0.003/min (varies)
+// Each mode can specify a cloudTranscriptionModel (e.g., "gpt-transcribe").
+// The model ID is sent directly to the cloud API, after a retired id has been
+// resolved to its successor through ResolveModelAlias (hw-catalog model_alias.rs).
 
 using uniffi.hyperwhisper_core;
 
@@ -77,46 +73,16 @@ public static class CloudTranscriptionModels
     // =========================================================================
 
     /// <summary>
-    /// OpenAI Whisper models.
-    /// - whisper-1: Classic Whisper model, most cost-effective
-    /// - gpt-4o-transcribe: GPT-4o based, most capable and accurate
-    /// - gpt-4o-mini-transcribe: Balanced cost and capability
+    /// OpenAI transcription models.
+    /// - gpt-transcribe: flat-rate batch model (default)
+    /// - gpt-live-transcribe: Realtime-only, catalogued but not selectable
+    /// whisper-1, gpt-4o-transcribe, gpt-4o-mini-transcribe and
+    /// gpt-4o-mini-transcribe-2025-12-15 left the lineup in Ray's model review
+    /// (2026-12-15; OpenAI shuts them off 2027-02-26). A saved id resolves to
+    /// gpt-transcribe through ResolveModelAlias (hw-catalog OPENAI_ALIASES).
     /// </summary>
     public static readonly CloudTranscriptionModel[] OpenAI = new[]
     {
-        new CloudTranscriptionModel
-        {
-            Id = "gpt-4o-mini-transcribe-2025-12-15",
-            Description = "Latest dated snapshot of GPT-4o Mini Transcribe",
-            Provider = CloudTranscriptionProvider.OpenAI,
-            PricePerMinute = 0.003m
-        },
-        // The three rows below were deprecated by OpenAI on 2026-08-26 and shut
-        // down 2027-02-26. They still work, and a user who has one selected keeps
-        // working, so the rows stay for this release — but they are no longer
-        // promoted, and ResolveModelAlias now migrates them through the shared
-        // Rust table. Delete the rows once a build carrying it has shipped.
-        new CloudTranscriptionModel
-        {
-            Id = "gpt-4o-transcribe",
-            Description = "Deprecated by OpenAI - retires 2027-02-26, use GPT Transcribe",
-            Provider = CloudTranscriptionProvider.OpenAI,
-            PricePerMinute = 0.006m
-        },
-        new CloudTranscriptionModel
-        {
-            Id = "gpt-4o-mini-transcribe",
-            Description = "Deprecated by OpenAI - retires 2027-02-26, use the 2025-12-15 snapshot",
-            Provider = CloudTranscriptionProvider.OpenAI,
-            PricePerMinute = 0.003m
-        },
-        new CloudTranscriptionModel
-        {
-            Id = "whisper-1",
-            Description = "Deprecated by OpenAI - retires 2027-02-26, use GPT Transcribe",
-            Provider = CloudTranscriptionProvider.OpenAI,
-            PricePerMinute = 0.006m
-        },
         new CloudTranscriptionModel
         {
             Id = "gpt-transcribe",
@@ -388,11 +354,13 @@ public static class CloudTranscriptionModels
 
     /// <summary>
     /// Google Gemini transcription models.
-    /// - gemini-3.8-flash: Current Flash model (default since #1019 — Google limits
-    ///   the 2.5 models to accounts that used them before 2026-09-18)
-    /// - gemini-2.5-flash-lite: Cheapest option
-    /// - gemini-3.x: Current and preview models
+    /// - gemini-3.8-flash: Current Flash model (default since #1019)
+    /// - gemini-3.5-flash-lite: Cheapest option
     /// The default itself is read from cloud-stt-catalog.json (see GetDefault).
+    /// Ray's model review (2026-12-15) removed gemini-2.5-flash-lite and
+    /// gemini-3.1-flash-lite (saved ids resolve to gemini-3.5-flash-lite) and
+    /// gemini-3.6-flash and gemini-3.1-pro-preview (saved ids resolve to
+    /// gemini-3.8-flash), all through ResolveModelAlias (hw-catalog GEMINI_ALIASES).
     /// </summary>
     public static readonly CloudTranscriptionModel[] Gemini = new[]
     {
@@ -403,36 +371,17 @@ public static class CloudTranscriptionModels
             Provider = CloudTranscriptionProvider.Gemini,
             IsPopular = true
         },
-        // gemini-2.5-flash row removed (#3009): Google deprecated it 2026-11-02. A saved
-        // id resolves to gemini-3.8-flash through ResolveModelAlias (hw-catalog GEMINI_ALIASES).
+        // gemini-2.5-flash, gemini-2.5-pro (#3009), gemini-3.6-flash and
+        // gemini-3.1-pro-preview (2026-12-15) resolve to gemini-3.8-flash.
         new CloudTranscriptionModel
         {
-            Id = "gemini-2.5-flash-lite",
+            Id = "gemini-3.5-flash-lite",
             Description = "Cheapest option - good for high-volume use",
             Provider = CloudTranscriptionProvider.Gemini,
             IsPopular = true
-        },
-        // gemini-2.5-pro row removed (#3009): Google deprecated it 2026-11-02 and
-        // auto-routes it to 3.8 Flash from 2026-12-01. A saved id resolves to
-        // gemini-3.8-flash through ResolveModelAlias (hw-catalog GEMINI_ALIASES).
-        new CloudTranscriptionModel
-        {
-            Id = "gemini-3.1-flash-lite",
-            Description = "Lightweight, fast and cost-efficient",
-            Provider = CloudTranscriptionProvider.Gemini
-        },
-        new CloudTranscriptionModel
-        {
-            Id = "gemini-3.6-flash",
-            Description = "Current general-purpose Gemini Flash model",
-            Provider = CloudTranscriptionProvider.Gemini
-        },
-        new CloudTranscriptionModel
-        {
-            Id = "gemini-3.1-pro-preview",
-            Description = "Next-gen pro model - highest quality (preview)",
-            Provider = CloudTranscriptionProvider.Gemini
         }
+        // gemini-2.5-flash-lite and gemini-3.1-flash-lite (2026-12-15) resolve to
+        // gemini-3.5-flash-lite.
     };
 
     // =========================================================================
@@ -535,14 +484,17 @@ public static class CloudTranscriptionModels
     };
 
     // =========================================================================
-    // GEMINI 3.5 TRANSCRIBE MODELS
+    // GEMINI TRANSCRIBE MODELS
     // Google's dedicated STT endpoint (/v1beta/interactions). Distinct from the
     // Gemini multimodal models above — different API, different key.
     // =========================================================================
 
     /// <summary>
-    /// Google Gemini 3.5 Transcribe models (pre-recorded only).
-    /// - gemini-3.5-transcribe: the one batch model.
+    /// Google Gemini Transcribe models (pre-recorded only).
+    /// - gemini-transcribe-1: the one batch model (released 2026-12-10, the
+    ///   drop-in upgrade of gemini-3.5-transcribe, same request shape). A saved
+    ///   gemini-3.5-transcribe resolves here through ResolveModelAlias
+    ///   (hw-catalog GEMINI_TRANSCRIBE_ALIASES).
     /// The live/streaming sibling (gemini-3.5-transcribe-live) is deliberately
     /// NOT listed here — it belongs to the streaming provider list, and the Rust
     /// builder rejects it on the pre-recorded path.
@@ -551,7 +503,7 @@ public static class CloudTranscriptionModels
     {
         new CloudTranscriptionModel
         {
-            Id = "gemini-3.5-transcribe",
+            Id = "gemini-transcribe-1",
             Description = "Google's dedicated speech-to-text model with custom vocabulary support",
             Provider = CloudTranscriptionProvider.GeminiTranscribe,
             IsPopular = true
@@ -674,10 +626,24 @@ public static class CloudTranscriptionModels
     /// <summary>Resolve a legacy Gemini model ID to its current equivalent.</summary>
     /// <remarks>
     /// The table is hw-catalog GEMINI_ALIASES (model_alias.rs); Windows keeps no copy.
-    /// PARITY: gemini-2.5-pro and gemini-2.5-flash → gemini-3.8-flash (#3009) live there.
+    /// PARITY: gemini-2.5-pro and gemini-2.5-flash → gemini-3.8-flash (#3009) live there,
+    /// as do the 2026-12-15 retirements (2.5/3.1 Flash Lite → 3.5 Flash Lite;
+    /// 3.6 Flash and 3.1 Pro Preview → 3.8 Flash).
     /// </remarks>
     public static string ResolveGeminiModelAlias(string modelId)
         => ResolveScopedModelAlias(modelId, "gemini");
+
+    /// <summary>Resolve a retired OpenAI STT model ID (whisper-1, gpt-4o-*) to gpt-transcribe.</summary>
+    public static string ResolveOpenAIModelAlias(string modelId)
+        => ResolveScopedModelAlias(modelId, "openai");
+
+    /// <summary>
+    /// Resolve a retired Gemini Transcribe model ID (gemini-3.5-transcribe) to
+    /// gemini-transcribe-1. The identifier is the provider's GetIdentifier()
+    /// value, "geminiTranscribe", which the core matches case-insensitively.
+    /// </summary>
+    public static string ResolveGeminiTranscribeModelAlias(string modelId)
+        => ResolveScopedModelAlias(modelId, "geminiTranscribe");
 
     /// <summary>
     /// Resolve provider-specific model aliases before display, import, or request configuration.

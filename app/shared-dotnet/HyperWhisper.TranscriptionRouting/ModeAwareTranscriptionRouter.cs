@@ -325,15 +325,25 @@ public sealed class ModeAwareTranscriptionRouter :
     private static string? RoutedHyperWhisperCloudModel(string? accuracyTier, string? storedModel)
     {
         var tier = SharedCoreBridge.CanonicalCloudSttTier(accuracyTier);
-        return !string.IsNullOrWhiteSpace(storedModel)
-            && SharedCoreBridge.CloudSttContainsDictationModel(tier, storedModel)
-                ? storedModel
+        // A retired id resolves to its successor BEFORE the membership check (provider
+        // null chains every alias table: the tier, not a BYOK provider, owns the id), so a
+        // mode saved on gemini-2.5-flash-lite sends gemini-3.5-flash-lite in the same tier
+        // rather than the tier default (Ray's model review, 2026-12-15). Mirrors Windows
+        // HyperWhisperCloudService.ResolveDictationModelId.
+        var model = string.IsNullOrWhiteSpace(storedModel)
+            ? storedModel
+            : SharedCoreBridge.ResolveCloudSttModelAlias(storedModel.Trim(), null);
+        return !string.IsNullOrWhiteSpace(model)
+            && SharedCoreBridge.CloudSttContainsDictationModel(tier, model)
+                ? model
                 : SharedCoreBridge.CloudSttDefaultModel(tier);
     }
 
     /// <summary>
     /// The model a BYOK adapter puts in its OWN request body: the stored id
     /// verbatim, or the provider's catalog default when the field is blank.
+    /// A retired id (whisper-1, gemini-3.5-transcribe, ...) is folded onto its
+    /// successor by the core's request builder (hw-net), not here.
     /// </summary>
     private static string BodyModel(CloudTranscriptionProvider provider, string? storedModel) =>
         string.IsNullOrWhiteSpace(storedModel) ? DefaultModel(provider) : storedModel.Trim();

@@ -2470,7 +2470,7 @@ static async Task ApplicationBackendCloudModelLabel()
     // 4. An id the tier cannot serve heals to the tier default, exactly as the
     //    send path heals it — a live-only id is an HTTP 400 if forwarded, and a
     //    BYOK leftover belongs to another vendor entirely.
-    foreach (var stale in new[] { "gemini-3.5-transcribe-live", "whisper-1", "" })
+    foreach (var stale in new[] { "gemini-3.5-transcribe-live", "gpt-transcribe", "whisper-1", "" })
     {
         var (healed, healedDispatched) = await Transcribe(
             "stored", null, null, mode => mode.CloudTranscriptionModel = stale);
@@ -2499,8 +2499,8 @@ static async Task ApplicationBackendCloudModelLabel()
         "a BYOK engine with no model still reported an empty string");
 
     // 8. An explicit model is echoed verbatim on both heads' contract.
-    var (explicitModel, _) = await Transcribe(null, "openai", "gpt-4o-transcribe");
-    Assert(explicitModel == "gpt-4o-transcribe", "an explicit model was not echoed back");
+    var (explicitModel, _) = await Transcribe(null, "openai", "gpt-transcribe");
+    Assert(explicitModel == "gpt-transcribe", "an explicit model was not echoed back");
 
     // 9. Azure MAI is the exception among the BYOK-NAMED providers: it routes
     //    through our own proxy and validates the id against its tier before
@@ -2508,8 +2508,8 @@ static async Task ApplicationBackendCloudModelLabel()
     //    as the tier default and must be reported that way, not echoed.
     var (azureStale, azureStaleDispatched) = await Transcribe(
         "stored", "microsoftazurespeech", null,
-        mode => mode.CloudTranscriptionModel = "whisper-1");
-    Assert(azureStale != "whisper-1" && azureStale == azureStaleDispatched,
+        mode => mode.CloudTranscriptionModel = "gpt-transcribe");
+    Assert(azureStale != "gpt-transcribe" && azureStale == azureStaleDispatched,
         "Azure MAI reported a stale model the proxy would not have run");
     var (azurePinned, azurePinnedDispatched) = await Transcribe(
         "stored", "microsoftazurespeech", null,
@@ -2598,7 +2598,7 @@ static async Task ApplicationBackendForeignCloudModel()
     //    one vendor's default happening to look right.
     foreach (var (storedProvider, storedModel, engine) in new[]
     {
-        ("openai", "gpt-4o-transcribe", "deepgram"),
+        ("openai", "gpt-transcribe", "deepgram"),
         ("elevenlabs", "scribe_v2", "mistral"),
         ("deepgram", "nova-3-general", "grok"),
         ("assemblyai", "universal-3-5-pro", "soniox"),
@@ -2693,10 +2693,10 @@ static async Task ApplicationBackendForeignCloudModel()
             modes, history, workflow, new FullCatalog(), new DiskPrivateFiles(), paths, "1.0");
         var result = await backend.TranscribeAsync(
             new AudioUpload("a.wav", "audio/wav", new byte[] { 1 },
-                stored.Id.ToString(), "openai", "gpt-4o-mini-transcribe", null),
+                stored.Id.ToString(), "openai", "gpt-transcribe", null),
             CancellationToken.None);
         var wire = Dispatched(transcriber.Request!, transcriber.Request!.SelectedMode!);
-        Assert(wire == "gpt-4o-mini-transcribe" && result.Model == wire,
+        Assert(wire == "gpt-transcribe" && result.Model == wire,
             $"an explicit model was overridden by the guard and became '{wire}'");
     }
 }
@@ -2782,8 +2782,8 @@ static async Task ApplicationBackendLegacyEngineAliases()
     //    same reason.
     foreach (var (alias, tier, routed, model) in new[]
     {
-        ("googlespeech", "geminiTranscribe", "gemini-transcribe", "gemini-3.5-transcribe"),
-        ("googleSpeech", "geminiTranscribe", "gemini-transcribe", "gemini-3.5-transcribe"),
+        ("googlespeech", "geminiTranscribe", "gemini-transcribe", "gemini-transcribe-1"),
+        ("googleSpeech", "geminiTranscribe", "gemini-transcribe", "gemini-transcribe-1"),
         ("microsoftazurespeech", "azureMaiTranscribe", "azure-mai", "mai-transcribe-2"),
         ("microsoftAzureSpeech", "azureMaiTranscribe", "azure-mai", "mai-transcribe-2"),
     })
@@ -2815,7 +2815,7 @@ static async Task ApplicationBackendLegacyEngineAliases()
     var mixed = await Run("googlespeech", useStoredMode: true);
     Assert(mixed.Mode.CloudProvider == "hyperwhisper" && mixed.Mode.CloudAccuracyTier == "geminiTranscribe",
         "the {mode_id, engine} form did not fold the legacy alias");
-    Assert(mixed.Wire.RoutedModel == "gemini-3.5-transcribe",
+    Assert(mixed.Wire.RoutedModel == "gemini-transcribe-1",
         $"a Gemini Transcribe run dispatched '{mixed.Wire.RoutedModel}' — the baseline's Deepgram id survived, or the tier default moved");
 
     // 3. THE #528 CORRECTION, first half: an explicit `model` inside the folded

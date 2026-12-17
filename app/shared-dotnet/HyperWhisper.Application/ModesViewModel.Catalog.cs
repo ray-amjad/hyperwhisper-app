@@ -158,8 +158,8 @@ public sealed partial class ModesViewModel
     {
         if (_loadingEditor || !IsYourProviderSource) return;
         var catalog = CloudVendorModelIds(_cloudProvider);
-        // OrdinalIgnoreCase, as the vendor lookup is: a mode persisted with `Whisper-1` names the
-        // catalog's `whisper-1` and must not be treated as a model openai does not offer.
+        // OrdinalIgnoreCase, as the vendor lookup is: a mode persisted with `GPT-Transcribe` names the
+        // catalog's `gpt-transcribe` and must not be treated as a model openai does not offer.
         if (catalog.Any(id => string.Equals(id, _transcriptionModel, StringComparison.OrdinalIgnoreCase))) return;
         // Hand the combo the new vendor's list BEFORE the new selection — see the order note above.
         // The getter is a pure read, so this only releases the cache the vendor change invalidated;
@@ -267,7 +267,7 @@ public sealed partial class ModesViewModel
         // OrdinalIgnoreCase, as CloudSttModelCatalog keys its vendors and as Windows matches its
         // combo tags (ModeEditorWindow.xaml.cs:497, :519-523). Ordinal here listed one model twice:
         // a mode POSTed with `Whisper-1` (no write path folds that column's case) missed the
-        // catalog row `whisper-1`, so it was pinned and appended, and because Label() is an Ordinal
+        // then-catalog row `whisper-1`, so it was pinned and appended, and because Label() is an Ordinal
         // dictionary the catalog row drew its display name and the pinned row drew the raw id.
         // Folding the field onto the catalog's spelling is what Windows does through
         // ResolveModelAlias plus its OrdinalIgnoreCase tag match; both callers notify right after.
@@ -275,7 +275,7 @@ public sealed partial class ModesViewModel
         // An id the vendor no longer lists but the shared alias table (hw-catalog model_alias)
         // names a successor for, such as Grok `grok-voice-transcribe-1.0` -> 2.0 (#1908), is that
         // successor rather than an unknown id to pin. The alias is consulted only for an unlisted
-        // id: a deprecated id that is still a row (OpenAI `gpt-4o-transcribe`) stays as saved.
+        // id: a deprecated id that is still a row stays as saved.
         var vendorIds = CloudVendorModelIds(_cloudProvider);
         var listed = vendorIds
             .FirstOrDefault(id => string.Equals(id, _transcriptionModel, StringComparison.OrdinalIgnoreCase));

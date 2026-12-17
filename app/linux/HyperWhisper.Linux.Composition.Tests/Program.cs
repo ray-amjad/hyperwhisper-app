@@ -441,7 +441,7 @@ static async Task OnboardingModeReadiness()
         ModelDeployment.Local, ModelWorkload.Voice, ModelSurface.BatchTranscription,
         true, true, [], false, RequiresCredential: false);
     var cloudCapability = new ModelCapability(
-        "cloud/stt/openai/whisper-1", "OpenAI", "openai", "whisper-1",
+        "cloud/stt/openai/gpt-transcribe", "OpenAI", "openai", "gpt-transcribe",
         ModelDeployment.Cloud, ModelWorkload.Voice, ModelSurface.BatchTranscription,
         true, true, [], false, CredentialAccount: "OpenAIApiKey");
     var metaCapability = new ModelCapability(
@@ -465,7 +465,7 @@ static async Task OnboardingModeReadiness()
     }), "missing local model was accepted");
     Assert(await readiness.IsReadyAsync(new Mode
     {
-        ProviderType = "cloud", CloudProvider = "openai", CloudTranscriptionModel = "whisper-1",
+        ProviderType = "cloud", CloudProvider = "openai", CloudTranscriptionModel = "gpt-transcribe",
     }), "credentialed catalog cloud mode was rejected");
     Assert(!await readiness.IsReadyAsync(new Mode
     {
@@ -483,7 +483,7 @@ static async Task OnboardingModeReadiness()
     Assert(!await new LinuxOnboardingModeReadiness(
         new OnboardingCredentials(), localModels, [localCapability, cloudCapability]).IsReadyAsync(new Mode
         {
-            ProviderType = "cloud", CloudProvider = "openai", CloudTranscriptionModel = "whisper-1",
+            ProviderType = "cloud", CloudProvider = "openai", CloudTranscriptionModel = "gpt-transcribe",
         }), "credentialless cloud mode was accepted");
 
     // Linux has no cloud MODEL picker — the Modes screen's model field is free
@@ -500,7 +500,10 @@ static async Task OnboardingModeReadiness()
     // and reads as HyperWhisper Cloud (below), so the bundled-catalog probe uses a BYOK vendor
     // whose provider id is its catalog id.
     var bundled = new LinuxOnboardingModeReadiness(credentials, localModels);
-    foreach (var openAiModel in new[] { "whisper-1", "gpt-4o-transcribe" })
+    // whisper-1 and gpt-4o-transcribe left the catalog on 2026-12-15 (Ray's model review). A mode
+    // saved on one still dictates, on gpt-transcribe through the shared alias table, so it stays
+    // ready. (Only OpenAI is probed: this fixture holds no Gemini key.)
+    foreach (var openAiModel in new[] { "gpt-transcribe", "whisper-1", "gpt-4o-transcribe", "gpt-4o-mini-transcribe" })
     {
         Assert(await bundled.IsReadyAsync(new Mode
         {
@@ -599,7 +602,7 @@ static async Task LatencyOptOutIsScoped()
         var direct = await service.TranscribeAsync(new CloudTranscriptionRequest(
             CloudTranscriptionProvider.OpenAi,
             audio,
-            "whisper-1"));
+            "gpt-transcribe"));
 
         Assert(cloud.IsSuccess && direct.IsSuccess, "opt-out fixture did not complete both transcriptions");
         Assert(sink.OptOutValues.SequenceEqual(["1", null]),

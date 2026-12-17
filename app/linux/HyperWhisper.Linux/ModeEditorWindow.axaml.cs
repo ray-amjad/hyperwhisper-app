@@ -62,7 +62,7 @@ public partial class ModeEditorWindow : Window
     /// again, but that notification arrives while the binding is still writing, so the
     /// binding ignores it and the row stays EMPTY. Measured on the Linux head 2026-09-20:
     /// picking Google over ElevenLabs left the Model row blank with
-    /// <c>gemini-3.5-transcribe</c> selected in the view model. Post it instead, so the
+    /// Google's batch model (then <c>gemini-3.5-transcribe</c>) selected in the view model. Post it instead, so the
     /// re-apply lands after the list change has settled.
     ///
     /// The re-apply writes back through the two-way binding. The view model drops that
