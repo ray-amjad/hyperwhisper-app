@@ -15977,6 +15977,15 @@ internal static class Program
                     ("deepgram", "nova-2-medical", "nova-3-medical"),
                     ("assemblyai", "universal-3-5-pro", "assemblyai-stt-3-7"),
                     ("mistral", "voxtral-mini-latest", "voxtral-mini-transcribe-3-0"),
+                    // #3217 review: mixed case and padding follow Windows' own path (each
+                    // service's alias step, then hw-net's builder). Soniox resolves here
+                    // case-insensitively before the builder, so STT-ASYNC-V5 sends v6.
+                    ("deepgram", "NOVA-2-General", "nova-3-general"),
+                    ("assemblyai", "Universal-3-5-Pro", "assemblyai-stt-3-7"),
+                    ("mistral", " Voxtral-Mini-Latest ", "voxtral-mini-transcribe-3-0"),
+                    ("grok", " Grok-Voice-Transcribe-1.0 ", "grok-voice-transcribe-2.0"),
+                    ("soniox", "STT-ASYNC-V5", "stt-async-v6"),
+                    ("soniox", " STT-ASYNC-V5 ", "STT-ASYNC-V5"),
                 })
                 {
                     var reported = WindowsLocalApiBackend.ModelLabel(new Mode
@@ -15988,6 +15997,15 @@ internal static class Program
                     });
                     Assert(reported == sentId,
                         $"an own-key {byokProvider} mode on {storedId} reported '{reported}', not {sentId}");
+                    var historyLabel = WindowsTranscriptionLabels.ForMode(new Mode
+                    {
+                        ProviderType = "cloud",
+                        Model = "cloud",
+                        CloudProvider = byokProvider,
+                        CloudTranscriptionModel = storedId,
+                    });
+                    Assert(historyLabel?.ModelId == sentId,
+                        $"an own-key {byokProvider} mode on '{storedId}' labels '{historyLabel?.ModelId}', not {sentId}");
                 }
 
                 // A BYOK provider routes on the model id, so its own default is

@@ -21,6 +21,7 @@ static class TranscriptionLabelTests
         HyperWhisperCloudForeignModelFallsBackToTierDefault();
         OwnKeyGrok();
         RemovedIdsLabelTheSentSuccessor();
+        OwnKeyWireHookIsUsed();
         OnDeviceModels();
         RoutePhrasesComeFromTheCatalog();
         StreamingLabels();
@@ -74,12 +75,24 @@ static class TranscriptionLabelTests
             ("deepgram", "nova-2-medical", "nova-3-medical"),
             ("assemblyai", "universal-3-5-pro", "assemblyai-stt-3-7"),
             ("mistral", "voxtral-mini-latest", "voxtral-mini-transcribe-3-0"),
+            // #3217 review: the builder's case and padding rule, not a looser one.
+            ("deepgram", " NOVA-2-General ", "nova-3-general"),
+            ("soniox", "stt-async-v5", "stt-async-v6"),
+            ("soniox", "STT-ASYNC-V5", "STT-ASYNC-V5"),
         })
         {
             var label = TranscriptionLabels.ForMode(Cloud(provider, model: stored))!;
             Check(label.Route == TranscriptionRoute.OwnKey && label.ModelId == sentId,
                 $"an own-key {provider} mode on {stored} records '{label.ModelId}', want {sentId}");
         }
+    }
+
+    // A head that resolves ids before hw-net's builder (Windows) passes its own wire step.
+    private static void OwnKeyWireHookIsUsed()
+    {
+        var label = TranscriptionLabels.ForMode(Cloud("soniox", model: "STT-ASYNC-V5"),
+            ownKeyWireModel: (provider, stored) => provider == "soniox" && stored == "STT-ASYNC-V5" ? "stt-async-v6" : "unexpected")!;
+        Check(label.ModelId == "stt-async-v6", $"the head's own-key wire step was not used: '{label.ModelId}'");
     }
 
     private static void HyperWhisperCloudBlankProvider()

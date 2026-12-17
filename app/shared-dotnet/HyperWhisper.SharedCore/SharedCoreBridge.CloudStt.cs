@@ -287,22 +287,44 @@ public static partial class SharedCoreBridge
 
     /// <summary>
     /// The model an OWN-KEY request for <paramref name="providerIdentifier"/> puts on the wire
-    /// for a stored id. hw-net resolves the shared alias table at request time for Deepgram,
-    /// AssemblyAI, Mistral, Grok and Soniox (<c>resolve_model</c> in each provider), so a mode
-    /// stored on the removed <c>nova-2-general</c> sends <c>nova-3-general</c>; the History row
-    /// and the Local API's <c>model</c> field report that id, not the stored one (#3217
-    /// verify). Every other provider sends the stored id verbatim (ElevenLabs still sends
-    /// <c>scribe_v1</c>), so it is returned unchanged.
+    /// when its hw-net request builder is handed <paramref name="builderModelId"/>, so the
+    /// History row and the Local API <c>model</c> field report the id actually sent: a mode on
+    /// the removed <c>nova-2-general</c> reports <c>nova-3-general</c> (#3217 verify).
     /// </summary>
-    public static string ByokWireModelId(string? providerIdentifier, string? storedId)
+    /// <remarks>
+    /// Each arm copies its builder's matching rule EXACTLY (case and trimming), because the
+    /// rules differ (#3217 review):
+    /// <list type="bullet">
+    /// <item>Deepgram, Mistral, Grok (<c>resolve_model</c>): trim, then the shared alias table,
+    /// whole key, case-insensitive.</item>
+    /// <item>AssemblyAI (<c>request_params</c>): the alias table on the id AS PASSED, not
+    /// trimmed, case-insensitive. A <c>-medical</c> id is reported whole, as every label names it;
+    /// the builder sends the base id plus the medical domain.</item>
+    /// <item>Soniox (<c>soniox::resolve_model</c>): trim, then only the EXACT lowercase
+    /// <c>stt-async-v4</c> / <c>stt-async-v5</c> become the default; <c>STT-ASYNC-V5</c> is sent
+    /// as is.</item>
+    /// </list>
+    /// Every other provider is returned unchanged. A blank id returns blank; the caller applies
+    /// the provider default, as the send path does. Pass the id the head hands the builder:
+    /// Linux hands it the trimmed mode value (<c>BodyModel</c>); Windows resolves aliases in each
+    /// service first (<c>WindowsByokWireModel</c>). SharedCore.Tests pins every arm against the
+    /// real builders.
+    /// </remarks>
+    public static string ByokWireModelId(string? providerIdentifier, string? builderModelId)
     {
-        var trimmed = storedId?.Trim() ?? string.Empty;
+        var id = builderModelId ?? string.Empty;
+        var trimmed = id.Trim();
         if (trimmed.Length == 0) return trimmed;
-        return providerIdentifier?.Trim().ToLowerInvariant() switch
+        var provider = providerIdentifier?.Trim().ToLowerInvariant();
+        return provider switch
         {
-            "deepgram" or "assemblyai" or "mistral" or "grok" or "soniox"
-                => ResolveCloudSttModelAlias(trimmed, providerIdentifier.Trim().ToLowerInvariant()),
-            _ => trimmed,
+            "deepgram" or "mistral" or "grok" => ResolveCloudSttModelAlias(trimmed, provider),
+            "assemblyai" => ResolveCloudSttModelAlias(id, provider),
+            // For a lowercase id the table's case-insensitive match is the builder's exact one.
+            "soniox" => string.Equals(trimmed, trimmed.ToLowerInvariant(), StringComparison.Ordinal)
+                ? ResolveCloudSttModelAlias(trimmed, provider)
+                : trimmed,
+            _ => id,
         };
     }
 

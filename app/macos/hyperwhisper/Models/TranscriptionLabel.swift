@@ -172,11 +172,13 @@ struct TranscriptionLabel: Hashable, Sendable {
                 modelId: storedModel, modelName: storedModel.isEmpty ? name : storedModel
             )
         }
-        let savedId = storedModel.isEmpty ? catalog.defaultModelId(forEntryId: entry.id) : storedModel
-        // The id the request sends (the core resolves the alias table for Deepgram,
-        // AssemblyAI, Mistral, Grok and Soniox), so the History row records
-        // `nova-3-general` for a mode stored on the removed `nova-2-general` (#3217 verify).
-        let modelId = CloudTranscriptionModels.byokWireModelId(savedId, provider: CloudProvider.parse(provider))
+        // The id the request sends, from the RAW stored id the provider hands the core, so
+        // the History row records `nova-3-general` for a mode stored on the removed
+        // `nova-2-general` (#3217 verify) and follows the builder's case and trimming rule.
+        let modelId = storedModel.isEmpty
+            ? catalog.defaultModelId(forEntryId: entry.id)
+            : CloudTranscriptionModels.byokWireModelId(
+                cloudTranscriptionModel ?? "", provider: CloudProvider.parse(provider))
         let resolved = cloudSttResolveModelAlias(modelId: modelId, provider: provider)
         let name = catalog.model(forEntryId: entry.id, modelId: modelId)?.displayName
             ?? catalog.model(forEntryId: entry.id, modelId: resolved)?.displayName

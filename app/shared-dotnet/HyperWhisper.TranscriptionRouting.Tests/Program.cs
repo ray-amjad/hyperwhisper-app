@@ -953,6 +953,10 @@ static void TestRemovedIdDispatchedModel()
         (CloudTranscriptionProvider.AssemblyAi, null, "universal-3-5-pro", "assemblyai-stt-3-7"),
         (CloudTranscriptionProvider.Mistral, null, "voxtral-mini-latest", "voxtral-mini-transcribe-3-0"),
         (CloudTranscriptionProvider.OpenAi, null, "whisper-1", "whisper-1"),
+        // #3217 review: Soniox's builder matches only the exact lowercase retired id.
+        (CloudTranscriptionProvider.Soniox, null, "stt-async-v5", "stt-async-v6"),
+        (CloudTranscriptionProvider.Soniox, null, "STT-ASYNC-V5", "STT-ASYNC-V5"),
+        (CloudTranscriptionProvider.Deepgram, null, " NOVA-2-General ", "nova-3-general"),
     })
     {
         var reported = ModeAwareTranscriptionRouter.DispatchedCloudModelId(provider, tier, stored);

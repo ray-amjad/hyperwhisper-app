@@ -207,21 +207,48 @@ extension CloudTranscriptionModels {
         return catalog.model(forEntryId: tierId, modelId: successor) != nil ? successor : nil
     }
 
-    /// The model an OWN-KEY request for `provider` puts on the wire for a stored id.
-    /// The providers pass the raw id to the Rust core, whose request builders resolve
-    /// the shared alias table for Deepgram, AssemblyAI, Mistral, Grok and Soniox, so a
-    /// mode stored on the removed `nova-2-general` sends `nova-3-general`. The History
-    /// label and the Local API `model` field report that id (#3217 verify). Every other
-    /// provider's id is returned unchanged. Same rule as shared .NET
-    /// `SharedCoreBridge.ByokWireModelId`.
-    static func byokWireModelId(_ storedId: String, provider: CloudProvider?) -> String {
-        let trimmed = storedId.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, let provider else { return trimmed }
+    /// The model an OWN-KEY request for `provider` puts on the wire for the id a macOS
+    /// provider hands the Rust core (the mode's raw `cloudTranscriptionModel`), so the
+    /// History label and the Local API `model` field report the id actually sent: a mode
+    /// on the removed `nova-2-general` reports `nova-3-general` (#3217 verify).
+    ///
+    /// Each arm copies its request path's matching rule EXACTLY (case and trimming),
+    /// because they differ (#3217 review):
+    /// - Deepgram, Mistral (`resolve_model`): trim, then the shared alias table, whole
+    ///   key, case-insensitive.
+    /// - AssemblyAI (`request_params`): the alias table on the id AS PASSED, not trimmed,
+    ///   case-insensitive. A `-medical` id is reported whole, as labels name it.
+    /// - Soniox (`soniox::resolve_model`): trim, then only the EXACT lowercase
+    ///   `stt-async-v4` / `stt-async-v5` become the default; `STT-ASYNC-V5` is sent as is.
+    /// - Grok: `GrokSTTProvider` passes no model, so the core sends the catalog default
+    ///   whatever the mode stores.
+    /// Every other provider's id is returned unchanged. For these five a blank or
+    /// whitespace-only id is the provider default, as their builders treat it. Shared .NET `SharedCoreBridge.ByokWireModelId`
+    /// has the same arms (its Grok arm resolves, because the .NET heads send the model).
+    static func byokWireModelId(_ builderModelId: String, provider: CloudProvider?) -> String {
+        let trimmed = builderModelId.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let provider else { return builderModelId }
         switch provider {
-        case .deepgram, .assemblyAI, .mistral, .grok, .soniox:
-            return cloudSttResolveModelAlias(modelId: trimmed, provider: provider.rawValue)
+        case .deepgram, .mistral, .assemblyAI, .soniox, .grok:
+            // Each of these builders treats a blank or whitespace-only id as "use the default".
+            if trimmed.isEmpty { return defaultModel(for: provider) }
         default:
-            return trimmed
+            return builderModelId
+        }
+        switch provider {
+        case .deepgram, .mistral:
+            return cloudSttResolveModelAlias(modelId: trimmed, provider: provider.rawValue)
+        case .assemblyAI:
+            return cloudSttResolveModelAlias(modelId: builderModelId, provider: provider.rawValue)
+        case .soniox:
+            // For a lowercase id the table's case-insensitive match is the builder's exact one.
+            return trimmed == trimmed.lowercased()
+                ? cloudSttResolveModelAlias(modelId: trimmed, provider: provider.rawValue)
+                : trimmed
+        case .grok:
+            return defaultModel(for: .grok)
+        default:
+            return builderModelId
         }
     }
 

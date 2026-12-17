@@ -109,6 +109,40 @@ struct TranscriptionLabelTests {
         #expect(CloudTranscriptionModels.byokWireModelId("whisper-1", provider: .openai) == "whisper-1")
     }
 
+    @Test("byokWireModelId follows each request path's case and padding rule (#3217 review)")
+    func byokWireModelIdMatchesEachBuilder() {
+        let grokDefault = CloudTranscriptionModels.defaultModel(for: .grok)
+        for (provider, raw, sent) in [
+            // Deepgram / Mistral: trim, then case-insensitive alias.
+            (CloudProvider.deepgram, "NOVA-2-General", "nova-3-general"),
+            (.deepgram, " Nova-2-Medical ", "nova-3-medical"),
+            (.mistral, " Voxtral-Mini-Latest ", "voxtral-mini-transcribe-3-0"),
+            // AssemblyAI: case-insensitive on the id as passed, never trimmed.
+            (.assemblyAI, "Universal-3-5-Pro", "assemblyai-stt-3-7"),
+            (.assemblyAI, " universal-3-5-pro ", " universal-3-5-pro "),
+            // Soniox: trim, then only the exact lowercase retired ids.
+            (.soniox, "stt-async-v5", "stt-async-v6"),
+            (.soniox, " stt-async-v4 ", "stt-async-v6"),
+            (.soniox, "STT-ASYNC-V5", "STT-ASYNC-V5"),
+            // Grok: GrokSTTProvider passes no model, so the core sends the default.
+            (.grok, "Grok-Voice-Transcribe-1.0", grokDefault),
+            // Blank is each provider's default.
+            (.deepgram, "  ", CloudTranscriptionModels.defaultModel(for: .deepgram)),
+        ] {
+            #expect(CloudTranscriptionModels.byokWireModelId(raw, provider: provider) == sent,
+                    "\(provider.rawValue) '\(raw)'")
+        }
+        // The History label takes the RAW stored id, as the provider hands it to the core.
+        let soniox = TranscriptionLabel.forMode(
+            model: "cloud",
+            cloudProvider: "soniox",
+            cloudAccuracyTier: nil,
+            cloudTranscriptionModel: "STT-ASYNC-V5",
+            localDisplayName: nil
+        )
+        #expect(soniox.modelId == "STT-ASYNC-V5")
+    }
+
     @Test("On-device models name their maker")
     func onDevice() {
         let parakeet = TranscriptionLabel.forMode(

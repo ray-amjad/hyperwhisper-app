@@ -645,6 +645,7 @@ var tests = new (string Name, Func<Task> Run)[]
         }
         return Task.CompletedTask;
     }),
+    ("ByokWireModelId reports exactly what each hw-net builder sends, case and padding included (#3217 review)", TestByokWireModelMatchesBuildersAsync),
     ("cloud preflight: a BYOK key without an account sends; whitespace keys count as missing", TestPreflightCredentialFactsAsync),
     ("Dictation uploads a corrected copy of an unpatched WAV and leaves the file alone (#2654)", TestDictationUnpatchedWaveAsync),
     ("a very quiet WAV goes to the local engine raised to -1 dBFS; loud, silent, voiceless (hiss, breath) and unread files are left alone (#3199)", TestQuietSpeechGainAsync),
@@ -2866,6 +2867,85 @@ static StreamingWebSocketFrame TextFrame(string value) =>
 
 static StreamingWebSocketFrame CloseFrame() =>
     new([], System.Net.WebSockets.WebSocketMessageType.Close, CloseStatus: System.Net.WebSockets.WebSocketCloseStatus.NormalClosure);
+
+// #3217 review: the reporting helper must apply each builder's own matching rule. Soniox
+// matches only the exact lowercase retired ids, AssemblyAI does not trim, the rest trim and
+// match case-insensitively. Every case builds the REAL hw-net request and reads its model.
+static async Task TestByokWireModelMatchesBuildersAsync()
+{
+    var audio = TempAudio();
+    try
+    {
+        foreach (var (provider, handed) in new[]
+        {
+            ("deepgram", "nova-2-general"), ("deepgram", "NOVA-2-General"), ("deepgram", " Nova-2-Medical "),
+            ("deepgram", "nova-3-general"),
+            ("assemblyai", "universal-3-5-pro"), ("assemblyai", "Universal-3-5-Pro"),
+            ("assemblyai", "UNIVERSAL-3-5-PRO-MEDICAL"), ("assemblyai", " universal-3-5-pro "),
+            ("mistral", "voxtral-mini-latest"), ("mistral", "Voxtral-Mini-Latest"), ("mistral", " VOXTRAL-MINI-LATEST "),
+            ("grok", "grok-voice-transcribe-1.0"), ("grok", "Grok-Voice-Transcribe-1.0"), ("grok", " GROK-VOICE-TRANSCRIBE-1.0 "),
+            ("soniox", "stt-async-v5"), ("soniox", "stt-async-v4"), ("soniox", "STT-ASYNC-V5"),
+            ("soniox", "Stt-Async-V4"), ("soniox", " stt-async-v5 "), ("soniox", " STT-ASYNC-V5 "),
+        })
+        {
+            var sent = await SentModelAsync(provider, handed, audio);
+            var reported = SharedCoreBridge.ByokWireModelId(provider, handed);
+            Assert.True(reported == sent,
+                $"{provider} handed '{handed}': the builder sent '{sent}' but the helper reports '{reported}'");
+        }
+        // The case Codex found: Soniox sends a mixed-case retired id as is.
+        Assert.True(SharedCoreBridge.ByokWireModelId("soniox", "STT-ASYNC-V5") == "STT-ASYNC-V5",
+            "a mixed-case Soniox id was reported as its successor");
+    }
+    finally
+    {
+        File.Delete(audio);
+    }
+}
+
+/// The model the real hw-net builder puts on the wire for <paramref name="model"/>. AssemblyAI's
+/// medical domain is folded back into the <c>-medical</c> id every label uses.
+static async Task<string> SentModelAsync(string provider, string model, string audio)
+{
+    var parameters = new uniffi.hyperwhisper_core.TranscribeParams(
+        "test-key", model, "en", [], null, null, audio, "audio/wav",
+        null, null, null, null, null, null, true);
+    var request = provider switch
+    {
+        "deepgram" => uniffi.hyperwhisper_core.HyperwhisperCoreMethods.DeepgramBuildTranscribeRequest(parameters),
+        "mistral" => uniffi.hyperwhisper_core.HyperwhisperCoreMethods.MistralBuildTranscribeRequest(parameters),
+        "grok" => uniffi.hyperwhisper_core.HyperwhisperCoreMethods.GrokBuildTranscribeRequest(parameters),
+        "assemblyai" => uniffi.hyperwhisper_core.HyperwhisperCoreMethods.AssemblyaiBuildCreateRequest(parameters, "https://example.test/upload"),
+        "soniox" => uniffi.hyperwhisper_core.HyperwhisperCoreMethods.SonioxBuildCreateRequest(parameters, "file-1"),
+        _ => throw new ArgumentOutOfRangeException(nameof(provider)),
+    };
+    using var message = RustHttpTransport.BuildRequestMessage(request);
+    var body = message.Content is null ? string.Empty : Encoding.UTF8.GetString(await message.Content.ReadAsByteArrayAsync());
+    switch (provider)
+    {
+        case "deepgram":
+            var query = System.Web.HttpUtility.ParseQueryString(message.RequestUri!.Query);
+            return query["model"] ?? string.Empty;
+        case "assemblyai":
+        {
+            using var json = JsonDocument.Parse(body);
+            var speechModel = json.RootElement.GetProperty("speech_models")[0].GetString() ?? string.Empty;
+            return json.RootElement.TryGetProperty("domain", out _) ? speechModel + "-medical" : speechModel;
+        }
+        case "soniox":
+        {
+            using var json = JsonDocument.Parse(body);
+            return json.RootElement.GetProperty("model").GetString() ?? string.Empty;
+        }
+        default:
+        {
+            var match = System.Text.RegularExpressions.Regex.Match(
+                body, "name=\"?model\"?[^\r\n]*\r\n(?:[^\r\n]+\r\n)*\r\n([^\r\n]*)\r\n");
+            Assert.True(match.Success, $"{provider}: no model part in the multipart body");
+            return match.Groups[1].Value;
+        }
+    }
+}
 
 static string TempAudio(string content = "RIFF-test-audio")
 {
