@@ -240,9 +240,17 @@ public static class TranscriptionLabels
                 vendor = SharedCoreBridge.CloudSttVendorForEntry(tier);
                 if (vendor is not null)
                 {
-                    modelId = !string.IsNullOrWhiteSpace(cloudTranscriptionModel)
-                        && SharedCoreBridge.CloudSttContainsDictationModel(vendor.EntryId, cloudTranscriptionModel.Trim())
-                            ? cloudTranscriptionModel.Trim()
+                    // Resolve a retired id to its successor BEFORE the membership check, exactly as
+                    // ModeAwareTranscriptionRouter.RoutedHyperWhisperCloudModel does (provider null:
+                    // the tier owns the id). Otherwise a mode saved on gemini-2.5-flash-lite, which
+                    // sends gemini-3.5-flash-lite, would be labelled (and stamped into History) as
+                    // the tier default.
+                    var stored = string.IsNullOrWhiteSpace(cloudTranscriptionModel)
+                        ? null
+                        : SharedCoreBridge.ResolveCloudSttModelAlias(cloudTranscriptionModel.Trim(), null);
+                    modelId = !string.IsNullOrWhiteSpace(stored)
+                        && SharedCoreBridge.CloudSttContainsDictationModel(vendor.EntryId, stored)
+                            ? stored
                             : SharedCoreBridge.CloudSttDefaultModel(vendor.EntryId);
                     modelName = SharedCoreBridge.CloudSttModelDisplayName(vendor.EntryId, modelId)
                         ?? SharedCoreBridge.CloudSttTierLabel(vendor.EntryId);
@@ -270,6 +278,10 @@ public static class TranscriptionLabels
             {
                 if (string.IsNullOrEmpty(ownModelId))
                     ownModelId = SharedCoreBridge.CloudSttDefaultModel(own.EntryId) ?? string.Empty;
+                else
+                    // The own-key request builders send the alias successor (whisper-1 runs as
+                    // gpt-transcribe), so the label records that id, not the stored one.
+                    ownModelId = SharedCoreBridge.ResolveCloudSttModelAlias(ownModelId, provider);
                 ownModelName = SharedCoreBridge.CloudSttModelDisplayName(own.EntryId, ownModelId, provider);
             }
         }
