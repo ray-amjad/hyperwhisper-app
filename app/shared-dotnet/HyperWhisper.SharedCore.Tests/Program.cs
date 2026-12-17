@@ -614,6 +614,37 @@ var tests = new (string Name, Func<Task> Run)[]
             "nova-2-medical under an ElevenLabs tier resolved to a Deepgram row");
         return Task.CompletedTask;
     }),
+    // #3217 verify: the send path, every label and the Local API share one rule for a
+    // removed id, so a mode that RUNS Nova 3 Medical never READS Nova 3 General.
+    ("a Cloud dictation model and a BYOK wire model resolve a removed id to its sent successor", () =>
+    {
+        Assert.True(SharedCoreBridge.CloudSttDictationModelForStoredId("deepgramNova3", "nova-2-medical") == "nova-3-medical",
+            "nova-2-medical under deepgramNova3 did not dispatch nova-3-medical");
+        Assert.True(SharedCoreBridge.CloudSttDictationModelForStoredId("azureMaiTranscribe", "mai-transcribe-1.5") == "mai-transcribe-2",
+            "mai-transcribe-1.5 did not dispatch mai-transcribe-2");
+        Assert.True(SharedCoreBridge.CloudSttDictationModelForStoredId("openaiWhisper", "whisper-1") == "whisper-1",
+            "a live whisper-1 row was rewritten");
+        Assert.True(SharedCoreBridge.CloudSttDictationModelForStoredId("geminiTranscribe", "gemini-2.0-flash") is null,
+            "an alias into a sibling tier was dispatched");
+        Assert.True(SharedCoreBridge.CloudSttDictationModelForStoredId("deepgramNova3", "") is null,
+            "a blank id did not fall to the tier default");
+        foreach (var (provider, stored, sent) in new[]
+        {
+            ("deepgram", "nova-2-general", "nova-3-general"),
+            ("deepgram", "nova-2-medical", "nova-3-medical"),
+            ("assemblyai", "universal-3-5-pro", "assemblyai-stt-3-7"),
+            ("mistral", "voxtral-mini-latest", "voxtral-mini-transcribe-3-0"),
+            ("deepgram", "nova-3-general", "nova-3-general"),
+            // Sent verbatim: these request builders do not alias.
+            ("openai", "whisper-1", "whisper-1"),
+            ("elevenlabs", "scribe_v1", "scribe_v1"),
+        })
+        {
+            var wire = SharedCoreBridge.ByokWireModelId(provider, stored);
+            Assert.True(wire == sent, $"own-key {provider} on {stored} reported '{wire}', not {sent}");
+        }
+        return Task.CompletedTask;
+    }),
     ("cloud preflight: a BYOK key without an account sends; whitespace keys count as missing", TestPreflightCredentialFactsAsync),
     ("Dictation uploads a corrected copy of an unpatched WAV and leaves the file alone (#2654)", TestDictationUnpatchedWaveAsync),
     ("a very quiet WAV goes to the local engine raised to -1 dBFS; loud, silent, voiceless (hiss, breath) and unread files are left alone (#3199)", TestQuietSpeechGainAsync),

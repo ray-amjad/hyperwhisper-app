@@ -73,6 +73,42 @@ struct TranscriptionLabelTests {
         #expect(label.tooltip == "Grok Voice Transcribe 2 · SpaceXAI · your SpaceXAI key")
     }
 
+    @Test("A mode on a removed id is labelled with the successor it sends (#3217)")
+    func removedIdsLabelTheSentSuccessor() {
+        // HyperWhisper Cloud: the tier-scoped successor, never the tier default
+        // (Nova 3 General would hide that medical still runs).
+        let cloud = TranscriptionLabel.forMode(
+            model: "cloud",
+            cloudProvider: "hyperwhisper",
+            cloudAccuracyTier: "deepgramNova3",
+            cloudTranscriptionModel: "nova-2-medical",
+            localDisplayName: nil
+        )
+        #expect(cloud.modelId == "nova-3-medical")
+        #expect(cloud.modelName == "Nova 3 Medical")
+
+        // Own key: the History row records the id the core's request builder sends.
+        for (provider, stored, sent) in [
+            ("deepgram", "nova-2-general", "nova-3-general"),
+            ("deepgram", "nova-2-medical", "nova-3-medical"),
+            ("assemblyai", "universal-3-5-pro", "assemblyai-stt-3-7"),
+            ("mistral", "voxtral-mini-latest", "voxtral-mini-transcribe-3-0"),
+        ] {
+            let label = TranscriptionLabel.forMode(
+                model: "cloud",
+                cloudProvider: provider,
+                cloudAccuracyTier: nil,
+                cloudTranscriptionModel: stored,
+                localDisplayName: nil
+            )
+            #expect(label.route == .ownKey)
+            #expect(label.modelId == sent, "\(provider) \(stored)")
+            #expect(CloudTranscriptionModels.byokWireModelId(stored, provider: CloudProvider.parse(provider)) == sent)
+        }
+        // A provider whose request sends the stored id verbatim keeps it.
+        #expect(CloudTranscriptionModels.byokWireModelId("whisper-1", provider: .openai) == "whisper-1")
+    }
+
     @Test("On-device models name their maker")
     func onDevice() {
         let parakeet = TranscriptionLabel.forMode(

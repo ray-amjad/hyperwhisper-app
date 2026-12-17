@@ -2637,12 +2637,21 @@ static async Task ApplicationBackendForeignCloudModel()
     Assert(aliasWire == "universal",
         $"a legacy AssemblyAI alias was judged foreign and became '{aliasWire}' (issue #566)");
     Assert(aliasWire != DefaultFor("assemblyai"), "the alias case degenerated into the default case");
-    Assert(aliasLabel == aliasWire, "the alias case reported a model it would not have dispatched");
+    // The body carries `universal`; hw-net's AssemblyAI builder resolves it to `universal-2`
+    // before the HTTP request, and the `model` field reports that sent id (#3217 verify).
+    Assert(aliasLabel == SharedCoreBridge.ByokWireModelId("assemblyai", aliasWire) && aliasLabel == "universal-2",
+        $"the alias case reported '{aliasLabel}', not the universal-2 hw-net sends");
 
     // 4. Re-asserting the SAME provider keeps the caller's pinned sub-model.
     var (pinnedLabel, pinnedWire) = await Mixed("deepgram", "nova-3-medical", "deepgram");
     Assert(pinnedWire == "nova-3-medical" && pinnedLabel == pinnedWire,
         "re-asserting the mode's own engine dropped its saved sub-model");
+
+    // #3217 verify: an own-key mode on a removed id answers the successor hw-net sends,
+    // not the stored id (`"model":"nova-2-general"` before).
+    var (removedLabel, _) = await Mixed("deepgram", "nova-2-general", "deepgram");
+    Assert(removedLabel == "nova-3-general",
+        $"an own-key Deepgram mode on nova-2-general reported '{removedLabel}', not nova-3-general");
 
     // 5. HyperWhisper Cloud is exempt from the guard, because the send path
     //    validates the column against the mode's ACCURACY TIER instead. The tier

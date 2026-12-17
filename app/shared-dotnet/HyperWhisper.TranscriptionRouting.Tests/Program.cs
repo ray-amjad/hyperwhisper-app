@@ -26,6 +26,7 @@ try
     await TestParakeetLiveProtocolAsync(root);
     TestCredentials();
     TestDefaultModelVectors();
+    TestRemovedIdDispatchedModel();
     Console.WriteLine("HyperWhisper.TranscriptionRouting tests passed.");
     return 0;
 }
@@ -935,6 +936,27 @@ static void TestDefaultModelVectors()
             $"{entryId}: HyperWhisper Cloud selects by accuracy tier, not by a default model id — see issue #600");
         Assert(ModeAwareTranscriptionRouter.DispatchedCloudModelId(provider, null, null) == want,
             $"{entryId}: a blank model column does not dispatch '{want}'");
+    }
+}
+
+// #3217 verify: the Local API `model` field is the id actually sent. HyperWhisper Cloud
+// dispatches the tier-scoped successor; an own-key Deepgram / AssemblyAI / Mistral request
+// is aliased by hw-net, so it reports the successor, not the removed id it stored.
+static void TestRemovedIdDispatchedModel()
+{
+    foreach (var (provider, tier, stored, sent) in new (CloudTranscriptionProvider, string?, string, string)[]
+    {
+        (CloudTranscriptionProvider.HyperWhisperCloud, "deepgramNova3", "nova-2-medical", "nova-3-medical"),
+        (CloudTranscriptionProvider.HyperWhisperCloud, "azureMaiTranscribe", "mai-transcribe-1.5", "mai-transcribe-2"),
+        (CloudTranscriptionProvider.Deepgram, null, "nova-2-general", "nova-3-general"),
+        (CloudTranscriptionProvider.Deepgram, null, "nova-2-medical", "nova-3-medical"),
+        (CloudTranscriptionProvider.AssemblyAi, null, "universal-3-5-pro", "assemblyai-stt-3-7"),
+        (CloudTranscriptionProvider.Mistral, null, "voxtral-mini-latest", "voxtral-mini-transcribe-3-0"),
+        (CloudTranscriptionProvider.OpenAi, null, "whisper-1", "whisper-1"),
+    })
+    {
+        var reported = ModeAwareTranscriptionRouter.DispatchedCloudModelId(provider, tier, stored);
+        Assert(reported == sent, $"{provider} on {stored} reported '{reported}', not {sent}");
     }
 }
 

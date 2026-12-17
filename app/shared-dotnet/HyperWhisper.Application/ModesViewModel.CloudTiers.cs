@@ -154,7 +154,8 @@ public sealed partial class ModesViewModel
     /// mode onto a sibling tier (Codex review round 2). A Cloud mode saved on an id the 15 Dec 2026
     /// review removed (<c>nova-2-medical</c>) therefore shows, and saves, its successor
     /// (<c>nova-3-medical</c>), never the tier default — which would drop medical (Codex
-    /// review, #3217). A listed id is returned before any alias runs, so a live Cloud row
+    /// review, #3217). <see cref="ApplyLoadedCloudModel"/> writes it into the field on load, so
+    /// Save stores the successor the editor shows. A listed id is returned before any alias runs, so a live Cloud row
     /// such as <c>whisper-1</c> is never rewritten.
     /// </summary>
     private string? SavedTierModel()

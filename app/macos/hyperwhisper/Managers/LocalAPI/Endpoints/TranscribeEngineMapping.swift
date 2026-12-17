@@ -487,8 +487,10 @@ enum TranscribeEngineMapping {
         // reach the field through a Local API mode write or a backup restore)
         // has no default to offer, so the stored id stands rather than being
         // forced onto some other vendor's model.
+        // A removed id is sent as its alias successor by the core's request builder
+        // (Deepgram, AssemblyAI, Mistral, Grok, Soniox), so report that (#3217 verify).
         let stored = mode.cloudTranscriptionModel ?? ""
-        if !stored.isEmpty { return stored }
+        if !stored.isEmpty { return CloudTranscriptionModels.byokWireModelId(stored, provider: provider) }
         guard let provider else { return "" }
         return CloudTranscriptionModels.defaultModel(for: provider)
     }

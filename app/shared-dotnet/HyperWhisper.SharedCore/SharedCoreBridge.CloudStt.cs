@@ -265,6 +265,48 @@ public static partial class SharedCoreBridge
     }
 
     /// <summary>
+    /// The PRE-RECORDED model a HyperWhisper Cloud request on <paramref name="tierId"/>
+    /// dispatches for a stored id: the id when the tier serves it for dictation, else its
+    /// alias successor (every table) when the SAME tier serves that, else <c>null</c> and the
+    /// caller uses the tier default. The one rule the send path (<c>X-STT-Model</c>) and every
+    /// label (History, mode card, status bar) share, so a mode on the removed
+    /// <c>nova-2-medical</c> both RUNS and READS as Nova 3 Medical (#3217 verify: the label fell
+    /// to the tier default, Nova 3 General). A member id is never rewritten: <c>whisper-1</c> is
+    /// an OpenAI alias key but still a live Cloud row.
+    /// </summary>
+    public static string? CloudSttDictationModelForStoredId(string? tierId, string? storedId)
+    {
+        var trimmed = storedId?.Trim();
+        if (string.IsNullOrEmpty(tierId) || string.IsNullOrEmpty(trimmed)) return null;
+        if (CloudSttContainsDictationModel(tierId, trimmed)) return trimmed;
+        var successor = ResolveCloudSttModelAlias(trimmed, null);
+        return !string.IsNullOrWhiteSpace(successor) && CloudSttContainsDictationModel(tierId, successor)
+            ? successor
+            : null;
+    }
+
+    /// <summary>
+    /// The model an OWN-KEY request for <paramref name="providerIdentifier"/> puts on the wire
+    /// for a stored id. hw-net resolves the shared alias table at request time for Deepgram,
+    /// AssemblyAI, Mistral, Grok and Soniox (<c>resolve_model</c> in each provider), so a mode
+    /// stored on the removed <c>nova-2-general</c> sends <c>nova-3-general</c>; the History row
+    /// and the Local API's <c>model</c> field report that id, not the stored one (#3217
+    /// verify). Every other provider sends the stored id verbatim (ElevenLabs still sends
+    /// <c>scribe_v1</c>), so it is returned unchanged.
+    /// </summary>
+    public static string ByokWireModelId(string? providerIdentifier, string? storedId)
+    {
+        var trimmed = storedId?.Trim() ?? string.Empty;
+        if (trimmed.Length == 0) return trimmed;
+        return providerIdentifier?.Trim().ToLowerInvariant() switch
+        {
+            "deepgram" or "assemblyai" or "mistral" or "grok" or "soniox"
+                => ResolveCloudSttModelAlias(trimmed, providerIdentifier.Trim().ToLowerInvariant()),
+            _ => trimmed,
+        };
+    }
+
+    /// <summary>
     /// Tier membership that resolves legacy aliases first — the alias-resolving
     /// half of a foreign-model guard.
     /// </summary>

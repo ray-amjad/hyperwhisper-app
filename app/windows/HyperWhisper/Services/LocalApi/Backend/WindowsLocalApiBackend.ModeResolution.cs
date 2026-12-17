@@ -383,11 +383,14 @@ internal sealed partial class WindowsLocalApiBackend
                     CloudAccuracyTierExtensions.FromString(mode.CloudAccuracyTier).ToStorageValue(),
                     mode.CloudTranscriptionModel);
             }
-            // A BYOK provider sends this field verbatim, so it is already the
-            // model that ran — except when it is unset, where the provider
-            // applies its own default.
+            // A BYOK provider sends this field, after the shared alias table for
+            // the providers whose request builder resolves it (Deepgram,
+            // AssemblyAI, Mistral, Grok, Soniox): a mode stored on the removed
+            // `nova-2-general` sends, and so reports, `nova-3-general` (#3217
+            // verify). When it is unset the provider applies its own default.
             return !string.IsNullOrEmpty(mode.CloudTranscriptionModel)
-                ? mode.CloudTranscriptionModel
+                ? global::HyperWhisper.SharedCore.SharedCoreBridge.ByokWireModelId(
+                    provider.GetIdentifier(), mode.CloudTranscriptionModel)
                 : CloudTranscriptionModels.GetDefault(provider)?.Id ?? "";
         }
         if (IsParakeetMode(mode))

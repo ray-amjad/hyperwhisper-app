@@ -20,6 +20,7 @@ static class TranscriptionLabelTests
         HyperWhisperCloudBlankProvider();
         HyperWhisperCloudForeignModelFallsBackToTierDefault();
         OwnKeyGrok();
+        RemovedIdsLabelTheSentSuccessor();
         OnDeviceModels();
         RoutePhrasesComeFromTheCatalog();
         StreamingLabels();
@@ -50,6 +51,35 @@ static class TranscriptionLabelTests
         Check(label.LogoAssetName == "providerGrok", $"logo '{label.LogoAssetName}'");
         Check(label.Tooltip(TranscriptionRoutePhrases.ThisComputerKey) == "Grok Voice Transcribe 2 · SpaceXAI · via HyperWhisper Cloud",
             $"tooltip '{label.Tooltip(TranscriptionRoutePhrases.ThisComputerKey)}'");
+    }
+
+    // #3217 verify: a Cloud mode on nova-2-medical SENT nova-3-medical but its History label,
+    // mode card and status bar read "Nova 3 General" (the tier default). An own-key mode on a
+    // removed id recorded the stored id on its History row though hw-net sent the successor.
+    private static void RemovedIdsLabelTheSentSuccessor()
+    {
+        foreach (var (tier, stored, sentId, sentName) in new[]
+        {
+            ("deepgramNova3", "nova-2-medical", "nova-3-medical", "Nova 3 Medical"),
+            ("azureMaiTranscribe", "mai-transcribe-1.5", "mai-transcribe-2", "MAI-Transcribe 2"),
+        })
+        {
+            var label = TranscriptionLabels.ForMode(Cloud("hyperwhisper", tier, stored))!;
+            Check(label.ModelId == sentId && label.ModelName == sentName,
+                $"a Cloud {tier} mode on {stored} reads '{label.ModelId}' / '{label.ModelName}', want {sentId} / {sentName}");
+        }
+        foreach (var (provider, stored, sentId) in new[]
+        {
+            ("deepgram", "nova-2-general", "nova-3-general"),
+            ("deepgram", "nova-2-medical", "nova-3-medical"),
+            ("assemblyai", "universal-3-5-pro", "assemblyai-stt-3-7"),
+            ("mistral", "voxtral-mini-latest", "voxtral-mini-transcribe-3-0"),
+        })
+        {
+            var label = TranscriptionLabels.ForMode(Cloud(provider, model: stored))!;
+            Check(label.Route == TranscriptionRoute.OwnKey && label.ModelId == sentId,
+                $"an own-key {provider} mode on {stored} records '{label.ModelId}', want {sentId}");
+        }
     }
 
     private static void HyperWhisperCloudBlankProvider()

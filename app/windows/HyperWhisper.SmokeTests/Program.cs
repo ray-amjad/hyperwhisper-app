@@ -15969,6 +15969,27 @@ internal static class Program
                     CloudAccuracyTier = "a-tier-spelling-the-catalog-does-not-list",
                 })), "an unrecognised accuracy tier reported an empty model");
 
+                // #3217 verify: an own-key mode on a removed id reports the id its
+                // request builder sends (the alias successor), not the stored one.
+                foreach (var (byokProvider, storedId, sentId) in new[]
+                {
+                    ("deepgram", "nova-2-general", "nova-3-general"),
+                    ("deepgram", "nova-2-medical", "nova-3-medical"),
+                    ("assemblyai", "universal-3-5-pro", "assemblyai-stt-3-7"),
+                    ("mistral", "voxtral-mini-latest", "voxtral-mini-transcribe-3-0"),
+                })
+                {
+                    var reported = WindowsLocalApiBackend.ModelLabel(new Mode
+                    {
+                        ProviderType = "cloud",
+                        Model = "cloud",
+                        CloudProvider = byokProvider,
+                        CloudTranscriptionModel = storedId,
+                    });
+                    Assert(reported == sentId,
+                        $"an own-key {byokProvider} mode on {storedId} reported '{reported}', not {sentId}");
+                }
+
                 // A BYOK provider routes on the model id, so its own default is
                 // what runs. Meta used to be the only arm that did this.
                 Assert(LabelFor("openai", model: null) == CloudTranscriptionModels

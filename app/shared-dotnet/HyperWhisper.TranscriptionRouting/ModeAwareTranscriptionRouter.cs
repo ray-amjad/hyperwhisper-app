@@ -312,16 +312,10 @@ public sealed class ModeAwareTranscriptionRouter :
     /// on the matching live row (15 Dec 2026 lineup review: nova-2-medical lands
     /// on nova-3-medical, not the tier default nova-3-general).
     /// </summary>
-    private static string? TierMemberOrRetiredSuccessor(string tier, string? storedModel)
-    {
-        if (string.IsNullOrWhiteSpace(storedModel)) return null;
-        if (SharedCoreBridge.CloudSttContainsDictationModel(tier, storedModel)) return storedModel;
-        var successor = SharedCoreBridge.ResolveCloudSttModelAlias(storedModel, null);
-        return !string.IsNullOrWhiteSpace(successor)
-            && SharedCoreBridge.CloudSttContainsDictationModel(tier, successor)
-                ? successor
-                : null;
-    }
+    /// The rule lives in <see cref="SharedCoreBridge.CloudSttDictationModelForStoredId"/> so
+    /// the History, mode-card and status-bar labels name the same model (#3217 verify).
+    private static string? TierMemberOrRetiredSuccessor(string tier, string? storedModel) =>
+        SharedCoreBridge.CloudSttDictationModelForStoredId(tier, storedModel);
 
     /// <summary>
     /// The <c>X-STT-Model</c> value HyperWhisper Cloud dispatches a PRE-RECORDED
@@ -386,7 +380,11 @@ public sealed class ModeAwareTranscriptionRouter :
     {
         if (provider == CloudTranscriptionProvider.HyperWhisperCloud)
             return RoutedHyperWhisperCloudModel(accuracyTier, storedModel) ?? string.Empty;
-        return RoutedModelFor(provider, storedModel) ?? BodyModel(provider, storedModel);
+        // A BYOK body model is aliased once more by hw-net at request time (Deepgram,
+        // AssemblyAI, Mistral, Grok, Soniox), so report that wire id: a mode stored on the
+        // removed `nova-2-general` answers `nova-3-general` (#3217 verify).
+        return RoutedModelFor(provider, storedModel)
+            ?? SharedCoreBridge.ByokWireModelId(ProviderIdentifier(provider), BodyModel(provider, storedModel));
     }
 
     /// <summary>

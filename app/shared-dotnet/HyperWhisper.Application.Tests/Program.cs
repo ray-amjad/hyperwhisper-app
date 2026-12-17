@@ -3204,8 +3204,8 @@ static async Task RunCloudVendorPickerTestsAsync(string root)
         await repository.UpsertAsync(retired);
         editor.Selected = retired;
         Assert(editor.CloudTierModel == expected, $"a Cloud mode on {savedId} shows '{editor.CloudTierModel}', not {expected}");
-        // The dialog writes the shown value back after a list change; that must store the successor.
-        editor.CloudTierModel = editor.CloudTierModel;
+        // Save with NO write-back from the picker: the Linux dialog does not echo the shown value,
+        // and the #3217 verify run saved the retired id back while the row showed the successor.
         await editor.SaveAsync();
         var retiredSaved = (await repository.ListAsync()).Single(row => row.Id == retired.Id);
         Assert(retiredSaved.CloudTranscriptionModel == expected && retiredSaved.CloudAccuracyTier == tierId,

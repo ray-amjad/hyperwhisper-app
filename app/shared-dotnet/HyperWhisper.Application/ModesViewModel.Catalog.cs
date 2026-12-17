@@ -255,6 +255,17 @@ public sealed partial class ModesViewModel
         _cloudModelsProvider = _cloudProvider;
         _cloudModelsPinnedId = null;
         _cloudModels = null;
+        // A HyperWhisper Cloud mode saved on an id the 15 Dec 2026 review removed
+        // (`nova-2-medical` on deepgramNova3) opens on its successor through SavedTierModel. The
+        // FIELD must hold that successor too, or Save writes the retired id back unchanged while
+        // the editor showed Nova 3 Medical (#3217 verify). The same tier-scoped rule: the saved id
+        // when the tier lists it, else its alias successor only when THIS tier lists it, else
+        // untouched (blank, a sibling tier's id) so the display fallback and Save behave as before.
+        if (IsHwCloudSource)
+        {
+            if (SavedTierModel() is { } tierModel) _transcriptionModel = tierModel;
+            return;
+        }
         // Only the BYOK picker draws this list, so only the BYOK state may pin into it. The
         // HyperWhisper Cloud segment edits the same TranscriptionModel field through its own tier
         // model control (ShowCloudAccuracyPanel), and On-device edits it through LocalModels.

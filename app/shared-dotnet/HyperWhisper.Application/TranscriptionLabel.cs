@@ -218,8 +218,9 @@ public static class TranscriptionLabels
 
     /// <summary>
     /// The label for a cloud mode. A blank or <c>hyperwhisper</c> provider is HyperWhisper Cloud,
-    /// whose vendor and model come from the accuracy tier and the chosen model (the tier default
-    /// when the tier does not offer the stored model, which is what the router sends). Anything
+    /// whose vendor and model come from the accuracy tier and the chosen model (its alias successor
+    /// on the same tier, else the tier default, when the tier does not offer the stored model —
+    /// which is what the router sends). Anything
     /// else is the user's own key for that vendor.
     /// </summary>
     public static TranscriptionLabel ForCloud(string? cloudProvider, string? cloudAccuracyTier, string? cloudTranscriptionModel)
@@ -240,10 +241,11 @@ public static class TranscriptionLabels
                 vendor = SharedCoreBridge.CloudSttVendorForEntry(tier);
                 if (vendor is not null)
                 {
-                    modelId = !string.IsNullOrWhiteSpace(cloudTranscriptionModel)
-                        && SharedCoreBridge.CloudSttContainsDictationModel(vendor.EntryId, cloudTranscriptionModel.Trim())
-                            ? cloudTranscriptionModel.Trim()
-                            : SharedCoreBridge.CloudSttDefaultModel(vendor.EntryId);
+                    // The send path's own rule: the stored id, else its alias successor on THIS
+                    // tier, else the tier default. Without the successor step a mode on the removed
+                    // nova-2-medical SENT nova-3-medical but READ "Nova 3 General" (#3217 verify).
+                    modelId = SharedCoreBridge.CloudSttDictationModelForStoredId(vendor.EntryId, cloudTranscriptionModel)
+                        ?? SharedCoreBridge.CloudSttDefaultModel(vendor.EntryId);
                     modelName = SharedCoreBridge.CloudSttModelDisplayName(vendor.EntryId, modelId)
                         ?? SharedCoreBridge.CloudSttTierLabel(vendor.EntryId);
                 }
@@ -270,6 +272,9 @@ public static class TranscriptionLabels
             {
                 if (string.IsNullOrEmpty(ownModelId))
                     ownModelId = SharedCoreBridge.CloudSttDefaultModel(own.EntryId) ?? string.Empty;
+                // The id hw-net actually sends: a mode on the removed nova-2-general records
+                // nova-3-general on its History row, not the stored id (#3217 verify).
+                ownModelId = SharedCoreBridge.ByokWireModelId(provider, ownModelId);
                 ownModelName = SharedCoreBridge.CloudSttModelDisplayName(own.EntryId, ownModelId, provider);
             }
         }

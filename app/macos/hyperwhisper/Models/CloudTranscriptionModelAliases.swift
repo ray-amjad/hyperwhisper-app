@@ -207,6 +207,24 @@ extension CloudTranscriptionModels {
         return catalog.model(forEntryId: tierId, modelId: successor) != nil ? successor : nil
     }
 
+    /// The model an OWN-KEY request for `provider` puts on the wire for a stored id.
+    /// The providers pass the raw id to the Rust core, whose request builders resolve
+    /// the shared alias table for Deepgram, AssemblyAI, Mistral, Grok and Soniox, so a
+    /// mode stored on the removed `nova-2-general` sends `nova-3-general`. The History
+    /// label and the Local API `model` field report that id (#3217 verify). Every other
+    /// provider's id is returned unchanged. Same rule as shared .NET
+    /// `SharedCoreBridge.ByokWireModelId`.
+    static func byokWireModelId(_ storedId: String, provider: CloudProvider?) -> String {
+        let trimmed = storedId.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, let provider else { return trimmed }
+        switch provider {
+        case .deepgram, .assemblyAI, .mistral, .grok, .soniox:
+            return cloudSttResolveModelAlias(modelId: trimmed, provider: provider.rawValue)
+        default:
+            return trimmed
+        }
+    }
+
     /// Splits a (possibly medical) model ID into the canonical AssemblyAI
     /// `speech_model` value and whether Medical Mode is enabled. Medical Mode
     /// is encoded as a `-medical` suffix on the model ID; the suffix never goes
