@@ -112,3 +112,19 @@ internal sealed class SystemLinuxOverlayDelay : ILinuxOverlayDelay
     public Task WaitAsync(TimeSpan delay, CancellationToken cancellationToken) =>
         Task.Delay(delay, cancellationToken);
 }
+
+/// <summary>
+/// What the batch transcribing face says (macOS RecordingDialogLoadingStatus, #3151): "Loading
+/// model…" while a local model cold load is in flight, then "Transcribing…". On macOS retrying and
+/// post-processing outrank a load; the Linux overlay has no face for either (it reads
+/// "Transcribing…" through both), so the rule here is structural: the controller only ever rewrites
+/// its batch transcribing face, never a status of another kind.
+/// </summary>
+internal static class LinuxTranscribingStatus
+{
+    internal const string TranscribingKey = "recording.state.transcribing";
+    internal const string LoadingModelKey = "recording.state.loadingModel";
+
+    internal static string LocalizationKey(bool isModelLoading) =>
+        isModelLoading ? LoadingModelKey : TranscribingKey;
+}

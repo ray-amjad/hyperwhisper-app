@@ -1,4 +1,5 @@
 using System.Globalization;
+using HyperWhisper.ModelManagement;
 
 namespace HyperWhisper.Linux.Overlay;
 
@@ -20,6 +21,7 @@ public sealed class LinuxRecordingOverlayController : IDisposable
     private readonly Func<DateTimeOffset> _clock;
     private readonly Func<string, string> _text;
     private readonly Timer? _durationTimer;
+    private readonly LocalModelLoadActivity _modelLoads;
     private CancellationTokenSource? _transient;
     private DateTimeOffset? _recordingStarted;
     private LinuxOverlayModeLabel _recordingMode = LinuxOverlayModeLabel.Create(null);
@@ -37,9 +39,10 @@ public sealed class LinuxRecordingOverlayController : IDisposable
         LinuxRecordingOverlayViewModel viewModel,
         ILinuxOverlayDispatcher dispatcher,
         ILinuxRecordingOverlaySurface surface,
-        Func<string, string> text)
+        Func<string, string> text,
+        LocalModelLoadActivity? modelLoads = null)
         : this(viewModel, dispatcher, surface, new SystemLinuxOverlayDelay(),
-            () => DateTimeOffset.UtcNow, startDurationTimer: true, text) { }
+            () => DateTimeOffset.UtcNow, startDurationTimer: true, text, modelLoads) { }
 
     internal LinuxRecordingOverlayController(
         LinuxRecordingOverlayViewModel viewModel,
@@ -48,7 +51,8 @@ public sealed class LinuxRecordingOverlayController : IDisposable
         ILinuxOverlayDelay delay,
         Func<DateTimeOffset> clock,
         bool startDurationTimer,
-        Func<string, string> text)
+        Func<string, string> text,
+        LocalModelLoadActivity? modelLoads = null)
     {
         ViewModel = viewModel;
         _dispatcher = dispatcher;
@@ -58,6 +62,9 @@ public sealed class LinuxRecordingOverlayController : IDisposable
         _text = text ?? throw new ArgumentNullException(nameof(text));
         if (startDurationTimer)
             _durationTimer = new Timer(_ => TickDuration(), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
+        // "Loading model…" while a dictation waits on a local model cold load (macOS #3151).
+        _modelLoads = modelLoads ?? LocalModelLoadActivity.Shared;
+        _modelLoads.Changed += OnModelLoadsChanged;
     }
 
     public LinuxRecordingOverlayViewModel ViewModel { get; }
@@ -164,10 +171,34 @@ public sealed class LinuxRecordingOverlayController : IDisposable
             CancelTransientLocked();
             _recordingStarted = null;
             _micSilence = null;
-            _face = RecordingFace.None;
-            ApplyLocked(new(LinuxRecordingOverlayState.Transcribing, true, _text("recording.state.transcribing"),
-                string.Empty, ViewModel.DurationText));
+            // Only a batch dictation waits on a local model load; a live stream's finalization
+            // does not, so its text stays "Transcribing…", as on macOS (#3151).
+            _face = _streamingConnection is null ? RecordingFace.Transcribing : RecordingFace.None;
+            ApplyLocked(TranscribingSnapshotLocked());
         }
+    }
+
+    /// <summary>
+    /// A local model load started or ended, on the loading thread. Repaints only the batch
+    /// transcribing face; every other face (an error, a completion, a mode toast, a live
+    /// recording) is a status a model load never overwrites. The paint is posted to the UI
+    /// thread by <see cref="ApplyLocked"/>, and <see cref="LocalModelLoadActivity.IsLoading"/> is
+    /// re-read under the gate, so the last change to run paints the current truth.
+    /// </summary>
+    private void OnModelLoadsChanged(object? sender, EventArgs e)
+    {
+        lock (_gate)
+        {
+            if (_disposed || _face != RecordingFace.Transcribing) return;
+            ApplyLocked(TranscribingSnapshotLocked());
+        }
+    }
+
+    private LinuxRecordingOverlaySnapshot TranscribingSnapshotLocked()
+    {
+        var key = LinuxTranscribingStatus.LocalizationKey(
+            _face == RecordingFace.Transcribing && _modelLoads.IsLoading);
+        return new(LinuxRecordingOverlayState.Transcribing, true, _text(key), string.Empty, ViewModel.DurationText);
     }
 
     public void ShowError(LinuxRecordingOverlayError error)
@@ -204,7 +235,8 @@ public sealed class LinuxRecordingOverlayController : IDisposable
             // session still holds the prompt open. The new mode shows when the recording resumes.
             if (_face == RecordingFace.CancelConfirmation) return;
             CancelTransientLocked();
-            if (_recordingStarted is not null) _face = RecordingFace.ModeToast;
+            // Not recording (e.g. transcribing): the toast is not a face a model load may repaint.
+            _face = _recordingStarted is not null ? RecordingFace.ModeToast : RecordingFace.None;
             ApplyLocked(new(LinuxRecordingOverlayState.ModeChanged, true, _text("linux.overlay.mode_changed"),
                 mode.Value, _recordingStarted is null ? LinuxRecordingOverlayViewModel.HiddenSnapshot.DurationText
                     : RecordingSnapshotLocked().DurationText));
@@ -420,10 +452,12 @@ public sealed class LinuxRecordingOverlayController : IDisposable
             _micSilence = null;
             _face = RecordingFace.None;
         }
+        _modelLoads.Changed -= OnModelLoadsChanged;
         _durationTimer?.Dispose();
         try { _dispatcher.Post(() => { try { _surface.HideBestEffort(); _surface.Dispose(); } catch { } }); }
         catch { try { _surface.Dispose(); } catch { } }
     }
 
-    private enum RecordingFace { None, Live, CancelConfirmation, ModeToast }
+    // Transcribing is the batch "Transcribing…"/"Loading model…" face: the only one a model load repaints.
+    private enum RecordingFace { None, Live, CancelConfirmation, ModeToast, Transcribing }
 }

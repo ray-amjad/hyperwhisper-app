@@ -4,6 +4,7 @@ using System.Xml.Linq;
 using HyperWhisper.Linux.Overlay;
 using HyperWhisper.Linux.Localization;
 using HyperWhisper.LiveStreaming;
+using HyperWhisper.ModelManagement;
 
 var tests = new (string Name, Func<Task> Run)[]
 {
@@ -38,6 +39,16 @@ var tests = new (string Name, Func<Task> Run)[]
     ("live preview remains ephemeral bounded and lifecycle-owned", LivePreviewIsEphemeral),
     ("error toast message is readable in full", ErrorToastMessageIsFullyReadable),
     ("error toast message can be selected, so a URL in it can be copied (#2632)", ErrorToastSelectableMessageTests.MessageCanBeSelected),
+    ("model load ledger: begin marks a load, end clears it (#3151)", ModelLoadBeginEnd),
+    ("model load ledger: overlapping loads stay loading until the last ends (#3151)", ModelLoadOverlapping),
+    ("model load ledger: a repeated or stale end is ignored and raises nothing (#3151)", ModelLoadRepeatedEndIgnored),
+    ("model load ledger: Changed sees the new state, and a throwing listener cannot break a load (#3151)", ModelLoadChangedSeesState),
+    ("model load ledger: concurrent begin/end from many threads stays consistent (#3151)", ModelLoadConcurrency),
+    ("transcribing reads Loading model while a local model cold-loads (#3151)", TranscribingShowsLoadingModel),
+    ("a load that starts or ends mid-transcription repaints on the UI dispatcher (#3151)", ModelLoadChangeRepaintsOnDispatcher),
+    ("a model load never overwrites another status (#3151)", ModelLoadNeverOverwritesOtherStatus),
+    ("a live stream's finalization keeps Transcribing through a load (#3151)", StreamingFinalizationIgnoresModelLoad),
+    ("dispose unsubscribes from the model load ledger (#3151)", DisposeUnsubscribesFromModelLoads),
 };
 
 var failed = 0;
@@ -634,6 +645,253 @@ static Task ErrorToastMessageIsFullyReadable()
     return Task.CompletedTask;
 }
 
+static Task ModelLoadBeginEnd()
+{
+    var activity = new LocalModelLoadActivity();
+    var changes = 0;
+    activity.Changed += (_, _) => changes++;
+    Assert(!activity.IsLoading, "a fresh ledger reported a load");
+    var token = activity.Begin("parakeet");
+    Assert(activity.IsLoading && changes == 1, "begin did not mark a load and raise one change");
+    activity.End(token);
+    Assert(!activity.IsLoading && changes == 2, "end did not clear the load and raise one change");
+    Assert(LinuxTranscribingStatus.LocalizationKey(true) == "recording.state.loadingModel"
+        && LinuxTranscribingStatus.LocalizationKey(false) == "recording.state.transcribing",
+        "the transcribing face resolved to the wrong key");
+    // The Mac Base wording, from the shared catalog (no Linux duplicate key).
+    Assert(TestText.Get("recording.state.loadingModel") == "Loading model…", "the loading text drifted from macOS");
+    return Task.CompletedTask;
+}
+
+static Task ModelLoadOverlapping()
+{
+    var activity = new LocalModelLoadActivity();
+    var first = activity.Begin("parakeet");
+    var second = activity.Begin("parakeet");
+    Assert(first != second, "two loads of one model got the same token");
+    activity.End(first);
+    Assert(activity.IsLoading, "the first load to finish cleared the second");
+    activity.End(second);
+    Assert(!activity.IsLoading, "ending both loads left one in flight");
+    return Task.CompletedTask;
+}
+
+static Task ModelLoadRepeatedEndIgnored()
+{
+    var activity = new LocalModelLoadActivity();
+    var changes = 0;
+    activity.Changed += (_, _) => changes++;
+    var first = activity.Begin("parakeet");
+    activity.End(first);
+    activity.End(first);
+    Assert(changes == 2, $"a repeated end raised a change ({changes} changes, not 2)");
+    var second = activity.Begin("parakeet");
+    activity.End(first);
+    Assert(activity.IsLoading && changes == 3, "a stale token closed a newer load or raised a change");
+    activity.End(default);
+    Assert(activity.IsLoading && changes == 3, "a default token closed a load");
+    activity.End(second);
+    Assert(!activity.IsLoading && changes == 4, "the newer load did not end");
+    return Task.CompletedTask;
+}
+
+static Task ModelLoadChangedSeesState()
+{
+    var activity = new LocalModelLoadActivity();
+    var seen = new List<bool>();
+    activity.Changed += (_, _) => throw new InvalidOperationException("listener failure");
+    activity.Changed += (_, _) => seen.Add(activity.IsLoading);
+    var token = activity.Begin("parakeet");
+    activity.End(token);
+    Assert(seen.SequenceEqual(new[] { true, false }),
+        $"a listener after a throwing one saw [{string.Join(",", seen)}], not [True,False]");
+    Assert(!activity.IsLoading, "a throwing listener left a load in flight");
+    return Task.CompletedTask;
+}
+
+static async Task ModelLoadConcurrency()
+{
+    var activity = new LocalModelLoadActivity();
+    var changes = 0;
+    activity.Changed += (_, _) => Interlocked.Increment(ref changes);
+    Parallel.For(0, 10_000, _ => activity.End(activity.Begin("parakeet")));
+    Assert(!activity.IsLoading, "a racing begin/end pair leaked a load");
+    Assert(Volatile.Read(ref changes) == 20_000, $"expected 20000 changes, got {changes}");
+
+    // Overlapping holders on many threads: loading while any holds, idle once all release.
+    using var release = new ManualResetEventSlim(false);
+    using var allBegun = new CountdownEvent(32);
+    // Dedicated threads, not the pool: 32 blocked pool workers would starve it.
+    var holders = Enumerable.Range(0, 32).Select(_ => new Thread(() =>
+    {
+        var token = activity.Begin("parakeet");
+        allBegun.Signal();
+        release.Wait(TimeSpan.FromSeconds(10));
+        activity.End(token);
+        activity.End(token);
+    }) { IsBackground = true }).ToArray();
+    foreach (var holder in holders) holder.Start();
+    Assert(allBegun.Wait(TimeSpan.FromSeconds(10)) && activity.IsLoading, "concurrent holders did not read as loading");
+    release.Set();
+    await Task.Run(() => { foreach (var holder in holders) holder.Join(TimeSpan.FromSeconds(10)); });
+    Assert(!activity.IsLoading, "concurrent overlapping loads did not end idle");
+}
+
+static Task TranscribingShowsLoadingModel()
+{
+    var activity = new LocalModelLoadActivity();
+    using var fixture = OverlayFixture.Create(modelLoads: activity);
+    var transcribing = TestText.Get("recording.state.transcribing");
+    var loading = TestText.Get("recording.state.loadingModel");
+
+    // A load already in flight when the recording stops (e.g. the prewarm after a mode switch).
+    var prewarm = activity.Begin("parakeet");
+    fixture.Controller.ShowRecording(LinuxOverlayModeLabel.Create("Default"));
+    Assert(fixture.ViewModel.StatusText != loading, "the live recording face read Loading model");
+    fixture.Controller.ShowTranscribing();
+    Assert(fixture.ViewModel.IsTranscribing && fixture.ViewModel.StatusText == loading,
+        "transcribing during a cold load did not read Loading model");
+    activity.End(prewarm);
+    Assert(fixture.ViewModel.IsTranscribing && fixture.ViewModel.StatusText == transcribing,
+        "the end of the load did not switch back to Transcribing");
+
+    // A load that starts mid-transcription (a daemon restart after a crash).
+    var restart = activity.Begin("parakeet");
+    Assert(fixture.ViewModel.StatusText == loading, "a load starting mid-transcription did not show");
+    var overlap = activity.Begin("parakeet");
+    activity.End(restart);
+    Assert(fixture.ViewModel.StatusText == loading, "one of two overlapping loads ending cleared Loading model");
+    activity.End(overlap);
+    Assert(fixture.ViewModel.StatusText == transcribing, "the last load ending did not restore Transcribing");
+    return Task.CompletedTask;
+}
+
+static async Task ModelLoadChangeRepaintsOnDispatcher()
+{
+    var activity = new LocalModelLoadActivity();
+    var dispatcher = new QueueingDispatcher();
+    using var fixture = OverlayFixture.Create(modelLoads: activity, dispatcher: dispatcher);
+    fixture.Controller.ShowTranscribing();
+    Assert(fixture.ViewModel.StatusText == TestText.Get("recording.state.transcribing"), "transcribing was not shown");
+
+    // The load starts on a worker thread: nothing touches the view model until the UI dispatcher runs.
+    dispatcher.Inline = false;
+    var token = await Task.Run(() => activity.Begin("parakeet"));
+    Assert(dispatcher.Pending == 1 && fixture.ViewModel.StatusText == TestText.Get("recording.state.transcribing"),
+        "a load change painted off the UI dispatcher");
+    dispatcher.Drain();
+    Assert(fixture.ViewModel.StatusText == TestText.Get("recording.state.loadingModel"), "the queued repaint did not land");
+
+    // Several changes from worker threads queue up before the UI runs. Each paint is computed under
+    // the controller's gate in the order the changes happened, so draining them one by one walks
+    // through every intermediate truth and the last paint to land is the current state, never a
+    // stale "Loading model…" from an earlier change.
+    var loading = TestText.Get("recording.state.loadingModel");
+    var second = await Task.Run(() => activity.Begin("parakeet"));
+    await Task.Run(() => activity.End(token));
+    await Task.Run(() => activity.End(second));
+    Assert(dispatcher.Pending == 3 && fixture.ViewModel.StatusText == loading,
+        $"expected 3 queued paints and no early paint, got {dispatcher.Pending}");
+    dispatcher.DrainOne();
+    Assert(fixture.ViewModel.StatusText == loading, "the overlapping load's paint was not Loading model");
+    dispatcher.DrainOne();
+    Assert(fixture.ViewModel.StatusText == loading, "the first load ending painted Transcribing while one was still loading");
+    dispatcher.DrainOne();
+    Assert(dispatcher.Pending == 0 && fixture.ViewModel.StatusText == TestText.Get("recording.state.transcribing"),
+        "the last of several queued changes did not paint the current state");
+}
+
+static async Task ModelLoadNeverOverwritesOtherStatus()
+{
+    var activity = new LocalModelLoadActivity();
+    using var fixture = OverlayFixture.Create(modelLoads: activity);
+    var loading = TestText.Get("recording.state.loadingModel");
+
+    // The live recording face.
+    fixture.Controller.ShowRecording(LinuxOverlayModeLabel.Create("Default"));
+    var token = activity.Begin("parakeet");
+    Assert(fixture.ViewModel.IsRecording && fixture.ViewModel.StatusText == TestText.Get("linux.overlay.recording"),
+        "a load overwrote the recording face");
+    activity.End(token);
+
+    // A mode toast shown while transcribing: a load neither repaints it nor brings Transcribing back.
+    fixture.Controller.ShowTranscribing();
+    fixture.Controller.ShowModeChanged(LinuxOverlayModeLabel.Create("Draft"));
+    token = activity.Begin("parakeet");
+    Assert(fixture.ViewModel.IsModeChanged, "a load overwrote a mode toast shown during transcription");
+    activity.End(token);
+    Assert(fixture.ViewModel.IsModeChanged, "a load ending overwrote a mode toast");
+    fixture.Delay.CompleteLatest();
+    await WaitUntil(() => fixture.ViewModel.State == LinuxRecordingOverlayState.Hidden);
+
+    // An error, a completion and a cancel.
+    foreach (var (show, check, name) in new (Action Show, Func<bool> Check, string Name)[]
+    {
+        (() => fixture.Controller.ShowError(LinuxRecordingOverlayError.TranscriptionFailed),
+            () => fixture.ViewModel.IsError, "error"),
+        (() => fixture.Controller.ShowCompletion(LinuxRecordingOverlayCompletion.Pasted),
+            () => fixture.ViewModel.IsPasted, "completion"),
+        (() => fixture.Controller.Cancel(), () => fixture.ViewModel.IsCancelled, "cancel"),
+    })
+    {
+        fixture.Controller.ShowTranscribing();
+        show();
+        token = activity.Begin("parakeet");
+        Assert(check() && fixture.ViewModel.StatusText != loading, $"a load overwrote the {name} status");
+        activity.End(token);
+        Assert(check(), $"a load ending overwrote the {name} status");
+    }
+
+    // Hidden stays hidden.
+    fixture.Controller.Hide();
+    token = activity.Begin("parakeet");
+    Assert(fixture.ViewModel.State == LinuxRecordingOverlayState.Hidden && !fixture.ViewModel.IsVisible,
+        "a load showed a hidden overlay");
+    activity.End(token);
+}
+
+static Task StreamingFinalizationIgnoresModelLoad()
+{
+    var activity = new LocalModelLoadActivity();
+    using var fixture = OverlayFixture.Create(modelLoads: activity);
+    var transcribing = TestText.Get("recording.state.transcribing");
+    var token = activity.Begin("parakeet");
+    fixture.Controller.ShowStreaming(LinuxOverlayModeLabel.Create("Live"));
+    fixture.Controller.ShowTranscribing();
+    Assert(fixture.ViewModel.IsTranscribing && fixture.ViewModel.StatusText == transcribing,
+        "a live stream's finalization read Loading model");
+    activity.End(token);
+    token = activity.Begin("parakeet");
+    Assert(fixture.ViewModel.StatusText == transcribing, "a load repainted a live stream's finalization");
+    // The next batch dictation reads the load again.
+    fixture.Controller.ShowRecording(LinuxOverlayModeLabel.Create("Default"));
+    fixture.Controller.ShowTranscribing();
+    Assert(fixture.ViewModel.StatusText == TestText.Get("recording.state.loadingModel"),
+        "a batch dictation after a stream ignored the load");
+    activity.End(token);
+    return Task.CompletedTask;
+}
+
+static Task DisposeUnsubscribesFromModelLoads()
+{
+    var activity = new LocalModelLoadActivity();
+    var fixture = OverlayFixture.Create(modelLoads: activity);
+    Assert(ModelLoadListeners(activity) == 1, "the controller did not subscribe to the ledger");
+    fixture.Controller.ShowTranscribing();
+    fixture.Controller.Dispose();
+    Assert(ModelLoadListeners(activity) == 0, "dispose left the controller subscribed to the ledger");
+    var applied = fixture.ViewModel.Snapshot;
+    activity.End(activity.Begin("parakeet"));
+    Assert(fixture.ViewModel.Snapshot == applied, "a disposed controller repainted on a load change");
+    fixture.Dispose();
+    Assert(ModelLoadListeners(activity) == 0, "a second dispose resubscribed");
+    return Task.CompletedTask;
+}
+
+static int ModelLoadListeners(LocalModelLoadActivity activity) =>
+    (typeof(LocalModelLoadActivity).GetField(nameof(LocalModelLoadActivity.Changed),
+        BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(activity) as Delegate)?.GetInvocationList().Length ?? 0;
+
 static async Task WaitUntil(Func<bool> condition)
 {
     for (var attempt = 0; attempt < 100 && !condition(); attempt++) await Task.Delay(5);
@@ -652,7 +910,8 @@ sealed class OverlayFixture : IDisposable
     public required FakeSurface Surface { get; init; }
     public required FakeDelay Delay { get; init; }
 
-    public static OverlayFixture Create(Func<DateTimeOffset>? clock = null)
+    public static OverlayFixture Create(Func<DateTimeOffset>? clock = null,
+        LocalModelLoadActivity? modelLoads = null, ILinuxOverlayDispatcher? dispatcher = null)
     {
         var viewModel = new LinuxRecordingOverlayViewModel();
         var surface = new FakeSurface();
@@ -662,8 +921,10 @@ sealed class OverlayFixture : IDisposable
             ViewModel = viewModel,
             Surface = surface,
             Delay = delay,
-            Controller = new(viewModel, new ImmediateDispatcher(), surface, delay,
-                clock ?? (() => DateTimeOffset.UtcNow), false, TestText.Get),
+            Controller = new(viewModel, dispatcher ?? new ImmediateDispatcher(), surface, delay,
+                clock ?? (() => DateTimeOffset.UtcNow), false, TestText.Get,
+                // Each fixture gets its own ledger unless a test shares one: .Shared is the app's.
+                modelLoads ?? new LocalModelLoadActivity()),
         };
     }
 
@@ -694,6 +955,12 @@ sealed class QueueingDispatcher : ILinuxOverlayDispatcher
     {
         if (Inline) { action(); return; }
         lock (_queue) _queue.Enqueue(action);
+    }
+    public void DrainOne()
+    {
+        Action action;
+        lock (_queue) { if (!_queue.TryDequeue(out action!)) return; }
+        action();
     }
     public void Drain()
     {

@@ -52,7 +52,9 @@ internal static class LinuxModeAwareTranscriptionFactory
         parakeet = new ParakeetDaemonTranscriber(
             new LinuxNativeRuntimeLocator(),
             new LinuxChildProcessLauncher(),
-            paths.ModelsDirectory);
+            paths.ModelsDirectory,
+            // The ledger the recording overlay reads: "Loading model…" while this cold-loads.
+            loadActivity: HyperWhisper.ModelManagement.LocalModelLoadActivity.Shared);
         whisper = new LinuxLocalWhisperTranscriber(
                 paths.ModelsDirectory,
                 new HyperWhisper.LocalInference.LocalWhisperService(),
