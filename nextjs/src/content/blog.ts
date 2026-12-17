@@ -21,6 +21,7 @@ import { freeSpeechToTextSoftware } from "@/src/content/code-posts/free-speech-t
 import { hipaaCompliantTranscription } from "@/src/content/code-posts/hipaa-compliant-transcription";
 import { howToTranscribeAudioToText } from "@/src/content/code-posts/how-to-transcribe-audio-to-text";
 import { speakerDiarization } from "@/src/content/code-posts/speaker-diarization";
+import { speakerIdentification } from "@/src/content/code-posts/speaker-identification";
 import { speechToTextAccuracy } from "@/src/content/code-posts/speech-to-text-accuracy";
 import { speechToTextInSpanish } from "@/src/content/code-posts/speech-to-text-in-spanish";
 import { voicemailToText } from "@/src/content/code-posts/voicemail-to-text";
@@ -181,6 +182,7 @@ const CODE_POSTS: BlogPost[] = [
   hipaaCompliantTranscription,
   howToTranscribeAudioToText,
   speakerDiarization,
+  speakerIdentification,
   speechToTextAccuracy,
   speechToTextInSpanish,
   voicemailToText,

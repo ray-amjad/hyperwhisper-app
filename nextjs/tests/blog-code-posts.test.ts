@@ -91,6 +91,8 @@ const WHISPER_TTS_SLUG = "whisper-text-to-speech";
 const WHISPER_TTS_URL = `https://www.hyperwhisper.com/en/blog/${WHISPER_TTS_SLUG}`;
 const DIARIZATION_SLUG = "speaker-diarization";
 const DIARIZATION_URL = `https://www.hyperwhisper.com/en/blog/${DIARIZATION_SLUG}`;
+const IDENTIFICATION_SLUG = "speaker-identification";
+const IDENTIFICATION_URL = `https://www.hyperwhisper.com/en/blog/${IDENTIFICATION_SLUG}`;
 const ACCURACY_SLUG = "speech-to-text-accuracy";
 const ACCURACY_URL = `https://www.hyperwhisper.com/en/blog/${ACCURACY_SLUG}`;
 
@@ -124,13 +126,14 @@ test("the code comparisons are listed by date among stored posts", async () => {
   assert.deepEqual(
     (await blog.getBlogPosts()).map((post) => post.slug),
     [
+      IDENTIFICATION_SLUG,
+      MEDICAL_DRAGON_SLUG,
       DIARIZATION_SLUG,
       ACCURACY_SLUG,
       WHISPER_TTS_SLUG,
       VOICEMAIL_SLUG,
       IPHONE_SLUG,
       WINDOWS_SLUG,
-      MEDICAL_DRAGON_SLUG,
       TRANSCRIBE_SLUG,
       PROGRAMS_SLUG,
       WISPR_FLOW_SLUG,
@@ -389,22 +392,31 @@ test("the writers post targets writers and points at the umbrella", async () => 
   assert.equal(entries.filter((entry) => entry.url === WRITERS_URL).length, 1);
 });
 
-test("the medical Dragon post is a private cheaper alternative with HIPAA caution", async () => {
+test("the medical Dragon post compares DMO vs alternatives without HIPAA claims", async () => {
   rows = [stored(MEDICAL_DRAGON_SLUG, "2026-01-01", "<p>From Outrank</p>")];
   const post = await blog.getBlogPost(MEDICAL_DRAGON_SLUG);
   assert.ok(post);
-  assert.equal(post.frontMatter.title, "Dragon Medical Dictation Software (2026)");
-  assert.match(post.frontMatter.title, /Dragon Medical Dictation/i);
-  assert.match(post.frontMatter.description, /Dragon medical dictation/i);
+  assert.equal(post.frontMatter.title, "Dragon Medical One vs Alternatives (2026)");
+  assert.match(post.frontMatter.title, /Dragon Medical One vs Alternatives/i);
+  assert.match(post.frontMatter.description, /Dragon Medical One vs alternatives/i);
+  assert.match(post.frontMatter.description, /HIPAA\/GDPR/);
   assert.match(post.frontMatter.description, /not HIPAA certified/i);
   assertSeoPost(post);
+  assert.match(post.html, /Dragon Medical One vs alternatives at a glance/);
   assert.match(post.html, /What is Dragon medical dictation/);
+  assert.match(post.html, /Accuracy: what is documented, what is not/);
+  assert.match(post.html, /Privacy and on-device processing/);
+  assert.match(post.html, /HIPAA and GDPR: only what is true/);
   assert.match(post.html, /Pricing and limitations/);
   assert.match(post.html, /keeps audio on the device/);
   assert.match(post.html, /not HIPAA certified/i);
   assert.match(post.html, /not offered as HIPAA-compliant/i);
   assert.match(post.html, /does not sign a BAA/);
+  assert.match(post.html, /not offered as GDPR-certified clinical software/i);
+  assert.match(post.html, /Dragon Medical One vs Deepgram/);
+  assert.match(post.html, /European hospital/);
   assert.doesNotMatch(post.html, /HIPAA-compliant dictation/i);
+  assert.doesNotMatch(post.html, /99% accuracy/);
   assert.match(post.html, /href="https:\/\/www\.microsoft\.com\/en-us\/health-solutions\/clinical-workflow\/dragon-medical-one"/);
   assert.match(post.html, /href="\/en\/blog\/medical-dictation-software-mac"/);
   assert.match(post.html, /href="\/en\/blog\/hipaa-compliant-transcription"/);
@@ -412,6 +424,7 @@ test("the medical Dragon post is a private cheaper alternative with HIPAA cautio
     post.html,
     /href="\/en\/blog\/best-dictation-software">best dictation software</,
   );
+  assert.match(post.html, /href="\/en\/download"/);
   assert.doesNotMatch(post.html, /From Outrank/);
 });
 
@@ -817,6 +830,7 @@ test("the speaker diarization post matches both spellings and does not claim Hyp
   assert.match(post.html, /Does HyperWhisper do speaker diarization/);
   assert.match(post.html, /does <strong>not<\/strong> attach speaker labels/i);
   assert.match(post.html, /does <strong>not<\/strong> request those fields/);
+  assert.match(post.html, /href="\/en\/blog\/speaker-identification"/);
   assert.match(post.html, /href="\/en\/download"/);
   assert.match(post.html, /href="\/docs\/file-transcription"/);
   assert.doesNotMatch(post.html, /11%/);
@@ -864,4 +878,42 @@ test("the speech-to-text accuracy post answers WER first and the GSC question he
   assert.doesNotMatch(post.html, /From Outrank/);
   const entries = await sitemap();
   assert.equal(entries.filter((entry) => entry.url === ACCURACY_URL).length, 1);
+});
+
+test("the speaker identification post is distinct from diarization and does not claim HyperWhisper IDs speakers", async () => {
+  rows = [
+    stored(IDENTIFICATION_SLUG, "2026-09-01", "<p>From Outrank 80.5% 3.09% EER</p>"),
+  ];
+  const post = await blog.getBlogPost(IDENTIFICATION_SLUG);
+  assert.ok(post);
+  assert.equal(
+    post.frontMatter.title,
+    "Speaker Identification vs Diarization: Who Is This",
+  );
+  assert.match(post.frontMatter.title, /Speaker Identification vs Diarization/);
+  assert.match(post.frontMatter.description, /speaker identification/i);
+  assert.match(post.frontMatter.description, /diarization/i);
+  assertSeoPost(post);
+  assert.match(post.html, /speaker identification/i);
+  assert.match(post.html, /biometric speaker verification/i);
+  assert.match(post.html, /automatic speaker identification/i);
+  assert.match(post.html, /who is this person/i);
+  assert.match(post.html, /who spoke when/i);
+  assert.match(post.html, /How to identify speakers in a recording/);
+  assert.match(post.html, /How accurate is speaker detection in conference recordings/);
+  assert.match(post.html, /href="https:\/\/en\.wikipedia\.org\/wiki\/Speaker_recognition"/);
+  assert.match(
+    post.html,
+    /href="https:\/\/docs\.nvidia\.com\/nemo-framework\/user-guide\/latest\/nemotoolkit\/asr\/speaker_recognition\/intro\.html"/,
+  );
+  assert.match(post.html, /href="https:\/\/sre\.nist\.gov\/"/);
+  assert.match(post.html, /href="\/en\/blog\/speaker-diarization"/);
+  assert.match(post.html, /Does HyperWhisper do speaker identification/);
+  assert.match(post.html, /does <strong>not<\/strong> identify speakers/i);
+  assert.match(post.html, /href="\/en\/download"/);
+  assert.match(post.html, /href="\/docs\/file-transcription"/);
+  assert.doesNotMatch(post.html, /80\.5%|3\.09%/);
+  assert.doesNotMatch(post.html, /From Outrank/);
+  const entries = await sitemap();
+  assert.equal(entries.filter((entry) => entry.url === IDENTIFICATION_URL).length, 1);
 });

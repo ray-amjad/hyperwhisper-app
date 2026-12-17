@@ -102,13 +102,14 @@ const blogUrl = "https://www.hyperwhisper.com/en/blog/a-real-post";
 
 // The posts written in src/content/code-posts, newest first.
 const CODE_SLUGS = [
+  "speaker-identification",
+  "medical-dragon-dictation-software",
   "speaker-diarization",
   "speech-to-text-accuracy",
   "whisper-text-to-speech",
   "voicemail-to-text",
   "ai-apps-for-iphone",
   "best-dictation-software-for-windows",
-  "medical-dragon-dictation-software",
   "how-to-transcribe-audio-to-text",
   "best-dictation-programs",
   "hyperwhisper-vs-wispr-flow",

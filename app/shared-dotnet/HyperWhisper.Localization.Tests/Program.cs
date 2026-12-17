@@ -185,9 +185,11 @@ static void AllCatalogsLoad()
     // `.importFailed` and `.exportFailed` (Windows and Linux).
     // 877 -> 878 (#2409 review): `vocabulary.transfer.saveFailed` tells a database failure
     // apart from an unreadable file.
-    // 878 -> 880: `settings.sound.vad.title` and `settings.sound.vad.info`, the Sound page's
+    // 878 -> 882 (#3198): `model.label.route.hyperwhisperCloud`, `.ownKey`, `.thisPc` and
+    // `.thisComputer` are new (the model label's hover text, Windows and Linux).
+    // 882 -> 884: `settings.sound.vad.title` and `settings.sound.vad.info`, the Sound page's
     // "Remove silence before transcription" switch (macOS's enableVAD card).
-    Equal(880,PortableLocalizer.BaseKeyCount, "base key count");
+    Equal(884,PortableLocalizer.BaseKeyCount, "base key count");
     var english = new PortableLocalizer(CultureInfo.InvariantCulture);
     var key = english.Key("home.welcome.title");
     NotBlank(english.Get(key), "base value");

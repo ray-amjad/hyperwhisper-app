@@ -140,6 +140,11 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty] private string _statusText = "";
     [ObservableProperty] private Mode? _currentMode;
     [ObservableProperty] private string _modelStatus = "";
+    /// <summary>
+    /// Option A's model label for the status bar: the selected mode's model maker's logo, the
+    /// route badge and the hover text. Refreshed with <see cref="ModelStatus"/>.
+    /// </summary>
+    [ObservableProperty] private HyperWhisper.PortableApplication.TranscriptionLabel? _currentTranscriptionLabel;
     [ObservableProperty] private bool _hasLocalPostProcessingStatus;
     [ObservableProperty] private string _localPostProcessingStatus = "";
     [ObservableProperty] private string _hotkeyText = "Ctrl+Alt";
@@ -477,6 +482,17 @@ public partial class MainViewModel : ViewModelBase
             LoggingService.Error("MainViewModel: Failed to refresh the model status after a licence or API key change", ex);
         }
     }
+
+    /// <summary>
+    /// The name a credential-missing state shows for an own-key mode (#3198): the catalog vendor
+    /// display name ("SpaceXAI"), whose key is missing or rejected. Null for every other state and
+    /// route, so HyperWhisper Cloud keeps "HyperWhisper Cloud (Not activated)" (#649).
+    /// </summary>
+    internal static string? OwnKeyCredentialHolder(string statusKey, HyperWhisper.PortableApplication.TranscriptionLabel? label) =>
+        statusKey is "status.model.noApiKey" or "status.model.keyInvalid"
+        && label is { IsOwnKey: true, VendorName.Length: > 0 }
+            ? label.VendorName
+            : null;
 
     /// <summary>
     /// The status-bar key for a cloud mode (#649). The HyperWhisper-Cloud-routed
@@ -1863,6 +1879,7 @@ public partial class MainViewModel : ViewModelBase
     {
         UpdateLocalPostProcessingStatus();
 
+        CurrentTranscriptionLabel = WindowsTranscriptionLabels.ForMode(SelectedMode);
         if (SelectedMode == null) { ModelStatus = Loc.S("status.mode.none"); return; }
 
         var computeMode = PlatformHelper.IsArm64 ? "CPU" :
@@ -1877,12 +1894,15 @@ public partial class MainViewModel : ViewModelBase
                     _modelService.GetModelPath(m) == _transcriptionService.LoadedModelPath);
                 if (loadedModel != null)
                 {
+                    // The text names the loaded local model, not the mode's: no mode logo beside it.
+                    CurrentTranscriptionLabel = null;
                     ModelStatus = Loc.S("status.model.localReady", loadedModel.DisplayName, computeMode);
                     return;
                 }
             }
             if (_parakeetTranscriptionService.IsInitialized)
             {
+                CurrentTranscriptionLabel = null;
                 ModelStatus = Loc.S("status.model.parakeet.ready",
                     _parakeetTranscriptionService.LoadedModelId ?? "Parakeet",
                     _parakeetTranscriptionService.ActiveProvider ?? "CPU");
@@ -1892,9 +1912,6 @@ public partial class MainViewModel : ViewModelBase
             var providerName = provider.GetDisplayName();
             var model = CloudTranscriptionModels.GetById(SelectedMode.CloudTranscriptionModel, provider)
                         ?? CloudTranscriptionModels.GetDefault(provider);
-            var cloudStatus = provider == CloudTranscriptionProvider.HyperWhisperCloud || string.IsNullOrWhiteSpace(model?.DisplayName)
-                ? providerName
-                : $"{providerName} - {model.DisplayName}";
             // Read only the credential this provider needs (#649).
             var usesAccountKey = WindowsLocalApiBackend.UsesCloudAccountKey(provider);
             var statusKey = CloudModelStatusKey(
@@ -1905,6 +1922,22 @@ public partial class MainViewModel : ViewModelBase
                     && ModelStatusApiKeys.HasApiKey(provider),
                 // The cached probe verdict only; the status bar never probes.
                 health: ModelStatusProviderHealth.GetStatus(provider));
+            // Option A: when it is Ready, name the MODEL (the logo and route badge beside it say
+            // who made it and where it runs). While a credential is missing or rejected, name what
+            // holds that credential instead: "HyperWhisper Cloud (Not activated)", not
+            // "Grok Voice Transcribe 2 (Not activated)", because it is the licence that is not
+            // activated (or the provider's key that is missing), not the model (#649).
+            var credentialHolder = provider == CloudTranscriptionProvider.HyperWhisperCloud || string.IsNullOrWhiteSpace(model?.DisplayName)
+                ? providerName
+                : $"{providerName} - {model.DisplayName}";
+            // An own-key mode's missing or rejected key belongs to the company, named the way the
+            // card, menu and History name it: the catalog vendor ("SpaceXAI (No API key)", not
+            // "Grok - Grok Voice Transcribe 2 (No API key)").
+            credentialHolder = OwnKeyCredentialHolder(statusKey, CurrentTranscriptionLabel) ?? credentialHolder;
+            var cloudStatus = statusKey == "status.model.ready"
+                && CurrentTranscriptionLabel?.ModelName is { Length: > 0 } labelModel
+                ? labelModel
+                : credentialHolder;
             ModelStatus = Loc.S(statusKey, cloudStatus);
             return;
         }
@@ -2665,6 +2698,8 @@ public partial class MainViewModel : ViewModelBase
                 ShowStatusRequested?.Invoke(this, Loc.S("recording.state.enhancing"));
             }
 
+            // Read before the request: an edit to the mode while it runs must not relabel the row.
+            var modelLabel = WindowsTranscriptionLabels.CaptureForHistory(recordingMode);
             var result = TranscribeRecordingOverride != null
                 ? await TranscribeRecordingOverride(silenceTrim.TranscriptionPath, recordingMode)
                 : await _transcriptionOrchestrator.TranscribeAsync(
@@ -2698,6 +2733,8 @@ public partial class MainViewModel : ViewModelBase
             transcript.Status = TranscriptStatus.Completed;
             transcript.TranscriptionProvider = result.TranscriptionProvider;
             transcript.PostProcessingProvider = result.PostProcessingProvider;
+            // Option A: save the model with the row so History can draw logo + model + badge.
+            WindowsTranscriptionLabels.Stamp(transcript, modelLabel);
 
             // No local usage recording — local transcription is unlimited (open source).
 

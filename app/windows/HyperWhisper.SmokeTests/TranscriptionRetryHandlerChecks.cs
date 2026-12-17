@@ -36,7 +36,7 @@ internal static class TranscriptionRetryHandlerChecks
                 Assert(ReferenceEquals(returned, result), "the retry did not return the transcribe result");
                 Assert(rig.Calls.Count == 1, $"transcribe ran {rig.Calls.Count} times");
                 var call = rig.Calls[0];
-                Assert(call.AudioPath == audio && ReferenceEquals(call.Mode, mode), $"transcribe got '{call.AudioPath}'");
+                Assert(call.AudioPath == audio && call.Mode.Id == mode.Id && call.Mode.Name == mode.Name, $"transcribe got '{call.AudioPath}'");
                 Assert(call.Vocabulary == null && call.LocalProvider == null && call.HadContext == false,
                     "a cloud retry passed a vocabulary, a local provider or an application context");
                 Assert(call.Token == cts.Token, "transcribe did not get the caller's token");
@@ -55,6 +55,29 @@ internal static class TranscriptionRetryHandlerChecks
                     Assert(row.PostProcessingProvider == "Post 1037", $"{label}: PostProcessingProvider '{row.PostProcessingProvider}'");
                     Assert(row.Mode == mode.Name, $"{label}: Mode '{row.Mode}'");
                 }
+            }));
+
+        run("history retry: the request and the History label read one copy of the mode, so an edit mid-retry cannot split them (Codex last pass)", () =>
+            WithAudio(audio =>
+            {
+                var mode = CloudMode();
+                var rig = new Rig((_, _, _, _, _, _) =>
+                {
+                    // The editor edits the live Mode in place while the retry runs.
+                    mode.ProviderType = "local";
+                    mode.LocalEngine = "parakeet";
+                    mode.LocalParakeetModel = "parakeet-v3";
+                    return Task.FromResult(new TranscriptionResult("raw", "final", "Provider 1037"));
+                });
+                var vm = FailedTranscript(audio);
+
+                Await(rig.Handler.RetryTranscriptionAsync(vm, mode));
+
+                Assert(!ReferenceEquals(rig.Calls[0].Mode, mode), "the retry passed the live mode, not its copy");
+                Assert(rig.Calls[0].Mode.ProviderType == "cloud", $"the request ran as '{rig.Calls[0].Mode.ProviderType}'");
+                Assert(rig.Saved.Count == 1, $"the row was saved {rig.Saved.Count} times");
+                Assert(rig.Saved[0].TranscriptionRoute == "ownKey",
+                    $"a cloud (own key) retry saved route '{rig.Saved[0].TranscriptionRoute}'");
             }));
 
         run("history retry: a TranscriptionException saves Failed with its user message, and the caller still sees it (#1037)", () =>
@@ -196,11 +219,12 @@ internal static class TranscriptionRetryHandlerChecks
     private sealed record Row(
         TranscriptStatus Status, string? FailedReason, string Text, string? TranscribedText,
         string? PostProcessedText, string? TranscriptionProvider, string? PostProcessingProvider,
-        int RetryCount, DateTime? LastRetryDate, string? Mode)
+        int RetryCount, DateTime? LastRetryDate, string? Mode, string? TranscriptionRoute)
     {
         public static Row Of(Transcript t) => new(
             t.Status, t.FailedReason, t.Text, t.TranscribedText, t.PostProcessedText,
-            t.TranscriptionProvider, t.PostProcessingProvider, t.RetryCount, t.LastRetryDate, t.Mode);
+            t.TranscriptionProvider, t.PostProcessingProvider, t.RetryCount, t.LastRetryDate, t.Mode,
+            t.TranscriptionRoute);
     }
 
     private static Mode CloudMode() => new() { Name = "Retry 1037", ProviderType = "cloud", CloudProvider = "openai" };

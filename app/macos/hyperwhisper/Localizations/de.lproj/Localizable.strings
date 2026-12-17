@@ -879,6 +879,9 @@ Bearbeite diese Modi, um ein anderes Modell auszuwählen, bevor du es entfernst.
 "modes.badge.recommended" = "Empfohlen";
 "modes.source.label" = "Quelle";
 "modes.source.onDevice" = "Auf dem Gerät";
+"model.label.route.hyperwhisperCloud" = "über HyperWhisper Cloud";
+"model.label.route.ownKey" = "dein %@-Schlüssel";
+"model.label.route.thisMac" = "auf diesem Mac";
 "modes.source.hyperwhisperCloud" = "HyperWhisper Cloud";
 "modes.source.yourProvider" = "API-Schlüssel";
 "modes.field.engine" = "Engine";

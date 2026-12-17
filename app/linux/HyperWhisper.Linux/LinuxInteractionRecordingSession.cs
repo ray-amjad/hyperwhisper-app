@@ -31,6 +31,8 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
     private ApplicationContextSnapshot? _context;
     private Mode? _mode;
     private Transcript? _liveTranscript;
+    // The streaming model the live session started with (LinuxLiveTranscriptionFinalizer.ModelLabelFor).
+    private HyperWhisper.PortableApplication.TranscriptionLabel? _liveModelLabel;
     private IAudioEnvironmentSession? _audioEnvironment;
     private int _audioPrepared;
     private bool _streaming;
@@ -370,6 +372,7 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
         var started = _services.LiveStreaming.Start(new LiveStreamingSessionRequest(
             resolved.Value!.Config, resolved.Value.AudioDeviceId), cancellationToken);
         if (started.IsFailure) return started;
+        _liveModelLabel = LinuxLiveTranscriptionFinalizer.ModelLabelFor(resolved.Value.Config);
 
         _liveTranscript = new Transcript
         {
@@ -509,7 +512,8 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
             rawTranscript, transcript, _mode, _context, _postProcessor,
             _services.TextInjection, _history, BuildRequest(), cancellationToken,
             _lastInjectionOutcome is TextInjectionOutcome.Pasted or TextInjectionOutcome.SecureFieldSkipped
-                ? _lastInjectionOutcome : null);
+                ? _lastInjectionOutcome : null,
+            _liveModelLabel);
         if (finalization.Result.IsFailure) return new(finalization.Result, false);
         _lastInjectionOutcome = finalization.InjectionOutcome;
         await RefreshHistoryAsync(cancellationToken);
@@ -818,6 +822,7 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
         _streaming = false;
         SetLiveCapture(false);
         _liveTranscript = null;
+        _liveModelLabel = null;
         _context = null;
         _mode = null;
         _cursorContext = PortableCursorContext.Unknown;
