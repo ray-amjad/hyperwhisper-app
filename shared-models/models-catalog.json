@@ -1,7 +1,7 @@
 {
   "$schema": "./schema.json",
   "schemaVersion": 1,
-  "lastUpdated": "2026-10-18",
+  "lastUpdated": "2026-12-17",
   "models": [
     {
       "provider": "appleSpeech",
@@ -55,46 +55,6 @@
       "platforms": ["macos", "windows"]
     },
 
-    {
-      "provider": "openai",
-      "id": "gpt-4o-mini-transcribe-2025-12-15",
-      "kind": "voice",
-      "displayName": "GPT-4o Mini Transcribe (2025-12-15)",
-      "supportsCustomVocabulary": true,
-      "availableViaHyperWhisperCloud": true,
-      "platforms": ["macos", "windows"],
-      "supportsAllLanguages": true
-    },
-    {
-      "provider": "openai",
-      "id": "gpt-4o-transcribe",
-      "kind": "voice",
-      "displayName": "GPT-4o Transcribe",
-      "supportsCustomVocabulary": true,
-      "availableViaHyperWhisperCloud": true,
-      "platforms": ["macos", "windows"],
-      "supportsAllLanguages": true
-    },
-    {
-      "provider": "openai",
-      "id": "gpt-4o-mini-transcribe",
-      "kind": "voice",
-      "displayName": "GPT-4o Mini Transcribe",
-      "supportsCustomVocabulary": true,
-      "availableViaHyperWhisperCloud": true,
-      "platforms": ["macos", "windows"],
-      "supportsAllLanguages": true
-    },
-    {
-      "provider": "openai",
-      "id": "whisper-1",
-      "kind": "voice",
-      "displayName": "Whisper",
-      "supportsCustomVocabulary": true,
-      "availableViaHyperWhisperCloud": true,
-      "platforms": ["macos", "windows"],
-      "supportsAllLanguages": true
-    },
     {
       "provider": "openai",
       "id": "gpt-transcribe",
@@ -374,57 +334,26 @@
     },
     {
       "provider": "gemini",
-      "id": "gemini-2.5-flash-lite",
+      "id": "gemini-3.5-flash-lite",
       "kind": "voice",
-      "displayName": "Gemini 2.5 Flash Lite",
+      "displayName": "Gemini 3.5 Flash Lite",
       "supportsCustomVocabulary": true,
       "availableViaHyperWhisperCloud": true,
       "platforms": ["macos", "windows"],
-      "supportsAllLanguages": true
-    },
-    {
-      "provider": "gemini",
-      "id": "gemini-3.1-flash-lite",
-      "kind": "voice",
-      "displayName": "Gemini 3.1 Flash Lite",
-      "supportsCustomVocabulary": true,
-      "availableViaHyperWhisperCloud": false,
-      "platforms": ["macos", "windows"],
       "supportsAllLanguages": true,
-      "notes": "GA replacement for gemini-3.1-flash-lite-preview. BYOK-only for native transcription."
-    },
-    {
-      "provider": "gemini",
-      "id": "gemini-3.1-pro-preview",
-      "kind": "voice",
-      "displayName": "Gemini 3.1 Pro",
-      "supportsCustomVocabulary": true,
-      "availableViaHyperWhisperCloud": true,
-      "platforms": ["macos", "windows"],
-      "supportsAllLanguages": true
-    },
-    {
-      "provider": "gemini",
-      "id": "gemini-3.6-flash",
-      "kind": "voice",
-      "displayName": "Gemini 3.6 Flash",
-      "supportsCustomVocabulary": true,
-      "availableViaHyperWhisperCloud": false,
-      "platforms": ["windows"],
-      "supportsAllLanguages": true,
-      "notes": "Windows BYOK transcription replacement for gemini-2.0-flash."
+      "notes": "Replaces the gemini-2.5-flash-lite and gemini-3.1-flash-lite voice rows (Ray's model review, 2026-12-15); saved modes on either resolve here through GEMINI_ALIASES. Distinct from the `kind: text` gemini-3.5-flash-lite entry; disambiguated by `kind`."
     },
 
     {
       "provider": "geminiTranscribe",
-      "id": "gemini-3.5-transcribe",
+      "id": "gemini-transcribe-1",
       "kind": "voice",
-      "displayName": "Gemini 3.5 Transcribe",
+      "displayName": "Gemini Transcribe 1",
       "supportsCustomVocabulary": true,
       "availableViaHyperWhisperCloud": true,
       "platforms": ["macos", "windows"],
       "supportsAllLanguages": true,
-      "notes": "Google's dedicated speech API (POST /v1beta/interactions), NOT the multimodal :generateContent path the \"gemini\" rows use — that endpoint accepts this model, bills the audio and returns empty text. Separate BYOK key slot from \"gemini\". availableViaHyperWhisperCloud is true from catalog v8, where geminiTranscribe replaced googleChirp3 as the Google HyperWhisper Cloud tier and hyperwhisper-cloud serves X-STT-Provider: gemini-transcribe. The live variant gemini-3.5-transcribe-live is WebSocket-only and is not a Model Library row."
+      "notes": "Google's dedicated speech API (POST /v1beta/interactions), NOT the multimodal :generateContent path the \"gemini\" rows use — that endpoint accepts these models, bills the audio and returns empty text. Separate BYOK key slot from \"gemini\". Released 2026-12-10 as the drop-in upgrade of gemini-3.5-transcribe (same request schema), which saved modes resolve to through the geminiTranscribe alias table. The live variant gemini-3.5-transcribe-live is WebSocket-only and is not a Model Library row."
     },
 
     {

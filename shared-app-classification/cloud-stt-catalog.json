@@ -1,7 +1,7 @@
 {
   "$schemaDoc": "Shared source of truth for cloud STT provider capabilities. Loaded by macOS and Windows clients to drive UI affordances (custom-vocab field visibility, supported-language chips, credits/min caption, cloud-tier vs BYOK list filtering, accepted-format hints). Every fact is either verified from an upstream doc (with the URL in `sources`) OR marked the literal string `\"unverified\"`. See CLAUDE.md (symlink to AGENTS.md) in this directory before editing.",
   "version": 12,
-  "updated": "2026-10-18",
+  "updated": "2026-12-17",
   "providers": [
     {
       "id": "groqWhisper",
@@ -180,17 +180,17 @@
 
     {
       "id": "geminiTranscribe",
-      "displayName": "Google Gemini 3.5 Transcribe",
-      "displayModel": "gemini-3.5-transcribe",
+      "displayName": "Google Gemini Transcribe 1",
+      "displayModel": "gemini-transcribe-1",
       "vendor": "google",
       "vendorDisplayName": "Google",
       "sttProvider": "gemini-transcribe",
       "access": { "cloudTierEligible": true, "byokEligible": true },
       "models": [
-        { "id": "gemini-3.5-transcribe", "displayName": "Gemini 3.5 Transcribe", "creditsPerMinute": 5.5, "isDefault": true, "previewStatus": true, "supportsCustomVocabulary": true },
+        { "id": "gemini-transcribe-1", "displayName": "Gemini Transcribe 1", "creditsPerMinute": 3.3, "isDefault": true, "previewStatus": false, "supportsCustomVocabulary": true },
         { "id": "gemini-3.5-transcribe-live", "displayName": "Gemini 3.5 Transcribe Live", "creditsPerMinute": 9.6, "isDefault": false, "previewStatus": true, "supportsCustomVocabulary": true, "streaming": true }
       ],
-      "cloudTier": { "accuracy": "high", "creditsPerMinute": 5.5 },
+      "cloudTier": { "accuracy": "high", "creditsPerMinute": 3.3 },
       "migrateFrom": ["googlespeech", "googleSpeech", "chirp", "google-chirp", "googlechirp", "googlechirp3", "googleChirp3", "chirp_3"],
       "legacyCloudProviderAliases": ["googlespeech", "googleSpeech"],
       "customVocabulary": {
@@ -205,7 +205,7 @@
         "autoDetectCaveat": "Omit `language_codes` (or send it empty) for auto-detect. Unlike Chirp 3, an explicit code may be a bare subtag (`en`) or a region-qualified locale (`en-US`) — both verified live.",
         "codeFormat": "BCP-47, bare subtag or locale (e.g. `en` or `en-US`)",
         "codes": "unverified",
-        "notes": "Google publishes '85+ languages' for the Gemini 3.5 Transcribe family but no per-code list for this endpoint. Marked unverified rather than guessing, per this directory's AGENTS.md."
+        "notes": "Google publishes auto-detection of up to 93 languages for Gemini Transcribe 1 but no per-code list for this endpoint. Marked unverified rather than guessing, per this directory's AGENTS.md."
       },
       "acceptedFormats": ["wav","mp3"],
       "acceptedFormatsCaveat": "`audio/wav` and `audio/mp3` verified live against `/v1beta/interactions`. Our backend reuses the Gemini MIME mapper, so m4a/mp4/aac/ogg/flac/aiff are forwarded with a truthful `audio/*` type, but acceptance for this endpoint is unverified and therefore not listed.",
@@ -217,7 +217,9 @@
       "previewStatusCaveat": "Badged as preview: the models are new and the `/v1beta/interactions` endpoint is pinned to the dated revision `Api-Revision: 2026-05-20`. The badge is cosmetic — the entry is fully enabled.",
       "sources": [
         "https://ai.google.dev/gemini-api/docs/speech-to-text",
-        "https://ai.google.dev/gemini-api/docs/pricing"
+        "https://ai.google.dev/gemini-api/docs/pricing",
+        "https://aistudio.google.com/docs/models/gemini-transcribe-1",
+        "https://aistudio.google.com/docs/changelog"
       ]
     },
 
@@ -277,18 +279,14 @@
       "sttProvider": "openai",
       "access": { "cloudTierEligible": true, "byokEligible": true },
       "models": [
-        { "id": "gpt-4o-transcribe", "displayName": "GPT-4o Transcribe", "creditsPerMinute": 6.0, "isDefault": false, "previewStatus": false, "supportsCustomVocabulary": true },
-        { "id": "gpt-4o-mini-transcribe", "displayName": "GPT-4o Mini Transcribe", "creditsPerMinute": 3.0, "isDefault": false, "previewStatus": false, "supportsCustomVocabulary": true },
-        { "id": "whisper-1", "displayName": "Whisper", "creditsPerMinute": 6.0, "isDefault": false, "previewStatus": false, "supportsCustomVocabulary": true },
         { "id": "gpt-transcribe", "displayName": "GPT Transcribe", "creditsPerMinute": 4.5, "isDefault": true, "previewStatus": false, "supportsCustomVocabulary": true },
-        { "id": "gpt-live-transcribe", "displayName": "GPT Live Transcribe", "creditsPerMinute": 17.0, "isDefault": false, "previewStatus": false, "supportsCustomVocabulary": true },
-        { "id": "gpt-4o-mini-transcribe-2025-12-15", "displayName": "GPT-4o Mini Transcribe (2025-12-15)", "creditsPerMinute": 3.0, "isDefault": false, "previewStatus": false, "supportsCustomVocabulary": true }
+        { "id": "gpt-live-transcribe", "displayName": "GPT Live Transcribe", "creditsPerMinute": 17.0, "isDefault": false, "previewStatus": false, "supportsCustomVocabulary": true }
       ],
       "customVocabulary": {
         "supported": true,
         "fieldName": "prompt",
         "maxTokens": 224,
-        "caveats": "Whisper uses a custom tokenizer; only the final 224 tokens of the prompt are considered. Not a keyterm list — functions as style/context priming. gpt-transcribe / gpt-live-transcribe (launched 2026-07-29) instead take free-form context + keyword hints per OpenAI's docs — for `gpt-transcribe` we send the terms as a structured `keywords[]` list and leave `prompt` for the user's own instructions; both are flat per-audio-minute billed (like whisper-1), NOT token-billed like gpt-4o-*. gpt-live-transcribe's only supported endpoint is a Realtime WebSocket transcription session — hyperwhisper-cloud's synchronous REST adapter does not yet serve it, so it is cataloged here but not yet actually reachable via HyperWhisper Cloud (see shared-models/models-catalog.json)."
+        "caveats": "The `prompt` field keeps only its final 224 tokens and is style/context priming, not a keyterm list. gpt-transcribe / gpt-live-transcribe (launched 2026-07-29) take free-form context + keyword hints per OpenAI's docs — for `gpt-transcribe` we send the terms as a structured `keywords[]` list and leave `prompt` for the user's own instructions; both are flat per-audio-minute billed, not token-billed. whisper-1 and the gpt-4o-* transcribe models left the lineup on 2026-12-15 (OpenAI shuts them off 2027-02-26); saved modes resolve to gpt-transcribe. gpt-live-transcribe's only supported endpoint is a Realtime WebSocket transcription session — hyperwhisper-cloud's synchronous REST adapter does not yet serve it, so it is cataloged here but not yet actually reachable via HyperWhisper Cloud (see shared-models/models-catalog.json)."
       },
       "languages": {
         "count": 100,
@@ -300,14 +298,13 @@
       "acceptedFormats": ["flac","m4a","mp3","mp4","mpeg","mpga","ogg","wav","webm"],
       "maxFileSizeMb": 25,
       "features": { "wordTimestamps": true, "diarization": false, "streaming": false },
-      "diarizationCaveat": "whisper-1 has no diarization; gpt-4o-transcribe-diarize is a separate model.",
-      "streamingCaveat": "Streaming (`stream=true`) is gpt-4o-transcribe / gpt-4o-mini-transcribe only — not whisper-1.",
+      "diarizationCaveat": "gpt-transcribe returns no speaker labels; diarization is a separate OpenAI model HyperWhisper does not offer.",
       "regionalRouting": "Single global endpoint; no data-residency or per-region routing.",
       "previewStatus": false,
       "sources": [
         "https://developers.openai.com/api/docs/guides/speech-to-text",
         "https://developers.openai.com/api/docs/api-reference/audio/createTranscription",
-        "https://developers.openai.com/api/docs/models/whisper-1",
+        "https://developers.openai.com/api/docs/deprecations",
         "https://openai-whisper.mintlify.app/concepts/languages",
         "https://developers.openai.com/api/docs/models/gpt-transcribe",
         "https://developers.openai.com/api/docs/models/gpt-live-transcribe",
@@ -443,8 +440,7 @@
       "access": { "cloudTierEligible": true, "byokEligible": true },
       "models": [
         { "id": "gemini-3.8-flash", "displayName": "Gemini 3.8 Flash", "creditsPerMinute": 3.0, "isDefault": true, "previewStatus": false, "supportsCustomVocabulary": true },
-        { "id": "gemini-2.5-flash-lite", "displayName": "Gemini 2.5 Flash Lite", "creditsPerMinute": 0.8, "isDefault": false, "previewStatus": false, "supportsCustomVocabulary": true },
-        { "id": "gemini-3.1-pro-preview", "displayName": "Gemini 3.1 Pro", "creditsPerMinute": 10.0, "isDefault": false, "previewStatus": true, "supportsCustomVocabulary": true }
+        { "id": "gemini-3.5-flash-lite", "displayName": "Gemini 3.5 Flash Lite", "creditsPerMinute": 1.1, "isDefault": false, "previewStatus": false, "supportsCustomVocabulary": true }
       ],
       "customVocabulary": {
         "supported": true,

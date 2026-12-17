@@ -355,12 +355,21 @@ mod tests {
     #[test]
     fn kind_disambiguates_same_id_across_voice_and_text() {
         let c = catalog();
-        // gemini-2.5-flash-lite is a voice row; there is no text row with that id.
-        let voice = c.entry("gemini", Kind::Voice, "gemini-2.5-flash-lite");
+        // gpt-transcribe is a voice row; there is no text row with that id.
+        let voice = c.entry("openai", Kind::Voice, "gpt-transcribe");
         assert!(voice.is_some());
         assert_eq!(voice.unwrap().kind(), Kind::Voice);
-        let text = c.entry("gemini", Kind::Text, "gemini-2.5-flash-lite");
+        let text = c.entry("openai", Kind::Text, "gpt-transcribe");
         assert!(text.is_none());
+        // gemini-3.5-flash-lite is both, told apart by kind.
+        assert_eq!(
+            c.entry("gemini", Kind::Voice, "gemini-3.5-flash-lite").unwrap().kind(),
+            Kind::Voice
+        );
+        assert_eq!(
+            c.entry("gemini", Kind::Text, "gemini-3.5-flash-lite").unwrap().kind(),
+            Kind::Text
+        );
     }
 
     #[test]
