@@ -45,14 +45,16 @@
 //!   one-element **array**; Windows sends `speech_model` as a **string**. We
 //!   follow macOS (the verified platform) and send `speech_models: [model]`.
 //!   AssemblyAI accepts both; this is a documented divergence from Windows.
-//! - **Model default / aliases**: empty model → `universal-3-5-pro`. Legacy IDs
-//!   `universal` → `universal-2`; `slam-1` and retired Universal-3 Pro IDs →
-//!   their Universal-3.5 Pro equivalents (both platforms).
+//! - **Model default / aliases**: empty model → the catalog default
+//!   (`assemblyai-stt-3-7`). Legacy IDs resolve through the ONE shared table,
+//!   `hw_catalog::resolve_assemblyai_model_alias`: `universal` → `universal-2`;
+//!   `slam-1`, the retired Universal-3 Pro and the removed Universal-3.5 Pro
+//!   IDs → STT-3.7 (`-medical` ids → `assemblyai-stt-3-7-medical`).
 //!   A trailing `-medical` suffix is stripped and surfaces as
 //!   `domain: "medical-v1"` (Medical Mode add-on).
 //! - **Vocabulary** (`keyterms_prompt`): trimmed, drop empties, drop phrases
 //!   with > 6 words, capped at 1000 for [`HIGH_KEYTERM_CAP_MODELS`]
-//!   (`assemblyai-stt-3-7`, `universal-3-5-pro`) else 200. (`word_boost`
+//!   (`assemblyai-stt-3-7`) else 200. (`word_boost`
 //!   is deprecated; both platforms moved to `keyterms_prompt`.)
 //! - **Poll status mapping**: `completed` → text (empty text → `NoSpeech`);
 //!   `error` → `BadRequest`; `queued`/`processing`/unknown →
@@ -86,12 +88,13 @@ pub fn default_model() -> &'static str {
 pub const MAX_KEYTERMS_PRO: usize = 1000;
 /// Speech models AssemblyAI documents with a 1,000-term `keyterms_prompt` cap.
 /// A set, not one id: STT-3.7 (`assemblyai-stt-3-7`, released 2026-11-18) takes
-/// 1,000 like the deprecated Universal-3.5 Pro it replaces, and a model missing
-/// here silently falls to the 200-term default (#3106). Ids are the resolved
-/// speech model, after [`request_params`] strips `-medical`.
+/// 1,000 like the Universal-3.5 Pro it replaces, and a model missing here
+/// silently falls to the 200-term default (#3106). Ids are the resolved speech
+/// model, after [`request_params`] resolves aliases and strips `-medical`, so
+/// the retired Universal-3 / 3.5 Pro ids (which now alias to STT-3.7) need no
+/// entry of their own.
 /// Ref: https://www.assemblyai.com/docs/getting-started/models
-pub const HIGH_KEYTERM_CAP_MODELS: &[&str] =
-    &["assemblyai-stt-3-7", "universal-3-5-pro", "universal-3-pro"];
+pub const HIGH_KEYTERM_CAP_MODELS: &[&str] = &["assemblyai-stt-3-7"];
 
 /// The `keyterms_prompt` term cap for a resolved speech model.
 pub fn max_keyterms_for(speech_model: &str) -> usize {
@@ -129,14 +132,14 @@ fn filter_keyterm_words(terms: Vec<String>) -> Vec<String> {
 }
 
 /// Resolve a legacy AssemblyAI model alias to its current ID.
+///
+/// Delegates to the shared table (`hw_catalog::resolve_assemblyai_model_alias`,
+/// case-insensitive, whole-key) so the request path and the saved-id path
+/// (backup import, display) can never disagree. Before the 2026-12 lineup
+/// change this was a hand copy that had to be edited in step.
 /// PARITY: macOS `legacyAssemblyAIAliases` / Windows `LegacyAssemblyAIAliases`.
-pub fn resolve_model_alias(id: &str) -> &str {
-    match id {
-        "universal" => "universal-2",
-        "slam-1" | "universal-3-pro" => "universal-3-5-pro",
-        "universal-3-pro-medical" => "universal-3-5-pro-medical",
-        other => other,
-    }
+pub fn resolve_model_alias(id: &str) -> String {
+    hw_catalog::resolve_assemblyai_model_alias(id)
 }
 
 /// Split a (possibly `-medical`) model ID into `(speech_model, medical)`.
@@ -188,12 +191,36 @@ mod tests {
     #[test]
     fn resolves_legacy_aliases() {
         assert_eq!(resolve_model_alias("universal"), "universal-2");
-        assert_eq!(resolve_model_alias("slam-1"), "universal-3-5-pro");
-        assert_eq!(resolve_model_alias("universal-3-pro"), "universal-3-5-pro");
+        assert_eq!(resolve_model_alias("slam-1"), "assemblyai-stt-3-7");
+        assert_eq!(resolve_model_alias("universal-3-pro"), "assemblyai-stt-3-7");
         assert_eq!(
             resolve_model_alias("universal-3-pro-medical"),
-            "universal-3-5-pro-medical"
+            "assemblyai-stt-3-7-medical"
         );
+        // 15 Dec 2026 lineup review: Universal-3.5 Pro rows removed.
+        assert_eq!(resolve_model_alias("universal-3-5-pro"), "assemblyai-stt-3-7");
+        assert_eq!(
+            resolve_model_alias("universal-3-5-pro-medical"),
+            "assemblyai-stt-3-7-medical"
+        );
+        // Current ids pass through.
+        assert_eq!(resolve_model_alias("assemblyai-stt-3-7"), "assemblyai-stt-3-7");
+        assert_eq!(resolve_model_alias("universal-2"), "universal-2");
+    }
+
+    #[test]
+    fn removed_universal_3_5_pro_ids_run_stt_3_7_at_request_time() {
+        // Prefix trap: the plain and medical ids are distinct keys, so the
+        // medical one keeps Medical Mode and the plain one does not.
+        assert_eq!(
+            request_params("universal-3-5-pro"),
+            ("assemblyai-stt-3-7".into(), false)
+        );
+        assert_eq!(
+            request_params("universal-3-5-pro-medical"),
+            ("assemblyai-stt-3-7".into(), true)
+        );
+        assert_eq!(max_keyterms_for("assemblyai-stt-3-7"), MAX_KEYTERMS_PRO);
     }
 
     #[test]
@@ -206,11 +233,11 @@ mod tests {
         // alias then medical strip
         assert_eq!(
             request_params("slam-1"),
-            ("universal-3-5-pro".into(), false)
+            ("assemblyai-stt-3-7".into(), false)
         );
         assert_eq!(
             request_params("universal-3-pro-medical"),
-            ("universal-3-5-pro".into(), true)
+            ("assemblyai-stt-3-7".into(), true)
         );
     }
 }

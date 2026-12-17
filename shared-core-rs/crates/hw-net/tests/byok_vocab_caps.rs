@@ -126,8 +126,11 @@ fn deepgram_keeps_the_first_100_terms_in_order_for_both_params() {
     let expected: Vec<String> = (0..100).map(|i| format!("w{i}")).collect();
     assert_eq!(deepgram_values(&keyterm, "keyterm"), expected);
 
+    // `nova-2-general` now aliases to Nova 3 (15 Dec 2026 lineup review), so
+    // the older-model `keywords` path is exercised with a Nova 2 id that is in
+    // no alias table.
     let keywords = TranscribeParams {
-        model: "nova-2-general".into(),
+        model: "nova-2-drivethru".into(),
         ..keyterm
     };
     let expected: Vec<String> = (0..100).map(|i| format!("w{i}:1.5")).collect();
