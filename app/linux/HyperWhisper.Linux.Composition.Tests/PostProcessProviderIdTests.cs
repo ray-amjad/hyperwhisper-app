@@ -39,7 +39,7 @@ static class PostProcessProviderIdTests
 
             // (a) an applied OpenAI run answers `provider: "openai"`, not "OpenAI · gpt-…".
             var openAi = await adapter.ProcessAsync(
-                new PostProcessRequest("raw words", null, null, "Fix it", "openai", "gpt-5.6-luna"),
+                new PostProcessRequest("raw words", null, null, "Fix it", "openai", "gpt-6-luna"),
                 CancellationToken.None);
             Assert(handler.Calls == 1, "the OpenAI run never reached the stub handler");
             Assert(handler.Hosts.SetEquals(["api.openai.com"]), $"the OpenAI run went to {string.Join(",", handler.Hosts)}");
@@ -76,7 +76,7 @@ static class PostProcessProviderIdTests
             // The transcript row stores the ID too (what /recordings `postProcessingProvider` reads).
             var transcript = new Transcript { Status = TranscriptStatus.Processing, Text = "processing" };
             var history = new FakeHistory(transcript);
-            var mode = new Mode { Name = "Cloud", PostProcessingMode = 1, PostProcessingProvider = "openai", LanguageModel = "gpt-5.6-luna" };
+            var mode = new Mode { Name = "Cloud", PostProcessingMode = 1, PostProcessingProvider = "openai", LanguageModel = "gpt-6-luna" };
             await LinuxLiveTranscriptionFinalizer.FinalizeAndPersistAsync(
                 "raw words", transcript, mode, null, router, new FakeTextInjection(), history,
                 new TranscriptionWorkflowRequest(SelectedMode: mode));
@@ -107,7 +107,7 @@ static class PostProcessProviderIdTests
             ("hyperwhispercloud", "HyperWhisper Cloud"),
             ("hyperwhisper", "HyperWhisper Cloud"),
             (custom, "Custom endpoint"),
-            ("OpenAI · gpt-5.6-luna", "OpenAI · gpt-5.6-luna"),
+            ("OpenAI · gpt-6-luna", "OpenAI · gpt-6-luna"),
             ("Local LLM · tiny.gguf · CPU", "Local LLM · tiny.gguf · CPU"),
             ("some-future-provider", "some-future-provider"),
             (null, ""),

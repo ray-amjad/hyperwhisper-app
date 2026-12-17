@@ -18,7 +18,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("custom endpoint validation", TestCustomValidation),
     ("custom Groq request policy", TestCustomGroq),
     ("HyperWhisper Cloud catalog route", TestHyperWhisperCloud),
-    ("a retired Cloud Gemini model runs the Gemini default (#3009)", TestHyperWhisperCloudRetiredGeminiModel),
+    ("a retired Cloud model runs its engine's default (#3009, 2026-12)", TestHyperWhisperCloudRetiredGeminiModel),
     ("HyperWhisper Cloud with no account key fails closed", TestHyperWhisperCloudDevice),
     ("HyperWhisper Cloud base URL is switchable", TestHyperWhisperCloudBaseUrl),
     ("HyperWhisper Cloud sends the transcript once", TestHyperWhisperCloudTranscriptOnce),
@@ -33,7 +33,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("applied routes report the model that ran", TestResolvedModelIsReported),
     ("applied routes report the provider id apart from the label", TestProviderIdIsReported),
     ("redirect does not replay credentials", TestRedirectFailure),
-    ("saved dotted Mistral Medium 3.5 sends Mistral's API id", TestMistralMediumSendsApiId),
+    ("saved Mistral Medium 3.5 ids run mistral-small-latest", TestMistralMediumSendsApiId),
 };
 
 var failed = 0;
@@ -61,27 +61,36 @@ static Task TestModelRegistry()
         // 8 → 9: gpt-6-luna added 2026-10.
         // 9 → 6: gpt-4.1, gpt-5.1 and gpt-5.4-nano removed 2026-10-16; Migrate redirects them.
         // 6 → 5: gpt-4.1-mini removed (#1907); Migrate sends it to gpt-6-luna.
-        [CloudPostProcessingProvider.OpenAi] = 5,
-        [CloudPostProcessingProvider.Anthropic] = 4,
+        // 5 → 2: 2026-12 lineup review: gpt-5.6-luna → gpt-6-luna; gpt-5.2, gpt-5.4 and
+        // gpt-5.4-mini → gpt-6.1-terra (added).
+        [CloudPostProcessingProvider.OpenAi] = 2,
+        // 4 → 2: claude-sonnet-5 and claude-sonnet-4-6 → claude-sonnet-5-5 (2026-12).
+        [CloudPostProcessingProvider.Anthropic] = 2,
         // 3 → 4: Groq qwen/qwen3.8-27b added 2026-09-11. Cerebras stays 2 — the
         // dead gemma-4-31b was REPLACED by qwen-3.8-27b, not joined by it.
         // 4 → 3: qwen/qwen3.6-27b removed 2026-10; Migrate sends it to qwen/qwen3.8-27b.
-        [CloudPostProcessingProvider.Groq] = 3,
-        [CloudPostProcessingProvider.Grok] = 3,
+        // 3 → 2: qwen/qwen3.8-27b → openai/gpt-oss-120b (2026-12).
+        [CloudPostProcessingProvider.Groq] = 2,
+        // 3 → 2: grok-4.5 and grok-4.6 → grok-4.7 (added 2026-12).
+        [CloudPostProcessingProvider.Grok] = 2,
         // 11 → 10: gemini-3-flash-preview removed 2026-10; Migrate sends it to gemini-3.8-flash.
         // 10 → 7: gemini-3.5-flash, gemini-3.7-flash and gemini-3.1-flash-lite removed 2026-10-16.
         // 7 → 5: gemini-2.5-flash and gemini-2.5-pro removed 2026-11-03; Google deprecated both 11-02.
-        [CloudPostProcessingProvider.Gemini] = 5,
-        [CloudPostProcessingProvider.Cerebras] = 2,
-        [CloudPostProcessingProvider.Mistral] = 2,
+        // 5 → 2: gemini-3.6-flash, gemini-3.1-pro-preview → gemini-3.8-flash and
+        // gemini-2.5-flash-lite → gemini-3.5-flash-lite (2026-12).
+        [CloudPostProcessingProvider.Gemini] = 2,
+        // 2 → 1: qwen-3.8-27b → gpt-oss-120b (2026-12).
+        [CloudPostProcessingProvider.Cerebras] = 1,
+        // 2 → 1: mistral-medium-3-5 → mistral-small-latest (2026-12).
+        [CloudPostProcessingProvider.Mistral] = 1,
     };
     foreach (var item in expected)
         Assert(PostProcessingModelCatalog.ForProvider(item.Key).Count == item.Value, $"{item.Key} model parity mismatch");
-    // #1018: the retired OpenAI ids resolve to gpt-5.6-luna, not to the provider's first row.
-    foreach (var retired in new[] { "gpt-4.1-nano", "gpt-5-nano", "gpt-5-mini", "gpt-5" })
+    // #1018: the retired OpenAI ids resolve to gpt-6-luna (gpt-5.6-luna until 2026-12).
+    foreach (var retired in new[] { "gpt-4.1-nano", "gpt-5-nano", "gpt-5-mini", "gpt-5", "gpt-5.6-luna" })
     {
-        Assert(PostProcessingModelCatalog.ResolveModel(CloudPostProcessingProvider.OpenAi, retired) == "gpt-5.6-luna",
-            $"{retired} did not resolve to gpt-5.6-luna");
+        Assert(PostProcessingModelCatalog.ResolveModel(CloudPostProcessingProvider.OpenAi, retired) == "gpt-6-luna",
+            $"{retired} did not resolve to gpt-6-luna");
         Assert(PostProcessingModelCatalog.ForProvider(CloudPostProcessingProvider.OpenAi).All(model => model.Id != retired),
             $"{retired} is still listed");
     }
@@ -90,8 +99,10 @@ static Task TestModelRegistry()
     foreach (var retired in new[] { "gemma-3-12b-it", "gemma-3-27b-it" })
         Assert(PostProcessingModelCatalog.ResolveModel(CloudPostProcessingProvider.Gemini, retired) == "gemini-3.8-flash",
             $"{retired} did not resolve to gemini-3.8-flash");
-    Assert(PostProcessingModelCatalog.ResolveModel(CloudPostProcessingProvider.Gemini, "gemini-2.5-flash-lite") == "gemini-2.5-flash-lite",
-        "gemini-2.5-flash-lite is not deprecated and must stay a selectable row");
+    // 2026-12 lineup review: the BYOK text row gemini-2.5-flash-lite is retired (its speech
+    // row stays); a saved text mode runs gemini-3.5-flash-lite.
+    Assert(PostProcessingModelCatalog.ResolveModel(CloudPostProcessingProvider.Gemini, "gemini-2.5-flash-lite") == "gemini-3.5-flash-lite",
+        "gemini-2.5-flash-lite did not resolve to gemini-3.5-flash-lite");
     // 2026-10: Claude 4.5 rows retired; each alias goes straight to its 5.5 successor.
     foreach (var (retired, successor) in new[]
     {
@@ -100,6 +111,9 @@ static Task TestModelRegistry()
         ("claude-sonnet-4-5", "claude-sonnet-5-5"), ("claude-sonnet-4-5-latest", "claude-sonnet-5-5"),
         ("claude-sonnet-4-0", "claude-sonnet-5-5"),
         ("claude-haiku-4-5-20251001", "claude-haiku-5-5"), ("claude-sonnet-4-5-20250929", "claude-sonnet-5-5"),
+        // 2026-12 lineup review.
+        ("claude-sonnet-5", "claude-sonnet-5-5"), ("claude-sonnet-4-6", "claude-sonnet-5-5"),
+        ("claude-sonnet-4-6-latest", "claude-sonnet-5-5"),
     })
     {
         Assert(PostProcessingModelCatalog.ResolveModel(CloudPostProcessingProvider.Anthropic, retired) == successor,
@@ -107,18 +121,48 @@ static Task TestModelRegistry()
         Assert(PostProcessingModelCatalog.ForProvider(CloudPostProcessingProvider.Anthropic).All(model => model.Id != retired),
             $"{retired} is still listed");
     }
-    Assert(PostProcessingModelCatalog.ResolveModel(CloudPostProcessingProvider.Groq, "qwen/qwen3.6-27b") == "qwen/qwen3.8-27b",
-        "qwen/qwen3.6-27b did not resolve to qwen/qwen3.8-27b");
+    Assert(PostProcessingModelCatalog.ResolveModel(CloudPostProcessingProvider.Groq, "qwen/qwen3.6-27b") == "openai/gpt-oss-120b",
+        "qwen/qwen3.6-27b did not resolve to openai/gpt-oss-120b");
     Assert(PostProcessingModelCatalog.ResolveModel(CloudPostProcessingProvider.Gemini, "gemini-3-flash-preview") == "gemini-3.8-flash",
         "gemini-3-flash-preview did not resolve to gemini-3.8-flash");
     Assert(PostProcessingModelCatalog.ResolveModel(CloudPostProcessingProvider.OpenAi, "gpt-6-luna") == "gpt-6-luna",
         "gpt-6-luna is not a selectable row");
+    // 2026-12 lineup review: the two new rows are selectable and the defaults stay put.
+    Assert(PostProcessingModelCatalog.ResolveModel(CloudPostProcessingProvider.OpenAi, "gpt-6.1-terra") == "gpt-6.1-terra",
+        "gpt-6.1-terra is not a selectable row");
+    Assert(PostProcessingModelCatalog.ResolveModel(CloudPostProcessingProvider.Grok, "grok-4.7") == "grok-4.7",
+        "grok-4.7 is not a selectable row");
+    Assert(PostProcessingModelCatalog.ResolveModel(CloudPostProcessingProvider.OpenAi, null) == "gpt-6-luna",
+        "the OpenAI default is not gpt-6-luna");
+    Assert(PostProcessingModelCatalog.ResolveModel(CloudPostProcessingProvider.Grok, null) == "grok-4.3",
+        "the Grok default is not grok-4.3");
+    foreach (var (provider, retired, successor) in new[]
+    {
+        (CloudPostProcessingProvider.OpenAi, "gpt-5.2", "gpt-6.1-terra"),
+        (CloudPostProcessingProvider.OpenAi, "gpt-5.4", "gpt-6.1-terra"),
+        (CloudPostProcessingProvider.OpenAi, "gpt-5.4-mini", "gpt-6.1-terra"),
+        (CloudPostProcessingProvider.Grok, "grok-4.5", "grok-4.7"),
+        (CloudPostProcessingProvider.Grok, "grok-4.6", "grok-4.7"),
+        (CloudPostProcessingProvider.Gemini, "gemini-3.6-flash", "gemini-3.8-flash"),
+        (CloudPostProcessingProvider.Gemini, "gemini-3.1-pro-preview", "gemini-3.8-flash"),
+        (CloudPostProcessingProvider.Groq, "qwen/qwen3.8-27b", "openai/gpt-oss-120b"),
+        (CloudPostProcessingProvider.Cerebras, "qwen-3.8-27b", "gpt-oss-120b"),
+        (CloudPostProcessingProvider.Mistral, "mistral-medium-3-5", "mistral-small-latest"),
+        (CloudPostProcessingProvider.Mistral, "mistral-medium-3.5", "mistral-small-latest"),
+        (CloudPostProcessingProvider.Mistral, "open-mistral-nemo", "mistral-small-latest"),
+    })
+    {
+        Assert(PostProcessingModelCatalog.ResolveModel(provider, retired) == successor,
+            $"{retired} did not resolve to {successor}");
+        Assert(PostProcessingModelCatalog.ForProvider(provider).All(model => model.Id != retired),
+            $"{retired} is still listed");
+    }
     // 2026-10-16 model sync: OpenAI removes gpt-5.1 / gpt-5.4-nano 2027-04-01 and gpt-4.1
     // 2027-01-14; Google shuts gemini-3.1-flash-lite down 2027-05-07 and deprecated
     // 3.5 / 3.7 Flash 2026-10-08. Each goes to a listed successor.
     foreach (var (provider, retired, successor) in new[]
     {
-        (CloudPostProcessingProvider.OpenAi, "gpt-5.1", "gpt-5.6-luna"),
+        (CloudPostProcessingProvider.OpenAi, "gpt-5.1", "gpt-6-luna"),
         (CloudPostProcessingProvider.OpenAi, "gpt-5.4-nano", "gpt-6-luna"),
         (CloudPostProcessingProvider.OpenAi, "gpt-4.1", "gpt-6-luna"),
         // #1907: OpenAI removes gpt-4.1-mini 2027-01-14 too, and names gpt-6-luna.
@@ -126,7 +170,7 @@ static Task TestModelRegistry()
         (CloudPostProcessingProvider.Gemini, "gemini-3.1-flash-lite", "gemini-3.5-flash-lite"),
         (CloudPostProcessingProvider.Gemini, "gemini-3.1-flash-lite-preview", "gemini-3.5-flash-lite"),
         (CloudPostProcessingProvider.Gemini, "gemini-2.0-flash-lite", "gemini-3.5-flash-lite"),
-        (CloudPostProcessingProvider.Gemini, "gemini-3.5-flash", "gemini-3.6-flash"),
+        (CloudPostProcessingProvider.Gemini, "gemini-3.5-flash", "gemini-3.8-flash"),
         (CloudPostProcessingProvider.Gemini, "gemini-3.7-flash", "gemini-3.8-flash"),
         // 2026-11-03 model sync: Google deprecated 2.5 Pro / 2.5 Flash 2026-11-02, routed 12-01.
         (CloudPostProcessingProvider.Gemini, "gemini-2.5-pro", "gemini-3.8-flash"),
@@ -150,7 +194,7 @@ static Task TestModelRegistry()
 //   app/windows/HyperWhisper.SmokeTests/Program.cs
 // Each row is checked twice. Migrate itself must name `to`, because ResolveModel
 // falls back to the provider's first row, so a missing arm whose target IS the
-// first row (gpt-5.6-luna, claude-haiku-5-5, ...) would still pass through
+// first row (gpt-6-luna, claude-haiku-5-5, ...) would still pass through
 // ResolveModel alone. ResolveModel must then land on that same live row.
 static Task TestRedirectVectors()
 {
@@ -214,7 +258,8 @@ static Task TestModelListVectors()
         row => row.GetProperty("displayName").GetString()!);
     var order = document.RootElement.GetProperty("order").GetProperty("linux").EnumerateArray()
         .Select(item => item.GetString()!).ToList();
-    Assert(order.Count >= 20, "pp-model-list.json order.linux looks truncated");
+    // 12 rows since the 2026-12 lineup review.
+    Assert(order.Count >= 12, "pp-model-list.json order.linux looks truncated");
     var byProvider = order.GroupBy(key => key[..key.IndexOf(':')]);
     var providers = 0;
     foreach (var group in byProvider)
@@ -272,7 +317,7 @@ static async Task TestOpenAi()
         return Json(HttpStatusCode.OK, OpenAiResponse("<<CLEANED>>Hello Ray<<END>>"));
     });
     using var service = Service(handler, ApiKey(CloudPostProcessingProvider.OpenAi, "sk-test-secret"));
-    var result = await service.ProcessAsync(Request(CloudPostProcessingProvider.OpenAi, "gpt-5.4-mini"));
+    var result = await service.ProcessAsync(Request(CloudPostProcessingProvider.OpenAi, "gpt-6.1-terra"));
     var snapshot = seen ?? throw new InvalidOperationException("OpenAI request was not captured");
     Assert(result.WasApplied && result.Text == "Hello Ray", "OpenAI response was not accepted");
     Assert(snapshot.Uri == "https://api.openai.com/v1/chat/completions", "OpenAI endpoint mismatch");
@@ -394,25 +439,35 @@ static async Task TestHyperWhisperCloud()
 
 // #3009: gemini-2.5-flash left cloud-pp-catalog.json. A mode that stored it keeps the
 // Gemini engine and runs that engine's default (gemini-3.8-flash), not another vendor.
+// 2026-12 lineup review: gemini-2.5-flash-lite and gpt-5.6-luna left it the same way.
 static async Task TestHyperWhisperCloudRetiredGeminiModel()
 {
-    RequestSnapshot? seen = null;
-    var handler = new StubHandler(async request =>
+    foreach (var (stored, provider, model) in new[]
     {
-        seen = await RequestSnapshot.FromAsync(request);
-        return Json(HttpStatusCode.OK, "{\"corrected\":\"cloud result\"}");
-    });
-    var credentials = new MemoryCredentialSource();
-    credentials.SetLicense("license-secret", "device-safe");
-    using var service = Service(handler, credentials);
-    var result = await service.ProcessAsync(Request(CloudPostProcessingProvider.HyperWhisperCloud) with
+        ("gemini:gemini-2.5-flash", "gemini", "gemini-3.8-flash"),
+        ("gemini:gemini-2.5-flash-lite", "gemini", "gemini-3.8-flash"),
+        ("openai:gpt-5.6-luna", "openai", "gpt-6-luna"),
+    })
     {
-        HyperWhisperCloudModel = "gemini:gemini-2.5-flash",
-    });
-    var snapshot = seen ?? throw new InvalidOperationException("cloud request was not captured");
-    Assert(result.WasApplied, "cloud response failed");
-    Assert(snapshot.Headers["X-LLM-Provider"] == "gemini", $"provider header was '{snapshot.Headers["X-LLM-Provider"]}'");
-    Assert(snapshot.Headers["X-LLM-Model"] == "gemini-3.8-flash", $"model header was '{snapshot.Headers["X-LLM-Model"]}'");
+        RequestSnapshot? seen = null;
+        var handler = new StubHandler(async request =>
+        {
+            seen = await RequestSnapshot.FromAsync(request);
+            return Json(HttpStatusCode.OK, "{\"corrected\":\"cloud result\"}");
+        });
+        var credentials = new MemoryCredentialSource();
+        credentials.SetLicense("license-secret", "device-safe");
+        using var service = Service(handler, credentials);
+        var result = await service.ProcessAsync(Request(CloudPostProcessingProvider.HyperWhisperCloud) with
+        {
+            HyperWhisperCloudModel = stored,
+        });
+        var snapshot = seen ?? throw new InvalidOperationException($"{stored}: cloud request was not captured");
+        Assert(result.WasApplied, $"{stored}: cloud response failed");
+        Assert(snapshot.Headers["X-LLM-Provider"] == provider, $"{stored}: provider header was '{snapshot.Headers["X-LLM-Provider"]}'");
+        Assert(snapshot.Headers["X-LLM-Model"] == model, $"{stored}: model header was '{snapshot.Headers["X-LLM-Model"]}'");
+        Assert(result.Model == model, $"{stored}: result reported {result.Model}");
+    }
 }
 
 static async Task TestHyperWhisperCloudDevice()
@@ -590,10 +645,10 @@ static async Task TestProviderIdIsReported()
     using var openAi = Service(
         new StubHandler(_ => Task.FromResult(Json(HttpStatusCode.OK, OpenAiResponse("<<CLEANED>>ok<<END>>")))),
         ApiKey(CloudPostProcessingProvider.OpenAi, "sk-test"));
-    var openAiResult = await openAi.ProcessAsync(Request(CloudPostProcessingProvider.OpenAi, "gpt-5.4-mini"));
+    var openAiResult = await openAi.ProcessAsync(Request(CloudPostProcessingProvider.OpenAi, "gpt-6.1-terra"));
     Assert(openAiResult.WasApplied && openAiResult.ProviderId == "openai",
         $"OpenAI run reported provider id '{openAiResult.ProviderId}', not 'openai'");
-    Assert(openAiResult.ProviderLabel == "OpenAI · gpt-5.4-mini" && openAiResult.Provider == openAiResult.ProviderLabel,
+    Assert(openAiResult.ProviderLabel == "OpenAI · gpt-6.1-terra" && openAiResult.Provider == openAiResult.ProviderLabel,
         $"OpenAI run lost its display label: '{openAiResult.ProviderLabel}'");
 
     var byok = new Dictionary<CloudPostProcessingProvider, string>
@@ -667,8 +722,8 @@ static async Task TestResolvedModelIsReported()
     using var byok = Service(
         new StubHandler(_ => Task.FromResult(Json(HttpStatusCode.OK, OpenAiResponse("<<CLEANED>>ok<<END>>")))),
         ApiKey(CloudPostProcessingProvider.OpenAi, "sk-test"));
-    var byokResult = await byok.ProcessAsync(Request(CloudPostProcessingProvider.OpenAi, "gpt-5.4-mini"));
-    Assert(byokResult.Model == "gpt-5.4-mini", "BYOK route did not report its model");
+    var byokResult = await byok.ProcessAsync(Request(CloudPostProcessingProvider.OpenAi, "gpt-6.1-terra"));
+    Assert(byokResult.Model == "gpt-6.1-terra", "BYOK route did not report its model");
 
     var id = Guid.NewGuid();
     var customCredentials = new MemoryCredentialSource();
@@ -720,7 +775,7 @@ static async Task TestResolvedModelIsReported()
     using var failing = Service(
         new StubHandler(_ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.InternalServerError))),
         ApiKey(CloudPostProcessingProvider.OpenAi, "sk-test"));
-    var failed = await failing.ProcessAsync(Request(CloudPostProcessingProvider.OpenAi, "gpt-5.4-mini"));
+    var failed = await failing.ProcessAsync(Request(CloudPostProcessingProvider.OpenAi, "gpt-6.1-terra"));
     Assert(!failed.WasApplied && failed.Model is null, "a failed run reported a model that never produced text");
 }
 
@@ -762,22 +817,27 @@ static void Assert(bool condition, string message)
     if (!condition) throw new InvalidOperationException(message);
 }
 
-// #2200: a mode saved on the old dotted id sends Mistral's own API id on the wire.
+// #2200: a mode saved on the old dotted id sent Mistral's own API id on the wire. The
+// 2026-12 lineup review retired Mistral Medium 3.5, so both spellings now run
+// mistral-small-latest.
 static async Task TestMistralMediumSendsApiId()
 {
-    RequestSnapshot? sent = null;
-    using var service = Service(
-        new StubHandler(async request =>
-        {
-            sent = await RequestSnapshot.FromAsync(request);
-            return Json(HttpStatusCode.OK, OpenAiResponse("<<CLEANED>>ok<<END>>"));
-        }),
-        ApiKey(CloudPostProcessingProvider.Mistral, "mistral-test"));
-    var result = await service.ProcessAsync(Request(CloudPostProcessingProvider.Mistral, "mistral-medium-3.5"));
-    Assert(sent is not null, "no Mistral request was sent");
-    Assert(sent!.Uri.StartsWith("https://api.mistral.ai/", StringComparison.Ordinal), $"Mistral request went to {sent.Uri}");
-    Assert(sent.Body.Contains("\"model\":\"mistral-medium-3-5\"", StringComparison.Ordinal), $"Mistral body did not carry mistral-medium-3-5: {sent.Body}");
-    Assert(result.Model == "mistral-medium-3-5", $"Mistral route reported {result.Model}");
+    foreach (var saved in new[] { "mistral-medium-3.5", "mistral-medium-3-5" })
+    {
+        RequestSnapshot? sent = null;
+        using var service = Service(
+            new StubHandler(async request =>
+            {
+                sent = await RequestSnapshot.FromAsync(request);
+                return Json(HttpStatusCode.OK, OpenAiResponse("<<CLEANED>>ok<<END>>"));
+            }),
+            ApiKey(CloudPostProcessingProvider.Mistral, "mistral-test"));
+        var result = await service.ProcessAsync(Request(CloudPostProcessingProvider.Mistral, saved));
+        Assert(sent is not null, $"{saved}: no Mistral request was sent");
+        Assert(sent!.Uri.StartsWith("https://api.mistral.ai/", StringComparison.Ordinal), $"Mistral request went to {sent.Uri}");
+        Assert(sent.Body.Contains("\"model\":\"mistral-small-latest\"", StringComparison.Ordinal), $"{saved}: Mistral body did not carry mistral-small-latest: {sent.Body}");
+        Assert(result.Model == "mistral-small-latest", $"{saved}: Mistral route reported {result.Model}");
+    }
 }
 
 sealed class StubHandler : HttpMessageHandler
