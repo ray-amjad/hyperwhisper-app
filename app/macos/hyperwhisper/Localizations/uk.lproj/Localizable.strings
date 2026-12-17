@@ -870,6 +870,7 @@
 "recording.loading.postprocessing" = "Обробка за допомогою ШІ…";
 "recording.loading.starting" = "Запуск потоку…";
 "recording.loading.transcribing" = "Транскрипція…";
+"recording.loading.model" = "Завантаження моделі…";
 
 // Streaming connection states
 "streaming.status.connecting" = "Підключення...";
@@ -878,6 +879,9 @@
 "modes.badge.recommended" = "Рекомендовано";
 "modes.source.label" = "Джерело";
 "modes.source.onDevice" = "На пристрої";
+"model.label.route.hyperwhisperCloud" = "через HyperWhisper Cloud";
+"model.label.route.ownKey" = "ваш ключ %@";
+"model.label.route.thisMac" = "на цьому Mac";
 "modes.source.hyperwhisperCloud" = "HyperWhisper Cloud";
 "modes.source.yourProvider" = "Ключ API";
 "modes.field.engine" = "Рушій";

@@ -870,6 +870,7 @@ Kaldırmadan önce farklı bir model seçmek için o modları düzenleyin.";
 "recording.loading.postprocessing" = "Yapay zekâ ile işleniyor…";
 "recording.loading.starting" = "Akış başlatılıyor…";
 "recording.loading.transcribing" = "Transkribe ediliyor…";
+"recording.loading.model" = "Model yükleniyor…";
 
 // Streaming connection states
 "streaming.status.connecting" = "Bağlanıyor...";
@@ -878,6 +879,9 @@ Kaldırmadan önce farklı bir model seçmek için o modları düzenleyin.";
 "modes.badge.recommended" = "Önerilen";
 "modes.source.label" = "Kaynak";
 "modes.source.onDevice" = "Cihazda";
+"model.label.route.hyperwhisperCloud" = "HyperWhisper Cloud üzerinden";
+"model.label.route.ownKey" = "kendi %@ anahtarınız";
+"model.label.route.thisMac" = "bu Mac'te";
 "modes.source.hyperwhisperCloud" = "HyperWhisper Cloud";
 "modes.source.yourProvider" = "API Anahtarı";
 "modes.field.engine" = "Motor";

@@ -870,6 +870,7 @@ Muuda neid režiime, et valida enne eemaldamist mõni muu mudel.";
 "recording.loading.postprocessing" = "Töötlemine AI-ga…";
 "recording.loading.starting" = "Voo alustamine…";
 "recording.loading.transcribing" = "Transkribeerimine…";
+"recording.loading.model" = "Mudeli laadimine…";
 
 // Streaming connection states
 "streaming.status.connecting" = "Ühendamine...";
@@ -878,6 +879,9 @@ Muuda neid režiime, et valida enne eemaldamist mõni muu mudel.";
 "modes.badge.recommended" = "Soovitatav";
 "modes.source.label" = "Allikas";
 "modes.source.onDevice" = "Seadmes";
+"model.label.route.hyperwhisperCloud" = "HyperWhisper Cloudi kaudu";
+"model.label.route.ownKey" = "sinu %@ võti";
+"model.label.route.thisMac" = "selles Macis";
 "modes.source.hyperwhisperCloud" = "HyperWhisper Cloud";
 "modes.source.yourProvider" = "API-võti";
 "modes.field.engine" = "Mootor";

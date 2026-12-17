@@ -37,6 +37,32 @@ public partial class TranscriptViewModel : ObservableObject
     [ObservableProperty]
     private string _text = "";
 
+    /// <summary>
+    /// Option A's label for this row (logo + model + route badge), from the model saved WITH the
+    /// recording. Null for a row saved before December 2026: it keeps its
+    /// <see cref="TranscriptionProvider"/> badge and nothing is guessed for it.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasTranscriptionLabel))]
+    private HyperWhisper.PortableApplication.TranscriptionLabel? _transcriptionLabel;
+
+    /// <summary>True when the row saved its model; the legacy provider badge hides then.</summary>
+    public bool HasTranscriptionLabel => TranscriptionLabel is not null;
+
+    /// <summary>The legacy provider text, only when there is no saved model label.</summary>
+    public string? LegacyTranscriptionProvider => HasTranscriptionLabel ? null : TranscriptionProvider;
+
+    partial void OnTranscriptionProviderChanged(string? value) => OnPropertyChanged(nameof(LegacyTranscriptionProvider));
+
+    partial void OnTranscriptionLabelChanged(HyperWhisper.PortableApplication.TranscriptionLabel? value) =>
+        OnPropertyChanged(nameof(LegacyTranscriptionProvider));
+
+    private static HyperWhisper.PortableApplication.TranscriptionLabel? SafeHistoryLabel(Transcript transcript)
+    {
+        try { return HyperWhisper.PortableApplication.TranscriptionLabels.ForHistory(transcript); }
+        catch (Exception) { return null; }
+    }
+
     [ObservableProperty]
     private string? _transcribedText;
 
@@ -131,6 +157,7 @@ public partial class TranscriptViewModel : ObservableObject
         Status = _source.Status;
         FailedReason = _source.FailedReason;
         TranscriptionProvider = _source.TranscriptionProvider;
+        TranscriptionLabel = SafeHistoryLabel(_source);
         PostProcessingProvider = _source.PostProcessingProvider;
         RetryCount = _source.RetryCount;
         LastRetryDate = _source.LastRetryDate;
@@ -167,6 +194,10 @@ public partial class TranscriptViewModel : ObservableObject
             _source.Status = updated.Status;
             _source.FailedReason = updated.FailedReason;
             _source.TranscriptionProvider = updated.TranscriptionProvider;
+            _source.TranscriptionRoute = updated.TranscriptionRoute;
+            _source.TranscriptionVendor = updated.TranscriptionVendor;
+            _source.TranscriptionModelId = updated.TranscriptionModelId;
+            _source.TranscriptionModelName = updated.TranscriptionModelName;
             _source.PostProcessingProvider = updated.PostProcessingProvider;
             _source.RetryCount = updated.RetryCount;
             _source.LastRetryDate = updated.LastRetryDate;

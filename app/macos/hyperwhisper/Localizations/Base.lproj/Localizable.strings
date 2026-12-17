@@ -877,6 +877,9 @@
 "modes.provider.cloud" = "Cloud";
 "modes.source.label" = "Source";
 "modes.source.onDevice" = "On-device";
+"model.label.route.hyperwhisperCloud" = "via HyperWhisper Cloud";
+"model.label.route.ownKey" = "your %@ key";
+"model.label.route.thisMac" = "on this Mac";
 "modes.source.hyperwhisperCloud" = "HyperWhisper Cloud";
 "modes.source.yourProvider" = "API key";
 "modes.badge.recommended" = "Recommended";
@@ -926,6 +929,7 @@
 "recording.loading.postprocessing" = "Enhancing…";
 "recording.loading.starting" = "Starting stream…";
 "recording.loading.transcribing" = "Transcribing…";
+"recording.loading.model" = "Loading model…";
 
 // Streaming connection states
 "streaming.status.warming" = "Warming up...";

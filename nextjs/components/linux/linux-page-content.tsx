@@ -11,7 +11,7 @@ import {
   Plus,
   Terminal,
 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { BTN_GLASS, BTN_LG, BTN_WHITE, WRAP } from "@/components/landing/dusk";
 import {
@@ -117,10 +117,18 @@ function FeatureCard({
   );
 }
 
-const FAQ_KEYS = ["Wispr", "Distro", "Offline", "Wayland"] as const;
+export const LINUX_FAQ_KEYS = [
+  "Wispr",
+  "Distro",
+  "Offline",
+  "Byok",
+  "Install",
+  "Wayland",
+] as const;
 
 export default function LinuxPageContent() {
   const t = useTranslations("linuxPage");
+  const locale = useLocale();
 
   return (
     <DuskPage>
@@ -262,13 +270,21 @@ export default function LinuxPageContent() {
             <p className={`mt-4 text-base md:text-lg ${BODY}`}>
               {t("compareBody")}
             </p>
+            <div className="mt-6 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
+              <a className={LINK_LAV} href="/en/blog/hyperwhisper-vs-wispr-flow">
+                {t("compareLink")}
+              </a>
+              <a className={LINK_LAV} href={`/${locale}/download`}>
+                {t("compareDownload")}
+              </a>
+            </div>
           </div>
 
           {/* FAQ: native <details>, styled like the homepage FAQ list. */}
           <div className="mx-auto mt-20 max-w-[820px]">
             <h2 className={`text-center ${H2_PAGE}`}>{t("faqHeading")}</h2>
             <div className="mt-8 border-t border-[var(--dusk-line)]">
-              {FAQ_KEYS.map((key) => (
+              {LINUX_FAQ_KEYS.map((key) => (
                 <details
                   key={key}
                   className="group border-b border-[var(--dusk-line)]"

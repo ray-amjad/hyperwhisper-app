@@ -1,3 +1,5 @@
+using HyperWhisper.SharedCore;
+
 namespace HyperWhisper.Linux;
 
 internal enum ShortcutRecorderVerdict { Accept, Ignore, SingleModifier, TypingKey }
@@ -30,43 +32,26 @@ internal enum ShortcutRecorderVerdict { Accept, Ignore, SingleModifier, TypingKe
 /// ACTION, not the keystroke -- Windows routes a bare key through a NON-CONSUMING low-level keyboard
 /// hook (KeyboardShortcutService.cs), so the press still reaches the focused application, but the
 /// action still fires on every press of that key while the user types (#1631 saved a bare Tab as
-/// the global Toggle shortcut). Keep the two key sets in step.
+/// the global Toggle shortcut). Both heads now ask the shared core, so the key sets cannot drift.
 /// </summary>
 internal static class LinuxShortcutRecorderRules
 {
-    internal static ShortcutRecorderVerdict Evaluate(int modifierCount, string key)
-    {
-        if (key.Length == 0)
-        {
-            // Nothing held at all is not a capture yet.
-            if (modifierCount == 0) return ShortcutRecorderVerdict.Ignore;
-            // A SINGLE bare modifier would steal ordinary typing, but a deliberate multi-modifier
-            // chord such as Ctrl+Alt or Ctrl+Win is a real shortcut -- and Ctrl+Alt is the product
-            // default toggle chord, so it has to stay recordable. Unchanged from main.
-            return modifierCount == 1
-                ? ShortcutRecorderVerdict.SingleModifier
-                : ShortcutRecorderVerdict.Accept;
-        }
-
-        if (modifierCount > 0) return ShortcutRecorderVerdict.Accept;
-
-        // #628: a bare letter was accepted, saved and armed, so every press of that letter fired
-        // the action -- and on Xorg never reached the application the user was typing into.
-        return IsDedicatedKey(key) ? ShortcutRecorderVerdict.Accept : ShortcutRecorderVerdict.TypingKey;
-    }
-
     /// <summary>
-    /// A key that ordinary typing never produces, so holding no modifier is safe. The names are the
-    /// ones <c>MainWindow.MapShortcutKey</c> emits; everything else it can emit -- a letter, a
-    /// digit, Space, Tab, Enter, Backspace, Delete, Insert, Home, End, PageUp, PageDown, an arrow
-    /// and every OEM punctuation key -- appears in a normal keystroke stream.
+    /// The core's verdict (<c>hw_input::shortcut_rules</c>, pinned by
+    /// <c>shared-conformance/shortcut-rules-vectors.json</c>). <paramref name="key"/> is the name
+    /// <c>MainWindow.MapShortcutKey</c> emits, empty when only modifiers are held. Nothing held is
+    /// not a capture yet; one bare modifier steals ordinary typing, while a multi-modifier chord such
+    /// as Ctrl+Alt (the product default toggle) is a real shortcut; a bare key is refused unless
+    /// typing never produces it (F1-F24 and Escape, #628).
     /// </summary>
-    private static bool IsDedicatedKey(string key)
-        => string.Equals(key, "Escape", StringComparison.Ordinal)
-            || (key.Length >= 2 && key[0] == 'F'
-                && int.TryParse(key.AsSpan(1), System.Globalization.NumberStyles.None,
-                    System.Globalization.CultureInfo.InvariantCulture, out var number)
-                && number is >= 1 and <= 24);
+    internal static ShortcutRecorderVerdict Evaluate(int modifierCount, string key) =>
+        SharedCoreBridge.ShortcutVerdict(modifierCount, key) switch
+        {
+            PortableShortcutVerdict.Accept => ShortcutRecorderVerdict.Accept,
+            PortableShortcutVerdict.Ignore => ShortcutRecorderVerdict.Ignore,
+            PortableShortcutVerdict.SingleModifier => ShortcutRecorderVerdict.SingleModifier,
+            _ => ShortcutRecorderVerdict.TypingKey,
+        };
 
     /// <summary>
     /// The catalogue key a verdict paints, or null when the verdict paints nothing. Accept writes

@@ -870,6 +870,7 @@
 "recording.loading.postprocessing" = "Επεξεργασία με AI…";
 "recording.loading.starting" = "Έναρξη ρευστοποίησης…";
 "recording.loading.transcribing" = "Μεταγραφή…";
+"recording.loading.model" = "Φόρτωση μοντέλου…";
 
 // Streaming connection states
 "streaming.status.connecting" = "Σύνδεση...";
@@ -878,6 +879,9 @@
 "modes.badge.recommended" = "Προτεινόμενο";
 "modes.source.label" = "Πηγή";
 "modes.source.onDevice" = "Στη συσκευή";
+"model.label.route.hyperwhisperCloud" = "μέσω HyperWhisper Cloud";
+"model.label.route.ownKey" = "το κλειδί σου για %@";
+"model.label.route.thisMac" = "σε αυτό το Mac";
 "modes.source.hyperwhisperCloud" = "HyperWhisper Cloud";
 "modes.source.yourProvider" = "Κλειδί API";
 "modes.field.engine" = "Κινητήρας";

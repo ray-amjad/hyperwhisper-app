@@ -28,9 +28,99 @@ await CheckAsync("catalog matches authoritative Windows registries", () =>
     Assert(PortableModelCatalog.Parakeet.Single(m => m.Id == "parakeet-v2").Artifacts
             .Single(a => a.RelativePath == "encoder.int8.onnx").ExactSizeBytes == 652_184_296,
         "Parakeet v2 encoder size drifted from the Windows table");
+    // The sizes are only right at the commit they were measured at: main was re-exported on
+    // 2026-11-07 and every download from it failed the size check.
+    Assert(PortableModelCatalog.Parakeet.Where(m => m.Layout == ManagedModelLayout.FixedFiles)
+            .SelectMany(m => m.Artifacts)
+            .All(a => System.Text.RegularExpressions.Regex.IsMatch(a.DownloadUri.AbsolutePath, "/resolve/[0-9a-f]{40}/")),
+        "a flat Parakeet/Nemotron file is not downloaded from a pinned commit");
     Assert(PortableModelCatalog.LocalLlm.Count(m => m.IsRecommended) == 1, "recommended LLM must be unique");
     Assert(PortableModelCatalog.All.SelectMany(m => m.Artifacts).All(a => a.DownloadUri.Scheme == "https"),
         "catalog contains a non-HTTPS artifact");
+    return Task.CompletedTask;
+});
+
+// shared-conformance/local-model-vectors.json pins, per platform, what each head downloaded
+// before the registry moved into the shared core. The Linux list is this catalog's: every
+// artifact URL, exact size and hash must be the vector's, and so must the bridge's raw rows for
+// all three platforms (Rust, Swift and the Windows SmokeTests replay the same file).
+await CheckAsync("catalog matches shared-conformance local-model-vectors", () =>
+{
+    using var vectors = System.Text.Json.JsonDocument.Parse(File.ReadAllText(
+        Path.Combine(AppContext.BaseDirectory, "local-model-vectors.json")));
+    var platforms = vectors.RootElement.GetProperty("platforms");
+    static long? OptLong(System.Text.Json.JsonElement e) =>
+        e.ValueKind == System.Text.Json.JsonValueKind.Null ? null : e.GetInt64();
+    static string? OptString(System.Text.Json.JsonElement e) =>
+        e.ValueKind == System.Text.Json.JsonValueKind.Null ? null : e.GetString();
+
+    var checkedRows = 0;
+    foreach (var (name, platform) in new[]
+             {
+                 ("macos", HyperWhisper.SharedCore.PortableLocalPlatform.Macos),
+                 ("windows", HyperWhisper.SharedCore.PortableLocalPlatform.Windows),
+                 ("linux", HyperWhisper.SharedCore.PortableLocalPlatform.Linux),
+             })
+    {
+        var expected = platforms.GetProperty(name).EnumerateArray().ToList();
+        var actual = HyperWhisper.SharedCore.SharedCoreBridge.LocalModelDownloads(platform);
+        Assert(actual.Select(m => m.Id).SequenceEqual(expected.Select(e => e.GetProperty("id").GetString()!)),
+            $"{name}: the registry's model list is not the vector's");
+        foreach (var (model, row) in actual.Zip(expected))
+        {
+            var at = $"{name} {model.Id}";
+            Assert(System.Text.Json.JsonNamingPolicy.CamelCase.ConvertName(model.Engine.ToString()) == row.GetProperty("engine").GetString(), $"{at}: engine");
+            Assert(System.Text.Json.JsonNamingPolicy.CamelCase.ConvertName(model.Layout.ToString()) == row.GetProperty("layout").GetString(), $"{at}: layout");
+            Assert(model.Repo == row.GetProperty("repo").GetString(), $"{at}: repo");
+            Assert(model.Revision == row.GetProperty("revision").GetString(), $"{at}: revision");
+            Assert(model.TotalBytes == row.GetProperty("totalBytes").GetInt64(), $"{at}: total bytes");
+            Assert(model.TotalBytesExact == row.GetProperty("totalBytesExact").GetBoolean(), $"{at}: exact");
+            var files = row.GetProperty("files").EnumerateArray().ToList();
+            Assert(model.Files.Count == files.Count, $"{at}: file count");
+            foreach (var (file, f) in model.Files.Zip(files))
+            {
+                Assert(file.Path == f.GetProperty("path").GetString(), $"{at}: path");
+                Assert(file.Url == f.GetProperty("url").GetString(), $"{at}: url {file.Path}");
+                Assert(file.ExactBytes == OptLong(f.GetProperty("bytes")), $"{at}: bytes {file.Path}");
+                Assert(file.Sha256 == OptString(f.GetProperty("sha256")), $"{at}: sha256 {file.Path}");
+            }
+            checkedRows++;
+        }
+    }
+    Assert(checkedRows >= 57, $"only {checkedRows} registry rows were checked");
+
+    // The catalog this head downloads from carries exactly the Linux rows.
+    var linux = platforms.GetProperty("linux").EnumerateArray().ToDictionary(e => e.GetProperty("id").GetString()!);
+    Assert(PortableModelCatalog.All.Select(m => m.Id).SequenceEqual(linux.Keys), "catalog order is not the registry's");
+    foreach (var model in PortableModelCatalog.All)
+    {
+        var row = linux[model.Id];
+        Assert(model.ApproximateSizeBytes == row.GetProperty("totalBytes").GetInt64(), $"{model.Id}: size");
+        var expectedRepo = model.Kind == ManagedModelKind.Whisper ? null : row.GetProperty("repo").GetString();
+        Assert(model.HuggingFaceRepository == expectedRepo, $"{model.Id}: repository");
+        var files = row.GetProperty("files").EnumerateArray().ToList();
+        Assert(model.Artifacts.Count == files.Count, $"{model.Id}: artifact count");
+        foreach (var (artifact, f) in model.Artifacts.Zip(files))
+        {
+            Assert(artifact.RelativePath == f.GetProperty("path").GetString(), $"{model.Id}: path");
+            Assert(artifact.DownloadUri.AbsoluteUri == f.GetProperty("url").GetString(), $"{model.Id}: url");
+            Assert(artifact.ExactSizeBytes == OptLong(f.GetProperty("bytes")), $"{model.Id}: exact size");
+            Assert(artifact.Sha256 is null, $"{model.Id}: Linux verifies no hash today");
+        }
+    }
+
+    foreach (var lookup in vectors.RootElement.GetProperty("lookups").EnumerateArray())
+    {
+        var platform = lookup.GetProperty("platform").GetString() switch
+        {
+            "macos" => HyperWhisper.SharedCore.PortableLocalPlatform.Macos,
+            "windows" => HyperWhisper.SharedCore.PortableLocalPlatform.Windows,
+            _ => HyperWhisper.SharedCore.PortableLocalPlatform.Linux,
+        };
+        var query = lookup.GetProperty("query").GetString()!;
+        Assert(HyperWhisper.SharedCore.SharedCoreBridge.LocalModelDownload(platform, query)?.Id
+               == OptString(lookup.GetProperty("expectedId")), $"lookup {platform} '{query}'");
+    }
     return Task.CompletedTask;
 });
 

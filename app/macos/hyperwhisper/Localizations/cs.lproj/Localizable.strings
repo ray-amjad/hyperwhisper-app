@@ -870,6 +870,7 @@ Upravte tyto režimy a vyberte jiný model před jeho odebráním.";
 "recording.loading.postprocessing" = "Zpracovani pomoci AI…";
 "recording.loading.starting" = "Spousteni streamu…";
 "recording.loading.transcribing" = "Prepisovani…";
+"recording.loading.model" = "Načítání modelu…";
 
 // Streaming connection states
 "streaming.status.connecting" = "Pripojovani...";
@@ -878,6 +879,9 @@ Upravte tyto režimy a vyberte jiný model před jeho odebráním.";
 "modes.badge.recommended" = "Doporučeno";
 "modes.source.label" = "Zdroj";
 "modes.source.onDevice" = "V zařízení";
+"model.label.route.hyperwhisperCloud" = "přes HyperWhisper Cloud";
+"model.label.route.ownKey" = "tvůj klíč %@";
+"model.label.route.thisMac" = "na tomto Macu";
 "modes.source.hyperwhisperCloud" = "HyperWhisper Cloud";
 "modes.source.yourProvider" = "API klíč";
 "modes.field.engine" = "Motor";

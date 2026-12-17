@@ -870,6 +870,7 @@
 "recording.loading.postprocessing" = "AI로 처리 중…";
 "recording.loading.starting" = "스트림 시작 중…";
 "recording.loading.transcribing" = "음성 인식 중…";
+"recording.loading.model" = "모델 불러오는 중…";
 
 // Streaming connection states
 "streaming.status.connecting" = "연결 중...";
@@ -878,6 +879,9 @@
 "modes.badge.recommended" = "추천";
 "modes.source.label" = "소스";
 "modes.source.onDevice" = "온디바이스";
+"model.label.route.hyperwhisperCloud" = "HyperWhisper Cloud 경유";
+"model.label.route.ownKey" = "내 %@ 키";
+"model.label.route.thisMac" = "이 Mac에서";
 "modes.source.hyperwhisperCloud" = "HyperWhisper Cloud";
 "modes.source.yourProvider" = "API 키";
 "modes.field.engine" = "엔진";

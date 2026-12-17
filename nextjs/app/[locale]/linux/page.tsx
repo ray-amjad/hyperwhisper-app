@@ -2,8 +2,11 @@ import type { Metadata } from "next";
 
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import LinuxPageContent from "@/components/linux/linux-page-content";
+import LinuxPageContent, {
+  LINUX_FAQ_KEYS,
+} from "@/components/linux/linux-page-content";
 import { localizedPageMetadata } from "@/lib/localized-page-metadata";
+import { serializeJsonLd } from "@/lib/security/json-ld";
 
 type Props = {
   params: Promise<{ locale: string }>;
@@ -22,8 +25,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   return {
     ...metadata,
-    // metaTitle already names HyperWhisper in every catalogue, so it skips the
-    // layout's "%s - HyperWhisper" template, which would brand it twice (#707).
+    // metaTitle already names HyperWhisper (English leads with the Wispr Flow
+    // query), so it skips the layout's "%s - HyperWhisper" template (#707).
     title: { absolute: t("metaTitle") },
     description: t("metaDescription"),
   };
@@ -34,5 +37,27 @@ export default async function LinuxPage({ params }: Props) {
 
   setRequestLocale(locale);
 
-  return <LinuxPageContent />;
+  const t = await getTranslations({ locale, namespace: "linuxPage" });
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: LINUX_FAQ_KEYS.map((key) => ({
+      "@type": "Question",
+      name: t(`faq${key}Question`),
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: t(`faq${key}Answer`),
+      },
+    })),
+  };
+
+  return (
+    <>
+      <script
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+        type="application/ld+json"
+      />
+      <LinuxPageContent />
+    </>
+  );
 }

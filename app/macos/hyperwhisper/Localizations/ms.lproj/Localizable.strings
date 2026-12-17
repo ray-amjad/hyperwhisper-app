@@ -870,6 +870,7 @@ Edit mod tersebut untuk memilih model yang berbeza sebelum mengalihkannya.";
 "recording.loading.postprocessing" = "Memproses dengan AI…";
 "recording.loading.starting" = "Memulakan strim…";
 "recording.loading.transcribing" = "Mentranskrip…";
+"recording.loading.model" = "Memuatkan model…";
 
 // Streaming connection states
 "streaming.status.connecting" = "Menyambung...";
@@ -878,6 +879,9 @@ Edit mod tersebut untuk memilih model yang berbeza sebelum mengalihkannya.";
 "modes.badge.recommended" = "Disyorkan";
 "modes.source.label" = "Sumber";
 "modes.source.onDevice" = "Pada peranti";
+"model.label.route.hyperwhisperCloud" = "melalui HyperWhisper Cloud";
+"model.label.route.ownKey" = "kunci %@ anda";
+"model.label.route.thisMac" = "pada Mac ini";
 "modes.source.hyperwhisperCloud" = "HyperWhisper Cloud";
 "modes.source.yourProvider" = "Kunci API";
 "modes.field.engine" = "Enjin";

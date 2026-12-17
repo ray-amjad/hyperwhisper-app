@@ -230,35 +230,20 @@ struct CloudSTTCatalog {
     /// `deepgramNova3` carries it on BOTH `nova-3-general` and `nova-3-medical`
     /// — which are the DEFAULT pre-recorded models. Filtering the dictation
     /// picker on `streaming == true` would delete the default dictation model
-    /// from it. The catalog has no "live-only" field to key off, so this list is
-    /// the macOS mirror of the same fact the other heads state literally:
-    /// `GEMINI_TRANSCRIBE_LIVE_MODEL` in
-    /// `hyperwhisper-cloud/src/providers/gemini-transcribe.ts` (which raises the
-    /// 400), `LIVE_MODEL` in `hw-net`'s `gemini_transcribe/mod.rs`, and the
-    /// deliberate omission from `CloudTranscriptionModel.GeminiTranscribe` on
-    /// Windows. Adding a catalog field would let all four derive it — see the
-    /// note in this PR's review.
+    /// from it. The catalog has no "live-only" field to key off, so the set is
+    /// the shared core's (`hw_catalog::model_redirect`, read from
+    /// `shared-conformance/live-only-models.json`); Windows and shared-dotnet ask
+    /// the same function.
     ///
-    /// `gpt-live-transcribe` is here for the same reason and is the WORSE of the
-    /// two: unlike Gemini, nothing on the backend rejects it, so it is forwarded
-    /// to OpenAI's realtime-only model and 400s there — at 17 credits/min
-    /// against the tier default's 6, on a model the picker used to list.
-    ///
-    /// The list is the same on all three heads and is pinned by
-    /// `shared-conformance/live-only-models.json`.
-    static let liveOnlyModelIds: Set<String> = [
-        "gemini-3.5-transcribe-live",
-        "gpt-live-transcribe",
-    ]
+    /// `gpt-live-transcribe` is the WORSE of the two ids: unlike Gemini, nothing
+    /// on the backend rejects it, so it is forwarded to OpenAI's realtime-only
+    /// model and 400s there, at 17 credits/min against the tier default's 6.
+    static let liveOnlyModelIds: Set<String> = Set(cloudSttLiveOnlyModelIds())
 
     /// Whether `modelId` is one of `liveOnlyModelIds` (case-insensitive, trimmed,
-    /// matching the rest of the catalog's model lookups).
+    /// matching the rest of the catalog's model lookups). False for nil/blank.
     static func isLiveOnlyModel(_ modelId: String?) -> Bool {
-        guard let trimmed = modelId?.trimmingCharacters(in: .whitespacesAndNewlines),
-              !trimmed.isEmpty else {
-            return false
-        }
-        return liveOnlyModelIds.contains(trimmed.lowercased())
+        cloudSttIsLiveOnlyModel(modelId: modelId)
     }
 }
 

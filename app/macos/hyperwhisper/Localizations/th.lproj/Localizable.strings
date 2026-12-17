@@ -870,6 +870,7 @@
 "recording.loading.postprocessing" = "กำลังประมวลผลด้วย AI…";
 "recording.loading.starting" = "เริ่มสตรีม…";
 "recording.loading.transcribing" = "กำลังสัญลักษณ์…";
+"recording.loading.model" = "กำลังโหลดโมเดล…";
 
 // Streaming connection states
 "streaming.status.connecting" = "กำลังเชื่อมต่อ...";
@@ -878,6 +879,9 @@
 "modes.badge.recommended" = "แนะนำ";
 "modes.source.label" = "แหล่งที่มา";
 "modes.source.onDevice" = "บนอุปกรณ์";
+"model.label.route.hyperwhisperCloud" = "ผ่าน HyperWhisper Cloud";
+"model.label.route.ownKey" = "คีย์ %@ ของคุณ";
+"model.label.route.thisMac" = "บน Mac เครื่องนี้";
 "modes.source.hyperwhisperCloud" = "HyperWhisper Cloud";
 "modes.source.yourProvider" = "คีย์ API";
 "modes.field.engine" = "เครื่องยนต์";

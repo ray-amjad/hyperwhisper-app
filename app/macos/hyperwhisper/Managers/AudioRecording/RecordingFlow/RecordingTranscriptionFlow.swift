@@ -196,6 +196,12 @@ class RecordingTranscriptionFlow {
     /// session so mid-session focus changes don't split text between modes.
     var streamingDeliveryMode: StreamingDeliveryMode = .directInsert
 
+    /// The streaming model this session streams to, captured as it starts from
+    /// the same provider, model and cloud tier the client was built with (not
+    /// the mode: live streaming does not run the mode's model). Stamped on the
+    /// History row the session saves.
+    var streamingModelLabel: TranscriptionLabel?
+
     /// Bundle identifier of the target app when the streaming session started.
     /// Used for logging and for the final paste to detect target drift.
     var streamingTargetBundleId: String?

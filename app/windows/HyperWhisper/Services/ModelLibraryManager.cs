@@ -230,6 +230,12 @@ public sealed class ModelLibraryManager
             var runtimeGuidance = BuildLocalLlmRuntimeGuidance(runtimePlan);
             var offloads = runtimePlan.Backend != LocalLlmBackend.None;
             var detail = $"{model.Size} - Requires {model.RecommendedVramDisplay} VRAM - Runtime: {runtimePlan.BackendSummary}";
+            // A measured Gemma shows its measured bars; one the clean-up test
+            // could not run (12B, 31B) keeps the flat local-model bars it had.
+            var localRating = !PostProcessingNotMeasured.Contains(model.Id)
+                && PostProcessingRatings.TryGetValue(model.Id, out var measured)
+                    ? measured
+                    : (speed: 3, accuracy: model.IsRecommended ? 4 : 3);
             yield return new LibraryModel
             {
                 Id = $"local-llm-{model.Id}",
@@ -242,8 +248,8 @@ public sealed class ModelLibraryManager
                 StatusMessage = unsupportedReason != null ? UnsupportedArchitectureMessage() : null,
                 Source = LibraryModelSource.LocalLlm,
                 SizeDescription = model.Size,
-                Speed = 3,
-                Accuracy = model.IsRecommended ? 4 : 3,
+                Speed = localRating.speed,
+                Accuracy = localRating.accuracy,
                 // "Recommended" implies GPU offload; on CPU-fallback machines the
                 // recommendation would be misleading (~29 s for a 5 s clip), so
                 // hide it when the plan cannot offload.
@@ -448,136 +454,154 @@ public sealed class ModelLibraryManager
         _ => "providerLocalLLM"
     };
 
-    // Empirical (speed, accuracy) ratings sourced from the macOS benchmark
-    // in `benchmarks/`. Unknown ids fall back to (3, 3) — "average,
-    // unmeasured". Mirror of `cloudRatings` in
-    // app/macos/hyperwhisper/Managers/ModelLibraryManager.swift.
+    // Measured (speed, accuracy) ratings. Unknown ids fall back to (3, 3) —
+    // "average, unmeasured". Mirror of the tables in
+    // app/macos/hyperwhisper/Managers/ModelLibraryManager.swift and of
+    // app/shared-dotnet/HyperWhisper.Application/ModelRatings.cs (which the
+    // shared Application tests compare against this file).
+    //
+    // Every Speed / Accuracy bar comes from one benchmark run. Local speech
+    // models were measured on an 8 GB Apple-silicon MacBook over public
+    // read-speech clips (FLEURS + LibriSpeech): speed is the real-time factor,
+    // accuracy the English word error rate, each laid out on a log scale from
+    // best to worst and cut into five equal bands (5 = best). Cloud speech
+    // models are placed on the same scale from an earlier internal sweep or
+    // published Artificial Analysis / Open ASR leaderboard figures; text
+    // clean-up models from an internal clean-up test. Rows marked
+    // "not measured" could not be scored and keep their previous bars.
     private static readonly Dictionary<string, (int speed, int accuracy)> CloudRatings = new()
     {
         // OpenAI
-        ["gpt-4o-mini-transcribe-2025-12-15"] = (4, 3),
-        ["gpt-4o-transcribe"]                 = (4, 2),
-        ["gpt-4o-mini-transcribe"]            = (4, 3),
-        ["whisper-1"]                         = (3, 3),
-        ["gpt-transcribe"]                    = (4, 3),
-        ["gpt-live-transcribe"]               = (5, 3),
+        ["gpt-4o-mini-transcribe-2025-12-15"] = (3, 3),
+        ["gpt-4o-transcribe"]                 = (3, 2),
+        ["gpt-4o-mini-transcribe"]            = (3, 3),
+        ["whisper-1"]                         = (3, 5),
+        ["gpt-transcribe"]                    = (3, 5),
+        ["gpt-live-transcribe"]               = (3, 5), // proxy: GPT Transcribe
         // Groq
-        ["whisper-large-v3-turbo"]            = (5, 4),
-        ["whisper-large-v3"]                  = (5, 3),
+        ["whisper-large-v3-turbo"]            = (4, 3),
+        ["whisper-large-v3"]                  = (4, 3),
         // Deepgram
-        ["nova-3-general"]                    = (3, 3),
-        ["nova-3-medical"]                    = (3, 4),
-        ["nova-2-general"]                    = (3, 2),
-        ["nova-2-medical"]                    = (3, 2),
+        ["nova-3-general"]                    = (3, 4),
+        ["nova-3-medical"]                    = (3, 3),
+        ["nova-2-general"]                    = (3, 3),
+        ["nova-2-medical"]                    = (3, 3),
         // AssemblyAI
+        ["dictation"]                         = (3, 5), // proxy: Universal-3.5 Pro
         ["universal-2"]                       = (3, 4),
-        ["universal-3-5-pro"]                 = (2, 5),
+        ["universal-3-5-pro"]                 = (3, 5),
         ["universal-2-medical"]               = (2, 4),
-        ["universal-3-5-pro-medical"]         = (2, 5),
-        // STT-3.7 (#3106): copied from 3.5 Pro pending a benchmark.
-        ["assemblyai-stt-3-7"]                = (2, 5),
-        ["assemblyai-stt-3-7-medical"]        = (2, 5),
+        ["universal-3-5-pro-medical"]         = (3, 5), // proxy: Universal-3.5 Pro
+        ["assemblyai-stt-3-7"]                = (3, 5),
+        ["assemblyai-stt-3-7-medical"]        = (3, 5), // proxy: STT-3.7
         // ElevenLabs
         ["scribe_v1"]                         = (3, 5),
         ["scribe_v2"]                         = (3, 5),
-        ["scribe_v2_medical"]                 = (3, 5),
+        ["scribe_v2_medical"]                 = (3, 5), // proxy: Scribe v2
         ["scribe_v3"]                         = (3, 5),
         // Mistral
-        ["voxtral-mini-latest"]               = (4, 2),
+        ["voxtral-mini-latest"]               = (4, 3),
         // Soniox
-        ["stt-async-v6"]                      = (2, 5),  // v5 removed 2026-12-15 (#3030), same rating
+        ["stt-async-v6"]                      = (3, 5), // proxy: Soniox v5 async
         // Gemini
-        ["gemini-3.8-flash"]                  = (2, 4),
-        ["gemini-2.5-flash-lite"]             = (3, 3),
-        // gemini-2.5-pro / gemini-2.5-flash voice rows removed (#3009). gemini-2.5-flash is gone
-        // entirely (Ray, 10:43 JST): a saved id aliases to gemini-3.8-flash.
+        ["gemini-3.8-flash"]                  = (2, 5), // proxy: Gemini 3 Flash
+        ["gemini-2.5-flash-lite"]             = (2, 4),
+        // gemini-2.5-pro / gemini-2.5-flash voice rows removed (#3009); a saved
+        // gemini-2.5-flash id aliases to gemini-3.8-flash.
         ["gemini-3.1-flash-lite"]             = (3, 4),
-        ["gemini-3.6-flash"]                  = (2, 4),
+        ["gemini-3.6-flash"]                  = (2, 5), // proxy: Gemini 3 Flash
         ["gemini-3.1-pro-preview"]            = (1, 5),
-        // Microsoft (HyperWhisper Cloud routed tier). MAI-Transcribe is
-        // comparably accurate to the slow high-accuracy models but returns in a
-        // single multipart round-trip (~5s), which is what earns the 4 on speed.
-        // v2 keeps 1.5's bars rather than raising them: Microsoft claims it is
-        // both faster and more accurate, but that is a vendor figure on vendor
-        // audio and these bars are our own. Both rows are needed, not just the
-        // new one — a missing id falls back to (3, 3), so listing only v2 would
-        // rank 1.5 below Groq Whisper Turbo and disagree with macOS, which
-        // deliberately gives the two models equal bars.
-        //
-        // `chirp_3` is the one row macOS still has and this table does not; it
-        // is a Google tier this change does not touch, so it is left as
-        // pre-existing drift rather than folded in here.
-        ["mai-transcribe-2"]                  = (4, 5),
-        ["mai-transcribe-1.5"]                = (4, 5),
+        ["gemini-3.5-transcribe"]             = (3, 5),
+        // HyperWhisper Cloud routed tiers (Azure MAI / Google Chirp)
+        ["mai-transcribe-2"]                  = (3, 5),
+        ["mai-transcribe-1.5"]                = (3, 5),
+        ["chirp_3"]                           = (2, 4),
+        // xAI
+        ["grok-voice-transcribe-2.0"]         = (3, 5),
+        // Meta Muse: accuracy from the Open ASR leaderboard; no published speed,
+        // so speed is NOT MEASURED and stays at the (3) default.
+        ["muse-voice-transcribe-1.0"]         = (3, 4),
     };
 
     private static readonly Dictionary<string, (int speed, int accuracy)> WhisperRatings = new()
     {
         ["tiny"]           = (5, 1),
         ["tiny.en"]        = (5, 1),
-        ["base"]           = (5, 1),
-        ["base.en"]        = (5, 2),
-        ["small"]          = (4, 2),
-        ["small.en"]       = (5, 2),
-        ["medium"]         = (4, 3),
-        ["medium.en"]      = (4, 2),
-        ["large-v2"]       = (3, 3),
-        ["large-v3"]       = (3, 3),
-        ["large-v3-turbo"] = (4, 3),
+        ["base"]           = (4, 1),
+        ["base.en"]        = (4, 2),
+        ["small"]          = (3, 2),
+        ["small.en"]       = (3, 3),
+        ["medium"]         = (2, 3),
+        ["medium.en"]      = (2, 3),
+        ["large-v2"]       = (2, 4),
+        ["large-v3"]       = (2, 5),
+        ["large-v3-turbo"] = (2, 3),
     };
 
     private static readonly Dictionary<string, (int speed, int accuracy)> ParakeetRatings = new()
     {
-        ["parakeet-v2"] = (5, 3),
-        ["parakeet-v3"] = (5, 3),
-        // Qwen3 decodes autoregressively on CPU — slower than the transducer, but
-        // strong on Japanese/CJK.
-        ["qwen3-asr-0.6b"] = (3, 4),
-        // Nemotron-3.5 streaming transducer: fast (real-time-class on CPU),
-        // multilingual. Accuracy rating is PROVISIONAL until measured against v3
-        // on a real clip — per-VAD-segment streaming may trail offline beam search.
-        ["nemotron-3.5-ml-560ms"] = (5, 4),
+        ["parakeet-v2"] = (5, 4),
+        ["parakeet-v3"] = (5, 4),
+        ["qwen3-asr-0.6b"] = (2, 3),
+        // Streaming 560 ms checkpoint: measured on a Windows PC with an 8 GB
+        // RTX 4060 and converted to the Mac speed scale by the measured
+        // Mac/Windows speed ratio.
+        ["nemotron-3.5-ml-560ms"] = (5, 1),
     };
 
     private static readonly Dictionary<string, (int speed, int accuracy)> PostProcessingRatings = new()
     {
+        ["hyperwhisper-cloud"]                            = (5, 1), // routes to Cerebras GPT OSS 120B
         ["gpt-4.1"]                                       = (4, 5),
         ["gpt-5.1"]                                       = (4, 5),
         ["gpt-4.1-mini"]                                  = (4, 5),
-        ["gpt-5.2"]                                       = (4, 5),
-        ["gpt-5.4"]                                       = (3, 5),
+        ["gpt-5.2"]                                       = (5, 4),
+        ["gpt-5.4"]                                       = (4, 4),
         ["gpt-5.4-nano"]                                  = (4, 4),
-        ["gpt-5.4-mini"]                                  = (4, 4),
-        ["gpt-5.6-luna"]                                  = (4, 4),
-        ["gpt-6-luna"]                                    = (4, 4),
+        ["gpt-5.4-mini"]                                  = (5, 3),
+        ["gpt-5.6-luna"]                                  = (4, 4), // not measured
+        ["gpt-6-luna"]                                    = (4, 4), // not measured
         ["claude-sonnet-4-6"]                             = (4, 5),
-        ["claude-sonnet-5"]                               = (4, 5),
-        ["claude-sonnet-5-5"]                             = (4, 5),
-        ["claude-haiku-5-5"]                              = (4, 4),
+        ["claude-sonnet-5"]                               = (4, 5), // not measured
+        ["claude-sonnet-5-5"]                             = (4, 5), // not measured
+        ["claude-haiku-5-5"]                              = (4, 4), // not measured
         ["gemini-3.5-flash"]                              = (2, 5),
-        ["gemini-3.6-flash"]                              = (2, 5),
+        ["gemini-3.6-flash"]                              = (2, 5), // not measured
         ["gemini-3.7-flash"]                              = (2, 5),
-        ["gemini-3.8-flash"]                              = (2, 5),
-        ["gemini-2.5-flash-lite"]                         = (4, 5),
-        ["gemini-3.5-flash-lite"]                         = (5, 4),
+        ["gemini-3.8-flash"]                              = (2, 5), // not measured
+        ["gemini-2.5-flash-lite"]                         = (5, 4),
+        ["gemini-3.5-flash-lite"]                         = (5, 4), // not measured
         ["gemini-2.5-pro"]                                = (2, 4),
-        ["gemini-3.1-pro-preview"]                        = (2, 3),
+        ["gemini-3.1-pro-preview"]                        = (2, 3), // not measured
         ["gemini-3.1-flash-lite"]                         = (4, 3),
-        ["openai/gpt-oss-120b"]                           = (4, 4),
-        ["openai/gpt-oss-20b"]                            = (4, 4),
-        ["qwen/qwen3.8-27b"]                              = (4, 3),
-        ["grok-4.3"]                                      = (2, 5),
-        ["grok-4.5"]                                      = (2, 5),
-        ["grok-4.6"]                                      = (2, 5),
-        ["mistral-small-latest"]                          = (2, 3),
-        ["mistral-medium-3-5"]                            = (2, 4),
-        ["gpt-oss-120b"]                                  = (5, 3),
-        ["qwen-3.8-27b"]                                  = (4, 3),
-        ["gemma-4-E2B-it-Q4_K_M.gguf"]                    = (5, 1),
-        ["gemma-4-E4B-it-Q4_K_M.gguf"]                    = (4, 2),
-        ["gemma-4-12b-it-Q4_K_M.gguf"]                    = (3, 3),
-        ["gemma-4-26B-A4B-it-UD-Q4_K_M.gguf"]             = (2, 4),
-        ["gemma-4-31B-it-Q4_K_M.gguf"]                    = (1, 5),
+        ["openai/gpt-oss-120b"]                           = (5, 1),
+        ["openai/gpt-oss-20b"]                            = (5, 1),
+        ["qwen/qwen3.8-27b"]                              = (4, 3), // not measured
+        ["grok-4.3"]                                      = (3, 4),
+        ["grok-4.5"]                                      = (2, 5), // not measured
+        ["grok-4.6"]                                      = (2, 5), // not measured
+        ["mistral-small-latest"]                          = (2, 3), // not measured
+        ["mistral-medium-3-5"]                            = (2, 4), // not measured
+        ["gpt-oss-120b"]                                  = (5, 1),
+        ["qwen-3.8-27b"]                                  = (4, 3), // not measured
+        ["gemma-4-E2B-it-Q4_K_M.gguf"]                    = (4, 1),
+        ["gemma-4-E4B-it-Q4_K_M.gguf"]                    = (3, 3),
+        ["gemma-4-12b-it-Q4_K_M.gguf"]                    = (3, 3), // not measured
+        ["gemma-4-26B-A4B-it-UD-Q4_K_M.gguf"]             = (1, 5),
+        ["gemma-4-31B-it-Q4_K_M.gguf"]                    = (1, 5), // not measured
+    };
+
+    /// Text rows the clean-up test could not score. They keep their previous
+    /// bars (the table value, or the flat local-model bars for Gemma 12B / 31B).
+    private static readonly HashSet<string> PostProcessingNotMeasured = new(StringComparer.Ordinal)
+    {
+        "gpt-5.6-luna", "gpt-6-luna",
+        "claude-haiku-5-5", "claude-sonnet-5-5", "claude-sonnet-5",
+        "qwen/qwen3.8-27b", "qwen-3.8-27b",
+        "grok-4.5", "grok-4.6",
+        "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-pro-preview",
+        "mistral-small-latest", "mistral-medium-3-5",
+        "gemma-4-12b-it-Q4_K_M.gguf", "gemma-4-31B-it-Q4_K_M.gguf",
     };
 
     private static int CloudSpeed(string id) => CloudRatings.TryGetValue(id, out var r) ? r.speed : 3;

@@ -870,6 +870,7 @@ Uredi te načine, da izbereš drug model pred odstranitvijo.";
 "recording.loading.postprocessing" = "Obdelava s pomočjo AI…";
 "recording.loading.starting" = "Začenjam pretakanje…";
 "recording.loading.transcribing" = "Prepis…";
+"recording.loading.model" = "Nalaganje modela…";
 
 // Streaming connection states
 "streaming.status.connecting" = "Povezujem...";
@@ -878,6 +879,9 @@ Uredi te načine, da izbereš drug model pred odstranitvijo.";
 "modes.badge.recommended" = "Priporočeno";
 "modes.source.label" = "Vir";
 "modes.source.onDevice" = "Na napravi";
+"model.label.route.hyperwhisperCloud" = "prek HyperWhisper Cloud";
+"model.label.route.ownKey" = "tvoj ključ %@";
+"model.label.route.thisMac" = "na tem Macu";
 "modes.source.hyperwhisperCloud" = "HyperWhisper Cloud";
 "modes.source.yourProvider" = "Ključ API";
 "modes.field.engine" = "Motor";

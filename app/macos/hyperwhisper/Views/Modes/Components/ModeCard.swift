@@ -30,6 +30,7 @@ struct ModeCard: View {
 
     @EnvironmentObject var customEndpointManager: CustomPostProcessingManager
     @EnvironmentObject var nemotronModelManager: NemotronModelManager
+    @EnvironmentObject var cohereModelManager: CohereTranscribeModelManager
 
     private func displayName(for id: String) -> String {
         TranscriptionModelCatalog(whisper: whisperModelManager, parakeet: parakeetModelManager)
@@ -47,6 +48,9 @@ struct ModeCard: View {
         if id == "apple-speech-analyzer" { return true }
         if id == Qwen3AsrModelManager.Constants.modelId {
             return qwen3AsrModelManager.isDownloaded
+        }
+        if CohereTranscribeModels.isCohereModel(id) {
+            return cohereModelManager.isDownloaded(id)
         }
         let parakeetId = ParakeetModelManager.Constants.canonicalModelId(for: id) ?? id
         if let parakeet = parakeetModelManager.availableModels.first(where: { $0.name == parakeetId }) {
@@ -148,53 +152,20 @@ struct ModeCard: View {
                         HStack(spacing: 12) {
 
                             let modelString = mode.model ?? "base"
+                            // Option A: the maker's logo + the model name, with a
+                            // corner badge for where it runs (HyperWhisper Cloud,
+                            // your own key, on-device). Hover text spells it out.
                             if modelString.lowercased() == "cloud" {
-                                HStack(spacing: 4) {
-                                    Image(systemName: "icloud.fill")
-                                        .font(.system(size: 11))
-                                    // Display cloud provider name and model
-                                    let provider = CloudProvider.effectiveModeStorageValue(mode.cloudProvider)
-                                    let providerDisplay: String = {
-                                        if provider == "hyperwhisper" {
-                                            return "HyperWhisper"  // Shortened name for HyperWhisper Cloud
-                                        }
-                                        return CloudProvider.parse(provider)?.displayName ?? provider.capitalized
-                                    }()
-
-                                    // Show provider name
-                                    Text(providerDisplay)
-                                        .font(.system(size: 11))
-
-                                    // Show cloud model if available (unless it's HyperWhisper Cloud which uses fixed model)
-                                    // Resolve through the provider when we can:
-                                    // Grok's single model is registered under the
-                                    // empty id, and the id-only lookup rejects ""
-                                    // and falls back to the id — which would draw
-                                    // a dangling separator with no model name.
-                                    if let cloudModel = mode.cloudTranscriptionModel,
-                                       provider != "hyperwhisper" {
-                                        let modelName = CloudProvider.parse(provider).map {
-                                            CloudTranscriptionModels.displayName(for: cloudModel, provider: $0)
-                                        } ?? CloudTranscriptionModels.displayName(for: cloudModel)
-                                        if !modelName.isEmpty {
-                                            Text("·")
-                                                .font(.system(size: 11))
-                                                .foregroundColor(.secondary)
-                                            Text(modelName)
-                                                .font(.system(size: 11))
-                                        }
-                                    }
-                                }
+                                TranscriptionLabelView(
+                                    label: TranscriptionLabel.forMode(mode),
+                                    logoSize: TranscriptionLabelMetrics.cardLogo
+                                )
                                 .foregroundColor(.blue)
                             } else {
-                                HStack(spacing: 4) {
-                                    Image(systemName: isModelDownloaded(modelString) ? "cpu" : "cpu.fill")
-                                        .font(.system(size: 11))
-                                    // USE CACHED DISPLAY NAME FOR MODEL
-                                    // Shows proper name like "Tiny (English-only)" instead of "tiny.en"
-                                    Text(displayName(for: modelString))
-                                        .font(.system(size: 11))
-                                }
+                                TranscriptionLabelView(
+                                    label: TranscriptionLabel.forMode(mode, localDisplayName: displayName(for: modelString)),
+                                    logoSize: TranscriptionLabelMetrics.cardLogo
+                                )
                                 .foregroundColor(isModelDownloaded(modelString) ? .green : .orange)
                             }
 

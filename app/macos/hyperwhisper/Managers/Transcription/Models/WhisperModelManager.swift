@@ -21,12 +21,12 @@ struct WhisperCppModel: Identifiable, Equatable {
     let size: String           // e.g., "39 MB"
     let sizeInBytes: Int64     // Actual size in bytes
     let isEnglishOnly: Bool    // True for .en models
+    /// Download URL on Hugging Face, from the shared local model registry
+    /// (`shared-models/local-models.json`).
+    let downloadURL: String
+    /// Expected SHA-256 of the file (lower-case hex), from the same registry.
+    let sha256: String?
     let url: URL?              // Local URL if downloaded
-    
-    /// Download URL on Hugging Face
-    var downloadURL: String {
-        "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/\(filename)"
-    }
     
     /// Check if this model is downloaded
     var isDownloaded: Bool {
@@ -118,77 +118,48 @@ class WhisperModelManager: NSObject, ObservableObject {
     
     // MARK: - Model Definitions
     
-    /// Map WhisperModel enum values to filenames
-    /// This provides a single source of truth for model names
-    private static let modelFilenameMap: [String: String] = [
-        // Models paired by size (multilingual + English-only)
-        "tiny": "ggml-tiny.bin",
-        "tiny.en": "ggml-tiny.en.bin",
-        "base": "ggml-base.bin",
-        "base.en": "ggml-base.en.bin",
-        "small": "ggml-small.bin",
-        "small.en": "ggml-small.en.bin",
-        "medium": "ggml-medium.bin",
-        "medium.en": "ggml-medium.en.bin",
-        "large-v2": "ggml-large-v2.bin",
-        "large-v3": "ggml-large-v3.bin",
-        "large-v3_turbo": "ggml-large-v3-turbo.bin"  // Note: enum uses underscore
+    /// Size labels shown in the Model Library. `ModelSizeLabelTests` pins each label
+    /// to the ggml file's exact size, which comes from the shared registry.
+    private static let modelSizeLabels: [String: String] = [
+        "tiny": "78 MB",
+        "tiny.en": "78 MB",
+        "base": "148 MB",
+        "base.en": "148 MB",
+        "small": "488 MB",
+        "small.en": "488 MB",
+        "medium": "1.5 GB",
+        "medium.en": "1.5 GB",
+        "large-v2": "3.1 GB",
+        "large-v3": "3.1 GB",
+        "large-v3_turbo": "1.6 GB"
     ]
-    
-    /// SHA256 checksums for model verification
-    /// These are the official checksums from whisper.cpp repository
-    /// Calculated with: shasum -a 256 filename.bin
-    private static let modelChecksums: [String: String] = [
-        "ggml-tiny.bin": "be07e048e1e599ad46341c8d2a135645097a538221678b7acdd1b1919c6e1b21",
-        "ggml-tiny.en.bin": "921e4cf8686fdd993dcd081a5da5b6c365bfde1162e72b08d75ac75289920b1f",
-        "ggml-base.bin": "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe",
-        "ggml-base.en.bin": "a03779c86df3323075f5e796cb2ce5029f00ec8869eee3fdfb897afe36c6d002",
-        "ggml-small.bin": "1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b",
-        "ggml-small.en.bin": "c6138d6d58ecc8322097e0f987c32f1be8bb0a18532a3f88f734d1bbf9c41e5d",
-        "ggml-medium.bin": "6c14d5adee5f86394037b4e4e8b59f1673b6cee10e3cf0b11bbdbee79c156208",
-        "ggml-medium.en.bin": "cc37e93478338ec7700281a7ac30a10128929eb8f427dda2e865faa8f6da4356",
-        "ggml-large-v2.bin": "9a423fe4d40c82774b6af34115b8b935f34152246eb19e80e376071d3f999487",
-        "ggml-large-v3.bin": "64d182b440b98d5203c4f9bd541544d84c605196c4f7b845dfa11fb23594d1e2",
-        "ggml-large-v3-turbo.bin": "1fc70f774d38eb169993ac391eea357ef47c88757ef72ee5943879b7e8e2bc69"
-    ]
-    
+
     /// All available whisper.cpp models
-    /// Generated from WhisperModel enum to ensure consistency
+    /// Generated from WhisperModel enum to ensure consistency. The file name, exact
+    /// size, download URL and SHA-256 come from the shared local model registry
+    /// (`shared-models/local-models.json`, via `localModelDownload`); the enum's raw
+    /// value is the registry id or an alias of it (`large-v3_turbo`).
     static let allModels: [WhisperCppModel] = {
         var models: [WhisperCppModel] = []
-        
-        // Define model sizes (matching what whisper.cpp provides).
-        // `ModelSizeLabelTests` pins each label to the ggml file's size on Hugging Face.
-        let modelSizes: [String: (String, Int64)] = [
-            "tiny": ("78 MB", 77_691_713),
-            "tiny.en": ("78 MB", 77_704_715),
-            "base": ("148 MB", 147_951_465),
-            "base.en": ("148 MB", 147_964_211),
-            "small": ("488 MB", 487_601_967),
-            "small.en": ("488 MB", 487_614_201),
-            "medium": ("1.5 GB", 1_533_763_059),
-            "medium.en": ("1.5 GB", 1_533_774_781),
-            "large-v2": ("3.1 GB", 3_094_623_691),
-            "large-v3": ("3.1 GB", 3_095_033_483),
-            "large-v3_turbo": ("1.6 GB", 1_624_555_275)
-        ]
         
         // Create models from the enum
         for model in WhisperModel.allCases {
             let rawValue = model.rawValue
-            guard let filename = modelFilenameMap[rawValue] else { continue }
+            guard let download = localModelDownload(platform: .macos, id: rawValue),
+                  let file = download.files.first else { continue }
             
             let isEnglishOnly = rawValue.hasSuffix(".en")
             let displayName = model.name  // Uses the formatted name from enum
-            let (sizeStr, sizeBytes) = modelSizes[rawValue] ?? ("Unknown", 0)
             
             models.append(WhisperCppModel(
                 name: rawValue,  // Use the enum's raw value as canonical name
                 displayName: displayName,
-                filename: filename,
-                size: sizeStr,
-                sizeInBytes: sizeBytes,
+                filename: file.path,
+                size: modelSizeLabels[rawValue] ?? "Unknown",
+                sizeInBytes: file.exactBytes.map { Int64($0) } ?? 0,
                 isEnglishOnly: isEnglishOnly,
+                downloadURL: file.url,
+                sha256: file.sha256,
                 url: nil
             ))
         }
@@ -321,6 +292,8 @@ class WhisperModelManager: NSObject, ObservableObject {
                         size: model.size,
                         sizeInBytes: model.sizeInBytes,
                         isEnglishOnly: model.isEnglishOnly,
+                        downloadURL: model.downloadURL,
+                        sha256: model.sha256,
                         url: file
                     )
                     downloaded.append(downloadedModel)
@@ -642,7 +615,7 @@ extension WhisperModelManager: URLSessionDataDelegate {
 
         do {
             // CHECKSUM VERIFICATION: Verify the downloaded model before moving
-            if let expectedChecksum = Self.modelChecksums[model.filename] {
+            if let expectedChecksum = model.sha256 {
                 logger.info("🔐 Verifying checksum for \(model.filename)...")
 
                 if let actualChecksum = calculateSHA256(for: location) {

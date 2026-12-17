@@ -870,6 +870,7 @@
 "recording.loading.postprocessing" = "AI के साथ प्रोसेसिंग…";
 "recording.loading.starting" = "स्ट्रीम शुरू किया जा रहा है…";
 "recording.loading.transcribing" = "ट्रांसक्राइब किया जा रहा है…";
+"recording.loading.model" = "मॉडल लोड हो रहा है…";
 
 // Streaming connection states
 "streaming.status.connecting" = "कनेक्ट हो रहा है...";
@@ -878,6 +879,9 @@
 "modes.badge.recommended" = "अनुशंसित";
 "modes.source.label" = "स्रोत";
 "modes.source.onDevice" = "डिवाइस पर";
+"model.label.route.hyperwhisperCloud" = "HyperWhisper Cloud के ज़रिए";
+"model.label.route.ownKey" = "आपकी %@ कुंजी";
+"model.label.route.thisMac" = "इस Mac पर";
 "modes.source.hyperwhisperCloud" = "HyperWhisper Cloud";
 "modes.source.yourProvider" = "API कुंजी";
 "modes.field.engine" = "इंजन";

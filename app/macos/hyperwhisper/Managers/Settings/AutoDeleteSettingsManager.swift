@@ -50,15 +50,17 @@ enum AutoDeleteTimeUnit: String, CaseIterable, Codable {
         }
     }
 
-    /// Seconds in one unit.
-    private var secondsPerUnit: TimeInterval {
+    /// The shared core's unit. The retention rule (#2077: 1 to 100 years per
+    /// unit, nothing due below 1) is `hw_stats::retention`, pinned by
+    /// `shared-conformance/history-retention-vectors.json`.
+    var coreUnit: HwRetentionUnit {
         switch self {
         case .minutes:
-            return 60
+            return .minutes
         case .hours:
-            return 60 * 60
+            return .hours
         case .days:
-            return 60 * 60 * 24
+            return .days
         }
     }
 
@@ -69,30 +71,24 @@ enum AutoDeleteTimeUnit: String, CaseIterable, Codable {
     /// 999999999999999 crashed the app on every start (#2077). 100 years keeps
     /// every recording a real user has, and stays far below an overflow.
     var maximumValue: Int {
-        switch self {
-        case .minutes:
-            return 36_500 * 24 * 60
-        case .hours:
-            return 36_500 * 24
-        case .days:
-            return 36_500
-        }
+        Int(historyRetentionUnitMaximum(unit: coreUnit))
     }
 
     /// `value` brought into the range this unit accepts: 1 to `maximumValue`.
     func clampedValue(_ value: Int) -> Int {
-        min(max(1, value), maximumValue)
+        Int(historyRetentionClampValue(unit: coreUnit, value: Int64(value)))
     }
 
     /// Convert the value in this unit to seconds for date calculations
     ///
     /// Never traps: a value above `maximumValue` (one stored before #2077, or
-    /// written into the defaults by hand) counts as `maximumValue`, and the
-    /// multiplication is done in `TimeInterval`, not `Int`.
+    /// written into the defaults by hand) counts as `maximumValue`. A value
+    /// below 1 is no retention at all, 0 seconds.
     /// - Parameter value: The number of units
     /// - Returns: The equivalent duration in seconds
     func toSeconds(_ value: Int) -> TimeInterval {
-        TimeInterval(min(value, maximumValue)) * secondsPerUnit
+        let policy = HwRetentionPolicy(enabled: true, unit: coreUnit, value: Int64(value))
+        return TimeInterval(historyRetentionSeconds(policy: policy) ?? 0)
     }
 }
 
@@ -128,11 +124,11 @@ struct AutoDeleteSettingsSnapshot: Sendable, Equatable {
     /// when auto-delete is off or the value is below 1, else `now` minus
     /// `value` units.
     func deletionCutoffDate(now: Date = Date()) -> Date? {
-        guard enabled else { return nil }
-        guard value > 0 else { return nil }
-
-        let secondsAgo = timeUnit.toSeconds(value)
-        return now.addingTimeInterval(-secondsAgo)
+        // The shared core decides the span (nil when off or below 1); the
+        // subtraction stays on `Date` so the cutoff is exactly `now` minus it.
+        let policy = HwRetentionPolicy(enabled: enabled, unit: timeUnit.coreUnit, value: Int64(value))
+        guard let secondsAgo = historyRetentionSeconds(policy: policy) else { return nil }
+        return now.addingTimeInterval(-TimeInterval(secondsAgo))
     }
 }
 

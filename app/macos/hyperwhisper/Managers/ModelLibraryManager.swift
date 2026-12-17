@@ -21,6 +21,7 @@ final class ModelLibraryManager: ObservableObject {
     private weak var parakeetManager: ParakeetModelManager?
     private weak var qwen3AsrManager: Qwen3AsrModelManager?
     private weak var nemotronManager: NemotronModelManager?
+    private weak var cohereManager: CohereTranscribeModelManager?
     private weak var localLLMManager: LocalModelManager?
 
     private var cancellables: Set<AnyCancellable> = []
@@ -34,7 +35,8 @@ final class ModelLibraryManager: ObservableObject {
         parakeetManager: ParakeetModelManager,
         qwen3AsrManager: Qwen3AsrModelManager,
         nemotronManager: NemotronModelManager?,
-        localLLMManager: LocalModelManager
+        localLLMManager: LocalModelManager,
+        cohereManager: CohereTranscribeModelManager? = nil
     ) {
         self.cloudHealth = cloudHealth
         self.apiKeys = apiKeys
@@ -42,6 +44,7 @@ final class ModelLibraryManager: ObservableObject {
         self.parakeetManager = parakeetManager
         self.qwen3AsrManager = qwen3AsrManager
         self.nemotronManager = nemotronManager
+        self.cohereManager = cohereManager
         self.localLLMManager = localLLMManager
 
         cancellables.removeAll()
@@ -71,6 +74,10 @@ final class ModelLibraryManager: ObservableObject {
             immediate.append(nemotronManager.$downloadingModels.map { _ in () }.eraseToAnyPublisher())
             immediate.append(nemotronManager.$brokenVariants.map { _ in () }.eraseToAnyPublisher())
         }
+        if let cohereManager {
+            immediate.append(cohereManager.$downloadedModelIds.map { _ in () }.eraseToAnyPublisher())
+            immediate.append(cohereManager.downloads.$downloading.map { _ in () }.eraseToAnyPublisher())
+        }
         var throttledSources: [AnyPublisher<Void, Never>] = [
             whisperManager.$downloadProgress.map { _ in () }.eraseToAnyPublisher(),
             parakeetManager.downloads.$downloading.map { _ in () }.eraseToAnyPublisher(),
@@ -81,6 +88,11 @@ final class ModelLibraryManager: ObservableObject {
         if #available(macOS 14.0, *), let nemotronManager {
             throttledSources.append(
                 nemotronManager.$downloadProgress.map { _ in () }.eraseToAnyPublisher()
+            )
+        }
+        if let cohereManager {
+            throttledSources.append(
+                cohereManager.downloads.$progress.map { _ in () }.eraseToAnyPublisher()
             )
         }
         let throttled: [AnyPublisher<Void, Never>] = throttledSources.map {
@@ -111,6 +123,7 @@ final class ModelLibraryManager: ObservableObject {
         if #available(macOS 14.0, *) {
             voiceRows.append(contentsOf: nemotronRows())
         }
+        voiceRows.append(contentsOf: cohereRows())
 
         // Recommended ordering: rank by (accuracy + speed), tie-break on
         // accuracy then speed. Source numbers come from the empirical
@@ -242,74 +255,72 @@ final class ModelLibraryManager: ObservableObject {
         }
     }
 
-    // MARK: - Empirical ratings (cloud transcription)
+    // MARK: - Measured ratings (cloud transcription)
     //
-    // Speed and accuracy bars are sourced from the benchmark in
-    // `benchmarks/` (avg WER vs hand-corrected Scribe v2 reference, and
-    // p50 wall-clock latency over a 12-sample corpus spanning <5s up to
-    // 84s clips). Buckets:
+    // Every Speed / Accuracy bar in the Model Library comes from one benchmark
+    // run. Local speech models were measured on an 8 GB Apple-silicon MacBook
+    // over public read-speech clips (FLEURS + LibriSpeech): speed is the
+    // real-time factor, accuracy is the English word error rate. Each axis is
+    // laid out on a log scale from the best model to the worst and cut into five
+    // equal bands (5 = best). Cloud speech models are placed on the same scale
+    // from an earlier internal sweep or from published Artificial Analysis /
+    // Open ASR leaderboard figures. Windows (ModelLibraryManager.cs) and the
+    // shared .NET table (ModelRatings.cs) carry the same values.
     //
-    //   Speed (p50 latency):  5 <700ms · 4 700-2000ms · 3 2000-3500ms ·
-    //                         2 3500-5500ms · 1 >5500ms
-    //   Accuracy (avg WER):   5 <5% · 4 5-8% · 3 8-12% ·
-    //                         2 12-18% · 1 >18%
-    //
-    // Update via `benchmarks/propose_ratings.py` after re-running the
-    // sweep. Unknown IDs default to (3, 3) — "average, unmeasured".
-    private static let cloudRatings: [String: (speed: Int, accuracy: Int)] = [
+    // Unknown IDs default to (3, 3) — "average, unmeasured".
+    static let cloudRatings: [String: (speed: Int, accuracy: Int)] = [
         // OpenAI
-        "gpt-4o-mini-transcribe-2025-12-15": (4, 3),
-        "gpt-4o-transcribe":                 (4, 2),
-        "gpt-4o-mini-transcribe":            (4, 3),
-        "whisper-1":                         (3, 3),
-        "gpt-transcribe":                    (4, 3),
-        "gpt-live-transcribe":               (5, 3),
+        "gpt-4o-mini-transcribe-2025-12-15": (3, 3),
+        "gpt-4o-transcribe":                 (3, 2),
+        "gpt-4o-mini-transcribe":            (3, 3),
+        "whisper-1":                         (3, 5),
+        "gpt-transcribe":                    (3, 5),
+        "gpt-live-transcribe":               (3, 5), // proxy: GPT Transcribe
         // Groq
-        "whisper-large-v3-turbo":            (5, 4),
-        "whisper-large-v3":                  (5, 3),
+        "whisper-large-v3-turbo":            (4, 3),
+        "whisper-large-v3":                  (4, 3),
         // Deepgram
-        "nova-3-general":                    (3, 3),
-        "nova-3-medical":                    (3, 4),
-        "nova-2-general":                    (3, 2),
-        "nova-2-medical":                    (3, 2),
+        "nova-3-general":                    (3, 4),
+        "nova-3-medical":                    (3, 3),
+        "nova-2-general":                    (3, 3),
+        "nova-2-medical":                    (3, 3),
         // AssemblyAI
+        "dictation":                         (3, 5), // proxy: Universal-3.5 Pro
         "universal-2":                       (3, 4),
-        "universal-3-5-pro":                 (2, 5),
+        "universal-3-5-pro":                 (3, 5),
         "universal-2-medical":               (2, 4),
-        "universal-3-5-pro-medical":         (2, 5),
-        // STT-3.7 (#3106): copied from universal-3-5-pro pending a benchmark run.
-        "assemblyai-stt-3-7":                (2, 5),
-        "assemblyai-stt-3-7-medical":        (2, 5),
+        "universal-3-5-pro-medical":         (3, 5), // proxy: Universal-3.5 Pro
+        "assemblyai-stt-3-7":                (3, 5),
+        "assemblyai-stt-3-7-medical":        (3, 5), // proxy: STT-3.7
         // ElevenLabs
         "scribe_v1":                         (3, 5),
         "scribe_v2":                         (3, 5),
-        "scribe_v2_medical":                 (3, 5),
+        "scribe_v2_medical":                 (3, 5), // proxy: Scribe v2
         "scribe_v3":                         (3, 5),
         // Mistral
-        "voxtral-mini-latest":               (4, 2),
+        "voxtral-mini-latest":               (4, 3),
         // Soniox
-        // stt-async-v6 replaced v5 (#3030), "fully compatible" per Soniox; v5's
-        // rating carried over pending a benchmark run.
-        "stt-async-v6":                      (2, 5),
+        "stt-async-v6":                      (3, 5), // proxy: Soniox v5 async
         // Gemini
-        "gemini-3.8-flash":                  (2, 4),
-        "gemini-2.5-flash-lite":             (3, 3),
+        "gemini-3.8-flash":                  (2, 5), // proxy: Gemini 3 Flash
+        "gemini-2.5-flash-lite":             (2, 4),
         // gemini-2.5-pro voice row removed (#3009); it resolves to gemini-3.8-flash.
         "gemini-3.1-flash-lite":             (3, 4),
         "gemini-3.1-pro-preview":            (1, 5),
-        // HyperWhisper Cloud routed tiers (Azure MAI / Google Chirp). Chirp 3
-        // is a high-accuracy but slow model: inline sync recognize runs ~3.5s
-        // and anything over ~55s falls onto a real-time GCS+batchRecognize
-        // path, so it earns the lowest speed bar. MAI-Transcribe is comparably
-        // accurate but returns in a single multipart round-trip (~5s).
-        // v2 keeps 1.5's bars rather than raising them: Microsoft claims it is
-        // both faster and more accurate, but that is a vendor figure on vendor
-        // audio and these bars are our own. Without a row here it would silently
-        // fall back to (3, 3) and rank BELOW 1.5.
-        "mai-transcribe-2":                  (4, 5),
-        "mai-transcribe-1.5":                (4, 5),
-        "chirp_3":                           (1, 5),
+        "gemini-3.5-transcribe":             (3, 5),
+        // HyperWhisper Cloud routed tiers (Azure MAI / Google Chirp).
+        "mai-transcribe-2":                  (3, 5),
+        "mai-transcribe-1.5":                (3, 5),
+        "chirp_3":                           (2, 4),
+        // xAI
+        "grok-voice-transcribe-2.0":         (3, 5),
+        // Meta Muse: accuracy from the Open ASR leaderboard; no published speed,
+        // so speed is NOT MEASURED and stays at the (3) default.
+        "muse-voice-transcribe-1.0":         (3, 4),
     ]
+
+    /// Rows whose Speed bar is not measured (only accuracy is). Kept at the default.
+    static let cloudSpeedNotMeasured: Set<String> = ["muse-voice-transcribe-1.0"]
 
     private func cloudSpeed(for model: CloudTranscriptionModel) -> Int {
         Self.cloudRatings[model.id]?.speed ?? 3
@@ -352,20 +363,21 @@ final class ModelLibraryManager: ObservableObject {
         }
     }
 
-    // MARK: - Empirical ratings (local Whisper)
-    // See `cloudRatings` header for methodology + buckets.
-    private static let whisperRatings: [String: (speed: Int, accuracy: Int)] = [
+    // MARK: - Measured ratings (local Whisper)
+    // See `cloudRatings` header for methodology. Measured on an 8 GB
+    // Apple-silicon MacBook.
+    static let whisperRatings: [String: (speed: Int, accuracy: Int)] = [
         "tiny":           (5, 1),
         "tiny.en":        (5, 1),
-        "base":           (5, 1),
-        "base.en":        (5, 2),
-        "small":          (4, 2),
-        "small.en":       (5, 2),
-        "medium":         (4, 3),
-        "medium.en":      (4, 2),
-        "large-v2":       (3, 3),
-        "large-v3":       (3, 3),
-        "large-v3_turbo": (4, 3),
+        "base":           (4, 1),
+        "base.en":        (4, 2),
+        "small":          (3, 2),
+        "small.en":       (3, 3),
+        "medium":         (2, 3),
+        "medium.en":      (2, 3),
+        "large-v2":       (2, 4),
+        "large-v3":       (2, 5),
+        "large-v3_turbo": (2, 3),
     ]
 
     private func whisperSpeed(forName name: String) -> Int {
@@ -378,10 +390,11 @@ final class ModelLibraryManager: ObservableObject {
 
     // MARK: - Parakeet (local)
 
-    // MARK: - Empirical ratings (local Parakeet)
-    private static let parakeetRatings: [String: (speed: Int, accuracy: Int)] = [
-        "parakeet-tdt-0.6b-v2": (5, 3),
-        "parakeet-tdt-0.6b-v3": (5, 3),
+    // MARK: - Measured ratings (local Parakeet)
+    // See `cloudRatings` header for methodology.
+    static let parakeetRatings: [String: (speed: Int, accuracy: Int)] = [
+        "parakeet-tdt-0.6b-v2": (5, 4),
+        "parakeet-tdt-0.6b-v3": (5, 4),
     ]
 
     private func parakeetRows() -> [LibraryModel] {
@@ -421,6 +434,9 @@ final class ModelLibraryManager: ObservableObject {
 
     // MARK: - Qwen3 ASR (local)
 
+    /// Measured; see `cloudRatings` header for methodology.
+    static let qwen3AsrRating: (speed: Int, accuracy: Int) = (2, 3)
+
     private func qwen3AsrRows() -> [LibraryModel] {
         guard let manager = qwen3AsrManager else { return [] }
         guard #available(macOS 15.0, *) else { return [] }
@@ -442,8 +458,8 @@ final class ModelLibraryManager: ObservableObject {
                     installed: manager.isDownloaded,
                     downloadProgress: progress
                 ),
-                speed: 4,
-                accuracy: 1,
+                speed: Self.qwen3AsrRating.speed,
+                accuracy: Self.qwen3AsrRating.accuracy,
                 tag: nil,
                 status: status,
                 supportsCustomVocabulary: SharedModelsCatalog.supportsCustomVocabulary(provider: "qwen3ASR", kind: .voice, id: "*"),
@@ -456,12 +472,10 @@ final class ModelLibraryManager: ObservableObject {
 
     // MARK: - Nemotron (local)
 
-    // Speed/accuracy ratings for the two variants. Source: FluidAudio docs
-    // ("~76 RTFx multilingual, ~124 RTFx latin" on M5 Pro; WER 3.2% / 3.6% on FLEURS-7).
-    // Both beat Parakeet on coverage; the multilingual variant edges out V3 on WER.
-    private static let nemotronRatings: [String: (speed: Int, accuracy: Int)] = [
-        "nemotron-asr-3.5-latin":        (5, 4),
-        "nemotron-asr-3.5-multilingual": (5, 4),
+    // Measured; see `cloudRatings` header for methodology.
+    static let nemotronRatings: [String: (speed: Int, accuracy: Int)] = [
+        "nemotron-asr-3.5-latin":        (5, 2),
+        "nemotron-asr-3.5-multilingual": (5, 2),
     ]
 
     @available(macOS 14.0, *)
@@ -499,6 +513,59 @@ final class ModelLibraryManager: ObservableObject {
                 availableViaHyperWhisperCloud: cloud,
                 supportedLanguages: lang.codes,
                 supportsAllLanguages: lang.all
+            )
+        }
+    }
+
+    // MARK: - Cohere Transcribe 2 (local, FluidAudio)
+
+    // Measured; see `cloudRatings` header for methodology. Cohere is Mac-only.
+    // The 2B checkpoint ran slower than real time on the 8 GB test Mac, which is
+    // what its "8 GB: slow" note on the row says.
+    static let cohereRatings: [String: (speed: Int, accuracy: Int)] = [
+        CohereTranscribeModels.nanoModelId:  (4, 5),
+        CohereTranscribeModels.largeModelId: (1, 5),
+    ]
+
+    /// Short caption on the Cohere Transcribe 2 (2B) row: on Macs with 8 GB of
+    /// memory it transcribes slower than real time.
+    static let cohereLargeLowMemoryNote = "8 GB: slow"
+    static let cohereLargeLowMemoryNoteHelp = "On Macs with 8 GB of memory this model transcribes slower than real time."
+
+    private func cohereRows() -> [LibraryModel] {
+        guard let manager = cohereManager else { return [] }
+        // Cohere reads the `parakeet` wildcard row's flags, as on Windows: no
+        // custom vocabulary at request time (the phonetic pass runs after), not
+        // on HyperWhisper Cloud.
+        let vocab = SharedModelsCatalog.supportsCustomVocabulary(provider: "parakeet", kind: .voice, id: "*")
+        let cloud = SharedModelsCatalog.availableViaHyperWhisperCloud(provider: "parakeet", kind: .voice, id: "*")
+        return CohereTranscribeModels.allModelIds.compactMap { modelId in
+            guard let displayName = CohereTranscribeModels.displayName(for: modelId),
+                  let size = CohereTranscribeModels.sizeDescription(for: modelId) else { return nil }
+            let installed = manager.isDownloaded(modelId)
+            let isDownloading = manager.isDownloading(modelId)
+            let downloadProgress: Double? = isDownloading ? (manager.downloadProgress(modelId) ?? 0.01) : nil
+            let status: LibraryModelStatus = installed
+                ? .enabled
+                : .downloadable(progress: downloadProgress)
+            let rating = Self.cohereRatings[modelId] ?? (5, 3)
+            let lang = localLanguageSupport(modelId: modelId)
+            return LibraryModel(
+                id: modelId,
+                displayName: displayName,
+                providerKey: .cohere,
+                kind: .voice,
+                location: .offline(sizeDescription: size, installed: installed, downloadProgress: downloadProgress),
+                speed: rating.speed,
+                accuracy: rating.accuracy,
+                tag: "Multilingual",
+                status: status,
+                supportsCustomVocabulary: vocab,
+                availableViaHyperWhisperCloud: cloud,
+                supportedLanguages: lang.codes,
+                supportsAllLanguages: lang.all,
+                note: modelId == CohereTranscribeModels.largeModelId ? Self.cohereLargeLowMemoryNote : nil,
+                noteHelp: modelId == CohereTranscribeModels.largeModelId ? Self.cohereLargeLowMemoryNoteHelp : nil
             )
         }
     }
@@ -546,60 +613,70 @@ final class ModelLibraryManager: ObservableObject {
         }
     }
 
-    // MARK: - Empirical ratings (post-processing)
+    // MARK: - Measured ratings (post-processing)
     //
-    // Speed and accuracy bars come from the post-processing benchmark in
-    // `benchmarks/` — driving /post-process with the `hyper` preset over
-    // the same input corpus used for transcription scoring, scoring each
-    // model's output by WER against Claude's reference application of
-    // hyper (pp_references.json). Buckets:
+    // Text clean-up bars come from an internal clean-up test (speed: time to
+    // clean a dictation; accuracy: how well the output matched the reference
+    // clean-up), on the same log-scale five-band layout as `cloudRatings`.
+    // Gemma GGUFs were run locally on the 8 GB test Mac (26B MoE on a Windows PC
+    // with an 8 GB RTX 4060, converted to the Mac scale).
     //
-    //   Speed (p50 latency):  5 <700ms · 4 700-2000ms · 3 2000-3500ms ·
-    //                         2 3500-5500ms · 1 >5500ms
-    //   Accuracy (WER vs hyper-ref):
-    //                         5 <8% · 4 8-15% · 3 15-25% ·
-    //                         2 25-40% · 1 >40%
-    //
-    // Update via `benchmarks/propose_pp_ratings.py` after re-running the
-    // sweep. Unknown model IDs default to (3, 3) — "average, unmeasured".
-    private static let postProcessingRatings: [String: (speed: Int, accuracy: Int)] = [
+    // Rows marked `// not measured` could not be scored (newer models, or
+    // Gemma 12B / 31B, which do not fit the test hardware) and keep their
+    // previous bars; they are listed in `postProcessingNotMeasured`. Ids with no
+    // live picker row (retired models) are kept so old modes still rank sanely.
+    // Unknown model IDs default to (3, 3) — "average, unmeasured".
+    static let postProcessingRatings: [String: (speed: Int, accuracy: Int)] = [
+        "hyperwhisper-cloud":                            (5, 1), // routes to Cerebras GPT OSS 120B
         "gpt-4.1":                                       (4, 5),
         "gpt-5.1":                                       (4, 5),
         "gpt-4.1-mini":                                  (4, 5),
-        "gpt-5.2":                                       (4, 5),
-        "gpt-5.4":                                       (3, 5),
+        "gpt-5.2":                                       (5, 4),
+        "gpt-5.4":                                       (4, 4),
         "gpt-5.4-nano":                                  (4, 4),
-        "gpt-5.6-luna":                                  (4, 4),
-        "gpt-6-luna":                                    (4, 4),
-        "gpt-5.4-mini":                                  (4, 4),
+        "gpt-5.6-luna":                                  (4, 4), // not measured
+        "gpt-6-luna":                                    (4, 4), // not measured
+        "gpt-5.4-mini":                                  (5, 3),
         "claude-sonnet-4-6":                             (4, 5),
-        "claude-sonnet-5":                               (4, 5),
-        "claude-sonnet-5-5":                             (4, 5),
-        "claude-haiku-5-5":                              (4, 4),
+        "claude-sonnet-5":                               (4, 5), // not measured
+        "claude-sonnet-5-5":                             (4, 5), // not measured
+        "claude-haiku-5-5":                              (4, 4), // not measured
         "gemini-3.5-flash":                              (2, 5),
-        "gemini-3.6-flash":                              (2, 5),
+        "gemini-3.6-flash":                              (2, 5), // not measured
         "gemini-3.7-flash":                              (2, 5),
-        "gemini-3.8-flash":                              (2, 5),
-        "gemini-2.5-flash-lite":                         (4, 5),
-        "gemini-3.5-flash-lite":                         (5, 4),
+        "gemini-3.8-flash":                              (2, 5), // not measured
+        "gemini-2.5-flash-lite":                         (5, 4),
+        "gemini-3.5-flash-lite":                         (5, 4), // not measured
         "gemini-2.5-pro":                                (2, 4),
-        "gemini-3.1-pro-preview":                        (2, 3),
+        "gemini-3.1-pro-preview":                        (2, 3), // not measured
         "gemini-3.1-flash-lite":                         (4, 3),
-        "openai/gpt-oss-120b":                           (4, 4),
-        "openai/gpt-oss-20b":                            (4, 4),
-        "qwen/qwen3.8-27b":                              (4, 3),
-        "grok-4.3":                                      (2, 5),
-        "grok-4.5":                                      (2, 5),
-        "grok-4.6":                                      (2, 5),
-        "mistral-small-latest":                          (2, 3),
-        "mistral-medium-3-5":                            (2, 4),
-        "gpt-oss-120b":                                  (5, 3),
-        "qwen-3.8-27b":                                  (4, 3),
-        "gemma-4-E2B-it-Q4_K_M.gguf":                    (5, 1),
-        "gemma-4-E4B-it-Q4_K_M.gguf":                    (4, 2),
-        "gemma-4-12b-it-Q4_K_M.gguf":                    (3, 3),
-        "gemma-4-26B-A4B-it-UD-Q4_K_M.gguf":             (2, 4),
-        "gemma-4-31B-it-Q4_K_M.gguf":                    (1, 5),
+        "openai/gpt-oss-120b":                           (5, 1),
+        "openai/gpt-oss-20b":                            (5, 1),
+        "qwen/qwen3.8-27b":                              (4, 3), // not measured
+        "grok-4.3":                                      (3, 4),
+        "grok-4.5":                                      (2, 5), // not measured
+        "grok-4.6":                                      (2, 5), // not measured
+        "mistral-small-latest":                          (2, 3), // not measured
+        "mistral-medium-3-5":                            (2, 4), // not measured
+        "gpt-oss-120b":                                  (5, 1),
+        "qwen-3.8-27b":                                  (4, 3), // not measured
+        "gemma-4-E2B-it-Q4_K_M.gguf":                    (4, 1),
+        "gemma-4-E4B-it-Q4_K_M.gguf":                    (3, 3),
+        "gemma-4-12b-it-Q4_K_M.gguf":                    (3, 3), // not measured
+        "gemma-4-26B-A4B-it-UD-Q4_K_M.gguf":             (1, 5),
+        "gemma-4-31B-it-Q4_K_M.gguf":                    (1, 5), // not measured
+    ]
+
+    /// Text rows the clean-up test could not score. They keep their previous
+    /// bars (the values above, or the flat local-model bars for Gemma).
+    static let postProcessingNotMeasured: Set<String> = [
+        "gpt-5.6-luna", "gpt-6-luna",
+        "claude-haiku-5-5", "claude-sonnet-5-5", "claude-sonnet-5",
+        "qwen/qwen3.8-27b", "qwen-3.8-27b",
+        "grok-4.5", "grok-4.6",
+        "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-pro-preview",
+        "mistral-small-latest", "mistral-medium-3-5",
+        "gemma-4-12b-it-Q4_K_M.gguf", "gemma-4-31B-it-Q4_K_M.gguf",
     ]
 
     private func postSpeed(for id: String) -> Int {
@@ -638,14 +715,20 @@ final class ModelLibraryManager: ObservableObject {
                     ? .enabled
                     : .downloadable(progress: isDownloading ? (progress ?? 0.01) : nil)
             }
+            // A measured Gemma shows its measured bars. One the clean-up test
+            // could not run (12B, 31B) keeps the flat local-model bars it had.
+            let measured = Self.postProcessingNotMeasured.contains(item.id)
+                ? nil
+                : Self.postProcessingRatings[item.id]
+            let localRating = measured ?? (speed: 3, accuracy: item.isRecommended ? 4 : 3)
             return LibraryModel(
                 id: "local-llm-\(item.id)",
                 displayName: item.displayName.replacingOccurrences(of: " (Recommended)", with: ""),
                 providerKey: .postProcessing(.localLLM),
                 kind: .text,
                 location: .offline(sizeDescription: item.sizeDescription, installed: item.isDownloaded, downloadProgress: progress),
-                speed: 3,
-                accuracy: item.isRecommended ? 4 : 3,
+                speed: localRating.speed,
+                accuracy: localRating.accuracy,
                 tag: item.isRecommended ? "Recommended" : nil,
                 status: status,
                 supportsCustomVocabulary: vocab,

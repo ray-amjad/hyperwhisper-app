@@ -1,0 +1,63 @@
+//
+//  ModelLibraryRatingsTests.swift
+//  hyperwhisperTests
+//
+//  The Model Library's Speed / Accuracy bars come from one measured benchmark
+//  run. These pin a few of the measured values, check that every live cloud
+//  speech and text row has a rating, and that every "not measured" id still
+//  carries one (it keeps its previous bars rather than falling back).
+//
+
+import Foundation
+import Testing
+@testable import HyperWhisper
+
+@MainActor
+struct ModelLibraryRatingsTests {
+
+    private func bars(_ rating: (speed: Int, accuracy: Int)?) -> [Int] {
+        guard let rating else { return [] }
+        return [rating.speed, rating.accuracy]
+    }
+
+    @Test func measuredValuesArePinned() {
+        #expect(bars(ModelLibraryManager.whisperRatings["large-v3"]) == [2, 5])
+        #expect(bars(ModelLibraryManager.whisperRatings["small.en"]) == [3, 3])
+        #expect(bars(ModelLibraryManager.parakeetRatings["parakeet-tdt-0.6b-v3"]) == [5, 4])
+        #expect(bars(ModelLibraryManager.nemotronRatings["nemotron-asr-3.5-latin"]) == [5, 2])
+        #expect(bars(ModelLibraryManager.qwen3AsrRating) == [2, 3])
+        #expect(bars(ModelLibraryManager.cohereRatings[CohereTranscribeModels.largeModelId]) == [1, 5])
+        #expect(bars(ModelLibraryManager.cohereRatings[CohereTranscribeModels.nanoModelId]) == [4, 5])
+        #expect(bars(ModelLibraryManager.cloudRatings["nova-3-general"]) == [3, 4])
+        #expect(bars(ModelLibraryManager.cloudRatings["chirp_3"]) == [2, 4])
+        #expect(bars(ModelLibraryManager.postProcessingRatings["gpt-oss-120b"]) == [5, 1])
+        #expect(bars(ModelLibraryManager.postProcessingRatings["gemma-4-26B-A4B-it-UD-Q4_K_M.gguf"]) == [1, 5])
+    }
+
+    @Test func everyCloudSpeechRowHasARating() {
+        for model in CloudTranscriptionModels.availableModels {
+            #expect(ModelLibraryManager.cloudRatings[model.id] != nil, "\(model.id) has no rating")
+        }
+    }
+
+    @Test func everyTextRowHasARating() {
+        for model in PostProcessingModels.availableModels {
+            #expect(ModelLibraryManager.postProcessingRatings[model.id] != nil, "\(model.id) has no rating")
+        }
+    }
+
+    @Test func everyCohereCheckpointHasARating() {
+        for id in CohereTranscribeModels.allModelIds {
+            #expect(ModelLibraryManager.cohereRatings[id] != nil, "\(id) has no rating")
+        }
+    }
+
+    @Test func notMeasuredRowsKeepARating() {
+        for id in ModelLibraryManager.postProcessingNotMeasured {
+            #expect(ModelLibraryManager.postProcessingRatings[id] != nil, "\(id) is marked not measured but has no bars")
+        }
+        for id in ModelLibraryManager.cloudSpeedNotMeasured {
+            #expect(ModelLibraryManager.cloudRatings[id] != nil, "\(id) is marked not measured but has no bars")
+        }
+    }
+}

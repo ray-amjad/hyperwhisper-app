@@ -169,6 +169,7 @@ mod language;
 mod mistral;
 mod openai;
 mod policy;
+mod reconnect;
 mod session;
 mod xai;
 
@@ -188,6 +189,10 @@ pub use policy::{
     LiveUpgradeRefusal, TERMINAL_ERROR_MARKERS,
 };
 pub use mistral::{resolve_model as mistral_live_model, DEFAULT_MODEL as MISTRAL_LIVE_DEFAULT_MODEL};
+pub use reconnect::{
+    close_verdict, LiveBackoff, LiveCloseVerdict, LiveGiveUp, LiveReconnect, LiveReconnectAction,
+    LiveReconnectPhase, LiveReconnectPolicy,
+};
 pub use session::LiveSession;
 
 /// The seven websocket transcription providers.

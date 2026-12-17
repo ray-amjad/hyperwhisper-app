@@ -48,6 +48,8 @@ struct LocalEngineVocabularyOnceTests {
         var engines: [(name: String, provider: TranscriptionProvider)] = [
             ("Parakeet", ParakeetProvider()),
             ("Nemotron", NemotronProvider()),
+            // Cohere Transcribe 2 keeps the phonetic pass, as on Windows and Linux.
+            ("Cohere", CohereTranscribeProvider()),
         ]
         if #available(macOS 15.0, *) {
             engines.append(("Qwen3-ASR", Qwen3AsrProvider()))
@@ -125,7 +127,8 @@ struct LocalEngineVocabularyOnceTests {
         }
     }
 
-    /// The phonetic pass is kept for the Parakeet family, and only for it.
+    /// The phonetic pass is kept for the Parakeet family (and Cohere, which
+    /// shares the daemon engine on Windows and Linux), and only for them.
     @Test func thePhoneticPassStillRunsForTheParakeetFamilyOnly() {
         let vocabulary = [row("Whisper", nil)]
         var correcting: [String] = []
@@ -139,7 +142,7 @@ struct LocalEngineVocabularyOnceTests {
             if hasPhoneticPass { correcting.append(engine.name) }
             #expect(final == (hasPhoneticPass ? "hyper Whisper" : "hyper wisper"), "\(engine.name)")
         }
-        #expect(correcting == ["Parakeet", "Nemotron"])
+        #expect(correcting == ["Parakeet", "Nemotron", "Cohere"])
     }
 
     // MARK: - Wiring
@@ -155,7 +158,7 @@ struct LocalEngineVocabularyOnceTests {
     /// more, so the text it returns, which the pipeline keeps as the History
     /// row's raw transcript, is the engine's own.
     @Test func noLocalProviderAppliesVocabularyInsideTranscribe() throws {
-        for file in ["ParakeetProvider.swift", "NemotronProvider.swift"] {
+        for file in ["ParakeetProvider.swift", "NemotronProvider.swift", "CohereTranscribeProvider.swift"] {
             let body = try ProductionSource.slice(
                 of: Self.providerDirectory + file,
                 from: "func transcribe(audioURL: URL, language: String?, mode: Mode?, vocabulary: [Vocabulary])",

@@ -870,6 +870,7 @@
 "recording.loading.postprocessing" = "מעבד עם AI…";
 "recording.loading.starting" = "מתחיל הזרמה…";
 "recording.loading.transcribing" = "מתמלל…";
+"recording.loading.model" = "טוען מודל…";
 
 // Streaming connection states
 "streaming.status.connecting" = "מתחבר...";
@@ -878,6 +879,9 @@
 "modes.badge.recommended" = "מומלץ";
 "modes.source.label" = "מקור";
 "modes.source.onDevice" = "במכשיר";
+"model.label.route.hyperwhisperCloud" = "דרך HyperWhisper Cloud";
+"model.label.route.ownKey" = "המפתח שלכם ל-%@";
+"model.label.route.thisMac" = "ב-Mac הזה";
 "modes.source.hyperwhisperCloud" = "HyperWhisper Cloud";
 "modes.source.yourProvider" = "מפתח API";
 "modes.field.engine" = "מנוע";

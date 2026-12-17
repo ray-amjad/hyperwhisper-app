@@ -52,6 +52,8 @@ struct RecordingDialog: View {
     /// High-frequency streaming preview text, isolated for the same reason (HYPERWHISPER-F7).
     @EnvironmentObject var liveStreamingText: StreamingLiveText
     @ObservedObject private var network = NetworkStatus.shared
+    /// Whether a local model cold load is in flight (Parakeet today).
+    @ObservedObject private var modelLoadStatus = LocalModelLoadStatus.shared
     
     @Binding var isPresented: Bool
     
@@ -106,14 +108,13 @@ struct RecordingDialog: View {
             }
         }
 
-        // Existing non-streaming logic
-        if isRetrying {
-            return "recording.loading.retrying".localized
-        } else if isPostProcessing {
-            return "recording.loading.postprocessing".localized
-        } else {
-            return "recording.loading.transcribing".localized
-        }
+        // Non-streaming: "Loading model…" while the transcription waits on a
+        // local model cold load, then "Transcribing…" once it is resident.
+        return RecordingDialogLoadingStatus.resolve(
+            isRetrying: isRetrying,
+            isPostProcessing: isPostProcessing,
+            isModelLoading: modelLoadStatus.isLoading
+        ).localizationKey.localized
     }
 
     private var dialogWidth: CGFloat {

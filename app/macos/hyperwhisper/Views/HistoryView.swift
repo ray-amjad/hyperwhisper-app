@@ -56,6 +56,9 @@ private struct HistoryItemSnapshot: Identifiable, Hashable {
     let transcribedText: String?
     let mode: String?
     let transcriptionProvider: String?
+    /// The model saved with the row (Core Data v31). nil on rows saved before
+    /// it was stored: those keep the `transcriptionProvider` badge.
+    let transcriptionLabel: TranscriptionLabel?
     let postProcessingProvider: String?
     let retryCount: Int16
     let status: String?
@@ -197,6 +200,7 @@ private actor HistoryDataLoader {
                         transcribedText: transcript.value(forKey: "transcribedText") as? String,
                         mode: transcript.mode,
                         transcriptionProvider: transcript.value(forKey: "transcriptionProvider") as? String,
+                        transcriptionLabel: TranscriptionLabel.forHistory(transcript),
                         postProcessingProvider: transcript.value(forKey: "postProcessingProvider") as? String,
                         retryCount: transcript.value(forKey: "retryCount") as? Int16 ?? 0,
                         status: status,
@@ -1047,6 +1051,13 @@ private struct TranscriptRow: View {
                     Text(formatDuration(item.duration))
                         .font(.caption)
                         .foregroundColor(.secondary)
+
+                    if let label = item.transcriptionLabel {
+                        Text("•")
+                            .foregroundColor(.secondary)
+                        TranscriptionLabelView(label: label, fontSize: 10)
+                            .foregroundColor(.secondary)
+                    }
                 }
             }
 
@@ -1385,8 +1396,16 @@ private struct TranscriptDetailView: View {
                     .background(Color.secondary.opacity(0.15))
                     .clipShape(Capsule())
 
-                    // Transcription provider badge (green) - conditional
-                    if let provider = snapshot.transcriptionProvider {
+                    // Transcription model badge: logo + model + route badge
+                    // (option A) when the row saved its model; older rows keep
+                    // the provider badge below.
+                    if let label = snapshot.transcriptionLabel {
+                        TranscriptionLabelView(label: label, fontSize: 11)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(Color.secondary.opacity(0.15))
+                            .clipShape(Capsule())
+                    } else if let provider = snapshot.transcriptionProvider {
                         Label(HistoryProviderDisplayName.normalize(provider), systemImage: "waveform")
                             .font(.caption)
                             .padding(.horizontal, 8)

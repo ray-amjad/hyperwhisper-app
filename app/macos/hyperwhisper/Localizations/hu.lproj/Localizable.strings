@@ -870,6 +870,7 @@ Szerkeszd ezeket a módokat, hogy eltávolítás előtt válassz másik modellt.
 "recording.loading.postprocessing" = "Feldolgozás AI-val…";
 "recording.loading.starting" = "Stream indítása…";
 "recording.loading.transcribing" = "Átírás…";
+"recording.loading.model" = "Modell betöltése…";
 
 // Streaming connection states
 "streaming.status.connecting" = "Csatlakozás...";
@@ -878,6 +879,9 @@ Szerkeszd ezeket a módokat, hogy eltávolítás előtt válassz másik modellt.
 "modes.badge.recommended" = "Ajánlott";
 "modes.source.label" = "Forrás";
 "modes.source.onDevice" = "Az eszközön";
+"model.label.route.hyperwhisperCloud" = "a HyperWhisper Cloudon keresztül";
+"model.label.route.ownKey" = "a saját %@-kulcsod";
+"model.label.route.thisMac" = "ezen a Macen";
 "modes.source.hyperwhisperCloud" = "HyperWhisper Cloud";
 "modes.source.yourProvider" = "API-kulcs";
 "modes.field.engine" = "Motor";

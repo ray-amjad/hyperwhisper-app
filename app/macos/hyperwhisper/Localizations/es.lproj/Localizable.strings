@@ -871,6 +871,7 @@ Edita esos modos para seleccionar un modelo diferente antes de eliminarlo.";
 "recording.loading.postprocessing" = "Procesando con IA…";
 "recording.loading.starting" = "Iniciando streaming…";
 "recording.loading.transcribing" = "Transcribiendo…";
+"recording.loading.model" = "Cargando modelo…";
 
 // Streaming connection states
 "streaming.status.connecting" = "Conectando...";
@@ -879,6 +880,9 @@ Edita esos modos para seleccionar un modelo diferente antes de eliminarlo.";
 "modes.badge.recommended" = "Recomendado";
 "modes.source.label" = "Fuente";
 "modes.source.onDevice" = "En el dispositivo";
+"model.label.route.hyperwhisperCloud" = "a través de HyperWhisper Cloud";
+"model.label.route.ownKey" = "tu clave de %@";
+"model.label.route.thisMac" = "en este Mac";
 "modes.source.hyperwhisperCloud" = "HyperWhisper Cloud";
 "modes.source.yourProvider" = "Clave API";
 "modes.field.engine" = "Motor";
