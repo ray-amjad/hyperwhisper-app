@@ -494,8 +494,8 @@ struct AppHangFingerprintTests {
         // so a non-hang event never carries it.
         #expect(guarded.contains("Self.hangSystemContext(HangSystemRecorder.shared.snapshot())"),
                 "the hang system context must be built inside the hang guard")
-        #expect(guarded.contains("event.context ="),
-                "the hang system context must reach the event")
+        #expect(guarded.contains("event.context = Self.mergedHangContext(event.context, adding: system.context)"),
+                "the hang system context must reach the event, merged onto the event's OWN context so the SDK's os/device/app sections survive")
         #expect(!elsewhere.contains("hangSystemContext"),
                 "the hang system context must not be built for non-hang events")
         #expect(!elsewhere.contains("event.context"),

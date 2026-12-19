@@ -38,7 +38,7 @@ struct HangSystemContextTests {
         #expect(result.tags == ["thermal_state": "critical", "screen_count": "2"])
         #expect(result.context == [
             "seconds_since_launch": 3_600,
-            "seconds_since_screen_change": 4,
+            "seconds_since_screen_change_seen_on_main": 4,
             "seconds_since_wake": 90
         ])
     }
@@ -76,7 +76,7 @@ struct HangSystemContextTests {
         let result = SentryService.hangSystemContext(snapshot)
 
         #expect(result.context["seconds_since_launch"] == 0)
-        #expect(result.context["seconds_since_screen_change"] == 0)
+        #expect(result.context["seconds_since_screen_change_seen_on_main"] == 0)
     }
 
     /// Every thermal state maps to its fixed slug.
@@ -104,7 +104,7 @@ struct HangSystemContextTests {
 
         #expect(Set(result.tags.keys) == ["thermal_state", "screen_count"])
         #expect(Set(result.context.keys) == [
-            "seconds_since_launch", "seconds_since_screen_change", "seconds_since_wake"
+            "seconds_since_launch", "seconds_since_screen_change_seen_on_main", "seconds_since_wake"
         ])
         #expect(SentryService.hangSystemContextKey == "hang_system")
     }
@@ -138,17 +138,121 @@ struct HangSystemContextTests {
         ))
         #expect(SentryService.hangSystemContext(after).context == [
             "seconds_since_launch": 600,
-            "seconds_since_screen_change": 20,
+            "seconds_since_screen_change_seen_on_main": 20,
             "seconds_since_wake": 50
         ])
     }
 
-    /// With no injected launch date the recorder uses the process start, which
-    /// is in the past and not in the far past.
-    @Test func theDefaultLaunchDateIsThisProcessStart() {
+    /// With no injected launch date the recorder uses the kernel's process
+    /// start. Two checks a `Date()` fallback would fail: the date equals the
+    /// sysctl start exactly, and it is strictly before a `Date()` taken
+    /// before the recorder was built.
+    @Test func theDefaultLaunchDateIsThisProcessStart() throws {
+        let kernelStart = try #require(LocalAPIStagingSweep.processStartTime(getpid()),
+                                       "sysctl must report this process's start")
+        let testStart = Date()
         let recorder = SentryService.HangSystemRecorder()
-        let age = Date().timeIntervalSince(recorder.launchedAt)
-        #expect(age >= 0)
-        #expect(age < 24 * 3_600)
+
+        #expect(recorder.launchedAt == kernelStart)
+        #expect(recorder.launchedAt < testStart,
+                "a launch date at or after the test started is the Date() fallback, not the process start")
+    }
+
+    // MARK: - The context merge beforeSend does
+
+    /// The merge keeps every context section the SDK already put on the event
+    /// and adds `hang_system` beside them.
+    @Test func theMergeKeepsExistingContextAndAddsHangSystem() {
+        let existing: [String: [String: Any]] = [
+            "os": ["name": "macOS", "version": "15.2"],
+            "device": ["arch": "arm64"],
+            "app": ["app_build": "1234"]
+        ]
+        let system = ["seconds_since_launch": 42, "seconds_since_wake": 7]
+
+        let merged = SentryService.mergedHangContext(existing, adding: system)
+
+        #expect(Set(merged.keys) == ["os", "device", "app", "hang_system"])
+        #expect(merged["os"]?["name"] as? String == "macOS")
+        #expect(merged["os"]?["version"] as? String == "15.2")
+        #expect(merged["device"]?["arch"] as? String == "arm64")
+        #expect(merged["app"]?["app_build"] as? String == "1234")
+        #expect(merged["hang_system"] as? [String: Int] == system)
+    }
+
+    /// No context on the event yet: just `hang_system`. An older
+    /// `hang_system` is replaced by the fresh one, not merged into.
+    @Test func theMergeStartsFromNothingAndReplacesAStaleHangSystem() {
+        let fresh = ["seconds_since_launch": 5]
+
+        let fromNil = SentryService.mergedHangContext(nil, adding: fresh)
+        #expect(Set(fromNil.keys) == ["hang_system"])
+        #expect(fromNil["hang_system"] as? [String: Int] == fresh)
+
+        let stale: [String: [String: Any]] = [
+            "hang_system": ["seconds_since_wake": 999],
+            "os": ["name": "macOS"]
+        ]
+        let replaced = SentryService.mergedHangContext(stale, adding: fresh)
+        #expect(replaced["hang_system"] as? [String: Int] == fresh)
+        #expect(replaced["os"]?["name"] as? String == "macOS")
+    }
+
+    // MARK: - The off-main wake source
+
+    typealias Power = SentryService.HangSystemRecorder.SystemPowerMessage
+
+    /// Swift does not import IOMessage.h's `iokit_common_msg` macros, so the
+    /// values are written out. Rebuild each from the header's definition:
+    /// `sys_iokit = err_system(0x38) = (0x38 & 0x3f) << 26`, OR the number.
+    @Test func powerMessageValuesMatchIOMessageH() {
+        let sysIOKit = UInt32(0x38 & 0x3f) << 26
+        #expect(Power.canSystemSleep == sysIOKit | 0x270)
+        #expect(Power.systemWillSleep == sysIOKit | 0x280)
+        #expect(Power.systemWillNotSleep == sysIOKit | 0x290)
+        #expect(Power.systemHasPoweredOn == sysIOKit | 0x300)
+        #expect(Power.systemWillPowerOn == sysIOKit | 0x320)
+    }
+
+    /// Both messages that wait for an answer are acknowledged; only "has
+    /// powered on" is a wake; everything else is left alone.
+    @Test func eachPowerMessageMapsToOneAction() {
+        typealias Recorder = SentryService.HangSystemRecorder
+        #expect(Recorder.systemPowerAction(for: Power.canSystemSleep) == .allowPowerChange)
+        #expect(Recorder.systemPowerAction(for: Power.systemWillSleep) == .allowPowerChange)
+        #expect(Recorder.systemPowerAction(for: Power.systemHasPoweredOn) == .recordWake)
+        #expect(Recorder.systemPowerAction(for: Power.systemWillPowerOn) == .ignore)
+        #expect(Recorder.systemPowerAction(for: Power.systemWillNotSleep) == .ignore)
+        #expect(Recorder.systemPowerAction(for: 0) == .ignore)
+    }
+
+    /// Sleep is acknowledged with the notification id IOKit sent, at once,
+    /// and records nothing; "will power on" (early, before displays are up)
+    /// is not the wake.
+    @Test func sleepMessagesAreAcknowledgedAndRecordNoWake() {
+        let recorder = SentryService.HangSystemRecorder(launchedAt: now)
+        var allowed: [Int] = []
+
+        recorder.handleSystemPowerMessage(Power.canSystemSleep, notificationID: 11, now: now) { allowed.append($0) }
+        recorder.handleSystemPowerMessage(Power.systemWillSleep, notificationID: 12, now: now) { allowed.append($0) }
+        recorder.handleSystemPowerMessage(Power.systemWillPowerOn, notificationID: 13, now: now) { allowed.append($0) }
+
+        #expect(allowed == [11, 12])
+        #expect(recorder.snapshot(now: now, thermalState: .nominal).lastWakeAt == nil)
+    }
+
+    /// "Has powered on" records the wake (and acknowledges nothing: it is a
+    /// notice, not a question), and the hang context then reports it.
+    @Test func poweredOnRecordsTheWake() {
+        let recorder = SentryService.HangSystemRecorder(launchedAt: now.addingTimeInterval(-600))
+        var allowed: [Int] = []
+        let wokeAt = now.addingTimeInterval(-3)
+
+        recorder.handleSystemPowerMessage(Power.systemHasPoweredOn, notificationID: 21, now: wokeAt) { allowed.append($0) }
+
+        #expect(allowed.isEmpty)
+        let snapshot = recorder.snapshot(now: now, thermalState: .nominal)
+        #expect(snapshot.lastWakeAt == wokeAt)
+        #expect(SentryService.hangSystemContext(snapshot).context["seconds_since_wake"] == 3)
     }
 }

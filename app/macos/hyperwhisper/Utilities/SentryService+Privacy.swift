@@ -314,7 +314,9 @@ extension SentryService {
         // SYSTEM CONTEXT (issue #3192), on app hangs only, so it sits
         // inside the same guard: `thermal_state` and `screen_count` tags
         // and a `hang_system` context of seconds since launch, the last
-        // screen change and the last wake. Counts and enum names only;
+        // screen change main processed and the last wake (recorded off
+        // main). `mergedHangContext` keeps every other context section.
+        // Counts and enum names only;
         // `hangSystemContext` decides, the recorder only copies under a
         // lock and never calls AppKit from this thread.
         let hangFrames: [(image: String, symbol: String)] =
@@ -329,9 +331,7 @@ extension SentryService {
             let system = Self.hangSystemContext(HangSystemRecorder.shared.snapshot())
             event.fingerprint = grouping.fingerprint
             event.tags = grouping.tags.merging(system.tags) { _, fresh in fresh }
-            event.context = (event.context ?? [:]).merging(
-                [Self.hangSystemContextKey: system.context as [String: Any]]
-            ) { _, fresh in fresh }
+            event.context = Self.mergedHangContext(event.context, adding: system.context)
         }
 
         return event
