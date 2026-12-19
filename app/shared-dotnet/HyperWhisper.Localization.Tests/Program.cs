@@ -187,7 +187,9 @@ static void AllCatalogsLoad()
     // apart from an unreadable file.
     // 878 -> 882 (#3198): `model.label.route.hyperwhisperCloud`, `.ownKey`, `.thisPc` and
     // `.thisComputer` are new (the model label's hover text, Windows and Linux).
-    Equal(882,PortableLocalizer.BaseKeyCount, "base key count");
+    // 882 -> 884: `settings.sound.vad.title` and `settings.sound.vad.info`, the Sound page's
+    // "Remove silence before transcription" switch (macOS's enableVAD card).
+    Equal(884,PortableLocalizer.BaseKeyCount, "base key count");
     var english = new PortableLocalizer(CultureInfo.InvariantCulture);
     var key = english.Key("home.welcome.title");
     NotBlank(english.Get(key), "base value");

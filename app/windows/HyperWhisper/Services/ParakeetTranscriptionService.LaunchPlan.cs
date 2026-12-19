@@ -93,7 +93,7 @@ internal static class ParakeetDaemonLaunchPlan
     /// <summary>
     /// Resolves the absolute path to the Silero VAD ONNX model used by the daemon.
     /// </summary>
-    private static string GetVadModelPath()
+    internal static string GetVadModelPath()
     {
         var appDir = AppDomain.CurrentDomain.BaseDirectory;
         return Path.Combine(appDir, "parakeet-engine", "silero_vad.onnx");
