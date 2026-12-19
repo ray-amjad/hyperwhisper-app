@@ -38,9 +38,11 @@ struct SettingsView: View {
         List(selection: $appState.selectedSettingsSection) {
             Label("settings.section.general".localized, systemImage: "gearshape")
                 .tag("general")
+                .accessibilityIdentifier("settings.section.general")
 
             Label("settings.section.sound".localized, systemImage: "speaker.wave.2")
                 .tag("sound")
+                .accessibilityIdentifier("settings.section.sound")
 
             // COMBINED LICENSE + CLOUD CREDITS
             // The license key is the wallet, so license activation and the credit
@@ -49,24 +51,31 @@ struct SettingsView: View {
             // still resolve here.
             Label("settings.section.cloud".localized, systemImage: "cloud")
                 .tag("license")
+                .accessibilityIdentifier("settings.section.license")
 
             Label("settings.section.storage".localized, systemImage: "folder")
                 .tag("storage")
+                .accessibilityIdentifier("settings.section.storage")
 
             Label("settings.section.output".localized, systemImage: "text.cursor")
                 .tag("output")
+                .accessibilityIdentifier("settings.section.output")
 
             Label("settings.section.shortcuts".localized, systemImage: "keyboard")
                 .tag("shortcuts")
+                .accessibilityIdentifier("settings.section.shortcuts")
 
             Label("settings.section.vocabulary".localized, systemImage: "character.book.closed")
                 .tag("vocabulary")
+                .accessibilityIdentifier("settings.section.vocabulary")
 
             Label("settings.section.backup".localized, systemImage: "externaldrive")
                 .tag("backup")
+                .accessibilityIdentifier("settings.section.backup")
 
             Label("API Server", systemImage: "network")
                 .tag("apiserver")
+                .accessibilityIdentifier("settings.section.apiserver")
         }
         .listStyle(.sidebar)
     }

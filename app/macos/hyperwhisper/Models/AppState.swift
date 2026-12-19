@@ -33,6 +33,19 @@ enum NavigationItem: String, CaseIterable, Identifiable {
     /// Identifiable conformance allows this to be used in SwiftUI ForEach
     var id: String { self.rawValue }
 
+    /// Stable, locale-free id for UI tests: "sidebar.<id>" and "page.<id>".
+    var accessibilityID: String {
+        switch self {
+        case .home: return "home"
+        case .modes: return "modes"
+        case .vocabulary: return "vocabulary"
+        case .modelLibrary: return "modelLibrary"
+        case .streaming: return "streaming"
+        case .history: return "history"
+        case .settings: return "settings"
+        }
+    }
+
     /// SF Symbol icon for each navigation item
     /// These are Apple's built-in scalable icons that look great at any size
     var icon: String {

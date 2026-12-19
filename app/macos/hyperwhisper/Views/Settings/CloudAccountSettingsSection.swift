@@ -139,6 +139,7 @@ struct CloudAccountSettingsSection: View {
                         TextField(LocalizedStringKey("settings.license.placeholder"), text: $licenseKeyInput)
                             .textFieldStyle(.roundedBorder)
                             .font(.system(.body, design: .monospaced))
+                            .accessibilityIdentifier("settings.license.keyField")
                             // Issue #642: an edit, a paste or Clear means the
                             // error no longer names the key in the field.
                             .onChange(of: licenseKeyInput) { _, _ in
@@ -150,6 +151,7 @@ struct CloudAccountSettingsSection: View {
                                 .font(.caption)
                                 .foregroundColor(.red)
                                 .fixedSize(horizontal: false, vertical: true)
+                                .accessibilityIdentifier("settings.license.formatHint")
                         }
                         HStack(spacing: 12) {
                             Button(action: pasteOrClearInput) {
@@ -497,6 +499,7 @@ struct CloudAccountSettingsSection: View {
         }
         .buttonStyle(.borderedProminent)
         .disabled(!LicenseKeyFormat.isPlausible(licenseKeyInput) || licenseManager.isValidating)
+        .accessibilityIdentifier("settings.license.activate")
     }
 
     private func pasteOrClearInput() {
