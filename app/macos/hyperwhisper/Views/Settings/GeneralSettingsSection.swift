@@ -25,8 +25,6 @@ struct GeneralSettingsSection: View {
             loggingAndUpdatesCard
 
             updatesAndSupportCard
-
-            versionRow
         }
     }
 
@@ -181,6 +179,10 @@ struct GeneralSettingsSection: View {
                         }
                     }
                 )
+
+                Divider()
+
+                versionRow
             }
         }
     }
@@ -206,6 +208,7 @@ struct GeneralSettingsSection: View {
                 .foregroundColor(.secondary)
             Spacer()
         }
+        .padding(SettingsLayout.rowPadding)
     }
 
 }
