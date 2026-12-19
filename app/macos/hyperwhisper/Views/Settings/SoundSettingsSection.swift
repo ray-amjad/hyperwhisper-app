@@ -28,7 +28,7 @@ struct SoundSettingsSection: View {
     // SOUND EFFECTS CARD
     // Toggle to enable/disable sound effects (start/stop recording sounds)
     private var soundEffectsCard: some View {
-        SettingsCard(horizontalPadding: 8) {
+        SettingsCard {
             VStack(spacing: 0) {
                 SettingsToggleRow(
                     title: "settings.sound.soundEffects.title",
@@ -44,7 +44,7 @@ struct SoundSettingsSection: View {
     // MEDIA CONTROL CARD
     // Controls how HyperWhisper handles other audio during recording
     private var mediaControlCard: some View {
-        SettingsCard(horizontalPadding: 8) {
+        SettingsCard {
             VStack(spacing: 0) {
                 // MEDIA CONTROL WHILE RECORDING
                 // Dropdown to select how HyperWhisper handles other audio during recording:
@@ -69,7 +69,7 @@ struct SoundSettingsSection: View {
     // MICROPHONE CARD
     // Settings for microphone input handling
     private var microphoneCard: some View {
-        SettingsCard(horizontalPadding: 8) {
+        SettingsCard {
             VStack(spacing: 0) {
                 // MICROPHONE PICKER (first row)
                 // The microphone HyperWhisper records from, kept apart from the macOS
@@ -109,7 +109,7 @@ struct SoundSettingsSection: View {
     // - Improves transcription speed
     // - May improve accuracy (less noise for the model)
     private var voiceActivityDetectionCard: some View {
-        SettingsCard(horizontalPadding: 8) {
+        SettingsCard {
             VStack(spacing: 0) {
                 SettingsToggleRow(
                     title: "settings.sound.vad.title",

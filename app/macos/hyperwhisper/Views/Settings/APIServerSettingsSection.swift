@@ -60,7 +60,7 @@ struct APIServerSettingsSection: View {
     // MARK: - Top compact bar
 
     private var topBar: some View {
-        SettingsCard(horizontalPadding: 14) {
+        SettingsCard {
             HStack(spacing: 14) {
                 Toggle("", isOn: Binding(
                     get: { enabled },
@@ -191,7 +191,7 @@ struct APIServerSettingsSection: View {
     }
 
     private var connectionTab: some View {
-        SettingsCard(horizontalPadding: 14) {
+        SettingsCard {
             VStack(alignment: .leading, spacing: 0) {
                 kvRow(label: "Port",
                       value: server.listeningPort > 0 ? "\(server.listeningPort)" : "—") {
@@ -252,7 +252,7 @@ struct APIServerSettingsSection: View {
     }
 
     private var mcpTab: some View {
-        SettingsCard(horizontalPadding: 14) {
+        SettingsCard {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Drop into Cursor, Claude Code, or Claude Desktop's `mcpServers` block. The wrapper auto-reads the port and token from the discovery file at startup — no secrets in client config.")
                     .font(.caption)
@@ -277,7 +277,7 @@ struct APIServerSettingsSection: View {
 
     private func snippetTab(_ language: SnippetLanguage) -> some View {
         let snippet = snippet(for: language)
-        return SettingsCard(horizontalPadding: 14) {
+        return SettingsCard {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Pre-filled with your port and token.")
                     .font(.caption)

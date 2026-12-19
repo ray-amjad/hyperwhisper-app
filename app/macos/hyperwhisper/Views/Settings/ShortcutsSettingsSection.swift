@@ -20,7 +20,7 @@ struct ShortcutsSettingsSection: View {
     }
 
     private var shortcutCard: some View {
-        SettingsCard(horizontalPadding: 8) {
+        SettingsCard {
             VStack(spacing: 0) {
                 SettingsShortcutRowCustom(
                     systemImage: "mic.circle",
@@ -68,7 +68,7 @@ struct ShortcutsSettingsSection: View {
     /// - FN/Control/Command: Bare modifier keys (requires Accessibility permission)
     /// - Custom: Use KeyboardShortcuts recorder for any key combo
     private var pushToTalkCard: some View {
-        SettingsCard(horizontalPadding: 8) {
+        SettingsCard {
             VStack(spacing: 0) {
                 // Main enable/disable toggle
                 SettingsToggleRow(

@@ -43,7 +43,7 @@ struct VocabularySettingsSection: View {
     // MARK: - Cards
 
     private var iCloudSyncCard: some View {
-        SettingsCard(horizontalPadding: 8) {
+        SettingsCard {
             // A Binding wrapper runs the restart-alert side-effect on every
             // change, so the user is prompted to relaunch the moment they flip
             // the switch.

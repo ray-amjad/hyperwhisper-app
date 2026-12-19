@@ -45,7 +45,7 @@ struct GeneralSettingsSection: View {
     // MARK: - Cards
 
     private var applicationBehaviourCard: some View {
-        SettingsCard(horizontalPadding: 8) {
+        SettingsCard {
             VStack(spacing: 0) {
                 // LAUNCH AT LOGIN
                 // Routes through LaunchAtLoginManager (native login-item wrapper)
@@ -122,7 +122,7 @@ struct GeneralSettingsSection: View {
     }
 
     private var loggingAndUpdatesCard: some View {
-        SettingsCard(horizontalPadding: 8) {
+        SettingsCard {
             VStack(spacing: 0) {
                 SettingsToggleRow(
                     title: "settings.general.errorLogging.title",
@@ -168,7 +168,7 @@ struct GeneralSettingsSection: View {
     }
 
     private var updatesAndSupportCard: some View {
-        SettingsCard(horizontalPadding: 8) {
+        SettingsCard {
             VStack(spacing: 0) {
                 SettingsActionRow(
                     title: "settings.general.support.title",

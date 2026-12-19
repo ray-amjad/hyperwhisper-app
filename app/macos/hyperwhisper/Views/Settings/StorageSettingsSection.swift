@@ -24,7 +24,7 @@ struct StorageSettingsSection: View {
         SettingsSection(title: "settings.section.storage") {
             // RECORDING LOCATION CARD:
             // Groups folder selection and "Show in Finder" action together
-            SettingsCard(horizontalPadding: 8, maxWidth: SettingsLayout.cardWidth) {
+            SettingsCard {
                 VStack(spacing: 0) {
                     SettingsFolderRow(
                         title: "settings.storage.recordings.title",
@@ -98,7 +98,7 @@ struct StorageSettingsSection: View {
 
     /// Picker row for the auto-stop recording cap.
     private var maxRecordingDurationRow: some View {
-        SettingsCard(horizontalPadding: 8, maxWidth: SettingsLayout.cardWidth) {
+        SettingsCard {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(localized: "settings.storage.maxRecordingDuration.title")
@@ -154,7 +154,7 @@ struct StorageSettingsSection: View {
     /// Inline auto-delete configuration section
     /// Contains enable toggle, duration settings, and warning about permanent deletion
     private var autoDeleteSection: some View {
-        SettingsCard(horizontalPadding: 8, maxWidth: SettingsLayout.cardWidth) {
+        SettingsCard {
             VStack(spacing: 0) {
                 // ENABLE TOGGLE:
                 // Master switch to enable/disable automatic deletion

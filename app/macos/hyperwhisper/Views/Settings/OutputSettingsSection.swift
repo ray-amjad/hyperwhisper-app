@@ -18,7 +18,7 @@ struct OutputSettingsSection: View {
     }
 
     private var outputCard: some View {
-        SettingsCard(horizontalPadding: 8) {
+        SettingsCard {
             VStack(spacing: 0) {
                 SettingsToggleRow(
                     title: "settings.output.paste.title",
@@ -50,7 +50,7 @@ struct OutputSettingsSection: View {
     }
 
     private var clipboardCard: some View {
-        SettingsCard(horizontalPadding: 8) {
+        SettingsCard {
             VStack(spacing: 0) {
                 SettingsToggleRow(
                     title: "settings.output.restoreClipboard.title",

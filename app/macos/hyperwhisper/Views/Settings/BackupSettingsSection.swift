@@ -135,7 +135,7 @@ struct BackupSettingsSection: View {
     // MARK: - Export Card
 
     private var exportCard: some View {
-        SettingsCard(horizontalPadding: 8) {
+        SettingsCard {
             VStack(spacing: 0) {
                 // Export header + button row
                 HStack(alignment: .center, spacing: 12) {
@@ -156,7 +156,7 @@ struct BackupSettingsSection: View {
                     .controlSize(.regular)
                     .disabled(backupManager.isExporting || !hasAnyExportSelection)
                 }
-                .padding(DesignConstants.Spacing.rowPadding)
+                .padding(SettingsLayout.rowPadding)
 
                 Divider()
 
@@ -208,7 +208,7 @@ struct BackupSettingsSection: View {
     // MARK: - Import Card
 
     private var importCard: some View {
-        SettingsCard(horizontalPadding: 8) {
+        SettingsCard {
             VStack(spacing: 0) {
                 SettingsActionRow(
                     title: "settings.backup.import.title",

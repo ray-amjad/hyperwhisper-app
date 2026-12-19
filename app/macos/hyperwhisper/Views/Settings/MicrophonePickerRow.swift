@@ -96,7 +96,7 @@ struct MicrophonePickerRow: View {
                 .disabled(!isTesting && (!audioManager.hasMicrophonePermission || audioManager.isRecording))
             }
         }
-        .padding(DesignConstants.Spacing.rowPadding)
+        .padding(SettingsLayout.rowPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
         .onDisappear {
             // Leaving the Sound page or closing Settings ends a running test.

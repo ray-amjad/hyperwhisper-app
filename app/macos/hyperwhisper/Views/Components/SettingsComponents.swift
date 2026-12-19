@@ -8,8 +8,8 @@
 //
 //  COMPONENTS:
 //  - SettingsToggleRow: Toggle switch with title, subtitle, and info
-//  - SettingsActionRow: Action button with title and subtitle
-//  - SettingsShortcutRow: Keyboard shortcut recorder row
+//  - SettingsActionRow: Action button with title, subtitle and info
+//  - SettingsShortcutRow: Keyboard shortcut row (recorder or key picker)
 //  - InfoTooltipButton: Information button with popover
 
 import SwiftUI
@@ -87,7 +87,7 @@ struct SettingsToggleRow: View {
                 InfoTooltipButton(text: info)
             }
         }
-        .padding(DesignConstants.Spacing.rowPadding)
+        .padding(SettingsLayout.rowPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             Group {
@@ -154,7 +154,7 @@ struct SettingsPickerRow<T: Hashable>: View {
                 InfoTooltipButton(text: info)
             }
         }
-        .padding(DesignConstants.Spacing.rowPadding)
+        .padding(SettingsLayout.rowPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             Group {
@@ -186,7 +186,9 @@ struct SettingsPickerRow<T: Hashable>: View {
 struct SettingsActionRow: View {
     let title: LocalizedStringKey
     var subtitle: LocalizedStringKey?
+    var info: LocalizedStringKey?
     let buttonTitle: LocalizedStringKey
+    var isDisabled: Bool = false
     var standalone: Bool = true
     let action: () -> Void
     
@@ -207,8 +209,13 @@ struct SettingsActionRow: View {
             Button(buttonTitle, action: action)
                 .buttonStyle(.borderedProminent)
                 .controlSize(.regular)
+                .disabled(isDisabled)
+
+            if let info {
+                InfoTooltipButton(text: info)
+            }
         }
-        .padding(DesignConstants.Spacing.rowPadding)
+        .padding(SettingsLayout.rowPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             Group {
@@ -235,22 +242,37 @@ struct SettingsActionRow: View {
 
 // MARK: - Settings Shortcut Row
 
-/// A standardized keyboard shortcut row for settings
-/// Used for configuring global keyboard shortcuts
-struct SettingsShortcutRow: View {
+/// A standardized keyboard shortcut row for settings: icon, title, an optional
+/// subtitle, and a trailing control (a shortcut recorder, or a picker for a
+/// key choice). The `recorder:` initializer covers the plain case.
+struct SettingsShortcutRow<Control: View>: View {
     let systemImage: String
     let title: LocalizedStringKey
     var subtitle: LocalizedStringKey?
     var standalone: Bool = true
-    let recorder: KeyboardShortcuts.Name
-    
+    @ViewBuilder let control: () -> Control
+
+    init(
+        systemImage: String,
+        title: LocalizedStringKey,
+        subtitle: LocalizedStringKey? = nil,
+        standalone: Bool = true,
+        @ViewBuilder control: @escaping () -> Control
+    ) {
+        self.systemImage = systemImage
+        self.title = title
+        self.subtitle = subtitle
+        self.standalone = standalone
+        self.control = control
+    }
+
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
             Image(systemName: systemImage)
                 .font(.title2)
-                .foregroundColor(.blue)
-                .frame(width: 28)
-            
+                .foregroundColor(.accentColor)
+                .frame(width: 30)
+
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(.headline)
@@ -260,34 +282,32 @@ struct SettingsShortcutRow: View {
                         .foregroundColor(.secondary)
                 }
             }
-            
+
             Spacer(minLength: 12)
-            
-            KeyboardShortcuts.Recorder(for: recorder)
-                .environment(\.controlSize, .regular)
+
+            control()
         }
-        .padding(DesignConstants.Spacing.rowPadding)
+        .padding(SettingsLayout.rowPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            Group {
-                if standalone {
-                    RoundedRectangle(cornerRadius: DesignConstants.CornerRadius.medium, style: .continuous)
-                        .fill(.thinMaterial)
-                } else {
-                    Color.clear
-                }
-            }
-        )
-        .overlay(
-            Group {
-                if standalone {
-                    RoundedRectangle(cornerRadius: DesignConstants.CornerRadius.medium, style: .continuous)
-                        .stroke(Color(nsColor: .separatorColor), lineWidth: 1)
-                } else {
-                    EmptyView()
-                }
-            }
-        )
+        .applyConditionalBackground(standalone: standalone)
+    }
+}
+
+extension SettingsShortcutRow where Control == AnyView {
+    /// A row whose control is the plain recorder for `recorder`.
+    init(
+        systemImage: String,
+        title: LocalizedStringKey,
+        subtitle: LocalizedStringKey? = nil,
+        standalone: Bool = true,
+        recorder: KeyboardShortcuts.Name
+    ) {
+        self.init(systemImage: systemImage, title: title, subtitle: subtitle, standalone: standalone) {
+            AnyView(
+                KeyboardShortcuts.Recorder(for: recorder)
+                    .environment(\.controlSize, .regular)
+            )
+        }
     }
 }
 
