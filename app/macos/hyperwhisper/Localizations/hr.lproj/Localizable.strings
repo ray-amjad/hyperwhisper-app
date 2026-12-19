@@ -197,7 +197,6 @@
 "menu.bar.state.processing" = "Obrada";
 "menu.bar.state.idle" = "Neaktivno";
 "menu.command.check.updates" = "Provjeri ažuriranja…";
-"menu.debug.title" = "Otklanjanje grešaka";
 "menu.command.export.logs" = "Izvezi zapise ažuriranja…";
 "menu.command.export.diagnostics" = "Izvezi dijagnostiku…";
 "menu.command.help.website" = "Web stranica za pomoć";

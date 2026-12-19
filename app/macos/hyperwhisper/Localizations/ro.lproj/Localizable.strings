@@ -197,7 +197,6 @@
 "menu.bar.state.processing" = "Se procesează";
 "menu.bar.state.idle" = "Inactiv";
 "menu.command.check.updates" = "Căutați actualizări…";
-"menu.debug.title" = "Debug";
 "menu.command.export.logs" = "Exportați jurnalele de actualizare…";
 "menu.command.export.diagnostics" = "Exportați diagnostice…";
 "menu.command.help.website" = "Site-ul de ajutor";

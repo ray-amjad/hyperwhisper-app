@@ -197,7 +197,6 @@
 "menu.bar.state.processing" = "Käsitellään";
 "menu.bar.state.idle" = "Tyhjäkäynnillä";
 "menu.command.check.updates" = "Tarkista päivitykset…";
-"menu.debug.title" = "Virheenkorjaus";
 "menu.command.export.logs" = "Vie päivityslokit…";
 "menu.command.export.diagnostics" = "Vie diagnostiikka…";
 "menu.command.help.website" = "Ohjeen verkkosivusto";

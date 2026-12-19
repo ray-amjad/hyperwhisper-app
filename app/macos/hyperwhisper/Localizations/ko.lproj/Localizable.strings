@@ -197,7 +197,6 @@
 "menu.bar.state.processing" = "처리 중";
 "menu.bar.state.idle" = "대기 중";
 "menu.command.check.updates" = "업데이트 확인…";
-"menu.debug.title" = "디버그";
 "menu.command.export.logs" = "업데이트 로그 내보내기…";
 "menu.command.export.diagnostics" = "진단 내보내기…";
 "menu.command.help.website" = "도움말 웹사이트";

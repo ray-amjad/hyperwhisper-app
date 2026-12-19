@@ -95,6 +95,8 @@ const IDENTIFICATION_SLUG = "speaker-identification";
 const IDENTIFICATION_URL = `https://www.hyperwhisper.com/en/blog/${IDENTIFICATION_SLUG}`;
 const ACCURACY_SLUG = "speech-to-text-accuracy";
 const ACCURACY_URL = `https://www.hyperwhisper.com/en/blog/${ACCURACY_SLUG}`;
+const OFFLINE_SLUG = "offline-speech-to-text";
+const OFFLINE_URL = `https://www.hyperwhisper.com/en/blog/${OFFLINE_SLUG}`;
 
 let blog: typeof import("../src/content/blog");
 let sitemap: typeof import("../app/sitemap").default;
@@ -126,6 +128,8 @@ test("the code comparisons are listed by date among stored posts", async () => {
   assert.deepEqual(
     (await blog.getBlogPosts()).map((post) => post.slug),
     [
+      OFFLINE_SLUG,
+      FREE_SOFTWARE_SLUG,
       IDENTIFICATION_SLUG,
       MEDICAL_DRAGON_SLUG,
       DIARIZATION_SLUG,
@@ -143,7 +147,6 @@ test("the code comparisons are listed by date among stored posts", async () => {
       THREE_WAY_SLUG,
       SPANISH_SLUG,
       VOICE_TO_TEXT_SLUG,
-      FREE_SOFTWARE_SLUG,
       FREE_SLUG,
       VOICE_SLUG,
       MEDICAL_MAC_SLUG,
@@ -486,11 +489,18 @@ test("the free speech-to-text software post is desktop-only and cross-links the 
   rows = [stored(FREE_SOFTWARE_SLUG, "2026-06-20", "<p>From Outrank $39</p>")];
   const post = await blog.getBlogPost(FREE_SOFTWARE_SLUG);
   assert.ok(post);
-  assert.equal(post.frontMatter.title, "Free Speech to Text Software (2026)");
+  assert.equal(
+    post.frontMatter.title,
+    "Free Speech to Text Software: Offline, No Ads",
+  );
   assert.match(post.frontMatter.description, /Windows and Mac/i);
+  assert.match(post.frontMatter.description, /offline/i);
+  assert.match(post.frontMatter.description, /no ads/i);
   assertSeoPost(post);
   assert.match(post.html, /desktop software only/i);
   assert.match(post.html, /href="\/en\/blog\/free-speech-to-text-app"/);
+  assert.match(post.html, /href="\/en\/blog\/offline-speech-to-text"/);
+  assert.match(post.html, /href="\/en\/download"/);
   assert.doesNotMatch(post.html, /From Outrank/);
   const entries = await sitemap();
   assert.equal(entries.filter((entry) => entry.url === FREE_SOFTWARE_URL).length, 1);
@@ -916,4 +926,70 @@ test("the speaker identification post is distinct from diarization and does not 
   assert.doesNotMatch(post.html, /From Outrank/);
   const entries = await sitemap();
   assert.equal(entries.filter((entry) => entry.url === IDENTIFICATION_URL).length, 1);
+});
+
+test("the offline speech-to-text post compares platforms and stays honest about phones", async () => {
+  rows = [stored(OFFLINE_SLUG, "2026-06-05", "<p>From Outrank</p>")];
+  const post = await blog.getBlogPost(OFFLINE_SLUG);
+  assert.ok(post);
+  assert.equal(
+    post.frontMatter.title,
+    "Offline Speech to Text: On-Device, Private",
+  );
+  assert.match(post.frontMatter.title, /offline speech to text/i);
+  assert.match(post.frontMatter.description, /on-device/i);
+  assert.match(post.frontMatter.description, /Mac, Windows, and Linux/i);
+  assertSeoPost(post);
+  assert.match(post.html, /offline speech to text/i);
+  assert.match(post.html, /on-device/i);
+  assert.match(post.html, /local transcription/i);
+  assert.match(post.html, /Android speech to text offline/i);
+  assert.match(post.html, /C# speech to text offline/i);
+  assert.match(post.html, /AI meeting transcription software that works offline/i);
+  assert.match(post.html, /not an Android app/i);
+  assert.match(post.html, /not on the App Store/i);
+  assert.match(post.html, /not a NuGet speech SDK/i);
+  assert.match(post.html, /does not join Zoom/i);
+  assert.match(post.html, /href="\/docs\/models"/);
+  assert.match(post.html, /href="\/en\/linux"/);
+  assert.match(post.html, /href="\/en\/download"/);
+  assert.match(post.html, /href="\/en\/blog\/free-speech-to-text-software"/);
+  assert.doesNotMatch(post.html, /From Outrank/);
+  const entries = await sitemap();
+  assert.equal(entries.filter((entry) => entry.url === OFFLINE_URL).length, 1);
+  const offline = entries.find((entry) => entry.url === OFFLINE_URL);
+  assert.ok(offline?.lastModified);
+  assert.equal(
+    new Date(offline.lastModified).toISOString(),
+    "2026-12-17T16:00:00.000Z",
+  );
+});
+
+test("sitemap lastmod uses the post updated timestamp, never today", async () => {
+  const published = "2026-01-15T00:00:00.000Z";
+  const updated = "2026-03-20T12:00:00.000Z";
+  const slug = "stored-lastmod-post";
+  const row = stored(slug, published);
+  row.updatedAt = new Date(updated);
+  rows = [row];
+  const entries = await sitemap();
+  const entry = entries.find(
+    (item) => item.url === `https://www.hyperwhisper.com/en/blog/${slug}`,
+  );
+  assert.ok(entry);
+  assert.ok(entry.lastModified);
+  assert.equal(new Date(entry.lastModified).toISOString(), updated);
+  const today = new Date().toISOString().slice(0, 10);
+  assert.notEqual(new Date(entry.lastModified).toISOString().slice(0, 10), today);
+
+  const diarization = entries.find((item) => item.url === DIARIZATION_URL);
+  assert.ok(diarization?.lastModified);
+  assert.equal(
+    new Date(diarization.lastModified).toISOString(),
+    "2026-12-13T18:00:00.000Z",
+  );
+
+  const home = entries.find((item) => item.url === "https://www.hyperwhisper.com/en");
+  assert.ok(home);
+  assert.equal(home.lastModified, undefined);
 });

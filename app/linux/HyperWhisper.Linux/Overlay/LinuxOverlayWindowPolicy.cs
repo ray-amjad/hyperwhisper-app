@@ -32,6 +32,30 @@ internal static class LinuxOverlayWindowPolicy
         finally { if (display != IntPtr.Zero) _ = XCloseDisplay(display); }
     }
 
+    // Must run before the first Show: X11 reads override-redirect when the window is mapped. Avalonia creates
+    // the X window in the Window constructor, so the XID already exists here. Returns false when the
+    // window is not an X11 window or the X server refused, and the caller keeps the managed-window path.
+    public static bool TryMakeOverrideRedirect(Window window)
+    {
+        IntPtr display = IntPtr.Zero;
+        try
+        {
+            var handle = window.TryGetPlatformHandle();
+            if (handle is null || handle.Handle == IntPtr.Zero
+                || !string.Equals(handle.HandleDescriptor, "XID", StringComparison.OrdinalIgnoreCase)) return false;
+            display = XOpenDisplay(IntPtr.Zero);
+            if (display == IntPtr.Zero) return false;
+            var attributes = new XSetWindowAttributes { OverrideRedirect = 1 };
+            _ = XChangeWindowAttributes(display, handle.Handle, CWOverrideRedirect, ref attributes);
+            // XSync, not XFlush: the attribute must reach the server before Avalonia maps the window
+            // on its own connection.
+            _ = XSync(display, false);
+            return XGetWindowAttributes(display, handle.Handle, out var current) != 0 && current.OverrideRedirect != 0;
+        }
+        catch { return false; }
+        finally { if (display != IntPtr.Zero) _ = XCloseDisplay(display); }
+    }
+
     private static void SetAtomProperty(IntPtr display, IntPtr window, string propertyName,
         IReadOnlyList<string> values)
     {
@@ -62,6 +86,63 @@ internal static class LinuxOverlayWindowPolicy
         public IntPtr WindowGroup;
     }
 
+    private const ulong CWOverrideRedirect = 1UL << 9;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct XSetWindowAttributes
+    {
+        public IntPtr BackgroundPixmap;
+        public IntPtr BackgroundPixel;
+        public IntPtr BorderPixmap;
+        public IntPtr BorderPixel;
+        public int BitGravity;
+        public int WinGravity;
+        public int BackingStore;
+        public IntPtr BackingPlanes;
+        public IntPtr BackingPixel;
+        public int SaveUnder;
+        public IntPtr EventMask;
+        public IntPtr DoNotPropagateMask;
+        public int OverrideRedirect;
+        public IntPtr Colormap;
+        public IntPtr Cursor;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct XWindowAttributes
+    {
+        public int X;
+        public int Y;
+        public int Width;
+        public int Height;
+        public int BorderWidth;
+        public int Depth;
+        public IntPtr Visual;
+        public IntPtr Root;
+        public int Class;
+        public int BitGravity;
+        public int WinGravity;
+        public int BackingStore;
+        public IntPtr BackingPlanes;
+        public IntPtr BackingPixel;
+        public int SaveUnder;
+        public IntPtr Colormap;
+        public int MapInstalled;
+        public int MapState;
+        public IntPtr AllEventMasks;
+        public IntPtr YourEventMask;
+        public IntPtr DoNotPropagateMask;
+        public int OverrideRedirect;
+        public IntPtr Screen;
+    }
+
+    [DllImport("libX11.so.6")]
+    private static extern int XChangeWindowAttributes(IntPtr display, IntPtr window,
+        ulong valueMask, ref XSetWindowAttributes attributes);
+    [DllImport("libX11.so.6")]
+    private static extern int XGetWindowAttributes(IntPtr display, IntPtr window,
+        out XWindowAttributes attributes);
+    [DllImport("libX11.so.6")] private static extern int XSync(IntPtr display, bool discard);
     [DllImport("libX11.so.6")] private static extern IntPtr XOpenDisplay(IntPtr displayName);
     [DllImport("libX11.so.6")] private static extern int XCloseDisplay(IntPtr display);
     [DllImport("libX11.so.6", CharSet = CharSet.Ansi)]

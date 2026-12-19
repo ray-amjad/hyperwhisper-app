@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text;
+using HyperWhisper.Diagnostics;
 using HyperWhisper.Linux;
 using HyperWhisper.Linux.Overlay;
 using HyperWhisper.Linux.Platform.Desktop;
@@ -53,6 +54,20 @@ static class RecordingStatusAfterStopTests
             && LinuxInteractionRecordingSession.MapCompletion(TextInjectionOutcome.SecureFieldSkipped) == LinuxRecordingOverlayCompletion.SecureField,
             "the overlay completion mapping changed");
     });
+
+    // A Wayland paste made with the "paste without a focus check" opt-in must read apart from a verified one in
+    // the diagnostics log; every other mapping stays as it was.
+    public static Task UnverifiedPasteHasItsOwnDiagnostic()
+    {
+        Check(LinuxInteractionRecordingSession.MapInjectionDiagnostic(TextInjectionOutcome.Pasted, true) == DiagnosticOutcome.Unverified,
+            "an unverified paste did not log Unverified");
+        Check(LinuxInteractionRecordingSession.MapInjectionDiagnostic(TextInjectionOutcome.Pasted, false) == DiagnosticOutcome.Succeeded
+            && LinuxInteractionRecordingSession.MapInjectionDiagnostic(TextInjectionOutcome.CopiedToClipboard, true) == DiagnosticOutcome.Degraded
+            && LinuxInteractionRecordingSession.MapInjectionDiagnostic(TextInjectionOutcome.SecureFieldSkipped, true) == DiagnosticOutcome.Unavailable
+            && LinuxInteractionRecordingSession.MapInjectionDiagnostic(TextInjectionOutcome.Failed, false) == DiagnosticOutcome.Failed,
+            "the clipboard diagnostic mapping changed");
+        return Task.CompletedTask;
+    }
 
     // Issue #2599: the status bar appended "Press Ctrl+Alt to record" to every line, so a recording read
     // "Recording… - Press Ctrl+Alt to record" while Ctrl+Alt would stop it. The rule now (the issue's

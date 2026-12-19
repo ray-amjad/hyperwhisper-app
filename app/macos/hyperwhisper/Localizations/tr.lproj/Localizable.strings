@@ -197,7 +197,6 @@
 "menu.bar.state.processing" = "İşleniyor";
 "menu.bar.state.idle" = "Boş";
 "menu.command.check.updates" = "Güncellemeleri Denetle…";
-"menu.debug.title" = "Hata Ayıkla";
 "menu.command.export.logs" = "Güncellemeler Günlüğünü Dışa Aktar…";
 "menu.command.export.diagnostics" = "Tanıları Dışa Aktar…";
 "menu.command.help.website" = "Yardım Web Sitesi";

@@ -197,7 +197,6 @@
 "menu.bar.state.processing" = "Zpracovani";
 "menu.bar.state.idle" = "Necinny";
 "menu.command.check.updates" = "Zkontrolovat aktualizace…";
-"menu.debug.title" = "Ladeni";
 "menu.command.export.logs" = "Exportovat logy aktualizaci…";
 "menu.command.export.diagnostics" = "Exportovat diagnostiku…";
 "menu.command.help.website" = "Web napovedy";

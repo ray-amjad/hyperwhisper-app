@@ -503,10 +503,12 @@ struct MenuBarIconView: View {
                         NSWorkspace.shared.open(supportURL)
                     }
                 }
-            }
 
-            // Debug utilities available in production builds for support
-            CommandMenu("menu.debug.title".localized) {
+                Divider()
+
+                // Log exports for support requests. They lived in a top-level
+                // "Debug" menu until 2.53.0, which looked unfinished in a
+                // released build (#3196); the support docs point here now.
                 Button("menu.command.export.logs".localized) {
                     exportUpdateLogs()
                 }

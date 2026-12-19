@@ -33,7 +33,15 @@ internal interface ICapturedTargetService
     PlatformResult<CapturedTarget?> Capture();
     ValueTask<TargetFocusState> ValidateAndFocusAsync(CapturedTarget target, CancellationToken cancellationToken);
 }
-internal interface IUInputPasteBackend { bool IsAvailable { get; } PlatformResult Paste(); }
+internal interface IUInputPasteBackend : IDisposable
+{
+    bool IsAvailable { get; }
+    /// <summary>Starts creating the session's virtual keyboard without blocking the caller.</summary>
+    void Prepare();
+    /// <summary>Ends the session's hold on the virtual keyboard; it is destroyed shortly after.</summary>
+    void Release();
+    PlatformResult Paste();
+}
 
 public sealed class LinuxTextInjectionService : ITextInjectionService
 {
@@ -70,7 +78,18 @@ public sealed class LinuxTextInjectionService : ITextInjectionService
     // inside one is the dictation's copy-only delivery; outside one it is a Copy button press, the
     // user's own copy. Guarded by _gate.
     private bool _sessionOpen;
-    private CapturedTarget? _capturedTarget;
+    // The target capture of the current session, and the generation it belongs to. On Wayland the
+    // AT-SPI walk runs in the background so it never delays the recording start; the paste awaits
+    // it. Every CaptureTarget, EndSession and Dispose bumps _captureGeneration, so a capture still
+    // in flight from an earlier session is never read by a later one. Guarded by _gate.
+    private TargetCapture? _capture;
+    private long _captureGeneration;
+    // Wayland only, off by default: paste into whatever is focused when AT-SPI saw no focused
+    // element at all. Never used when AT-SPI did see one (see InjectWaylandAsync).
+    private int _pasteWithoutFocusCheck;
+    // Set when this session pasted at least once without any focus check, so diagnostics can log it
+    // apart from a verified paste. Cleared by StartSession.
+    private int _pastedWithoutFocusCheck;
     private CancellationTokenSource? _restoreCancellation;
     private int _clipboardHistoryPrivacyPolicy;
     private bool _disposed;
@@ -95,7 +114,42 @@ public sealed class LinuxTextInjectionService : ITextInjectionService
     /// <summary>Milliseconds on a monotonic clock. A seam so a test can move time past the restore delay.</summary>
     internal Func<long> TickCountMs { get; set; } = static () => Environment.TickCount64;
 
-    public bool IsCapturedTargetAvailable => _capturedTarget is not null && !_disposed;
+    /// <summary>The longest a paste waits for a background capture still in flight before it treats the capture as failed.</summary>
+    internal TimeSpan CaptureWaitLimit { get; set; } = TimeSpan.FromSeconds(2);
+
+    /// <summary>
+    /// A Wayland capture walk that takes longer than this counts as nothing captured: the walk reads
+    /// live focus while it runs, so a slow one may latch onto a field focused after the hotkey.
+    /// </summary>
+    internal TimeSpan CaptureStaleLimit { get; set; } = TimeSpan.FromMilliseconds(1500);
+
+    public bool IsCapturedTargetAvailable
+    {
+        get
+        {
+            TargetCapture? capture;
+            lock (_gate) capture = _capture;
+            return !_disposed && capture?.Target is { IsCompletedSuccessfully: true, Result: not null };
+        }
+    }
+
+    /// <summary>
+    /// Whether this session checks the target with AT-SPI (Wayland), the only path the
+    /// "paste without a focus check" setting applies to. X11 keeps its own xprop/wmctrl check.
+    /// </summary>
+    public bool SupportsPasteWithoutFocusCheck => _targets is IAtSpiTargetService;
+
+    /// <summary>
+    /// Wayland opt-in: when AT-SPI reports no focused element (none exposed, AT-SPI unavailable, or
+    /// the capture failed), paste into whatever has focus instead of copying only. A target AT-SPI
+    /// did capture that is now changed or lost still copies only, and a password field still skips.
+    /// </summary>
+    public void SetPasteWithoutFocusCheck(bool enabled) =>
+        Interlocked.Exchange(ref _pasteWithoutFocusCheck, enabled ? 1 : 0);
+
+    /// <summary>Whether this session pasted at least once with no focus check (the Wayland opt-in).</summary>
+    public bool PastedWithoutFocusCheck => Volatile.Read(ref _pastedWithoutFocusCheck) != 0;
+
     public ClipboardHistoryPrivacyCapability ClipboardHistoryPrivacyCapability =>
         _clipboard.GetCapabilities().ClipboardHistoryPrivacy;
     public void SetClipboardHistoryPrivacyPolicy(ClipboardHistoryPrivacyPolicy policy)
@@ -110,11 +164,52 @@ public sealed class LinuxTextInjectionService : ITextInjectionService
             SecureFieldGuardAvailable = _secureFieldGuard.IsAvailable,
             CapturedTargetFocusAvailable = _targets.CanRestoreFocus };
     }
+    /// <summary>
+    /// Records the target focused at the hotkey. On Wayland the AT-SPI walk spawns python3 and takes
+    /// tens of ms to over a second on a large accessibility tree, so the walk is launched here (at the
+    /// same moment the synchronous capture started it) and this returns without waiting for its
+    /// answer; InjectTranscriptAsync awaits it. The one-time availability probe runs at app start, never here. The
+    /// overlay never takes focus (ShowActivated and Focusable are false, the X11 input hint is 0),
+    /// so the walk still sees the window that was focused when the hotkey was pressed. X11 capture
+    /// is one xprop call and stays synchronous, as before.
+    /// </summary>
     public void CaptureTarget()
     {
         if (_disposed) return;
-        var result = _targets.Capture();
-        _capturedTarget = result.IsSuccess ? result.Value : null;
+        var cancellation = new CancellationTokenSource();
+        long generation;
+        TargetCapture? previous;
+        lock (_gate)
+        {
+            generation = ++_captureGeneration;
+            previous = _capture;
+            _capture = null;
+        }
+        previous?.Cancel();
+        Task<CapturedTarget?> target;
+        if (_targets is IAtSpiTargetService atSpi)
+            target = CaptureAtSpiAsync(atSpi, cancellation.Token);
+        else
+        {
+            CapturedTarget? captured;
+            try
+            {
+                var result = _targets.Capture();
+                captured = result.IsSuccess ? result.Value : null;
+            }
+            catch { captured = null; }
+            target = Task.FromResult(captured);
+        }
+        var capture = new TargetCapture(generation, target, cancellation);
+        lock (_gate)
+        {
+            if (_captureGeneration == generation && !_disposed)
+            {
+                _capture = capture;
+                return;
+            }
+        }
+        capture.Cancel();
     }
     /// <summary>
     /// Cancels a pending restore and snapshots the clipboard for this session.
@@ -129,6 +224,10 @@ public sealed class LinuxTextInjectionService : ITextInjectionService
     public void StartSession()
     {
         if (_disposed) return;
+        Interlocked.Exchange(ref _pastedWithoutFocusCheck, 0);
+        // The compositor needs time to attach a new virtual keyboard before it can receive the
+        // paste shortcut, so it is created now, off this thread, and kept for the session.
+        try { _uinput.Prepare(); } catch { }
         // Before the cancel: a restore already inside RestoreAsync may still finish, and must not
         // clear the state this session is about to keep or replace.
         lock (_gate) _sessionGeneration++;
@@ -165,8 +264,16 @@ public sealed class LinuxTextInjectionService : ITextInjectionService
     }
     public void EndSession()
     {
-        _capturedTarget = null;
-        lock (_gate) _sessionOpen = false;
+        TargetCapture? capture;
+        lock (_gate)
+        {
+            _sessionOpen = false;
+            _captureGeneration++;
+            capture = _capture;
+            _capture = null;
+        }
+        capture?.Cancel();
+        try { _uinput.Release(); } catch { }
     }
     public void CancelPendingClipboardRestore()
     {
@@ -247,14 +354,16 @@ public sealed class LinuxTextInjectionService : ITextInjectionService
     {
         ArgumentNullException.ThrowIfNull(text);
         if (_disposed) return TextInjectionOutcome.Failed;
-        var target = _capturedTarget;
-        if (target is null)
-        {
-            if ((await TrySetTextAsync(text, cancellationToken).ConfigureAwait(false)).IsFailure)
-                return TextInjectionOutcome.Failed;
-            MarkTranscriptWritten(text);
-            return TextInjectionOutcome.CopiedToClipboard;
-        }
+        TargetCapture? capture;
+        lock (_gate) capture = _capture;
+        var target = capture is null ? null : await AwaitCaptureAsync(capture, cancellationToken).ConfigureAwait(false);
+        // A session that ended (or a new one that started) while this waited owns the target now.
+        bool current;
+        lock (_gate) current = capture is not null && _captureGeneration == capture.Generation;
+        if (!current) target = null;
+        if (_targets is IAtSpiTargetService atSpi)
+            return await InjectWaylandAsync(atSpi, text, target, current, cancellationToken).ConfigureAwait(false);
+        if (target is null) return await CopyOnlyAsync(text, cancellationToken).ConfigureAwait(false);
 
         var focus = await TryFocusAsync(target, cancellationToken).ConfigureAwait(false);
         if (focus == TargetFocusState.Ready
@@ -267,6 +376,59 @@ public sealed class LinuxTextInjectionService : ITextInjectionService
         if (focus != TargetFocusState.Ready) return TextInjectionOutcome.CopiedToClipboard;
         if (await TryFocusAsync(target, cancellationToken).ConfigureAwait(false) != TargetFocusState.Ready)
             return TextInjectionOutcome.CopiedToClipboard;
+        return await TryPasteAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// The Wayland (AT-SPI) delivery. With a captured target: ONE walk answers both the focus check
+    /// and the secure-field check (they were two walks), then the clipboard write, then one more walk
+    /// right before the paste, because the write spawns a helper and focus can move meanwhile.
+    /// With no captured target this copies only, unless the user opted in to pasting without a focus
+    /// check: then one walk still runs, and any focused node it finds (a password field, or a node
+    /// AT-SPI could not see at the hotkey, i.e. focus moved) keeps the safe outcome.
+    /// </summary>
+    private async ValueTask<TextInjectionOutcome> InjectWaylandAsync(IAtSpiTargetService atSpi, string text,
+        CapturedTarget? target, bool sessionCaptured, CancellationToken cancellationToken)
+    {
+        if (target is null)
+        {
+            if (!sessionCaptured || Volatile.Read(ref _pasteWithoutFocusCheck) == 0)
+                return await CopyOnlyAsync(text, cancellationToken).ConfigureAwait(false);
+            var now = await TryQueryFocusedAsync(atSpi, cancellationToken).ConfigureAwait(false);
+            if (now?.SecureState == SecureFieldState.Secure) return TextInjectionOutcome.SecureFieldSkipped;
+            if (now is not null) return await CopyOnlyAsync(text, cancellationToken).ConfigureAwait(false);
+            if ((await TrySetTextAsync(text, cancellationToken).ConfigureAwait(false)).IsFailure)
+                return TextInjectionOutcome.Failed;
+            MarkTranscriptWritten(text);
+            var unverified = await TryPasteAsync(cancellationToken).ConfigureAwait(false);
+            if (unverified == TextInjectionOutcome.Pasted) Interlocked.Exchange(ref _pastedWithoutFocusCheck, 1);
+            return unverified;
+        }
+
+        var focused = await TryQueryFocusedAsync(atSpi, cancellationToken).ConfigureAwait(false);
+        var focus = AtSpiCapturedTargetService.Classify(target, focused);
+        if (focus == TargetFocusState.Ready && focused!.SecureState == SecureFieldState.Secure)
+            return TextInjectionOutcome.SecureFieldSkipped;
+        var copied = await TrySetTextAsync(text, cancellationToken).ConfigureAwait(false);
+        if (copied.IsFailure) return TextInjectionOutcome.Failed;
+        MarkTranscriptWritten(text);
+        if (focus != TargetFocusState.Ready) return TextInjectionOutcome.CopiedToClipboard;
+        var again = await TryQueryFocusedAsync(atSpi, cancellationToken).ConfigureAwait(false);
+        if (AtSpiCapturedTargetService.Classify(target, again) != TargetFocusState.Ready)
+            return TextInjectionOutcome.CopiedToClipboard;
+        return await TryPasteAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    private async ValueTask<TextInjectionOutcome> CopyOnlyAsync(string text, CancellationToken cancellationToken)
+    {
+        if ((await TrySetTextAsync(text, cancellationToken).ConfigureAwait(false)).IsFailure)
+            return TextInjectionOutcome.Failed;
+        MarkTranscriptWritten(text);
+        return TextInjectionOutcome.CopiedToClipboard;
+    }
+
+    private async ValueTask<TextInjectionOutcome> TryPasteAsync(CancellationToken cancellationToken)
+    {
         try
         {
             var result = await Task.Run(_uinput.Paste, cancellationToken).ConfigureAwait(false);
@@ -275,6 +437,45 @@ public sealed class LinuxTextInjectionService : ITextInjectionService
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
         catch { return TextInjectionOutcome.CopiedToClipboard; }
     }
+
+    /// <summary>
+    /// The Wayland capture. The walk is launched here, on the caller's thread, before CaptureTarget
+    /// returns (python3 starts before the first await), so it starts at the hotkey exactly as the
+    /// synchronous capture did; only its result is awaited later. A walk that answers more than
+    /// CaptureStaleLimit after it started may have found a field focused well after the hotkey, so
+    /// it counts as no target.
+    /// </summary>
+    private async Task<CapturedTarget?> CaptureAtSpiAsync(IAtSpiTargetService atSpi, CancellationToken token)
+    {
+        var started = TickCountMs();
+        var focused = await atSpi.QueryFocusedAsync(token).ConfigureAwait(false);
+        if (focused is null || TickCountMs() - started > (long)CaptureStaleLimit.TotalMilliseconds) return null;
+        return new CapturedTarget(focused.Identity);
+    }
+
+    /// <summary>
+    /// The session's captured target, waiting up to CaptureWaitLimit for a background capture still
+    /// in flight. A capture that failed, threw or ran past the limit counts as no target.
+    /// </summary>
+    private async ValueTask<CapturedTarget?> AwaitCaptureAsync(TargetCapture capture, CancellationToken token)
+    {
+        try { return await capture.Target.WaitAsync(CaptureWaitLimit, token).ConfigureAwait(false); }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
+        catch { return null; }
+    }
+
+    private sealed class TargetCapture(long generation, Task<CapturedTarget?> target, CancellationTokenSource cancellation)
+    {
+        public long Generation { get; } = generation;
+        public Task<CapturedTarget?> Target { get; } = target;
+        // Stops the python3 walk of a capture no session will read. The source is not disposed:
+        // the walk may still be registering on its token.
+        public void Cancel()
+        {
+            try { cancellation.Cancel(); } catch { }
+        }
+    }
+
     private async Task RestoreAfterDelayAsync(TimeSpan delay, CancellationTokenSource cancellation)
     {
         try
@@ -422,6 +623,12 @@ public sealed class LinuxTextInjectionService : ITextInjectionService
         catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
         catch { return TargetFocusState.Unavailable; }
     }
+    private static async ValueTask<AtSpiFocusInfo?> TryQueryFocusedAsync(IAtSpiTargetService atSpi, CancellationToken token)
+    {
+        try { return await atSpi.QueryFocusedAsync(token).ConfigureAwait(false); }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
+        catch { return null; }
+    }
     private async ValueTask<SecureFieldState> TrySecureStateAsync(CancellationToken token)
     {
         try { return await _secureFieldGuard.GetFocusedFieldStateAsync(token).ConfigureAwait(false); }
@@ -433,9 +640,17 @@ public sealed class LinuxTextInjectionService : ITextInjectionService
         if (_disposed) return;
         _disposed = true;
         CancelPendingClipboardRestore();
-        lock (_gate) { _snapshot = null; _scheduledTranscript = null; _unscheduledTranscript = null; _emptyClipboardTranscript = null; _sessionOpen = false; }
-        _capturedTarget = null;
+        TargetCapture? capture;
+        lock (_gate)
+        {
+            _snapshot = null; _scheduledTranscript = null; _unscheduledTranscript = null; _emptyClipboardTranscript = null; _sessionOpen = false;
+            _captureGeneration++;
+            capture = _capture;
+            _capture = null;
+        }
+        capture?.Cancel();
         if (_clipboard is IDisposable disposable) disposable.Dispose();
+        try { _uinput.Dispose(); } catch { }
         GC.SuppressFinalize(this);
     }
 }

@@ -197,7 +197,6 @@
 "menu.bar.state.processing" = "Đang xử lý";
 "menu.bar.state.idle" = "Không hoạt động";
 "menu.command.check.updates" = "Kiểm tra Cập nhật…";
-"menu.debug.title" = "Gỡ lỗi";
 "menu.command.export.logs" = "Xuất Nhật ký Cập nhật…";
 "menu.command.export.diagnostics" = "Xuất Chẩn đoán…";
 "menu.command.help.website" = "Trang web Trợ giúp";

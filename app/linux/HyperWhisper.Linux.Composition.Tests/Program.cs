@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
 using HyperWhisper.Linux.Platform.Desktop;
+using HyperWhisper.Linux.Platform.Input;
 using HyperWhisper.Platform.Abstractions;
 using HyperWhisper.Platform.Abstractions.Audio;
 using System.Runtime.InteropServices;
@@ -140,6 +141,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("shortcut recorder rules judge the key, not the role", ShortcutRecorderRulesJudgeTheKey),
     ("shortcut recorder rules replay the shared vectors", ShortcutRecorderRulesReplayTheSharedVectors),
     ("shortcut recorder verdicts all carry a catalogued message", ShortcutRecorderVerdictsCarryMessages),
+    ("a keyboard-permission start failure shows its fix, other failures keep their text", ShortcutStartPermissionMessages),
     ("diagnostic capabilities fail closed from platform evidence", DiagnosticCapabilitiesFailClosed),
     ("lifecycle diagnostics expose only fixed fields", LifecycleDiagnosticsAreContentFree),
     ("M4A storage performs a real private FFmpeg encode", M4aStorageEncodes),
@@ -161,6 +163,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("a real Avalonia ComboBox shows Automatic after a provider or tier change resets the language", StreamingLanguageComboShowsResetToAutomatic),
     ("a finished batch dictation leaves the status bar reading Ready (#958)", RecordingStatusAfterStopTests.BatchStopLeavesReady),
     ("a failed clipboard write shows Copy failed on the overlay and a paste-failed status line (#1703, #1402)", RecordingStatusAfterStopTests.FailedCopyShowsCopyFailed),
+    ("a Wayland paste without a focus check logs Clipboard/Unverified, not Succeeded", RecordingStatusAfterStopTests.UnverifiedPasteHasItsOwnDiagnostic),
     ("a silent recording warns No sound from the opened mic and hides on sound, stop and cancel (#2411)", MicSilenceWarningSessionTests.SilentBatchRecordingWarnsWithTheOpenedDevice),
     ("speech heard while the start is still finishing counts, so a pause after it does not warn No sound (#2411)", MicSilenceWarningSessionTests.PeakDuringStartCounts),
     ("the mode editor's local model combo shows the engine's model after an engine change (#1629)", ModeEditorEngineSwitchRenderTests.RunAsync),
@@ -958,6 +961,43 @@ static Task ShortcutRecorderRulesJudgeTheKey()
     foreach (var count in new[] { 2, 3 })
         Assert(LinuxShortcutRecorderRules.Evaluate(count, "") == ShortcutRecorderVerdict.Accept,
             $"a deliberate {count}-modifier chord was refused; Ctrl+Alt is the shipped toggle default");
+    return Task.CompletedTask;
+}
+
+static Task ShortcutStartPermissionMessages()
+{
+    using var strings = new AvaloniaLocalizationBridge(CultureInfo.GetCultureInfo("en"));
+    var join = LinuxShortcutStartMessages.Describe(
+        new PlatformError(EvdevErrorCodes.PermissionDenied, "platform text"), strings.GetRequired);
+    Assert(join.Contains("sudo usermod -aG hyperwhisper-input $USER", StringComparison.Ordinal),
+        $"the not-a-member banner does not give the exact usermod command: {join}");
+    Assert(join.Contains("log out and back in", StringComparison.Ordinal),
+        "the not-a-member banner does not say to log out and back in");
+
+    var relogin = LinuxShortcutStartMessages.Describe(
+        new PlatformError(EvdevErrorCodes.PermissionRelogin, "platform text"), strings.GetRequired);
+    Assert(relogin.Contains("Log out and back in", StringComparison.Ordinal),
+        $"the already-a-member banner does not say to log out and back in: {relogin}");
+    Assert(!relogin.Contains("usermod", StringComparison.Ordinal),
+        "the already-a-member banner tells the user to join a group they are already in");
+
+    var rules = LinuxShortcutStartMessages.Describe(
+        new PlatformError(EvdevErrorCodes.PermissionRules, "platform text"), strings.GetRequired);
+    Assert(rules.Contains("sudo udevadm control --reload-rules && sudo udevadm trigger --subsystem-match=input && sudo udevadm trigger --subsystem-match=misc --sysname-match=uinput", StringComparison.Ordinal),
+        $"the rule-not-applied banner does not give the exact udevadm commands: {rules}");
+    Assert(rules.Contains("restart HyperWhisper", StringComparison.Ordinal),
+        "the rule-not-applied banner does not say to restart HyperWhisper");
+    Assert(!rules.Contains("usermod", StringComparison.Ordinal) && !rules.Contains("log out", StringComparison.OrdinalIgnoreCase),
+        "the rule-not-applied banner tells a member to join or log in again, which cannot restore access");
+
+    // Every other failure keeps the platform text the banner shows today.
+    foreach (var code in new[] { "evdev_unavailable", "evdev_enumeration_failed", "x11_grab_failed" })
+    {
+        Assert(LinuxShortcutStartMessages.MessageKey(code) is null, $"{code} was given a permission message");
+        Assert(LinuxShortcutStartMessages.Describe(new PlatformError(code, "No readable keyboard event devices were found."),
+                strings.GetRequired) == "No readable keyboard event devices were found.",
+            $"{code} lost its platform message");
+    }
     return Task.CompletedTask;
 }
 

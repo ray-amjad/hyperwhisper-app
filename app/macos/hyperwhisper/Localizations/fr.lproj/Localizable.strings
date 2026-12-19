@@ -197,7 +197,6 @@
 "menu.bar.state.processing" = "Traitement";
 "menu.bar.state.idle" = "Inactif";
 "menu.command.check.updates" = "Rechercher des mises à jour…";
-"menu.debug.title" = "Débogage";
 "menu.command.export.logs" = "Exporter les journaux de mise à jour…";
 "menu.command.export.diagnostics" = "Exporter les diagnostics…";
 "menu.command.help.website" = "Site d’aide";

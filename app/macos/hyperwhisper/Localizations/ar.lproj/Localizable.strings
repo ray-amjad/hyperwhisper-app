@@ -197,7 +197,6 @@
 "menu.bar.state.processing" = "المعالجة";
 "menu.bar.state.idle" = "خامل";
 "menu.command.check.updates" = "البحث عن تحديثات…";
-"menu.debug.title" = "التصحيح";
 "menu.command.export.logs" = "تصدير سجلات التحديث…";
 "menu.command.export.diagnostics" = "تصدير التشخيصات…";
 "menu.command.help.website" = "موقع المساعدة";
