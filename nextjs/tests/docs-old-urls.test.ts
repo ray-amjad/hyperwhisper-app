@@ -29,7 +29,10 @@ const fixture = JSON.parse(
 const app = (path: string) => new URL(`../app/${path}`, import.meta.url);
 
 test("the fixture holds the whole old docs sitemap", () => {
-  assert.equal(fixture.pages.length, 69);
+  // 69 sitemap entries; /docs/streaming-settings moved to `redirects` when the
+  // page was removed.
+  assert.equal(fixture.pages.length + 1, 69);
+  assert.equal(fixture.redirects["/docs/streaming-settings"], "/docs/transcription-modes");
   assert.ok(fixture.pages.includes("/docs"));
   assert.ok(fixture.pages.includes("/docs/models"), "/docs/models has search traffic");
   assert.equal(

@@ -31,11 +31,9 @@ on:
       # and left main red for the next nextjs PR to find.
       - 'app/macos/hyperwhisper/Managers/ModelLibraryManager.swift'
       - 'app/macos/hyperwhisper/Managers/Transcription/Models/**'
-      - 'app/macos/hyperwhisper/Managers/AudioRecording/Streaming/Protocols/StreamingProviderStrategy.swift'
       - 'app/macos/hyperwhisper/Views/Modes/Components/ModeLanguageSettings.swift'
       - 'app/windows/HyperWhisper/Models/WhisperModelInfo.cs'
       - 'app/windows/HyperWhisper/Models/ParakeetModelInfo.cs'
-      - 'app/windows/HyperWhisper/Models/StreamingTranscriptionProvider.cs'
       - 'app/windows/HyperWhisper/Services/ModelLibraryManager.cs'
       - '.github/workflows/nextjs-ci.yml'
   push:

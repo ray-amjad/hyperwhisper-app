@@ -28,10 +28,6 @@ HyperWhisper Cloud also includes Azure MAI-Transcribe and Google Gemini 3.5 Tran
 
 Local models run only on your machine. Your audio never leaves your device. After you download the model, there is no per-minute charge. Local models are a little less accurate than the top cloud tiers. Each model needs one download of 350 MB to 3.1 GB.
 
-<Note>
-  On-device streaming transcription (Parakeet V2/V3, Nemotron 3.5 Streaming) works on macOS only. On Windows, streaming supports cloud providers only: HyperWhisper Cloud, Deepgram, ElevenLabs, OpenAI, and Grok. Windows has no local-model streaming. For the full platform matrix, see the [Models](/docs/models) page.
-</Note>
-
 ---
 
 ## Select the correct model size for your hardware
@@ -99,10 +95,6 @@ A cold microphone start is the largest source of push-to-talk delay. Bluetooth h
   </Tab>
 </Tabs>
 
-### Deepgram Fast Formatting (streaming)
-
-When you use Deepgram for streaming transcription, **Fast Formatting** is on by default. It returns smart-formatted results immediately, and does not wait for the nearby context. Words then appear on screen sooner. If you turn it off, punctuation and number formatting become slightly more accurate, but latency increases. Unless formatting precision is more important to you than speed, leave it on.
-
 ---
 
 ## Optimize file transcription
@@ -130,7 +122,7 @@ When you use Deepgram for streaming transcription, **Fast Formatting** is on by 
 The default audio sample rate for file transcription is **16 000 Hz**. This rate is the standard input rate for Whisper models, and most cloud providers expect it. A higher rate gives no benefit for transcription.
 
 <Note>
-  This setting applies to file and push-to-talk recordings on macOS. Streaming transcription uses a fixed rate from the streaming provider, not this setting.
+  This setting applies to file and push-to-talk recordings on macOS.
 </Note>
 
 ---

@@ -1,9 +1,9 @@
 ---
 title: Keyboard Shortcuts & Accessibility
-description: Customize global shortcuts, configure push-to-talk and Quick Capture, and read the menu bar icon.
+description: Customize global shortcuts, configure push-to-talk, and read the menu bar icon.
 ---
 
-HyperWhisper uses global shortcuts, so you can control recording from any app. This page describes the default shortcuts, how to change them, the push-to-talk options, Quick Capture, and the menu bar and system tray controls.
+HyperWhisper uses global shortcuts, so you can control recording from any app. This page describes the default shortcuts, how to change them, the push-to-talk options, and the menu bar and system tray controls.
 
 ![The Shortcuts settings screen in HyperWhisper](/docs/images/keyboard-shortcuts.jpg)
 
@@ -16,7 +16,6 @@ HyperWhisper uses global shortcuts, so you can control recording from any app. T
     | Toggle recording | `⌥Space` | Starts or stops a transcription session. |
     | Cancel recording | `Esc` | Stops the active session and saves nothing. |
     | Change mode | `⌃⇧K` | Selects the next of your modes, from any app. |
-    | Streaming recording | `⌥⇧Space` | Starts a streaming transcription session. |
 
     These shortcuts stay active in all apps. They also stay active when you quit to the menu bar.
   </Tab>
@@ -26,7 +25,6 @@ HyperWhisper uses global shortcuts, so you can control recording from any app. T
     | Toggle recording | `Ctrl+Alt` | Starts or stops a transcription session. |
     | Cancel recording | `Esc` | Stops the active session and saves nothing. |
     | Change mode | `Ctrl+Shift+.` | Selects the next of your modes, from any app. |
-    | Streaming recording | `Ctrl+Shift+Space` | Starts a streaming transcription session. |
   </Tab>
   <Tab title="Linux">
     | Action | Default | Description |
@@ -34,7 +32,6 @@ HyperWhisper uses global shortcuts, so you can control recording from any app. T
     | Toggle recording | `Ctrl+Alt` | Starts or stops a transcription session. |
     | Cancel recording | `Esc` | Stops the active session and saves nothing. |
     | Change mode | `Ctrl+Shift+.` | Selects the next of your modes, from any app. |
-    | Streaming recording | `Ctrl+Shift+Space` | Starts a streaming transcription session. |
 
     Push-to-talk is **Disabled** by default on Linux.
 
@@ -102,8 +99,6 @@ You can start recording in three ways:
     </Note>
 
     If a stored or imported shortcut breaks these rules, for example from an older version or a backup, HyperWhisper resets it to its default. If the push-to-talk custom key breaks them and push-to-talk is set to **Custom**, HyperWhisper turns push-to-talk off.
-
-    The **Streaming** row appears only while streaming is on. To turn on streaming, see [Streaming Transcription](/docs/streaming-settings#turn-on-streaming).
   </Tab>
   <Tab title="Linux">
     <Steps>
@@ -142,7 +137,7 @@ With push-to-talk, you hold a key to record. When you release the key, recording
   <Tab title="macOS">
     Go to **Settings → Keyboard Shortcuts**. Then turn on the **Push to Talk** toggle.
 
-    Then select your trigger key from the mode picker:
+    Then select your trigger key in the **Push-to-talk key** picker:
 
     | Option | Key |
     | --- | --- |
@@ -165,7 +160,7 @@ With push-to-talk, you hold a key to record. When you release the key, recording
   <Tab title="Windows">
     Go to **Settings → Shortcuts**. Then set Push to Talk to **Modifier** or **Custom**.
 
-    **Modifier mode** — hold one modifier key to record. You can use these modifiers:
+    **Modifier mode** — hold one modifier key to record. Select the key in the **Push-to-talk key** row. You can use these modifiers:
 
     - Left Alt
     - Right Alt
@@ -178,7 +173,7 @@ With push-to-talk, you hold a key to record. When you release the key, recording
   <Tab title="Linux">
     Go to **Settings → Shortcuts**. Then set Push to Talk to **Modifier** or **Custom**. The default is **Disabled**.
 
-    **Modifier mode** — hold one modifier key to record. You can use these modifiers:
+    **Modifier mode** — hold one modifier key to record. Select the key in the **Push-to-talk key** row. You can use these modifiers:
 
     - Left Alt (the default)
     - Right Alt
@@ -220,31 +215,6 @@ If you tap two times before this time, HyperWhisper stays locked. Wait, then tap
 
 <Note>
   On Windows and Linux, HyperWhisper waits **100 ms** after you release the push-to-talk key. It then reads the key again before it stops the recording. This delay keeps a recording alive when a wireless keyboard drops a packet during a hold. macOS has no such delay, because it filters the key on both edges before the event.
-</Note>
-
-## Quick Capture (macOS)
-
-Quick Capture is a macOS feature. It sends a transcription to a new Apple Notes note, and not to your focused app. With Quick Capture, you can record an idea and stay in your current app.
-
-### Configure Quick Capture
-
-<Steps>
-  <Step title="Turn on Quick Capture">
-    Go to **Settings → Keyboard Shortcuts**. Then turn on the **Quick Capture** toggle.
-  </Step>
-  <Step title="Assign a shortcut">
-    A shortcut recorder appears below the toggle. Click the recorder. Then press the key combination that you want.
-  </Step>
-  <Step title="Select a mode">
-    The mode picker sets the transcription mode for Quick Capture. Select one mode, or select **Selected mode** to always use your active mode.
-  </Step>
-  <Step title="Give Notes automation permission">
-    The first time Quick Capture runs, macOS asks if HyperWhisper can control Apple Notes. Click **OK**. If you denied the permission, go to **System Settings → Privacy & Security → Automation**. Then turn on the access of HyperWhisper to Notes.
-  </Step>
-</Steps>
-
-<Note>
-  If the automation permission is denied, a warning banner appears in the Quick Capture settings card. The banner gives the steps to turn the permission on again in System Settings.
 </Note>
 
 ## Menu Bar Icon & Status (macOS)
