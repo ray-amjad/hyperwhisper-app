@@ -326,7 +326,6 @@
 "settings.sound.mediaControl.title" = "Kontrola mediów podczas nagrywania";
 "settings.sound.mediaControl.info" = "Wybierz sposób, w jaki HyperWhisper obsługuje inne audio podczas nagrywania. 'Wyłączone' pozostawia audio bez zmian, 'Wycisz audio' wycisza wyjście systemowe podczas nagrywania i przywraca je potem, a 'Przytłum audio' odtwarza je cicho, jakby z sąsiedniego pokoju.";
 "settings.sound.microphone.title" = "Mikrofon";
-"settings.sound.microphone.subtitle" = "Używany tylko przez HyperWhisper. Zapamiętywany po ponownym uruchomieniu.";
 "microphone.picker.default" = "Domyślny · %@";
 "microphone.picker.notConnected" = "%@ (niepodłączony)";
 "microphone.picker.fallback" = "Używany jest %1$@, dopóki %2$@ nie zostanie ponownie podłączony.";

@@ -326,7 +326,6 @@
 "settings.sound.mediaControl.title" = "Miðilstjórnun á meðan á upptöku stendur";
 "settings.sound.mediaControl.info" = "Veldu hvernig HyperWhisper meðhöndlar annað hljóð á meðan þu tekur upp. 'Af' lætur hljóð óbreytt, 'Þögga hljóð' þöggar niður kerfisúttaki meðan á upptokt stendur og endurheimtir þeð á eftir, og 'Deyfa hljóð' lætur það spila lágt, eins og úr næsta herbergi.";
 "settings.sound.microphone.title" = "Hljóðnemi";
-"settings.sound.microphone.subtitle" = "Aðeins notaður af HyperWhisper. Munað eftir endurræsingu.";
 "microphone.picker.default" = "Sjálfgefið · %@";
 "microphone.picker.notConnected" = "%@ (ekki tengdur)";
 "microphone.picker.fallback" = "Notar %1$@ þar til %2$@ er tengdur aftur.";

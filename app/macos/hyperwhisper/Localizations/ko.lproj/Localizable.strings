@@ -326,7 +326,6 @@
 "settings.sound.mediaControl.title" = "녹음 중 미디어 제어";
 "settings.sound.mediaControl.info" = "녹음하는 동안 HyperWhisper가 다른 오디오를 처리하는 방법을 선택하세요. '끄기'는 오디오를 변경하지 않고 그대로 두고, '오디오 음소거'는 녹음 중 시스템 출력을 음소거하고 이후 복원합니다, '오디오 먹먹하게'는 옆방에서 들리는 것처럼 부드럽게 계속 재생합니다.";
 "settings.sound.microphone.title" = "마이크";
-"settings.sound.microphone.subtitle" = "HyperWhisper에서만 사용됩니다. 재시작 후에도 유지됩니다.";
 "microphone.picker.default" = "기본값 · %@";
 "microphone.picker.notConnected" = "%@ (연결 안 됨)";
 "microphone.picker.fallback" = "%2$@이(가) 다시 연결될 때까지 %1$@ 사용 중입니다.";

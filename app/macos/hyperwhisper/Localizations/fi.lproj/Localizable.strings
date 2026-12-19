@@ -326,7 +326,6 @@
 "settings.sound.mediaControl.title" = "Median hallinta nauhoituksen aikana";
 "settings.sound.mediaControl.info" = "Valitse, miten HyperWhisper käsittelee muuta ääntä nauhoituksen aikana. 'Pois' jättää äänen muuttumattomaksi, 'Mykistä ääni' hiljentää järjestelmän ulostulon nauhoituksen aikana ja palauttaa sen sen jälkeen, ja 'Vaimenna ääni' pitää sen soimassa hiljaa, kuin viereisestä huoneesta.";
 "settings.sound.microphone.title" = "Mikrofoni";
-"settings.sound.microphone.subtitle" = "Vain HyperWhisperin käytössä. Muistetaan uudelleenkäynnistyksen jälkeen.";
 "microphone.picker.default" = "Oletus · %@";
 "microphone.picker.notConnected" = "%@ (ei yhdistetty)";
 "microphone.picker.fallback" = "Käytetään laitetta %1$@, kunnes %2$@ yhdistetään uudelleen.";

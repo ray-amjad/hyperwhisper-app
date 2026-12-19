@@ -326,7 +326,6 @@
 "settings.sound.mediaControl.title" = "録音中のメディア制御";
 "settings.sound.mediaControl.info" = "録音中HyperWhisperが他のオーディオをどのように処理するかを選択します。「オフ」はオーディオを変更せず、「オーディオをミュート」は録音中にシステム出力をミュートし、その後復元します。「オーディオをこもらせる」は、隣の部屋から聞こえるように静かに再生し続けます。";
 "settings.sound.microphone.title" = "マイク";
-"settings.sound.microphone.subtitle" = "HyperWhisperでのみ使用されます。再起動後も保持されます。";
 "microphone.picker.default" = "デフォルト · %@";
 "microphone.picker.notConnected" = "%@（未接続）";
 "microphone.picker.fallback" = "%2$@が再接続されるまで%1$@を使用しています。";

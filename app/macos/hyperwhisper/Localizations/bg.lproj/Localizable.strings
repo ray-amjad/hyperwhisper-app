@@ -326,7 +326,6 @@
 "settings.sound.mediaControl.title" = "Управление на медиите по време на запис";
 "settings.sound.mediaControl.info" = "Изберете как HyperWhisper обработва друго аудио, докато записвате. 'Изкл.' оставя аудиото непроменено, 'Заглушаване на звука' заглушава системния изход по време на запис и го възстановява след това, а 'Приглушаване на звука' го оставя да звучи тихо, сякаш от съседната стая.";
 "settings.sound.microphone.title" = "Микрофон";
-"settings.sound.microphone.subtitle" = "Използва се само от HyperWhisper. Запазва се след рестартиране.";
 "microphone.picker.default" = "По подразбиране · %@";
 "microphone.picker.notConnected" = "%@ (не е свързан)";
 "microphone.picker.fallback" = "Използва се %1$@, докато %2$@ не бъде свързан отново.";

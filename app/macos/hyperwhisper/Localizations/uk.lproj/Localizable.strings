@@ -326,7 +326,6 @@
 "settings.sound.mediaControl.title" = "Керування медіа під час запису";
 "settings.sound.mediaControl.info" = "Виберіть, як HyperWhisper обробляє інший звук під час запису. 'Вимкнено' залишає звук без змін, 'Вимкнути звук' вимикає системний вивід під час запису та відновлює його після, а 'Приглушити звук' залишає його тихо грати, ніби з сусідньої кімнати.";
 "settings.sound.microphone.title" = "Мікрофон";
-"settings.sound.microphone.subtitle" = "Використовується лише HyperWhisper. Зберігається після перезапуску.";
 "microphone.picker.default" = "За замовчуванням · %@";
 "microphone.picker.notConnected" = "%@ (не підключено)";
 "microphone.picker.fallback" = "Використовується %1$@, доки %2$@ не буде знову підключено.";

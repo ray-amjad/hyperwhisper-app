@@ -326,7 +326,6 @@
 "settings.sound.mediaControl.title" = "التحكم في الوسائط أثناء التسجيل";
 "settings.sound.mediaControl.info" = "اختر كيفية تعامل HyperWhisper مع الصوت الآخر أثناء التسجيل. 'إيقاف' يترك الصوت دون تغيير، 'كتم الصوت' يسكت مخرجات النظام أثناء التسجيل ويستعيدها بعد ذلك، و'إخماد الصوت' يبقيه يعمل بهدوء، كأنه من الغرفة المجاورة.";
 "settings.sound.microphone.title" = "الميكروفون";
-"settings.sound.microphone.subtitle" = "يستخدمه HyperWhisper فقط. يُحفظ بعد إعادة التشغيل.";
 "microphone.picker.default" = "الافتراضي · %@";
 "microphone.picker.notConnected" = "%@ (غير متصل)";
 "microphone.picker.fallback" = "يتم استخدام %1$@ حتى تتم إعادة توصيل %2$@.";

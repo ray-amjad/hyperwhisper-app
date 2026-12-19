@@ -326,7 +326,6 @@
 "settings.sound.mediaControl.title" = "錄音時的媒體控制";
 "settings.sound.mediaControl.info" = "選擇 HyperWhisper 在您錄音時如何處理其他音頻。「關閉」保持音頻不變，「靜音」會在錄音期間將系統輸出靜音并在之後恢復，「柔化音頻」則讓音頻繼續輕聲播放，彷彿來自隔壁房間。";
 "settings.sound.microphone.title" = "麥克風";
-"settings.sound.microphone.subtitle" = "僅供 HyperWhisper 使用。重新啟動後仍會保留。";
 "microphone.picker.default" = "預設 · %@";
 "microphone.picker.notConnected" = "%@（未連線）";
 "microphone.picker.fallback" = "正在使用 %1$@，直到 %2$@ 重新連線。";

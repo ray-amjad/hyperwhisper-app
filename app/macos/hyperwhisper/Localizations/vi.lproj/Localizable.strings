@@ -326,7 +326,6 @@
 "settings.sound.mediaControl.title" = "Kiểm soát phương tiện trong khi ghi âm";
 "settings.sound.mediaControl.info" = "Chọn cách HyperWhisper xử lý âm thanh khác trong khi bạn ghi âm. 'Tắt' để giữ âm thanh không thay đổi, 'Tắt tiếng Âm thanh' để tắt tiếng đầu ra hệ thống khi ghi âm và khôi phục sau đó, và 'Làm nghẹt Âm thanh' để âm thanh phát nhẹ nhàng, như từ phòng bên cạnh.";
 "settings.sound.microphone.title" = "Micrô";
-"settings.sound.microphone.subtitle" = "Chỉ HyperWhisper sử dụng. Được ghi nhớ sau khi khởi động lại.";
 "microphone.picker.default" = "Mặc định · %@";
 "microphone.picker.notConnected" = "%@ (chưa kết nối)";
 "microphone.picker.fallback" = "Đang dùng %1$@ cho đến khi %2$@ được kết nối lại.";

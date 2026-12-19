@@ -326,7 +326,6 @@
 "settings.sound.mediaControl.title" = "Média vezérlés felvétel közben";
 "settings.sound.mediaControl.info" = "Válaszd ki, hogyan kezelje a HyperWhisper a többi audio-t felvétel közben. 'Ki' változatlanul hagyja az audio-t, 'Audio némítás' elnémítja a rendszer kimenetét felvétel közben és utána visszallítja, a 'Audio tompítás' halkan szólva hagyja, mintha a szomszéd szobából szólna.";
 "settings.sound.microphone.title" = "Mikrofon";
-"settings.sound.microphone.subtitle" = "Csak a HyperWhisper használja. Újraindítás után is megmarad.";
 "microphone.picker.default" = "Alapértelmezett · %@";
 "microphone.picker.notConnected" = "%@ (nincs csatlakoztatva)";
 "microphone.picker.fallback" = "%1$@ használatban, amíg a(z) %2$@ újra nem csatlakozik.";

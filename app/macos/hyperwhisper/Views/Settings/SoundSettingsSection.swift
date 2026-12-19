@@ -76,6 +76,8 @@ struct SoundSettingsSection: View {
                 // default input, with a level bar and a 10-second Test.
                 MicrophonePickerRow()
 
+                Divider()
+
                 // AUTO-INCREASE MICROPHONE VOLUME
                 // Raises the input volume of the microphone HyperWhisper records from (the
                 // chosen one, or the macOS default) when recording starts, and restores it
@@ -87,6 +89,8 @@ struct SoundSettingsSection: View {
                     isOn: $settingsManager.autoIncreaseMicVolume,
                     standalone: false
                 )
+
+                Divider()
 
                 SettingsToggleRow(
                     title: "settings.sound.keepWarmMicrophone.title",

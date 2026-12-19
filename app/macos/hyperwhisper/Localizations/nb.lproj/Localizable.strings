@@ -326,7 +326,6 @@
 "settings.sound.mediaControl.title" = "Mediekontroll under opptak";
 "settings.sound.mediaControl.info" = "Velg hvordan HyperWhisper håndterer annen lyd mens du tar opp. 'Av' lar lyden være uendret, 'Demp lyd' demper systemutgangen under opptak og gjenoppretter den etterpå, og 'Dump lyd' lar den spille svakt, som fra rommet ved siden av.";
 "settings.sound.microphone.title" = "Mikrofon";
-"settings.sound.microphone.subtitle" = "Brukes bare av HyperWhisper. Huskes etter omstart.";
 "microphone.picker.default" = "Standard · %@";
 "microphone.picker.notConnected" = "%@ (ikke tilkoblet)";
 "microphone.picker.fallback" = "Bruker %1$@ til %2$@ kobles til igjen.";

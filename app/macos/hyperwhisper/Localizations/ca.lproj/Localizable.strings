@@ -326,7 +326,6 @@
 "settings.sound.mediaControl.title" = "Control de mitjans durant la gravació";
 "settings.sound.mediaControl.info" = "Trieu com HyperWhisper gestiona altres àudios mentre graveu. 'Desactivat' deixa l'àudio sense canvis, 'Silenciar àudio' silencia la sortida del sistema mentre graveu i la restaura posteriorment, i 'Esmorteir àudio' el manté sonant suaument, com si vingués de l'habitació del costat.";
 "settings.sound.microphone.title" = "Micròfon";
-"settings.sound.microphone.subtitle" = "Només l'utilitza HyperWhisper. Es recorda després de reiniciar.";
 "microphone.picker.default" = "Per defecte · %@";
 "microphone.picker.notConnected" = "%@ (no connectat)";
 "microphone.picker.fallback" = "S'utilitza %1$@ fins que es torni a connectar %2$@.";

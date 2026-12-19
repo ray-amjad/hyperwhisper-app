@@ -326,7 +326,6 @@
 "settings.sound.mediaControl.title" = "Mediabesturing tijdens opnemen";
 "settings.sound.mediaControl.info" = "Kies hoe HyperWhisper andere audio afhandelt terwijl je opneemt. 'Uit' laat audio onveranderd, 'Audio dempen' zwijgt systeemuitvoer tijdens het opnemen en herstelt het daarna, en 'Audio smoren' laat het zacht doorspelen, alsof het uit de kamer ernaast komt.";
 "settings.sound.microphone.title" = "Microfoon";
-"settings.sound.microphone.subtitle" = "Alleen gebruikt door HyperWhisper. Blijft bewaard na een herstart.";
 "microphone.picker.default" = "Standaard · %@";
 "microphone.picker.notConnected" = "%@ (niet verbonden)";
 "microphone.picker.fallback" = "%1$@ wordt gebruikt totdat %2$@ opnieuw is verbonden.";

@@ -326,7 +326,6 @@
 "settings.sound.mediaControl.title" = "Έλεγχος μέσων κατά την εγγραφή";
 "settings.sound.mediaControl.info" = "Επιλέξτε πώς το HyperWhisper χειρίζεται άλλο ήχο κατά την εγγραφή. Το «Απενεργοποίηση» αφήνει τον ήχο αμετάβλητο, η «Σίγαση Ήχου» αποσιωπά την έξοδο συστήματος κατά την εγγραφή και την επαναφέρει στη συνέχεια, και η «Απόσβεση Ήχου» τον διατηρεί να παίζει σιγανά, σαν από το διπλανό δωμάτιο.";
 "settings.sound.microphone.title" = "Μικρόφωνο";
-"settings.sound.microphone.subtitle" = "Χρησιμοποιείται μόνο από το HyperWhisper. Διατηρείται μετά από επανεκκίνηση.";
 "microphone.picker.default" = "Προεπιλογή · %@";
 "microphone.picker.notConnected" = "%@ (μη συνδεδεμένο)";
 "microphone.picker.fallback" = "Χρησιμοποιείται το %1$@ μέχρι να επανασυνδεθεί το %2$@.";

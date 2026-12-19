@@ -326,7 +326,6 @@
 "settings.sound.mediaControl.title" = "Controle de mídia durante a gravação";
 "settings.sound.mediaControl.info" = "Escolha como o HyperWhisper lida com outro áudio enquanto você grava. 'Desligado' deixa o áudio inalterado, 'Silenciar Áudio' silencia a saída do sistema durante a gravação e a restaura depois, e 'Abafar Áudio' o mantém tocando suavemente, como se viesse do cômodo ao lado.";
 "settings.sound.microphone.title" = "Microfone";
-"settings.sound.microphone.subtitle" = "Usado apenas pelo HyperWhisper. Lembrado após reiniciar.";
 "microphone.picker.default" = "Padrão · %@";
 "microphone.picker.notConnected" = "%@ (não conectado)";
 "microphone.picker.fallback" = "Usando %1$@ até que %2$@ seja reconectado.";

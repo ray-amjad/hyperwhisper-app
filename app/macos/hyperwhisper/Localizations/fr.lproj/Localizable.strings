@@ -326,7 +326,6 @@
 "settings.sound.mediaControl.title" = "Contrôle des médias pendant l’enregistrement";
 "settings.sound.mediaControl.info" = "Choisissez comment HyperWhisper gère les autres sons pendant l'enregistrement. 'Off' ne change rien, 'Mute Audio' coupe la sortie système pendant l'enregistrement et la restaure ensuite, et 'Étouffer l’audio' le laisse jouer doucement, comme depuis la pièce voisine.";
 "settings.sound.microphone.title" = "Microphone";
-"settings.sound.microphone.subtitle" = "Utilisé uniquement par HyperWhisper. Conservé après un redémarrage.";
 "microphone.picker.default" = "Par défaut · %@";
 "microphone.picker.notConnected" = "%@ (non connecté)";
 "microphone.picker.fallback" = "Utilisation de %1$@ jusqu'à la reconnexion de %2$@.";

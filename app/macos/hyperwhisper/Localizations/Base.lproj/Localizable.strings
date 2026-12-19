@@ -493,7 +493,6 @@
 "settings.sound.mediaControl.title" = "Media control while recording";
 "settings.sound.mediaControl.info" = "Choose how HyperWhisper handles other audio while you record. 'Off' leaves audio unchanged, 'Mute Audio' silences your system output while recording and restores it afterward, and 'Muffle Audio' keeps it playing softly, as if from the next room.";
 "settings.sound.microphone.title" = "Microphone";
-"settings.sound.microphone.subtitle" = "Used by HyperWhisper only. Remembered across restarts.";
 "microphone.picker.default" = "Default · %@";
 "microphone.picker.notConnected" = "%@ (not connected)";
 "microphone.picker.fallback" = "Using %1$@ until %2$@ is reconnected.";

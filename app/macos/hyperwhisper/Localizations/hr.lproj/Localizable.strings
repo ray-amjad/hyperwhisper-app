@@ -326,7 +326,6 @@
 "settings.sound.mediaControl.title" = "Kontrola medija tijekom snimanja";
 "settings.sound.mediaControl.info" = "Odaberite kako HyperWhisper upravlja drugim zvukom tijekom snimanja. 'Isključeno' ostavlja zvuk nepromijenjen, 'Isključi zvuk' utišava sistemski izlaz tijekom snimanja i obnavlja ga poslije, a 'Priguši zvuk' ga ostavlja da tiho svira, kao iz susjedne sobe.";
 "settings.sound.microphone.title" = "Mikrofon";
-"settings.sound.microphone.subtitle" = "Koristi ga samo HyperWhisper. Pamti se i nakon ponovnog pokretanja.";
 "microphone.picker.default" = "Zadano · %@";
 "microphone.picker.notConnected" = "%@ (nije povezan)";
 "microphone.picker.fallback" = "Koristi se %1$@ dok se %2$@ ponovno ne poveže.";

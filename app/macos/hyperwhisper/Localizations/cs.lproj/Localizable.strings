@@ -326,7 +326,6 @@
 "settings.sound.mediaControl.title" = "Ovladani medii behem nahravani";
 "settings.sound.mediaControl.info" = "Zvolte, jak HyperWhisper zachazí s jiným zvukem během nahrávání. 'Vyp' ponechá zvuk beze změny, 'Ztlumit zvuk' ztlumí systémový výstup během nahrávání a poté jej obnoví, a 'Zastřít zvuk' ho nechá znít tiše, jako z vedlejší místnosti.";
 "settings.sound.microphone.title" = "Mikrofon";
-"settings.sound.microphone.subtitle" = "Používá jen HyperWhisper. Zůstane uložen i po restartu.";
 "microphone.picker.default" = "Výchozí · %@";
 "microphone.picker.notConnected" = "%@ (nepřipojeno)";
 "microphone.picker.fallback" = "Používá se %1$@, dokud nebude znovu připojen %2$@.";

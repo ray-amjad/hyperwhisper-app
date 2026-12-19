@@ -39,13 +39,8 @@ struct MicrophonePickerRow: View {
 
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .center, spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(localized: "settings.sound.microphone.title")
-                        .font(.headline)
-                    Text(localized: "settings.sound.microphone.subtitle")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                }
+                Text(localized: "settings.sound.microphone.title")
+                    .font(.headline)
 
                 Spacer(minLength: 12)
 

@@ -326,7 +326,6 @@
 "settings.sound.mediaControl.title" = "Skaņas vadīšana ierakstīšanas laikā";
 "settings.sound.mediaControl.info" = "Izvēlieties, kā HyperWhisper apstrādā citu skaņu ieraķstīšanas laikā. 'Izslēgts' nemaina skaņu, 'Izslēgt audio' klusina sistēmas izeju ieraķstīšanas laikā un pēc tam to atjauno, bet 'Apslāpēt audio' turpina to atskaņot klusi, it kā no blakus istabas.";
 "settings.sound.microphone.title" = "Mikrofons";
-"settings.sound.microphone.subtitle" = "Izmanto tikai HyperWhisper. Tiek saglabāts arī pēc restartēšanas.";
 "microphone.picker.default" = "Noklusējums · %@";
 "microphone.picker.notConnected" = "%@ (nav pievienots)";
 "microphone.picker.fallback" = "Tiek izmantots %1$@, līdz %2$@ tiks atkal pievienots.";

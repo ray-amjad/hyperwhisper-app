@@ -326,7 +326,6 @@
 "settings.sound.mediaControl.title" = "การควบคุมมีเดียขณะบันทึก";
 "settings.sound.mediaControl.info" = "เลือกวิธีจัดการเสียงอื่นขณะบันทึก 'Off' ปล่อยเสียงไม่เปลี่ยนแปลง 'Mute Audio' ปิดเสียงเอาต์พุตระบบขณะบันทึกและเรียกคืนหลังจากนั้น 'ทำให้เสียงอู้อี้' เล่นเสียงเบา ๆ เหมือนมาจากห้องข้าง ๆ";
 "settings.sound.microphone.title" = "ไมโครโฟน";
-"settings.sound.microphone.subtitle" = "ใช้โดย HyperWhisper เท่านั้น จดจำไว้แม้รีสตาร์ท";
 "microphone.picker.default" = "ค่าเริ่มต้น · %@";
 "microphone.picker.notConnected" = "%@ (ไม่ได้เชื่อมต่อ)";
 "microphone.picker.fallback" = "กำลังใช้ %1$@ จนกว่า %2$@ จะเชื่อมต่ออีกครั้ง";

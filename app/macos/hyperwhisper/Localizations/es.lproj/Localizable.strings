@@ -326,7 +326,6 @@
 "settings.sound.mediaControl.title" = "Control de medios durante la grabación";
 "settings.sound.mediaControl.info" = "Elige cómo HyperWhisper gestiona otros audios mientras grabas. 'Desactivado' deja el audio sin cambios, 'Silenciar audio' silencia la salida del sistema mientras grabas y la restaura después, y 'Amortiguar audio' lo mantiene sonando suavemente, como si viniera de la habitación de al lado.";
 "settings.sound.microphone.title" = "Micrófono";
-"settings.sound.microphone.subtitle" = "Solo lo usa HyperWhisper. Se recuerda tras reiniciar.";
 "microphone.picker.default" = "Predeterminado · %@";
 "microphone.picker.notConnected" = "%@ (no conectado)";
 "microphone.picker.fallback" = "Usando %1$@ hasta que se vuelva a conectar %2$@.";

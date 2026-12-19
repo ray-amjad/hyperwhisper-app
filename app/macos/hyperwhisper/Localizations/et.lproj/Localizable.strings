@@ -326,7 +326,6 @@
 "settings.sound.mediaControl.title" = "Meedia kontroll salvestamise ajal";
 "settings.sound.mediaControl.info" = "Valige, kuidas HyperWhisper käsitleb teist heli salvestamise ajal. 'Väljas' jätab heli muutmata, 'Vaigista heli' vaikib süsteemi väljundi salvestamise ajal ja taastab selle seejärel, ja 'Summuta heli' hoiab selle vaikselt mängimas, justkui kõrvalruumist.";
 "settings.sound.microphone.title" = "Mikrofon";
-"settings.sound.microphone.subtitle" = "Kasutab ainult HyperWhisper. Jääb meelde ka pärast taaskäivitamist.";
 "microphone.picker.default" = "Vaikimisi · %@";
 "microphone.picker.notConnected" = "%@ (pole ühendatud)";
 "microphone.picker.fallback" = "Kasutatakse seadet %1$@, kuni %2$@ uuesti ühendatakse.";

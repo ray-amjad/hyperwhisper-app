@@ -326,7 +326,6 @@
 "settings.sound.mediaControl.title" = "Kaydı sırasında ortam kontrolü";
 "settings.sound.mediaControl.info" = "Kayıt sırasında HyperWhisper'ın diğer sesleri nasıl yönettiğini seçin. 'Kapalı' sesi değişmez bırakır, 'Sesi Sustur' kayıt sırasında sistem sesini kapar ve sonrasında geri yükler, 'Sesi Kıs' ise sesi bitişik odadan geliyormuş gibi yumuşak çalmaya devam ettirir.";
 "settings.sound.microphone.title" = "Mikrofon";
-"settings.sound.microphone.subtitle" = "Yalnızca HyperWhisper tarafından kullanılır. Yeniden başlatmadan sonra hatırlanır.";
 "microphone.picker.default" = "Varsayılan · %@";
 "microphone.picker.notConnected" = "%@ (bağlı değil)";
 "microphone.picker.fallback" = "%2$@ yeniden bağlanana kadar %1$@ kullanılıyor.";

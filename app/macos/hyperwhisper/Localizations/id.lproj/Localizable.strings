@@ -326,7 +326,6 @@
 "settings.sound.mediaControl.title" = "Kontrol media saat merekam";
 "settings.sound.mediaControl.info" = "Pilih bagaimana HyperWhisper menangani audio lain saat Anda merekam. 'Nonaktif' membiarkan audio tidak berubah, 'Bisukan Audio' membungkam output sistem saat merekam dan memulihkannya setelahnya, dan 'Redam Audio' tetap memutarnya dengan lembut, seolah dari ruangan sebelah.";
 "settings.sound.microphone.title" = "Mikrofon";
-"settings.sound.microphone.subtitle" = "Hanya digunakan oleh HyperWhisper. Tetap diingat setelah dimulai ulang.";
 "microphone.picker.default" = "Default · %@";
 "microphone.picker.notConnected" = "%@ (tidak terhubung)";
 "microphone.picker.fallback" = "Menggunakan %1$@ hingga %2$@ terhubung kembali.";

@@ -326,7 +326,6 @@
 "settings.sound.mediaControl.title" = "Mediakontroll vid inspelning";
 "settings.sound.mediaControl.info" = "Välj hur HyperWhisper hanterar annan ljud under inspelning. 'Av' lämnar ljud oförändrat, 'Stäng av ljud' tystnar systemutgång under inspelning och återställer den efteråt, och 'Dämpa ljud' låter det spelas svagt, som från rummet bredvid.";
 "settings.sound.microphone.title" = "Mikrofon";
-"settings.sound.microphone.subtitle" = "Används bara av HyperWhisper. Sparas efter omstart.";
 "microphone.picker.default" = "Standard · %@";
 "microphone.picker.notConnected" = "%@ (inte ansluten)";
 "microphone.picker.fallback" = "Använder %1$@ tills %2$@ ansluts igen.";
