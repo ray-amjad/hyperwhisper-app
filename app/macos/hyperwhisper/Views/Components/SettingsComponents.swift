@@ -250,7 +250,7 @@ struct SettingsShortcutRow<Control: View>: View {
     let title: LocalizedStringKey
     var subtitle: LocalizedStringKey?
     var standalone: Bool = true
-    @ViewBuilder let control: () -> Control
+    let control: () -> Control
 
     init(
         systemImage: String,
