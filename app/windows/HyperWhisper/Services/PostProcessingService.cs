@@ -18,6 +18,7 @@ using System.Net.Http;
 using HyperWhisper.Data.Entities;
 using HyperWhisper.Localization;
 using HyperWhisper.Models;
+using HyperWhisper.Services.Memory;
 using HyperWhisper.SharedCore;
 using HyperWhisper.Utilities;
 // LLM completion termination/wrapper policy lives in the shared Rust core so all
@@ -695,6 +696,20 @@ public class PostProcessingService : IDisposable
 
         return (await response.Content.ReadAsStringAsync(cancellationToken), verdict.Model);
     }
+
+    // =========================================================================
+    // LOW MEMORY
+    // =========================================================================
+
+    /// <summary>True while this service's local LLM holds its weights.</summary>
+    public bool IsLocalLlmLoaded => !_disposed && _localLlmService.IsModelLoaded;
+
+    /// <summary>True while a local LLM load or generation is running.</summary>
+    public bool IsLocalLlmBusy => !_disposed && _localLlmService.IsBusy;
+
+    /// <summary>Frees the local LLM's weights if no generation is using them. Never waits.</summary>
+    public ModelFreeOutcome TryUnloadLocalLlmIfIdle() =>
+        _disposed ? ModelFreeOutcome.NotLoaded : _localLlmService.TryUnloadModelIfIdle();
 
     // =========================================================================
     // IDISPOSABLE
