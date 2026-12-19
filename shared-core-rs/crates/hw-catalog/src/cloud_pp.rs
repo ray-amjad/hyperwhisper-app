@@ -290,21 +290,24 @@ mod tests {
     #[test]
     fn multi_model_default_and_visible_models() {
         let c = catalog();
-        // gemini lists gemini-3.8-flash (default) + 2.5-flash-lite. 2.5 Flash left
-        // the Cloud offer (#3009): a saved `gemini:gemini-2.5-flash` resolves to the
-        // engine default on every head, which is 3.8 Flash (Ray, 2026-11-25).
+        // gemini lists gemini-3.8-flash alone. 2.5 Flash left the Cloud offer
+        // (#3009) and 2.5 Flash Lite followed in the 2026-12 lineup review: a saved
+        // `gemini:gemini-2.5-flash` or `gemini:gemini-2.5-flash-lite` resolves to
+        // the engine default on every head, which is 3.8 Flash (there is no
+        // gemini-3.5-flash-lite Cloud row).
         let models = c.models("gemini");
-        assert_eq!(models.len(), 2);
+        assert_eq!(models.len(), 1);
         let dm = c.default_model("gemini").unwrap();
         assert_eq!(dm.id, "gemini-3.8-flash");
         assert!(c.model("gemini", "gemini-2.5-flash").is_none());
-        // Specific lookup.
-        let lite = c.model("gemini", "gemini-2.5-flash-lite").unwrap();
-        assert_eq!(lite.price_per_m_input, Some(0.10));
-        // openai is down to gpt-5.6-luna alone (#1018): gpt-5-mini / gpt-5-nano
-        // lose their only snapshots 2026-12-11.
+        assert!(c.model("gemini", "gemini-2.5-flash-lite").is_none());
+        // openai is down to gpt-6-luna alone (2026-12 lineup review): gpt-5.6-luna
+        // left, and gpt-5-mini / gpt-5-nano lost their only snapshots 2026-12-11.
         assert_eq!(c.models("openai").len(), 1);
-        assert_eq!(c.default_model("openai").unwrap().id, "gpt-5.6-luna");
+        assert_eq!(c.default_model("openai").unwrap().id, "gpt-6-luna");
+        assert_eq!(c.default_model("openai").unwrap().price_per_m_input, Some(0.10));
+        assert_eq!(c.default_model("openai").unwrap().price_per_m_output, Some(0.50));
+        assert!(c.model("openai", "gpt-5.6-luna").is_none());
         assert!(c.model("openai", "gpt-5-nano").is_none());
     }
 

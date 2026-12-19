@@ -41,8 +41,19 @@ struct ModelLibraryRatingsTests {
     }
 
     @Test func everyTextRowHasARating() {
-        for model in PostProcessingModels.availableModels {
+        for model in PostProcessingModels.availableModels
+        where !ModelLibraryManager.postProcessingUnrated.contains(model.id) {
             #expect(ModelLibraryManager.postProcessingRatings[model.id] != nil, "\(model.id) has no rating")
+        }
+    }
+
+    /// New rows have no bars yet: they must not carry a rating copied from the
+    /// model they replace, and each must still be a live picker row.
+    @Test func unratedTextRowsHaveNoRating() {
+        let liveIds = Set(PostProcessingModels.availableModels.map(\.id))
+        for id in ModelLibraryManager.postProcessingUnrated {
+            #expect(ModelLibraryManager.postProcessingRatings[id] == nil, "\(id) is unrated but has bars")
+            #expect(liveIds.contains(id), "\(id) is not a live text row")
         }
     }
 

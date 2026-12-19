@@ -1525,11 +1525,11 @@ mod tests {
     #[test]
     fn cloud_pp_llm_model_header_takes_the_engine_id_first() {
         assert_eq!(
-            cloud_pp_llm_model_header("openai".to_string(), "gpt-5.6-luna".to_string()).as_deref(),
-            Some("gpt-5.6-luna")
+            cloud_pp_llm_model_header("openai".to_string(), "gpt-6-luna".to_string()).as_deref(),
+            Some("gpt-6-luna")
         );
         assert_eq!(
-            cloud_pp_llm_model_header("gpt-5.6-luna".to_string(), "openai".to_string()),
+            cloud_pp_llm_model_header("gpt-6-luna".to_string(), "openai".to_string()),
             None
         );
         assert_eq!(
@@ -1572,7 +1572,7 @@ mod tests {
     /// differ, and so do accuracy and speed, so a swapped pair fails.
     #[test]
     fn pp_model_mirrors_every_field_of_the_default_model() {
-        // gemini, not openai: gpt-5.6-luna has accuracy == speed (4, 4), so it
+        // gemini, not openai: gpt-6-luna has accuracy == speed (4, 4), so it
         // could not catch a swapped pair.
         let m = cloud_pp()
             .default_model("gemini")
@@ -1594,11 +1594,11 @@ mod tests {
             .default_model("openai")
             .map(PpModel::from)
             .expect("openai has a default model");
-        assert_eq!(luna.id, "gpt-5.6-luna");
-        assert_eq!(luna.display_name, "GPT-5.6 Luna");
-        assert_eq!(luna.llm_model_header.as_deref(), Some("gpt-5.6-luna"));
-        assert_eq!(luna.price_per_m_input, Some(0.20));
-        assert_eq!(luna.price_per_m_output, Some(1.2));
+        assert_eq!(luna.id, "gpt-6-luna");
+        assert_eq!(luna.display_name, "GPT-6 Luna");
+        assert_eq!(luna.llm_model_header.as_deref(), Some("gpt-6-luna"));
+        assert_eq!(luna.price_per_m_input, Some(0.10));
+        assert_eq!(luna.price_per_m_output, Some(0.5));
         assert_eq!(luna.is_default, Some(true));
         assert_eq!(luna.is_recommended, Some(true));
         assert_eq!(luna.accuracy, Some(4));
@@ -1609,24 +1609,24 @@ mod tests {
         assert!(cloud_pp().default_model("noSuchEngine").is_none());
     }
 
-    /// A non-default model is reachable by id, and carries its own flags.
+    /// A model is reachable by (engine, id) and carries its own flags. Since the
+    /// 2026-12 lineup review every engine has one model, so this looks up a
+    /// default by id; the retired ids are gone.
     #[test]
-    fn cloud_pp_model_looks_up_a_non_default_model_by_id() {
-        let m = cloud_pp_model("gemini".to_string(), "gemini-2.5-flash-lite".to_string())
-            .expect("gemini-2.5-flash-lite is catalogued");
-        assert_eq!(m.id, "gemini-2.5-flash-lite");
-        assert_eq!(m.display_name, "Gemini 2.5 Flash Lite");
-        assert_eq!(m.price_per_m_input, Some(0.10));
-        assert_eq!(m.price_per_m_output, Some(0.4));
-        assert_eq!(m.is_default, Some(false));
-        assert_eq!(m.is_recommended, Some(false));
-        assert_eq!(m.accuracy, Some(2));
-        assert_eq!(m.speed, Some(2));
+    fn cloud_pp_model_looks_up_a_model_by_id() {
+        let m = cloud_pp_model("gemini".to_string(), "gemini-3.8-flash".to_string())
+            .expect("gemini-3.8-flash is catalogued");
+        assert_eq!(m.id, "gemini-3.8-flash");
+        assert_eq!(m.display_name, "Gemini 3.8 Flash");
+        assert_eq!(m.is_default, Some(true));
 
         assert!(cloud_pp_model("gemini".to_string(), "no-such-model".to_string()).is_none());
-        // Retired from the Cloud OpenAI tier (#1018).
+        // Retired from the Cloud OpenAI tier (#1018, and the 2026-12 lineup review).
         assert!(cloud_pp_model("openai".to_string(), "gpt-5-nano".to_string()).is_none());
-        assert!(cloud_pp_model("noSuchEngine".to_string(), "gemini-2.5-flash-lite".to_string()).is_none());
+        assert!(cloud_pp_model("openai".to_string(), "gpt-5.6-luna".to_string()).is_none());
+        // Retired from the Cloud Gemini tier (2026-12 lineup review).
+        assert!(cloud_pp_model("gemini".to_string(), "gemini-2.5-flash-lite".to_string()).is_none());
+        assert!(cloud_pp_model("noSuchEngine".to_string(), "gemini-3.8-flash".to_string()).is_none());
     }
 
     /// The engine's models come back in catalog order, default first here.
@@ -1640,10 +1640,7 @@ mod tests {
             .collect();
         assert_eq!(
             ids,
-            vec![
-                "gemini-3.8-flash".to_string(),
-                "gemini-2.5-flash-lite".to_string()
-            ]
+            vec!["gemini-3.8-flash".to_string()]
         );
         let openai: Vec<String> = pp_provider("openai")
             .expect("openai is catalogued")
@@ -1651,7 +1648,7 @@ mod tests {
             .into_iter()
             .map(|m| m.id)
             .collect();
-        assert_eq!(openai, vec!["gpt-5.6-luna".to_string()]);
+        assert_eq!(openai, vec!["gpt-6-luna".to_string()]);
     }
 }
 

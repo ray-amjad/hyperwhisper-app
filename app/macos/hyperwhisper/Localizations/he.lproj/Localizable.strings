@@ -1058,12 +1058,10 @@
 "models.postProcessing.gpt5.mini.description" = "דיוק מצוין (97%), מהירות בינונית (~2-3 שניות). איזון אידיאלי לאימיילים מקצועיים, דוחות והערות פגישה.";
 "models.postProcessing.gpt5.description" = "הדיוק הגבוה ביותר (99%+), מהירות הכי איטית (~3-5 שניות). הטוב ביותר למסמכים קריטיים, תמלולים משפטיים ורפואיים שבהם דיוק חיוני.";
 "models.postProcessing.gpt5.1.description" = "דיוק חדישי (98%+), מהירות בינונית (~2-3 שניות). מצוין למשימות מורכבות, מסמכים משפטיים ותוכן טכני עם היגיון מעולה.";
-"models.postProcessing.gpt5.2.description" = "סדרת GPT-5 אחרונה עם היגיון משופר והסקה מהירה יותר. הבחירה הכוללת הטובה ביותר לעיבוד טקסט באיכות גבוהה.";
 "models.postProcessing.claude4.5.haiku.description" = "Claude Haiku אחרון עם היגיון משופר תוך שמירה על זמני תגובה מהירים.";
 "models.postProcessing.claude4.sonnet.description" = "ביצועים מאוזנים. יכולות היגיון ועיצוב מעולות למסמכים מקצועיים.";
 "models.postProcessing.gemini3.flash.description" = "סדרת Gemini 3 עם אינטליגנציה ברמת Pro במהירות Flash. היגיון מתקדם עם יכולות חשיבה דינמיות.";
 "models.postProcessing.gemini2.5.flash.description" = "הטוב ביותר מבחינת יחס מחיר-ביצועים. מותאם למהירות תוך שמירה על דיוק טוב לשימוש יומיומי.";
-"models.postProcessing.gemini2.5.flashLite.description" = "מודל אולטרה מהיר מותאם ליעילות עלות ותפוקה גבוהה.";
 "models.postProcessing.groq.llama33.70b.description" = "מודל 70B רב-תכליתי עם איכות מצוינת. ~280 אסימונים/שניה. מומלץ.";
 "models.postProcessing.groq.llama31.8b.description" = "מודל 8B אולטרה מהיר. ~560 אסימונים/שניה לעיבוד טקסט מיידי.";
 "models.postProcessing.groq.gptoss.120b.description" = "מודל 120B קוד פתוח של OpenAI. ~500 אסימונים/שניה לעיבוד באיכות גבוהה.";

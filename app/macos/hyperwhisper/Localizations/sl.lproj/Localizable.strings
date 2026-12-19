@@ -1058,12 +1058,10 @@ Pred brisanjem posodobite te načine delovanja, da bodo uporabljali drug model."
 "models.postProcessing.gpt5.mini.description" = "Odlična natančnost (97%), zmerna hitrost (~2-3s). Idealno ravnotežje za profesionalne e-pošte, poročila in zapisnike sestanka.";
 "models.postProcessing.gpt5.description" = "Najvišja natančnost (99%+), najsporošija hitrost (~3-5s). Najbolje za kritične dokumente, pravne in medicinske prepise, kjer je natančnost temeljnega pomena.";
 "models.postProcessing.gpt5.1.description" = "Najsodobnejša natančnost (98%+), zmerna hitrost (~2-3s). Odličen za kompleksne naloge, pravne dokumente in tehnično vsebino s superiorno razmiš";
-"models.postProcessing.gpt5.2.description" = "Zadnja serija GPT-5 z izboljšano razmiš in hitrejšim sklepanjem. Najboljša splošna izbira za visokokakovostno obdelavo besedila.";
 "models.postProcessing.claude4.5.haiku.description" = "Najnovejši Claude Haiku s izboljšano razmiš, medtem ko ostane odzivnega časa hiter.";
 "models.postProcessing.claude4.sonnet.description" = "Uravnotežena delovanja. Vrhunska zmogljivost razmiš in oblikovanja za profesionalne dokumente.";
 "models.postProcessing.gemini3.flash.description" = "Serija Gemini 3 s Pro-ravni inteligenco z hitrostjo Flash. Napredna razmiš z zmožnostmi dinamičnega razmisleka.";
 "models.postProcessing.gemini2.5.flash.description" = "Najbolje v smislu cene-delovanja. Optimizirano za hitrost, medtem ko se ohranja dobra natančnost za vsakdanjo uporabo.";
-"models.postProcessing.gemini2.5.flashLite.description" = "Ultrahiter model optimiziran za učinkovitost stroškov in visokozmogljivo prepuščnost.";
 "models.postProcessing.groq.llama33.70b.description" = "Všestranskega 70B modela z odlično kvaliteto. ~280 žetonov/sek. Priporočljivo.";
 "models.postProcessing.groq.llama31.8b.description" = "Ultrahiter 8B model. ~560 žetonov/sek za takojšnjo obdelavo besedila.";
 "models.postProcessing.groq.gptoss.120b.description" = "OpenAI-jev odprtokodni model 120B. ~500 žetonov/sek za visokokakovostno obdelavo.";

@@ -201,7 +201,7 @@
         },
         "languageModel": {
           "type": ["string", "null"],
-          "description": "Language model for post-processing (e.g. 'gpt-5.6-luna')."
+          "description": "Language model for post-processing (e.g. 'gpt-6-luna')."
         },
         "localPostProcessingModel": {
           "type": ["string", "null"],

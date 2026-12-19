@@ -10,11 +10,7 @@
 // parity block in src/lib/cost-calculator.test.ts check it.
 
 import { roundUsd, type GroqUsage } from './cost-calculator';
-import {
-  GEMINI_2_5_FLASH_LITE_PRICE,
-  GEMINI_3_8_FLASH_PRICE,
-  type GeminiTokenPrice,
-} from './gemini-prices';
+import { GEMINI_3_8_FLASH_PRICE, type GeminiTokenPrice } from './gemini-prices';
 
 export type LLMProvider = 'cerebras' | 'groq' | 'anthropic' | 'grok' | 'openai' | 'gemini' | 'mistral';
 
@@ -93,28 +89,29 @@ export const LLM_MODELS: readonly LLMModelRow[] = [
   { provider: 'grok', model: 'grok-4.3', servedName: 'xai-grok-4.3', isDefault: true,
     rate: { promptPerToken: 1.25 / M, completionPerToken: 2.50 / M } },
 
-  // OpenAI GPT-5.6 Luna (chat/completions). $0.20/$1.20 per 1M, read 2026-09-25
-  // at https://developers.openai.com/api/docs/models/gpt-5.6-luna. gpt-5-mini and
-  // gpt-5-nano lose their only snapshots 2026-12-11 and are no longer rows, so an
-  // old client still sending either id resolves to luna and bills at its rate
-  // (the open-mistral-nemo precedent).
-  { provider: 'openai', model: 'gpt-5.6-luna', servedName: 'openai-gpt-5.6-luna', isDefault: true,
-    rate: { promptPerToken: 0.20 / M, completionPerToken: 1.20 / M } },
+  // OpenAI GPT-6 Luna (chat/completions). $0.10/$0.50 per 1M, the list price at
+  // https://developers.openai.com/api/docs/pricing and
+  // https://developers.openai.com/api/docs/models/gpt-6-luna (read 2026-12-17;
+  // list price, Ray confirms at merge). It is the only OpenAI row and so the
+  // default: a missing or unknown X-LLM-Model resolves here and bills at this
+  // rate. That covers gpt-5.6-luna (retired from the lineup 2026-12-17; old
+  // clients still send it) and gpt-5-mini / gpt-5-nano (their only snapshots
+  // were removed 2026-12-11), the open-mistral-nemo precedent.
+  { provider: 'openai', model: 'gpt-6-luna', servedName: 'openai-gpt-6-luna', isDefault: true,
+    rate: { promptPerToken: 0.10 / M, completionPerToken: 0.50 / M } },
 
   // Google Gemini (OpenAI-compatible endpoint). https://ai.google.dev/gemini-api/docs/pricing
-  // Google limits gemini-2.5-* to past users, so a request with no (or an
-  // unknown) X-LLM-Model resolves to 3.8 Flash, the catalog isDefault row.
-  // gemini-2.5-flash is no longer a row (deprecated 2026-11-02; Ray, #3009): an
-  // old client still sending it resolves to 3.8 Flash and bills at its rate,
-  // the gpt-5-mini precedent above. 2.5 Flash Lite is not deprecated and stays. 3.8 Flash is INTRODUCTORY
-  // pricing — $0.75/$3.75 per 1M runs to 2026-12-31. The prices are shared
-  // with the STT rows for the same ids (gemini-prices.ts, which says what else
-  // changes with them). An unknown id bills at 3.8 Flash, the dearest row here,
-  // so drift never under-bills.
+  // One post-processing row, 3.8 Flash, the catalog isDefault row: a request with
+  // no (or an unknown) X-LLM-Model resolves to it and bills at its rate. Retired
+  // ids old clients still send land there too: gemini-2.5-flash (deprecated
+  // 2026-11-02; Ray, #3009) and gemini-2.5-flash-lite (dropped from the PP lineup
+  // 2026-12-17; there is no 3.5 Flash Lite PP row on purpose). 2.5 Flash Lite is
+  // still a speech-to-text model (stt-models.ts) — only its PP row is gone.
+  // 3.8 Flash is INTRODUCTORY pricing — $0.75/$3.75 per 1M runs to 2026-12-31.
+  // The price is shared with the STT row for the same id (gemini-prices.ts,
+  // which says what else changes with it).
   { provider: 'gemini', model: 'gemini-3.8-flash', servedName: 'gemini-3.8-flash', isDefault: true,
     rate: geminiChatRate(GEMINI_3_8_FLASH_PRICE) },
-  { provider: 'gemini', model: 'gemini-2.5-flash-lite', servedName: 'gemini-2.5-flash-lite',
-    rate: geminiChatRate(GEMINI_2_5_FLASH_LITE_PRICE) },
 
   // Mistral (chat/completions). https://mistral.ai/pricing + docs.mistral.ai
   // `mistral-small-latest` resolves to Mistral Small 4: the model-specific docs

@@ -209,7 +209,7 @@ struct ModeEditorView: View {
             _capitalization = State(initialValue: true)
             _profanityFilter = State(initialValue: false)
             _customInstructions = State(initialValue: "")
-            _languageModel = State(initialValue: PostProcessingModels.defaultModel(for: .openai)?.id ?? "gpt-5.6-luna")
+            _languageModel = State(initialValue: PostProcessingModels.defaultModel(for: .openai)?.id ?? "gpt-6-luna")
             _postProcessingMode = State(initialValue: ModeEditorDefaults.initialPostProcessingMode(
                 licenseActive: licenseActive,
                 availableModelIds: availableModelIds
