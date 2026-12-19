@@ -180,23 +180,21 @@ struct BackupModeFlagsAndShortcutsTests {
     @Test func everyRegisteredShortcutIsExported() {
         #expect(Set(BackupKeyboardShortcuts.registeredNames) == [
             "toggleRecordingWithTranscription", "cancelRecording", "pushToTalk",
-            "startStreaming", "changeMode", "quickCapture",
+            "startStreaming", "changeMode",
         ])
     }
 
     @Test func aCustomComboRoundTripsThroughAV1Backup() throws {
-        let names = ["toggleRecordingWithTranscription", "cancelRecording", "quickCapture"]
+        let names = ["toggleRecordingWithTranscription", "cancelRecording", "changeMode"]
         let live: [String: BackupShortcutBinding] = [
             "toggleRecordingWithTranscription": Self.controlShiftU,
             "cancelRecording": .combo(carbonKeyCode: 53, carbonModifiers: 0),
-            "quickCapture": .unassigned,
+            "changeMode": .unassigned,
         ]
         let snapshot = BackupKeyboardShortcuts.snapshot(names: names) { live[$0] ?? .unassigned }
         let exported = BackupShortcutSettings(
             pushToTalkMode: "disabled",
             pushToTalkDoublePressEnabled: false,
-            quickCaptureEnabled: nil,
-            quickCaptureModeId: nil,
             keyboardShortcuts: snapshot
         )
 
@@ -207,7 +205,7 @@ struct BackupModeFlagsAndShortcutsTests {
         #expect(toggle?["carbonKeyCode"] as? Int == 32)
         #expect(toggle?["carbonModifiers"] as? Int == 4608)
         // "No shortcut" is written, as null, so a restore clears a stale combo.
-        #expect(combos["quickCapture"] is NSNull)
+        #expect(combos["changeMode"] is NSNull)
 
         let imported = try JSONDecoder().decode(BackupShortcutSettings.self, from: data)
         var restored: [String: BackupShortcutBinding] = [:]
@@ -224,11 +222,9 @@ struct BackupModeFlagsAndShortcutsTests {
         let exported = BackupShortcutSettings(
             pushToTalkMode: "disabled",
             pushToTalkDoublePressEnabled: false,
-            quickCaptureEnabled: nil,
-            quickCaptureModeId: nil,
             keyboardShortcuts: [
                 "toggleRecordingWithTranscription": Self.controlShiftU,
-                "quickCapture": .unassigned,
+                "changeMode": .unassigned,
             ]
         )
         let shortcuts = try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(exported))
@@ -278,5 +274,35 @@ struct BackupModeFlagsAndShortcutsTests {
         #expect(assignments.count == 1)
         #expect(assignments.first?.name == "changeMode")
         #expect(assignments.first?.binding == .combo(carbonKeyCode: 40, carbonModifiers: 0))
+    }
+
+    /// Quick Capture was removed. A backup that still carries its settings and
+    /// its combo imports: the fields decode, the combo is not applied, and a
+    /// new export writes neither.
+    @Test func aBackupWithQuickCaptureStillImportsAndIsNotWrittenAgain() throws {
+        let json = """
+            {"pushToTalkMode":"disabled","pushToTalkDoublePressEnabled":false,
+             "quickCaptureEnabled":true,"quickCaptureModeId":"",
+             "keyboardShortcuts":{"quickCapture":{"carbonKeyCode":45,"carbonModifiers":2304},
+                                  "changeMode":{"carbonKeyCode":40,"carbonModifiers":4608}}}
+            """
+        let imported = try JSONDecoder().decode(BackupShortcutSettings.self, from: Data(json.utf8))
+        #expect(imported.quickCaptureEnabled == true)
+        let names = BackupKeyboardShortcuts.assignments(
+            from: imported.keyboardShortcuts,
+            knownNames: BackupKeyboardShortcuts.registeredNames
+        ).map(\.name)
+        #expect(names == ["changeMode"])
+
+        let exported = BackupShortcutSettings(
+            pushToTalkMode: "disabled",
+            pushToTalkDoublePressEnabled: false,
+            keyboardShortcuts: [:]
+        )
+        let wire = try #require(
+            try JSONSerialization.jsonObject(with: JSONEncoder().encode(exported)) as? [String: Any]
+        )
+        #expect(wire["quickCaptureEnabled"] == nil)
+        #expect(wire["quickCaptureModeId"] == nil)
     }
 }

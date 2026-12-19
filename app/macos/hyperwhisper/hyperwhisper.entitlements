@@ -57,10 +57,8 @@
 	<true/>
 	
 	<!-- AUTOMATION ACCESS
-	     Allows sending Apple Events to a few specific apps:
-	     - System volume read/write via the global "set volume" / "get volume settings"
-	       scripting calls in AudioSessionManager
-	     - Activating Console.app from the diagnostics menu in AppLogger
+	     Allows sending Apple Events. Today the app sends only one, to itself:
+	     the reopen event in StoreInstanceLock.sendReopenToSelf.
 	     The text-paste path NO LONGER uses Apple Events — it relies solely on
 	     CGEvent ⌘V via the cghidEventTap, which only requires Accessibility. -->
 	<key>com.apple.security.automation.apple-events</key>

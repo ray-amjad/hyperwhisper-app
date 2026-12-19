@@ -182,6 +182,9 @@ struct HyperWhisperApp: App {
             UserDefaults.standard.removeObject(forKey: key2)
         }
 
+        // Quick Capture was removed: free its hotkey and drop its settings.
+        QuickCaptureRemoval.cleanUpStoredSettings()
+
         // Configure the app's dock behavior based on user preference
         // This must be done early in the app lifecycle
         configureAppAppearance()
@@ -1273,43 +1276,6 @@ struct MenuBarIconView: View {
             }
         }
 
-        // MARK: Quick Capture Shortcut
-        // Records and routes the transcription to Apple Notes (new note).
-        // No default key combo — the user must bind one in Settings → Shortcuts.
-        // The feature is gated by `quickCaptureEnabled` so a stray binding from a
-        // disabled state doesn't trigger.
-        KeyboardShortcuts.onKeyUp(for: .quickCapture) { [weak settingsManager, weak audioManager] in
-            Task { @MainActor in
-                guard let settings = settingsManager, settings.quickCaptureEnabled else {
-                    AppLogger.ui.debug("📝 Quick Capture shortcut pressed but feature is disabled")
-                    return
-                }
-                guard let audioManager else {
-                    AppLogger.ui.error("Quick Capture: AudioManager not available")
-                    return
-                }
-
-                // Resolve the pinned mode. Empty sentinel / not-found returns nil,
-                // which causes the flow to fall back to AppState's active mode
-                // at the moment the shortcut fires. Uses the background fetch
-                // helper to keep Core Data work off the main thread (see Sentry
-                // HYPERWHISPER-KP).
-                let storedId = settings.quickCaptureModeId
-                let modeOverride: Mode?
-                if storedId.isEmpty {
-                    modeOverride = nil
-                } else {
-                    modeOverride = await PersistenceController.shared.fetchModeInBackground(withId: storedId)
-                    if modeOverride == nil {
-                        AppLogger.ui.warning("Quick Capture: pinned mode id \(storedId, privacy: .public) not found, falling back to current mode")
-                    }
-                }
-
-                audioManager.toggleQuickCapture(modeOverride: modeOverride)
-                AppLogger.ui.info("📝 Quick Capture toggled via shortcut (modeId=\(modeOverride?.id?.uuidString ?? "current", privacy: .public))")
-            }
-        }
-
         // Attaching the onKeyUp handlers above registers each system-wide
         // hotkey as a side effect, even when its feature is off — which steals
         // the key combo from other apps. Release feature-gated hotkeys when
@@ -1343,7 +1309,6 @@ struct MenuBarIconView: View {
     @MainActor
     private func syncFeatureGatedHotkeys() {
         let gated: [(name: KeyboardShortcuts.Name, isEnabled: Bool)] = [
-            (.quickCapture, settingsManager.quickCaptureEnabled),
             (.startStreaming, settingsManager.streamingEnabled),
         ]
         for (name, isEnabled) in gated {

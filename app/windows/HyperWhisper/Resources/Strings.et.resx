@@ -1614,7 +1614,7 @@ You can re-download it later.</value>
     <value>Vajutage kaks korda kiiresti pideva salvestuse jaoks ilma hoidmiseta</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.modifier.label" xml:space="preserve">
-    <value>Modifikaator</value>
+    <value>Rääkimiseks vajutatav klahv</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.subtitle" xml:space="preserve">
     <value>Hoidke klahvi salvestamiseks, vabastage lõpetamisel</value>

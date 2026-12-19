@@ -325,7 +325,6 @@
 "settings.sound.mediaControl.title" = "Mediabesturing tijdens opnemen";
 "settings.sound.mediaControl.info" = "Kies hoe HyperWhisper andere audio afhandelt terwijl je opneemt. 'Uit' laat audio onveranderd, 'Audio dempen' zwijgt systeemuitvoer tijdens het opnemen en herstelt het daarna, en 'Audio smoren' laat het zacht doorspelen, alsof het uit de kamer ernaast komt.";
 "settings.sound.microphone.title" = "Microfoon";
-"settings.sound.microphone.subtitle" = "Alleen gebruikt door HyperWhisper. Blijft bewaard na een herstart.";
 "microphone.picker.default" = "Standaard · %@";
 "microphone.picker.notConnected" = "%@ (niet verbonden)";
 "microphone.picker.fallback" = "%1$@ wordt gebruikt totdat %2$@ opnieuw is verbonden.";
@@ -339,7 +338,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "Map voor opnamen";
-"settings.storage.showFolder.title" = "Map met opnamen weergeven";
 "settings.storage.showFolder.button" = "Toon in Finder";
 "settings.storage.notice" = "Het wijzigen van de opnamemap heeft alleen invloed op nieuwe opnamen. Bestaande opnamen blijven op hun originele locatie.";
 "settings.storage.choose.button" = "Kies...";
@@ -353,34 +351,24 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Resultaat automatisch plakken";
-"settings.output.paste.subtitle" = "Geplakt getranscribeerde tekst automatisch in de actieve toepassing";
 "settings.output.paste.info" = "Indien ingeschakeld, wordt de tekst in de meest actieve app geplakt.";
 "settings.output.restoreClipboard.title" = "Klembord na plakken herstellen";
-"settings.output.restoreClipboard.subtitle" = "Vorige klembordinhoud na plakken herstellen";
 "settings.output.restoreClipboard.info" = "Herstelt je vorige klembordinhoud nadat de app de transcriptie heeft geplakt.";
 "settings.output.restore.after" = "Herstellen na";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "Vertraging bij klembord herstellen";
 "settings.output.hideClipboardHistory.title" = "Verbergen uit klembordgeschiedenis";
-"settings.output.hideClipboardHistory.subtitle" = "Zorg ervoor dat transcripties niet in klembordgeschiedeniapps verschijnen";
 "settings.output.hideClipboardHistory.info" = "Wanneer ingeschakeld, wordt getranscribeerde tekst niet opgeslagen door klembordmanagers zoals Paste, Maccy of Alfred.";
 "settings.output.clipboard.header" = "Klembord";
-"settings.output.removeFillers.title" = "Opvulwoorden verwijderen";
-"settings.output.removeFillers.subtitle" = "Verwijdert 'uh', 'um' en 'er' uit ruwe transcripties.";
-"settings.output.removeFillers.info" = "Wanneer dit is ingeschakeld, verwijdert HyperWhisper veelvoorkomende opvulwoorden uit ruwe transcripties vóór de uitvoer.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Opnemen in-/uitschakelen";
-"settings.shortcuts.toggleRecording.subtitle" = "Opnamen starten en stoppen";
 "settings.shortcuts.cancelRecording.title" = "Opnamen annuleren";
-"settings.shortcuts.cancelRecording.subtitle" = "Huidige opnamen verwijderen";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "Push-to-Talk";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Houd een toets ingedrukt om op te nemen, loslaten als je klaar bent";
-"settings.shortcuts.pushToTalk.enable.info" = "Schakelt Push-to-Talk-modus in voor snelle opnamen met een enkele toetsaanslag.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Opnammodus";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Kies welke toets je wilt gebruiken";
+"settings.shortcuts.pushToTalk.mode.title" = "Push-to-Talk-toets";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Uitgeschakeld";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN-toets";
 "settings.shortcuts.pushToTalk.mode.control" = "Controletoets";
@@ -390,7 +378,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "Druk twee keer snel om te blijven opnemen zonder ingedrukt te houden";
 
 "settings.shortcuts.pushToTalk.custom.title" = "Aangepaste sneltoets";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "Druk op de toetscombinatie om te gebruiken";
 
 
 "settings.shortcuts.changeMode.title" = "Modus wijzigen";
@@ -459,7 +446,6 @@
 "license.error.invalidResponse" = "Ongeldig responsformaat";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "HyperWhisper Cloud-tegoed";
 "settings.credits.refresh" = "Vernieuwen";
 "settings.credits.timeRemaining" = "Resterende transcriptietijd";
 "settings.credits.minutesApproximate" = "~%d";
@@ -612,26 +598,15 @@
 "vocabulary.action.replace" = "Vervangen";
 "vocabulary.replacement.field.placeholder" = "Vervangende tekst…";
 "settings.output.autocapitalizeInsert.title" = "Automatische hoofdletter bij invoegen";
-"settings.output.autocapitalizeInsert.subtitle" = "Cursorcontext afstemmen bij het invoegen van tekst";
 "settings.output.autocapitalizeInsert.info" = "Indien ingeschakeld, wordt het eerste woord van de ingevoegde transcriptietekst aangepast aan de cursorcontext (begin of midden van de zin). Schakel dit uit voor altijd-kleine-letters-dictatie.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper heeft toegankelijkheidsmachtiging nodig om de cursorcontext te lezen die vereist is voor automatische hoofdletters.\n\nKlik op \"Instellingen openen\", druk op de schakelaar naast HyperWhisper en probeer het opnieuw.";
 "settings.output.removeFillerWords.title" = "Vulwoorden verwijderen";
 "settings.output.removeFillerWords.subtitle" = "Verwijder \"eh\", \"um\" en \"er\" uit ruwe transcripties wanneer AI-nabewerking is uitgeschakeld";
-"settings.output.removeFillerWords.info" = "Alleen van toepassing wanneer een modus AI-nabewerking overslaat. AI-verbeterde modi verwerken spraakopruiming in de prompt.";
 "sidebar.modelLibrary" = "Modellenbibliotheek";
 "sidebar.modelLibrary.help" = "Blader door alle spraak- en nabewerkingsmodellen op één plek";
-"settings.shortcuts.quickCapture.enable.title" = "Snel vastleggen";
-"settings.shortcuts.quickCapture.enable.subtitle" = "Neem op en stuur de transcriptie naar Notities — zonder de app eerst te hoeven focussen.";
-"settings.shortcuts.quickCapture.shortcut.title" = "Sneltoets";
-"settings.shortcuts.quickCapture.shortcut.subtitle" = "Druk overal om op te nemen en naar Notities te sturen.";
-"settings.shortcuts.quickCapture.mode.title" = "Modus";
-"settings.shortcuts.quickCapture.mode.subtitle" = "De gebruikte transcriptiemodus — beheert model, prompt en nabewerking.";
-"settings.shortcuts.quickCapture.mode.current" = "Huidige modus";
-"settings.shortcuts.quickCapture.permission.banner" = "HyperWhisper heeft toestemming nodig om Notities te beheren. Verleen deze via Systeeminstellingen → Privacy → Automatisering.";
 "settings.section.vocabulary" = "Woordenschat";
 "settings.vocabulary.icloudSync.title" = "iCloud-synchronisatie";
-"settings.vocabulary.icloudSync.subtitle" = "Synchroniseer uw aangepaste woordenschat op alle Macs die zijn aangemeld bij hetzelfde iCloud-account.";
-"settings.vocabulary.icloudSync.info" = "Standaard uitgeschakeld. Alleen uw aangepaste woordenschat wordt gesynchroniseerd — transcripties en opnamen blijven op deze Mac. Wijzigingen worden van kracht de volgende keer dat u HyperWhisper opent.";
+"settings.vocabulary.icloudSync.info" = "Alleen uw aangepaste woordenschat wordt gesynchroniseerd — transcripties en opnamen blijven op deze Mac. Wijzigingen worden van kracht de volgende keer dat u HyperWhisper opent.";
 "settings.vocabulary.autoLearn.title" = "Auto-learn Vocabulary (Experimental)";
 "settings.vocabulary.autoLearn.subtitle" = "Learn corrected names, places, and organizations after you edit pasted dictation.";
 "settings.vocabulary.autoLearn.info" = "When enabled, HyperWhisper briefly watches the text field where it pasted dictation. If you correct a name, place, or organization, that spelling is added to Vocabulary. Analysis stays on this Mac and is not sent anywhere.";
@@ -890,7 +865,6 @@ Bewerk die modi om een ander model te selecteren voordat je het verwijdert.";
 
 Wijzig deze modi zodat ze een ander model gebruiken voordat je verwijdert.";
 "models.postProcessing.gemma4.12b.description" = "Middelgroot dicht model. Balanceert kwaliteit en snelheid op 16 GB Macs.";
-"recording.success.savedToNotes" = "Opgeslagen in Notities!";
 "modes.provider.needsKey" = "%@ heeft een werkende sleutel nodig.";
 "modes.provider.manageInLibrary" = "Beheren in bibliotheek →";
 "streaming.loading.warming" = "Lokaal model opwarmen...";
@@ -1080,6 +1054,7 @@ Wijzig deze modi zodat ze een ander model gebruiken voordat je verwijdert.";
 
 // MARK: - Settings · Backup
 "settings.section.backup" = "Back-up";
+"settings.section.localApi" = "Lokale API";
 "settings.backup.export.title" = "Instellingen exporteren";
 "settings.backup.export.subtitle" = "Sla je instellingen, modi en woordenlijst op in een bestand";
 "settings.backup.export.button" = "Exporteren...";
@@ -1093,7 +1068,6 @@ Wijzig deze modi zodat ze een ander model gebruiken voordat je verwijdert.";
 "settings.backup.includeAPIKeys.subtitle" = "Sla API-sleutels op in het back-upbestand (niet aanbevolen voor delen)";
 "settings.backup.includeLicense.title" = "Licentiesleutel opnemen";
 "settings.backup.import.title" = "Instellingen importeren";
-"settings.backup.import.subtitle" = "Herstel instellingen uit een back-upbestand";
 "settings.backup.import.button" = "Importeren...";
 "settings.backup.import.panel.title" = "Instellingen importeren";
 "settings.backup.import.result" = "Importeren voltooid: %@";
@@ -1129,7 +1103,6 @@ Wijzig deze modi zodat ze een ander model gebruiken voordat je verwijdert.";
 "settings.backup.result.success.title" = "Succes";
 "settings.backup.result.error.title" = "Fout";
 "settings.backup.result.incomplete.title" = "Import onvolledig";
-"settings.backup.export.choose.subtitle" = "Kies wat u in het back-upbestand wilt opnemen";
 "settings.backup.export.section.settings" = "Instellingen";
 "settings.backup.export.section.modes" = "Modi";
 "settings.backup.export.section.vocabulary" = "Woordenschat";
@@ -1188,7 +1161,29 @@ Wijzig deze modi zodat ze een ander model gebruiken voordat je verwijdert.";
 "settings.storage.maxRecordingDuration.title" = "Maximale opnameduur";
 "settings.storage.maxRecordingDuration.subtitle" = "Stop automatisch met opnemen en transcribeer opnames die langer duren dan dit.";
 "settings.storage.maxRecordingDuration.minutes" = "%d minuten";
+"settings.storage.autoDelete.nextCheck" = "Volgende controle: %@";
+"settings.storage.autoDelete.nextCheck.now" = "Volgende controle: nu";
 "settings.storage.maxRecordingDuration.hour" = "1 uur";
 "settings.storage.maxRecordingDuration.hours" = "%d uur";
 "settings.storage.maxRecordingDuration.off" = "Uit";
 "settings.api_server.status.stopping" = "Bezig met stoppen…";
+"settings.api_server.subtitle" = "Een MCP-server en HTTP-API op 127.0.0.1 voor Claude Code, Cursor, scripts en Opdrachten.";
+"settings.api_server.docs" = "Documentatie";
+"settings.api_server.status.disabled" = "Server uitgeschakeld";
+"settings.api_server.status.noSockets" = "Geen netwerksockets gebonden.";
+"settings.api_server.status.enabled" = "Server ingeschakeld";
+"settings.api_server.status.starting" = "Starten…";
+"settings.api_server.status.listening" = "%1$@ · token ••••%2$@";
+"settings.api_server.tab.connection" = "Verbinding";
+"settings.api_server.tab.mcp" = "MCP-configuratie";
+"settings.api_server.port" = "Poort";
+"settings.api_server.token" = "Bearer-token";
+"settings.api_server.token.reveal" = "Tonen";
+"settings.api_server.token.hide" = "Verbergen";
+"settings.api_server.token.regenerate" = "Token opnieuw genereren (het huidige wordt direct ongeldig)";
+"settings.api_server.token.none" = "Nog geen token";
+"settings.api_server.portFile" = "Poortbestand";
+"settings.api_server.portFile.show" = "Toon";
+"settings.api_server.mcp.hint" = "Plak dit in het `mcpServers`-blok van Cursor, Claude Code of Claude Desktop. De wrapper leest bij het opstarten automatisch de poort en het token uit het discoverybestand — geen geheimen in de clientconfiguratie.";
+"settings.api_server.mcp.guide" = "MCP-configuratiegids";
+"settings.api_server.curl.hint" = "Vooraf ingevuld met uw poort en token.";

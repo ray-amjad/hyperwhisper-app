@@ -1614,7 +1614,7 @@ You can re-download it later.</value>
     <value>Tryck snabbt två gånger för att spela in utan att hålla ned</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.modifier.label" xml:space="preserve">
-    <value>Modifierare</value>
+    <value>Push to Talk-tangent</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.subtitle" xml:space="preserve">
     <value>Håll ned en tangent för att spela in, släpp när du är klar</value>

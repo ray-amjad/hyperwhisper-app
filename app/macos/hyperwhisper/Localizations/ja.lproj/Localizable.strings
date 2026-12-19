@@ -325,7 +325,6 @@
 "settings.sound.mediaControl.title" = "録音中のメディア制御";
 "settings.sound.mediaControl.info" = "録音中HyperWhisperが他のオーディオをどのように処理するかを選択します。「オフ」はオーディオを変更せず、「オーディオをミュート」は録音中にシステム出力をミュートし、その後復元します。「オーディオをこもらせる」は、隣の部屋から聞こえるように静かに再生し続けます。";
 "settings.sound.microphone.title" = "マイク";
-"settings.sound.microphone.subtitle" = "HyperWhisperでのみ使用されます。再起動後も保持されます。";
 "microphone.picker.default" = "デフォルト · %@";
 "microphone.picker.notConnected" = "%@（未接続）";
 "microphone.picker.fallback" = "%2$@が再接続されるまで%1$@を使用しています。";
@@ -339,7 +338,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "録音フォルダ";
-"settings.storage.showFolder.title" = "録音フォルダを表示";
 "settings.storage.showFolder.button" = "Finderで表示";
 "settings.storage.notice" = "録音フォルダを変更しても新規録音にのみ適用されます。既存の録音は元の場所に残ります。";
 "settings.storage.choose.button" = "選択...";
@@ -353,34 +351,24 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "結果を自動的に貼り付け";
-"settings.output.paste.subtitle" = "文字起こし結果をアクティブなアプリに自動貼り付け";
 "settings.output.paste.info" = "有効にすると、最前面のアプリにテキストを貼り付けます。";
 "settings.output.restoreClipboard.title" = "貼り付け後にクリップボードを戻す";
-"settings.output.restoreClipboard.subtitle" = "貼り付け後に以前のクリップボード内容を復元";
 "settings.output.restoreClipboard.info" = "アプリが文字起こしを貼り付けた後、以前のクリップボード内容を復元します。";
 "settings.output.restore.after" = "復元まで";
 "settings.output.restore.seconds" = "%d秒";
 "settings.output.restore.accessibility" = "クリップボード復元までの時間";
 "settings.output.hideClipboardHistory.title" = "クリップボード履歴から隠す";
-"settings.output.hideClipboardHistory.subtitle" = "文字起こしをクリップボード履歴アプリに表示しない";
 "settings.output.hideClipboardHistory.info" = "有効にすると、Paste、Maccy、Alfredなどのクリップボードマネージャーが文字起こしテキストを保存しません。";
 "settings.output.clipboard.header" = "クリップボード";
-"settings.output.removeFillers.title" = "フィラーを削除";
-"settings.output.removeFillers.subtitle" = "生の文字起こしから 'uh'、'um'、'er' を削除します。";
-"settings.output.removeFillers.info" = "有効にすると、HyperWhisper は出力前に生の文字起こしから一般的なフィラーを削除します。";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "録音の開始／停止";
-"settings.shortcuts.toggleRecording.subtitle" = "録音を開始・停止します";
 "settings.shortcuts.cancelRecording.title" = "録音をキャンセル";
-"settings.shortcuts.cancelRecording.subtitle" = "進行中の録音を破棄します";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "プッシュトゥトーク";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "キーを押して記録開始、離して終了";
-"settings.shortcuts.pushToTalk.enable.info" = "ワンキーで素早く録音できるプッシュトゥトークモードを有効にします。";
 
-"settings.shortcuts.pushToTalk.mode.title" = "録音モード";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "使用するキーを選択";
+"settings.shortcuts.pushToTalk.mode.title" = "プッシュトゥトークのキー";
 "settings.shortcuts.pushToTalk.mode.disabled" = "無効";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN キー";
 "settings.shortcuts.pushToTalk.mode.control" = "Control キー";
@@ -390,7 +378,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "素早く2回押すと、押し続けなくても録音を継続します";
 
 "settings.shortcuts.pushToTalk.custom.title" = "カスタムショートカット";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "使用するキーの組み合わせを入力";
 
 
 "settings.shortcuts.changeMode.title" = "モードを切り替え";
@@ -459,7 +446,6 @@
 "license.error.invalidResponse" = "応答フォーマットが不正です";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "HyperWhisperクラウドクレジット";
 "settings.credits.refresh" = "更新";
 "settings.credits.timeRemaining" = "残りの文字起こし時間";
 "settings.credits.minutesApproximate" = "~%d";
@@ -612,26 +598,15 @@
 "vocabulary.action.replace" = "置換";
 "vocabulary.replacement.field.placeholder" = "置換テキスト…";
 "settings.output.autocapitalizeInsert.title" = "挿入時に自動大文字化";
-"settings.output.autocapitalizeInsert.subtitle" = "テキスト挿入時にカーソルのコンテキストに合わせます";
 "settings.output.autocapitalizeInsert.info" = "有効にすると、挿入されたトランスクリプトテキストの最初の単語がカーソルのコンテキスト（文の先頭または中間）に合わせて調整されます。常に小文字で入力するには無効にしてください。";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisperは自動大文字化に必要なカーソルのコンテキストを読み取るためにアクセシビリティ権限が必要です。\n\n「設定を開く」をクリックし、HyperWhisperの横のトグルを押してから再試行してください。";
 "settings.output.removeFillerWords.title" = "フィラーワードを削除";
 "settings.output.removeFillerWords.subtitle" = "AI後処理がオフのとき、未加工のトランスクリプトから「えー」「あー」「うー」を削除します";
-"settings.output.removeFillerWords.info" = "モードがAI後処理をスキップする場合にのみ適用されます。AIで強化されたモードは、プロンプト内でスピーチのクリーンアップを処理します。";
 "sidebar.modelLibrary" = "モデルライブラリ";
 "sidebar.modelLibrary.help" = "すべての音声モデルと後処理モデルを一か所で閲覧できます";
-"settings.shortcuts.quickCapture.enable.title" = "クイックキャプチャ";
-"settings.shortcuts.quickCapture.enable.subtitle" = "アプリをフォーカスせずにすぐ録音してメモに送信できます。";
-"settings.shortcuts.quickCapture.shortcut.title" = "ショートカット";
-"settings.shortcuts.quickCapture.shortcut.subtitle" = "どこからでも押して録音しメモに送信。";
-"settings.shortcuts.quickCapture.mode.title" = "モード";
-"settings.shortcuts.quickCapture.mode.subtitle" = "使用する文字起こしモード — モデル、プロンプト、後処理を制御します。";
-"settings.shortcuts.quickCapture.mode.current" = "現在のモード";
-"settings.shortcuts.quickCapture.permission.banner" = "HyperWhisperはメモを操作する権限が必要です。システム設定 → プライバシー → 自動化で許可してください。";
 "settings.section.vocabulary" = "語彙";
 "settings.vocabulary.icloudSync.title" = "iCloud同期";
-"settings.vocabulary.icloudSync.subtitle" = "同じiCloudアカウントにサインインしているすべてのMac間でカスタム語彙を同期します。";
-"settings.vocabulary.icloudSync.info" = "デフォルトはオフです。同期されるのはカスタム語彙のみで、文字起こしや録音はこのMacに残ります。変更は次回HyperWhisperを開いたときに有効になります。";
+"settings.vocabulary.icloudSync.info" = "同期されるのはカスタム語彙のみで、文字起こしや録音はこのMacに残ります。変更は次回HyperWhisperを開いたときに有効になります。";
 "settings.vocabulary.autoLearn.title" = "Auto-learn Vocabulary (Experimental)";
 "settings.vocabulary.autoLearn.subtitle" = "Learn corrected names, places, and organizations after you edit pasted dictation.";
 "settings.vocabulary.autoLearn.info" = "When enabled, HyperWhisper briefly watches the text field where it pasted dictation. If you correct a name, place, or organization, that spelling is added to Vocabulary. Analysis stays on this Mac and is not sent anywhere.";
@@ -891,7 +866,6 @@
 
 削除する前に、これらのモードで別のモデルを使用するよう更新してください。";
 "models.postProcessing.gemma4.12b.description" = "中規模の密集モデル。16 GB Macで品質と速度のバランスを実現。";
-"recording.success.savedToNotes" = "メモに保存しました！";
 "modes.provider.needsKey" = "%@は有効なキーが必要です。";
 "modes.provider.manageInLibrary" = "ライブラリで管理 →";
 "streaming.loading.warming" = "ローカルモデルをウォームアップ中...";
@@ -1081,6 +1055,7 @@
 
 // MARK: - Settings · Backup
 "settings.section.backup" = "バックアップ";
+"settings.section.localApi" = "ローカルAPI";
 "settings.backup.export.title" = "設定をエクスポート";
 "settings.backup.export.subtitle" = "設定、モード、語彙をファイルに保存";
 "settings.backup.export.button" = "エクスポート...";
@@ -1094,7 +1069,6 @@
 "settings.backup.includeAPIKeys.subtitle" = "バックアップファイルにAPIキーを保存（共有は非推奨）";
 "settings.backup.includeLicense.title" = "ライセンスキーを含める";
 "settings.backup.import.title" = "設定をインポート";
-"settings.backup.import.subtitle" = "バックアップファイルから設定を復元";
 "settings.backup.import.button" = "インポート...";
 "settings.backup.import.panel.title" = "設定をインポート";
 "settings.backup.import.result" = "インポート完了: %@";
@@ -1130,7 +1104,6 @@
 "settings.backup.result.success.title" = "成功";
 "settings.backup.result.error.title" = "エラー";
 "settings.backup.result.incomplete.title" = "インポート未完了";
-"settings.backup.export.choose.subtitle" = "バックアップファイルに含めるものを選択してください";
 "settings.backup.export.section.settings" = "設定";
 "settings.backup.export.section.modes" = "モード";
 "settings.backup.export.section.vocabulary" = "ボキャブラリー";
@@ -1189,7 +1162,29 @@
 "settings.storage.maxRecordingDuration.title" = "最大録音時間";
 "settings.storage.maxRecordingDuration.subtitle" = "この時間を超える録音を自動的に停止して文字起こしします。";
 "settings.storage.maxRecordingDuration.minutes" = "%d分";
+"settings.storage.autoDelete.nextCheck" = "次回のチェック: %@";
+"settings.storage.autoDelete.nextCheck.now" = "次回のチェック: 今すぐ";
 "settings.storage.maxRecordingDuration.hour" = "1時間";
 "settings.storage.maxRecordingDuration.hours" = "%d時間";
 "settings.storage.maxRecordingDuration.off" = "オフ";
 "settings.api_server.status.stopping" = "停止中…";
+"settings.api_server.subtitle" = "Claude Code、Cursor、スクリプト、ショートカット向けの、127.0.0.1上のMCPサーバーとHTTP API。";
+"settings.api_server.docs" = "ドキュメント";
+"settings.api_server.status.disabled" = "サーバー無効";
+"settings.api_server.status.noSockets" = "ネットワークソケットはバインドされていません。";
+"settings.api_server.status.enabled" = "サーバー有効";
+"settings.api_server.status.starting" = "起動中…";
+"settings.api_server.status.listening" = "%1$@ · トークン ••••%2$@";
+"settings.api_server.tab.connection" = "接続";
+"settings.api_server.tab.mcp" = "MCP設定";
+"settings.api_server.port" = "ポート";
+"settings.api_server.token" = "Bearerトークン";
+"settings.api_server.token.reveal" = "表示";
+"settings.api_server.token.hide" = "非表示";
+"settings.api_server.token.regenerate" = "トークンを再生成（現在のトークンは直ちに無効になります）";
+"settings.api_server.token.none" = "トークンはまだありません";
+"settings.api_server.portFile" = "ポートファイル";
+"settings.api_server.portFile.show" = "表示";
+"settings.api_server.mcp.hint" = "Cursor、Claude Code、またはClaude Desktopの`mcpServers`ブロックに貼り付けてください。ラッパーは起動時にディスカバリーファイルからポートとトークンを自動で読み込むため、クライアント設定にシークレットは不要です。";
+"settings.api_server.mcp.guide" = "MCP設定ガイド";
+"settings.api_server.curl.hint" = "ポートとトークンは入力済みです。";

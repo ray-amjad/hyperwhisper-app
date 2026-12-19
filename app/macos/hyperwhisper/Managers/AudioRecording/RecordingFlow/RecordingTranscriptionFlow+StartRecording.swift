@@ -149,7 +149,6 @@ extension RecordingTranscriptionFlow {
             currentRecordingAttemptId = nil
             currentRecordingTriggerSource = .unknown
             sessionStartedWithTextDeliverySuppressed = false
-            quickCaptureContext = nil
             finishStartTransaction(.internalError, outcome: .cancelledByNewerToggle)
             return
         }
@@ -159,7 +158,6 @@ extension RecordingTranscriptionFlow {
             appState?.lastTranscription = ""
             appState?.pendingRetryAudioPath = nil
             appState?.transcriptionPasteFailed = false
-            appState?.lastDeliveryWasQuickCapture = false
             appState?.showCancelConfirmation = false
         }
 
@@ -270,14 +268,7 @@ extension RecordingTranscriptionFlow {
         // ═══════════════════════════════════════════════════════════════════════════
 
         // Get the selected mode ID for later use.
-        // Quick Capture overrides AppState's selected mode when a specific Mode
-        // was pinned in settings; nil/"current mode" falls back to AppState.
-        let selectedModeId: String = {
-            if let pinnedId = quickCaptureContext?.modeId, !pinnedId.isEmpty {
-                return pinnedId
-            }
-            return appState?.selectedModeId ?? ""
-        }()
+        let selectedModeId: String = appState?.selectedModeId ?? ""
         setActiveSessionMode(id: selectedModeId, name: mode)
 
         // Frontmost app context already captured above (before dialog show).
@@ -298,7 +289,6 @@ extension RecordingTranscriptionFlow {
                 appState?.showRecordingDialog = false
                 permissionManager.showPermissionDeniedAlert = true
             }
-            quickCaptureContext = nil
             finishStartTransaction(.internalError, outcome: .microphonePermissionDenied)
             return
         }
@@ -354,7 +344,6 @@ extension RecordingTranscriptionFlow {
                 currentRecordingAttemptId = nil
                 currentRecordingTriggerSource = .unknown
                 sessionStartedWithTextDeliverySuppressed = false
-                quickCaptureContext = nil
                 powerActivityManager.endPowerActivity()
             }
 
@@ -653,7 +642,6 @@ extension RecordingTranscriptionFlow {
         AccessibilityHelper.shared.endRecordingSession()
         currentRecordingAttemptId = nil
         currentRecordingTriggerSource = .unknown
-        quickCaptureContext = nil
     }
 
     /// The microphone went away mid-recording and neither it nor the macOS default

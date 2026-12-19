@@ -1614,7 +1614,7 @@ You can re-download it later.</value>
     <value>Stlačte dvakrát rýchlo pre nepretržité nahrávanie bez podržania</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.modifier.label" xml:space="preserve">
-    <value>Modifikátor</value>
+    <value>Kláves Push to Talk</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.subtitle" xml:space="preserve">
     <value>Podržte kláves pre nahrávanie, pustite po skončení</value>

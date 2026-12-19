@@ -1614,7 +1614,7 @@ Daha sonra yeniden indirebilirsiniz.</value>
     <value>Basılı tutmadan sürekli kayıt için hızlıca iki kez basın</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.modifier.label" xml:space="preserve">
-    <value>Değiştirici</value>
+    <value>Bas-Konuş tuşu</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.subtitle" xml:space="preserve">
     <value>Kayıt için tuşu basılı tutun, bitince bırakın</value>

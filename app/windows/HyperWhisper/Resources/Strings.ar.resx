@@ -1614,7 +1614,7 @@ You can re-download it later.</value>
     <value>اضغط مرتين بسرعة للتسجيل المستمر دون الاستمرار في الضغط</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.modifier.label" xml:space="preserve">
-    <value>المعدِّل</value>
+    <value>مفتاح الضغط للتحدث</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.subtitle" xml:space="preserve">
     <value>اضغط مفتاحاً للتسجيل وحرره عند الانتهاء</value>

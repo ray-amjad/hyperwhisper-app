@@ -1613,7 +1613,7 @@ You can re-download it later.</value>
     <value>Nhấn nhanh hai lần để ghi liên tục mà không cần giữ</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.modifier.label" xml:space="preserve">
-    <value>Phím bổ trợ</value>
+    <value>Phím Bấm để Nói</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.subtitle" xml:space="preserve">
     <value>Giữ phím để ghi âm, thả ra khi hoàn tất</value>

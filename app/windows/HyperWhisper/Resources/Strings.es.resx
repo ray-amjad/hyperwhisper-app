@@ -1692,7 +1692,7 @@ Puede volver a descargarlo más tarde.</value>
     <value>Pulsa dos veces rápidamente para grabar sin mantener pulsado</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.modifier.label" xml:space="preserve">
-    <value>Modificador</value>
+    <value>Tecla para pulsar y hablar</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.subtitle" xml:space="preserve">
     <value>Mantén una tecla para grabar, suéltala cuando termines</value>

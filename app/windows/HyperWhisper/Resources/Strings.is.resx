@@ -1614,7 +1614,7 @@ You can re-download it later.</value>
     <value>Smelltu tvisvar fljótt til að taka upp stöðugt án þess að halda inni</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.modifier.label" xml:space="preserve">
-    <value>Breytir</value>
+    <value>Lykill fyrir Ýta til að tala</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.subtitle" xml:space="preserve">
     <value>Haltu inni takka til að taka upp, slepptu þegar þú ert búinn</value>
