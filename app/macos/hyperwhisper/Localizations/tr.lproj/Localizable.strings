@@ -365,13 +365,10 @@
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Kaydı Aç/Kapat";
-"settings.shortcuts.toggleRecording.subtitle" = "Kayıtları başlatır ve durdurur";
 "settings.shortcuts.cancelRecording.title" = "Kaydı İptal Et";
-"settings.shortcuts.cancelRecording.subtitle" = "Etkin kaydı iptal et";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "Konuş";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Bir tuşa basın, yapıldığında bırakın";
-"settings.shortcuts.pushToTalk.enable.info" = "Hızlı kayıt için Konuş modunu etkinleştir.";
 
 "settings.shortcuts.pushToTalk.mode.title" = "Bas-Konuş tuşu";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Devre Dışı";
@@ -383,7 +380,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "Tutmadan kayıt yapmaya devam etmek için hızlı şekilde iki kez basın";
 
 "settings.shortcuts.pushToTalk.custom.title" = "Özel Kısayol";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "Kullanılacak tuş kombinasyonuna basın";
 
 
 "settings.shortcuts.changeMode.title" = "Modu Değiştir";

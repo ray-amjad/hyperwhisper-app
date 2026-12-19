@@ -365,13 +365,10 @@
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Felvétel váltása";
-"settings.shortcuts.toggleRecording.subtitle" = "Felvétel indítása és leállítása";
 "settings.shortcuts.cancelRecording.title" = "Felvétel megszakítása";
-"settings.shortcuts.cancelRecording.subtitle" = "Aktív felvétel elvetése";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "Push to Talk";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Tartsd lenyomva a billentyűt a felvételhez, engedd el, ha kész";
-"settings.shortcuts.pushToTalk.enable.info" = "Push to Talk mód engedélyezése gyors felvételhez egyetlen billentyű lenyomással.";
 
 "settings.shortcuts.pushToTalk.mode.title" = "Push to Talk billentyű";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Letiltva";
@@ -383,7 +380,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "Nyomd meg gyorsan kétszer a felvétel folytatásához nyomva tartás nélkül";
 
 "settings.shortcuts.pushToTalk.custom.title" = "Egyéni billentyűparancs";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "Nyomd meg a használni kívánt billentyűkombinációt";
 
 
 "settings.shortcuts.changeMode.title" = "Mód váltása";

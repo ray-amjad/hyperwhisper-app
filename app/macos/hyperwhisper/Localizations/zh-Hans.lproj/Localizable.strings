@@ -365,13 +365,10 @@
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "开始/停止录音";
-"settings.shortcuts.toggleRecording.subtitle" = "开始并停止录音";
 "settings.shortcuts.cancelRecording.title" = "取消录音";
-"settings.shortcuts.cancelRecording.subtitle" = "丢弃当前录音";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "按住说话";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "按住按键开始录音，松开结束";
-"settings.shortcuts.pushToTalk.enable.info" = "启用按住说话模式，以单键快速录音。";
 
 "settings.shortcuts.pushToTalk.mode.title" = "按住说话键";
 "settings.shortcuts.pushToTalk.mode.disabled" = "已禁用";
@@ -383,7 +380,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "快速按两下可保持录音而无需一直按住";
 
 "settings.shortcuts.pushToTalk.custom.title" = "自定义快捷键";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "按下要使用的组合键";
 
 
 "settings.shortcuts.changeMode.title" = "切换模式";

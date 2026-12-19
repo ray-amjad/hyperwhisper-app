@@ -365,13 +365,10 @@
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Aufnahme umschalten";
-"settings.shortcuts.toggleRecording.subtitle" = "Startet und stoppt Aufnahmen";
 "settings.shortcuts.cancelRecording.title" = "Aufnahme abbrechen";
-"settings.shortcuts.cancelRecording.subtitle" = "Verwirft die aktive Aufnahme";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "Push-to-Talk";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Halten Sie zum Aufnehmen eine Taste gedrückt und lassen Sie sie los, wenn Sie fertig sind";
-"settings.shortcuts.pushToTalk.enable.info" = "Aktiviert den Push-to-Talk-Modus für eine schnelle Aufnahme mit einem einzigen Tastendruck.";
 
 "settings.shortcuts.pushToTalk.mode.title" = "Push-to-Talk-Taste";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Deaktiviert";
@@ -383,7 +380,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "Drücken Sie zweimal schnell, um die Aufnahme ohne Halten fortzusetzen";
 
 "settings.shortcuts.pushToTalk.custom.title" = "Benutzerdefinierte Verknüpfung";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "Drücken Sie die zu verwendende Tastenkombination";
 
 
 "settings.shortcuts.changeMode.title" = "Modus ändern";

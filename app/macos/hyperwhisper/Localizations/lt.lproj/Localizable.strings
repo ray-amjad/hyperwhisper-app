@@ -365,13 +365,10 @@
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Perjungti įrašymą";
-"settings.shortcuts.toggleRecording.subtitle" = "Pradeda ir baigia įrašymus";
 "settings.shortcuts.cancelRecording.title" = "Atšaukti įrašymą";
-"settings.shortcuts.cancelRecording.subtitle" = "Atsisakyti aktyvaus įrašymo";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "Spustelti ir kalbėti";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Laikykite raktą, atlaisvinkite kai baigsite";
-"settings.shortcuts.pushToTalk.enable.info" = "Suaktyvina spustelti ir kalbėti režimą greitam įrašymui vienu mygtuko paspaudimu.";
 
 "settings.shortcuts.pushToTalk.mode.title" = "Klavišas „Spustelti ir kalbėti“";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Išjungta";
@@ -383,7 +380,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "Paspauskite du kartus greitai, jei norite tęsti įrašymą be laikymo";
 
 "settings.shortcuts.pushToTalk.custom.title" = "Pasirinktinė nuoroda";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "Paspauskite raktų kombinaciją naudoti";
 
 
 "settings.shortcuts.changeMode.title" = "Keisti režimą";

@@ -365,13 +365,10 @@
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Veksle opptak";
-"settings.shortcuts.toggleRecording.subtitle" = "Starter og stopper opptak";
 "settings.shortcuts.cancelRecording.title" = "Avbryt opptak";
-"settings.shortcuts.cancelRecording.subtitle" = "Forkaster det aktive opptaket";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "Push to Talk";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Hold en tast for å ta opp, slipp når ferdig";
-"settings.shortcuts.pushToTalk.enable.info" = "Aktiverer Push to Talk-modus for rask opptak med ett tastetrykk.";
 
 "settings.shortcuts.pushToTalk.mode.title" = "Push to Talk-tast";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Deaktivert";
@@ -383,7 +380,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "Trykk to ganger raskt for å fortsette opptak uten å holde";
 
 "settings.shortcuts.pushToTalk.custom.title" = "Tilpasset snarvei";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "Trykk på tastekombinasjonen som skal brukes";
 
 
 "settings.shortcuts.changeMode.title" = "Endre modus";

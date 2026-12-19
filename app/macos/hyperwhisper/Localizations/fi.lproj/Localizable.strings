@@ -365,13 +365,10 @@
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Käynnistä/lopeta nauhoitus";
-"settings.shortcuts.toggleRecording.subtitle" = "Aloittaa ja lopettaa nauhoitukset";
 "settings.shortcuts.cancelRecording.title" = "Peruuta nauhoitus";
-"settings.shortcuts.cancelRecording.subtitle" = "Hylkää aktiivisen nauhoituksen";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "Push to Talk";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Pidä näppäintä painettuna nauhoittaaksesi, päästä irti lopettaaksesi";
-"settings.shortcuts.pushToTalk.enable.info" = "Ottaa käyttöön Push to Talk -tilan nopeaa nauhoitusta varten yhdellä näppäinpainalluksella.";
 
 "settings.shortcuts.pushToTalk.mode.title" = "Push to Talk -näppäin";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Pois käytöstä";
@@ -383,7 +380,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "Paina kahdesti nopeasti jatkaaksesi nauhoitusta pitämättä painettuna";
 
 "settings.shortcuts.pushToTalk.custom.title" = "Mukautettu pikanäppäin";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "Paina käytettävää näppäinyhdistelmää";
 
 
 "settings.shortcuts.changeMode.title" = "Vaihda tila";

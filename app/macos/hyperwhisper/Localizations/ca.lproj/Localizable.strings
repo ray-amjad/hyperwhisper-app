@@ -365,13 +365,10 @@
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Commutar gravació";
-"settings.shortcuts.toggleRecording.subtitle" = "Inicia i atura les gravacions";
 "settings.shortcuts.cancelRecording.title" = "Cancel·lar gravació";
-"settings.shortcuts.cancelRecording.subtitle" = "Descarta la gravació activa";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "Prémer per parlar";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Manteniu una tecla premuda per gravar, deixeu-la anar quan hàgiu acabat";
-"settings.shortcuts.pushToTalk.enable.info" = "Activa el mode Prémer per parlar per a gravacions ràpides amb una sola tecla.";
 
 "settings.shortcuts.pushToTalk.mode.title" = "Tecla per prémer i parlar";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Desactivat";
@@ -383,7 +380,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "Premeu dues vegades ràpidament per continuar gravant sense mantenir";
 
 "settings.shortcuts.pushToTalk.custom.title" = "Drecera personalitzada";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "Premeu la combinació de tecles que voleu utilitzar";
 
 
 "settings.shortcuts.changeMode.title" = "Canviar mode";

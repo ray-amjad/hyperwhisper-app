@@ -365,13 +365,10 @@
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Pārslēgt ierakstīšanu";
-"settings.shortcuts.toggleRecording.subtitle" = "Sāk un aptur ierakstus";
 "settings.shortcuts.cancelRecording.title" = "Atcelt ierakstīšanu";
-"settings.shortcuts.cancelRecording.subtitle" = "Atmet aktīvo ierakstu";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "Spiežam un runājam";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Turiet taustiņu, lai ierakstītu, atlaidiet, kad beidzat";
-"settings.shortcuts.pushToTalk.enable.info" = "Iespējo spiez un runā režīmu ātrai ierakstīšanai ar viena taustiņa nospiešanu.";
 
 "settings.shortcuts.pushToTalk.mode.title" = "Taustiņš „Spied un runā”";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Atspējots";
@@ -383,7 +380,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "Ātri nospiediet divreiz, lai turpinātu ierakstīt bez turēšanas";
 
 "settings.shortcuts.pushToTalk.custom.title" = "Pielāgots saīsinājums";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "Nospiediet taustiņu kombināciju, lai izmantotu";
 
 
 "settings.shortcuts.changeMode.title" = "Mainīt režīmu";

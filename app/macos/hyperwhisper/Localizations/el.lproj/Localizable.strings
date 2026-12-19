@@ -365,13 +365,10 @@
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Εναλλαγή Εγγραφής";
-"settings.shortcuts.toggleRecording.subtitle" = "Ξεκινά και σταματά τις εγγραφές";
 "settings.shortcuts.cancelRecording.title" = "Ακύρωση Εγγραφής";
-"settings.shortcuts.cancelRecording.subtitle" = "Απορρίπτει τη δραστική εγγραφή";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "Push to Talk";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Κρατήστε ένα πλήκτρο για να εγγράψετε, αφήστε όταν τελειώσετε";
-"settings.shortcuts.pushToTalk.enable.info" = "Ενεργοποιεί τη λειτουργία Push to Talk για γρήγορη εγγραφή με μία μόνο πίεση πλήκτρου.";
 
 "settings.shortcuts.pushToTalk.mode.title" = "Πλήκτρο Push to Talk";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Απενεργοποιημένο";
@@ -383,7 +380,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "Πατήστε δύο φορές γρήγορα για να διατηρήσετε την εγγραφή χωρίς να κρατάτε";
 
 "settings.shortcuts.pushToTalk.custom.title" = "Προσαρμοσμένη Συντόμευση";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "Πατήστε το συνδυασμό πλήκτρων για χρήση";
 
 
 "settings.shortcuts.changeMode.title" = "Αλλαγή Λειτουργίας";

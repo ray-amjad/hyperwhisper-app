@@ -365,13 +365,10 @@
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "تبديل التسجيل";
-"settings.shortcuts.toggleRecording.subtitle" = "بدء وإيقاف التسجيلات";
 "settings.shortcuts.cancelRecording.title" = "إلغاء التسجيل";
-"settings.shortcuts.cancelRecording.subtitle" = "تجاهل التسجيل النشط";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "انقر للتحدث";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "اضغط على مفتاح للتسجيل، أطلقه عند الانتهاء";
-"settings.shortcuts.pushToTalk.enable.info" = "يفعّل وضع اضغط للتحدث للتسجيل السريع بضغطة مفتاح واحدة.";
 
 "settings.shortcuts.pushToTalk.mode.title" = "مفتاح الضغط للتحدث";
 "settings.shortcuts.pushToTalk.mode.disabled" = "معطّل";
@@ -383,7 +380,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "اضغط مرتين بسرعة للحفاظ على التسجيل دون الضغط المستمر";
 
 "settings.shortcuts.pushToTalk.custom.title" = "اختصار مخصص";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "اضغط على مجموعة المفاتيح لاستخدامها";
 
 
 "settings.shortcuts.changeMode.title" = "تغيير الوضع";

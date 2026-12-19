@@ -365,13 +365,10 @@
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Bật/Tắt Ghi âm";
-"settings.shortcuts.toggleRecording.subtitle" = "Bắt đầu và dừng bản ghi âm";
 "settings.shortcuts.cancelRecording.title" = "Hủy Ghi âm";
-"settings.shortcuts.cancelRecording.subtitle" = "Loại bỏ bản ghi âm hoạt động";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "Bấm để Nói";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Giữ một phím để ghi âm, nhả khi xong";
-"settings.shortcuts.pushToTalk.enable.info" = "Bật chế độ Bấm để Nói để ghi âm nhanh bằng một lần nhấn phím.";
 
 "settings.shortcuts.pushToTalk.mode.title" = "Phím Bấm để Nói";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Vô hiệu hóa";
@@ -383,7 +380,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "Nhấn nhanh hai lần để tiếp tục ghi âm mà không cần giữ";
 
 "settings.shortcuts.pushToTalk.custom.title" = "Phím tắt Tùy chỉnh";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "Nhấn tổ hợp phím để sử dụng";
 
 
 "settings.shortcuts.changeMode.title" = "Thay đổi Chế độ";

@@ -365,13 +365,10 @@
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Comutați înregistrarea";
-"settings.shortcuts.toggleRecording.subtitle" = "Pornește și oprește înregistrări";
 "settings.shortcuts.cancelRecording.title" = "Anulați înregistrarea";
-"settings.shortcuts.cancelRecording.subtitle" = "Renunțați la înregistrarea activă";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "Push to Talk";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Țineți o tastă pentru a înregistra, eliberați când terminați";
-"settings.shortcuts.pushToTalk.enable.info" = "Activează modul Push to Talk pentru înregistrare rapidă cu o singură apăsare de tastă.";
 
 "settings.shortcuts.pushToTalk.mode.title" = "Tasta Push to Talk";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Dezactivat";
@@ -383,7 +380,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "Apăsați de două ori rapid pentru a continua înregistrarea fără a ține apăsat";
 
 "settings.shortcuts.pushToTalk.custom.title" = "Scurtătură personalizată";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "Apăsați combinația de taste pe care doriți să o utilizați";
 
 
 "settings.shortcuts.changeMode.title" = "Schimbați modul";

@@ -365,13 +365,10 @@
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Attiva/Disattiva Registrazione";
-"settings.shortcuts.toggleRecording.subtitle" = "Avvia e interrompe le registrazioni";
 "settings.shortcuts.cancelRecording.title" = "Annulla Registrazione";
-"settings.shortcuts.cancelRecording.subtitle" = "Scarta la registrazione attiva";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "Push to Talk";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Tieni premuto un tasto per registrare, rilascia quando hai finito";
-"settings.shortcuts.pushToTalk.enable.info" = "Abilita la modalità Push to Talk per una registrazione rapida con una singola pressione di un tasto.";
 
 "settings.shortcuts.pushToTalk.mode.title" = "Tasto Push to Talk";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Disabilitato";
@@ -383,7 +380,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "Premi due volte rapidamente per continuare a registrare senza tenere premuto";
 
 "settings.shortcuts.pushToTalk.custom.title" = "Scorciatoia Personalizzata";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "Premi la combinazione di tasti da usare";
 
 
 "settings.shortcuts.changeMode.title" = "Cambia Modalità";

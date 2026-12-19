@@ -22,10 +22,9 @@ struct ShortcutsSettingsSection: View {
     private var shortcutCard: some View {
         SettingsCard {
             VStack(spacing: 0) {
-                SettingsShortcutRowCustom(
+                SettingsShortcutRow(
                     systemImage: "mic.circle",
                     title: "settings.shortcuts.toggleRecording.title",
-                    subtitle: "settings.shortcuts.toggleRecording.subtitle",
                     standalone: false
                 ) {
                     KeyboardShortcuts.Recorder(for: .toggleRecordingWithTranscription) { _ in
@@ -36,10 +35,9 @@ struct ShortcutsSettingsSection: View {
 
                 Divider()
 
-                SettingsShortcutRowCustom(
+                SettingsShortcutRow(
                     systemImage: "xmark.circle",
                     title: "settings.shortcuts.cancelRecording.title",
-                    subtitle: "settings.shortcuts.cancelRecording.subtitle",
                     standalone: false
                 ) {
                     NormalizedShortcutRecorder(name: .cancelRecording)
@@ -47,7 +45,9 @@ struct ShortcutsSettingsSection: View {
 
                 Divider()
 
-                SettingsShortcutRowCustom(
+                // The subtitle stays: without it the title reads as if the
+                // shortcut worked at any time.
+                SettingsShortcutRow(
                     systemImage: "command",
                     title: "settings.shortcuts.changeMode.title",
                     subtitle: "settings.shortcuts.changeMode.subtitle",
@@ -73,8 +73,7 @@ struct ShortcutsSettingsSection: View {
                 // Main enable/disable toggle
                 SettingsToggleRow(
                     title: "settings.shortcuts.pushToTalk.enable.title",
-                    subtitle: "settings.shortcuts.pushToTalk.enable.subtitle",
-                    info: nil,
+                    info: "settings.shortcuts.pushToTalk.enable.subtitle",
                     isOn: Binding(
                         get: { settingsManager.pushToTalkMode != .disabled },
                         set: { isEnabled in
@@ -96,18 +95,12 @@ struct ShortcutsSettingsSection: View {
                 if settingsManager.pushToTalkMode != .disabled {
                     Divider()
 
-                    // Mode selection row
-                    HStack(spacing: 12) {
-                        Image(systemName: "keyboard")
-                            .font(.title2)
-                            .foregroundColor(.accentColor)
-                            .frame(width: 30)
-
-                        Text("settings.shortcuts.pushToTalk.mode.title")
-                            .font(.headline)
-
-                        Spacer(minLength: 12)
-
+                    // Push-to-talk key selection row
+                    SettingsShortcutRow(
+                        systemImage: "keyboard",
+                        title: "settings.shortcuts.pushToTalk.mode.title",
+                        standalone: false
+                    ) {
                         Picker(selection: Binding(
                             get: { settingsManager.pushToTalkMode },
                             set: { newValue in
@@ -125,7 +118,6 @@ struct ShortcutsSettingsSection: View {
                         .pickerStyle(.menu)
                         .frame(width: 180)
                     }
-                    .padding(10)
 
                     // Double press to lock toggle - only show for single bare modifier modes
                     // Custom shortcuts use their own hold/release behavior via KeyboardShortcuts
@@ -137,8 +129,7 @@ struct ShortcutsSettingsSection: View {
 
                         SettingsToggleRow(
                             title: "settings.shortcuts.pushToTalk.doublePress.title",
-                            subtitle: "settings.shortcuts.pushToTalk.doublePress.subtitle",
-                            info: nil,
+                            info: "settings.shortcuts.pushToTalk.doublePress.subtitle",
                             isOn: $settingsManager.pushToTalkDoublePressEnabled,
                             standalone: false
                         )
@@ -154,10 +145,9 @@ struct ShortcutsSettingsSection: View {
                     if settingsManager.pushToTalkMode == .custom {
                         Divider()
 
-                        SettingsShortcutRowCustom(
+                        SettingsShortcutRow(
                             systemImage: "record.circle",
                             title: "settings.shortcuts.pushToTalk.custom.title",
-                            subtitle: "settings.shortcuts.pushToTalk.custom.subtitle",
                             standalone: false
                         ) {
                             KeyboardShortcuts.Recorder(for: .pushToTalk) { _ in
@@ -210,7 +200,6 @@ struct ShortcutsSettingsSection: View {
 
             Spacer()
         }
-        .padding(.top, 8)
     }
 
     private func resetKeyboardShortcuts() {
@@ -224,50 +213,5 @@ struct ShortcutsSettingsSection: View {
 
         AppLogger.ui.info("🔄 Keyboard shortcuts reset to defaults")
         NotificationCenter.default.post(name: .shortcutDidChange, object: nil)
-    }
-}
-
-private struct SettingsShortcutRowCustom<Recorder: View>: View {
-    let systemImage: String
-    let title: LocalizedStringKey
-    let subtitle: LocalizedStringKey
-    var standalone: Bool = true
-    @ViewBuilder let recorder: () -> Recorder
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: systemImage)
-                .font(.title2)
-                .foregroundColor(.accentColor)
-                .frame(width: 30)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.headline)
-                Text(subtitle).font(.caption).foregroundColor(.secondary)
-            }
-            Spacer(minLength: 12)
-            recorder()
-        }
-        .padding(10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            Group {
-                if standalone {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(.thinMaterial)
-                } else {
-                    Color.clear
-                }
-            }
-        )
-        .overlay(
-            Group {
-                if standalone {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .stroke(Color(nsColor: .separatorColor), lineWidth: 1)
-                } else {
-                    EmptyView()
-                }
-            }
-        )
     }
 }

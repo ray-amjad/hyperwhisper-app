@@ -365,13 +365,10 @@
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Prepnout nahravani";
-"settings.shortcuts.toggleRecording.subtitle" = "Zahaji a zastavi nahravani";
 "settings.shortcuts.cancelRecording.title" = "Zrusit nahravani";
-"settings.shortcuts.cancelRecording.subtitle" = "Zahodi aktivni nahravku";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "Push to Talk";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Podrzte klavesu pro nahravani, uvolnete po dokonceni";
-"settings.shortcuts.pushToTalk.enable.info" = "Povoluje rezim Push to Talk pro rychle nahravani jednim stisknutim klavesy.";
 
 "settings.shortcuts.pushToTalk.mode.title" = "Klávesa Push to Talk";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Vypnuto";
@@ -383,7 +380,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "Rychle stisknete dvakrat pro nahravani bez drzeni";
 
 "settings.shortcuts.pushToTalk.custom.title" = "Vlastni zkratka";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "Stisknete kombinaci klaves, kterou chcete pouzit";
 
 
 "settings.shortcuts.changeMode.title" = "Zmenit rezim";

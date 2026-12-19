@@ -365,13 +365,10 @@
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "録音の開始／停止";
-"settings.shortcuts.toggleRecording.subtitle" = "録音を開始・停止します";
 "settings.shortcuts.cancelRecording.title" = "録音をキャンセル";
-"settings.shortcuts.cancelRecording.subtitle" = "進行中の録音を破棄します";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "プッシュトゥトーク";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "キーを押して記録開始、離して終了";
-"settings.shortcuts.pushToTalk.enable.info" = "ワンキーで素早く録音できるプッシュトゥトークモードを有効にします。";
 
 "settings.shortcuts.pushToTalk.mode.title" = "プッシュトゥトークのキー";
 "settings.shortcuts.pushToTalk.mode.disabled" = "無効";
@@ -383,7 +380,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "素早く2回押すと、押し続けなくても録音を継続します";
 
 "settings.shortcuts.pushToTalk.custom.title" = "カスタムショートカット";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "使用するキーの組み合わせを入力";
 
 
 "settings.shortcuts.changeMode.title" = "モードを切り替え";

@@ -365,13 +365,10 @@
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Växla inspelning";
-"settings.shortcuts.toggleRecording.subtitle" = "Startar och stoppar inspelningar";
 "settings.shortcuts.cancelRecording.title" = "Avbryt inspelning";
-"settings.shortcuts.cancelRecording.subtitle" = "Kastar den aktiva inspelningen";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "Push to Talk";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Håll in en tangent för att spela in, släpp när det är klart";
-"settings.shortcuts.pushToTalk.enable.info" = "Aktiverar Push to Talk-läge för snabb inspelning med ett enkelt tangenttryck.";
 
 "settings.shortcuts.pushToTalk.mode.title" = "Push to Talk-tangent";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Inaktiverad";
@@ -383,7 +380,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "Tryck två gånger snabbt för att fortsätta spela in utan att hålla";
 
 "settings.shortcuts.pushToTalk.custom.title" = "Anpassad genväg";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "Tryck på tangentkombitionen som du vill använda";
 
 
 "settings.shortcuts.changeMode.title" = "Ändra läge";

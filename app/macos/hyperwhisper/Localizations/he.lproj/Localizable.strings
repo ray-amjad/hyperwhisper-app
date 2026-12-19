@@ -365,13 +365,10 @@
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "החלף הקלטה";
-"settings.shortcuts.toggleRecording.subtitle" = "מתחיל ועוצר הקלטות";
 "settings.shortcuts.cancelRecording.title" = "בטל הקלטה";
-"settings.shortcuts.cancelRecording.subtitle" = "משליך את ההקלטה הפעילה";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "לחץ כדי לדבר";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "החזק מקש כדי להקליט, שחרר כאשר סיימת";
-"settings.shortcuts.pushToTalk.enable.info" = "מאפשר מצב לחץ כדי לדבר להקלטה מהירה בלחיצת מקש אחת.";
 
 "settings.shortcuts.pushToTalk.mode.title" = "מקש לחץ כדי לדבר";
 "settings.shortcuts.pushToTalk.mode.disabled" = "מושבת";
@@ -383,7 +380,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "לחץ פעמיים במהירות כדי להמשיך להקליט מבלי להחזיק";
 
 "settings.shortcuts.pushToTalk.custom.title" = "קיצור דרך מותאם אישית";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "לחץ על צירוף המקשים לשימוש";
 
 
 "settings.shortcuts.changeMode.title" = "שנה מצב";

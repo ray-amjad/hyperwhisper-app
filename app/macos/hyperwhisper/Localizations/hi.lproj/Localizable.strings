@@ -365,13 +365,10 @@
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "रिकॉर्डिंग टॉगल करें";
-"settings.shortcuts.toggleRecording.subtitle" = "रिकॉर्डिंग शुरू और बंद करता है";
 "settings.shortcuts.cancelRecording.title" = "रिकॉर्डिंग रद्द करें";
-"settings.shortcuts.cancelRecording.subtitle" = "सक्रिय रिकॉर्डिंग को त्यागता है";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "पुश टू टॉक";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "रिकॉर्ड करने के लिए एक कुंजी दबाएं, पूर्ण होने पर रिलीज़ करें";
-"settings.shortcuts.pushToTalk.enable.info" = "एकल कुंजी दबाव के साथ त्वरित रिकॉर्डिंग के लिए पुश टू टॉक मोड सक्षम करता है।";
 
 "settings.shortcuts.pushToTalk.mode.title" = "पुश टू टॉक कुंजी";
 "settings.shortcuts.pushToTalk.mode.disabled" = "अक्षम";
@@ -383,7 +380,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "दबाए बिना रिकॉर्डिंग रखने के लिए तेज़ी से दो बार दबाएं";
 
 "settings.shortcuts.pushToTalk.custom.title" = "कस्टम शॉर्टकट";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "उपयोग करने के लिए कुंजी संयोजन दबाएं";
 
 
 "settings.shortcuts.changeMode.title" = "मोड बदलें";

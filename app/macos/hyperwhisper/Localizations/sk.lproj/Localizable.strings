@@ -365,13 +365,10 @@
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Prepnúť nahrávanie";
-"settings.shortcuts.toggleRecording.subtitle" = "Spúšťa a zastavuje nahrávky";
 "settings.shortcuts.cancelRecording.title" = "Zrušiť nahrávanie";
-"settings.shortcuts.cancelRecording.subtitle" = "Zahodí aktívne nahrávanie";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "Push to Talk";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Podržte kľúč na nahrávanie, uvoľnite keď ste hotový";
-"settings.shortcuts.pushToTalk.enable.info" = "Povoľuje režim Push to Talk na rýchle nahrávanie jedným stlačením kľúča.";
 
 "settings.shortcuts.pushToTalk.mode.title" = "Kláves Push to Talk";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Zakázané";
@@ -383,7 +380,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "Dvakrát rýchlo stlačte, aby ste pokračovali v nahrávaní bez podržiavania";
 
 "settings.shortcuts.pushToTalk.custom.title" = "Vlastná skratka";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "Stlačte kombináciu kláves na použitie";
 
 
 "settings.shortcuts.changeMode.title" = "Zmeniť režim";

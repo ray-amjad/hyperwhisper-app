@@ -365,13 +365,10 @@
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Alihkan Perekaman";
-"settings.shortcuts.toggleRecording.subtitle" = "Memulai dan menghentikan rekaman";
 "settings.shortcuts.cancelRecording.title" = "Batalkan Perekaman";
-"settings.shortcuts.cancelRecording.subtitle" = "Membuang rekaman aktif";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "Push to Talk";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Tahan tombol untuk merekam, lepaskan saat selesai";
-"settings.shortcuts.pushToTalk.enable.info" = "Mengaktifkan mode Push to Talk untuk perekaman cepat dengan sekali tekan tombol.";
 
 "settings.shortcuts.pushToTalk.mode.title" = "Tombol Push to Talk";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Nonaktif";
@@ -383,7 +380,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "Tekan dua kali dengan cepat untuk terus merekam tanpa menahan";
 
 "settings.shortcuts.pushToTalk.custom.title" = "Pintasan Khusus";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "Tekan kombinasi tombol untuk digunakan";
 
 
 "settings.shortcuts.changeMode.title" = "Ubah Mode";

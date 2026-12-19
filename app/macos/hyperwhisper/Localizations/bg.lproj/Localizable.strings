@@ -365,13 +365,10 @@
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Превключване на записа";
-"settings.shortcuts.toggleRecording.subtitle" = "Стартира и спира записите";
 "settings.shortcuts.cancelRecording.title" = "Отмяна на записа";
-"settings.shortcuts.cancelRecording.subtitle" = "Отхвърля активния запис";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "Push to Talk";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Задръжте клавиш, за да записвате, отпуснете, когато приключите";
-"settings.shortcuts.pushToTalk.enable.info" = "Активира режима Push to Talk за бърз запис с натискане на един клавиш.";
 
 "settings.shortcuts.pushToTalk.mode.title" = "Клавиш за Push to Talk";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Деактивиран";
@@ -383,7 +380,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "Натиснете два пъти бързо, за да продължите да записвате без задържане";
 
 "settings.shortcuts.pushToTalk.custom.title" = "Потребителска комбинация";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "Натиснете клавишната комбинация, която искате да използвате";
 
 
 "settings.shortcuts.changeMode.title" = "Смяна на режим";

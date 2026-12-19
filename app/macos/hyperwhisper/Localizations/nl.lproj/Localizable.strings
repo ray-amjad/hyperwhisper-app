@@ -365,13 +365,10 @@
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Opnemen in-/uitschakelen";
-"settings.shortcuts.toggleRecording.subtitle" = "Opnamen starten en stoppen";
 "settings.shortcuts.cancelRecording.title" = "Opnamen annuleren";
-"settings.shortcuts.cancelRecording.subtitle" = "Huidige opnamen verwijderen";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "Push-to-Talk";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Houd een toets ingedrukt om op te nemen, loslaten als je klaar bent";
-"settings.shortcuts.pushToTalk.enable.info" = "Schakelt Push-to-Talk-modus in voor snelle opnamen met een enkele toetsaanslag.";
 
 "settings.shortcuts.pushToTalk.mode.title" = "Push-to-Talk-toets";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Uitgeschakeld";
@@ -383,7 +380,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "Druk twee keer snel om te blijven opnemen zonder ingedrukt te houden";
 
 "settings.shortcuts.pushToTalk.custom.title" = "Aangepaste sneltoets";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "Druk op de toetscombinatie om te gebruiken";
 
 
 "settings.shortcuts.changeMode.title" = "Modus wijzigen";

@@ -365,13 +365,10 @@
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Skipta um upptöku";
-"settings.shortcuts.toggleRecording.subtitle" = "Byrjar og stöðvar upptökur";
 "settings.shortcuts.cancelRecording.title" = "Hætta við upptöku";
-"settings.shortcuts.cancelRecording.subtitle" = "Hendir virkri upptöku";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "Ýta til að tala";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Haltu niðri lykli til að taka upp, slepptu þegar þú ert búinn";
-"settings.shortcuts.pushToTalk.enable.info" = "Virkjar ýta-til-að-tala ham fyrir skjóta upptöku með einu lyklapressu.";
 
 "settings.shortcuts.pushToTalk.mode.title" = "Lykill fyrir Ýta til að tala";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Óvirkur";
@@ -383,7 +380,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "Ýttu tvisvar hratt til að halda upptöku áfram án þess að halda niðri";
 
 "settings.shortcuts.pushToTalk.custom.title" = "Sérsniðin flýtileið";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "Ýttu á lyklasamsetninguna til að nota";
 
 
 "settings.shortcuts.changeMode.title" = "Breyta ham";

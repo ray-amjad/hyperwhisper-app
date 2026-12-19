@@ -545,13 +545,10 @@
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Toggle Recording";
-"settings.shortcuts.toggleRecording.subtitle" = "Starts and stops recordings";
 "settings.shortcuts.cancelRecording.title" = "Cancel Recording";
-"settings.shortcuts.cancelRecording.subtitle" = "Discards the active recording";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "Push to Talk";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Hold a key to record, release when done";
-"settings.shortcuts.pushToTalk.enable.info" = "Enables Push to Talk mode for quick recording with a single key press.";
 
 "settings.shortcuts.pushToTalk.mode.title" = "Push-to-talk key";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Disabled";
@@ -565,7 +562,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "Press twice quickly to keep recording without holding";
 
 "settings.shortcuts.pushToTalk.custom.title" = "Custom Shortcut";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "Press the key combination to use";
 
 
 "settings.shortcuts.changeMode.title" = "Change Mode";

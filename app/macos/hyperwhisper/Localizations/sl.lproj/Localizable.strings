@@ -365,13 +365,10 @@
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Preklopi snemanje";
-"settings.shortcuts.toggleRecording.subtitle" = "Začni in ustavi snemanja";
 "settings.shortcuts.cancelRecording.title" = "Prekliči snemanje";
-"settings.shortcuts.cancelRecording.subtitle" = "Zavrzi aktivno snemanje";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "Potisni in govori";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Drži tipko za snemanje, spusti, ko je končano";
-"settings.shortcuts.pushToTalk.enable.info" = "Omogoči način Potisni in govori za hitro snemanje s pritisnitvijo ene tipke.";
 
 "settings.shortcuts.pushToTalk.mode.title" = "Tipka »Potisni in govori«";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Onemogočeno";
@@ -383,7 +380,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "Pritisni dvakrat hitro, da nadaljuješ snemanje brez držanja";
 
 "settings.shortcuts.pushToTalk.custom.title" = "Prilagojenska bližnjica";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "Pritisni kombinacijo tipk, ki jo želiš uporabiti";
 
 
 "settings.shortcuts.changeMode.title" = "Spremenj način";

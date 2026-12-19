@@ -365,13 +365,10 @@
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "สลับการบันทึก";
-"settings.shortcuts.toggleRecording.subtitle" = "เริ่มและหยุดการบันทึก";
 "settings.shortcuts.cancelRecording.title" = "ยกเลิกการบันทึก";
-"settings.shortcuts.cancelRecording.subtitle" = "ยกเลิกการบันทึกที่ใช้งานอยู่";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "Push to Talk";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "ค้างปุ่มเพื่อบันทึก ปล่อยเมื่อเสร็จ";
-"settings.shortcuts.pushToTalk.enable.info" = "เปิดใช้งานโหมด Push to Talk เพื่อการบันทึกอย่างรวดเร็วด้วยการกดปุ่มเดียว";
 
 "settings.shortcuts.pushToTalk.mode.title" = "ปุ่ม Push to Talk";
 "settings.shortcuts.pushToTalk.mode.disabled" = "ปิดใช้งาน";
@@ -383,7 +380,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "กดสองครั้งอย่างรวดเร็วเพื่อให้การบันทึกดำเนินต่อไปโดยไม่ต้องค้าง";
 
 "settings.shortcuts.pushToTalk.custom.title" = "ลัดแป้นพิมพ์ที่กำหนดเอง";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "กดชุดปุ่มเพื่อใช้";
 
 
 "settings.shortcuts.changeMode.title" = "เปลี่ยนโหมด";

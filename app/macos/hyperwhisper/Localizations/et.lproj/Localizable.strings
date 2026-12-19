@@ -365,13 +365,10 @@
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Lülita salvestamine";
-"settings.shortcuts.toggleRecording.subtitle" = "Alustab ja lõpetab salvestusi";
 "settings.shortcuts.cancelRecording.title" = "Tühista salvestamine";
-"settings.shortcuts.cancelRecording.subtitle" = "Loobub aktiivsest salvestusest";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "Vajuta rääkimiseks";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Hoidke klahvi salvestamiseks, vabastage kui valmis";
-"settings.shortcuts.pushToTalk.enable.info" = "Lubab vajuta rääkimiseks režiimi kiire salvestamise jaoks ühe klahvivajutusega.";
 
 "settings.shortcuts.pushToTalk.mode.title" = "Rääkimiseks vajutatav klahv";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Keelatud";
@@ -383,7 +380,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "Vajutage kaks korda kiiresti, et hoida salvestust ilma hoidmata";
 
 "settings.shortcuts.pushToTalk.custom.title" = "Kohandatud otsetee";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "Vajutage klahvikombinatsiooni kasutamiseks";
 
 
 "settings.shortcuts.changeMode.title" = "Muuda režiimi";
