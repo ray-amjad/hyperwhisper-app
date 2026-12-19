@@ -373,8 +373,8 @@ function shownSize(
  * answer this question. Its `features.streaming` is a vendor-level hint —
  * `CloudSTTCatalog.swift` calls it "true for six vendors we serve no WebSocket
  * route for" — and deriving the column from it published a live claim for
- * AssemblyAI, Mistral and Soniox, and for the pre-recorded
- * `gemini-3.5-transcribe`.
+ * AssemblyAI, Mistral and Soniox, and for the pre-recorded Gemini Transcribe
+ * model (then `gemini-3.5-transcribe`, now `gemini-transcribe-1`).
  *
  * Its per-model `streaming` flag cannot answer it either, and means something
  * narrower than it reads: "HyperWhisper Cloud routes this model live". The

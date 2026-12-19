@@ -37,15 +37,15 @@ export const GEMINI_AUDIO_TOKENS_PER_SECOND = 32;
 
 // ── New HyperWhisper Cloud STT proxy providers (per-model) ──────────────────
 // Each provider exposes one or more models with distinct pricing. Token-billed
-// providers (OpenAI gpt-4o-*, Gemini) bill from the response `usage` object so
+// providers (Gemini, Gemini Transcribe) bill from the response `usage` object so
 // the charge is exact; duration-billed providers bill from returned audio
 // seconds. See shared-app-classification/cloud-stt-catalog.json for the
 // client-facing credits/min surface.
 
-// OpenAI — whisper-1, gpt-transcribe and gpt-live-transcribe are flat
-// per-audio-minute billed (their rows in stt-models.ts carry the rate; verified
-// against developers.openai.com/api/docs/pricing); gpt-4o-* are token-billed,
-// at the token rates on their rows.
+// OpenAI — gpt-transcribe and gpt-live-transcribe are flat per-audio-minute
+// billed (their rows in stt-models.ts carry the rate; verified against
+// developers.openai.com/api/docs/pricing). The retired whisper-1 / gpt-4o-*
+// ids are aliases to gpt-transcribe and have no rows.
 //
 // Gemini — audio billed at 32 tokens/sec; cost read from usageMetadata at the
 // rates on each model's row in stt-models.ts (text and audio input bill at
@@ -53,7 +53,7 @@ export const GEMINI_AUDIO_TOKENS_PER_SECOND = 32;
 // tier above this many prompt tokens).
 const GEMINI_LONG_CONTEXT_THRESHOLD = 200_000;
 
-// ── Gemini 3.5 Transcribe (the dedicated speech models) ─────────────────────
+// ── Gemini Transcribe (the dedicated speech models) ─────────────────────
 // A DIFFERENT product from the Gemini LLM rates above, on a different endpoint
 // (`/v1beta/interactions`, not `:generateContent`), with a different audio
 // tokenisation. Nothing here may be expressed in terms of the `gemini` rows' rates
@@ -80,12 +80,12 @@ const GEMINI_LONG_CONTEXT_THRESHOLD = 200_000;
 //     populating `total_output_tokens`, prefer it and delete the estimate —
 //     `estimateGeminiTranscribeOutputTokens` is the single place to change.
 //
-// Rates: $2.00/1M input tokens (audio and text alike — one input price), $12.00/1M
-// output tokens for the pre-recorded model; $3.50 / $21.00 for the live model.
-// At ~150 wpm that is $0.0030 audio + ~$0.0023 output ≈ $0.0053/min pre-recorded
-// and ≈ $0.0092/min live, which is what `cloudTier.creditsPerMinute` 5.5 / 9.6 in
-// shared-app-classification/cloud-stt-catalog.json is derived from (both inside
-// that file's AGENTS.md ≤10% drift rule).
+// Rates: $1.25/1M input tokens (audio and text alike — one input price), $7.50/1M
+// output tokens for the pre-recorded gemini-transcribe-1; $3.50 / $21.00 for the
+// live model. At ~150 wpm that is $0.0019 audio + ~$0.0014 output ≈ $0.0033/min
+// pre-recorded and ≈ $0.0092/min live, which is what `cloudTier.creditsPerMinute`
+// 3.3 / 9.6 in shared-app-classification/cloud-stt-catalog.json is derived from
+// (both inside that file's AGENTS.md ≤10% drift rule).
 // The rates are on the two models' rows in stt-models.ts (one input rate for
 // every modality there).
 export const GEMINI_TRANSCRIBE_AUDIO_TOKENS_PER_SECOND = 25;
@@ -210,43 +210,18 @@ export function computeMetaMuseTranscriptionCost(durationSeconds: number): numbe
 
 export interface OpenAITranscriptionUsage {
   durationSeconds: number;
-  inputTokens?: number;
-  outputTokens?: number;
 }
 
 /**
- * OpenAI: the duration-billed rows bill on audio duration; the `gpt-4o-*` transcribe models
- * bill on tokens from the response `usage` object. The gpt-4o `prompt` text
- * input tokens are billed at the (higher) audio-input rate — they're a handful
- * of tokens, so erring high there is both simpler and conservative.
+ * OpenAI: every row is billed by audio duration at its flat rate
+ * (gpt-transcribe, gpt-live-transcribe). The retired token-billed gpt-4o-*
+ * rows are gone; their ids are aliases resolved before dispatch. An id with no
+ * row bills at the provider's dearest row, so a model string we don't
+ * recognise cannot under-bill.
  */
 export function computeOpenAITranscriptionCost(model: string, usage: OpenAITranscriptionUsage): number {
-  // A row billed by duration (whisper-1, gpt-transcribe, gpt-live-transcribe)
-  // bills its flat rate. Everything else — the gpt-4o-* rows and an id with no
-  // row — takes the token-billed path below.
-  const row = findModelRow('openai', model);
-  if (row && row.billing.kind !== 'tokens') {
-    return computeRowDurationCost(row, usage.durationSeconds);
-  }
-
-  // An id with no row bills at the dearest token-billed row (gpt-4o-transcribe).
-  const rate = tokenBillingFor('openai', model);
-  const inputTokens = Math.max(0, usage.inputTokens ?? 0);
-  const outputTokens = Math.max(0, usage.outputTokens ?? 0);
-
-  const tokenCost = inputTokens * rate.audioInputPerToken + outputTokens * rate.outputPerToken;
-
-  if (tokenCost > 0) {
-    return roundUsd(tokenCost);
-  }
-
-  // Missing/changed `usage` schema would otherwise bill $0 — fall back to a
-  // duration-based estimate so token-billed models fail closed, mirroring the
-  // LLM `estimateUsageFromChars` safety net.
-  // A token row that authors no floor bills the provider's dearest rate: never $0.
-  const floorPerMinute = rate.missingUsageUsdPerMinute
-    ?? dearestModel('openai').estimatedUsdPerMinute;
-  return roundUsd((usage.durationSeconds / 60) * floorPerMinute);
+  const row = findModelRow('openai', model) ?? dearestModel('openai');
+  return computeRowDurationCost(row, usage.durationSeconds);
 }
 
 export interface GeminiTranscriptionUsage {
@@ -271,8 +246,7 @@ const GEMINI_AUDIO_TOKENS_PER_MINUTE = GEMINI_AUDIO_TOKENS_PER_SECOND * 60;
  * Text and audio input have different per-token rates on Flash models, so both
  * are billed at their own rate. Pro models switch to a higher long-context tier
  * once the prompt (audio + text input) exceeds 200k tokens. Output tokens
- * include any thinking tokens (only 2.5-flash/flash-lite can zero thinking;
- * Pro/3.x always charge some). If usageMetadata is missing we fall back to a
+ * include any thinking tokens (3.x models always charge some). If usageMetadata is missing we fall back to a
  * duration-based estimate so a transcription never bills $0 (fail-closed).
  */
 export function computeGeminiTranscriptionCost(model: string, usage: GeminiTranscriptionUsage): number {
@@ -319,11 +293,11 @@ function promptInputUsd(row: SttModelDef, text: string): number | undefined {
 
 /**
  * Conservative USD for the prompt-text INPUT tokens a provider will charge for
- * `initial_prompt` (token-billed rows: Gemini, Gemini Transcribe, OpenAI
- * gpt-4o-transcribe / gpt-4o-mini-transcribe; Soniox's custom-context rate).
+ * `initial_prompt` (token-billed rows: Gemini, Gemini Transcribe; Soniox's
+ * custom-context rate).
  * Used ONLY by the preflight reservation so a large vocabulary prompt on a
  * short clip can't be deducted beyond what was reserved. Duration-billed rows
- * (whisper-1, gpt-transcribe, gpt-live-transcribe, deepgram/groq/grok/
+ * (gpt-transcribe, gpt-live-transcribe, deepgram/groq/grok/
  * elevenlabs/azure/mistral) don't bill prompt tokens → 0; the ElevenLabs /
  * AssemblyAI keyterm add-ons are reserved separately via the per-minute surcharge.
  *
@@ -335,8 +309,7 @@ function promptInputUsd(row: SttModelDef, text: string): number | undefined {
  * tokens on top of the audio/output blend.
  *
  * An absent/unknown model id reserves at the dearest prompt-billing row of the
- * provider (OpenAI: the more expensive gpt-4o-transcribe input rate), the same
- * fail-closed rule as `tokenBillingFor`.
+ * provider, the same fail-closed rule as `tokenBillingFor`.
  */
 export function estimatePromptInputReservationUsd(
   provider: string,
@@ -389,7 +362,7 @@ export function countCjkChars(text: string): number {
 }
 
 /**
- * Output-token estimate for a Gemini 3.5 Transcribe response.
+ * Output-token estimate for a Gemini Transcribe response.
  *
  * Exists because `usage.total_output_tokens` is always 0 on `/v1beta/interactions`
  * (see the block above) — this is the deliberate substitute, not a fallback for
@@ -422,7 +395,7 @@ export interface GeminiTranscribeUsage {
 }
 
 /**
- * Gemini 3.5 Transcribe (pre-recorded). Bills the reported input tokens plus the
+ * Gemini Transcribe (pre-recorded). Bills the reported input tokens plus the
  * ESTIMATED output tokens; an absent/changed/PARTIAL `usage` object falls back to
  * a duration-based estimate so a transcription never bills less than the audio
  * was worth (fail-closed, matching the other token-billed adapters here).

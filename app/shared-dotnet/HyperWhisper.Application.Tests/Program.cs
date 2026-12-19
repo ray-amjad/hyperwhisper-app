@@ -745,18 +745,18 @@ try
         shell.Modes.Language = "fr";
         shell.Modes.CloudProvider = "openai";
         shell.Modes.ProviderType = "cloud";
-        shell.Modes.TranscriptionModel = "gpt-4o-transcribe";
+        shell.Modes.TranscriptionModel = "gpt-transcribe";
         await shell.Modes.SaveAsync();
         var legacyByokMode = shell.Modes.Items.Single(item => item.Name == "Byok legacy model");
         var catalogByokMode = shell.Modes.Items.Single(item => item.Name == "Byok catalog model");
         Assert(legacyByokMode.CloudTranscriptionModel == "whisper-1-legacy"
-            && catalogByokMode.CloudTranscriptionModel == "gpt-4o-transcribe",
+            && catalogByokMode.CloudTranscriptionModel == "gpt-transcribe",
             "a BYOK mode did not persist its cloud model id");
 
         shell.Modes.Selected = legacyByokMode;
         var byokModels = shell.Modes.CloudModels;
         Assert(byokModels.Count > 1 && byokModels[^1] == "whisper-1-legacy"
-            && byokModels.Take(byokModels.Count - 1).Contains("gpt-4o-transcribe", StringComparer.Ordinal),
+            && byokModels.Take(byokModels.Count - 1).Contains("gpt-transcribe", StringComparer.Ordinal),
             "CloudModels did not append the loaded mode's out-of-catalog model id after the vendor's own models");
         Assert(ReferenceEquals(byokModels, shell.Modes.CloudModels),
             "CloudModels handed back a new list instance for an unchanged vendor and model");
@@ -775,7 +775,7 @@ try
         shell.Modes.Selected = catalogByokMode;
         var catalogModeModels = shell.Modes.CloudModels;
         Assert(!catalogModeModels.Contains("whisper-1-legacy", StringComparer.Ordinal)
-            && catalogModeModels.Contains("gpt-4o-transcribe", StringComparer.Ordinal),
+            && catalogModeModels.Contains("gpt-transcribe", StringComparer.Ordinal),
             "CloudModels offered the previously loaded mode's out-of-catalog id under the next mode");
         // An id the vendor DOES list is selected, never pinned. Without the membership test in
         // ApplyLoadedCloudModel every loaded mode pins its own model and the combo draws that model
@@ -817,7 +817,7 @@ try
         // (LinuxLiveStreamingAdapters.cs:76) that drew a blank combo until CloudVendorModelIds
         // reconciled the two spellings of its id.
         shell.Modes.CloudProvider = "geminitranscribe";
-        Assert(shell.Modes.CloudModels.Contains("gemini-3.5-transcribe", StringComparer.Ordinal),
+        Assert(shell.Modes.CloudModels.Contains("gemini-transcribe-1", StringComparer.Ordinal),
             "the geminitranscribe vendor drew an empty Cloud Model combo; its catalog is keyed "
             + "`gemini-transcribe` and CloudProviders spells it `geminitranscribe`");
         AssertCloudSelectionIsListed("changing the vendor to geminitranscribe");
@@ -874,7 +874,7 @@ try
         _ = shell.Modes.CloudModels;
         shell.Modes.RestoreEditorState(editorState);
         Assert(shell.Modes.CloudModels.SequenceEqual(beforeDetourModels, StringComparer.Ordinal)
-            && shell.Modes.CloudTranscriptionModel == "gpt-4o-transcribe",
+            && shell.Modes.CloudTranscriptionModel == "gpt-transcribe",
             $"the on-device model id '{localDetourId}' survived a cancelled detour into the "
             + "On-device segment as the BYOK model list or selection");
         AssertCloudSelectionIsListed("cancelling a detour into the On-device segment");
@@ -949,7 +949,7 @@ try
         shell.Modes.IsYourProviderSource = true;
         var createModeModels = shell.Modes.CloudModels;
         Assert(!createModeModels.Contains("base", StringComparer.Ordinal)
-            && createModeModels.Contains("gpt-4o-transcribe", StringComparer.Ordinal),
+            && createModeModels.Contains("gpt-transcribe", StringComparer.Ordinal),
             "CloudModels offered the on-device default model id 'base' as a BYOK cloud model");
         AssertCloudSelectionIsListed("Create Mode followed by the Your-provider segment");
 
@@ -982,23 +982,65 @@ try
                 + "column into the BYOK list; selecting it saves CloudTranscriptionModel = null");
         }
 
-        // Case. `Whisper-1` is what a mode POSTed to the Local API keeps — no write path folds that
+        // Case. `GPT-Transcribe` is what a mode POSTed to the Local API keeps — no write path folds that
         // column's case — and the vendor lookup is OrdinalIgnoreCase while the pin's membership
-        // test used to be Ordinal. The id therefore missed the catalog row `whisper-1` and was
+        // test used to be Ordinal. The id therefore missed the catalog row (then `whisper-1`) and was
         // pinned AFTER it, so one model drew two rows: the catalog row under its display name (the
         // Label dictionary is Ordinal, so it matched only the catalog spelling) and the pinned row
         // as the raw id. Windows folds instead, through ResolveModelAlias and an OrdinalIgnoreCase
         // tag match (ModeEditorWindow.xaml.cs:473-475, :520-528), and so does this now.
         legacyByokMode.CloudProvider = "openai";
-        legacyByokMode.CloudTranscriptionModel = "Whisper-1";
+        legacyByokMode.CloudTranscriptionModel = "GPT-Transcribe";
         await new ModeRepository(database).UpsertAsync(legacyByokMode);
         await shell.Modes.RefreshAsync();
         shell.Modes.Selected = shell.Modes.Items.Single(item => item.Name == "Byok legacy model");
-        Assert(shell.Modes.CloudModels.Count(id => string.Equals(id, "whisper-1", StringComparison.OrdinalIgnoreCase)) == 1
-            && !shell.Modes.CloudModels.Contains("Whisper-1", StringComparer.Ordinal),
+        Assert(shell.Modes.CloudModels.Count(id => string.Equals(id, "gpt-transcribe", StringComparison.OrdinalIgnoreCase)) == 1
+            && !shell.Modes.CloudModels.Contains("GPT-Transcribe", StringComparer.Ordinal),
             "a cloud model id that differs from the catalog's only in case was pinned beside the "
             + $"catalog row, so the combo offers one model twice [{string.Join(", ", shell.Modes.CloudModels)}]");
         AssertCloudSelectionIsListed("loading a mode whose model id differs from the catalog in case");
+
+        // Ray's model review (2026-12-15) retired whisper-1 and the gpt-4o-* transcribe rows. A mode
+        // saved on one loads as gpt-transcribe through the shared alias table: it is not pinned as
+        // an unknown id, and the retired id is never offered. The live-only gpt-live-transcribe is
+        // not offered either: this picker feeds the pre-recorded route.
+        foreach (var retired in new[] { "whisper-1", "gpt-4o-transcribe", "gpt-4o-mini-transcribe", "gpt-4o-mini-transcribe-2025-12-15" })
+        {
+            legacyByokMode.CloudProvider = "openai";
+            legacyByokMode.CloudTranscriptionModel = retired;
+            await new ModeRepository(database).UpsertAsync(legacyByokMode);
+            await shell.Modes.RefreshAsync();
+            shell.Modes.Selected = shell.Modes.Items.Single(item => item.Name == "Byok legacy model");
+            Assert(shell.Modes.CloudTranscriptionModel == "gpt-transcribe"
+                && !shell.Modes.CloudModels.Contains(retired, StringComparer.OrdinalIgnoreCase)
+                && !shell.Modes.CloudModels.Contains("gpt-live-transcribe", StringComparer.OrdinalIgnoreCase),
+                $"a stored OpenAI {retired} mode did not load as gpt-transcribe; it selected "
+                + $"'{shell.Modes.CloudTranscriptionModel}' from [{string.Join(", ", shell.Modes.CloudModels)}]");
+            AssertCloudSelectionIsListed($"loading a mode saved on the retired {retired}");
+        }
+
+        // The same for Gemini (2.5 / 3.1 Flash Lite -> 3.5 Flash Lite; 3.6 Flash and 3.1 Pro
+        // Preview -> 3.8 Flash) and Gemini Transcribe (3.5 Transcribe -> Transcribe 1).
+        foreach (var (vendor, retired, successor) in new[]
+        {
+            ("gemini", "gemini-2.5-flash-lite", "gemini-3.5-flash-lite"),
+            ("gemini", "gemini-3.1-flash-lite", "gemini-3.5-flash-lite"),
+            ("gemini", "gemini-3.6-flash", "gemini-3.8-flash"),
+            ("gemini", "gemini-3.1-pro-preview", "gemini-3.8-flash"),
+            ("geminitranscribe", "gemini-3.5-transcribe", "gemini-transcribe-1"),
+        })
+        {
+            legacyByokMode.CloudProvider = vendor;
+            legacyByokMode.CloudTranscriptionModel = retired;
+            await new ModeRepository(database).UpsertAsync(legacyByokMode);
+            await shell.Modes.RefreshAsync();
+            shell.Modes.Selected = shell.Modes.Items.Single(item => item.Name == "Byok legacy model");
+            Assert(shell.Modes.CloudTranscriptionModel == successor
+                && !shell.Modes.CloudModels.Contains(retired, StringComparer.OrdinalIgnoreCase),
+                $"a stored {vendor} {retired} mode did not load as {successor}; it selected "
+                + $"'{shell.Modes.CloudTranscriptionModel}' from [{string.Join(", ", shell.Modes.CloudModels)}]");
+            AssertCloudSelectionIsListed($"loading a mode saved on the retired {retired}");
+        }
 
         // #1908. A Grok mode saved on 1.0, which xAI ended on 2026-10-02, loads as 2.0 through the
         // shared alias table: it is not pinned as an unknown id, and 1.0 is never offered.
@@ -1047,7 +1089,7 @@ try
         // each landed. Both orders are walked here for that reason: a fix that only re-publishes
         // the selection on alternate transitions passes one and fails the other.
         legacyByokMode.CloudProvider = "openai";
-        legacyByokMode.CloudTranscriptionModel = "gpt-4o-transcribe";
+        legacyByokMode.CloudTranscriptionModel = "gpt-transcribe";
         await new ModeRepository(database).UpsertAsync(legacyByokMode);
         await shell.Modes.RefreshAsync();
         string[][] vendorWalks =
@@ -1061,7 +1103,7 @@ try
             shell.Modes.Selected = null;
             shell.Modes.Selected = shell.Modes.Items.Single(item => item.Name == "Byok legacy model");
             var combo = new BoundCloudModelCombo(shell.Modes);
-            Assert(combo.SelectedItem == "gpt-4o-transcribe",
+            Assert(combo.SelectedItem == "gpt-transcribe",
                 $"the Cloud Model combo did not open on the mode's own model id ('{combo.SelectedItem ?? "<blank>"}')");
             foreach (var vendor in walk)
             {
@@ -1086,7 +1128,9 @@ try
             }
             // Back to a real vendor, then the #645 path itself: clicking an entry in the MODEL
             // combo must neither change the list instance nor lose the selection at the control.
-            shell.Modes.CloudProvider = "openai";
+            // AssemblyAI, not OpenAI or Deepgram: since the 15 Dec 2026 lineup OpenAI offers one
+            // pre-recorded model and Deepgram two, and this needs a third entry to click.
+            shell.Modes.CloudProvider = "assemblyai";
             var listedAtTheControl = combo.ItemsSource;
             shell.Modes.CloudTranscriptionModel = listedAtTheControl[2];
             Assert(ReferenceEquals(listedAtTheControl, combo.ItemsSource)
@@ -3119,25 +3163,26 @@ static async Task RunCloudVendorPickerTestsAsync(string root)
 
     // Google owns geminiTranscribe AND gemini, and the fold to one row is deliberate.
     Assert(editor.CloudVendor == "google", $"geminiTranscribe sits under '{editor.CloudVendor}', not Google");
-    Assert(editor.CloudTierModels.Contains("gemini-3.5-transcribe"), "the Google row lost Gemini 3.5 Transcribe");
-    // gemini-2.5-flash-lite stands in for the Gemini tier: 2.5 Flash left the catalog (#3009).
-    Assert(editor.CloudTierModels.Contains("gemini-2.5-flash-lite"),
+    Assert(editor.CloudTierModels.Contains("gemini-transcribe-1"), "the Google row lost Gemini Transcribe 1");
+    // gemini-3.5-flash-lite stands in for the Gemini tier: 2.5 Flash left the catalog (#3009),
+    // and 2.5 Flash Lite followed it on 2026-12-15.
+    Assert(editor.CloudTierModels.Contains("gemini-3.5-flash-lite"),
         "the Google row lists one tier only - the Gemini family is missing");
 
     // The mode chose no model, and the row must still show the one that will run.
     Assert(editor.TranscriptionModel.Length == 0, "this mode was seeded with a model - the check below proves nothing");
-    Assert(editor.CloudTierModel == "gemini-3.5-transcribe",
+    Assert(editor.CloudTierModel == "gemini-transcribe-1",
         $"the Model row shows '{editor.CloudTierModel}' for a mode that chose none");
 
     // Picking a model from the OTHER tier of the same company moves the tier with it.
     // Getting this wrong changes the upstream route, the credits and the vocabulary
     // support, with no visible change in the picker.
-    editor.CloudTierModel = "gemini-2.5-flash-lite";
+    editor.CloudTierModel = "gemini-3.5-flash-lite";
     Assert(editor.CloudAccuracyTier == "gemini", $"the tier stayed '{editor.CloudAccuracyTier}' after a Gemini model");
     Assert(editor.CloudVendor == "google", "the company changed when only the model was picked");
     await editor.SaveAsync();
     var saved = (await repository.ListAsync()).Single(row => row.Id == mode.Id);
-    Assert(saved.CloudAccuracyTier == "gemini" && saved.CloudTranscriptionModel == "gemini-2.5-flash-lite",
+    Assert(saved.CloudAccuracyTier == "gemini" && saved.CloudTranscriptionModel == "gemini-3.5-flash-lite",
         $"saved tier '{saved.CloudAccuracyTier}' with model '{saved.CloudTranscriptionModel}'");
 
     // Changing company lands on that company's default tier AND its default model,
@@ -3146,7 +3191,7 @@ static async Task RunCloudVendorPickerTestsAsync(string root)
     editor.CloudVendor = "deepgram";
     Assert(editor.CloudAccuracyTier == "deepgramNova3", $"Deepgram seeded tier '{editor.CloudAccuracyTier}'");
     Assert(editor.CloudTierModel == "nova-3-general", $"Deepgram seeded model '{editor.CloudTierModel}'");
-    Assert(editor.CloudTierModel != "gemini-2.5-flash-lite" && !editor.CloudTierModels.Contains("gemini-2.5-flash-lite"),
+    Assert(editor.CloudTierModel != "gemini-3.5-flash-lite" && !editor.CloudTierModels.Contains("gemini-3.5-flash-lite"),
         "the previous company's model survived the change");
 
     // The dialog re-applies the Model selection after a list change, and the two-way
@@ -3173,23 +3218,24 @@ static async Task RunCloudVendorPickerTestsAsync(string root)
 
     // A stored model from the company's OTHER tier is not what runs, so the row must not
     // show it. The router runs the tier's default for it.
-    var crossTier = new Mode { Name = "Cross tier", ProviderType = "cloud", CloudProvider = "hyperwhisper", CloudAccuracyTier = "geminiTranscribe", CloudTranscriptionModel = "gemini-2.5-flash-lite", Language = "en" };
+    var crossTier = new Mode { Name = "Cross tier", ProviderType = "cloud", CloudProvider = "hyperwhisper", CloudAccuracyTier = "geminiTranscribe", CloudTranscriptionModel = "gemini-3.5-flash-lite", Language = "en" };
     await repository.UpsertAsync(crossTier);
     editor.Selected = crossTier;
-    Assert(editor.CloudTierModel == "gemini-3.5-transcribe",
+    Assert(editor.CloudTierModel == "gemini-transcribe-1",
         $"the row shows '{editor.CloudTierModel}' while the tier geminiTranscribe runs its default");
 
     // Picking that same id moves the tier with it, even though the stored id does not change,
     // and the change is announced so the credits and vocabulary rows follow.
     var tierNotified = false;
     editor.PropertyChanged += (_, e) => tierNotified |= e.PropertyName == nameof(ModesViewModel.ShowCloudModelPanel);
-    editor.CloudTierModel = "gemini-2.5-flash-lite";
+    editor.CloudTierModel = "gemini-3.5-flash-lite";
     Assert(editor.CloudAccuracyTier == "gemini", $"the tier stayed '{editor.CloudAccuracyTier}'");
     Assert(tierNotified, "the tier moved with no reveal notification");
 
     // A Cloud mode saved on an id the 15 Dec 2026 review removed shows, and saves, its
     // successor, never the tier default: nova-2-medical falling to nova-3-general would drop
-    // medical (Codex review, #3217). A live Cloud row (whisper-1) is never rewritten.
+    // medical (Codex review, #3217). A live Cloud row (gpt-transcribe) is never rewritten; #3216
+    // retired whisper-1 on Cloud too, so it now opens on gpt-transcribe.
     foreach (var (tierId, savedId, expected) in new[]
     {
         ("deepgramNova3", "nova-2-medical", "nova-3-medical"),
@@ -3197,7 +3243,8 @@ static async Task RunCloudVendorPickerTestsAsync(string root)
         ("assemblyAI", "universal-3-5-pro", "assemblyai-stt-3-7"),
         ("azureMaiTranscribe", "mai-transcribe-1.5", "mai-transcribe-2"),
         ("mistralVoxtral", "voxtral-mini-latest", "voxtral-mini-transcribe-3-0"),
-        ("openaiWhisper", "whisper-1", "whisper-1"),
+        ("openaiWhisper", "whisper-1", "gpt-transcribe"),
+        ("openaiWhisper", "gpt-transcribe", "gpt-transcribe"),
     })
     {
         var retired = new Mode { Name = $"Retired {savedId}", ProviderType = "cloud", CloudProvider = "hyperwhisper", CloudAccuracyTier = tierId, CloudTranscriptionModel = savedId, Language = "en" };
@@ -3218,7 +3265,7 @@ static async Task RunCloudVendorPickerTestsAsync(string root)
     var siblingAlias = new Mode { Name = "Sibling alias", ProviderType = "cloud", CloudProvider = "hyperwhisper", CloudAccuracyTier = "geminiTranscribe", CloudTranscriptionModel = "gemini-2.0-flash", Language = "en" };
     await repository.UpsertAsync(siblingAlias);
     editor.Selected = siblingAlias;
-    Assert(editor.CloudTierModel == "gemini-3.5-transcribe",
+    Assert(editor.CloudTierModel == "gemini-transcribe-1",
         $"a geminiTranscribe mode on gemini-2.0-flash shows '{editor.CloudTierModel}', not its tier default");
     editor.CloudTierModel = editor.CloudTierModel;
     Assert(editor.CloudAccuracyTier == "geminiTranscribe", $"the alias moved the tier to '{editor.CloudAccuracyTier}'");
@@ -3414,6 +3461,9 @@ static async Task RunChirp3TierMigrationTestsAsync(string root)
                     + "Add the spelling to the UPDATE's WHERE clause in "
                     + "20260827090000_MigrateGoogleChirp3TierToGeminiTranscribe and to the "
                     + "geminiTranscribe entry's `migrateFrom` list.");
+            // The migration is history and still writes gemini-3.5-transcribe; since
+            // 2026-12-15 the send path resolves that id to gemini-transcribe-1 through
+            // the core's geminiTranscribe alias table.
             Assert(migrated.CloudTranscriptionModel == "gemini-3.5-transcribe",
                 $"stored tier '{tier}' kept model '{migrated.CloudTranscriptionModel}'; chirp_3 is not a "
                     + "model of geminiTranscribe, so the row would route on a model the backend rejects.");

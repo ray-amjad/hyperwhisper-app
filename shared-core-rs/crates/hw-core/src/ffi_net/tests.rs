@@ -81,7 +81,7 @@
     fn params() -> TranscribeParams {
         TranscribeParams {
             api_key: "key-alpha".to_string(),
-            model: "whisper-1".to_string(),
+            model: "gpt-9-transcribe".to_string(),
             language: Some("en-US".to_string()),
             vocabulary: vec!["Rust".to_string(), "UniFFI".to_string()],
             prompt: Some("Be terse.".to_string()),
@@ -386,7 +386,9 @@
         );
 
         let parts = parts_of(&request.body);
-        assert_eq!(field(parts, "model").as_deref(), Some("whisper-1"));
+        // An id outside openai::KEYWORDS_MODELS and no alias key, so it reaches
+        // the wire unchanged and keeps the framed-prompt shape.
+        assert_eq!(field(parts, "model").as_deref(), Some("gpt-9-transcribe"));
         // "en-US" is cut to the ISO-639-1 code Whisper expects.
         assert_eq!(field(parts, "language").as_deref(), Some("en"));
         assert_eq!(
@@ -1556,7 +1558,7 @@
                 parts: vec![
                     HwPart::Field {
                         name: "model".to_string(),
-                        value: "whisper-1".to_string(),
+                        value: "gpt-transcribe".to_string(),
                     },
                     HwPart::FileRef {
                         field: "file".to_string(),
@@ -1583,7 +1585,7 @@
         match &back.body {
             Body::Multipart { boundary, parts } => {
                 assert_eq!(boundary, "boundary-1");
-                assert_eq!(field(parts, "model").as_deref(), Some("whisper-1"));
+                assert_eq!(field(parts, "model").as_deref(), Some("gpt-transcribe"));
                 let (field_name, path, mime, filename) = file_ref(parts);
                 assert_eq!(field_name, "file");
                 assert_eq!(path, "/tmp/take-one.wav");

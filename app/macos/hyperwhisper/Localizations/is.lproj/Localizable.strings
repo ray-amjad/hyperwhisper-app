@@ -804,7 +804,7 @@ Breyttu þessum stillingum til að velja annað líkan áður en þú fjarlægir
 "modes.cloudAccuracy.elevenLabsScribeV2.description" = "ElevenLabs Scribe v2 - Hæsta nákvæmni með hægari vinnslu. Best fyrir mikilvægar afritanir.";
 "modes.cloudAccuracy.creditsPerMinute" = "~%@ einingar/mín";
 "modes.cloudAccuracy.grokStt.description" = "SpaceXAI Grok STT - Hæsta nákvæmni með hægari vinnslu. Best fyrir mikilvægar afritanir.";
-"modes.cloudAccuracy.geminiTranscribe.description" = "Google Gemini 3.5 Transcribe. Fjöltyngt, með stuðningi við sérsniðinn orðaforða.";
+"modes.cloudAccuracy.geminiTranscribe.description" = "Google Gemini Transcribe 1. Fjöltyngt, með stuðningi við sérsniðinn orðaforða.";
 "modes.cloudAccuracy.azureMaiTranscribe.description" = "Microsoft MAI-Transcribe í gegnum Azure Speech. Allt að 60 tungumál með samhengisaðlögun.";
 
 "modes.create.title" = "Búa til nýjan ham";

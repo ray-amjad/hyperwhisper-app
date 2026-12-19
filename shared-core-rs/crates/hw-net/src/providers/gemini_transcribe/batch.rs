@@ -34,12 +34,15 @@ fn root(params: &TranscribeParams) -> String {
         .to_string()
 }
 
+/// A retired id (`gemini-3.5-transcribe`, 2026-12-15 review) is folded onto
+/// its successor through the shared alias table. The live id is not an alias
+/// key, so the live-model refusal below still sees it.
 fn model(params: &TranscribeParams) -> String {
     let t = params.model.trim();
     if t.is_empty() {
         default_model().to_string()
     } else {
-        t.to_string()
+        hw_catalog::resolve_model_alias(t, Some("geminiTranscribe"))
     }
 }
 

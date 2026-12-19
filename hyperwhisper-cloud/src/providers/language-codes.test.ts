@@ -419,26 +419,26 @@ describe('elevenlabs', () => {
 
 describe('openai', () => {
   test('forwards an ISO-639-1 code, region stripped', () => {
-    expect(resolve('openai', 'gpt-4o-transcribe', 'en')).toBe('en');
-    expect(resolve('openai', 'gpt-4o-transcribe', 'pt-BR')).toBe('pt');
+    expect(resolve('openai', 'gpt-transcribe', 'en')).toBe('en');
+    expect(resolve('openai', 'gpt-transcribe', 'pt-BR')).toBe('pt');
   });
 
   test('omits the hint for a code the field cannot express', () => {
     // Codex P2: the picker can supply `haw` and `yue`, which are ISO-639-3.
-    expect(resolve('openai', 'gpt-4o-transcribe', 'haw')).toBeNull();
-    expect(resolve('openai', 'gpt-4o-transcribe', 'yue')).toBeNull();
+    expect(resolve('openai', 'gpt-transcribe', 'haw')).toBeNull();
+    expect(resolve('openai', 'gpt-transcribe', 'yue')).toBeNull();
     expect(resolve('openai', 'gpt-transcribe', 'zz')).toBeNull();
   });
 
   test('keeps the Whisper-ism the tokenizer does accept', () => {
-    expect(resolve('openai', 'gpt-4o-transcribe', 'jw')).toBe('jw');
+    expect(resolve('openai', 'gpt-transcribe', 'jw')).toBe('jw');
   });
 
   test('resolves identically on every model — the field name is not per-model', () => {
     // GROUP F: the plural `languages` field is an unverified doc reading and a
     // 400 there is terminal on a self-only chain. Nothing here may vary by
     // model until scripts/language-code-probe.ts has actually been run.
-    for (const model of ['whisper-1', 'gpt-4o-transcribe', 'gpt-4o-mini-transcribe', 'gpt-transcribe', 'gpt-live-transcribe']) {
+    for (const model of ['gpt-transcribe', 'gpt-live-transcribe']) {
       expect(resolve('openai', model, 'de')).toBe('de');
     }
   });
@@ -662,7 +662,7 @@ describe('catalog parity — KEY space (models-catalog.json)', () => {
 
   test('every OpenAI picker code either resolves or is a known non-639-1 code', async () => {
     const codes = await upstreamCodes('openaiWhisper');
-    const dropped = codes.filter(code => resolve('openai', 'gpt-4o-transcribe', code) === null);
+    const dropped = codes.filter(code => resolve('openai', 'gpt-transcribe', code) === null);
     expect(dropped.sort()).toEqual(['haw', 'yue']);
   });
 

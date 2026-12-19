@@ -26,7 +26,7 @@ export interface ProviderRequestContext {
   requestId?: string;
   attempt?: number;
   /**
-   * Upstream model id the caller selected (e.g. 'gpt-4o-transcribe',
+   * Upstream model id the caller selected (e.g. 'gpt-transcribe',
    * 'assemblyai-stt-3-7', 'nova-3-medical'). Resolved + validated against the
    * server-side registry in `lib/stt-models.ts` before the provider fn runs,
    * so adapters can trust it. Empty/undefined means "provider default", which

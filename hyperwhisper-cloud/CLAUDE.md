@@ -119,13 +119,13 @@ There are **two** Gemini STT paths here and they are not interchangeable:
 | Provider id | Adapter | Endpoint | Models |
 |---|---|---|---|
 | `gemini` | `providers/gemini.ts` | `models/{model}:generateContent` | the multimodal LLMs (`gemini-3.8-flash`, …) |
-| `gemini-transcribe` | `providers/gemini-transcribe.ts` | `/v1beta/interactions` | `gemini-3.5-transcribe` |
+| `gemini-transcribe` | `providers/gemini-transcribe.ts` | `/v1beta/interactions` | `gemini-transcribe-1` (stable; the retired `gemini-3.5-transcribe` preview is an alias to it) |
 | `gemini-transcribe` (live) | `routes/ws-streaming-gemini-transcribe.ts` | `BidiGenerateContent` WebSocket | `gemini-3.5-transcribe-live` |
 
 Both read the same `GEMINI_API_KEY` (no new secret), and both inherit Google's
 paid-tier no-training posture — there is no per-request opt-out flag on either.
 
-**TRAP 1 — never route a `gemini-3.5-transcribe*` model through `:generateContent`.**
+**TRAP 1 — never route a `gemini-transcribe-*` or `gemini-3.5-transcribe*` model through `:generateContent`.**
 That endpoint *accepts* the id, *bills the audio*, and returns a content part with
 empty text and no error: a silent, paid no-op. Verified against the live API. Only
 `/v1beta/interactions` serves these models. Same rule on the native side, in

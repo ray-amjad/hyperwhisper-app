@@ -272,8 +272,8 @@
     },
     {
       "id": "geminiTranscribe",
-      "displayName": "Google Gemini 3.5 Transcribe",
-      "displayModel": "gemini-3.5-transcribe",
+      "displayName": "Google Gemini Transcribe 1",
+      "displayModel": "gemini-transcribe-1",
       "vendor": "google",
       "vendorDisplayName": "Google",
       "vendorLabel": "Google",
@@ -281,7 +281,7 @@
       "cloudTierEligible": true,
       "byokEligible": true,
       "cloudTierAccuracy": "high",
-      "cloudTierCreditsPerMinute": 5.5,
+      "cloudTierCreditsPerMinute": 3.3,
       "wordTimestamps": false,
       "diarization": false,
       "streaming": true,
@@ -318,14 +318,14 @@
         "googlespeech",
         "googleSpeech"
       ],
-      "defaultModelId": "gemini-3.5-transcribe",
+      "defaultModelId": "gemini-transcribe-1",
       "models": [
         {
-          "id": "gemini-3.5-transcribe",
-          "displayName": "Gemini 3.5 Transcribe",
-          "creditsPerMinute": 5.5,
+          "id": "gemini-transcribe-1",
+          "displayName": "Gemini Transcribe 1",
+          "creditsPerMinute": 3.3,
           "isDefault": true,
-          "previewStatus": true,
+          "previewStatus": false,
           "supportsCustomVocabulary": true,
           "streaming": null
         },
@@ -463,33 +463,6 @@
       "defaultModelId": "gpt-transcribe",
       "models": [
         {
-          "id": "gpt-4o-transcribe",
-          "displayName": "GPT-4o Transcribe",
-          "creditsPerMinute": 6.0,
-          "isDefault": false,
-          "previewStatus": false,
-          "supportsCustomVocabulary": true,
-          "streaming": null
-        },
-        {
-          "id": "gpt-4o-mini-transcribe",
-          "displayName": "GPT-4o Mini Transcribe",
-          "creditsPerMinute": 3.0,
-          "isDefault": false,
-          "previewStatus": false,
-          "supportsCustomVocabulary": true,
-          "streaming": null
-        },
-        {
-          "id": "whisper-1",
-          "displayName": "Whisper",
-          "creditsPerMinute": 6.0,
-          "isDefault": false,
-          "previewStatus": false,
-          "supportsCustomVocabulary": true,
-          "streaming": null
-        },
-        {
           "id": "gpt-transcribe",
           "displayName": "GPT Transcribe",
           "creditsPerMinute": 4.5,
@@ -502,15 +475,6 @@
           "id": "gpt-live-transcribe",
           "displayName": "GPT Live Transcribe",
           "creditsPerMinute": 17.0,
-          "isDefault": false,
-          "previewStatus": false,
-          "supportsCustomVocabulary": true,
-          "streaming": null
-        },
-        {
-          "id": "gpt-4o-mini-transcribe-2025-12-15",
-          "displayName": "GPT-4o Mini Transcribe (2025-12-15)",
-          "creditsPerMinute": 3.0,
           "isDefault": false,
           "previewStatus": false,
           "supportsCustomVocabulary": true,
@@ -792,20 +756,11 @@
           "streaming": null
         },
         {
-          "id": "gemini-2.5-flash-lite",
-          "displayName": "Gemini 2.5 Flash Lite",
-          "creditsPerMinute": 0.8,
+          "id": "gemini-3.5-flash-lite",
+          "displayName": "Gemini 3.5 Flash Lite",
+          "creditsPerMinute": 1.1,
           "isDefault": false,
           "previewStatus": false,
-          "supportsCustomVocabulary": true,
-          "streaming": null
-        },
-        {
-          "id": "gemini-3.1-pro-preview",
-          "displayName": "Gemini 3.1 Pro",
-          "creditsPerMinute": 10.0,
-          "isDefault": false,
-          "previewStatus": true,
           "supportsCustomVocabulary": true,
           "streaming": null
         }
@@ -908,11 +863,10 @@
         "gemini"
       ],
       "models": [
-        "geminiTranscribe/gemini-3.5-transcribe",
+        "geminiTranscribe/gemini-transcribe-1",
         "geminiTranscribe/gemini-3.5-transcribe-live",
         "gemini/gemini-3.8-flash",
-        "gemini/gemini-2.5-flash-lite",
-        "gemini/gemini-3.1-pro-preview"
+        "gemini/gemini-3.5-flash-lite"
       ]
     },
     {
@@ -965,12 +919,8 @@
         "openaiWhisper"
       ],
       "models": [
-        "openaiWhisper/gpt-4o-transcribe",
-        "openaiWhisper/gpt-4o-mini-transcribe",
-        "openaiWhisper/whisper-1",
         "openaiWhisper/gpt-transcribe",
-        "openaiWhisper/gpt-live-transcribe",
-        "openaiWhisper/gpt-4o-mini-transcribe-2025-12-15"
+        "openaiWhisper/gpt-live-transcribe"
       ]
     },
     {
@@ -2317,40 +2267,10 @@
     },
     {
       "provider": "gemini",
-      "id": "gemini-2.5-flash-lite",
+      "id": "gemini-3.5-flash-lite",
       "kind": "voice",
       "supportsCustomVocabulary": true,
       "availableViaHyperWhisperCloud": true,
-      "supportsAllLanguages": true,
-      "languageCodes": [],
-      "voiceCapabilities": null
-    },
-    {
-      "provider": "gemini",
-      "id": "gemini-3.1-flash-lite",
-      "kind": "voice",
-      "supportsCustomVocabulary": true,
-      "availableViaHyperWhisperCloud": false,
-      "supportsAllLanguages": true,
-      "languageCodes": [],
-      "voiceCapabilities": null
-    },
-    {
-      "provider": "gemini",
-      "id": "gemini-3.1-pro-preview",
-      "kind": "voice",
-      "supportsCustomVocabulary": true,
-      "availableViaHyperWhisperCloud": true,
-      "supportsAllLanguages": true,
-      "languageCodes": [],
-      "voiceCapabilities": null
-    },
-    {
-      "provider": "gemini",
-      "id": "gemini-3.6-flash",
-      "kind": "voice",
-      "supportsCustomVocabulary": true,
-      "availableViaHyperWhisperCloud": false,
       "supportsAllLanguages": true,
       "languageCodes": [],
       "voiceCapabilities": null
@@ -2387,7 +2307,7 @@
     },
     {
       "provider": "geminiTranscribe",
-      "id": "gemini-3.5-transcribe",
+      "id": "gemini-transcribe-1",
       "kind": "voice",
       "supportsCustomVocabulary": true,
       "availableViaHyperWhisperCloud": true,
@@ -2882,36 +2802,6 @@
     },
     {
       "provider": "openai",
-      "id": "gpt-4o-mini-transcribe",
-      "kind": "voice",
-      "supportsCustomVocabulary": true,
-      "availableViaHyperWhisperCloud": true,
-      "supportsAllLanguages": true,
-      "languageCodes": [],
-      "voiceCapabilities": null
-    },
-    {
-      "provider": "openai",
-      "id": "gpt-4o-mini-transcribe-2025-12-15",
-      "kind": "voice",
-      "supportsCustomVocabulary": true,
-      "availableViaHyperWhisperCloud": true,
-      "supportsAllLanguages": true,
-      "languageCodes": [],
-      "voiceCapabilities": null
-    },
-    {
-      "provider": "openai",
-      "id": "gpt-4o-transcribe",
-      "kind": "voice",
-      "supportsCustomVocabulary": true,
-      "availableViaHyperWhisperCloud": true,
-      "supportsAllLanguages": true,
-      "languageCodes": [],
-      "voiceCapabilities": null
-    },
-    {
-      "provider": "openai",
       "id": "gpt-live-transcribe",
       "kind": "voice",
       "supportsCustomVocabulary": true,
@@ -2923,16 +2813,6 @@
     {
       "provider": "openai",
       "id": "gpt-transcribe",
-      "kind": "voice",
-      "supportsCustomVocabulary": true,
-      "availableViaHyperWhisperCloud": true,
-      "supportsAllLanguages": true,
-      "languageCodes": [],
-      "voiceCapabilities": null
-    },
-    {
-      "provider": "openai",
-      "id": "whisper-1",
       "kind": "voice",
       "supportsCustomVocabulary": true,
       "availableViaHyperWhisperCloud": true,

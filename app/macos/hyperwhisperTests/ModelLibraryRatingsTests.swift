@@ -51,10 +51,14 @@ struct ModelLibraryRatingsTests {
     /// that replaced them start unrated instead of inheriting a predecessor's.
     @Test func lineupReviewRemovedRowsHaveNoRatingAndNewRowsAreUnrated() {
         for id in ["universal-3-5-pro", "universal-3-5-pro-medical", "nova-2-general", "nova-2-medical",
-                   "mai-transcribe-1.5", "voxtral-mini-latest", "scribe_v1"] {
+                   "mai-transcribe-1.5", "voxtral-mini-latest", "scribe_v1",
+                   // #3216 (OpenAI + Gemini speech rows).
+                   "whisper-1", "gpt-4o-transcribe", "gpt-4o-mini-transcribe", "gpt-4o-mini-transcribe-2025-12-15",
+                   "gemini-2.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash", "gemini-3.1-pro-preview",
+                   "gemini-3.5-transcribe"] {
             #expect(ModelLibraryManager.cloudRatings[id] == nil, "\(id) left the lineup but still has bars")
         }
-        for id in ["voxtral-mini-transcribe-3-0", "mai-transcribe-2.5"] {
+        for id in ["voxtral-mini-transcribe-3-0", "mai-transcribe-2.5", "gemini-3.5-flash-lite", "gemini-transcribe-1"] {
             #expect(ModelLibraryManager.cloudNotYetRated.contains(id), "\(id) should be marked not yet rated")
         }
     }

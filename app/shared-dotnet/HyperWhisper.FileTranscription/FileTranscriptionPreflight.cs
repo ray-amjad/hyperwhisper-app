@@ -368,8 +368,7 @@ public sealed class PortableFileTranscriptionPreflight
     // cloud-stt-catalog.json, even though issue #580 single-sourced every other
     // default-model table on it. This one is paired with a Models allow-list
     // that is intentionally WIDER than the catalog — it accepts legacy and
-    // dated spellings a stored Mode may still carry
-    // (`gpt-4o-mini-transcribe-2025-12-15`, `universal-2-medical`) so that
+    // spellings a stored Mode may still carry (`universal-2-medical`) so that
     // importing a file with an old Mode does not fail preflight. Deriving the
     // default from the catalog while the allow-list stays hand-written would
     // create a new failure mode: a catalog flip to a model absent from the
@@ -382,7 +381,9 @@ public sealed class PortableFileTranscriptionPreflight
         new Dictionary<CloudTranscriptionProvider, CloudTargetDescriptor>
         {
             [CloudTranscriptionProvider.OpenAi] = Cloud(25L * 1024 * 1024, "gpt-transcribe",
-                ["gpt-4o-mini-transcribe-2025-12-15", "gpt-4o-transcribe", "gpt-4o-mini-transcribe", "whisper-1", "gpt-transcribe"]),
+                // whisper-1 and the gpt-4o-* transcribe ids left the lineup 2026-12-15: a stored
+                // id resolves to gpt-transcribe through the alias step above.
+                ["gpt-transcribe"]),
             [CloudTranscriptionProvider.Groq] = Cloud(25L * 1024 * 1024, "whisper-large-v3-turbo",
                 ["whisper-large-v3-turbo", "whisper-large-v3"]),
             [CloudTranscriptionProvider.Deepgram] = Cloud(2L * 1024 * 1024 * 1024, "nova-3-general",
@@ -400,20 +401,24 @@ public sealed class PortableFileTranscriptionPreflight
             // Soniox removes stt-async-v5 on 2026-12-15 (#3030); a stored v4/v5 id
             // resolves to v6 through the alias step above before this list is read.
             [CloudTranscriptionProvider.Soniox] = Cloud(1L * 1024 * 1024 * 1024, "stt-async-v6", ["stt-async-v6"]),
-            // gemini-2.5-pro / gemini-2.5-flash removed (#3009): a stored id resolves to gemini-3.8-flash
-            // through the alias step above.
+            // gemini-2.5-pro / gemini-2.5-flash removed (#3009), and on 2026-12-15 gemini-3.6-flash /
+            // gemini-3.1-pro-preview (-> gemini-3.8-flash) and gemini-2.5-flash-lite /
+            // gemini-3.1-flash-lite (-> gemini-3.5-flash-lite): a stored id resolves through the
+            // alias step above.
             [CloudTranscriptionProvider.Gemini] = Cloud(2L * 1024 * 1024 * 1024, "gemini-3.8-flash",
-                ["gemini-3.8-flash", "gemini-2.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash", "gemini-3.1-pro-preview"]),
+                ["gemini-3.8-flash", "gemini-3.5-flash-lite"]),
             [CloudTranscriptionProvider.Grok] = Cloud(500L * 1024 * 1024, "", [""]),
             [CloudTranscriptionProvider.AzureMai] = Cloud(300L * 1024 * 1024, "mai-transcribe-2",
                 // mai-transcribe-1.5 removed (15 Dec 2026 lineup review): resolves to mai-transcribe-2.
                 ["mai-transcribe-2", "mai-transcribe-2.5"], account: true),
             [CloudTranscriptionProvider.GoogleChirp] = Cloud(9_500_000L, "chirp_3", ["chirp_3"], account: true),
-            // BYOK Gemini 3.5 Transcribe. 14 MB is the inline-audio ceiling the
+            // BYOK Gemini Transcribe 1. 14 MB is the inline-audio ceiling the
             // API enforces; `gemini-3.5-transcribe-live` is deliberately absent
-            // because it is WebSocket-only and cannot serve a file.
-            [CloudTranscriptionProvider.GeminiTranscribe] = Cloud(14L * 1024 * 1024, "gemini-3.5-transcribe",
-                ["gemini-3.5-transcribe"]),
+            // because it is WebSocket-only and cannot serve a file. A stored
+            // `gemini-3.5-transcribe` resolves to gemini-transcribe-1 (2026-12-15)
+            // through the alias step above.
+            [CloudTranscriptionProvider.GeminiTranscribe] = Cloud(14L * 1024 * 1024, "gemini-transcribe-1",
+                ["gemini-transcribe-1"]),
             // The server's body cap (hyperwhisper-cloud MAX_AUDIO_SIZE_BYTES).
             [CloudTranscriptionProvider.HyperWhisperCloud] = Cloud(128L * 1024 * 1024, "default", ["default"], account: true),
             [CloudTranscriptionProvider.Meta] = new(

@@ -810,7 +810,7 @@
 "modes.cloudAccuracy.elevenLabsScribeV2.description" = "ElevenLabs Scribe v2 - 最高准确度但更慢，适合重要转写。";
 "modes.cloudAccuracy.creditsPerMinute" = "约 %@ 积分/分钟";
 "modes.cloudAccuracy.grokStt.description" = "SpaceXAI Grok STT - 最高准确度但更慢，适合重要转写。";
-"modes.cloudAccuracy.geminiTranscribe.description" = "Google Gemini 3.5 Transcribe。支持多语言和自定义词汇。";
+"modes.cloudAccuracy.geminiTranscribe.description" = "Google Gemini Transcribe 1。支持多语言和自定义词汇。";
 "modes.cloudAccuracy.azureMaiTranscribe.description" = "通过 Azure Speech 使用 Microsoft MAI-Transcribe。最多支持 60 种语言，并具备上下文偏置。";
 
 "modes.create.title" = "创建新模式";

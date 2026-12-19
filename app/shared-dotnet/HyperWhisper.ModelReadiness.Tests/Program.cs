@@ -30,6 +30,8 @@ var tests = new (string Name, Func<Task> Run)[]
     ("Meta readiness reports configured without a probe", TestMetaReadinessAsync),
     ("a retired cloud STT id is labelled by its successor", TestCloudSttRetiredIdLabelAsync),
     ("a retired Cloud post-processing Gemini model canonicalizes to the Gemini default", TestCloudPpRetiredGeminiAsync),
+    ("the BYOK speech list never offers a live-only model", TestByokListSkipsLiveOnlyAsync),
+    ("the 2026-12-15 speech lineup: removed rows gone, new rows present, retired ids named by successors", TestSpeechLineup20261215Async),
 };
 
 foreach (var test in tests)
@@ -52,6 +54,78 @@ static Task TestCloudSttRetiredIdLabelAsync()
     Equal(successor, CloudSttModelCatalog.Label("grok-voice-transcribe-1.0"));
     // Neither listed nor aliased: the stored id comes back unchanged.
     Equal("not-a-real-model", CloudSttModelCatalog.Label("not-a-real-model", "grok"));
+    return Task.CompletedTask;
+}
+
+// A live-only (WebSocket) model fails every pre-recorded dictation with an HTTP 400, and the
+// Linux own-key speech picker is CloudSttModelCatalog.ForProvider. It listed gpt-live-transcribe
+// and gemini-3.5-transcribe-live, so a Linux user could pick a model that never dictates. The set
+// is read straight from shared-conformance/live-only-models.json, not from the helper under test.
+static Task TestByokListSkipsLiveOnlyAsync()
+{
+    using var document = JsonDocument.Parse(File.ReadAllText(
+        Path.Combine(AppContext.BaseDirectory, "Catalogs", "live-only-models.json")));
+    var liveOnly = document.RootElement.GetProperty("liveOnlyModelIds").EnumerateArray()
+        .Select(item => item.GetString()!).ToHashSet(StringComparer.OrdinalIgnoreCase);
+    True(liveOnly.Contains("gpt-live-transcribe") && liveOnly.Contains("gemini-3.5-transcribe-live"),
+        "live-only-models.json no longer names the two ids this test was written for");
+    foreach (var provider in new[] { "openai", "gemini", "gemini-transcribe", "deepgram", "groq", "elevenlabs", "assemblyai", "soniox", "mistral", "grok", "meta" })
+    {
+        var offered = CloudSttModelCatalog.ForProvider(provider).Select(entry => entry.Value).ToArray();
+        var leaked = offered.Where(liveOnly.Contains).ToArray();
+        True(leaked.Length == 0, $"the {provider} BYOK list offers live-only {string.Join(", ", leaked)}");
+    }
+    // The vendors still offer their pre-recorded model, so the filter is not over-broad.
+    True(CloudSttModelCatalog.ForProvider("openai").Any(entry => entry.Value == "gpt-transcribe"),
+        "the OpenAI BYOK list lost gpt-transcribe");
+    True(CloudSttModelCatalog.ForProvider("gemini-transcribe").Any(entry => entry.Value == "gemini-transcribe-1"),
+        "the Gemini Transcribe BYOK list lost gemini-transcribe-1");
+    True(CloudSttModelCatalog.ForProvider("deepgram").Any(entry => entry.Value == "nova-3-general"),
+        "the Deepgram BYOK list lost nova-3-general (it carries `streaming: true` but is NOT live-only)");
+    // A mode that already stores a live-only id still draws its catalog name.
+    True(CloudSttModelCatalog.Label("gpt-live-transcribe") != "gpt-live-transcribe",
+        "a stored gpt-live-transcribe lost its display name");
+    return Task.CompletedTask;
+}
+
+// Ray's model review (2026-12-15, agreed 2026-12-17).
+static Task TestSpeechLineup20261215Async()
+{
+    var rows = Load().Where(x => x.Deployment == ModelDeployment.Cloud && x.Workload == ModelWorkload.Voice).ToArray();
+    foreach (var removed in new[]
+    {
+        "whisper-1", "gpt-4o-transcribe", "gpt-4o-mini-transcribe", "gpt-4o-mini-transcribe-2025-12-15",
+        "gemini-3.1-flash-lite", "gemini-2.5-flash-lite", "gemini-3.6-flash", "gemini-3.1-pro-preview",
+        "gemini-3.5-transcribe",
+    })
+    {
+        True(rows.All(row => row.ModelId != removed), $"{removed} is still a cloud speech row");
+        True(new[] { "openai", "gemini", "gemini-transcribe" }.All(provider =>
+                CloudSttModelCatalog.ForProvider(provider).All(entry => entry.Value != removed)),
+            $"{removed} is still offered in a BYOK speech list");
+    }
+    foreach (var added in new[] { "gemini-3.5-flash-lite", "gemini-transcribe-1" })
+        True(rows.Any(row => row.ModelId == added), $"{added} is not a cloud speech row");
+
+    // Each retired id is labelled by its successor, scoped and unscoped.
+    foreach (var (provider, retired, successor) in new[]
+    {
+        ("openai", "whisper-1", "gpt-transcribe"),
+        ("openai", "gpt-4o-transcribe", "gpt-transcribe"),
+        ("openai", "gpt-4o-mini-transcribe", "gpt-transcribe"),
+        ("openai", "gpt-4o-mini-transcribe-2025-12-15", "gpt-transcribe"),
+        ("gemini", "gemini-2.5-flash-lite", "gemini-3.5-flash-lite"),
+        ("gemini", "gemini-3.1-flash-lite", "gemini-3.5-flash-lite"),
+        ("gemini", "gemini-3.6-flash", "gemini-3.8-flash"),
+        ("gemini", "gemini-3.1-pro-preview", "gemini-3.8-flash"),
+        ("geminiTranscribe", "gemini-3.5-transcribe", "gemini-transcribe-1"),
+    })
+    {
+        var expected = CloudSttModelCatalog.Label(successor);
+        True(expected != successor, $"{successor} has no catalog label");
+        Equal(expected, CloudSttModelCatalog.Label(retired, provider));
+        Equal(expected, CloudSttModelCatalog.Label(retired));
+    }
     return Task.CompletedTask;
 }
 

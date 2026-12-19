@@ -38,7 +38,7 @@ public sealed partial class ModesViewModel
             if (!IsHwCloudSource) return null;
             // The stored model shows only when the CURRENT tier owns it. The list holds the
             // whole company, so a mode saved with tier `geminiTranscribe` and model
-            // `gemini-2.5-flash-lite` would draw Gemini 2.5 Flash Lite while the router ran the tier
+            // `gemini-3.5-flash-lite` would draw Gemini 3.5 Flash Lite while the router ran the tier
             // default. Show what will run instead.
             return SavedTierModel() ?? DefaultModelForTier(_cloudAccuracyTier);
         }
@@ -156,7 +156,7 @@ public sealed partial class ModesViewModel
     /// (<c>nova-3-medical</c>), never the tier default — which would drop medical (Codex
     /// review, #3217). <see cref="ApplyLoadedCloudModel"/> writes it into the field on load, so
     /// Save stores the successor the editor shows. A listed id is returned before any alias runs, so a live Cloud row
-    /// such as <c>whisper-1</c> is never rewritten.
+    /// is never rewritten.
     /// </summary>
     private string? SavedTierModel()
     {

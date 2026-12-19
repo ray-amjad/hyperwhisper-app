@@ -307,10 +307,10 @@ public sealed class ModeAwareTranscriptionRouter :
     /// <paramref name="storedModel"/> when it is a pre-recorded model of
     /// <paramref name="tier"/>; else, when it is a retired id whose successor is
     /// (hw-catalog alias table, every provider chained), that successor; else null.
-    /// A member id is never rewritten — whisper-1 is an OpenAI alias key but still
-    /// a live Cloud row. The successor step keeps a mode pinned to a removed row
+    /// A member id is never rewritten. The successor step keeps a mode pinned to a removed row
     /// on the matching live row (15 Dec 2026 lineup review: nova-2-medical lands
-    /// on nova-3-medical, not the tier default nova-3-general).
+    /// on nova-3-medical, not the tier default nova-3-general; Ray's 2026-12-15 review,
+    /// #3216: gemini-2.5-flash-lite lands on gemini-3.5-flash-lite in the same tier).
     /// </summary>
     /// The rule lives in <see cref="SharedCoreBridge.CloudSttDictationModelForStoredId"/> so
     /// the History, mode-card and status-bar labels name the same model (#3217 verify).
@@ -343,6 +343,8 @@ public sealed class ModeAwareTranscriptionRouter :
     /// <summary>
     /// The model a BYOK adapter puts in its OWN request body: the stored id
     /// verbatim, or the provider's catalog default when the field is blank.
+    /// A retired id (whisper-1, gemini-3.5-transcribe, ...) is folded onto its
+    /// successor by the core's request builder (hw-net), not here.
     /// </summary>
     private static string BodyModel(CloudTranscriptionProvider provider, string? storedModel) =>
         string.IsNullOrWhiteSpace(storedModel) ? DefaultModel(provider) : storedModel.Trim();

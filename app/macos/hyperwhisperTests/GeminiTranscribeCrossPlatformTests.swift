@@ -88,7 +88,7 @@ struct CloudProviderStorageParsingTests {
     @Test("Gemini 3.5 Transcribe stays a separate slot from the Gemini LLM")
     func theTwoGoogleProvidersDoNotCollapse() {
         // Same vendor, different API and different key. `:generateContent`
-        // accepts `gemini-3.5-transcribe`, bills the audio and returns empty
+        // accepts a transcribe id (`gemini-transcribe-1`), bills the audio and returns empty
         // text, so merging them fails silently and expensively.
         #expect(CloudProvider.parse("gemini") == .gemini)
         #expect(CloudProvider.parse("geminitranscribe") == .geminiTranscribe)
@@ -306,7 +306,7 @@ struct LiveOnlyCloudModelTests {
         #expect(!tier.dictationModels.contains(where: { $0.id == Self.liveModelId }))
 
         // The row must not go empty — the batch model is still there.
-        #expect(tier.vendorGroupDictationModels.contains(where: { $0.id == "gemini-3.5-transcribe" }))
+        #expect(tier.vendorGroupDictationModels.contains(where: { $0.id == "gemini-transcribe-1" }))
     }
 
     @Test("REGRESSION GUARD: the per-model `streaming` flag is NOT the filter")
@@ -329,7 +329,7 @@ struct LiveOnlyCloudModelTests {
     func liveOnlyLookupMatchesTheRestOfTheCatalog() {
         #expect(CloudSTTCatalog.isLiveOnlyModel(Self.liveModelId))
         #expect(CloudSTTCatalog.isLiveOnlyModel("  GEMINI-3.5-TRANSCRIBE-LIVE  "))
-        #expect(!CloudSTTCatalog.isLiveOnlyModel("gemini-3.5-transcribe"))
+        #expect(!CloudSTTCatalog.isLiveOnlyModel("gemini-transcribe-1"))
         #expect(!CloudSTTCatalog.isLiveOnlyModel("nova-3-general"))
         for value in [nil, "", "   "] as [String?] {
             #expect(!CloudSTTCatalog.isLiveOnlyModel(value))
@@ -375,24 +375,24 @@ struct LiveOnlyCloudModelTests {
 
         #expect(
             HyperWhisperCloudProvider.resolvedSTTModelId(tier: tier, storedModelId: Self.liveModelId)
-                == "gemini-3.5-transcribe"
+                == "gemini-transcribe-1"
         )
         // Whitespace and the BYOK leftover take the same fallback.
         #expect(
             HyperWhisperCloudProvider.resolvedSTTModelId(
                 tier: tier, storedModelId: "  \(Self.liveModelId)  "
-            ) == "gemini-3.5-transcribe"
+            ) == "gemini-transcribe-1"
         )
         #expect(
             HyperWhisperCloudProvider.resolvedSTTModelId(tier: tier, storedModelId: "whisper-1")
-                == "gemini-3.5-transcribe"
+                == "gemini-transcribe-1"
         )
         // A legitimate dictation model is passed through untouched, so the
         // rejection cannot be mistaken for "always send the default".
         #expect(
             HyperWhisperCloudProvider.resolvedSTTModelId(
-                tier: tier, storedModelId: "gemini-3.5-transcribe"
-            ) == "gemini-3.5-transcribe"
+                tier: tier, storedModelId: "gemini-transcribe-1"
+            ) == "gemini-transcribe-1"
         )
         // ...including on a tier that has several, which a blanket default would
         // also break.
@@ -416,12 +416,24 @@ struct LiveOnlyCloudModelTests {
         #expect(
             ModeEditorView.clampedCloudTranscriptionModel(
                 tier: tier, storedModelId: Self.liveModelId
-            ) == "gemini-3.5-transcribe"
+            ) == "gemini-transcribe-1"
         )
         #expect(
             ModeEditorView.clampedCloudTranscriptionModel(
+                tier: tier, storedModelId: "gemini-transcribe-1"
+            ) == "gemini-transcribe-1"
+        )
+        // A retired id shows its successor, the model the send path posts
+        // (Ray's 2026-12-15 model review), not the tier default.
+        #expect(
+            ModeEditorView.clampedCloudTranscriptionModel(
                 tier: tier, storedModelId: "gemini-3.5-transcribe"
-            ) == "gemini-3.5-transcribe"
+            ) == "gemini-transcribe-1"
+        )
+        #expect(
+            ModeEditorView.clampedCloudTranscriptionModel(
+                tier: .gemini, storedModelId: "gemini-2.5-flash-lite"
+            ) == "gemini-3.5-flash-lite"
         )
         // A sibling tier of the same company row is offered by the dropdown, so
         // the clamp must leave it alone rather than reset it to the tier default.
@@ -470,7 +482,7 @@ struct GoogleChirp3TierMigrationScopeTests {
         // THE defect. A mode switched from HW-Cloud+Chirp3 to BYOK Grok keeps
         // the stale tier, and Grok's single model is catalogued under the EMPTY
         // id — so the `storedModel.isEmpty` branch fired and stamped Google's
-        // `gemini-3.5-transcribe` onto it. The next Grok dictation then POSTs
+        // batch model (then `gemini-3.5-transcribe`) onto it. The next Grok dictation then POSTs
         // that model id to xAI.
         #expect(rewrite(provider: "grok", tier: "googleChirp3", model: "") == nil)
         #expect(rewrite(provider: "grok", tier: "chirp_3", model: nil) == nil)
@@ -484,7 +496,7 @@ struct GoogleChirp3TierMigrationScopeTests {
     func hyperwhisperCloudModeStillMigrates() throws {
         let migrated = try #require(rewrite(provider: "hyperwhisper", tier: "googleChirp3", model: "chirp_3"))
         #expect(migrated.accuracyTier == CloudAccuracyTier.geminiTranscribe.rawValue)
-        #expect(migrated.transcriptionModel == "gemini-3.5-transcribe")
+        #expect(migrated.transcriptionModel == "gemini-transcribe-1")
 
         // Every retired alias, and casing/padding from a hand-edited row.
         for stale in ["googleChirp3", "googlechirp3", " GOOGLECHIRP3 ", "googlechirp",
@@ -512,7 +524,7 @@ struct GoogleChirp3TierMigrationScopeTests {
     @Test("A deliberate non-Chirp model choice is carried forward, not overwritten")
     func aDeliberateModelChoiceSurvives() throws {
         let migrated = try #require(
-            rewrite(provider: "hyperwhisper", tier: "googleChirp3", model: "gemini-3.5-transcribe")
+            rewrite(provider: "hyperwhisper", tier: "googleChirp3", model: "gemini-transcribe-1")
         )
         #expect(migrated.accuracyTier == CloudAccuracyTier.geminiTranscribe.rawValue)
         #expect(migrated.transcriptionModel == nil, "nil means 'leave the stored model alone'")

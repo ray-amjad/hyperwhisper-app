@@ -59,7 +59,8 @@ static async Task CloudByteLimits()
         // separately in AzureMaiAcceptsBothModels.
         new ProviderLimit(CloudTranscriptionProvider.AzureMai, "mai-transcribe-2", 300L * ByteSizes.MiB, true),
         new ProviderLimit(CloudTranscriptionProvider.GoogleChirp, "chirp_3", 9_500_000L, true),
-        new ProviderLimit(CloudTranscriptionProvider.GeminiTranscribe, "gemini-3.5-transcribe", 14L * ByteSizes.MiB, false),
+        // gemini-transcribe-1 replaced gemini-3.5-transcribe as the default on 2026-12-15.
+        new ProviderLimit(CloudTranscriptionProvider.GeminiTranscribe, "gemini-transcribe-1", 14L * ByteSizes.MiB, false),
         new ProviderLimit(CloudTranscriptionProvider.HyperWhisperCloud, "nova-3-general", 128L * ByteSizes.MiB, true, "deepgramNova3"),
         new ProviderLimit(CloudTranscriptionProvider.Meta, "muse-voice-transcribe-1.0", 32L * ByteSizes.MiB, false),
     };
@@ -194,6 +195,21 @@ static async Task RetiredModelAliasesBeforeCheck()
         (CloudTranscriptionProvider.Gemini, "gemini-2.5-flash", "gemini-3.8-flash"),
         (CloudTranscriptionProvider.Soniox, "stt-async-v5", "stt-async-v6"),
         (CloudTranscriptionProvider.Soniox, "stt-async-v4", "stt-async-v6"),
+        // Ray's model review (2026-12-15): OpenAI whisper-1 / gpt-4o-* -> gpt-transcribe;
+        // Gemini 2.5 / 3.1 Flash Lite -> 3.5 Flash Lite, 3.6 Flash / 3.1 Pro Preview -> 3.8 Flash;
+        // Gemini 3.5 Transcribe -> Gemini Transcribe 1.
+        (CloudTranscriptionProvider.OpenAi, "whisper-1", "gpt-transcribe"),
+        (CloudTranscriptionProvider.OpenAi, "gpt-4o-transcribe", "gpt-transcribe"),
+        (CloudTranscriptionProvider.OpenAi, "gpt-4o-mini-transcribe", "gpt-transcribe"),
+        (CloudTranscriptionProvider.OpenAi, "gpt-4o-mini-transcribe-2025-12-15", "gpt-transcribe"),
+        (CloudTranscriptionProvider.Gemini, "gemini-2.5-flash-lite", "gemini-3.5-flash-lite"),
+        (CloudTranscriptionProvider.Gemini, "gemini-3.1-flash-lite", "gemini-3.5-flash-lite"),
+        (CloudTranscriptionProvider.Gemini, "gemini-3.6-flash", "gemini-3.8-flash"),
+        (CloudTranscriptionProvider.Gemini, "gemini-3.1-pro-preview", "gemini-3.8-flash"),
+        (CloudTranscriptionProvider.GeminiTranscribe, "gemini-3.5-transcribe", "gemini-transcribe-1"),
+        // The new rows are accepted as they are.
+        (CloudTranscriptionProvider.Gemini, "gemini-3.5-flash-lite", "gemini-3.5-flash-lite"),
+        (CloudTranscriptionProvider.GeminiTranscribe, "gemini-transcribe-1", "gemini-transcribe-1"),
     })
     {
         var aliased = await Service(new FakeMetadata { Value = metadata.Value }).ValidateAsync("recording.wav",
@@ -409,7 +425,7 @@ static async Task CloudReadinessPrecedesMetadata()
     var metadata = new FakeMetadata { Value = new(1024, TimeSpan.FromSeconds(1)) };
     var missing = new PortableFileTranscriptionPreflight(metadata, new FakeLocalReadiness(), new FakeCredentials(false, false));
     var result = await missing.ValidateAsync("secret-filename.wav",
-        new(FileTranscriptionRoute.Cloud, "whisper-1", CloudProvider: CloudTranscriptionProvider.OpenAi));
+        new(FileTranscriptionRoute.Cloud, "gpt-transcribe", CloudProvider: CloudTranscriptionProvider.OpenAi));
     AssertCode(result, "file_preflight.credential_missing");
     Assert(metadata.Calls == 0, "metadata was read before credential readiness");
 

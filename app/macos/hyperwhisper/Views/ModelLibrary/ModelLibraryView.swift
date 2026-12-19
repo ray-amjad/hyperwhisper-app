@@ -900,7 +900,7 @@ enum ModelLibrarySearch {
         return words.allSatisfy { word in fields.contains { $0.contains(word) } }
     }
 
-    /// The model id the Local API and docs show (`base.en`, `gpt-4o-transcribe`):
+    /// The model id the Local API and docs show (`base.en`, `gpt-transcribe`):
     /// the row id without the prefix `ModelLibraryManager` adds to keep rows
     /// unique, so a word like "cloud" or "pp" does not match every row.
     static func modelId(of model: LibraryModel) -> String {

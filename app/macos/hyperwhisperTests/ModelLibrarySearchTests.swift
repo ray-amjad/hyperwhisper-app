@@ -4,7 +4,7 @@
 //
 //  #1447: the Model Library search box matches every word of a multi-word
 //  query (AND), each in the name, provider, tag or model id, and matches the
-//  model id the Local API shows (`base.en`, `gpt-4o-transcribe`).
+//  model id the Local API shows (`base.en`, `gpt-transcribe`).
 //
 
 import Foundation
@@ -46,14 +46,14 @@ struct ModelLibrarySearchTests {
         id: "whisper-base.en", displayName: "Base (English-only)", providerKey: .localWhisper)
     private static let whisperSmall = row(
         id: "whisper-small", displayName: "Small", providerKey: .localWhisper)
-    private static let gpt4o = row(
-        id: "cloud-tx-openai-gpt-4o-transcribe", displayName: "GPT-4o Transcribe",
+    private static let gptTranscribe = row(
+        id: "cloud-tx-openai-gpt-transcribe", displayName: "GPT Transcribe",
         providerKey: .cloud(.openai))
     private static let ppModel = row(
         id: "pp-openai-gpt-4.1-mini", displayName: "GPT-4.1 Mini",
         providerKey: .postProcessing(.openai), kind: .text)
 
-    private static let all = [nemotronLatin, nemotronMulti, whisperBaseEn, whisperSmall, gpt4o, ppModel]
+    private static let all = [nemotronLatin, nemotronMulti, whisperBaseEn, whisperSmall, gptTranscribe, ppModel]
 
     private static func search(_ query: String) -> [String] {
         all.filter { ModelLibrarySearch.matches($0, query: query) }.map(\.id)
@@ -69,7 +69,7 @@ struct ModelLibrarySearchTests {
 
     @Test func modelIdMatchesForLocalAndCloud() {
         #expect(Self.search("base.en") == [Self.whisperBaseEn.id])
-        #expect(Self.search("gpt-4o-transcribe") == [Self.gpt4o.id])
+        #expect(Self.search("gpt-transcribe") == [Self.gptTranscribe.id])
         #expect(Self.search("gpt-4.1-mini") == [Self.ppModel.id])
         #expect(Self.search("asr-3.5-latin") == [Self.nemotronLatin.id])
     }
@@ -78,7 +78,7 @@ struct ModelLibrarySearchTests {
         #expect(Self.search("cloud-tx").isEmpty)
         #expect(Self.search("pp-").isEmpty)
         #expect(ModelLibrarySearch.modelId(of: Self.whisperBaseEn) == "base.en")
-        #expect(ModelLibrarySearch.modelId(of: Self.gpt4o) == "gpt-4o-transcribe")
+        #expect(ModelLibrarySearch.modelId(of: Self.gptTranscribe) == "gpt-transcribe")
         #expect(ModelLibrarySearch.modelId(of: Self.nemotronLatin) == "nemotron-asr-3.5-latin")
     }
 

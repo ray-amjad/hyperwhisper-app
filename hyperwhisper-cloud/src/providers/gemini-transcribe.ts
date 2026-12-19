@@ -7,7 +7,7 @@
 //
 //   POST https://generativelanguage.googleapis.com/v1beta/interactions
 //   x-goog-api-key: <key> | Api-Revision: 2026-05-20 | Content-Type: application/json
-//   {"model":"gemini-3.5-transcribe",
+//   {"model":"gemini-transcribe-1",
 //    "input":[{"type":"audio","mime_type":"audio/mp3","data":"<base64>"}],
 //    "generation_config":{"transcription_config":{
 //       "language_codes":["en-US"],"custom_vocabulary":["HyperWhisper"]}}}
@@ -15,10 +15,17 @@
 // Transcript at `steps[0].content[0].text`; token counts at
 // `usage.input_tokens_by_modality[]`.
 //
-// TRAP 1 — do NOT route this model through `providers/gemini.ts`.
+// The batch model is `gemini-transcribe-1` (stable), which replaced the
+// `gemini-3.5-transcribe` preview in Dec 2026. Google calls it a drop-in
+// upgrade: the request and response shapes are identical, only the model string
+// changed (https://aistudio.google.com/docs/transcribe). The registry aliases
+// the preview id to it, so this adapter never sends the old id.
+//
+// TRAP 1 — do NOT route these models through `providers/gemini.ts`.
 // `:generateContent` *accepts* `gemini-3.5-transcribe`, *bills the audio*, and
 // returns a content part with empty text and no error: a silent, paid no-op.
-// Verified against the live API. Only `/v1beta/interactions` serves these models,
+// Verified against the live API with the preview id; treat `gemini-transcribe-1`
+// the same. Only `/v1beta/interactions` serves these models,
 // which is why this is a separate adapter rather than another model row on the
 // Gemini one. The same rule is documented on the native side in
 // `shared-core-rs/crates/hw-net/src/providers/gemini_transcribe/mod.rs`.
@@ -134,7 +141,7 @@ export function toVocabularyTerms(initialPrompt: string): string[] {
 interface InteractionsUsage {
   input_tokens_by_modality?: Array<{ modality?: string; tokens?: number }>;
   total_input_tokens?: number;
-  /** Always 0 on this endpoint — see the Gemini 3.5 Transcribe block in cost-calculator.ts. */
+  /** Always 0 on this endpoint — see the Gemini Transcribe block in cost-calculator.ts. */
   total_output_tokens?: number;
 }
 
@@ -205,7 +212,7 @@ export async function transcribeWithGeminiTranscribe(
     // Fail before spending a round trip, and name the reason. A
     // ProviderInputError on this self-only chain surfaces as a 400.
     throw new ProviderInputError(
-      'Gemini 3.5 Transcribe',
+      'Gemini Transcribe',
       400,
       `${GEMINI_TRANSCRIBE_LIVE_MODEL} is a WebSocket-only model and is not served by /transcribe`,
     );
@@ -223,7 +230,7 @@ export async function transcribeWithGeminiTranscribe(
     logProviderEvent(provider, 'audio_too_large', {
       model, audioBytes: audio.byteLength, maxBytes: INLINE_MAX_BYTES,
     }, context);
-    throw new AudioTooLargeError('Gemini 3.5 Transcribe', audio.byteLength, INLINE_MAX_BYTES);
+    throw new AudioTooLargeError('Gemini Transcribe', audio.byteLength, INLINE_MAX_BYTES);
   }
 
   const terms = initialPrompt ? toVocabularyTerms(initialPrompt) : [];
@@ -271,7 +278,7 @@ export async function transcribeWithGeminiTranscribe(
       }
     }
     throw await providerHttpError(provider, response, startedAt, context, {
-      label: 'Gemini 3.5 Transcribe',
+      label: 'Gemini Transcribe',
       authStatuses: [401, 403],
       authMessage: 'Gemini API key is invalid or unauthorized',
       failoverOn402: true,
@@ -280,7 +287,7 @@ export async function transcribeWithGeminiTranscribe(
     });
   }
 
-  const data = await readJson200<InteractionsResponse>(provider, 'Gemini 3.5 Transcribe', response, startedAt, context);
+  const data = await readJson200<InteractionsResponse>(provider, 'Gemini Transcribe', response, startedAt, context);
 
   const transcript = collectTranscript(data);
   const { audioTokens, textTokens } = readInputTokens(data.usage);
@@ -328,7 +335,7 @@ export async function transcribeWithGeminiTranscribe(
 
   // `usage.total_output_tokens` is 0 on every response from this endpoint, so
   // the output half of the bill is estimated from the transcript we just
-  // received. See the Gemini 3.5 Transcribe block in lib/cost-calculator.ts.
+  // received. See the Gemini Transcribe block in lib/cost-calculator.ts.
   const outputTokens = estimateGeminiTranscribeOutputTokens(transcript);
   const costUsd = computeGeminiTranscribeCost(model, {
     audioInputTokens: audioTokens,

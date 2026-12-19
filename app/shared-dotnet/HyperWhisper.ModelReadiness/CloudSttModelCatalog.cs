@@ -20,7 +20,10 @@ public static class CloudSttModelCatalog
     private static IReadOnlyDictionary<string, IReadOnlyList<Entry>>? _byProvider;
     private static IReadOnlyDictionary<string, string>? _labels;
 
-    /// <summary>Every model the given BYOK vendor offers, in catalog order.</summary>
+    /// <summary>
+    /// Every pre-recorded model the given BYOK vendor offers, in catalog order. Live-only
+    /// (WebSocket) ids are left out; see <see cref="ByProvider"/>.
+    /// </summary>
     public static IReadOnlyList<Entry> ForProvider(string sttProvider)
         => ByProvider().TryGetValue(sttProvider, out var entries) ? entries : [];
 
@@ -70,8 +73,16 @@ public static class CloudSttModelCatalog
                     var modelId = model.@id;
                     if (string.IsNullOrEmpty(modelId)) continue;
                     var label = string.IsNullOrWhiteSpace(model.@displayName) ? modelId : model.@displayName;
-                    entries.Add(new Entry(modelId, label));
+                    // The label stays known, so a mode that already stores a live-only id still
+                    // draws its name, but the id is not offered: this picker feeds the
+                    // pre-recorded dictation route, and a live-only model
+                    // (shared-conformance/live-only-models.json: gpt-live-transcribe,
+                    // gemini-3.5-transcribe-live) fails every request there. macOS and Windows
+                    // filter it the same way (SharedCoreBridge.CloudSttVendorGroups, Windows
+                    // CloudSttCatalog.IsLiveOnlyModel).
                     labels.TryAdd(modelId, label);
+                    if (SharedCoreBridge.IsLiveOnlyCloudSttModel(modelId)) continue;
+                    entries.Add(new Entry(modelId, label));
                 }
                 if (entries.Count > 0) byProvider[sttProvider] = entries;
             }

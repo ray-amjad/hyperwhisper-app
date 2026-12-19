@@ -5,8 +5,8 @@
 //!
 //! **Do not fold this into `gemini.rs`, and do not route this model through
 //! `:generateContent`.** `gemini.rs` is the multimodal path: Files API upload +
-//! `models/{model}:generateContent`. That endpoint *accepts*
-//! `gemini-3.5-transcribe`, *bills the audio*, and then returns a content part
+//! `models/{model}:generateContent`. That endpoint *accepts* the transcribe
+//! models (verified with `gemini-3.5-transcribe`), *bills the audio*, and then returns a content part
 //! with **empty text and no error** — a silent, paid no-op. Verified against the
 //! live API. The transcribe models only work through `/v1beta/interactions`.
 //!
@@ -22,7 +22,7 @@
 //! Api-Revision: 2026-05-20
 //! Content-Type: application/json
 //!
-//! {"model":"gemini-3.5-transcribe",
+//! {"model":"gemini-transcribe-1",
 //!  "input":[{"type":"audio","mime_type":"audio/mp3","data":"<base64>"}],
 //!  "generation_config":{"transcription_config":{
 //!     "language_codes":["en-US"],

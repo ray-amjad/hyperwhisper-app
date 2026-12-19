@@ -270,10 +270,8 @@ final class ModelLibraryManager: ObservableObject {
     // Unknown IDs default to (3, 3) — "average, unmeasured".
     static let cloudRatings: [String: (speed: Int, accuracy: Int)] = [
         // OpenAI
-        "gpt-4o-mini-transcribe-2025-12-15": (3, 3),
-        "gpt-4o-transcribe":                 (3, 2),
-        "gpt-4o-mini-transcribe":            (3, 3),
-        "whisper-1":                         (3, 5),
+        // whisper-1 and the gpt-4o-*transcribe* voice rows were removed in Ray's
+        // model review (2026-12-15); they resolve to gpt-transcribe.
         "gpt-transcribe":                    (3, 5),
         "gpt-live-transcribe":               (3, 5), // proxy: GPT Transcribe
         // Groq
@@ -298,11 +296,11 @@ final class ModelLibraryManager: ObservableObject {
         "stt-async-v6":                      (3, 5), // proxy: Soniox v5 async
         // Gemini
         "gemini-3.8-flash":                  (2, 5), // proxy: Gemini 3 Flash
-        "gemini-2.5-flash-lite":             (2, 4),
         // gemini-2.5-pro voice row removed (#3009); it resolves to gemini-3.8-flash.
-        "gemini-3.1-flash-lite":             (3, 4),
-        "gemini-3.1-pro-preview":            (1, 5),
-        "gemini-3.5-transcribe":             (3, 5),
+        // Ray's model review (2026-12-15) removed the 2.5 Flash Lite, 3.1 Flash
+        // Lite, 3.1 Pro and 3.5 Transcribe voice rows (aliased to their
+        // successors). gemini-3.5-flash-lite and gemini-transcribe-1 are not yet
+        // rated (cloudNotYetRated), never a predecessor's bars.
         // HyperWhisper Cloud routed tiers (Azure MAI / Google Chirp).
         "mai-transcribe-2":                  (3, 5),
         // mai-transcribe-2.5 is not yet rated (cloudNotYetRated).
@@ -324,6 +322,8 @@ final class ModelLibraryManager: ObservableObject {
         "voxtral-small-transcribe-3",
         "voxtral-mini-transcribe-3-0",
         "mai-transcribe-2.5",
+        "gemini-3.5-flash-lite",
+        "gemini-transcribe-1",
     ]
 
     private func cloudSpeed(for model: CloudTranscriptionModel) -> Int {

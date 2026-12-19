@@ -32,3 +32,10 @@ export const GEMINI_3_8_FLASH_PRICE: GeminiTokenPrice = {
 export const GEMINI_2_5_FLASH_LITE_PRICE: GeminiTokenPrice = {
   textInputPerToken: 0.10 / M, audioInputPerToken: 0.30 / M, outputPerToken: 0.40 / M,
 };
+
+// Google lists ONE input price for 3.5 Flash Lite, every modality (audio
+// included): $0.30/1M input, $2.50/1M output.
+// Ref: https://aistudio.google.com/docs/models
+export const GEMINI_3_5_FLASH_LITE_PRICE: GeminiTokenPrice = {
+  textInputPerToken: 0.30 / M, audioInputPerToken: 0.30 / M, outputPerToken: 2.50 / M,
+};

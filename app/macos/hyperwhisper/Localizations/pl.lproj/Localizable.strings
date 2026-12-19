@@ -804,7 +804,7 @@ Edytuj te tryby, aby wybrać inny model przed jego usunięciem.";
 "modes.cloudAccuracy.elevenLabsScribeV2.description" = "ElevenLabs Scribe v2 - Najwyższa dokładność z wolniejszym przetwarzaniem. Najlepsze dla ważnych transkrypcji.";
 "modes.cloudAccuracy.creditsPerMinute" = "~%@ kredytów/min";
 "modes.cloudAccuracy.grokStt.description" = "SpaceXAI Grok STT - Najwyższa dokładność z wolniejszym przetwarzaniem. Najlepsze dla ważnych transkrypcji.";
-"modes.cloudAccuracy.geminiTranscribe.description" = "Google Gemini 3.5 Transcribe. Wielojęzyczny, z obsługą niestandardowego słownika.";
+"modes.cloudAccuracy.geminiTranscribe.description" = "Google Gemini Transcribe 1. Wielojęzyczny, z obsługą niestandardowego słownika.";
 "modes.cloudAccuracy.azureMaiTranscribe.description" = "Microsoft MAI-Transcribe przez Azure Speech. Do 60 języków z uwzględnianiem kontekstu.";
 
 "modes.create.title" = "Utwórz nowy tryb";

@@ -1274,7 +1274,7 @@
       },
       "expected": {
         "cloudProvider": "gemini",
-        "cloudTranscriptionModel": "gemini-2.5-flash-lite",
+        "cloudTranscriptionModel": "gemini-3.5-flash-lite",
         "cloudTranscriptionDomain": null,
         "cloudAccuracyTier": "elevenLabsScribeV2",
         "cloudPostProcessingModel": "anthropic:claude-haiku-4-5"
@@ -1369,6 +1369,148 @@
       "expected": {
         "cloudProvider": null,
         "cloudTranscriptionModel": "gemini-3.8-flash",
+        "cloudTranscriptionDomain": null,
+        "cloudAccuracyTier": "elevenLabsScribeV2",
+        "cloudPostProcessingModel": "anthropic:claude-haiku-4-5"
+      }
+    },
+    {
+      "name": "model alias: openai gpt-4o-transcribe migrates to gpt-transcribe (2026-12-15 review)",
+      "mode": {
+        "id": "00000000-0000-4000-8000-000000000151",
+        "name": "vec-151",
+        "cloudProvider": "openai",
+        "cloudTranscriptionModel": "gpt-4o-transcribe"
+      },
+      "expected": {
+        "cloudProvider": "openai",
+        "cloudTranscriptionModel": "gpt-transcribe",
+        "cloudTranscriptionDomain": null,
+        "cloudAccuracyTier": "elevenLabsScribeV2",
+        "cloudPostProcessingModel": "anthropic:claude-haiku-4-5"
+      }
+    },
+    {
+      "name": "model alias: openai gpt-4o-mini-transcribe-2025-12-15 migrates to gpt-transcribe (2026-12-15 review)",
+      "mode": {
+        "id": "00000000-0000-4000-8000-000000000152",
+        "name": "vec-152",
+        "cloudProvider": "openai",
+        "cloudTranscriptionModel": "gpt-4o-mini-transcribe-2025-12-15"
+      },
+      "expected": {
+        "cloudProvider": "openai",
+        "cloudTranscriptionModel": "gpt-transcribe",
+        "cloudTranscriptionDomain": null,
+        "cloudAccuracyTier": "elevenLabsScribeV2",
+        "cloudPostProcessingModel": "anthropic:claude-haiku-4-5"
+      }
+    },
+    {
+      "name": "gemini model alias: \"gemini-3.1-flash-lite\" (2026-12-15 review)",
+      "mode": {
+        "id": "00000000-0000-4000-8000-000000000153",
+        "name": "vec-153",
+        "cloudProvider": "gemini",
+        "cloudTranscriptionModel": "gemini-3.1-flash-lite"
+      },
+      "expected": {
+        "cloudProvider": "gemini",
+        "cloudTranscriptionModel": "gemini-3.5-flash-lite",
+        "cloudTranscriptionDomain": null,
+        "cloudAccuracyTier": "elevenLabsScribeV2",
+        "cloudPostProcessingModel": "anthropic:claude-haiku-4-5"
+      }
+    },
+    {
+      "name": "gemini model alias: \"gemini-2.5-flash-lite\" (2026-12-15 review)",
+      "mode": {
+        "id": "00000000-0000-4000-8000-000000000154",
+        "name": "vec-154",
+        "cloudProvider": "gemini",
+        "cloudTranscriptionModel": "gemini-2.5-flash-lite"
+      },
+      "expected": {
+        "cloudProvider": "gemini",
+        "cloudTranscriptionModel": "gemini-3.5-flash-lite",
+        "cloudTranscriptionDomain": null,
+        "cloudAccuracyTier": "elevenLabsScribeV2",
+        "cloudPostProcessingModel": "anthropic:claude-haiku-4-5"
+      }
+    },
+    {
+      "name": "gemini model alias: \"gemini-3.6-flash\" (2026-12-15 review)",
+      "mode": {
+        "id": "00000000-0000-4000-8000-000000000155",
+        "name": "vec-155",
+        "cloudProvider": "gemini",
+        "cloudTranscriptionModel": "gemini-3.6-flash"
+      },
+      "expected": {
+        "cloudProvider": "gemini",
+        "cloudTranscriptionModel": "gemini-3.8-flash",
+        "cloudTranscriptionDomain": null,
+        "cloudAccuracyTier": "elevenLabsScribeV2",
+        "cloudPostProcessingModel": "anthropic:claude-haiku-4-5"
+      }
+    },
+    {
+      "name": "gemini model alias: \"gemini-3.1-pro-preview\" stays on the gemini provider (2026-12-15 review)",
+      "mode": {
+        "id": "00000000-0000-4000-8000-000000000156",
+        "name": "vec-156",
+        "cloudProvider": "gemini",
+        "cloudTranscriptionModel": "gemini-3.1-pro-preview"
+      },
+      "expected": {
+        "cloudProvider": "gemini",
+        "cloudTranscriptionModel": "gemini-3.8-flash",
+        "cloudTranscriptionDomain": null,
+        "cloudAccuracyTier": "elevenLabsScribeV2",
+        "cloudPostProcessingModel": "anthropic:claude-haiku-4-5"
+      }
+    },
+    {
+      "name": "geminiTranscribe model alias: \"gemini-3.5-transcribe\" migrates to gemini-transcribe-1 (2026-12-15 review)",
+      "mode": {
+        "id": "00000000-0000-4000-8000-000000000157",
+        "name": "vec-157",
+        "cloudProvider": "geminiTranscribe",
+        "cloudTranscriptionModel": "gemini-3.5-transcribe"
+      },
+      "expected": {
+        "cloudProvider": "geminitranscribe",
+        "cloudTranscriptionModel": "gemini-transcribe-1",
+        "cloudTranscriptionDomain": null,
+        "cloudAccuracyTier": "elevenLabsScribeV2",
+        "cloudPostProcessingModel": "anthropic:claude-haiku-4-5"
+      }
+    },
+    {
+      "name": "unknown provider: chain resolves a retired gemini-3.5-transcribe id",
+      "mode": {
+        "id": "00000000-0000-4000-8000-000000000149",
+        "name": "vec-149",
+        "cloudTranscriptionModel": "gemini-3.5-transcribe"
+      },
+      "expected": {
+        "cloudProvider": null,
+        "cloudTranscriptionModel": "gemini-transcribe-1",
+        "cloudTranscriptionDomain": null,
+        "cloudAccuracyTier": "elevenLabsScribeV2",
+        "cloudPostProcessingModel": "anthropic:claude-haiku-4-5"
+      }
+    },
+    {
+      "name": "unknown provider: chain resolves a retired gpt-4o-mini-transcribe-2025-12-15 id",
+      "mode": {
+        "id": "00000000-0000-4000-8000-000000000150",
+        "name": "vec-150",
+        "cloudTranscriptionModel": "gpt-4o-mini-transcribe-2025-12-15"
+      },
+      "expected": {
+        "cloudProvider": null,
+        "cloudTranscriptionModel": "gpt-transcribe",
         "cloudTranscriptionDomain": null,
         "cloudAccuracyTier": "elevenLabsScribeV2",
         "cloudPostProcessingModel": "anthropic:claude-haiku-4-5"
@@ -1903,7 +2045,7 @@
       }
     },
     {
-      "name": "model alias: openai gpt-4o-mini-transcribe migrates to its dated snapshot, same price tier",
+      "name": "model alias: openai gpt-4o-mini-transcribe migrates to gpt-transcribe (its dated snapshot left the lineup 2026-12-15)",
       "mode": {
         "id": "00000000-0000-4000-8000-000000000136",
         "name": "vec-136",
@@ -1912,7 +2054,7 @@
       },
       "expected": {
         "cloudProvider": "openai",
-        "cloudTranscriptionModel": "gpt-4o-mini-transcribe-2025-12-15",
+        "cloudTranscriptionModel": "gpt-transcribe",
         "cloudTranscriptionDomain": null,
         "cloudAccuracyTier": "elevenLabsScribeV2",
         "cloudPostProcessingModel": "anthropic:claude-haiku-4-5"

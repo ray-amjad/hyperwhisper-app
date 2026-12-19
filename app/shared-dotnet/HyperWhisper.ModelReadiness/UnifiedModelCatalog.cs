@@ -145,7 +145,7 @@ public static class UnifiedModelCatalog
             if (provider.@models.Count == 0)
                 throw new InvalidDataException($"Streaming provider '{sttProvider}' lists no models.");
             // Prefer the model the catalog marks `streaming: true` over models[0]:
-            // geminiTranscribe lists the BATCH row first (gemini-3.5-transcribe) and
+            // geminiTranscribe lists the BATCH row first (gemini-transcribe-1) and
             // the live one second (gemini-3.5-transcribe-live), so models[0] would
             // publish a streaming capability under a model that has no live route.
             // For every pre-existing streaming vendor models[0] is either already the

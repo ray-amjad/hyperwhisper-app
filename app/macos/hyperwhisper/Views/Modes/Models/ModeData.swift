@@ -42,7 +42,7 @@ struct ModeData {
     let customInstructions: String
     let languageModel: String  // Language model (e.g., "gpt-6-luna")
     let cloudProvider: String  // Cloud provider (e.g., "openai")
-    let cloudTranscriptionModel: String  // Cloud transcription model (e.g., "whisper-1")
+    let cloudTranscriptionModel: String  // Cloud transcription model (e.g., "gpt-transcribe")
     let postProcessingMode: PostProcessingMode  // Post-processing mode (off/cloud/local)
     let postProcessingProvider: String  // Post-processing provider (e.g., "openai", "anthropic", "gemini")
     let englishSpelling: EnglishSpelling  // English spelling variant (american/british/australian/canadian)
@@ -66,7 +66,7 @@ struct ModeData {
          customInstructions: String = "",
          languageModel: String = PostProcessingModels.defaultModel(for: .openai)?.id ?? "gpt-6-luna",
          cloudProvider: String = "hyperwhisper",
-         cloudTranscriptionModel: String = "whisper-1",
+         cloudTranscriptionModel: String = CloudTranscriptionModels.defaultModelId,
          postProcessingMode: PostProcessingMode = .cloud,
          postProcessingProvider: String? = nil,
          englishSpelling: EnglishSpelling = .american,
@@ -153,7 +153,7 @@ struct ModeData {
         self.model = mode.model ?? "base"
         self.cloudProvider = CloudProvider.effectiveModeStorageValue(mode.cloudProvider)
         self.cloudTranscriptionModel = CloudTranscriptionModels.resolveModelAlias(
-            mode.cloudTranscriptionModel ?? "whisper-1",
+            mode.cloudTranscriptionModel ?? CloudTranscriptionModels.defaultModelId,
             provider: CloudProvider.parse(self.cloudProvider)
         )
         // Convert from Core Data Int16 to enum, default to cloud for backward compatibility

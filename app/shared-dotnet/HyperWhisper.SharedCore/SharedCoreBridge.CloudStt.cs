@@ -250,8 +250,8 @@ public static partial class SharedCoreBridge
     /// review round 2, #3217). A removed id whose successor is in the saved tier opens on
     /// it, so <c>nova-2-medical</c> under <c>deepgramNova3</c> keeps medical (round 1).
     /// The alias pass chains every table: a live row is returned before any alias runs,
-    /// and the tier check rejects anything else that is not the tier's own, so OpenAI's
-    /// keys (still live Cloud rows) cannot be rewritten. Same rule as the send paths
+    /// and the tier check rejects anything else that is not the tier's own, so a live row
+    /// is never rewritten. Same rule as the send paths
     /// (Windows <c>ResolveDictationModelId</c>, macOS <c>resolvedSTTModelId</c>).
     /// </summary>
     public static string? CloudTierModelForSavedId(string? tierId, string? savedId)
@@ -271,8 +271,7 @@ public static partial class SharedCoreBridge
     /// caller uses the tier default. The one rule the send path (<c>X-STT-Model</c>) and every
     /// label (History, mode card, status bar) share, so a mode on the removed
     /// <c>nova-2-medical</c> both RUNS and READS as Nova 3 Medical (#3217 verify: the label fell
-    /// to the tier default, Nova 3 General). A member id is never rewritten: <c>whisper-1</c> is
-    /// an OpenAI alias key but still a live Cloud row.
+    /// to the tier default, Nova 3 General). A member id is never rewritten.
     /// </summary>
     public static string? CloudSttDictationModelForStoredId(string? tierId, string? storedId)
     {
@@ -295,8 +294,9 @@ public static partial class SharedCoreBridge
     /// Each arm copies its builder's matching rule EXACTLY (case and trimming), because the
     /// rules differ (#3217 review):
     /// <list type="bullet">
-    /// <item>Deepgram, Mistral, Grok (<c>resolve_model</c>): trim, then the shared alias table,
-    /// whole key, case-insensitive.</item>
+    /// <item>Deepgram, Mistral, Grok, and OpenAI, Gemini, Gemini Transcribe (#3216)
+    /// (<c>resolve_model</c>): trim, then the shared alias table, whole key,
+    /// case-insensitive.</item>
     /// <item>AssemblyAI (<c>request_params</c>): the alias table on the id AS PASSED, not
     /// trimmed, case-insensitive. A <c>-medical</c> id is reported whole, as every label names it;
     /// the builder sends the base id plus the medical domain.</item>
@@ -318,7 +318,8 @@ public static partial class SharedCoreBridge
         var provider = providerIdentifier?.Trim().ToLowerInvariant();
         return provider switch
         {
-            "deepgram" or "mistral" or "grok" => ResolveCloudSttModelAlias(trimmed, provider),
+            "deepgram" or "mistral" or "grok" or "openai" or "gemini" or "geminitranscribe"
+                => ResolveCloudSttModelAlias(trimmed, provider),
             "assemblyai" => ResolveCloudSttModelAlias(id, provider),
             // For a lowercase id the table's case-insensitive match is the builder's exact one.
             "soniox" => string.Equals(trimmed, trimmed.ToLowerInvariant(), StringComparison.Ordinal)

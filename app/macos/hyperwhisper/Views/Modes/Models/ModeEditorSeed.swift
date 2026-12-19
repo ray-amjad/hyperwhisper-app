@@ -61,16 +61,18 @@ struct ModeEditorSeed {
 
         // A mode can carry no transcription model at all (backup restore, or a
         // ModesEndpoint PATCH that sets only cloudProvider). Seed the SAVED
-        // provider's own default rather than a blanket "whisper-1": Grok's
-        // single implicit model has the empty-string id, so "whisper-1" would
+        // provider's own default rather than a blanket OpenAI id: Grok's
+        // single implicit model has the empty-string id, so an OpenAI id would
         // match no picker tag and render the Model row as a blank menu button.
-        // Only fall back to "whisper-1" when the provider itself is unknown.
+        // Only fall back to the OpenAI default (`gpt-transcribe`; it was the
+        // retired "whisper-1" before Ray's 2026-12-15 model review) when the
+        // provider itself is unknown.
         let savedCloudProviderEnum = CloudProvider.parse(mode.cloudProvider)
         let savedCloudModel = mode.cloudTranscriptionModel?
             .trimmingCharacters(in: .whitespacesAndNewlines)
         let seededCloudModel: String = {
             if let savedCloudModel, !savedCloudModel.isEmpty { return savedCloudModel }
-            guard let savedCloudProviderEnum else { return "whisper-1" }
+            guard let savedCloudProviderEnum else { return CloudTranscriptionModels.defaultModelId }
             return CloudTranscriptionModels.defaultModel(for: savedCloudProviderEnum)
         }()
         let providerResolvedCloudModel = CloudTranscriptionModels.resolveModelAlias(

@@ -1910,7 +1910,7 @@ public partial class ModeEditorWindow : Window
             // and its one model is stored like every other vendor's.
             else if (CloudModelCombo.SelectedItem is ComboBoxItem cloudItem)
             {
-                _mode.CloudTranscriptionModel = cloudItem.Tag?.ToString() ?? "whisper-1";
+                _mode.CloudTranscriptionModel = cloudItem.Tag?.ToString() ?? "gpt-transcribe";
                 _mode.CloudTranscriptionDomain = null;
             }
             else

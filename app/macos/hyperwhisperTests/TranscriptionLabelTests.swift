@@ -106,7 +106,7 @@ struct TranscriptionLabelTests {
             #expect(CloudTranscriptionModels.byokWireModelId(stored, provider: CloudProvider.parse(provider)) == sent)
         }
         // A provider whose request sends the stored id verbatim keeps it.
-        #expect(CloudTranscriptionModels.byokWireModelId("whisper-1", provider: .openai) == "whisper-1")
+        #expect(CloudTranscriptionModels.byokWireModelId("whisper-large-v3-turbo", provider: .groq) == "whisper-large-v3-turbo")
     }
 
     @Test("byokWireModelId follows each request path's case and padding rule (#3217 review)")
@@ -124,6 +124,10 @@ struct TranscriptionLabelTests {
             (.soniox, "stt-async-v5", "stt-async-v6"),
             (.soniox, " stt-async-v4 ", "stt-async-v6"),
             (.soniox, "STT-ASYNC-V5", "STT-ASYNC-V5"),
+            // OpenAI / Gemini / Gemini Transcribe (#3216): trim, then case-insensitive alias.
+            (.openai, " Whisper-1 ", "gpt-transcribe"),
+            (.gemini, "Gemini-2.5-Flash-Lite", "gemini-3.5-flash-lite"),
+            (.geminiTranscribe, " gemini-3.5-transcribe ", "gemini-transcribe-1"),
             // Grok: GrokSTTProvider passes no model, so the core sends the default.
             (.grok, "Grok-Voice-Transcribe-1.0", grokDefault),
             // Blank is each provider's default.
@@ -141,6 +145,45 @@ struct TranscriptionLabelTests {
             localDisplayName: nil
         )
         #expect(soniox.modelId == "STT-ASYNC-V5")
+    }
+
+    @Test("A retired id labels the successor the router sends, on Cloud and own key")
+    func retiredIdsLabelTheirSuccessor() {
+        // Codex review of #3216: the send paths resolve aliases first, so the
+        // label and the History stamp must not fall to the tier default (Cloud)
+        // or keep the stored id (own key).
+        let cloudCases: [(tier: String, stored: String, sent: String)] = [
+            ("gemini", "gemini-2.5-flash-lite", "gemini-3.5-flash-lite"),
+            ("gemini", "gemini-3.1-pro-preview", "gemini-3.8-flash"),
+            ("openaiWhisper", "whisper-1", "gpt-transcribe"),
+            ("geminiTranscribe", "gemini-3.5-transcribe", "gemini-transcribe-1"),
+        ]
+        for c in cloudCases {
+            let label = TranscriptionLabel.forMode(
+                model: "cloud", cloudProvider: "hyperwhisper", cloudAccuracyTier: c.tier,
+                cloudTranscriptionModel: c.stored, localDisplayName: nil
+            )
+            #expect(label.route == .hyperwhisperCloud)
+            #expect(label.modelId == c.sent, "Cloud \(c.tier) on \(c.stored)")
+        }
+        let ownCases: [(provider: String, stored: String, sent: String)] = [
+            ("openai", "whisper-1", "gpt-transcribe"),
+            ("openai", "gpt-4o-mini-transcribe-2025-12-15", "gpt-transcribe"),
+            ("gemini", "gemini-2.5-flash-lite", "gemini-3.5-flash-lite"),
+            ("gemini", "gemini-3.1-flash-lite", "gemini-3.5-flash-lite"),
+            (CloudProvider.geminiTranscribe.rawValue, "gemini-3.5-transcribe", "gemini-transcribe-1"),
+        ]
+        for c in ownCases {
+            let label = TranscriptionLabel.forMode(
+                model: "cloud", cloudProvider: c.provider, cloudAccuracyTier: nil,
+                cloudTranscriptionModel: c.stored, localDisplayName: nil
+            )
+            #expect(label.route == .ownKey)
+            #expect(label.modelId == c.sent, "own key \(c.provider) on \(c.stored)")
+            // The provider's own send path resolves through the Swift table.
+            #expect(label.modelId == CloudTranscriptionModels.resolveModelAlias(
+                c.stored, provider: CloudProvider.parse(c.provider)))
+        }
     }
 
     @Test("On-device models name their maker")

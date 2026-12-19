@@ -91,7 +91,7 @@ export const STT_CATALOG: readonly CatalogEntry[] = [
     vendor: "google",
     vendorDisplayName: "Google",
     models: [
-      { id: "gemini-3.5-transcribe", displayName: "Gemini 3.5 Transcribe", isDefault: true },
+      { id: "gemini-transcribe-1", displayName: "Gemini Transcribe 1", isDefault: true },
       { id: "gemini-3.5-transcribe-live", displayName: "Gemini 3.5 Transcribe Live" },
     ],
   },
@@ -109,12 +109,8 @@ export const STT_CATALOG: readonly CatalogEntry[] = [
     vendor: "openai",
     vendorDisplayName: "OpenAI",
     models: [
-      { id: "gpt-4o-transcribe", displayName: "GPT-4o Transcribe" },
-      { id: "gpt-4o-mini-transcribe", displayName: "GPT-4o Mini Transcribe" },
-      { id: "whisper-1", displayName: "Whisper" },
       { id: "gpt-transcribe", displayName: "GPT Transcribe", isDefault: true },
       { id: "gpt-live-transcribe", displayName: "GPT Live Transcribe" },
-      { id: "gpt-4o-mini-transcribe-2025-12-15", displayName: "GPT-4o Mini Transcribe (2025-12-15)" },
     ],
   },
   {
@@ -150,8 +146,7 @@ export const STT_CATALOG: readonly CatalogEntry[] = [
     vendorDisplayName: "Google",
     models: [
       { id: "gemini-3.8-flash", displayName: "Gemini 3.8 Flash", isDefault: true },
-      { id: "gemini-2.5-flash-lite", displayName: "Gemini 2.5 Flash Lite" },
-      { id: "gemini-3.1-pro-preview", displayName: "Gemini 3.1 Pro" },
+      { id: "gemini-3.5-flash-lite", displayName: "Gemini 3.5 Flash Lite" },
     ],
   },
   {
@@ -229,6 +224,17 @@ export const RETIRED_PROVIDERS: readonly string[] = ["google-chirp"];
  *  - `gemini-2.5-pro`, `gemini-2.5-flash` — their speech-to-text rows left every
  *    catalog (#3009); Google auto-routes both from 2026-12-01, and the cloud
  *    serves both as 3.8 Flash.
+ *  - `gemini-2.5-flash-lite`, `gemini-3.1-pro-preview` — their speech-to-text
+ *    rows left every catalog in the 2026-12-15 model review; saved modes move
+ *    to 3.5 Flash Lite and 3.8 Flash. (The BYOK-only 3.1 Flash Lite and 3.6
+ *    Flash rows left too, but the edge service never served them, so the
+ *    window holds no rows of theirs.)
+ *  - `gemini-3.5-transcribe` — replaced by Google's drop-in upgrade
+ *    `gemini-transcribe-1` in the same review.
+ *  - `whisper-1`, `gpt-4o-transcribe`, `gpt-4o-mini-transcribe`,
+ *    `gpt-4o-mini-transcribe-2025-12-15` — dropped in the same review (OpenAI
+ *    shuts them off on 2027-02-26); saved modes move to GPT Transcribe, and the
+ *    cloud serves the old ids as GPT Transcribe.
  */
 export const RETIRED_MODELS: Readonly<Record<string, readonly CatalogModel[]>> = {
   grok: [{ id: "grok-voice-transcribe-1.0", displayName: "Grok Voice Transcribe 1" }],
@@ -236,6 +242,15 @@ export const RETIRED_MODELS: Readonly<Record<string, readonly CatalogModel[]>> =
   gemini: [
     { id: "gemini-2.5-pro", displayName: "Gemini 2.5 Pro" },
     { id: "gemini-2.5-flash", displayName: "Gemini 2.5 Flash" },
+    { id: "gemini-2.5-flash-lite", displayName: "Gemini 2.5 Flash Lite" },
+    { id: "gemini-3.1-pro-preview", displayName: "Gemini 3.1 Pro" },
+  ],
+  "gemini-transcribe": [{ id: "gemini-3.5-transcribe", displayName: "Gemini 3.5 Transcribe" }],
+  openai: [
+    { id: "gpt-4o-transcribe", displayName: "GPT-4o Transcribe" },
+    { id: "gpt-4o-mini-transcribe", displayName: "GPT-4o Mini Transcribe" },
+    { id: "whisper-1", displayName: "Whisper" },
+    { id: "gpt-4o-mini-transcribe-2025-12-15", displayName: "GPT-4o Mini Transcribe (2025-12-15)" },
   ],
 };
 
@@ -298,7 +313,7 @@ export function modelDisplayName(providerId: string, modelId: string | null): st
  *
  * Scoped to the vendor, not the entry, because a row on the page is a vendor.
  * Google owns two entries and each marks a default of its own —
- * gemini-3.5-transcribe and gemini-3.8-flash — but selecting Google in the app
+ * gemini-transcribe-1 and gemini-3.8-flash — but selecting Google in the app
  * lands on the vendor group's
  * first entry in catalog order and then on that entry's default
  * (`VendorGroup.defaultEntry` / `CloudSTTCatalog.defaultModel`), so exactly one

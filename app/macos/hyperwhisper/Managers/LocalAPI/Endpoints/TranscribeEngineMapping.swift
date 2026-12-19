@@ -481,8 +481,10 @@ enum TranscribeEngineMapping {
         if provider == .microsoftAzureSpeech {
             return AzureMAIProvider.routedModelId(storedModelId: mode.cloudTranscriptionModel) ?? ""
         }
-        // Every other BYOK provider sends this field verbatim, so it is already the model
-        // that runs — except when it is unset, where the provider applies its
+        // Every other BYOK provider sends this field after alias resolution, so
+        // the resolved id is the model that runs — a retired `whisper-1` or
+        // `gemini-3.5-transcribe` runs (and is reported) as its successor (Ray's
+        // 2026-12-15 model review). When it is unset the provider applies its
         // own default. An unrecognised `cloudProvider` string (any value can
         // reach the field through a Local API mode write or a backup restore)
         // has no default to offer, so the stored id stands rather than being

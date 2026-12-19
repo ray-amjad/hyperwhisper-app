@@ -174,7 +174,9 @@ struct TranscriptionLabel: Hashable, Sendable {
         }
         // The id the request sends, from the RAW stored id the provider hands the core, so
         // the History row records `nova-3-general` for a mode stored on the removed
-        // `nova-2-general` (#3217 verify) and follows the builder's case and trimming rule.
+        // `nova-2-general` (#3217 verify), `gpt-transcribe` for `whisper-1` and
+        // `gemini-transcribe-1` for `gemini-3.5-transcribe` (#3216), and follows the
+        // builder's case and trimming rule.
         let modelId = storedModel.isEmpty
             ? catalog.defaultModelId(forEntryId: entry.id)
             : CloudTranscriptionModels.byokWireModelId(

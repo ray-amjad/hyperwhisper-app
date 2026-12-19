@@ -472,10 +472,8 @@ public sealed class ModelLibraryManager
     private static readonly Dictionary<string, (int speed, int accuracy)> CloudRatings = new()
     {
         // OpenAI
-        ["gpt-4o-mini-transcribe-2025-12-15"] = (3, 3),
-        ["gpt-4o-transcribe"]                 = (3, 2),
-        ["gpt-4o-mini-transcribe"]            = (3, 3),
-        ["whisper-1"]                         = (3, 5),
+        // whisper-1 and the gpt-4o-* transcribe rows left the lineup 2026-12-15;
+        // a saved id aliases to gpt-transcribe.
         ["gpt-transcribe"]                    = (3, 5),
         ["gpt-live-transcribe"]               = (3, 5), // proxy: GPT Transcribe
         // Groq
@@ -499,13 +497,12 @@ public sealed class ModelLibraryManager
         ["stt-async-v6"]                      = (3, 5), // proxy: Soniox v5 async
         // Gemini
         ["gemini-3.8-flash"]                  = (2, 5), // proxy: Gemini 3 Flash
-        ["gemini-2.5-flash-lite"]             = (2, 4),
         // gemini-2.5-pro / gemini-2.5-flash voice rows removed (#3009); a saved
-        // gemini-2.5-flash id aliases to gemini-3.8-flash.
-        ["gemini-3.1-flash-lite"]             = (3, 4),
-        ["gemini-3.6-flash"]                  = (2, 5), // proxy: Gemini 3 Flash
-        ["gemini-3.1-pro-preview"]            = (1, 5),
-        ["gemini-3.5-transcribe"]             = (3, 5),
+        // gemini-2.5-flash id aliases to gemini-3.8-flash. 2026-12-15: the
+        // 2.5 / 3.1 Flash Lite, 3.6 Flash and 3.1 Pro Preview voice rows and
+        // gemini-3.5-transcribe left too. gemini-3.5-flash-lite and
+        // gemini-transcribe-1 are unmeasured and take the (3, 3) default rather
+        // than a predecessor's bars.
         // HyperWhisper Cloud routed tiers (Azure MAI / Google Chirp)
         ["mai-transcribe-2"]                  = (3, 5),
         ["chirp_3"]                           = (2, 4),

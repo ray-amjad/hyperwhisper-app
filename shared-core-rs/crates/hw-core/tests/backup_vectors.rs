@@ -650,9 +650,15 @@ fn vector_groups_are_populated() {
     // one chain-arm row for nova-2-medical, whose successor keeps the domain.
     // No row was removed; nine rows were re-pointed at the new chain ends
     // (STT-3.7, nova-3-general, mai-transcribe-2).
+    //
+    // 148 → 157: the same review (agreed 2026-12-17) retired the
+    // OpenAI gpt-4o-* / whisper-1 rows, the older Gemini voice rows and Gemini
+    // 3.5 Transcribe. Seven provider-scoped rows and two chain-arm rows. No row
+    // was removed; `gemini-3.1-flash-lite-preview` now expects 3.5 Flash Lite
+    // and `gpt-4o-mini-transcribe` expects gpt-transcribe, the new chain ends.
     assert_eq!(
         rows("modeNormalization").len(),
-        148,
+        157,
         "the frozen modeNormalization row count changed; a row may only be ADDED, and the \
          count here must be updated deliberately when one is"
     );

@@ -228,7 +228,9 @@ describe('fail-closed provider/model validation', () => {
 
     expect(response.status).toBe(400);
     expect(body.error).toBe('Invalid STT model');
-    expect(body.valid_models).toContain('gpt-4o-transcribe');
+    expect(body.valid_models).toContain('gpt-transcribe');
+    // A retired id is an alias, never a listed row.
+    expect(body.valid_models).not.toContain('gpt-4o-transcribe');
     expect(upstreamCalled).toBe(false);
   });
 
@@ -732,7 +734,7 @@ describe('OpenAI language_hint normalization (BCP-47 → ISO)', () => {
     }) as unknown as typeof fetch;
 
     const response = await buildApp().fetch(
-      request({ 'X-STT-Provider': 'openai', 'X-STT-Model': 'whisper-1' }, '&language=en-US'),
+      request({ 'X-STT-Provider': 'openai', 'X-STT-Model': 'gpt-transcribe' }, '&language=en-US'),
     );
 
     expect(response.status).toBe(200);
@@ -853,7 +855,7 @@ describe('Gemini pre-buffer size gate (413 before any upstream call)', () => {
   });
 });
 
-describe('Gemini 3.5 Transcribe routing (X-STT-Provider: gemini-transcribe)', () => {
+describe('Gemini Transcribe routing (X-STT-Provider: gemini-transcribe)', () => {
   afterEach(() => { globalThis.fetch = originalFetch; });
 
   test('routes to /v1beta/interactions and never to :generateContent (TRAP 1)', async () => {
@@ -881,7 +883,7 @@ describe('Gemini 3.5 Transcribe routing (X-STT-Provider: gemini-transcribe)', ()
 
     expect(response.status).toBe(200);
     expect(body.text).toBe('routed ok');
-    expect(body.metadata.stt_provider).toContain('gemini-transcribe/gemini-3.5-transcribe');
+    expect(body.metadata.stt_provider).toContain('gemini-transcribe/gemini-transcribe-1');
     expect(urls.some((u) => u.includes('/v1beta/interactions'))).toBe(true);
     expect(urls.some((u) => u.includes('generateContent'))).toBe(false);
   });
@@ -967,7 +969,8 @@ describe('Gemini 3.5 Transcribe routing (X-STT-Provider: gemini-transcribe)', ()
     expect(body.no_speech_detected).toBe(true);
     expect(body.text).toBe('');
     expect(body.duration).toBeCloseTo(9.44, 2);
-    expect(body.cost.usd).toBeCloseTo(236 * (2 / 1e6), 9);
+    // 236 audio tokens at gemini-transcribe-1's $1.25/1M, to the micro-dollar.
+    expect(body.cost.usd).toBeCloseTo(236 * (1.25 / 1e6), 6);
     expect(body.cost.credits).toBeGreaterThan(0);
     expect(charges).toHaveLength(1);
     expect(charges[0]!.amount).toBe(body.cost.credits);
@@ -1183,22 +1186,21 @@ describe('AssemblyAI keyterms preflight credit reservation', () => {
     // the gate on a tiny clip + large vocab and is deducted more than reserved.
     const shortClip = 64_000; // ~8s by the 64 kbps estimate
     const largePrompt = Array.from({ length: 100 }, (_, i) => `Terminology${i}`).join(',');
-    const base = estimateCreditsForProviderFallbacks({ sizeBytes: shortClip, provider: 'gemini', model: 'gemini-3.1-pro-preview' });
-    const withPrompt = estimateCreditsForProviderFallbacks({ sizeBytes: shortClip, provider: 'gemini', model: 'gemini-3.1-pro-preview', initialPrompt: largePrompt });
+    const base = estimateCreditsForProviderFallbacks({ sizeBytes: shortClip, provider: 'gemini', model: 'gemini-3.8-flash' });
+    const withPrompt = estimateCreditsForProviderFallbacks({ sizeBytes: shortClip, provider: 'gemini', model: 'gemini-3.8-flash', initialPrompt: largePrompt });
     expect(withPrompt).toBeGreaterThan(base);
   });
 
-  test('a deprecated OpenAI id reserves exactly what its replacement reserves', () => {
-    // Until #797 this compared gpt-4o-transcribe (token-billed) with whisper-1
-    // (duration-billed). Both ids are now aliased (stt-models.ts), so the
-    // route reserves at the model that actually runs: never more than before
-    // (whisper-1 $0.006 and gpt-4o-transcribe $0.009 drop to $0.0045/min, the
-    // mini tier stays at $0.0045/min).
+  test('a retired OpenAI id reserves exactly what its replacement reserves', () => {
+    // Every retired OpenAI id is an alias to gpt-transcribe (stt-models.ts,
+    // Dec 2026 review), so the route reserves at the model that actually runs.
+    // whisper-1 ($0.006) and gpt-4o-transcribe ($0.009) get cheaper; the mini
+    // tier moves up to $0.0045/min, a decided change.
     const bigBytes = 5_000_000;
     const reserve = (model: string) => estimateCreditsForProviderFallbacks({ sizeBytes: bigBytes, provider: 'openai', model });
-    expect(reserve('whisper-1')).toBe(reserve('gpt-transcribe'));
-    expect(reserve('gpt-4o-transcribe')).toBe(reserve('gpt-transcribe'));
-    expect(reserve('gpt-4o-mini-transcribe')).toBe(reserve('gpt-4o-mini-transcribe-2025-12-15'));
+    for (const retired of ['whisper-1', 'gpt-4o-transcribe', 'gpt-4o-mini-transcribe', 'gpt-4o-mini-transcribe-2025-12-15']) {
+      expect(reserve(retired)).toBe(reserve('gpt-transcribe'));
+    }
     expect(reserve('gpt-live-transcribe')).toBeGreaterThan(reserve('gpt-transcribe'));
   });
 
