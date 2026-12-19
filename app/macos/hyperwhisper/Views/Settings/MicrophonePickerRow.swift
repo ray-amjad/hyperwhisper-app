@@ -59,6 +59,9 @@ struct MicrophonePickerRow: View {
                 .labelsHidden()
                 .pickerStyle(.menu)
                 .frame(width: 240)
+
+                // Lines the picker up with the toggles below it.
+                SettingsInfoSlot(info: nil)
             }
 
             if let missingChoice {
@@ -89,6 +92,8 @@ struct MicrophonePickerRow: View {
                         .frame(minWidth: 44)
                 }
                 .disabled(!isTesting && (!audioManager.hasMicrophonePermission || audioManager.isRecording))
+
+                SettingsInfoSlot(info: nil)
             }
         }
         .padding(SettingsLayout.rowPadding)

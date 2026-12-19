@@ -276,9 +276,7 @@ private struct SettingsFolderRow: View {
             .help(LocalizedStringKey("settings.storage.showFolder.button"))
             .accessibilityLabel(Text(LocalizedStringKey("settings.storage.showFolder.button")))
 
-            if let info {
-                InfoTooltipButton(text: info)
-            }
+            SettingsInfoSlot(info: info)
         }
         .padding(SettingsLayout.rowPadding)
         .applyConditionalBackground(standalone: standalone)

@@ -11,6 +11,7 @@
 //  - SettingsActionRow: Action button with title, subtitle and info
 //  - SettingsShortcutRow: Keyboard shortcut row (recorder or key picker)
 //  - InfoTooltipButton: Information button with popover
+//  - SettingsInfoSlot: The (i) button, or the same width left empty
 
 import SwiftUI
 import KeyboardShortcuts
@@ -83,9 +84,7 @@ struct SettingsToggleRow: View {
                 .tint(.blue)
                 .labelsHidden()
             
-            if let info {
-                InfoTooltipButton(text: info)
-            }
+            SettingsInfoSlot(info: info)
         }
         .padding(SettingsLayout.rowPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -150,9 +149,7 @@ struct SettingsPickerRow<T: Hashable>: View {
             .pickerStyle(.menu)
             .frame(width: pickerWidth)
 
-            if let info {
-                InfoTooltipButton(text: info)
-            }
+            SettingsInfoSlot(info: info)
         }
         .padding(SettingsLayout.rowPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -211,9 +208,7 @@ struct SettingsActionRow: View {
                 .controlSize(.regular)
                 .disabled(isDisabled)
 
-            if let info {
-                InfoTooltipButton(text: info)
-            }
+            SettingsInfoSlot(info: info)
         }
         .padding(SettingsLayout.rowPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -286,6 +281,8 @@ struct SettingsShortcutRow<Control: View>: View {
             Spacer(minLength: 12)
 
             control()
+
+            SettingsInfoSlot(info: nil)
         }
         .padding(SettingsLayout.rowPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -308,6 +305,30 @@ extension SettingsShortcutRow where Control == AnyView {
                     .environment(\.controlSize, .regular)
             )
         }
+    }
+}
+
+// MARK: - Settings Info Slot
+
+/// The trailing (i) of a settings row, or an empty space of the same width
+/// when the row has no info. Every row reserves it, so the toggles, pickers and
+/// buttons of a card line up whether or not their row has an (i).
+struct SettingsInfoSlot: View {
+    let info: LocalizedStringKey?
+
+    /// Wide enough for the caption-sized `info.circle` glyph.
+    static let width: CGFloat = 16
+
+    var body: some View {
+        Group {
+            if let info {
+                InfoTooltipButton(text: info)
+            } else {
+                Color.clear
+                    .accessibilityHidden(true)
+            }
+        }
+        .frame(width: Self.width, height: Self.width)
     }
 }
 

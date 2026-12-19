@@ -68,6 +68,7 @@ struct OutputSettingsSection: View {
                                 .monospacedDigit()
                         }
                         .fixedSize()
+                        SettingsInfoSlot(info: nil)
                     }
                     .padding(SettingsLayout.rowPadding)
                     .accessibilityLabel("settings.output.restore.accessibility".localized)
