@@ -607,8 +607,7 @@
 "sidebar.modelLibrary.help" = "Περιηγηθείτε σε όλα τα μοντέλα φωνής και μετεπεξεργασίας σε ένα μέρος";
 "settings.section.vocabulary" = "Λεξιλόγιο";
 "settings.vocabulary.icloudSync.title" = "Συγχρονισμός iCloud";
-"settings.vocabulary.icloudSync.subtitle" = "Συγχρονίστε το προσαρμοσμένο λεξιλόγιό σας σε όλα τα Mac που έχουν συνδεθεί στον ίδιο λογαριασμό iCloud.";
-"settings.vocabulary.icloudSync.info" = "Απενεργοποιημένο από προεπιλογή. Συγχρονίζεται μόνο το προσαρμοσμένο λεξιλόγιό σας — τα αντίγραφα και οι εγγραφές παραμένουν σε αυτό το Mac. Οι αλλαγές τίθενται σε ισχύ την επόμενη φορά που θα ανοίξετε το HyperWhisper.";
+"settings.vocabulary.icloudSync.info" = "Συγχρονίζεται μόνο το προσαρμοσμένο λεξιλόγιό σας — τα αντίγραφα και οι εγγραφές παραμένουν σε αυτό το Mac. Οι αλλαγές τίθενται σε ισχύ την επόμενη φορά που θα ανοίξετε το HyperWhisper.";
 "settings.vocabulary.autoLearn.title" = "Auto-learn Vocabulary (Experimental)";
 "settings.vocabulary.autoLearn.subtitle" = "Learn corrected names, places, and organizations after you edit pasted dictation.";
 "settings.vocabulary.autoLearn.info" = "When enabled, HyperWhisper briefly watches the text field where it pasted dictation. If you correct a name, place, or organization, that spelling is added to Vocabulary. Analysis stays on this Mac and is not sent anywhere.";

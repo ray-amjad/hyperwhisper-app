@@ -607,8 +607,7 @@
 "sidebar.modelLibrary.help" = "Böngésszen az összes hang- és utófeldolgozó modell között egy helyen";
 "settings.section.vocabulary" = "Szójegyzék";
 "settings.vocabulary.icloudSync.title" = "iCloud-szinkronizálás";
-"settings.vocabulary.icloudSync.subtitle" = "Szinkronizálja egyéni szójegyzékét az ugyanazon iCloud-fiókba bejelentkezett Mac számítógépek között.";
-"settings.vocabulary.icloudSync.info" = "Alapértelmezés szerint kikapcsolva. Csak az egyéni szójegyzéke szinkronizálódik — az átiratok és felvételek ezen a Macen maradnak. A változások a HyperWhisper következő megnyitásakor lépnek életbe.";
+"settings.vocabulary.icloudSync.info" = "Csak az egyéni szójegyzéke szinkronizálódik — az átiratok és felvételek ezen a Macen maradnak. A változások a HyperWhisper következő megnyitásakor lépnek életbe.";
 "settings.vocabulary.autoLearn.title" = "Auto-learn Vocabulary (Experimental)";
 "settings.vocabulary.autoLearn.subtitle" = "Learn corrected names, places, and organizations after you edit pasted dictation.";
 "settings.vocabulary.autoLearn.info" = "When enabled, HyperWhisper briefly watches the text field where it pasted dictation. If you correct a name, place, or organization, that spelling is added to Vocabulary. Analysis stays on this Mac and is not sent anywhere.";

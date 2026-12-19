@@ -607,8 +607,7 @@
 "sidebar.modelLibrary.help" = "Răsfoiți toate modelele vocale și de postprocesare într-un singur loc";
 "settings.section.vocabulary" = "Vocabular";
 "settings.vocabulary.icloudSync.title" = "Sincronizare iCloud";
-"settings.vocabulary.icloudSync.subtitle" = "Sincronizați vocabularul personalizat pe toate Mac-urile conectate la același cont iCloud.";
-"settings.vocabulary.icloudSync.info" = "Dezactivat implicit. Numai vocabularul personalizat este sincronizat — transcrierile și înregistrările rămân pe acest Mac. Modificările intră în vigoare la următoarea deschidere a HyperWhisper.";
+"settings.vocabulary.icloudSync.info" = "Numai vocabularul personalizat este sincronizat — transcrierile și înregistrările rămân pe acest Mac. Modificările intră în vigoare la următoarea deschidere a HyperWhisper.";
 "settings.vocabulary.autoLearn.title" = "Auto-learn Vocabulary (Experimental)";
 "settings.vocabulary.autoLearn.subtitle" = "Learn corrected names, places, and organizations after you edit pasted dictation.";
 "settings.vocabulary.autoLearn.info" = "When enabled, HyperWhisper briefly watches the text field where it pasted dictation. If you correct a name, place, or organization, that spelling is added to Vocabulary. Analysis stays on this Mac and is not sent anywhere.";

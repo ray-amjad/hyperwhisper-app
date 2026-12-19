@@ -607,8 +607,7 @@
 "sidebar.modelLibrary.help" = "Bla gjennom alle tale- og etterbehandlingsmodeller på ett sted";
 "settings.section.vocabulary" = "Ordforråd";
 "settings.vocabulary.icloudSync.title" = "iCloud-synkronisering";
-"settings.vocabulary.icloudSync.subtitle" = "Synkroniser ditt egendefinerte ordforråd på tvers av Macs som er logget på den samme iCloud-kontoen.";
-"settings.vocabulary.icloudSync.info" = "Av som standard. Bare ditt egendefinerte ordforråd synkroniseres — transkripsjoner og opptak forblir på denne Macen. Endringer trer i kraft neste gang du åpner HyperWhisper.";
+"settings.vocabulary.icloudSync.info" = "Bare ditt egendefinerte ordforråd synkroniseres — transkripsjoner og opptak forblir på denne Macen. Endringer trer i kraft neste gang du åpner HyperWhisper.";
 "settings.vocabulary.autoLearn.title" = "Auto-learn Vocabulary (Experimental)";
 "settings.vocabulary.autoLearn.subtitle" = "Learn corrected names, places, and organizations after you edit pasted dictation.";
 "settings.vocabulary.autoLearn.info" = "When enabled, HyperWhisper briefly watches the text field where it pasted dictation. If you correct a name, place, or organization, that spelling is added to Vocabulary. Analysis stays on this Mac and is not sent anywhere.";

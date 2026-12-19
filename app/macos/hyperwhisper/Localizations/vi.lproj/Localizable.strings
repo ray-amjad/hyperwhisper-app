@@ -607,8 +607,7 @@
 "sidebar.modelLibrary.help" = "Duyệt qua mọi mô hình giọng nói và hậu xử lý trong một nơi";
 "settings.section.vocabulary" = "Từ điển";
 "settings.vocabulary.icloudSync.title" = "Đồng bộ iCloud";
-"settings.vocabulary.icloudSync.subtitle" = "Đồng bộ từ điển tùy chỉnh của bạn trên tất cả các Mac đã đăng nhập vào cùng một tài khoản iCloud.";
-"settings.vocabulary.icloudSync.info" = "Mặc định tắt. Chỉ từ điển tùy chỉnh của bạn được đồng bộ — bản ghi và bản ghi âm vẫn ở trên Mac này. Các thay đổi sẽ có hiệu lực vào lần tiếp theo bạn mở HyperWhisper.";
+"settings.vocabulary.icloudSync.info" = "Chỉ từ điển tùy chỉnh của bạn được đồng bộ — bản ghi và bản ghi âm vẫn ở trên Mac này. Các thay đổi sẽ có hiệu lực vào lần tiếp theo bạn mở HyperWhisper.";
 "settings.vocabulary.autoLearn.title" = "Auto-learn Vocabulary (Experimental)";
 "settings.vocabulary.autoLearn.subtitle" = "Learn corrected names, places, and organizations after you edit pasted dictation.";
 "settings.vocabulary.autoLearn.info" = "When enabled, HyperWhisper briefly watches the text field where it pasted dictation. If you correct a name, place, or organization, that spelling is added to Vocabulary. Analysis stays on this Mac and is not sent anywhere.";

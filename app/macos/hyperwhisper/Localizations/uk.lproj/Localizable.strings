@@ -607,8 +607,7 @@
 "sidebar.modelLibrary.help" = "Переглядайте всі голосові моделі та моделі постобробки в одному місці";
 "settings.section.vocabulary" = "Словник";
 "settings.vocabulary.icloudSync.title" = "Синхронізація iCloud";
-"settings.vocabulary.icloudSync.subtitle" = "Синхронізуйте власний словник на всіх Mac, що ввійшли в один і той самий обліковий запис iCloud.";
-"settings.vocabulary.icloudSync.info" = "За замовчуванням вимкнено. Синхронізується лише власний словник — транскрипції та записи залишаються на цьому Mac. Зміни набудуть чинності наступного разу, коли ви відкриєте HyperWhisper.";
+"settings.vocabulary.icloudSync.info" = "Синхронізується лише власний словник — транскрипції та записи залишаються на цьому Mac. Зміни набудуть чинності наступного разу, коли ви відкриєте HyperWhisper.";
 "settings.vocabulary.autoLearn.title" = "Auto-learn Vocabulary (Experimental)";
 "settings.vocabulary.autoLearn.subtitle" = "Learn corrected names, places, and organizations after you edit pasted dictation.";
 "settings.vocabulary.autoLearn.info" = "When enabled, HyperWhisper briefly watches the text field where it pasted dictation. If you correct a name, place, or organization, that spelling is added to Vocabulary. Analysis stays on this Mac and is not sent anywhere.";

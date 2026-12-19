@@ -607,8 +607,7 @@
 "sidebar.modelLibrary.help" = "Jelajahi setiap model suara dan pasca-pemrosesan dalam satu tempat";
 "settings.section.vocabulary" = "Kosakata";
 "settings.vocabulary.icloudSync.title" = "Sinkronisasi iCloud";
-"settings.vocabulary.icloudSync.subtitle" = "Sinkronkan kosakata khusus Anda di semua Mac yang masuk dengan akun iCloud yang sama.";
-"settings.vocabulary.icloudSync.info" = "Nonaktif secara default. Hanya kosakata khusus Anda yang disinkronkan — transkrip dan rekaman tetap ada di Mac ini. Perubahan akan berlaku saat Anda membuka HyperWhisper berikutnya.";
+"settings.vocabulary.icloudSync.info" = "Hanya kosakata khusus Anda yang disinkronkan — transkrip dan rekaman tetap ada di Mac ini. Perubahan akan berlaku saat Anda membuka HyperWhisper berikutnya.";
 "settings.vocabulary.autoLearn.title" = "Auto-learn Vocabulary (Experimental)";
 "settings.vocabulary.autoLearn.subtitle" = "Learn corrected names, places, and organizations after you edit pasted dictation.";
 "settings.vocabulary.autoLearn.info" = "When enabled, HyperWhisper briefly watches the text field where it pasted dictation. If you correct a name, place, or organization, that spelling is added to Vocabulary. Analysis stays on this Mac and is not sent anywhere.";

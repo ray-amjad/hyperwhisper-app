@@ -607,8 +607,7 @@
 "sidebar.modelLibrary.help" = "सभी वॉइस और पोस्ट-प्रोसेसिंग मॉडल एक ही जगह ब्राउज़ करें";
 "settings.section.vocabulary" = "शब्द भंडार";
 "settings.vocabulary.icloudSync.title" = "iCloud सिंक";
-"settings.vocabulary.icloudSync.subtitle" = "एक ही iCloud खाते में साइन इन किए गए सभी Mac पर अपना कस्टम शब्द भंडार सिंक करें।";
-"settings.vocabulary.icloudSync.info" = "डिफ़ॉल्ट रूप से बंद। केवल आपका कस्टम शब्द भंडार सिंक होता है — ट्रांस्क्रिप्ट और रिकॉर्डिंग इस Mac पर रहती हैं। परिवर्तन अगली बार HyperWhisper खोलने पर प्रभावी होंगे।";
+"settings.vocabulary.icloudSync.info" = "केवल आपका कस्टम शब्द भंडार सिंक होता है — ट्रांस्क्रिप्ट और रिकॉर्डिंग इस Mac पर रहती हैं। परिवर्तन अगली बार HyperWhisper खोलने पर प्रभावी होंगे।";
 "settings.vocabulary.autoLearn.title" = "Auto-learn Vocabulary (Experimental)";
 "settings.vocabulary.autoLearn.subtitle" = "Learn corrected names, places, and organizations after you edit pasted dictation.";
 "settings.vocabulary.autoLearn.info" = "When enabled, HyperWhisper briefly watches the text field where it pasted dictation. If you correct a name, place, or organization, that spelling is added to Vocabulary. Analysis stays on this Mac and is not sent anywhere.";

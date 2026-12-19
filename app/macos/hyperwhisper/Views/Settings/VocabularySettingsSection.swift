@@ -49,7 +49,6 @@ struct VocabularySettingsSection: View {
             // the switch.
             SettingsToggleRow(
                 title: "settings.vocabulary.icloudSync.title",
-                subtitle: "settings.vocabulary.icloudSync.subtitle",
                 info: "settings.vocabulary.icloudSync.info",
                 isOn: Binding(
                     get: { iCloudSyncEnabled },

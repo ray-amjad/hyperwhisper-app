@@ -607,8 +607,7 @@
 "sidebar.modelLibrary.help" = "Pārlūkojiet visus balss un pēcapstrādes modeļus vienā vietā";
 "settings.section.vocabulary" = "Vārdu krājums";
 "settings.vocabulary.icloudSync.title" = "iCloud sinhronizācija";
-"settings.vocabulary.icloudSync.subtitle" = "Sinhronizējiet savu pielāgoto vārdu krājumu visos Mac, kas ir pieteikušies vienā iCloud kontā.";
-"settings.vocabulary.icloudSync.info" = "Pēc noklusējuma izslēgts. Tiek sinhronizēts tikai jūsu pielāgotais vārdu krājums — atšifrējumi un ieraksti paliek šajā Mac. Izmaiņas stājas spēkā nākamreiz, kad atverat HyperWhisper.";
+"settings.vocabulary.icloudSync.info" = "Tiek sinhronizēts tikai jūsu pielāgotais vārdu krājums — atšifrējumi un ieraksti paliek šajā Mac. Izmaiņas stājas spēkā nākamreiz, kad atverat HyperWhisper.";
 "settings.vocabulary.autoLearn.title" = "Auto-learn Vocabulary (Experimental)";
 "settings.vocabulary.autoLearn.subtitle" = "Learn corrected names, places, and organizations after you edit pasted dictation.";
 "settings.vocabulary.autoLearn.info" = "When enabled, HyperWhisper briefly watches the text field where it pasted dictation. If you correct a name, place, or organization, that spelling is added to Vocabulary. Analysis stays on this Mac and is not sent anywhere.";

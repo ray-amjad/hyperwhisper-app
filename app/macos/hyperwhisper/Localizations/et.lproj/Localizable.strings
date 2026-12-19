@@ -607,8 +607,7 @@
 "sidebar.modelLibrary.help" = "Sirvi kõiki hääle- ja järeltöötlusmudeleid ühes kohas";
 "settings.section.vocabulary" = "Sõnavara";
 "settings.vocabulary.icloudSync.title" = "iCloudi sünkroonimine";
-"settings.vocabulary.icloudSync.subtitle" = "Sünkrooni oma kohandatud sõnavara kõigis Macides, mis on sisse logitud samale iCloudi kontole.";
-"settings.vocabulary.icloudSync.info" = "Vaikimisi välja lülitatud. Sünkroonitakse ainult sinu kohandatud sõnavara — transkriptsioonid ja salvestused jäävad sellesse Maci. Muudatused jõustuvad järgmisel korral, kui avad HyperWhisperi.";
+"settings.vocabulary.icloudSync.info" = "Sünkroonitakse ainult sinu kohandatud sõnavara — transkriptsioonid ja salvestused jäävad sellesse Maci. Muudatused jõustuvad järgmisel korral, kui avad HyperWhisperi.";
 "settings.vocabulary.autoLearn.title" = "Auto-learn Vocabulary (Experimental)";
 "settings.vocabulary.autoLearn.subtitle" = "Learn corrected names, places, and organizations after you edit pasted dictation.";
 "settings.vocabulary.autoLearn.info" = "When enabled, HyperWhisper briefly watches the text field where it pasted dictation. If you correct a name, place, or organization, that spelling is added to Vocabulary. Analysis stays on this Mac and is not sent anywhere.";

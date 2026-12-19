@@ -607,8 +607,7 @@
 "sidebar.modelLibrary.help" = "Tüm ses ve son işleme modellerini tek bir yerde göz atın";
 "settings.section.vocabulary" = "Kelime Hazinesi";
 "settings.vocabulary.icloudSync.title" = "iCloud Senkronizasyonu";
-"settings.vocabulary.icloudSync.subtitle" = "Özel kelime haznenizi aynı iCloud hesabına giriş yapmış tüm Mac'lerde senkronize edin.";
-"settings.vocabulary.icloudSync.info" = "Varsayılan olarak kapalı. Yalnızca özel kelime hazneniz senkronize edilir — dökümanlar ve kayıtlar bu Mac'te kalır. Değişiklikler, HyperWhisper'ı bir sonraki açışınızda geçerli olur.";
+"settings.vocabulary.icloudSync.info" = "Yalnızca özel kelime hazneniz senkronize edilir — dökümanlar ve kayıtlar bu Mac'te kalır. Değişiklikler, HyperWhisper'ı bir sonraki açışınızda geçerli olur.";
 "settings.vocabulary.autoLearn.title" = "Auto-learn Vocabulary (Experimental)";
 "settings.vocabulary.autoLearn.subtitle" = "Learn corrected names, places, and organizations after you edit pasted dictation.";
 "settings.vocabulary.autoLearn.info" = "When enabled, HyperWhisper briefly watches the text field where it pasted dictation. If you correct a name, place, or organization, that spelling is added to Vocabulary. Analysis stays on this Mac and is not sent anywhere.";

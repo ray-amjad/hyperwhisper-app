@@ -607,8 +607,7 @@
 "sidebar.modelLibrary.help" = "Skoðaðu öll raddlíkön og eftirvinnsluíkön á einum stað";
 "settings.section.vocabulary" = "Orðaforði";
 "settings.vocabulary.icloudSync.title" = "iCloud-samstilling";
-"settings.vocabulary.icloudSync.subtitle" = "Samstilltu sérsniðna orðaforða þinn á öllum Mac tækjum sem eru skráð inn á sama iCloud reikning.";
-"settings.vocabulary.icloudSync.info" = "Sjálfgefið óvirkt. Aðeins sérsniðinn orðaforði þinn samstillist — umritanir og hljóðupptökur eru áfram á þessum Mac. Breytingar taka gildi næst þegar þú opnar HyperWhisper.";
+"settings.vocabulary.icloudSync.info" = "Aðeins sérsniðinn orðaforði þinn samstillist — umritanir og hljóðupptökur eru áfram á þessum Mac. Breytingar taka gildi næst þegar þú opnar HyperWhisper.";
 "settings.vocabulary.autoLearn.title" = "Auto-learn Vocabulary (Experimental)";
 "settings.vocabulary.autoLearn.subtitle" = "Learn corrected names, places, and organizations after you edit pasted dictation.";
 "settings.vocabulary.autoLearn.info" = "When enabled, HyperWhisper briefly watches the text field where it pasted dictation. If you correct a name, place, or organization, that spelling is added to Vocabulary. Analysis stays on this Mac and is not sent anywhere.";
