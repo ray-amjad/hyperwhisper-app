@@ -621,14 +621,6 @@
 "settings.output.removeFillerWords.info" = "Dotyczy tylko sytuacji, gdy tryb pomija postprocessing AI. Tryby ulepszone przez AI obsługują czyszczenie mowy w poleceniu.";
 "sidebar.modelLibrary" = "Biblioteka modeli";
 "sidebar.modelLibrary.help" = "Przeglądaj wszystkie modele głosowe i do postprocessingu w jednym miejscu";
-"settings.shortcuts.quickCapture.enable.title" = "Szybkie przechwytywanie";
-"settings.shortcuts.quickCapture.enable.subtitle" = "Nagraj i wyślij transkrypcję do Notatek — bez konieczności wcześniejszego skupiania aplikacji.";
-"settings.shortcuts.quickCapture.shortcut.title" = "Skrót";
-"settings.shortcuts.quickCapture.shortcut.subtitle" = "Naciśnij w dowolnym miejscu, aby nagrać i wysłać do Notatek.";
-"settings.shortcuts.quickCapture.mode.title" = "Tryb";
-"settings.shortcuts.quickCapture.mode.subtitle" = "Używany tryb transkrypcji — steruje modelem, podpowiedzią i przetwarzaniem końcowym.";
-"settings.shortcuts.quickCapture.mode.current" = "Bieżący tryb";
-"settings.shortcuts.quickCapture.permission.banner" = "HyperWhisper potrzebuje uprawnienia do sterowania Notatkami. Przyznaj je w Ustawienia systemowe → Prywatność → Automatyzacja.";
 "settings.section.vocabulary" = "Słownictwo";
 "settings.vocabulary.icloudSync.title" = "Synchronizacja iCloud";
 "settings.vocabulary.icloudSync.subtitle" = "Synchronizuj własne słownictwo na wszystkich Macach zalogowanych na to samo konto iCloud.";
@@ -891,7 +883,6 @@ Edytuj te tryby, aby wybrać inny model przed jego usunięciem.";
 
 Przed usunięciem zaktualizuj te tryby, aby korzystały z innego modelu.";
 "models.postProcessing.gemma4.12b.description" = "Średniej wielkości model gęsty. Równoważy jakość i szybkość na Macach z 16 GB.";
-"recording.success.savedToNotes" = "Zapisano do Notatek!";
 "modes.provider.needsKey" = "%@ wymaga działającego klucza.";
 "modes.provider.manageInLibrary" = "Zarządzaj w bibliotece →";
 "streaming.loading.warming" = "Rozgrzewanie lokalnego modelu...";

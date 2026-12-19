@@ -569,11 +569,6 @@ class AppState: ObservableObject {
     /// Whether auto-paste did not occur and the dialog should offer manual copy.
     @Published var transcriptionPasteFailed: Bool = false
 
-    /// When true, the last successful delivery was a Quick Capture → Apple Notes
-    /// send, not an auto-paste. Lets the success toast show "Saved to Notes!"
-    /// instead of "Pasted!". Reset to false at the start of every new recording.
-    @Published var lastDeliveryWasQuickCapture: Bool = false
-
     /// Whether AI post‑processing is currently streaming
     @Published var isStreaming: Bool = false
 
@@ -641,7 +636,6 @@ class AppState: ObservableObject {
             if pendingRetryAudioPath != oldValue {
                 pendingRetryNeedsModePick = false
                 pendingRetryFailedRowWrite = nil
-                pendingRetryIsQuickCapture = false
             }
         }
     }
@@ -657,13 +651,6 @@ class AppState: ObservableObject {
     /// pending file changes or is cleared (see its `didSet`).
     /// Not `@Published`: no view reads it.
     var pendingRetryFailedRowWrite: Task<NSManagedObjectID?, Never>?
-
-    /// Whether the recording in `pendingRetryAudioPath` was a Quick Capture
-    /// session. Its context ends at the stop, so the pill's Retry reads this
-    /// to send the transcript to Notes, not paste it (Ray, #1643). Set in the
-    /// same main-actor turn as the path; dropped with it (see its `didSet`).
-    /// Not `@Published`: no view reads it.
-    var pendingRetryIsQuickCapture = false
 
     /// Set when a pending-file retry found that the mode which made the
     /// recording was deleted (#1617). No request was sent; the recording dialog

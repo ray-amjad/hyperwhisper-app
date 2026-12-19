@@ -621,14 +621,6 @@
 "settings.output.removeFillerWords.info" = "Platí pouze tehdy, když režim přeskočí postprocessing AI. Režimy vylepšené AI zpracovávají čištění řeči v promptu.";
 "sidebar.modelLibrary" = "Knihovna modelů";
 "sidebar.modelLibrary.help" = "Procházejte všechny hlasové modely a modely pro postprocessing na jednom místě";
-"settings.shortcuts.quickCapture.enable.title" = "Rychlé zachycení";
-"settings.shortcuts.quickCapture.enable.subtitle" = "Nahrajte a odešlete přepis do Poznámek — bez nutnosti nejprve zaměřit aplikaci.";
-"settings.shortcuts.quickCapture.shortcut.title" = "Klávesová zkratka";
-"settings.shortcuts.quickCapture.shortcut.subtitle" = "Stiskněte kdekoli pro nahrávání a odeslání do Poznámek.";
-"settings.shortcuts.quickCapture.mode.title" = "Režim";
-"settings.shortcuts.quickCapture.mode.subtitle" = "Režim přepisu — řídí model, výzvu a následné zpracování.";
-"settings.shortcuts.quickCapture.mode.current" = "Aktuální režim";
-"settings.shortcuts.quickCapture.permission.banner" = "HyperWhisper potřebuje oprávnění k ovládání Poznámek. Udělte ho v Nastavení systému → Soukromí → Automatizace.";
 "settings.section.vocabulary" = "Slovník";
 "settings.vocabulary.icloudSync.title" = "Synchronizace s iCloud";
 "settings.vocabulary.icloudSync.subtitle" = "Synchronizujte svůj vlastní slovník na všech Macích přihlášených ke stejnému účtu iCloud.";
@@ -891,7 +883,6 @@ Upravte tyto režimy a vyberte jiný model před jeho odebráním.";
 
 Před smazáním aktualizujte tyto režimy, aby používaly jiný model.";
 "models.postProcessing.gemma4.12b.description" = "Středně velký hustý model. Vyvažuje kvalitu a rychlost na Macích s 16 GB.";
-"recording.success.savedToNotes" = "Uloženo do Poznámek!";
 "modes.provider.needsKey" = "%@ vyžaduje funkční klíč.";
 "modes.provider.manageInLibrary" = "Spravovat v knihovně →";
 "streaming.loading.warming" = "Zahřívání lokálního modelu...";

@@ -621,14 +621,6 @@
 "settings.output.removeFillerWords.info" = "仅在模式跳过 AI 后处理时适用。AI 增强模式会在提示中处理语音清理。";
 "sidebar.modelLibrary" = "模型库";
 "sidebar.modelLibrary.help" = "在一个地方浏览所有语音和后处理模型";
-"settings.shortcuts.quickCapture.enable.title" = "快速捕捉";
-"settings.shortcuts.quickCapture.enable.subtitle" = "录音并将转录发送到备忘录，无需先聚焦到应用。";
-"settings.shortcuts.quickCapture.shortcut.title" = "快捷键";
-"settings.shortcuts.quickCapture.shortcut.subtitle" = "在任意位置按下即可录音并发送到备忘录。";
-"settings.shortcuts.quickCapture.mode.title" = "模式";
-"settings.shortcuts.quickCapture.mode.subtitle" = "使用的转录模式，控制模型、提示词和后处理。";
-"settings.shortcuts.quickCapture.mode.current" = "当前模式";
-"settings.shortcuts.quickCapture.permission.banner" = "HyperWhisper 需要控制备忘录的权限。请在系统设置 → 隐私与安全性 → 自动化中授权。";
 "settings.section.vocabulary" = "词汇";
 "settings.vocabulary.icloudSync.title" = "iCloud 同步";
 "settings.vocabulary.icloudSync.subtitle" = "在登录同一 iCloud 账户的所有 Mac 上同步您的自定义词汇。";
@@ -892,7 +884,6 @@
 
 请先将这些模式更新为使用其他模型，然后再删除。";
 "models.postProcessing.gemma4.12b.description" = "中等规模稠密模型。在 16 GB Mac 上兼顾质量与速度。";
-"recording.success.savedToNotes" = "已保存到备忘录！";
 "modes.provider.needsKey" = "%@ 需要一个有效的密钥。";
 "modes.provider.manageInLibrary" = "在库中管理 →";
 "streaming.loading.warming" = "正在预热本地模型...";

@@ -582,16 +582,6 @@
 "settings.shortcuts.changeMode.subtitle" = "Only works when recording";
 "settings.shortcuts.conflict.alert" = "This keyboard shortcut cannot be used as it’s already used by “%@”.";
 
-// MARK: - Quick Capture (Settings · Shortcuts)
-"settings.shortcuts.quickCapture.enable.title" = "Quick Capture";
-"settings.shortcuts.quickCapture.enable.subtitle" = "Record and send transcription to Apple Notes. No need to focus the app first.";
-"settings.shortcuts.quickCapture.shortcut.title" = "Shortcut";
-"settings.shortcuts.quickCapture.shortcut.subtitle" = "Press anywhere to record and send to Apple Notes.";
-"settings.shortcuts.quickCapture.mode.title" = "Mode";
-"settings.shortcuts.quickCapture.mode.subtitle" = "Controls model, prompt, and processing.";
-"settings.shortcuts.quickCapture.mode.current" = "Selected mode";
-"settings.shortcuts.quickCapture.permission.banner" = "HyperWhisper needs permission to control Notes. Grant it in System Settings → Privacy → Automation.";
-
 "settings.shortcuts.reset.button" = "Reset to Defaults";
 "settings.shortcuts.reset.dialog.title" = "Reset Keyboard Shortcuts";
 "settings.shortcuts.reset.confirm" = "Reset";
@@ -924,7 +914,6 @@
 
 // MARK: - Recording Dialog
 "recording.success.pasted" = "Pasted!";
-"recording.success.savedToNotes" = "Saved to Notes!";
 "recording.loading.retrying" = "Retrying…";
 "recording.loading.postprocessing" = "Enhancing…";
 "recording.loading.starting" = "Starting stream…";

@@ -621,14 +621,6 @@
 "settings.output.removeFillerWords.info" = "S'applique uniquement lorsqu'un mode ignore le post-traitement par IA. Les modes améliorés par IA gèrent le nettoyage de la parole dans l'invite.";
 "sidebar.modelLibrary" = "Bibliothèque de modèles";
 "sidebar.modelLibrary.help" = "Parcourez tous les modèles vocaux et de post-traitement en un seul endroit";
-"settings.shortcuts.quickCapture.enable.title" = "Capture rapide";
-"settings.shortcuts.quickCapture.enable.subtitle" = "Enregistrez et envoyez la transcription dans Notes — sans avoir à mettre le focus sur l'app d'abord.";
-"settings.shortcuts.quickCapture.shortcut.title" = "Raccourci";
-"settings.shortcuts.quickCapture.shortcut.subtitle" = "Appuyez n'importe où pour enregistrer et envoyer dans Notes.";
-"settings.shortcuts.quickCapture.mode.title" = "Mode";
-"settings.shortcuts.quickCapture.mode.subtitle" = "Le mode de transcription utilisé — contrôle le modèle, le prompt et le post-traitement.";
-"settings.shortcuts.quickCapture.mode.current" = "Mode actuel";
-"settings.shortcuts.quickCapture.permission.banner" = "HyperWhisper a besoin de la permission pour contrôler Notes. Accordez-la dans Réglages du système → Confidentialité → Automatisation.";
 "settings.section.vocabulary" = "Vocabulaire";
 "settings.vocabulary.icloudSync.title" = "Synchronisation iCloud";
 "settings.vocabulary.icloudSync.subtitle" = "Synchronisez votre vocabulaire personnalisé sur tous les Mac connectés au même compte iCloud.";
@@ -891,7 +883,6 @@ Modifiez ces modes pour sélectionner un modèle différent avant de le supprime
 
 Mettez à jour ces modes pour utiliser un autre modèle avant de supprimer.";
 "models.postProcessing.gemma4.12b.description" = "Modèle dense de taille moyenne. Équilibre qualité et vitesse sur les Macs 16 Go.";
-"recording.success.savedToNotes" = "Enregistré dans Notes !";
 "modes.provider.needsKey" = "%@ nécessite une clé valide.";
 "modes.provider.manageInLibrary" = "Gérer dans la bibliothèque →";
 "streaming.loading.warming" = "Préchauffage du modèle local...";

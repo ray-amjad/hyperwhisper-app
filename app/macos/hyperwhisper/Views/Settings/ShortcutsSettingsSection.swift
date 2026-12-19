@@ -11,24 +11,10 @@ struct ShortcutsSettingsSection: View {
 
     @State private var showResetShortcutsConfirmation = false
 
-    /// Modes for the Quick Capture mode picker (sorted by sortOrder, matching ModesView).
-    @FetchRequest(
-        sortDescriptors: [NSSortDescriptor(keyPath: \Mode.sortOrder, ascending: true)]
-    )
-    private var modes: FetchedResults<Mode>
-
-    /// Banner state for the Notes Automation permission denial path. Set by
-    /// `NotesDestination` when an AppleScript send is rejected by TCC.
-    @ObservedObject private var notesPermissionState = NotesAutomationPermissionState.shared
-
-    /// Tag value reserved for the synthetic "Current mode" picker option.
-    private static let currentModeTag = ""
-
     var body: some View {
         SettingsSection(title: "settings.section.shortcuts") {
             shortcutCard
             pushToTalkCard
-            quickCaptureCard
             resetRow
         }
     }
@@ -190,105 +176,6 @@ struct ShortcutsSettingsSection: View {
         }
     }
 
-    // MARK: - Quick Capture Card
-
-    /// Settings card for the Quick Capture shortcut, which records and sends
-    /// the transcription to Apple Notes as a brand-new note (instead of
-    /// pasting into the focused app). Sits directly below Push to Talk because
-    /// it shares the same "shortcut → text out" mental model.
-    private var quickCaptureCard: some View {
-        SettingsCard(horizontalPadding: 8) {
-            VStack(spacing: 0) {
-                SettingsToggleRow(
-                    title: "settings.shortcuts.quickCapture.enable.title",
-                    subtitle: "settings.shortcuts.quickCapture.enable.subtitle",
-                    info: nil,
-                    isOn: $settingsManager.quickCaptureEnabled,
-                    standalone: false
-                )
-                .onChange(of: settingsManager.quickCaptureEnabled) { _, _ in
-                    // Mirror the PTT pattern: tell the app to rebind/refresh
-                    // shortcut handlers when the feature is toggled.
-                    NotificationCenter.default.post(name: .shortcutDidChange, object: nil)
-                }
-
-                if settingsManager.quickCaptureEnabled {
-                    Divider()
-
-                    SettingsShortcutRowCustom(
-                        systemImage: "note.text.badge.plus",
-                        title: "settings.shortcuts.quickCapture.shortcut.title",
-                        subtitle: "settings.shortcuts.quickCapture.shortcut.subtitle",
-                        standalone: false
-                    ) {
-                        KeyboardShortcuts.Recorder(for: .quickCapture) { _ in
-                            NotificationCenter.default.post(name: .shortcutDidChange, object: nil)
-                            AppLogger.ui.debug("⌨️ Quick Capture shortcut updated via settings")
-                        }
-                    }
-
-                    Divider()
-
-                    quickCaptureModeRow
-
-                    if notesPermissionState.needsAutomationPermission {
-                        Divider()
-                        quickCapturePermissionBanner
-                    }
-                }
-            }
-        }
-    }
-
-    /// Mode picker row for Quick Capture. Reuses `SettingsShortcutRowCustom`
-    /// so the icon / title / subtitle / trailing-control layout stays in lock
-    /// step with the other shortcut rows. The "Current mode" option is a
-    /// synthetic tag (`""`) that resolves to AppState.selectedMode at fire time.
-    private var quickCaptureModeRow: some View {
-        SettingsShortcutRowCustom(
-            systemImage: "rectangle.stack.badge.person.crop",
-            title: "settings.shortcuts.quickCapture.mode.title",
-            subtitle: "settings.shortcuts.quickCapture.mode.subtitle",
-            standalone: false
-        ) {
-            Picker(selection: $settingsManager.quickCaptureModeId) {
-                Text("settings.shortcuts.quickCapture.mode.current")
-                    .tag(Self.currentModeTag)
-                ForEach(modes, id: \.objectID) { mode in
-                    Text(MenuItemText.bounded(mode.name ?? "—")) // #1436
-                        .tag(mode.id?.uuidString ?? "")
-                }
-            } label: {
-                EmptyView()
-            }
-            .labelsHidden()
-            .pickerStyle(.menu)
-            .fixedSize()
-        }
-    }
-
-    /// Banner shown when Apple Notes automation permission is denied. We
-    /// can't open the Automation pane directly (System Settings has no
-    /// stable URL anchor for it), so we point the user at the right path
-    /// and let them flip the toggle manually.
-    private var quickCapturePermissionBanner: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .font(.title3)
-                .foregroundColor(.orange)
-                .frame(width: 30)
-
-            Text("settings.shortcuts.quickCapture.permission.banner")
-                .font(.callout)
-                .foregroundColor(.primary)
-                .fixedSize(horizontal: false, vertical: true)
-
-            Spacer(minLength: 12)
-        }
-        .padding(10)
-        .background(Color.orange.opacity(0.08))
-    }
-
     private var resetRow: some View {
         HStack {
             Button {
@@ -332,14 +219,13 @@ struct ShortcutsSettingsSection: View {
     }
 
     private func resetKeyboardShortcuts() {
-        KeyboardShortcuts.reset(
+        KeyboardShortcuts.reset([
             .toggleRecordingWithTranscription,
             .cancelRecording,
             .pushToTalk,
             .startStreaming,
             .changeMode,
-            .quickCapture
-        )
+        ])
 
         AppLogger.ui.info("🔄 Keyboard shortcuts reset to defaults")
         NotificationCenter.default.post(name: .shortcutDidChange, object: nil)

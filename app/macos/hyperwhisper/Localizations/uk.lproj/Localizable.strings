@@ -621,14 +621,6 @@
 "settings.output.removeFillerWords.info" = "Застосовується лише тоді, коли режим пропускає постобробку ШІ. Режими з покращенням ШІ обробляють очищення мовлення в запиті.";
 "sidebar.modelLibrary" = "Бібліотека моделей";
 "sidebar.modelLibrary.help" = "Переглядайте всі голосові моделі та моделі постобробки в одному місці";
-"settings.shortcuts.quickCapture.enable.title" = "Швидке захоплення";
-"settings.shortcuts.quickCapture.enable.subtitle" = "Записуйте та надсилайте транскрипцію до Нотаток — без потреби спочатку фокусуватися на застосунку.";
-"settings.shortcuts.quickCapture.shortcut.title" = "Комбінація клавіш";
-"settings.shortcuts.quickCapture.shortcut.subtitle" = "Натисніть будь-де, щоб записати та надіслати до Нотаток.";
-"settings.shortcuts.quickCapture.mode.title" = "Режим";
-"settings.shortcuts.quickCapture.mode.subtitle" = "Режим транскрипції — керує моделлю, підказкою та постобробкою.";
-"settings.shortcuts.quickCapture.mode.current" = "Поточний режим";
-"settings.shortcuts.quickCapture.permission.banner" = "HyperWhisper потребує дозволу для керування Нотатками. Надайте його в Системні налаштування → Приватність → Автоматизація.";
 "settings.section.vocabulary" = "Словник";
 "settings.vocabulary.icloudSync.title" = "Синхронізація iCloud";
 "settings.vocabulary.icloudSync.subtitle" = "Синхронізуйте власний словник на всіх Mac, що ввійшли в один і той самий обліковий запис iCloud.";
@@ -891,7 +883,6 @@
 
 Перед видаленням оновіть ці режими, щоб вони використовували іншу модель.";
 "models.postProcessing.gemma4.12b.description" = "Щільна модель середнього розміру. Баланс якості та швидкості на Mac із 16 ГБ.";
-"recording.success.savedToNotes" = "Збережено в Нотатках!";
 "modes.provider.needsKey" = "Для %@ потрібен робочий ключ.";
 "modes.provider.manageInLibrary" = "Керувати в бібліотеці →";
 "streaming.loading.warming" = "Прогрів локальної моделі...";

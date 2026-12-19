@@ -621,14 +621,6 @@
 "settings.output.removeFillerWords.info" = "Примењује се само када режим прескаче AI накнадну обраду. Режими побољшани AI-ем управљају чишћењем говора у упиту.";
 "sidebar.modelLibrary" = "Библиотека модела";
 "sidebar.modelLibrary.help" = "Прегледајте све гласовне моделе и моделе за накнадну обраду на једном месту";
-"settings.shortcuts.quickCapture.enable.title" = "Брзо снимање";
-"settings.shortcuts.quickCapture.enable.subtitle" = "Снимите и пошаљите транскрипт у Белешке — без потребе да прво фокусирате апликацију.";
-"settings.shortcuts.quickCapture.shortcut.title" = "Пречица";
-"settings.shortcuts.quickCapture.shortcut.subtitle" = "Притисните било где за снимање и слање у Белешке.";
-"settings.shortcuts.quickCapture.mode.title" = "Режим";
-"settings.shortcuts.quickCapture.mode.subtitle" = "Режим транскрипције — контролише модел, упит и накнадну обраду.";
-"settings.shortcuts.quickCapture.mode.current" = "Тренутни режим";
-"settings.shortcuts.quickCapture.permission.banner" = "HyperWhisper треба дозволу за управљање Белешкама. Дајте је у Системска подешавања → Приватност → Аутоматизација.";
 "settings.section.vocabulary" = "Речник";
 "settings.vocabulary.icloudSync.title" = "Синхронизација iCloud";
 "settings.vocabulary.icloudSync.subtitle" = "Синхронизујте свој прилагођени речник на свим Mac рачунарима пријављеним на исти iCloud налог.";
@@ -891,7 +883,6 @@
 
 Pre brisanja ažurirajte ove režime da koriste drugi model.";
 "models.postProcessing.gemma4.12b.description" = "Средњи густи модел. Балансира квалитет и брзину на Mac-овима са 16 GB.";
-"recording.success.savedToNotes" = "Сачувано у Белешкама!";
 "modes.provider.needsKey" = "%@ захтева функционалан кључ.";
 "modes.provider.manageInLibrary" = "Управљај у библиотеци →";
 "streaming.loading.warming" = "Загревање локалног модела...";

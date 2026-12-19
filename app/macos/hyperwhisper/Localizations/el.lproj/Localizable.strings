@@ -621,14 +621,6 @@
 "settings.output.removeFillerWords.info" = "Εφαρμόζεται μόνο όταν μια λειτουργία παραλείπει τη μετεπεξεργασία AI. Οι λειτουργίες βελτιωμένες από AI διαχειρίζονται τον καθαρισμό ομιλίας στην προτροπή.";
 "sidebar.modelLibrary" = "Βιβλιοθήκη μοντέλων";
 "sidebar.modelLibrary.help" = "Περιηγηθείτε σε όλα τα μοντέλα φωνής και μετεπεξεργασίας σε ένα μέρος";
-"settings.shortcuts.quickCapture.enable.title" = "Γρήγορη καταγραφή";
-"settings.shortcuts.quickCapture.enable.subtitle" = "Εγγράψτε και στείλτε μεταγραφή στις Σημειώσεις — χωρίς να εστιάσετε πρώτα στην εφαρμογή.";
-"settings.shortcuts.quickCapture.shortcut.title" = "Συντόμευση";
-"settings.shortcuts.quickCapture.shortcut.subtitle" = "Πατήστε οπουδήποτε για εγγραφή και αποστολή στις Σημειώσεις.";
-"settings.shortcuts.quickCapture.mode.title" = "Λειτουργία";
-"settings.shortcuts.quickCapture.mode.subtitle" = "Η λειτουργία μεταγραφής — ελέγχει το μοντέλο, το prompt και την μεταεπεξεργασία.";
-"settings.shortcuts.quickCapture.mode.current" = "Τρέχουσα λειτουργία";
-"settings.shortcuts.quickCapture.permission.banner" = "Το HyperWhisper χρειάζεται άδεια ελέγχου των Σημειώσεων. Παραχωρήστε την στις Ρυθμίσεις συστήματος → Απόρρητο → Αυτοματισμός.";
 "settings.section.vocabulary" = "Λεξιλόγιο";
 "settings.vocabulary.icloudSync.title" = "Συγχρονισμός iCloud";
 "settings.vocabulary.icloudSync.subtitle" = "Συγχρονίστε το προσαρμοσμένο λεξιλόγιό σας σε όλα τα Mac που έχουν συνδεθεί στον ίδιο λογαριασμό iCloud.";
@@ -891,7 +883,6 @@
 
 Ενημερώστε αυτές τις λειτουργίες για να χρησιμοποιούν διαφορετικό μοντέλο πριν τη διαγραφή.";
 "models.postProcessing.gemma4.12b.description" = "Μεσαίου μεγέθους πυκνό μοντέλο. Εξισορροπεί ποιότητα και ταχύτητα σε Mac 16 GB.";
-"recording.success.savedToNotes" = "Αποθηκεύτηκε στις Σημειώσεις!";
 "modes.provider.needsKey" = "Το %@ χρειάζεται ένα λειτουργικό κλειδί.";
 "modes.provider.manageInLibrary" = "Διαχείριση στη Βιβλιοθήκη →";
 "streaming.loading.warming" = "Προθέρμανση τοπικού μοντέλου...";

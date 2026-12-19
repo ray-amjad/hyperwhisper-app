@@ -164,8 +164,8 @@ category-keyed extension above) and round-trip losslessly through the universal 
 |---|---|---|
 | `pushToTalkMode` | `SettingsManager.pushToTalkMode` (raw value) | — |
 | `pushToTalkDoublePressEnabled` | `SettingsManager.pushToTalkDoublePressEnabled` | — |
-| `quickCaptureEnabled` | `SettingsManager.quickCaptureEnabled` | — |
-| `quickCaptureModeId` | `SettingsManager.quickCaptureModeId` (UUID string, `""` = current mode) | — |
+| `quickCaptureEnabled` | DEPRECATED: Quick Capture was removed. Not written by new exports; read from an older backup and ignored | — |
+| `quickCaptureModeId` | DEPRECATED, as `quickCaptureEnabled` | — |
 | `keyboardShortcuts` | The KeyboardShortcuts combo of every `KeyboardShortcuts.Name` (`Extensions/KeyboardShortcuts+Names.swift`), keyed by its raw value: `{"carbonKeyCode": Int, "carbonModifiers": Int}` (the Carbon values the package itself persists), or `null` for an action with no shortcut. Written by `BackupKeyboardShortcuts` (#1481) | — |
 
 `keyboardShortcuts` restore rules (macOS, v1 and v2 alike): an absent map leaves every shortcut

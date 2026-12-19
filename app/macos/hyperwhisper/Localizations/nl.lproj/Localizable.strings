@@ -621,14 +621,6 @@
 "settings.output.removeFillerWords.info" = "Alleen van toepassing wanneer een modus AI-nabewerking overslaat. AI-verbeterde modi verwerken spraakopruiming in de prompt.";
 "sidebar.modelLibrary" = "Modellenbibliotheek";
 "sidebar.modelLibrary.help" = "Blader door alle spraak- en nabewerkingsmodellen op één plek";
-"settings.shortcuts.quickCapture.enable.title" = "Snel vastleggen";
-"settings.shortcuts.quickCapture.enable.subtitle" = "Neem op en stuur de transcriptie naar Notities — zonder de app eerst te hoeven focussen.";
-"settings.shortcuts.quickCapture.shortcut.title" = "Sneltoets";
-"settings.shortcuts.quickCapture.shortcut.subtitle" = "Druk overal om op te nemen en naar Notities te sturen.";
-"settings.shortcuts.quickCapture.mode.title" = "Modus";
-"settings.shortcuts.quickCapture.mode.subtitle" = "De gebruikte transcriptiemodus — beheert model, prompt en nabewerking.";
-"settings.shortcuts.quickCapture.mode.current" = "Huidige modus";
-"settings.shortcuts.quickCapture.permission.banner" = "HyperWhisper heeft toestemming nodig om Notities te beheren. Verleen deze via Systeeminstellingen → Privacy → Automatisering.";
 "settings.section.vocabulary" = "Woordenschat";
 "settings.vocabulary.icloudSync.title" = "iCloud-synchronisatie";
 "settings.vocabulary.icloudSync.subtitle" = "Synchroniseer uw aangepaste woordenschat op alle Macs die zijn aangemeld bij hetzelfde iCloud-account.";
@@ -891,7 +883,6 @@ Bewerk die modi om een ander model te selecteren voordat je het verwijdert.";
 
 Wijzig deze modi zodat ze een ander model gebruiken voordat je verwijdert.";
 "models.postProcessing.gemma4.12b.description" = "Middelgroot dicht model. Balanceert kwaliteit en snelheid op 16 GB Macs.";
-"recording.success.savedToNotes" = "Opgeslagen in Notities!";
 "modes.provider.needsKey" = "%@ heeft een werkende sleutel nodig.";
 "modes.provider.manageInLibrary" = "Beheren in bibliotheek →";
 "streaming.loading.warming" = "Lokaal model opwarmen...";

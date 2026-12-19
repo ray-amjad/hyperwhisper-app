@@ -621,14 +621,6 @@
 "settings.output.removeFillerWords.info" = "केवल तब लागू होता है जब कोई मोड AI पोस्ट-प्रोसेसिंग छोड़ देता है। AI-उन्नत मोड प्रॉम्प्ट में भाषण सफाई संभालते हैं।";
 "sidebar.modelLibrary" = "मॉडल लाइब्रेरी";
 "sidebar.modelLibrary.help" = "सभी वॉइस और पोस्ट-प्रोसेसिंग मॉडल एक ही जगह ब्राउज़ करें";
-"settings.shortcuts.quickCapture.enable.title" = "त्वरित कैप्चर";
-"settings.shortcuts.quickCapture.enable.subtitle" = "रिकॉर्ड करें और नोट्स में ट्रांसक्रिप्शन भेजें — पहले ऐप पर फ़ोकस करने की ज़रूरत नहीं।";
-"settings.shortcuts.quickCapture.shortcut.title" = "शॉर्टकट";
-"settings.shortcuts.quickCapture.shortcut.subtitle" = "रिकॉर्ड करने और नोट्स में भेजने के लिए कहीं भी दबाएँ।";
-"settings.shortcuts.quickCapture.mode.title" = "मोड";
-"settings.shortcuts.quickCapture.mode.subtitle" = "उपयोग किया जाने वाला ट्रांसक्रिप्शन मोड — मॉडल, प्रॉम्प्ट और पोस्ट-प्रोसेसिंग को नियंत्रित करता है।";
-"settings.shortcuts.quickCapture.mode.current" = "वर्तमान मोड";
-"settings.shortcuts.quickCapture.permission.banner" = "HyperWhisper को नोट्स को नियंत्रित करने की अनुमति चाहिए। इसे सिस्टम सेटिंग्ज़ → गोपनीयता → स्वचालन में दें।";
 "settings.section.vocabulary" = "शब्द भंडार";
 "settings.vocabulary.icloudSync.title" = "iCloud सिंक";
 "settings.vocabulary.icloudSync.subtitle" = "एक ही iCloud खाते में साइन इन किए गए सभी Mac पर अपना कस्टम शब्द भंडार सिंक करें।";
@@ -891,7 +883,6 @@
 
 हटाने से पहले इन मोड को किसी अलग मॉडल का उपयोग करने के लिए अपडेट करें।";
 "models.postProcessing.gemma4.12b.description" = "मध्यम आकार का डेंस मॉडल। 16 GB Mac पर गुणवत्ता और गति में संतुलन।";
-"recording.success.savedToNotes" = "नोट्स में सहेजा गया!";
 "modes.provider.needsKey" = "%@ को एक कार्यशील कुंजी चाहिए।";
 "modes.provider.manageInLibrary" = "लाइब्रेरी में प्रबंधित करें →";
 "streaming.loading.warming" = "स्थानीय मॉडल गर्म हो रहा है...";

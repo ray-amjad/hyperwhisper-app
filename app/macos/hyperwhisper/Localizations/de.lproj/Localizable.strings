@@ -621,14 +621,6 @@
 "settings.output.removeFillerWords.info" = "Gilt nur, wenn ein Modus die KI-Nachbearbeitung überspringt. KI-verbesserte Modi übernehmen die Sprachbereinigung im Prompt.";
 "sidebar.modelLibrary" = "Modellbibliothek";
 "sidebar.modelLibrary.help" = "Durchsuchen Sie alle Sprach- und Nachbearbeitungsmodelle an einem Ort";
-"settings.shortcuts.quickCapture.enable.title" = "Schnellaufnahme";
-"settings.shortcuts.quickCapture.enable.subtitle" = "Aufnahme machen und Transkription an Notizen senden — ohne die App zuerst fokussieren zu müssen.";
-"settings.shortcuts.quickCapture.shortcut.title" = "Tastenkürzel";
-"settings.shortcuts.quickCapture.shortcut.subtitle" = "Überall drücken, um aufzunehmen und an Notizen zu senden.";
-"settings.shortcuts.quickCapture.mode.title" = "Modus";
-"settings.shortcuts.quickCapture.mode.subtitle" = "Der verwendete Transkriptionsmodus — steuert Modell, Prompt und Nachbearbeitung.";
-"settings.shortcuts.quickCapture.mode.current" = "Aktueller Modus";
-"settings.shortcuts.quickCapture.permission.banner" = "HyperWhisper benötigt die Berechtigung zur Steuerung von Notizen. Erteile sie unter Systemeinstellungen → Datenschutz → Automatisierung.";
 "settings.section.vocabulary" = "Vokabular";
 "settings.vocabulary.icloudSync.title" = "iCloud-Synchronisation";
 "settings.vocabulary.icloudSync.subtitle" = "Synchronisiere dein benutzerdefiniertes Vokabular auf allen Macs, die mit demselben iCloud-Konto angemeldet sind.";
@@ -891,7 +883,6 @@ Bearbeite diese Modi, um ein anderes Modell auszuwählen, bevor du es entfernst.
 
 Aktualisiere diese Modi, um ein anderes Modell zu verwenden, bevor du es löschst.";
 "models.postProcessing.gemma4.12b.description" = "Mittelgroßes dichtes Modell. Ausgewogenes Verhältnis von Qualität und Geschwindigkeit auf 16-GB-Macs.";
-"recording.success.savedToNotes" = "In Notizen gespeichert!";
 "modes.provider.needsKey" = "%@ benötigt einen funktionierenden Schlüssel.";
 "modes.provider.manageInLibrary" = "In der Bibliothek verwalten →";
 "streaming.loading.warming" = "Lokales Modell wird aufgewärmt...";

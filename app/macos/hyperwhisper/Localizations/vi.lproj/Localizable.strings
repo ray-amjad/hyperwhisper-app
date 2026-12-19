@@ -621,14 +621,6 @@
 "settings.output.removeFillerWords.info" = "Chỉ áp dụng khi một chế độ bỏ qua hậu xử lý AI. Các chế độ được cải tiến bởi AI xử lý việc làm sạch giọng nói trong lời nhắc.";
 "sidebar.modelLibrary" = "Thư viện mô hình";
 "sidebar.modelLibrary.help" = "Duyệt qua mọi mô hình giọng nói và hậu xử lý trong một nơi";
-"settings.shortcuts.quickCapture.enable.title" = "Chụp nhanh";
-"settings.shortcuts.quickCapture.enable.subtitle" = "Ghi âm và gửi bản ghi âm vào Ghi chú — không cần tập trung vào ứng dụng trước.";
-"settings.shortcuts.quickCapture.shortcut.title" = "Phím tắt";
-"settings.shortcuts.quickCapture.shortcut.subtitle" = "Nhấn bất cứ đâu để ghi âm và gửi vào Ghi chú.";
-"settings.shortcuts.quickCapture.mode.title" = "Chế độ";
-"settings.shortcuts.quickCapture.mode.subtitle" = "Chế độ phiên âm được sử dụng — điều khiển mô hình, lời nhắc và xử lý hậu kỳ.";
-"settings.shortcuts.quickCapture.mode.current" = "Chế độ hiện tại";
-"settings.shortcuts.quickCapture.permission.banner" = "HyperWhisper cần quyền kiểm soát Ghi chú. Cấp quyền tại Cài đặt hệ thống → Quyền riêng tư → Tự động hóa.";
 "settings.section.vocabulary" = "Từ điển";
 "settings.vocabulary.icloudSync.title" = "Đồng bộ iCloud";
 "settings.vocabulary.icloudSync.subtitle" = "Đồng bộ từ điển tùy chỉnh của bạn trên tất cả các Mac đã đăng nhập vào cùng một tài khoản iCloud.";
@@ -891,7 +883,6 @@ Chỉnh sửa các chế độ đó để chọn mô hình khác trước khi x�
 
 Cập nhật các chế độ này để sử dụng mô hình khác trước khi xóa.";
 "models.postProcessing.gemma4.12b.description" = "Mô hình dày đặc cỡ trung. Cân bằng chất lượng và tốc độ trên Mac 16 GB.";
-"recording.success.savedToNotes" = "Đã lưu vào Ghi chú!";
 "modes.provider.needsKey" = "%@ cần một khóa hoạt động.";
 "modes.provider.manageInLibrary" = "Quản lý trong Thư viện →";
 "streaming.loading.warming" = "Đang khởi động mô hình cục bộ...";

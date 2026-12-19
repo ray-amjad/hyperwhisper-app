@@ -621,14 +621,6 @@
 "settings.output.removeFillerWords.info" = "Attiecas tikai tad, kad režīms izlaiž AI pēcapstrādi. AI uzlabotie režīmi apstrādā runas tīrīšanu uzvednē.";
 "sidebar.modelLibrary" = "Modeļu bibliotēka";
 "sidebar.modelLibrary.help" = "Pārlūkojiet visus balss un pēcapstrādes modeļus vienā vietā";
-"settings.shortcuts.quickCapture.enable.title" = "Ātrā tveršana";
-"settings.shortcuts.quickCapture.enable.subtitle" = "Ierakstiet un nosūtiet transkripciju uz Piezīmēm — bez nepieciešamības vispirms fokusēties uz lietotni.";
-"settings.shortcuts.quickCapture.shortcut.title" = "Īsinājumtaustiņš";
-"settings.shortcuts.quickCapture.shortcut.subtitle" = "Nospiediet jebkur, lai ierakstītu un nosūtītu uz Piezīmēm.";
-"settings.shortcuts.quickCapture.mode.title" = "Režīms";
-"settings.shortcuts.quickCapture.mode.subtitle" = "Izmantotais transkripcijas režīms — kontrolē modeli, uzvedni un pēcapstrādi.";
-"settings.shortcuts.quickCapture.mode.current" = "Pašreizējais režīms";
-"settings.shortcuts.quickCapture.permission.banner" = "HyperWhisper nepieciešama atļauja piezīmju pārvaldīšanai. Piešķiriet to Sistēmas iestatījumi → Privātums → Automatizācija.";
 "settings.section.vocabulary" = "Vārdu krājums";
 "settings.vocabulary.icloudSync.title" = "iCloud sinhronizācija";
 "settings.vocabulary.icloudSync.subtitle" = "Sinhronizējiet savu pielāgoto vārdu krājumu visos Mac, kas ir pieteikušies vienā iCloud kontā.";
@@ -891,7 +883,6 @@ Rediģē šos režīmus, lai pirms noņemšanas atlasītu citu modeli.";
 
 Pirms dzēšanas atjauniniet šos režīmus, lai izmantotu citu modeli.";
 "models.postProcessing.gemma4.12b.description" = "Vidēja izmēra blīvs modelis. Līdzsvaro kvalitāti un ātrumu 16 GB Mac datoros.";
-"recording.success.savedToNotes" = "Saglabāts Piezīmēs!";
 "modes.provider.needsKey" = "%@ ir nepieciešama darbojošā atslēga.";
 "modes.provider.manageInLibrary" = "Pārvaldīt bibliotēkā →";
 "streaming.loading.warming" = "Uzsilda vietējo modeli...";

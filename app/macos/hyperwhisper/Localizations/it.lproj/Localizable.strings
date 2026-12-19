@@ -621,14 +621,6 @@
 "settings.output.removeFillerWords.info" = "Si applica solo quando una modalità salta la post-elaborazione AI. Le modalità potenziate dall'AI gestiscono la pulizia del parlato nel prompt.";
 "sidebar.modelLibrary" = "Libreria modelli";
 "sidebar.modelLibrary.help" = "Sfoglia tutti i modelli vocali e di post-elaborazione in un unico posto";
-"settings.shortcuts.quickCapture.enable.title" = "Acquisizione rapida";
-"settings.shortcuts.quickCapture.enable.subtitle" = "Registra e invia la trascrizione a Note — senza dover prima mettere il focus sull'app.";
-"settings.shortcuts.quickCapture.shortcut.title" = "Scorciatoia";
-"settings.shortcuts.quickCapture.shortcut.subtitle" = "Premi ovunque per registrare e inviare a Note.";
-"settings.shortcuts.quickCapture.mode.title" = "Modalità";
-"settings.shortcuts.quickCapture.mode.subtitle" = "La modalità di trascrizione usata — controlla modello, prompt ed elaborazione post.";
-"settings.shortcuts.quickCapture.mode.current" = "Modalità corrente";
-"settings.shortcuts.quickCapture.permission.banner" = "HyperWhisper ha bisogno del permesso per controllare Note. Concedilo in Impostazioni di sistema → Privacy → Automazione.";
 "settings.section.vocabulary" = "Vocabolario";
 "settings.vocabulary.icloudSync.title" = "Sincronizzazione iCloud";
 "settings.vocabulary.icloudSync.subtitle" = "Sincronizza il tuo vocabolario personalizzato su tutti i Mac collegati allo stesso account iCloud.";
@@ -891,7 +883,6 @@ Modifica queste modalità per selezionare un modello diverso prima di rimuoverlo
 
 Aggiorna queste modalità per usare un modello diverso prima di eliminarlo.";
 "models.postProcessing.gemma4.12b.description" = "Modello denso di medie dimensioni. Bilancia qualità e velocità sui Mac da 16 GB.";
-"recording.success.savedToNotes" = "Salvato in Note!";
 "modes.provider.needsKey" = "%@ richiede una chiave valida.";
 "modes.provider.manageInLibrary" = "Gestisci nella libreria →";
 "streaming.loading.warming" = "Riscaldamento modello locale...";

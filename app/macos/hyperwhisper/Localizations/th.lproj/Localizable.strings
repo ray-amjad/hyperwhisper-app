@@ -621,14 +621,6 @@
 "settings.output.removeFillerWords.info" = "ใช้เฉพาะเมื่อโหมดข้ามการประมวลผลหลัง AI โหมดที่ AI ปรับปรุงจะจัดการการล้างข้อความพูดในพรอมต์";
 "sidebar.modelLibrary" = "คลังโมเดล";
 "sidebar.modelLibrary.help" = "เรียกดูโมเดลเสียงและโมเดลหลังประมวลผลทั้งหมดในที่เดียว";
-"settings.shortcuts.quickCapture.enable.title" = "จับภาพด่วน";
-"settings.shortcuts.quickCapture.enable.subtitle" = "บันทึกและส่งการถอดเสียงไปยังโน้ต — โดยไม่ต้องโฟกัสที่แอปก่อน";
-"settings.shortcuts.quickCapture.shortcut.title" = "ทางลัด";
-"settings.shortcuts.quickCapture.shortcut.subtitle" = "กดที่ใดก็ได้เพื่อบันทึกและส่งไปยังโน้ต";
-"settings.shortcuts.quickCapture.mode.title" = "โหมด";
-"settings.shortcuts.quickCapture.mode.subtitle" = "โหมดการถอดเสียงที่ใช้ — ควบคุมโมเดล พรอมต์ และการประมวลผลหลัง";
-"settings.shortcuts.quickCapture.mode.current" = "โหมดปัจจุบัน";
-"settings.shortcuts.quickCapture.permission.banner" = "HyperWhisper ต้องการสิทธิ์ในการควบคุมโน้ต อนุญาตได้ที่การตั้งค่าระบบ → ความเป็นส่วนตัว → ระบบอัตโนมัติ";
 "settings.section.vocabulary" = "คำศัพท์";
 "settings.vocabulary.icloudSync.title" = "การซิงค์ iCloud";
 "settings.vocabulary.icloudSync.subtitle" = "ซิงค์คำศัพท์ที่กำหนดเองของคุณในทุก Mac ที่ลงชื่อเข้าใช้ด้วย iCloud บัญชีเดียวกัน";
@@ -891,7 +883,6 @@
 
 อัปเดตโหมดเหล่านี้ให้ใช้โมเดลอื่นก่อนลบ";
 "models.postProcessing.gemma4.12b.description" = "โมเดลหนาแน่นขนาดกลาง สมดุลระหว่างคุณภาพและความเร็วบน Mac 16 GB";
-"recording.success.savedToNotes" = "บันทึกไว้ในบันทึกแล้ว!";
 "modes.provider.needsKey" = "%@ ต้องการคีย์ที่ใช้งานได้";
 "modes.provider.manageInLibrary" = "จัดการในคลัง →";
 "streaming.loading.warming" = "กำลังอุ่นโมเดลในเครื่อง...";

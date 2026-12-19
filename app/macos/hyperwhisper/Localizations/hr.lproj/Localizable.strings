@@ -621,14 +621,6 @@
 "settings.output.removeFillerWords.info" = "Primjenjuje se samo kada način rada preskače AI naknadno procesiranje. Načini rada s AI-poboljšanjem upravljaju čišćenjem govora u upitu.";
 "sidebar.modelLibrary" = "Knjižnica modela";
 "sidebar.modelLibrary.help" = "Pregledajte sve glasovne modele i modele za naknadno procesiranje na jednom mjestu";
-"settings.shortcuts.quickCapture.enable.title" = "Brzo snimanje";
-"settings.shortcuts.quickCapture.enable.subtitle" = "Snimite i pošaljite transkript u Bilješke — bez potrebe za prethodnim fokusiranjem aplikacije.";
-"settings.shortcuts.quickCapture.shortcut.title" = "Prečac";
-"settings.shortcuts.quickCapture.shortcut.subtitle" = "Pritisnite bilo gdje za snimanje i slanje u Bilješke.";
-"settings.shortcuts.quickCapture.mode.title" = "Način rada";
-"settings.shortcuts.quickCapture.mode.subtitle" = "Način transkripcije koji se koristi — kontrolira model, upit i naknadnu obradu.";
-"settings.shortcuts.quickCapture.mode.current" = "Trenutni način rada";
-"settings.shortcuts.quickCapture.permission.banner" = "HyperWhisper treba dopuštenje za upravljanje Bilješkama. Dodijelite ga u Postavkama sustava → Privatnost → Automatizacija.";
 "settings.section.vocabulary" = "Rječnik";
 "settings.vocabulary.icloudSync.title" = "Sinkronizacija s iCloud";
 "settings.vocabulary.icloudSync.subtitle" = "Sinkronizirajte vlastiti rječnik na svim Mac računalima prijavljenim na isti iCloud račun.";
@@ -891,7 +883,6 @@ Uredi te načine rada kako bi odabrao drugi model prije uklanjanja.";
 
 Prije brisanja ažurirajte ove načine rada da koriste drugi model.";
 "models.postProcessing.gemma4.12b.description" = "Srednje velik gusti model. Uravnotežuje kvalitetu i brzinu na Macima od 16 GB.";
-"recording.success.savedToNotes" = "Spremljeno u Bilješke!";
 "modes.provider.needsKey" = "%@ treba ispravan ključ.";
 "modes.provider.manageInLibrary" = "Upravljaj u knjižnici →";
 "streaming.loading.warming" = "Zagrijavanje lokalnog modela...";

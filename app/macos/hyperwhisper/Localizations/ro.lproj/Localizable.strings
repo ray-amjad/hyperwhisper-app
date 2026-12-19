@@ -621,14 +621,6 @@
 "settings.output.removeFillerWords.info" = "Se aplică numai atunci când un mod sare postprocesarea AI. Modurile îmbunătățite cu AI gestionează curățarea vorbirii în prompt.";
 "sidebar.modelLibrary" = "Biblioteca de modele";
 "sidebar.modelLibrary.help" = "Răsfoiți toate modelele vocale și de postprocesare într-un singur loc";
-"settings.shortcuts.quickCapture.enable.title" = "Captură rapidă";
-"settings.shortcuts.quickCapture.enable.subtitle" = "Înregistrează și trimite transcrierea la Note — fără a fi nevoie să focalizezi mai întâi aplicația.";
-"settings.shortcuts.quickCapture.shortcut.title" = "Comandă rapidă";
-"settings.shortcuts.quickCapture.shortcut.subtitle" = "Apasă oriunde pentru a înregistra și a trimite la Note.";
-"settings.shortcuts.quickCapture.mode.title" = "Mod";
-"settings.shortcuts.quickCapture.mode.subtitle" = "Modul de transcriere folosit — controlează modelul, promptul și postprocesarea.";
-"settings.shortcuts.quickCapture.mode.current" = "Mod curent";
-"settings.shortcuts.quickCapture.permission.banner" = "HyperWhisper are nevoie de permisiunea de a controla Note. Acordați-o în Setările sistemului → Confidențialitate → Automatizare.";
 "settings.section.vocabulary" = "Vocabular";
 "settings.vocabulary.icloudSync.title" = "Sincronizare iCloud";
 "settings.vocabulary.icloudSync.subtitle" = "Sincronizați vocabularul personalizat pe toate Mac-urile conectate la același cont iCloud.";
@@ -891,7 +883,6 @@ Editează acele moduri pentru a selecta un alt model înainte de a-l elimina.";
 
 Actualizați aceste moduri pentru a utiliza un model diferit înainte de ștergere.";
 "models.postProcessing.gemma4.12b.description" = "Model dens de dimensiune medie. Echilibrează calitatea și viteza pe Mac-uri de 16 GB.";
-"recording.success.savedToNotes" = "Salvat în Note!";
 "modes.provider.needsKey" = "%@ necesită o cheie funcțională.";
 "modes.provider.manageInLibrary" = "Gestionați în Bibliotecă →";
 "streaming.loading.warming" = "Încălzirea modelului local...";

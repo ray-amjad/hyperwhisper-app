@@ -621,14 +621,6 @@
 "settings.output.removeFillerWords.info" = "Kehtib ainult siis, kui režiim jätab AI järeltöötluse vahele. AI-täiustatud režiimid haldavad kõne puhastamist juhises.";
 "sidebar.modelLibrary" = "Mudelikogu";
 "sidebar.modelLibrary.help" = "Sirvi kõiki hääle- ja järeltöötlusmudeleid ühes kohas";
-"settings.shortcuts.quickCapture.enable.title" = "Kiirjäädvustus";
-"settings.shortcuts.quickCapture.enable.subtitle" = "Salvesta ja saada transkriptsioon Märkmetesse — ilma et peaksid rakendusele esmalt fookust andma.";
-"settings.shortcuts.quickCapture.shortcut.title" = "Kiirklahv";
-"settings.shortcuts.quickCapture.shortcut.subtitle" = "Vajuta kõikjal, et salvestada ja saata Märkmetesse.";
-"settings.shortcuts.quickCapture.mode.title" = "Režiim";
-"settings.shortcuts.quickCapture.mode.subtitle" = "Kasutatav transkriptsioonirežiim — juhib mudelit, vihjet ja järeltöötlust.";
-"settings.shortcuts.quickCapture.mode.current" = "Praegune režiim";
-"settings.shortcuts.quickCapture.permission.banner" = "HyperWhisper vajab luba Märkmete juhtimiseks. Anna see rakenduses Süsteemiseaded → Privaatsus → Automatiseerimine.";
 "settings.section.vocabulary" = "Sõnavara";
 "settings.vocabulary.icloudSync.title" = "iCloudi sünkroonimine";
 "settings.vocabulary.icloudSync.subtitle" = "Sünkrooni oma kohandatud sõnavara kõigis Macides, mis on sisse logitud samale iCloudi kontole.";
@@ -891,7 +883,6 @@ Muuda neid režiime, et valida enne eemaldamist mõni muu mudel.";
 
 Ennе kustutamist uuenda neid režiime teise mudeli kasutamiseks.";
 "models.postProcessing.gemma4.12b.description" = "Keskmise suurusega tihe mudel. Tasakaalustab kvaliteedi ja kiiruse 16 GB Macidel.";
-"recording.success.savedToNotes" = "Salvestatud märkmetesse!";
 "modes.provider.needsKey" = "%@ vajab toimivat võtit.";
 "modes.provider.manageInLibrary" = "Halda kogumisel →";
 "streaming.loading.warming" = "Kohaliku mudeli soojendamine...";

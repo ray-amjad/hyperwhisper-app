@@ -621,14 +621,6 @@
 "settings.output.removeFillerWords.info" = "Gäller bara när ett läge hoppar över AI-efterbearbetning. AI-förbättrade lägen hanterar talerensning i prompten.";
 "sidebar.modelLibrary" = "Modellbibliotek";
 "sidebar.modelLibrary.help" = "Bläddra bland alla röst- och efterbearbetningsmodeller på ett ställe";
-"settings.shortcuts.quickCapture.enable.title" = "Snabbinspelning";
-"settings.shortcuts.quickCapture.enable.subtitle" = "Spela in och skicka transkription till Anteckningar — utan att behöva fokusera appen först.";
-"settings.shortcuts.quickCapture.shortcut.title" = "Genväg";
-"settings.shortcuts.quickCapture.shortcut.subtitle" = "Tryck var som helst för att spela in och skicka till Anteckningar.";
-"settings.shortcuts.quickCapture.mode.title" = "Läge";
-"settings.shortcuts.quickCapture.mode.subtitle" = "Transkriptionsläget som används — styr modell, prompt och efterbehandling.";
-"settings.shortcuts.quickCapture.mode.current" = "Aktuellt läge";
-"settings.shortcuts.quickCapture.permission.banner" = "HyperWhisper behöver tillåtelse att styra Anteckningar. Bevilja det i Systeminställningar → Integritet → Automatisering.";
 "settings.section.vocabulary" = "Ordlista";
 "settings.vocabulary.icloudSync.title" = "iCloud-synkronisering";
 "settings.vocabulary.icloudSync.subtitle" = "Synkronisera din anpassade ordlista på alla Macs som är inloggade på samma iCloud-konto.";
@@ -891,7 +883,6 @@ Redigera dessa lägen för att välja en annan modell innan du tar bort den.";
 
 Uppdatera dessa lägen för att använda en annan modell innan du raderar.";
 "models.postProcessing.gemma4.12b.description" = "Mellanstor tät modell. Balanserar kvalitet och hastighet på 16 GB Mac-datorer.";
-"recording.success.savedToNotes" = "Sparat i Anteckningar!";
 "modes.provider.needsKey" = "%@ behöver en fungerande nyckel.";
 "modes.provider.manageInLibrary" = "Hantera i biblioteket →";
 "streaming.loading.warming" = "Värmer upp lokal modell...";

@@ -26,7 +26,7 @@ struct ShortcutConflictGuardTests {
         ("toggleRecordingWithTranscription", optionSpace),
         ("cancelRecording", escape),
         ("changeMode", controlShiftJ),
-        ("quickCapture", nil),
+        ("pushToTalk", nil),
     ]
 
     @Test func anotherActionsComboIsRefusedWithThatActionsName() {
@@ -67,22 +67,22 @@ struct ShortcutConflictGuardTests {
 
     @Test func onlyLiveFeaturesBlockACombo() {
         let allOff = ShortcutConflictGuard.liveActions(
-            pushToTalkMode: .fn, quickCaptureEnabled: false, streamingEnabled: false
+            pushToTalkMode: .fn, streamingEnabled: false
         ).map(\.rawValue)
         #expect(allOff == ["toggleRecordingWithTranscription", "cancelRecording", "changeMode"])
 
         let allOn = ShortcutConflictGuard.liveActions(
-            pushToTalkMode: .custom, quickCaptureEnabled: true, streamingEnabled: true
+            pushToTalkMode: .custom, streamingEnabled: true
         ).map(\.rawValue)
         #expect(Set(allOn) == [
             "toggleRecordingWithTranscription", "cancelRecording", "changeMode",
-            "pushToTalk", "quickCapture", "startStreaming",
+            "pushToTalk", "startStreaming",
         ])
     }
 
     @Test func everyLiveActionHasAReadableName() {
         let names = ShortcutConflictGuard.liveActions(
-            pushToTalkMode: .custom, quickCaptureEnabled: true, streamingEnabled: true
+            pushToTalkMode: .custom, streamingEnabled: true
         )
         for name in names {
             let shown = ShortcutConflictGuard.displayName(for: name)

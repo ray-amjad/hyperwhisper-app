@@ -621,14 +621,6 @@
 "settings.output.removeFillerWords.info" = "Á aðeins við þegar stilling sleppir gervigreind eftirvinnslu. Stillingar sem gervigreind eykur um gæðin sjá um hreinlæti tals í fyrirmælum.";
 "sidebar.modelLibrary" = "Líkanaasafn";
 "sidebar.modelLibrary.help" = "Skoðaðu öll raddlíkön og eftirvinnsluíkön á einum stað";
-"settings.shortcuts.quickCapture.enable.title" = "Skyndiupptak";
-"settings.shortcuts.quickCapture.enable.subtitle" = "Taktu upp og sendu umritun í Glósubók — án þess að þurfa að nota forritið fyrst.";
-"settings.shortcuts.quickCapture.shortcut.title" = "Flýtilykill";
-"settings.shortcuts.quickCapture.shortcut.subtitle" = "Ýttu hvar sem er til að taka upp og senda í Glósubók.";
-"settings.shortcuts.quickCapture.mode.title" = "Stilling";
-"settings.shortcuts.quickCapture.mode.subtitle" = "Umritunarstiillingin sem notuð er — stjórnar líkani, vísbendingu og eftirvinnsl.";
-"settings.shortcuts.quickCapture.mode.current" = "Núverandi stilling";
-"settings.shortcuts.quickCapture.permission.banner" = "HyperWhisper þarf heimild til að stjórna Glósubók. Veittu hana í Kerfisstillingar → Friðhelgi → Sjálfvirkni.";
 "settings.section.vocabulary" = "Orðaforði";
 "settings.vocabulary.icloudSync.title" = "iCloud-samstilling";
 "settings.vocabulary.icloudSync.subtitle" = "Samstilltu sérsniðna orðaforða þinn á öllum Mac tækjum sem eru skráð inn á sama iCloud reikning.";
@@ -891,7 +883,6 @@ Breyttu þessum stillingum til að velja annað líkan áður en þú fjarlægir
 
 Upperfærðu þessar stillingar til að nota annað líkan áður en þú eyðir.";
 "models.postProcessing.gemma4.12b.description" = "Miðstætt þétt líkan. Jafnar gæði og hraða á 16 GB Macs.";
-"recording.success.savedToNotes" = "Vistað í Glósur!";
 "modes.provider.needsKey" = "%@ þarf virkan lykil.";
 "modes.provider.manageInLibrary" = "Stjórna í safninu →";
 "streaming.loading.warming" = "Hlýjar upp staðbundið líkan...";

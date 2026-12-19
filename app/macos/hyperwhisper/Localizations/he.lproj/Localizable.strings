@@ -621,14 +621,6 @@
 "settings.output.removeFillerWords.info" = "חל רק כאשר מצב מדלג על עיבוד בינה מלאכותית. מצבים משופרי בינה מלאכותית מטפלים בניקוי הדיבור בהנחיה.";
 "sidebar.modelLibrary" = "ספריית מודלים";
 "sidebar.modelLibrary.help" = "עיין בכל מודלי הקול ועיבוד הנתונים במקום אחד";
-"settings.shortcuts.quickCapture.enable.title" = "לכידה מהירה";
-"settings.shortcuts.quickCapture.enable.subtitle" = "הקלט ושלח תמלול לפתקים — ללא צורך להתמקד תחילה באפליקציה.";
-"settings.shortcuts.quickCapture.shortcut.title" = "קיצור דרך";
-"settings.shortcuts.quickCapture.shortcut.subtitle" = "לחץ בכל מקום כדי להקליט ולשלוח לפתקים.";
-"settings.shortcuts.quickCapture.mode.title" = "מצב";
-"settings.shortcuts.quickCapture.mode.subtitle" = "מצב התמלול בשימוש — שולט במודל, בהנחיה ובעיבוד הסיום.";
-"settings.shortcuts.quickCapture.mode.current" = "מצב נוכחי";
-"settings.shortcuts.quickCapture.permission.banner" = "HyperWhisper זקוק לאישור לשלוט בפתקים. הענק אותו בהגדרות מערכת ← פרטיות ← אוטומציה.";
 "settings.section.vocabulary" = "אוצר מילים";
 "settings.vocabulary.icloudSync.title" = "סנכרון iCloud";
 "settings.vocabulary.icloudSync.subtitle" = "סנכרן את אוצר המילים המותאם אישית שלך בכל Mac המחוברים לאותו חשבון iCloud.";
@@ -891,7 +883,6 @@
 
 עדכן את המצבים האלה לשימוש במודל אחר לפני המחיקה.";
 "models.postProcessing.gemma4.12b.description" = "מודל צפוף בינוני. מאזן בין איכות למהירות על Mac עם 16 GB.";
-"recording.success.savedToNotes" = "נשמר בהערות!";
 "modes.provider.needsKey" = "ל-%@ דרוש מפתח פעיל.";
 "modes.provider.manageInLibrary" = "נהל בספרייה →";
 "streaming.loading.warming" = "מחמם את המודל המקומי...";
