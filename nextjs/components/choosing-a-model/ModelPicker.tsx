@@ -103,6 +103,7 @@ const LANGUAGE_OPTIONS: { id: LanguageNeed; label: string }[] = [
 ];
 
 const REQUIREMENT_OPTIONS: { id: keyof Requirements; label: string }[] = [
+  { id: "streaming", label: "Live streaming" },
   { id: "customVocabulary", label: "Custom vocabulary" },
   { id: "stableOnly", label: "No preview models" },
 ];
@@ -227,6 +228,7 @@ export default function ModelPicker({ measured, regions }: Props) {
   const [platform, setPlatform] = useState<Platform>("macos");
   const [language, setLanguage] = useState<LanguageNeed>("english");
   const [requirements, setRequirements] = useState<Requirements>({
+    streaming: false,
     customVocabulary: false,
     stableOnly: false,
   });
