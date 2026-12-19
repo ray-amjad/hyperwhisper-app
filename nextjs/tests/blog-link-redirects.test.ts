@@ -124,6 +124,7 @@ const UNTOUCHED = [
   "/en/pricingx",
   "/en/blog/best-dictation-software",
   "/en/blog/best-voice-to-text-app",
+  "/en/blog/dictation-not-working-on-mac",
 ];
 
 test("the 3 rules are exactly the ones the issue proposes, all permanent", () => {
@@ -211,6 +212,11 @@ test("good-dictation-software 308s onto the umbrella post", async () => {
         "/en/blog/best-dictation-software",
         true,
       ],
+      [
+        "/en/blog/dictation-mac-not-working",
+        "/en/blog/dictation-not-working-on-mac",
+        true,
+      ],
     ],
   );
   const redirects = await loadRedirects();
@@ -224,6 +230,21 @@ test("good-dictation-software 308s onto the umbrella post", async () => {
     follow(redirects, "/en/blog/best-dictation-software"),
     [],
     "canonical umbrella must not redirect again",
+  );
+});
+
+test("dictation-mac-not-working 308s onto the troubleshooting post", async () => {
+  const redirects = await loadRedirects();
+  const hit = resolve(redirects, "/en/blog/dictation-mac-not-working");
+  assert.ok(hit);
+  assert.equal(hit.to, "/en/blog/dictation-not-working-on-mac");
+  assert.equal(hit.statusCode, 308);
+  const hops = follow(redirects, "/en/blog/dictation-mac-not-working/");
+  assert.equal(hops.at(-1)?.to, "/en/blog/dictation-not-working-on-mac");
+  assert.deepEqual(
+    follow(redirects, "/en/blog/dictation-not-working-on-mac"),
+    [],
+    "canonical troubleshooting post must not redirect again",
   );
 });
 
