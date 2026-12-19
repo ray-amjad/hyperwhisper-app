@@ -64,17 +64,28 @@ public partial class HyperWhisperCloudService
     /// It was previously inline, and the only coverage asserted on
     /// CloudSttCatalog.DictationModelsForId — a helper with no production caller,
     /// so the assertion held whether or not the send path guarded anything.
+    ///
+    /// A retired id that is not a member is resolved through the shared alias
+    /// table first, so a mode pinned to a removed row keeps the matching live row
+    /// (nova-2-medical lands on nova-3-medical, not the tier default
+    /// nova-3-general). A member id is never rewritten: whisper-1 is an OpenAI
+    /// alias key but still a live Cloud row.
     /// </summary>
     internal static string ResolveDictationModelId(string tierStorageId, string? cloudTranscriptionModel)
     {
         if (tierStorageId == "assemblyAI" && cloudTranscriptionModel == "dictation-medical")
             throw new TranscriptionException(TranscriptionErrorCode.InvalidRequest, "AssemblyAI Dictation does not support Medical Mode.", "AssemblyAI");
         var catalog = Services.AppClassification.CloudSttCatalog.Shared;
-        var modelBelongsToTier = !string.IsNullOrEmpty(cloudTranscriptionModel)
-            && !Services.AppClassification.CloudSttCatalog.IsLiveOnlyModel(cloudTranscriptionModel)
-            && catalog.GetModel(tierStorageId, cloudTranscriptionModel) != null;
-        return modelBelongsToTier
-            ? cloudTranscriptionModel!
+        bool BelongsToTier(string? id) => !string.IsNullOrEmpty(id)
+            && !Services.AppClassification.CloudSttCatalog.IsLiveOnlyModel(id)
+            && catalog.GetModel(tierStorageId, id) != null;
+        if (BelongsToTier(cloudTranscriptionModel))
+            return cloudTranscriptionModel!;
+        var resolved = string.IsNullOrEmpty(cloudTranscriptionModel)
+            ? cloudTranscriptionModel
+            : CloudTranscriptionModels.ResolveModelAlias(cloudTranscriptionModel);
+        return BelongsToTier(resolved)
+            ? resolved!
             : (catalog.DefaultModelIdForId(tierStorageId) ?? "");
     }
 

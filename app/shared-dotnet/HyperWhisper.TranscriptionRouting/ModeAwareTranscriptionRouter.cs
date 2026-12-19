@@ -204,8 +204,8 @@ public sealed class ModeAwareTranscriptionRouter :
                 // is `X-STT-Model`, which hw-net builds from `routed_model` alone
                 // (`azure_mai::build_transcribe_request` → `hyperwhisper_cloud::
                 // build_routed_request`). Leaving it null let the backend pick its
-                // own default, so a mode pinned to `mai-transcribe-1.5` ran — and
-                // billed — as `mai-transcribe-2`. See RoutedModelFor.
+                // own default, so a mode pinned to the non-default MAI model ran —
+                // and billed — as the default. See RoutedModelFor.
                 RoutedModel: RoutedModelFor(provider, mode.CloudTranscriptionModel));
 
         var tier = SharedCoreBridge.CanonicalCloudSttTier(mode.CloudAccuracyTier);
@@ -299,12 +299,23 @@ public sealed class ModeAwareTranscriptionRouter :
         if (provider != CloudTranscriptionProvider.AzureMai) return null;
 
         var tier = CatalogTier(provider);
-        var trimmed = storedModel?.Trim();
-        return !string.IsNullOrEmpty(trimmed)
-            && SharedCoreBridge.CloudSttContainsDictationModel(tier, trimmed)
-                ? trimmed
-                : SharedCoreBridge.CloudSttDefaultModel(tier);
+        return TierMemberOrRetiredSuccessor(tier, storedModel?.Trim())
+            ?? SharedCoreBridge.CloudSttDefaultModel(tier);
     }
+
+    /// <summary>
+    /// <paramref name="storedModel"/> when it is a pre-recorded model of
+    /// <paramref name="tier"/>; else, when it is a retired id whose successor is
+    /// (hw-catalog alias table, every provider chained), that successor; else null.
+    /// A member id is never rewritten — whisper-1 is an OpenAI alias key but still
+    /// a live Cloud row. The successor step keeps a mode pinned to a removed row
+    /// on the matching live row (15 Dec 2026 lineup review: nova-2-medical lands
+    /// on nova-3-medical, not the tier default nova-3-general).
+    /// </summary>
+    /// The rule lives in <see cref="SharedCoreBridge.CloudSttDictationModelForStoredId"/> so
+    /// the History, mode-card and status-bar labels name the same model (#3217 verify).
+    private static string? TierMemberOrRetiredSuccessor(string tier, string? storedModel) =>
+        SharedCoreBridge.CloudSttDictationModelForStoredId(tier, storedModel);
 
     /// <summary>
     /// The <c>X-STT-Model</c> value HyperWhisper Cloud dispatches a PRE-RECORDED
@@ -325,10 +336,8 @@ public sealed class ModeAwareTranscriptionRouter :
     private static string? RoutedHyperWhisperCloudModel(string? accuracyTier, string? storedModel)
     {
         var tier = SharedCoreBridge.CanonicalCloudSttTier(accuracyTier);
-        return !string.IsNullOrWhiteSpace(storedModel)
-            && SharedCoreBridge.CloudSttContainsDictationModel(tier, storedModel)
-                ? storedModel
-                : SharedCoreBridge.CloudSttDefaultModel(tier);
+        return TierMemberOrRetiredSuccessor(tier, storedModel)
+            ?? SharedCoreBridge.CloudSttDefaultModel(tier);
     }
 
     /// <summary>
@@ -371,7 +380,11 @@ public sealed class ModeAwareTranscriptionRouter :
     {
         if (provider == CloudTranscriptionProvider.HyperWhisperCloud)
             return RoutedHyperWhisperCloudModel(accuracyTier, storedModel) ?? string.Empty;
-        return RoutedModelFor(provider, storedModel) ?? BodyModel(provider, storedModel);
+        // A BYOK body model is aliased once more by hw-net at request time (Deepgram,
+        // AssemblyAI, Mistral, Grok, Soniox), so report that wire id: a mode stored on the
+        // removed `nova-2-general` answers `nova-3-general` (#3217 verify).
+        return RoutedModelFor(provider, storedModel)
+            ?? SharedCoreBridge.ByokWireModelId(ProviderIdentifier(provider), BodyModel(provider, storedModel));
     }
 
     /// <summary>

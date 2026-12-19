@@ -110,7 +110,7 @@ static Task TestCloudSttCoverageAsync()
 /// `cloud-stt-catalog.json`'s `languages.codes` is PROVIDER-level. For Azure MAI
 /// it is the UNION of the two models' sets, so publishing its length as every
 /// model's language count — which is what this builder used to do — told a
-/// MAI-Transcribe 1.5 user the model speaks 18 languages it cannot transcribe.
+/// MAI-Transcribe 1.5 user (a row removed 2026-12-15) it spoke 18 languages it could not.
 /// The per-model split lives in `shared-models/models-catalog.json` and reaches
 /// a row as `ModelLanguageCount`.
 ///
@@ -140,7 +140,7 @@ static Task TestDictationAsync()
     True(union.SetEquals(nativeUnion),
         "The loaded native AssemblyAI catalog differs from the source catalog; rebuild the native library");
     var universalCodes = union.Except(new[] { "xh", "yue", "zu" }).ToHashSet();
-    foreach (var modelId in new[] { "universal-3-5-pro", "universal-2" })
+    foreach (var modelId in new[] { "assemblyai-stt-3-7", "universal-2" })
     {
         var universal = Load().Single(model => model.ModelId == modelId && model.Surface == ModelSurface.BatchTranscription);
         Equal(98, universal.SupportedLanguages.Count);
@@ -155,7 +155,7 @@ static Task TestCloudSttPerModelLanguagesAsync()
     var rows = Load().Where(x => x.Surface == ModelSurface.BatchTranscription
         && x.Deployment == ModelDeployment.Cloud).ToArray();
 
-    var v15 = rows.Single(x => x.ModelId == "mai-transcribe-1.5");
+    var v25 = rows.Single(x => x.ModelId == "mai-transcribe-2.5");
     var v2 = rows.Single(x => x.ModelId == "mai-transcribe-2");
 
     // ONE CODE SPACE. Both Azure rows carry the catalog's own upstream codes, so
@@ -163,7 +163,7 @@ static Task TestCloudSttPerModelLanguagesAsync()
     // `nb`/`fil` are the codes that prove it: the catalog writes those, the
     // picker space writes `no`/`tl`, and an earlier cut of this fix silently
     // swapped the two rows into the picker space.
-    foreach (var row in new[] { v15, v2 })
+    foreach (var row in new[] { v25, v2 })
     {
         True(row.SupportedLanguages.Contains("nb"),
             "an Azure row lost the catalog's `nb` - SupportedLanguages is in the picker code space again");
@@ -172,7 +172,7 @@ static Task TestCloudSttPerModelLanguagesAsync()
         True(row.SupportedLanguages.Contains("fil") && !row.SupportedLanguages.Contains("tl"),
             "an Azure row swapped `fil` for the picker's `tl`");
     }
-    True(!v15.SupportsAllLanguages && !v2.SupportsAllLanguages);
+    True(!v25.SupportsAllLanguages && !v2.SupportsAllLanguages);
 
     // Every cloud row, every vendor: the list is the provider's, unnarrowed.
     foreach (var group in rows.GroupBy(x => x.ProviderId, StringComparer.Ordinal))
@@ -186,9 +186,15 @@ static Task TestCloudSttPerModelLanguagesAsync()
     // PER-MODEL COUNT. The split travels here instead, and only where the models
     // really differ: `null` means "the provider list is this model's list", so a
     // vendor with one table adds no noise.
-    Equal(41, v15.ModelLanguageCount);
+    // Azure: the provider union is 2.5's 65 upstream codes; v2 is the narrow one.
+    // Both picker lists drop Odia (no shared language row), so 2.5 states 64 of 65.
+    Equal(64, v25.ModelLanguageCount);
     Equal(59, v2.ModelLanguageCount);
-    foreach (var row in rows.Where(x => x.ProviderId != "azure-mai" && x.ModelId != "dictation"))
+    // Mistral: both Voxtral 3 rows have all 53 upstream, but the picker list drops
+    // Odia, so 52 differs from the provider's 53 and is stated.
+    Equal(52, rows.Single(x => x.ModelId == "voxtral-mini-transcribe-3-0").ModelLanguageCount);
+    Equal(52, rows.Single(x => x.ModelId == "voxtral-small-transcribe-3").ModelLanguageCount);
+    foreach (var row in rows.Where(x => x.ProviderId is not ("azure-mai" or "mistral") && x.ModelId != "dictation"))
     {
         True(row.ModelLanguageCount is null,
             $"{row.Key} states a per-model language count but its provider is not in PerModelLanguageProviders");
@@ -291,7 +297,7 @@ static Task TestCloudSttLanguageCountCoverageAsync()
     // vendor figure for a family whose models differ, and neither vendor
     // publishes a per-model count we could source — so /choosing-a-model shows
     // 64 for Deepgram's English-only medical rows and 98 for AssemblyAI's
-    // 18-language Universal-3.5 Pro. Fixing that means sourcing six vendor
+    // 32-language STT-3.7 (Cloud falls back to Universal-2 for the rest). Fixing that means sourcing six vendor
     // numbers, which is a content change, not a schema one. Named here so the
     // rule can be stated truthfully rather than stated falsely.
     string[] grandfathered = ["deepgramNova3", "assemblyAI"];

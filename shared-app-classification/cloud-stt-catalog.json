@@ -1,7 +1,7 @@
 {
   "$schemaDoc": "Shared source of truth for cloud STT provider capabilities. Loaded by macOS and Windows clients to drive UI affordances (custom-vocab field visibility, supported-language chips, credits/min caption, cloud-tier vs BYOK list filtering, accepted-format hints). Every fact is either verified from an upstream doc (with the URL in `sources`) OR marked the literal string `\"unverified\"`. See CLAUDE.md (symlink to AGENTS.md) in this directory before editing.",
   "version": 12,
-  "updated": "2026-10-18",
+  "updated": "2026-12-17",
   "providers": [
     {
       "id": "groqWhisper",
@@ -52,17 +52,16 @@
       "access": { "cloudTierEligible": true, "byokEligible": true },
       "models": [
         { "id": "nova-3-general", "displayName": "Nova 3 General", "creditsPerMinute": 5.5, "isDefault": true, "previewStatus": false, "supportsCustomVocabulary": true, "streaming": true },
-        { "id": "nova-3-medical", "displayName": "Nova 3 Medical", "creditsPerMinute": 5.5, "isDefault": false, "previewStatus": false, "supportsCustomVocabulary": true, "streaming": true },
-        { "id": "nova-2-general", "displayName": "Nova 2 General", "creditsPerMinute": 5.5, "isDefault": false, "previewStatus": false, "supportsCustomVocabulary": true },
-        { "id": "nova-2-medical", "displayName": "Nova 2 Medical", "creditsPerMinute": 5.5, "isDefault": false, "previewStatus": false, "supportsCustomVocabulary": true }
+        { "id": "nova-3-medical", "displayName": "Nova 3 Medical", "creditsPerMinute": 5.5, "isDefault": false, "previewStatus": false, "supportsCustomVocabulary": true, "streaming": true }
       ],
+      "modelsCaveat": "`nova-2-general` and `nova-2-medical` were removed in the 15 Dec 2026 lineup review. A saved id is a MODEL id, not a tier id, so it is not in `migrateFrom`: `hw-catalog::model_alias` (DEEPGRAM_ALIASES) folds `nova-2` / `nova-2-general` onto `nova-3-general` and `nova-2-medical` onto `nova-3-medical`, and HyperWhisper Cloud does the same through the `aliases` map on the deepgram provider in `hyperwhisper-cloud/src/lib/stt-models.ts`.",
       "cloudTier": { "accuracy": "medium", "creditsPerMinute": 5.5 },
       "migrateFrom": ["high", "deepgram", "deepgramnova3"],
       "customVocabulary": {
         "supported": true,
         "fieldName": "keyterm",
         "maxTokens": 500,
-        "caveats": "Hard 500-token total across all keyterms per request (400 error if exceeded). Keyterm prompting is Nova-3 / Flux exclusive; Nova-2 uses the separate `keywords` field. Best results with a specific `language` set — auto-detect drops some boosting in streaming mode."
+        "caveats": "Hard 500-token total across all keyterms per request (400 error if exceeded). Keyterm prompting is Nova-3 / Flux exclusive (every listed model is Nova-3). Best results with a specific `language` set — auto-detect drops some boosting in streaming mode."
       },
       "languages": {
         "count": 64,
@@ -141,9 +140,9 @@
       "access": { "cloudTierEligible": true, "byokEligible": false },
       "models": [
         { "id": "mai-transcribe-2", "displayName": "MAI-Transcribe 2", "creditsPerMinute": 1.67, "isDefault": true, "previewStatus": true, "supportsCustomVocabulary": true, "languageCount": 60 },
-        { "id": "mai-transcribe-1.5", "displayName": "MAI-Transcribe 1.5", "creditsPerMinute": 6.0, "isDefault": false, "previewStatus": false, "supportsCustomVocabulary": true, "languageCount": 42 }
+        { "id": "mai-transcribe-2.5", "displayName": "MAI-Transcribe 2.5", "creditsPerMinute": 1.67, "isDefault": false, "previewStatus": true, "supportsCustomVocabulary": true, "languageCount": 65 }
       ],
-      "modelsCaveat": "`displayName` is the family name (\"Microsoft MAI-Transcribe\"), not a model name — `UnifiedModelCatalog` renders Linux Model Library rows as `{displayName} — {modelName}`, so a versioned family name would read \"MAI-Transcribe 1.5 — MAI-Transcribe 2\". MAI-Transcribe-2's 1.67 credits/min encodes Microsoft's $0.10/hour, which the launch post calls a limited-time offer until the end of the year; revisit the rate here and in `cost-calculator.ts` when it ends.",
+      "modelsCaveat": "`displayName` is the family name (\"Microsoft MAI-Transcribe\"), not a model name — `UnifiedModelCatalog` renders Linux Model Library rows as `{displayName} — {modelName}`, so a versioned family name would read \"MAI-Transcribe 2 — MAI-Transcribe 2.5\". MAI-Transcribe-2's 1.67 credits/min encodes Microsoft's $0.10/hour, which the launch post calls a limited-time offer until the end of the year; revisit the rate here and in `cost-calculator.ts` when it ends. MAI-Transcribe-2.5 (added 2026-12, preview, not the default) is priced at the same 1.67: the Learn page publishes no separate 2.5 price (open question). Its wire model name is `MAI-Transcribe-2.5` (`enhancedMode.model`). `mai-transcribe-1.5` was removed in the 15 Dec 2026 lineup review; a saved 1.5 id folds onto `mai-transcribe-2` through `hw-catalog::model_alias` (MAI_ALIASES) and the `aliases` map on the azure-mai provider in `hyperwhisper-cloud/src/lib/stt-models.ts`.",
       "cloudTier": { "accuracy": "high", "creditsPerMinute": 1.67 },
       "migrateFrom": ["microsoftazurespeech", "microsoftAzureSpeech", "azure", "azure-mai", "azuremai", "azuremaitranscribe"],
       "legacyCloudProviderAliases": ["microsoftazurespeech", "microsoftAzureSpeech"],
@@ -151,21 +150,21 @@
         "supported": true,
         "fieldName": "definition.phraseList.phrases",
         "maxPhrases": 500,
-        "caveats": "Phrase list is supported on `mai-transcribe-1.5` and `mai-transcribe-2` (NOT the retired `mai-transcribe-1`). General Azure Speech phrase-list ceiling is 500 phrases. No documented per-phrase character cap for this endpoint."
+        "caveats": "Phrase list (`phraseList.phrases`, keyword biasing) is supported on `mai-transcribe-2` (up to 200 keywords per the MAI-Transcribe Learn page) and `mai-transcribe-2.5` (up to 10,000 words). General Azure Speech phrase-list ceiling is 500 phrases. No documented per-phrase character cap for this endpoint."
       },
       "languages": {
-        "count": 60,
+        "count": 65,
         "autoDetect": true,
         "autoDetectCaveat": "Default is multi-lingual mode; pass `locales` to force a single language.",
         "codeFormat": "ISO-639-1 (with 3-letter codes for `fil`, `yue`)",
-        "codes": ["af","ar","as","az","bg","bn","bs","ca","cs","da","de","el","en","es","et","fa","fi","fil","fr","gl","gu","he","hi","hu","hy","id","is","it","ja","kk","kn","ko","lt","lv","mk","ml","mr","ms","nb","ne","nl","or","pa","pl","pt","ro","ru","sk","sl","sv","sw","ta","te","th","tr","uk","ur","vi","yue","zh"],
-        "notes": "UNION of the two models — the tables differ by 18 codes and this field is provider-level. Each model row carries its own `languageCount`, which is what any per-model surface must quote. `mai-transcribe-2` supports all 60. `mai-transcribe-1.5` supports 42 of them: the 60 minus `af`, `az`, `bs`, `fa`, `fil`, `gl`, `he`, `hy`, `is`, `kk`, `lv`, `mk`, `ms`, `ne`, `sw`, `ur`, `yue`, `zh`. The per-model CODE LISTS live in `shared-models/models-catalog.json` (`supportedLanguages`), which is what the macOS and Windows language pickers and the Linux Model Library narrow on; a client that filters on this provider-level array over-offers on 1.5. Microsoft's table now also lists `zh` for 1.5 (43 rows in that column), which our 1.5 set does NOT yet carry — held back pending separate verification so this change leaves 1.5 byte-identical."
+        "codes": ["af","ar","as","az","bg","bn","bs","ca","cs","cy","da","de","el","en","es","et","fa","fi","fil","fr","gl","gu","he","hi","hr","hu","hy","id","is","it","ja","jv","kk","kn","ko","lt","lv","mk","ml","mr","ms","my","nb","ne","nl","or","pa","pl","pt","ro","ru","sk","sl","sr","sv","sw","ta","te","th","tr","uk","ur","vi","yue","zh"],
+        "notes": "UNION of the two models. `mai-transcribe-2.5` supports all 65; `mai-transcribe-2` supports 60 of them: the 65 minus `cy`, `hr`, `jv`, `my`, `sr` (Learn page language table). Each model row carries its own `languageCount`, which is what any per-model surface must quote. The per-model CODE LISTS live in `shared-models/models-catalog.json` (`supportedLanguages`), which is what the macOS and Windows language pickers and the Linux Model Library narrow on; a client that filters on this provider-level array over-offers on 2."
       },
       "acceptedFormats": ["wav","mp3","flac"],
-      "acceptedFormatsCaveat": "HARD restriction — WAV/MP3/FLAC only. Anything else (m4a/mp4/webm/ogg/aac/opus/wma) is rejected with HTTP 415. Client must pre-convert.",
+      "acceptedFormatsCaveat": "HARD restriction — WAV/MP3/FLAC only. Anything else (m4a/mp4/webm/ogg/aac/opus/wma) is rejected with HTTP 415. Client must pre-convert. The Learn page now also lists Ogg-Opus for the MAI-Transcribe family; it is deliberately not added here, because the backend's accepted-format gate is unchanged.",
       "maxFileSizeMb": 300,
       "features": { "wordTimestamps": false, "diarization": false, "streaming": false },
-      "featuresCaveat": "`mai-transcribe-2` documents a top-level `diarization` object and `enhancedMode.modelOptions.timestamps`, neither of which `mai-transcribe-1.5` has. Our backend (`hyperwhisper-cloud/src/providers/azure-mai.ts`) sends neither: both change the response shape, and the parser reads `combinedPhrases[0].text`. Reported false because that is what our integration actually delivers, not what upstream offers.",
+      "featuresCaveat": "`mai-transcribe-2` and `mai-transcribe-2.5` document a top-level `diarization` object and `enhancedMode.modelOptions.timestamps`. Our backend (`hyperwhisper-cloud/src/providers/azure-mai.ts`) sends neither: both change the response shape, and the parser reads `combinedPhrases[0].text`. Reported false because that is what our integration actually delivers, not what upstream offers.",
       "regionalRouting": "Resource-scoped endpoint format `https://{ResourceName}.cognitiveservices.azure.com/speechtotext/transcriptions:transcribe?api-version=2025-10-15`. Our backend region-routes: APAC fly regions → Azure `southeastasia`; EU → `northeurope`; everything else → `eastus`.",
       "previewStatus": true,
       "sources": [
@@ -230,7 +229,8 @@
       "sttProvider": "elevenlabs",
       "access": { "cloudTierEligible": true, "byokEligible": true },
       "models": [
-        { "id": "scribe_v2", "displayName": "Scribe v2", "creditsPerMinute": 9.83, "isDefault": true, "previewStatus": false, "supportsCustomVocabulary": true }
+        { "id": "scribe_v2", "displayName": "Scribe v2", "creditsPerMinute": 9.83, "isDefault": true, "previewStatus": false, "supportsCustomVocabulary": true },
+        { "id": "scribe_v3", "displayName": "Scribe v3", "creditsPerMinute": 3.3333333333, "isDefault": false, "previewStatus": false, "supportsCustomVocabulary": true }
       ],
       "modelsCaveat": "scribe_v1 was retired by ElevenLabs on 2026-07-09 (deprecated in favor of scribe_v2 / scribe_v2_realtime — see changelog source below) and has been removed from this catalog; the backend registry (stt-models.ts) now rejects it fail-closed.",
       "cloudTier": { "accuracy": "highest", "creditsPerMinute": 9.83 },
@@ -241,7 +241,7 @@
         "maxPhrases": 1000,
         "maxCharsPerPhrase": 50,
         "maxWordsPerPhrase": 5,
-        "caveats": "+20% billing surcharge when used. Minimum 20s billable per call when > 100 keyterms."
+        "caveats": "+20% billing surcharge when used on scribe_v2, +25% on scribe_v3. Minimum 20s billable per call when > 100 keyterms."
       },
       "languages": {
         "count": 99,
@@ -264,7 +264,8 @@
         "https://elevenlabs.io/docs/overview/capabilities/speech-to-text",
         "https://elevenlabs.io/speech-to-text",
         "https://help.elevenlabs.io/hc/en-us/articles/13313366263441",
-        "https://elevenlabs.io/docs/changelog/2026/6/8"
+        "https://elevenlabs.io/docs/changelog/2026/6/8",
+        "https://elevenlabs.io/blog/scribe-v3"
       ]
     },
 
@@ -325,7 +326,7 @@
       "access": { "cloudTierEligible": true, "byokEligible": true },
       "cloudTier": { "accuracy": "high", "creditsPerMinute": 3.5 },
       "models": [
-        { "id": "universal-3-5-pro", "displayName": "Universal-3.5 Pro", "creditsPerMinute": 3.5, "isDefault": true, "previewStatus": false, "supportsCustomVocabulary": true, "languageCount": 98 },
+        { "id": "assemblyai-stt-3-7", "displayName": "STT-3.7", "creditsPerMinute": 3.5, "isDefault": true, "previewStatus": false, "supportsCustomVocabulary": true, "languageCount": 98 },
         { "id": "universal-2", "displayName": "Universal-2", "creditsPerMinute": 2.5, "isDefault": false, "previewStatus": false, "supportsCustomVocabulary": true, "languageCount": 98 },
         { "id": "dictation", "displayName": "Dictation", "creditsPerMinute": 10.3333333333, "isDefault": false, "previewStatus": false, "supportsCustomVocabulary": true, "streaming": false, "languageCount": 32 }
       ],
@@ -333,14 +334,14 @@
         "supported": true,
         "fieldName": "keyterms_prompt",
         "maxPhrases": 200,
-        "caveats": "Dictation: keyterms (100 terms / 8000 characters), PCM16 WAV only, <=120 seconds, 32 explicit languages (see shared-models supportedLanguages), no Auto, no medical/domain, no live partials or timestamps. Built-in cleanup remains on when app post-processing is off; explicit extra processing still runs. Source: https://www.assemblyai.com/docs/dictation. Other capabilities below describe Universal models only. 200 for Universal-2; 1000 for Universal-3 Pro / Universal-3.5 Pro. Each phrase ≤ 6 words on the Pro tier. Universal-2 ignores terms < 5 chars or > 50 chars."
+        "caveats": "Dictation: keyterms (100 terms / 8000 characters), PCM16 WAV only, <=120 seconds, 32 explicit languages (see shared-models supportedLanguages), no Auto, no medical/domain, no live partials or timestamps. Built-in cleanup remains on when app post-processing is off; explicit extra processing still runs. Source: https://www.assemblyai.com/docs/dictation. Other capabilities below describe Universal models only. 200 for Universal-2; 1000 for STT-3.7. Each phrase ≤ 6 words on the Pro tier. Universal-2 ignores terms < 5 chars or > 50 chars."
       },
       "languages": {
         "count": 101,
         "autoDetect": true,
         "codeFormat": "ISO-639-1 + a few regional variants (e.g. `en_au`, `en_uk`, `en_us`)",
         "codes": ["af","am","ar","as","az","ba","be","bg","bn","bo","br","bs","ca","cs","cy","da","de","el","en","en_au","en_uk","en_us","es","et","eu","fa","fi","fo","fr","ga","gl","gu","ha","haw","he","hi","hr","hu","hy","id","is","it","ja","jw","ka","kk","km","kn","ko","la","lb","ln","lo","lt","lv","mk","ml","mn","mr","ms","mt","my","ne","nl","nn","no","oc","pa","pl","ps","pt","ro","ru","sa","sd","si","sk","sl","so","sq","sr","su","sv","sw","ta","te","tg","th","tl","tr","tt","uk","ur","uz","vi","yi","yo","zh","xh","yue","zu"],
-        "notes": "Provider union includes 3 additional Dictation languages (xh, yue, zu). Dictation itself requires 32 explicit languages (shared-models); it has no Auto. AssemblyAI advertises 99 detection languages — the verified table publishes 98 (including 3 English regional variants). Universal-3.5 Pro natively supports 18 and falls back to Universal-2 for the rest via the `speech_models` array, so combined coverage stays 98."
+        "notes": "Provider union includes 3 additional Dictation languages (xh, yue, zu). Dictation itself requires 32 explicit languages (shared-models); it has no Auto. AssemblyAI advertises 99 detection languages — the verified table publishes 98 (including 3 English regional variants). STT-3.7 (`assemblyai-stt-3-7`, released 2026-11-18, $0.21/hr = 3.5 credits/min, medical add-on +$0.15/hr, keyterms +$0.05/hr) natively supports 32 and falls back to Universal-2 for the rest via the Cloud request's `speech_models` array, so its combined coverage is stated as 98, like the Universal-3.5 Pro row it replaced (15 Dec 2026 lineup review; a saved `universal-3-5-pro` folds onto STT-3.7 through `hw-catalog::model_alias` ASSEMBLYAI_ALIASES). AssemblyAI's sync API runs only `universal-3-6-pro`, which is not a row here, so every listed model goes through the async API."
       },
       "acceptedFormats": ["3ga","8svx","aac","ac3","aif","aiff","alac","amr","ape","au","dss","flac","flv","m4a","m4b","m4p","m4r","mp3","mpga","ogg","oga","mogg","opus","qcp","tta","voc","wav","wma","wv","webm","mts","m2ts","ts","mov","mp2","mp4","m4v","mxf"],
       "maxFileSizeMb": 5120,
@@ -352,21 +353,24 @@
         "https://www.assemblyai.com/docs/pre-recorded-audio/language-detection#supported-languages",
         "https://support.assemblyai.com/articles/2616970375-what-audio-and-video-file-types-are-supported-by-your-api",
         "https://www.assemblyai.com/docs/api-reference/transcripts/submit",
-        "https://www.assemblyai.com/topic/universal-3-5-pro-realtime",
-        "https://www.assemblyai.com/docs/getting-started/models"
+        "https://www.assemblyai.com/docs/getting-started/models",
+        "https://www.assemblyai.com/llms/pricing.md",
+        "https://www.assemblyai.com/docs/pre-recorded-audio/supported-languages",
+        "https://www.assemblyai.com/docs/api-reference/sync-api/transcribe.md"
       ]
     },
 
     {
       "id": "mistralVoxtral",
       "displayName": "Mistral Voxtral",
-      "displayModel": "voxtral-mini-latest",
+      "displayModel": "voxtral-mini-transcribe-3-0",
       "vendor": "mistral",
       "vendorDisplayName": "Mistral",
       "sttProvider": "mistral",
       "access": { "cloudTierEligible": true, "byokEligible": true },
       "models": [
-        { "id": "voxtral-mini-latest", "displayName": "Voxtral Mini", "creditsPerMinute": 3.0, "isDefault": true, "previewStatus": false, "supportsCustomVocabulary": true }
+        { "id": "voxtral-mini-transcribe-3-0", "displayName": "Voxtral Mini Transcribe 3", "creditsPerMinute": 3.5, "isDefault": true, "previewStatus": true, "supportsCustomVocabulary": true, "languageCount": 53 },
+        { "id": "voxtral-small-transcribe-3", "displayName": "Voxtral Small Transcribe 3", "creditsPerMinute": 4.0, "isDefault": false, "previewStatus": false, "supportsCustomVocabulary": true, "languageCount": 53 }
       ],
       "customVocabulary": {
         "supported": true,
@@ -375,11 +379,11 @@
         "caveats": "Array of strings (words or phrases). Optimised for English — other languages experimental."
       },
       "languages": {
-        "count": 13,
+        "count": 53,
         "autoDetect": true,
         "codeFormat": "ISO-639-1",
-        "codes": ["en","zh","hi","es","ar","fr","pt","ru","de","ja","ko","it","nl"],
-        "notes": "Explicit 13-language list from Mistral's Voxtral Transcribe 2 launch. `voxtral-small-latest` exists for chat/audio-understanding but the dedicated transcription endpoint only serves voxtral-mini variants."
+        "codes": ["en","zh","hi","es","ar","fr","pt","ru","de","ja","ko","it","nl","bn","bg","my","ca","cs","da","et","tl","fi","el","gu","hu","is","id","kn","km","lv","lt","lb","mk","ms","ml","mt","mr","no","or","fa","pl","pa","ro","sr","sk","sl","sv","ta","te","th","tr","uk","vi"],
+        "notes": "Both models cover the same 53 codes. `voxtral-small-transcribe-3`: Mistral's Languages page, codes as listed there. `voxtral-mini-transcribe-3-0` (Public Preview, $0.0035/min = 3.5 credits/min): its model page says \"over 50 languages\" with no list, so it carries the same Voxtral 3 list. It replaced `voxtral-mini-latest` (13 languages, 3.0 credits/min) as the Mistral default in the 15 Dec 2026 lineup review; a saved `voxtral-mini-latest` folds onto it through `hw-catalog::model_alias` (MISTRAL_ALIASES). Each model row states its own `languageCount`; per-model code lists live in shared-models/models-catalog.json. Voxtral 3 rejects `timestamp_granularities=word` (segment only); HyperWhisper does not send it."
       },
       "acceptedFormats": ["mp3","wav","m4a","flac","ogg"],
       "maxFileSizeMb": 1024,
@@ -389,7 +393,11 @@
         "https://mistral.ai/news/voxtral-transcribe-2/",
         "https://docs.mistral.ai/studio-api/audio/speech_to_text/offline_transcription",
         "https://docs.mistral.ai/api/endpoint/audio/transcriptions",
-        "https://huggingface.co/mistralai/Voxtral-Mini-3B-2507"
+        "https://huggingface.co/mistralai/Voxtral-Mini-3B-2507",
+        "https://docs.mistral.ai/studio/audio/specs-and-limits/languages",
+        "https://docs.mistral.ai/studio/audio/migrate-from-voxtral-2",
+        "https://docs.mistral.ai/models/voxtral-mini-transcribe-3-0",
+        "https://docs.mistral.ai/models/voxtral-small-transcribe-3-0"
       ]
     },
 

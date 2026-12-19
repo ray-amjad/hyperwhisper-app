@@ -60,23 +60,17 @@ public static class ModelRatings
             // Deepgram
             ["nova-3-general"]                    = new(3, 4),
             ["nova-3-medical"]                    = new(3, 3),
-            ["nova-2-general"]                    = new(3, 3),
-            ["nova-2-medical"]                    = new(3, 3),
             // AssemblyAI
             ["dictation"]                         = new(3, 5), // proxy: Universal-3.5 Pro
             ["universal-2"]                       = new(3, 4),
-            ["universal-3-5-pro"]                 = new(3, 5),
             ["universal-2-medical"]               = new(2, 4),
-            ["universal-3-5-pro-medical"]         = new(3, 5), // proxy: Universal-3.5 Pro
             ["assemblyai-stt-3-7"]                = new(3, 5),
             ["assemblyai-stt-3-7-medical"]        = new(3, 5), // proxy: STT-3.7
             // ElevenLabs
-            ["scribe_v1"]                         = new(3, 5),
             ["scribe_v2"]                         = new(3, 5),
             ["scribe_v2_medical"]                 = new(3, 5), // proxy: Scribe v2
             ["scribe_v3"]                         = new(3, 5),
             // Mistral
-            ["voxtral-mini-latest"]               = new(4, 3),
             // Soniox
             ["stt-async-v6"]                      = new(3, 5), // proxy: Soniox v5 async
             // Gemini
@@ -90,7 +84,6 @@ public static class ModelRatings
             ["gemini-3.5-transcribe"]             = new(3, 5),
             // HyperWhisper Cloud routed tiers (Azure MAI / Google Chirp)
             ["mai-transcribe-2"]                  = new(3, 5),
-            ["mai-transcribe-1.5"]                = new(3, 5),
             ["chirp_3"]                           = new(2, 4),
             // xAI
             ["grok-voice-transcribe-2.0"]         = new(3, 5),
@@ -193,6 +186,19 @@ public static class ModelRatings
     /// <summary>Cloud speech rows whose Speed bar is not measured (only accuracy is).</summary>
     public static readonly IReadOnlySet<string> CloudSpeedNotMeasured =
         new HashSet<string>(StringComparer.Ordinal) { "muse-voice-transcribe-1.0" };
+
+    /// <summary>
+    /// New cloud speech rows with no benchmark yet. They carry NO entry in <see cref="Cloud"/>
+    /// (never a predecessor's numbers) and show <see cref="Default"/> until they are measured.
+    /// PARITY: macOS <c>ModelLibraryManager.cloudNotYetRated</c>.
+    /// </summary>
+    public static readonly IReadOnlySet<string> CloudNotYetRated =
+        new HashSet<string>(StringComparer.Ordinal)
+        {
+            "voxtral-small-transcribe-3",
+            "voxtral-mini-transcribe-3-0",
+            "mai-transcribe-2.5",
+        };
 
     /// <summary>
     /// The rating for one catalog row, picking the table the Windows row builder would have

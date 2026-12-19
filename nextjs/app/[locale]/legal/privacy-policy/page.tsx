@@ -684,7 +684,7 @@ export default async function PrivacyPolicyPage({
           >
             AssemblyAI
           </a>{" "}
-          (Universal-3.5 Pro, Universal-2 and Dictation).
+          (STT-3.7, Universal-2 and Dictation).
         </li>
         <li>
           <a
@@ -896,8 +896,8 @@ export default async function PrivacyPolicyPage({
           AssemblyAI&apos;s privacy policy
         </a>
         , and we do not promise zero data retention there. A HyperWhisper
-        Cloud mode can also use Deepgram&apos;s Nova-3 Medical or Nova-2
-        Medical model. These options tune transcription for clinical
+        Cloud mode can also use Deepgram&apos;s Nova-3 Medical model.
+        These options tune transcription for clinical
         vocabulary. For these HyperWhisper Cloud medical requests, our edge
         servers do not write
         the audio or the transcript to our own storage, although a
@@ -908,9 +908,8 @@ export default async function PrivacyPolicyPage({
         above, and they do not use a medical model. Live streaming through
         HyperWhisper Cloud does not use a medical model. With your own
         AssemblyAI or Deepgram API key, you can instead choose AssemblyAI&apos;s
-        Universal-2 Medical or Universal-3.5 Pro Medical model, or
-        Deepgram&apos;s Nova-3 Medical or Nova-2 Medical model (Nova-3 Medical
-        also for live streaming); your audio then goes from your device
+        Universal-2 Medical or STT-3.7 Medical model, or
+        Deepgram&apos;s Nova-3 Medical model (also for live streaming); your audio then goes from your device
         directly to that provider, under your own account, and not through our
         servers. With your own ElevenLabs API key, you can also choose
         ElevenLabs&apos; Scribe v2 Medical model; your audio and your custom

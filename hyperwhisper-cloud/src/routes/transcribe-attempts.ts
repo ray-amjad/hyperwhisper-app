@@ -350,7 +350,7 @@ export class AttemptLedger {
     const { provider, model, index, result } = sample;
     const attemptMs = performance.now() - sample.attemptStart;
     // Prefer the model the adapter reports it ACTUALLY ran (e.g. AssemblyAI's
-    // universal-3-5-pro -> universal-2 for unsupported languages), so the
+    // assemblyai-stt-3-7 -> universal-2 for unsupported languages), so the
     // X-STT-Model header and deduction metadata match what was billed.
     // Fall back to the attempted model when the adapter doesn't report one.
     const usedModel = result.model || model;

@@ -309,7 +309,7 @@ Read the response `model` field to see which rule applied. It names the model th
 | `"engine": "googlespeech"` | HyperWhisper Cloud, tier Gemini 3.5 Transcribe | `"engine": "hyperwhisper"` |
 | `"engine": "microsoftazurespeech"` | HyperWhisper Cloud, tier MAI-Transcribe | `"engine": "hyperwhisper"` |
 
-Both spend HyperWhisper Cloud credits. Send an explicit `model` to choose a model inside the tier — `mai-transcribe-1.5` instead of `mai-transcribe-2`, for example. The response `engine` is `hyperwhisper`, and you can send that value back in the next request.
+Both spend HyperWhisper Cloud credits. Send an explicit `model` to choose a model inside the tier — `mai-transcribe-2.5` instead of `mai-transcribe-2`, for example. The response `engine` is `hyperwhisper`, and you can send that value back in the next request.
 
 The same fold applies to a Mode you write. `POST /modes` or `PATCH /modes/{id}` with `"cloudProvider": "googlespeech"` stores `"cloudProvider": "hyperwhisper"` and the matching `cloudAccuracyTier`, so read the Mode back to see what it holds. On create, the tier that the name implies wins over a `cloudAccuracyTier` in the same body. On patch, a `cloudAccuracyTier` in the same request wins.
 

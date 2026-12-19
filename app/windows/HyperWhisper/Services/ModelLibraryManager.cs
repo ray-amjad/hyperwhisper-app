@@ -484,23 +484,17 @@ public sealed class ModelLibraryManager
         // Deepgram
         ["nova-3-general"]                    = (3, 4),
         ["nova-3-medical"]                    = (3, 3),
-        ["nova-2-general"]                    = (3, 3),
-        ["nova-2-medical"]                    = (3, 3),
         // AssemblyAI
         ["dictation"]                         = (3, 5), // proxy: Universal-3.5 Pro
         ["universal-2"]                       = (3, 4),
-        ["universal-3-5-pro"]                 = (3, 5),
         ["universal-2-medical"]               = (2, 4),
-        ["universal-3-5-pro-medical"]         = (3, 5), // proxy: Universal-3.5 Pro
         ["assemblyai-stt-3-7"]                = (3, 5),
         ["assemblyai-stt-3-7-medical"]        = (3, 5), // proxy: STT-3.7
         // ElevenLabs
-        ["scribe_v1"]                         = (3, 5),
         ["scribe_v2"]                         = (3, 5),
         ["scribe_v2_medical"]                 = (3, 5), // proxy: Scribe v2
         ["scribe_v3"]                         = (3, 5),
         // Mistral
-        ["voxtral-mini-latest"]               = (4, 3),
         // Soniox
         ["stt-async-v6"]                      = (3, 5), // proxy: Soniox v5 async
         // Gemini
@@ -514,7 +508,6 @@ public sealed class ModelLibraryManager
         ["gemini-3.5-transcribe"]             = (3, 5),
         // HyperWhisper Cloud routed tiers (Azure MAI / Google Chirp)
         ["mai-transcribe-2"]                  = (3, 5),
-        ["mai-transcribe-1.5"]                = (3, 5),
         ["chirp_3"]                           = (2, 4),
         // xAI
         ["grok-voice-transcribe-2.0"]         = (3, 5),

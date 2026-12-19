@@ -241,6 +241,94 @@ public static partial class SharedCoreBridge
             : HyperwhisperCoreMethods.CloudSttResolveModelAlias(modelId, providerIdentifier);
 
     /// <summary>
+    /// The model a HyperWhisper Cloud mode's editor shows for a saved id, SCOPED TO THE
+    /// SAVED TIER: the id itself when <paramref name="tierId"/> lists it, else its alias
+    /// successor when the SAME tier lists that, else <c>null</c> (the caller falls back to
+    /// the tier default, as before). An alias never moves a mode onto a sibling tier:
+    /// <c>gemini-2.0-flash</c> under <c>geminiTranscribe</c> aliases to
+    /// <c>gemini-3.8-flash</c>, a row of tier <c>gemini</c>, so it is rejected (Codex
+    /// review round 2, #3217). A removed id whose successor is in the saved tier opens on
+    /// it, so <c>nova-2-medical</c> under <c>deepgramNova3</c> keeps medical (round 1).
+    /// The alias pass chains every table: a live row is returned before any alias runs,
+    /// and the tier check rejects anything else that is not the tier's own, so OpenAI's
+    /// keys (still live Cloud rows) cannot be rewritten. Same rule as the send paths
+    /// (Windows <c>ResolveDictationModelId</c>, macOS <c>resolvedSTTModelId</c>).
+    /// </summary>
+    public static string? CloudTierModelForSavedId(string? tierId, string? savedId)
+    {
+        var trimmed = savedId?.Trim();
+        if (string.IsNullOrEmpty(tierId) || string.IsNullOrEmpty(trimmed)) return null;
+        var rows = HyperwhisperCoreMethods.CloudSttModels(tierId);
+        string? Row(string id) => rows.FirstOrDefault(
+            model => string.Equals(model.id, id, StringComparison.OrdinalIgnoreCase))?.id;
+        return Row(trimmed) ?? Row(ResolveCloudSttModelAlias(trimmed, null));
+    }
+
+    /// <summary>
+    /// The PRE-RECORDED model a HyperWhisper Cloud request on <paramref name="tierId"/>
+    /// dispatches for a stored id: the id when the tier serves it for dictation, else its
+    /// alias successor (every table) when the SAME tier serves that, else <c>null</c> and the
+    /// caller uses the tier default. The one rule the send path (<c>X-STT-Model</c>) and every
+    /// label (History, mode card, status bar) share, so a mode on the removed
+    /// <c>nova-2-medical</c> both RUNS and READS as Nova 3 Medical (#3217 verify: the label fell
+    /// to the tier default, Nova 3 General). A member id is never rewritten: <c>whisper-1</c> is
+    /// an OpenAI alias key but still a live Cloud row.
+    /// </summary>
+    public static string? CloudSttDictationModelForStoredId(string? tierId, string? storedId)
+    {
+        var trimmed = storedId?.Trim();
+        if (string.IsNullOrEmpty(tierId) || string.IsNullOrEmpty(trimmed)) return null;
+        if (CloudSttContainsDictationModel(tierId, trimmed)) return trimmed;
+        var successor = ResolveCloudSttModelAlias(trimmed, null);
+        return !string.IsNullOrWhiteSpace(successor) && CloudSttContainsDictationModel(tierId, successor)
+            ? successor
+            : null;
+    }
+
+    /// <summary>
+    /// The model an OWN-KEY request for <paramref name="providerIdentifier"/> puts on the wire
+    /// when its hw-net request builder is handed <paramref name="builderModelId"/>, so the
+    /// History row and the Local API <c>model</c> field report the id actually sent: a mode on
+    /// the removed <c>nova-2-general</c> reports <c>nova-3-general</c> (#3217 verify).
+    /// </summary>
+    /// <remarks>
+    /// Each arm copies its builder's matching rule EXACTLY (case and trimming), because the
+    /// rules differ (#3217 review):
+    /// <list type="bullet">
+    /// <item>Deepgram, Mistral, Grok (<c>resolve_model</c>): trim, then the shared alias table,
+    /// whole key, case-insensitive.</item>
+    /// <item>AssemblyAI (<c>request_params</c>): the alias table on the id AS PASSED, not
+    /// trimmed, case-insensitive. A <c>-medical</c> id is reported whole, as every label names it;
+    /// the builder sends the base id plus the medical domain.</item>
+    /// <item>Soniox (<c>soniox::resolve_model</c>): trim, then only the EXACT lowercase
+    /// <c>stt-async-v4</c> / <c>stt-async-v5</c> become the default; <c>STT-ASYNC-V5</c> is sent
+    /// as is.</item>
+    /// </list>
+    /// Every other provider is returned unchanged. A blank id returns blank; the caller applies
+    /// the provider default, as the send path does. Pass the id the head hands the builder:
+    /// Linux hands it the trimmed mode value (<c>BodyModel</c>); Windows resolves aliases in each
+    /// service first (<c>WindowsByokWireModel</c>). SharedCore.Tests pins every arm against the
+    /// real builders.
+    /// </remarks>
+    public static string ByokWireModelId(string? providerIdentifier, string? builderModelId)
+    {
+        var id = builderModelId ?? string.Empty;
+        var trimmed = id.Trim();
+        if (trimmed.Length == 0) return trimmed;
+        var provider = providerIdentifier?.Trim().ToLowerInvariant();
+        return provider switch
+        {
+            "deepgram" or "mistral" or "grok" => ResolveCloudSttModelAlias(trimmed, provider),
+            "assemblyai" => ResolveCloudSttModelAlias(id, provider),
+            // For a lowercase id the table's case-insensitive match is the builder's exact one.
+            "soniox" => string.Equals(trimmed, trimmed.ToLowerInvariant(), StringComparison.Ordinal)
+                ? ResolveCloudSttModelAlias(trimmed, provider)
+                : trimmed,
+            _ => id,
+        };
+    }
+
+    /// <summary>
     /// Tier membership that resolves legacy aliases first — the alias-resolving
     /// half of a foreign-model guard.
     /// </summary>

@@ -139,8 +139,8 @@ describe('transcribeWithAzureMai — request shape', () => {
     }) as unknown as typeof fetch;
 
     const wireFor: Record<string, string> = {
-      'mai-transcribe-1.5': 'mai-transcribe-1.5',
       'mai-transcribe-2': 'MAI-Transcribe-2',
+      'mai-transcribe-2.5': 'MAI-Transcribe-2.5',
     };
     for (const registryModel of getProviderDef('azure-mai').models) {
       await transcribeWithAzureMai(new ArrayBuffer(10), 'audio/wav', undefined, undefined, {
@@ -211,7 +211,7 @@ describe('transcribeWithAzureMai — request shape', () => {
     expect(lastDefinition.phraseList).toBeUndefined();
   });
 
-  test('sends the exact definition body each model wants, and 1.5 is unchanged', async () => {
+  test('sends the exact definition body each model wants', async () => {
     let lastDefinition: any;
     globalThis.fetch = mock(async (_input: RequestInfo | URL, init?: RequestInit) => {
       const form = init?.body as FormData;
@@ -219,14 +219,26 @@ describe('transcribeWithAzureMai — request shape', () => {
       return successResponse();
     }) as unknown as typeof fetch;
 
-    // 1.5 — byte-for-byte what shipped before v2 existed. Lowercase wire model,
-    // no modelOptions at all.
+    // 2.5 — its own explicit wire string (never a case transform of the id),
+    // and the same nested transcribeStyle as v2.
+    await transcribeWithAzureMai(new ArrayBuffer(10), 'audio/wav', undefined, undefined, {
+      model: 'mai-transcribe-2.5',
+    });
+    expect(lastDefinition).toEqual({
+      enhancedMode: {
+        enabled: true,
+        model: 'MAI-Transcribe-2.5',
+        modelOptions: { transcribeStyle: 'clean' },
+      },
+    });
+
+    // The retired 1.5 id is aliased to v2 by the registry before dispatch; a
+    // direct call with it is not a known wire id, so it takes the default shape
+    // and never puts the lowercase 1.5 wire string on the request.
     await transcribeWithAzureMai(new ArrayBuffer(10), 'audio/wav', undefined, undefined, {
       model: 'mai-transcribe-1.5',
     });
-    expect(lastDefinition).toEqual({
-      enhancedMode: { enabled: true, model: 'mai-transcribe-1.5' },
-    });
+    expect(lastDefinition.enhancedMode.model).toBe('MAI-Transcribe-2');
 
     // No model at all resolves to the REGISTRY default, which is now v2. A
     // client that sends no X-STT-Model is migrated onto v2 — that is what
@@ -267,17 +279,32 @@ describe('transcribeWithAzureMai — request shape', () => {
       return successResponse();
     }) as unknown as typeof fetch;
 
-    // Hebrew is on v2's table only. On 1.5 it must fall to auto-detect rather
-    // than pin Azure to a locale that model does not have.
-    await transcribeWithAzureMai(new ArrayBuffer(10), 'audio/wav', 'he', undefined, {
-      model: 'mai-transcribe-2',
-    });
-    expect(lastDefinition.locales).toEqual(['he']);
+    // Welsh, Croatian, Javanese, Burmese and Serbian are on 2.5's table only.
+    // On v2 they must fall to auto-detect rather than pin Azure to a locale
+    // that model does not have.
+    for (const code of ['cy', 'hr', 'jv', 'my', 'sr']) {
+      await transcribeWithAzureMai(new ArrayBuffer(10), 'audio/wav', code, undefined, {
+        model: 'mai-transcribe-2.5',
+      });
+      expect(lastDefinition.locales, code).toEqual([code]);
 
-    await transcribeWithAzureMai(new ArrayBuffer(10), 'audio/wav', 'he', undefined, {
-      model: 'mai-transcribe-1.5',
+      await transcribeWithAzureMai(new ArrayBuffer(10), 'audio/wav', code, undefined, {
+        model: 'mai-transcribe-2',
+      });
+      expect(lastDefinition.locales, code).toBeUndefined();
+    }
+
+    // The picker sends Javanese as Whisper's `jw`; Azure lists `jv`.
+    await transcribeWithAzureMai(new ArrayBuffer(10), 'audio/wav', 'jw', undefined, {
+      model: 'mai-transcribe-2.5',
     });
-    expect(lastDefinition.locales).toBeUndefined();
+    expect(lastDefinition.locales).toEqual(['jv']);
+
+    // v2's own codes still pin on both models.
+    for (const model of ['mai-transcribe-2', 'mai-transcribe-2.5']) {
+      await transcribeWithAzureMai(new ArrayBuffer(10), 'audio/wav', 'he', undefined, { model });
+      expect(lastDefinition.locales, model).toEqual(['he']);
+    }
 
     // The picker's `tl` unfolds to the `fil` Azure documents.
     await transcribeWithAzureMai(new ArrayBuffer(10), 'audio/wav', 'tl', undefined, {
@@ -308,21 +335,21 @@ describe('transcribeWithAzureMai — success and no-speech results', () => {
     globalThis.fetch = mock(async () => successResponse('bonjour le monde', 'fr-FR')) as unknown as typeof fetch;
 
     const result = await transcribeWithAzureMai(new ArrayBuffer(10), 'audio/wav', undefined, undefined, {
-      model: 'mai-transcribe-1.5',
+      model: 'mai-transcribe-2.5',
     });
     expect(result.text).toBe('bonjour le monde');
     expect(result.language).toBe('fr-FR');
     expect(result.durationSeconds).toBe(4.2);
     expect(result.source).toBe('azure-mai');
-    // 4.2s = 0.07 min * $0.006/min = $0.00042 -> rounded
-    expect(result.costUsd).toBeCloseTo(0.00042, 5);
+    // 4.2s = 0.07 min * ($0.10/60)/min (2.5 bills v2's rate)
+    expect(result.costUsd).toBeCloseTo(0.07 * (0.10 / 60), 5);
   });
 
   test('a caller that names no model is billed at the registry default rate', async () => {
     globalThis.fetch = mock(async () => successResponse('bonjour le monde', 'fr-FR')) as unknown as typeof fetch;
 
     // The registry default is mai-transcribe-2, so an X-STT-Model-less request
-    // bills at v2's $0.10/hr, not at 1.5's $0.006/min. Asserted because this is
+    // bills at v2's $0.10/hr (the retired 1.5 billed $0.006/min). Asserted because this is
     // exactly the pair the adapter used to disagree with the registry about.
     const result = await transcribeWithAzureMai(new ArrayBuffer(10), 'audio/wav');
     // 4.2s = 0.07 min * ($0.10/60)/min

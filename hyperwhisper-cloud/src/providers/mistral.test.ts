@@ -5,6 +5,7 @@
 
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { transcribeWithMistral } from './mistral';
+import { getProviderDef } from '../lib/stt-models';
 import { ProviderInputError, ProviderUnavailableError } from './types';
 import { captureNoSpeechEvent } from './test-support';
 import { stubEnv } from '../test-support/env';
@@ -45,8 +46,23 @@ describe('transcribeWithMistral — multipart request shape', () => {
 
     await transcribeWithMistral(audio(), 'audio/wav');
     expect(captured.url).toBe('https://api.mistral.ai/v1/audio/transcriptions');
-    expect(captured.form?.get('model')).toBe('voxtral-mini-latest');
+    expect(captured.form?.get('model')).toBe('voxtral-mini-transcribe-3-0');
     expect((captured.headers as Record<string, string>).Authorization).toBe('Bearer mist-unit-test');
+  });
+
+  test('bills the row of the model it sent, not the default row', async () => {
+    // A probe row with a rate no real row has; see cost-calculator.test.ts.
+    const models = getProviderDef('mistral').models as unknown as Array<Record<string, unknown>>;
+    const id = 'probe-mistral-adapter-row';
+    models.push({ id, supportsVocabulary: true, billing: { kind: 'perMinute', usdPerMinute: 0.5 }, estimatedUsdPerMinute: 0.5 });
+    try {
+      captureMultipartRequest(okBody);
+      const result = await transcribeWithMistral(audio(), 'audio/wav', undefined, undefined, { model: id });
+      expect(result.durationSeconds).toBeGreaterThan(0);
+      expect(result.costUsd).toBeCloseTo((result.durationSeconds / 60) * 0.5, 6);
+    } finally {
+      models.splice(models.findIndex((m) => m.id === id), 1);
+    }
   });
 
   test('honours a model from the context', async () => {
@@ -64,6 +80,24 @@ describe('transcribeWithMistral — multipart request shape', () => {
     const auto = captureMultipartRequest(okBody);
     await transcribeWithMistral(audio(), 'audio/wav', 'Auto');
     expect(auto.form?.has('language')).toBe(false);
+  });
+
+  test('sends a language only to a model that lists it', async () => {
+    // Bengali is one of the Voxtral 3 list's 53 languages, which both Voxtral 3
+    // rows use (the retired voxtral-mini-latest had 13 and auto-detected it).
+    const mini = captureMultipartRequest(okBody);
+    await transcribeWithMistral(audio(), 'audio/wav', 'bn');
+    expect(mini.form?.get('model')).toBe('voxtral-mini-transcribe-3-0');
+    expect(mini.form?.get('language')).toBe('bn');
+
+    const small = captureMultipartRequest(okBody);
+    await transcribeWithMistral(audio(), 'audio/wav', 'bn', undefined, { model: 'voxtral-small-transcribe-3' });
+    expect(small.form?.get('language')).toBe('bn');
+
+    // Basque is on no Voxtral list: omitted (auto-detect), never forwarded.
+    const basque = captureMultipartRequest(okBody);
+    await transcribeWithMistral(audio(), 'audio/wav', 'eu');
+    expect(basque.form?.has('language')).toBe(false);
   });
 
   test('accepts raw AAC, which the sibling adapters do not name', async () => {
@@ -236,7 +270,8 @@ describe('transcribeWithMistral — transcript, duration and billing', () => {
     expect(result.language).toBe('en');
     expect(result.durationSeconds).toBe(60);
     expect(result.source).toBe('mistral');
-    expect(result.costUsd).toBeCloseTo(0.003, 6);
+    // The default Voxtral Mini Transcribe 3 bills $0.0035/min.
+    expect(result.costUsd).toBeCloseTo(0.0035, 6);
   });
 
   test('fails closed: a transcript with no usable duration bills a byte estimate, never $0', async () => {

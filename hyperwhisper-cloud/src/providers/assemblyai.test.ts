@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
-import { couldRouteThroughSync, transcribeWithAssemblyAI } from './assemblyai';
+import { SYNC_DEFAULT_MODEL, SYNC_MODELS, couldRouteThroughSync, isSyncModel, transcribeWithAssemblyAI } from './assemblyai';
+import { getProviderDef } from '../lib/stt-models';
 import { ProviderInputError, ProviderUnavailableError } from './types';
 import { captureNoSpeechEvent, captureProviderEvent } from './test-support';
 import { computeAssemblyAITranscriptionCost } from '../lib/cost-calculator';
@@ -30,6 +31,12 @@ const SMALL_AUDIO = new ArrayBuffer(48_000);
 // 900,000 bytes -> ~112.5s estimate, clearing the 100s sync-eligible
 // threshold, so the sync fast path is skipped entirely.
 const LARGE_AUDIO = new ArrayBuffer(900_000);
+
+// The sync API runs only `SYNC_MODELS` (universal-3-6-pro), and no registry row
+// is one, so the route can never hand the adapter a sync-eligible model today.
+// The sync tests below call the adapter directly with the sync model to keep
+// the (retained) sync code covered for a future sync-capable row.
+const SYNC_CTX = { model: SYNC_DEFAULT_MODEL };
 
 type Call = { url: string; method: string; body?: unknown };
 
@@ -92,7 +99,27 @@ function readErrorResponse(status: number): Response {
 }
 
 describe('couldRouteThroughSync', () => {
-  const eligible = { medical: false, language: 'en', estimatedSeconds: 6 };
+  const eligible = { model: SYNC_DEFAULT_MODEL, medical: false, language: 'en', estimatedSeconds: 6 };
+
+  test('the sync model is universal-3-6-pro, never the retired universal-3-5-pro', () => {
+    expect(SYNC_DEFAULT_MODEL).toBe('universal-3-6-pro');
+    expect([...SYNC_MODELS]).toEqual(['universal-3-6-pro']);
+    expect(isSyncModel('universal-3-5-pro')).toBe(false);
+    expect(isSyncModel('UNIVERSAL-3-6-PRO')).toBe(true);
+    expect(isSyncModel('universal-3-6-pro-medical')).toBe(false);
+    expect(isSyncModel(undefined)).toBe(false);
+  });
+
+  test('model-gated: false for every registry model and for the default (a request runs the model it asked for)', () => {
+    // No selectable row is a sync model today, so nothing routes through sync.
+    for (const row of getProviderDef('assemblyai').models) {
+      expect(couldRouteThroughSync({ ...eligible, model: row.id }), row.id).toBe(false);
+    }
+    expect(couldRouteThroughSync({ ...eligible, model: undefined })).toBe(false);
+    expect(couldRouteThroughSync({ ...eligible, model: '' })).toBe(false);
+    // The retired id is an alias the route resolves before this gate; raw, it is not sync either.
+    expect(couldRouteThroughSync({ ...eligible, model: 'universal-3-5-pro' })).toBe(false);
+  });
 
   test('true for a non-medical, explicit-language, short clip', () => {
     expect(couldRouteThroughSync(eligible)).toBe(true);
@@ -125,10 +152,37 @@ describe('transcribeWithAssemblyAI — sync fast path eligibility', () => {
       return jsonResponse({ text: 'hello world', audio_duration_ms: 3000 });
     }) as unknown as typeof fetch;
 
-    const result = await transcribeWithAssemblyAI(SMALL_AUDIO, 'audio/wav', 'en-US');
+    const result = await transcribeWithAssemblyAI(SMALL_AUDIO, 'audio/wav', 'en-US', undefined, SYNC_CTX);
     expect(calls).toEqual([{ url: SYNC_URL, method: 'POST' }]);
     expect(result.source).toBe('assemblyai');
-    expect(result.model).toBe('universal-3-5-pro');
+    expect(result.model).toBe(SYNC_DEFAULT_MODEL);
+  });
+
+  test('the sync request names the admitted model in X-AAI-Model', async () => {
+    let header: string | null | undefined;
+    globalThis.fetch = mock(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      header = new Headers(init?.headers).get('X-AAI-Model');
+      return jsonResponse({ text: 'hello world', audio_duration_ms: 3000 });
+    }) as unknown as typeof fetch;
+    await transcribeWithAssemblyAI(SMALL_AUDIO, 'audio/wav', 'en-US', undefined, SYNC_CTX);
+    expect(header).toBe('universal-3-6-pro');
+  });
+
+  // The 2026-12 model gate. Before it, each of these hit sync and ran
+  // universal-3-5-pro whatever was requested.
+  test.each([
+    ['no model (the default, assemblyai-stt-3-7)', {}],
+    ['assemblyai-stt-3-7', { model: 'assemblyai-stt-3-7' }],
+    ['universal-2', { model: 'universal-2' }],
+  ])('a sync-shaped request for %s goes async and runs that model', async (_label, context) => {
+    const calls = mockAsyncFlow({ pollBodies: [], createStatus: { status: 400, body: {} } });
+    await expect(transcribeWithAssemblyAI(SMALL_AUDIO, 'audio/wav', 'en-US', undefined, context))
+      .rejects.toThrow(ProviderInputError);
+    expect(calls.map((c) => c.url)).toEqual([UPLOAD_URL, CREATE_URL]);
+    expect(calls.some((c) => c.url === SYNC_URL)).toBe(false);
+    const model = (context as { model?: string }).model ?? 'assemblyai-stt-3-7';
+    const createBody = calls.find((c) => c.url === CREATE_URL)!.body as { speech_models: string[] };
+    expect(createBody.speech_models[0]).toBe(model);
   });
 
   // The remaining eligibility gates are asserted by which endpoint gets hit
@@ -136,26 +190,26 @@ describe('transcribeWithAssemblyAI — sync fast path eligibility', () => {
   // short-circuits before the poll loop's real sleep.
   test('an absent/auto language skips sync and goes to async upload', async () => {
     const calls = mockAsyncFlow({ pollBodies: [], uploadStatus: { status: 500, body: {} } });
-    await expect(transcribeWithAssemblyAI(SMALL_AUDIO, 'audio/wav', 'auto')).rejects.toThrow(ProviderUnavailableError);
+    await expect(transcribeWithAssemblyAI(SMALL_AUDIO, 'audio/wav', 'auto', undefined, SYNC_CTX)).rejects.toThrow(ProviderUnavailableError);
     expect(calls).toEqual([{ url: UPLOAD_URL, method: 'POST' }]);
   });
 
   test('a non-WAV content type skips sync and goes to async upload', async () => {
     const calls = mockAsyncFlow({ pollBodies: [], uploadStatus: { status: 500, body: {} } });
-    await expect(transcribeWithAssemblyAI(SMALL_AUDIO, 'audio/mpeg', 'en-US')).rejects.toThrow(ProviderUnavailableError);
+    await expect(transcribeWithAssemblyAI(SMALL_AUDIO, 'audio/mpeg', 'en-US', undefined, SYNC_CTX)).rejects.toThrow(ProviderUnavailableError);
     expect(calls).toEqual([{ url: UPLOAD_URL, method: 'POST' }]);
   });
 
   test('medical domain skips sync even with an explicit language and WAV', async () => {
     const calls = mockAsyncFlow({ pollBodies: [], uploadStatus: { status: 500, body: {} } });
-    await expect(transcribeWithAssemblyAI(SMALL_AUDIO, 'audio/wav', 'en-US', undefined, { domain: 'medical' }))
+    await expect(transcribeWithAssemblyAI(SMALL_AUDIO, 'audio/wav', 'en-US', undefined, { ...SYNC_CTX, domain: 'medical' }))
       .rejects.toThrow(ProviderUnavailableError);
     expect(calls).toEqual([{ url: UPLOAD_URL, method: 'POST' }]);
   });
 
   test('a clip whose byte-size estimate clears the sync threshold skips sync', async () => {
     const calls = mockAsyncFlow({ pollBodies: [], uploadStatus: { status: 500, body: {} } });
-    await expect(transcribeWithAssemblyAI(LARGE_AUDIO, 'audio/wav', 'en-US')).rejects.toThrow(ProviderUnavailableError);
+    await expect(transcribeWithAssemblyAI(LARGE_AUDIO, 'audio/wav', 'en-US', undefined, SYNC_CTX)).rejects.toThrow(ProviderUnavailableError);
     expect(calls).toEqual([{ url: UPLOAD_URL, method: 'POST' }]);
   });
 });
@@ -178,7 +232,7 @@ describe('transcribeWithAssemblyAI — sync fast path behavior', () => {
       return jsonResponse({ text: 'hello world', audio_duration_ms: 3000 });
     }) as unknown as typeof fetch;
 
-    const result = await transcribeWithAssemblyAI(SMALL_AUDIO, 'audio/vnd.wave', 'en-US');
+    const result = await transcribeWithAssemblyAI(SMALL_AUDIO, 'audio/vnd.wave', 'en-US', undefined, SYNC_CTX);
 
     // Still eligible — the loose gate is unchanged, only the wire value is fixed.
     expect(calls).toEqual([{ url: SYNC_URL, method: 'POST' }]);
@@ -190,7 +244,7 @@ describe('transcribeWithAssemblyAI — sync fast path behavior', () => {
   test('a successful sync transcript reports the sync-only model and computed cost', async () => {
     globalThis.fetch = mock(async () => jsonResponse({ text: 'bonjour', audio_duration_ms: 60_000 })) as unknown as typeof fetch;
 
-    const result = await transcribeWithAssemblyAI(SMALL_AUDIO, 'audio/wav', 'fr-FR');
+    const result = await transcribeWithAssemblyAI(SMALL_AUDIO, 'audio/wav', 'fr-FR', undefined, SYNC_CTX);
     expect(result.text).toBe('bonjour');
     expect(result.language).toBe('fr-FR');
     expect(result.durationSeconds).toBe(60);
@@ -205,7 +259,7 @@ describe('transcribeWithAssemblyAI — sync fast path behavior', () => {
       return jsonResponse({ text: '   ', audio_duration_ms: 1000 });
     }) as unknown as typeof fetch;
 
-    const result = await transcribeWithAssemblyAI(SMALL_AUDIO, 'audio/wav', 'en-US');
+    const result = await transcribeWithAssemblyAI(SMALL_AUDIO, 'audio/wav', 'en-US', undefined, SYNC_CTX);
     expect(result.source).toBe('no_speech');
     expect(result.costUsd).toBe(0);
     expect(calls).toEqual([{ url: SYNC_URL, method: 'POST' }]);
@@ -214,7 +268,7 @@ describe('transcribeWithAssemblyAI — sync fast path behavior', () => {
   test('the sync no_speech log event records the upstream duration, and null when there is none', async () => {
     globalThis.fetch = mock(async () => jsonResponse({ text: '   ', audio_duration_ms: 1000 })) as unknown as typeof fetch;
     const reported = await captureNoSpeechEvent(
-      () => transcribeWithAssemblyAI(SMALL_AUDIO, 'audio/wav', 'en-US'),
+      () => transcribeWithAssemblyAI(SMALL_AUDIO, 'audio/wav', 'en-US', undefined, SYNC_CTX),
     );
     expect(reported.upstreamDurationSeconds).toBe(1);
 
@@ -222,7 +276,7 @@ describe('transcribeWithAssemblyAI — sync fast path behavior', () => {
     // check, so nothing must stand in for the number AssemblyAI never sent.
     globalThis.fetch = mock(async () => jsonResponse({ text: '' })) as unknown as typeof fetch;
     const missing = await captureNoSpeechEvent(
-      () => transcribeWithAssemblyAI(SMALL_AUDIO, 'audio/wav', 'en-US'),
+      () => transcribeWithAssemblyAI(SMALL_AUDIO, 'audio/wav', 'en-US', undefined, SYNC_CTX),
     );
     expect(missing.upstreamDurationSeconds).toBeNull();
     expect(missing.upstreamDurationSeconds).not.toBe(6); // the 48,000-byte estimate
@@ -231,7 +285,7 @@ describe('transcribeWithAssemblyAI — sync fast path behavior', () => {
   test('a missing/zero sync duration falls back to the byte-size estimate', async () => {
     globalThis.fetch = mock(async () => jsonResponse({ text: 'hi' })) as unknown as typeof fetch;
 
-    const result = await transcribeWithAssemblyAI(SMALL_AUDIO, 'audio/wav', 'en-US');
+    const result = await transcribeWithAssemblyAI(SMALL_AUDIO, 'audio/wav', 'en-US', undefined, SYNC_CTX);
     // 48,000 bytes -> 6s under the shared byte-size heuristic.
     expect(result.durationSeconds).toBe(6);
   });
@@ -254,7 +308,7 @@ describe('transcribeWithAssemblyAI — sync fast path behavior', () => {
       throw new Error(`Unexpected fetch: ${url}`);
     }) as unknown as typeof fetch;
 
-    await expect(transcribeWithAssemblyAI(SMALL_AUDIO, 'audio/wav', 'en-US')).rejects.toThrow(ProviderUnavailableError);
+    await expect(transcribeWithAssemblyAI(SMALL_AUDIO, 'audio/wav', 'en-US', undefined, SYNC_CTX)).rejects.toThrow(ProviderUnavailableError);
     expect(calls.map((c) => c.url)).toEqual([SYNC_URL, UPLOAD_URL]);
   });
 
@@ -274,7 +328,7 @@ describe('transcribeWithAssemblyAI — sync fast path behavior', () => {
     }) as unknown as typeof fetch;
 
     try {
-      await expect(transcribeWithAssemblyAI(SMALL_AUDIO, 'audio/wav', 'en-US'))
+      await expect(transcribeWithAssemblyAI(SMALL_AUDIO, 'audio/wav', 'en-US', undefined, SYNC_CTX))
         .rejects.toThrow(ProviderUnavailableError);
     } finally {
       console.log = originalLog;
@@ -332,13 +386,13 @@ describe('transcribeWithAssemblyAI — async request shape', () => {
   // Each case only needs the create-phase request body, captured before an
   // immediate create-phase error short-circuits the flow ahead of the poll
   // loop's real sleep.
-  test('an absent/auto language requests language_detection with the universal-3-5-pro fallback chain', async () => {
+  test('an absent/auto language requests language_detection with the assemblyai-stt-3-7 fallback chain', async () => {
     const calls = mockAsyncFlow({ pollBodies: [], createStatus: { status: 400, body: {} } });
     await expect(transcribeWithAssemblyAI(SMALL_AUDIO, 'audio/mpeg', 'auto')).rejects.toThrow(ProviderInputError);
     const createCall = calls.find((c) => c.url === CREATE_URL)!;
     expect(createCall.body).toMatchObject({
       language_detection: true,
-      speech_models: ['universal-3-5-pro', 'universal-2'],
+      speech_models: ['assemblyai-stt-3-7', 'universal-2'],
     });
   });
 
@@ -423,7 +477,7 @@ describe('transcribeWithAssemblyAI — async polling, billing, and cleanup', () 
       if (url === `${CREATE_URL}/transcript-timeout` && method === 'GET') {
         polls += 1;
         if (polls === 1) throw new DOMException('The operation was aborted', 'AbortError');
-        return jsonResponse({ status: 'completed', text: 'hello', audio_duration: 5, speech_model_used: 'universal-3-5-pro' });
+        return jsonResponse({ status: 'completed', text: 'hello', audio_duration: 5, speech_model_used: 'assemblyai-stt-3-7' });
       }
       if (url === `${CREATE_URL}/transcript-timeout` && method === 'DELETE') {
         return new Response(null, { status: 200 });
@@ -462,7 +516,7 @@ describe('transcribeWithAssemblyAI — async polling, billing, and cleanup', () 
   }, 10_000);
 
   test('a prompt of only over-long phrases sends no keyterms_prompt and bills no keyterms add-on', async () => {
-    const completed = { status: 200, body: { status: 'completed', text: 'hello', audio_duration: 120, speech_model_used: 'universal-3-5-pro' } };
+    const completed = { status: 200, body: { status: 'completed', text: 'hello', audio_duration: 120, speech_model_used: 'assemblyai-stt-3-7' } };
     const longOnly = mockAsyncFlow({ pollBodies: [completed] });
     const withoutAddOn = await transcribeWithAssemblyAI(SMALL_AUDIO, 'audio/mpeg', 'en', 'one two three four five six seven');
     expect((longOnly.find((c) => c.url === CREATE_URL)!.body as any).keyterms_prompt).toBeUndefined();
@@ -471,8 +525,8 @@ describe('transcribeWithAssemblyAI — async polling, billing, and cleanup', () 
     const withAddOn = await transcribeWithAssemblyAI(SMALL_AUDIO, 'audio/mpeg', 'en', 'HyperWhisper');
     expect((withShort.find((c) => c.url === CREATE_URL)!.body as any).keyterms_prompt).toEqual(['HyperWhisper']);
 
-    expect(withoutAddOn.costUsd).toBeCloseTo(computeAssemblyAITranscriptionCost(120, 'universal-3-5-pro', false, false), 6);
-    expect(withAddOn.costUsd).toBeCloseTo(computeAssemblyAITranscriptionCost(120, 'universal-3-5-pro', false, true), 6);
+    expect(withoutAddOn.costUsd).toBeCloseTo(computeAssemblyAITranscriptionCost(120, 'assemblyai-stt-3-7', false, false), 6);
+    expect(withAddOn.costUsd).toBeCloseTo(computeAssemblyAITranscriptionCost(120, 'assemblyai-stt-3-7', false, true), 6);
     expect(withAddOn.costUsd).toBeGreaterThan(withoutAddOn.costUsd);
   }, 20_000);
 
@@ -481,7 +535,7 @@ describe('transcribeWithAssemblyAI — async polling, billing, and cleanup', () 
       pollBodies: [{ status: 200, body: { status: 'completed', text: 'hola', audio_duration: 0, speech_model_used: 'some-future-model' } }],
     });
     const result = await transcribeWithAssemblyAI(SMALL_AUDIO, 'audio/mpeg', 'auto');
-    expect(result.model).toBe('universal-3-5-pro');
+    expect(result.model).toBe('assemblyai-stt-3-7');
     expect(result.durationSeconds).toBe(6); // 48,000 bytes -> 6s estimate
   }, 10_000);
 

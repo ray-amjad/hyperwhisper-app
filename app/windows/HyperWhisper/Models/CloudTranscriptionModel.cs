@@ -197,22 +197,10 @@ public static class CloudTranscriptionModels
             Description = "Optimized audio with medical oriented vocabulary",
             Provider = CloudTranscriptionProvider.Deepgram,
             PricePerMinute = 0.0043m
-        },
-        new CloudTranscriptionModel
-        {
-            Id = "nova-2-general",
-            Description = "General-purpose transcription with high accuracy for diverse audio sources",
-            Provider = CloudTranscriptionProvider.Deepgram,
-            PricePerMinute = 0.0043m
-        },
-        new CloudTranscriptionModel
-        {
-            Id = "nova-2-medical",
-            Description = "Medical domain vocabulary for clinical conversations and healthcare settings",
-            Provider = CloudTranscriptionProvider.Deepgram,
-            PricePerMinute = 0.0043m,
-            IsPopular = true
         }
+        // nova-2-general / nova-2-medical rows removed (15 Dec 2026 lineup review). A
+        // saved id resolves through ResolveModelAlias (hw-catalog DEEPGRAM_ALIASES):
+        // nova-2 / nova-2-general -> nova-3-general, nova-2-medical -> nova-3-medical.
     };
 
     // =========================================================================
@@ -222,10 +210,11 @@ public static class CloudTranscriptionModels
 
     /// <summary>
     /// AssemblyAI transcription models.
-    /// - universal-2: Multi-language model supporting 99 languages (default, keyterms_prompt ≤ 200 terms)
-    /// - universal-3-5-pro: Highest-accuracy model, 18 languages, keyterms_prompt ≤ 1000 terms
-    /// - assemblyai-stt-3-7 (+ -medical): STT-3.7, 32 languages, keyterms_prompt ≤ 1000 terms (BYOK only)
-    /// Legacy IDs "universal" and "slam-1" are resolved to these via GetById for backward compatibility.
+    /// - assemblyai-stt-3-7 (+ -medical): STT-3.7, the default, 32 languages, keyterms_prompt ≤ 1000 terms
+    /// - universal-2: Multi-language model supporting 99 languages (keyterms_prompt ≤ 200 terms)
+    /// Legacy IDs ("universal", "slam-1", "universal-3-pro", "universal-3-5-pro" and their
+    /// medical variants) resolve to these via GetById / ResolveModelAlias (hw-catalog
+    /// ASSEMBLYAI_ALIASES). universal-3-5-pro(-medical) left in the 15 Dec 2026 lineup review.
     /// </summary>
     public static readonly CloudTranscriptionModel[] AssemblyAI = new[]
     {
@@ -239,44 +228,30 @@ public static class CloudTranscriptionModels
         },
         new CloudTranscriptionModel
         {
-            Id = "universal-3-5-pro",
-            Description = "AssemblyAI's most accurate model. Natively covers 18 languages. Keyterms prompting up to 1000 terms.",
-            Provider = CloudTranscriptionProvider.AssemblyAI,
-            PricePerMinute = 0.0035m,  // $0.21/hour - same as Universal-3 Pro
-            IsPopular = true
-        },
-        new CloudTranscriptionModel
-        {
             Id = "universal-2-medical",
             Description = "Universal-2 with Medical Mode add-on for clinical vocabulary. EN/ES/DE/FR only. Medical Mode is billed as a separate add-on on top of Universal-2 pricing.",
             Provider = CloudTranscriptionProvider.AssemblyAI,
             IsPopular = true,
             PricePerMinute = 0.0025m  // $0.15/hour base — medical add-on billed separately
         },
-        new CloudTranscriptionModel
-        {
-            Id = "universal-3-5-pro-medical",
-            Description = "Universal-3.5 Pro with Medical Mode add-on for clinical vocabulary. EN/ES/DE/FR only. Medical Mode is billed as a separate add-on on top of Universal-3.5 Pro pricing.",
-            Provider = CloudTranscriptionProvider.AssemblyAI,
-            IsPopular = true,
-            PricePerMinute = 0.0035m  // $0.21/hour base — medical add-on billed separately
-        },
-        // STT-3.7 (released 2026-11-18, #3106): successor to universal-3-5-pro.
-        // BYOK only — not Cloud-tier eligible until HyperWhisper Cloud prices it.
-        // Price copied from universal-3-5-pro pending AssemblyAI's published rate.
+        // STT-3.7 (released 2026-11-18, #3106): the AssemblyAI default since the
+        // 15 Dec 2026 lineup review, which removed universal-3-5-pro(-medical).
+        // $0.21/hour (assemblyai.com/llms/pricing.md); also a HyperWhisper Cloud row.
         new CloudTranscriptionModel
         {
             Id = "assemblyai-stt-3-7",
             Description = "AssemblyAI's newest flagship model. Covers 32 languages. Keyterms prompting up to 1000 terms.",
             Provider = CloudTranscriptionProvider.AssemblyAI,
-            PricePerMinute = 0.0035m
+            PricePerMinute = 0.0035m,  // $0.21/hour
+            IsPopular = true
         },
         new CloudTranscriptionModel
         {
             Id = "assemblyai-stt-3-7-medical",
             Description = "STT-3.7 with Medical Mode add-on for clinical vocabulary. EN/ES/DE/FR only. Medical Mode is billed as a separate add-on on top of STT-3.7 pricing.",
             Provider = CloudTranscriptionProvider.AssemblyAI,
-            PricePerMinute = 0.0035m
+            IsPopular = true,
+            PricePerMinute = 0.0035m  // $0.21/hour base — medical add-on billed separately
         },
         new CloudTranscriptionModel
         {
@@ -292,25 +267,18 @@ public static class CloudTranscriptionModels
     // ELEVENLABS MODELS
     // ElevenLabs Scribe for speech-to-text.
     // Scribe V2 supports custom vocabulary via keyterms (up to 100 terms).
-    // Scribe V1 does NOT support custom vocabulary.
     // =========================================================================
 
     /// <summary>
     /// ElevenLabs transcription models.
     /// - scribe_v2: Model with keyterm prompting support (default)
     /// - scribe_v2_medical: Scribe v2 tuned for clinical audio, keyterms too
-    /// - scribe_v3: Newest batch model, keyterms too (BYOK only)
-    /// - scribe_v1: Original flagship model (no vocabulary support)
+    /// - scribe_v3: Newest batch model, keyterms too
+    /// scribe_v1 (retired by ElevenLabs 2026-07-09) lost its hidden row in the 15 Dec 2026
+    /// lineup review; a saved id still resolves to scribe_v2 (hw-catalog ELEVENLABS_ALIASES).
     /// </summary>
     public static readonly CloudTranscriptionModel[] ElevenLabs = new[]
     {
-        new CloudTranscriptionModel
-        {
-            Id = "scribe_v1",
-            Description = "Original flagship model (no vocabulary support)",
-            Provider = CloudTranscriptionProvider.ElevenLabs,
-            IsAvailable = false  // Retired by ElevenLabs 2026-07-09 — resolved to scribe_v2 via LegacyElevenLabsAliases
-        },
         new CloudTranscriptionModel
         {
             Id = "scribe_v2",
@@ -343,17 +311,29 @@ public static class CloudTranscriptionModels
 
     /// <summary>
     /// Mistral transcription models.
-    /// - voxtral-mini-latest: Latest Voxtral Mini model
+    /// - voxtral-mini-transcribe-3-0: Voxtral Mini Transcribe 3 (Public Preview), the default
+    /// - voxtral-small-transcribe-3: Voxtral 3 Small
+    /// voxtral-mini-latest left in the 15 Dec 2026 lineup review; a saved id resolves to
+    /// voxtral-mini-transcribe-3-0 (hw-catalog MISTRAL_ALIASES).
     /// NOTE: Custom vocabulary is sent as `context_bias`.
     /// </summary>
     public static readonly CloudTranscriptionModel[] Mistral = new[]
     {
         new CloudTranscriptionModel
         {
-            Id = "voxtral-mini-latest",
-            Description = "Audio transcription with context-bias vocabulary",
+            Id = "voxtral-mini-transcribe-3-0",
+            Description = "Voxtral 3 Mini model, over 50 languages, context-bias vocabulary",
             Provider = CloudTranscriptionProvider.Mistral,
+            PricePerMinute = 0.0035m,
             IsPopular = true
+        },
+        // Voxtral Small Transcribe 3 (2026-11): same endpoint and request shape as
+        // Voxtral Mini. Not the default.
+        new CloudTranscriptionModel
+        {
+            Id = "voxtral-small-transcribe-3",
+            Description = "Larger Voxtral 3 model, 53 languages, context-bias vocabulary",
+            Provider = CloudTranscriptionProvider.Mistral
         }
     };
 
@@ -485,11 +465,13 @@ public static class CloudTranscriptionModels
     // =========================================================================
 
     /// <summary>
-    /// Microsoft MAI-Transcribe 2 and 1.5 via Azure Speech / Foundry. Routed
-    /// through the Fly /transcribe service with X-STT-Provider: azure-mai and
-    /// X-STT-Model set to the id below. The two models do NOT share a language
-    /// set — v2 documents 60 codes to 1.5's 42 — so the Mode editor's language
+    /// Microsoft MAI-Transcribe 2 and 2.5 (preview) via Azure Speech / Foundry.
+    /// Routed through the Fly /transcribe service with X-STT-Provider: azure-mai
+    /// and X-STT-Model set to the id below. The two models do NOT share a language
+    /// set — 2.5 documents 65 codes to v2's 60 — so the Mode editor's language
     /// picker narrows per model, not per tier; see ModeEditorWindow.xaml.cs.
+    /// mai-transcribe-1.5 left in the 15 Dec 2026 lineup review; a saved id
+    /// resolves to mai-transcribe-2 (hw-catalog MAI_ALIASES).
     /// </summary>
     public static readonly CloudTranscriptionModel[] MicrosoftAzureSpeech = new[]
     {
@@ -506,11 +488,10 @@ public static class CloudTranscriptionModels
         },
         new CloudTranscriptionModel
         {
-            Id = "mai-transcribe-1.5",
-            Description = "Microsoft's 42-language transcription model with contextual biasing.",
+            Id = "mai-transcribe-2.5",
+            Description = "Microsoft's 65-language transcription model with contextual biasing (preview).",
             Provider = CloudTranscriptionProvider.MicrosoftAzureSpeech,
-            PricePerMinute = 0.006m,
-            IsPopular = true
+            PricePerMinute = 0.10m / 60m
         }
     };
 

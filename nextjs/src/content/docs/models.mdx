@@ -200,7 +200,7 @@ HyperWhisper Cloud gives you all 12 supported provider engines with no key. Four
 
 ### Microsoft MAI-Transcribe 2
 
-The Microsoft row of the Model picker gives two models. **MAI-Transcribe 2** is a public preview model and the model that the row selects first. It costs approximately 1.67 credits per audio minute and it lists 60 languages. **MAI-Transcribe 1.5** stays available at approximately 6.0 credits per minute with 42 languages. Both models are available through HyperWhisper Cloud only, and both accept custom vocabulary as a phrase list.
+The Microsoft row of the Model picker gives two models. **MAI-Transcribe 2** is a public preview model and the model that the row selects first. It costs approximately 1.67 credits per audio minute and it lists 60 languages. **MAI-Transcribe 2.5** is also a public preview model. It costs the same approximately 1.67 credits per minute, and it lists 65 languages: the 60 of MAI-Transcribe 2, plus Welsh, Croatian, Javanese, Burmese, and Serbian. Both models are available through HyperWhisper Cloud only, and both accept custom vocabulary as a phrase list.
 
 Both models accept WAV, MP3, and FLAC files only, to the 128 MB upload limit of HyperWhisper Cloud. Read [File Transcription](/docs/file-transcription) for the automatic conversion that macOS applies. Microsoft documents speaker diarization and word-level timestamps for MAI-Transcribe 2, but HyperWhisper does not request them. Your transcript thus contains the text only.
 
@@ -229,11 +229,15 @@ Microsoft MAI-Transcribe is the one engine with no bring-your-own-key route. It 
 </Note>
 
 <Note>
-  Deepgram and AssemblyAI also expose medical-tuned model variants (Deepgram Nova-2 Medical and Nova-3 Medical, AssemblyAI Universal-2 Medical, Universal-3.5 Pro Medical and STT-3.7 Medical) in the Model Library / Mode editor on both platforms, alongside their general-purpose models.
+  Deepgram and AssemblyAI also expose medical-tuned model variants (Deepgram Nova-3 Medical, AssemblyAI Universal-2 Medical and STT-3.7 Medical) in the Model Library / Mode editor on both platforms, alongside their general-purpose models.
 
   ElevenLabs also exposes **Scribe v2 Medical**, a Scribe v2 variant tuned for clinical audio, on macOS and Windows. It works with your own ElevenLabs key only, not through HyperWhisper Cloud. It has the same rate and the same languages as Scribe v2, and it accepts custom vocabulary as keyterms.
 
-  The Deepgram and AssemblyAI medical models support fewer languages than the general models. The two Deepgram medical models transcribe **English only**. The AssemblyAI medical models support English, German, Spanish, and French. The language picker does not show this limit, because it filters the languages by tier. Read [Language & Detection](/docs/language-detection#engine-availability).
+  **Scribe v3** is the newest ElevenLabs batch model, on macOS and Windows. It works with your own ElevenLabs key and through HyperWhisper Cloud, where it costs about 3.33 credits per minute (25% more with custom vocabulary). Scribe v2 stays the default. It has the same languages as Scribe v2, and it accepts custom vocabulary as keyterms (HyperWhisper sends up to 100).
+
+  Mistral also exposes **Voxtral Small Transcribe 3**, the larger Voxtral 3 transcription model, on macOS and Windows. It works with your own Mistral key and through HyperWhisper Cloud, where it costs about 4.0 credits per minute. **Voxtral Mini Transcribe 3** (a public preview model) is the default, at about 3.5 credits per minute through HyperWhisper Cloud. Both list 53 languages, and both accept custom vocabulary as context bias.
+
+  The Deepgram and AssemblyAI medical models support fewer languages than the general models. The Deepgram medical model, Nova 3 Medical, transcribes **English only**. The AssemblyAI medical models support English, German, Spanish, and French. The language picker does not show this limit, because it filters the languages by tier. Read [Language & Detection](/docs/language-detection#engine-availability).
 </Note>
 
 ## Retired speech models
@@ -250,9 +254,12 @@ model.
 | Retired model | Replacement |
 | --- | --- |
 | AssemblyAI Universal | Universal-2 |
-| AssemblyAI Slam-1 | Universal-3.5 Pro |
-| AssemblyAI Universal-3 Pro | Universal-3.5 Pro |
-| AssemblyAI Universal-3 Pro Medical | Universal-3.5 Pro Medical |
+| AssemblyAI Slam-1, Universal-3 Pro, and Universal-3.5 Pro | STT-3.7 |
+| AssemblyAI Universal-3 Pro Medical and Universal-3.5 Pro Medical | STT-3.7 Medical |
+| Deepgram Nova 2 General | Nova 3 General |
+| Deepgram Nova 2 Medical | Nova 3 Medical |
+| Microsoft MAI-Transcribe 1.5 (HyperWhisper Cloud) | MAI-Transcribe 2 |
+| Mistral Voxtral Mini | Voxtral Mini Transcribe 3 |
 | ElevenLabs Scribe v1 | Scribe v2 |
 | SpaceXAI Grok Voice Transcribe 1 | Grok Voice Transcribe 2 |
 | Soniox Async v4 and Async v5 | Async v6 |
@@ -269,12 +276,12 @@ The three retired OpenAI rows remain in the picker for one release. They are
 not promoted. New OpenAI modes use GPT Transcribe by default, and saved modes
 move to the replacements in the table.
 
-The Deepgram row covers the domain-tuned Nova-2 models (Meeting, Phone Call, Voicemail, Finance, Conversational AI, Automotive, Video) and every Enhanced, Base, and Whisper model. Nova 2 General and Nova 2 Medical are not retired.
+The Deepgram row covers the domain-tuned Nova-2 models (Meeting, Phone Call, Voicemail, Finance, Conversational AI, Automotive, Video) and every Enhanced, Base, and Whisper model. Nova 2 General and Nova 2 Medical have their own rows: Nova 2 Medical keeps its medical domain on Nova 3 Medical.
 
 The Google Chirp 3 row is different from the other rows. Chirp 3 was the Google engine of HyperWhisper Cloud, and Google Gemini 3.5 Transcribe replaced it. The app changes each saved mode one time, at the first start after the update. A mode that used Chirp 3 then uses Gemini 3.5 Transcribe, and it bills the rate of Gemini 3.5 Transcribe. Your imported backups get the same change.
 
 <Note>
-  HyperWhisper Cloud applies the same map on the server. If a request gives a retired AssemblyAI or Soniox model, the server transcribes with the replacement model and bills the rate of the replacement model.
+  HyperWhisper Cloud applies the same map on the server. If a request gives a retired AssemblyAI, Deepgram, Microsoft, Mistral, or Soniox model, the server transcribes with the replacement model and bills the rate of the replacement model. Voxtral Mini Transcribe 3 costs more than Voxtral Mini did (about 3.5 credits per minute, not 3.0). MAI-Transcribe 2 costs less than MAI-Transcribe 1.5 did.
 </Note>
 
 # Post-processing models

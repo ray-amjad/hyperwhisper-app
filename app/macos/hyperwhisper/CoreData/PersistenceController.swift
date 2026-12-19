@@ -766,15 +766,17 @@ class PersistenceController: ObservableObject {
 
     /// One-time data migration that rewrites Modes, the per-mode default-model map,
     /// and the streaming Deepgram setting away from the 25 Deepgram model IDs that
-    /// were removed in the 2026-05 catalog cleanup. Everything in
-    /// `CloudTranscriptionModels.removedDeepgramModelIds` collapses to `nova-3-general`.
+    /// were removed in the 2026-05 catalog cleanup. Each key of
+    /// `CloudTranscriptionModels.removedDeepgramModelAliases` becomes its mapped successor
+    /// (`nova-3-general`, or `nova-3-medical` for `nova-2-medical`). Ids removed after
+    /// this migration first ran (the 2026-12 nova-2 rows) are resolved where a mode is
+    /// read (`resolveModelAlias`), so the flag is not reset for them.
     private func migrateRemovedDeepgramModelsIfNeeded() {
         let defaults = UserDefaults.standard
         let needsFullMigration = !defaults.bool(forKey: Self.removedDeepgramModelsMigrationDefaultsKey)
         let needsDefaultModelByModeRetry = !defaults.bool(forKey: Self.removedDeepgramDefaultModelByModeMigrationDefaultsKey)
 
-        let target = "nova-3-general"
-        let removed = CloudTranscriptionModels.removedDeepgramModelIds
+        let removed = CloudTranscriptionModels.removedDeepgramModelAliases
         var totalChanges = 0
 
         if !needsFullMigration {
@@ -785,7 +787,6 @@ class PersistenceController: ObservableObject {
             totalChanges += Self.migrateRemovedDeepgramUserDefaults(
                 defaults: defaults,
                 removed: removed,
-                target: target,
                 migrateStreamingDeepgramModel: false
             )
             defaults.set(true, forKey: Self.removedDeepgramDefaultModelByModeMigrationDefaultsKey)
@@ -799,7 +800,7 @@ class PersistenceController: ObservableObject {
         do {
             let modes = try context.fetch(request)
             for mode in modes {
-                if let current = mode.cloudTranscriptionModel, removed.contains(current) {
+                if let current = mode.cloudTranscriptionModel, let target = removed[current] {
                     mode.cloudTranscriptionModel = target
                     totalChanges += 1
                 }
@@ -827,20 +828,18 @@ class PersistenceController: ObservableObject {
         let settingsChanges = Self.migrateRemovedDeepgramUserDefaults(
             defaults: defaults,
             removed: removed,
-            target: target,
             migrateStreamingDeepgramModel: true
         )
         totalChanges += settingsChanges
 
         defaults.set(true, forKey: Self.removedDeepgramModelsMigrationDefaultsKey)
         defaults.set(true, forKey: Self.removedDeepgramDefaultModelByModeMigrationDefaultsKey)
-        AppLogger.coreData.info("Migrated removed Deepgram model IDs to nova-3-general · changes=\(totalChanges, privacy: .public)")
+        AppLogger.coreData.info("Migrated removed Deepgram model IDs to their successors · changes=\(totalChanges, privacy: .public)")
     }
 
     private static func migrateRemovedDeepgramUserDefaults(
         defaults: UserDefaults,
-        removed: Set<String>,
-        target: String,
+        removed: [String: String],
         migrateStreamingDeepgramModel: Bool
     ) -> Int {
         var changes = 0
@@ -853,7 +852,8 @@ class PersistenceController: ObservableObject {
         if let data = defaults.data(forKey: defaultModelByModeKey),
            var modelByMode = try? JSONDecoder().decode([String: String].self, from: data) {
             var changed = false
-            for (modeId, modelId) in modelByMode where removed.contains(modelId) {
+            for (modeId, modelId) in modelByMode {
+                guard let target = removed[modelId] else { continue }
                 modelByMode[modeId] = target
                 changed = true
                 changes += 1
@@ -869,7 +869,7 @@ class PersistenceController: ObservableObject {
 
         let streamingDeepgramModelKey = "streamingDeepgramModel"
         let streamingDeepgramModel = defaults.string(forKey: streamingDeepgramModelKey)
-        if let streamingDeepgramModel, removed.contains(streamingDeepgramModel) {
+        if let streamingDeepgramModel, let target = removed[streamingDeepgramModel] {
             defaults.set(target, forKey: streamingDeepgramModelKey)
             changes += 1
         }

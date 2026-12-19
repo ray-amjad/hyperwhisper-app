@@ -13,8 +13,8 @@
 //  loop (Swift owns the wall-clock deadline + sleep interval + cancellation +
 //  transient-poll tolerance), and logging.
 //
-//  The core owns model defaulting (empty → universal-3-5-pro), legacy alias
-//  resolution (`universal`→`universal-2`, retired Pro ids→`universal-3-5-pro`), the
+//  The core owns model defaulting (empty → assemblyai-stt-3-7), legacy alias
+//  resolution (`universal`→`universal-2`, retired Pro ids→`assemblyai-stt-3-7`), the
 //  `-medical`→`domain: medical-v1` split, language detection, the
 //  `keyterms_prompt` build (shared sanitize/dedup, ≤6-word/cap-by-model), and the
 //  poll-completion `{text}` parse + NoSpeech-on-empty.
@@ -23,8 +23,9 @@
 //  120s) try AssemblyAI's sync API (`POST sync.assemblyai.com/v1/transcribe`)
 //  first — one blocking request returns the finished transcript in the same
 //  response (~134ms p50), no upload/create/poll. Falls back to the pipeline
-//  above when the requested model is a medical variant (sync has no
-//  medical/domain concept) or STT-3.7 (sync runs only universal-3-5-pro), the exact AVFoundation duration is unavailable,
+//  above when the requested model is not one the sync API runs (it runs only
+//  universal-3-6-pro, no catalog row today, and has no medical/domain concept —
+//  so every selectable model goes async), the exact AVFoundation duration is unavailable,
 //  >= the cap, or the sync call itself errors/times out. A `.NoSpeech` result
 //  is NOT a fallback trigger — see `tryTranscribeSync`.
 //
@@ -62,6 +63,10 @@ class AssemblyAIProvider: TranscriptionProvider {
     /// sync-then-async redesign into a concurrent race is out of scope; this
     /// just caps the worst case.
     private static let syncTimeoutSeconds: TimeInterval = TimeInterval(assemblyaiSyncTimeoutMs()) / 1000.0
+
+    /// Models AssemblyAI's sync API runs. PARITY: hw-net
+    /// `assemblyai::sync_flow::SYNC_MODELS`, Windows `AssemblyAIService.SyncModels`.
+    static let assemblyAISyncModels: Set<String> = ["universal-3-6-pro"]
 
     var isAvailable: Bool { !apiKey.isEmpty }
     var name: String { "AssemblyAI" }
@@ -157,19 +162,18 @@ class AssemblyAIProvider: TranscriptionProvider {
         // Sync fast path: try AssemblyAI's one-request sync API for clips under
         // its duration cap before falling back to the async upload/create/poll
         // pipeline below. Uses the EXACT AVFoundation duration (not a byte-size
-        // estimate) since the file is already on disk. Medical models are
-        // excluded: the sync API has no medical/domain concept and always runs
-        // plain universal-3-5-pro, so routing a medical request through sync
-        // would silently drop the paid Medical Mode add-on instead of erroring
-        // or falling back — matches the cloud TS path's existing exclusion.
-        //
-        // STT-3.7 is excluded for the same reason (#3106): sync would serve
-        // universal-3-5-pro in its place, swapping the user's picked model for
-        // the deprecated one on every short clip. PARITY: Windows
-        // AssemblyAIService.IsSyncEligible.
+        // estimate) since the file is already on disk. A request runs the model
+        // it asked for: the sync API runs ONLY `assemblyAISyncModels`
+        // (universal-3-6-pro, per its API reference) and has no medical/domain
+        // concept, so a medical request or any other model goes straight to
+        // async. No catalog row is a sync model today (STT-3.7 and universal-2
+        // are async-only), so the fast path is dormant until one is. The core's
+        // `assemblyaiBuildSyncRequest` refuses the same set (hw-net
+        // `is_sync_model`); this gate only saves the refused build. PARITY:
+        // Windows AssemblyAIService.IsSyncEligible.
         let requestParams = CloudTranscriptionModels.assemblyAIRequestParams(for: modelToSend)
         let isMedicalModel = requestParams.medical
-        let syncServesModel = !requestParams.speechModel.hasPrefix("assemblyai-stt-3-7")
+        let syncServesModel = Self.assemblyAISyncModels.contains(requestParams.speechModel)
         let syncMaxDuration = assemblyaiSyncMaxDurationSecs()
         if !isMedicalModel, syncServesModel, let duration = await syncEligibleDuration(for: audioURL), duration < syncMaxDuration {
             AppLogger.network.debug("AssemblyAI duration \(duration, privacy: .public)s < \(syncMaxDuration, privacy: .public)s sync cap — trying sync fast path")

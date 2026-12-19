@@ -27,12 +27,12 @@ function convertToKeyterms(initialPrompt: string): string[] {
 
 /**
  * Map a catalog model id to Deepgram's `model` query value. The catalog spells
- * the default variant `nova-3-general` / `nova-2-general`; Deepgram expresses
- * those as the bare `nova-3` / `nova-2`. Medical variants map 1:1.
+ * the default variant `nova-3-general`; Deepgram expresses it as the bare
+ * `nova-3`. Medical variants map 1:1. (nova-2-* ids resolve to Nova-3 rows via
+ * the registry aliases before they reach this adapter.)
  */
 function deepgramModelParam(model: string): string {
   if (model === 'nova-3-general') return 'nova-3';
-  if (model === 'nova-2-general') return 'nova-2';
   return model;
 }
 
@@ -105,8 +105,7 @@ export async function transcribeWithDeepgram(
   const provider = 'deepgram';
 
   // Language support is per-MODEL here, not per-provider: the medical models are
-  // English-only, and nova-2 predates the nova-3 language expansion while also
-  // keeping two languages (`th`, `zh`) nova-3 dropped. The picker scopes its
+  // English-only. The picker scopes its
   // language list by TIER, so switching models leaves every language selectable.
   // One call: resolves, logs the fallback if there is one, and returns what to
   // send.

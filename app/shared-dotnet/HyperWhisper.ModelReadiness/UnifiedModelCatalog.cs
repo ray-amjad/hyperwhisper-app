@@ -300,6 +300,9 @@ public static class UnifiedModelCatalog
         new(StringComparer.Ordinal)
         {
             ["azureMaiTranscribe"] = "microsoftAzureSpeech",
+            // Both Voxtral 3 rows carry the same 52 picker codes today (the provider
+            // union also lists Odia); kept so a narrower Mistral row stays narrow.
+            ["mistralVoxtral"] = "mistral",
         };
 
     /// <summary>

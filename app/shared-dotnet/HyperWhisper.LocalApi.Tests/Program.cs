@@ -2513,9 +2513,15 @@ static async Task ApplicationBackendCloudModelLabel()
         "Azure MAI reported a stale model the proxy would not have run");
     var (azurePinned, azurePinnedDispatched) = await Transcribe(
         "stored", "microsoftazurespeech", null,
-        mode => mode.CloudTranscriptionModel = "mai-transcribe-1.5");
-    Assert(azurePinned == "mai-transcribe-1.5" && azurePinned == azurePinnedDispatched,
+        mode => mode.CloudTranscriptionModel = "mai-transcribe-2.5");
+    Assert(azurePinned == "mai-transcribe-2.5" && azurePinned == azurePinnedDispatched,
         "Azure MAI dropped a sub-model that is really in its tier");
+    // A retired id (15 Dec 2026 lineup review) runs, and is reported as, its successor.
+    var (azureRetired, azureRetiredDispatched) = await Transcribe(
+        "stored", "microsoftazurespeech", null,
+        mode => mode.CloudTranscriptionModel = "mai-transcribe-1.5");
+    Assert(azureRetired == "mai-transcribe-2" && azureRetired == azureRetiredDispatched,
+        $"Azure MAI pinned to the retired 1.5 reported '{azureRetired}', not mai-transcribe-2");
 }
 
 /// <summary>
@@ -2531,7 +2537,7 @@ static async Task ApplicationBackendCloudModelLabel()
 ///
 /// The alias case is the reason #565 could not fix this in passing. A guard that
 /// compares raw catalog strings judges AssemblyAI `universal` foreign and
-/// silently upgrades it to Universal-3.5 Pro — a different model at a different
+/// silently upgrades it to the AssemblyAI default — a different model at a different
 /// rate — which is the failure #528's second correction exists to prevent.
 /// </remarks>
 static async Task ApplicationBackendForeignCloudModel()
@@ -2601,7 +2607,7 @@ static async Task ApplicationBackendForeignCloudModel()
         ("openai", "gpt-4o-transcribe", "deepgram"),
         ("elevenlabs", "scribe_v2", "mistral"),
         ("deepgram", "nova-3-general", "grok"),
-        ("assemblyai", "universal-3-5-pro", "soniox"),
+        ("assemblyai", "assemblyai-stt-3-7", "soniox"),
     })
     {
         var (label, wire) = await Mixed(storedProvider, storedModel, engine);
@@ -2626,17 +2632,26 @@ static async Task ApplicationBackendForeignCloudModel()
     //    is a legacy AssemblyAI id that `hw-catalog` resolves to `universal-2`,
     //    a real AssemblyAI model — so it is NOT foreign and must survive. A
     //    guard built on the exact catalog scan would replace it with
-    //    Universal-3.5 Pro, a different model at a different rate.
+    //    the AssemblyAI default (STT-3.7), a different model at a different rate.
     var (aliasLabel, aliasWire) = await Mixed("hyperwhisper", "universal", "assemblyai");
     Assert(aliasWire == "universal",
         $"a legacy AssemblyAI alias was judged foreign and became '{aliasWire}' (issue #566)");
     Assert(aliasWire != DefaultFor("assemblyai"), "the alias case degenerated into the default case");
-    Assert(aliasLabel == aliasWire, "the alias case reported a model it would not have dispatched");
+    // The body carries `universal`; hw-net's AssemblyAI builder resolves it to `universal-2`
+    // before the HTTP request, and the `model` field reports that sent id (#3217 verify).
+    Assert(aliasLabel == SharedCoreBridge.ByokWireModelId("assemblyai", aliasWire) && aliasLabel == "universal-2",
+        $"the alias case reported '{aliasLabel}', not the universal-2 hw-net sends");
 
     // 4. Re-asserting the SAME provider keeps the caller's pinned sub-model.
     var (pinnedLabel, pinnedWire) = await Mixed("deepgram", "nova-3-medical", "deepgram");
     Assert(pinnedWire == "nova-3-medical" && pinnedLabel == pinnedWire,
         "re-asserting the mode's own engine dropped its saved sub-model");
+
+    // #3217 verify: an own-key mode on a removed id answers the successor hw-net sends,
+    // not the stored id (`"model":"nova-2-general"` before).
+    var (removedLabel, _) = await Mixed("deepgram", "nova-2-general", "deepgram");
+    Assert(removedLabel == "nova-3-general",
+        $"an own-key Deepgram mode on nova-2-general reported '{removedLabel}', not nova-3-general");
 
     // 5. HyperWhisper Cloud is exempt from the guard, because the send path
     //    validates the column against the mode's ACCURACY TIER instead. The tier
@@ -2775,9 +2790,9 @@ static async Task ApplicationBackendLegacyEngineAliases()
     //    `hyperwhisper` — the same answer Windows `ApplyEngineModel` and macOS
     //    `applyEngineModel` give.
     //    The MODEL is pinned as a literal too, not only the tier. A run that
-    //    resolved Azure MAI to `mai-transcribe-1.5` instead of the tier default
+    //    resolved Azure MAI to `mai-transcribe-2.5` instead of the tier default
     //    `mai-transcribe-2`, or Gemini to the live variant, would satisfy every
-    //    inequality in this file while costing several times as much; the Meta
+    //    inequality in this file while running a different model; the Meta
     //    literal in `ApplicationBackendForeignCloudModel` is pinned for the
     //    same reason.
     foreach (var (alias, tier, routed, model) in new[]
@@ -2819,11 +2834,10 @@ static async Task ApplicationBackendLegacyEngineAliases()
         $"a Gemini Transcribe run dispatched '{mixed.Wire.RoutedModel}' — the baseline's Deepgram id survived, or the tier default moved");
 
     // 3. THE #528 CORRECTION, first half: an explicit `model` inside the folded
-    //    tier is kept. `azureMaiTranscribe` has two models at different rates,
-    //    so writing the tier default here would change what runs and what it
-    //    costs.
-    var pinned = await Run("microsoftazurespeech", model: "mai-transcribe-1.5");
-    Assert(pinned.Wire.RoutedModel == "mai-transcribe-1.5" && pinned.Model == "mai-transcribe-1.5",
+    //    tier is kept. `azureMaiTranscribe` has two models, so writing the
+    //    tier default here would change what runs.
+    var pinned = await Run("microsoftazurespeech", model: "mai-transcribe-2.5");
+    Assert(pinned.Wire.RoutedModel == "mai-transcribe-2.5" && pinned.Model == "mai-transcribe-2.5",
         $"a sub-model pinned inside the folded tier became '{pinned.Wire.RoutedModel}' (issue #528)");
 
     // 4. THE #528 CORRECTION, second half — the one the issue names. A mode
@@ -2834,9 +2848,9 @@ static async Task ApplicationBackendLegacyEngineAliases()
     {
         mode.CloudProvider = "hyperwhisper";
         mode.CloudAccuracyTier = "azureMaiTranscribe";
-        mode.CloudTranscriptionModel = "mai-transcribe-1.5";
+        mode.CloudTranscriptionModel = "mai-transcribe-2.5";
     });
-    Assert(reasserted.Wire.RoutedModel == "mai-transcribe-1.5" && reasserted.Model == "mai-transcribe-1.5",
+    Assert(reasserted.Wire.RoutedModel == "mai-transcribe-2.5" && reasserted.Model == "mai-transcribe-2.5",
         $"an inferred tier overwrote the caller's pinned sub-model with '{reasserted.Wire.RoutedModel}' (issue #528)");
 
     // 5. A stale id the folded tier cannot serve still heals to that tier's

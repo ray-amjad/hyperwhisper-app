@@ -5,9 +5,10 @@
 // transcript comes back as HTTP 200 with status:"error", so the poll loop must
 // branch on the body status, not just the HTTP code.
 //
-// SYNC FAST PATH: clips estimated under ~100s (a safety margin below the sync
-// API's 120s hard cap — see SYNC_ELIGIBLE_ESTIMATED_SECONDS) with an EXPLICIT
-// (non-auto) language try `POST sync.assemblyai.com/v1/transcribe` first —
+// SYNC FAST PATH: requests for a model the sync API actually runs
+// (`SYNC_MODELS`; see "Model gate" below), on clips estimated under ~100s (a
+// safety margin below the sync API's 120s hard cap — see
+// SYNC_ELIGIBLE_ESTIMATED_SECONDS) with an EXPLICIT (non-auto) language, try `POST sync.assemblyai.com/v1/transcribe` first —
 // one blocking multipart request that returns the finished transcript in the
 // SAME response (~134ms p50), no upload_url/job id/poll. Falls back to the
 // async flow above on ANY sync failure (transport error, non-2xx,
@@ -21,6 +22,17 @@
 // fail-closed billing) so a clip that's obviously too long never pays for a
 // wasted round-trip. This is deliberately conservative: a borderline estimate
 // skips straight to async instead of risking a rejected sync call.
+//
+// Model gate: a request runs the model it asked for. The sync API serves ONLY
+// `universal-3-6-pro` ("universal-3-5-pro is retired: requests that set it are
+// routed to universal-3-6-pro", https://www.assemblyai.com/docs/api-reference/sync-api/transcribe.md).
+// Until 2026-12 every short, explicit-language, non-medical WAV went through
+// sync whatever model was requested, so a caller who picked universal-2 got
+// Universal-3.5 Pro. Sync is now eligible only when the resolved model is in
+// `SYNC_MODELS`. No registry row qualifies today (assemblyai-stt-3-7 and
+// universal-2 are async-only), so every Cloud AssemblyAI request goes async.
+// The sync code stays for a future sync-capable row. Mirrors the Rust core's
+// `sync_flow::is_sync_model` / `SYNC_MODELS`.
 //
 // Language: unlike async's explicit `language_detection: true`, the sync
 // API's config has no such flag — an OMITTED `language_codes` defaults to
@@ -70,15 +82,27 @@ const MAX_KEYTERM_WORDS = 6;
 // (`assemblyai/sync/v1/api.py`, `_base.py`, `types.py`), not a live call:
 // - `POST https://sync.assemblyai.com/v1/transcribe`, multipart field `audio`
 //   (NOT `files`), optional `config` JSON part, `X-AAI-Model` header.
-// - Sync currently supports exactly one model — no alias/priority-list logic
-//   to reuse from the async path.
+// - Sync currently supports exactly one model (`SYNC_MODELS`) — no
+//   alias/priority-list logic to reuse from the async path.
 // - Success: `{ text, words?, confidence, audio_duration_ms, session_id }`.
 // - Failure: an RFC 9457 problem-details envelope (`{status,title,detail}`),
 //   a different shape from the async `{"error": "..."}` body — but since ANY
 //   sync failure falls back to async here, we don't need to classify it
 //   precisely, just log a best-effort reason.
 const SYNC_TRANSCRIBE_URL = `${ASSEMBLYAI_SYNC_BASE}/v1/transcribe`;
-const SYNC_DEFAULT_MODEL = 'universal-3-5-pro';
+// The sync API's only model (`X-AAI-Model`), per the sync API reference
+// (2026-12). NOT a registry row: no picker offers it, which is why the sync
+// path is unreachable for every selectable model today. Mirrors the Rust core's
+// `sync_flow::SYNC_DEFAULT_MODEL`.
+export const SYNC_DEFAULT_MODEL = 'universal-3-6-pro';
+// Every model the sync API runs. A request is sync-eligible only when its
+// resolved model is one of these. Mirrors the Rust core's `SYNC_MODELS`.
+export const SYNC_MODELS: ReadonlySet<string> = new Set([SYNC_DEFAULT_MODEL]);
+
+/** `true` when the sync API runs `model` (exact id, case-insensitive). */
+export function isSyncModel(model: string | undefined): boolean {
+  return model !== undefined && SYNC_MODELS.has(model.trim().toLowerCase());
+}
 // The Content-Type put on the `audio` multipart part, ALWAYS — the caller's
 // own `contentType` is deliberately not forwarded. Sync matches this value
 // against a fixed set and rejects anything else with
@@ -170,8 +194,13 @@ function hasExplicitLanguage(language: string | undefined): boolean {
 }
 
 /** The part of the sync fast-path gate a caller can evaluate BEFORE the audio
- * body is read: no medical domain, an explicit language, and a byte-size
- * duration estimate under the eligibility threshold.
+ * body is read: a model the sync API runs (`isSyncModel`; an absent model means
+ * the registry default, as in the adapter), no medical domain, an explicit
+ * language, and a byte-size duration estimate under the eligibility threshold.
+ *
+ * The model term is the SAME term the adapter applies (it calls this
+ * function), so the reservation never prices sync for a request that cannot
+ * take it, and never misses it for one that can.
  *
  * The real gate in `transcribeWithAssemblyAI` adds a WAV-container term, which
  * this predicate deliberately leaves out — so on the container axis it is a
@@ -192,11 +221,13 @@ function hasExplicitLanguage(language: string | undefined): boolean {
  * Exists so a caller never needs this module's threshold or its language rule.
  * The transcribe route imported both directly and re-derived the gate inline. */
 export function couldRouteThroughSync(input: {
+  model?: string;
   medical: boolean;
   language?: string;
   estimatedSeconds: number;
 }): boolean {
-  return !input.medical
+  return isSyncModel(input.model || getProviderDef('assemblyai').defaultModel)
+    && !input.medical
     && hasExplicitLanguage(input.language)
     && input.estimatedSeconds < SYNC_ELIGIBLE_ESTIMATED_SECONDS;
 }
@@ -215,11 +246,14 @@ function isWavContentType(contentType: string): boolean {
 }
 // The billable model is whatever AssemblyAI actually RAN (reported in the
 // completed transcript), which may differ from the requested model because
-// `speech_models` is a priority list that falls back universal-3-5-pro →
+// `speech_models` is a priority list that falls back assemblyai-stt-3-7 →
 // universal-2 for unsupported languages. Only these ids
 // are recognized for billing; an unknown/missing value falls back to the
 // requested model.
-const BILLABLE_MODELS = new Set(['universal-3-5-pro', 'universal-2']);
+const BILLABLE_MODELS = new Set(['assemblyai-stt-3-7', 'universal-2']);
+// The Pro tier: async requests for it carry universal-2 as the language
+// fallback (`buildTranscriptJob`).
+const PRO_TIER_MODEL = 'assemblyai-stt-3-7';
 const POLL_INTERVAL_MS = 2_500;
 const POLL_DEADLINE_MS = 240_000;
 
@@ -269,6 +303,7 @@ const HTTP_ERROR_POLICY: ProviderHttpErrorPolicy = {
  * logged via `sync_fallback`.
  */
 async function transcribeWithAssemblyAISync(
+  syncModel: string,
   audio: ArrayBuffer,
   language: string | undefined,
   initialPrompt: string | undefined,
@@ -316,7 +351,7 @@ async function transcribeWithAssemblyAISync(
   try {
     response = await fetchWithTimeout(provider, SYNC_TRANSCRIBE_URL, {
       method: 'POST',
-      headers: { ...authHeaders(apiKey), 'X-AAI-Model': SYNC_DEFAULT_MODEL },
+      headers: { ...authHeaders(apiKey), 'X-AAI-Model': syncModel },
       body: form,
     }, context, SYNC_TIMEOUT_MS);
   } catch (error) {
@@ -352,7 +387,7 @@ async function transcribeWithAssemblyAISync(
 
   if (job.text.trim().length === 0) {
     logProviderEvent(provider, 'no_speech', {
-      model: SYNC_DEFAULT_MODEL,
+      model: syncModel,
       path: 'sync',
       // Read inline off the response: the byte-estimate fallback below runs only
       // on the success path, and must never be logged as the upstream's number.
@@ -370,7 +405,7 @@ async function transcribeWithAssemblyAISync(
   const durationSeconds = billableSeconds(rawDurationMs / 1000, audio.byteLength);
 
   logProviderEvent(provider, 'success', {
-    model: SYNC_DEFAULT_MODEL, path: 'sync',
+    model: syncModel, path: 'sync',
     elapsedMs: Math.round(performance.now() - startedAt),
     transcriptChars: job.text.length,
     durationSeconds,
@@ -383,10 +418,10 @@ async function transcribeWithAssemblyAISync(
     durationSeconds,
     costUsd: computeAssemblyAISyncTranscriptionCost(durationSeconds),
     source: 'assemblyai',
-    // Sync always runs universal-3-5-pro — distinct from both async tiers —
-    // so X-STT-Model / deduction metadata must report it, not the requested
-    // async model id.
-    model: SYNC_DEFAULT_MODEL,
+    // Sync runs only the model the gate admitted (a `SYNC_MODELS` member,
+    // which is the requested model), so X-STT-Model / deduction metadata
+    // report it.
+    model: syncModel,
   };
 }
 
@@ -437,31 +472,33 @@ export async function transcribeWithAssemblyAI(
   }
 
   // ── Sync fast path ──
-  // Medical mode isn't a documented sync capability (it's an async
-  // universal-2/Universal-3.5 Pro add-on) — skip straight to async rather than
+  // Only for a model the sync API runs (`isSyncModel`): a request runs the
+  // model it asked for, never a substitute. Medical mode isn't a documented
+  // sync capability (it's an async
+  // universal-2/STT-3.7 add-on) — skip straight to async rather than
   // silently drop the domain the caller asked for. An absent/"auto" language
   // is excluded too (see module doc: sync has no auto-detect, an omitted
   // language defaults to English server-side). Otherwise, gate on the
   // conservative byte-size duration estimate (see module doc for why: no real
   // duration is available here).
-  // `couldRouteThroughSync` owns the medical / language / duration terms — see
+  // `couldRouteThroughSync` owns the model / medical / language / duration terms — see
   // its doc. The WAV-container term stays here because it is the one term a
   // preflight caller cannot use (it would narrow the reservation, not widen it).
   const estimatedSeconds = estimateSecondsFromBytes(audio.byteLength);
   const wavContainer = isWavContentType(contentType);
-  const syncEligible = couldRouteThroughSync({ medical, language, estimatedSeconds }) && wavContainer;
+  const syncEligible = couldRouteThroughSync({ model, medical, language, estimatedSeconds }) && wavContainer;
   if (syncEligible) {
     logProviderEvent(provider, 'sync_attempt', {
       estimatedSeconds, thresholdSeconds: SYNC_ELIGIBLE_ESTIMATED_SECONDS,
     }, context);
-    const syncResult = await transcribeWithAssemblyAISync(audio, language, initialPrompt, apiKey, context);
+    const syncResult = await transcribeWithAssemblyAISync(model, audio, language, initialPrompt, apiKey, context);
     if (syncResult) {
       return syncResult;
     }
     logProviderEvent(provider, 'sync_fallback_to_async', {}, context);
   } else {
     logProviderEvent(provider, 'sync_skipped', {
-      medical, explicitLanguage: hasExplicitLanguage(language), wavContainer, contentType,
+      model, syncModel: isSyncModel(model), medical, explicitLanguage: hasExplicitLanguage(language), wavContainer, contentType,
       estimatedSeconds, thresholdSeconds: SYNC_ELIGIBLE_ESTIMATED_SECONDS,
     }, context);
   }
@@ -525,12 +562,13 @@ export function buildTranscriptJob(
 ): { createBody: Record<string, unknown>; keyterms: string[] } {
   // `speech_models` is a priority/fallback list: AssemblyAI tries each model in
   // order and falls back to the next for languages the prior one doesn't cover.
-  // universal-3-5-pro natively supports 18 languages, so we append universal-2 to reach
-  // all 99 — otherwise language_detection on any other language fails (this is
-  // a self-only chain). universal-2 covers all 99 on its own, so it needs no
-  // fallback.
-  // Universal-3.5 Pro documents the same priority-list fallback pattern.
-  const speechModels = model === 'universal-3-5-pro'
+  // The Pro tier (assemblyai-stt-3-7) natively covers fewer languages than
+  // universal-2, so we append universal-2 to reach all 99 — otherwise
+  // language_detection on any other language fails (this is a self-only
+  // chain). universal-2 covers all 99 on its own, so it needs no fallback.
+  // AssemblyAI's STT-3.7 migration guide documents this exact list:
+  // `speech_models: ["assemblyai-stt-3-7", "universal-2"]`.
+  const speechModels = model === PRO_TIER_MODEL
     ? [model, 'universal-2']
     : [model];
   const createBody: Record<string, unknown> = {
@@ -558,9 +596,9 @@ export function buildTranscriptJob(
   }
   if (medical) {
     // Medical Mode is an add-on enabled by `domain: "medical-v1"`, NOT a model
-    // switch: AssemblyAI documents it as supported on the Universal-3.x Pro tier
+    // switch: AssemblyAI documents it as supported on the Pro tier (STT-3.7, like Universal-3.x Pro before it)
     // AND Universal-2 (optimized for U3 Pro), "no model switch required". So it
-    // pairs correctly with the default universal-3-5-pro and its universal-2
+    // pairs correctly with the default assemblyai-stt-3-7 and its universal-2
     // fallback above. Supported languages: EN, ES, DE, FR.
     // Ref: https://www.assemblyai.com/docs/getting-started/models — Medical Mode.
     createBody.domain = MEDICAL_DOMAIN_VALUE;

@@ -55,15 +55,15 @@
     {
       "catalogEntryId": "assemblyAI",
       "providerIdentifier": "assemblyai",
-      "defaultModelId": "universal-3-5-pro",
+      "defaultModelId": "assemblyai-stt-3-7",
       "creditsPerMinute": 3.5,
       "byokRequestBuilder": true
     },
     {
       "catalogEntryId": "mistralVoxtral",
       "providerIdentifier": "mistral",
-      "defaultModelId": "voxtral-mini-latest",
-      "creditsPerMinute": 3.0,
+      "defaultModelId": "voxtral-mini-transcribe-3-0",
+      "creditsPerMinute": 3.5,
       "byokRequestBuilder": true
     },
     {

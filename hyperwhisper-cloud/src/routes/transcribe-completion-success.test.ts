@@ -68,7 +68,7 @@ describe('buildTranscriptionSuccess', () => {
       result: transcript({ source: 'assemblyai', model: 'universal-2' }),
       requestId: 'req-model-fallback',
       requestedProvider: 'assemblyai',
-      requestedModel: 'universal-3-5-pro',
+      requestedModel: 'assemblyai-stt-3-7',
       usedModel: 'universal-2',
       servedBy: 'assemblyai',
       chosenProviderAttempted: true,

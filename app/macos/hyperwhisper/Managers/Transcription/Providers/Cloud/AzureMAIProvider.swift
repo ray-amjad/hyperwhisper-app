@@ -39,11 +39,13 @@ class AzureMAIProvider: TranscriptionProvider {
 
     /// The `X-STT-Model` value for this request.
     ///
-    /// Azure MAI serves TWO models on one route — `mai-transcribe-2` (default,
-    /// 1.67 credits/min) and `mai-transcribe-1.5` (6.0) — and `X-STT-Model` is
-    /// the only place the choice can travel. Sending nothing lets the backend
-    /// apply its own default, so a mode pinned to 1.5 transcribed and billed as
-    /// 2, with a different `transcribeStyle`.
+    /// Azure MAI serves TWO models on one route — `mai-transcribe-2` (default)
+    /// and `mai-transcribe-2.5` (preview), both 1.67 credits/min — and
+    /// `X-STT-Model` is the only place the choice can travel. Sending nothing
+    /// lets the backend apply its own default, so a mode pinned to the
+    /// non-default model would run the default instead. (`mai-transcribe-1.5`
+    /// left the lineup on 2026-12-15; a mode still pinned to it resolves to
+    /// `mai-transcribe-2` through `resolveModelAlias`.)
     ///
     /// Reuses `HyperWhisperCloudProvider.resolvedSTTModelId` — the same
     /// validation the HyperWhisper Cloud tier path runs — so a stale id, a BYOK

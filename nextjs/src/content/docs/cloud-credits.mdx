@@ -45,10 +45,12 @@ Each HyperWhisper Cloud provider has a different cost per minute. The backend se
 | Grok STT | ~1.67 |
 | Microsoft MAI-Transcribe 2 | ~1.67 |
 | ElevenLabs Scribe v2 (default) | ~9.83 |
+| ElevenLabs Scribe v3 | ~3.33 (+25% with custom vocabulary) |
 | Google Gemini 3.5 Transcribe | ~5.5 |
 | OpenAI | ~4.5 |
 | AssemblyAI | ~3.5 |
-| Mistral Voxtral | ~3.0 |
+| Mistral Voxtral (Voxtral Mini Transcribe 3, default) | ~3.5 |
+| Mistral Voxtral Small Transcribe 3 | ~4.0 |
 | Soniox | ~1.67 |
 | Google Gemini | ~3.0 |
 | Meta Muse Voice Transcribe | 3.0 |
@@ -65,7 +67,7 @@ The rates follow the current prices of the backend and can change.
 
 The rate in the table is the rate of the default model of each provider. Three things change the number of credits that a transcription costs.
 
-**A different model.** Each provider offers more than one model, and each model has its own rate. For example, OpenAI GPT-4o Mini Transcribe costs approximately half of OpenAI GPT-4o Transcribe. The Microsoft row gives a larger difference: **MAI-Transcribe 2** costs approximately **1.67 credits per minute**, and the older **MAI-Transcribe 1.5** costs approximately **6.0**. The AssemblyAI row gives the largest difference: **Universal-2** costs approximately **2.5**, **Universal-3.5 Pro** approximately **3.5**, and **Dictation** approximately **10.33**. Select the model in the Model row of the mode editor.
+**A different model.** Each provider offers more than one model, and each model has its own rate. For example, OpenAI GPT-4o Mini Transcribe costs approximately half of OpenAI GPT-4o Transcribe. In the Microsoft row, **MAI-Transcribe 2** and the preview **MAI-Transcribe 2.5** both cost approximately **1.67 credits per minute**. The AssemblyAI row gives the largest difference: **Universal-2** costs approximately **2.5**, **STT-3.7** approximately **3.5**, and **Dictation** approximately **10.33**. Select the model in the Model row of the mode editor.
 
 <Note>
   **AssemblyAI Dictation** is a flat rate of approximately **10.33 credits per minute**, or **\$0.62 per audio hour**. The built-in cleanup is in that rate. Neither custom vocabulary nor the Medical control changes it: Dictation refuses Medical Mode, and it adds no credits for vocabulary. **Grok Voice Transcribe 2** costs approximately **1.67 credits per minute**. A mode that you saved with the retired Grok Voice Transcribe 1 now uses Grok Voice Transcribe 2, at the same rate.
@@ -74,7 +76,7 @@ The rate in the table is the rate of the default model of each provider. Three t
 **Custom vocabulary.** Two providers charge more when your mode has [custom vocabulary](/docs/vocabulary):
 
 - **ElevenLabs Scribe v2** adds 20% to the rate.
-- **AssemblyAI Universal-3.5 Pro** adds approximately 0.83 credits per minute. AssemblyAI Universal-2 adds nothing.
+- **AssemblyAI STT-3.7** adds approximately 0.83 credits per minute. AssemblyAI Universal-2 adds nothing.
 
 Every other provider charges the same rate with vocabulary and without it.
 

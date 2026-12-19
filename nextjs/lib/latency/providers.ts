@@ -67,8 +67,6 @@ export const STT_CATALOG: readonly CatalogEntry[] = [
     models: [
       { id: "nova-3-general", displayName: "Nova 3 General", isDefault: true },
       { id: "nova-3-medical", displayName: "Nova 3 Medical" },
-      { id: "nova-2-general", displayName: "Nova 2 General" },
-      { id: "nova-2-medical", displayName: "Nova 2 Medical" },
     ],
   },
   {
@@ -85,7 +83,7 @@ export const STT_CATALOG: readonly CatalogEntry[] = [
     vendorDisplayName: "Microsoft",
     models: [
       { id: "mai-transcribe-2", displayName: "MAI-Transcribe 2", isDefault: true },
-      { id: "mai-transcribe-1.5", displayName: "MAI-Transcribe 1.5" },
+      { id: "mai-transcribe-2.5", displayName: "MAI-Transcribe 2.5" },
     ],
   },
   {
@@ -101,7 +99,10 @@ export const STT_CATALOG: readonly CatalogEntry[] = [
     sttProvider: "elevenlabs",
     vendor: "elevenlabs",
     vendorDisplayName: "ElevenLabs",
-    models: [{ id: "scribe_v2", displayName: "Scribe v2", isDefault: true }],
+    models: [
+      { id: "scribe_v2", displayName: "Scribe v2", isDefault: true },
+      { id: "scribe_v3", displayName: "Scribe v3" },
+    ],
   },
   {
     sttProvider: "openai",
@@ -121,7 +122,7 @@ export const STT_CATALOG: readonly CatalogEntry[] = [
     vendor: "assemblyai",
     vendorDisplayName: "AssemblyAI",
     models: [
-      { id: "universal-3-5-pro", displayName: "Universal-3.5 Pro", isDefault: true },
+      { id: "assemblyai-stt-3-7", displayName: "STT-3.7", isDefault: true },
       { id: "universal-2", displayName: "Universal-2" },
       { id: "dictation", displayName: "Dictation" },
     ],
@@ -130,7 +131,10 @@ export const STT_CATALOG: readonly CatalogEntry[] = [
     sttProvider: "mistral",
     vendor: "mistral",
     vendorDisplayName: "Mistral",
-    models: [{ id: "voxtral-mini-latest", displayName: "Voxtral Mini", isDefault: true }],
+    models: [
+      { id: "voxtral-mini-transcribe-3-0", displayName: "Voxtral Mini Transcribe 3", isDefault: true },
+      { id: "voxtral-small-transcribe-3", displayName: "Voxtral Small Transcribe 3" },
+    ],
   },
   {
     sttProvider: "soniox",

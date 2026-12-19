@@ -35,8 +35,27 @@ struct ModelLibraryRatingsTests {
     }
 
     @Test func everyCloudSpeechRowHasARating() {
-        for model in CloudTranscriptionModels.availableModels {
+        for model in CloudTranscriptionModels.availableModels
+        where !ModelLibraryManager.cloudNotYetRated.contains(model.id) {
             #expect(ModelLibraryManager.cloudRatings[model.id] != nil, "\(model.id) has no rating")
+        }
+    }
+
+    @Test func notYetRatedRowsCarryNoCopiedRating() {
+        for id in ModelLibraryManager.cloudNotYetRated {
+            #expect(ModelLibraryManager.cloudRatings[id] == nil, "\(id) is not yet rated but has bars")
+        }
+    }
+
+    /// 15 Dec 2026 lineup review: removed rows lose their bars, and the rows
+    /// that replaced them start unrated instead of inheriting a predecessor's.
+    @Test func lineupReviewRemovedRowsHaveNoRatingAndNewRowsAreUnrated() {
+        for id in ["universal-3-5-pro", "universal-3-5-pro-medical", "nova-2-general", "nova-2-medical",
+                   "mai-transcribe-1.5", "voxtral-mini-latest", "scribe_v1"] {
+            #expect(ModelLibraryManager.cloudRatings[id] == nil, "\(id) left the lineup but still has bars")
+        }
+        for id in ["voxtral-mini-transcribe-3-0", "mai-transcribe-2.5"] {
+            #expect(ModelLibraryManager.cloudNotYetRated.contains(id), "\(id) should be marked not yet rated")
         }
     }
 

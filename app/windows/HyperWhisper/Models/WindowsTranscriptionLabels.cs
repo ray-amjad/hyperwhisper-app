@@ -11,7 +11,32 @@ namespace HyperWhisper.Models;
 /// </summary>
 public static class WindowsTranscriptionLabels
 {
-    public static TranscriptionLabel? ForMode(Mode? mode) => TranscriptionLabels.ForMode(mode, LocalModelName);
+    public static TranscriptionLabel? ForMode(Mode? mode) => TranscriptionLabels.ForMode(mode, LocalModelName, ByokWireModel);
+
+    /// <summary>
+    /// The model an own-key request sends for a mode's stored id on Windows. Each service's
+    /// <c>ResolveModelId</c> runs first (Deepgram, AssemblyAI, Soniox, ElevenLabs and Gemini
+    /// resolve the alias table, whole key, case-insensitive, on the untrimmed id; Grok trims;
+    /// the rest pass it through), then hw-net's builder applies its own rule
+    /// (<c>SharedCoreBridge.ByokWireModelId</c>). So a Soniox mode on <c>STT-ASYNC-V5</c>
+    /// sends, and reports, <c>stt-async-v6</c> here, though the Linux head sends it as is
+    /// (#3217 review). The History label and the Local API <c>model</c> field both read this.
+    /// </summary>
+    public static string ByokWireModel(string provider, string? storedId)
+    {
+        var raw = storedId ?? string.Empty;
+        var resolved = provider.Trim().ToLowerInvariant() switch
+        {
+            "deepgram" => CloudTranscriptionModels.ResolveDeepgramModelAlias(raw),
+            "assemblyai" => CloudTranscriptionModels.ResolveAssemblyAIModelAlias(raw),
+            "soniox" => CloudTranscriptionModels.ResolveSonioxModelAlias(raw),
+            "elevenlabs" => CloudTranscriptionModels.ResolveElevenLabsModelAlias(raw),
+            "gemini" => CloudTranscriptionModels.ResolveGeminiModelAlias(raw),
+            "grok" => raw.Trim(),
+            _ => raw,
+        };
+        return global::HyperWhisper.SharedCore.SharedCoreBridge.ByokWireModelId(provider, resolved);
+    }
 
     /// <summary>The display name of an on-device model id, or null to keep the id.</summary>
     public static string? LocalModelName(string modelId) =>
