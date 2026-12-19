@@ -96,7 +96,8 @@ extension SentryService {
         ]
         logScopeState.reset(tags: deviceTags)
         // Screen-change and wake timestamps for app hang events (#3192).
-        HangSystemRecorder.shared.startIfNeeded()
+        // `shutdown()` stops it again; a re-enable lands back here.
+        HangSystemRecorder.shared.start()
 
         SentrySDK.start { options in
             options.dsn = dsn
@@ -255,6 +256,13 @@ extension SentryService {
     /// the status `exited`. It is the one thing that can still leave after the
     /// tick, and it is the shutdown itself, not a diagnostic.
     static func shutdown() {
+        // The #3192 hang-context recorder is ours, not an SDK integration, so
+        // `close()` does not stop it. Stop it here, outside the Sentry guard:
+        // it deregisters from IOKit power, removes its observers and clears
+        // the wake and screen-change times it held, so nothing is collected
+        // after the opt-out and a re-enable starts from nothing.
+        HangSystemRecorder.shared.stop()
+
         #if canImport(Sentry)
         // `close()` flushes the in-memory Logs batch before it closes the
         // client. Release that batch first: an opt-out must discard it, not

@@ -116,6 +116,7 @@ struct HangSystemContextTests {
     @Test func theRecorderReportsWhatWasNoted() {
         let launched = now.addingTimeInterval(-600)
         let recorder = SentryService.HangSystemRecorder(launchedAt: launched)
+        recorder.start(installingSources: false)
 
         let before = recorder.snapshot(now: now, thermalState: .nominal)
         #expect(before.launchedAt == launched)
@@ -231,6 +232,7 @@ struct HangSystemContextTests {
     /// is not the wake.
     @Test func sleepMessagesAreAcknowledgedAndRecordNoWake() {
         let recorder = SentryService.HangSystemRecorder(launchedAt: now)
+        recorder.start(installingSources: false)
         var allowed: [Int] = []
 
         recorder.handleSystemPowerMessage(Power.canSystemSleep, notificationID: 11, now: now) { allowed.append($0) }
@@ -245,6 +247,7 @@ struct HangSystemContextTests {
     /// notice, not a question), and the hang context then reports it.
     @Test func poweredOnRecordsTheWake() {
         let recorder = SentryService.HangSystemRecorder(launchedAt: now.addingTimeInterval(-600))
+        recorder.start(installingSources: false)
         var allowed: [Int] = []
         let wokeAt = now.addingTimeInterval(-3)
 
@@ -254,5 +257,132 @@ struct HangSystemContextTests {
         let snapshot = recorder.snapshot(now: now, thermalState: .nominal)
         #expect(snapshot.lastWakeAt == wokeAt)
         #expect(SentryService.hangSystemContext(snapshot).context["seconds_since_wake"] == 3)
+    }
+
+    // MARK: - Opt-out: stop clears and stops recording (review round 2)
+
+    /// Before `start()` nothing is kept, and after `stop()` every measurement
+    /// is gone and later wake, screen and power events record nothing. The
+    /// launch date is the process start, not a measurement, so it stays.
+    /// Sleep is still acknowledged: a registered client must always answer.
+    @Test func stopClearsTheMeasurementsAndIgnoresLaterEvents() {
+        let launched = now.addingTimeInterval(-600)
+        let recorder = SentryService.HangSystemRecorder(launchedAt: launched)
+
+        recorder.noteWake(at: now.addingTimeInterval(-1))
+        recorder.noteScreenParametersChanged(at: now.addingTimeInterval(-1), screenCount: 4)
+        #expect(!recorder.isRecording)
+        #expect(recorder.snapshot(now: now, thermalState: .nominal).lastWakeAt == nil,
+                "nothing is recorded before start()")
+
+        recorder.start(installingSources: false)
+        recorder.noteScreenCount(1)
+        recorder.noteScreenParametersChanged(at: now.addingTimeInterval(-20), screenCount: 2)
+        recorder.noteWake(at: now.addingTimeInterval(-50))
+        #expect(recorder.snapshot(now: now, thermalState: .nominal).lastWakeAt != nil)
+
+        recorder.stop()
+        #expect(!recorder.isRecording)
+        let cleared = recorder.snapshot(now: now, thermalState: .nominal)
+        #expect(cleared == SentryService.HangSystemSnapshot(
+            thermalState: .nominal, screenCount: nil, now: now,
+            launchedAt: launched, lastScreenChangeAt: nil, lastWakeAt: nil
+        ))
+
+        var allowed: [Int] = []
+        recorder.noteScreenCount(3)
+        recorder.noteScreenParametersChanged(at: now.addingTimeInterval(-5), screenCount: 3)
+        recorder.noteWake(at: now.addingTimeInterval(-5))
+        recorder.handleSystemPowerMessage(Power.systemHasPoweredOn, notificationID: 31, now: now) { allowed.append($0) }
+        recorder.handleSystemPowerMessage(Power.systemWillSleep, notificationID: 32, now: now) { allowed.append($0) }
+
+        #expect(recorder.snapshot(now: now, thermalState: .nominal) == cleared,
+                "no wake or screen event may be recorded after the opt-out")
+        #expect(SentryService.hangSystemContext(cleared).context == ["seconds_since_launch": 600])
+        #expect(allowed == [32], "sleep must still be acknowledged after stop()")
+    }
+
+    /// start -> stop -> start: the second start records again, nothing from
+    /// before the stop comes back, and repeated calls are harmless.
+    @Test func startStopStartRecordsAgainFromNothing() {
+        let recorder = SentryService.HangSystemRecorder(launchedAt: now.addingTimeInterval(-600))
+
+        recorder.start(installingSources: false)
+        recorder.start(installingSources: false)
+        recorder.noteWake(at: now.addingTimeInterval(-500))
+        recorder.noteScreenParametersChanged(at: now.addingTimeInterval(-400), screenCount: 3)
+
+        recorder.stop()
+        recorder.stop()
+        #expect(!recorder.isRecording)
+
+        recorder.start(installingSources: false)
+        #expect(recorder.isRecording)
+        let restarted = recorder.snapshot(now: now, thermalState: .nominal)
+        #expect(restarted.lastWakeAt == nil, "a wake from before the opt-out must not come back")
+        #expect(restarted.lastScreenChangeAt == nil)
+        #expect(restarted.screenCount == nil)
+
+        recorder.noteWake(at: now.addingTimeInterval(-7))
+        recorder.noteScreenParametersChanged(at: now.addingTimeInterval(-9), screenCount: 1)
+        let context = SentryService.hangSystemContext(recorder.snapshot(now: now, thermalState: .nominal))
+        #expect(context.context == [
+            "seconds_since_launch": 600,
+            "seconds_since_screen_change_seen_on_main": 9,
+            "seconds_since_wake": 7
+        ])
+        #expect(context.tags["screen_count"] == "1")
+    }
+
+    /// Start, stop and notes racing from many threads: no crash, and a final
+    /// stop always leaves nothing behind.
+    @Test func concurrentStartStopAndNotesEndClearedAfterAFinalStop() {
+        let recorder = SentryService.HangSystemRecorder(launchedAt: now)
+        DispatchQueue.concurrentPerform(iterations: 2_000) { index in
+            switch index % 4 {
+            case 0: recorder.start(installingSources: false)
+            case 1: recorder.noteWake(at: Date())
+            case 2: recorder.noteScreenParametersChanged(at: Date(), screenCount: index)
+            default: recorder.stop()
+            }
+        }
+        recorder.stop()
+        let snapshot = recorder.snapshot(now: now, thermalState: .nominal)
+        #expect(!recorder.isRecording)
+        #expect(snapshot.lastWakeAt == nil)
+        #expect(snapshot.lastScreenChangeAt == nil)
+        #expect(snapshot.screenCount == nil)
+    }
+
+    /// The wiring that cannot be called: `initialize(dsn:)` and `shutdown()`
+    /// need the Sentry package this target does not link. Source-scraping
+    /// (the `ProductionSource` last resort, comment lines removed) pins that
+    /// the init path starts the shared recorder before the SDK starts, and
+    /// that the opt-out path stops it OUTSIDE the `#if canImport(Sentry)`
+    /// guard, so it runs whatever the SDK state.
+    @Test func initStartsAndShutdownStopsTheSharedRecorder() throws {
+        let lifecycle = "app/macos/hyperwhisper/Utilities/SentryService+Lifecycle.swift"
+        let initBody = try ProductionSource.slice(
+            of: lifecycle,
+            from: "static func initialize(dsn: String?, environment: String? = nil) {",
+            to: "SentrySDK.start { options in"
+        )
+        #expect(initBody.contains("HangSystemRecorder.shared.start()"),
+                "initialize(dsn:) must start the hang-context recorder, so a re-enable records again")
+        #expect(!initBody.contains("HangSystemRecorder.shared.stop()"))
+
+        let shutdownHead = try ProductionSource.slice(
+            of: lifecycle,
+            from: "static func shutdown() {",
+            to: "#if canImport(Sentry)"
+        )
+        #expect(shutdownHead.contains("HangSystemRecorder.shared.stop()"),
+                "shutdown() must stop the hang-context recorder before the Sentry guard: the opt-out collects nothing new")
+
+        let whole = try ProductionSource.code(of: lifecycle)
+        #expect(whole.components(separatedBy: "HangSystemRecorder.shared.start(").count == 2,
+                "exactly one start site, in initialize(dsn:)")
+        #expect(whole.components(separatedBy: "HangSystemRecorder.shared.stop(").count == 2,
+                "exactly one stop site, in shutdown()")
     }
 }

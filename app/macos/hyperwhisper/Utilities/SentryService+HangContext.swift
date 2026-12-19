@@ -124,9 +124,13 @@ extension SentryService {
     /// such a call. That is also why `screenCount` is cached at notification
     /// time instead of being read in `snapshot()`.
     ///
-    /// The observers stay for the process lifetime, including after the user
-    /// turns error logging off: they hold two dates and an int, and dropping
-    /// them would make the numbers wrong after a re-enable. Nothing here sends.
+    /// It records only between `start()` (from `initialize`) and `stop()`
+    /// (from `shutdown`, the error-logging opt-out). `stop()` clears every
+    /// measurement, drops any note that arrives later, removes the observers
+    /// and deregisters from IOKit, so turning logging off collects nothing
+    /// new and a later re-enable never reports a wake or screen change from
+    /// before the opt-out. Both are idempotent and safe from any thread
+    /// except `powerQueue`.
     final class HangSystemRecorder: @unchecked Sendable {
         static let shared = HangSystemRecorder()
 
@@ -165,13 +169,23 @@ extension SentryService {
         }
 
         private let lock = NSLock()
-        private var started = false
+        /// True between `start()` and `stop()`. Every note is dropped while
+        /// false, so a notification already queued on main when `stop()` runs
+        /// (its observer is removed a moment later) records nothing.
+        private var recording = false
+        /// Whether the live sources (IOKit power, main-thread observers)
+        /// should be up. False for an instance started with
+        /// `installingSources: false`, which is how the tests drive it.
+        private var wantsSources = false
         private var lastScreenChangeAt: Date?
         private var lastWakeAt: Date?
         private var screenCount: Int?
-        private var observers: [NSObjectProtocol] = []
-        /// The IOKit system power connection. Kept for the process lifetime,
-        /// like the observers; `IOAllowPowerChange` needs the root port.
+        /// Main-thread observers. Touched only on main, held under `lock`.
+        private var screenObserver: NSObjectProtocol?
+        private var workspaceWakeObserver: NSObjectProtocol?
+        /// The IOKit system power connection, set and cleared only on
+        /// `powerQueue`, the queue the callback runs on. `IOAllowPowerChange`
+        /// needs the root port.
         private var powerRootPort: io_connect_t = 0
         private var powerNotificationPort: IONotificationPortRef?
         private var powerNotifier: io_object_t = 0
@@ -179,7 +193,8 @@ extension SentryService {
 
         /// The process start from the kernel, so a hang right after launch
         /// reads as such even when logging was switched on later. Falls back
-        /// to the first use of the recorder.
+        /// to the first use of the recorder. Not a measurement: `stop()`
+        /// keeps it.
         let launchedAt: Date
 
         init(launchedAt: Date? = nil) {
@@ -188,23 +203,84 @@ extension SentryService {
                 ?? Date()
         }
 
-        /// Start recording, once. Called from `initialize()`; safe from any
-        /// thread. The wake source registers right here (it needs no main
-        /// thread); the screen observer hops to main, where AppKit posts it.
-        func startIfNeeded() {
+        /// Whether notes are being kept (between `start()` and `stop()`).
+        var isRecording: Bool {
             lock.lock()
-            let alreadyStarted = started
-            started = true
-            lock.unlock()
-            guard !alreadyStarted else { return }
+            defer { lock.unlock() }
+            return recording
+        }
 
-            let observeWorkspaceWake = !startSystemPowerNotifications()
+        /// Start recording. Called from `initialize()`; a second call while
+        /// recording does nothing. The wake source registers right here on
+        /// `powerQueue` (it needs no main thread); the screen observer is
+        /// installed on main, where AppKit posts it.
+        /// `installingSources: false` keeps only the bookkeeping, for tests:
+        /// they must not register with IOKit or observe the host app's screens.
+        func start(installingSources: Bool = true) {
+            lock.lock()
+            let changed = !recording
+            if changed {
+                recording = true
+                wantsSources = installingSources
+            }
+            lock.unlock()
+            guard changed, installingSources else { return }
+            reconcileSources()
+        }
+
+        /// Stop recording, clear every measurement and take the sources
+        /// down. Called from `shutdown()`. Safe to call when not started and
+        /// to call twice.
+        func stop() {
+            lock.lock()
+            recording = false
+            lastScreenChangeAt = nil
+            lastWakeAt = nil
+            screenCount = nil
+            let hadSources = wantsSources
+            wantsSources = false
+            lock.unlock()
+            guard hadSources else { return }
+            reconcileSources()
+        }
+
+        /// Brings the live sources in line with the CURRENT state, whatever
+        /// order racing `start()`/`stop()` calls arrive in: each side reads
+        /// the state when it runs, not when it was asked for.
+        ///
+        /// The IOKit side runs synchronously on `powerQueue`, the queue the
+        /// power callback runs on, so a deregistration can never interleave
+        /// with a callback: one that is already acknowledging sleep finishes
+        /// its `IOAllowPowerChange` first, and once the port is destroyed no
+        /// further message is delivered, so sleep is never left waiting on a
+        /// registered client. Never called on `powerQueue` itself.
+        private func reconcileSources() {
+            powerQueue.sync { reconcilePower() }
             if Thread.isMainThread {
-                MainActor.assumeIsolated { installObservers(observeWorkspaceWake: observeWorkspaceWake) }
+                MainActor.assumeIsolated { reconcileObservers() }
             } else {
                 DispatchQueue.main.async { [self] in
-                    MainActor.assumeIsolated { installObservers(observeWorkspaceWake: observeWorkspaceWake) }
+                    MainActor.assumeIsolated { reconcileObservers() }
                 }
+            }
+        }
+
+        private var wantsLiveSources: Bool {
+            lock.lock()
+            defer { lock.unlock() }
+            return recording && wantsSources
+        }
+
+        private func reconcilePower() {
+            dispatchPrecondition(condition: .onQueue(powerQueue))
+            let want = wantsLiveSources
+            lock.lock()
+            let registered = powerRootPort != 0
+            lock.unlock()
+            if want && !registered {
+                _ = registerForSystemPower()
+            } else if !want && registered {
+                deregisterForSystemPower()
             }
         }
 
@@ -228,8 +304,9 @@ extension SentryService {
 
         /// Register for system power messages on `powerQueue`, so the wake
         /// is recorded without the main thread. False when IOKit refuses;
-        /// the caller then falls back to the main-thread workspace observer.
-        private func startSystemPowerNotifications() -> Bool {
+        /// the main-thread workspace observer is then the fallback.
+        private func registerForSystemPower() -> Bool {
+            dispatchPrecondition(condition: .onQueue(powerQueue))
             var port: IONotificationPortRef?
             var notifier: io_object_t = 0
             let rootPort = IORegisterForSystemPower(
@@ -247,15 +324,35 @@ extension SentryService {
             powerNotificationPort = port
             powerNotifier = notifier
             lock.unlock()
-            // Messages start flowing once the port has a queue, so this goes
-            // last: by then the callback can read `powerRootPort`.
+            // Messages start flowing once the port has a queue. This runs ON
+            // that queue, so none is handled before this function returns.
             IONotificationPortSetDispatchQueue(port, powerQueue)
             return true
         }
 
+        /// Undo `registerForSystemPower`, in Apple's order: drop the
+        /// interest, destroy the port (cancelling its dispatch source, so
+        /// nothing more is delivered), close the root-domain connection.
+        /// On `powerQueue`, so no callback is mid-flight.
+        private func deregisterForSystemPower() {
+            dispatchPrecondition(condition: .onQueue(powerQueue))
+            lock.lock()
+            let rootPort = powerRootPort
+            let port = powerNotificationPort
+            var notifier = powerNotifier
+            powerRootPort = 0
+            powerNotificationPort = nil
+            powerNotifier = 0
+            lock.unlock()
+            if notifier != 0 { _ = IODeregisterForSystemPower(&notifier) }
+            if let port { IONotificationPortDestroy(port) }
+            if rootPort != 0 { _ = IOServiceClose(rootPort) }
+        }
+
         /// One system power message: acknowledge sleep at once, record the
         /// wake, ignore the rest. `allow` is `IOAllowPowerChange` in the app
-        /// and a spy in the tests.
+        /// and a spy in the tests. Sleep is acknowledged whether or not the
+        /// recorder is recording: a registered client must always answer.
         func handleSystemPowerMessage(
             _ messageType: UInt32,
             notificationID: Int,
@@ -275,52 +372,77 @@ extension SentryService {
         /// `queue: .main` and `assumeIsolated`, the same shape as
         /// `FloatingPanelSpaceObserver`: `NSScreen.screens` is main-actor
         /// API, and AppKit posts the notification on the main thread.
-        /// The cost is one `NSScreen.screens` read at start and one per
+        /// The cost is one `NSScreen.screens` read per start and one per
         /// display change (rare), keeping only the count. The workspace wake
         /// observer is only the fallback for a failed IOKit registration.
         @MainActor
-        private func installObservers(observeWorkspaceWake: Bool) {
-            noteScreenCount(NSScreen.screens.count)
-            let screens = NotificationCenter.default.addObserver(
-                forName: NSApplication.didChangeScreenParametersNotification,
-                object: nil,
-                queue: .main
-            ) { [weak self] _ in
-                MainActor.assumeIsolated {
-                    self?.noteScreenParametersChanged(at: Date(), screenCount: NSScreen.screens.count)
-                }
+        private func reconcileObservers() {
+            lock.lock()
+            let want = recording && wantsSources
+            let observeWorkspaceWake = powerRootPort == 0
+            let screens = screenObserver
+            let workspaceWake = workspaceWakeObserver
+            if !want {
+                screenObserver = nil
+                workspaceWakeObserver = nil
             }
-            var installed: [NSObjectProtocol] = [screens]
-            if observeWorkspaceWake {
-                installed.append(NSWorkspace.shared.notificationCenter.addObserver(
+            lock.unlock()
+
+            guard want else {
+                if let screens { NotificationCenter.default.removeObserver(screens) }
+                if let workspaceWake { NSWorkspace.shared.notificationCenter.removeObserver(workspaceWake) }
+                return
+            }
+
+            // A start after a stop cleared the count, even when a quick
+            // stop/start left the observers in place.
+            noteScreenCount(NSScreen.screens.count)
+            if screens == nil {
+                let observer = NotificationCenter.default.addObserver(
+                    forName: NSApplication.didChangeScreenParametersNotification,
+                    object: nil,
+                    queue: .main
+                ) { [weak self] _ in
+                    MainActor.assumeIsolated {
+                        self?.noteScreenParametersChanged(at: Date(), screenCount: NSScreen.screens.count)
+                    }
+                }
+                lock.lock()
+                screenObserver = observer
+                lock.unlock()
+            }
+            if observeWorkspaceWake && workspaceWake == nil {
+                let observer = NSWorkspace.shared.notificationCenter.addObserver(
                     forName: NSWorkspace.didWakeNotification,
                     object: nil,
                     queue: .main
                 ) { [weak self] _ in
                     self?.noteWake(at: Date())
-                })
+                }
+                lock.lock()
+                workspaceWakeObserver = observer
+                lock.unlock()
             }
-            lock.lock()
-            observers = installed
-            lock.unlock()
         }
 
         func noteScreenCount(_ count: Int) {
             lock.lock()
-            screenCount = count
+            if recording { screenCount = count }
             lock.unlock()
         }
 
         func noteScreenParametersChanged(at date: Date, screenCount count: Int) {
             lock.lock()
-            lastScreenChangeAt = date
-            screenCount = count
+            if recording {
+                lastScreenChangeAt = date
+                screenCount = count
+            }
             lock.unlock()
         }
 
         func noteWake(at date: Date) {
             lock.lock()
-            lastWakeAt = date
+            if recording { lastWakeAt = date }
             lock.unlock()
         }
 
