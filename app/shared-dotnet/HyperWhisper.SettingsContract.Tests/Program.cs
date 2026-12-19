@@ -129,6 +129,7 @@ var notWrittenBySettings = new Dictionary<string, string>(StringComparer.Ordinal
 var linuxOnlyOutsideContract = new Dictionary<string, string>(StringComparer.Ordinal)
 {
     ["autoUpdateEnabled"] = "the Linux updates switch; device-local, never in a backup",
+    ["linux.waylandPasteWithoutFocusCheck"] = "Wayland-only opt-out of the AT-SPI focus check; device-local, never in a backup",
     ["pushToTalkShortcutModifiers"] = "the custom push-to-talk shortcut has a different shape per platform",
     ["pushToTalkShortcutKey"] = "as above",
 };

@@ -531,7 +531,8 @@ public partial class MainWindow : Window
     private void OnSettingsPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(SettingsViewModel.ClipboardHistoryPrivacyStatus)
-            or nameof(SettingsViewModel.DesktopContextStatus)) return;
+            or nameof(SettingsViewModel.DesktopContextStatus)
+            or nameof(SettingsViewModel.WaylandPasteWithoutFocusCheckAvailable)) return;
         _settingsAutoSave ??= new DispatcherTimer(
             TimeSpan.FromMilliseconds(500), DispatcherPriority.Background, OnSettingsAutoSaveTick);
         _settingsAutoSave.Stop();
@@ -1219,6 +1220,14 @@ public partial class MainWindow : Window
             settings.HideFromClipboardHistory
                 ? ClipboardHistoryPrivacyPolicy.BestEffort
                 : ClipboardHistoryPrivacyPolicy.Disabled);
+        // Wayland only: the AT-SPI focus check is what this switch may skip. X11 keeps its own
+        // xprop/wmctrl check, so the row is hidden there and the opt-in is never applied.
+        if (_platformServices.TextInjection is LinuxTextInjectionService linuxInjection)
+        {
+            settings.WaylandPasteWithoutFocusCheckAvailable = linuxInjection.SupportsPasteWithoutFocusCheck;
+            linuxInjection.SetPasteWithoutFocusCheck(
+                linuxInjection.SupportsPasteWithoutFocusCheck && settings.WaylandPasteWithoutFocusCheck);
+        }
         settings.ClipboardHistoryPrivacyStatus = settings.HideFromClipboardHistory
             ? _platformServices.TextInjection.ClipboardHistoryPrivacyCapability == ClipboardHistoryPrivacyCapability.BestEffortAvailable
                 ? L("linux.clipboard.privacy_enabled")

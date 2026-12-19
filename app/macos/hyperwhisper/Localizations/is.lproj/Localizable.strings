@@ -197,7 +197,6 @@
 "menu.bar.state.processing" = "Vinnur";
 "menu.bar.state.idle" = "Aðgerðalaus";
 "menu.command.check.updates" = "Athuga uppfærslur…";
-"menu.debug.title" = "Kemba";
 "menu.command.export.logs" = "Flytja út uppfærsluskrár…";
 "menu.command.export.diagnostics" = "Flytja út greiningarskrár…";
 "menu.command.help.website" = "Hjálparvefur";

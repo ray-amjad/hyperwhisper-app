@@ -197,7 +197,6 @@
 "menu.bar.state.processing" = "Spracúvam";
 "menu.bar.state.idle" = "Bez aktivity";
 "menu.command.check.updates" = "Skontrolovať aktualizácie…";
-"menu.debug.title" = "Debug";
 "menu.command.export.logs" = "Vyviezť záznamy aktualizácií…";
 "menu.command.export.diagnostics" = "Vyviezť diagnostiku…";
 "menu.command.help.website" = "Webová stránka Pomoc";

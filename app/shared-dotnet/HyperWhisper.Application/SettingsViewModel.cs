@@ -29,6 +29,8 @@ public sealed class SettingsViewModel : ViewModelBase
     private bool _autocapitalizeInsert = true;
     private bool _restoreClipboardAfterPaste = true;
     private bool _hideFromClipboardHistory = true;
+    private bool _waylandPasteWithoutFocusCheck;
+    private bool _waylandPasteWithoutFocusCheckAvailable;
     private double _clipboardRestoreDelaySeconds = 10;
     private bool _storeWordTimestamps = true;
     private bool _autostartEnabled;
@@ -153,6 +155,14 @@ public sealed class SettingsViewModel : ViewModelBase
     public bool AutocapitalizeInsert { get => _autocapitalizeInsert; set => Set(ref _autocapitalizeInsert, value); }
     public bool RestoreClipboardAfterPaste { get => _restoreClipboardAfterPaste; set => Set(ref _restoreClipboardAfterPaste, value); }
     public bool HideFromClipboardHistory { get => _hideFromClipboardHistory; set => Set(ref _hideFromClipboardHistory, value); }
+    /// <summary>
+    /// Linux Wayland only, off by default: when AT-SPI cannot see a focused element, paste into
+    /// whatever window has focus instead of copying only. Device-local, never in a backup: it trades
+    /// a safety check away on this desktop only.
+    /// </summary>
+    public bool WaylandPasteWithoutFocusCheck { get => _waylandPasteWithoutFocusCheck; set => Set(ref _waylandPasteWithoutFocusCheck, value); }
+    /// <summary>Not persisted: the Linux head sets it when the session checks paste targets with AT-SPI (Wayland).</summary>
+    public bool WaylandPasteWithoutFocusCheckAvailable { get => _waylandPasteWithoutFocusCheckAvailable; set => Set(ref _waylandPasteWithoutFocusCheckAvailable, value); }
     /// <summary>
     /// Seconds before the clipboard is put back. Windows floors this at 1, not 0: its stepper
     /// disables "-" at 1 and "+" at 60 (OutputSettingsPage.xaml.cs:160-161). The lower bound was
@@ -331,6 +341,7 @@ public sealed class SettingsViewModel : ViewModelBase
         AutocapitalizeInsert = _settings.Get("textOutput.autocapitalizeInsert", true);
         RestoreClipboardAfterPaste = _settings.Get("textOutput.restoreClipboardAfterPaste", true);
         HideFromClipboardHistory = _settings.Get("textOutput.hideFromClipboardHistory", true);
+        WaylandPasteWithoutFocusCheck = _settings.Get("linux.waylandPasteWithoutFocusCheck", false);
         ClipboardRestoreDelaySeconds = _settings.Get("textOutput.clipboardRestoreDelaySeconds", 10d);
         StoreWordTimestamps = _settings.Get("textOutput.storeWordTimestamps", true);
         AutostartEnabled = _settings.Get("autostartEnabled", false);
@@ -398,6 +409,7 @@ public sealed class SettingsViewModel : ViewModelBase
         _settings.Set("textOutput.autocapitalizeInsert", AutocapitalizeInsert);
         _settings.Set("textOutput.restoreClipboardAfterPaste", RestoreClipboardAfterPaste);
         _settings.Set("textOutput.hideFromClipboardHistory", HideFromClipboardHistory);
+        _settings.Set("linux.waylandPasteWithoutFocusCheck", WaylandPasteWithoutFocusCheck);
         _settings.Set("textOutput.clipboardRestoreDelaySeconds", ClipboardRestoreDelaySeconds);
         _settings.Set("textOutput.storeWordTimestamps", StoreWordTimestamps);
         _settings.Set("autostartEnabled", AutostartEnabled);

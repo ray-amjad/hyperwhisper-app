@@ -197,7 +197,6 @@
 "menu.bar.state.processing" = "Obdelava";
 "menu.bar.state.idle" = "Prost";
 "menu.command.check.updates" = "Preveri posodobitve…";
-"menu.debug.title" = "Razhroščevanje";
 "menu.command.export.logs" = "Izvozi dnevnike posodobitev…";
 "menu.command.export.diagnostics" = "Izvozi diagnostiko…";
 "menu.command.help.website" = "Spletna stran za pomoč";

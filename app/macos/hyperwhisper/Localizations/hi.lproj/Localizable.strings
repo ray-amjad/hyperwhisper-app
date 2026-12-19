@@ -197,7 +197,6 @@
 "menu.bar.state.processing" = "प्रोसेसिंग";
 "menu.bar.state.idle" = "निष्क्रिय";
 "menu.command.check.updates" = "अपडेट के लिए जांचें…";
-"menu.debug.title" = "डीबग";
 "menu.command.export.logs" = "अपडेट लॉग निर्यात करें…";
 "menu.command.export.diagnostics" = "निदान निर्यात करें…";
 "menu.command.help.website" = "मदद वेबसाइट";
