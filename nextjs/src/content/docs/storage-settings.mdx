@@ -95,7 +95,7 @@ This picker sets the longest recording that HyperWhisper permits. At the limit, 
 The options are 20 minutes, 1 hour, 2 hours, and Off. The default is 1 hour. This picker is on macOS only. Windows and Linux have a fixed limit of 20 minutes that you cannot change.
 
 <Note>
-  On Linux, the 20-minute limit applies to a batch recording and to a streaming session. At the limit, HyperWhisper stops the session and reports the reason as `interaction.recording_duration_limit_reached`, or `interaction.streaming_duration_limit_reached` for a streaming session.
+  On Linux, at the 20-minute limit, HyperWhisper stops the recording and reports the reason as `interaction.recording_duration_limit_reached`.
 </Note>
 
 For the stored value and the backup key, see [Advanced Settings](/docs/advanced-settings#max-recording-duration).
