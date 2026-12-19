@@ -52,9 +52,25 @@ internal sealed class LinuxLocalApiCapabilityCatalog(
             IsEnabled(capability),
             capability.ApproximateSizeBytes is { } size ? size / 1_000_000d : null)).ToArray();
 
-    public IReadOnlyList<ProviderStatus> TranscriptionProviders => BuildProviders(
-        Capabilities.Where(capability => capability.Workload == ModelWorkload.Voice),
-        includeLocalRuntime: true);
+    public IReadOnlyList<ProviderStatus> TranscriptionProviders
+    {
+        get
+        {
+            var voice = Capabilities.Where(capability => capability.Workload == ModelWorkload.Voice).ToList();
+            // The catalog's HyperWhisper Cloud voice row was its live (streaming) row, and streaming
+            // mode is gone. Cloud transcription is not, and /health has always listed it with the
+            // account key's key_present (issue #650), so the row is kept on its own.
+            if (!voice.Any(capability => capability.ProviderId.Equals("hyperwhisper", StringComparison.OrdinalIgnoreCase)))
+                voice.Add(HyperWhisperCloudTranscription);
+            return BuildProviders(voice, includeLocalRuntime: true);
+        }
+    }
+
+    private static readonly ModelCapability HyperWhisperCloudTranscription = new(
+        "cloud/stt/hyperwhisper", "HyperWhisper Cloud", "hyperwhisper", "default",
+        ModelDeployment.Cloud, ModelWorkload.Voice, ModelSurface.BatchTranscription,
+        SupportsCustomVocabulary: true, SupportsAllLanguages: true, SupportedLanguages: [], SupportsStreaming: false,
+        CloudTierEligible: true, CredentialAccount: AccountKeyAccount);
 
     public IReadOnlyList<ProviderStatus> PostProcessingProviders
     {

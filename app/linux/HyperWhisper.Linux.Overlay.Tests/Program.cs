@@ -3,19 +3,17 @@ using System.Globalization;
 using System.Xml.Linq;
 using HyperWhisper.Linux.Overlay;
 using HyperWhisper.Linux.Localization;
-using HyperWhisper.LiveStreaming;
 
 var tests = new (string Name, Func<Task> Run)[]
 {
     ("mode labels are bounded and control-free", ModeLabelsAreSanitized),
     ("recording duration and transcribing states advance", RecordingDurationAdvances),
     ("audio levels drive bounded waveform state", AudioLevelsDriveWaveform),
-    ("streaming connection states remain explicit", StreamingStatesAreExplicit),
     ("completion outcomes are distinct and transient", CompletionOutcomesAreDistinct),
     ("cancel confirmation resumes the active recording", CancelConfirmationResumes),
     ("audio level ticks cannot hide a pending cancel confirmation", CancelConfirmationSurvivesLevelTicks),
     ("mode change during a cancel confirmation keeps the confirmation up", ModeChangeKeepsCancelConfirmation),
-    ("audio level and connection ticks cannot cut a mode toast short", ModeToastSurvivesLevelTicks),
+    ("audio level ticks cannot cut a mode toast short", ModeToastSurvivesLevelTicks),
     ("a duration tick queued before a cancel confirmation cannot paint over it", QueuedDurationTickCannotCoverConfirmation),
     ("a mode toast expiry queued before a cancel confirmation cannot paint over it", QueuedToastExpiryCannotCoverConfirmation),
     ("mode changes replace and resume recording", ModeChangeResumesRecording),
@@ -26,7 +24,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("dispose cancels feedback and owns surface lifetime", DisposalIsSafe),
     ("public event API cannot accept content payloads", PublicApiIsContentFree),
     ("mic silence warning shows alongside the live recording face (#2411)", MicSilenceWarningKeepsTheLiveFace),
-    ("mic silence warning shows on the streaming face and waits out a cancel prompt (#2411)", MicSilenceWarningOnStreamingAndPrompts),
+    ("mic silence warning waits out a cancel prompt (#2411)", MicSilenceWarningWaitsOutPrompts),
     ("mic silence warning is gone when the recording ends or a new one starts (#2411)", MicSilenceWarningEndsWithTheRecording),
     ("placement defaults to safe bottom center", PlacementDefaultsSafely),
     ("placement restores across work areas and scales", PlacementRestoresAcrossScales),
@@ -37,7 +35,6 @@ var tests = new (string Name, Func<Task> Run)[]
     ("overlay interaction policy cannot activate or focus", OverlayDoesNotActivate),
     ("COSMIC maps the overlay override-redirect; every other desktop keeps the window-manager hints", OverlayStackingFollowsDesktop),
     ("override-redirect overlay drags by the pointer delta in screen pixels", OverrideRedirectDragFollowsPointer),
-    ("live preview remains ephemeral bounded and lifecycle-owned", LivePreviewIsEphemeral),
     ("error toast message is readable in full", ErrorToastMessageIsFullyReadable),
     ("error toast message can be selected, so a URL in it can be copied (#2632)", ErrorToastSelectableMessageTests.MessageCanBeSelected),
 };
@@ -93,23 +90,6 @@ static Task AudioLevelsDriveWaveform()
     Assert(fixture.ViewModel.AudioLevel == 0, "non-finite recorder level escaped normalization");
     fixture.Controller.UpdateAudioLevel(100);
     Assert(fixture.ViewModel.AudioLevel == 1, "waveform level exceeded its visual bound");
-    return Task.CompletedTask;
-}
-
-static Task StreamingStatesAreExplicit()
-{
-    using var fixture = OverlayFixture.Create();
-    fixture.Controller.ShowStreaming(LinuxOverlayModeLabel.Create("Live"));
-    Assert(fixture.ViewModel.IsStreaming
-        && fixture.ViewModel.Snapshot.StreamingConnection == LinuxStreamingOverlayConnectionState.Connecting,
-        "streaming did not begin in connecting state");
-    fixture.Controller.UpdateStreamingConnection(LinuxStreamingOverlayConnectionState.Connected);
-    Assert(fixture.ViewModel.StreamingIndicatorBrush == "#FF34C759", "connected state was not green");
-    fixture.Controller.UpdateStreamingConnection(LinuxStreamingOverlayConnectionState.Reconnecting);
-    Assert(fixture.ViewModel.StatusText == TestText.Get("linux.overlay.streaming.reconnecting")
-        && fixture.ViewModel.StreamingIndicatorBrush == "#FFFF9500", "reconnecting state was not explicit");
-    fixture.Controller.UpdateStreamingConnection(LinuxStreamingOverlayConnectionState.Error);
-    Assert(fixture.ViewModel.StreamingIndicatorBrush == "#FFFF3B30", "streaming error was not explicit");
     return Task.CompletedTask;
 }
 
@@ -227,16 +207,6 @@ static async Task ModeToastSurvivesLevelTicks()
     await WaitUntil(() => fixture.ViewModel.IsRecording);
     Assert(fixture.ViewModel.ModeText == "Coding" && fixture.ViewModel.AudioLevel > .75 && fixture.ViewModel.AudioLevel < .78,
         "recording did not resume with the new mode and the latest level");
-
-    fixture.Controller.ShowStreaming(LinuxOverlayModeLabel.Create("Live"));
-    fixture.Controller.ShowModeChanged(LinuxOverlayModeLabel.Create("Notes"));
-    fixture.Controller.UpdateStreamingConnection(LinuxStreamingOverlayConnectionState.Connected);
-    fixture.Controller.UpdateAudioLevel(.2f);
-    Assert(fixture.ViewModel.IsModeChanged, "a streaming tick cut the mode toast short");
-    fixture.Delay.CompleteLatest();
-    await WaitUntil(() => fixture.ViewModel.IsStreaming);
-    Assert(fixture.ViewModel.Snapshot.StreamingConnection == LinuxStreamingOverlayConnectionState.Connected,
-        "streaming did not resume with the connection state that changed during the toast");
 }
 
 static Task QueuedDurationTickCannotCoverConfirmation()
@@ -379,8 +349,8 @@ static Task PublicApiIsContentFree()
         Assert(!forbidden.Contains(parameter.ParameterType), $"content-bearing parameter leaked: {parameter.ParameterType}");
     Assert(methods.Select(method => method.Name).Order().SequenceEqual(
         new[] { "Cancel", "DismissCancelConfirmation", "Dispose", "Hide", "ShowCancelConfirmation",
-            "ShowCompletion", "ShowError", "ShowModeChanged", "ShowRecording", "ShowStreaming",
-            "ShowTranscribing", "UpdateAudioLevel", "UpdateStreamingConnection",
+            "ShowCompletion", "ShowError", "ShowModeChanged", "ShowRecording",
+            "ShowTranscribing", "UpdateAudioLevel",
             "ShowMicSilence", "HideMicSilence" }.Order()),
         "controller public event surface drifted");
     return Task.CompletedTask;
@@ -428,20 +398,10 @@ static Task MicSilenceWarningKeepsTheLiveFace()
     return Task.CompletedTask;
 }
 
-static async Task MicSilenceWarningOnStreamingAndPrompts()
+static async Task MicSilenceWarningWaitsOutPrompts()
 {
     using var fixture = OverlayFixture.Create();
-    fixture.Controller.ShowStreaming(LinuxOverlayModeLabel.Create("Live"));
-    fixture.Controller.ShowMicSilence(LinuxOverlayMicrophoneLabel.Create("Headset"));
-    Assert(fixture.ViewModel.IsStreaming && fixture.ViewModel.StatusText == "No sound from Headset",
-        $"streaming showed '{fixture.ViewModel.StatusText}'");
-    fixture.Controller.UpdateStreamingConnection(LinuxStreamingOverlayConnectionState.Connected);
-    Assert(fixture.ViewModel.IsMicSilent && fixture.ViewModel.StreamingIndicatorBrush == "#FF34C759",
-        "a connection change dropped the warning or the connection colour");
-    fixture.Controller.HideMicSilence();
-    Assert(fixture.ViewModel.StatusText == TestText.Get("recording.state.streaming"), "streaming status did not return");
-
-    // Batch: a cancel prompt keeps its face; the warning is back when the prompt is dismissed.
+    // A cancel prompt keeps its face; the warning is back when the prompt is dismissed.
     fixture.Controller.ShowRecording(LinuxOverlayModeLabel.Create("Default"));
     fixture.Controller.ShowCancelConfirmation();
     fixture.Controller.ShowMicSilence(LinuxOverlayMicrophoneLabel.Create("USB Mic"));
@@ -589,29 +549,6 @@ static Task OverrideRedirectDragFollowsPointer()
     Assert(moved == new LinuxOverlayPixelPoint(1860, 25), "drag did not keep the grab point under the pointer");
     var back = LinuxOverlayStackingPolicy.DragTo(new(2000, 50), new(2010, 60), new(-5, 70));
     Assert(back == new LinuxOverlayPixelPoint(-15, 60), "drag across a left monitor lost negative coordinates");
-    return Task.CompletedTask;
-}
-
-static Task LivePreviewIsEphemeral()
-{
-    var state = new EphemeralLiveTranscriptPreview();
-    state.Begin();
-    Assert(!LinuxLivePreviewVisibilityPolicy.ShouldShow(state.Snapshot),
-        "empty preview opened a window");
-    state.OnTranscript(new("private partial", false));
-    Assert(LinuxLivePreviewVisibilityPolicy.ShouldShow(state.Snapshot)
-        && state.Snapshot.DisplayText == "private partial", "partial preview was not visible in memory");
-    state.Complete();
-    Assert(!LinuxLivePreviewVisibilityPolicy.ShouldShow(state.Snapshot)
-        && state.Snapshot.DisplayText.Length == 0, "completed preview retained content or remained visible");
-    state.Begin();
-    state.OnTranscript(new("second private partial", false));
-    state.Cancel();
-    Assert(!state.Snapshot.IsActive && state.Snapshot.DisplayText.Length == 0,
-        "cancelled preview retained active state");
-    Assert(!LinuxLivePreviewVisibilityPolicy.ShouldShow(new("", "", "", true))
-        && LinuxLivePreviewVisibilityPolicy.ShouldShow(new("", "partial", "partial", true)),
-        "preview visibility policy opened empty or inactive content");
     return Task.CompletedTask;
 }
 

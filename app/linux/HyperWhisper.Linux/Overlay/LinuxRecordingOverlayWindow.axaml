@@ -15,8 +15,7 @@
         Focusable="False"
         FlowDirection="{ReflectionBinding FlowDirection, Source={StaticResource Localization}}">
   <!-- The pill follows macOS's RecordingDialog: 40 px tall and fully rounded, black at 0.85 with a 1 px
-       white 0.1 stroke. The batch face is the stop button, the mode badge, the waveform and the timer;
-       the streaming face is the connection dot, the connection status badge, the waveform and the timer. -->
+       white 0.1 stroke. The recording face is the stop button, the mode badge, the waveform and the timer. -->
   <Border CornerRadius="20"
           Background="#D9000000"
           BorderBrush="#1AFFFFFF"
@@ -41,23 +40,6 @@
                        FontWeight="Medium" IsVisible="{Binding IsMicSilent}" LineHeight="11"
                        TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" MaxWidth="96" />
           </Panel>
-        </Border>
-        <overlay:LinuxOverlayWaveform Grid.Column="2" Level="{Binding AudioLevel}" Height="24"
-                                      ClipToBounds="True" VerticalAlignment="Center" />
-        <TextBlock Grid.Column="3" Text="{Binding DurationText}" Foreground="#99FFFFFF"
-                   FontSize="10" FontFamily="monospace" VerticalAlignment="Center" />
-      </Grid>
-
-      <Grid IsVisible="{Binding IsStreaming}" ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="4">
-        <Border Width="12" VerticalAlignment="Center">
-          <Border Width="6" Height="6" CornerRadius="3" Background="{Binding StreamingIndicatorBrush}"
-                  HorizontalAlignment="Center" />
-        </Border>
-        <Border Grid.Column="1" Background="#26FFFFFF" CornerRadius="8" Padding="6,2"
-                VerticalAlignment="Center">
-          <!-- The connection captions run to "Live transcription connection lost", so the badge wraps to two lines. -->
-          <TextBlock Text="{Binding StatusText}" Foreground="{Binding StatusForeground}" FontSize="9" FontWeight="Medium"
-                     LineHeight="11" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" MaxWidth="80" />
         </Border>
         <overlay:LinuxOverlayWaveform Grid.Column="2" Level="{Binding AudioLevel}" Height="24"
                                       ClipToBounds="True" VerticalAlignment="Center" />

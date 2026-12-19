@@ -21,7 +21,6 @@
     <DataTemplate x:Key="NavModes"><Grid ColumnDefinitions="Auto,*" ColumnSpacing="12"><Border Width="30" Height="30" CornerRadius="8" BoxShadow="1 1 8 0 #18000000" Background="{StaticResource HwTileModesBrush}"><Path Data="{StaticResource HwIconModes}" Fill="White" Stretch="Uniform" Width="14" Height="14"/></Border><TextBlock Grid.Column="1" Text="{Binding}" VerticalAlignment="Center" Margin="0,0,0,1"/></Grid></DataTemplate>
     <DataTemplate x:Key="NavVocabulary"><Grid ColumnDefinitions="Auto,*" ColumnSpacing="12"><Border Width="30" Height="30" CornerRadius="8" BoxShadow="1 1 8 0 #18000000" Background="{StaticResource HwTileVocabularyBrush}"><Path Data="{StaticResource HwIconVocabulary}" Fill="White" Stretch="Uniform" Width="14" Height="14"/></Border><TextBlock Grid.Column="1" Text="{Binding}" VerticalAlignment="Center" Margin="0,0,0,1"/></Grid></DataTemplate>
     <DataTemplate x:Key="NavModels"><Grid ColumnDefinitions="Auto,*" ColumnSpacing="12"><Border Width="30" Height="30" CornerRadius="8" BoxShadow="1 1 8 0 #18000000" Background="{StaticResource HwTileModelsBrush}"><Path Data="{StaticResource HwIconModels}" Fill="White" Stretch="Uniform" Width="14" Height="14"/></Border><TextBlock Grid.Column="1" Text="{Binding}" VerticalAlignment="Center" Margin="0,0,0,1"/></Grid></DataTemplate>
-    <DataTemplate x:Key="NavStreaming"><Grid ColumnDefinitions="Auto,*" ColumnSpacing="12"><Border Width="30" Height="30" CornerRadius="8" BoxShadow="1 1 8 0 #18000000" Background="{StaticResource HwTileStreamingBrush}"><Path Data="{StaticResource HwIconStreaming}" Fill="White" Stretch="Uniform" Width="14" Height="14"/></Border><TextBlock Grid.Column="1" Text="{Binding}" VerticalAlignment="Center" Margin="0,0,0,1"/></Grid></DataTemplate>
     <DataTemplate x:Key="NavHistory"><Grid ColumnDefinitions="Auto,*" ColumnSpacing="12"><Border Width="30" Height="30" CornerRadius="8" BoxShadow="1 1 8 0 #18000000" Background="{StaticResource HwTileHistoryBrush}"><Path Data="{StaticResource HwIconHistory}" Fill="White" Stretch="Uniform" Width="14" Height="14"/></Border><TextBlock Grid.Column="1" Text="{Binding}" VerticalAlignment="Center" Margin="0,0,0,1"/></Grid></DataTemplate>
     <DataTemplate x:Key="NavSettings"><Grid ColumnDefinitions="Auto,*" ColumnSpacing="12"><Border Width="30" Height="30" CornerRadius="8" BoxShadow="1 1 8 0 #18000000" Background="{StaticResource HwTileSettingsBrush}"><Path Data="{StaticResource HwIconGear}" Fill="White" Stretch="Uniform" Width="14" Height="14"/></Border><TextBlock Grid.Column="1" Text="{Binding}" VerticalAlignment="Center" Margin="0,0,0,1"/></Grid></DataTemplate>
   </Window.Resources>
@@ -278,15 +277,11 @@
                   IsVisible="{ReflectionBinding $parent[Window].DataContext.Recording.HasAudioDevices, FallbackValue=False, TargetNullValue=False}"><TextBlock Text="{ReflectionBinding [linux.ui.audio.input], Source={StaticResource Localization}}" VerticalAlignment="Center"/><ComboBox x:Name="HomeAudioInputPicker" Grid.Column="1" ItemsSource="{ReflectionBinding $parent[Window].DataContext.Microphone.Choices}" SelectedItem="{ReflectionBinding $parent[Window].DataContext.Microphone.SelectedChoice, Mode=TwoWay}"><ComboBox.ItemTemplate><DataTemplate x:DataType="vm:MicrophoneChoice"><TextBlock Text="{Binding Label}"/></DataTemplate></ComboBox.ItemTemplate></ComboBox></Grid>
             <!-- Stop and Cancel used to be drawn in every state, so an idle card offered "Stop and
                  transcribe" and no way to start (issue #1187). The row now follows the window's
-                 `IsHomeRecordingActive`: `Recording.CanStop` (true only while State is Recording) OR
-                 live capture (a stream that started, until its stop or cancel begins), which never
-                 touches the batch workflow. Start shows otherwise, and is
+                 `IsHomeRecordingActive`: `Recording.CanStop` (true only while State is Recording).
+                 Start shows otherwise, and is
                  disabled while `CanCancel` says a stop, transcription or import is in flight.
                  Start stays enabled with no microphone, so the click reports why it cannot record. -->
             <StackPanel Orientation="Horizontal" Spacing="8"><Button x:Name="HomeRecordStartButton" Content="{ReflectionBinding [linux.ui.start.recording], Source={StaticResource Localization}}" Click="OnStartRecording" IsVisible="{ReflectionBinding !$parent[Window].IsHomeRecordingActive, FallbackValue=True}" IsEnabled="{ReflectionBinding !$parent[Window].DataContext.Recording.CanCancel, FallbackValue=True}"/><Button x:Name="HomeStopRecordingButton" Content="{ReflectionBinding [linux.ui.stop.and.transcribe], Source={StaticResource Localization}}" Click="OnStopRecording" IsVisible="{ReflectionBinding $parent[Window].IsHomeRecordingActive, FallbackValue=False}"/><Button x:Name="HomeCancelRecordingButton" Content="{ReflectionBinding [common.cancel], Source={StaticResource Localization}}" Click="OnCancelRecording" IsVisible="{ReflectionBinding $parent[Window].IsHomeRecordingActive, FallbackValue=False}"/><Button Content="{ReflectionBinding [linux.ui.refresh.devices], Source={StaticResource Localization}}" Command="{ReflectionBinding $parent[Window].DataContext.Recording.RefreshDevicesCommand}"/></StackPanel>
-            <!-- The state caption reads the window's HomeRecordingState, not Recording.State: a live stream never
-                 drives the batch workflow, so it read "State: Idle" while a stream ran or was held after a
-                 failed connection (issue #2038). -->
             <TextBlock x:Name="HomeRecordingStateText" Text="{ReflectionBinding $parent[Window].HomeRecordingState, Converter={StaticResource LocalizedFormatConverter}, ConverterParameter=linux.format.state.value}" Classes="caption"/><TextBlock Text="{ReflectionBinding $parent[Window].DataContext.Recording.Message}" TextWrapping="Wrap" Classes="caption"/><TextBlock Text="{ReflectionBinding $parent[Window].DataContext.Recording.ErrorCode}" IsVisible="{ReflectionBinding $parent[Window].DataContext.Recording.ShowErrorCode}" Classes="caption"/>
             <Separator/>
             <TextBlock Text="{ReflectionBinding [linux.ui.transcribe.an.existing.audio.file], Source={StaticResource Localization}}" Classes="rowTitle"/>
@@ -877,177 +872,6 @@
 
       </StackPanel>
       </ScrollViewer>
-    </DataTemplate>
-    <!-- Live transcription gets its own page, as it does on Windows. Every value still belongs
-         to the settings view model; this template only re-presents the streaming half of it. -->
-    <DataTemplate DataType="vm:StreamingSettingsViewModel">
-      <ScrollViewer Classes="page"><StackPanel x:Name="StreamingScreen" MaxWidth="560">
-        <!-- The Windows page is three sections, not one card: General (enable + shortcut),
-             Engine (provider, live engine, Deepgram model, fast formatting) with a provider
-             status panel and a vocabulary warning under it, then Language on its own. Every row
-             is 42,*,220 with a 20px glyph in the first column, and everything below the enable
-             row stays hidden until streaming is on. -->
-        <Border x:Name="StreamingConflictBanner" IsVisible="False" Padding="12" Margin="0,0,0,18" CornerRadius="9"
-                Background="{DynamicResource HwWarningBackgroundBrush}" BorderBrush="{DynamicResource HwWarningBorderBrush}" BorderThickness="1">
-          <Grid ColumnDefinitions="Auto,*">
-            <Border Width="24" Height="24" CornerRadius="12" Margin="0,0,10,0" VerticalAlignment="Top"
-                    Background="{DynamicResource HwWarningBorderBrush}">
-              <TextBlock Text="!" FontSize="12" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"
-                         Foreground="{DynamicResource HwWarningForegroundBrush}"/>
-            </Border>
-            <StackPanel Grid.Column="1">
-              <TextBlock Text="{ReflectionBinding [linux.streaming.conflict.title], Source={StaticResource Localization}}"
-                         FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource HwWarningForegroundBrush}"/>
-              <TextBlock x:Name="StreamingConflictMessage" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0"
-                         Foreground="{DynamicResource HwWarningForegroundBrush}"/>
-              <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                <Button Content="{ReflectionBinding [linux.streaming.conflict.change], Source={StaticResource Localization}}" Click="OnFocusStreamingShortcut"/>
-                <Button Margin="8,0,0,0" Content="{ReflectionBinding [linux.streaming.conflict.openSettings], Source={StaticResource Localization}}" Click="OnGoToShortcuts"/>
-              </StackPanel>
-            </StackPanel>
-          </Grid>
-        </Border>
-
-        <TextBlock Text="{ReflectionBinding [settings.nav.general], Source={StaticResource Localization}}" Classes="sectionLabel"/>
-        <Border Classes="card" Margin="0,0,0,18">
-          <StackPanel>
-            <Grid ColumnDefinitions="42,*,Auto" MinHeight="38">
-              <Path Data="{StaticResource HwIconStreaming}" Fill="{DynamicResource HwTextSecondaryBrush}" Stretch="Uniform"
-                    Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-              <TextBlock Grid.Column="1" Classes="rowTitle" VerticalAlignment="Center"
-                         Text="{ReflectionBinding [settings.streaming.enable.title], Source={StaticResource Localization}}"/>
-              <CheckBox Grid.Column="2" x:Name="StreamingEnabledToggle" VerticalAlignment="Center" IsChecked="{Binding Settings.StreamingEnabled}"/>
-            </Grid>
-            <Separator Margin="0,12" IsVisible="{Binding IsStreamingEnabled}"/>
-            <Grid ColumnDefinitions="42,*,220" MinHeight="38" IsVisible="{Binding IsStreamingEnabled}">
-              <Path Data="{StaticResource HwIconKeyboard}" Fill="{DynamicResource HwTextSecondaryBrush}" Stretch="Uniform"
-                    Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-              <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,20,0">
-                <TextBlock Classes="rowTitle" Text="{ReflectionBinding [settings.streaming.shortcut.title], Source={StaticResource Localization}}"/>
-                <TextBlock FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap" Foreground="{DynamicResource HwTextSecondaryBrush}"
-                           Text="{ReflectionBinding [settings.shortcuts.tooltip], Source={StaticResource Localization}}"/>
-              </StackPanel>
-              <!-- Windows puts a REAL 220-wide recorder on this page, not a read-out: the same
-                   ShortcutRecorderBox the Shortcuts page uses, under role "Streaming". "boundText"
-                   marks the one recorder whose Text is bound, so the handler never stamps a local
-                   value over that binding and kills it. Windows enforces the same rule with its
-                   BindingOperations.GetBindingExpression check. -->
-              <StackPanel Grid.Column="2" VerticalAlignment="Center">
-                <TextBox x:Name="StreamingShortcutBox" Classes="shortcutBox boundText" Tag="streaming" IsReadOnly="True"
-                         KeyDown="OnShortcutBoxKeyDown" KeyUp="OnShortcutBoxKeyUp" GotFocus="OnShortcutBoxGotFocus"
-                         Text="{Binding Settings.StreamingShortcutDisplay, Mode=OneWay}"
-                         ToolTip.Tip="{ReflectionBinding [settings.shortcuts.tooltip], Source={StaticResource Localization}}"/>
-                <TextBlock x:Name="StreamingShortcutBoxError" Classes="shortcutError"/>
-              </StackPanel>
-            </Grid>
-          </StackPanel>
-        </Border>
-
-        <StackPanel IsVisible="{Binding IsStreamingEnabled}">
-          <TextBlock Text="{ReflectionBinding [linux.streaming.section.engine], Source={StaticResource Localization}}" Classes="sectionLabel"/>
-          <Border Classes="card" Margin="0,0,0,18">
-            <StackPanel>
-              <Grid ColumnDefinitions="42,*,220" MinHeight="38">
-                <Path Data="{StaticResource HwIconCloud}" Fill="{DynamicResource HwTextSecondaryBrush}" Stretch="Uniform"
-                      Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                <TextBlock Grid.Column="1" Classes="rowTitle" VerticalAlignment="Center"
-                           Text="{ReflectionBinding [settings.streaming.provider.title], Source={StaticResource Localization}}"/>
-                <ComboBox Grid.Column="2" x:Name="StreamingProviderChoice" HorizontalAlignment="Stretch" VerticalAlignment="Center"
-                          SelectionChanged="OnStreamingProviderChanged">
-                  <ComboBoxItem Tag="hyperwhisper" Content="{ReflectionBinding [settings.streaming.provider.hyperwhisperCloud], Source={StaticResource Localization}}"/>
-                  <ComboBoxItem Tag="deepgram" Content="{ReflectionBinding [settings.streaming.provider.deepgram], Source={StaticResource Localization}}"/>
-                  <ComboBoxItem Tag="elevenlabs" Content="{ReflectionBinding [settings.streaming.provider.elevenLabs], Source={StaticResource Localization}}"/>
-                  <ComboBoxItem Tag="openai" Content="{ReflectionBinding [settings.streaming.provider.openAI], Source={StaticResource Localization}}"/>
-                  <ComboBoxItem Tag="grok" Content="{ReflectionBinding [settings.streaming.provider.xai], Source={StaticResource Localization}}"/>
-                  <ComboBoxItem Tag="geminiTranscribe" Content="{ReflectionBinding [settings.streaming.provider.geminiTranscribe], Source={StaticResource Localization}}"/>
-                </ComboBox>
-              </Grid>
-
-              <StackPanel IsVisible="{Binding Settings.StreamingUsesHyperWhisperCloud}">
-                <Separator Margin="0,12"/>
-                <Grid ColumnDefinitions="42,*,220" MinHeight="38">
-                  <Path Data="{StaticResource HwIconChip}" Fill="{DynamicResource HwTextSecondaryBrush}" Stretch="Uniform"
-                        Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                  <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                    <TextBlock Classes="rowTitle" Text="{ReflectionBinding [settings.streaming.cloudTier.title], Source={StaticResource Localization}}"/>
-                    <TextBlock FontSize="12" Margin="0,2,20,0" TextWrapping="Wrap" Foreground="{DynamicResource HwTextSecondaryBrush}"
-                               Text="{ReflectionBinding [settings.streaming.cloudTier.subtitle], Source={StaticResource Localization}}"/>
-                  </StackPanel>
-                  <!-- A tier name is catalog text with no length cap, and "Google Gemini 3.5 Transcribe"
-                       already overruns the 220 column, so the closed box cut it mid-word (#654).
-                       The name ends in an ellipsis instead, and the tooltip carries all of it. -->
-                  <ComboBox Grid.Column="2" x:Name="StreamingCloudTierChoice" HorizontalAlignment="Stretch" VerticalAlignment="Center"
-                            ItemsSource="{Binding Settings.StreamingCloudTiers}" SelectedItem="{Binding Settings.StreamingCloudTier}"
-                            ToolTip.Tip="{Binding Settings.StreamingCloudTier, Converter={StaticResource CloudSttTierLabelConverter}}">
-                    <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Converter={StaticResource CloudSttTierLabelConverter}}" TextTrimming="CharacterEllipsis"/></DataTemplate></ComboBox.ItemTemplate>
-                  </ComboBox>
-                </Grid>
-              </StackPanel>
-
-              <StackPanel IsVisible="{Binding UsesDeepgram}">
-                <Separator Margin="0,12"/>
-                <Grid ColumnDefinitions="42,*,220" MinHeight="38">
-                  <Path Data="{StaticResource HwIconChip}" Fill="{DynamicResource HwTextSecondaryBrush}" Stretch="Uniform"
-                        Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                  <TextBlock Grid.Column="1" Classes="rowTitle" VerticalAlignment="Center"
-                             Text="{ReflectionBinding [settings.streaming.deepgram.model.title], Source={StaticResource Localization}}"/>
-                  <ComboBox Grid.Column="2" x:Name="StreamingModelInput" HorizontalAlignment="Stretch" VerticalAlignment="Center"
-                            SelectionChanged="OnStreamingDeepgramModelChanged">
-                    <!-- A model name is read from the catalog, never from a translation file (#837). -->
-                    <ComboBoxItem Tag="nova-3-general" Content="{ReflectionBinding $self.Tag, Converter={StaticResource CloudSttModelLabelConverter}}"/>
-                    <ComboBoxItem Tag="nova-3-medical" Content="{ReflectionBinding $self.Tag, Converter={StaticResource CloudSttModelLabelConverter}}"/>
-                  </ComboBox>
-                </Grid>
-              </StackPanel>
-
-              <Separator Margin="0,12"/>
-              <Grid ColumnDefinitions="42,*,Auto" MinHeight="46">
-                <Path Data="{StaticResource HwIconSparkle}" Fill="{DynamicResource HwTextSecondaryBrush}" Stretch="Uniform"
-                      Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                  <TextBlock Classes="rowTitle" Text="{ReflectionBinding [settings.streaming.fastFormatting.title], Source={StaticResource Localization}}"/>
-                  <TextBlock FontSize="12" Margin="0,2,20,0" TextWrapping="Wrap" Foreground="{DynamicResource HwTextSecondaryBrush}"
-                             Text="{ReflectionBinding [settings.streaming.fastFormatting.subtitle], Source={StaticResource Localization}}"/>
-                </StackPanel>
-                <CheckBox Grid.Column="2" x:Name="StreamingFastFormattingToggle" VerticalAlignment="Center" IsChecked="{Binding Settings.StreamingFastFormatting}"/>
-              </Grid>
-            </StackPanel>
-          </Border>
-
-          <Border x:Name="StreamingProviderStatusPanel" Padding="12,10" Margin="42,0,0,10" CornerRadius="8"
-                  Background="{DynamicResource HwInputBackgroundBrush}" BorderBrush="{DynamicResource HwBorderBrush}" BorderThickness="1">
-            <Grid ColumnDefinitions="Auto,*">
-              <Path Data="{StaticResource HwIconInfo}" Fill="{DynamicResource HwTextSecondaryBrush}" Stretch="Uniform"
-                    Width="13" Height="13" VerticalAlignment="Top" Margin="0,2,8,0"/>
-              <TextBlock Grid.Column="1" x:Name="StreamingProviderStatusText" FontSize="12" TextWrapping="Wrap"
-                         Foreground="{DynamicResource HwTextSecondaryBrush}"/>
-            </Grid>
-          </Border>
-
-          <Border x:Name="StreamingVocabularyWarningPanel" IsVisible="False" Padding="12,10" Margin="42,0,0,18" CornerRadius="8"
-                  Background="{DynamicResource HwWarningBackgroundBrush}" BorderBrush="{DynamicResource HwWarningBorderBrush}" BorderThickness="1">
-            <Grid ColumnDefinitions="Auto,*">
-              <Path Data="{StaticResource HwIconWarning}" Fill="{DynamicResource HwWarningForegroundBrush}" Stretch="Uniform"
-                    Width="13" Height="13" VerticalAlignment="Top" Margin="0,2,8,0"/>
-              <TextBlock Grid.Column="1" x:Name="StreamingVocabularyWarningText" FontSize="12" TextWrapping="Wrap"
-                         Foreground="{DynamicResource HwTextSecondaryBrush}"/>
-            </Grid>
-          </Border>
-
-          <TextBlock Text="{ReflectionBinding [settings.streaming.language.title], Source={StaticResource Localization}}" Classes="sectionLabel"/>
-          <Border Classes="card">
-            <Grid ColumnDefinitions="42,*,220" MinHeight="38">
-              <Path Data="{StaticResource HwIconGlobe}" Fill="{DynamicResource HwTextSecondaryBrush}" Stretch="Uniform"
-                    Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-              <TextBlock Grid.Column="1" Classes="rowTitle" VerticalAlignment="Center"
-                         Text="{ReflectionBinding [settings.streaming.language.title], Source={StaticResource Localization}}"/>
-              <ComboBox Grid.Column="2" x:Name="StreamingLanguageInput" HorizontalAlignment="Stretch" VerticalAlignment="Center"
-                        ItemsSource="{Binding Languages}" SelectedItem="{Binding SelectedLanguage, Mode=TwoWay}"
-                        DisplayMemberBinding="{Binding DisplayName}"/>
-            </Grid>
-          </Border>
-        </StackPanel>
-      </StackPanel></ScrollViewer>
     </DataTemplate>
     <!-- SETTINGS SECTIONS
          One template per Windows settings page, in the same order, with the same cards, the same
@@ -1682,19 +1506,6 @@
                        KeyDown="OnShortcutBoxKeyDown" KeyUp="OnShortcutBoxKeyUp" GotFocus="OnShortcutBoxGotFocus"
                        ToolTip.Tip="{ReflectionBinding [settings.shortcuts.tooltip], Source={StaticResource Localization}}"/>
               <TextBlock x:Name="SettingsChangeModeKeyError" Classes="shortcutError"/>
-            </StackPanel>
-          </Grid>
-          <Border Classes="divider"/>
-          <Grid ColumnDefinitions="*,240">
-            <StackPanel Margin="0,0,16,0">
-              <TextBlock Text="{ReflectionBinding [settings.shortcuts.streaming.label], Source={StaticResource Localization}}" Classes="rowTitle"/>
-              <TextBlock Text="{ReflectionBinding [settings.shortcuts.tooltip], Source={StaticResource Localization}}" Classes="caption" Margin="0,2,0,0"/>
-            </StackPanel>
-            <StackPanel Grid.Column="1" VerticalAlignment="Center">
-              <TextBox x:Name="SettingsStreamingShortcutKey" Classes="shortcutBox" Tag="streaming" IsReadOnly="True"
-                       KeyDown="OnShortcutBoxKeyDown" KeyUp="OnShortcutBoxKeyUp" GotFocus="OnShortcutBoxGotFocus"
-                       ToolTip.Tip="{ReflectionBinding [settings.shortcuts.tooltip], Source={StaticResource Localization}}"/>
-              <TextBlock x:Name="SettingsStreamingShortcutKeyError" Classes="shortcutError"/>
             </StackPanel>
           </Grid>
         </StackPanel></Border>
@@ -2510,7 +2321,6 @@
           <ListBoxItem Content="{ReflectionBinding [sidebar.modes], Source={StaticResource Localization}}" Tag="modes" ContentTemplate="{StaticResource NavModes}" Margin="0,14,0,0"/>
           <ListBoxItem Content="{ReflectionBinding [sidebar.vocabulary], Source={StaticResource Localization}}" Tag="vocabulary" ContentTemplate="{StaticResource NavVocabulary}"/>
           <ListBoxItem Content="{ReflectionBinding [settings.nav.models], Source={StaticResource Localization}}" Tag="models" ContentTemplate="{StaticResource NavModels}" Margin="0,14,0,0"/>
-          <ListBoxItem Content="{ReflectionBinding [settings.nav.streaming], Source={StaticResource Localization}}" Tag="streaming" ContentTemplate="{StaticResource NavStreaming}"/>
           <ListBoxItem Content="{ReflectionBinding [sidebar.history], Source={StaticResource Localization}}" Tag="history" ContentTemplate="{StaticResource NavHistory}" Margin="0,14,0,0"/>
           <ListBoxItem Content="{ReflectionBinding [sidebar.settings], Source={StaticResource Localization}}" Tag="settings" ContentTemplate="{StaticResource NavSettings}" Margin="0,14,0,0"/>
         </ListBox>
@@ -2555,12 +2365,11 @@
     <Grid Grid.Column="1" Grid.Row="1" RowDefinitions="Auto,Auto,*">
       <!-- Windows pads the band 24,20 and caps its content at the SAME MaxWidth the body below
            uses, so the title and the content share one centred column. GoTo sets that width per
-           page: 720 on the wide pages, 560 on Streaming. -->
+           page: 720 on every page. -->
       <!-- 21 below, not 20 and not 25. Windows rules this band at y144 on Modes and Vocabulary,
-           y142 on Model Library and y159 on Streaming; at 25 the Linux rule sat at 148/148/148/165,
-           4-6px low, which carried every page under it down with it. 21 lands Modes and Vocabulary
-           exactly and leaves the other two 2px low, which is the Windows title block itself being
-           2px shorter there, not this padding. -->
+           and y142 on Model Library; at 25 the Linux rule sat at 148, 4-6px low, which carried every
+           page under it down with it. 21 lands Modes and Vocabulary exactly and leaves Model Library
+           2px low, which is the Windows title block itself being 2px shorter there, not this padding. -->
       <Border x:Name="PageHeader" Padding="24,20,24,21" BorderBrush="{DynamicResource HwBorderBrush}" BorderThickness="0,0,0,1">
         <Grid x:Name="PageHeaderContent" MaxWidth="720" ColumnDefinitions="*,Auto">
           <StackPanel>
