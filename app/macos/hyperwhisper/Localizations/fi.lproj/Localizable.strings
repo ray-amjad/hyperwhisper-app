@@ -38,24 +38,6 @@
 "vocabulary.limit.title" = "Avainsanaraja ylitetty";
 "vocabulary.limit.message" = "Sinulla on %d sanaa, mutta vain ensimmäiset %d käytetään transkription tehostamiseen.";
 
-// MARK: - Streaming View
-"streaming.title" = "Suoratoisto (Beta)";
-"streaming.description" = "Reaaliaikainen transkriptio puhuessasi. Teksti kirjoitetaan suoraan aktiiviseen sovellukseen.";
-"streaming.enable.title" = "Käytä suoratoistoa";
-"streaming.provider.picker.title" = "Palveluntarjoaja";
-"streaming.model.title" = "Malli";
-"streaming.cloudTier.title" = "Reaaliaikainen moottori";
-"streaming.cloudTier.description" = "Mitä puhemoottoria HyperWhisper Cloud käyttää reaaliaikaiseen litterointiin";
-"streaming.fastFormatting.title" = "Nopea muotoilu";
-"streaming.fastFormatting.description" = "Vähentää älykästä muotoilun viivettä nopeampaa kirjoitusta varten";
-"streaming.warning.vocabAutoDetect" = "Mukautettu sanasto on poistettu käytöstä automaattisessa tunnistustilassa";
-"streaming.warning.vocabUnsupported" = "Mukautettua sanastoa ei tueta %@-suoratoistossa";
-"streaming.warning.apiKeyRequired" = "%@ API-avain vaaditaan";
-"streaming.warning.apiKeyRequired.action" = "Määritä";
-"streaming.warning.apiKeyInvalid" = "%@ API-avain ei toimi. Päivitä se Asetukset > API-avaimet.";
-"streaming.warning.apiKeyInvalid.action" = "Päivitä avain";
-"streaming.language.title" = "Kieli";
-"streaming.shortcut.title" = "Pikanäppäin";
 
 // MARK: - Home View
 "home.get.started" = "Aloita";
@@ -85,7 +67,6 @@
 "sidebar.home" = "Koti";
 "sidebar.modes" = "Tilat";
 "sidebar.vocabulary" = "Sanasto";
-"sidebar.streaming" = "Suoratoisto";
 "sidebar.history" = "Historia";
 "sidebar.settings" = "Asetukset";
 
@@ -166,7 +147,6 @@
 "sidebar.home.help" = "Aloita HyperWhisperin käyttö";
 "sidebar.modes.help" = "Hallinnoi transkriptiotiloja eri konteksteissa";
 "sidebar.vocabulary.help" = "Lisää mukautettuja sanoja ja lauseita paremman tunnistuksen saavuttamiseksi";
-"sidebar.streaming.help" = "Reaaliaikaisen suoratranskription asetukset (vaatii internetin)";
 "sidebar.history.help" = "Näytä ja etsi transkriptiohistoriaasi";
 "sidebar.settings.help" = "Määritä sovelluksen asetukset ja mieltymykset";
 
@@ -796,7 +776,6 @@ Muokkaa näitä tiloja valitaksesi eri mallin ennen sen poistamista.";
 "modes.gemini.customPrompt.helper" = "Valinnainen. Esim. \"Muotoile luettelomerkeillä\", \"Käytä muodollista kieltä\". Kieli- ja sanastoasetukset sisällytetään automaattisesti.";
 "modes.cloud.apiKeyMissing" = "%@ API-avainta ei ole määritetty. Lisää se asetuksissa käyttääksesi pilvitranskriptiota.";
 
-// Streaming transcription
 
 // Accuracy tier (HyperWhisper Cloud)
 "modes.cloudAccuracy.title" = "Tarkkuus";
@@ -868,14 +847,9 @@ Muokkaa näitä tiloja valitaksesi eri mallin ennen sen poistamista.";
 "recording.success.pasted" = "Liitetty!";
 "recording.loading.retrying" = "Yritetään uudelleen…";
 "recording.loading.postprocessing" = "Käsitellään AI:lla…";
-"recording.loading.starting" = "Aloitetaan suoratoistoa…";
 "recording.loading.transcribing" = "Transkriboidaan…";
 "recording.loading.model" = "Ladataan mallia…";
 
-// Streaming connection states
-"streaming.status.connecting" = "Yhdistetään...";
-"streaming.status.ready" = "Valmis - Aloita puhuminen";
-"streaming.status.warming" = "Lämmitetään...";
 "modes.badge.recommended" = "Suositeltu";
 "modes.source.label" = "Lähde";
 "modes.source.onDevice" = "Laitteella";
@@ -894,13 +868,6 @@ Päivitä nämä tilat käyttämään eri mallia ennen poistamista.";
 "recording.success.savedToNotes" = "Tallennettu Muistiinpanoihin!";
 "modes.provider.needsKey" = "%@ tarvitsee toimivan avaimen.";
 "modes.provider.manageInLibrary" = "Hallitse kirjastossa →";
-"streaming.loading.warming" = "Lämmitetään paikallista mallia...";
-"streaming.status.listening" = "Kuunnellaan...";
-"streaming.status.disconnecting" = "Pysäytetään...";
-"streaming.loading.connecting" = "Yhdistetään palvelimeen...";
-"streaming.loading.ready" = "Alustetaan ääntä...";
-"streaming.loading.streaming" = "Odotetaan puhetta...";
-"streaming.state.reconnecting" = "Yhdistetään uudelleen...";
 "recording.stop.help" = "Lopeta nauhoitus (%@)";
 "recording.warning.micSilent" = "Ei ääntä laitteesta %@";
 "recording.retry" = "Yritä uudelleen";
@@ -1185,7 +1152,6 @@ Päivitä nämä tilat käyttämään eri mallia ennen poistamista.";
 "history.autoDelete.cleanup.summary" = "Poistettiin %d nauhoitus(ta) ja vapautettiin %@";
 "history.status.interrupted" = "Litterointi keskeytyi — sovellus sulkeutui ennen kuin se valmistui";
 "recording.maxDuration.reachedToast" = "Nauhoitus pysäytetty — %d minuutin raja saavutettu";
-"streaming.maxDuration.reachedToast" = "Suoratoisto pysäytetty — %d minuutin raja saavutettu";
 "settings.storage.maxRecordingDuration.title" = "Enimmäistallennuskesto";
 "settings.storage.maxRecordingDuration.subtitle" = "Pysäytä ja litteroi automaattisesti tätä pidemmät tallenteet.";
 "settings.storage.maxRecordingDuration.minutes" = "%d minuuttia";

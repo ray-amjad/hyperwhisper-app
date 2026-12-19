@@ -38,24 +38,6 @@
 "vocabulary.limit.title" = "Kulcsszó limit túllépve";
 "vocabulary.limit.message" = "%d szavad van, de csak az első %d lesz használva az átírás fokozásához.";
 
-// MARK: - Streaming View
-"streaming.title" = "Streamelés (Béta)";
-"streaming.description" = "Valós idejű átírás beszéd közben. A szöveg közvetlenül a fókuszált alkalmazásba kerül beírásra.";
-"streaming.enable.title" = "Streamelés engedélyezése";
-"streaming.provider.picker.title" = "Szolgáltató";
-"streaming.model.title" = "Modell";
-"streaming.cloudTier.title" = "Élő motor";
-"streaming.cloudTier.description" = "Melyik beszédmotort használja a HyperWhisper Cloud az élő átirathoz";
-"streaming.fastFormatting.title" = "Gyors formázás";
-"streaming.fastFormatting.description" = "Csökkenti az intelligens formázás késleltetését a gyorsabb gépelés érdekében";
-"streaming.warning.vocabAutoDetect" = "Az egyéni szókincs le van tiltva automatikus felismerési módban";
-"streaming.warning.vocabUnsupported" = "Az egyéni szókincs nem támogatott %@ streameléshez";
-"streaming.warning.apiKeyRequired" = "%@ API kulcs szükséges";
-"streaming.warning.apiKeyRequired.action" = "Konfigurálás";
-"streaming.warning.apiKeyInvalid" = "%@ API kulcs nem működik. Frissítsd a Beállítások > API kulcsok menüben.";
-"streaming.warning.apiKeyInvalid.action" = "Kulcs frissítése";
-"streaming.language.title" = "Nyelv";
-"streaming.shortcut.title" = "Billentyűparancs";
 
 // MARK: - Home View
 "home.get.started" = "Kezdjünk hozzá";
@@ -85,7 +67,6 @@
 "sidebar.home" = "Kezdőlap";
 "sidebar.modes" = "Módok";
 "sidebar.vocabulary" = "Szókincs";
-"sidebar.streaming" = "Streamelés";
 "sidebar.history" = "Előzmények";
 "sidebar.settings" = "Beállítások";
 
@@ -166,7 +147,6 @@
 "sidebar.home.help" = "Kezdj el a HyperWhisperrel";
 "sidebar.modes.help" = "Átírási módok kezelése különböző kontextusokhoz";
 "sidebar.vocabulary.help" = "Egyéni szavak és kifejezések hozzáadása jobb felismerésért";
-"sidebar.streaming.help" = "Valós idejű streamelési átírás beállítások (Internet szükséges)";
 "sidebar.history.help" = "Átírási előzmények megtekintése és keresése";
 "sidebar.settings.help" = "Alkalmazás beállítások és preferenciák konfigurálása";
 
@@ -796,7 +776,6 @@ Szerkeszd ezeket a módokat, hogy eltávolítás előtt válassz másik modellt.
 "modes.gemini.customPrompt.helper" = "Opcionális. Pl. \"Formázás felsorolásként\", \"Formális nyelv használata\". A nyelvi és szókincs-beállítások automatikusan szerepelnek.";
 "modes.cloud.apiKeyMissing" = "%@ API kulcs nincs konfigurálva. Add hozzá a Beállításokban a felhő átírás használatához.";
 
-// Streaming transcription
 
 // Accuracy tier (HyperWhisper Cloud)
 "modes.cloudAccuracy.title" = "Pontosság";
@@ -868,14 +847,9 @@ Szerkeszd ezeket a módokat, hogy eltávolítás előtt válassz másik modellt.
 "recording.success.pasted" = "Beillesztve!";
 "recording.loading.retrying" = "Újrapróbálás…";
 "recording.loading.postprocessing" = "Feldolgozás AI-val…";
-"recording.loading.starting" = "Stream indítása…";
 "recording.loading.transcribing" = "Átírás…";
 "recording.loading.model" = "Modell betöltése…";
 
-// Streaming connection states
-"streaming.status.connecting" = "Csatlakozás...";
-"streaming.status.ready" = "Kész - Kezdj beszélni";
-"streaming.status.warming" = "Bemelegítés...";
 "modes.badge.recommended" = "Ajánlott";
 "modes.source.label" = "Forrás";
 "modes.source.onDevice" = "Az eszközön";
@@ -894,13 +868,6 @@ A törlés előtt frissítsd ezeket a módokat, hogy más modellt használjanak.
 "recording.success.savedToNotes" = "Mentve a Notesbe!";
 "modes.provider.needsKey" = "A %@ működő kulcsot igényel.";
 "modes.provider.manageInLibrary" = "Kezelés a könyvtárban →";
-"streaming.loading.warming" = "Helyi modell bemelegítése...";
-"streaming.status.listening" = "Hallgat...";
-"streaming.status.disconnecting" = "Leállítás...";
-"streaming.loading.connecting" = "Csatlakozás a szerverhez...";
-"streaming.loading.ready" = "Audio inicializálása...";
-"streaming.loading.streaming" = "Várakozás beszédre...";
-"streaming.state.reconnecting" = "Újracsatlakozás...";
 "recording.stop.help" = "Felvétel leállítása (%@)";
 "recording.warning.micSilent" = "Nem érkezik hang innen: %@";
 "recording.retry" = "Újra";
@@ -1185,7 +1152,6 @@ A törlés előtt frissítsd ezeket a módokat, hogy más modellt használjanak.
 "history.autoDelete.cleanup.summary" = "%d felvétel törölve és %@ felszabadítva";
 "history.status.interrupted" = "Az átirat megszakadt — az alkalmazás kilépett, mielőtt befejezte volna";
 "recording.maxDuration.reachedToast" = "A felvétel leállt — elérte a %d perces korlátot";
-"streaming.maxDuration.reachedToast" = "A streamelés leállt — elérte a %d perces korlátot";
 "settings.storage.maxRecordingDuration.title" = "Maximális felvételi időtartam";
 "settings.storage.maxRecordingDuration.subtitle" = "Az ennél hosszabb felvételek automatikus leállítása és átírása.";
 "settings.storage.maxRecordingDuration.minutes" = "%d perc";

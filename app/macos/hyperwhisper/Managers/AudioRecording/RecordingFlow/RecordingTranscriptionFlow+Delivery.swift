@@ -65,7 +65,6 @@ extension RecordingTranscriptionFlow {
             // floating recording dialog open behind the onboarding sheet.
             appState?.transcriptionPasteFailed = false
             appState?.showRecordingDialog = false
-            appState?.isStreamingShortcutTriggered = false
         } else if shouldDeliverText, let settings = settingsManager {
             var processedText = transcriptionResult.text
 
@@ -129,7 +128,6 @@ extension RecordingTranscriptionFlow {
                 if delivered {
                     appState?.transcriptionPasteFailed = false
                     appState?.showRecordingDialog = false
-                    appState?.isStreamingShortcutTriggered = false
                     if isQuickCaptureRouting {
                         AppLogger.audio.info("✅ Quick Capture: saved to Notes — closing dialog · pasteMs=\(pasteElapsedMs)")
                     } else {

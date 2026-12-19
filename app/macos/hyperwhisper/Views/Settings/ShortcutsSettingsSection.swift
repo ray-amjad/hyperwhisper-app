@@ -336,7 +336,6 @@ struct ShortcutsSettingsSection: View {
             .toggleRecordingWithTranscription,
             .cancelRecording,
             .pushToTalk,
-            .startStreaming,
             .changeMode,
             .quickCapture
         )

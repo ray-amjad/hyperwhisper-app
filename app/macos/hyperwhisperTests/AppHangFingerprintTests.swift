@@ -132,10 +132,9 @@ struct AppHangFingerprintTests {
     ///
     /// The most dangerous mutation this file exists to stop, and the reason the
     /// mechanism check is a PARAMETER rather than an `if` wrapped round the
-    /// call. `beforeSend` runs on every event the SDK sends, and six other sites
+    /// call. `beforeSend` runs on every event the SDK sends, and other sites
     /// set a deliberate custom fingerprint — `SentryService.capture(error:)`,
-    /// `AppLogger`, `LocalModelManager`, `HyperWhisperCloudProvider` and
-    /// `StreamingTranscriptionClient` twice. Hoist the check out of
+    /// `AppLogger`, `LocalModelManager` and `HyperWhisperCloudProvider`. Hoist the check out of
     /// `hangGrouping` and every one of those is overwritten on every event they
     /// raise. While the check was an `if` in the closure, nothing in this target
     /// could execute it; now this case does.

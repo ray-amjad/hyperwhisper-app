@@ -38,24 +38,6 @@
 "vocabulary.limit.title" = "Had Kata Kunci Melebihi";
 "vocabulary.limit.message" = "Anda mempunyai %d perkataan, tetapi hanya %d yang pertama akan digunakan untuk peningkatan transkripsi.";
 
-// MARK: - Streaming View
-"streaming.title" = "Streaming (Beta)";
-"streaming.description" = "Transkripsi masa nyata semasa anda bercakap. Teks ditaip terus ke dalam aplikasi yang difokuskan.";
-"streaming.enable.title" = "Dayakan Streaming";
-"streaming.provider.picker.title" = "Pembekal";
-"streaming.model.title" = "Model";
-"streaming.cloudTier.title" = "Enjin Langsung";
-"streaming.cloudTier.description" = "Enjin pertuturan yang digunakan HyperWhisper Cloud untuk transkripsi langsung";
-"streaming.fastFormatting.title" = "Pemformatan Pantas";
-"streaming.fastFormatting.description" = "Mengurangkan kelewatan pemformatan pintar untuk penaipan yang lebih pantas";
-"streaming.warning.vocabAutoDetect" = "Perbendaharaan kata tersuai dilumpuhkan dalam mod auto-detect";
-"streaming.warning.vocabUnsupported" = "Perbendaharaan kata tersuai tidak disokong dengan streaming %@";
-"streaming.warning.apiKeyRequired" = "Kunci API %@ diperlukan";
-"streaming.warning.apiKeyRequired.action" = "Konfigurasi";
-"streaming.warning.apiKeyInvalid" = "Kunci API %@ tidak berfungsi. Kemaskini di Tetapan > Kunci API.";
-"streaming.warning.apiKeyInvalid.action" = "Kemaskini Kunci";
-"streaming.language.title" = "Bahasa";
-"streaming.shortcut.title" = "Pintasan";
 
 // MARK: - Home View
 "home.get.started" = "Mulakan";
@@ -85,7 +67,6 @@
 "sidebar.home" = "Utama";
 "sidebar.modes" = "Mod";
 "sidebar.vocabulary" = "Perbendaharaan Kata";
-"sidebar.streaming" = "Streaming";
 "sidebar.history" = "Sejarah";
 "sidebar.settings" = "Tetapan";
 
@@ -166,7 +147,6 @@
 "sidebar.home.help" = "Mulakan dengan HyperWhisper";
 "sidebar.modes.help" = "Urus mod transkripsi untuk konteks berbeza";
 "sidebar.vocabulary.help" = "Tambah perkataan dan frasa tersuai untuk pengiktirafan yang lebih baik";
-"sidebar.streaming.help" = "Tetapan transkripsi streaming masa nyata (memerlukan Internet)";
 "sidebar.history.help" = "Lihat dan cari sejarah transkripsi anda";
 "sidebar.settings.help" = "Konfigurasi tetapan dan keutamaan aplikasi";
 
@@ -796,7 +776,6 @@ Edit mod tersebut untuk memilih model yang berbeza sebelum mengalihkannya.";
 "modes.gemini.customPrompt.helper" = "Pilihan. Cth. \"Format sebagai poin\", \"Gunakan bahasa formal\". Tetapan bahasa dan perbendaharaan kata anda disertakan secara automatik.";
 "modes.cloud.apiKeyMissing" = "Kunci API %@ tidak dikonfigurasi. Tambahkan dalam Tetapan untuk menggunakan transkripsi awan.";
 
-// Streaming transcription
 
 // Accuracy tier (HyperWhisper Cloud)
 "modes.cloudAccuracy.title" = "Ketepatan";
@@ -868,14 +847,9 @@ Edit mod tersebut untuk memilih model yang berbeza sebelum mengalihkannya.";
 "recording.success.pasted" = "Ditampal!";
 "recording.loading.retrying" = "Mencuba semula…";
 "recording.loading.postprocessing" = "Memproses dengan AI…";
-"recording.loading.starting" = "Memulakan strim…";
 "recording.loading.transcribing" = "Mentranskrip…";
 "recording.loading.model" = "Memuatkan model…";
 
-// Streaming connection states
-"streaming.status.connecting" = "Menyambung...";
-"streaming.status.ready" = "Bersedia - Mula Bercakap";
-"streaming.status.warming" = "Memanaskan...";
 "modes.badge.recommended" = "Disyorkan";
 "modes.source.label" = "Sumber";
 "modes.source.onDevice" = "Pada peranti";
@@ -894,13 +868,6 @@ Kemas kini mod-mod ini untuk menggunakan model yang berbeza sebelum memadam.";
 "recording.success.savedToNotes" = "Disimpan ke Nota!";
 "modes.provider.needsKey" = "%@ memerlukan kunci yang berfungsi.";
 "modes.provider.manageInLibrary" = "Urus dalam Pustaka →";
-"streaming.loading.warming" = "Memanaskan model tempatan...";
-"streaming.status.listening" = "Mendengar...";
-"streaming.status.disconnecting" = "Menghentikan...";
-"streaming.loading.connecting" = "Menyambung ke pelayan...";
-"streaming.loading.ready" = "Memulakan audio...";
-"streaming.loading.streaming" = "Menunggu pertuturan...";
-"streaming.state.reconnecting" = "Menyambung semula...";
 "recording.stop.help" = "Henti Rakaman (%@)";
 "recording.warning.micSilent" = "Tiada bunyi daripada %@";
 "recording.retry" = "Cuba Semula";
@@ -1185,7 +1152,6 @@ Kemas kini mod-mod ini untuk menggunakan model yang berbeza sebelum memadam.";
 "history.autoDelete.cleanup.summary" = "Padam %d rakaman dan bebaskan %@";
 "history.status.interrupted" = "Transkripsi terganggu — apl keluar sebelum selesai";
 "recording.maxDuration.reachedToast" = "Rakaman dihentikan — had %d minit dicapai";
-"streaming.maxDuration.reachedToast" = "Penstriman dihentikan — had %d minit dicapai";
 "settings.storage.maxRecordingDuration.title" = "Tempoh rakaman maksimum";
 "settings.storage.maxRecordingDuration.subtitle" = "Hentikan dan transkripsikan secara automatik rakaman yang berlangsung lebih lama daripada ini.";
 "settings.storage.maxRecordingDuration.minutes" = "%d minit";

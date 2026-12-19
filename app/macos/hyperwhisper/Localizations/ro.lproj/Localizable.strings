@@ -38,24 +38,6 @@
 "vocabulary.limit.title" = "Limită de cuvinte cheie depășită";
 "vocabulary.limit.message" = "Aveți %d cuvinte, dar doar primele %d vor fi folosite pentru amplificarea transcrierii.";
 
-// MARK: - Streaming View
-"streaming.title" = "Streaming (Beta)";
-"streaming.description" = "Transcriere în timp real pe măsură ce vorbiți. Textul este introdus direct în aplicația focalizată.";
-"streaming.enable.title" = "Activați Streaming";
-"streaming.provider.picker.title" = "Furnizor";
-"streaming.model.title" = "Model";
-"streaming.cloudTier.title" = "Motor live";
-"streaming.cloudTier.description" = "Ce motor vocal folosește HyperWhisper Cloud pentru transcrierea live";
-"streaming.fastFormatting.title" = "Formatare rapidă";
-"streaming.fastFormatting.description" = "Reduce întârzierea de formatare inteligentă pentru o dactilografiere mai rapidă";
-"streaming.warning.vocabAutoDetect" = "Vocabularul personalizat este dezactivat în modul de detectare automată";
-"streaming.warning.vocabUnsupported" = "Vocabularul personalizat nu este acceptat cu streaming %@";
-"streaming.warning.apiKeyRequired" = "Cheia API %@ este necesară";
-"streaming.warning.apiKeyRequired.action" = "Configurați";
-"streaming.warning.apiKeyInvalid" = "Cheia API %@ nu funcționează. Actualizați-o în Setări > Chei API.";
-"streaming.warning.apiKeyInvalid.action" = "Actualizați cheia";
-"streaming.language.title" = "Limbă";
-"streaming.shortcut.title" = "Scurtătură";
 
 // MARK: - Home View
 "home.get.started" = "Porniți";
@@ -85,7 +67,6 @@
 "sidebar.home" = "Acasă";
 "sidebar.modes" = "Moduri";
 "sidebar.vocabulary" = "Vocabular";
-"sidebar.streaming" = "Streaming";
 "sidebar.history" = "Istoric";
 "sidebar.settings" = "Setări";
 
@@ -166,7 +147,6 @@
 "sidebar.home.help" = "Porniți cu HyperWhisper";
 "sidebar.modes.help" = "Gestionați moduri de transcriere pentru contexte diferite";
 "sidebar.vocabulary.help" = "Adăugați cuvinte și expresii personalizate pentru o recunoaștere mai bună";
-"sidebar.streaming.help" = "Setări de transcriere de streaming în timp real (necesită Internet)";
 "sidebar.history.help" = "Vizualizați și căutați istoria transcrierii";
 "sidebar.settings.help" = "Configurați setările și preferințele aplicației";
 
@@ -796,7 +776,6 @@ Editează acele moduri pentru a selecta un alt model înainte de a-l elimina.";
 "modes.gemini.customPrompt.helper" = "Opțional. Ex. \"Formatați ca puncte\", \"Utilizați limbaj formal\". Setările de limbă și vocabular sunt incluse automat.";
 "modes.cloud.apiKeyMissing" = "Cheia API %@ nu este configurată. Adăugați-o în Setări pentru a utiliza transcriere cloud.";
 
-// Streaming transcription
 
 // Accuracy tier (HyperWhisper Cloud)
 "modes.cloudAccuracy.title" = "Precizie";
@@ -868,14 +847,9 @@ Editează acele moduri pentru a selecta un alt model înainte de a-l elimina.";
 "recording.success.pasted" = "Lipit!";
 "recording.loading.retrying" = "Se reîncearcă...";
 "recording.loading.postprocessing" = "Se procesează cu AI...";
-"recording.loading.starting" = "Se pornește streaming...";
 "recording.loading.transcribing" = "Se transcrie...";
 "recording.loading.model" = "Se încarcă modelul…";
 
-// Streaming connection states
-"streaming.status.connecting" = "Se conectează...";
-"streaming.status.ready" = "Pregătit - Porniți să vorbiți";
-"streaming.status.warming" = "Încălzire...";
 "modes.badge.recommended" = "Recomandat";
 "modes.source.label" = "Sursă";
 "modes.source.onDevice" = "Pe dispozitiv";
@@ -894,13 +868,6 @@ Actualizați aceste moduri pentru a utiliza un model diferit înainte de șterge
 "recording.success.savedToNotes" = "Salvat în Note!";
 "modes.provider.needsKey" = "%@ necesită o cheie funcțională.";
 "modes.provider.manageInLibrary" = "Gestionați în Bibliotecă →";
-"streaming.loading.warming" = "Încălzirea modelului local...";
-"streaming.status.listening" = "Se ascultă...";
-"streaming.status.disconnecting" = "Se oprește...";
-"streaming.loading.connecting" = "Se conectează la server...";
-"streaming.loading.ready" = "Se inițializează audio...";
-"streaming.loading.streaming" = "Se așteaptă vorbire...";
-"streaming.state.reconnecting" = "Se reconectează...";
 "recording.stop.help" = "Opriți înregistrarea (%@)";
 "recording.warning.micSilent" = "Niciun sunet de la %@";
 "recording.retry" = "Reîncercați";
@@ -1185,7 +1152,6 @@ Actualizați aceste moduri pentru a utiliza un model diferit înainte de șterge
 "history.autoDelete.cleanup.summary" = "Șterse %d înregistrări și eliberate %@";
 "history.status.interrupted" = "Transcrierea a fost întreruptă — aplicația s-a închis înainte de finalizare";
 "recording.maxDuration.reachedToast" = "Înregistrarea s-a oprit — a fost atinsă limita de %d minute";
-"streaming.maxDuration.reachedToast" = "Transmisia s-a oprit — a fost atinsă limita de %d minute";
 "settings.storage.maxRecordingDuration.title" = "Durata maximă de înregistrare";
 "settings.storage.maxRecordingDuration.subtitle" = "Oprește și transcrie automat înregistrările mai lungi decât această durată.";
 "settings.storage.maxRecordingDuration.minutes" = "%d minute";

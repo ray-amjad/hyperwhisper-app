@@ -38,24 +38,6 @@
 "vocabulary.limit.title" = "Перевищено ліміт ключових слів";
 "vocabulary.limit.message" = "У вас є %d слів, але для підсилення транскрипції будуть використані тільки перші %d.";
 
-// MARK: - Streaming View
-"streaming.title" = "Потокова передача (Beta)";
-"streaming.description" = "Транскрипція в реальному часі під час мовлення. Текст вводиться безпосередньо в застосунок, який активний.";
-"streaming.enable.title" = "Увімкнути потокову передачу";
-"streaming.provider.picker.title" = "Постачальник";
-"streaming.model.title" = "Модель";
-"streaming.cloudTier.title" = "Рушій у реальному часі";
-"streaming.cloudTier.description" = "Який мовленнєвий рушій HyperWhisper Cloud використовує для транскрипції в реальному часі";
-"streaming.fastFormatting.title" = "Швидке форматування";
-"streaming.fastFormatting.description" = "Зменшує затримку розумного форматування для швидшого введення";
-"streaming.warning.vocabAutoDetect" = "Спеціальний словник відключено в режимі автозначення";
-"streaming.warning.vocabUnsupported" = "Спеціальний словник не підтримується при потоковій передачі %@";
-"streaming.warning.apiKeyRequired" = "Потрібен API ключ %@";
-"streaming.warning.apiKeyRequired.action" = "Налаштувати";
-"streaming.warning.apiKeyInvalid" = "API ключ %@ не працює. Оновіть його в Параметри > API ключі.";
-"streaming.warning.apiKeyInvalid.action" = "Оновити ключ";
-"streaming.language.title" = "Мова";
-"streaming.shortcut.title" = "Ярлик";
 
 // MARK: - Home View
 "home.get.started" = "Розпочати";
@@ -85,7 +67,6 @@
 "sidebar.home" = "Головна";
 "sidebar.modes" = "Режими";
 "sidebar.vocabulary" = "Словник";
-"sidebar.streaming" = "Потокова передача";
 "sidebar.history" = "Історія";
 "sidebar.settings" = "Параметри";
 
@@ -166,7 +147,6 @@
 "sidebar.home.help" = "Розпочніть роботу з HyperWhisper";
 "sidebar.modes.help" = "Керуйте режимами транскрипції для різних контекстів";
 "sidebar.vocabulary.help" = "Додайте спеціальні слова та фрази для кращого розпізнавання";
-"sidebar.streaming.help" = "Параметри потокової транскрипції в реальному часі (потребує інтернету)";
 "sidebar.history.help" = "Переглядайте та шукайте в історії транскрипції";
 "sidebar.settings.help" = "Налаштуйте параметри та уподобання застосунку";
 
@@ -796,7 +776,6 @@
 "modes.gemini.customPrompt.helper" = "Необов'язково. Напр. \"Форматувати як список\", \"Використовувати формальну мову\". Налаштування мови та словника включаються автоматично.";
 "modes.cloud.apiKeyMissing" = "API ключ %@ не налаштований. Додайте його в параметрах для використання хмарної транскрипції.";
 
-// Streaming transcription
 
 // Accuracy tier (HyperWhisper Cloud)
 "modes.cloudAccuracy.title" = "Точність";
@@ -868,14 +847,9 @@
 "recording.success.pasted" = "Вставлено!";
 "recording.loading.retrying" = "Повторна спроба…";
 "recording.loading.postprocessing" = "Обробка за допомогою ШІ…";
-"recording.loading.starting" = "Запуск потоку…";
 "recording.loading.transcribing" = "Транскрипція…";
 "recording.loading.model" = "Завантаження моделі…";
 
-// Streaming connection states
-"streaming.status.connecting" = "Підключення...";
-"streaming.status.ready" = "Готово - Почніть говорити";
-"streaming.status.warming" = "Прогрів...";
 "modes.badge.recommended" = "Рекомендовано";
 "modes.source.label" = "Джерело";
 "modes.source.onDevice" = "На пристрої";
@@ -894,13 +868,6 @@
 "recording.success.savedToNotes" = "Збережено в Нотатках!";
 "modes.provider.needsKey" = "Для %@ потрібен робочий ключ.";
 "modes.provider.manageInLibrary" = "Керувати в бібліотеці →";
-"streaming.loading.warming" = "Прогрів локальної моделі...";
-"streaming.status.listening" = "Слухання...";
-"streaming.status.disconnecting" = "Зупинення...";
-"streaming.loading.connecting" = "Підключення до сервера...";
-"streaming.loading.ready" = "Ініціалізація аудіо...";
-"streaming.loading.streaming" = "Очікування мовлення...";
-"streaming.state.reconnecting" = "Повторне підключення...";
 "recording.stop.help" = "Зупинити запис (%@)";
 "recording.warning.micSilent" = "Немає звуку з пристрою %@";
 "recording.retry" = "Повторити";
@@ -1185,7 +1152,6 @@
 "history.autoDelete.cleanup.summary" = "Видалено %d запис(ів) та звільнено %@";
 "history.status.interrupted" = "Транскрипцію перервано — застосунок закрився до завершення";
 "recording.maxDuration.reachedToast" = "Запис зупинено — досягнуто ліміту %d хв";
-"streaming.maxDuration.reachedToast" = "Трансляцію зупинено — досягнуто ліміту %d хв";
 "settings.storage.maxRecordingDuration.title" = "Максимальна тривалість запису";
 "settings.storage.maxRecordingDuration.subtitle" = "Автоматично зупиняти та транскрибувати записи, довші за цей час.";
 "settings.storage.maxRecordingDuration.minutes" = "%d хв";

@@ -67,22 +67,22 @@ struct ShortcutConflictGuardTests {
 
     @Test func onlyLiveFeaturesBlockACombo() {
         let allOff = ShortcutConflictGuard.liveActions(
-            pushToTalkMode: .fn, quickCaptureEnabled: false, streamingEnabled: false
+            pushToTalkMode: .fn, quickCaptureEnabled: false
         ).map(\.rawValue)
         #expect(allOff == ["toggleRecordingWithTranscription", "cancelRecording", "changeMode"])
 
         let allOn = ShortcutConflictGuard.liveActions(
-            pushToTalkMode: .custom, quickCaptureEnabled: true, streamingEnabled: true
+            pushToTalkMode: .custom, quickCaptureEnabled: true
         ).map(\.rawValue)
         #expect(Set(allOn) == [
             "toggleRecordingWithTranscription", "cancelRecording", "changeMode",
-            "pushToTalk", "quickCapture", "startStreaming",
+            "pushToTalk", "quickCapture",
         ])
     }
 
     @Test func everyLiveActionHasAReadableName() {
         let names = ShortcutConflictGuard.liveActions(
-            pushToTalkMode: .custom, quickCaptureEnabled: true, streamingEnabled: true
+            pushToTalkMode: .custom, quickCaptureEnabled: true
         )
         for name in names {
             let shown = ShortcutConflictGuard.displayName(for: name)

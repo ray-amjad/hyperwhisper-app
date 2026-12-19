@@ -38,24 +38,6 @@
 "vocabulary.limit.title" = "Граница Кључних Речи Достигнута";
 "vocabulary.limit.message" = "Имаш %d речи, али ће се користити само прве %d за побољшање транскрипције.";
 
-// MARK: - Streaming View
-"streaming.title" = "Стриминг (Бета)";
-"streaming.description" = "Умеснопостављање у стварном времену док говориш. Текст се директно пише у фокусирану апликацију.";
-"streaming.enable.title" = "Омогући Стриминг";
-"streaming.provider.picker.title" = "Добављач";
-"streaming.model.title" = "Модел";
-"streaming.cloudTier.title" = "Механизам уживо";
-"streaming.cloudTier.description" = "Који говорни механизам HyperWhisper Cloud користи за транскрипцију уживо";
-"streaming.fastFormatting.title" = "Брзо Форматирање";
-"streaming.fastFormatting.description" = "Смањује кашњење паметног форматирања за брже писање";
-"streaming.warning.vocabAutoDetect" = "Прилагођени речник је онемогућен у режиму аутоматске детекције";
-"streaming.warning.vocabUnsupported" = "Прилагођени речник није подржан са %@ стримингом";
-"streaming.warning.apiKeyRequired" = "%@ API кључ је обавезан";
-"streaming.warning.apiKeyRequired.action" = "Конфигуриши";
-"streaming.warning.apiKeyInvalid" = "%@ API кључ не ради. Ажурирај га у Поставке > API Кључеви.";
-"streaming.warning.apiKeyInvalid.action" = "Ажурирај Кључ";
-"streaming.language.title" = "Језик";
-"streaming.shortcut.title" = "Пречица";
 
 // MARK: - Home View
 "home.get.started" = "Почни";
@@ -85,7 +67,6 @@
 "sidebar.home" = "Почетна";
 "sidebar.modes" = "Режими";
 "sidebar.vocabulary" = "Речник";
-"sidebar.streaming" = "Стриминг";
 "sidebar.history" = "Историја";
 "sidebar.settings" = "Поставке";
 
@@ -166,7 +147,6 @@
 "sidebar.home.help" = "Почни са HyperWhisper";
 "sidebar.modes.help" = "Управљај режимима транскрипције за различите контексте";
 "sidebar.vocabulary.help" = "Додај прилагођене речи и фразе за бољу препознаву";
-"sidebar.streaming.help" = "Поставке стриминга транскрипције у стварном времену (захтева интернет)";
 "sidebar.history.help" = "Преглед и претрага твоје историје транскрипције";
 "sidebar.settings.help" = "Конфигуриши поставке и преференце апликације";
 
@@ -796,7 +776,6 @@
 "modes.gemini.customPrompt.helper" = "Опционално. Нпр. \"Форматирај као тачке\", \"Користи формални језик\". Подешавања језика и речника су аутоматски укључена.";
 "modes.cloud.apiKeyMissing" = "%@ API кључ није конфигурисан. Додај га у Поставке да користиш облачну транскрипцију.";
 
-// Streaming transcription
 
 // Accuracy tier (HyperWhisper Cloud)
 "modes.cloudAccuracy.title" = "Тачност";
@@ -868,14 +847,9 @@
 "recording.success.pasted" = "Залепљено!";
 "recording.loading.retrying" = "Поново Покушавање…";
 "recording.loading.postprocessing" = "Обрада са AI…";
-"recording.loading.starting" = "Покретање стрима…";
 "recording.loading.transcribing" = "Транскрибујем…";
 "recording.loading.model" = "Учитавање модела…";
 
-// Streaming connection states
-"streaming.status.connecting" = "Повезивање...";
-"streaming.status.ready" = "Спремно - Почни Говорити";
-"streaming.status.warming" = "Загревање...";
 "modes.badge.recommended" = "Препоручено";
 "modes.source.label" = "Извор";
 "modes.source.onDevice" = "На уређају";
@@ -894,13 +868,6 @@ Pre brisanja ažurirajte ove režime da koriste drugi model.";
 "recording.success.savedToNotes" = "Сачувано у Белешкама!";
 "modes.provider.needsKey" = "%@ захтева функционалан кључ.";
 "modes.provider.manageInLibrary" = "Управљај у библиотеци →";
-"streaming.loading.warming" = "Загревање локалног модела...";
-"streaming.status.listening" = "Слушам...";
-"streaming.status.disconnecting" = "Заустављање...";
-"streaming.loading.connecting" = "Повезивање на сервер...";
-"streaming.loading.ready" = "Инијализација звука...";
-"streaming.loading.streaming" = "Чекање на говор...";
-"streaming.state.reconnecting" = "Поновно повезивање...";
 "recording.stop.help" = "Заустави Снимање (%@)";
 "recording.warning.micSilent" = "Нема звука са уређаја %@";
 "recording.retry" = "Покушај поново";
@@ -1185,7 +1152,6 @@ Pre brisanja ažurirajte ove režime da koriste drugi model.";
 "history.autoDelete.cleanup.summary" = "Обрисано %d снимања и ослобођено %@";
 "history.status.interrupted" = "Транскрипција је прекинута — апликација се затворила пре него што је завршила";
 "recording.maxDuration.reachedToast" = "Снимање заустављено — достигнуто ограничење од %d минута";
-"streaming.maxDuration.reachedToast" = "Стримовање заустављено — достигнуто ограничење од %d минута";
 "settings.storage.maxRecordingDuration.title" = "Максимално трајање снимања";
 "settings.storage.maxRecordingDuration.subtitle" = "Аутоматски заустави и транскрибуј снимке који трају дуже од овог времена.";
 "settings.storage.maxRecordingDuration.minutes" = "%d минута";

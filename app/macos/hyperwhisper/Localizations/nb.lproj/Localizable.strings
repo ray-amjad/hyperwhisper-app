@@ -38,24 +38,6 @@
 "vocabulary.limit.title" = "Grense for nøkkelord overskredet";
 "vocabulary.limit.message" = "Du har %d ord, men bare de første %d vil bli brukt til transkripsjonsforbedring.";
 
-// MARK: - Streaming View
-"streaming.title" = "Strømming (Beta)";
-"streaming.description" = "Sanntidstranskripsjon mens du snakker. Tekst skrives direkte inn i den fokuserte applikasjonen.";
-"streaming.enable.title" = "Aktiver strømming";
-"streaming.provider.picker.title" = "Leverandør";
-"streaming.model.title" = "Modell";
-"streaming.cloudTier.title" = "Sanntidsmotor";
-"streaming.cloudTier.description" = "Hvilken talemotor HyperWhisper Cloud bruker til sanntidstranskripsjon";
-"streaming.fastFormatting.title" = "Rask formatering";
-"streaming.fastFormatting.description" = "Reduserer forsinkelse i smart formatering for raskere skriving";
-"streaming.warning.vocabAutoDetect" = "Tilpasset ordforråd er deaktivert i autodetekteringsmodus";
-"streaming.warning.vocabUnsupported" = "Tilpasset ordforråd støttes ikke med %@ strømming";
-"streaming.warning.apiKeyRequired" = "%@ API-nøkkel kreves";
-"streaming.warning.apiKeyRequired.action" = "Konfigurer";
-"streaming.warning.apiKeyInvalid" = "%@ API-nøkkel fungerer ikke. Oppdater den i Innstillinger > API-nøkler.";
-"streaming.warning.apiKeyInvalid.action" = "Oppdater nøkkel";
-"streaming.language.title" = "Språk";
-"streaming.shortcut.title" = "Snarvei";
 
 // MARK: - Home View
 "home.get.started" = "Kom i gang";
@@ -85,7 +67,6 @@
 "sidebar.home" = "Hjem";
 "sidebar.modes" = "Moduser";
 "sidebar.vocabulary" = "Ordforråd";
-"sidebar.streaming" = "Strømming";
 "sidebar.history" = "Historikk";
 "sidebar.settings" = "Innstillinger";
 
@@ -166,7 +147,6 @@
 "sidebar.home.help" = "Kom i gang med HyperWhisper";
 "sidebar.modes.help" = "Administrer transkripsjonsmodi for ulike kontekster";
 "sidebar.vocabulary.help" = "Legg til tilpassede ord og fraser for bedre gjenkjenning";
-"sidebar.streaming.help" = "Sanntids strømmetranskripsjon innstillinger (krever internett)";
 "sidebar.history.help" = "Vis og søk i transkripsjonhistorikken din";
 "sidebar.settings.help" = "Konfigurer appinnstillinger og preferanser";
 
@@ -796,7 +776,6 @@ Rediger disse modusene for å velge en annen modell før du fjerner den.";
 "modes.gemini.customPrompt.helper" = "Valgfritt. F.eks. \"Formater som punktliste\", \"Bruk formelt språk\". Språk- og ordforrådsinnstillingene dine inkluderes automatisk.";
 "modes.cloud.apiKeyMissing" = "%@ API-nøkkel ikke konfigurert. Legg den til i Innstillinger for å bruke skytranskripsjon.";
 
-// Streaming transcription
 
 // Accuracy tier (HyperWhisper Cloud)
 "modes.cloudAccuracy.title" = "Nøyaktighet";
@@ -868,14 +847,9 @@ Rediger disse modusene for å velge en annen modell før du fjerner den.";
 "recording.success.pasted" = "Limt inn!";
 "recording.loading.retrying" = "Prøver på nytt…";
 "recording.loading.postprocessing" = "Behandler med AI…";
-"recording.loading.starting" = "Starter strøm…";
 "recording.loading.transcribing" = "Transkriberer…";
 "recording.loading.model" = "Laster inn modell…";
 
-// Streaming connection states
-"streaming.status.connecting" = "Kobler til...";
-"streaming.status.ready" = "Klar - start å snakke";
-"streaming.status.warming" = "Varmer opp...";
 "modes.badge.recommended" = "Anbefalt";
 "modes.source.label" = "Kilde";
 "modes.source.onDevice" = "På enheten";
@@ -894,13 +868,6 @@ Oppdater disse modusene til å bruke en annen modell før du sletter.";
 "recording.success.savedToNotes" = "Lagret i Notater!";
 "modes.provider.needsKey" = "%@ trenger en fungerende nøkkel.";
 "modes.provider.manageInLibrary" = "Administrer i biblioteket →";
-"streaming.loading.warming" = "Varmer opp lokal modell...";
-"streaming.status.listening" = "Lytter...";
-"streaming.status.disconnecting" = "Stopper...";
-"streaming.loading.connecting" = "Kobler til server...";
-"streaming.loading.ready" = "Initialiserer lyd...";
-"streaming.loading.streaming" = "Venter på tale...";
-"streaming.state.reconnecting" = "Kobler til på nytt...";
 "recording.stop.help" = "Stopp opptak (%@)";
 "recording.warning.micSilent" = "Ingen lyd fra %@";
 "recording.retry" = "Prøv igjen";
@@ -1185,7 +1152,6 @@ Oppdater disse modusene til å bruke en annen modell før du sletter.";
 "history.autoDelete.cleanup.summary" = "Slettet %d opptak og frigjorde %@";
 "history.status.interrupted" = "Transkripsjonen ble avbrutt — appen avsluttet før den var ferdig";
 "recording.maxDuration.reachedToast" = "Opptak stoppet — %d-minutters grense nådd";
-"streaming.maxDuration.reachedToast" = "Strømming stoppet — %d-minutters grense nådd";
 "settings.storage.maxRecordingDuration.title" = "Maksimal opptaksvarighet";
 "settings.storage.maxRecordingDuration.subtitle" = "Stopp og transkriber automatisk opptak som varer lenger enn dette.";
 "settings.storage.maxRecordingDuration.minutes" = "%d minutter";

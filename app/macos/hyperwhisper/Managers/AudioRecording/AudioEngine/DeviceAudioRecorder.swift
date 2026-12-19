@@ -14,8 +14,7 @@
 //  default. Every other case — no choice, the choice unplugged, the choice already
 //  the default — keeps the long-proven `AVAudioRecorder` path (see
 //  `SimpleRecorder.makeLiveRecorder`). The engine path once caused static and
-//  silence, so it is kept to the one case that needs it, and it reuses the
-//  conversion `StreamingAudioCapture` has run in production since.
+//  silence, so it is kept to the one case that needs it.
 //
 
 import Foundation
@@ -171,9 +170,6 @@ final class DeviceAudioRecorder: NSObject, LiveAudioRecording, @unchecked Sendab
 
     /// Point an `AVAudioEngine` input node at `deviceID`. Call before the node's
     /// format is read and before the engine starts.
-    ///
-    /// Shared with `StreamingAudioCapture`, so live streaming opens the same device
-    /// the recording does.
     static func setInputDevice(_ deviceID: AudioDeviceID, on inputNode: AVAudioInputNode) throws {
         guard let unit = inputNode.audioUnit else {
             throw DeviceAudioRecorderError.noAudioUnit
@@ -251,7 +247,7 @@ final class DeviceAudioRecorder: NSObject, LiveAudioRecording, @unchecked Sendab
     /// caught; when every format is refused this throws
     /// `DeviceAudioRecorderError.tapFormatMismatch` and reports one handled error to
     /// Sentry with both sides' formats, as numbers only, so the next event names the
-    /// cause. Shared with `StreamingAudioCapture`.
+    /// cause.
     @discardableResult
     static func installTap(
         on inputNode: AVAudioInputNode,
@@ -1078,7 +1074,7 @@ struct CaptureRestartBudget: Equatable, Sendable {
 
 /// Converts input-node buffers to the 16 kHz mono Int16 output format.
 ///
-/// The same two paths as `StreamingAudioCapture.processAudioBuffer`: more than two
+/// Two paths: more than two
 /// channels are summed to mono by hand (with 1/sqrt(N) scaling), because
 /// `AVAudioConverter` only keeps channels 1-2 and a multi-track recorder may carry the
 /// voice on any track; one or two channels convert directly. The converter is drained

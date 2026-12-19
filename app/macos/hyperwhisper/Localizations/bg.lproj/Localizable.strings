@@ -38,24 +38,6 @@
 "vocabulary.limit.title" = "Лимитът на ключови думи е надвишен";
 "vocabulary.limit.message" = "Имате %d думи, но само първите %d ще бъдат използвани за подобряване на транскрипцията.";
 
-// MARK: - Streaming View
-"streaming.title" = "Поточно предаване (Бета)";
-"streaming.description" = "Транскрипция в реално време, докато говорите. Текстът се въвежда директно във фокусираното приложение.";
-"streaming.enable.title" = "Активиране на поточно предаване";
-"streaming.provider.picker.title" = "Доставчик";
-"streaming.model.title" = "Модел";
-"streaming.cloudTier.title" = "Механизъм на живо";
-"streaming.cloudTier.description" = "Кой гласов механизъм използва HyperWhisper Cloud за транскрипция на живо";
-"streaming.fastFormatting.title" = "Бързо форматиране";
-"streaming.fastFormatting.description" = "Намалява забавянето на интелигентното форматиране за по-бързо въвеждане";
-"streaming.warning.vocabAutoDetect" = "Потребителският речник е деактивиран в режим на автоматично разпознаване";
-"streaming.warning.vocabUnsupported" = "Потребителският речник не се поддържа с %@ поточно предаване";
-"streaming.warning.apiKeyRequired" = "Необходим е %@ API ключ";
-"streaming.warning.apiKeyRequired.action" = "Настройване";
-"streaming.warning.apiKeyInvalid" = "%@ API ключът не работи. Актуализирайте го в Настройки > API ключове.";
-"streaming.warning.apiKeyInvalid.action" = "Актуализиране на ключа";
-"streaming.language.title" = "Език";
-"streaming.shortcut.title" = "Клавишна комбинация";
 
 // MARK: - Home View
 "home.get.started" = "Започнете";
@@ -85,7 +67,6 @@
 "sidebar.home" = "Начало";
 "sidebar.modes" = "Режими";
 "sidebar.vocabulary" = "Речник";
-"sidebar.streaming" = "Поточно предаване";
 "sidebar.history" = "История";
 "sidebar.settings" = "Настройки";
 
@@ -166,7 +147,6 @@
 "sidebar.home.help" = "Започнете работа с HyperWhisper";
 "sidebar.modes.help" = "Управление на режимите за транскрипция за различни контексти";
 "sidebar.vocabulary.help" = "Добавяне на потребителски думи и фрази за по-добро разпознаване";
-"sidebar.streaming.help" = "Настройки за поточна транскрипция в реално време (изисква интернет)";
 "sidebar.history.help" = "Преглед и търсене в историята на транскрипциите";
 "sidebar.settings.help" = "Конфигуриране на настройки и предпочитания на приложението";
 
@@ -796,7 +776,6 @@
 "modes.gemini.customPrompt.helper" = "По избор. Напр. \"Форматирай като точки\", \"Използвай официален език\". Вашите настройки за език и речник се включват автоматично.";
 "modes.cloud.apiKeyMissing" = "%@ API ключът не е конфигуриран. Добавете го в Настройки, за да използвате облачна транскрипция.";
 
-// Streaming transcription
 
 // Accuracy tier (HyperWhisper Cloud)
 "modes.cloudAccuracy.title" = "Точност";
@@ -868,14 +847,9 @@
 "recording.success.pasted" = "Поставено!";
 "recording.loading.retrying" = "Повторен опит...";
 "recording.loading.postprocessing" = "Обработка с ИИ...";
-"recording.loading.starting" = "Стартиране на поток...";
 "recording.loading.transcribing" = "Транскрибиране...";
 "recording.loading.model" = "Зареждане на модела…";
 
-// Streaming connection states
-"streaming.status.connecting" = "Свързване...";
-"streaming.status.ready" = "Готов - Започнете да говорите";
-"streaming.status.warming" = "Загряване...";
 "modes.badge.recommended" = "Препоръчано";
 "modes.source.label" = "Източник";
 "modes.source.onDevice" = "На устройството";
@@ -894,13 +868,6 @@
 "recording.success.savedToNotes" = "Запазено в бележките!";
 "modes.provider.needsKey" = "%@ изисква работещ ключ.";
 "modes.provider.manageInLibrary" = "Управление в библиотеката →";
-"streaming.loading.warming" = "Загряване на локалния модел...";
-"streaming.status.listening" = "Слушане...";
-"streaming.status.disconnecting" = "Спиране...";
-"streaming.loading.connecting" = "Свързване със сървъра...";
-"streaming.loading.ready" = "Инициализиране на аудиото...";
-"streaming.loading.streaming" = "Очакване на реч...";
-"streaming.state.reconnecting" = "Повторно свързване...";
 "recording.stop.help" = "Спиране на записа (%@)";
 "recording.warning.micSilent" = "Няма звук от %@";
 "recording.retry" = "Опитай отново";
@@ -1185,7 +1152,6 @@
 "history.autoDelete.cleanup.summary" = "Изтрити %d записа и освободени %@";
 "history.status.interrupted" = "Транскрипцията беше прекъсната — приложението спря преди да приключи";
 "recording.maxDuration.reachedToast" = "Записът спря — достигнат е лимит от %d минути";
-"streaming.maxDuration.reachedToast" = "Стриймингът спря — достигнат е лимит от %d минути";
 "settings.storage.maxRecordingDuration.title" = "Максимална продължителност на записа";
 "settings.storage.maxRecordingDuration.subtitle" = "Автоматично спиране и транскрибиране на записи, по-дълги от това време.";
 "settings.storage.maxRecordingDuration.minutes" = "%d минути";

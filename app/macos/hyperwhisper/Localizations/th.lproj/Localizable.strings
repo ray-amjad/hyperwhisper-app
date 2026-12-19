@@ -38,24 +38,6 @@
 "vocabulary.limit.title" = "เกินขีดจำกัดคำหลัก";
 "vocabulary.limit.message" = "คุณมี %d คำ แต่จะใช้เฉพาะ %d คำแรกสำหรับการเพิ่มศัพท์เฉพาะ";
 
-// MARK: - Streaming View
-"streaming.title" = "สตรีมมิง (เบตา)";
-"streaming.description" = "การสัญลักษณ์แบบเรียลไทม์เมื่อคุณพูด ข้อความจะพิมพ์โดยตรงลงในแอปพลิเคชันที่มีการโฟกัส";
-"streaming.enable.title" = "เปิดใช้สตรีมมิง";
-"streaming.provider.picker.title" = "ผู้ให้บริการ";
-"streaming.model.title" = "โมเดล";
-"streaming.cloudTier.title" = "เอนจินสด";
-"streaming.cloudTier.description" = "เอนจินเสียงพูดที่ HyperWhisper Cloud ใช้สำหรับการถอดเสียงแบบสด";
-"streaming.fastFormatting.title" = "การจัดรูปแบบแบบรวดเร็ว";
-"streaming.fastFormatting.description" = "ลดความล่าช้าของการจัดรูปแบบอัจฉริยะเพื่อให้พิมพ์เร็วขึ้น";
-"streaming.warning.vocabAutoDetect" = "ศัพท์เฉพาะที่กำหนดเองถูกปิดใช้งานในโหมดตรวจสอบอัตโนมัติ";
-"streaming.warning.vocabUnsupported" = "ศัพท์เฉพาะที่กำหนดเองไม่ได้รับการสนับสนุนกับสตรีมมิง %@";
-"streaming.warning.apiKeyRequired" = "ต้องการคีย์ API %@";
-"streaming.warning.apiKeyRequired.action" = "กำหนดค่า";
-"streaming.warning.apiKeyInvalid" = "คีย์ API %@ ไม่ทำงาน อัปเดตในการตั้งค่า > คีย์ API";
-"streaming.warning.apiKeyInvalid.action" = "อัปเดตคีย์";
-"streaming.language.title" = "ภาษา";
-"streaming.shortcut.title" = "ลัดโปรแกรม";
 
 // MARK: - Home View
 "home.get.started" = "เริ่มต้นใช้งาน";
@@ -85,7 +67,6 @@
 "sidebar.home" = "หน้าแรก";
 "sidebar.modes" = "โหมด";
 "sidebar.vocabulary" = "ศัพท์เฉพาะ";
-"sidebar.streaming" = "สตรีมมิง";
 "sidebar.history" = "ประวัติ";
 "sidebar.settings" = "การตั้งค่า";
 
@@ -166,7 +147,6 @@
 "sidebar.home.help" = "เริ่มต้นใช้งาน HyperWhisper";
 "sidebar.modes.help" = "จัดการโหมดการสัญลักษณ์สำหรับบริบทต่างๆ";
 "sidebar.vocabulary.help" = "เพิ่มคำศัพท์และวลีที่กำหนดเองเพื่อการรู้จำที่ดีขึ้น";
-"sidebar.streaming.help" = "การตั้งค่าการสัญลักษณ์สตรีมมิงแบบเรียลไทม์ (ต้องเชื่อมต่ออินเทอร์เน็ต)";
 "sidebar.history.help" = "ดูและค้นหาประวัติการสัญลักษณ์ของคุณ";
 "sidebar.settings.help" = "กำหนดค่าการตั้งค่าแอปและความสำหรับจำ";
 
@@ -796,7 +776,6 @@
 "modes.gemini.customPrompt.helper" = "ไม่บังคับ เช่น \"จัดรูปแบบเป็นหัวข้อย่อย\", \"ใช้ภาษาทางการ\" การตั้งค่าภาษาและคำศัพท์ของคุณจะถูกรวมโดยอัตโนมัติ";
 "modes.cloud.apiKeyMissing" = "ไม่ได้กำหนดค่าคีย์ API %@ เพิ่มในการตั้งค่าเพื่อใช้การสัญลักษณ์คลาวด์";
 
-// Streaming transcription
 
 // Accuracy tier (HyperWhisper Cloud)
 "modes.cloudAccuracy.title" = "ความแม่นยำ";
@@ -868,14 +847,9 @@
 "recording.success.pasted" = "วางแล้ว!";
 "recording.loading.retrying" = "กำลังลองใหม่…";
 "recording.loading.postprocessing" = "กำลังประมวลผลด้วย AI…";
-"recording.loading.starting" = "เริ่มสตรีม…";
 "recording.loading.transcribing" = "กำลังสัญลักษณ์…";
 "recording.loading.model" = "กำลังโหลดโมเดล…";
 
-// Streaming connection states
-"streaming.status.connecting" = "กำลังเชื่อมต่อ...";
-"streaming.status.ready" = "พร้อม - เริ่มพูด";
-"streaming.status.warming" = "กำลังอุ่น...";
 "modes.badge.recommended" = "แนะนำ";
 "modes.source.label" = "แหล่งที่มา";
 "modes.source.onDevice" = "บนอุปกรณ์";
@@ -894,13 +868,6 @@
 "recording.success.savedToNotes" = "บันทึกไว้ในบันทึกแล้ว!";
 "modes.provider.needsKey" = "%@ ต้องการคีย์ที่ใช้งานได้";
 "modes.provider.manageInLibrary" = "จัดการในคลัง →";
-"streaming.loading.warming" = "กำลังอุ่นโมเดลในเครื่อง...";
-"streaming.status.listening" = "กำลังฟัง...";
-"streaming.status.disconnecting" = "กำลังหยุด...";
-"streaming.loading.connecting" = "กำลังเชื่อมต่อกับเซิร์ฟเวอร์...";
-"streaming.loading.ready" = "กำลังเริ่มต้นเสียง...";
-"streaming.loading.streaming" = "รอเสียงพูด...";
-"streaming.state.reconnecting" = "กำลังเชื่อมต่อใหม่...";
 "recording.stop.help" = "หยุดการบันทึก (%@)";
 "recording.warning.micSilent" = "ไม่มีเสียงจาก %@";
 "recording.retry" = "ลองใหม่";
@@ -1185,7 +1152,6 @@
 "history.autoDelete.cleanup.summary" = "ลบ %d การบันทึก และปลดปล่อย %@";
 "history.status.interrupted" = "การถอดเสียงถูกขัดจังหวะ — แอปปิดตัวก่อนที่จะเสร็จสิ้น";
 "recording.maxDuration.reachedToast" = "หยุดการบันทึกแล้ว — ถึงขีดจำกัด %d นาที";
-"streaming.maxDuration.reachedToast" = "หยุดการสตรีมแล้ว — ถึงขีดจำกัด %d นาที";
 "settings.storage.maxRecordingDuration.title" = "ระยะเวลาบันทึกสูงสุด";
 "settings.storage.maxRecordingDuration.subtitle" = "หยุดและถอดเสียงการบันทึกที่นานเกินระยะเวลานี้โดยอัตโนมัติ";
 "settings.storage.maxRecordingDuration.minutes" = "%d นาที";
