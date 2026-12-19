@@ -1098,6 +1098,7 @@
 
 // MARK: - Settings · Backup
 "settings.section.backup" = "Backup";
+"settings.section.localApi" = "Local API";
 "settings.backup.export.title" = "Export Settings";
 "settings.backup.export.subtitle" = "Save your settings, modes, and vocabulary to a file";
 "settings.backup.export.button" = "Export...";
@@ -1201,3 +1202,23 @@
 "history.autoDelete.cleanup.noItems" = "No recordings to delete";
 "history.autoDelete.cleanup.summary" = "Deleted %d recording(s) and freed %@";
 "settings.api_server.status.stopping" = "Stopping…";
+"settings.api_server.subtitle" = "An MCP server and HTTP API on 127.0.0.1 for Claude Code, Cursor, scripts and Shortcuts.";
+"settings.api_server.docs" = "Docs";
+"settings.api_server.status.disabled" = "Server disabled";
+"settings.api_server.status.noSockets" = "No network sockets bound.";
+"settings.api_server.status.enabled" = "Server enabled";
+"settings.api_server.status.starting" = "Starting…";
+"settings.api_server.status.listening" = "%1$@ · token ••••%2$@";
+"settings.api_server.tab.connection" = "Connection";
+"settings.api_server.tab.mcp" = "MCP setup";
+"settings.api_server.port" = "Port";
+"settings.api_server.token" = "Bearer token";
+"settings.api_server.token.reveal" = "Reveal";
+"settings.api_server.token.hide" = "Hide";
+"settings.api_server.token.regenerate" = "Regenerate token (invalidates the current one immediately)";
+"settings.api_server.token.none" = "No token yet";
+"settings.api_server.portFile" = "Port file";
+"settings.api_server.portFile.show" = "Show";
+"settings.api_server.mcp.hint" = "Drop into Cursor, Claude Code, or Claude Desktop's `mcpServers` block. The wrapper auto-reads the port and token from the discovery file at startup — no secrets in client config.";
+"settings.api_server.mcp.guide" = "MCP setup guide";
+"settings.api_server.curl.hint" = "Pre-filled with your port and token.";

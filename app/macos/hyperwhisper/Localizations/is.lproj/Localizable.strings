@@ -1055,6 +1055,7 @@ Upperfærðu þessar stillingar til að nota annað líkan áður en þú eyðir
 
 // MARK: - Settings · Backup
 "settings.section.backup" = "Öryggisafrit";
+"settings.section.localApi" = "Staðbundið API";
 "settings.backup.export.title" = "Flytja út stillingar";
 "settings.backup.export.subtitle" = "Vistaðu stillingarnar þínar, hama og orðaforða í skrá";
 "settings.backup.export.button" = "Flytja út...";
@@ -1167,3 +1168,23 @@ Upperfærðu þessar stillingar til að nota annað líkan áður en þú eyðir
 "settings.storage.maxRecordingDuration.hours" = "%d klukkustundir";
 "settings.storage.maxRecordingDuration.off" = "Slökkt";
 "settings.api_server.status.stopping" = "Stöðvar…";
+"settings.api_server.subtitle" = "MCP-netþjónn og HTTP API á 127.0.0.1 fyrir Claude Code, Cursor, skriftur og Flýtileiðir.";
+"settings.api_server.docs" = "Skjölun";
+"settings.api_server.status.disabled" = "Netþjónn óvirkur";
+"settings.api_server.status.noSockets" = "Engir netsökklar bundnir.";
+"settings.api_server.status.enabled" = "Netþjónn virkur";
+"settings.api_server.status.starting" = "Ræsir…";
+"settings.api_server.status.listening" = "%1$@ · tóki ••••%2$@";
+"settings.api_server.tab.connection" = "Tenging";
+"settings.api_server.tab.mcp" = "MCP-uppsetning";
+"settings.api_server.port" = "Gátt";
+"settings.api_server.token" = "Bearer-tóki";
+"settings.api_server.token.reveal" = "Sýna";
+"settings.api_server.token.hide" = "Fela";
+"settings.api_server.token.regenerate" = "Búa til nýjan tóka (núverandi tóki ógildist strax)";
+"settings.api_server.token.none" = "Enginn tóki enn";
+"settings.api_server.portFile" = "Gáttarskrá";
+"settings.api_server.portFile.show" = "Sýna";
+"settings.api_server.mcp.hint" = "Settu þetta í `mcpServers`-blokkina í Cursor, Claude Code eða Claude Desktop. Umbúðaforritið les gáttina og tókann sjálfkrafa úr uppgötvunarskránni við ræsingu — engin leyndarmál í stillingum biðlarans.";
+"settings.api_server.mcp.guide" = "Leiðbeiningar um MCP-uppsetningu";
+"settings.api_server.curl.hint" = "Forútfyllt með gáttinni þinni og tókanum.";

@@ -1055,6 +1055,7 @@
 
 // MARK: - Settings · Backup
 "settings.section.backup" = "สำรอง";
+"settings.section.localApi" = "API ภายในเครื่อง";
 "settings.backup.export.title" = "ส่งออกการตั้งค่า";
 "settings.backup.export.subtitle" = "บันทึกการตั้งค่า โหมด และศัพท์เฉพาะของคุณไปยังไฟล์";
 "settings.backup.export.button" = "ส่งออก...";
@@ -1167,3 +1168,23 @@
 "settings.storage.maxRecordingDuration.hours" = "%d ชั่วโมง";
 "settings.storage.maxRecordingDuration.off" = "ปิด";
 "settings.api_server.status.stopping" = "กำลังหยุด…";
+"settings.api_server.subtitle" = "เซิร์ฟเวอร์ MCP และ HTTP API บน 127.0.0.1 สำหรับ Claude Code, Cursor, สคริปต์ และคำสั่งลัด";
+"settings.api_server.docs" = "เอกสาร";
+"settings.api_server.status.disabled" = "เซิร์ฟเวอร์ปิดอยู่";
+"settings.api_server.status.noSockets" = "ไม่มีการผูกซ็อกเก็ตเครือข่าย";
+"settings.api_server.status.enabled" = "เซิร์ฟเวอร์เปิดอยู่";
+"settings.api_server.status.starting" = "กำลังเริ่ม…";
+"settings.api_server.status.listening" = "%1$@ · โทเค็น ••••%2$@";
+"settings.api_server.tab.connection" = "การเชื่อมต่อ";
+"settings.api_server.tab.mcp" = "การตั้งค่า MCP";
+"settings.api_server.port" = "พอร์ต";
+"settings.api_server.token" = "โทเค็น Bearer";
+"settings.api_server.token.reveal" = "แสดง";
+"settings.api_server.token.hide" = "ซ่อน";
+"settings.api_server.token.regenerate" = "สร้างโทเค็นใหม่ (โทเค็นปัจจุบันจะใช้ไม่ได้ทันที)";
+"settings.api_server.token.none" = "ยังไม่มีโทเค็น";
+"settings.api_server.portFile" = "ไฟล์พอร์ต";
+"settings.api_server.portFile.show" = "แสดง";
+"settings.api_server.mcp.hint" = "วางลงในบล็อก `mcpServers` ของ Cursor, Claude Code หรือ Claude Desktop ตัวครอบจะอ่านพอร์ตและโทเค็นจากไฟล์ค้นหาโดยอัตโนมัติเมื่อเริ่มต้น — ไม่มีข้อมูลลับในการตั้งค่าไคลเอนต์";
+"settings.api_server.mcp.guide" = "คู่มือการตั้งค่า MCP";
+"settings.api_server.curl.hint" = "กรอกพอร์ตและโทเค็นของคุณไว้ให้แล้ว";

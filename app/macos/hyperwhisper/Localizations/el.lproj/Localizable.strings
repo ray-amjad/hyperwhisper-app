@@ -1055,6 +1055,7 @@
 
 // MARK: - Settings · Backup
 "settings.section.backup" = "Αντίγραφο Ασφαλείας";
+"settings.section.localApi" = "Τοπικό API";
 "settings.backup.export.title" = "Εξαγωγή Ρυθμίσεων";
 "settings.backup.export.subtitle" = "Αποθηκεύστε τις ρυθμίσεις, τις λειτουργίες και το λεξιλόγιό σας σε ένα αρχείο";
 "settings.backup.export.button" = "Εξαγωγή...";
@@ -1167,3 +1168,23 @@
 "settings.storage.maxRecordingDuration.hours" = "%d ώρες";
 "settings.storage.maxRecordingDuration.off" = "Απενεργοποιημένο";
 "settings.api_server.status.stopping" = "Διακοπή…";
+"settings.api_server.subtitle" = "Ένας διακομιστής MCP και ένα HTTP API στο 127.0.0.1 για Claude Code, Cursor, σενάρια και Συντομεύσεις.";
+"settings.api_server.docs" = "Τεκμηρίωση";
+"settings.api_server.status.disabled" = "Διακομιστής απενεργοποιημένος";
+"settings.api_server.status.noSockets" = "Δεν έχουν δεσμευτεί υποδοχές δικτύου.";
+"settings.api_server.status.enabled" = "Διακομιστής ενεργοποιημένος";
+"settings.api_server.status.starting" = "Εκκίνηση…";
+"settings.api_server.status.listening" = "%1$@ · διακριτικό ••••%2$@";
+"settings.api_server.tab.connection" = "Σύνδεση";
+"settings.api_server.tab.mcp" = "Ρύθμιση MCP";
+"settings.api_server.port" = "Θύρα";
+"settings.api_server.token" = "Διακριτικό Bearer";
+"settings.api_server.token.reveal" = "Εμφάνιση";
+"settings.api_server.token.hide" = "Απόκρυψη";
+"settings.api_server.token.regenerate" = "Δημιουργία νέου διακριτικού (το τρέχον ακυρώνεται αμέσως)";
+"settings.api_server.token.none" = "Δεν υπάρχει διακριτικό ακόμα";
+"settings.api_server.portFile" = "Αρχείο θύρας";
+"settings.api_server.portFile.show" = "Εμφάνιση";
+"settings.api_server.mcp.hint" = "Επικολλήστε στο μπλοκ `mcpServers` του Cursor, του Claude Code ή του Claude Desktop. Κατά την εκκίνηση, το wrapper διαβάζει αυτόματα τη θύρα και το διακριτικό από το αρχείο εντοπισμού — χωρίς μυστικά στις ρυθμίσεις του πελάτη.";
+"settings.api_server.mcp.guide" = "Οδηγός ρύθμισης MCP";
+"settings.api_server.curl.hint" = "Προσυμπληρωμένο με τη θύρα και το διακριτικό σας.";

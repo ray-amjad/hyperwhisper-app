@@ -1055,6 +1055,7 @@
 
 // MARK: - Settings · Backup
 "settings.section.backup" = "備份";
+"settings.section.localApi" = "本機 API";
 "settings.backup.export.title" = "匯出設定";
 "settings.backup.export.subtitle" = "將您的設定、模式和詞彙儲存到檔案";
 "settings.backup.export.button" = "匯出...";
@@ -1167,3 +1168,23 @@
 "settings.storage.maxRecordingDuration.hours" = "%d 小時";
 "settings.storage.maxRecordingDuration.off" = "關閉";
 "settings.api_server.status.stopping" = "正在停止…";
+"settings.api_server.subtitle" = "127.0.0.1 上的 MCP 伺服器與 HTTP API，供 Claude Code、Cursor、腳本與捷徑使用。";
+"settings.api_server.docs" = "說明文件";
+"settings.api_server.status.disabled" = "伺服器已停用";
+"settings.api_server.status.noSockets" = "未綁定任何網路通訊端。";
+"settings.api_server.status.enabled" = "伺服器已啟用";
+"settings.api_server.status.starting" = "正在啟動…";
+"settings.api_server.status.listening" = "%1$@ · 權杖 ••••%2$@";
+"settings.api_server.tab.connection" = "連線";
+"settings.api_server.tab.mcp" = "MCP 設定";
+"settings.api_server.port" = "連接埠";
+"settings.api_server.token" = "Bearer 權杖";
+"settings.api_server.token.reveal" = "顯示";
+"settings.api_server.token.hide" = "隱藏";
+"settings.api_server.token.regenerate" = "重新產生權杖（目前的權杖將立即失效）";
+"settings.api_server.token.none" = "尚無權杖";
+"settings.api_server.portFile" = "連接埠檔案";
+"settings.api_server.portFile.show" = "顯示";
+"settings.api_server.mcp.hint" = "放入 Cursor、Claude Code 或 Claude Desktop 的 `mcpServers` 區塊中。包裝程式會在啟動時自動從探索檔案讀取連接埠與權杖——用戶端設定中不含任何密鑰。";
+"settings.api_server.mcp.guide" = "MCP 設定指南";
+"settings.api_server.curl.hint" = "已預先填入您的連接埠與權杖。";

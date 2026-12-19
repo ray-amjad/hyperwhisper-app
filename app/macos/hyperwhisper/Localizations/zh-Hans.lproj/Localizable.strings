@@ -1056,6 +1056,7 @@
 
 // MARK: - Settings · Backup
 "settings.section.backup" = "备份";
+"settings.section.localApi" = "本地 API";
 "settings.backup.export.title" = "导出设置";
 "settings.backup.export.subtitle" = "将你的设置、模式和词汇保存到文件";
 "settings.backup.export.button" = "导出...";
@@ -1168,3 +1169,23 @@
 "settings.storage.maxRecordingDuration.hours" = "%d 小时";
 "settings.storage.maxRecordingDuration.off" = "关闭";
 "settings.api_server.status.stopping" = "正在停止…";
+"settings.api_server.subtitle" = "127.0.0.1 上的 MCP 服务器和 HTTP API，供 Claude Code、Cursor、脚本和快捷指令使用。";
+"settings.api_server.docs" = "文档";
+"settings.api_server.status.disabled" = "服务器已停用";
+"settings.api_server.status.noSockets" = "未绑定任何网络套接字。";
+"settings.api_server.status.enabled" = "服务器已启用";
+"settings.api_server.status.starting" = "正在启动…";
+"settings.api_server.status.listening" = "%1$@ · 令牌 ••••%2$@";
+"settings.api_server.tab.connection" = "连接";
+"settings.api_server.tab.mcp" = "MCP 设置";
+"settings.api_server.port" = "端口";
+"settings.api_server.token" = "Bearer 令牌";
+"settings.api_server.token.reveal" = "显示";
+"settings.api_server.token.hide" = "隐藏";
+"settings.api_server.token.regenerate" = "重新生成令牌（当前令牌将立即失效）";
+"settings.api_server.token.none" = "尚无令牌";
+"settings.api_server.portFile" = "端口文件";
+"settings.api_server.portFile.show" = "显示";
+"settings.api_server.mcp.hint" = "放入 Cursor、Claude Code 或 Claude Desktop 的 `mcpServers` 块中。包装器会在启动时自动从发现文件读取端口和令牌——客户端配置中无需任何密钥。";
+"settings.api_server.mcp.guide" = "MCP 设置指南";
+"settings.api_server.curl.hint" = "已预填您的端口和令牌。";

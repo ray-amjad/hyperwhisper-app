@@ -1056,6 +1056,7 @@
 
 // MARK: - Settings · Backup
 "settings.section.backup" = "バックアップ";
+"settings.section.localApi" = "ローカルAPI";
 "settings.backup.export.title" = "設定をエクスポート";
 "settings.backup.export.subtitle" = "設定、モード、語彙をファイルに保存";
 "settings.backup.export.button" = "エクスポート...";
@@ -1168,3 +1169,23 @@
 "settings.storage.maxRecordingDuration.hours" = "%d時間";
 "settings.storage.maxRecordingDuration.off" = "オフ";
 "settings.api_server.status.stopping" = "停止中…";
+"settings.api_server.subtitle" = "Claude Code、Cursor、スクリプト、ショートカット向けの、127.0.0.1上のMCPサーバーとHTTP API。";
+"settings.api_server.docs" = "ドキュメント";
+"settings.api_server.status.disabled" = "サーバー無効";
+"settings.api_server.status.noSockets" = "ネットワークソケットはバインドされていません。";
+"settings.api_server.status.enabled" = "サーバー有効";
+"settings.api_server.status.starting" = "起動中…";
+"settings.api_server.status.listening" = "%1$@ · トークン ••••%2$@";
+"settings.api_server.tab.connection" = "接続";
+"settings.api_server.tab.mcp" = "MCP設定";
+"settings.api_server.port" = "ポート";
+"settings.api_server.token" = "Bearerトークン";
+"settings.api_server.token.reveal" = "表示";
+"settings.api_server.token.hide" = "非表示";
+"settings.api_server.token.regenerate" = "トークンを再生成（現在のトークンは直ちに無効になります）";
+"settings.api_server.token.none" = "トークンはまだありません";
+"settings.api_server.portFile" = "ポートファイル";
+"settings.api_server.portFile.show" = "表示";
+"settings.api_server.mcp.hint" = "Cursor、Claude Code、またはClaude Desktopの`mcpServers`ブロックに貼り付けてください。ラッパーは起動時にディスカバリーファイルからポートとトークンを自動で読み込むため、クライアント設定にシークレットは不要です。";
+"settings.api_server.mcp.guide" = "MCP設定ガイド";
+"settings.api_server.curl.hint" = "ポートとトークンは入力済みです。";

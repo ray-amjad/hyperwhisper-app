@@ -1055,6 +1055,7 @@
 
 // MARK: - Settings · Backup
 "settings.section.backup" = "백업";
+"settings.section.localApi" = "로컬 API";
 "settings.backup.export.title" = "설정 내보내기";
 "settings.backup.export.subtitle" = "설정, 모드 및 어휘를 파일에 저장";
 "settings.backup.export.button" = "내보내기...";
@@ -1167,3 +1168,23 @@
 "settings.storage.maxRecordingDuration.hours" = "%d시간";
 "settings.storage.maxRecordingDuration.off" = "끄기";
 "settings.api_server.status.stopping" = "중지 중…";
+"settings.api_server.subtitle" = "Claude Code, Cursor, 스크립트 및 단축어를 위한 127.0.0.1의 MCP 서버 및 HTTP API.";
+"settings.api_server.docs" = "문서";
+"settings.api_server.status.disabled" = "서버 비활성화됨";
+"settings.api_server.status.noSockets" = "바인딩된 네트워크 소켓이 없습니다.";
+"settings.api_server.status.enabled" = "서버 활성화됨";
+"settings.api_server.status.starting" = "시작 중…";
+"settings.api_server.status.listening" = "%1$@ · 토큰 ••••%2$@";
+"settings.api_server.tab.connection" = "연결";
+"settings.api_server.tab.mcp" = "MCP 설정";
+"settings.api_server.port" = "포트";
+"settings.api_server.token" = "Bearer 토큰";
+"settings.api_server.token.reveal" = "표시";
+"settings.api_server.token.hide" = "숨기기";
+"settings.api_server.token.regenerate" = "토큰 재생성(현재 토큰이 즉시 무효화됨)";
+"settings.api_server.token.none" = "아직 토큰 없음";
+"settings.api_server.portFile" = "포트 파일";
+"settings.api_server.portFile.show" = "표시";
+"settings.api_server.mcp.hint" = "Cursor, Claude Code 또는 Claude Desktop의 `mcpServers` 블록에 넣으세요. 래퍼가 시작 시 검색 파일에서 포트와 토큰을 자동으로 읽으므로 클라이언트 설정에 비밀 정보가 없습니다.";
+"settings.api_server.mcp.guide" = "MCP 설정 가이드";
+"settings.api_server.curl.hint" = "포트와 토큰이 미리 입력되어 있습니다.";

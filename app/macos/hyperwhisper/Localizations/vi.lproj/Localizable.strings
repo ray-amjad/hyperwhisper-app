@@ -1055,6 +1055,7 @@ Cập nhật các chế độ này để sử dụng mô hình khác trước kh
 
 // MARK: - Settings · Backup
 "settings.section.backup" = "Sao lưu";
+"settings.section.localApi" = "API cục bộ";
 "settings.backup.export.title" = "Xuất Cài đặt";
 "settings.backup.export.subtitle" = "Lưu cài đặt, chế độ và từ vựng của bạn vào tệp";
 "settings.backup.export.button" = "Xuất...";
@@ -1167,3 +1168,23 @@ Cập nhật các chế độ này để sử dụng mô hình khác trước kh
 "settings.storage.maxRecordingDuration.hours" = "%d giờ";
 "settings.storage.maxRecordingDuration.off" = "Tắt";
 "settings.api_server.status.stopping" = "Đang dừng…";
+"settings.api_server.subtitle" = "Máy chủ MCP và HTTP API trên 127.0.0.1 cho Claude Code, Cursor, script và Phím tắt.";
+"settings.api_server.docs" = "Tài liệu";
+"settings.api_server.status.disabled" = "Máy chủ đã tắt";
+"settings.api_server.status.noSockets" = "Không có socket mạng nào được liên kết.";
+"settings.api_server.status.enabled" = "Máy chủ đã bật";
+"settings.api_server.status.starting" = "Đang khởi động…";
+"settings.api_server.status.listening" = "%1$@ · mã thông báo ••••%2$@";
+"settings.api_server.tab.connection" = "Kết nối";
+"settings.api_server.tab.mcp" = "Thiết lập MCP";
+"settings.api_server.port" = "Cổng";
+"settings.api_server.token" = "Mã thông báo Bearer";
+"settings.api_server.token.reveal" = "Hiển thị";
+"settings.api_server.token.hide" = "Ẩn";
+"settings.api_server.token.regenerate" = "Tạo lại mã thông báo (mã hiện tại sẽ mất hiệu lực ngay lập tức)";
+"settings.api_server.token.none" = "Chưa có mã thông báo";
+"settings.api_server.portFile" = "Tệp cổng";
+"settings.api_server.portFile.show" = "Hiển thị";
+"settings.api_server.mcp.hint" = "Dán vào khối `mcpServers` của Cursor, Claude Code hoặc Claude Desktop. Trình bao bọc tự động đọc cổng và mã thông báo từ tệp khám phá khi khởi động — không có bí mật trong cấu hình máy khách.";
+"settings.api_server.mcp.guide" = "Hướng dẫn thiết lập MCP";
+"settings.api_server.curl.hint" = "Đã điền sẵn cổng và mã thông báo của bạn.";

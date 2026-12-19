@@ -1055,6 +1055,7 @@ Actualizați aceste moduri pentru a utiliza un model diferit înainte de șterge
 
 // MARK: - Settings · Backup
 "settings.section.backup" = "Copie de siguranță";
+"settings.section.localApi" = "API local";
 "settings.backup.export.title" = "Exportați setări";
 "settings.backup.export.subtitle" = "Salvați setări, moduri și vocabular într-un fișier";
 "settings.backup.export.button" = "Exportați...";
@@ -1167,3 +1168,23 @@ Actualizați aceste moduri pentru a utiliza un model diferit înainte de șterge
 "settings.storage.maxRecordingDuration.hours" = "%d ore";
 "settings.storage.maxRecordingDuration.off" = "Dezactivat";
 "settings.api_server.status.stopping" = "Se oprește…";
+"settings.api_server.subtitle" = "Un server MCP și un API HTTP pe 127.0.0.1 pentru Claude Code, Cursor, scripturi și Scurtături.";
+"settings.api_server.docs" = "Documentație";
+"settings.api_server.status.disabled" = "Server dezactivat";
+"settings.api_server.status.noSockets" = "Niciun socket de rețea legat.";
+"settings.api_server.status.enabled" = "Server activat";
+"settings.api_server.status.starting" = "Se pornește…";
+"settings.api_server.status.listening" = "%1$@ · token ••••%2$@";
+"settings.api_server.tab.connection" = "Conexiune";
+"settings.api_server.tab.mcp" = "Configurare MCP";
+"settings.api_server.port" = "Port";
+"settings.api_server.token" = "Token Bearer";
+"settings.api_server.token.reveal" = "Afișați";
+"settings.api_server.token.hide" = "Ascundeți";
+"settings.api_server.token.regenerate" = "Regenerați tokenul (cel actual devine invalid imediat)";
+"settings.api_server.token.none" = "Niciun token încă";
+"settings.api_server.portFile" = "Fișier port";
+"settings.api_server.portFile.show" = "Afișați";
+"settings.api_server.mcp.hint" = "Inserați în blocul `mcpServers` din Cursor, Claude Code sau Claude Desktop. La pornire, wrapperul citește automat portul și tokenul din fișierul de descoperire — fără secrete în configurația clientului.";
+"settings.api_server.mcp.guide" = "Ghid de configurare MCP";
+"settings.api_server.curl.hint" = "Precompletat cu portul și tokenul dvs.";

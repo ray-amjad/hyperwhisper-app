@@ -1055,6 +1055,7 @@ Pred brisanjem posodobite te načine delovanja, da bodo uporabljali drug model."
 
 // MARK: - Settings · Backup
 "settings.section.backup" = "Varnostna kopija";
+"settings.section.localApi" = "Lokalni API";
 "settings.backup.export.title" = "Izvozi nastavitve";
 "settings.backup.export.subtitle" = "Shrani nastavitve, načine in besednjak v datoteko";
 "settings.backup.export.button" = "Izvozi...";
@@ -1167,3 +1168,23 @@ Pred brisanjem posodobite te načine delovanja, da bodo uporabljali drug model."
 "settings.storage.maxRecordingDuration.hours" = "%d ur";
 "settings.storage.maxRecordingDuration.off" = "Izklopljeno";
 "settings.api_server.status.stopping" = "Ustavljanje…";
+"settings.api_server.subtitle" = "Strežnik MCP in HTTP API na 127.0.0.1 za Claude Code, Cursor, skripte in Bližnjice.";
+"settings.api_server.docs" = "Dokumentacija";
+"settings.api_server.status.disabled" = "Strežnik onemogočen";
+"settings.api_server.status.noSockets" = "Ni vezanih omrežnih vtičnic.";
+"settings.api_server.status.enabled" = "Strežnik omogočen";
+"settings.api_server.status.starting" = "Zaganjanje…";
+"settings.api_server.status.listening" = "%1$@ · žeton ••••%2$@";
+"settings.api_server.tab.connection" = "Povezava";
+"settings.api_server.tab.mcp" = "Nastavitev MCP";
+"settings.api_server.port" = "Vrata";
+"settings.api_server.token" = "Žeton Bearer";
+"settings.api_server.token.reveal" = "Prikaži";
+"settings.api_server.token.hide" = "Skrij";
+"settings.api_server.token.regenerate" = "Ustvari nov žeton (trenutni takoj postane neveljaven)";
+"settings.api_server.token.none" = "Žetona še ni";
+"settings.api_server.portFile" = "Datoteka vrat";
+"settings.api_server.portFile.show" = "Prikaži";
+"settings.api_server.mcp.hint" = "Vstavite v blok `mcpServers` v aplikaciji Cursor, Claude Code ali Claude Desktop. Ovoj ob zagonu samodejno prebere vrata in žeton iz datoteke za odkrivanje — brez skrivnosti v konfiguraciji odjemalca.";
+"settings.api_server.mcp.guide" = "Vodnik za nastavitev MCP";
+"settings.api_server.curl.hint" = "Vnaprej izpolnjeno z vašimi vrati in žetonom.";

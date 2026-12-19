@@ -1055,6 +1055,7 @@
 
 // MARK: - Settings · Backup
 "settings.section.backup" = "גיבוי";
+"settings.section.localApi" = "API מקומי";
 "settings.backup.export.title" = "ייצא הגדרות";
 "settings.backup.export.subtitle" = "שמור את ההגדרות, המצבים ואוצר המילים שלך לקובץ";
 "settings.backup.export.button" = "ייצא...";
@@ -1167,3 +1168,23 @@
 "settings.storage.maxRecordingDuration.hours" = "%d שעות";
 "settings.storage.maxRecordingDuration.off" = "כבוי";
 "settings.api_server.status.stopping" = "עוצר…";
+"settings.api_server.subtitle" = "שרת MCP ו-HTTP API בכתובת 127.0.0.1 עבור Claude Code, Cursor, סקריפטים וקיצורים.";
+"settings.api_server.docs" = "תיעוד";
+"settings.api_server.status.disabled" = "השרת מושבת";
+"settings.api_server.status.noSockets" = "אין שקעי רשת מאוגדים.";
+"settings.api_server.status.enabled" = "השרת פעיל";
+"settings.api_server.status.starting" = "מתחיל…";
+"settings.api_server.status.listening" = "%1$@ · אסימון ••••%2$@";
+"settings.api_server.tab.connection" = "חיבור";
+"settings.api_server.tab.mcp" = "הגדרת MCP";
+"settings.api_server.port" = "פורט";
+"settings.api_server.token" = "אסימון Bearer";
+"settings.api_server.token.reveal" = "הצג";
+"settings.api_server.token.hide" = "הסתר";
+"settings.api_server.token.regenerate" = "צור אסימון חדש (האסימון הנוכחי יבוטל מיד)";
+"settings.api_server.token.none" = "עדיין אין אסימון";
+"settings.api_server.portFile" = "קובץ פורט";
+"settings.api_server.portFile.show" = "הצג";
+"settings.api_server.mcp.hint" = "הדבק בבלוק `mcpServers` של Cursor, Claude Code או Claude Desktop. בעת ההפעלה, העטיפה קוראת אוטומטית את הפורט והאסימון מקובץ הגילוי — ללא סודות בהגדרות הלקוח.";
+"settings.api_server.mcp.guide" = "מדריך הגדרת MCP";
+"settings.api_server.curl.hint" = "ממולא מראש בפורט ובאסימון שלך.";

@@ -1055,6 +1055,7 @@
 
 // MARK: - Settings · Backup
 "settings.section.backup" = "बैकअप";
+"settings.section.localApi" = "लोकल API";
 "settings.backup.export.title" = "सेटिंग्स निर्यात करें";
 "settings.backup.export.subtitle" = "अपनी सेटिंग्स, मोड और शब्दावली को एक फ़ाइल में सहेजें";
 "settings.backup.export.button" = "निर्यात...";
@@ -1167,3 +1168,23 @@
 "settings.storage.maxRecordingDuration.hours" = "%d घंटे";
 "settings.storage.maxRecordingDuration.off" = "बंद";
 "settings.api_server.status.stopping" = "रोका जा रहा है…";
+"settings.api_server.subtitle" = "Claude Code, Cursor, स्क्रिप्ट और शॉर्टकट के लिए 127.0.0.1 पर एक MCP सर्वर और HTTP API।";
+"settings.api_server.docs" = "दस्तावेज़";
+"settings.api_server.status.disabled" = "सर्वर बंद है";
+"settings.api_server.status.noSockets" = "कोई नेटवर्क सॉकेट बाउंड नहीं है।";
+"settings.api_server.status.enabled" = "सर्वर चालू है";
+"settings.api_server.status.starting" = "शुरू हो रहा है…";
+"settings.api_server.status.listening" = "%1$@ · टोकन ••••%2$@";
+"settings.api_server.tab.connection" = "कनेक्शन";
+"settings.api_server.tab.mcp" = "MCP सेटअप";
+"settings.api_server.port" = "पोर्ट";
+"settings.api_server.token" = "Bearer टोकन";
+"settings.api_server.token.reveal" = "दिखाएं";
+"settings.api_server.token.hide" = "छिपाएं";
+"settings.api_server.token.regenerate" = "टोकन फिर से बनाएं (मौजूदा टोकन तुरंत अमान्य हो जाएगा)";
+"settings.api_server.token.none" = "अभी तक कोई टोकन नहीं";
+"settings.api_server.portFile" = "पोर्ट फ़ाइल";
+"settings.api_server.portFile.show" = "दिखाएं";
+"settings.api_server.mcp.hint" = "इसे Cursor, Claude Code या Claude Desktop के `mcpServers` ब्लॉक में डालें। स्टार्टअप पर रैपर डिस्कवरी फ़ाइल से पोर्ट और टोकन अपने आप पढ़ लेता है — क्लाइंट कॉन्फ़िग में कोई सीक्रेट नहीं।";
+"settings.api_server.mcp.guide" = "MCP सेटअप गाइड";
+"settings.api_server.curl.hint" = "आपके पोर्ट और टोकन से पहले से भरा हुआ।";

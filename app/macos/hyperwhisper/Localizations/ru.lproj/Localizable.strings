@@ -1055,6 +1055,7 @@
 
 // MARK: - Settings · Backup
 "settings.section.backup" = "Резервная копия";
+"settings.section.localApi" = "Локальный API";
 "settings.backup.export.title" = "Экспортировать параметры";
 "settings.backup.export.subtitle" = "Сохранить параметры, режимы и словарь в файл";
 "settings.backup.export.button" = "Экспортировать...";
@@ -1167,3 +1168,23 @@
 "settings.storage.maxRecordingDuration.hours" = "%d часов";
 "settings.storage.maxRecordingDuration.off" = "Выключено";
 "settings.api_server.status.stopping" = "Остановка…";
+"settings.api_server.subtitle" = "MCP-сервер и HTTP API на 127.0.0.1 для Claude Code, Cursor, скриптов и Команд.";
+"settings.api_server.docs" = "Документация";
+"settings.api_server.status.disabled" = "Сервер отключён";
+"settings.api_server.status.noSockets" = "Сетевые сокеты не привязаны.";
+"settings.api_server.status.enabled" = "Сервер включён";
+"settings.api_server.status.starting" = "Запуск…";
+"settings.api_server.status.listening" = "%1$@ · токен ••••%2$@";
+"settings.api_server.tab.connection" = "Подключение";
+"settings.api_server.tab.mcp" = "Настройка MCP";
+"settings.api_server.port" = "Порт";
+"settings.api_server.token" = "Bearer-токен";
+"settings.api_server.token.reveal" = "Показать";
+"settings.api_server.token.hide" = "Скрыть";
+"settings.api_server.token.regenerate" = "Создать новый токен (текущий сразу станет недействительным)";
+"settings.api_server.token.none" = "Токена пока нет";
+"settings.api_server.portFile" = "Файл порта";
+"settings.api_server.portFile.show" = "Показать";
+"settings.api_server.mcp.hint" = "Вставьте в блок `mcpServers` в Cursor, Claude Code или Claude Desktop. При запуске обёртка автоматически считывает порт и токен из файла обнаружения — никаких секретов в конфигурации клиента.";
+"settings.api_server.mcp.guide" = "Руководство по настройке MCP";
+"settings.api_server.curl.hint" = "Уже содержит ваш порт и токен.";

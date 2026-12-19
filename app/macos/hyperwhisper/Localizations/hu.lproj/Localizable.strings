@@ -1055,6 +1055,7 @@ A törlés előtt frissítsd ezeket a módokat, hogy más modellt használjanak.
 
 // MARK: - Settings · Backup
 "settings.section.backup" = "Biztonsági mentés";
+"settings.section.localApi" = "Helyi API";
 "settings.backup.export.title" = "Beállítások exportálása";
 "settings.backup.export.subtitle" = "Mentsd el a beállításaidat, módokat és szókincset fájlba";
 "settings.backup.export.button" = "Exportálás...";
@@ -1167,3 +1168,23 @@ A törlés előtt frissítsd ezeket a módokat, hogy más modellt használjanak.
 "settings.storage.maxRecordingDuration.hours" = "%d óra";
 "settings.storage.maxRecordingDuration.off" = "Kikapcsolva";
 "settings.api_server.status.stopping" = "Leállítás…";
+"settings.api_server.subtitle" = "MCP-szerver és HTTP API a 127.0.0.1 címen a Claude Code, a Cursor, szkriptek és a Parancsok számára.";
+"settings.api_server.docs" = "Dokumentáció";
+"settings.api_server.status.disabled" = "Szerver kikapcsolva";
+"settings.api_server.status.noSockets" = "Nincsenek lefoglalt hálózati socketek.";
+"settings.api_server.status.enabled" = "Szerver bekapcsolva";
+"settings.api_server.status.starting" = "Indítás…";
+"settings.api_server.status.listening" = "%1$@ · token ••••%2$@";
+"settings.api_server.tab.connection" = "Kapcsolat";
+"settings.api_server.tab.mcp" = "MCP beállítása";
+"settings.api_server.port" = "Port";
+"settings.api_server.token" = "Bearer token";
+"settings.api_server.token.reveal" = "Megjelenítés";
+"settings.api_server.token.hide" = "Elrejtés";
+"settings.api_server.token.regenerate" = "Token újragenerálása (a jelenlegi azonnal érvénytelenné válik)";
+"settings.api_server.token.none" = "Még nincs token";
+"settings.api_server.portFile" = "Portfájl";
+"settings.api_server.portFile.show" = "Megjelenítés";
+"settings.api_server.mcp.hint" = "Illessze be a Cursor, a Claude Code vagy a Claude Desktop `mcpServers` blokkjába. Indításkor a wrapper automatikusan beolvassa a portot és a tokent a felderítési fájlból — nincsenek titkok a kliens konfigurációjában.";
+"settings.api_server.mcp.guide" = "MCP beállítási útmutató";
+"settings.api_server.curl.hint" = "Előre kitöltve a portjával és a tokenjével.";

@@ -1055,6 +1055,7 @@
 
 // MARK: - Settings · Backup
 "settings.section.backup" = "النسخة الاحتياطية";
+"settings.section.localApi" = "واجهة API المحلية";
 "settings.backup.export.title" = "تصدير الإعدادات";
 "settings.backup.export.subtitle" = "حفظ الإعدادات والأوضاع والمفردات في ملف";
 "settings.backup.export.button" = "تصدير...";
@@ -1167,3 +1168,23 @@
 "settings.storage.maxRecordingDuration.hours" = "%d ساعات";
 "settings.storage.maxRecordingDuration.off" = "إيقاف";
 "settings.api_server.status.stopping" = "جارٍ الإيقاف…";
+"settings.api_server.subtitle" = "خادم MCP وHTTP API على 127.0.0.1 لـ Claude Code وCursor والبرامج النصية والاختصارات.";
+"settings.api_server.docs" = "المستندات";
+"settings.api_server.status.disabled" = "الخادم معطَّل";
+"settings.api_server.status.noSockets" = "لا توجد مآخذ شبكة مرتبطة.";
+"settings.api_server.status.enabled" = "الخادم مفعَّل";
+"settings.api_server.status.starting" = "جارٍ البدء…";
+"settings.api_server.status.listening" = "%1$@ · الرمز المميز ••••%2$@";
+"settings.api_server.tab.connection" = "الاتصال";
+"settings.api_server.tab.mcp" = "إعداد MCP";
+"settings.api_server.port" = "المنفذ";
+"settings.api_server.token" = "رمز Bearer المميز";
+"settings.api_server.token.reveal" = "إظهار";
+"settings.api_server.token.hide" = "إخفاء";
+"settings.api_server.token.regenerate" = "إعادة إنشاء الرمز المميز (يُبطل الرمز الحالي فوراً)";
+"settings.api_server.token.none" = "لا يوجد رمز مميز بعد";
+"settings.api_server.portFile" = "ملف المنفذ";
+"settings.api_server.portFile.show" = "إظهار";
+"settings.api_server.mcp.hint" = "ضعه في كتلة `mcpServers` في Cursor أو Claude Code أو Claude Desktop. تقرأ الأداة المغلِّفة المنفذ والرمز المميز تلقائياً من ملف الاكتشاف عند بدء التشغيل — دون أي أسرار في إعدادات العميل.";
+"settings.api_server.mcp.guide" = "دليل إعداد MCP";
+"settings.api_server.curl.hint" = "معبأ مسبقاً بالمنفذ والرمز المميز الخاصين بك.";

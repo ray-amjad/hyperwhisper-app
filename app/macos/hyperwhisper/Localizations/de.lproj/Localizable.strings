@@ -1055,6 +1055,7 @@ Aktualisiere diese Modi, um ein anderes Modell zu verwenden, bevor du es löschs
 
 // MARK: - Settings · Backup
 "settings.section.backup" = "Sichern";
+"settings.section.localApi" = "Lokale API";
 "settings.backup.export.title" = "Einstellungen exportieren";
 "settings.backup.export.subtitle" = "Speichern Sie Ihre Einstellungen, Modi und Vokabeln in einem Datei";
 "settings.backup.export.button" = "Exportieren...";
@@ -1167,3 +1168,23 @@ Aktualisiere diese Modi, um ein anderes Modell zu verwenden, bevor du es löschs
 "settings.storage.maxRecordingDuration.hours" = "%d Stunden";
 "settings.storage.maxRecordingDuration.off" = "Aus";
 "settings.api_server.status.stopping" = "Wird beendet…";
+"settings.api_server.subtitle" = "Ein MCP-Server und eine HTTP-API auf 127.0.0.1 für Claude Code, Cursor, Skripte und Kurzbefehle.";
+"settings.api_server.docs" = "Dokumentation";
+"settings.api_server.status.disabled" = "Server deaktiviert";
+"settings.api_server.status.noSockets" = "Keine Netzwerk-Sockets gebunden.";
+"settings.api_server.status.enabled" = "Server aktiviert";
+"settings.api_server.status.starting" = "Wird gestartet…";
+"settings.api_server.status.listening" = "%1$@ · Token ••••%2$@";
+"settings.api_server.tab.connection" = "Verbindung";
+"settings.api_server.tab.mcp" = "MCP-Einrichtung";
+"settings.api_server.port" = "Port";
+"settings.api_server.token" = "Bearer-Token";
+"settings.api_server.token.reveal" = "Anzeigen";
+"settings.api_server.token.hide" = "Ausblenden";
+"settings.api_server.token.regenerate" = "Token neu generieren (das aktuelle wird sofort ungültig)";
+"settings.api_server.token.none" = "Noch kein Token";
+"settings.api_server.portFile" = "Port-Datei";
+"settings.api_server.portFile.show" = "Anzeigen";
+"settings.api_server.mcp.hint" = "In den `mcpServers`-Block von Cursor, Claude Code oder Claude Desktop einfügen. Der Wrapper liest Port und Token beim Start automatisch aus der Discovery-Datei — keine Geheimnisse in der Client-Konfiguration.";
+"settings.api_server.mcp.guide" = "MCP-Einrichtungsanleitung";
+"settings.api_server.curl.hint" = "Mit Port und Token vorausgefüllt.";
