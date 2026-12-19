@@ -54,4 +54,10 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>Lagret</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Fjern stillhet før transkripsjon</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Detekterer og fjerner automatisk ledende og etterfølgende stillhet ved hjelp av AI-stemmedeteksjon. Dette kan forbedre transkripsjonsnøyaktighet og redusere behandlingstid.</value>
+  </data>
 </root>

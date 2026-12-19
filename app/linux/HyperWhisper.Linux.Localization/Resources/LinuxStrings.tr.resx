@@ -54,4 +54,10 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>Kaydedildi</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Transkripsiyon öncesi sessizliği kaldır</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Yapay zeka ses tespitini kullanarak öncü ve izleyen sessizliği otomatik olarak algılar ve kaldırır. Bu, transkripsiyon doğruluğunu iyileştirebilir ve işlem süresini azaltabilir.</value>
+  </data>
 </root>

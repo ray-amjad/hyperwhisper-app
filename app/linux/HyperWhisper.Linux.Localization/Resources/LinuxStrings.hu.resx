@@ -54,4 +54,10 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>Mentve</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Csend eltávolítása átírás előtt</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Automatikusan érzékeli és eltávolítja a kezdő és záró csendet AI hang érzékelés használatával. Ez javíthatja az átírás pontosságát és csökkentheti a feldolgozási időt.</value>
+  </data>
 </root>

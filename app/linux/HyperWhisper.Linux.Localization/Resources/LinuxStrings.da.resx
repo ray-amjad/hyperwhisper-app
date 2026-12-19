@@ -54,4 +54,10 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>Gemt</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Fjern stilhed før transskription</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Registrerer og fjerner automatisk indledende og afsluttende stilhed ved hjælp af AI-stemmegenkendelse. Dette kan forbedre transskriptionsnøjagtigheden og reducere behandlingstiden.</value>
+  </data>
 </root>

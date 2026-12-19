@@ -379,10 +379,10 @@ public partial class MainWindow
                     "SettingsShowRecordingWindow", "SettingsEnableErrorLogging", "SettingsShareSpeedData",
                     "SettingsSpeedComparisonLink", "SettingsAutoUpdate", "SettingsSupportButton",
                     "SettingsVersionText"],
-                // Three Windows cards and nothing after them: the sound-effect volume slider and
-                // the silence-trim switch are gone with the Linux-only card that held them.
+                // The three Windows cards, then macOS's silence-trim card. The sound-effect volume
+                // slider stays gone with the Linux-only card that held it.
                 ["sound"] = ["SettingsSoundEffects", "SettingsAudioEnvironmentPolicy", "SettingsBoostMicrophone",
-                    "SettingsKeepMicrophoneWarm"],
+                    "SettingsKeepMicrophoneWarm", "SettingsVoiceActivityTrimming"],
                 // Likewise the keep-app-owned-audio switch and the usage readout.
                 ["storage"] = ["SettingsRecordingsDirectory", "SettingsChooseRecordingsDirectory",
                     "SettingsStoreAsM4A", "SettingsAutoDeleteEnabled", "SettingsStorageOpenFolder"],

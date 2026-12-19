@@ -54,4 +54,10 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>Opgeslagen</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Stilte voor transcriptie verwijderen</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Detecteert en verwijdert automatisch vooraan- en achterliggende stilte met behulp van AI-stemdetectie. Dit kan de nauwkeurigheid van transcriptie verbeteren en verwerkingstijd verkorten.</value>
+  </data>
 </root>

@@ -54,4 +54,10 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>已儲存</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>在轉錄前移除靜音</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>使用 AI 語音偵測自動偵測並移除前導和尾隨靜音。這可以提高轉錄準確性並減少處理時間。</value>
+  </data>
 </root>
