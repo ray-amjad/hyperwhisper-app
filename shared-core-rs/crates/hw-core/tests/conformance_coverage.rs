@@ -55,6 +55,13 @@ enum Head {
 /// `(file name, head, why)`. Delete an entry when its gap closes; the test
 /// prints a warning naming it until you do.
 const KNOWN_GAPS: &[(&str, Head, &str)] = &[
+    // macOS removed streaming mode (19 Dec 2026), so no Swift test replays the
+    // live reconnect policy any more. The vectors go with the Rust live code.
+    (
+        "live-reconnect-vectors.json",
+        Head::Swift,
+        "macOS no longer has streaming mode",
+    ),
     // The completion policy is consumed by the Rust core, the macOS app and the
     // cloud backend. No .NET head reads it yet, so neither does Windows.
     (
