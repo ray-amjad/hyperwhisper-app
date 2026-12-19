@@ -353,21 +353,15 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Samodejno zlepi rezultat";
-"settings.output.paste.subtitle" = "Samodejno zlepi prepisan besedilo v aktivno aplikacijo";
 "settings.output.paste.info" = "Če je omogočeno, se besedilo zleti v prvo aplikacijo.";
 "settings.output.restoreClipboard.title" = "Obnovi odložišče po lepljenju";
-"settings.output.restoreClipboard.subtitle" = "Obnovi prejšnjo vsebino odložišča po lepljenju";
 "settings.output.restoreClipboard.info" = "Obnovi tvojo prejšnjo vsebino odložišča po lepljenju prepisa.";
 "settings.output.restore.after" = "Obnovi po";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "Zamik obnovitve odložišča";
 "settings.output.hideClipboardHistory.title" = "Skrij iz zgodovine odložišča";
-"settings.output.hideClipboardHistory.subtitle" = "Prepreči, da se prepis pojavi v aplikacijah za zgodovino odložišča";
 "settings.output.hideClipboardHistory.info" = "Če je omogočeno, prepisan besedilo ne bo shranjen v upraviteljih odložišča, kot sta Paste, Maccy ali Alfred.";
 "settings.output.clipboard.header" = "Odložišče";
-"settings.output.removeFillers.title" = "Odstrani mašila";
-"settings.output.removeFillers.subtitle" = "Iz surovih prepisov odstrani 'uh', 'um' in 'er'.";
-"settings.output.removeFillers.info" = "Ko je vklopljeno, HyperWhisper pred izhodom iz surovih prepisov odstrani pogosta mašila.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Preklopi snemanje";
@@ -611,12 +605,10 @@
 "vocabulary.action.replace" = "Zamenjaj";
 "vocabulary.replacement.field.placeholder" = "Nadomestno besedilo…";
 "settings.output.autocapitalizeInsert.title" = "Samodejno z veliko začetnico pri vstavljanju";
-"settings.output.autocapitalizeInsert.subtitle" = "Uskladite kontekst kazalca pri vstavljanju besedila";
 "settings.output.autocapitalizeInsert.info" = "Če je omogočeno, se prva beseda vstavljenega besedila prepisa prilagodi kontekstu kazalca (začetek ali sredina stavka). Izklopite za narekovanje vedno z malimi črkami.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper potrebuje dovoljenje za dostopnost za branje konteksta kazalca, potrebnega za samodejno pisanje z veliko začetnico.\n\nKliknite \"Odpri nastavitve\", pritisnite stikalo poleg HyperWhisper in poskusite znova.";
 "settings.output.removeFillerWords.title" = "Odstrani zapolnilne besede";
 "settings.output.removeFillerWords.subtitle" = "Odstranite \"uh\", \"um\" in \"er\" iz surovih prepisov, ko je AI naknadna obdelava izklopljena";
-"settings.output.removeFillerWords.info" = "Velja le, ko način preskoči AI naknadno obdelavo. Načini, izboljšani z AI, obravnavajo čiščenje govora v pozivu.";
 "sidebar.modelLibrary" = "Knjižnica modelov";
 "sidebar.modelLibrary.help" = "Brskajte po vseh glasovnih modelih in modelih za naknadno obdelavo na enem mestu";
 "settings.section.vocabulary" = "Besedišče";

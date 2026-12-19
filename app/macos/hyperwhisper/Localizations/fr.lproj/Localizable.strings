@@ -353,21 +353,15 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Coller automatiquement le résultat";
-"settings.output.paste.subtitle" = "Coller automatiquement le texte transcrit dans l’application active";
 "settings.output.paste.info" = "Si activé, le texte est collé dans l’app au premier plan.";
 "settings.output.restoreClipboard.title" = "Restaurer le presse-papiers après collage";
-"settings.output.restoreClipboard.subtitle" = "Restaurer le contenu précédent du presse-papiers après le collage";
 "settings.output.restoreClipboard.info" = "Restaure le contenu précédent de votre presse-papiers après le collage de la transcription.";
 "settings.output.restore.after" = "Restaurer après";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "Délai de restauration du presse-papiers";
 "settings.output.hideClipboardHistory.title" = "Masquer de l’historique du presse-papiers";
-"settings.output.hideClipboardHistory.subtitle" = "Empêcher les transcriptions d’apparaître dans les apps d’historique du presse-papiers";
 "settings.output.hideClipboardHistory.info" = "Si activé, le texte transcrit ne sera pas enregistré par les gestionnaires de presse-papiers comme Paste, Maccy ou Alfred.";
 "settings.output.clipboard.header" = "Presse-papiers";
-"settings.output.removeFillers.title" = "Supprimer les tics de langage";
-"settings.output.removeFillers.subtitle" = "Supprime 'uh', 'um' et 'er' des transcriptions brutes.";
-"settings.output.removeFillers.info" = "Lorsqu’elle est activée, HyperWhisper supprime les tics de langage courants des transcriptions brutes avant la sortie.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Basculer l’enregistrement";
@@ -611,12 +605,10 @@
 "vocabulary.action.replace" = "Remplacer";
 "vocabulary.replacement.field.placeholder" = "Texte de remplacement…";
 "settings.output.autocapitalizeInsert.title" = "Majuscule automatique à l'insertion";
-"settings.output.autocapitalizeInsert.subtitle" = "Adapter le contexte du curseur lors de l'insertion de texte";
 "settings.output.autocapitalizeInsert.info" = "Si activé, le premier mot du texte de transcription inséré est ajusté pour correspondre au contexte du curseur (début ou milieu de phrase). Désactivez pour une dictée toujours en minuscules.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper a besoin d'une autorisation d'accessibilité pour lire le contexte du curseur nécessaire à la majuscule automatique.\n\nCliquez sur \"Ouvrir les réglages\", appuyez sur le bouton à côté de HyperWhisper, puis réessayez.";
 "settings.output.removeFillerWords.title" = "Supprimer les mots de remplissage";
 "settings.output.removeFillerWords.subtitle" = "Supprimer \"euh\", \"um\" et \"er\" des transcriptions brutes lorsque le post-traitement par IA est désactivé";
-"settings.output.removeFillerWords.info" = "S'applique uniquement lorsqu'un mode ignore le post-traitement par IA. Les modes améliorés par IA gèrent le nettoyage de la parole dans l'invite.";
 "sidebar.modelLibrary" = "Bibliothèque de modèles";
 "sidebar.modelLibrary.help" = "Parcourez tous les modèles vocaux et de post-traitement en un seul endroit";
 "settings.section.vocabulary" = "Vocabulaire";

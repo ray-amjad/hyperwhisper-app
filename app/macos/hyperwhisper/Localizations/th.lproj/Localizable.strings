@@ -353,21 +353,15 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "วางผลลัพธ์โดยอัตโนมัติ";
-"settings.output.paste.subtitle" = "วางข้อความที่สัญลักษณ์โดยอัตโนมัติลงในแอปพลิเคชันที่ใช้งานอยู่";
 "settings.output.paste.info" = "หากเปิดใช้งาน ข้อความจะวางลงในแอปหน้า";
 "settings.output.restoreClipboard.title" = "คืนค่าคลิปบอร์ดหลังการวาง";
-"settings.output.restoreClipboard.subtitle" = "คืนค่าเนื้อหาคลิปบอร์ดก่อนหน้าหลังการวาง";
 "settings.output.restoreClipboard.info" = "คืนค่าเนื้อหาคลิปบอร์ดก่อนหน้าหลังจากที่แอปวางการสัญลักษณ์";
 "settings.output.restore.after" = "คืนค่าหลังจาก";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "ความล่าช้าของการคืนค่าคลิปบอร์ด";
 "settings.output.hideClipboardHistory.title" = "ซ่อนจากประวัติคลิปบอร์ด";
-"settings.output.hideClipboardHistory.subtitle" = "ป้องกันไม่ให้การสัญลักษณ์ปรากฏในแอปประวัติคลิปบอร์ด";
 "settings.output.hideClipboardHistory.info" = "เมื่อเปิดใช้งาน ข้อความที่สัญลักษณ์จะไม่ได้รับการบันทึกโดยตัวจัดการคลิปบอร์ดเช่น Paste Maccy หรือ Alfred";
 "settings.output.clipboard.header" = "คลิปบอร์ด";
-"settings.output.removeFillers.title" = "ลบคำเติม";
-"settings.output.removeFillers.subtitle" = "ลบ 'uh', 'um' และ 'er' ออกจากบทถอดเสียงดิบ";
-"settings.output.removeFillers.info" = "เมื่อเปิดใช้งาน HyperWhisper จะลบคำเติมที่พบบ่อยออกจากบทถอดเสียงดิบก่อนแสดงผล.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "สลับการบันทึก";
@@ -611,12 +605,10 @@
 "vocabulary.action.replace" = "แทนที่";
 "vocabulary.replacement.field.placeholder" = "ข้อความแทนที่…";
 "settings.output.autocapitalizeInsert.title" = "พิมพ์ตัวพิมพ์ใหญ่อัตโนมัติเมื่อแทรก";
-"settings.output.autocapitalizeInsert.subtitle" = "จับคู่บริบทเคอร์เซอร์เมื่อแทรกข้อความ";
 "settings.output.autocapitalizeInsert.info" = "หากเปิดใช้งาน คำแรกของข้อความถอดเสียงที่แทรกจะถูกปรับให้ตรงกับบริบทของเคอร์เซอร์ (ต้นประโยคหรือกลางประโยค) ปิดเพื่อการบอกเนื้อหาแบบตัวพิมพ์เล็กเสมอ";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper ต้องการสิทธิ์การเข้าถึงเพื่ออ่านบริบทเคอร์เซอร์ที่จำเป็นสำหรับตัวพิมพ์ใหญ่อัตโนมัติ\n\nคลิก \"เปิดการตั้งค่า\" กดปุ่มสลับข้าง HyperWhisper จากนั้นลองอีกครั้ง";
 "settings.output.removeFillerWords.title" = "ลบคำเติม";
 "settings.output.removeFillerWords.subtitle" = "ลบ \"เอ่อ\" \"อืม\" และ \"เออ\" จากการถอดเสียงดิบเมื่อปิดการประมวลผลหลัง AI";
-"settings.output.removeFillerWords.info" = "ใช้เฉพาะเมื่อโหมดข้ามการประมวลผลหลัง AI โหมดที่ AI ปรับปรุงจะจัดการการล้างข้อความพูดในพรอมต์";
 "sidebar.modelLibrary" = "คลังโมเดล";
 "sidebar.modelLibrary.help" = "เรียกดูโมเดลเสียงและโมเดลหลังประมวลผลทั้งหมดในที่เดียว";
 "settings.section.vocabulary" = "คำศัพท์";

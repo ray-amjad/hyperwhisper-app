@@ -353,21 +353,15 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Liitä tulos automaattisesti";
-"settings.output.paste.subtitle" = "Liitä transkriptoitu teksti automaattisesti aktiiviseen sovellukseen";
 "settings.output.paste.info" = "Jos käytössä, teksti liitetään etualaisimmaiseen sovellukseen.";
 "settings.output.restoreClipboard.title" = "Palauta leikepöytä liittämisen jälkeen";
-"settings.output.restoreClipboard.subtitle" = "Palauta edellinen leikepöydän sisältö liittämisen jälkeen";
 "settings.output.restoreClipboard.info" = "Palauttaa edellisen leikepöydän sisällön sen jälkeen, kun sovellus liittää transkription.";
 "settings.output.restore.after" = "Palauta";
 "settings.output.restore.seconds" = "%ds kuluttua";
 "settings.output.restore.accessibility" = "Leikepöydän palautusviive";
 "settings.output.hideClipboardHistory.title" = "Piilota leikepöydän historiasta";
-"settings.output.hideClipboardHistory.subtitle" = "Estä transkriptioiden näkymisen leikepöytähistoriasovelluksissa";
 "settings.output.hideClipboardHistory.info" = "Kun käytössä, transkriptoitua tekstiä eivät tallenna leikepöytähallintaohjelmat kuten Paste, Maccy tai Alfred.";
 "settings.output.clipboard.header" = "Leikepöytä";
-"settings.output.removeFillers.title" = "Poista täytesanat";
-"settings.output.removeFillers.subtitle" = "Poistaa raakatranskriptiosta 'uh', 'um' ja 'er'.";
-"settings.output.removeFillers.info" = "Kun tämä on käytössä, HyperWhisper poistaa tavalliset täytesanat raakatranskriptioista ennen tulostusta.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Käynnistä/lopeta nauhoitus";
@@ -611,12 +605,10 @@
 "vocabulary.action.replace" = "Korvaa";
 "vocabulary.replacement.field.placeholder" = "Korvaava teksti…";
 "settings.output.autocapitalizeInsert.title" = "Automaattinen isolla alkukirjaimella lisättäessä";
-"settings.output.autocapitalizeInsert.subtitle" = "Sovita kohdistimen konteksti tekstiä lisättäessä";
 "settings.output.autocapitalizeInsert.info" = "Jos käytössä, lisätyn transkriptiotekstin ensimmäinen sana sovitetaan kohdistimen kontekstiin (lauseen alku tai keskikohta). Poista käytöstä aina pienillä kirjaimilla tapahtuvaa sanelua varten.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper tarvitsee esteettömyysluvat lukeakseen kursorikontekstin, jota tarvitaan automaattiseen isoon alkukirjaimeen.\n\nNapsauta \"Avaa asetukset\", paina HyperWhisperin vieressä olevaa kytkintä ja yritä uudelleen.";
 "settings.output.removeFillerWords.title" = "Poista täytesanat";
 "settings.output.removeFillerWords.subtitle" = "Poista \"öh\", \"um\" ja \"er\" raakatranskriptioista, kun tekoälyjälkikäsittely on pois päältä";
-"settings.output.removeFillerWords.info" = "Koskee vain silloin, kun tila ohittaa tekoälyjälkikäsittelyn. Tekoälyllä parannetut tilat käsittelevät puheen puhdistuksen kehotteessa.";
 "sidebar.modelLibrary" = "Mallikirjasto";
 "sidebar.modelLibrary.help" = "Selaa kaikkia ääni- ja jälkikäsittelymalleja yhdestä paikasta";
 "settings.section.vocabulary" = "Sanasto";

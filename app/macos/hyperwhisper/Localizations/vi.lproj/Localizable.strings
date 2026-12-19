@@ -353,21 +353,15 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Dán kết quả tự động";
-"settings.output.paste.subtitle" = "Tự động dán văn bản chuyển đổi vào ứng dụng hoạt động";
 "settings.output.paste.info" = "Nếu được bật, văn bản sẽ được dán vào ứng dụng ở trước cùng.";
 "settings.output.restoreClipboard.title" = "Khôi phục bảng nhớ tạm sau khi dán";
-"settings.output.restoreClipboard.subtitle" = "Khôi phục nội dung bảng nhớ tạm trước đó sau khi dán";
 "settings.output.restoreClipboard.info" = "Khôi phục nội dung bảng nhớ tạm trước đó của bạn sau khi ứng dụng dán bản chuyển đổi.";
 "settings.output.restore.after" = "Khôi phục sau";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "Độ trễ khôi phục bảng nhớ tạm";
 "settings.output.hideClipboardHistory.title" = "Ẩn khỏi lịch sử bảng nhớ tạm";
-"settings.output.hideClipboardHistory.subtitle" = "Ngăn chặn bản chuyển đổi xuất hiện trong các ứng dụng lịch sử bảng nhớ tạm";
 "settings.output.hideClipboardHistory.info" = "Khi được bật, văn bản chuyển đổi sẽ không được lưu bởi các trình quản lý bảng nhớ tạm như Paste, Maccy hoặc Alfred.";
 "settings.output.clipboard.header" = "Bảng nhớ tạm";
-"settings.output.removeFillers.title" = "Xóa từ đệm";
-"settings.output.removeFillers.subtitle" = "Xóa 'uh', 'um' và 'er' khỏi bản chép thô.";
-"settings.output.removeFillers.info" = "Khi bật, HyperWhisper sẽ xóa các từ đệm phổ biến khỏi bản chép thô trước khi xuất.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Bật/Tắt Ghi âm";
@@ -611,12 +605,10 @@
 "vocabulary.action.replace" = "Thay thế";
 "vocabulary.replacement.field.placeholder" = "Văn bản thay thế…";
 "settings.output.autocapitalizeInsert.title" = "Tự động viết hoa khi chèn";
-"settings.output.autocapitalizeInsert.subtitle" = "Khớp ngữ cảnh con trỏ khi chèn văn bản";
 "settings.output.autocapitalizeInsert.info" = "Nếu được bật, từ đầu tiên của văn bản bản ghi được chèn sẽ được điều chỉnh để khớp với ngữ cảnh con trỏ (đầu câu hoặc giữa câu). Tắt tính năng này để đọc chính tả luôn dùng chữ thường.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper cần quyền Trợ năng để đọc ngữ cảnh con trỏ cần thiết cho viết hoa tự động.\n\nNhấp vào \"Mở Cài đặt\", nhấn nút chuyển đổi bên cạnh HyperWhisper, sau đó thử lại.";
 "settings.output.removeFillerWords.title" = "Xóa từ đệm";
 "settings.output.removeFillerWords.subtitle" = "Loại bỏ \"ừm\", \"à\" và \"ờ\" khỏi bản ghi thô khi tắt hậu xử lý AI";
-"settings.output.removeFillerWords.info" = "Chỉ áp dụng khi một chế độ bỏ qua hậu xử lý AI. Các chế độ được cải tiến bởi AI xử lý việc làm sạch giọng nói trong lời nhắc.";
 "sidebar.modelLibrary" = "Thư viện mô hình";
 "sidebar.modelLibrary.help" = "Duyệt qua mọi mô hình giọng nói và hậu xử lý trong một nơi";
 "settings.section.vocabulary" = "Từ điển";

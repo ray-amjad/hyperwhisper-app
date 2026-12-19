@@ -353,21 +353,15 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "自动粘贴结果";
-"settings.output.paste.subtitle" = "自动将转写文本粘贴到当前应用";
 "settings.output.paste.info" = "启用后，文本会粘贴到最前面的应用。";
 "settings.output.restoreClipboard.title" = "粘贴后恢复剪贴板";
-"settings.output.restoreClipboard.subtitle" = "粘贴后恢复之前的剪贴板内容";
 "settings.output.restoreClipboard.info" = "应用粘贴转写后，会恢复之前的剪贴板内容。";
 "settings.output.restore.after" = "恢复延迟";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "剪贴板恢复延迟";
 "settings.output.hideClipboardHistory.title" = "从剪贴板历史中隐藏";
-"settings.output.hideClipboardHistory.subtitle" = "防止转录结果出现在剪贴板历史应用中";
 "settings.output.hideClipboardHistory.info" = "启用此选项后，Paste、Maccy 或 Alfred 等剪贴板管理器将不会保存转录的文本。";
 "settings.output.clipboard.header" = "剪贴板";
-"settings.output.removeFillers.title" = "移除填充词";
-"settings.output.removeFillers.subtitle" = "从原始转写中移除 'uh'、'um' 和 'er'。";
-"settings.output.removeFillers.info" = "启用后，HyperWhisper 会在输出前从原始转写中移除常见填充词。";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "开始/停止录音";
@@ -611,12 +605,10 @@
 "vocabulary.action.replace" = "替换";
 "vocabulary.replacement.field.placeholder" = "替换文本…";
 "settings.output.autocapitalizeInsert.title" = "插入时自动大写";
-"settings.output.autocapitalizeInsert.subtitle" = "插入文本时匹配光标上下文";
 "settings.output.autocapitalizeInsert.info" = "启用后，插入的转录文本的第一个单词会根据光标上下文（句子开头或中间）进行调整。如需始终小写听写，请关闭此选项。";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper 需要辅助功能权限来读取自动大写所需的光标上下文。\n\n点击「打开设置」，按下 HyperWhisper 旁边的开关，然后重试。";
 "settings.output.removeFillerWords.title" = "删除填充词";
 "settings.output.removeFillerWords.subtitle" = "当 AI 后处理关闭时，从原始转录中删除「呃」、「嗯」等填充词";
-"settings.output.removeFillerWords.info" = "仅在模式跳过 AI 后处理时适用。AI 增强模式会在提示中处理语音清理。";
 "sidebar.modelLibrary" = "模型库";
 "sidebar.modelLibrary.help" = "在一个地方浏览所有语音和后处理模型";
 "settings.section.vocabulary" = "词汇";

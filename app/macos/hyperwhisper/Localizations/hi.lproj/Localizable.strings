@@ -353,21 +353,15 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "स्वचालित रूप से परिणाम पेस्ट करें";
-"settings.output.paste.subtitle" = "ट्रांसक्राइब किए गए पाठ को सक्रिय एप्लिकेशन में स्वचालित रूप से पेस्ट करें";
 "settings.output.paste.info" = "यदि सक्षम है, तो पाठ सबसे आगे के ऐप में पेस्ट किया जाता है।";
 "settings.output.restoreClipboard.title" = "पेस्ट करने के बाद क्लिपबोर्ड पुनः स्थापित करें";
-"settings.output.restoreClipboard.subtitle" = "पेस्ट करने के बाद पिछली क्लिपबोर्ड सामग्री को पुनः स्थापित करें";
 "settings.output.restoreClipboard.info" = "ऐप ट्रांसक्रिप्शन पेस्ट करने के बाद आपकी पिछली क्लिपबोर्ड सामग्री को पुनः स्थापित करता है।";
 "settings.output.restore.after" = "के बाद पुनः स्थापित करें";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "क्लिपबोर्ड पुनः स्थापना विलंब";
 "settings.output.hideClipboardHistory.title" = "क्लिपबोर्ड इतिहास से छिपाएं";
-"settings.output.hideClipboardHistory.subtitle" = "ट्रांसक्रिप्शन को क्लिपबोर्ड इतिहास ऐप्स में दिखने से रोकें";
 "settings.output.hideClipboardHistory.info" = "जब सक्षम हो, तो ट्रांसक्राइब किए गए पाठ को Paste, Maccy या Alfred जैसे क्लिपबोर्ड प्रबंधकों द्वारा सहेजा नहीं जाएगा।";
 "settings.output.clipboard.header" = "क्लिपबोर्ड";
-"settings.output.removeFillers.title" = "भराव शब्द हटाएं";
-"settings.output.removeFillers.subtitle" = "कच्ची प्रतिलिपियों से 'uh', 'um' और 'er' हटाता है।";
-"settings.output.removeFillers.info" = "जब यह सक्षम होता है, HyperWhisper आउटपुट से पहले कच्ची प्रतिलिपियों से सामान्य भराव शब्द हटाता है।";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "रिकॉर्डिंग टॉगल करें";
@@ -611,12 +605,10 @@
 "vocabulary.action.replace" = "बदलें";
 "vocabulary.replacement.field.placeholder" = "प्रतिस्थापन पाठ…";
 "settings.output.autocapitalizeInsert.title" = "इन्सर्ट पर ऑटोकैपिटलाइज़";
-"settings.output.autocapitalizeInsert.subtitle" = "टेक्स्ट डालते समय कर्सर संदर्भ मिलाएं";
 "settings.output.autocapitalizeInsert.info" = "यदि सक्षम है, डाले गए ट्रांस्क्रिप्ट टेक्स्ट का पहला शब्द कर्सर संदर्भ (वाक्य की शुरुआत या मध्य) से मेल खाने के लिए समायोजित होता है। हमेशा लोअरकेस डिक्टेशन के लिए इसे बंद करें।";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper को ऑटोकैपिटलाइज़ेशन के लिए आवश्यक कर्सर संदर्भ पढ़ने हेतु एक्सेसिबिलिटी अनुमति चाहिए।\n\n\"सेटिंग खोलें\" पर क्लिक करें, HyperWhisper के बगल में टॉगल दबाएं, फिर पुनः प्रयास करें।";
 "settings.output.removeFillerWords.title" = "फिलर शब्द हटाएं";
 "settings.output.removeFillerWords.subtitle" = "AI पोस्ट-प्रोसेसिंग बंद होने पर रॉ ट्रांस्क्रिप्ट से \"उह\", \"अम\" और \"एर\" हटाएं";
-"settings.output.removeFillerWords.info" = "केवल तब लागू होता है जब कोई मोड AI पोस्ट-प्रोसेसिंग छोड़ देता है। AI-उन्नत मोड प्रॉम्प्ट में भाषण सफाई संभालते हैं।";
 "sidebar.modelLibrary" = "मॉडल लाइब्रेरी";
 "sidebar.modelLibrary.help" = "सभी वॉइस और पोस्ट-प्रोसेसिंग मॉडल एक ही जगह ब्राउज़ करें";
 "settings.section.vocabulary" = "शब्द भंडार";

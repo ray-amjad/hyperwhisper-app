@@ -528,28 +528,20 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Paste result automatically";
-"settings.output.paste.subtitle" = "Automatically paste transcribed text to the active application";
 "settings.output.paste.info" = "If enabled, the text is pasted into the frontmost app.";
 "settings.output.removeFillerWords.title" = "Remove filler words";
 "settings.output.removeFillerWords.subtitle" = "Strip \"uh\", \"um\", and \"er\" from raw transcripts when AI post-processing is off";
-"settings.output.removeFillerWords.info" = "Applies only when a mode skips AI post-processing. AI-enhanced modes handle speech cleanup in the prompt.";
 "settings.output.restoreClipboard.title" = "Restore clipboard after paste";
-"settings.output.restoreClipboard.subtitle" = "Restore previous clipboard content after pasting";
 "settings.output.restoreClipboard.info" = "Restores your previous clipboard content after the app pastes the transcription.";
 "settings.output.restore.after" = "Restore after";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "Clipboard restore delay";
 "settings.output.hideClipboardHistory.title" = "Hide from clipboard history";
-"settings.output.hideClipboardHistory.subtitle" = "Prevent transcriptions from appearing in clipboard history apps";
 "settings.output.hideClipboardHistory.info" = "When enabled, transcribed text won't be saved by clipboard managers like Paste, Maccy, or Alfred.";
 "settings.output.clipboard.header" = "Clipboard";
 "settings.output.autocapitalizeInsert.title" = "Autocapitalize Insert";
-"settings.output.autocapitalizeInsert.subtitle" = "Match cursor context when inserting text";
 "settings.output.autocapitalizeInsert.info" = "If enabled, the first word of inserted transcript text is adjusted to match cursor context (start of sentence or mid-sentence). Turn this off for always-lowercase dictation.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper needs Accessibility permission to read the cursor context required for autocapitalization.\n\nClick \"Open Settings\", press the toggle next to HyperWhisper, then try again.";
-"settings.output.removeFillers.title" = "Remove fillers";
-"settings.output.removeFillers.subtitle" = "Strips 'uh', 'um', 'er' from raw transcripts.";
-"settings.output.removeFillers.info" = "When enabled, HyperWhisper removes common fillers from raw transcripts before output.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Toggle Recording";

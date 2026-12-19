@@ -353,21 +353,15 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Automātiski ielīmēt rezultātu";
-"settings.output.paste.subtitle" = "Automātiski ielīmēt transkribēto tekstu aktīvajā lietotnē";
 "settings.output.paste.info" = "Ja iespējots, teksts tiek ielīmēts priekšplānā esošajā aplikācijā.";
 "settings.output.restoreClipboard.title" = "Atjaunot starplaukstu pēc ielīmēšanas";
-"settings.output.restoreClipboard.subtitle" = "Atjaunot iepriekšējo starplauksta saturu pēc ielīmēšanas";
 "settings.output.restoreClipboard.info" = "Atjauno jūsu iepriekšējo starplauksta saturu pēc tam, kad lietotne ielīmē transkripciiju.";
 "settings.output.restore.after" = "Atjaunot pēc";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "Starplauksta atjaunošanas aizkave";
 "settings.output.hideClipboardHistory.title" = "Slēpt no starplauksta vēstures";
-"settings.output.hideClipboardHistory.subtitle" = "Nepieļaut transkripciijām parādīties starplauksta vēstures aplikācijās";
 "settings.output.hideClipboardHistory.info" = "Ja iespējots, transkribēts teksts netiks saglabāts starplauksta vadītājiem, piemēram, Paste, Maccy vai Alfred.";
 "settings.output.clipboard.header" = "Starpliktuve";
-"settings.output.removeFillers.title" = "Noņemt aizpildījuma vārdus";
-"settings.output.removeFillers.subtitle" = "No neapstrādātiem transkriptiem noņem 'uh', 'um' un 'er'.";
-"settings.output.removeFillers.info" = "Kad šī opcija ir ieslēgta, HyperWhisper pirms izvades no neapstrādātiem transkriptiem noņem biežākos aizpildījuma vārdus.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Pārslēgt ierakstīšanu";
@@ -611,12 +605,10 @@
 "vocabulary.action.replace" = "Aizstāt";
 "vocabulary.replacement.field.placeholder" = "Aizstāšanas teksts…";
 "settings.output.autocapitalizeInsert.title" = "Automātiskais lielais burts ievietošanas laikā";
-"settings.output.autocapitalizeInsert.subtitle" = "Saskaņot kursora kontekstu, ievietojot tekstu";
 "settings.output.autocapitalizeInsert.info" = "Ja iespējots, ievietotā transkripta teksta pirmais vārds tiek pielāgots kursora kontekstam (teikuma sākums vai vidus). Izslēdziet vienmēr ar mazajiem burtiem diktēšanai.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper ir nepieciešama pieejamības atļauja, lai lasītu kursora kontekstu, kas nepieciešams automātiskajai lielo burtu lietošanai.\n\nNoklikšķiniet uz \"Atvērt iestatījumus\", nospiediet slēdzi blakus HyperWhisper un mēģiniet vēlreiz.";
 "settings.output.removeFillerWords.title" = "Noņemt pildījuma vārdus";
 "settings.output.removeFillerWords.subtitle" = "Noņemiet \"ä\", \"um\" un \"er\" no neapstrādātiem transkriptiem, kad AI pēcapstrāde ir izslēgta";
-"settings.output.removeFillerWords.info" = "Attiecas tikai tad, kad režīms izlaiž AI pēcapstrādi. AI uzlabotie režīmi apstrādā runas tīrīšanu uzvednē.";
 "sidebar.modelLibrary" = "Modeļu bibliotēka";
 "sidebar.modelLibrary.help" = "Pārlūkojiet visus balss un pēcapstrādes modeļus vienā vietā";
 "settings.section.vocabulary" = "Vārdu krājums";

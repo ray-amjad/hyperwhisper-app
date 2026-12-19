@@ -353,21 +353,15 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Pegar resultado automáticamente";
-"settings.output.paste.subtitle" = "Pegar automáticamente el texto transcrito en la aplicación activa";
 "settings.output.paste.info" = "Si está activado, el texto se pega en la app en primer plano.";
 "settings.output.restoreClipboard.title" = "Restaurar portapapeles después de pegar";
-"settings.output.restoreClipboard.subtitle" = "Restaurar el contenido anterior del portapapeles tras pegar";
 "settings.output.restoreClipboard.info" = "Restaura el contenido anterior del portapapeles después de que la app pegue la transcripción.";
 "settings.output.restore.after" = "Restaurar después de";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "Retraso de restauración del portapapeles";
 "settings.output.hideClipboardHistory.title" = "Ocultar del historial del portapapeles";
-"settings.output.hideClipboardHistory.subtitle" = "Evita que las transcripciones aparezcan en aplicaciones de historial del portapapeles";
 "settings.output.hideClipboardHistory.info" = "Cuando está habilitado, los administradores del portapapeles como Paste, Maccy o Alfred no guardarán el texto transcrito.";
 "settings.output.clipboard.header" = "Portapapeles";
-"settings.output.removeFillers.title" = "Eliminar muletillas";
-"settings.output.removeFillers.subtitle" = "Elimina 'uh', 'um' y 'er' de las transcripciones en bruto.";
-"settings.output.removeFillers.info" = "Cuando está activado, HyperWhisper elimina las muletillas comunes de las transcripciones en bruto antes de generar la salida.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Iniciar/Detener grabación";
@@ -611,12 +605,10 @@
 "vocabulary.action.replace" = "Sustituir";
 "vocabulary.replacement.field.placeholder" = "Texto de sustitución…";
 "settings.output.autocapitalizeInsert.title" = "Mayúscula automática al insertar";
-"settings.output.autocapitalizeInsert.subtitle" = "Adaptar el contexto del cursor al insertar texto";
 "settings.output.autocapitalizeInsert.info" = "Si está activado, la primera palabra del texto de transcripción insertado se ajusta al contexto del cursor (inicio o mitad de frase). Desactívalo para dictado siempre en minúsculas.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper necesita permiso de accesibilidad para leer el contexto del cursor necesario para la mayúscula automática.\n\nHaz clic en \"Abrir configuración\", pulsa el interruptor junto a HyperWhisper y vuelve a intentarlo.";
 "settings.output.removeFillerWords.title" = "Eliminar muletillas";
 "settings.output.removeFillerWords.subtitle" = "Elimina \"eh\", \"um\" y \"er\" de las transcripciones en bruto cuando el posprocesamiento con IA está desactivado";
-"settings.output.removeFillerWords.info" = "Solo se aplica cuando un modo omite el posprocesamiento con IA. Los modos mejorados con IA gestionan la limpieza del habla en el prompt.";
 "sidebar.modelLibrary" = "Biblioteca de modelos";
 "sidebar.modelLibrary.help" = "Explora todos los modelos de voz y posprocesamiento en un solo lugar";
 "settings.section.vocabulary" = "Vocabulario";

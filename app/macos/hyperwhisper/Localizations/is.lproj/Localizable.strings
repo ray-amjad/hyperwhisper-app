@@ -353,21 +353,15 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Líma niðurstöðu sjálfkrafa";
-"settings.output.paste.subtitle" = "Límdu sjálfkrafa afritaðan texta í virka forritið";
 "settings.output.paste.info" = "Ef virkt er textinn límtur inn í fremsta forritið.";
 "settings.output.restoreClipboard.title" = "Endurheimta klippispjald eftir límingu";
-"settings.output.restoreClipboard.subtitle" = "Endurheimtu fyrra klippispjaldsinnihald eftir límingu";
 "settings.output.restoreClipboard.info" = "Endurheimtir fyrra klippispjaldsinnihald þitt eftir að forritið límir afritunina.";
 "settings.output.restore.after" = "Endurheimta eftir";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "Töf klippispjaldsendurheimtu";
 "settings.output.hideClipboardHistory.title" = "Fela frá klippispjaldsögu";
-"settings.output.hideClipboardHistory.subtitle" = "Koma í veg fyrir að afritanir birtist í klippispjaldssöguforritum";
 "settings.output.hideClipboardHistory.info" = "Þegar virkt er afritaður texti ekki vistaður af klippispjaldsstjórnendum eins og Paste, Maccy eða Alfred.";
 "settings.output.clipboard.header" = "Klippiborð";
-"settings.output.removeFillers.title" = "Fjarlægja fylliorð";
-"settings.output.removeFillers.subtitle" = "Fjarlægir 'uh', 'um' og 'er' úr hráum afritum.";
-"settings.output.removeFillers.info" = "Þegar þetta er virkt fjarlægir HyperWhisper algeng fylliorð úr hráum afritum áður en úttak er búið til.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Skipta um upptöku";
@@ -611,12 +605,10 @@
 "vocabulary.action.replace" = "Skipta út";
 "vocabulary.replacement.field.placeholder" = "Staðgengill texti…";
 "settings.output.autocapitalizeInsert.title" = "Sjálfvirk hástafur við ísetningu";
-"settings.output.autocapitalizeInsert.subtitle" = "Passa bendilsamhengi við ísetningu texta";
 "settings.output.autocapitalizeInsert.info" = "Ef virkjað er, er fyrsta orð umrits texta sem er sett inn aðlagað að bendilsamhengi (upphafs eða miðja setningar). Slökktu á þessu til að nota alltaf lágstafi í mál.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper þarf aðgengisleyfi til að lesa bendilsamhengi sem krafist er fyrir sjálfvirka hástafi.\n\nSmelltu á \"Opna stillingar\", ýttu á víxlinn við hliðina á HyperWhisper og reyndu aftur.";
 "settings.output.removeFillerWords.title" = "Fjarlægja fyllingarorð";
 "settings.output.removeFillerWords.subtitle" = "Fjarlægja \"eð\", \"um\" og \"er\" úr hráum umritum þegar gervigreind eftirvinnsla er óvirk";
-"settings.output.removeFillerWords.info" = "Á aðeins við þegar stilling sleppir gervigreind eftirvinnslu. Stillingar sem gervigreind eykur um gæðin sjá um hreinlæti tals í fyrirmælum.";
 "sidebar.modelLibrary" = "Líkanaasafn";
 "sidebar.modelLibrary.help" = "Skoðaðu öll raddlíkön og eftirvinnsluíkön á einum stað";
 "settings.section.vocabulary" = "Orðaforði";

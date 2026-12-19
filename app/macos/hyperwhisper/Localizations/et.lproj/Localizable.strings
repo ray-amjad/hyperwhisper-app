@@ -353,21 +353,15 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Kleebi tulemus automaatselt";
-"settings.output.paste.subtitle" = "Kleebi transkribeeritud tekst automaatselt aktiivsesse rakendusse";
 "settings.output.paste.info" = "Kui see on lubatud, kleebitakse tekst esimesena olevasse rakendusse.";
 "settings.output.restoreClipboard.title" = "Taasta lõikelaud pärast kleepimist";
-"settings.output.restoreClipboard.subtitle" = "Taasta eelmine lõikelaua sisu pärast kleepimist";
 "settings.output.restoreClipboard.info" = "Taastab teie eelmise lõikelaua sisu pärast seda, kui rakendus transkriptsiooni kleebib.";
 "settings.output.restore.after" = "Taasta pärast";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "Lõikelaua taastamise viivitus";
 "settings.output.hideClipboardHistory.title" = "Peida lõikelaua ajaloost";
-"settings.output.hideClipboardHistory.subtitle" = "Väldi transkriptsioonide ilmumist lõikelaua ajaloo rakendustes";
 "settings.output.hideClipboardHistory.info" = "Kui see on lubatud, ei salvesta lõikelaualauad haldurid nagu Paste, Maccy või Alfred transkribeeritud teksti.";
 "settings.output.clipboard.header" = "Lõikelaud";
-"settings.output.removeFillers.title" = "Eemalda täitesõnad";
-"settings.output.removeFillers.subtitle" = "Eemaldab toores transkriptsioonist 'uh', 'um' ja 'er'.";
-"settings.output.removeFillers.info" = "Kui see on lubatud, eemaldab HyperWhisper enne väljundi loomist toortranskriptsioonidest levinud täitesõnad.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Lülita salvestamine";
@@ -611,12 +605,10 @@
 "vocabulary.action.replace" = "Asenda";
 "vocabulary.replacement.field.placeholder" = "Asendustekst…";
 "settings.output.autocapitalizeInsert.title" = "Automaatne suurtäht lisamisel";
-"settings.output.autocapitalizeInsert.subtitle" = "Sobi kursori kontekst teksti lisamisel";
 "settings.output.autocapitalizeInsert.info" = "Kui lubatud, kohandatakse lisatava transkriptsiooniteksti esimene sõna kursori kontekstile (lause algus või keskel). Lülita välja alati väiketähtedega dikteerimiseks.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper vajab juurdepääsetavuse luba, et lugeda automaatse suurtähestuse jaoks vajalikku kursori konteksti.\n\nKlõpsake \"Ava seaded\", vajutage HyperWhisperi kõrval olevat lülitit ja proovige uuesti.";
 "settings.output.removeFillerWords.title" = "Eemalda täitesõnad";
 "settings.output.removeFillerWords.subtitle" = "Eemalda \"äh\", \"um\" ja \"er\" töötlemata transkriptsioonidest, kui AI järeltöötlus on välja lülitatud";
-"settings.output.removeFillerWords.info" = "Kehtib ainult siis, kui režiim jätab AI järeltöötluse vahele. AI-täiustatud režiimid haldavad kõne puhastamist juhises.";
 "sidebar.modelLibrary" = "Mudelikogu";
 "sidebar.modelLibrary.help" = "Sirvi kõiki hääle- ja järeltöötlusmudeleid ühes kohas";
 "settings.section.vocabulary" = "Sõnavara";

@@ -353,21 +353,15 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Automatiškai įklijuoti rezultatą";
-"settings.output.paste.subtitle" = "Automatiškai įklijuoti transkribuotą tekstą į aktyvią programą";
 "settings.output.paste.info" = "Jei įjungta, tekstas įklijuojamas į priekyje esančią programą.";
 "settings.output.restoreClipboard.title" = "Atkurti iškarpinę po įklijavimo";
-"settings.output.restoreClipboard.subtitle" = "Atkurti ankstesnę iškarpinės turinį po įklijavimo";
 "settings.output.restoreClipboard.info" = "Atkuria jūsų ankstesnę iškarpinės turinį po to, kai programė įklijuoja transkripciją.";
 "settings.output.restore.after" = "Atkurti po";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "Iškarpinės atkūrimo delsa";
 "settings.output.hideClipboardHistory.title" = "Paslėpti iš iškarpinės istorijos";
-"settings.output.hideClipboardHistory.subtitle" = "Išvengti, kad transkriptsiniu pasirodytų iškarpinės istorijos programose";
 "settings.output.hideClipboardHistory.info" = "Jei įjungta, transkribuotas tekstas nebus išsaugomas iškarpinės tvarkytuvais, tokiais kaip Paste, Maccy arba Alfred.";
 "settings.output.clipboard.header" = "Iškarpinė";
-"settings.output.removeFillers.title" = "Pašalinti užpildymo žodžius";
-"settings.output.removeFillers.subtitle" = "Iš neapdorotų nuorašų pašalina 'uh', 'um' ir 'er'.";
-"settings.output.removeFillers.info" = "Įjungus HyperWhisper prieš išvedimą pašalina įprastus užpildymo žodžius iš neapdorotų nuorašų.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Perjungti įrašymą";
@@ -611,12 +605,10 @@
 "vocabulary.action.replace" = "Pakeisti";
 "vocabulary.replacement.field.placeholder" = "Pakaitinis tekstas…";
 "settings.output.autocapitalizeInsert.title" = "Automatinės didžiosios raidės įterpiant";
-"settings.output.autocapitalizeInsert.subtitle" = "Suderinkite žymeklio kontekstą įterpiant tekstą";
 "settings.output.autocapitalizeInsert.info" = "Jei įjungta, pirmasis įterpto transkribcijos teksto žodis suderinamas su žymeklio kontekstu (sakinio pradžia arba vidurys). Išjunkite visada mažosiomis raidėmis diktavimui.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper reikia pritaikomumo leidimo, kad skaitytų žymeklio kontekstą, reikalingą automatiniam didžiųjų raidžių naudojimui.\n\nSpustelėkite \"Atidaryti nustatymus\", paspauskite jungiklį šalia HyperWhisper ir bandykite dar kartą.";
 "settings.output.removeFillerWords.title" = "Pašalinti užpildo žodžius";
 "settings.output.removeFillerWords.subtitle" = "Pašalinkite \"ä\", \"um\" ir \"er\" iš neapdorotų transkripcijų, kai AI poapdorojimas yra išjungtas";
-"settings.output.removeFillerWords.info" = "Taikoma tik tada, kai režimas praleido AI poapdorojimą. AI pagerinti režimai valdo kalbos valymą raginime.";
 "sidebar.modelLibrary" = "Modelių biblioteka";
 "sidebar.modelLibrary.help" = "Naršykite visus balso ir poapdorojimo modelius vienoje vietoje";
 "settings.section.vocabulary" = "Žodynas";

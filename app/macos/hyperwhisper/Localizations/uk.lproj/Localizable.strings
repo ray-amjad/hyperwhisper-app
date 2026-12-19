@@ -353,21 +353,15 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Вставити результат автоматично";
-"settings.output.paste.subtitle" = "Автоматично вставляти транскрибований текст у активний застосунок";
 "settings.output.paste.info" = "Якщо ввімкнено, текст вставляється у застосунок, що знаходиться попереду.";
 "settings.output.restoreClipboard.title" = "Відновити буфер обміну після вставлення";
-"settings.output.restoreClipboard.subtitle" = "Відновити попередній вміст буфера обміну після вставлення";
 "settings.output.restoreClipboard.info" = "Відновлює попередній вміст буфера обміну після вставлення транскрипції застосунком.";
 "settings.output.restore.after" = "Відновити після";
 "settings.output.restore.seconds" = "%dс";
 "settings.output.restore.accessibility" = "Затримка відновлення буфера обміну";
 "settings.output.hideClipboardHistory.title" = "Приховати з історії буфера обміну";
-"settings.output.hideClipboardHistory.subtitle" = "Запобігти появі транскрипцій в історії буфера обміну";
 "settings.output.hideClipboardHistory.info" = "Якщо ввімкнено, транскрибований текст не буде збережений програмами для керування буфером обміну, такими як Paste, Maccy або Alfred.";
 "settings.output.clipboard.header" = "Буфер обміну";
-"settings.output.removeFillers.title" = "Видаляти слова-паразити";
-"settings.output.removeFillers.subtitle" = "Видаляє 'uh', 'um' і 'er' із сирих розшифровок.";
-"settings.output.removeFillers.info" = "Коли цю опцію ввімкнено, HyperWhisper перед виведенням видаляє з сирих розшифровок поширені слова-паразити.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Перемкнути запис";
@@ -611,12 +605,10 @@
 "vocabulary.action.replace" = "Замінити";
 "vocabulary.replacement.field.placeholder" = "Текст заміни…";
 "settings.output.autocapitalizeInsert.title" = "Автоматична велика літера при вставці";
-"settings.output.autocapitalizeInsert.subtitle" = "Враховувати контекст курсора при вставці тексту";
 "settings.output.autocapitalizeInsert.info" = "Якщо увімкнено, перше слово вставленого тексту транскрипту підлаштовується під контекст курсора (початок або середина речення). Вимкніть для диктування завжди малими літерами.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper потребує дозволу на доступність для зчитування контексту курсора, необхідного для автоматичної великої літери.\n\nНатисніть \"Відкрити налаштування\", перемкніть тумблер поруч із HyperWhisper і повторіть спробу.";
 "settings.output.removeFillerWords.title" = "Видалити слова-паразити";
 "settings.output.removeFillerWords.subtitle" = "Видаляти \"е\", \"мм\" та \"ер\" з необроблених транскриптів, коли постобробка ШІ вимкнена";
-"settings.output.removeFillerWords.info" = "Застосовується лише тоді, коли режим пропускає постобробку ШІ. Режими з покращенням ШІ обробляють очищення мовлення в запиті.";
 "sidebar.modelLibrary" = "Бібліотека моделей";
 "sidebar.modelLibrary.help" = "Переглядайте всі голосові моделі та моделі постобробки в одному місці";
 "settings.section.vocabulary" = "Словник";

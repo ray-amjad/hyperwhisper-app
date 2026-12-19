@@ -353,21 +353,15 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Αυτόματη επικόλληση αποτελέσματος";
-"settings.output.paste.subtitle" = "Αυτόματη επικόλληση του μεταγεγραμμένου κειμένου στην ενεργή εφαρμογή";
 "settings.output.paste.info" = "Εάν ενεργοποιηθεί, το κείμενο επικολλάται στην εμπρόσθια εφαρμογή.";
 "settings.output.restoreClipboard.title" = "Επαναφορά του προχείρου μετά την επικόλληση";
-"settings.output.restoreClipboard.subtitle" = "Επαναφορά του προηγούμενου περιεχομένου του προχείρου μετά την επικόλληση";
 "settings.output.restoreClipboard.info" = "Επαναφέρει το προηγούμενο περιεχόμενο του προχείρου σας μετά την επικόλληση της μεταγραφής της εφαρμογής.";
 "settings.output.restore.after" = "Επαναφορά μετά";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "Καθυστέρηση επαναφοράς προχείρου";
 "settings.output.hideClipboardHistory.title" = "Απόκρυψη από ιστορικό προχείρου";
-"settings.output.hideClipboardHistory.subtitle" = "Αποτρέψτε τις μεταγραφές από εμφάνιση σε εφαρμογές ιστορικού προχείρου";
 "settings.output.hideClipboardHistory.info" = "Όταν ενεργοποιηθεί, το μεταγεγραμμένο κείμενο δεν θα αποθηκευτεί από διαχειριστές προχείρου όπως το Paste, Maccy ή Alfred.";
 "settings.output.clipboard.header" = "Πρόχειρο";
-"settings.output.removeFillers.title" = "Αφαίρεση γεμιστικών λέξεων";
-"settings.output.removeFillers.subtitle" = "Αφαιρεί τα 'uh', 'um' και 'er' από ακατέργαστες απομαγνητοφωνήσεις.";
-"settings.output.removeFillers.info" = "Όταν είναι ενεργό, το HyperWhisper αφαιρεί κοινές γεμιστικές λέξεις από τις ακατέργαστες απομαγνητοφωνήσεις πριν από την έξοδο.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Εναλλαγή Εγγραφής";
@@ -611,12 +605,10 @@
 "vocabulary.action.replace" = "Αντικατάσταση";
 "vocabulary.replacement.field.placeholder" = "Κείμενο αντικατάστασης…";
 "settings.output.autocapitalizeInsert.title" = "Αυτόματα κεφαλαία κατά την εισαγωγή";
-"settings.output.autocapitalizeInsert.subtitle" = "Αντιστοίχιση πλαισίου κέρσορα κατά την εισαγωγή κειμένου";
 "settings.output.autocapitalizeInsert.info" = "Εάν ενεργοποιηθεί, η πρώτη λέξη του εισαγόμενου κειμένου μεταγραφής προσαρμόζεται ώστε να ταιριάζει με το πλαίσιο κέρσορα (αρχή ή μέση πρότασης). Απενεργοποιήστε το για υπαγόρευση πάντα με πεζά.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "Το HyperWhisper χρειάζεται άδεια προσβασιμότητας για να διαβάσει το πλαίσιο κέρσορα που απαιτείται για την αυτόματη χρήση κεφαλαίων.\n\nΚάντε κλικ στο \"Άνοιγμα ρυθμίσεων\", πατήστε την εναλλαγή δίπλα στο HyperWhisper και δοκιμάστε ξανά.";
 "settings.output.removeFillerWords.title" = "Αφαίρεση λέξεων πλήρωσης";
 "settings.output.removeFillerWords.subtitle" = "Αφαιρέστε τα \"ε\", \"μμ\" και \"ε\" από τα ακατέργαστα αντίγραφα όταν η μετεπεξεργασία AI είναι απενεργοποιημένη";
-"settings.output.removeFillerWords.info" = "Εφαρμόζεται μόνο όταν μια λειτουργία παραλείπει τη μετεπεξεργασία AI. Οι λειτουργίες βελτιωμένες από AI διαχειρίζονται τον καθαρισμό ομιλίας στην προτροπή.";
 "sidebar.modelLibrary" = "Βιβλιοθήκη μοντέλων";
 "sidebar.modelLibrary.help" = "Περιηγηθείτε σε όλα τα μοντέλα φωνής και μετεπεξεργασίας σε ένα μέρος";
 "settings.section.vocabulary" = "Λεξιλόγιο";

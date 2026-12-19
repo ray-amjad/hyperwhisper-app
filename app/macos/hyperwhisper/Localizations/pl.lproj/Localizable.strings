@@ -353,21 +353,15 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Automatycznie wklej wynik";
-"settings.output.paste.subtitle" = "Automatycznie wklej transkrybowany tekst do aktywnej aplikacji";
 "settings.output.paste.info" = "Jeśli włączone, tekst jest wklejony do aplikacji na pierwszym planie.";
 "settings.output.restoreClipboard.title" = "Przywróć schowek po wklejeniu";
-"settings.output.restoreClipboard.subtitle" = "Przywróć poprzednią zawartość schowka po wklejeniu";
 "settings.output.restoreClipboard.info" = "Przywraca poprzednią zawartość schowka po wklejeniu transkrypcji przez aplikację.";
 "settings.output.restore.after" = "Przywróć po";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "Opóźnienie przywrócenia schowka";
 "settings.output.hideClipboardHistory.title" = "Ukryj z historii schowka";
-"settings.output.hideClipboardHistory.subtitle" = "Zapobiegaj pojawianiu się transkrypcji w aplikacjach historii schowka";
 "settings.output.hideClipboardHistory.info" = "Po włączeniu transkrybowany tekst nie będzie zapisywany przez menedżery schowka, takie jak Paste, Maccy lub Alfred.";
 "settings.output.clipboard.header" = "Schowek";
-"settings.output.removeFillers.title" = "Usuń wypełniacze";
-"settings.output.removeFillers.subtitle" = "Usuwa z surowych transkrypcji 'uh', 'um' i 'er'.";
-"settings.output.removeFillers.info" = "Gdy ta opcja jest włączona, HyperWhisper usuwa z surowych transkrypcji najczęstsze wypełniacze przed zapisaniem wyniku.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Przełącz nagrywanie";
@@ -611,12 +605,10 @@
 "vocabulary.action.replace" = "Zastąp";
 "vocabulary.replacement.field.placeholder" = "Tekst zastępczy…";
 "settings.output.autocapitalizeInsert.title" = "Automatyczna wielka litera przy wstawianiu";
-"settings.output.autocapitalizeInsert.subtitle" = "Dopasuj kontekst kursora podczas wstawiania tekstu";
 "settings.output.autocapitalizeInsert.info" = "Jeśli włączone, pierwsze słowo wstawionego tekstu transkrypcji jest dostosowywane do kontekstu kursora (początek lub środek zdania). Wyłącz dla dyktowania zawsze małymi literami.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper potrzebuje uprawnienia dostępności, aby odczytać kontekst kursora wymagany do automatycznej wielkiej litery.\n\nKliknij \"Otwórz ustawienia\", naciśnij przełącznik obok HyperWhisper i spróbuj ponownie.";
 "settings.output.removeFillerWords.title" = "Usuń słowa wypełniające";
 "settings.output.removeFillerWords.subtitle" = "Usuń \"ä\", \"hm\" i \"er\" z surowych transkrypcji, gdy postprocessing AI jest wyłączony";
-"settings.output.removeFillerWords.info" = "Dotyczy tylko sytuacji, gdy tryb pomija postprocessing AI. Tryby ulepszone przez AI obsługują czyszczenie mowy w poleceniu.";
 "sidebar.modelLibrary" = "Biblioteka modeli";
 "sidebar.modelLibrary.help" = "Przeglądaj wszystkie modele głosowe i do postprocessingu w jednym miejscu";
 "settings.section.vocabulary" = "Słownictwo";

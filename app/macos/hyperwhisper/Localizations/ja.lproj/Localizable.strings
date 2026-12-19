@@ -353,21 +353,15 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "結果を自動的に貼り付け";
-"settings.output.paste.subtitle" = "文字起こし結果をアクティブなアプリに自動貼り付け";
 "settings.output.paste.info" = "有効にすると、最前面のアプリにテキストを貼り付けます。";
 "settings.output.restoreClipboard.title" = "貼り付け後にクリップボードを戻す";
-"settings.output.restoreClipboard.subtitle" = "貼り付け後に以前のクリップボード内容を復元";
 "settings.output.restoreClipboard.info" = "アプリが文字起こしを貼り付けた後、以前のクリップボード内容を復元します。";
 "settings.output.restore.after" = "復元まで";
 "settings.output.restore.seconds" = "%d秒";
 "settings.output.restore.accessibility" = "クリップボード復元までの時間";
 "settings.output.hideClipboardHistory.title" = "クリップボード履歴から隠す";
-"settings.output.hideClipboardHistory.subtitle" = "文字起こしをクリップボード履歴アプリに表示しない";
 "settings.output.hideClipboardHistory.info" = "有効にすると、Paste、Maccy、Alfredなどのクリップボードマネージャーが文字起こしテキストを保存しません。";
 "settings.output.clipboard.header" = "クリップボード";
-"settings.output.removeFillers.title" = "フィラーを削除";
-"settings.output.removeFillers.subtitle" = "生の文字起こしから 'uh'、'um'、'er' を削除します。";
-"settings.output.removeFillers.info" = "有効にすると、HyperWhisper は出力前に生の文字起こしから一般的なフィラーを削除します。";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "録音の開始／停止";
@@ -611,12 +605,10 @@
 "vocabulary.action.replace" = "置換";
 "vocabulary.replacement.field.placeholder" = "置換テキスト…";
 "settings.output.autocapitalizeInsert.title" = "挿入時に自動大文字化";
-"settings.output.autocapitalizeInsert.subtitle" = "テキスト挿入時にカーソルのコンテキストに合わせます";
 "settings.output.autocapitalizeInsert.info" = "有効にすると、挿入されたトランスクリプトテキストの最初の単語がカーソルのコンテキスト（文の先頭または中間）に合わせて調整されます。常に小文字で入力するには無効にしてください。";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisperは自動大文字化に必要なカーソルのコンテキストを読み取るためにアクセシビリティ権限が必要です。\n\n「設定を開く」をクリックし、HyperWhisperの横のトグルを押してから再試行してください。";
 "settings.output.removeFillerWords.title" = "フィラーワードを削除";
 "settings.output.removeFillerWords.subtitle" = "AI後処理がオフのとき、未加工のトランスクリプトから「えー」「あー」「うー」を削除します";
-"settings.output.removeFillerWords.info" = "モードがAI後処理をスキップする場合にのみ適用されます。AIで強化されたモードは、プロンプト内でスピーチのクリーンアップを処理します。";
 "sidebar.modelLibrary" = "モデルライブラリ";
 "sidebar.modelLibrary.help" = "すべての音声モデルと後処理モデルを一か所で閲覧できます";
 "settings.section.vocabulary" = "語彙";

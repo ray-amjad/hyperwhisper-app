@@ -353,21 +353,15 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "결과 자동 붙여넣기";
-"settings.output.paste.subtitle" = "음성 인식된 텍스트를 활성 애플리케이션에 자동으로 붙여넣기";
 "settings.output.paste.info" = "활성화된 경우 텍스트가 최전면 앱에 붙여넣어집니다.";
 "settings.output.restoreClipboard.title" = "붙여넣기 후 클립보드 복원";
-"settings.output.restoreClipboard.subtitle" = "붙여넣기 후 이전 클립보드 내용 복원";
 "settings.output.restoreClipboard.info" = "앱이 음성 인식을 붙여넣은 후 이전 클립보드 내용을 복원합니다.";
 "settings.output.restore.after" = "복원 후";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "클립보드 복원 지연";
 "settings.output.hideClipboardHistory.title" = "클립보드 기록에서 숨기기";
-"settings.output.hideClipboardHistory.subtitle" = "클립보드 기록 앱에 음성 인식이 나타나지 않도록 방지";
 "settings.output.hideClipboardHistory.info" = "활성화된 경우 음성 인식된 텍스트가 Paste, Maccy 또는 Alfred와 같은 클립보드 관리자에 저장되지 않습니다.";
 "settings.output.clipboard.header" = "클립보드";
-"settings.output.removeFillers.title" = "필러 삭제";
-"settings.output.removeFillers.subtitle" = "원본 전사에서 'uh', 'um', 'er'를 제거합니다.";
-"settings.output.removeFillers.info" = "이 기능을 켜면 HyperWhisper가 출력 전에 원본 전사에서 흔한 필러를 제거합니다.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "녹음 전환";
@@ -611,12 +605,10 @@
 "vocabulary.action.replace" = "교체";
 "vocabulary.replacement.field.placeholder" = "대체 텍스트…";
 "settings.output.autocapitalizeInsert.title" = "삽입 시 자동 대문자화";
-"settings.output.autocapitalizeInsert.subtitle" = "텍스트 삽입 시 커서 컨텍스트 맞추기";
 "settings.output.autocapitalizeInsert.info" = "활성화되면 삽입된 받아쓰기 텍스트의 첫 번째 단어가 커서 컨텍스트(문장 시작 또는 중간)에 맞게 조정됩니다. 항상 소문자 받아쓰기에는 이 기능을 끄세요.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper는 자동 대문자화에 필요한 커서 컨텍스트를 읽기 위해 손쉬운 사용 권한이 필요합니다.\n\n\"설정 열기\"를 클릭하고 HyperWhisper 옆의 토글을 누른 후 다시 시도하세요.";
 "settings.output.removeFillerWords.title" = "군더더기 단어 제거";
 "settings.output.removeFillerWords.subtitle" = "AI 후처리가 꺼져 있을 때 원시 받아쓰기에서 \"어\", \"음\" 등을 제거합니다";
-"settings.output.removeFillerWords.info" = "모드가 AI 후처리를 건너뛸 때만 적용됩니다. AI 향상 모드는 프롬프트에서 음성 정리를 처리합니다.";
 "sidebar.modelLibrary" = "모델 라이브러리";
 "sidebar.modelLibrary.help" = "모든 음성 및 후처리 모델을 한 곳에서 탐색하세요";
 "settings.section.vocabulary" = "어휘";

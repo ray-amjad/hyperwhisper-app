@@ -353,21 +353,15 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Lim inn resultat automatisk";
-"settings.output.paste.subtitle" = "Lim automatisk inn transkribert tekst i den aktive applikasjonen";
 "settings.output.paste.info" = "Hvis aktivert, limes teksten inn i appen i forgrunnen.";
 "settings.output.restoreClipboard.title" = "Gjenopprett utklippstavle etter innliming";
-"settings.output.restoreClipboard.subtitle" = "Gjenopprett tidligere utklippstavleinnhold etter innliming";
 "settings.output.restoreClipboard.info" = "Gjenoppretter tidligere utklippstavleinnhold etter at appen limer inn transkripsjonen.";
 "settings.output.restore.after" = "Gjenopprett etter";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "Forsinkelse for gjenoppretting av utklippstavle";
 "settings.output.hideClipboardHistory.title" = "Skjul fra utklippstavlehistorikk";
-"settings.output.hideClipboardHistory.subtitle" = "Hindre transkripsjoner fra å vises i utklippstavlehistorikkapper";
 "settings.output.hideClipboardHistory.info" = "Når aktivert, blir ikke transkribert tekst lagret av utklippstavleadministratorer som Paste, Maccy eller Alfred.";
 "settings.output.clipboard.header" = "Utklippstavle";
-"settings.output.removeFillers.title" = "Fjern fyllord";
-"settings.output.removeFillers.subtitle" = "Fjerner 'uh', 'um' og 'er' fra rå transkripsjoner.";
-"settings.output.removeFillers.info" = "Når dette er aktivert, fjerner HyperWhisper vanlige fyllord fra rå transkripsjoner før utdata.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Veksle opptak";
@@ -611,12 +605,10 @@
 "vocabulary.action.replace" = "Erstatt";
 "vocabulary.replacement.field.placeholder" = "Erstatningstekst…";
 "settings.output.autocapitalizeInsert.title" = "Automatisk stor forbokstav ved innsetting";
-"settings.output.autocapitalizeInsert.subtitle" = "Tilpass markørkontekst ved innsetting av tekst";
 "settings.output.autocapitalizeInsert.info" = "Hvis aktivert, justeres det første ordet i den innsatte transkripssjonsteksten for å matche markørkonteksten (setningsstart eller midten av setning). Slå av for alltid-med-små-bokstaver-diktering.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper trenger tilgjengelighetstillatelse for å lese markørkonteksten som kreves for automatisk stor forbokstav.\n\nKlikk på \"Åpne innstillinger\", trykk på knappen ved siden av HyperWhisper og prøv igjen.";
 "settings.output.removeFillerWords.title" = "Fjern fyllord";
 "settings.output.removeFillerWords.subtitle" = "Fjern \"øh\", \"um\" og \"er\" fra rå transkripsjoner når AI-etterbehandling er slått av";
-"settings.output.removeFillerWords.info" = "Gjelder kun når en modus hopper over AI-etterbehandling. AI-forbedrede modi håndterer talerensing i prompten.";
 "sidebar.modelLibrary" = "Modellbibliotek";
 "sidebar.modelLibrary.help" = "Bla gjennom alle tale- og etterbehandlingsmodeller på ett sted";
 "settings.section.vocabulary" = "Ordforråd";

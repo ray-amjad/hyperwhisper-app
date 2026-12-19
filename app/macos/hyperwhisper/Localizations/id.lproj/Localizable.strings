@@ -353,21 +353,15 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Tempel hasil secara otomatis";
-"settings.output.paste.subtitle" = "Secara otomatis menempelkan teks tertranskripsi ke aplikasi aktif";
 "settings.output.paste.info" = "Jika diaktifkan, teks ditempel ke aplikasi paling depan.";
 "settings.output.restoreClipboard.title" = "Pulihkan clipboard setelah menempel";
-"settings.output.restoreClipboard.subtitle" = "Pulihkan konten clipboard sebelumnya setelah menempel";
 "settings.output.restoreClipboard.info" = "Memulihkan konten clipboard Anda sebelumnya setelah aplikasi menempelkan transkripsi.";
 "settings.output.restore.after" = "Pulihkan setelah";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "Penundaan pemulihan clipboard";
 "settings.output.hideClipboardHistory.title" = "Sembunyikan dari riwayat clipboard";
-"settings.output.hideClipboardHistory.subtitle" = "Cegah transkripsi muncul di aplikasi riwayat clipboard";
 "settings.output.hideClipboardHistory.info" = "Saat diaktifkan, teks tertranskripsi tidak akan disimpan oleh pengelola clipboard seperti Paste, Maccy, atau Alfred.";
 "settings.output.clipboard.header" = "Papan klip";
-"settings.output.removeFillers.title" = "Hapus kata pengisi";
-"settings.output.removeFillers.subtitle" = "Menghapus 'uh', 'um', dan 'er' dari transkrip mentah.";
-"settings.output.removeFillers.info" = "Saat diaktifkan, HyperWhisper menghapus kata pengisi umum dari transkrip mentah sebelum keluaran.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Alihkan Perekaman";
@@ -611,12 +605,10 @@
 "vocabulary.action.replace" = "Ganti";
 "vocabulary.replacement.field.placeholder" = "Teks pengganti…";
 "settings.output.autocapitalizeInsert.title" = "Huruf Besar Otomatis saat Sisipkan";
-"settings.output.autocapitalizeInsert.subtitle" = "Sesuaikan konteks kursor saat menyisipkan teks";
 "settings.output.autocapitalizeInsert.info" = "Jika diaktifkan, kata pertama teks transkrip yang disisipkan disesuaikan dengan konteks kursor (awal atau tengah kalimat). Nonaktifkan untuk dikte selalu huruf kecil.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper memerlukan izin Aksesibilitas untuk membaca konteks kursor yang diperlukan untuk huruf besar otomatis.\n\nKlik \"Buka Pengaturan\", tekan tombol di sebelah HyperWhisper, lalu coba lagi.";
 "settings.output.removeFillerWords.title" = "Hapus kata pengisi";
 "settings.output.removeFillerWords.subtitle" = "Hapus \"eh\", \"um\", dan \"er\" dari transkrip mentah saat pasca-pemrosesan AI dinonaktifkan";
-"settings.output.removeFillerWords.info" = "Hanya berlaku saat mode melewati pasca-pemrosesan AI. Mode yang ditingkatkan AI menangani pembersihan ucapan di prompt.";
 "sidebar.modelLibrary" = "Perpustakaan Model";
 "sidebar.modelLibrary.help" = "Jelajahi setiap model suara dan pasca-pemrosesan dalam satu tempat";
 "settings.section.vocabulary" = "Kosakata";

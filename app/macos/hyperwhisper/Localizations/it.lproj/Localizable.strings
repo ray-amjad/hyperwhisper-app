@@ -353,21 +353,15 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Incolla risultato automaticamente";
-"settings.output.paste.subtitle" = "Incolla automaticamente il testo trascritto nell'applicazione attiva";
 "settings.output.paste.info" = "Se abilitato, il testo viene incollato nell'app in primo piano.";
 "settings.output.restoreClipboard.title" = "Ripristina appunti dopo l'incolla";
-"settings.output.restoreClipboard.subtitle" = "Ripristina il contenuto precedente degli appunti dopo l'incolla";
 "settings.output.restoreClipboard.info" = "Ripristina il contenuto precedente degli appunti dopo che l'app ha incollato la trascrizione.";
 "settings.output.restore.after" = "Ripristina dopo";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "Ritardo ripristino appunti";
 "settings.output.hideClipboardHistory.title" = "Nascondi dalla cronologia appunti";
-"settings.output.hideClipboardHistory.subtitle" = "Impedisci che le trascrizioni appaiano nelle app di cronologia appunti";
 "settings.output.hideClipboardHistory.info" = "Quando abilitato, il testo trascritto non verrà salvato dai gestori di appunti come Paste, Maccy o Alfred.";
 "settings.output.clipboard.header" = "Appunti";
-"settings.output.removeFillers.title" = "Rimuovi intercalari";
-"settings.output.removeFillers.subtitle" = "Rimuove 'uh', 'um' ed 'er' dalle trascrizioni grezze.";
-"settings.output.removeFillers.info" = "Quando è attivato, HyperWhisper rimuove gli intercalari più comuni dalle trascrizioni grezze prima dell’output.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Attiva/Disattiva Registrazione";
@@ -611,12 +605,10 @@
 "vocabulary.action.replace" = "Sostituisci";
 "vocabulary.replacement.field.placeholder" = "Testo sostitutivo…";
 "settings.output.autocapitalizeInsert.title" = "Maiuscola automatica all'inserimento";
-"settings.output.autocapitalizeInsert.subtitle" = "Adatta il contesto del cursore durante l'inserimento del testo";
 "settings.output.autocapitalizeInsert.info" = "Se attivato, la prima parola del testo trascritto inserito viene adattata al contesto del cursore (inizio o metà frase). Disattiva per la dettatura sempre in minuscolo.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper ha bisogno dell'autorizzazione per l'accessibilità per leggere il contesto del cursore necessario per la maiuscola automatica.\n\nFai clic su \"Apri impostazioni\", premi il pulsante accanto a HyperWhisper e riprova.";
 "settings.output.removeFillerWords.title" = "Rimuovi parole di riempimento";
 "settings.output.removeFillerWords.subtitle" = "Rimuovi \"eh\", \"um\" ed \"er\" dalle trascrizioni grezze quando la post-elaborazione AI è disattivata";
-"settings.output.removeFillerWords.info" = "Si applica solo quando una modalità salta la post-elaborazione AI. Le modalità potenziate dall'AI gestiscono la pulizia del parlato nel prompt.";
 "sidebar.modelLibrary" = "Libreria modelli";
 "sidebar.modelLibrary.help" = "Sfoglia tutti i modelli vocali e di post-elaborazione in un unico posto";
 "settings.section.vocabulary" = "Vocabolario";

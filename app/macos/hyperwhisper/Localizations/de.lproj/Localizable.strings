@@ -353,21 +353,15 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Ergebnis automatisch einfügen";
-"settings.output.paste.subtitle" = "Transkribierten Text automatisch in die aktive Anwendung einfügen";
 "settings.output.paste.info" = "Wenn aktiviert, wird der Text in die vorderste App eingefügt.";
 "settings.output.restoreClipboard.title" = "Zwischenablage nach dem Einfügen wiederherstellen";
-"settings.output.restoreClipboard.subtitle" = "Stellen Sie nach dem Einfügen den vorherigen Inhalt der Zwischenablage wieder her";
 "settings.output.restoreClipboard.info" = "Stellt Ihren vorherigen Inhalt der Zwischenablage wieder her, nachdem die App die Transkription eingefügt hat.";
 "settings.output.restore.after" = "Danach wiederherstellen";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "Verzögerung bei der Wiederherstellung der Zwischenablage";
 "settings.output.hideClipboardHistory.title" = "Aus dem Verlauf der Zwischenablage ausblenden";
-"settings.output.hideClipboardHistory.subtitle" = "Verhindern Sie, dass Transkriptionen in Verlaufs-Apps der Zwischenablage angezeigt werden";
 "settings.output.hideClipboardHistory.info" = "Wenn diese Option aktiviert ist, wird transkribierter Text nicht von Zwischenablage-Managern wie Einfügen, Maccy oder Alfred gespeichert.";
 "settings.output.clipboard.header" = "Zwischenablage";
-"settings.output.removeFillers.title" = "Füllwörter entfernen";
-"settings.output.removeFillers.subtitle" = "Entfernt 'uh', 'um' und 'er' aus Roh-Transkripten.";
-"settings.output.removeFillers.info" = "Wenn diese Option aktiviert ist, entfernt HyperWhisper vor der Ausgabe gängige Füllwörter aus Roh-Transkripten.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Aufnahme umschalten";
@@ -611,12 +605,10 @@
 "vocabulary.action.replace" = "Ersetzen";
 "vocabulary.replacement.field.placeholder" = "Ersatztext…";
 "settings.output.autocapitalizeInsert.title" = "Großschreibung beim Einfügen";
-"settings.output.autocapitalizeInsert.subtitle" = "Kursorkontext beim Einfügen von Text berücksichtigen";
 "settings.output.autocapitalizeInsert.info" = "Wenn aktiviert, wird das erste Wort des eingefügten Transkripttexts an den Kursorkontext angepasst (Satzanfang oder Satzmitte). Deaktivieren für immer-kleingeschriebene Diktierung.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper benötigt die Bedienungshilfenberechtigung, um den Kursorkontext zu lesen, der für die automatische Großschreibung erforderlich ist.\n\nKlicken Sie auf \"Einstellungen öffnen\", drücken Sie den Schalter neben HyperWhisper und versuchen Sie es erneut.";
 "settings.output.removeFillerWords.title" = "Füllwörter entfernen";
 "settings.output.removeFillerWords.subtitle" = "Entferne \"Äh\", \"Um\" und \"Er\" aus rohen Transkripten, wenn KI-Nachbearbeitung deaktiviert ist";
-"settings.output.removeFillerWords.info" = "Gilt nur, wenn ein Modus die KI-Nachbearbeitung überspringt. KI-verbesserte Modi übernehmen die Sprachbereinigung im Prompt.";
 "sidebar.modelLibrary" = "Modellbibliothek";
 "sidebar.modelLibrary.help" = "Durchsuchen Sie alle Sprach- und Nachbearbeitungsmodelle an einem Ort";
 "settings.section.vocabulary" = "Vokabular";

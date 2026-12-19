@@ -353,21 +353,15 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Вставить результат автоматически";
-"settings.output.paste.subtitle" = "Автоматически вставить транскрибированный текст в активное приложение";
 "settings.output.paste.info" = "Если включено, текст будет вставлен в передний план приложения.";
 "settings.output.restoreClipboard.title" = "Восстановить буфер обмена после вставки";
-"settings.output.restoreClipboard.subtitle" = "Восстановить предыдущее содержимое буфера обмена после вставки";
 "settings.output.restoreClipboard.info" = "Восстанавливает предыдущее содержимое буфера обмена после вставки транскрипции приложением.";
 "settings.output.restore.after" = "Восстановить через";
 "settings.output.restore.seconds" = "%dс";
 "settings.output.restore.accessibility" = "Задержка восстановления буфера обмена";
 "settings.output.hideClipboardHistory.title" = "Скрыть из истории буфера обмена";
-"settings.output.hideClipboardHistory.subtitle" = "Предотвратить появление транскрипций в приложениях истории буфера обмена";
 "settings.output.hideClipboardHistory.info" = "Если включено, транскрибированный текст не будет сохранен менеджерами буфера обмена, такими как Paste, Maccy или Alfred.";
 "settings.output.clipboard.header" = "Буфер обмена";
-"settings.output.removeFillers.title" = "Удалять слова-паразиты";
-"settings.output.removeFillers.subtitle" = "Удаляет 'uh', 'um' и 'er' из исходных расшифровок.";
-"settings.output.removeFillers.info" = "Когда этот параметр включен, HyperWhisper удаляет распространенные слова-паразиты из исходных расшифровок перед выводом.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Переключить запись";
@@ -611,12 +605,10 @@
 "vocabulary.action.replace" = "Заменить";
 "vocabulary.replacement.field.placeholder" = "Текст замены…";
 "settings.output.autocapitalizeInsert.title" = "Автозаглавная буква при вставке";
-"settings.output.autocapitalizeInsert.subtitle" = "Учитывать контекст курсора при вставке текста";
 "settings.output.autocapitalizeInsert.info" = "Если включено, первое слово вставляемого текста транскрипции подстраивается под контекст курсора (начало предложения или середина). Отключите для диктовки всегда строчными буквами.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper требует разрешения на доступность для чтения контекста курсора, необходимого для автозаглавной буквы.\n\nНажмите \"Открыть настройки\", переключите тумблер рядом с HyperWhisper и повторите попытку.";
 "settings.output.removeFillerWords.title" = "Удалить слова-паразиты";
 "settings.output.removeFillerWords.subtitle" = "Удалять \"э\", \"мм\" и \"ер\" из необработанных транскриптов при выключенной постобработке ИИ";
-"settings.output.removeFillerWords.info" = "Применяется только тогда, когда режим пропускает постобработку ИИ. Режимы с улучшением ИИ обрабатывают очистку речи в запросе.";
 "sidebar.modelLibrary" = "Библиотека моделей";
 "sidebar.modelLibrary.help" = "Просматривайте все голосовые модели и модели постобработки в одном месте";
 "settings.section.vocabulary" = "Словарь";

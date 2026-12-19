@@ -353,21 +353,15 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Automatski umetni rezultat";
-"settings.output.paste.subtitle" = "Automatski umetni transkribirani tekst u aktivnu aplikaciju";
 "settings.output.paste.info" = "Ako je omogućeno, tekst se umeće u aplikaciju u prvom planu.";
 "settings.output.restoreClipboard.title" = "Vrati međuspremnik nakon umetanja";
-"settings.output.restoreClipboard.subtitle" = "Vrati prethodni sadržaj međuspremnika nakon umetanja";
 "settings.output.restoreClipboard.info" = "Vraća prethodni sadržaj međuspremnika nakon što aplikacija umetne transkripciju.";
 "settings.output.restore.after" = "Vrati nakon";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "Odgoda vraćanja međuspremnika";
 "settings.output.hideClipboardHistory.title" = "Sakrij iz povijesti međuspremnika";
-"settings.output.hideClipboardHistory.subtitle" = "Spriječi da se transkripcije pojavljuju u aplikacijama povijesti međuspremnika";
 "settings.output.hideClipboardHistory.info" = "Kada je omogućeno, transkribirani tekst neće biti spremljen od strane upravitelja međuspremnika poput Paste, Maccy ili Alfred.";
 "settings.output.clipboard.header" = "Međuspremnik";
-"settings.output.removeFillers.title" = "Ukloni poštapalice";
-"settings.output.removeFillers.subtitle" = "Uklanja 'uh', 'um' i 'er' iz sirovih transkripata.";
-"settings.output.removeFillers.info" = "Kad je uključeno, HyperWhisper uklanja uobičajene poštapalice iz sirovih transkripata prije izlaza.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Prebaci snimanje";
@@ -611,12 +605,10 @@
 "vocabulary.action.replace" = "Zamijeni";
 "vocabulary.replacement.field.placeholder" = "Tekst zamjene…";
 "settings.output.autocapitalizeInsert.title" = "Automatsko pisanje velikim slovom pri umetanju";
-"settings.output.autocapitalizeInsert.subtitle" = "Uskladi kontekst kursora pri umetanju teksta";
 "settings.output.autocapitalizeInsert.info" = "Ako je omogućeno, prva riječ umetnutog teksta transkripcije prilagođava se kontekstu kursora (početak ili sredina rečenice). Isključite za diktiranje uvijek malim slovima.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper treba dozvolu pristupačnosti za čitanje konteksta kursora potrebnog za automatsko pisanje velikim slovom.\n\nKliknite \"Otvori postavke\", pritisnite prekidač pokraj HyperWhispera i pokušajte ponovo.";
 "settings.output.removeFillerWords.title" = "Ukloni ispune";
 "settings.output.removeFillerWords.subtitle" = "Uklonite \"uh\", \"um\" i \"er\" iz sirovih transkripcija kada je AI naknadno procesiranje isključeno";
-"settings.output.removeFillerWords.info" = "Primjenjuje se samo kada način rada preskače AI naknadno procesiranje. Načini rada s AI-poboljšanjem upravljaju čišćenjem govora u upitu.";
 "sidebar.modelLibrary" = "Knjižnica modela";
 "sidebar.modelLibrary.help" = "Pregledajte sve glasovne modele i modele za naknadno procesiranje na jednom mjestu";
 "settings.section.vocabulary" = "Rječnik";

@@ -353,21 +353,15 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Eredmény automatikus beillesztése";
-"settings.output.paste.subtitle" = "Átírt szöveg automatikus beillesztése az aktív alkalmazásba";
 "settings.output.paste.info" = "Ha engedélyezve van, a szöveg beillesztésre kerül az előtérben lévő alkalmazásba.";
 "settings.output.restoreClipboard.title" = "Vágólap visszaállítása beillesztés után";
-"settings.output.restoreClipboard.subtitle" = "Előző vágólap tartalom visszaállítása beillesztés után";
 "settings.output.restoreClipboard.info" = "Visszaállítja az előző vágólap tartalmat, miután az alkalmazás beillesztette az átírást.";
 "settings.output.restore.after" = "Visszaállítás után";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "Vágólap visszaállítás késleltetés";
 "settings.output.hideClipboardHistory.title" = "Elrejtés a vágólap előzményekből";
-"settings.output.hideClipboardHistory.subtitle" = "Átírások megjelenésének megakadályozása vágólap előzmény alkalmazásokban";
 "settings.output.hideClipboardHistory.info" = "Ha engedélyezve van, az átírt szöveg nem kerül mentésre vágólap kezelők által, mint Paste, Maccy vagy Alfred.";
 "settings.output.clipboard.header" = "Vágólap";
-"settings.output.removeFillers.title" = "Töltelékszavak eltávolítása";
-"settings.output.removeFillers.subtitle" = "Eltávolítja az 'uh', 'um' és 'er' szavakat a nyers átiratokból.";
-"settings.output.removeFillers.info" = "Ha engedélyezve van, a HyperWhisper a kimenet előtt eltávolítja a gyakori töltelékszavakat a nyers átiratokból.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Felvétel váltása";
@@ -611,12 +605,10 @@
 "vocabulary.action.replace" = "Csere";
 "vocabulary.replacement.field.placeholder" = "Helyettesítő szöveg…";
 "settings.output.autocapitalizeInsert.title" = "Automatikus nagybetűsítés beillesztésnél";
-"settings.output.autocapitalizeInsert.subtitle" = "Kurzorkörnyezet egyeztetése szöveg beillesztésekor";
 "settings.output.autocapitalizeInsert.info" = "Ha be van kapcsolva, a beillesztett átirat szövegének első szava a kurzorkörnyezethez igazodik (mondat eleje vagy közepe). Kapcsolja ki az állandóan kisbetűs diktáláshoz.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "A HyperWhispernek hozzáférhetőségi engedélyre van szüksége az automatikus nagybetűsítéshez szükséges kurzorkörnyezet olvasásához.\n\nKattintson a \"Beállítások megnyitása\" gombra, nyomja meg a HyperWhisper melletti kapcsolót, majd próbálja újra.";
 "settings.output.removeFillerWords.title" = "Töltelékszavak eltávolítása";
 "settings.output.removeFillerWords.subtitle" = "Az \"ö\", \"hm\" és \"er\" eltávolítása a nyers átiratokból, ha az AI utófeldolgozás ki van kapcsolva";
-"settings.output.removeFillerWords.info" = "Csak akkor érvényes, ha egy mód kihagyja az AI utófeldolgozást. Az AI-val javított módok az utasításban kezelik a beszédmegtisztítást.";
 "sidebar.modelLibrary" = "Modellkönyvtár";
 "sidebar.modelLibrary.help" = "Böngésszen az összes hang- és utófeldolgozó modell között egy helyen";
 "settings.section.vocabulary" = "Szójegyzék";

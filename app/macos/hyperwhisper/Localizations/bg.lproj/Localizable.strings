@@ -353,21 +353,15 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Автоматично поставяне на резултата";
-"settings.output.paste.subtitle" = "Автоматично поставяне на транскрибирания текст в активното приложение";
 "settings.output.paste.info" = "Ако е активирано, текстът се поставя в най-предното приложение.";
 "settings.output.restoreClipboard.title" = "Възстановяване на клипборда след поставяне";
-"settings.output.restoreClipboard.subtitle" = "Възстановяване на предишното съдържание на клипборда след поставяне";
 "settings.output.restoreClipboard.info" = "Възстановява предишното съдържание на клипборда, след като приложението постави транскрипцията.";
 "settings.output.restore.after" = "Възстановяване след";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "Забавяне на възстановяването на клипборда";
 "settings.output.hideClipboardHistory.title" = "Скриване от историята на клипборда";
-"settings.output.hideClipboardHistory.subtitle" = "Предотвратяване на показването на транскрипции в приложения за история на клипборда";
 "settings.output.hideClipboardHistory.info" = "Когато е активирано, транскрибираният текст няма да бъде запазван от мениджъри на клипборда като Paste, Maccy или Alfred.";
 "settings.output.clipboard.header" = "Клипборд";
-"settings.output.removeFillers.title" = "Премахване на паразитни думи";
-"settings.output.removeFillers.subtitle" = "Премахва 'uh', 'um' и 'er' от суровите транскрипции.";
-"settings.output.removeFillers.info" = "Когато е включено, HyperWhisper премахва често срещани паразитни думи от суровите транскрипции преди извеждане.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Превключване на записа";
@@ -611,12 +605,10 @@
 "vocabulary.action.replace" = "Замяна";
 "vocabulary.replacement.field.placeholder" = "Заместващ текст…";
 "settings.output.autocapitalizeInsert.title" = "Автоматично главни букви при вмъкване";
-"settings.output.autocapitalizeInsert.subtitle" = "Съобразяване с контекста на курсора при вмъкване на текст";
 "settings.output.autocapitalizeInsert.info" = "Ако е активирано, първата дума от вмъкнатия текст се коригира спрямо контекста на курсора (начало или среда на изречение). Изключете го за диктовка с постоянно малки букви.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper се нуждае от разрешение за достъпност, за да чете контекста на курсора, необходим за автоматично главни букви.\n\nКликнете \"Отвори настройки\", натиснете превключвателя до HyperWhisper и опитайте отново.";
 "settings.output.removeFillerWords.title" = "Премахване на запълващи думи";
 "settings.output.removeFillerWords.subtitle" = "Премахвайте \"ъъ\", \"ем\" и \"ер\" от необработените транскрипции, когато AI постобработката е изключена";
-"settings.output.removeFillerWords.info" = "Прилага се само когато даден режим пропуска AI постобработка. AI-подобрените режими обработват почистването на речта в подканата.";
 "sidebar.modelLibrary" = "Библиотека с модели";
 "sidebar.modelLibrary.help" = "Разгледайте всички гласови и модели за постобработка на едно място";
 "settings.section.vocabulary" = "Речник";

@@ -353,21 +353,15 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Enganxar el resultat automàticament";
-"settings.output.paste.subtitle" = "Enganxa automàticament el text transcrit a l'aplicació activa";
 "settings.output.paste.info" = "Si està activat, el text s'enganxa a l'aplicació en primer pla.";
 "settings.output.restoreClipboard.title" = "Restaurar el porta-retalls després d'enganxar";
-"settings.output.restoreClipboard.subtitle" = "Restaurar el contingut anterior del porta-retalls després d'enganxar";
 "settings.output.restoreClipboard.info" = "Restaura el contingut anterior del porta-retalls després que l'aplicació enganxi la transcripció.";
 "settings.output.restore.after" = "Restaurar després de";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "Retard de restauració del porta-retalls";
 "settings.output.hideClipboardHistory.title" = "Amagar de l'historial del porta-retalls";
-"settings.output.hideClipboardHistory.subtitle" = "Evitar que les transcripcions apareguin a les aplicacions d'historial del porta-retalls";
 "settings.output.hideClipboardHistory.info" = "Quan està activat, el text transcrit no serà desat pels gestors del porta-retalls com Paste, Maccy o Alfred.";
 "settings.output.clipboard.header" = "Porta-retalls";
-"settings.output.removeFillers.title" = "Elimina farciments";
-"settings.output.removeFillers.subtitle" = "Elimina 'uh', 'um' i 'er' de les transcripcions en brut.";
-"settings.output.removeFillers.info" = "Quan està activat, HyperWhisper elimina els farciments habituals de les transcripcions en brut abans de generar la sortida.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Commutar gravació";
@@ -611,12 +605,10 @@
 "vocabulary.action.replace" = "Substituir";
 "vocabulary.replacement.field.placeholder" = "Text de substitució…";
 "settings.output.autocapitalizeInsert.title" = "Majúscula automàtica en inserir";
-"settings.output.autocapitalizeInsert.subtitle" = "Adapta el context del cursor en inserir text";
 "settings.output.autocapitalizeInsert.info" = "Si s'activa, la primera paraula del text de transcripció inserit s'ajusta al context del cursor (inici o mig de frase). Desactiva-ho per a dictats sempre en minúscules.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper necessita permís d'accessibilitat per llegir el context del cursor necessari per a la majúscula automàtica.\n\nFes clic a \"Obre la configuració\", prem el commutador al costat de HyperWhisper i torna-ho a intentar.";
 "settings.output.removeFillerWords.title" = "Elimina paraules de farciment";
 "settings.output.removeFillerWords.subtitle" = "Elimina \"eh\", \"um\" i \"er\" de les transcripcions en brut quan el postprocessament d'IA és desactivat";
-"settings.output.removeFillerWords.info" = "S'aplica només quan un mode omet el postprocessament d'IA. Els modes millorats per IA gestionen la neteja de la parla en el missatge.";
 "sidebar.modelLibrary" = "Biblioteca de models";
 "sidebar.modelLibrary.help" = "Explora tots els models de veu i postprocessament en un sol lloc";
 "settings.section.vocabulary" = "Vocabulari";

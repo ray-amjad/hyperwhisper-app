@@ -353,21 +353,15 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Automaticky vlozit vysledek";
-"settings.output.paste.subtitle" = "Automaticky vlozit prepsany text do aktivni aplikace";
 "settings.output.paste.info" = "Pokud je povoleno, text se vlozi do aplikace v popredi.";
 "settings.output.restoreClipboard.title" = "Obnovit schranku po vlozeni";
-"settings.output.restoreClipboard.subtitle" = "Obnovit predchozi obsah schranky po vlozeni";
 "settings.output.restoreClipboard.info" = "Obnovi predchozi obsah schranky po tom, co aplikace vlozi prepis.";
 "settings.output.restore.after" = "Obnovit po";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "Prodleva obnoveni schranky";
 "settings.output.hideClipboardHistory.title" = "Skryt z historie schranky";
-"settings.output.hideClipboardHistory.subtitle" = "Zabranit zobrazeni prepisu v aplikacich historie schranky";
 "settings.output.hideClipboardHistory.info" = "Pokud je povoleno, prepsany text nebude ulozen spravci schranky jako Paste, Maccy nebo Alfred.";
 "settings.output.clipboard.header" = "Schránka";
-"settings.output.removeFillers.title" = "Odstranit výplňová slova";
-"settings.output.removeFillers.subtitle" = "Odstraňuje 'uh', 'um' a 'er' z neupravených přepisů.";
-"settings.output.removeFillers.info" = "Když je tato volba zapnutá, HyperWhisper před výstupem odstraní z neupravených přepisů běžná výplňová slova.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Prepnout nahravani";
@@ -611,12 +605,10 @@
 "vocabulary.action.replace" = "Nahradit";
 "vocabulary.replacement.field.placeholder" = "Náhradní text…";
 "settings.output.autocapitalizeInsert.title" = "Automatická velká písmena při vkládání";
-"settings.output.autocapitalizeInsert.subtitle" = "Přizpůsobit kontext kurzoru při vkládání textu";
 "settings.output.autocapitalizeInsert.info" = "Je-li zapnuto, první slovo vloženého přepisu se přizpůsobí kontextu kurzoru (začátek nebo střed věty). Vypněte pro diktování vždy malými písmeny.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper potřebuje povolení přístupnosti ke čtení kontextu kurzoru potřebného pro automatická velká písmena.\n\nKlikněte na \"Otevřít nastavení\", stiskněte přepínač vedle HyperWhisper a zkuste to znovu.";
 "settings.output.removeFillerWords.title" = "Odstranit výplňová slova";
 "settings.output.removeFillerWords.subtitle" = "Odstraňujte \"uh\", \"um\" a \"er\" z hrubých přepisů, když je postprocessing AI vypnutý";
-"settings.output.removeFillerWords.info" = "Platí pouze tehdy, když režim přeskočí postprocessing AI. Režimy vylepšené AI zpracovávají čištění řeči v promptu.";
 "sidebar.modelLibrary" = "Knihovna modelů";
 "sidebar.modelLibrary.help" = "Procházejte všechny hlasové modely a modely pro postprocessing na jednom místě";
 "settings.section.vocabulary" = "Slovník";

@@ -353,21 +353,15 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "הדבק תוצאה אוטומטית";
-"settings.output.paste.subtitle" = "הדבק אוטומטית טקסט מתומלל לאפליקציה הפעילה";
 "settings.output.paste.info" = "אם מופעל, הטקסט מודבק לאפליקציה הקדמית.";
 "settings.output.restoreClipboard.title" = "שחזר לוח אחרי הדבקה";
-"settings.output.restoreClipboard.subtitle" = "שחזר תוכן לוח קודם לאחר הדבקה";
 "settings.output.restoreClipboard.info" = "משחזר את תוכן הלוח הקודם שלך לאחר שהאפליקציה מדביקה את התמלול.";
 "settings.output.restore.after" = "שחזר אחרי";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "עיכוב שחזור לוח";
 "settings.output.hideClipboardHistory.title" = "הסתר מהיסטוריית לוח";
-"settings.output.hideClipboardHistory.subtitle" = "מנע מתמלולים להופיע באפליקציות היסטוריית לוח";
 "settings.output.hideClipboardHistory.info" = "כאשר מופעל, טקסט מתומלל לא יישמר על ידי מנהלי לוח כמו Paste, Maccy או Alfred.";
 "settings.output.clipboard.header" = "לוח";
-"settings.output.removeFillers.title" = "הסרת מילות מילוי";
-"settings.output.removeFillers.subtitle" = "מסיר את 'uh', 'um' ו-'er' מתמלילים גולמיים.";
-"settings.output.removeFillers.info" = "כאשר האפשרות מופעלת, HyperWhisper מסיר מילות מילוי נפוצות מתמלילים גולמיים לפני הפלט.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "החלף הקלטה";
@@ -611,12 +605,10 @@
 "vocabulary.action.replace" = "החלף";
 "vocabulary.replacement.field.placeholder" = "טקסט חלופי…";
 "settings.output.autocapitalizeInsert.title" = "אות גדולה אוטומטית בהדבקה";
-"settings.output.autocapitalizeInsert.subtitle" = "התאם הקשר סמן בעת הוספת טקסט";
 "settings.output.autocapitalizeInsert.info" = "אם מופעל, המילה הראשונה של טקסט התמליל המוכנס מותאמת להקשר הסמן (תחילת משפט או אמצעו). כבה לתמלול תמיד באותיות קטנות.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper זקוק להרשאת נגישות לקריאת הקשר הסמן הנדרש לאות גדולה אוטומטית.\n\nלחץ על \"פתח הגדרות\", לחץ על המתג ליד HyperWhisper ונסה שוב.";
 "settings.output.removeFillerWords.title" = "הסרת מילות מילוי";
 "settings.output.removeFillerWords.subtitle" = "הסר \"אה\", \"אמ\" ו\"ר\" מתמלולים גולמיים כאשר עיבוד הנתונים של בינה מלאכותית מכובה";
-"settings.output.removeFillerWords.info" = "חל רק כאשר מצב מדלג על עיבוד בינה מלאכותית. מצבים משופרי בינה מלאכותית מטפלים בניקוי הדיבור בהנחיה.";
 "sidebar.modelLibrary" = "ספריית מודלים";
 "sidebar.modelLibrary.help" = "עיין בכל מודלי הקול ועיבוד הנתונים במקום אחד";
 "settings.section.vocabulary" = "אוצר מילים";

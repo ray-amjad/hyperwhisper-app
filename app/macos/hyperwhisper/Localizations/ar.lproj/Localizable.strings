@@ -353,21 +353,15 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "لصق النتيجة تلقائياً";
-"settings.output.paste.subtitle" = "لصق النص المنسوخ تلقائياً في التطبيق النشط";
 "settings.output.paste.info" = "إذا تم التفعيل، يتم لصق النص في التطبيق الأمامي.";
 "settings.output.restoreClipboard.title" = "استعادة الحافظة بعد اللصق";
-"settings.output.restoreClipboard.subtitle" = "استعادة محتوى الحافظة السابق بعد اللصق";
 "settings.output.restoreClipboard.info" = "يستعيد محتوى الحافظة السابق بعد لصق التطبيق للنسخ.";
 "settings.output.restore.after" = "استعادة بعد";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "تأخير استعادة الحافظة";
 "settings.output.hideClipboardHistory.title" = "إخفاء من سجل الحافظة";
-"settings.output.hideClipboardHistory.subtitle" = "منع ظهور النسخ في تطبيقات سجل الحافظة";
 "settings.output.hideClipboardHistory.info" = "عند التفعيل، لن يتم حفظ النص المنسوخ بواسطة مديري الحافظة مثل Paste أو Maccy أو Alfred.";
 "settings.output.clipboard.header" = "الحافظة";
-"settings.output.removeFillers.title" = "إزالة كلمات الحشو";
-"settings.output.removeFillers.subtitle" = "يزيل 'uh' و'um' و'er' من النصوص الخام.";
-"settings.output.removeFillers.info" = "عند التفعيل، يزيل HyperWhisper كلمات الحشو الشائعة من النصوص الخام قبل الإخراج.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "تبديل التسجيل";
@@ -611,12 +605,10 @@
 "vocabulary.action.replace" = "استبدال";
 "vocabulary.replacement.field.placeholder" = "نص الاستبدال…";
 "settings.output.autocapitalizeInsert.title" = "كتابة بالحروف الكبيرة تلقائياً عند الإدراج";
-"settings.output.autocapitalizeInsert.subtitle" = "مطابقة سياق المؤشر عند إدراج النص";
 "settings.output.autocapitalizeInsert.info" = "عند التفعيل، يُعدَّل أول كلمة من النص المُدرج لتتناسب مع سياق المؤشر (بداية جملة أو منتصفها). أوقف هذا الخيار للإملاء دائم بأحرف صغيرة.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "يحتاج HyperWhisper إلى إذن إمكانية الوصول لقراءة سياق المؤشر المطلوب للكتابة بالحروف الكبيرة تلقائياً.\n\nانقر على \"فتح الإعدادات\"، اضغط على المفتاح بجوار HyperWhisper، ثم حاول مجدداً.";
 "settings.output.removeFillerWords.title" = "إزالة الكلمات الحشو";
 "settings.output.removeFillerWords.subtitle" = "حذف \"آه\" و\"أم\" و\"إيه\" من النصوص الخام عند إيقاف معالجة الذكاء الاصطناعي";
-"settings.output.removeFillerWords.info" = "يُطبَّق فقط عند تخطي أحد الأوضاع لمعالجة الذكاء الاصطناعي. تعالج الأوضاع المحسّنة بالذكاء الاصطناعي تنظيف الكلام في النص التوجيهي.";
 "sidebar.modelLibrary" = "مكتبة النماذج";
 "sidebar.modelLibrary.help" = "تصفح كل نماذج الصوت ومعالجة النصوص في مكان واحد";
 "settings.section.vocabulary" = "المفردات";

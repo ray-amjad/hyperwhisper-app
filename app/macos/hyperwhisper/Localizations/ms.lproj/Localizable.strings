@@ -353,21 +353,15 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Tampal hasil secara automatik";
-"settings.output.paste.subtitle" = "Tampal teks yang ditranskrip secara automatik ke aplikasi aktif";
 "settings.output.paste.info" = "Jika didayakan, teks ditampal ke dalam aplikasi paling depan.";
 "settings.output.restoreClipboard.title" = "Pulihkan papan klip selepas tampal";
-"settings.output.restoreClipboard.subtitle" = "Pulihkan kandungan papan klip sebelumnya selepas menampal";
 "settings.output.restoreClipboard.info" = "Memulihkan kandungan papan klip sebelumnya selepas aplikasi menampal transkripsi.";
 "settings.output.restore.after" = "Pulihkan selepas";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "Kelewatan pemulihan papan klip";
 "settings.output.hideClipboardHistory.title" = "Sembunyikan daripada sejarah papan klip";
-"settings.output.hideClipboardHistory.subtitle" = "Elakkan transkripsi daripada muncul dalam aplikasi sejarah papan klip";
 "settings.output.hideClipboardHistory.info" = "Apabila didayakan, teks yang ditranskrip tidak akan disimpan oleh pengurus papan klip seperti Paste, Maccy, atau Alfred.";
 "settings.output.clipboard.header" = "Papan keratan";
-"settings.output.removeFillers.title" = "Buang kata pengisi";
-"settings.output.removeFillers.subtitle" = "Membuang 'uh', 'um' dan 'er' daripada transkrip mentah.";
-"settings.output.removeFillers.info" = "Apabila dihidupkan, HyperWhisper membuang kata pengisi lazim daripada transkrip mentah sebelum output.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Togol Rakaman";
@@ -611,12 +605,10 @@
 "vocabulary.action.replace" = "Ganti";
 "vocabulary.replacement.field.placeholder" = "Teks gantian…";
 "settings.output.autocapitalizeInsert.title" = "Huruf Besar Automatik Semasa Sisipan";
-"settings.output.autocapitalizeInsert.subtitle" = "Padankan konteks kursor semasa menyisipkan teks";
 "settings.output.autocapitalizeInsert.info" = "Jika diaktifkan, perkataan pertama teks transkrip yang disisipkan disesuaikan untuk memadankan konteks kursor (awal atau pertengahan ayat). Matikan untuk diktasi sentiasa huruf kecil.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper memerlukan kebenaran Kebolehcapaian untuk membaca konteks kursor yang diperlukan untuk permodalan besar automatik.\n\nKlik \"Buka Tetapan\", tekan togol di sebelah HyperWhisper, kemudian cuba lagi.";
 "settings.output.removeFillerWords.title" = "Buang kata pengisi";
 "settings.output.removeFillerWords.subtitle" = "Buang \"eh\", \"um\", dan \"er\" daripada transkrip mentah apabila pasca-pemprosesan AI dimatikan";
-"settings.output.removeFillerWords.info" = "Hanya digunakan apabila mod melangkau pasca-pemprosesan AI. Mod yang dipertingkat dengan AI mengendalikan pembersihan pertuturan dalam gesaan.";
 "sidebar.modelLibrary" = "Pustaka Model";
 "sidebar.modelLibrary.help" = "Semak imbas setiap model suara dan pasca-pemprosesan dalam satu tempat";
 "settings.section.vocabulary" = "Kosa Kata";

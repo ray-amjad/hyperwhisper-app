@@ -353,21 +353,15 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Lipeți rezultatul automat";
-"settings.output.paste.subtitle" = "Lipeți automat textul transcris în aplicația activă";
 "settings.output.paste.info" = "Dacă este activat, textul este lipit în aplicația frontală.";
 "settings.output.restoreClipboard.title" = "Restabiliți clipboard după lipire";
-"settings.output.restoreClipboard.subtitle" = "Restabiliți conținutul anterior al clipboard după lipire";
 "settings.output.restoreClipboard.info" = "Restabilește conținutul anterior al clipboard după ce aplicația lipește transcriere.";
 "settings.output.restore.after" = "Restabiliți după";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "Întârziere de restaurare a clipboard";
 "settings.output.hideClipboardHistory.title" = "Ascundeți din istoricul clipboard";
-"settings.output.hideClipboardHistory.subtitle" = "Evitați apariția transcrierii în istoricul clipboard";
 "settings.output.hideClipboardHistory.info" = "Când este activat, textul transcris nu va fi salvat de managerii de clipboard precum Paste, Maccy sau Alfred.";
 "settings.output.clipboard.header" = "Clipboard";
-"settings.output.removeFillers.title" = "Elimină cuvintele de umplutură";
-"settings.output.removeFillers.subtitle" = "Elimină 'uh', 'um' și 'er' din transcrierile brute.";
-"settings.output.removeFillers.info" = "Când este activat, HyperWhisper elimină cuvintele de umplutură obișnuite din transcrierile brute înainte de ieșire.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Comutați înregistrarea";
@@ -611,12 +605,10 @@
 "vocabulary.action.replace" = "Înlocuiește";
 "vocabulary.replacement.field.placeholder" = "Text de înlocuire…";
 "settings.output.autocapitalizeInsert.title" = "Literă mare automată la inserare";
-"settings.output.autocapitalizeInsert.subtitle" = "Potriviți contextul cursorului la inserarea textului";
 "settings.output.autocapitalizeInsert.info" = "Dacă este activat, primul cuvânt al textului de transcriere inserat este ajustat pentru a se potrivi cu contextul cursorului (început sau mijloc de propoziție). Dezactivați pentru dictare întotdeauna cu litere mici.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper are nevoie de permisiunea de accesibilitate pentru a citi contextul cursorului necesar pentru majusculele automate.\n\nFaceți clic pe \"Deschide Setări\", apăsați comutatorul de lângă HyperWhisper, apoi încercați din nou.";
 "settings.output.removeFillerWords.title" = "Eliminați cuvintele de umplutură";
 "settings.output.removeFillerWords.subtitle" = "Eliminați \"ă\", \"um\" și \"er\" din transcrierile brute când postprocesarea AI este dezactivată";
-"settings.output.removeFillerWords.info" = "Se aplică numai atunci când un mod sare postprocesarea AI. Modurile îmbunătățite cu AI gestionează curățarea vorbirii în prompt.";
 "sidebar.modelLibrary" = "Biblioteca de modele";
 "sidebar.modelLibrary.help" = "Răsfoiți toate modelele vocale și de postprocesare într-un singur loc";
 "settings.section.vocabulary" = "Vocabular";

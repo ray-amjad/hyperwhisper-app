@@ -353,21 +353,15 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Resultaat automatisch plakken";
-"settings.output.paste.subtitle" = "Geplakt getranscribeerde tekst automatisch in de actieve toepassing";
 "settings.output.paste.info" = "Indien ingeschakeld, wordt de tekst in de meest actieve app geplakt.";
 "settings.output.restoreClipboard.title" = "Klembord na plakken herstellen";
-"settings.output.restoreClipboard.subtitle" = "Vorige klembordinhoud na plakken herstellen";
 "settings.output.restoreClipboard.info" = "Herstelt je vorige klembordinhoud nadat de app de transcriptie heeft geplakt.";
 "settings.output.restore.after" = "Herstellen na";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "Vertraging bij klembord herstellen";
 "settings.output.hideClipboardHistory.title" = "Verbergen uit klembordgeschiedenis";
-"settings.output.hideClipboardHistory.subtitle" = "Zorg ervoor dat transcripties niet in klembordgeschiedeniapps verschijnen";
 "settings.output.hideClipboardHistory.info" = "Wanneer ingeschakeld, wordt getranscribeerde tekst niet opgeslagen door klembordmanagers zoals Paste, Maccy of Alfred.";
 "settings.output.clipboard.header" = "Klembord";
-"settings.output.removeFillers.title" = "Opvulwoorden verwijderen";
-"settings.output.removeFillers.subtitle" = "Verwijdert 'uh', 'um' en 'er' uit ruwe transcripties.";
-"settings.output.removeFillers.info" = "Wanneer dit is ingeschakeld, verwijdert HyperWhisper veelvoorkomende opvulwoorden uit ruwe transcripties vóór de uitvoer.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Opnemen in-/uitschakelen";
@@ -611,12 +605,10 @@
 "vocabulary.action.replace" = "Vervangen";
 "vocabulary.replacement.field.placeholder" = "Vervangende tekst…";
 "settings.output.autocapitalizeInsert.title" = "Automatische hoofdletter bij invoegen";
-"settings.output.autocapitalizeInsert.subtitle" = "Cursorcontext afstemmen bij het invoegen van tekst";
 "settings.output.autocapitalizeInsert.info" = "Indien ingeschakeld, wordt het eerste woord van de ingevoegde transcriptietekst aangepast aan de cursorcontext (begin of midden van de zin). Schakel dit uit voor altijd-kleine-letters-dictatie.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper heeft toegankelijkheidsmachtiging nodig om de cursorcontext te lezen die vereist is voor automatische hoofdletters.\n\nKlik op \"Instellingen openen\", druk op de schakelaar naast HyperWhisper en probeer het opnieuw.";
 "settings.output.removeFillerWords.title" = "Vulwoorden verwijderen";
 "settings.output.removeFillerWords.subtitle" = "Verwijder \"eh\", \"um\" en \"er\" uit ruwe transcripties wanneer AI-nabewerking is uitgeschakeld";
-"settings.output.removeFillerWords.info" = "Alleen van toepassing wanneer een modus AI-nabewerking overslaat. AI-verbeterde modi verwerken spraakopruiming in de prompt.";
 "sidebar.modelLibrary" = "Modellenbibliotheek";
 "sidebar.modelLibrary.help" = "Blader door alle spraak- en nabewerkingsmodellen op één plek";
 "settings.section.vocabulary" = "Woordenschat";

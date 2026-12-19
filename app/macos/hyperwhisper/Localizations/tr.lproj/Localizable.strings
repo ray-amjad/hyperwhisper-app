@@ -353,21 +353,15 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Sonucu otomatik olarak yapıştır";
-"settings.output.paste.subtitle" = "Transkribe edilen metni aktif uygulamaya otomatik olarak yapıştır";
 "settings.output.paste.info" = "Etkinleştirilirse, metin en ön plana alındığı uygulamaya yapıştırılır.";
 "settings.output.restoreClipboard.title" = "Yapıştırdıktan sonra panoyu geri yükle";
-"settings.output.restoreClipboard.subtitle" = "Yapıştırdıktan sonra önceki pano içeriğini geri yükle";
 "settings.output.restoreClipboard.info" = "Uygulamayı yapıştırdıktan sonra önceki pano içeriğini geri yükler.";
 "settings.output.restore.after" = "Sonra geri yükle";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "Pano geri yükleme gecikmes";
 "settings.output.hideClipboardHistory.title" = "Pano geçmişinden gizle";
-"settings.output.hideClipboardHistory.subtitle" = "Transkripsiyon metinlerinin pano geçmişi uygulamalarında görünmesini önle";
 "settings.output.hideClipboardHistory.info" = "Etkinleştirildiğinde, transkribe edilen metin Paste, Maccy veya Alfred gibi pano yöneticileri tarafından kaydedilmeyecektir.";
 "settings.output.clipboard.header" = "Pano";
-"settings.output.removeFillers.title" = "Doldurma kelimelerini kaldır";
-"settings.output.removeFillers.subtitle" = "Ham dökümlerden 'uh', 'um' ve 'er' ifadelerini kaldırır.";
-"settings.output.removeFillers.info" = "Etkinleştirildiğinde HyperWhisper, çıktıdan önce ham dökümlerden yaygın doldurma kelimelerini kaldırır.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Kaydı Aç/Kapat";
@@ -611,12 +605,10 @@
 "vocabulary.action.replace" = "Değiştir";
 "vocabulary.replacement.field.placeholder" = "Değiştirme metni…";
 "settings.output.autocapitalizeInsert.title" = "Eklemede Otomatik Büyük Harf";
-"settings.output.autocapitalizeInsert.subtitle" = "Metin eklerken imleç bağlamını eşleştir";
 "settings.output.autocapitalizeInsert.info" = "Etkinleştirilirse, eklenen transkript metninin ilk kelimesi imleç bağlamına (cümle başı veya ortası) göre ayarlanır. Her zaman küçük harfli dikte için bunu kapatın.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper, otomatik büyük harf için gereken imleç bağlamını okumak için Erişilebilirlik iznine ihtiyaç duyar.\n\n\"Ayarları Aç\"a tıklayın, HyperWhisper'ın yanındaki düğmeye basın ve tekrar deneyin.";
 "settings.output.removeFillerWords.title" = "Dolgu kelimelerini kaldır";
 "settings.output.removeFillerWords.subtitle" = "AI son işleme kapalıyken ham transkriptlerden \"äh\", \"um\" ve \"er\"i kaldırın";
-"settings.output.removeFillerWords.info" = "Yalnızca bir mod AI son işlemeyi atladığında geçerlidir. AI ile geliştirilmiş modlar, istemde konuşma temizliğini yönetir.";
 "sidebar.modelLibrary" = "Model Kütüphanesi";
 "sidebar.modelLibrary.help" = "Tüm ses ve son işleme modellerini tek bir yerde göz atın";
 "settings.section.vocabulary" = "Kelime Hazinesi";

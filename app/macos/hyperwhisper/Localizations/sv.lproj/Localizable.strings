@@ -353,21 +353,15 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Klistra in resultat automatiskt";
-"settings.output.paste.subtitle" = "Klistra in transkriberad text automatiskt till den aktiva applikationen";
 "settings.output.paste.info" = "Om aktiverat klistras texten in i den främsta appen.";
 "settings.output.restoreClipboard.title" = "Återställ urklipp efter inklistring";
-"settings.output.restoreClipboard.subtitle" = "Återställ tidigare urklippsinnehål efter inklistring";
 "settings.output.restoreClipboard.info" = "Återställer ditt tidigare urklippsinnehål efter att appen klistrar in transkriptionen.";
 "settings.output.restore.after" = "Återställ efter";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "Urklippets återställningsfördröjning";
 "settings.output.hideClipboardHistory.title" = "Dölj från urklippets historik";
-"settings.output.hideClipboardHistory.subtitle" = "Förhindra att transkriptioner visas i urklippshistoriken";
 "settings.output.hideClipboardHistory.info" = "Om aktiverad sparas transkriberad text inte av urklippshanterare som Paste, Maccy eller Alfred.";
 "settings.output.clipboard.header" = "Urklipp";
-"settings.output.removeFillers.title" = "Ta bort utfyllnadsord";
-"settings.output.removeFillers.subtitle" = "Tar bort 'uh', 'um' och 'er' från råa transkriptioner.";
-"settings.output.removeFillers.info" = "När det här är aktiverat tar HyperWhisper bort vanliga utfyllnadsord från råa transkriptioner före utdata.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Växla inspelning";
@@ -611,12 +605,10 @@
 "vocabulary.action.replace" = "Ersätt";
 "vocabulary.replacement.field.placeholder" = "Ersättningstext…";
 "settings.output.autocapitalizeInsert.title" = "Automatisk stor bokstav vid infogning";
-"settings.output.autocapitalizeInsert.subtitle" = "Matcha markörkontext vid infogning av text";
 "settings.output.autocapitalizeInsert.info" = "Om aktiverat justeras det första ordet i den infogade transkriberingstexten för att matcha markörkontext (meningens start eller mitt). Stäng av för alltid-gemener-diktering.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper behöver Hjälpmedelsbehörighet för att läsa markörkontext som krävs för automatiska versaler.\n\nKlicka på \"Öppna inställningar\", tryck på växeln bredvid HyperWhisper och försök igen.";
 "settings.output.removeFillerWords.title" = "Ta bort fyllnadsord";
 "settings.output.removeFillerWords.subtitle" = "Ta bort \"eh\", \"um\" och \"er\" från råa transkriptioner när AI-efterbearbetning är av";
-"settings.output.removeFillerWords.info" = "Gäller bara när ett läge hoppar över AI-efterbearbetning. AI-förbättrade lägen hanterar talerensning i prompten.";
 "sidebar.modelLibrary" = "Modellbibliotek";
 "sidebar.modelLibrary.help" = "Bläddra bland alla röst- och efterbearbetningsmodeller på ett ställe";
 "settings.section.vocabulary" = "Ordlista";
