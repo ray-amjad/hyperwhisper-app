@@ -197,7 +197,6 @@
 "menu.bar.state.processing" = "Przetwarzanie";
 "menu.bar.state.idle" = "Bezczynne";
 "menu.command.check.updates" = "Sprawdź dostępność aktualizacji…";
-"menu.debug.title" = "Debugowanie";
 "menu.command.export.logs" = "Wyeksportuj dzienniki aktualizacji…";
 "menu.command.export.diagnostics" = "Wyeksportuj Diagnostykę…";
 "menu.command.help.website" = "Strona pomocy";

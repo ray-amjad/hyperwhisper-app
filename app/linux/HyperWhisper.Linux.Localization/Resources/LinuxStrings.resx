@@ -172,6 +172,9 @@
   <data name="linux.ui.column.type" xml:space="preserve"><value>Type</value></data>
   <data name="linux.shortcuts.error.singleModifier" xml:space="preserve"><value>Single modifier shortcuts such as Ctrl, Alt, Shift, or Win are not supported. Use a key with modifiers or a multi-modifier shortcut such as Ctrl+Win.</value></data>
   <data name="linux.shortcuts.error.typingKey" xml:space="preserve"><value>A shortcut with no modifier must be a function key or Esc. Any other key would fire while you type.</value></data>
+  <data name="linux.shortcuts.permission.join" xml:space="preserve"><value>HyperWhisper cannot read your keyboard, so global shortcuts and paste will not work. Run sudo usermod -aG hyperwhisper-input $USER in a terminal, then log out and back in.</value></data>
+  <data name="linux.shortcuts.permission.relogin" xml:space="preserve"><value>You are in the hyperwhisper-input group, but this login session started before you joined it. Log out and back in so global shortcuts and paste can reach your keyboard.</value></data>
+  <data name="linux.shortcuts.permission.rules" xml:space="preserve"><value>HyperWhisper already has the hyperwhisper-input group, but your keyboard devices are still not readable, so the udev rule has probably not been applied. Reinstall the HyperWhisper package, or run sudo udevadm control --reload-rules &amp;&amp; sudo udevadm trigger --subsystem-match=input &amp;&amp; sudo udevadm trigger --subsystem-match=misc --sysname-match=uinput in a terminal, then restart HyperWhisper.</value></data>
   <data name="linux.shortcuts.error.duplicate" xml:space="preserve"><value>This shortcut is already used for {0} ({1})</value></data>
   <data name="linux.settings.general.shareSpeedData.subtitle" xml:space="preserve"><value>Times cloud providers for a public speed comparison. Never sends audio, text or keys.</value></data>
   <data name="linux.settings.general.errorLogging.subtitle" xml:space="preserve"><value>Sends crash reports only. Your transcriptions are never sent.</value></data>
@@ -314,6 +317,10 @@
        which is meaningless here. Same sentence with the platform noun dropped, so the row still
        reads as one line at the same length the Windows row draws. -->
   <data name="linux.settings.output.hideClipboardHistory.subtitle" xml:space="preserve"><value>Prevent transcriptions from appearing in clipboard history</value></data>
+  <!-- Wayland-only opt-in that skips the AT-SPI focus check. The subtitle names the risk, because
+       the switch trades away the check that keeps text out of the wrong window and password fields. -->
+  <data name="linux.settings.output.pasteWithoutFocusCheck.title" xml:space="preserve"><value>Paste when the focused field can't be checked</value></data>
+  <data name="linux.settings.output.pasteWithoutFocusCheck.subtitle" xml:space="preserve"><value>Wayland: if accessibility can't see the focused field, paste into whatever window has focus when transcription ends. Text may land in the wrong chat, a terminal or a password field.</value></data>
   <!-- One line each, not a sentence pair: these sit under the switch they describe and a second
        wrapped line pushes the page past 680px and gives it a scrollbar Windows does not have.
        They are the switch's tooltip now: Windows draws two lines in this row and no third. -->
