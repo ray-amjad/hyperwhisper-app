@@ -35,6 +35,8 @@ var tests = new (string Name, Func<Task> Run)[]
     ("placement persists in the private config store", PlacementRoundTripsPrivately),
     ("placement store failures are isolated", PlacementStoreFailuresAreIsolated),
     ("overlay interaction policy cannot activate or focus", OverlayDoesNotActivate),
+    ("COSMIC maps the overlay override-redirect; every other desktop keeps the window-manager hints", OverlayStackingFollowsDesktop),
+    ("override-redirect overlay drags by the pointer delta in screen pixels", OverrideRedirectDragFollowsPointer),
     ("live preview remains ephemeral bounded and lifecycle-owned", LivePreviewIsEphemeral),
     ("error toast message is readable in full", ErrorToastMessageIsFullyReadable),
     ("error toast message can be selected, so a URL in it can be copied (#2632)", ErrorToastSelectableMessageTests.MessageCanBeSelected),
@@ -566,6 +568,27 @@ static Task OverlayDoesNotActivate()
 {
     Assert(!LinuxOverlayInteractionPolicy.ShowActivated && !LinuxOverlayInteractionPolicy.Focusable,
         "overlay interaction policy could steal the dictated target");
+    return Task.CompletedTask;
+}
+
+static Task OverlayStackingFollowsDesktop()
+{
+    foreach (var desktop in new[] { "COSMIC", "cosmic", "pop:COSMIC", "COSMIC:GNOME" })
+        Assert(LinuxOverlayStackingPolicy.Choose(desktop) == LinuxOverlayStacking.OverrideRedirect,
+            $"'{desktop}' did not map the overlay override-redirect");
+    foreach (var desktop in new[] { null, "", "  ", "GNOME", "ubuntu:GNOME", "KDE", "pop:GNOME", "XFCE", "X-Cinnamon",
+                 "sway", "Hyprland", "MATE", "Unity" })
+        Assert(LinuxOverlayStackingPolicy.Choose(desktop) == LinuxOverlayStacking.WindowManagerHints,
+            $"'{desktop}' left the window-manager hints path");
+    return Task.CompletedTask;
+}
+
+static Task OverrideRedirectDragFollowsPointer()
+{
+    var moved = LinuxOverlayStackingPolicy.DragTo(new(100, 900), new(150, 915), new(1910, 40));
+    Assert(moved == new LinuxOverlayPixelPoint(1860, 25), "drag did not keep the grab point under the pointer");
+    var back = LinuxOverlayStackingPolicy.DragTo(new(2000, 50), new(2010, 60), new(-5, 70));
+    Assert(back == new LinuxOverlayPixelPoint(-15, 60), "drag across a left monitor lost negative coordinates");
     return Task.CompletedTask;
 }
 
