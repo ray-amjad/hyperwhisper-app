@@ -28,7 +28,8 @@ public readonly record struct ModelRating(int Speed, int Accuracy);
 ///
 /// FOUR tables, not one, and the split is load-bearing: several ids appear in both
 /// <see cref="Cloud"/> and <see cref="PostProcessing"/> with DIFFERENT values
-/// (gemini-2.5-flash-lite, gemini-3.1-pro-preview, gemini-3.1-flash-lite), because a model
+/// (gemini-3.1-flash-lite; gemini-2.5-flash-lite and gemini-3.1-pro-preview too until their
+/// text rows were retired in 2026-12), because a model
 /// that transcribes well does not necessarily clean text up well. Merging the dictionaries
 /// would silently corrupt them.
 /// </summary>
@@ -131,35 +132,21 @@ public static class ModelRatings
             ["gpt-4.1"]                                       = new(4, 5),
             ["gpt-5.1"]                                       = new(4, 5),
             ["gpt-4.1-mini"]                                  = new(4, 5),
-            ["gpt-5.2"]                                       = new(5, 4),
-            ["gpt-5.4"]                                       = new(4, 4),
             ["gpt-5.4-nano"]                                  = new(4, 4),
-            ["gpt-5.4-mini"]                                  = new(5, 3),
-            ["gpt-5.6-luna"]                                  = new(4, 4), // not measured
             ["gpt-6-luna"]                                    = new(4, 4), // not measured
-            ["claude-sonnet-4-6"]                             = new(4, 5),
-            ["claude-sonnet-5"]                               = new(4, 5), // not measured
             ["claude-sonnet-5-5"]                             = new(4, 5), // not measured
             ["claude-haiku-5-5"]                              = new(4, 4), // not measured
             ["gemini-3.5-flash"]                              = new(2, 5),
-            ["gemini-3.6-flash"]                              = new(2, 5), // not measured
             ["gemini-3.7-flash"]                              = new(2, 5),
             ["gemini-3.8-flash"]                              = new(2, 5), // not measured
-            ["gemini-2.5-flash-lite"]                         = new(5, 4),
             ["gemini-3.5-flash-lite"]                         = new(5, 4), // not measured
             ["gemini-2.5-pro"]                                = new(2, 4),
-            ["gemini-3.1-pro-preview"]                        = new(2, 3), // not measured
             ["gemini-3.1-flash-lite"]                         = new(4, 3),
             ["openai/gpt-oss-120b"]                           = new(5, 1),
             ["openai/gpt-oss-20b"]                            = new(5, 1),
-            ["qwen/qwen3.8-27b"]                              = new(4, 3), // not measured
             ["grok-4.3"]                                      = new(3, 4),
-            ["grok-4.5"]                                      = new(2, 5), // not measured
-            ["grok-4.6"]                                      = new(2, 5), // not measured
             ["mistral-small-latest"]                          = new(2, 3), // not measured
-            ["mistral-medium-3-5"]                            = new(2, 4), // not measured
             ["gpt-oss-120b"]                                  = new(5, 1),
-            ["qwen-3.8-27b"]                                  = new(4, 3), // not measured
             ["gemma-4-E2B-it-Q4_K_M.gguf"]                    = new(4, 1),
             ["gemma-4-E4B-it-Q4_K_M.gguf"]                    = new(3, 3),
             ["gemma-4-12b-it-Q4_K_M.gguf"]                    = new(3, 3), // not measured
@@ -174,12 +161,10 @@ public static class ModelRatings
     public static readonly IReadOnlySet<string> PostProcessingNotMeasured =
         new HashSet<string>(StringComparer.Ordinal)
         {
-            "gpt-5.6-luna", "gpt-6-luna",
-            "claude-haiku-5-5", "claude-sonnet-5-5", "claude-sonnet-5",
-            "qwen/qwen3.8-27b", "qwen-3.8-27b",
-            "grok-4.5", "grok-4.6",
-            "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-pro-preview",
-            "mistral-small-latest", "mistral-medium-3-5",
+            "gpt-6-luna",
+            "claude-haiku-5-5", "claude-sonnet-5-5",
+            "gemini-3.8-flash", "gemini-3.5-flash-lite",
+            "mistral-small-latest",
             "gemma-4-12b-it-Q4_K_M.gguf", "gemma-4-31B-it-Q4_K_M.gguf",
         };
 

@@ -12,7 +12,7 @@ namespace HyperWhisper.PortableApplication.Transcription;
 /// endpoint then falls back to the labels stored on the Mode.
 /// </param>
 /// <param name="Provider">
-/// The display label of the run (<c>"OpenAI · gpt-5.6-luna"</c>) — UI text.
+/// The display label of the run (<c>"OpenAI · gpt-6-luna"</c>) — UI text.
 /// <see cref="ProviderLabel"/> names the same value. A processor that sets no
 /// <see cref="ProviderId"/> has only this one string, and it is then used as
 /// the id too (<see cref="StoredProvider"/>).

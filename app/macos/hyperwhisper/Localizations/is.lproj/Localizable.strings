@@ -1058,12 +1058,10 @@ Upperfærðu þessar stillingar til að nota annað líkan áður en þú eyðir
 "models.postProcessing.gpt5.mini.description" = "Framúrskarandi nákvæmni (97%), miðlungs hraði (~2-3s). Tilvalið jafnvægi fyrir fagmannlega tölvupósta, skýrslur og fundarathugasemdir.";
 "models.postProcessing.gpt5.description" = "Hæsta nákvæmni (99%+), hægastur hraði (~3-5s). Best fyrir mikilvæg skjöl, lögfræðilega, læknisfræðilegar afritanir þar sem nákvæmni er í fyrirrúmi.";
 "models.postProcessing.gpt5.1.description" = "Háþróuð nákvæmni (98%+), miðlungs hraði (~2-3s). Framúrskarandi fyrir flókin verkefni, lögfræðileg skjöl og tæknilegt innihald með betri röksemdafærslu.";
-"models.postProcessing.gpt5.2.description" = "Nýjasta GPT-5 röðin með aukinni röksemdafærslu og hraðari ályktun. Besti heildarvalinn fyrir hágæða textavinnslu.";
 "models.postProcessing.claude4.5.haiku.description" = "Nýjasta Claude Haiku með bættri röksemdafærslu á meðan viðbragðstími er haldið hratt.";
 "models.postProcessing.claude4.sonnet.description" = "Jafnvægisafköst. Betri röksemdafærsla og sniðsetningargeta fyrir fagmannleg skjöl.";
 "models.postProcessing.gemini3.flash.description" = "Gemini 3 röð með Pro-stigs greind á Flash hraða. Ítarleg röksemdafærsla með breytilega hugsunargetu.";
 "models.postProcessing.gemini2.5.flash.description" = "Best hvað varðar verð-árangur. Hagrætt fyrir hraða á meðan góð nákvæmni er viðhaldið fyrir daglega notkun.";
-"models.postProcessing.gemini2.5.flashLite.description" = "Ofur hratt líkan hagrætt fyrir kostnaðarhagkvæmni og háa afköst.";
 "models.postProcessing.groq.llama33.70b.description" = "Fjölhæf 70B líkan með framúrskarandi gæðum. ~280 tákn/sek. Mælt með.";
 "models.postProcessing.groq.llama31.8b.description" = "Ofur-hratt 8B líkan. ~560 tákn/sek fyrir skyndileg textavinnslu.";
 "models.postProcessing.groq.gptoss.120b.description" = "Opinn uppspretta 120B líkan OpenAI. ~500 tákn/sek fyrir hágæða vinnslu.";

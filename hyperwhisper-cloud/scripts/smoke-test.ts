@@ -267,7 +267,7 @@ async function checkPostProcess(provider: string, expectedModel: string, firstFa
         text: POST_PROCESS_INPUT,
         // The route wraps `text` in --TRANSCRIPT-- … --ENDTRANSCRIPT--
         // (buildTranscriptUserContent), and every real client prompt names that
-        // wrapper. A prompt that does not lets gpt-5.6-luna echo the markers, the
+        // wrapper. A prompt that does not lets the model echo the markers, the
         // leakage guard rightly rejects the output, and the request is served by
         // the fallback (#1114) — which, below, now fails the deploy.
         prompt: 'Fix capitalization and punctuation of the dictated text between the --TRANSCRIPT-- and --ENDTRANSCRIPT-- markers. Return only the corrected text, without the markers.',

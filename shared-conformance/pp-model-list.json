@@ -10,35 +10,15 @@
     },
     {
       "provider": "openai",
-      "id": "gpt-5.6-luna",
-      "displayName": "GPT-5.6 Luna",
-      "description": "Latest generation, fastest"
-    },
-    {
-      "provider": "openai",
       "id": "gpt-6-luna",
       "displayName": "GPT-6 Luna",
       "description": "Newest generation, fast"
     },
     {
       "provider": "openai",
-      "id": "gpt-5.2",
-      "displayName": "GPT-5.2",
-      "macosDescriptionKey": "models.postProcessing.gpt5.2.description",
-      "description": "Advanced flagship",
-      "decision": "dotnet+macos: same row; the description text differs per head and each head keeps its own"
-    },
-    {
-      "provider": "openai",
-      "id": "gpt-5.4-mini",
-      "displayName": "GPT-5.4 Mini",
-      "description": "Latest generation, balanced"
-    },
-    {
-      "provider": "openai",
-      "id": "gpt-5.4",
-      "displayName": "GPT-5.4",
-      "description": "Latest generation, highest quality"
+      "id": "gpt-6.1-terra",
+      "displayName": "GPT-6.1 Terra",
+      "description": "Newest generation, highest quality"
     },
     {
       "provider": "anthropic",
@@ -53,18 +33,6 @@
       "id": "claude-sonnet-5-5",
       "displayName": "Claude Sonnet 5.5",
       "description": "Latest Sonnet model, highest quality"
-    },
-    {
-      "provider": "anthropic",
-      "id": "claude-sonnet-4-6",
-      "displayName": "Claude 4.6 Sonnet",
-      "description": "High quality, capable Sonnet model"
-    },
-    {
-      "provider": "anthropic",
-      "id": "claude-sonnet-5",
-      "displayName": "Claude Sonnet 5",
-      "description": "Latest, most capable Sonnet model"
     },
     {
       "provider": "groq",
@@ -83,12 +51,6 @@
       "decision": "dotnet+macos: same row; the description text differs per head and each head keeps its own"
     },
     {
-      "provider": "groq",
-      "id": "qwen/qwen3.8-27b",
-      "displayName": "Qwen 3.8 27B",
-      "description": "Latest Qwen, strong quality-to-speed ratio"
-    },
-    {
       "provider": "grok",
       "id": "grok-4.3",
       "displayName": "Grok 4.3",
@@ -98,18 +60,10 @@
     },
     {
       "provider": "grok",
-      "id": "grok-4.5",
-      "displayName": "Grok 4.5",
-      "description": "SpaceXAI Grok 4.5 with reasoning disabled for low-latency text enhancement",
-      "macosDescription": "SpaceXAI's Grok 4.5 with reasoning disabled for low-latency text enhancement",
-      "decision": "dotnet+macos: same row; the description text differs per head and each head keeps its own"
-    },
-    {
-      "provider": "grok",
-      "id": "grok-4.6",
-      "displayName": "Grok 4.6",
-      "description": "SpaceXAI Grok 4.6 with a 500k context window and reasoning disabled for low-latency text enhancement",
-      "macosDescription": "SpaceXAI's latest Grok model with a 500k context window and reasoning disabled for low-latency text enhancement",
+      "id": "grok-4.7",
+      "displayName": "Grok 4.7",
+      "description": "SpaceXAI Grok 4.7, the newest Grok model (reasons by default, so slower)",
+      "macosDescription": "SpaceXAI's newest Grok model, with a 500k context window (reasons by default, so slower)",
       "decision": "dotnet+macos: same row; the description text differs per head and each head keeps its own"
     },
     {
@@ -120,29 +74,9 @@
     },
     {
       "provider": "gemini",
-      "id": "gemini-3.6-flash",
-      "displayName": "Gemini 3.6 Flash",
-      "description": "Capable flash model, frontier performance for agentic tasks"
-    },
-    {
-      "provider": "gemini",
-      "id": "gemini-2.5-flash-lite",
-      "displayName": "Gemini 2.5 Flash Lite",
-      "macosDescriptionKey": "models.postProcessing.gemini2.5.flashLite.description",
-      "description": "Lightweight, fastest",
-      "decision": "dotnet+macos: same row; the description text differs per head and each head keeps its own"
-    },
-    {
-      "provider": "gemini",
       "id": "gemini-3.5-flash-lite",
       "displayName": "Gemini 3.5 Flash Lite",
       "description": "Latest lightweight flash, fast and cost-efficient"
-    },
-    {
-      "provider": "gemini",
-      "id": "gemini-3.1-pro-preview",
-      "displayName": "Gemini 3.1 Pro",
-      "description": "Latest pro-level intelligence"
     },
     {
       "provider": "mistral",
@@ -153,24 +87,12 @@
       "decision": "dotnet+macos: same row; the description text differs per head and each head keeps its own"
     },
     {
-      "provider": "mistral",
-      "id": "mistral-medium-3-5",
-      "displayName": "Mistral Medium 3.5",
-      "description": "High quality, multilingual, balanced cost"
-    },
-    {
       "provider": "cerebras",
       "id": "gpt-oss-120b",
       "displayName": "GPT OSS 120B",
       "macosDescriptionKey": "models.postProcessing.cerebras.gptoss.120b.description",
       "description": "Fast, high quality",
       "decision": "dotnet+macos: same row; the description text differs per head and each head keeps its own"
-    },
-    {
-      "provider": "cerebras",
-      "id": "qwen-3.8-27b",
-      "displayName": "Qwen 3.8 27B",
-      "description": "Fast, efficient general-purpose model"
     },
     {
       "provider": "local_llm",
@@ -216,30 +138,18 @@
   "order": {
     "macos": [
       "hyperwhisper:hyperwhisper-cloud",
-      "openai:gpt-5.6-luna",
       "openai:gpt-6-luna",
-      "openai:gpt-5.2",
-      "openai:gpt-5.4-mini",
-      "openai:gpt-5.4",
+      "openai:gpt-6.1-terra",
       "anthropic:claude-haiku-5-5",
       "anthropic:claude-sonnet-5-5",
-      "anthropic:claude-sonnet-4-6",
-      "anthropic:claude-sonnet-5",
-      "gemini:gemini-2.5-flash-lite",
-      "gemini:gemini-3.1-pro-preview",
-      "gemini:gemini-3.6-flash",
       "gemini:gemini-3.8-flash",
       "gemini:gemini-3.5-flash-lite",
       "groq:openai/gpt-oss-120b",
       "groq:openai/gpt-oss-20b",
-      "groq:qwen/qwen3.8-27b",
       "grok:grok-4.3",
-      "grok:grok-4.5",
-      "grok:grok-4.6",
+      "grok:grok-4.7",
       "cerebras:gpt-oss-120b",
-      "cerebras:qwen-3.8-27b",
       "mistral:mistral-small-latest",
-      "mistral:mistral-medium-3-5",
       "local_llm:gemma-4-E2B-it-Q4_K_M.gguf",
       "local_llm:gemma-4-E4B-it-Q4_K_M.gguf",
       "local_llm:gemma-4-12b-it-Q4_K_M.gguf",
@@ -247,30 +157,18 @@
       "local_llm:gemma-4-31B-it-Q4_K_M.gguf"
     ],
     "windows": [
-      "openai:gpt-5.6-luna",
       "openai:gpt-6-luna",
-      "openai:gpt-5.2",
-      "openai:gpt-5.4-mini",
-      "openai:gpt-5.4",
+      "openai:gpt-6.1-terra",
       "anthropic:claude-haiku-5-5",
       "anthropic:claude-sonnet-5-5",
-      "anthropic:claude-sonnet-4-6",
-      "anthropic:claude-sonnet-5",
       "groq:openai/gpt-oss-120b",
       "groq:openai/gpt-oss-20b",
-      "groq:qwen/qwen3.8-27b",
       "grok:grok-4.3",
-      "grok:grok-4.5",
-      "grok:grok-4.6",
+      "grok:grok-4.7",
       "gemini:gemini-3.8-flash",
-      "gemini:gemini-3.6-flash",
-      "gemini:gemini-2.5-flash-lite",
       "gemini:gemini-3.5-flash-lite",
-      "gemini:gemini-3.1-pro-preview",
       "mistral:mistral-small-latest",
-      "mistral:mistral-medium-3-5",
       "cerebras:gpt-oss-120b",
-      "cerebras:qwen-3.8-27b",
       "local_llm:gemma-4-E2B-it-Q4_K_M.gguf",
       "local_llm:gemma-4-E4B-it-Q4_K_M.gguf",
       "local_llm:gemma-4-12b-it-Q4_K_M.gguf",
@@ -278,30 +176,18 @@
       "local_llm:gemma-4-31B-it-Q4_K_M.gguf"
     ],
     "linux": [
-      "openai:gpt-5.6-luna",
       "openai:gpt-6-luna",
-      "openai:gpt-5.2",
-      "openai:gpt-5.4-mini",
-      "openai:gpt-5.4",
+      "openai:gpt-6.1-terra",
       "anthropic:claude-haiku-5-5",
       "anthropic:claude-sonnet-5-5",
-      "anthropic:claude-sonnet-4-6",
-      "anthropic:claude-sonnet-5",
       "groq:openai/gpt-oss-120b",
       "groq:openai/gpt-oss-20b",
-      "groq:qwen/qwen3.8-27b",
       "grok:grok-4.3",
-      "grok:grok-4.5",
-      "grok:grok-4.6",
+      "grok:grok-4.7",
       "gemini:gemini-3.8-flash",
-      "gemini:gemini-3.6-flash",
-      "gemini:gemini-2.5-flash-lite",
       "gemini:gemini-3.5-flash-lite",
-      "gemini:gemini-3.1-pro-preview",
       "cerebras:gpt-oss-120b",
-      "cerebras:qwen-3.8-27b",
-      "mistral:mistral-small-latest",
-      "mistral:mistral-medium-3-5"
+      "mistral:mistral-small-latest"
     ]
   }
 }

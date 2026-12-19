@@ -418,16 +418,6 @@
       "notes": "BYOK-only native-app catalog addition (2026-10). Replaced claude-sonnet-4-5, whose saved modes redirect here."
     },
     {
-      "provider": "anthropic",
-      "id": "claude-sonnet-5",
-      "kind": "text",
-      "displayName": "Claude Sonnet 5",
-      "supportsCustomVocabulary": false,
-      "availableViaHyperWhisperCloud": false,
-      "platforms": ["macos", "windows"],
-      "notes": "Launched 2026-06-30. BYOK-only native-app picker addition (shared-conformance/pp-model-list.json) — NOT routed through hyperwhisper-cloud's credit-billed llm-provider.ts, a separate business decision, so availableViaHyperWhisperCloud stays false. Do not add claude-opus-5 (explicit exclusion)."
-    },
-    {
       "provider": "groq",
       "id": "openai/gpt-oss-120b",
       "kind": "text",
@@ -435,16 +425,6 @@
       "supportsCustomVocabulary": false,
       "availableViaHyperWhisperCloud": true,
       "platforms": ["macos", "windows"]
-    },
-    {
-      "provider": "groq",
-      "id": "qwen/qwen3.8-27b",
-      "kind": "text",
-      "displayName": "Qwen 3.8 27B",
-      "supportsCustomVocabulary": false,
-      "availableViaHyperWhisperCloud": false,
-      "platforms": ["macos", "windows"],
-      "notes": "BYOK-only native-app catalog addition — NOT routed through hyperwhisper-cloud's llm-provider.ts. Preview tier in GroqCloud. Replaced qwen/qwen3.6-27b (2026-10), whose saved modes redirect here."
     },
     {
       "provider": "cerebras",
@@ -457,16 +437,6 @@
       "notes": "Same model family as Groq's openai/gpt-oss-120b but a distinct Cerebras deployment. Keyed by (provider, id), not id alone."
     },
     {
-      "provider": "cerebras",
-      "id": "qwen-3.8-27b",
-      "kind": "text",
-      "displayName": "Qwen 3.8 27B",
-      "supportsCustomVocabulary": false,
-      "availableViaHyperWhisperCloud": false,
-      "platforms": ["macos", "windows"],
-      "notes": "Current public Cerebras catalog model. BYOK-only native-app addition. Replaced gemma-4-31b, which Cerebras removed from the public endpoints 2026-09-03."
-    },
-    {
       "provider": "grok",
       "id": "grok-4.3",
       "kind": "text",
@@ -477,23 +447,13 @@
     },
     {
       "provider": "grok",
-      "id": "grok-4.5",
+      "id": "grok-4.7",
       "kind": "text",
-      "displayName": "Grok 4.5",
+      "displayName": "Grok 4.7",
       "supportsCustomVocabulary": false,
       "availableViaHyperWhisperCloud": false,
       "platforms": ["macos", "windows"],
-      "notes": "Launched 2026-07-08. BYOK-only native-app catalog addition — NOT routed through hyperwhisper-cloud's llm-provider.ts."
-    },
-    {
-      "provider": "grok",
-      "id": "grok-4.6",
-      "kind": "text",
-      "displayName": "Grok 4.6",
-      "supportsCustomVocabulary": false,
-      "availableViaHyperWhisperCloud": false,
-      "platforms": ["macos", "windows"],
-      "notes": "Released 2026-08-12; 500k context. BYOK-only native-app catalog addition — NOT routed through hyperwhisper-cloud's llm-provider.ts."
+      "notes": "xAI's newest Grok (2026-12 lineup review); $2/$6 per 1M, 500k context (https://docs.grok.com/developers/models). BYOK-only, NOT routed through hyperwhisper-cloud. Reasons by default (high) and has no 'none' effort; the BYOK body sends no reasoning_effort, so it runs at the provider default. Saved grok-4.5 / grok-4.6 modes redirect here."
     },
 
     {
@@ -508,26 +468,6 @@
     },
     {
       "provider": "gemini",
-      "id": "gemini-3.6-flash",
-      "kind": "text",
-      "displayName": "Gemini 3.6 Flash",
-      "supportsCustomVocabulary": false,
-      "availableViaHyperWhisperCloud": false,
-      "platforms": ["macos", "windows"],
-      "notes": "Launched 2026-07-21 (GA). BYOK-only native-app catalog addition — NOT routed through hyperwhisper-cloud's llm-provider.ts. Distinct from the existing `kind: voice` gemini entries in this catalog; disambiguated by `kind`."
-    },
-    {
-      "provider": "gemini",
-      "id": "gemini-3.1-pro-preview",
-      "kind": "text",
-      "displayName": "Gemini 3.1 Pro",
-      "supportsCustomVocabulary": false,
-      "availableViaHyperWhisperCloud": false,
-      "platforms": ["macos", "windows"],
-      "notes": "Replacement for gemini-3-pro-preview. BYOK-only native-app catalog entry."
-    },
-    {
-      "provider": "gemini",
       "id": "gemini-3.5-flash-lite",
       "kind": "text",
       "displayName": "Gemini 3.5 Flash Lite",
@@ -539,23 +479,23 @@
 
     {
       "provider": "openai",
-      "id": "gpt-5.6-luna",
-      "kind": "text",
-      "displayName": "GPT-5.6 Luna",
-      "supportsCustomVocabulary": false,
-      "availableViaHyperWhisperCloud": true,
-      "platforms": ["macos", "windows"],
-      "notes": "OpenAI's named replacement for gpt-4.1-nano (retires 2026-10-23) and gpt-5-nano (removed 2026-12-11); also the redirect target for gpt-5 and gpt-5-mini. Routed through HyperWhisper Cloud as the only OpenAI model (hyperwhisper-cloud llm-provider.ts, #1018); kept in sync with cloud-pp-catalog.json. Distinct from the existing `kind: voice` openai entries in this catalog; disambiguated by `kind`."
-    },
-    {
-      "provider": "openai",
       "id": "gpt-6-luna",
       "kind": "text",
       "displayName": "GPT-6 Luna",
       "supportsCustomVocabulary": false,
+      "availableViaHyperWhisperCloud": true,
+      "platforms": ["macos", "windows"],
+      "notes": "The OpenAI default (2026-12 lineup review): BYOK default and the HyperWhisper Cloud OpenAI post-processing model (hyperwhisper-cloud llm-models.ts, reasoning_effort none); kept in sync with cloud-pp-catalog.json. Replaced gpt-5.6-luna, which saved modes, old clients and the gpt-4.1-nano / gpt-5 / gpt-5-mini / gpt-5-nano / gpt-5.1 redirects now land on."
+    },
+    {
+      "provider": "openai",
+      "id": "gpt-6.1-terra",
+      "kind": "text",
+      "displayName": "GPT-6.1 Terra",
+      "supportsCustomVocabulary": false,
       "availableViaHyperWhisperCloud": false,
       "platforms": ["macos", "windows"],
-      "notes": "BYOK-only native-app catalog addition (2026-10) — NOT routed through hyperwhisper-cloud's llm-provider.ts; gpt-5.6-luna stays the Cloud OpenAI model."
+      "notes": "BYOK-only (2026-12 lineup review); $1/$5 per 1M (https://developers.openai.com/api/docs/models/gpt-6.1-terra). Replaced gpt-5.2, gpt-5.4 and gpt-5.4-mini, whose saved modes redirect here."
     },
 
     {
@@ -568,27 +508,7 @@
       "platforms": ["macos", "windows"],
       "notes": "Live via HyperWhisper Cloud (hyperwhisper-cloud hyperwhisper-fly#48 deployed 2026-06-19); kept in sync with cloud-pp-catalog.json mistral 'enabled':true."
     },
-    {
-      "provider": "mistral",
-      "id": "mistral-medium-3-5",
-      "kind": "text",
-      "displayName": "Mistral Medium 3.5",
-      "supportsCustomVocabulary": false,
-      "availableViaHyperWhisperCloud": false,
-      "platforms": ["macos", "windows"],
-      "notes": "Released 2026-04-29. BYOK-only native-app catalog addition — NOT routed through hyperwhisper-cloud's llm-provider.ts (unlike mistral-small-latest above, which is cloud-routed)."
-    },
 
-    {
-      "provider": "mistral",
-      "id": "open-mistral-nemo",
-      "kind": "text",
-      "displayName": "Mistral Nemo",
-      "supportsCustomVocabulary": false,
-      "availableViaHyperWhisperCloud": false,
-      "platforms": ["macos", "windows"],
-      "notes": "Retired: weights retired by Mistral 2026-07-31; removed from both app pickers and the hyperwhisper-cloud allowlist 2026-08-15. Saved modes redirect to mistral-small-latest."
-    },
 
     {
       "provider": "hyperwhisper",

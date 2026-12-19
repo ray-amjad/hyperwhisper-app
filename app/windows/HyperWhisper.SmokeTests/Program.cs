@@ -3528,7 +3528,7 @@ internal static class Program
 
             Run("OpenAI post-processing omits an output-token cap", () =>
             {
-                using var body = ReadLlmBody(PortableLlmProvider.OpenAi, "gpt-5.6-luna");
+                using var body = ReadLlmBody(PortableLlmProvider.OpenAi, "gpt-6-luna");
 
                 Assert(!body.RootElement.TryGetProperty("max_tokens", out _),
                     "OpenAI request should not contain max_tokens");
@@ -3540,29 +3540,29 @@ internal static class Program
             {
                 var cases = new (string OldId, string Replacement)[]
                 {
-                    ("gpt-4.1-nano", "gpt-5.6-luna"),
-                    ("gemini-3-pro-preview", "gemini-3.1-pro-preview"),
+                    ("gpt-4.1-nano", "gpt-6-luna"),
+                    ("gemini-3-pro-preview", "gemini-3.8-flash"),
                     ("gemini-3.1-flash-lite-preview", "gemini-3.5-flash-lite"),
-                    ("gemini-2.0-flash", "gemini-3.6-flash"),
+                    ("gemini-2.0-flash", "gemini-3.8-flash"),
                     ("gemini-2.0-flash-lite", "gemini-3.5-flash-lite"),
                     // #798: Google shuts gemini-3.1-flash-lite down 2027-05-07.
                     ("gemini-3.1-flash-lite", "gemini-3.5-flash-lite"),
                     // #1209: OpenAI removes gpt-5.1 and gpt-5.4-nano 2027-04-01.
-                    ("gpt-5.1", "gpt-5.6-luna"),
+                    ("gpt-5.1", "gpt-6-luna"),
                     ("gpt-5.4-nano", "gpt-6-luna"),
                     // OpenAI removes gpt-4.1 2027-01-14; Google deprecated 3.5 / 3.7 Flash 2026-10-08.
                     ("gpt-4.1", "gpt-6-luna"),
-                    ("gemini-3.5-flash", "gemini-3.6-flash"),
+                    ("gemini-3.5-flash", "gemini-3.8-flash"),
                     ("gemini-3.7-flash", "gemini-3.8-flash"),
                     // #1907: OpenAI removes gpt-4.1-mini 2027-01-14 too, and names gpt-6-luna.
                     ("gpt-4.1-mini", "gpt-6-luna"),
                     // #1019: 3.8 Flash, not the 2.5 Flash that Google now gates to past users.
                     ("gemma-3-12b-it", "gemini-3.8-flash"),
                     ("gemma-3-27b-it", "gemini-3.8-flash"),
-                    ("llama3.1-8b", "qwen-3.8-27b"),
-                    ("llama-3.1-8b", "qwen-3.8-27b"),
+                    ("llama3.1-8b", "gpt-oss-120b"),
+                    ("llama-3.1-8b", "gpt-oss-120b"),
                     // Cerebras removed gemma-4-31b from the public endpoints 2026-09-03.
-                    ("gemma-4-31b", "qwen-3.8-27b"),
+                    ("gemma-4-31b", "gpt-oss-120b"),
                     ("qwen-3-235b-a22b-instruct-2507", "gpt-oss-120b"),
                     // 2026-10: Claude 4.5, qwen3.6 and Gemini 3 Flash Preview left the picker.
                     ("claude-haiku-4-5", "claude-haiku-5-5"),
@@ -3572,11 +3572,27 @@ internal static class Program
                     ("claude-sonnet-4-0", "claude-sonnet-5-5"),
                     ("claude-haiku-4-5-20251001", "claude-haiku-5-5"),
                     ("claude-sonnet-4-5-20250929", "claude-sonnet-5-5"),
-                    ("qwen/qwen3.6-27b", "qwen/qwen3.8-27b"),
+                    ("qwen/qwen3.6-27b", "openai/gpt-oss-120b"),
                     ("gemini-3-flash-preview", "gemini-3.8-flash"),
                     // Google deprecated 2.5 Pro / 2.5 Flash 2026-11-02, auto-routed 2026-12-01.
                     ("gemini-2.5-pro", "gemini-3.8-flash"),
                     ("gemini-2.5-flash", "gemini-3.5-flash-lite"),
+                    // 2026-12 lineup review: 15 text rows retired, grok-4.7 and gpt-6.1-terra added.
+                    ("gpt-5.6-luna", "gpt-6-luna"),
+                    ("gpt-5.2", "gpt-6.1-terra"),
+                    ("gpt-5.4", "gpt-6.1-terra"),
+                    ("gpt-5.4-mini", "gpt-6.1-terra"),
+                    ("claude-sonnet-5", "claude-sonnet-5-5"),
+                    ("claude-sonnet-4-6", "claude-sonnet-5-5"),
+                    ("grok-4.5", "grok-4.7"),
+                    ("grok-4.6", "grok-4.7"),
+                    ("gemini-3.6-flash", "gemini-3.8-flash"),
+                    ("gemini-3.1-pro-preview", "gemini-3.8-flash"),
+                    ("gemini-2.5-flash-lite", "gemini-3.5-flash-lite"),
+                    ("qwen/qwen3.8-27b", "openai/gpt-oss-120b"),
+                    ("qwen-3.8-27b", "gpt-oss-120b"),
+                    ("mistral-medium-3-5", "mistral-small-latest"),
+                    ("open-mistral-nemo", "mistral-small-latest"),
                 };
 
                 foreach (var (oldId, replacement) in cases)
@@ -3589,8 +3605,14 @@ internal static class Program
                         $"retired model {oldId} is still selectable");
                 }
 
-                Assert(LanguageModelInfo.GetDefaultForProvider(PostProcessingProvider.OpenAI)?.Id == "gpt-5.6-luna",
-                    "new OpenAI modes should default to GPT-5.6 Luna");
+                Assert(LanguageModelInfo.GetDefaultForProvider(PostProcessingProvider.OpenAI)?.Id == "gpt-6-luna",
+                    "new OpenAI modes should default to GPT-6 Luna");
+                Assert(LanguageModelInfo.GetDefaultForProvider(PostProcessingProvider.Grok)?.Id == "grok-4.3",
+                    "new Grok modes should still default to Grok 4.3");
+                Assert(LanguageModelInfo.GetById("gpt-6.1-terra")?.DisplayName == "GPT-6.1 Terra",
+                    "GPT-6.1 Terra is missing from the picker");
+                Assert(LanguageModelInfo.GetById("grok-4.7")?.DisplayName == "Grok 4.7",
+                    "Grok 4.7 is missing from the picker");
                 Assert(LanguageModelInfo.GetDefaultForProvider(PostProcessingProvider.Gemini)?.Id == "gemini-3.8-flash",
                     "new Gemini modes should default to Gemini 3.8 Flash (matches macOS)");
             });
@@ -3691,7 +3713,8 @@ internal static class Program
                     row => row);
                 var order = list.RootElement.GetProperty("order").GetProperty("windows").EnumerateArray()
                     .Select(item => item.GetString()!).ToArray();
-                Assert(order.Length >= 20, "pp-model-list.json order.windows looks truncated");
+                // 17 rows since the 2026-12 lineup review.
+                Assert(order.Length >= 17, "pp-model-list.json order.windows looks truncated");
 
                 var shown = LanguageModelInfo.AvailableModels.Select(m => $"{m.Provider.ToStringValue()}:{m.Id}").ToArray();
                 Assert(shown.SequenceEqual(order), $"AvailableModels is [{string.Join(", ", shown)}]");
@@ -4562,26 +4585,27 @@ internal static class Program
             });
 
             // #1018: OpenAI removes the gpt-5 / -mini / -nano snapshots 2026-12-11. The
-            // rows are deleted and every id migrates to gpt-5.6-luna, so a mode card for a
-            // stored id names luna, the model that runs.
-            Run("Retired gpt-5 family ids migrate to GPT-5.6 Luna and display as Luna", () =>
+            // rows are deleted and every id migrates to gpt-6-luna (gpt-5.6-luna until the
+            // 2026-12 lineup review retired it too), so a mode card for a stored id names
+            // luna, the model that runs.
+            Run("Retired gpt-5 family ids migrate to GPT-6 Luna and display as Luna", () =>
             {
                 var openAiPicker = LanguageModelInfo.GetModelsForProvider(PostProcessingProvider.OpenAI);
                 var converter = new PostProcessingDisplayConverter();
-                foreach (var oldId in new[] { "gpt-5-nano", "gpt-5-mini", "gpt-5" })
+                foreach (var oldId in new[] { "gpt-5-nano", "gpt-5-mini", "gpt-5", "gpt-5.6-luna" })
                 {
-                    Assert(LanguageModelInfo.MigrateModelId(oldId) == "gpt-5.6-luna",
-                        $"{oldId} should migrate to gpt-5.6-luna");
+                    Assert(LanguageModelInfo.MigrateModelId(oldId) == "gpt-6-luna",
+                        $"{oldId} should migrate to gpt-6-luna");
                     Assert(LanguageModelInfo.GetById(oldId) == null,
                         $"{oldId} should have no catalog row");
                     Assert(openAiPicker.All(m => m.Id != oldId),
                         $"retired model {oldId} is still selectable");
                     var mode = new Mode { PostProcessingProvider = "openai", LanguageModel = oldId };
                     var shown = converter.Convert(mode, typeof(string), null!, CultureInfo.InvariantCulture) as string;
-                    Assert(shown == "GPT-5.6 Luna",
-                        $"a mode storing {oldId} should display GPT-5.6 Luna, got {shown}");
+                    Assert(shown == "GPT-6 Luna",
+                        $"a mode storing {oldId} should display GPT-6 Luna, got {shown}");
                 }
-                Assert(openAiPicker.Any(m => m.Id == "gpt-5.6-luna"), "gpt-5.6-luna must stay selectable");
+                Assert(openAiPicker.Any(m => m.Id == "gpt-6-luna"), "gpt-6-luna must stay selectable");
             });
 
             // Issue #314: `/post-process` used to project `provider` and `model`
@@ -4720,6 +4744,31 @@ internal static class Program
                     "the cloud label check is no longer distinguishable from the catalog fallback");
                 Assert(Labels("hyperwhispercloud", "gpt-4.1-nano", "hyperwhispercloud", cloudLabel).Model == cloudLabel,
                     "/post-process does not report the cloud model it actually sent");
+            });
+
+            // 2026-12 lineup review: every Cloud PP engine sells ONE model. A saved
+            // `openai:gpt-5.6-luna` or `gemini:gemini-2.5-flash-lite` (both left
+            // cloud-pp-catalog.json) keeps its engine and runs that engine's default,
+            // like the #3009 `gemini:gemini-2.5-flash` precedent, never the Grok fallback.
+            Run("Retired Cloud post-processing models resolve to their engine default", () =>
+            {
+                foreach (var (stored, engine, model) in new[]
+                {
+                    ("openai:gpt-5.6-luna", "openai", "gpt-6-luna"),
+                    ("gemini:gemini-2.5-flash-lite", "gemini", "gemini-3.8-flash"),
+                    ("gemini:gemini-2.5-flash", "gemini", "gemini-3.8-flash"),
+                })
+                {
+                    var resolved = CloudPostProcessingModelExtensions.FromString(stored);
+                    Assert(resolved.EngineId == engine && resolved.ModelId == model,
+                        $"{stored} resolved to {resolved.ToStorageValue()}, expected {engine}:{model}");
+                    Assert(resolved.ToLlmModelHeader() == model,
+                        $"{stored} sends X-LLM-Model {resolved.ToLlmModelHeader()}, expected {model}");
+                }
+                Assert(new CloudPostProcessingEngine("openai").Models.Select(m => m.ModelId).SequenceEqual(new[] { "gpt-6-luna" }),
+                    "the OpenAI Cloud engine should sell only gpt-6-luna");
+                Assert(new CloudPostProcessingEngine("gemini").Models.Select(m => m.ModelId).SequenceEqual(new[] { "gemini-3.8-flash" }),
+                    "the Gemini Cloud engine should sell only gemini-3.8-flash");
             });
 
             // Issue #314, group B: a `local_llm` run resolves its GGUF from
@@ -22706,7 +22755,7 @@ internal static class Program
                         Name = "Half", ProviderType = "local", LocalEngine = "whisper",
                         ModelType = whisper, PostProcessingMode = 1,
                         PostProcessingProvider = PostProcessingProvider.OpenAI.ToStringValue(),
-                        LanguageModel = "gpt-5.6-luna"
+                        LanguageModel = "gpt-6-luna"
                     }, false),
                     // A custom endpoint is a URL the user typed. It may be localhost;
                     // the row does not say so, and a badge may not guess.

@@ -661,15 +661,18 @@ describe('LLM chat costs', () => {
     expect(computeLLMChatCost('cerebras', 'gpt-oss-120b', usage(1000, 1000))).toBeLessThan(computeLLMChatCost('grok', 'grok-4.3', usage(1000, 1000)));
   });
 
-  test('the multi-model chat providers price each model separately', () => {
-    // OpenAI is not here: it is down to one model, gpt-5.6-luna (#1018), so it has
-    // no second rate to tell apart. Its one rate is pinned by the "bills every id
-    // at the one luna rate" test in src/providers/llm-dispatch.test.ts and by the
-    // catalog-parity block below. 2.5 Flash is no longer a row (#3009): it bills
-    // as the default, 3.8 Flash, like any id without a row of its own.
+  test('the formerly multi-model chat providers bill retired ids at their one row', () => {
+    // OpenAI is down to one model, gpt-6-luna: its rate is pinned by the "bills
+    // every id at the one gpt-6-luna rate" test in src/providers/llm-dispatch.test.ts
+    // and by the catalog-parity block below. Gemini is down to 3.8 Flash: 2.5
+    // Flash (#3009) and 2.5 Flash Lite (PP row dropped 2026-12-17) bill as the
+    // default, like any id without a row of its own.
+    expect(computeLLMChatCost('openai', 'gpt-5.6-luna', usage(1_000_000, 1_000_000)))
+      .toBe(computeLLMChatCost('openai', 'gpt-6-luna', usage(1_000_000, 1_000_000)));
     expect(computeLLMChatCost('gemini', 'gemini-2.5-flash', usage(1_000_000, 1_000_000)))
       .toBe(computeLLMChatCost('gemini', 'gemini-3.8-flash', usage(1_000_000, 1_000_000)));
-    expect(computeLLMChatCost('gemini', 'gemini-2.5-flash-lite', usage(1_000_000, 1_000_000))).toBeCloseTo(0.10 + 0.40, 6);
+    expect(computeLLMChatCost('gemini', 'gemini-2.5-flash-lite', usage(1_000_000, 1_000_000)))
+      .toBe(computeLLMChatCost('gemini', 'gemini-3.8-flash', usage(1_000_000, 1_000_000)));
     expect(computeLLMChatCost('mistral', 'mistral-small-latest', usage(1_000_000, 1_000_000))).toBeCloseTo(0.15 + 0.60, 6);
     // gemini-3.8-flash deliberately has NO hand-written price line here. Its
     // rate — and every other model's, including any added after it — is pinned
@@ -688,7 +691,7 @@ describe('LLM chat costs', () => {
     // Catalog or response-header drift must fail closed: a model id we do not
     // recognise bills at the provider default, not free.
     const tokens = usage(1_000_000, 1_000_000);
-    expect(computeLLMChatCost('openai', 'gpt-9-imaginary', tokens)).toBe(computeLLMChatCost('openai', 'gpt-5.6-luna', tokens));
+    expect(computeLLMChatCost('openai', 'gpt-9-imaginary', tokens)).toBe(computeLLMChatCost('openai', 'gpt-6-luna', tokens));
     expect(computeLLMChatCost('gemini', 'gemini-99-ultra', tokens)).toBe(computeLLMChatCost('gemini', 'gemini-3.8-flash', tokens));
     // The retired Nemo id is no longer allowlisted; old clients still sending
     // it resolve to the Mistral default rate.
@@ -700,7 +703,7 @@ describe('LLM chat costs', () => {
     // The 0.1-credit minimum is applied later by creditsForCost, not here —
     // the raw USD figure for zero tokens is genuinely 0.
     expect(computeLLMChatCost('groq', 'openai/gpt-oss-120b', usage(0, 0))).toBe(0);
-    expect(computeLLMChatCost('openai', 'gpt-5.6-luna', usage(0, 0))).toBe(0);
+    expect(computeLLMChatCost('openai', 'gpt-6-luna', usage(0, 0))).toBe(0);
     expect(creditsForCost(computeLLMChatCost('groq', 'openai/gpt-oss-120b', usage(0, 0)))).toBe(0.1);
   });
 });

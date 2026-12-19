@@ -20,27 +20,27 @@ struct PostProcessingModelResolutionTests {
             ("moonshotai/kimi-k2-instruct", .groq, "openai/gpt-oss-120b"),
             ("open-mistral-nemo", .mistral, "mistral-small-latest"),
             // The dotted id was never Mistral's API id (#2200).
-            ("mistral-medium-3.5", .mistral, "mistral-medium-3-5"),
+            ("mistral-medium-3.5", .mistral, "mistral-small-latest"),
             ("claude-sonnet-4-0", .anthropic, "claude-sonnet-5-5"),
             ("meta-llama/llama-4-maverick-17b-128e-instruct", .groq, "openai/gpt-oss-120b"),
             ("zai-glm-4.7", .cerebras, "gpt-oss-120b"),
-            ("gpt-4.1-nano", .openai, "gpt-5.6-luna"),
+            ("gpt-4.1-nano", .openai, "gpt-6-luna"),
             // OpenAI removes the gpt-5 / -mini / -nano snapshots 2026-12-11 (#1018).
-            ("gpt-5-nano", .openai, "gpt-5.6-luna"),
-            ("gpt-5-mini", .openai, "gpt-5.6-luna"),
-            ("gpt-5", .openai, "gpt-5.6-luna"),
-            ("gemini-3-pro-preview", .gemini, "gemini-3.1-pro-preview"),
+            ("gpt-5-nano", .openai, "gpt-6-luna"),
+            ("gpt-5-mini", .openai, "gpt-6-luna"),
+            ("gpt-5", .openai, "gpt-6-luna"),
+            ("gemini-3-pro-preview", .gemini, "gemini-3.8-flash"),
             ("gemini-3.1-flash-lite-preview", .gemini, "gemini-3.5-flash-lite"),
-            ("gemini-2.0-flash", .gemini, "gemini-3.6-flash"),
+            ("gemini-2.0-flash", .gemini, "gemini-3.8-flash"),
             ("gemini-2.0-flash-lite", .gemini, "gemini-3.5-flash-lite"),
             // #798: Google shuts gemini-3.1-flash-lite down 2027-05-07.
             ("gemini-3.1-flash-lite", .gemini, "gemini-3.5-flash-lite"),
             // #1209: OpenAI removes gpt-5.1 and gpt-5.4-nano 2027-04-01.
-            ("gpt-5.1", .openai, "gpt-5.6-luna"),
+            ("gpt-5.1", .openai, "gpt-6-luna"),
             ("gpt-5.4-nano", .openai, "gpt-6-luna"),
             // OpenAI removes gpt-4.1 2027-01-14; Google deprecated 3.5 / 3.7 Flash 2026-10-08.
             ("gpt-4.1", .openai, "gpt-6-luna"),
-            ("gemini-3.5-flash", .gemini, "gemini-3.6-flash"),
+            ("gemini-3.5-flash", .gemini, "gemini-3.8-flash"),
             ("gemini-3.7-flash", .gemini, "gemini-3.8-flash"),
             // Google deprecated 2.5 Pro / 2.5 Flash 2026-11-02, auto-routed 2026-12-01.
             ("gemini-2.5-pro", .gemini, "gemini-3.8-flash"),
@@ -50,10 +50,10 @@ struct PostProcessingModelResolutionTests {
             // Gemma hosted models left the Gemini API 2026-03-08 (#1019, matches Windows).
             ("gemma-3-12b-it", .gemini, "gemini-3.8-flash"),
             ("gemma-3-27b-it", .gemini, "gemini-3.8-flash"),
-            ("llama3.1-8b", .cerebras, "qwen-3.8-27b"),
-            ("llama-3.1-8b", .cerebras, "qwen-3.8-27b"),
+            ("llama3.1-8b", .cerebras, "gpt-oss-120b"),
+            ("llama-3.1-8b", .cerebras, "gpt-oss-120b"),
             // Cerebras removed gemma-4-31b from the public endpoints 2026-09-03.
-            ("gemma-4-31b", .cerebras, "qwen-3.8-27b"),
+            ("gemma-4-31b", .cerebras, "gpt-oss-120b"),
             ("qwen-3-235b-a22b-instruct-2507", .cerebras, "gpt-oss-120b"),
             // 2026-10 catalog refresh: each old id goes straight to its final row.
             ("claude-haiku-4-5", .anthropic, "claude-haiku-5-5"),
@@ -63,7 +63,23 @@ struct PostProcessingModelResolutionTests {
             ("claude-sonnet-4-5", .anthropic, "claude-sonnet-5-5"),
             ("claude-sonnet-4-5-20250929", .anthropic, "claude-sonnet-5-5"),
             ("gemini-3-flash-preview", .gemini, "gemini-3.8-flash"),
-            ("qwen/qwen3.6-27b", .groq, "qwen/qwen3.8-27b"),
+            ("qwen/qwen3.6-27b", .groq, "openai/gpt-oss-120b"),
+            // Ray's 15 Dec 2026 model review: 15 text rows retired, two added.
+            ("gpt-5.6-luna", .openai, "gpt-6-luna"),
+            ("gpt-5.2", .openai, "gpt-6.1-terra"),
+            ("gpt-5.4", .openai, "gpt-6.1-terra"),
+            ("gpt-5.4-mini", .openai, "gpt-6.1-terra"),
+            ("claude-sonnet-4-6", .anthropic, "claude-sonnet-5-5"),
+            ("claude-sonnet-5", .anthropic, "claude-sonnet-5-5"),
+            ("claude-sonnet-4-6-latest", .anthropic, "claude-sonnet-5-5"),
+            ("grok-4.5", .grok, "grok-4.7"),
+            ("grok-4.6", .grok, "grok-4.7"),
+            ("gemini-3.6-flash", .gemini, "gemini-3.8-flash"),
+            ("gemini-3.1-pro-preview", .gemini, "gemini-3.8-flash"),
+            ("gemini-2.5-flash-lite", .gemini, "gemini-3.5-flash-lite"),
+            ("qwen/qwen3.8-27b", .groq, "openai/gpt-oss-120b"),
+            ("qwen-3.8-27b", .cerebras, "gpt-oss-120b"),
+            ("mistral-medium-3-5", .mistral, "mistral-small-latest"),
         ]
 
         for entry in retiredIds {
@@ -89,29 +105,39 @@ struct PostProcessingModelResolutionTests {
             "gemini-3.1-flash-lite", "gpt-5.1", "gpt-5.4-nano",
             "gpt-4.1", "gemini-3.5-flash", "gemini-3.7-flash",
             "gpt-4.1-mini",
+            "gpt-5.6-luna", "gpt-5.2", "gpt-5.4", "gpt-5.4-mini",
+            "claude-sonnet-4-6", "claude-sonnet-5", "grok-4.5", "grok-4.6",
+            "gemini-3.6-flash", "gemini-2.5-flash-lite", "gemini-3.1-pro-preview",
+            "qwen/qwen3.8-27b", "qwen-3.8-27b", "mistral-medium-3-5", "open-mistral-nemo",
         ])
         #expect(PostProcessingModels.availableModels.allSatisfy { !retired.contains($0.id) })
-        #expect(PostProcessingModels.defaultModel(for: .openai)?.id == "gpt-5.6-luna")
+        #expect(PostProcessingModels.defaultModel(for: .openai)?.id == "gpt-6-luna")
+        #expect(PostProcessingModels.models(for: .openai).first?.id == "gpt-6-luna")
         #expect(PostProcessingModels.model(withId: "gpt-6-luna", provider: .openai)?.displayName == "GPT-6 Luna")
         #expect(PostProcessingModels.defaultModel(for: .anthropic)?.id == "claude-haiku-5-5")
         #expect(PostProcessingModels.displayName(for: "claude-haiku-4-5", provider: .anthropic) == "Claude Haiku 5.5")
         // #1018: the gpt-5 family rows are deleted, not hidden. A stored id still
-        // shows the name of the model that runs, through the redirect to luna.
+        // shows the name of the model that runs, through the redirect to GPT-6 Luna.
         for retiredId in ["gpt-5-nano", "gpt-5-mini", "gpt-5"] {
             #expect(PostProcessingModels.model(withId: retiredId, provider: .openai) == nil)
-            #expect(PostProcessingModels.displayName(for: retiredId, provider: .openai) == "GPT-5.6 Luna")
+            #expect(PostProcessingModels.displayName(for: retiredId, provider: .openai) == "GPT-6 Luna")
         }
-        #expect(PostProcessingModels.model(withId: "qwen-3.8-27b", provider: .cerebras) != nil)
-        #expect(PostProcessingModels.model(withId: "qwen/qwen3.8-27b", provider: .groq) != nil)
+        // The two rows added by the 15 Dec 2026 review; Grok's default stays 4.3.
+        #expect(PostProcessingModels.model(withId: "gpt-6.1-terra", provider: .openai)?.displayName == "GPT-6.1 Terra")
+        #expect(PostProcessingModels.model(withId: "grok-4.7", provider: .grok)?.displayName == "Grok 4.7")
+        #expect(PostProcessingModels.defaultModel(for: .grok)?.id == "grok-4.3")
+        #expect(PostProcessingModels.displayName(for: "grok-4.6", provider: .grok) == "Grok 4.7")
+        #expect(PostProcessingModels.availableModels.count == 18)
         // Removing the Cerebras row must not move the provider default, which
         // pickers resolve as `models(for:).first`.
         #expect(PostProcessingModels.defaultModel(for: .cerebras)?.id == "gpt-oss-120b")
         // #1019: Google gates the 2.5 models to past users, so a new BYOK Gemini key
         // defaults to 3.8 Flash. Google deprecated 2.5 Flash / 2.5 Pro 2026-11-02, so those
-        // rows are gone (redirected); 2.5 Flash Lite is not deprecated and stays selectable.
+        // rows are gone (redirected); 2.5 Flash Lite, 3.6 Flash and 3.1 Pro left the
+        // text picker in the 15 Dec 2026 review (they stay speech-to-text rows).
         #expect(PostProcessingProvider.gemini.defaultModel == "gemini-3.8-flash")
         #expect(PostProcessingModels.defaultModel(for: .gemini)?.id == "gemini-3.8-flash")
-        #expect(PostProcessingModels.models(for: .gemini).contains(where: { $0.id == "gemini-2.5-flash-lite" }))
+        #expect(PostProcessingModels.models(for: .gemini).map(\.id) == ["gemini-3.8-flash", "gemini-3.5-flash-lite"])
         #expect(!PostProcessingModels.models(for: .gemini).contains(where: { $0.id == "gemini-2.5-flash" }))
         #expect(!PostProcessingModels.models(for: .gemini).contains(where: { $0.id == "gemini-2.5-pro" }))
     }

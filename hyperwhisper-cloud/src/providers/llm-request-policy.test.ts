@@ -11,7 +11,7 @@ const GROQ_MAX_COMPLETION_TOKENS = llmModelRow('groq', 'openai/gpt-oss-120b').ma
 
 describe('hosted LLM output-limit policy', () => {
   test('does not translate an output cap into the OpenAI request', () => {
-    const body = buildOpenAICompatBody('openai', buildCorrectionRequest('system', 'transcript'), 'gpt-5.6-luna');
+    const body = buildOpenAICompatBody('openai', buildCorrectionRequest('system', 'transcript'), 'gpt-6-luna');
 
     expect(body).not.toHaveProperty('max_tokens');
     expect(body).not.toHaveProperty('max_completion_tokens');
@@ -33,13 +33,17 @@ describe('hosted LLM output-limit policy', () => {
     expect(Object.keys(body)).toEqual(['model', 'reasoning_effort', 'messages', 'temperature', 'stream']);
   });
 
-  test('Gemini 3.x gets no temperature and a thinking level; 2.5 keeps temperature 0 (#3009)', () => {
+  test('Gemini 3.x gets no temperature and a thinking level; a 2.5 id would keep temperature 0 (#3009)', () => {
     // Gemini API changelog 2026-11-02: sampling params removed on 3.x.
     const v38 = buildOpenAICompatBody('gemini', buildCorrectionRequest('system', 'transcript'), 'gemini-3.8-flash');
     expect('temperature' in v38).toBe(false);
     expect(v38.reasoning_effort).toBe('low');
+    // No 2.5 PP row is left (resolveLLMModel maps 2.5 ids to 3.8 Flash), but the
+    // body builder keeps the 2.5 temperature rule in step with gemini.ts (STT).
+    // The retired 2.5-flash-lite reasoning entry is gone, so it sends none.
     const v25 = buildOpenAICompatBody('gemini', buildCorrectionRequest('system', 'transcript'), 'gemini-2.5-flash-lite');
     expect(v25.temperature).toBe(0);
+    expect('reasoning_effort' in v25).toBe(false);
   });
 
   test('keeps the Groq cap under the free-tier TPM ceiling', () => {

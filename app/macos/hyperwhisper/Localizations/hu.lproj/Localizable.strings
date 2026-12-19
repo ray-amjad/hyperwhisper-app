@@ -1058,12 +1058,10 @@ A törlés előtt frissítsd ezeket a módokat, hogy más modellt használjanak.
 "models.postProcessing.gpt5.mini.description" = "Kiváló pontosság (97%), közepes sebesség (~2-3s). Ideális egyensúly professzionális e-mailekhez, riportokhoz és találkozó jegyzetekhez.";
 "models.postProcessing.gpt5.description" = "Legmagasabb pontosság (99%+), leglassabb sebesség (~3-5s). Legjobb kritikus dokumentumokhoz, jogi, orvosi átírásokhoz, ahol a pontosság elsődleges.";
 "models.postProcessing.gpt5.1.description" = "Élvonalbeli pontosság (98%+), közepes sebesség (~2-3s). Kiváló komplex feladatokhoz, jogi dokumentumokhoz és technikai tartalomhoz kiváló érveléssel.";
-"models.postProcessing.gpt5.2.description" = "Legújabb GPT-5 sorozat fejlett érveléssel és gyorsabb következtetéssel. Legjobb általános választás kiváló minőségű szövegfeldolgozáshoz.";
 "models.postProcessing.claude4.5.haiku.description" = "Legújabb Claude Haiku fejlett érveléssel, miközben a válaszidők rövidek maradnak.";
 "models.postProcessing.claude4.sonnet.description" = "Kiegyensúlyozott teljesítmény. Kiváló érvelés és formázási képességek professzionális dokumentumokhoz.";
 "models.postProcessing.gemini3.flash.description" = "Gemini 3 sorozat Pro szintű intelligenciával Flash sebességgel. Fejlett érvelés dinamikus gondolkodási képességekkel.";
 "models.postProcessing.gemini2.5.flash.description" = "Legjobb ár-érték arány. Sebességre optimalizált, miközben megtartja a jó pontosságot mindennapi használatra.";
-"models.postProcessing.gemini2.5.flashLite.description" = "Ultra gyors modell költséghatékonyságra és nagy áteresztőképességre optimalizálva.";
 "models.postProcessing.groq.llama33.70b.description" = "Sokoldalú 70B modell kiváló minőséggel. ~280 token/másodperc. Ajánlott.";
 "models.postProcessing.groq.llama31.8b.description" = "Ultra gyors 8B modell. ~560 token/másodperc azonnali szövegfeldolgozáshoz.";
 "models.postProcessing.groq.gptoss.120b.description" = "OpenAI nyílt forráskódú 120B modellje. ~500 token/másodperc kiváló minőségű feldolgozáshoz.";

@@ -1058,12 +1058,10 @@
 "models.postProcessing.gpt5.mini.description" = "우수한 정확도 (97%), 중간 속도 (~2-3초). 전문 이메일, 보고서 및 회의록에 이상적인 균형입니다.";
 "models.postProcessing.gpt5.description" = "최고 정확도 (99%+), 가장 느린 속도 (~3-5초). 정밀도가 가장 중요한 중요한 문서, 법률, 의료 음성 인식에 가장 적합합니다.";
 "models.postProcessing.gpt5.1.description" = "최첨단 정확도 (98%+), 중간 속도 (~2-3초). 복잡한 작업, 법률 문서 및 우수한 추론을 갖춘 기술 콘텐츠에 탁월합니다.";
-"models.postProcessing.gpt5.2.description" = "향상된 추론 및 더 빠른 추론을 갖춘 최신 GPT-5 시리즈. 고품질 텍스트 처리를 위한 최상의 전체 선택입니다.";
 "models.postProcessing.claude4.5.haiku.description" = "응답 시간을 빠르게 유지하면서 추론이 향상된 최신 Claude Haiku.";
 "models.postProcessing.claude4.sonnet.description" = "균형 잡힌 성능. 전문 문서에 대한 우수한 추론 및 서식 지정 기능.";
 "models.postProcessing.gemini3.flash.description" = "Flash 속도로 Pro 수준의 지능을 갖춘 Gemini 3 시리즈. 동적 사고 기능을 갖춘 고급 추론.";
 "models.postProcessing.gemini2.5.flash.description" = "가격 대비 성능 측면에서 최고. 일상적인 사용을 위해 좋은 정확도를 유지하면서 속도에 최적화되었습니다.";
-"models.postProcessing.gemini2.5.flashLite.description" = "비용 효율성 및 높은 처리량을 위해 최적화된 초고속 모델.";
 "models.postProcessing.groq.llama33.70b.description" = "우수한 품질을 갖춘 다재다능한 70B 모델. ~280 토큰/초. 권장됨.";
 "models.postProcessing.groq.llama31.8b.description" = "초고속 8B 모델. 즉각적인 텍스트 처리를 위한 ~560 토큰/초.";
 "models.postProcessing.groq.gptoss.120b.description" = "OpenAI의 오픈 소스 120B 모델. 고품질 처리를 위한 ~500 토큰/초.";

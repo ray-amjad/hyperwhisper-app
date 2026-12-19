@@ -790,7 +790,7 @@ export default async function PrivacyPolicyPage({
           >
             OpenAI
           </a>{" "}
-          (GPT-5 mini or GPT-5 nano). Falls back to Anthropic on failure.
+          (GPT-6 Luna). Falls back to Anthropic on failure.
         </li>
         <li>
           <a
@@ -800,8 +800,7 @@ export default async function PrivacyPolicyPage({
           >
             Google (Gemini)
           </a>{" "}
-          (Gemini 2.5 Flash, Gemini 2.5 Flash-Lite or Gemini 3.8 Flash). Falls
-          back to Cerebras on failure.
+          (Gemini 3.8 Flash). Falls back to Cerebras on failure.
         </li>
         <li>
           <a
