@@ -13,11 +13,25 @@ struct WordDiffSubstitution: Equatable {
 }
 
 enum WordDiffEngine {
+    /// LCS allocates an `(n+1)×(m+1)` `Int` table. A pasted-transcript
+    /// correction of a few thousand tokens would hitch or OOM the process
+    /// (fuzz hang-probe: 4,000×4,000 was ~600 ms / ~128 MB; 20,000×20,000
+    /// would be seconds and gigabytes). Vocabulary learning only needs a
+    /// short window, so anything above this falls back to a linear scan.
+    static let maxTokensForLCS = 256
+
     static func findSingleWordSubstitutions(original: String, edited: String) -> [WordDiffSubstitution] {
         let originalTokens = tokenize(original)
         let editedTokens = tokenize(edited)
 
         guard !originalTokens.isEmpty, !editedTokens.isEmpty else { return [] }
+
+        if originalTokens.count > maxTokensForLCS || editedTokens.count > maxTokensForLCS {
+            return pairSegments(
+                Array(originalTokens.suffix(maxTokensForLCS)),
+                Array(editedTokens.suffix(maxTokensForLCS))
+            )
+        }
 
         let anchors = lcsIndexPairs(originalTokens, editedTokens)
         var substitutions: [WordDiffSubstitution] = []

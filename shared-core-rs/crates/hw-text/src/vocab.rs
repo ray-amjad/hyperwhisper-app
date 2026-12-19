@@ -60,6 +60,13 @@ impl Matcher {
         let last = word.chars().next_back()?;
         let lead_symbol = (!is_word_char(first)).then_some(first);
         let trail_symbol = (!is_word_char(last)).then_some(last);
+        // Import / transfer already refuse words over 1000 UTF-16 units
+        // (`hw_text::vocab_transfer::MAX_WORD_CHARS`). A fuzzer-built word can
+        // still reach here; a case-insensitive Unicode DFA of a long odd
+        // pattern OOMs the process (fuzz finding, 2026-12-19).
+        if word.encode_utf16().count() > crate::vocab_transfer::MAX_WORD_CHARS {
+            return None;
+        }
         let pattern = format!(
             "{}{}{}",
             if lead_symbol.is_none() { r"\b" } else { "" },
@@ -68,6 +75,8 @@ impl Matcher {
         );
         let re = RegexBuilder::new(&pattern)
             .case_insensitive(true)
+            .size_limit(1_048_576)
+            .dfa_size_limit(1_048_576)
             .build()
             .ok()?;
         Some(Self {
@@ -127,7 +136,14 @@ fn matcher_for(word: &str) -> Option<Arc<Matcher>> {
     if let Some(m) = map.get(word) {
         return Some(m.clone());
     }
-    let m = Arc::new(Matcher::new(word)?);
+    let m = Matcher::new(word)?;
+    // Bound the process-wide cache. A long session of unique words (or a
+    // fuzzer) would otherwise retain every compiled DFA forever.
+    const CACHE_CAP: usize = 256;
+    if map.len() >= CACHE_CAP {
+        map.clear();
+    }
+    let m = Arc::new(m);
     map.insert(word.to_string(), m.clone());
     Some(m)
 }
