@@ -54,4 +54,28 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>Gespeichert</value>
   </data>
+  <data name="settings.storage.maxRecordingDuration.title" xml:space="preserve">
+    <value>Maximale Aufnahmedauer</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.subtitle" xml:space="preserve">
+    <value>Aufnahmen, die länger als diese Zeit dauern, automatisch stoppen und transkribieren.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>Aus</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hour" xml:space="preserve">
+    <value>1 Stunde</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} Stunden</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.minutes" xml:space="preserve">
+    <value>{0} Minuten</value>
+  </data>
+  <data name="recording.maxDuration.reachedToast" xml:space="preserve">
+    <value>Aufnahme gestoppt — {0}-Minuten-Limit erreicht</value>
+  </data>
+  <data name="streaming.maxDuration.reachedToast" xml:space="preserve">
+    <value>Streaming gestoppt — {0}-Minuten-Limit erreicht</value>
+  </data>
 </root>

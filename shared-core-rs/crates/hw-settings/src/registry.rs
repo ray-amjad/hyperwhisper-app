@@ -539,7 +539,7 @@ pub static REGISTRY: &[SettingSpec] = &[
         .win("MaxRecordingDuration", D::Int(1200))
         .linux("advanced.maxRecordingDuration", D::Int(3600))
         .backup("advanced", "maxRecordingDuration")
-        .note("Seconds. macOS: 0 is no limit. Windows clamps to 1-1200 (0 or less reads as 1200). Linux: only the backup uses this key."),
+        .note("Seconds. macOS: 0 is no limit. Windows clamps to 1-1200 (0 or less reads as 1200). Linux: enforced live like macOS (0 is no limit); stored 300 reads as 3600."),
     spec("advanced.typingSpeedWPM", G::Advanced, T::Int)
         .range(1.0, 300.0)
         .mac("homeStats.typingSpeedWPM", D::Int(40))

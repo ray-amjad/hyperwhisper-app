@@ -1794,7 +1794,7 @@
         "macos": "maxRecordingDurationSeconds",
         "windows": "MaxRecordingDuration"
       },
-      "note": "Seconds. macOS: 0 is no limit. Windows clamps to 1-1200 (0 or less reads as 1200). Linux: only the backup uses this key.",
+      "note": "Seconds. macOS: 0 is no limit. Windows clamps to 1-1200 (0 or less reads as 1200). Linux: enforced live like macOS (0 is no limit); stored 300 reads as 3600.",
       "nullAsFalse": [],
       "nullable": false,
       "readAliases": [],

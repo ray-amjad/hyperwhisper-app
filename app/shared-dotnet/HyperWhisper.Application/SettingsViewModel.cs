@@ -55,6 +55,9 @@ public sealed class SettingsViewModel : ViewModelBase
     private string _recordingsDirectory = string.Empty;
     private bool _autoDeleteEnabled;
     private int _autoDeleteDaysOld = 30;
+    private int _maxRecordingDurationSeconds = DefaultMaxRecordingDurationSeconds;
+    private IReadOnlyList<int> _maxRecordingDurationOptions = MaxRecordingDurationPresets;
+    private bool _swappingMaxRecordingDurationOptions;
     private string _audioEnvironmentPolicy = "unchanged";
     private string _desktopContextStatus = "Desktop context capability not checked";
     private string _clipboardHistoryPrivacyStatus = "Clipboard-history privacy capability not checked";
@@ -283,6 +286,88 @@ public sealed class SettingsViewModel : ViewModelBase
     }
     public bool AutoDeleteEnabled { get => _autoDeleteEnabled; set => Set(ref _autoDeleteEnabled, value); }
     public int AutoDeleteDaysOld { get => _autoDeleteDaysOld; set => Set(ref _autoDeleteDaysOld, Math.Clamp(value, 1, 365)); }
+
+    /// <summary>
+    /// The settings key, shared with the backup: <c>hw-backup</c>'s <c>LINUX_ADVANCED_PAIRS</c> maps
+    /// it to the universal <c>advanced.maxRecordingDuration</c>, which macOS writes from
+    /// <c>maxRecordingDurationSeconds</c>. Seconds on every platform.
+    /// </summary>
+    public const string MaxRecordingDurationKey = "advanced.maxRecordingDuration";
+
+    /// <summary>macOS <c>maxRecordingDurationSeconds</c>' default, one hour, and the backup export default.</summary>
+    public const int DefaultMaxRecordingDurationSeconds = 3600;
+
+    /// <summary>
+    /// The value macOS wrote as <c>advanced.maxRecordingDuration</c> before the setting existed: a
+    /// never-exposed default, not a user choice. macOS treats it as unset on import
+    /// (<c>BackupManager+Settings.swift</c>). This head treats it as unset when it LOADS settings,
+    /// which an import is followed by: the shared core still stores it verbatim (the linuxSettings
+    /// backup vectors pin that), and a store can already hold it from a legacy backup imported while
+    /// Linux enforced nothing. No picker option produces it.
+    /// </summary>
+    public const int LegacyUnsetMaxRecordingDurationSeconds = 300;
+
+    /// <summary>macOS <c>StorageSettingsSection.maxDurationPresets</c>: 20 minutes, 1 hour, 2 hours, Off.</summary>
+    public static IReadOnlyList<int> MaxRecordingDurationPresets { get; } = [20 * 60, 60 * 60, 120 * 60, 0];
+
+    /// <summary>
+    /// Settings → Storage → Max recording duration, in seconds; 0 is Off (no limit). A negative value,
+    /// which only a hand-edited file can hold, is Off too.
+    /// </summary>
+    public int MaxRecordingDurationSeconds
+    {
+        get => _maxRecordingDurationSeconds;
+        set
+        {
+            if (!Set(ref _maxRecordingDurationSeconds, Math.Max(0, value))) return;
+            // The items first, then the selection. Swapping a ComboBox's items makes it write a
+            // selection back through the two-way binding, the OLD value when that is still listed or
+            // null when it is not, so writes are refused while the swap is announced and the new
+            // selection is announced after it.
+            var options = MaxRecordingDurationOptionsFor(_maxRecordingDurationSeconds);
+            if (!options.SequenceEqual(_maxRecordingDurationOptions))
+            {
+                _maxRecordingDurationOptions = options;
+                _swappingMaxRecordingDurationOptions = true;
+                try { Notify(nameof(MaxRecordingDurationOptions)); }
+                finally { _swappingMaxRecordingDurationOptions = false; }
+            }
+            Notify(nameof(MaxRecordingDurationChoice));
+            Notify(nameof(MaxRecordingDuration));
+        }
+    }
+
+    /// <summary>The cap the recording coordinator arms, or null when it is Off.</summary>
+    public TimeSpan? MaxRecordingDuration => _maxRecordingDurationSeconds > 0
+        ? TimeSpan.FromSeconds(_maxRecordingDurationSeconds)
+        : null;
+
+    /// <summary>The picker's items: see <see cref="MaxRecordingDurationOptionsFor"/>.</summary>
+    public IReadOnlyList<int> MaxRecordingDurationOptions => _maxRecordingDurationOptions;
+
+    /// <summary>
+    /// The picker's two-way selection. Object-typed so a null — what a ComboBox writes back while its
+    /// items are swapped or it leaves the tree — is refused, never read as Off (the #1967 trap); any
+    /// write made during an items swap is refused too (see <see cref="MaxRecordingDurationSeconds"/>).
+    /// </summary>
+    public object? MaxRecordingDurationChoice
+    {
+        get => _maxRecordingDurationSeconds;
+        set { if (value is int seconds && !_swappingMaxRecordingDurationOptions) MaxRecordingDurationSeconds = seconds; }
+    }
+
+    /// <summary>
+    /// macOS <c>maxDurationOptions</c>: the presets, plus the current value in front when it is not one
+    /// of them (imported from another platform's backup, say), so the picker still shows it.
+    /// </summary>
+    public static IReadOnlyList<int> MaxRecordingDurationOptionsFor(int currentSeconds) =>
+        MaxRecordingDurationPresets.Contains(currentSeconds)
+            ? MaxRecordingDurationPresets
+            : [currentSeconds, .. MaxRecordingDurationPresets];
+
+    /// <summary>The stored value as the picker holds it: the legacy 300 is unset, so the default.</summary>
+    public static int NormalizeStoredMaxRecordingDuration(int storedSeconds) =>
+        storedSeconds == LegacyUnsetMaxRecordingDurationSeconds ? DefaultMaxRecordingDurationSeconds : Math.Max(0, storedSeconds);
     public string AudioEnvironmentPolicy { get => _audioEnvironmentPolicy; set => Set(ref _audioEnvironmentPolicy, NormalizeAudioPolicy(value)); }
     public string DesktopContextStatus { get => _desktopContextStatus; set => Set(ref _desktopContextStatus, value ?? string.Empty); }
     public string ClipboardHistoryPrivacyStatus { get => _clipboardHistoryPrivacyStatus; set => Set(ref _clipboardHistoryPrivacyStatus, value ?? string.Empty); }
@@ -420,6 +505,7 @@ public sealed class SettingsViewModel : ViewModelBase
         RecordingsDirectory = _settings.Get("storage.recordingsDirectory", string.Empty) ?? string.Empty;
         AutoDeleteEnabled = _settings.Get("autoDeleteEnabled", false);
         AutoDeleteDaysOld = _settings.Get("autoDeleteDaysOld", 30);
+        MaxRecordingDurationSeconds = NormalizeStoredMaxRecordingDuration(ReadMaxRecordingDurationSeconds());
         AudioEnvironmentPolicy = _settings.Get("audioEnvironmentPolicy", "unchanged") ?? "unchanged";
         EnableErrorLogging = _settings.Get("general.enableErrorLogging", true);
         ShareAnonymousSpeedData = _settings.Get("general.shareAnonymousSpeedData", true);
@@ -495,6 +581,7 @@ public sealed class SettingsViewModel : ViewModelBase
         _settings.Set("storage.recordingsDirectory", RecordingsDirectory);
         _settings.Set("autoDeleteEnabled", AutoDeleteEnabled);
         _settings.Set("autoDeleteDaysOld", Math.Clamp(AutoDeleteDaysOld, 1, 365));
+        _settings.Set(MaxRecordingDurationKey, MaxRecordingDurationSeconds);
         _settings.Set("audioEnvironmentPolicy", NormalizeAudioPolicy(AudioEnvironmentPolicy));
         _settings.Set("general.enableErrorLogging", EnableErrorLogging);
         _settings.Set("general.shareAnonymousSpeedData", ShareAnonymousSpeedData);
@@ -503,6 +590,20 @@ public sealed class SettingsViewModel : ViewModelBase
         var result = _settings.Save();
         if (result.IsSuccess) { Status.Success("Settings saved"); LocalApiSettingsChanged?.Invoke(this, EventArgs.Empty); DesktopSettingsChanged?.Invoke(this, EventArgs.Empty); TelemetrySettingsChanged?.Invoke(this, EventArgs.Empty); StorageSettingsChanged?.Invoke(this, EventArgs.Empty); }
         else Status.Failure(result.Error!.Code, result.Error.Message);
+    }
+
+    /// <summary>
+    /// The backup import stores only whole Int32 values under this key (#2115, #2616), but a
+    /// hand-edited file can hold anything; a value no Int32 read accepts falls back to the default
+    /// instead of failing the whole settings load.
+    /// </summary>
+    private int ReadMaxRecordingDurationSeconds()
+    {
+        try { return _settings.Get(MaxRecordingDurationKey, DefaultMaxRecordingDurationSeconds); }
+        catch (Exception exception) when (exception is System.Text.Json.JsonException or InvalidOperationException or FormatException)
+        {
+            return DefaultMaxRecordingDurationSeconds;
+        }
     }
 
     public void ResetShortcuts()

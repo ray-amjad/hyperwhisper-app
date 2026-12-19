@@ -92,11 +92,9 @@ HyperWhisper always records to WAV and always transcribes the WAV file. The conv
 
 This picker sets the longest recording that HyperWhisper permits. At the limit, the recording stops and HyperWhisper transcribes the audio that it captured.
 
-The options are 20 minutes, 1 hour, 2 hours, and Off. The default is 1 hour. This picker is on macOS only. Windows and Linux have a fixed limit of 20 minutes that you cannot change.
+The options are 20 minutes, 1 hour, 2 hours, and Off. The default is 1 hour. This picker is on macOS and Linux. Windows has a fixed limit of 20 minutes that you cannot change.
 
-<Note>
-  On Linux, the 20-minute limit applies to a batch recording and to a streaming session. At the limit, HyperWhisper stops the session and reports the reason as `interaction.recording_duration_limit_reached`, or `interaction.streaming_duration_limit_reached` for a streaming session.
-</Note>
+When a recording reaches the limit, a message says "Recording stopped — 60-minute limit reached", with your limit in minutes. A streaming session also stops at the limit, with the message "Streaming stopped". A change to the picker applies from your next recording. A recording that is already running keeps the limit that it started with.
 
 For the stored value and the backup key, see [Advanced Settings](/docs/advanced-settings#max-recording-duration).
 

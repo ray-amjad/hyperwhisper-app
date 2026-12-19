@@ -54,4 +54,28 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>Запазено</value>
   </data>
+  <data name="settings.storage.maxRecordingDuration.title" xml:space="preserve">
+    <value>Максимална продължителност на записа</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.subtitle" xml:space="preserve">
+    <value>Автоматично спиране и транскрибиране на записи, по-дълги от това време.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>Изключено</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hour" xml:space="preserve">
+    <value>1 час</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} часа</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.minutes" xml:space="preserve">
+    <value>{0} минути</value>
+  </data>
+  <data name="recording.maxDuration.reachedToast" xml:space="preserve">
+    <value>Записът спря — достигнат е лимит от {0} минути</value>
+  </data>
+  <data name="streaming.maxDuration.reachedToast" xml:space="preserve">
+    <value>Стриймингът спря — достигнат е лимит от {0} минути</value>
+  </data>
 </root>

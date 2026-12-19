@@ -54,4 +54,28 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>सहेजा गया</value>
   </data>
+  <data name="settings.storage.maxRecordingDuration.title" xml:space="preserve">
+    <value>अधिकतम रिकॉर्डिंग अवधि</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.subtitle" xml:space="preserve">
+    <value>इस समय से लंबी चलने वाली रिकॉर्डिंग को अपने आप रोकें और ट्रांसक्राइब करें।</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>बंद</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hour" xml:space="preserve">
+    <value>1 घंटा</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} घंटे</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.minutes" xml:space="preserve">
+    <value>{0} मिनट</value>
+  </data>
+  <data name="recording.maxDuration.reachedToast" xml:space="preserve">
+    <value>रिकॉर्डिंग रोकी गई — {0}-मिनट की सीमा पूरी हुई</value>
+  </data>
+  <data name="streaming.maxDuration.reachedToast" xml:space="preserve">
+    <value>स्ट्रीमिंग रोकी गई — {0}-मिनट की सीमा पूरी हुई</value>
+  </data>
 </root>

@@ -21,7 +21,7 @@ This setting controls the maximum length of one recording session. At the limit,
 |---|---|
 | Default | 3,600 seconds (1 hour) |
 | Options | 20 minutes, 1 hour, 2 hours, or Off (no limit) |
-| Platform | macOS |
+| Platform | macOS, Linux |
 
 This setting has its own picker in **Settings → Storage**, below **Compress recordings to M4A**. The other settings on this page do not have a picker. Select a preset from the dropdown. You do not need to edit a backup file. For the full Storage panel, read [Storage Settings](/docs/storage-settings).
 
@@ -132,7 +132,7 @@ Most of these settings do not appear in a dedicated Settings panel. Thus, the ba
 
 ## Windows
 
-The settings on this page (`maxRecordingDuration`, `audioSampleRate`, `keepAudioFiles`, `historyRetentionDays`, `filesyncEnabled`) are macOS-only. The Windows UI does not show them. Windows does not apply `audioSampleRate`, `historyRetentionDays` or `filesyncEnabled` from a backup file.
+The settings on this page (`maxRecordingDuration`, `audioSampleRate`, `keepAudioFiles`, `historyRetentionDays`, `filesyncEnabled`) are macOS-only, except that Linux also has the max recording duration picker. The Windows UI does not show them. Windows does not apply `audioSampleRate`, `historyRetentionDays` or `filesyncEnabled` from a backup file.
 
 Two fields are different. A Windows backup export writes `maxRecordingDuration` and `keepAudioFiles`, and a Windows backup import reads them:
 

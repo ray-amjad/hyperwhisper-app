@@ -139,6 +139,14 @@ also its default. The rules below are applied in the shared core
 | `1`–`1200` | applied verbatim — TIGHTENING the cap is always allowed |
 | `> 1200` (Linux and macOS both default to `3600`) | clamped to `1200` |
 
+**Linux** reads and writes the same key, `advanced.maxRecordingDuration`, in `PortableSettingsService`
+(seconds, `0` = Off, default `3600`), and enforces it like macOS: Settings → Storage → Max recording
+duration (`SettingsViewModel.MaxRecordingDurationSeconds`), auto-stop and transcribe at the cap. The
+core imports the value verbatim (the `linuxSettings` vectors pin that); the head then treats a stored
+`300`, macOS's legacy sentinel, as unset when it LOADS settings, so a legacy backup cannot cap Linux
+recordings at five minutes. Unlike macOS, which keeps the live value, Linux falls back to the `3600`
+default in that case.
+
 The universal `streaming` block is Windows- and Linux-only today — macOS does not export it. Its six
 Windows native properties are all separately named, which is why `WINDOWS_STREAMING_PAIRS` exists.
 `StreamingShortcut` is a `KeyboardShortcut`, not a scalar: it crosses as its `ToPersistedString()`

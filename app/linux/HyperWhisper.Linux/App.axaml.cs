@@ -32,6 +32,7 @@ public partial class App : Application
         Resources["CloudVendorLabelConverter"] = new CloudVendorLabelConverter();
         Resources["CloudTierModelLabelConverter"] = new CloudTierModelLabelConverter();
         Resources["CloudSttTierLabelConverter"] = new CloudSttTierLabelConverter();
+        Resources["MaxRecordingDurationLabelConverter"] = new MaxRecordingDurationLabelConverter(Localization);
         Resources["ModeProviderLineConverter"] = new ModeProviderLineConverter(
             (OptionLabelConverter)Resources["OptionLabelConverter"]!);
         Resources["ModePostProcessingConverter"] = new ModePostProcessingConverter();
