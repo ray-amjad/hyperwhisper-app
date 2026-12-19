@@ -51,39 +51,10 @@ extension CloudTranscriptionModels {
     private static func openAIModels() -> [CloudTranscriptionModel] {
         [
         // OpenAI Models
-        CloudTranscriptionModel(
-            id: "gpt-4o-mini-transcribe-2025-12-15",
-            isAvailable: true,
-            description: "Latest dated snapshot of GPT-4o Mini Transcribe. Lowest word error rate among OpenAI transcription models.",
-            provider: .openai,
-            pricePerSecond: 0.003 / 60.0
-        ),
-        // The three rows below were deprecated by OpenAI on 2026-08-26 and shut
-        // down 2027-02-26. They still work, and a user who has one selected keeps
-        // working, so the rows stay for this release — but they are no longer
-        // promoted, and `resolve_openai_model_alias` now migrates them. Delete
-        // the rows once a build carrying that alias table has shipped.
-        CloudTranscriptionModel(
-            id: "gpt-4o-transcribe",
-            isAvailable: true,
-            description: "Advanced speech-to-text powered by GPT-4o. Deprecated by OpenAI — retires 2027-02-26, use GPT Transcribe.",
-            provider: .openai,
-            pricePerSecond: 0.006 / 60.0
-        ),
-        CloudTranscriptionModel(
-            id: "gpt-4o-mini-transcribe",
-            isAvailable: true,
-            description: "Fast speech-to-text powered by GPT-4o Mini. Deprecated by OpenAI — retires 2027-02-26, use the 2025-12-15 snapshot.",
-            provider: .openai,
-            pricePerSecond: 0.003 / 60.0
-        ),
-        CloudTranscriptionModel(
-            id: "whisper-1",
-            isAvailable: true,
-            description: "General-purpose speech recognition model. Deprecated by OpenAI — retires 2027-02-26, use GPT Transcribe.",
-            provider: .openai,
-            pricePerSecond: 0.006 / 60.0
-        ),
+        // whisper-1, gpt-4o-transcribe, gpt-4o-mini-transcribe and its
+        // 2025-12-15 snapshot were removed in Ray's model review (2026-12-15;
+        // OpenAI shuts them off 2027-02-26). Saved modes migrate to
+        // gpt-transcribe via legacyOpenAIAliases.
         CloudTranscriptionModel(
             id: "gpt-transcribe",
             isAvailable: true,
@@ -145,21 +116,8 @@ extension CloudTranscriptionModels {
             provider: .deepgram,
             pricePerSecond: 0.0043 / 60.0
         ),
-        CloudTranscriptionModel(
-            id: "nova-2-general",
-            isAvailable: true,
-            description: "General-purpose transcription with high accuracy for diverse audio sources.",
-            provider: .deepgram,
-            pricePerSecond: 0.0043 / 60.0
-        ),
-        CloudTranscriptionModel(
-            id: "nova-2-medical",
-            isAvailable: true,
-            description: "Medical domain vocabulary for clinical conversations and healthcare settings.",
-            provider: .deepgram,
-            isPopular: true,
-            pricePerSecond: 0.0043 / 60.0
-        ),
+        // nova-2-general / nova-2-medical rows removed (15 Dec 2026 lineup review).
+        // Saved modes resolve through removedDeepgramModelAliases (medical keeps medical).
         ]
     }
 
@@ -183,57 +141,39 @@ extension CloudTranscriptionModels {
             pricePerSecond: 0.15 / 60.0 / 60.0 // $0.15 per hour
         ),
         CloudTranscriptionModel(
-            id: "universal-3-5-pro",
-            isAvailable: true,
-            description: "AssemblyAI's most accurate model. Natively covers 18 languages. Keyterms prompting up to 1000 terms.",
-            provider: .assemblyAI,
-            isPopular: true,
-            pricePerSecond: 0.21 / 60.0 / 60.0 // $0.21 per hour — same as Universal-3 Pro
-        ),
-        CloudTranscriptionModel(
             id: "universal-2-medical",
             isAvailable: true,
             description: "Universal-2 with Medical Mode add-on for clinical/medical vocabulary. Limited to English, Spanish, German, and French. Billed as a separate add-on on top of Universal-2 pricing.",
             provider: .assemblyAI,
             pricePerSecond: 0.15 / 60.0 / 60.0 // $0.15/hr base — medical add-on billed separately
         ),
-        CloudTranscriptionModel(
-            id: "universal-3-5-pro-medical",
-            isAvailable: true,
-            description: "Universal-3.5 Pro with Medical Mode add-on for clinical/medical vocabulary. Limited to English, Spanish, German, and French. Billed as a separate add-on on top of Universal-3.5 Pro pricing.",
-            provider: .assemblyAI,
-            pricePerSecond: 0.21 / 60.0 / 60.0 // $0.21/hr base — same as Universal-3 Pro; medical add-on billed separately
-        ),
-        // STT-3.7 (released 2026-11-18, #3106): BYOK only — no HyperWhisper Cloud
-        // row until Cloud prices it. Successor to universal-3-5-pro, which stays
-        // the default for now.
+        // STT-3.7 (released 2026-11-18, #3106) is the AssemblyAI default since the
+        // 15 Dec 2026 lineup review, which removed universal-3-5-pro and
+        // universal-3-5-pro-medical (saved ids resolve via legacyAssemblyAIAliases).
+        // $0.21/hr (assemblyai.com/llms/pricing.md); medical add-on billed separately.
         CloudTranscriptionModel(
             id: "assemblyai-stt-3-7",
             isAvailable: true,
             description: "AssemblyAI's newest flagship model. Natively covers 32 languages. Keyterms prompting up to 1000 terms.",
             provider: .assemblyAI,
-            pricePerSecond: nil
+            isPopular: true,
+            pricePerSecond: 0.21 / 60.0 / 60.0 // $0.21 per hour
         ),
         CloudTranscriptionModel(
             id: "assemblyai-stt-3-7-medical",
             isAvailable: true,
             description: "STT-3.7 with Medical Mode add-on for clinical/medical vocabulary. Limited to English, Spanish, German, and French. Medical add-on billed separately.",
             provider: .assemblyAI,
-            pricePerSecond: nil
+            pricePerSecond: 0.21 / 60.0 / 60.0 // $0.21/hr base — medical add-on billed separately
         ),
         ]
     }
 
     private static func elevenLabsModels() -> [CloudTranscriptionModel] {
         [
-        // ElevenLabs Models
-        CloudTranscriptionModel(
-            id: "scribe_v1",
-            isAvailable: false,  // Retired by ElevenLabs 2026-07-09 — resolved to scribe_v2 via legacyElevenLabsAliases
-            description: "ElevenLabs Scribe model with multilingual coverage and word-level timestamps. Does not support custom vocabulary.",
-            provider: .elevenLabs,
-            pricePerSecond: nil
-        ),
+        // ElevenLabs Models. scribe_v1 (retired by ElevenLabs 2026-07-09) lost its
+        // hidden row in the 15 Dec 2026 lineup review; legacyElevenLabsAliases still
+        // resolves a saved scribe_v1 to scribe_v2.
         CloudTranscriptionModel(
             id: "scribe_v2",
             isAvailable: true,
@@ -263,14 +203,25 @@ extension CloudTranscriptionModels {
 
     private static func mistralModels() -> [CloudTranscriptionModel] {
         [
-        // Mistral Models
+        // Mistral Models. Voxtral Mini Transcribe 3 (Public Preview) replaced
+        // voxtral-mini-latest as the default in the 15 Dec 2026 lineup review; a
+        // saved voxtral-mini-latest resolves via legacyMistralAliases.
         CloudTranscriptionModel(
-            id: "voxtral-mini-latest",
+            id: "voxtral-mini-transcribe-3-0",
             isAvailable: true,
-            description: "Mistral's state-of-the-art transcription model. Faster and more accurate than Whisper large-v3.",
+            description: "Mistral's Voxtral 3 Mini transcription model, over 50 languages. Supports custom vocabulary with context bias.",
             provider: .mistral,
             isPopular: true,
-            pricePerSecond: 0.003 / 60.0  // $0.003 per minute
+            pricePerSecond: 0.0035 / 60.0  // $0.0035 per minute
+        ),
+        // Voxtral Small Transcribe 3 (2026-11), same endpoint and request shape
+        // as Voxtral Mini. Not the default.
+        CloudTranscriptionModel(
+            id: "voxtral-small-transcribe-3",
+            isAvailable: true,
+            description: "Mistral's larger Voxtral 3 transcription model, 53 languages. Supports custom vocabulary with context bias.",
+            provider: .mistral,
+            pricePerSecond: nil
         ),
         ]
     }
@@ -295,7 +246,7 @@ extension CloudTranscriptionModels {
         // gemini-3.8-flash is the catalog default since #1019: Google limits the
         // 2.5 models to accounts that used them before 2026-09-18, so a fresh key
         // may not reach the 2.5 models. 2.5 Pro and 2.5 Flash were retired (#3009,
-        // both aliased to 3.8 Flash); only 2.5 Flash Lite stays.
+        // both aliased to 3.8 Flash).
         CloudTranscriptionModel(
             id: "gemini-3.8-flash",
             isAvailable: true,
@@ -304,29 +255,17 @@ extension CloudTranscriptionModels {
             isPopular: true,
             pricePerSecond: nil  // Token-based pricing, not per-second
         ),
+        // Ray's model review (2026-12-15, agreed 2026-12-17): 3.5 Flash Lite
+        // replaces the 2.5 Flash Lite and 3.1 Flash Lite rows; 3.1 Pro Preview
+        // left too and resolves to 3.8 Flash (not Gemini Transcribe 1: a
+        // model-only alias cannot move a mode to the geminiTranscribe provider).
+        // Saved modes migrate via legacyGeminiAliases.
         CloudTranscriptionModel(
-            id: "gemini-2.5-flash-lite",
+            id: "gemini-3.5-flash-lite",
             isAvailable: true,
             description: "Cheapest Gemini option for high-volume transcription. Good accuracy at minimal cost.",
             provider: .gemini,
             isPopular: true,
-            pricePerSecond: nil
-        ),
-        // gemini-2.5-pro row removed (#3009): Google deprecated it 2026-11-02 and
-        // auto-routes it to 3.8 Flash from 2026-12-01. Saved modes migrate via
-        // legacyGeminiAliases.
-        CloudTranscriptionModel(
-            id: "gemini-3.1-flash-lite",
-            isAvailable: true,
-            description: "Latest generation lightweight Gemini model. Fast and cost-effective transcription.",
-            provider: .gemini,
-            pricePerSecond: nil
-        ),
-        CloudTranscriptionModel(
-            id: "gemini-3.1-pro-preview",
-            isAvailable: true,
-            description: "Latest generation Gemini Pro model. Highest quality transcription with preview access.",
-            provider: .gemini,
             pricePerSecond: nil
         ),
         ]
@@ -334,13 +273,15 @@ extension CloudTranscriptionModels {
 
     private static func geminiTranscribeModels() -> [CloudTranscriptionModel] {
         [
-        // Gemini 3.5 Transcribe — Google's dedicated speech API
+        // Gemini Transcribe 1 — Google's dedicated speech API
         // (POST /v1beta/interactions), a separate provider from the multimodal
         // `.gemini` rows above. Only the pre-recorded model belongs here; the
         // live variant (`gemini-3.5-transcribe-live`) is WebSocket-only and is
-        // never a batch transcription model.
+        // never a batch transcription model. Google released it 2026-12-10 as a
+        // drop-in upgrade of `gemini-3.5-transcribe` (same request shape), whose
+        // row left in Ray's model review; legacyGeminiTranscribeAliases moves it.
         CloudTranscriptionModel(
-            id: "gemini-3.5-transcribe",
+            id: "gemini-transcribe-1",
             isAvailable: true,
             description: "Google's dedicated speech-to-text model. Supports custom vocabulary for exact spellings of names and jargon.",
             provider: .geminiTranscribe,
@@ -363,13 +304,15 @@ extension CloudTranscriptionModels {
             // `AZURE_MAI_COST_PER_AUDIO_MINUTE` in the Cloud backend.
             pricePerSecond: 0.10 / 3600.0
         ),
+        // MAI-Transcribe 2.5 (preview) joined in the 15 Dec 2026 lineup review,
+        // not the default; it replaced mai-transcribe-1.5, whose saved ids resolve
+        // via legacyAzureMAIAliases. Same $0.10/hr as MAI-Transcribe 2.
         CloudTranscriptionModel(
-            id: "mai-transcribe-1.5",
+            id: "mai-transcribe-2.5",
             isAvailable: true,
-            description: "Microsoft's 42-language transcription model with contextual biasing.",
+            description: "Microsoft's 65-language transcription model with contextual biasing (preview).",
             provider: .microsoftAzureSpeech,
-            isPopular: true,
-            pricePerSecond: 0.006 / 60.0
+            pricePerSecond: 0.10 / 3600.0
         ),
         ]
     }

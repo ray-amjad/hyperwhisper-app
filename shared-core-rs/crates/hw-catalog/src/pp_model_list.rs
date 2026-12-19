@@ -201,9 +201,9 @@ mod tests {
     #[test]
     fn list_parses() {
         build(&file()).expect("every order key names a row");
-        assert!(pp_model_rows(PpPlatform::Macos).len() >= 20);
-        assert!(pp_model_rows(PpPlatform::Windows).len() >= 20);
-        assert!(pp_model_rows(PpPlatform::Linux).len() >= 20);
+        assert!(pp_model_rows(PpPlatform::Macos).len() >= 15);
+        assert!(pp_model_rows(PpPlatform::Windows).len() >= 15);
+        assert!(pp_model_rows(PpPlatform::Linux).len() >= 10);
     }
 
     #[test]
@@ -242,14 +242,92 @@ mod tests {
         assert!(has(PpPlatform::Windows, "local_llm"));
         assert!(!has(PpPlatform::Linux, "local_llm"));
         assert!(pp_model_rows(PpPlatform::Linux).iter().all(|r| r.description.is_empty()));
-        assert_eq!(
-            pp_models_for_provider(PpPlatform::Macos, "gemini")[0].id,
-            "gemini-2.5-flash-lite"
-        );
-        assert_eq!(
-            pp_models_for_provider(PpPlatform::Windows, "gemini")[0].id,
-            "gemini-3.8-flash"
-        );
+        // Since the 2026-12 lineup review every head lists the two live Gemini
+        // rows in the same order (macOS used to lead with gemini-2.5-flash-lite).
+        for platform in [PpPlatform::Macos, PpPlatform::Windows, PpPlatform::Linux] {
+            let gemini: Vec<String> = pp_models_for_provider(platform, "gemini")
+                .into_iter()
+                .map(|r| r.id)
+                .collect();
+            assert_eq!(gemini, ["gemini-3.8-flash", "gemini-3.5-flash-lite"], "{platform:?}");
+        }
+    }
+
+    /// Every redirect lands on a LIVE picker row of the same provider on every
+    /// head that carries the redirect, so no saved Mode resolves to a removed id.
+    #[test]
+    fn every_redirect_target_is_a_live_row() {
+        for platform in [PpPlatform::Macos, PpPlatform::Windows, PpPlatform::Linux] {
+            for redirect in crate::pp_model_redirects() {
+                if !redirect.applies_to(platform) {
+                    continue;
+                }
+                // Linux carries no local LLM rows, so a local redirect has no
+                // live target there; it never fires because Linux has no such Mode.
+                if platform == PpPlatform::Linux && redirect.provider == "local_llm" {
+                    continue;
+                }
+                assert!(
+                    pp_model_rows(platform)
+                        .iter()
+                        .any(|r| r.provider == redirect.provider && r.id == redirect.to),
+                    "{platform:?}: {} -> {} ({}) is not a live picker row",
+                    redirect.from,
+                    redirect.to,
+                    redirect.provider
+                );
+            }
+        }
+    }
+
+    /// The 2026-12 lineup review (agreed 2026-12-17): each removed text model
+    /// redirects to its named successor, exact id, on every head.
+    #[test]
+    fn lineup_2026_12_removed_ids_redirect_to_their_successors() {
+        let cases = [
+            ("anthropic", "claude-sonnet-5", "claude-sonnet-5-5"),
+            ("anthropic", "claude-sonnet-4-6", "claude-sonnet-5-5"),
+            ("anthropic", "claude-sonnet-4-6-latest", "claude-sonnet-5-5"),
+            ("grok", "grok-4.5", "grok-4.7"),
+            ("grok", "grok-4.6", "grok-4.7"),
+            ("gemini", "gemini-3.6-flash", "gemini-3.8-flash"),
+            ("gemini", "gemini-2.5-flash-lite", "gemini-3.5-flash-lite"),
+            ("gemini", "gemini-3.1-pro-preview", "gemini-3.8-flash"),
+            ("gemini", "gemini-3-pro-preview", "gemini-3.8-flash"),
+            ("groq", "qwen/qwen3.8-27b", "openai/gpt-oss-120b"),
+            ("groq", "qwen/qwen3.6-27b", "openai/gpt-oss-120b"),
+            ("cerebras", "qwen-3.8-27b", "gpt-oss-120b"),
+            ("cerebras", "llama3.1-8b", "gpt-oss-120b"),
+            ("mistral", "mistral-medium-3-5", "mistral-small-latest"),
+            ("mistral", "mistral-medium-3.5", "mistral-small-latest"),
+            ("mistral", "open-mistral-nemo", "mistral-small-latest"),
+            ("openai", "gpt-5.6-luna", "gpt-6-luna"),
+            ("openai", "gpt-5", "gpt-6-luna"),
+            ("openai", "gpt-5-mini", "gpt-6-luna"),
+            ("openai", "gpt-5-nano", "gpt-6-luna"),
+            ("openai", "gpt-4.1-nano", "gpt-6-luna"),
+            ("openai", "gpt-5.2", "gpt-6.1-terra"),
+            ("openai", "gpt-5.4", "gpt-6.1-terra"),
+            ("openai", "gpt-5.4-mini", "gpt-6.1-terra"),
+        ];
+        for platform in [PpPlatform::Macos, PpPlatform::Windows, PpPlatform::Linux] {
+            for (provider, from, to) in cases {
+                assert_eq!(crate::pp_migrate_model_id(platform, Some(provider), from), to);
+                assert_eq!(crate::pp_migrate_model_id(platform, None, from), to);
+            }
+            // Prefix trap: the live neighbours of removed ids are untouched.
+            for (provider, live) in [
+                ("gemini", "gemini-3.5-flash-lite"),
+                ("gemini", "gemini-3.8-flash"),
+                ("anthropic", "claude-sonnet-5-5"),
+                ("grok", "grok-4.3"),
+                ("grok", "grok-4.7"),
+                ("openai", "gpt-6-luna"),
+                ("openai", "gpt-6.1-terra"),
+            ] {
+                assert_eq!(crate::pp_migrate_model_id(platform, Some(provider), live), live);
+            }
+        }
     }
 
     /// The list is both source and expectation for the head suites, so pin
@@ -262,9 +340,9 @@ mod tests {
             v.dedup();
             v
         };
-        assert_eq!(pp_model_rows(PpPlatform::Macos).len(), 30);
-        assert_eq!(pp_model_rows(PpPlatform::Windows).len(), 29);
-        assert_eq!(pp_model_rows(PpPlatform::Linux).len(), 24);
+        assert_eq!(pp_model_rows(PpPlatform::Macos).len(), 18);
+        assert_eq!(pp_model_rows(PpPlatform::Windows).len(), 17);
+        assert_eq!(pp_model_rows(PpPlatform::Linux).len(), 12);
         assert_eq!(
             providers(PpPlatform::Macos),
             ["hyperwhisper", "openai", "anthropic", "gemini", "groq", "grok", "cerebras", "mistral", "local_llm"]
@@ -282,7 +360,7 @@ mod tests {
     #[test]
     fn defaults_are_the_first_file_row() {
         for (provider, id) in [
-            ("openai", "gpt-5.6-luna"),
+            ("openai", "gpt-6-luna"),
             ("anthropic", "claude-haiku-5-5"),
             ("gemini", "gemini-3.8-flash"),
             ("groq", "openai/gpt-oss-120b"),

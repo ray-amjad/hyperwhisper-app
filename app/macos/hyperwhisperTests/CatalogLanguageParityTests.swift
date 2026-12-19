@@ -101,13 +101,14 @@ struct CatalogLanguageParityTests {
         }
         // The 2026-08 retirement cleanup removed the two Universal-3 Pro rows;
         // adding `microsoftAzureSpeech` to the map above brought its two models
-        // in, so the floor is 18.
-        #expect(checked >= 18, "expected to verify the STTCapabilities-backed cloud models, only checked \(checked)")
+        // in, so the floor was 18. The Dec 2026 lineup (#3216 with #3121/#3217/
+        // #3214) retires one more STTCapabilities-backed row, so it is 17.
+        #expect(checked >= 17, "expected to verify the STTCapabilities-backed cloud models, only checked \(checked)")
     }
 
     @Test("English-only cloud models filter to English only")
     func englishOnlyModels() throws {
-        for id in ["nova-3-medical", "nova-2-medical"] {
+        for id in ["nova-3-medical"] {
             let support = SharedModelsCatalog.languageSupport(provider: "deepgram", kind: .voice, id: id)
             #expect(!support.supportsAll, "\(id) should not be supportsAllLanguages")
             #expect(support.supports("en"), "\(id) should support English")

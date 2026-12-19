@@ -3528,7 +3528,7 @@ internal static class Program
 
             Run("OpenAI post-processing omits an output-token cap", () =>
             {
-                using var body = ReadLlmBody(PortableLlmProvider.OpenAi, "gpt-5.6-luna");
+                using var body = ReadLlmBody(PortableLlmProvider.OpenAi, "gpt-6-luna");
 
                 Assert(!body.RootElement.TryGetProperty("max_tokens", out _),
                     "OpenAI request should not contain max_tokens");
@@ -3540,29 +3540,29 @@ internal static class Program
             {
                 var cases = new (string OldId, string Replacement)[]
                 {
-                    ("gpt-4.1-nano", "gpt-5.6-luna"),
-                    ("gemini-3-pro-preview", "gemini-3.1-pro-preview"),
+                    ("gpt-4.1-nano", "gpt-6-luna"),
+                    ("gemini-3-pro-preview", "gemini-3.8-flash"),
                     ("gemini-3.1-flash-lite-preview", "gemini-3.5-flash-lite"),
-                    ("gemini-2.0-flash", "gemini-3.6-flash"),
+                    ("gemini-2.0-flash", "gemini-3.8-flash"),
                     ("gemini-2.0-flash-lite", "gemini-3.5-flash-lite"),
                     // #798: Google shuts gemini-3.1-flash-lite down 2027-05-07.
                     ("gemini-3.1-flash-lite", "gemini-3.5-flash-lite"),
                     // #1209: OpenAI removes gpt-5.1 and gpt-5.4-nano 2027-04-01.
-                    ("gpt-5.1", "gpt-5.6-luna"),
+                    ("gpt-5.1", "gpt-6-luna"),
                     ("gpt-5.4-nano", "gpt-6-luna"),
                     // OpenAI removes gpt-4.1 2027-01-14; Google deprecated 3.5 / 3.7 Flash 2026-10-08.
                     ("gpt-4.1", "gpt-6-luna"),
-                    ("gemini-3.5-flash", "gemini-3.6-flash"),
+                    ("gemini-3.5-flash", "gemini-3.8-flash"),
                     ("gemini-3.7-flash", "gemini-3.8-flash"),
                     // #1907: OpenAI removes gpt-4.1-mini 2027-01-14 too, and names gpt-6-luna.
                     ("gpt-4.1-mini", "gpt-6-luna"),
                     // #1019: 3.8 Flash, not the 2.5 Flash that Google now gates to past users.
                     ("gemma-3-12b-it", "gemini-3.8-flash"),
                     ("gemma-3-27b-it", "gemini-3.8-flash"),
-                    ("llama3.1-8b", "qwen-3.8-27b"),
-                    ("llama-3.1-8b", "qwen-3.8-27b"),
+                    ("llama3.1-8b", "gpt-oss-120b"),
+                    ("llama-3.1-8b", "gpt-oss-120b"),
                     // Cerebras removed gemma-4-31b from the public endpoints 2026-09-03.
-                    ("gemma-4-31b", "qwen-3.8-27b"),
+                    ("gemma-4-31b", "gpt-oss-120b"),
                     ("qwen-3-235b-a22b-instruct-2507", "gpt-oss-120b"),
                     // 2026-10: Claude 4.5, qwen3.6 and Gemini 3 Flash Preview left the picker.
                     ("claude-haiku-4-5", "claude-haiku-5-5"),
@@ -3572,11 +3572,27 @@ internal static class Program
                     ("claude-sonnet-4-0", "claude-sonnet-5-5"),
                     ("claude-haiku-4-5-20251001", "claude-haiku-5-5"),
                     ("claude-sonnet-4-5-20250929", "claude-sonnet-5-5"),
-                    ("qwen/qwen3.6-27b", "qwen/qwen3.8-27b"),
+                    ("qwen/qwen3.6-27b", "openai/gpt-oss-120b"),
                     ("gemini-3-flash-preview", "gemini-3.8-flash"),
                     // Google deprecated 2.5 Pro / 2.5 Flash 2026-11-02, auto-routed 2026-12-01.
                     ("gemini-2.5-pro", "gemini-3.8-flash"),
                     ("gemini-2.5-flash", "gemini-3.5-flash-lite"),
+                    // 2026-12 lineup review: 15 text rows retired, grok-4.7 and gpt-6.1-terra added.
+                    ("gpt-5.6-luna", "gpt-6-luna"),
+                    ("gpt-5.2", "gpt-6.1-terra"),
+                    ("gpt-5.4", "gpt-6.1-terra"),
+                    ("gpt-5.4-mini", "gpt-6.1-terra"),
+                    ("claude-sonnet-5", "claude-sonnet-5-5"),
+                    ("claude-sonnet-4-6", "claude-sonnet-5-5"),
+                    ("grok-4.5", "grok-4.7"),
+                    ("grok-4.6", "grok-4.7"),
+                    ("gemini-3.6-flash", "gemini-3.8-flash"),
+                    ("gemini-3.1-pro-preview", "gemini-3.8-flash"),
+                    ("gemini-2.5-flash-lite", "gemini-3.5-flash-lite"),
+                    ("qwen/qwen3.8-27b", "openai/gpt-oss-120b"),
+                    ("qwen-3.8-27b", "gpt-oss-120b"),
+                    ("mistral-medium-3-5", "mistral-small-latest"),
+                    ("open-mistral-nemo", "mistral-small-latest"),
                 };
 
                 foreach (var (oldId, replacement) in cases)
@@ -3589,8 +3605,14 @@ internal static class Program
                         $"retired model {oldId} is still selectable");
                 }
 
-                Assert(LanguageModelInfo.GetDefaultForProvider(PostProcessingProvider.OpenAI)?.Id == "gpt-5.6-luna",
-                    "new OpenAI modes should default to GPT-5.6 Luna");
+                Assert(LanguageModelInfo.GetDefaultForProvider(PostProcessingProvider.OpenAI)?.Id == "gpt-6-luna",
+                    "new OpenAI modes should default to GPT-6 Luna");
+                Assert(LanguageModelInfo.GetDefaultForProvider(PostProcessingProvider.Grok)?.Id == "grok-4.3",
+                    "new Grok modes should still default to Grok 4.3");
+                Assert(LanguageModelInfo.GetById("gpt-6.1-terra")?.DisplayName == "GPT-6.1 Terra",
+                    "GPT-6.1 Terra is missing from the picker");
+                Assert(LanguageModelInfo.GetById("grok-4.7")?.DisplayName == "Grok 4.7",
+                    "Grok 4.7 is missing from the picker");
                 Assert(LanguageModelInfo.GetDefaultForProvider(PostProcessingProvider.Gemini)?.Id == "gemini-3.8-flash",
                     "new Gemini modes should default to Gemini 3.8 Flash (matches macOS)");
             });
@@ -3691,7 +3713,8 @@ internal static class Program
                     row => row);
                 var order = list.RootElement.GetProperty("order").GetProperty("windows").EnumerateArray()
                     .Select(item => item.GetString()!).ToArray();
-                Assert(order.Length >= 20, "pp-model-list.json order.windows looks truncated");
+                // 17 rows since the 2026-12 lineup review.
+                Assert(order.Length >= 17, "pp-model-list.json order.windows looks truncated");
 
                 var shown = LanguageModelInfo.AvailableModels.Select(m => $"{m.Provider.ToStringValue()}:{m.Id}").ToArray();
                 Assert(shown.SequenceEqual(order), $"AvailableModels is [{string.Join(", ", shown)}]");
@@ -4562,26 +4585,27 @@ internal static class Program
             });
 
             // #1018: OpenAI removes the gpt-5 / -mini / -nano snapshots 2026-12-11. The
-            // rows are deleted and every id migrates to gpt-5.6-luna, so a mode card for a
-            // stored id names luna, the model that runs.
-            Run("Retired gpt-5 family ids migrate to GPT-5.6 Luna and display as Luna", () =>
+            // rows are deleted and every id migrates to gpt-6-luna (gpt-5.6-luna until the
+            // 2026-12 lineup review retired it too), so a mode card for a stored id names
+            // luna, the model that runs.
+            Run("Retired gpt-5 family ids migrate to GPT-6 Luna and display as Luna", () =>
             {
                 var openAiPicker = LanguageModelInfo.GetModelsForProvider(PostProcessingProvider.OpenAI);
                 var converter = new PostProcessingDisplayConverter();
-                foreach (var oldId in new[] { "gpt-5-nano", "gpt-5-mini", "gpt-5" })
+                foreach (var oldId in new[] { "gpt-5-nano", "gpt-5-mini", "gpt-5", "gpt-5.6-luna" })
                 {
-                    Assert(LanguageModelInfo.MigrateModelId(oldId) == "gpt-5.6-luna",
-                        $"{oldId} should migrate to gpt-5.6-luna");
+                    Assert(LanguageModelInfo.MigrateModelId(oldId) == "gpt-6-luna",
+                        $"{oldId} should migrate to gpt-6-luna");
                     Assert(LanguageModelInfo.GetById(oldId) == null,
                         $"{oldId} should have no catalog row");
                     Assert(openAiPicker.All(m => m.Id != oldId),
                         $"retired model {oldId} is still selectable");
                     var mode = new Mode { PostProcessingProvider = "openai", LanguageModel = oldId };
                     var shown = converter.Convert(mode, typeof(string), null!, CultureInfo.InvariantCulture) as string;
-                    Assert(shown == "GPT-5.6 Luna",
-                        $"a mode storing {oldId} should display GPT-5.6 Luna, got {shown}");
+                    Assert(shown == "GPT-6 Luna",
+                        $"a mode storing {oldId} should display GPT-6 Luna, got {shown}");
                 }
-                Assert(openAiPicker.Any(m => m.Id == "gpt-5.6-luna"), "gpt-5.6-luna must stay selectable");
+                Assert(openAiPicker.Any(m => m.Id == "gpt-6-luna"), "gpt-6-luna must stay selectable");
             });
 
             // Issue #314: `/post-process` used to project `provider` and `model`
@@ -4722,6 +4746,31 @@ internal static class Program
                     "/post-process does not report the cloud model it actually sent");
             });
 
+            // 2026-12 lineup review: every Cloud PP engine sells ONE model. A saved
+            // `openai:gpt-5.6-luna` or `gemini:gemini-2.5-flash-lite` (both left
+            // cloud-pp-catalog.json) keeps its engine and runs that engine's default,
+            // like the #3009 `gemini:gemini-2.5-flash` precedent, never the Grok fallback.
+            Run("Retired Cloud post-processing models resolve to their engine default", () =>
+            {
+                foreach (var (stored, engine, model) in new[]
+                {
+                    ("openai:gpt-5.6-luna", "openai", "gpt-6-luna"),
+                    ("gemini:gemini-2.5-flash-lite", "gemini", "gemini-3.8-flash"),
+                    ("gemini:gemini-2.5-flash", "gemini", "gemini-3.8-flash"),
+                })
+                {
+                    var resolved = CloudPostProcessingModelExtensions.FromString(stored);
+                    Assert(resolved.EngineId == engine && resolved.ModelId == model,
+                        $"{stored} resolved to {resolved.ToStorageValue()}, expected {engine}:{model}");
+                    Assert(resolved.ToLlmModelHeader() == model,
+                        $"{stored} sends X-LLM-Model {resolved.ToLlmModelHeader()}, expected {model}");
+                }
+                Assert(new CloudPostProcessingEngine("openai").Models.Select(m => m.ModelId).SequenceEqual(new[] { "gpt-6-luna" }),
+                    "the OpenAI Cloud engine should sell only gpt-6-luna");
+                Assert(new CloudPostProcessingEngine("gemini").Models.Select(m => m.ModelId).SequenceEqual(new[] { "gemini-3.8-flash" }),
+                    "the Gemini Cloud engine should sell only gemini-3.8-flash");
+            });
+
             // Issue #314, group B: a `local_llm` run resolves its GGUF from
             // `LocalPostProcessingModel ?? LanguageModel`, so writing the caller's
             // `model` only to `LanguageModel` let a mode that already had a
@@ -4798,20 +4847,41 @@ internal static class Program
             {
                 var cases = new (string OldId, CloudTranscriptionProvider Provider, string Replacement)[]
                 {
-                    ("slam-1", CloudTranscriptionProvider.AssemblyAI, "universal-3-5-pro"),
-                    ("universal-3-pro", CloudTranscriptionProvider.AssemblyAI, "universal-3-5-pro"),
-                    ("universal-3-pro-medical", CloudTranscriptionProvider.AssemblyAI, "universal-3-5-pro-medical"),
+                    // 15 Dec 2026 lineup review: every retired Pro id lands on STT-3.7 in one
+                    // hop, a medical id keeps medical, and the other removed rows follow.
+                    ("slam-1", CloudTranscriptionProvider.AssemblyAI, "assemblyai-stt-3-7"),
+                    ("universal-3-pro", CloudTranscriptionProvider.AssemblyAI, "assemblyai-stt-3-7"),
+                    ("universal-3-5-pro", CloudTranscriptionProvider.AssemblyAI, "assemblyai-stt-3-7"),
+                    ("universal-3-pro-medical", CloudTranscriptionProvider.AssemblyAI, "assemblyai-stt-3-7-medical"),
+                    ("universal-3-5-pro-medical", CloudTranscriptionProvider.AssemblyAI, "assemblyai-stt-3-7-medical"),
+                    ("nova-2", CloudTranscriptionProvider.Deepgram, "nova-3-general"),
+                    ("nova-2-general", CloudTranscriptionProvider.Deepgram, "nova-3-general"),
+                    ("nova-2-medical", CloudTranscriptionProvider.Deepgram, "nova-3-medical"),
+                    ("voxtral-mini-latest", CloudTranscriptionProvider.Mistral, "voxtral-mini-transcribe-3-0"),
+                    ("mai-transcribe-1.5", CloudTranscriptionProvider.MicrosoftAzureSpeech, "mai-transcribe-2"),
+                    ("scribe_v1", CloudTranscriptionProvider.ElevenLabs, "scribe_v2"),
                     // #3030: Soniox removes v5 on 2026-12-15; v4 and v5 both land on v6.
                     ("stt-async-v4", CloudTranscriptionProvider.Soniox, "stt-async-v6"),
                     ("stt-async-v5", CloudTranscriptionProvider.Soniox, "stt-async-v6"),
                     // #3009: Google deprecated 2.5 Pro / 2.5 Flash 2026-11-02; both land on 3.8 Flash.
                     ("gemini-2.5-pro", CloudTranscriptionProvider.Gemini, "gemini-3.8-flash"),
                     ("gemini-2.5-flash", CloudTranscriptionProvider.Gemini, "gemini-3.8-flash"),
-                    // #796: targets the Cloud catalog sells, not 3.1 Flash Lite / 3.6 Flash.
-                    ("gemini-3.1-flash-lite-preview", CloudTranscriptionProvider.Gemini, "gemini-2.5-flash-lite"),
+                    // #796: targets the Cloud catalog sells. The 3.1 Flash Lite preview
+                    // chain followed 2.5 Flash Lite onto 3.5 Flash Lite on 2026-12-15.
+                    ("gemini-3.1-flash-lite-preview", CloudTranscriptionProvider.Gemini, "gemini-3.5-flash-lite"),
                     ("gemini-2.0-flash", CloudTranscriptionProvider.Gemini, "gemini-3.8-flash"),
                     // #1908: xAI ended 1.0 on 2026-10-02 and reroutes it to 2.0.
                     ("grok-voice-transcribe-1.0", CloudTranscriptionProvider.Grok, "grok-voice-transcribe-2.0"),
+                    // Ray's model review (2026-12-15, agreed 2026-12-17).
+                    ("whisper-1", CloudTranscriptionProvider.OpenAI, "gpt-transcribe"),
+                    ("gpt-4o-transcribe", CloudTranscriptionProvider.OpenAI, "gpt-transcribe"),
+                    ("gpt-4o-mini-transcribe", CloudTranscriptionProvider.OpenAI, "gpt-transcribe"),
+                    ("gpt-4o-mini-transcribe-2025-12-15", CloudTranscriptionProvider.OpenAI, "gpt-transcribe"),
+                    ("gemini-2.5-flash-lite", CloudTranscriptionProvider.Gemini, "gemini-3.5-flash-lite"),
+                    ("gemini-3.1-flash-lite", CloudTranscriptionProvider.Gemini, "gemini-3.5-flash-lite"),
+                    ("gemini-3.6-flash", CloudTranscriptionProvider.Gemini, "gemini-3.8-flash"),
+                    ("gemini-3.1-pro-preview", CloudTranscriptionProvider.Gemini, "gemini-3.8-flash"),
+                    ("gemini-3.5-transcribe", CloudTranscriptionProvider.GeminiTranscribe, "gemini-transcribe-1"),
                 };
 
                 foreach (var (oldId, provider, replacement) in cases)
@@ -4825,7 +4895,45 @@ internal static class Program
                 }
             });
 
-            Run("AssemblyAI STT-3.7 BYOK rows are additive (#3106)", () =>
+            Run("2026-12-15 speech lineup: new rows, Gemini Transcribe 1 default, unscoped aliases", () =>
+            {
+                var flashLite = CloudTranscriptionModels.GetById("gemini-3.5-flash-lite", CloudTranscriptionProvider.Gemini);
+                Assert(flashLite?.Id == "gemini-3.5-flash-lite", "gemini-3.5-flash-lite row missing from the Gemini picker");
+                Assert(flashLite?.DisplayName == "Gemini 3.5 Flash Lite", $"gemini-3.5-flash-lite display name was {flashLite?.DisplayName}");
+                var transcribe1 = CloudTranscriptionModels.GetById("gemini-transcribe-1", CloudTranscriptionProvider.GeminiTranscribe);
+                Assert(transcribe1?.Id == "gemini-transcribe-1", "gemini-transcribe-1 row missing from the Gemini Transcribe picker");
+                Assert(transcribe1?.DisplayName == "Gemini Transcribe 1", $"gemini-transcribe-1 display name was {transcribe1?.DisplayName}");
+                Assert(CloudTranscriptionModels.GetDefault(CloudTranscriptionProvider.GeminiTranscribe)?.Id == "gemini-transcribe-1",
+                    $"the Gemini Transcribe default is {CloudTranscriptionModels.GetDefault(CloudTranscriptionProvider.GeminiTranscribe)?.Id}");
+                Assert(CloudTranscriptionModels.GetModelsForProvider(CloudTranscriptionProvider.OpenAI).Select(m => m.Id)
+                        .SequenceEqual(new[] { "gpt-transcribe", "gpt-live-transcribe" }),
+                    "the OpenAI rows are not exactly gpt-transcribe + gpt-live-transcribe");
+                Assert(CloudTranscriptionModels.GetModelsForProvider(CloudTranscriptionProvider.Gemini).Select(m => m.Id)
+                        .SequenceEqual(new[] { "gemini-3.8-flash", "gemini-3.5-flash-lite" }),
+                    "the Gemini rows are not exactly gemini-3.8-flash + gemini-3.5-flash-lite");
+                // Unscoped (a backup with no provider): each retired id still resolves.
+                foreach (var (oldId, replacement) in new[]
+                {
+                    ("whisper-1", "gpt-transcribe"),
+                    ("gemini-2.5-flash-lite", "gemini-3.5-flash-lite"),
+                    ("gemini-3.5-transcribe", "gemini-transcribe-1"),
+                })
+                {
+                    Assert(CloudTranscriptionModels.ResolveModelAlias(oldId) == replacement,
+                        $"unscoped {oldId} should resolve to {replacement}");
+                    Assert(CloudTranscriptionModels.GetById(oldId)?.Id == replacement,
+                        $"unscoped GetById({oldId}) should find {replacement}");
+                }
+                Assert(CloudTranscriptionModels.ResolveOpenAIModelAlias("gpt-4o-mini-transcribe") == "gpt-transcribe",
+                    "ResolveOpenAIModelAlias missed gpt-4o-mini-transcribe");
+                Assert(CloudTranscriptionModels.ResolveGeminiTranscribeModelAlias("gemini-3.5-transcribe") == "gemini-transcribe-1",
+                    "ResolveGeminiTranscribeModelAlias missed gemini-3.5-transcribe");
+                // The live sibling is untouched.
+                Assert(CloudTranscriptionModels.ResolveModelAlias("gemini-3.5-transcribe-live", CloudTranscriptionProvider.GeminiTranscribe) == "gemini-3.5-transcribe-live",
+                    "gemini-3.5-transcribe-live must not be aliased");
+            });
+
+            Run("AssemblyAI STT-3.7 rows replace universal-3-5-pro as the default (#3106, 15 Dec 2026 review)", () =>
             {
                 var stt37 = CloudTranscriptionModels.GetById("assemblyai-stt-3-7", CloudTranscriptionProvider.AssemblyAI);
                 var stt37Medical = CloudTranscriptionModels.GetById("assemblyai-stt-3-7-medical", CloudTranscriptionProvider.AssemblyAI);
@@ -4837,9 +4945,20 @@ internal static class Program
                     "STT-3.7 Medical must send speech model assemblyai-stt-3-7 with domain medical-v1");
                 Assert(CloudTranscriptionModels.GetAssemblyAIRequestParams("assemblyai-stt-3-7") == ("assemblyai-stt-3-7", false),
                     "STT-3.7 must not enable Medical Mode");
-                // The 3.5 Pro rows are untouched until the Cloud pricing decision.
-                Assert(CloudTranscriptionModels.GetById("universal-3-5-pro", CloudTranscriptionProvider.AssemblyAI)?.Id == "universal-3-5-pro",
-                    "universal-3-5-pro must stay selectable");
+                // The 3.5 Pro rows left in the 15 Dec 2026 lineup review: a saved id now
+                // resolves to the STT-3.7 row, which is the AssemblyAI default.
+                Assert(CloudTranscriptionModels.GetById("universal-3-5-pro", CloudTranscriptionProvider.AssemblyAI)?.Id == "assemblyai-stt-3-7",
+                    "a saved universal-3-5-pro must resolve to the STT-3.7 row");
+                Assert(CloudTranscriptionModels.GetDefault(CloudTranscriptionProvider.AssemblyAI)?.Id == "assemblyai-stt-3-7",
+                    "STT-3.7 must be the AssemblyAI default");
+                Assert(CloudTranscriptionModels.GetDefault(CloudTranscriptionProvider.Mistral)?.Id == "voxtral-mini-transcribe-3-0",
+                    "Voxtral Mini Transcribe 3 must be the Mistral default");
+                Assert(CloudTranscriptionModels.GetById("voxtral-mini-transcribe-3-0", CloudTranscriptionProvider.Mistral)?.DisplayName == "Voxtral Mini Transcribe 3",
+                    "Voxtral Mini Transcribe 3 display name drifted from the catalog");
+                Assert(CloudTranscriptionModels.GetById("mai-transcribe-2.5", CloudTranscriptionProvider.MicrosoftAzureSpeech)?.DisplayName == "MAI-Transcribe 2.5",
+                    "MAI-Transcribe 2.5 display name drifted from the catalog");
+                Assert(CloudTranscriptionModels.GetDefault(CloudTranscriptionProvider.MicrosoftAzureSpeech)?.Id == "mai-transcribe-2",
+                    "MAI-Transcribe 2 stays the Azure MAI default");
                 Assert(CloudTranscriptionModels.GetById("stt-async-v6", CloudTranscriptionProvider.Soniox)?.DisplayName == "Async v6",
                     "Soniox row should read Async v6");
             });
@@ -7292,28 +7411,28 @@ internal static class Program
                     !AssemblyAIService.IsSyncEligible(Result<double>.Success(cap - 1), cap, isMedicalModel: true),
                     "a medical model should NOT be sync-eligible even with an otherwise-eligible duration — sync has no medical/domain concept");
 
-                // #3106: sync always sends X-AAI-Model universal-3-5-pro, so STT-3.7
-                // (and its medical variant) must go straight to async. universal-2 and
-                // 3.5 Pro keep their sync path.
-                foreach (var model in new[] { "assemblyai-stt-3-7", "assemblyai-stt-3-7-medical" })
+                // A request runs the model it asked for: the sync API runs ONLY
+                // universal-3-6-pro (hw-net SYNC_MODELS), so every selectable model -
+                // STT-3.7, its medical variant, universal-2, and a saved universal-3-5-pro
+                // (which resolves to STT-3.7) - goes straight to async. An empty model is
+                // the core default (STT-3.7), so it goes async too.
+                foreach (var model in new[] { "assemblyai-stt-3-7", "assemblyai-stt-3-7-medical", "universal-2", "universal-3-5-pro", "" })
                 {
                     var (speechModel, medical) = CloudTranscriptionModels.GetAssemblyAIRequestParams(model);
                     Assert(!AssemblyAIService.SyncServesModel(speechModel), $"{model}: sync must not serve {speechModel}");
                     Assert(
                         !AssemblyAIService.IsSyncEligible(Result<double>.Success(cap - 1), cap, medical, AssemblyAIService.SyncServesModel(speechModel)),
-                        $"{model} should NOT be sync-eligible — sync would silently run universal-3-5-pro");
+                        $"{model} should NOT be sync-eligible - sync would silently run universal-3-6-pro");
                 }
                 Assert(
                     AssemblyAIService.DescribeSyncSkipReason(Result<double>.Success(cap - 1), cap, isMedicalModel: false, syncServesModel: false)
-                        == "model not served by sync (sync always runs universal-3-5-pro)",
-                    "an STT-3.7 skip should name the model, not a duration");
-                foreach (var model in new[] { "universal-2", "universal-3-5-pro" })
-                {
-                    Assert(AssemblyAIService.SyncServesModel(model), $"{model} must keep the sync fast path");
-                    Assert(
-                        AssemblyAIService.IsSyncEligible(Result<double>.Success(cap - 1), cap, isMedicalModel: false, AssemblyAIService.SyncServesModel(model)),
-                        $"{model} under the cap should stay sync-eligible");
-                }
+                        == "model not served by sync (sync runs only universal-3-6-pro)",
+                    "a non-sync model skip should name the model, not a duration");
+                // The sync path is kept for a future sync-capable row.
+                Assert(AssemblyAIService.SyncServesModel("universal-3-6-pro"), "universal-3-6-pro is the model sync runs");
+                Assert(
+                    AssemblyAIService.IsSyncEligible(Result<double>.Success(cap - 1), cap, isMedicalModel: false, AssemblyAIService.SyncServesModel("universal-3-6-pro")),
+                    "a sync model under the cap stays sync-eligible");
             });
 
             Run("TranscriptionDiagnosticsService.ShouldCaptureAsNoSpeech skips confirmed dead silence", () =>
@@ -8825,8 +8944,8 @@ internal static class Program
                     $"'base.en' found [{string.Join(", ", Hits("base.en"))}]");
                 Assert(Hits("small.en").SequenceEqual(new[] { "whisper-small.en" }),
                     $"'small.en' found [{string.Join(", ", Hits("small.en"))}]");
-                Assert(Hits("gpt-4o-transcribe").Contains("cloud-tx-openai-gpt-4o-transcribe"),
-                    $"'gpt-4o-transcribe' found [{string.Join(", ", Hits("gpt-4o-transcribe"))}]");
+                Assert(Hits("gpt-transcribe").Contains("cloud-tx-openai-gpt-transcribe"),
+                    $"'gpt-transcribe' found [{string.Join(", ", Hits("gpt-transcribe"))}]");
                 Assert(Hits("nemotron multilingual").Length == 1
                         && Hits("nemotron multilingual")[0].StartsWith("parakeet-nemotron", StringComparison.Ordinal),
                     $"'nemotron multilingual' found [{string.Join(", ", Hits("nemotron multilingual"))}]");
@@ -13487,10 +13606,10 @@ internal static class Program
                 Assert(overridden.CloudTranscriptionModel == "muse-voice-transcribe-1.0",
                     "Local API engine=meta retained a baseline provider model");
 
-                var savedOpenAi = new Mode { CloudTranscriptionModel = "gpt-4o-transcribe" };
+                var savedOpenAi = new Mode { CloudTranscriptionModel = "gpt-transcribe" };
                 WindowsLocalApiBackend.ApplyEngineModel(
                     savedOpenAi, "openai", model: null);
-                Assert(savedOpenAi.CloudTranscriptionModel == "gpt-4o-transcribe",
+                Assert(savedOpenAi.CloudTranscriptionModel == "gpt-transcribe",
                     "Local API erased a saved provider model when model was omitted");
 
                 var cloud = new Mode
@@ -14205,8 +14324,10 @@ internal static class Program
                         $"{model.Provider.GetIdentifier()}/{model.Id}: the combo tag does not map back to its provider");
                 }
 
-                Assert(ModeEditorWindow.ByokVocabularyUnsupported(CloudTranscriptionProvider.ElevenLabs, "scribe_v1"),
-                    "ElevenLabs scribe_v1 must warn: the catalog says it has no custom vocabulary");
+                // scribe_v1 was the last cloud row without custom vocabulary; its catalog
+                // row left in the 15 Dec 2026 lineup review, so it is an unknown id now.
+                Assert(!ModeEditorWindow.ByokVocabularyUnsupported(CloudTranscriptionProvider.ElevenLabs, "scribe_v1"),
+                    "ElevenLabs scribe_v1 has no catalog row any more and must not warn");
                 Assert(!ModeEditorWindow.ByokVocabularyUnsupported(CloudTranscriptionProvider.ElevenLabs, "scribe_v2"),
                     "ElevenLabs scribe_v2 supports keyterms and must not warn");
                 Assert(!ModeEditorWindow.ByokVocabularyUnsupported(CloudTranscriptionProvider.Deepgram, "nova-3-general"),
@@ -14231,7 +14352,12 @@ internal static class Program
             Run("AssemblyAI Dictation stays selected on the cloud send path", () =>
             {
                 Assert(HyperWhisperCloudService.ResolveDictationModelId("assemblyAI", "dictation") == "dictation", "Dictation was replaced by the provider default");
-                Assert(HyperWhisperCloudService.ResolveDictationModelId("assemblyAI", null) == "universal-3-5-pro", "AssemblyAI default changed");
+                Assert(HyperWhisperCloudService.ResolveDictationModelId("assemblyAI", null) == "assemblyai-stt-3-7", "AssemblyAI default changed");
+                // A Cloud mode pinned to a removed row keeps the matching live row, not the tier default.
+                Assert(HyperWhisperCloudService.ResolveDictationModelId("assemblyAI", "universal-3-5-pro") == "assemblyai-stt-3-7", "a saved universal-3-5-pro must run STT-3.7");
+                Assert(HyperWhisperCloudService.ResolveDictationModelId("deepgramNova3", "nova-2-medical") == "nova-3-medical", "nova-2-medical must keep medical");
+                Assert(HyperWhisperCloudService.ResolveDictationModelId("mistralVoxtral", "voxtral-mini-latest") == "voxtral-mini-transcribe-3-0", "voxtral-mini-latest must run Voxtral Mini 3");
+                Assert(HyperWhisperCloudService.ResolveDictationModelId("azureMaiTranscribe", "mai-transcribe-2.5") == "mai-transcribe-2.5", "MAI 2.5 must stay pinned");
                 Assert(CloudTranscriptionModels.AssemblyAI.Any(model => model.Id == "dictation"), "BYOK Dictation is missing");
                 Assert(!CloudTranscriptionModels.AssemblyAI.Any(model => model.Id == "dictation-medical"), "Dictation gained Medical Mode");
             });
@@ -14250,7 +14376,7 @@ internal static class Program
                 var offered = catalog.ModelsForVendorKey("google").Select(entry => entry.Model.Id).ToArray();
                 Assert(!offered.Contains("gemini-3.5-transcribe-live"),
                     $"a live-only model reached the dictation picker: {string.Join(", ", offered)}");
-                Assert(offered.Contains("gemini-3.5-transcribe"),
+                Assert(offered.Contains("gemini-transcribe-1"),
                     $"the pre-recorded Google model must still be offered, got: {string.Join(", ", offered)}");
 
                 // REGRESSION GUARD (mirrors macOS's deepgramNova3StaysSelectableForDictation).
@@ -14271,7 +14397,7 @@ internal static class Program
 
                 Assert(CloudSttCatalog.IsLiveOnlyModel("  GEMINI-3.5-TRANSCRIBE-LIVE  "),
                     "live-only matching must be trimmed and case-insensitive, like every other catalog model lookup");
-                foreach (var notLiveOnly in new string?[] { null, "", "   ", "gemini-3.5-transcribe", "nova-3-general" })
+                foreach (var notLiveOnly in new string?[] { null, "", "   ", "gemini-transcribe-1", "nova-3-general" })
                 {
                     Assert(!CloudSttCatalog.IsLiveOnlyModel(notLiveOnly),
                         $"'{notLiveOnly}' must not be treated as live-only");
@@ -14287,7 +14413,7 @@ internal static class Program
                 // which has NO production caller, so it passed whether or not the
                 // send path guarded anything.
                 var geminiDefault = catalog.DefaultModelIdForId("geminiTranscribe");
-                Assert(geminiDefault == "gemini-3.5-transcribe",
+                Assert(geminiDefault == "gemini-transcribe-1",
                     $"the geminiTranscribe tier default moved, this check needs updating - got '{geminiDefault}'");
                 Assert(HyperWhisperCloudService.ResolveDictationModelId("geminiTranscribe", "gemini-3.5-transcribe-live") == geminiDefault,
                     "the send path still sends the live-only id as X-STT-Model - every dictation would 400");
@@ -14295,8 +14421,29 @@ internal static class Program
                     "the send path let a padded/upper-cased live-only id through");
 
                 // ...and it must NOT punt a legitimate model back to the default.
-                Assert(HyperWhisperCloudService.ResolveDictationModelId("geminiTranscribe", "gemini-3.5-transcribe") == "gemini-3.5-transcribe",
+                Assert(HyperWhisperCloudService.ResolveDictationModelId("geminiTranscribe", "gemini-transcribe-1") == "gemini-transcribe-1",
                     "the send path replaced a valid Gemini dictation model with the tier default");
+
+                // Ray's model review (2026-12-15): a RETIRED id resolves to its successor
+                // BEFORE the membership check, so it keeps its tier's successor model rather
+                // than falling to the tier default (gemini-2.5-flash-lite lands on
+                // gemini-3.5-flash-lite, not on the Gemini default gemini-3.8-flash).
+                foreach (var (tier, retired, successor) in new[]
+                {
+                    ("gemini", "gemini-2.5-flash-lite", "gemini-3.5-flash-lite"),
+                    ("gemini", "gemini-3.1-flash-lite", "gemini-3.5-flash-lite"),
+                    ("gemini", "gemini-3.1-pro-preview", "gemini-3.8-flash"),
+                    ("geminiTranscribe", "gemini-3.5-transcribe", "gemini-transcribe-1"),
+                    ("openaiWhisper", "whisper-1", "gpt-transcribe"),
+                    ("openaiWhisper", "gpt-4o-mini-transcribe", "gpt-transcribe"),
+                })
+                {
+                    Assert(HyperWhisperCloudService.ResolveDictationModelId(tier, retired) == successor,
+                        $"a {tier} mode on the retired {retired} sent '{HyperWhisperCloudService.ResolveDictationModelId(tier, retired)}', not {successor}");
+                }
+                // A retired id of ANOTHER tier still falls back to this tier's default.
+                Assert(HyperWhisperCloudService.ResolveDictationModelId("deepgramNova3", "whisper-1") == catalog.DefaultModelIdForId("deepgramNova3"),
+                    "a retired OpenAI id under the Deepgram tier did not fall back to the Deepgram default");
                 foreach (var deepgramModel in catalog.ModelsForId("deepgramNova3"))
                 {
                     Assert(HyperWhisperCloudService.ResolveDictationModelId("deepgramNova3", deepgramModel.Id) == deepgramModel.Id,
@@ -14312,13 +14459,17 @@ internal static class Program
                 // from `routed_model`, never from `model`). Before this was
                 // wired the service sent nothing, so a mode pinned to
                 // mai-transcribe-1.5 transcribed and billed as mai-transcribe-2.
+                // (1.5 left in the 15 Dec 2026 lineup review; 2.5 is the non-default row now.)
                 //
                 // The model is CONSTRUCTOR state, not a settable property: the
                 // service is built once per request precisely so two overlapping
                 // requests cannot overwrite each other's model.
+                Assert(new HyperWhisper.Services.AzureMAITranscriptionService("mai-transcribe-2.5")
+                        .ResolveRoutedModel() == "mai-transcribe-2.5",
+                    "a mode pinned to mai-transcribe-2.5 did not resolve that model for X-STT-Model");
                 Assert(new HyperWhisper.Services.AzureMAITranscriptionService("mai-transcribe-1.5")
-                        .ResolveRoutedModel() == "mai-transcribe-1.5",
-                    "a mode pinned to mai-transcribe-1.5 did not resolve that model for X-STT-Model");
+                        .ResolveRoutedModel() == "mai-transcribe-2",
+                    "a mode pinned to the retired mai-transcribe-1.5 must run its successor mai-transcribe-2");
 
                 Assert(new HyperWhisper.Services.AzureMAITranscriptionService("mai-transcribe-2")
                         .ResolveRoutedModel() == "mai-transcribe-2",
@@ -14326,7 +14477,7 @@ internal static class Program
 
                 // A stale id (the field is shared with the BYOK path) degrades to
                 // the catalog default rather than earning a backend 400.
-                Assert(new HyperWhisper.Services.AzureMAITranscriptionService("whisper-1")
+                Assert(new HyperWhisper.Services.AzureMAITranscriptionService("gpt-transcribe")
                         .ResolveRoutedModel() == "mai-transcribe-2",
                     "a stale Azure model id did not fall back to the catalog default");
 
@@ -14339,16 +14490,16 @@ internal static class Program
             // Chirp) is driven end to end with a scripted HttpClient and an
             // explicit licensed identity, so the request it builds and the
             // errors it maps are pinned, not just ResolveRoutedModel above.
-            RunAsync("routed: azure-mai sends X-STT-Provider azure-mai and X-STT-Model mai-transcribe-1.5", async () =>
+            RunAsync("routed: azure-mai sends X-STT-Provider azure-mai and X-STT-Model mai-transcribe-2.5", async () =>
             {
-                var (handler, error) = await RunRoutedAsync("azure-mai", "mai-transcribe-1.5",
+                var (handler, error) = await RunRoutedAsync("azure-mai", "mai-transcribe-2.5",
                     HttpStatusCode.OK, "{\"text\":\"hello\"}");
                 Assert(error == null, $"a 200 threw: {error}");
                 Assert(handler.Sends == 1, $"expected 1 request, got {handler.Sends}");
                 Assert(handler.Header("X-STT-Provider") == "azure-mai",
                     $"X-STT-Provider was '{handler.Header("X-STT-Provider")}'");
-                Assert(handler.Header("X-STT-Model") == "mai-transcribe-1.5",
-                    $"X-STT-Model was '{handler.Header("X-STT-Model")}': the user's model (and price) is lost on the wire");
+                Assert(handler.Header("X-STT-Model") == "mai-transcribe-2.5",
+                    $"X-STT-Model was '{handler.Header("X-STT-Model")}': the user's model is lost on the wire");
             });
 
             RunAsync("routed: google-chirp sends X-STT-Provider google-chirp and no X-STT-Model", async () =>
@@ -14430,7 +14581,7 @@ internal static class Program
                 try
                 {
                     var requestA = factory.GetConfiguredCloudProvider(
-                        CloudTranscriptionProvider.MicrosoftAzureSpeech, "mai-transcribe-1.5");
+                        CloudTranscriptionProvider.MicrosoftAzureSpeech, "mai-transcribe-2.5");
                     var requestB = factory.GetConfiguredCloudProvider(
                         CloudTranscriptionProvider.MicrosoftAzureSpeech, "mai-transcribe-2");
 
@@ -14444,7 +14595,7 @@ internal static class Program
 
                     // Resolve AFTER both were built - this is the interleaving
                     // that produced the wrong bill.
-                    Assert(routedA!.ResolveRoutedModel() == "mai-transcribe-1.5",
+                    Assert(routedA!.ResolveRoutedModel() == "mai-transcribe-2.5",
                         "request A's model was overwritten by a later overlapping request");
                     Assert(routedB!.ResolveRoutedModel() == "mai-transcribe-2",
                         "request B did not carry its own model");
@@ -14471,7 +14622,7 @@ internal static class Program
                 // both have arrived, so the two calls are in flight together, and
                 // it answers each with the model ITS OWN request carried — so
                 // each caller's text says which model was sent on its behalf.
-                const string modelA = "nova-2-medical";
+                const string modelA = "nova-3-medical";
                 const string modelB = "nova-3-general";
                 using var handler = new HeldModelEchoHandler(expectedRequests: 2);
                 var factory = new HyperWhisper.Services.Transcription.TranscriptionProviderFactory(
@@ -14519,45 +14670,49 @@ internal static class Program
                 // The Mode editor's Azure branch (ModeEditorWindow.xaml.cs) is WPF
                 // UI with no unit-test home, so pin the DATA it reads instead.
                 //
-                // The two Azure models have different language sets, and
-                // cloud-stt-catalog.json's provider-level `languages.codes` is
-                // their UNION — so a tier-keyed filter would offer a 1.5 user the
-                // 18 codes only v2 has, and Azure would silently auto-detect on
+                // The two Azure models (mai-transcribe-2 and, since the 15 Dec 2026
+                // lineup review, mai-transcribe-2.5) have different language sets,
+                // and cloud-stt-catalog.json's provider-level `languages.codes` is
+                // their UNION — so a tier-keyed filter would offer a v2 user the
+                // 5 codes only 2.5 has, and Azure would silently auto-detect on
                 // each of them. `models-catalog.json` is the only file that
                 // carries the split; this is the assertion that keeps it honest.
                 var key = HyperWhisper.Services.SharedModelsCatalog.CatalogKey(
                     CloudTranscriptionProvider.MicrosoftAzureSpeech);
 
-                var v15 = HyperWhisper.Services.SharedModelsCatalog.GetLanguageSupport(
-                    key, HyperWhisper.Services.CatalogKind.Voice, "mai-transcribe-1.5");
+                var v25 = HyperWhisper.Services.SharedModelsCatalog.GetLanguageSupport(
+                    key, HyperWhisper.Services.CatalogKind.Voice, "mai-transcribe-2.5");
                 var v2 = HyperWhisper.Services.SharedModelsCatalog.GetLanguageSupport(
                     key, HyperWhisper.Services.CatalogKind.Voice, "mai-transcribe-2");
 
-                Assert(!v15.SupportsAll && !v2.SupportsAll,
+                Assert(!v25.SupportsAll && !v2.SupportsAll,
                     "an Azure model lost its per-model language set - the picker would fall back to every language");
-                Assert(v15.Codes.Count == 41,
-                    $"mai-transcribe-1.5 should carry 41 picker codes, got {v15.Codes.Count}");
+                Assert(v25.Codes.Count == 64,
+                    $"mai-transcribe-2.5 should carry 64 picker codes, got {v25.Codes.Count}");
                 Assert(v2.Codes.Count == 59,
                     $"mai-transcribe-2 should carry 59 picker codes, got {v2.Codes.Count}");
 
-                // `he` (Hebrew) is the code that proves the split is real: v2
-                // lists it, 1.5 does not.
-                Assert(v2.Supports("he") && !v15.Supports("he"),
-                    "Hebrew must be v2-only - if both or neither carry it the per-model split is not being read");
+                // Welsh, Croatian, Javanese (jv folded to jw), Burmese and Serbian
+                // prove the split is real: 2.5 lists them, v2 does not.
+                foreach (var code in new[] { "cy", "hr", "jw", "my", "sr" })
+                {
+                    Assert(v25.Supports(code) && !v2.Supports(code),
+                        $"'{code}' must be 2.5-only - if both or neither carry it the per-model split is not being read");
+                }
                 Assert(v2.Supports("tl") && v2.Supports("yue") && v2.Supports("zh"),
                     "v2 lost one of the codes the upstream->picker fold produces (fil->tl, yue, zh)");
 
                 // The fold drops Odia on BOTH: upstream lists `or`, the shared
                 // language catalog has no row for it, so no picker can offer it.
-                Assert(!v2.Supports("or") && !v15.Supports("or"),
+                Assert(!v2.Supports("or") && !v25.Supports("or"),
                     "`or` (Odia) reached a picker set - it has no shared language-catalog row");
 
-                // 1.5's set must be a strict subset of v2's, or one of the two
+                // v2's set must be a strict subset of 2.5's, or one of the two
                 // lists was hand-edited rather than folded from the same source.
-                foreach (var code in v15.Codes)
+                foreach (var code in v2.Codes)
                 {
-                    Assert(v2.Codes.Contains(code),
-                        $"mai-transcribe-1.5 carries '{code}' but mai-transcribe-2 does not - the two lists have diverged");
+                    Assert(v25.Codes.Contains(code),
+                        $"mai-transcribe-2 carries '{code}' but mai-transcribe-2.5 does not - the two lists have diverged");
                 }
 
                 // And the tier default is v2, which is what the picker preselects.
@@ -14594,6 +14749,40 @@ internal static class Program
                         $"HW Cloud tier '{entry.Id}' resolves to no provider enum; every "
                         + "provider-keyed branch in the Mode editor is skipped for it");
                 }
+            });
+
+            Run("the Mistral language picker narrows per model, not per tier", () =>
+            {
+                // Same shape as Azure above: the mistralVoxtral tier's
+                // `languages.codes` is the union of its rows. The Mode editor's
+                // per-model branch reads these rows; this pins them and the path
+                // to them. Since the 15 Dec 2026 lineup review both rows are
+                // Voxtral 3 and carry the same 52-code list (Mistral publishes
+                // "over 50 languages" for Mini 3 with no list of its own).
+                Assert(CloudTranscriptionProviderExtensions.FromCatalogSttProvider(
+                        CloudSttCatalog.Shared.SttProviderForId("mistralVoxtral"))
+                        == CloudTranscriptionProvider.Mistral,
+                    "mistralVoxtral no longer resolves to Mistral - the per-model language branch is unreachable");
+
+                var key = HyperWhisper.Services.SharedModelsCatalog.CatalogKey(CloudTranscriptionProvider.Mistral);
+                var mini = HyperWhisper.Services.SharedModelsCatalog.GetLanguageSupport(
+                    key, HyperWhisper.Services.CatalogKind.Voice, "voxtral-mini-transcribe-3-0");
+                var small = HyperWhisper.Services.SharedModelsCatalog.GetLanguageSupport(
+                    key, HyperWhisper.Services.CatalogKind.Voice, "voxtral-small-transcribe-3");
+
+                Assert(!mini.SupportsAll && !small.SupportsAll,
+                    "a Mistral model lost its per-model language set - the picker would fall back to the tier union");
+                Assert(mini.Codes.Count == 52, $"voxtral-mini-transcribe-3-0 should carry 52 picker codes, got {mini.Codes.Count}");
+                Assert(small.Codes.Count == 52, $"voxtral-small-transcribe-3 should carry 52 picker codes, got {small.Codes.Count}");
+                Assert(mini.Supports("bn") && small.Supports("bn"),
+                    "Bengali is on the Voxtral 3 list for both rows");
+                foreach (var code in mini.Codes)
+                {
+                    Assert(small.Codes.Contains(code),
+                        $"voxtral-mini-transcribe-3-0 carries '{code}' but voxtral-small-transcribe-3 does not");
+                }
+                Assert(CloudSttCatalog.Shared.DefaultModelIdForId("mistralVoxtral") == "voxtral-mini-transcribe-3-0",
+                    "the mistralVoxtral tier default is no longer voxtral-mini-transcribe-3-0");
             });
 
             Run("the Gemini 3.5 Transcribe API key survives a backup export/restore round trip", () =>
@@ -14706,6 +14895,8 @@ internal static class Program
                     using (var verify = new HyperWhisperDbContext(databasePath))
                     {
                         var cloud = verify.Modes.Single(mode => mode.Name == "cloud-chirp");
+                        // The migration is history and still writes gemini-3.5-transcribe;
+                        // since 2026-12-15 the send path resolves it to gemini-transcribe-1.
                         Assert(cloud.CloudAccuracyTier == "geminiTranscribe" &&
                                cloud.CloudTranscriptionModel == "gemini-3.5-transcribe",
                             $"the HW-Cloud Chirp row did not migrate: '{cloud.CloudAccuracyTier}' / '{cloud.CloudTranscriptionModel}'");
@@ -15899,6 +16090,45 @@ internal static class Program
                     CloudAccuracyTier = "a-tier-spelling-the-catalog-does-not-list",
                 })), "an unrecognised accuracy tier reported an empty model");
 
+                // #3217 verify: an own-key mode on a removed id reports the id its
+                // request builder sends (the alias successor), not the stored one.
+                foreach (var (byokProvider, storedId, sentId) in new[]
+                {
+                    ("deepgram", "nova-2-general", "nova-3-general"),
+                    ("deepgram", "nova-2-medical", "nova-3-medical"),
+                    ("assemblyai", "universal-3-5-pro", "assemblyai-stt-3-7"),
+                    ("mistral", "voxtral-mini-latest", "voxtral-mini-transcribe-3-0"),
+                    // #3217 review: mixed case and padding follow Windows' own path (each
+                    // service's alias step, then hw-net's builder). Soniox resolves here
+                    // case-insensitively before the builder, so STT-ASYNC-V5 sends v6.
+                    ("deepgram", "NOVA-2-General", "nova-3-general"),
+                    ("assemblyai", "Universal-3-5-Pro", "assemblyai-stt-3-7"),
+                    ("mistral", " Voxtral-Mini-Latest ", "voxtral-mini-transcribe-3-0"),
+                    ("grok", " Grok-Voice-Transcribe-1.0 ", "grok-voice-transcribe-2.0"),
+                    ("soniox", "STT-ASYNC-V5", "stt-async-v6"),
+                    ("soniox", " STT-ASYNC-V5 ", "STT-ASYNC-V5"),
+                })
+                {
+                    var reported = WindowsLocalApiBackend.ModelLabel(new Mode
+                    {
+                        ProviderType = "cloud",
+                        Model = "cloud",
+                        CloudProvider = byokProvider,
+                        CloudTranscriptionModel = storedId,
+                    });
+                    Assert(reported == sentId,
+                        $"an own-key {byokProvider} mode on {storedId} reported '{reported}', not {sentId}");
+                    var historyLabel = WindowsTranscriptionLabels.ForMode(new Mode
+                    {
+                        ProviderType = "cloud",
+                        Model = "cloud",
+                        CloudProvider = byokProvider,
+                        CloudTranscriptionModel = storedId,
+                    });
+                    Assert(historyLabel?.ModelId == sentId,
+                        $"an own-key {byokProvider} mode on '{storedId}' labels '{historyLabel?.ModelId}', not {sentId}");
+                }
+
                 // A BYOK provider routes on the model id, so its own default is
                 // what runs. Meta used to be the only arm that did this.
                 Assert(LabelFor("openai", model: null) == CloudTranscriptionModels
@@ -15909,7 +16139,9 @@ internal static class Program
 
                 // An explicit model is still honoured for a BYOK provider, which
                 // sends it verbatim.
-                Assert(LabelFor("openai", "gpt-4o-transcribe") == "gpt-4o-transcribe",
+                // (OpenAI has one pre-recorded row since 2026-12-15, so this is also
+                // its default; the pinned-in-tier case below still guards the path.)
+                Assert(LabelFor("openai", "gpt-transcribe") == "gpt-transcribe",
                     "an explicit model was not honoured");
 
                 // Re-asserting the SAME provider must preserve the caller's saved
@@ -15920,9 +16152,9 @@ internal static class Program
                     ProviderType = "cloud",
                     Model = "cloud",
                     CloudProvider = "openai",
-                    CloudTranscriptionModel = "gpt-4o-transcribe",
+                    CloudTranscriptionModel = "gpt-transcribe",
                 };
-                Assert(LabelFor("openai", null, pinnedInTier) == "gpt-4o-transcribe",
+                Assert(LabelFor("openai", null, pinnedInTier) == "gpt-transcribe",
                     "re-asserting the same engine clobbered the saved sub-model");
 
                 // ...but a model inherited from ANOTHER vendor is foreign. For a
@@ -15945,6 +16177,9 @@ internal static class Program
 
                 // A legacy alias that resolves within the provider is NOT foreign
                 // and must not be silently upgraded to a different-priced model.
+                // Since 52e6a6ef the label reports the id actually sent: the
+                // AssemblyAI service resolves `universal` to `universal-2` before
+                // the request, so that is what ran, not the provider default.
                 var legacyAlias = new Mode
                 {
                     ProviderType = "cloud",
@@ -15952,8 +16187,12 @@ internal static class Program
                     CloudProvider = "assemblyai",
                     CloudTranscriptionModel = "universal",
                 };
-                Assert(LabelFor("assemblyai", null, legacyAlias) == "universal",
+                var legacyLabel = LabelFor("assemblyai", null, legacyAlias);
+                Assert(legacyLabel != CloudTranscriptionModels
+                        .GetDefault(CloudTranscriptionProvider.AssemblyAI)?.Id,
                     "a legacy provider alias was treated as foreign and replaced");
+                Assert(legacyLabel == "universal-2",
+                    $"a legacy provider alias reported '{legacyLabel}', not the universal-2 it sends");
             });
 
             // Issue #499's `post_processed` shape test lived here, serialising
@@ -20483,7 +20722,7 @@ internal static class Program
                 foreach (var (model, provider, cloudModel) in new (string?, string?, string?)[]
                 {
                     ("cloud", "hyperwhisper", "scribe_v2"),
-                    ("cloud", "openai", "whisper-1"),
+                    ("cloud", "openai", "gpt-transcribe"),
                     // A stored contradiction in the other direction (a stale local id,
                     // or a Local API POST's cloud model id in Model) still exports
                     // model "cloud": macOS routes anything else to a local model.
@@ -22590,7 +22829,7 @@ internal static class Program
                         Name = "Half", ProviderType = "local", LocalEngine = "whisper",
                         ModelType = whisper, PostProcessingMode = 1,
                         PostProcessingProvider = PostProcessingProvider.OpenAI.ToStringValue(),
-                        LanguageModel = "gpt-5.6-luna"
+                        LanguageModel = "gpt-6-luna"
                     }, false),
                     // A custom endpoint is a URL the user typed. It may be localhost;
                     // the row does not say so, and a badge may not guess.
@@ -28672,8 +28911,13 @@ internal static class Program
                     };
                     const string completed = "{\"status\":\"completed\",\"text\":\"async words\"}";
 
+                    // The sync API runs only universal-3-6-pro (hw-net SYNC_MODELS): no
+                    // catalog row qualifies since the 15 Dec 2026 lineup review, so the
+                    // sync scenarios drive that id directly to keep the path covered.
+                    const string syncModel = "universal-3-6-pro";
+
                     // 1. A short clip: one sync call, and nothing else.
-                    var r1 = await Drive("universal-2", 5, (key, _) => key == sync
+                    var r1 = await Drive(syncModel, 5, (key, _) => key == sync
                         ? (HttpStatusCode.OK, "{\"text\":\"sync words\"}")
                         : (HttpStatusCode.NotFound, "{}"));
                     Assert(r1.Text == "sync words", $"sync: text '{r1.Text}', error {r1.Error?.Message}");
@@ -28681,15 +28925,18 @@ internal static class Program
 
                     // 2. The sync call fails: the async workflow runs, and one pending
                     // poll is waited out before the completed one.
-                    var r2 = await Drive("universal-2", 5, (key, seen) => key == sync
+                    var r2 = await Drive(syncModel, 5, (key, seen) => key == sync
                         ? (HttpStatusCode.InternalServerError, "{\"error\":\"down\"}")
                         : Async(key, seen, seen == 0 ? "{\"status\":\"processing\"}" : completed));
                     Assert(r2.Text == "async words", $"fallback: text '{r2.Text}', error {r2.Error?.Message}");
                     Assert(string.Join(",", r2.Calls) == string.Join(",", new[] { sync, upload, create, poll, poll }),
                         $"fallback: calls {string.Join(",", r2.Calls)}");
 
-                    // 3. Over the cap, and 4. a medical model: no sync call at all.
-                    foreach (var (model, seconds) in new[] { ("universal-2", cap + 10), ("universal-3-5-pro-medical", 5.0), ("assemblyai-stt-3-7-medical", 5.0) })
+                    // 3. Over the cap, 4. a medical model, and a model sync does not run
+                    // (every catalog row, plus a saved universal-3-5-pro that resolves to
+                    // STT-3.7): no sync call at all.
+                    foreach (var (model, seconds) in new[] { (syncModel, cap + 10), ("assemblyai-stt-3-7-medical", 5.0),
+                        ("universal-2", 5.0), ("assemblyai-stt-3-7", 5.0), ("universal-3-5-pro", 5.0) })
                     {
                         var r = await Drive(model, seconds, (key, seen) => Async(key, seen, completed));
                         Assert(r.Text == "async words", $"{model} {seconds}s: text '{r.Text}', error {r.Error?.Message}");
@@ -28698,7 +28945,7 @@ internal static class Program
                     }
 
                     // 5. A sync answer with no speech is terminal: no async fallback.
-                    var r5 = await Drive("universal-2", 5, (key, _) => key == sync
+                    var r5 = await Drive(syncModel, 5, (key, _) => key == sync
                         ? (HttpStatusCode.OK, "{\"text\":\"  \"}")
                         : (HttpStatusCode.NotFound, "{}"));
                     Assert(r5.Error?.Code == TranscriptionErrorCode.NoSpeechDetected, $"no speech: code {r5.Error?.Code}, text '{r5.Text}'");

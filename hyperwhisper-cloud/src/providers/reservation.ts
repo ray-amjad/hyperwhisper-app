@@ -57,8 +57,8 @@ export interface ReservationRateInput {
    * the provider's DEAREST catalog row (`dearestModel` in `stt-models.ts`), so
    * an id this module cannot resolve always over-reserves. Do not "simplify"
    * that back to `models[0]`: index 0 is whatever order the catalog happens to
-   * list, it is the CHEAP row for azure-mai (v2 at 1.67 credits/min sits first,
-   * 1.5 at 6.0 second), and pricing below the tier the caller named is the one
+   * list, and it was the CHEAP row for azure-mai (v2 at 1.67 credits/min sat
+   * first, the since-retired 1.5 at 6.0 second), and pricing below the tier the caller named is the one
    * direction this module must never go.
    */
   model?: string;
@@ -80,10 +80,12 @@ export interface ReservationRateInput {
 type PremiumRouteResolver = (input: ReservationRateInput) => number | null;
 
 const PREMIUM_ROUTES: Partial<Record<SttProviderId, PremiumRouteResolver>> = {
-  // AssemblyAI's sync fast path always runs universal-3-5-pro at its own
-  // published rate, higher than either async catalog tier. A short clip is
-  // exactly sync's target case, so a reservation that only ever priced the
-  // requested async model could be deducted beyond what it held.
+  // AssemblyAI's sync fast path runs only `SYNC_MODELS` (universal-3-6-pro)
+  // at its own published rate, higher than the async Pro tier. It is
+  // model-gated: `couldRouteThroughSync` is the adapter's own gate (model,
+  // medical, language, duration), so this prices sync exactly when the adapter
+  // could take it — never under-reserving, and no longer reserving the sync
+  // premium for a model sync cannot run (every registry row today).
   // A model-variant row (Dictation) never reaches the main adapter, so never its sync path.
   assemblyai: (input) => (!modelVariant('assemblyai', input.model) && couldRouteThroughSync(input)
     ? ASSEMBLYAI_SYNC_USD_PER_MINUTE

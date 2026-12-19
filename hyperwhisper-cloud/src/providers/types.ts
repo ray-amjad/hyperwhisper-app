@@ -14,7 +14,7 @@ export interface TranscriptionResult {
   /**
    * The upstream model that ACTUALLY ran, when it can differ from the requested
    * model. AssemblyAI's `speech_models` priority list silently falls back
-   * universal-3-5-pro → universal-2 for unsupported languages, and `costUsd` is
+   * assemblyai-stt-3-7 → universal-2 for unsupported languages, and `costUsd` is
    * billed at the model that ran — so the adapter reports it here and the route
    * propagates it to `X-STT-Model` / deduction metadata instead of mislabeling
    * the transcript as the requested model. Undefined → use the requested model.
@@ -26,8 +26,8 @@ export interface ProviderRequestContext {
   requestId?: string;
   attempt?: number;
   /**
-   * Upstream model id the caller selected (e.g. 'gpt-4o-transcribe',
-   * 'universal-3-5-pro', 'nova-3-medical'). Resolved + validated against the
+   * Upstream model id the caller selected (e.g. 'gpt-transcribe',
+   * 'assemblyai-stt-3-7', 'nova-3-medical'). Resolved + validated against the
    * server-side registry in `lib/stt-models.ts` before the provider fn runs,
    * so adapters can trust it. Empty/undefined means "provider default", which
    * each adapter answers from its own pinned constant.

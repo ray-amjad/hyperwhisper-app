@@ -26,11 +26,12 @@ public readonly record struct ModelRating(int Speed, int Accuracy);
 /// Application tests (ModelRatingsTests) parse the Windows source and pin it equal to this
 /// file, so change a number in all three places together.
 ///
-/// FOUR tables, not one, and the split is load-bearing: several ids appear in both
-/// <see cref="Cloud"/> and <see cref="PostProcessing"/> with DIFFERENT values
-/// (gemini-2.5-flash-lite, gemini-3.1-pro-preview, gemini-3.1-flash-lite), because a model
-/// that transcribes well does not necessarily clean text up well. Merging the dictionaries
-/// would silently corrupt them.
+/// FOUR tables, not one, and the split is load-bearing: an id can appear in both
+/// <see cref="Cloud"/> and <see cref="PostProcessing"/> with DIFFERENT values (gemini-2.5-flash-lite,
+/// gemini-3.1-pro-preview and gemini-3.1-flash-lite did until their voice rows left on
+/// 2026-12-15 and the first two's text rows too), because a model that transcribes well
+/// does not necessarily clean text up well. Merging the dictionaries would silently
+/// corrupt them.
 /// </summary>
 public static class ModelRatings
 {
@@ -48,10 +49,8 @@ public static class ModelRatings
         new Dictionary<string, ModelRating>(StringComparer.Ordinal)
         {
             // OpenAI
-            ["gpt-4o-mini-transcribe-2025-12-15"] = new(3, 3),
-            ["gpt-4o-transcribe"]                 = new(3, 2),
-            ["gpt-4o-mini-transcribe"]            = new(3, 3),
-            ["whisper-1"]                         = new(3, 5),
+            // whisper-1 and the gpt-4o-* transcribe rows left the lineup 2026-12-15;
+            // a saved id aliases to gpt-transcribe.
             ["gpt-transcribe"]                    = new(3, 5),
             ["gpt-live-transcribe"]               = new(3, 5), // proxy: GPT Transcribe
             // Groq
@@ -60,37 +59,29 @@ public static class ModelRatings
             // Deepgram
             ["nova-3-general"]                    = new(3, 4),
             ["nova-3-medical"]                    = new(3, 3),
-            ["nova-2-general"]                    = new(3, 3),
-            ["nova-2-medical"]                    = new(3, 3),
             // AssemblyAI
             ["dictation"]                         = new(3, 5), // proxy: Universal-3.5 Pro
             ["universal-2"]                       = new(3, 4),
-            ["universal-3-5-pro"]                 = new(3, 5),
             ["universal-2-medical"]               = new(2, 4),
-            ["universal-3-5-pro-medical"]         = new(3, 5), // proxy: Universal-3.5 Pro
             ["assemblyai-stt-3-7"]                = new(3, 5),
             ["assemblyai-stt-3-7-medical"]        = new(3, 5), // proxy: STT-3.7
             // ElevenLabs
-            ["scribe_v1"]                         = new(3, 5),
             ["scribe_v2"]                         = new(3, 5),
             ["scribe_v2_medical"]                 = new(3, 5), // proxy: Scribe v2
             ["scribe_v3"]                         = new(3, 5),
             // Mistral
-            ["voxtral-mini-latest"]               = new(4, 3),
             // Soniox
             ["stt-async-v6"]                      = new(3, 5), // proxy: Soniox v5 async
             // Gemini
             ["gemini-3.8-flash"]                  = new(2, 5), // proxy: Gemini 3 Flash
-            ["gemini-2.5-flash-lite"]             = new(2, 4),
             // gemini-2.5-pro / gemini-2.5-flash voice rows removed (#3009); a saved
-            // gemini-2.5-flash id aliases to gemini-3.8-flash.
-            ["gemini-3.1-flash-lite"]             = new(3, 4),
-            ["gemini-3.6-flash"]                  = new(2, 5), // proxy: Gemini 3 Flash
-            ["gemini-3.1-pro-preview"]            = new(1, 5),
-            ["gemini-3.5-transcribe"]             = new(3, 5),
+            // gemini-2.5-flash id aliases to gemini-3.8-flash. 2026-12-15: the
+            // 2.5 / 3.1 Flash Lite, 3.6 Flash and 3.1 Pro Preview voice rows and
+            // gemini-3.5-transcribe left too. gemini-3.5-flash-lite and
+            // gemini-transcribe-1 are unmeasured (CloudNotYetRated) and take Default
+            // rather than a predecessor's bars.
             // HyperWhisper Cloud routed tiers (Azure MAI / Google Chirp)
             ["mai-transcribe-2"]                  = new(3, 5),
-            ["mai-transcribe-1.5"]                = new(3, 5),
             ["chirp_3"]                           = new(2, 4),
             // xAI
             ["grok-voice-transcribe-2.0"]         = new(3, 5),
@@ -138,35 +129,21 @@ public static class ModelRatings
             ["gpt-4.1"]                                       = new(4, 5),
             ["gpt-5.1"]                                       = new(4, 5),
             ["gpt-4.1-mini"]                                  = new(4, 5),
-            ["gpt-5.2"]                                       = new(5, 4),
-            ["gpt-5.4"]                                       = new(4, 4),
             ["gpt-5.4-nano"]                                  = new(4, 4),
-            ["gpt-5.4-mini"]                                  = new(5, 3),
-            ["gpt-5.6-luna"]                                  = new(4, 4), // not measured
             ["gpt-6-luna"]                                    = new(4, 4), // not measured
-            ["claude-sonnet-4-6"]                             = new(4, 5),
-            ["claude-sonnet-5"]                               = new(4, 5), // not measured
             ["claude-sonnet-5-5"]                             = new(4, 5), // not measured
             ["claude-haiku-5-5"]                              = new(4, 4), // not measured
             ["gemini-3.5-flash"]                              = new(2, 5),
-            ["gemini-3.6-flash"]                              = new(2, 5), // not measured
             ["gemini-3.7-flash"]                              = new(2, 5),
             ["gemini-3.8-flash"]                              = new(2, 5), // not measured
-            ["gemini-2.5-flash-lite"]                         = new(5, 4),
             ["gemini-3.5-flash-lite"]                         = new(5, 4), // not measured
             ["gemini-2.5-pro"]                                = new(2, 4),
-            ["gemini-3.1-pro-preview"]                        = new(2, 3), // not measured
             ["gemini-3.1-flash-lite"]                         = new(4, 3),
             ["openai/gpt-oss-120b"]                           = new(5, 1),
             ["openai/gpt-oss-20b"]                            = new(5, 1),
-            ["qwen/qwen3.8-27b"]                              = new(4, 3), // not measured
             ["grok-4.3"]                                      = new(3, 4),
-            ["grok-4.5"]                                      = new(2, 5), // not measured
-            ["grok-4.6"]                                      = new(2, 5), // not measured
             ["mistral-small-latest"]                          = new(2, 3), // not measured
-            ["mistral-medium-3-5"]                            = new(2, 4), // not measured
             ["gpt-oss-120b"]                                  = new(5, 1),
-            ["qwen-3.8-27b"]                                  = new(4, 3), // not measured
             ["gemma-4-E2B-it-Q4_K_M.gguf"]                    = new(4, 1),
             ["gemma-4-E4B-it-Q4_K_M.gguf"]                    = new(3, 3),
             ["gemma-4-12b-it-Q4_K_M.gguf"]                    = new(3, 3), // not measured
@@ -181,18 +158,31 @@ public static class ModelRatings
     public static readonly IReadOnlySet<string> PostProcessingNotMeasured =
         new HashSet<string>(StringComparer.Ordinal)
         {
-            "gpt-5.6-luna", "gpt-6-luna",
-            "claude-haiku-5-5", "claude-sonnet-5-5", "claude-sonnet-5",
-            "qwen/qwen3.8-27b", "qwen-3.8-27b",
-            "grok-4.5", "grok-4.6",
-            "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-pro-preview",
-            "mistral-small-latest", "mistral-medium-3-5",
+            "gpt-6-luna",
+            "claude-haiku-5-5", "claude-sonnet-5-5",
+            "gemini-3.8-flash", "gemini-3.5-flash-lite",
+            "mistral-small-latest",
             "gemma-4-12b-it-Q4_K_M.gguf", "gemma-4-31B-it-Q4_K_M.gguf",
         };
 
     /// <summary>Cloud speech rows whose Speed bar is not measured (only accuracy is).</summary>
     public static readonly IReadOnlySet<string> CloudSpeedNotMeasured =
         new HashSet<string>(StringComparer.Ordinal) { "muse-voice-transcribe-1.0" };
+
+    /// <summary>
+    /// New cloud speech rows with no benchmark yet. They carry NO entry in <see cref="Cloud"/>
+    /// (never a predecessor's numbers) and show <see cref="Default"/> until they are measured.
+    /// PARITY: macOS <c>ModelLibraryManager.cloudNotYetRated</c>.
+    /// </summary>
+    public static readonly IReadOnlySet<string> CloudNotYetRated =
+        new HashSet<string>(StringComparer.Ordinal)
+        {
+            "voxtral-small-transcribe-3",
+            "voxtral-mini-transcribe-3-0",
+            "mai-transcribe-2.5",
+            "gemini-3.5-flash-lite",
+            "gemini-transcribe-1",
+        };
 
     /// <summary>
     /// The rating for one catalog row, picking the table the Windows row builder would have

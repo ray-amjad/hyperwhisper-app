@@ -25,7 +25,7 @@ public sealed partial class ModesViewModel
     private bool _enableScreenOcr;
     private string _postProcessingMode = "off";
     private string _postProcessingProvider = "openai";
-    private string _postProcessingModel = "gpt-5.6-luna";
+    private string _postProcessingModel = "gpt-6-luna";
     private string _hyperWhisperCloudModel = "anthropic:claude-haiku-5-5";
     private string _customInstructions = string.Empty;
     private bool _punctuation = true;

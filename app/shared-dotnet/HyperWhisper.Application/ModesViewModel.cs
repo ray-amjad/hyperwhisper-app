@@ -43,7 +43,7 @@ public sealed partial class ModesViewModel : ViewModelBase
             CloudProvider = "hyperwhisper"; CloudAccuracyTier = "elevenLabsScribeV2"; CloudDomain = string.Empty;
             GeminiPrompt = string.Empty; CustomVocabulary = string.Empty; EnableScreenOcr = false;
             PostProcessingMode = "cloud"; PostProcessingProvider = "hyperwhispercloud";
-            PostProcessingModel = "gpt-5.6-luna"; HyperWhisperCloudModel = "anthropic:claude-haiku-5-5";
+            PostProcessingModel = "gpt-6-luna"; HyperWhisperCloudModel = "anthropic:claude-haiku-5-5";
             CustomInstructions = string.Empty; Punctuation = true; Capitalization = true;
             ProfanityFilter = false; RemoveTrailingPeriod = false;
             // Seed the spelling variant from the system region, as Windows (ModeEditorWindow.xaml.cs)

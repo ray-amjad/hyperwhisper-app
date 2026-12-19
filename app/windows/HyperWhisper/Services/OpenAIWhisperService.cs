@@ -1,12 +1,13 @@
 // OPENAI WHISPER SERVICE
-// Cloud transcription via OpenAI's Whisper API.
-// Supports whisper-1, gpt-4o-transcribe, and gpt-4o-mini-transcribe models.
+// Cloud transcription via OpenAI's transcription API.
+// Sends gpt-transcribe. whisper-1 and the gpt-4o-* transcribe models left the
+// lineup on 2026-12-15; a saved id resolves to gpt-transcribe (ResolveModelId).
 //
 // API ENDPOINT: POST https://api.openai.com/v1/audio/transcriptions
 //
 // REQUEST FORMAT: multipart/form-data
 // - file: Audio file (WAV, MP3, M4A, etc.)
-// - model: Model ID (whisper-1, gpt-4o-transcribe, gpt-4o-mini-transcribe)
+// - model: Model ID (gpt-transcribe)
 // - language: ISO 639-1 language code (optional, for better accuracy)
 // - prompt: Vocabulary/context hints (optional)
 // - response_format: "json" for structured response
@@ -58,7 +59,7 @@ public class OpenAIWhisperService : ApiKeyTranscriptionServiceBase
     // =========================================================================
 
     public OpenAIWhisperService(HttpMessageHandler? httpHandler = null)
-        : base(TimeSpan.FromSeconds(DefaultTimeoutSeconds), "whisper-1", httpHandler: httpHandler)
+        : base(TimeSpan.FromSeconds(DefaultTimeoutSeconds), "gpt-transcribe", httpHandler: httpHandler)
     {
     }
 
@@ -76,8 +77,13 @@ public class OpenAIWhisperService : ApiKeyTranscriptionServiceBase
     }
 
     /// <inheritdoc />
+    /// <remarks>
+    /// A retired id (whisper-1, gpt-4o-transcribe, gpt-4o-mini-transcribe,
+    /// gpt-4o-mini-transcribe-2025-12-15) resolves to gpt-transcribe through the
+    /// core's OPENAI_ALIASES, so the log line names the model that runs.
+    /// </remarks>
     protected override string ResolveModelId(string modelId)
-        => modelId;
+        => CloudTranscriptionModels.ResolveOpenAIModelAlias(modelId);
 
     // =========================================================================
     // TRANSCRIPTION

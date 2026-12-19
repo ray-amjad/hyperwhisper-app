@@ -19,7 +19,10 @@ static class TranscriptionLabelTests
         HyperWhisperCloudGrok();
         HyperWhisperCloudBlankProvider();
         HyperWhisperCloudForeignModelFallsBackToTierDefault();
+        RetiredIdsLabelTheirSuccessor();
         OwnKeyGrok();
+        RemovedIdsLabelTheSentSuccessor();
+        OwnKeyWireHookIsUsed();
         OnDeviceModels();
         RoutePhrasesComeFromTheCatalog();
         StreamingLabels();
@@ -52,6 +55,47 @@ static class TranscriptionLabelTests
             $"tooltip '{label.Tooltip(TranscriptionRoutePhrases.ThisComputerKey)}'");
     }
 
+    // #3217 verify: a Cloud mode on nova-2-medical SENT nova-3-medical but its History label,
+    // mode card and status bar read "Nova 3 General" (the tier default). An own-key mode on a
+    // removed id recorded the stored id on its History row though hw-net sent the successor.
+    private static void RemovedIdsLabelTheSentSuccessor()
+    {
+        foreach (var (tier, stored, sentId, sentName) in new[]
+        {
+            ("deepgramNova3", "nova-2-medical", "nova-3-medical", "Nova 3 Medical"),
+            ("azureMaiTranscribe", "mai-transcribe-1.5", "mai-transcribe-2", "MAI-Transcribe 2"),
+        })
+        {
+            var label = TranscriptionLabels.ForMode(Cloud("hyperwhisper", tier, stored))!;
+            Check(label.ModelId == sentId && label.ModelName == sentName,
+                $"a Cloud {tier} mode on {stored} reads '{label.ModelId}' / '{label.ModelName}', want {sentId} / {sentName}");
+        }
+        foreach (var (provider, stored, sentId) in new[]
+        {
+            ("deepgram", "nova-2-general", "nova-3-general"),
+            ("deepgram", "nova-2-medical", "nova-3-medical"),
+            ("assemblyai", "universal-3-5-pro", "assemblyai-stt-3-7"),
+            ("mistral", "voxtral-mini-latest", "voxtral-mini-transcribe-3-0"),
+            // #3217 review: the builder's case and padding rule, not a looser one.
+            ("deepgram", " NOVA-2-General ", "nova-3-general"),
+            ("soniox", "stt-async-v5", "stt-async-v6"),
+            ("soniox", "STT-ASYNC-V5", "STT-ASYNC-V5"),
+        })
+        {
+            var label = TranscriptionLabels.ForMode(Cloud(provider, model: stored))!;
+            Check(label.Route == TranscriptionRoute.OwnKey && label.ModelId == sentId,
+                $"an own-key {provider} mode on {stored} records '{label.ModelId}', want {sentId}");
+        }
+    }
+
+    // A head that resolves ids before hw-net's builder (Windows) passes its own wire step.
+    private static void OwnKeyWireHookIsUsed()
+    {
+        var label = TranscriptionLabels.ForMode(Cloud("soniox", model: "STT-ASYNC-V5"),
+            ownKeyWireModel: (provider, stored) => provider == "soniox" && stored == "STT-ASYNC-V5" ? "stt-async-v6" : "unexpected")!;
+        Check(label.ModelId == "stt-async-v6", $"the head's own-key wire step was not used: '{label.ModelId}'");
+    }
+
     private static void HyperWhisperCloudBlankProvider()
     {
         // #1709: a blank provider on a cloud mode is HyperWhisper Cloud.
@@ -74,6 +118,49 @@ static class TranscriptionLabelTests
         Check(eleven.VendorName == "ElevenLabs" && eleven.ModelName == "Scribe v2", $"ElevenLabs read {eleven.VendorName} / {eleven.ModelName}");
     }
 
+    // Codex review of #3216: the router sends a retired id's successor (alias first, then the
+    // tier-membership check), so the label and the History stamp must name that successor, not
+    // the tier default (Cloud) and not the stored id (own key).
+    private static void RetiredIdsLabelTheirSuccessor()
+    {
+        foreach (var (tier, stored, want) in new[]
+        {
+            ("gemini", "gemini-2.5-flash-lite", "gemini-3.5-flash-lite"),
+            ("gemini", "gemini-3.1-pro-preview", "gemini-3.8-flash"),
+            ("openaiWhisper", "whisper-1", "gpt-transcribe"),
+            ("geminiTranscribe", "gemini-3.5-transcribe", "gemini-transcribe-1"),
+        })
+        {
+            var cloud = TranscriptionLabels.ForMode(Cloud("hyperwhisper", tier, stored))!;
+            Check(cloud.Route == TranscriptionRoute.HyperWhisperCloud && cloud.ModelId == want,
+                $"Cloud {tier} mode on '{stored}' labelled '{cloud.ModelId}', want the sent '{want}'");
+        }
+        // gemini-3.5-flash-lite is NOT the gemini tier default, so this pins the alias path
+        // rather than the fallback.
+        Check(SharedCoreBridge.CloudSttDefaultModel("gemini") != "gemini-3.5-flash-lite",
+            "the gemini tier default became 3.5 Flash Lite; this test no longer tells alias from fallback");
+        var lite = TranscriptionLabels.ForMode(Cloud("hyperwhisper", "gemini", "gemini-2.5-flash-lite"))!;
+        Check(lite.ModelName == "Gemini 3.5 Flash Lite", $"Cloud 2.5 Flash Lite mode named '{lite.ModelName}'");
+
+        foreach (var (provider, stored, want) in new[]
+        {
+            ("openai", "whisper-1", "gpt-transcribe"),
+            ("openai", "gpt-4o-mini-transcribe-2025-12-15", "gpt-transcribe"),
+            ("gemini", "gemini-2.5-flash-lite", "gemini-3.5-flash-lite"),
+            ("gemini", "gemini-3.6-flash", "gemini-3.8-flash"),
+            ("geminiTranscribe", "gemini-3.5-transcribe", "gemini-transcribe-1"),
+        })
+        {
+            var own = TranscriptionLabels.ForMode(Cloud(provider, model: stored))!;
+            Check(own.Route == TranscriptionRoute.OwnKey && own.ModelId == want,
+                $"own-key {provider} mode on '{stored}' recorded '{own.ModelId}', want the sent '{want}'");
+            var row = new Transcript();
+            TranscriptionLabels.Stamp(row, own);
+            Check(TranscriptionLabels.ForHistory(row)?.ModelId == want,
+                $"own-key {provider} '{stored}' stamped History with '{TranscriptionLabels.ForHistory(row)?.ModelId}'");
+        }
+    }
+
     private static void OwnKeyGrok()
     {
         var label = TranscriptionLabels.ForMode(Cloud("grok", model: "grok-voice-transcribe-2.0"))!;
@@ -85,8 +172,9 @@ static class TranscriptionLabelTests
         // #1908: the retired 1.0 id reads as its successor.
         var retired = TranscriptionLabels.ForMode(Cloud("grok", model: "grok-voice-transcribe-1.0"))!;
         Check(retired.ModelName == "Grok Voice Transcribe 2", $"retired Grok id read '{retired.ModelName}'");
+        // 2026-12-15: gpt-4o-transcribe left the lineup and reads as its successor.
         var openai = TranscriptionLabels.ForMode(Cloud("openai", model: "gpt-4o-transcribe"))!;
-        Check(openai.VendorName == "OpenAI" && openai.ModelName == "GPT-4o Transcribe" && openai.LogoAssetName == "providerOpenAI",
+        Check(openai.VendorName == "OpenAI" && openai.ModelName == "GPT Transcribe" && openai.LogoAssetName == "providerOpenAI",
             $"OpenAI own key read {openai.VendorName} / {openai.ModelName} / {openai.LogoAssetName}");
     }
 

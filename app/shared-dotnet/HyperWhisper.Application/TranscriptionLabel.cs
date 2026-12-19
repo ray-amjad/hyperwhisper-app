@@ -185,7 +185,13 @@ public static class TranscriptionLabels
     /// <c>Model = "cloud"</c> from an older editor, and it runs on device.
     /// </remarks>
     /// <param name="localModelName">The head's display name for an on-device model id; null keeps the id.</param>
-    public static TranscriptionLabel? ForMode(Mode? mode, Func<string, string?>? localModelName = null)
+    /// <param name="ownKeyWireModel">The head's own-key wire model for (provider, stored id), when the head
+    /// resolves ids before hw-net's builder (Windows); null uses <see cref="SharedCoreBridge.ByokWireModelId"/>
+    /// on the trimmed id, which is what the portable send path hands the builder.</param>
+    public static TranscriptionLabel? ForMode(
+        Mode? mode,
+        Func<string, string?>? localModelName = null,
+        Func<string, string?, string>? ownKeyWireModel = null)
     {
         if (mode is null) return null;
         if (!IsCloudMode(mode))
@@ -193,7 +199,7 @@ public static class TranscriptionLabels
             var localId = LocalModelId(mode);
             return ForLocalModel(localId, localModelName?.Invoke(localId));
         }
-        return ForCloud(mode.CloudProvider, mode.CloudAccuracyTier, mode.CloudTranscriptionModel);
+        return ForCloud(mode.CloudProvider, mode.CloudAccuracyTier, mode.CloudTranscriptionModel, ownKeyWireModel);
     }
 
     /// <summary>The routers' one test: <c>ProviderType == "cloud"</c>.</summary>
@@ -218,11 +224,16 @@ public static class TranscriptionLabels
 
     /// <summary>
     /// The label for a cloud mode. A blank or <c>hyperwhisper</c> provider is HyperWhisper Cloud,
-    /// whose vendor and model come from the accuracy tier and the chosen model (the tier default
-    /// when the tier does not offer the stored model, which is what the router sends). Anything
+    /// whose vendor and model come from the accuracy tier and the chosen model (its alias successor
+    /// on the same tier, else the tier default, when the tier does not offer the stored model —
+    /// which is what the router sends). Anything
     /// else is the user's own key for that vendor.
     /// </summary>
-    public static TranscriptionLabel ForCloud(string? cloudProvider, string? cloudAccuracyTier, string? cloudTranscriptionModel)
+    public static TranscriptionLabel ForCloud(
+        string? cloudProvider,
+        string? cloudAccuracyTier,
+        string? cloudTranscriptionModel,
+        Func<string, string?, string>? ownKeyWireModel = null)
     {
         string provider;
         try { provider = SharedCoreBridge.EffectiveModeCloudProvider(cloudProvider); }
@@ -240,10 +251,11 @@ public static class TranscriptionLabels
                 vendor = SharedCoreBridge.CloudSttVendorForEntry(tier);
                 if (vendor is not null)
                 {
-                    modelId = !string.IsNullOrWhiteSpace(cloudTranscriptionModel)
-                        && SharedCoreBridge.CloudSttContainsDictationModel(vendor.EntryId, cloudTranscriptionModel.Trim())
-                            ? cloudTranscriptionModel.Trim()
-                            : SharedCoreBridge.CloudSttDefaultModel(vendor.EntryId);
+                    // The send path's own rule: the stored id, else its alias successor on THIS
+                    // tier, else the tier default. Without the successor step a mode on the removed
+                    // nova-2-medical SENT nova-3-medical but READ "Nova 3 General" (#3217 verify).
+                    modelId = SharedCoreBridge.CloudSttDictationModelForStoredId(vendor.EntryId, cloudTranscriptionModel)
+                        ?? SharedCoreBridge.CloudSttDefaultModel(vendor.EntryId);
                     modelName = SharedCoreBridge.CloudSttModelDisplayName(vendor.EntryId, modelId)
                         ?? SharedCoreBridge.CloudSttTierLabel(vendor.EntryId);
                 }
@@ -268,8 +280,14 @@ public static class TranscriptionLabels
             own = SharedCoreBridge.CloudSttVendorForProvider(provider);
             if (own is not null)
             {
+                // The id actually sent: a mode on the removed nova-2-general records nova-3-general
+                // on its History row, not the stored id (#3217 verify). Same matching rule (case,
+                // trimming) as the builder, from the id the head hands it (#3217 review).
                 if (string.IsNullOrEmpty(ownModelId))
                     ownModelId = SharedCoreBridge.CloudSttDefaultModel(own.EntryId) ?? string.Empty;
+                else
+                    ownModelId = ownKeyWireModel?.Invoke(provider, cloudTranscriptionModel)
+                        ?? SharedCoreBridge.ByokWireModelId(provider, ownModelId);
                 ownModelName = SharedCoreBridge.CloudSttModelDisplayName(own.EntryId, ownModelId, provider);
             }
         }

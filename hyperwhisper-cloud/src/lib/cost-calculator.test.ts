@@ -30,11 +30,20 @@ import {
   type GroqUsage,
 } from './cost-calculator';
 import { computeAnthropicCost, computeLLMChatCost, LLM_PROVIDERS, type LLMProvider } from './llm-models';
-import { getProviderDef } from './stt-models';
+import {
+  getProviderDef,
+  resolveModel,
+  SCRIBE_V3_KEYTERMS_SURCHARGE,
+  SCRIBE_V3_USD_PER_MINUTE,
+  VOXTRAL_SMALL_TRANSCRIBE_3_USD_PER_MINUTE,
+  VOXTRAL_MINI_TRANSCRIBE_3_USD_PER_MINUTE,
+  MAI_TRANSCRIBE_2_5_USD_PER_MINUTE,
+  ASSEMBLYAI_STT_3_7_USD_PER_MINUTE,
+} from './stt-models';
 
 describe('new STT provider cost functions', () => {
-  test('Mistral Voxtral bills $0.003/min', () => {
-    expect(computeMistralTranscriptionCost(120)).toBeCloseTo(0.006, 6);
+  test('Mistral Voxtral (default Voxtral Mini Transcribe 3) bills $0.0035/min', () => {
+    expect(computeMistralTranscriptionCost(120)).toBeCloseTo(0.007, 6);
   });
 
   test('Meta Muse bills $0.003/min', () => {
@@ -62,16 +71,16 @@ describe('new STT provider cost functions', () => {
   });
 
   test('AssemblyAI medical add-on stacks on the base model', () => {
-    const base = computeAssemblyAITranscriptionCost(60, 'universal-3-5-pro', false);
-    const medical = computeAssemblyAITranscriptionCost(60, 'universal-3-5-pro', true);
+    const base = computeAssemblyAITranscriptionCost(60, 'assemblyai-stt-3-7', false);
+    const medical = computeAssemblyAITranscriptionCost(60, 'assemblyai-stt-3-7', true);
     expect(base).toBeCloseTo(0.0035, 6);
     expect(medical).toBeCloseTo(0.0060, 6); // 0.0035 + 0.0025 add-on
   });
 
-  test('AssemblyAI keyterms add-on charges for universal-3-5-pro but is free on universal-2', () => {
-    // universal-3-5-pro: keyterms layers the ~$0.05/hr prompt add-on on top of base.
-    const proBase = computeAssemblyAITranscriptionCost(60, 'universal-3-5-pro', false, false);
-    const proKeyterms = computeAssemblyAITranscriptionCost(60, 'universal-3-5-pro', false, true);
+  test('AssemblyAI keyterms add-on charges for assemblyai-stt-3-7 but is free on universal-2', () => {
+    // assemblyai-stt-3-7: keyterms layers the ~$0.05/hr prompt add-on on top of base.
+    const proBase = computeAssemblyAITranscriptionCost(60, 'assemblyai-stt-3-7', false, false);
+    const proKeyterms = computeAssemblyAITranscriptionCost(60, 'assemblyai-stt-3-7', false, true);
     expect(proKeyterms).toBeGreaterThan(proBase);
     // 60s @ $0.05/hr = $0.05/60 ≈ $0.000833 add-on.
     expect(proKeyterms - proBase).toBeCloseTo(0.05 / 60, 6);
@@ -82,170 +91,136 @@ describe('new STT provider cost functions', () => {
     expect(u2Keyterms).toBe(u2Base);
   });
 
-  test('OpenAI whisper-1 is duration-billed; gpt-4o is token-billed', () => {
-    expect(computeOpenAITranscriptionCost('whisper-1', { durationSeconds: 60 })).toBeCloseTo(0.006, 6);
-
-    const gpt4o = computeOpenAITranscriptionCost('gpt-4o-transcribe', {
-      durationSeconds: 60, inputTokens: 1_000_000, outputTokens: 0,
-    });
-    expect(gpt4o).toBeCloseTo(2.50, 6); // 1M input tokens @ $2.50/1M
-  });
-
-  test('OpenAI gpt-transcribe / gpt-live-transcribe are flat per-minute billed, not token-billed', () => {
+  test('OpenAI gpt-transcribe / gpt-live-transcribe are flat per-minute billed', () => {
     // $0.0045/min and $0.017/min respectively — verified against OpenAI's
-    // pricing docs. A large (would-be-expensive-if-token-billed) input/output
-    // token count must NOT affect the bill for these two models.
-    const gptTranscribe = computeOpenAITranscriptionCost('gpt-transcribe', {
-      durationSeconds: 60, inputTokens: 1_000_000, outputTokens: 1_000_000,
-    });
-    expect(gptTranscribe).toBeCloseTo(0.0045, 6);
-
-    const gptLiveTranscribe = computeOpenAITranscriptionCost('gpt-live-transcribe', {
-      durationSeconds: 60,
-    });
-    expect(gptLiveTranscribe).toBeCloseTo(0.017, 6);
+    // pricing docs. No OpenAI row is token-billed any more.
+    expect(computeOpenAITranscriptionCost('gpt-transcribe', { durationSeconds: 60 })).toBeCloseTo(0.0045, 6);
+    expect(computeOpenAITranscriptionCost('gpt-live-transcribe', { durationSeconds: 60 })).toBeCloseTo(0.017, 6);
+    for (const m of getProviderDef('openai').models) expect(m.billing.kind).toBe('perMinute');
   });
 
-  test('OpenAI gpt-4o-mini-transcribe-2025-12-15 bills at the mini token rates', () => {
-    // The snapshot is what a gpt-4o-mini-transcribe request is aliased to, so it
-    // must bill like the row it replaces, not at the dearer gpt-4o-transcribe
-    // rates a plain id comparison would have fallen through to.
-    const usage = { durationSeconds: 60, inputTokens: 1_000_000, outputTokens: 1_000_000 };
-    const snapshot = computeOpenAITranscriptionCost('gpt-4o-mini-transcribe-2025-12-15', usage);
-    expect(snapshot).toBeCloseTo(1.25 + 5.00, 6);
-    expect(snapshot).toBe(computeOpenAITranscriptionCost('gpt-4o-mini-transcribe', usage));
-    expect(computeOpenAITranscriptionCost('gpt-4o-mini-transcribe-2025-12-15', { durationSeconds: 60 }))
-      .toBeCloseTo(0.003, 6);
-  });
-
-  test('OpenAI gpt-4o fails closed to a per-minute floor when usage is missing', () => {
-    // No token counts → must NOT bill $0; falls back to duration estimate.
-    const floored = computeOpenAITranscriptionCost('gpt-4o-transcribe', { durationSeconds: 60 });
-    expect(floored).toBeCloseTo(0.006, 6);
-    const miniFloored = computeOpenAITranscriptionCost('gpt-4o-mini-transcribe', { durationSeconds: 60 });
-    expect(miniFloored).toBeCloseTo(0.003, 6);
+  test('OpenAI: an id with no row bills at the dearest row, never cheaper and never a throw', () => {
+    // The retired whisper-1 / gpt-4o-* ids never reach billing (resolveModel
+    // aliases them to gpt-transcribe first), but a raw id that did must fail
+    // closed: gpt-live-transcribe's $0.017/min is the dearest OpenAI row.
+    expect(computeOpenAITranscriptionCost('gpt-4o-transcribe', { durationSeconds: 60 })).toBeCloseTo(0.017, 6);
+    expect(computeOpenAITranscriptionCost('no-such-model', { durationSeconds: 120 })).toBeCloseTo(0.034, 6);
   });
 
   test('Gemini bills from audio+output tokens, fails closed when usage absent', () => {
-    // 1 minute of audio = 1920 audio tokens; 2.5-flash-lite audio @ $0.30/1M.
-    // (2.5 Flash was the case here until its row was retired, #3009.)
-    const exact = computeGeminiTranscriptionCost('gemini-2.5-flash-lite', {
+    // 1 minute of audio = 1920 audio tokens; 3.5-flash-lite audio @ $0.30/1M.
+    // (2.5 Flash Lite was the case here until its row was retired, Dec 2026.)
+    const exact = computeGeminiTranscriptionCost('gemini-3.5-flash-lite', {
       audioInputTokens: 1920, outputTokens: 0,
     });
     expect(exact).toBeCloseTo(0.000576, 6);
 
     // Missing usage → fall back to duration estimate (never $0).
-    const floored = computeGeminiTranscriptionCost('gemini-2.5-flash-lite', {
+    const floored = computeGeminiTranscriptionCost('gemini-3.5-flash-lite', {
       audioInputTokens: 0, outputTokens: 0, fallbackDurationSeconds: 60,
     });
     expect(floored).toBeCloseTo(0.000576, 6);
   });
 
-  test('Gemini bills text-input tokens at the text rate (not $0, not the audio rate)', () => {
-    // 2.5-flash-lite: audio $0.30/1M, text $0.10/1M. A vocab-heavy prompt's text
-    // tokens must be charged — at the cheaper text rate, not dropped and not
-    // billed as audio.
-    const audioOnly = computeGeminiTranscriptionCost('gemini-2.5-flash-lite', {
+  test('gemini-3.5-flash-lite: a typical minute fits its 0.0011/min reservation', () => {
+    // ~1,920 audio tok/min + ~200 output tok/min at $0.30 / $2.50 per 1M.
+    const minute = computeGeminiTranscriptionCost('gemini-3.5-flash-lite', {
+      audioInputTokens: 1920, outputTokens: 200,
+    });
+    expect(minute).toBeCloseTo(1920 * (0.30 / 1e6) + 200 * (2.50 / 1e6), 9); // $0.001076
+    expect(minute).toBeLessThanOrEqual(getProviderDef('gemini').models
+      .find((m) => m.id === 'gemini-3.5-flash-lite')!.estimatedUsdPerMinute);
+  });
+
+  test('Gemini bills text-input tokens at the row text rate (not $0)', () => {
+    // A vocab-heavy prompt's text tokens must be charged, at the row's
+    // textInputPerToken. 3.5 Flash Lite lists one input price ($0.30/1M) for
+    // text and audio alike.
+    const audioOnly = computeGeminiTranscriptionCost('gemini-3.5-flash-lite', {
       audioInputTokens: 1920, textInputTokens: 0, outputTokens: 0,
     });
-    const withText = computeGeminiTranscriptionCost('gemini-2.5-flash-lite', {
+    const withText = computeGeminiTranscriptionCost('gemini-3.5-flash-lite', {
       audioInputTokens: 1920, textInputTokens: 1000, outputTokens: 0,
     });
     expect(audioOnly).toBeCloseTo(0.000576, 6);
-    // +1000 text tokens @ $0.10/1M = +0.0001, NOT +0.0003 (audio rate).
-    expect(withText).toBeCloseTo(0.000576 + 0.0001, 7);
+    expect(withText).toBeCloseTo(0.000576 + 1000 * (0.30 / 1e6), 7);
   });
 
-  test('Gemini Pro applies the >200k long-context tier (input + output rates rise)', () => {
-    // 3.1-pro-preview: <=200k input $2.00/1M, output $12/1M; >200k input $4.00/1M, output $18/1M.
-    // (2.5 Pro was the case here until its row was retired, #3009.)
-    // Prompt = audio + text; cross the 200k boundary and the whole bill switches tier.
-    const under = computeGeminiTranscriptionCost('gemini-3.1-pro-preview', {
-      audioInputTokens: 100_000, textInputTokens: 0, outputTokens: 1000,
-    });
-    expect(under).toBeCloseTo(100_000 * (2.00 / 1e6) + 1000 * (12 / 1e6), 8);
-
-    const over = computeGeminiTranscriptionCost('gemini-3.1-pro-preview', {
-      audioInputTokens: 250_000, textInputTokens: 0, outputTokens: 1000,
-    });
-    expect(over).toBeCloseTo(250_000 * (4.00 / 1e6) + 1000 * (18 / 1e6), 8);
-    // Per-token cost is strictly higher above the threshold.
-    expect(over / 251_000).toBeGreaterThan(under / 101_000);
-  });
-
-  test('Gemini flat (non-Pro) models have no long-context tier', () => {
-    // 2.5-flash-lite stays at $0.30/1M audio even past 200k tokens (1M context, flat).
-    const big = computeGeminiTranscriptionCost('gemini-2.5-flash-lite', {
+  test('no current Gemini row has a long-context tier: 3.8 Flash stays flat past 200k', () => {
+    // The >200k tier (`longContext`) applied to the Pro rows; the last one
+    // (3.1 Pro preview) was retired in Dec 2026. The flat rows must not switch.
+    for (const m of getProviderDef('gemini').models) {
+      expect(m.billing.kind === 'tokens' && m.billing.longContext, m.id).toBeFalsy();
+    }
+    const big = computeGeminiTranscriptionCost('gemini-3.8-flash', {
       audioInputTokens: 300_000, textInputTokens: 0, outputTokens: 0,
     });
-    expect(big).toBeCloseTo(300_000 * (0.30 / 1e6), 8);
+    expect(big).toBeCloseTo(300_000 * (0.75 / 1e6), 8);
   });
 
   test('estimatePromptInputReservationUsd charges token-billed providers and not others', () => {
     const prompt = 'a'.repeat(400); // ~100 tokens at 4 chars/token
-    // Gemini: charged at the model's text-input rate (2.5-flash-lite $0.10/1M).
-    expect(estimatePromptInputReservationUsd('gemini', 'gemini-2.5-flash-lite', prompt)).toBeCloseTo(100 * (0.10 / 1e6), 9);
-    // OpenAI gpt-4o-transcribe: $2.50/1M input. mini: $1.25/1M.
-    expect(estimatePromptInputReservationUsd('openai', 'gpt-4o-transcribe', prompt)).toBeCloseTo(100 * (2.50 / 1e6), 9);
-    expect(estimatePromptInputReservationUsd('openai', 'gpt-4o-mini-transcribe', prompt)).toBeCloseTo(100 * (1.25 / 1e6), 9);
-    expect(estimatePromptInputReservationUsd('openai', 'gpt-4o-mini-transcribe-2025-12-15', prompt)).toBeCloseTo(100 * (1.25 / 1e6), 9);
-    // whisper-1, gpt-transcribe, gpt-live-transcribe are duration-billed → no prompt-token charge.
-    expect(estimatePromptInputReservationUsd('openai', 'whisper-1', prompt)).toBe(0);
+    // Gemini: charged at the model's text-input rate (3.5-flash-lite $0.30/1M).
+    expect(estimatePromptInputReservationUsd('gemini', 'gemini-3.5-flash-lite', prompt)).toBeCloseTo(100 * (0.30 / 1e6), 9);
+    expect(estimatePromptInputReservationUsd('gemini', 'gemini-3.8-flash', prompt)).toBeCloseTo(100 * (0.75 / 1e6), 9);
+    // Every OpenAI row is duration-billed → no prompt-token charge, and an id
+    // with no row has no prompt-billing row to fall back to.
     expect(estimatePromptInputReservationUsd('openai', 'gpt-transcribe', prompt)).toBe(0);
     expect(estimatePromptInputReservationUsd('openai', 'gpt-live-transcribe', prompt)).toBe(0);
+    expect(estimatePromptInputReservationUsd('openai', 'gpt-4o-transcribe', prompt)).toBe(0);
     // Soniox charges custom-context as async input-text tokens (~0.3 tok/char @ $3.50/1M).
     expect(estimatePromptInputReservationUsd('soniox', 'stt-async-v4', prompt))
       .toBeCloseTo(Math.ceil(prompt.length * 0.3) * (3.50 / 1e6), 9);
     // Duration-billed providers and absent prompts → 0.
     expect(estimatePromptInputReservationUsd('deepgram', 'nova-3-general', prompt)).toBe(0);
     expect(estimatePromptInputReservationUsd('mistral', undefined, prompt)).toBe(0);
-    expect(estimatePromptInputReservationUsd('gemini', 'gemini-2.5-flash-lite', undefined)).toBe(0);
+    expect(estimatePromptInputReservationUsd('gemini', 'gemini-3.5-flash-lite', undefined)).toBe(0);
   });
 
   test('Gemini bills output tokens (which include upstream thinking tokens)', () => {
     // The adapter sums candidatesTokenCount + thoughtsTokenCount into
     // outputTokens, so the cost fn must charge for output. With output tokens
     // present the bill is strictly higher than audio-input alone.
-    const withOutput = computeGeminiTranscriptionCost('gemini-3.1-pro-preview', {
+    const withOutput = computeGeminiTranscriptionCost('gemini-3.8-flash', {
       audioInputTokens: 1920, outputTokens: 1000,
     });
-    const withoutOutput = computeGeminiTranscriptionCost('gemini-3.1-pro-preview', {
+    const withoutOutput = computeGeminiTranscriptionCost('gemini-3.8-flash', {
       audioInputTokens: 1920, outputTokens: 0,
     });
     expect(withOutput).toBeGreaterThan(withoutOutput);
   });
 
-  // ── Gemini 3.5 Transcribe (the dedicated speech models) ───────────────────
+  // ── Gemini Transcribe (the dedicated speech models) ───────────────────
   // These numbers come from live calls to /v1beta/interactions with the sample
   // clip: 236 audio tokens + 1 text token for 9.456 s of speech, and
   // total_output_tokens: 0 on every response.
 
-  test('Gemini 3.5 Transcribe bills audio at 25 tok/s — NOT the LLM path 32 tok/s', () => {
+  test('Gemini Transcribe bills audio at 25 tok/s — NOT the LLM path 32 tok/s', () => {
     // A minute of audio is 1,500 tokens here, 1,920 on :generateContent. Billing
     // this model with the LLM constant would over-charge by 28%.
     expect(GEMINI_TRANSCRIBE_AUDIO_TOKENS_PER_SECOND).toBe(25);
-    const oneMinuteAudioOnly = computeGeminiTranscribeCost('gemini-3.5-transcribe', {
+    const oneMinuteAudioOnly = computeGeminiTranscribeCost('gemini-transcribe-1', {
       audioInputTokens: 60 * GEMINI_TRANSCRIBE_AUDIO_TOKENS_PER_SECOND,
       outputTokens: 0,
     });
-    expect(oneMinuteAudioOnly).toBeCloseTo(1500 * (2.00 / 1e6), 9); // $0.0030
+    expect(oneMinuteAudioOnly).toBeCloseTo(1500 * (1.25 / 1e6), 9); // $0.001875
   });
 
-  test('the measured live response bills to ~5.3 credits/min, matching the catalog 5.5', () => {
+  test('the measured live response bills to ~3.3 credits/min, matching the catalog 3.3', () => {
     // Exactly what the API returned for the 9.456 s sample: 236 audio + 1 text
     // input tokens, no output tokens reported, 119-character transcript.
     const transcript = 'Hello, this is a test of HyperWhisper transcription. Let us meet on Tuesday, no, Wednesday, um, at the Kalamazoo office.';
     const outputTokens = estimateGeminiTranscribeOutputTokens(transcript);
-    const costUsd = computeGeminiTranscribeCost('gemini-3.5-transcribe', {
+    const costUsd = computeGeminiTranscribeCost('gemini-transcribe-1', {
       audioInputTokens: 236, textInputTokens: 1, outputTokens,
     });
 
     const perMinute = costUsd * (60 / (236 / GEMINI_TRANSCRIBE_AUDIO_TOKENS_PER_SECOND));
-    // cloud-stt-catalog.json's cloudTier.creditsPerMinute is 5.5 (USD/min ×
-    // 1000); shared-app-classification/AGENTS.md allows ≤10% drift from what
-    // this file actually bills.
-    expect(perMinute * 1000).toBeGreaterThan(5.5 * 0.9);
-    expect(perMinute * 1000).toBeLessThan(5.5 * 1.1);
+    // cloud-stt-catalog.json's cloudTier.creditsPerMinute is 3.3 (USD/min ×
+    // 1000) for gemini-transcribe-1; shared-app-classification/AGENTS.md allows
+    // ≤10% drift from what this file actually bills.
+    expect(perMinute * 1000).toBeGreaterThan(3.3 * 0.9);
+    expect(perMinute * 1000).toBeLessThan(3.3 * 1.1);
   });
 
   test('output tokens are estimated from the transcript, because the API reports 0', () => {
@@ -255,30 +230,32 @@ describe('new STT provider cost functions', () => {
 
     // Billing audio alone (what reading total_output_tokens would give) is far
     // cheaper than the truth — the estimate is what stops the under-charge.
-    const audioOnly = computeGeminiTranscribeCost('gemini-3.5-transcribe', {
+    const audioOnly = computeGeminiTranscribeCost('gemini-transcribe-1', {
       audioInputTokens: 1500, outputTokens: 0,
     });
-    const withOutput = computeGeminiTranscribeCost('gemini-3.5-transcribe', {
+    const withOutput = computeGeminiTranscribeCost('gemini-transcribe-1', {
       audioInputTokens: 1500, outputTokens: 188,
     });
     expect(withOutput).toBeGreaterThan(audioOnly);
-    expect(withOutput - audioOnly).toBeCloseTo(188 * (12.00 / 1e6), 9);
+    expect(withOutput - audioOnly).toBeCloseTo(188 * (7.50 / 1e6), 9);
   });
 
   test('text-input tokens bill at the same rate as audio on this endpoint', () => {
-    const withText = computeGeminiTranscribeCost('gemini-3.5-transcribe', {
+    const withText = computeGeminiTranscribeCost('gemini-transcribe-1', {
       audioInputTokens: 1000, textInputTokens: 500, outputTokens: 0,
     });
-    expect(withText).toBeCloseTo(1500 * (2.00 / 1e6), 9);
+    expect(withText).toBeCloseTo(1500 * (1.25 / 1e6), 9);
   });
 
   test('a missing usage object falls back to a duration estimate rather than $0', () => {
-    const failClosed = computeGeminiTranscribeCost('gemini-3.5-transcribe', {
+    const failClosed = computeGeminiTranscribeCost('gemini-transcribe-1', {
       audioInputTokens: 0, outputTokens: 0, fallbackDurationSeconds: 60,
     });
     expect(failClosed).toBeGreaterThan(0);
-    // Same ~$0.0053/min the token path produces for a minute of speech.
-    expect(failClosed).toBeCloseTo(0.0053, 4);
+    // Same ~$0.0033/min the token path produces for a minute of speech, at the
+    // 25 tok/s audio rate.
+    expect(failClosed).toBeCloseTo(60 * 25 * (1.25 / 1e6) + 60 * (12.5 / 4) * (7.50 / 1e6), 6);
+    expect(failClosed).toBeCloseTo(0.0033, 4);
   });
 
   test('a PARTIAL usage object falls back too — a missing AUDIO count, not a zero total', () => {
@@ -286,25 +263,25 @@ describe('new STT provider cost functions', () => {
     // ESTIMATED from the transcript, so they are >= 1 on every real response and
     // the total is never zero. Keying the fallback on the total made it dead
     // code and billed a minute of speech at 24x under.
-    const estimatedOutputOnly = computeGeminiTranscribeCost('gemini-3.5-transcribe', {
+    const estimatedOutputOnly = computeGeminiTranscribeCost('gemini-transcribe-1', {
       audioInputTokens: 0, textInputTokens: 1, outputTokens: 188, fallbackDurationSeconds: 60,
     });
-    expect(estimatedOutputOnly).toBeCloseTo(0.0053, 4);
+    expect(estimatedOutputOnly).toBeCloseTo(0.0033, 4);
 
     // The fallback is a FLOOR, never a discount: a usage object that reports
     // more than the estimate keeps its own figure.
-    const talkative = computeGeminiTranscribeCost('gemini-3.5-transcribe', {
+    const talkative = computeGeminiTranscribeCost('gemini-transcribe-1', {
       audioInputTokens: 0, outputTokens: 5000, fallbackDurationSeconds: 60,
     });
-    expect(talkative).toBeCloseTo(5000 * (12.00 / 1e6), 9);
+    expect(talkative).toBeCloseTo(5000 * (7.50 / 1e6), 9);
   });
 
   test('a reported audio-token count is trusted verbatim — the fallback stays out of it', () => {
     // A real 1-second clip must not be inflated to a 10-minute size estimate.
-    const measured = computeGeminiTranscribeCost('gemini-3.5-transcribe', {
+    const measured = computeGeminiTranscribeCost('gemini-transcribe-1', {
       audioInputTokens: 25, outputTokens: 4, fallbackDurationSeconds: 600,
     });
-    expect(measured).toBeCloseTo(25 * (2.00 / 1e6) + 4 * (12.00 / 1e6), 9);
+    expect(measured).toBeCloseTo(25 * (1.25 / 1e6) + 4 * (7.50 / 1e6), 6);
   });
 
   test('CJK output tokens are estimated denser than the Latin 4 chars/token', () => {
@@ -337,9 +314,9 @@ describe('new STT provider cost functions', () => {
     })).toBe(known);
   });
 
-  test('the live model is billed at its own higher rate (~1.75x)', () => {
+  test('the live model is billed at its own higher rate', () => {
     const live = computeGeminiTranscribeLiveCost(60);
-    const prerecorded = computeGeminiTranscribeCost('gemini-3.5-transcribe', {
+    const prerecorded = computeGeminiTranscribeCost('gemini-transcribe-1', {
       audioInputTokens: 1500, outputTokens: 188,
     });
     expect(live).toBeGreaterThan(prerecorded);
@@ -395,11 +372,11 @@ describe('new STT provider cost functions', () => {
 
   test('gemini-transcribe reserves vocabulary tokens at the input rate', () => {
     const prompt = 'x'.repeat(400); // 100 tokens at 4 chars/token
-    expect(estimatePromptInputReservationUsd('gemini-transcribe', 'gemini-3.5-transcribe', prompt))
-      .toBeCloseTo(100 * (2.00 / 1e6), 9);
+    expect(estimatePromptInputReservationUsd('gemini-transcribe', 'gemini-transcribe-1', prompt))
+      .toBeCloseTo(100 * (1.25 / 1e6), 9);
     expect(estimatePromptInputReservationUsd('gemini-transcribe', 'gemini-3.5-transcribe-live', prompt))
       .toBeCloseTo(100 * (3.50 / 1e6), 9);
-    expect(estimatePromptInputReservationUsd('gemini-transcribe', 'gemini-3.5-transcribe', undefined)).toBe(0);
+    expect(estimatePromptInputReservationUsd('gemini-transcribe', 'gemini-transcribe-1', undefined)).toBe(0);
   });
 
   test('Groq turbo is billed at $0.04/hr, large-v3 at $0.111/hr', () => {
@@ -430,7 +407,7 @@ describe('flat per-audio-minute STT rates', () => {
     // One audio minute at each provider's documented rate. These are the
     // numbers we actually pay upstream, so a silent edit here is a margin bug.
     expect(computeDeepgramTranscriptionCost(60)).toBeCloseTo(0.0055, 6);   // $0.0055/min
-    expect(computeAzureMaiTranscriptionCost(60)).toBeCloseTo(0.006, 6);    // $0.006/min
+    expect(computeAzureMaiTranscriptionCost(60)).toBeCloseTo(0.10 / 60, 6); // $0.10/hour
     expect(computeGoogleChirpTranscriptionCost(60)).toBeCloseTo(0.016, 6); // $0.016/min
     expect(computeXaiTranscriptionCost(3600)).toBeCloseTo(0.10, 6);        // $0.10/hour
   });
@@ -443,22 +420,24 @@ describe('flat per-audio-minute STT rates', () => {
     expect(computeAzureMaiTranscriptionCost(0)).toBe(0);
   });
 
-  test('Azure MAI bills per model, and an unknown model bills at the dearer rate', () => {
-    // 1.5 is $0.006/min; v2 is published at $0.10/hour (a limited-time offer).
-    expect(computeAzureMaiTranscriptionCost(60, 'mai-transcribe-1.5')).toBeCloseTo(0.006, 6);
+  test('Azure MAI bills per model, and an unknown model bills at the dearest rate', () => {
+    // v2 is published at $0.10/hour (a limited-time offer); 2.5 has no separate
+    // published price and bills v2's (open question for Ray).
     expect(computeAzureMaiTranscriptionCost(3600, 'mai-transcribe-2')).toBeCloseTo(0.10, 6);
     expect(computeAzureMaiTranscriptionCost(60, 'mai-transcribe-2')).toBeCloseTo(0.10 / 60, 6);
+    expect(computeAzureMaiTranscriptionCost(60, 'mai-transcribe-2.5')).toBeCloseTo(MAI_TRANSCRIBE_2_5_USD_PER_MINUTE, 6);
 
-    // Absent or unrecognised model falls back to 1.5 — the dearer of the two,
-    // so a bad model string can never under-bill.
-    expect(computeAzureMaiTranscriptionCost(60)).toBeCloseTo(0.006, 6);
-    expect(computeAzureMaiTranscriptionCost(60, 'mai-transcribe-99')).toBeCloseTo(0.006, 6);
+    // Absent or unrecognised model falls back to the dearest row, so a bad
+    // model string can never under-bill.
+    const dearest = Math.max(...getProviderDef('azure-mai').models.map((m) => m.estimatedUsdPerMinute));
+    expect(computeAzureMaiTranscriptionCost(60)).toBeCloseTo(dearest, 6);
+    expect(computeAzureMaiTranscriptionCost(60, 'mai-transcribe-99')).toBeCloseTo(dearest, 6);
 
     // An inherited Object.prototype key is an unrecognised model, not a rate.
     // A bare index lookup returns the Object constructor for 'constructor', so
     // `?? fallback` never fires and the invoice reads NaN.
     for (const proto of ['constructor', 'toString', 'hasOwnProperty', '__proto__']) {
-      expect(computeAzureMaiTranscriptionCost(60, proto)).toBeCloseTo(0.006, 6);
+      expect(computeAzureMaiTranscriptionCost(60, proto)).toBeCloseTo(dearest, 6);
     }
   });
 
@@ -466,7 +445,7 @@ describe('flat per-audio-minute STT rates', () => {
     // Sibling of azure-mai.test.ts's "every model the registry routes here has
     // a wire string". That map is guarded; this one was not, so a third MAI
     // model added to `stt-models.ts` would have shipped billing silently at
-    // 1.5's rate — the reservation would be right and the charge wrong.
+    // another row's rate — the reservation would be right and the charge wrong.
     const models = getProviderDef('azure-mai').models;
     expect(models.length).toBeGreaterThan(1);
     for (const model of models) {
@@ -478,11 +457,13 @@ describe('flat per-audio-minute STT rates', () => {
   });
 
   test('AssemblyAI sync bills its own $0.45/hr rate, above every async tier', () => {
-    // The sync product always runs universal-3-5-pro and publishes a higher
-    // rate than the async tiers. Reserving at the async rate would under-bill.
+    // The sync product runs only universal-3-6-pro and is priced above the
+    // async tiers. Reserving at the async rate would under-bill. (AssemblyAI's
+    // pricing page listed Sync at $0.30/hr in 2026-12; the code keeps 0.45 on
+    // purpose pending Ray — nothing routes through sync today anyway.)
     expect(computeAssemblyAISyncTranscriptionCost(3600)).toBeCloseTo(0.45, 6);
     expect(computeAssemblyAISyncTranscriptionCost(60))
-      .toBeGreaterThan(computeAssemblyAITranscriptionCost(60, 'universal-3-5-pro', true, true));
+      .toBeGreaterThan(computeAssemblyAITranscriptionCost(60, 'assemblyai-stt-3-7', true, true));
   });
 });
 
@@ -648,15 +629,18 @@ describe('LLM chat costs', () => {
     expect(computeLLMChatCost('cerebras', 'gpt-oss-120b', usage(1000, 1000))).toBeLessThan(computeLLMChatCost('grok', 'grok-4.3', usage(1000, 1000)));
   });
 
-  test('the multi-model chat providers price each model separately', () => {
-    // OpenAI is not here: it is down to one model, gpt-5.6-luna (#1018), so it has
-    // no second rate to tell apart. Its one rate is pinned by the "bills every id
-    // at the one luna rate" test in src/providers/llm-dispatch.test.ts and by the
-    // catalog-parity block below. 2.5 Flash is no longer a row (#3009): it bills
-    // as the default, 3.8 Flash, like any id without a row of its own.
+  test('the formerly multi-model chat providers bill retired ids at their one row', () => {
+    // OpenAI is down to one model, gpt-6-luna: its rate is pinned by the "bills
+    // every id at the one gpt-6-luna rate" test in src/providers/llm-dispatch.test.ts
+    // and by the catalog-parity block below. Gemini is down to 3.8 Flash: 2.5
+    // Flash (#3009) and 2.5 Flash Lite (PP row dropped 2026-12-17) bill as the
+    // default, like any id without a row of its own.
+    expect(computeLLMChatCost('openai', 'gpt-5.6-luna', usage(1_000_000, 1_000_000)))
+      .toBe(computeLLMChatCost('openai', 'gpt-6-luna', usage(1_000_000, 1_000_000)));
     expect(computeLLMChatCost('gemini', 'gemini-2.5-flash', usage(1_000_000, 1_000_000)))
       .toBe(computeLLMChatCost('gemini', 'gemini-3.8-flash', usage(1_000_000, 1_000_000)));
-    expect(computeLLMChatCost('gemini', 'gemini-2.5-flash-lite', usage(1_000_000, 1_000_000))).toBeCloseTo(0.10 + 0.40, 6);
+    expect(computeLLMChatCost('gemini', 'gemini-2.5-flash-lite', usage(1_000_000, 1_000_000)))
+      .toBe(computeLLMChatCost('gemini', 'gemini-3.8-flash', usage(1_000_000, 1_000_000)));
     expect(computeLLMChatCost('mistral', 'mistral-small-latest', usage(1_000_000, 1_000_000))).toBeCloseTo(0.15 + 0.60, 6);
     // gemini-3.8-flash deliberately has NO hand-written price line here. Its
     // rate — and every other model's, including any added after it — is pinned
@@ -675,7 +659,7 @@ describe('LLM chat costs', () => {
     // Catalog or response-header drift must fail closed: a model id we do not
     // recognise bills at the provider default, not free.
     const tokens = usage(1_000_000, 1_000_000);
-    expect(computeLLMChatCost('openai', 'gpt-9-imaginary', tokens)).toBe(computeLLMChatCost('openai', 'gpt-5.6-luna', tokens));
+    expect(computeLLMChatCost('openai', 'gpt-9-imaginary', tokens)).toBe(computeLLMChatCost('openai', 'gpt-6-luna', tokens));
     expect(computeLLMChatCost('gemini', 'gemini-99-ultra', tokens)).toBe(computeLLMChatCost('gemini', 'gemini-3.8-flash', tokens));
     // The retired Nemo id is no longer allowlisted; old clients still sending
     // it resolve to the Mistral default rate.
@@ -687,7 +671,7 @@ describe('LLM chat costs', () => {
     // The 0.1-credit minimum is applied later by creditsForCost, not here —
     // the raw USD figure for zero tokens is genuinely 0.
     expect(computeLLMChatCost('groq', 'openai/gpt-oss-120b', usage(0, 0))).toBe(0);
-    expect(computeLLMChatCost('openai', 'gpt-5.6-luna', usage(0, 0))).toBe(0);
+    expect(computeLLMChatCost('openai', 'gpt-6-luna', usage(0, 0))).toBe(0);
     expect(creditsForCost(computeLLMChatCost('groq', 'openai/gpt-oss-120b', usage(0, 0)))).toBe(0.1);
   });
 });
@@ -858,5 +842,139 @@ describe('usage-object fallbacks and guards', () => {
     const reserved = estimatePromptInputReservationUsd('soniox', 'stt-async-v4', contextText);
     const billedContext = computeSonioxTranscriptionCost(60, tokens) - computeSonioxTranscriptionCost(60, 0);
     expect(reserved).toBeCloseTo(billedContext, 9);
+  });
+});
+
+// computeElevenLabsTranscriptionCost / computeMistralTranscriptionCost billed the
+// DEFAULT row whatever model ran. Each provider had one Cloud row, so the bug was
+// latent; the first second row (scribe_v3, voxtral-small-transcribe-3) would have
+// billed at the default's rate. A probe row with a rate no real row has proves
+// the requested row is the one read, independent of which rows the registry
+// holds today.
+describe('ElevenLabs and Mistral bill the requested model row, not the default', () => {
+  function withProbeRow(
+    provider: 'elevenlabs' | 'mistral',
+    usdPerMinute: number,
+    addOns: Record<string, unknown> | undefined,
+    run: (id: string) => void,
+  ): void {
+    const models = getProviderDef(provider).models as unknown as Array<Record<string, unknown>>;
+    const id = `probe-${provider}-billing-row`;
+    models.push({
+      id,
+      supportsVocabulary: true,
+      billing: { kind: 'perMinute', usdPerMinute },
+      estimatedUsdPerMinute: usdPerMinute,
+      ...(addOns ? { addOns } : {}),
+    });
+    try {
+      run(id);
+    } finally {
+      models.splice(models.findIndex((m) => m.id === id), 1);
+    }
+  }
+
+  test('Mistral bills the requested row', () => {
+    withProbeRow('mistral', 0.5, undefined, (id) => {
+      expect(computeMistralTranscriptionCost(120, id)).toBeCloseTo(1.0, 6);
+    });
+  });
+
+  test('ElevenLabs bills the requested row, keyterms surcharge from that row', () => {
+    const elevenDefault = getProviderDef('elevenlabs').models.find(
+      (m) => m.id === getProviderDef('elevenlabs').defaultModel,
+    )!;
+    withProbeRow('elevenlabs', 0.5, elevenDefault.addOns as Record<string, unknown> | undefined, (id) => {
+      expect(computeElevenLabsTranscriptionCost(60, false, id)).toBeCloseTo(0.5, 6);
+      expect(computeElevenLabsTranscriptionCost(60, true, id)).toBeGreaterThan(0.5);
+    });
+  });
+
+  test('every registry row bills at its own rate', () => {
+    for (const row of getProviderDef('mistral').models) {
+      expect(computeMistralTranscriptionCost(60, row.id)).toBeCloseTo(row.estimatedUsdPerMinute, 6);
+    }
+    for (const row of getProviderDef('elevenlabs').models) {
+      expect(computeElevenLabsTranscriptionCost(60, false, row.id)).toBeCloseTo(row.estimatedUsdPerMinute, 6);
+    }
+  });
+
+  test('no model, or an id with no row, still bills the default row', () => {
+    expect(computeMistralTranscriptionCost(120)).toBeCloseTo(0.007, 6);
+    expect(computeMistralTranscriptionCost(120, 'not-a-model')).toBeCloseTo(0.007, 6);
+    expect(computeElevenLabsTranscriptionCost(60, false, 'not-a-model')).toBeCloseTo(0.00983, 6);
+    expect(computeElevenLabsTranscriptionCost(60, true, undefined)).toBeCloseTo(0.00983 * 1.2, 6);
+  });
+});
+
+// Rates are the PROPOSED ones pending Ray (Ask #3771). The tests read the named
+// constants, so changing a rate means editing stt-models.ts and the catalog only.
+describe('Cloud rows for scribe_v3 and voxtral-small-transcribe-3', () => {
+  test('both ids resolve, and neither is the provider default', () => {
+    for (const [provider, id] of [['elevenlabs', 'scribe_v3'], ['mistral', 'voxtral-small-transcribe-3']] as const) {
+      const resolved = resolveModel(provider, id);
+      expect(resolved.ok).toBe(true);
+      if (resolved.ok) expect(resolved.model.id).toBe(id);
+      expect(getProviderDef(provider).defaultModel).not.toBe(id);
+    }
+    const noModel = resolveModel('elevenlabs');
+    expect(noModel.ok && noModel.model.id).toBe('scribe_v2');
+    const noMistralModel = resolveModel('mistral');
+    expect(noMistralModel.ok && noMistralModel.model.id).toBe('voxtral-mini-transcribe-3-0');
+  });
+
+  // roundUsd keeps 6 decimals, so compare at that precision.
+  test('scribe_v3 bills its own rate, with its own keyterms surcharge', () => {
+    expect(computeElevenLabsTranscriptionCost(60, false, 'scribe_v3')).toBeCloseTo(SCRIBE_V3_USD_PER_MINUTE, 6);
+    expect(computeElevenLabsTranscriptionCost(60, true, 'scribe_v3'))
+      .toBeCloseTo(SCRIBE_V3_USD_PER_MINUTE * (1 + SCRIBE_V3_KEYTERMS_SURCHARGE), 6);
+    // scribe_v2 is untouched.
+    expect(computeElevenLabsTranscriptionCost(60, false, 'scribe_v2')).toBeCloseTo(0.00983, 6);
+    expect(computeElevenLabsTranscriptionCost(60, true, 'scribe_v2')).toBeCloseTo(0.00983 * 1.2, 6);
+  });
+
+  test('voxtral-small-transcribe-3 bills its own rate; Voxtral Mini 3 bills its own', () => {
+    expect(computeMistralTranscriptionCost(60, 'voxtral-small-transcribe-3'))
+      .toBeCloseTo(VOXTRAL_SMALL_TRANSCRIBE_3_USD_PER_MINUTE, 6);
+    expect(computeMistralTranscriptionCost(60, 'voxtral-mini-transcribe-3-0'))
+      .toBeCloseTo(VOXTRAL_MINI_TRANSCRIBE_3_USD_PER_MINUTE, 6);
+  });
+});
+
+// 15 Dec 2026 lineup rows. Each rate must equal its cloud-stt-catalog.json
+// creditsPerMinute / 1000 (the catalog the clients price from), and the
+// charge must equal it too.
+describe('lineup rows bill the catalog rate (cloud-stt-catalog.json parity)', () => {
+  const STT_CATALOG_PATH = `${import.meta.dir}/../../../shared-app-classification/cloud-stt-catalog.json`;
+  async function catalogCredits(provider: string, id: string): Promise<number> {
+    const catalog = await Bun.file(STT_CATALOG_PATH).json() as {
+      providers: Record<string, { sttProvider?: string; models?: Array<{ id: string; creditsPerMinute: number }> }>;
+    };
+    for (const p of Object.values(catalog.providers)) {
+      if (p.sttProvider !== provider) continue;
+      const row = p.models?.find((m) => m.id === id);
+      if (row) return row.creditsPerMinute;
+    }
+    throw new Error(`${provider}/${id} not in cloud-stt-catalog.json`);
+  }
+
+  test('assemblyai-stt-3-7 is 3.5 credits/min, with the Pro-tier add-ons', async () => {
+    expect(await catalogCredits('assemblyai', 'assemblyai-stt-3-7')).toBe(3.5);
+    expect(ASSEMBLYAI_STT_3_7_USD_PER_MINUTE * 1000).toBeCloseTo(3.5, 9);
+    expect(computeAssemblyAITranscriptionCost(60, 'assemblyai-stt-3-7', false, false)).toBeCloseTo(0.0035, 6);
+    expect(computeAssemblyAITranscriptionCost(3600, 'assemblyai-stt-3-7', true, false)).toBeCloseTo(0.21 + 0.15, 6);
+    expect(computeAssemblyAITranscriptionCost(3600, 'assemblyai-stt-3-7', false, true)).toBeCloseTo(0.21 + 0.05, 6);
+  });
+
+  test('mai-transcribe-2.5 is 1.67 credits/min', async () => {
+    expect(await catalogCredits('azure-mai', 'mai-transcribe-2.5')).toBe(1.67);
+    expect(Math.abs(MAI_TRANSCRIBE_2_5_USD_PER_MINUTE * 1000 - 1.67)).toBeLessThanOrEqual(0.005);
+    expect(computeAzureMaiTranscriptionCost(3600, 'mai-transcribe-2.5')).toBeCloseTo(0.10, 6);
+  });
+
+  test('voxtral-mini-transcribe-3-0 is 3.5 credits/min', async () => {
+    expect(await catalogCredits('mistral', 'voxtral-mini-transcribe-3-0')).toBe(3.5);
+    expect(VOXTRAL_MINI_TRANSCRIBE_3_USD_PER_MINUTE * 1000).toBeCloseTo(3.5, 9);
+    expect(computeMistralTranscriptionCost(60, 'voxtral-mini-transcribe-3-0')).toBeCloseTo(0.0035, 6);
   });
 });

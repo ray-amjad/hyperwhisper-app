@@ -804,7 +804,7 @@
 "modes.cloudAccuracy.elevenLabsScribeV2.description" = "ElevenLabs Scribe v2 - ความแม่นยำสูงสุดพร้อมการประมวลผลที่ช้าลง ดีที่สุดสำหรับการสัญลักษณ์ที่สำคัญ";
 "modes.cloudAccuracy.creditsPerMinute" = "~%@ เครดิต/นาที";
 "modes.cloudAccuracy.grokStt.description" = "SpaceXAI Grok STT - ความแม่นยำสูงสุดพร้อมการประมวลผลที่ช้าลง ดีที่สุดสำหรับการสัญลักษณ์ที่สำคัญ";
-"modes.cloudAccuracy.geminiTranscribe.description" = "Google Gemini 3.5 Transcribe รองรับหลายภาษา พร้อมคำศัพท์ที่กำหนดเอง";
+"modes.cloudAccuracy.geminiTranscribe.description" = "Google Gemini Transcribe 1 รองรับหลายภาษา พร้อมคำศัพท์ที่กำหนดเอง";
 "modes.cloudAccuracy.azureMaiTranscribe.description" = "Microsoft MAI-Transcribe ผ่าน Azure Speech รองรับสูงสุด 60 ภาษา พร้อมการปรับตามบริบท";
 
 "modes.create.title" = "สร้างโหมดใหม่";
@@ -1058,12 +1058,10 @@
 "models.postProcessing.gpt5.mini.description" = "ความแม่นยำที่ยอดเยี่ยม (97%) ความเร็วปานกลาง (~2-3 วินาที) ความสมดุลอุดมคติสำหรับอีเมลมืออาชีพ รายงาน และบันทึกการประชุม";
 "models.postProcessing.gpt5.description" = "ความแม่นยำสูงสุด (99%+) ความเร็วที่ช้าที่สุด (~3-5 วินาที) ดีที่สุดสำหรับเอกสารที่สำคัญ ทางกฎหมาย การสัญลักษณ์ทางการแพทย์ที่ความแม่นยำสูงสุด";
 "models.postProcessing.gpt5.1.description" = "ความแม่นยำเทคโนโลยีทั่วไป (98%+) ความเร็วปานกลาง (~2-3 วินาที) ยอดเยี่ยมสำหรับงานที่ซับซ้อน เอกสารทางกฎหมาย เนื้อหาทางเทคนิคด้วยการให้เหตุผลที่เหนือกว่า";
-"models.postProcessing.gpt5.2.description" = "ซีรี่ส์ GPT-5 ล่าสุดพร้อมการให้เหตุผลและความเร็วการอนุมาน ตัวเลือกโดยรวมที่ดีที่สุดสำหรับการประมวลผลข้อความที่มีคุณภาพสูง";
 "models.postProcessing.claude4.5.haiku.description" = "Claude Haiku ล่าสุดพร้อมการให้เหตุผลที่ดีขึ้นในขณะที่ยังคงเวลาตอบสนองที่รวดเร็ว";
 "models.postProcessing.claude4.sonnet.description" = "ประสิทธิภาพที่สมดุล ความสามารถในการให้เหตุผลและการจัดรูปแบบที่เหนือกว่าสำหรับเอกสารมืออาชีพ";
 "models.postProcessing.gemini3.flash.description" = "ซีรี่ส์ Gemini 3 ที่มีปัญญา Pro-level ที่ความเร็ว Flash การให้เหตุผลขั้นสูงพร้อมความสามารถในการคิดแบบไดนามิก";
 "models.postProcessing.gemini2.5.flash.description" = "ดีที่สุดในแง่ของราคา-ประสิทธิภาพ เพิ่มประสิทธิภาพความเร็วรักษาความแม่นยำที่ดีสำหรับการใช้งานในแต่ละวัน";
-"models.postProcessing.gemini2.5.flashLite.description" = "รูปแบบพิเศษที่ปรับให้เหมาะสำหรับประสิทธิภาพต้นทุนและปริมาณงานสูง";
 "models.postProcessing.groq.llama33.70b.description" = "รูปแบบ 70B อเนกประสงค์พร้อมคุณภาพที่ยอดเยี่ยม ~280 tokens/sec แนะนำ";
 "models.postProcessing.groq.llama31.8b.description" = "รูปแบบ 8B เร็วจริงๆ ~560 tokens/sec สำหรับการประมวลผลข้อความทันที";
 "models.postProcessing.groq.gptoss.120b.description" = "รูปแบบ open-source 120B ของ OpenAI ~500 tokens/sec สำหรับการประมวลผลที่มีคุณภาพสูง";

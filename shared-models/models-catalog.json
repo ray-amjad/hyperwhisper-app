@@ -1,7 +1,7 @@
 {
   "$schema": "./schema.json",
   "schemaVersion": 1,
-  "lastUpdated": "2026-10-18",
+  "lastUpdated": "2026-12-17",
   "models": [
     {
       "provider": "appleSpeech",
@@ -55,46 +55,6 @@
       "platforms": ["macos", "windows"]
     },
 
-    {
-      "provider": "openai",
-      "id": "gpt-4o-mini-transcribe-2025-12-15",
-      "kind": "voice",
-      "displayName": "GPT-4o Mini Transcribe (2025-12-15)",
-      "supportsCustomVocabulary": true,
-      "availableViaHyperWhisperCloud": true,
-      "platforms": ["macos", "windows"],
-      "supportsAllLanguages": true
-    },
-    {
-      "provider": "openai",
-      "id": "gpt-4o-transcribe",
-      "kind": "voice",
-      "displayName": "GPT-4o Transcribe",
-      "supportsCustomVocabulary": true,
-      "availableViaHyperWhisperCloud": true,
-      "platforms": ["macos", "windows"],
-      "supportsAllLanguages": true
-    },
-    {
-      "provider": "openai",
-      "id": "gpt-4o-mini-transcribe",
-      "kind": "voice",
-      "displayName": "GPT-4o Mini Transcribe",
-      "supportsCustomVocabulary": true,
-      "availableViaHyperWhisperCloud": true,
-      "platforms": ["macos", "windows"],
-      "supportsAllLanguages": true
-    },
-    {
-      "provider": "openai",
-      "id": "whisper-1",
-      "kind": "voice",
-      "displayName": "Whisper",
-      "supportsCustomVocabulary": true,
-      "availableViaHyperWhisperCloud": true,
-      "platforms": ["macos", "windows"],
-      "supportsAllLanguages": true
-    },
     {
       "provider": "openai",
       "id": "gpt-transcribe",
@@ -154,27 +114,6 @@
       "id": "nova-3-medical",
       "kind": "voice",
       "displayName": "Nova 3 Medical",
-      "supportsCustomVocabulary": true,
-      "availableViaHyperWhisperCloud": true,
-      "platforms": ["macos", "windows"],
-      "supportedLanguages": ["en"],
-      "isEnglishOnly": true
-    },
-    {
-      "provider": "deepgram",
-      "id": "nova-2-general",
-      "kind": "voice",
-      "displayName": "Nova 2 General",
-      "supportsCustomVocabulary": true,
-      "availableViaHyperWhisperCloud": true,
-      "platforms": ["macos", "windows"],
-      "supportedLanguages": ["bg", "ca", "cs", "da", "de", "el", "en", "es", "et", "fi", "fr", "hi", "hu", "id", "it", "ja", "ko", "lt", "lv", "ms", "nl", "no", "pl", "pt", "ro", "ru", "sk", "sv", "th", "tr", "uk", "vi", "zh"]
-    },
-    {
-      "provider": "deepgram",
-      "id": "nova-2-medical",
-      "kind": "voice",
-      "displayName": "Nova 2 Medical",
       "supportsCustomVocabulary": true,
       "availableViaHyperWhisperCloud": true,
       "platforms": ["macos", "windows"],
@@ -242,17 +181,6 @@
     },
     {
       "provider": "assemblyAI",
-      "id": "universal-3-5-pro",
-      "kind": "voice",
-      "displayName": "Universal-3.5 Pro",
-      "supportsCustomVocabulary": true,
-      "availableViaHyperWhisperCloud": true,
-      "platforms": ["macos", "windows"],
-      "supportedLanguages": ["ar", "da", "de", "en", "es", "fi", "fr", "he", "hi", "it", "ja", "nl", "no", "pt", "sv", "tr", "vi", "zh"],
-      "notes": "Now the AssemblyAI default (GA 2026-07-01, successor to universal-3-pro). Natively supports 18 languages with mid-sentence code-switching per AssemblyAI's public supported-languages docs (docs.assemblyai.com/docs/supported-languages); falls back to universal-2 for the rest."
-    },
-    {
-      "provider": "assemblyAI",
       "id": "universal-2-medical",
       "kind": "voice",
       "displayName": "Universal-2 Medical",
@@ -263,25 +191,14 @@
     },
     {
       "provider": "assemblyAI",
-      "id": "universal-3-5-pro-medical",
-      "kind": "voice",
-      "displayName": "Universal-3.5 Pro Medical",
-      "supportsCustomVocabulary": true,
-      "availableViaHyperWhisperCloud": false,
-      "platforms": ["macos", "windows"],
-      "supportedLanguages": ["de", "en", "es", "fr"],
-      "notes": "Medical Mode add-on variant of universal-3-5-pro, available in both native BYOK pickers."
-    },
-    {
-      "provider": "assemblyAI",
       "id": "assemblyai-stt-3-7",
       "kind": "voice",
       "displayName": "STT-3.7",
       "supportsCustomVocabulary": true,
-      "availableViaHyperWhisperCloud": false,
-      "platforms": ["macos", "windows"],
+      "availableViaHyperWhisperCloud": true,
+      "platforms": ["macos", "windows", "linux"],
       "supportedLanguages": ["af", "ar", "ca", "da", "de", "en", "es", "et", "fa", "fi", "fr", "gl", "he", "hi", "it", "ja", "ko", "mr", "nl", "nn", "no", "pt", "ro", "ru", "sv", "tr", "ur", "vi", "xh", "yue", "zh", "zu"],
-      "notes": "AssemblyAI's flagship pre-recorded model (released 2026-11-18), successor to the deprecated universal-3-5-pro (#3106). 32 languages per docs.assemblyai.com/docs/pre-recorded-audio/supported-languages; keyterms prompting up to 1,000 terms. BYOK only until HyperWhisper Cloud prices it."
+      "notes": "AssemblyAI's flagship pre-recorded model (released 2026-11-18), successor to universal-3-5-pro (#3106), whose rows were removed in the 15 Dec 2026 lineup review (hw-catalog model_alias ASSEMBLYAI_ALIASES folds universal-3-5-pro, universal-3-pro and slam-1 onto it). The AssemblyAI default on every BYOK head and on HyperWhisper Cloud ($0.21/hr = 3.5 credits/min). 32 languages per docs.assemblyai.com/docs/pre-recorded-audio/supported-languages; keyterms prompting up to 1,000 terms. Async API only: AssemblyAI's sync API runs only universal-3-6-pro."
     },
     {
       "provider": "assemblyAI",
@@ -292,20 +209,9 @@
       "availableViaHyperWhisperCloud": false,
       "platforms": ["macos", "windows"],
       "supportedLanguages": ["de", "en", "es", "fr"],
-      "notes": "Medical Mode add-on variant of assemblyai-stt-3-7 (domain medical-v1), available in both native BYOK pickers."
+      "notes": "Medical Mode add-on variant of assemblyai-stt-3-7 (domain medical-v1), available in both native BYOK pickers. Successor of universal-3-5-pro-medical / universal-3-pro-medical (hw-catalog model_alias ASSEMBLYAI_ALIASES)."
     },
 
-    {
-      "provider": "elevenLabs",
-      "id": "scribe_v1",
-      "kind": "voice",
-      "displayName": "Scribe v1",
-      "supportsCustomVocabulary": false,
-      "availableViaHyperWhisperCloud": false,
-      "platforms": ["macos", "windows"],
-      "supportsAllLanguages": true,
-      "notes": "Retired by ElevenLabs 2026-07-09 (see ElevenLabs changelog 2026-6-8) — successor is scribe_v2 (batch) or scribe_v2_realtime (realtime, not cataloged here). Removed from hyperwhisper-cloud's stt-models.ts registry (fail-closed, 400 on request), so availableViaHyperWhisperCloud is flipped false here per this catalog's own rule. Entry kept (not deleted) only so native-app alias/migration logic added in a later phase has a row to point at; still expected to be dropped from the Model Library UI or resolved to scribe_v2."
-    },
     {
       "provider": "elevenLabs",
       "id": "scribe_v2",
@@ -333,21 +239,33 @@
       "kind": "voice",
       "displayName": "Scribe v3",
       "supportsCustomVocabulary": true,
-      "availableViaHyperWhisperCloud": false,
-      "platforms": ["macos", "windows"],
+      "availableViaHyperWhisperCloud": true,
+      "platforms": ["macos", "windows", "linux"],
       "supportedLanguages": ["af", "am", "ar", "as", "az", "be", "bg", "bn", "bs", "ca", "cs", "cy", "da", "de", "el", "en", "es", "et", "fa", "fi", "fr", "gl", "gu", "ha", "he", "hi", "hr", "hu", "hy", "id", "is", "it", "ja", "jw", "ka", "kk", "km", "kn", "ko", "lb", "ln", "lo", "lt", "lv", "mi", "mk", "ml", "mn", "mr", "ms", "mt", "my", "ne", "nl", "no", "oc", "pa", "pl", "ps", "pt", "ro", "ru", "sd", "sk", "sl", "sn", "so", "sr", "sv", "sw", "ta", "te", "tg", "th", "tl", "tr", "uk", "ur", "uz", "vi", "yo", "yue", "zh"],
-      "notes": "ElevenLabs' batch model since 2026-11-09, succeeding scribe_v2 (which remains available) on the same endpoint and request parameters, with keyterm prompting (#3049). ElevenLabs allows up to 1,000 keyterms on v3; every head keeps the shared 100-term cap. The Speech to Text capability page gives one language list for 'Scribe v3 and Scribe v2', so supportedLanguages is scribe_v2's. BYOK only: hyperwhisper-cloud stt-models.ts has no row for it."
+      "notes": "ElevenLabs' batch model since 2026-11-09, succeeding scribe_v2 (which remains available) on the same endpoint and request parameters, with keyterm prompting (#3049). ElevenLabs allows up to 1,000 keyterms on v3; every head keeps the shared 100-term cap. The Speech to Text capability page gives one language list for 'Scribe v3 and Scribe v2', so supportedLanguages is scribe_v2's. Also on HyperWhisper Cloud (hyperwhisper-cloud stt-models.ts row, not the ElevenLabs default)."
     },
 
     {
       "provider": "mistral",
-      "id": "voxtral-mini-latest",
+      "id": "voxtral-mini-transcribe-3-0",
       "kind": "voice",
-      "displayName": "Voxtral Mini",
+      "displayName": "Voxtral Mini Transcribe 3",
       "supportsCustomVocabulary": true,
       "availableViaHyperWhisperCloud": true,
       "platforms": ["macos", "windows"],
-      "supportedLanguages": ["en", "zh", "hi", "es", "ar", "fr", "pt", "ru", "de", "ja", "ko", "it", "nl"]
+      "supportedLanguages": ["ar", "bn", "bg", "my", "ca", "zh", "cs", "da", "nl", "en", "et", "tl", "fi", "fr", "de", "el", "gu", "hi", "hu", "is", "id", "it", "ja", "kn", "km", "ko", "lv", "lt", "lb", "mk", "ms", "ml", "mt", "mr", "no", "fa", "pl", "pt", "pa", "ro", "ru", "sr", "sk", "sl", "es", "sv", "ta", "te", "th", "tr", "uk", "vi"],
+      "notes": "Mistral's Voxtral Mini Transcribe 3 (Public Preview, docs.mistral.ai/models/voxtral-mini-transcribe-3-0), on the same POST /v1/audio/transcriptions endpoint and multipart shape as the voxtral-mini-latest row it replaced as the Mistral default on BYOK and HyperWhisper Cloud (15 Dec 2026 lineup review; hw-catalog model_alias MISTRAL_ALIASES folds a saved voxtral-mini-latest onto it). context_bias vocabulary. Mistral's page says 'over 50 languages' with no list, so supportedLanguages is the Voxtral 3 list voxtral-small-transcribe-3 carries (52 picker codes; Odia dropped)."
+    },
+    {
+      "provider": "mistral",
+      "id": "voxtral-small-transcribe-3",
+      "kind": "voice",
+      "displayName": "Voxtral Small Transcribe 3",
+      "supportsCustomVocabulary": true,
+      "availableViaHyperWhisperCloud": true,
+      "platforms": ["macos", "windows"],
+      "supportedLanguages": ["ar", "bn", "bg", "my", "ca", "zh", "cs", "da", "nl", "en", "et", "tl", "fi", "fr", "de", "el", "gu", "hi", "hu", "is", "id", "it", "ja", "kn", "km", "ko", "lv", "lt", "lb", "mk", "ms", "ml", "mt", "mr", "no", "fa", "pl", "pt", "pa", "ro", "ru", "sr", "sk", "sl", "es", "sv", "ta", "te", "th", "tr", "uk", "vi"],
+      "notes": "Mistral's Voxtral 3 batch transcription model (2026-11), on the same POST /v1/audio/transcriptions endpoint and multipart shape as voxtral-mini-transcribe-3-0, with context_bias vocabulary. Mistral's alias for voxtral-small-transcribe-3-0 (the migration page also lists voxtral-small-transcribe-latest). Voxtral 3 dropped word timestamps (timestamp_granularities=word is a 400); no head sends that field. supportedLanguages is the 53-language list on Mistral's Languages page (docs.mistral.ai/studio/audio/specs-and-limits/languages) minus Odia (or), which the shared language table has no row for (as on mai-transcribe-2); 52 here. Also on HyperWhisper Cloud (hyperwhisper-cloud stt-models.ts row, not the Mistral default)."
     },
 
     {
@@ -374,57 +292,26 @@
     },
     {
       "provider": "gemini",
-      "id": "gemini-2.5-flash-lite",
+      "id": "gemini-3.5-flash-lite",
       "kind": "voice",
-      "displayName": "Gemini 2.5 Flash Lite",
+      "displayName": "Gemini 3.5 Flash Lite",
       "supportsCustomVocabulary": true,
       "availableViaHyperWhisperCloud": true,
       "platforms": ["macos", "windows"],
-      "supportsAllLanguages": true
-    },
-    {
-      "provider": "gemini",
-      "id": "gemini-3.1-flash-lite",
-      "kind": "voice",
-      "displayName": "Gemini 3.1 Flash Lite",
-      "supportsCustomVocabulary": true,
-      "availableViaHyperWhisperCloud": false,
-      "platforms": ["macos", "windows"],
       "supportsAllLanguages": true,
-      "notes": "GA replacement for gemini-3.1-flash-lite-preview. BYOK-only for native transcription."
-    },
-    {
-      "provider": "gemini",
-      "id": "gemini-3.1-pro-preview",
-      "kind": "voice",
-      "displayName": "Gemini 3.1 Pro",
-      "supportsCustomVocabulary": true,
-      "availableViaHyperWhisperCloud": true,
-      "platforms": ["macos", "windows"],
-      "supportsAllLanguages": true
-    },
-    {
-      "provider": "gemini",
-      "id": "gemini-3.6-flash",
-      "kind": "voice",
-      "displayName": "Gemini 3.6 Flash",
-      "supportsCustomVocabulary": true,
-      "availableViaHyperWhisperCloud": false,
-      "platforms": ["windows"],
-      "supportsAllLanguages": true,
-      "notes": "Windows BYOK transcription replacement for gemini-2.0-flash."
+      "notes": "Replaces the gemini-2.5-flash-lite and gemini-3.1-flash-lite voice rows (Ray's model review, 2026-12-15); saved modes on either resolve here through GEMINI_ALIASES. Distinct from the `kind: text` gemini-3.5-flash-lite entry; disambiguated by `kind`."
     },
 
     {
       "provider": "geminiTranscribe",
-      "id": "gemini-3.5-transcribe",
+      "id": "gemini-transcribe-1",
       "kind": "voice",
-      "displayName": "Gemini 3.5 Transcribe",
+      "displayName": "Gemini Transcribe 1",
       "supportsCustomVocabulary": true,
       "availableViaHyperWhisperCloud": true,
       "platforms": ["macos", "windows"],
       "supportsAllLanguages": true,
-      "notes": "Google's dedicated speech API (POST /v1beta/interactions), NOT the multimodal :generateContent path the \"gemini\" rows use — that endpoint accepts this model, bills the audio and returns empty text. Separate BYOK key slot from \"gemini\". availableViaHyperWhisperCloud is true from catalog v8, where geminiTranscribe replaced googleChirp3 as the Google HyperWhisper Cloud tier and hyperwhisper-cloud serves X-STT-Provider: gemini-transcribe. The live variant gemini-3.5-transcribe-live is WebSocket-only and is not a Model Library row."
+      "notes": "Google's dedicated speech API (POST /v1beta/interactions), NOT the multimodal :generateContent path the \"gemini\" rows use — that endpoint accepts these models, bills the audio and returns empty text. Separate BYOK key slot from \"gemini\". Released 2026-12-10 as the drop-in upgrade of gemini-3.5-transcribe (same request schema), which saved modes resolve to through the geminiTranscribe alias table. The live variant gemini-3.5-transcribe-live is WebSocket-only and is not a Model Library row."
     },
 
     {
@@ -460,16 +347,6 @@
       "notes": "BYOK-only native-app catalog addition (2026-10). Replaced claude-sonnet-4-5, whose saved modes redirect here."
     },
     {
-      "provider": "anthropic",
-      "id": "claude-sonnet-5",
-      "kind": "text",
-      "displayName": "Claude Sonnet 5",
-      "supportsCustomVocabulary": false,
-      "availableViaHyperWhisperCloud": false,
-      "platforms": ["macos", "windows"],
-      "notes": "Launched 2026-06-30. BYOK-only native-app picker addition (shared-conformance/pp-model-list.json) — NOT routed through hyperwhisper-cloud's credit-billed llm-provider.ts, a separate business decision, so availableViaHyperWhisperCloud stays false. Do not add claude-opus-5 (explicit exclusion)."
-    },
-    {
       "provider": "groq",
       "id": "openai/gpt-oss-120b",
       "kind": "text",
@@ -477,16 +354,6 @@
       "supportsCustomVocabulary": false,
       "availableViaHyperWhisperCloud": true,
       "platforms": ["macos", "windows"]
-    },
-    {
-      "provider": "groq",
-      "id": "qwen/qwen3.8-27b",
-      "kind": "text",
-      "displayName": "Qwen 3.8 27B",
-      "supportsCustomVocabulary": false,
-      "availableViaHyperWhisperCloud": false,
-      "platforms": ["macos", "windows"],
-      "notes": "BYOK-only native-app catalog addition — NOT routed through hyperwhisper-cloud's llm-provider.ts. Preview tier in GroqCloud. Replaced qwen/qwen3.6-27b (2026-10), whose saved modes redirect here."
     },
     {
       "provider": "cerebras",
@@ -499,16 +366,6 @@
       "notes": "Same model family as Groq's openai/gpt-oss-120b but a distinct Cerebras deployment. Keyed by (provider, id), not id alone."
     },
     {
-      "provider": "cerebras",
-      "id": "qwen-3.8-27b",
-      "kind": "text",
-      "displayName": "Qwen 3.8 27B",
-      "supportsCustomVocabulary": false,
-      "availableViaHyperWhisperCloud": false,
-      "platforms": ["macos", "windows"],
-      "notes": "Current public Cerebras catalog model. BYOK-only native-app addition. Replaced gemma-4-31b, which Cerebras removed from the public endpoints 2026-09-03."
-    },
-    {
       "provider": "grok",
       "id": "grok-4.3",
       "kind": "text",
@@ -519,23 +376,13 @@
     },
     {
       "provider": "grok",
-      "id": "grok-4.5",
+      "id": "grok-4.7",
       "kind": "text",
-      "displayName": "Grok 4.5",
+      "displayName": "Grok 4.7",
       "supportsCustomVocabulary": false,
       "availableViaHyperWhisperCloud": false,
       "platforms": ["macos", "windows"],
-      "notes": "Launched 2026-07-08. BYOK-only native-app catalog addition — NOT routed through hyperwhisper-cloud's llm-provider.ts."
-    },
-    {
-      "provider": "grok",
-      "id": "grok-4.6",
-      "kind": "text",
-      "displayName": "Grok 4.6",
-      "supportsCustomVocabulary": false,
-      "availableViaHyperWhisperCloud": false,
-      "platforms": ["macos", "windows"],
-      "notes": "Released 2026-08-12; 500k context. BYOK-only native-app catalog addition — NOT routed through hyperwhisper-cloud's llm-provider.ts."
+      "notes": "xAI's newest Grok (2026-12 lineup review); $2/$6 per 1M, 500k context (https://docs.grok.com/developers/models). BYOK-only, NOT routed through hyperwhisper-cloud. Reasons by default (high) and has no 'none' effort; the BYOK body sends no reasoning_effort, so it runs at the provider default. Saved grok-4.5 / grok-4.6 modes redirect here."
     },
 
     {
@@ -550,26 +397,6 @@
     },
     {
       "provider": "gemini",
-      "id": "gemini-3.6-flash",
-      "kind": "text",
-      "displayName": "Gemini 3.6 Flash",
-      "supportsCustomVocabulary": false,
-      "availableViaHyperWhisperCloud": false,
-      "platforms": ["macos", "windows"],
-      "notes": "Launched 2026-07-21 (GA). BYOK-only native-app catalog addition — NOT routed through hyperwhisper-cloud's llm-provider.ts. Distinct from the existing `kind: voice` gemini entries in this catalog; disambiguated by `kind`."
-    },
-    {
-      "provider": "gemini",
-      "id": "gemini-3.1-pro-preview",
-      "kind": "text",
-      "displayName": "Gemini 3.1 Pro",
-      "supportsCustomVocabulary": false,
-      "availableViaHyperWhisperCloud": false,
-      "platforms": ["macos", "windows"],
-      "notes": "Replacement for gemini-3-pro-preview. BYOK-only native-app catalog entry."
-    },
-    {
-      "provider": "gemini",
       "id": "gemini-3.5-flash-lite",
       "kind": "text",
       "displayName": "Gemini 3.5 Flash Lite",
@@ -581,23 +408,23 @@
 
     {
       "provider": "openai",
-      "id": "gpt-5.6-luna",
-      "kind": "text",
-      "displayName": "GPT-5.6 Luna",
-      "supportsCustomVocabulary": false,
-      "availableViaHyperWhisperCloud": true,
-      "platforms": ["macos", "windows"],
-      "notes": "OpenAI's named replacement for gpt-4.1-nano (retires 2026-10-23) and gpt-5-nano (removed 2026-12-11); also the redirect target for gpt-5 and gpt-5-mini. Routed through HyperWhisper Cloud as the only OpenAI model (hyperwhisper-cloud llm-provider.ts, #1018); kept in sync with cloud-pp-catalog.json. Distinct from the existing `kind: voice` openai entries in this catalog; disambiguated by `kind`."
-    },
-    {
-      "provider": "openai",
       "id": "gpt-6-luna",
       "kind": "text",
       "displayName": "GPT-6 Luna",
       "supportsCustomVocabulary": false,
+      "availableViaHyperWhisperCloud": true,
+      "platforms": ["macos", "windows"],
+      "notes": "The OpenAI default (2026-12 lineup review): BYOK default and the HyperWhisper Cloud OpenAI post-processing model (hyperwhisper-cloud llm-models.ts, reasoning_effort none); kept in sync with cloud-pp-catalog.json. Replaced gpt-5.6-luna, which saved modes, old clients and the gpt-4.1-nano / gpt-5 / gpt-5-mini / gpt-5-nano / gpt-5.1 redirects now land on."
+    },
+    {
+      "provider": "openai",
+      "id": "gpt-6.1-terra",
+      "kind": "text",
+      "displayName": "GPT-6.1 Terra",
+      "supportsCustomVocabulary": false,
       "availableViaHyperWhisperCloud": false,
       "platforms": ["macos", "windows"],
-      "notes": "BYOK-only native-app catalog addition (2026-10) — NOT routed through hyperwhisper-cloud's llm-provider.ts; gpt-5.6-luna stays the Cloud OpenAI model."
+      "notes": "BYOK-only (2026-12 lineup review); $1/$5 per 1M (https://developers.openai.com/api/docs/models/gpt-6.1-terra). Replaced gpt-5.2, gpt-5.4 and gpt-5.4-mini, whose saved modes redirect here."
     },
 
     {
@@ -610,27 +437,7 @@
       "platforms": ["macos", "windows"],
       "notes": "Live via HyperWhisper Cloud (hyperwhisper-cloud hyperwhisper-fly#48 deployed 2026-06-19); kept in sync with cloud-pp-catalog.json mistral 'enabled':true."
     },
-    {
-      "provider": "mistral",
-      "id": "mistral-medium-3-5",
-      "kind": "text",
-      "displayName": "Mistral Medium 3.5",
-      "supportsCustomVocabulary": false,
-      "availableViaHyperWhisperCloud": false,
-      "platforms": ["macos", "windows"],
-      "notes": "Released 2026-04-29. BYOK-only native-app catalog addition — NOT routed through hyperwhisper-cloud's llm-provider.ts (unlike mistral-small-latest above, which is cloud-routed)."
-    },
 
-    {
-      "provider": "mistral",
-      "id": "open-mistral-nemo",
-      "kind": "text",
-      "displayName": "Mistral Nemo",
-      "supportsCustomVocabulary": false,
-      "availableViaHyperWhisperCloud": false,
-      "platforms": ["macos", "windows"],
-      "notes": "Retired: weights retired by Mistral 2026-07-31; removed from both app pickers and the hyperwhisper-cloud allowlist 2026-08-15. Saved modes redirect to mistral-small-latest."
-    },
 
     {
       "provider": "hyperwhisper",
@@ -645,17 +452,6 @@
 
     {
       "provider": "microsoftAzureSpeech",
-      "id": "mai-transcribe-1.5",
-      "kind": "voice",
-      "displayName": "MAI-Transcribe 1.5",
-      "supportsCustomVocabulary": true,
-      "availableViaHyperWhisperCloud": true,
-      "platforms": ["macos", "windows"],
-      "supportedLanguages": ["ar", "as", "bg", "bn", "ca", "cs", "da", "de", "el", "en", "es", "et", "fi", "fr", "gu", "hi", "hu", "id", "it", "ja", "kn", "ko", "lt", "ml", "mr", "nl", "no", "pa", "pl", "pt", "ro", "ru", "sk", "sl", "sv", "ta", "te", "th", "tr", "uk", "vi"],
-      "notes": "Microsoft MAI-Transcribe 1.5 via Azure Speech / Foundry. HyperWhisper Cloud only (X-STT-Provider: azure-mai). Languages from shared-app-classification/cloud-stt-catalog.json (azureMaiTranscribe), base-normalized to the picker code space: catalog \"nb\" folds to \"no\" and \"or\" (Odia) is dropped (no shared language-catalog row), so 42 upstream codes become the 41 here. The provider-level catalog list is the union across both Azure models, so this per-model array is what narrows the picker; STTLanguageTemplates.azureMaiTranscribe in macOS STTCapabilities mirrors it."
-    },
-    {
-      "provider": "microsoftAzureSpeech",
       "id": "mai-transcribe-2",
       "kind": "voice",
       "displayName": "MAI-Transcribe 2",
@@ -663,7 +459,18 @@
       "availableViaHyperWhisperCloud": true,
       "platforms": ["macos", "windows"],
       "supportedLanguages": ["af", "ar", "as", "az", "bg", "bn", "bs", "ca", "cs", "da", "de", "el", "en", "es", "et", "fa", "fi", "fr", "gl", "gu", "he", "hi", "hu", "hy", "id", "is", "it", "ja", "kk", "kn", "ko", "lt", "lv", "mk", "ml", "mr", "ms", "ne", "nl", "no", "pa", "pl", "pt", "ro", "ru", "sk", "sl", "sv", "sw", "ta", "te", "th", "tl", "tr", "uk", "ur", "vi", "yue", "zh"],
-      "notes": "Microsoft MAI-Transcribe-2 via Azure Speech / Foundry (public preview). HyperWhisper Cloud only (X-STT-Provider: azure-mai, X-STT-Model: mai-transcribe-2). Languages from shared-app-classification/cloud-stt-catalog.json (azureMaiTranscribe), base-normalized to the picker code space: 60 upstream codes become the 59 here — \"nb\" folds to \"no\", \"fil\" folds to \"tl\", \"yue\" is kept in its three-letter form, and \"or\" (Odia) is dropped (no shared language-catalog row). 18 codes more than mai-transcribe-1.5."
+      "notes": "Microsoft MAI-Transcribe-2 via Azure Speech / Foundry (public preview). HyperWhisper Cloud only (X-STT-Provider: azure-mai, X-STT-Model: mai-transcribe-2). Languages from shared-app-classification/cloud-stt-catalog.json (azureMaiTranscribe), base-normalized to the picker code space: 60 upstream codes become the 59 here — \"nb\" folds to \"no\", \"fil\" folds to \"tl\", \"yue\" is kept in its three-letter form, and \"or\" (Odia) is dropped (no shared language-catalog row)."
+    },
+    {
+      "provider": "microsoftAzureSpeech",
+      "id": "mai-transcribe-2.5",
+      "kind": "voice",
+      "displayName": "MAI-Transcribe 2.5",
+      "supportsCustomVocabulary": true,
+      "availableViaHyperWhisperCloud": true,
+      "platforms": ["macos", "windows"],
+      "supportedLanguages": ["af", "ar", "as", "az", "bg", "bn", "bs", "ca", "cs", "cy", "da", "de", "el", "en", "es", "et", "fa", "fi", "fr", "gl", "gu", "he", "hi", "hr", "hu", "hy", "id", "is", "it", "ja", "jw", "kk", "kn", "ko", "lt", "lv", "mk", "ml", "mr", "ms", "my", "ne", "nl", "no", "pa", "pl", "pt", "ro", "ru", "sk", "sl", "sr", "sv", "sw", "ta", "te", "th", "tl", "tr", "uk", "ur", "vi", "yue", "zh"],
+      "notes": "Microsoft MAI-Transcribe-2.5 via Azure Speech / Foundry (preview; wire model name MAI-Transcribe-2.5). HyperWhisper Cloud only (X-STT-Provider: azure-mai, X-STT-Model: mai-transcribe-2.5), not the azureMaiTranscribe default. Phrase list up to 10,000 words per the MAI-Transcribe Learn page. Languages from shared-app-classification/cloud-stt-catalog.json (azureMaiTranscribe), base-normalized to the picker code space: 65 upstream codes become the 64 here — mai-transcribe-2's 59 plus cy, hr, jw (upstream jv), my, sr; \"or\" (Odia) is dropped (no shared language-catalog row)."
     },
     {
       "provider": "googleSpeech",

@@ -27,6 +27,15 @@ export const GEMINI_3_8_FLASH_PRICE: GeminiTokenPrice = {
   textInputPerToken: 0.75 / M, audioInputPerToken: 0.75 / M, outputPerToken: 3.75 / M,
 };
 
+// STT only since 2026-12-17: 2.5 Flash Lite left the /post-process lineup, so
+// llm-models.ts no longer reads this price; the stt-models.ts row still does.
 export const GEMINI_2_5_FLASH_LITE_PRICE: GeminiTokenPrice = {
   textInputPerToken: 0.10 / M, audioInputPerToken: 0.30 / M, outputPerToken: 0.40 / M,
+};
+
+// Google lists ONE input price for 3.5 Flash Lite, every modality (audio
+// included): $0.30/1M input, $2.50/1M output.
+// Ref: https://aistudio.google.com/docs/models
+export const GEMINI_3_5_FLASH_LITE_PRICE: GeminiTokenPrice = {
+  textInputPerToken: 0.30 / M, audioInputPerToken: 0.30 / M, outputPerToken: 2.50 / M,
 };

@@ -11,7 +11,7 @@
 // and how to meter it.
 
 import {
-  GEMINI_2_5_FLASH_LITE_PRICE,
+  GEMINI_3_5_FLASH_LITE_PRICE,
   GEMINI_3_8_FLASH_PRICE,
 } from './gemini-prices';
 
@@ -63,13 +63,6 @@ export interface SttTokenBilling extends SttTokenRates {
    * flat models omit it.
    */
   longContext?: SttTokenRates;
-  /**
-   * Per-minute floor billed only when the token `usage` object is
-   * missing/changed, so a token-billed transcription never bills $0
-   * (fail-closed). OpenAI rows author it; the Gemini paths derive theirs from
-   * the audio-token rate and the audio duration instead.
-   */
-  missingUsageUsdPerMinute?: number;
 }
 
 const M = 1_000_000;
@@ -176,30 +169,46 @@ export const MEDICAL_DOMAIN = 'medical';
 // AssemblyAI medical is a +$0.15/hr add-on (not a model) on either async tier.
 const ASSEMBLYAI_MEDICAL_ADDON_USD_PER_MINUTE = 0.15 / 60;
 // AssemblyAI's separate sync product (<=120s clips, single blocking request)
-// always runs universal-3-5-pro at its own published rate ("the same rate as
-// Universal-3.5 Pro Realtime") — HIGHER than either async tier below and not
-// modeled by a `models[]` entry (sync isn't a selectable model; it's a
-// routing decision the sync-eligibility gate makes for a request that could
-// have asked for either async model). No medical/keyterms add-ons: the sync
+// runs only universal-3-6-pro (providers/assemblyai.ts `SYNC_MODELS`) at its
+// own published rate — HIGHER than the async tiers below and not modeled by a
+// `models[]` entry. Since 2026-12 the sync path is model-gated: it is taken
+// only when the requested model is one sync runs, and no row below is, so
+// today nothing routes through it and the reservation stops pricing it. Kept
+// for a future sync-capable row. NOTE: AssemblyAI's pricing page listed Sync
+// at $0.30/hr in 2026-12; this rate is deliberately left at $0.45/hr
+// (over-, never under-reserve) pending Ray. No medical/keyterms add-ons: the sync
 // API doesn't support them. The one copy of this rate: actual billing
 // (`computeAssemblyAISyncTranscriptionCost`) and the preflight reservation
 // (`maxReservationUsdPerMinute` in providers/reservation.ts) both read it, so a
 // short clip (sync's target case) cannot deduct more than was reserved.
 export const ASSEMBLYAI_SYNC_USD_PER_MINUTE = 0.45 / 60; // $0.0075/min
 
-// OpenAI gpt-4o-* transcribe tiers, token-billed. Named because two rows share
-// the mini tier (the retiring id and its dated snapshot). The per-minute floors
-// apply only when the token `usage` object is missing/changed.
-const GPT4O_TRANSCRIBE_BILLING: SttTokenBilling = {
-  kind: 'tokens',
-  textInputPerToken: 2.50 / M, audioInputPerToken: 2.50 / M, outputPerToken: 10.00 / M,
-  missingUsageUsdPerMinute: 0.006,
-};
-const GPT4O_MINI_TRANSCRIBE_BILLING: SttTokenBilling = {
-  kind: 'tokens',
-  textInputPerToken: 1.25 / M, audioInputPerToken: 1.25 / M, outputPerToken: 5.00 / M,
-  missingUsageUsdPerMinute: 0.003,
-};
+// ── PROPOSED rates, pending Ray (Ask #3771) ──
+// Each number is used exactly once, by the row below that names it; to change
+// a rate, edit it here and the matching `creditsPerMinute` (USD/min × 1000) in
+// shared-app-classification/cloud-stt-catalog.json — the parity test in
+// stt-models.test.ts fails until both agree. These are ElevenLabs' and
+// Mistral's list prices with no markup (1 credit = $0.001).
+//
+// Scribe v3 batch: $0.20 per audio hour. Keyterms add +25% (the proposal in
+// Ask #3771). (Ray's alternative: match scribe_v2 at
+// $0.00983/min with the +20% surcharge.)
+export const SCRIBE_V3_USD_PER_MINUTE = 0.20 / 60;
+export const SCRIBE_V3_KEYTERMS_SURCHARGE = 0.25;
+// Voxtral Small Transcribe 3 batch: $0.004 per audio minute.
+export const VOXTRAL_SMALL_TRANSCRIBE_3_USD_PER_MINUTE = 0.004;
+// Voxtral Mini Transcribe 3 (replaces voxtral-mini-latest, 15 Dec 2026 review):
+// $0.0035 per audio minute — dearer than the $0.003 row it replaces.
+export const VOXTRAL_MINI_TRANSCRIBE_3_USD_PER_MINUTE = 0.0035;
+
+// ── Rates of rows added in the 15 Dec 2026 lineup review (list prices) ──
+// Same parity rule as above: each matches its cloud-stt-catalog.json row.
+// MAI-Transcribe 2.5: no separate price published, so v2's $0.10/hr (open
+// question for Ray).
+export const MAI_TRANSCRIBE_2_5_USD_PER_MINUTE = 0.10 / 60;
+// AssemblyAI STT-3.7 (Cloud default from the 15 Dec 2026 review): $0.21/hr,
+// the same as Universal-3.5 Pro it replaces, with the same add-ons.
+export const ASSEMBLYAI_STT_3_7_USD_PER_MINUTE = 0.21 / 60;
 
 const PROVIDER_SPECS: Record<SttProviderId, SttProviderSpec> = {
   // ── Original cheap trio: cross-provider fallback retained ──
@@ -212,9 +221,16 @@ const PROVIDER_SPECS: Record<SttProviderId, SttProviderSpec> = {
       // Nova-3: base $0.0043 + features $0.0012 per audio minute.
       { id: 'nova-3-general', supportsVocabulary: true, billing: { kind: 'perMinute', usdPerMinute: 0.0055 } },
       { id: 'nova-3-medical', supportsVocabulary: true, billing: { kind: 'perMinute', usdPerMinute: 0.0055 } },
-      { id: 'nova-2-general', supportsVocabulary: true, billing: { kind: 'perMinute', usdPerMinute: 0.0055 } },
-      { id: 'nova-2-medical', supportsVocabulary: true, billing: { kind: 'perMinute', usdPerMinute: 0.0055 } },
     ],
+    // nova-2-general / nova-2-medical left the lineup in the 15 Dec 2026 review.
+    // A mode still sending one is served by the Nova-3 row of the same domain at
+    // the same 0.0055/min, never a 400. Whole-id keys, so `nova-2` cannot
+    // prefix-match `nova-2-general`. PARITY: hw-catalog DEEPGRAM_ALIASES.
+    aliases: {
+      'nova-2': 'nova-3-general',
+      'nova-2-general': 'nova-3-general',
+      'nova-2-medical': 'nova-3-medical',
+    },
   },
   groq: {
     id: 'groq',
@@ -254,6 +270,14 @@ const PROVIDER_SPECS: Record<SttProviderId, SttProviderSpec> = {
         supportsVocabulary: true,
         billing: { kind: 'perMinute', usdPerMinute: 0.00983 },
         addOns: { keytermsSurcharge: 0.20 },
+      },
+      // Scribe v3 (2026-11): same batch endpoint and fields as v2. Not the
+      // default. Rates: see SCRIBE_V3_* above (pending Ray, Ask #3771).
+      {
+        id: 'scribe_v3',
+        supportsVocabulary: true,
+        billing: { kind: 'perMinute', usdPerMinute: SCRIBE_V3_USD_PER_MINUTE },
+        addOns: { keytermsSurcharge: SCRIBE_V3_KEYTERMS_SURCHARGE },
       },
     ],
   },
@@ -298,7 +322,7 @@ const PROVIDER_SPECS: Record<SttProviderId, SttProviderSpec> = {
     fallbackChain: ['azure-mai'],
     async: false,
     // Each row reserves at the rate it actually bills (both derive from
-    // `billing`). 1.5 bills $0.006/min. v2 is published at $0.10 per hour of
+    // `billing`). v2 is published at $0.10 per hour of
     // audio (≈ $0.001667/min), which Microsoft describes as a LIMITED-TIME OFFER
     // running until the end of the year — revisit this rate, and the 1.67
     // credits/min it backs in cloud-stt-catalog.json, when the offer ends.
@@ -313,9 +337,19 @@ const PROVIDER_SPECS: Record<SttProviderId, SttProviderSpec> = {
     // advertise for this exact model. Fail-closed for an UNKNOWN model id is now
     // `dearestUsdPerMinute`, which does not need this array in any order.
     models: [
-      { id: 'mai-transcribe-1.5', supportsVocabulary: true, billing: { kind: 'perMinute', usdPerMinute: 0.006 } },
       { id: 'mai-transcribe-2', supportsVocabulary: true, billing: { kind: 'perMinute', usdPerMinute: 0.10 / 60 } },
+      // MAI-Transcribe 2.5 (preview, 2026-12): same endpoint, wire shape and
+      // transcribeStyle as v2; 65 locales. Learn gives no separate price, so it
+      // bills v2's $0.10/hr (open question for Ray). Not the default.
+      {
+        id: 'mai-transcribe-2.5', isPreview: true, supportsVocabulary: true,
+        billing: { kind: 'perMinute', usdPerMinute: MAI_TRANSCRIBE_2_5_USD_PER_MINUTE },
+      },
     ],
+    // mai-transcribe-1.5 left the lineup in the 15 Dec 2026 review. A mode still
+    // sending it is served by v2 — cheaper ($0.10/hr vs $0.006/min), so the
+    // alias cannot raise a bill. PARITY: hw-catalog MAI_ALIASES.
+    aliases: { 'mai-transcribe-1.5': 'mai-transcribe-2' },
   },
   'google-chirp': {
     id: 'google-chirp',
@@ -346,53 +380,39 @@ const PROVIDER_SPECS: Record<SttProviderId, SttProviderSpec> = {
     defaultModel: 'gpt-transcribe',
     fallbackChain: ['openai'],
     async: false,
-    // gpt-4o-* are token-billed (input audio + OUTPUT transcript tokens), so the
-    // preflight rate adds a conservative output allowance on top of the input
-    // floor: ~300 output tokens/min (fast speech ≈ 200 wpm × ~1.3 tok/word, plus
-    // headroom) at the model output rate — $10/1M for transcribe (+$0.003/min),
-    // $5/1M for mini (+$0.0015/min) — so a verbose transcript can't out-bill the
-    // reservation. whisper-1 is duration-billed (no output-token charge).
-    //
-    // gpt-transcribe / gpt-live-transcribe (launched 2026-07-29) are flat
-    // per-audio-minute billed like whisper-1 — NOT token-billed like gpt-4o-* —
-    // so their estimatedUsdPerMinute is the vendor's published rate directly,
-    // no output-token surcharge added. Verified against OpenAI's pricing docs:
-    // gpt-transcribe $0.0045/min, gpt-live-transcribe $0.017/min. Note:
+    // Both rows are flat per-audio-minute billed (verified against OpenAI's
+    // pricing docs: gpt-transcribe $0.0045/min, gpt-live-transcribe $0.017/min),
+    // so their estimatedUsdPerMinute is the vendor's published rate directly.
     // gpt-live-transcribe's only supported endpoint is a Realtime WebSocket
     // transcription session — the synchronous `providers/openai.ts` adapter in
     // this backend posts to `v1/audio/transcriptions`, which does NOT serve
     // this model, so it is registered here (routable per this file's validation
-    // contract) but not yet actually wired end-to-end; see
+    // contract) but refused by the adapter; see
     // `shared-models/models-catalog.json`'s note on this entry.
     //
     // OpenAI deprecated whisper-1, gpt-4o-transcribe and gpt-4o-mini-transcribe
-    // on 2026-08-26 (shutdown 2027-02-26). This map mirrors the shared Rust
-    // core's `OPENAI_ALIASES` (shared-core-rs/crates/hw-catalog/src/
-    // model_alias.rs) so a cloud request for a retiring id is served by its
-    // named replacement instead of reaching OpenAI. Every target must be a row
-    // in `models` below (pinned by a test). The three retiring rows stay so
-    // nothing fails closed if this map is ever edited; with the map in place no
-    // request resolves to them.
+    // on 2026-08-26 (shutdown 2027-02-26). Ray's model review (15 Dec, agreed
+    // 17 Dec 2026) retired their rows and the dated mini snapshot
+    // gpt-4o-mini-transcribe-2025-12-15 too, so every one of them is an alias
+    // to gpt-transcribe: an old app version that still sends one is served and
+    // billed as gpt-transcribe, never a 400. Every target must be a row in
+    // `models` below and no alias key may itself be a row (pinned by a test).
+    // PARITY: hw-catalog OPENAI_ALIASES (shared-core-rs/crates/hw-catalog/src/
+    // model_alias.rs).
+    //
+    // A DECIDED price change, not drift: gpt-4o-mini-transcribe (and its dated
+    // snapshot) was advertised at 3.0 credits/min token-billed and now bills
+    // gpt-transcribe's flat $0.0045/min (4.5 credits/min). Ray approved it in
+    // the review. whisper-1 ($0.006) and gpt-4o-transcribe (~$0.009) get cheaper.
     aliases: {
       'whisper-1': 'gpt-transcribe',
       'gpt-4o-transcribe': 'gpt-transcribe',
-      'gpt-4o-mini-transcribe': 'gpt-4o-mini-transcribe-2025-12-15',
+      'gpt-4o-mini-transcribe': 'gpt-transcribe',
+      'gpt-4o-mini-transcribe-2025-12-15': 'gpt-transcribe',
     },
-    //
-    // The gpt-4o-* `prompt` text input tokens bill at the (higher) audio-input
-    // rate — they're a handful of tokens, so erring high there is both simpler
-    // and conservative: those rows author one input rate for both modalities.
     models: [
-      { id: 'gpt-4o-transcribe', supportsVocabulary: true, billing: GPT4O_TRANSCRIBE_BILLING, reserveUsdPerMinute: 0.009 },
-      { id: 'gpt-4o-mini-transcribe', supportsVocabulary: true, billing: GPT4O_MINI_TRANSCRIBE_BILLING, reserveUsdPerMinute: 0.0045 },
-      { id: 'whisper-1', supportsVocabulary: true, billing: { kind: 'perMinute', usdPerMinute: 0.006 } },
       { id: 'gpt-transcribe', supportsVocabulary: true, billing: { kind: 'perMinute', usdPerMinute: 0.0045 } },
       { id: 'gpt-live-transcribe', supportsVocabulary: true, billing: { kind: 'perMinute', usdPerMinute: 0.017 } },
-      // The dated snapshot OpenAI names as the mini tier's replacement. It is
-      // token-billed at the gpt-4o-mini-transcribe rates, so it carries that
-      // row's billing and reservation rate: the alias cannot make a mode dearer,
-      // and it cannot fall through to the dearer gpt-4o-transcribe rates.
-      { id: 'gpt-4o-mini-transcribe-2025-12-15', supportsVocabulary: true, billing: GPT4O_MINI_TRANSCRIBE_BILLING, reserveUsdPerMinute: 0.0045 },
     ],
   },
   gemini: {
@@ -417,26 +437,42 @@ const PROVIDER_SPECS: Record<SttProviderId, SttProviderSpec> = {
     // gemini-2.5-flash was deprecated the same day. Ray chose 3.8 Flash for it
     // too (#3009, 2026-11-25), at 3.8 Flash's existing rate: a mode on 2.5 Flash
     // now reserves 0.0030/min instead of 0.0024 — a decided increase, not drift.
+    //
+    // Ray's model review (15 Dec, agreed 17 Dec 2026) retired the
+    // gemini-2.5-flash-lite and gemini-3.1-pro-preview rows and added
+    // gemini-3.5-flash-lite. The Flash Lite family (2.5, 3.1, 3.1 preview)
+    // aliases to 3.5 Flash Lite; 3.6 Flash and 3.1 Pro preview alias to 3.8
+    // Flash. 3.1 Pro deliberately does NOT go to gemini-transcribe-1: aliases
+    // are per provider, and this adapter would send a transcribe id to
+    // :generateContent (TRAP 1 in providers/gemini-transcribe.ts). 3.8 Flash is
+    // also cheaper than 3.1 Pro (0.0030 vs 0.0100/min reserved). Note 2.5 Flash
+    // Lite moves from 0.0008 to 0.0011/min: a decided increase.
     aliases: {
       'gemini-3-flash-preview': 'gemini-3.8-flash',
       'gemini-2.5-pro': 'gemini-3.8-flash',
       'gemini-2.5-flash': 'gemini-3.8-flash',
+      'gemini-3.6-flash': 'gemini-3.8-flash',
+      'gemini-3.1-pro-preview': 'gemini-3.8-flash',
+      'gemini-2.5-flash-lite': 'gemini-3.5-flash-lite',
+      'gemini-3.1-flash-lite': 'gemini-3.5-flash-lite',
+      'gemini-3.1-flash-lite-preview': 'gemini-3.5-flash-lite',
     },
     // No dedicated vocabulary API — prompt-only biasing, so supportsVocabulary
     // is false (clients shouldn't promise keyterm accuracy).
     //
     // Audio bills at 32 tokens/sec; cost is read from usageMetadata. Input is
     // multi-modal: TEXT (the instruction+vocab prompt) and AUDIO bill at
-    // DIFFERENT per-token rates on Flash models, so both are authored. Pro models
-    // (3.1-pro) bill every input modality at one rate but switch to a
-    // higher long-context tier above 200k prompt tokens. The prices the
+    // DIFFERENT per-token rates on some Flash models, so both are authored. Pro
+    // models bill every input modality at one rate but switch to a higher
+    // long-context tier above 200k prompt tokens (`longContext`; no current row
+    // is a Pro model). The prices the
     // /post-process LLM rows bill too come from gemini-prices.ts. Rates:
     // Standard paid tier, per-1M ÷ 1e6. Ref: https://ai.google.dev/gemini-api/docs/pricing
     //
     // `thinking` is the generationConfig.thinkingConfig the adapter sends: keep
-    // thinking as low as each model allows (only 2.5 Flash Lite can zero
-    // it). Every row here must author it, because a wrong guess is a 400:
-    // thinkingBudget 0 is invalid on Pro, and 3.8 Flash has no 'minimal' level.
+    // thinking as low as each model allows. Every row here must author it,
+    // because a wrong guess is a 400: thinkingBudget 0 is invalid on Pro and
+    // the 3.x models, and 3.8 Flash has no 'minimal' level.
     models: [
       // #1019: the clients' Gemini default (cloud-stt-catalog.json isDefault). A
       // HyperWhisper Cloud mode on the gemini tier with no model chosen sends it as
@@ -453,19 +489,16 @@ const PROVIDER_SPECS: Record<SttProviderId, SttProviderSpec> = {
         billing: { kind: 'tokens', ...GEMINI_3_8_FLASH_PRICE },
         reserveUsdPerMinute: 0.0030, thinking: { thinkingLevel: 'low' },
       },
+      // $0.30/1M input (every modality, audio included) + $2.50/1M output
+      // (https://aistudio.google.com/docs/models). ~1,920 audio tok/min × 0.30e-6
+      // + ~200 out tok/min × 2.50e-6 = $0.001076/min, reserved at 0.0011 (1.1
+      // credits/min, the catalog's figure). Thinking: 3.5 Flash Lite accepts
+      // minimal/low/medium/high, default minimal, and no thinkingBudget
+      // (https://ai.google.dev/gemini-api/docs/thinking), so pin 'minimal'.
       {
-        id: 'gemini-2.5-flash-lite', supportsVocabulary: false,
-        billing: { kind: 'tokens', ...GEMINI_2_5_FLASH_LITE_PRICE },
-        reserveUsdPerMinute: 0.0008, thinking: { thinkingBudget: 0 },
-      },
-      {
-        id: 'gemini-3.1-pro-preview', isPreview: true, supportsVocabulary: false,
-        billing: {
-          kind: 'tokens',
-          textInputPerToken: 2.00 / M, audioInputPerToken: 2.00 / M, outputPerToken: 12.00 / M,
-          longContext: { textInputPerToken: 4.00 / M, audioInputPerToken: 4.00 / M, outputPerToken: 18.00 / M },
-        },
-        reserveUsdPerMinute: 0.0100, thinking: { thinkingLevel: 'low' },
+        id: 'gemini-3.5-flash-lite', supportsVocabulary: false,
+        billing: { kind: 'tokens', ...GEMINI_3_5_FLASH_LITE_PRICE },
+        reserveUsdPerMinute: 0.0011, thinking: { thinkingLevel: 'minimal' },
       },
     ],
   },
@@ -484,16 +517,22 @@ const PROVIDER_SPECS: Record<SttProviderId, SttProviderSpec> = {
   // rejects it with a 400 naming the reason.
   'gemini-transcribe': {
     id: 'gemini-transcribe',
-    defaultModel: 'gemini-3.5-transcribe',
+    defaultModel: 'gemini-transcribe-1',
     fallbackChain: ['gemini-transcribe'],
     async: false,
-    // $2.00/1M in at 1,500 audio tokens/min + ~$12.00/1M out on an estimated
-    // ~190 output tokens/min of speech ⇒ ~$0.0053/min; ~$0.0092/min live,
-    // rounded up a touch below.
+    // gemini-transcribe-1 is the stable batch model, a drop-in upgrade of the
+    // gemini-3.5-transcribe preview (same /v1beta/interactions request), which
+    // Ray's model review (15 Dec, agreed 17 Dec 2026) retired. A client still
+    // sending the preview id is served and billed as gemini-transcribe-1, at a
+    // lower rate. The live model is unchanged.
+    aliases: { 'gemini-3.5-transcribe': 'gemini-transcribe-1' },
+    // $1.25/1M in at 1,500 audio tokens/min + $7.50/1M out on an estimated
+    // ~190 output tokens/min of speech ⇒ ~$0.0033/min (Google quotes ~$0.0032/min
+    // blended); live is $3.50/$21.00 ⇒ ~$0.0092/min, rounded up a touch below.
     //
     // These are ~150 wpm figures and a fast talker DOES out-bill them: the
-    // output half tracks words, not seconds, so 250 wpm bills roughly 8.4
-    // credits/min pre-recorded and 14.7 live against the 5.5 / 9.6 here. That
+    // output half tracks words, not seconds, so 250 wpm bills roughly 5.3
+    // credits/min pre-recorded and 14.7 live against the 3.3 / 9.6 here. That
     // is what `estimatedUsdPerMinute` is for — a preflight sizing estimate, not
     // a cap. The cap is enforced where the money moves: the live route prices
     // its mid-session cutoff with the transcript seen so far and clamps the
@@ -503,10 +542,11 @@ const PROVIDER_SPECS: Record<SttProviderId, SttProviderSpec> = {
     // A DIFFERENT product from the `gemini` rates above; see the billing block
     // for these models in cost-calculator.ts (25 tok/s audio, output estimated).
     models: [
+      // Source: https://aistudio.google.com/docs/models/gemini-transcribe-1
       {
-        id: 'gemini-3.5-transcribe', isPreview: true, supportsVocabulary: true,
-        billing: { kind: 'tokens', textInputPerToken: 2.00 / M, audioInputPerToken: 2.00 / M, outputPerToken: 12.00 / M },
-        reserveUsdPerMinute: 0.0055,
+        id: 'gemini-transcribe-1', isPreview: false, supportsVocabulary: true,
+        billing: { kind: 'tokens', textInputPerToken: 1.25 / M, audioInputPerToken: 1.25 / M, outputPerToken: 7.50 / M },
+        reserveUsdPerMinute: 0.0033,
       },
       {
         id: 'gemini-3.5-transcribe-live', isPreview: true, supportsVocabulary: true,
@@ -517,36 +557,55 @@ const PROVIDER_SPECS: Record<SttProviderId, SttProviderSpec> = {
   },
   mistral: {
     id: 'mistral',
-    defaultModel: 'voxtral-mini-latest',
+    // Voxtral Mini Transcribe 3 replaced voxtral-mini-latest (15 Dec 2026
+    // review) as the row and the default. Wire id `voxtral-mini-transcribe-3-0`.
+    defaultModel: 'voxtral-mini-transcribe-3-0',
     fallbackChain: ['mistral'],
     async: false,
+    // A mode still sending the retired id is served by Mini 3 at its (higher)
+    // rate — a decided increase (3.0 → 3.5 credits/min), pending Ray.
+    // PARITY: hw-catalog MISTRAL_ALIASES.
+    aliases: { 'voxtral-mini-latest': 'voxtral-mini-transcribe-3-0' },
     models: [
-      { id: 'voxtral-mini-latest', supportsVocabulary: true, billing: { kind: 'perMinute', usdPerMinute: 0.003 } },
+      {
+        id: 'voxtral-mini-transcribe-3-0', isPreview: true, supportsVocabulary: true,
+        billing: { kind: 'perMinute', usdPerMinute: VOXTRAL_MINI_TRANSCRIBE_3_USD_PER_MINUTE },
+      },
+      // Voxtral Small Transcribe 3 (2026-11): same endpoint and multipart shape.
+      // Not the default. Rate: see VOXTRAL_SMALL_TRANSCRIBE_3_USD_PER_MINUTE
+      // above (pending Ray, Ask #3771).
+      {
+        id: 'voxtral-small-transcribe-3',
+        supportsVocabulary: true,
+        billing: { kind: 'perMinute', usdPerMinute: VOXTRAL_SMALL_TRANSCRIBE_3_USD_PER_MINUTE },
+      },
     ],
   },
 
   // ── New asynchronous (upload + poll) proxy providers ──
   assemblyai: {
     id: 'assemblyai',
-    // Universal-3.5 Pro is the canonical successor. Old Pro callers are
-    // redirected instead of forwarding an id that now errors upstream.
-    defaultModel: 'universal-3-5-pro',
+    // STT-3.7 is the canonical Pro tier since the 15 Dec 2026 review. Old Pro
+    // callers are redirected (one hop) instead of forwarding a retired id.
+    // PARITY: hw-catalog ASSEMBLYAI_ALIASES.
+    defaultModel: 'assemblyai-stt-3-7',
     fallbackChain: ['assemblyai'],
     async: true,
     aliases: {
-      'universal-3-pro': 'universal-3-5-pro',
-      'slam-1': 'universal-3-5-pro',
+      'universal-3-5-pro': 'assemblyai-stt-3-7',
+      'universal-3-pro': 'assemblyai-stt-3-7',
+      'slam-1': 'assemblyai-stt-3-7',
     },
     models: [
-      // Universal-3.5 Pro (GA 2026-07-01, now the default) publishes the same
-      // $0.21/hr pre-recorded rate as its Universal-3 Pro predecessor —
-      // confirmed unchanged. The keyterms add-on (~$0.05/hr) applies only to
-      // this Pro tier; universal-2 keyterms are free/beta and must not be
-      // charged.
+      // STT-3.7 publishes the same $0.21/hr pre-recorded rate as
+      // Universal-3.5 Pro before it, with the same add-ons
+      // (https://www.assemblyai.com/llms/pricing.md). The keyterms add-on
+      // (~$0.05/hr) applies only to this Pro tier; universal-2 keyterms are
+      // free/beta and must not be charged.
       {
-        id: 'universal-3-5-pro',
+        id: 'assemblyai-stt-3-7',
         supportsVocabulary: true,
-        billing: { kind: 'perMinute', usdPerMinute: 0.21 / 60 },
+        billing: { kind: 'perMinute', usdPerMinute: ASSEMBLYAI_STT_3_7_USD_PER_MINUTE },
         addOns: { medicalUsdPerMinute: ASSEMBLYAI_MEDICAL_ADDON_USD_PER_MINUTE, keytermsUsdPerMinute: 0.05 / 60 },
       },
       {
@@ -609,7 +668,7 @@ const PROVIDERS: Record<SttProviderId, SttProviderDef> = Object.fromEntries(
 ) as Record<SttProviderId, SttProviderDef>;
 
 // A gemini row with no `thinking` would have to guess one, and the old guess
-// (thinkingBudget 0) is a 400 on Pro models. Fail at module load instead.
+// (thinkingBudget 0) is a 400 on Pro and 3.x models. Fail at module load instead.
 for (const model of PROVIDERS.gemini.models) {
   if (!model.thinking) {
     throw new Error(`Gemini STT model ${model.id} authors no thinking config`);

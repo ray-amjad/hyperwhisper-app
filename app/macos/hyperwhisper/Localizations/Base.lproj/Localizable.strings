@@ -852,7 +852,7 @@
 "modes.cloudAccuracy.deepgramNova3.description" = "Balanced speed and accuracy. Recommended for most users.";
 "modes.cloudAccuracy.grokStt.description" = "SpaceXAI Grok STT - high-accuracy transcription with strong multilingual coverage.";
 "modes.cloudAccuracy.azureMaiTranscribe.description" = "Microsoft MAI-Transcribe via Azure Speech. Up to 60 languages with contextual biasing.";
-"modes.cloudAccuracy.geminiTranscribe.description" = "Google Gemini 3.5 Transcribe. Multilingual, with custom vocabulary support.";
+"modes.cloudAccuracy.geminiTranscribe.description" = "Google Gemini Transcribe 1. Multilingual, with custom vocabulary support.";
 "modes.cloudAccuracy.elevenLabsScribeV2.description" = "ElevenLabs Scribe v2 - highest accuracy transcription. Best for important transcriptions.";
 "modes.cloudAccuracy.creditsPerMinute" = "~%@ credits/min";
 "modes.postProcessing.accuracy" = "Accuracy";
@@ -1101,12 +1101,10 @@
 "models.postProcessing.gpt5.mini.description" = "Excellent accuracy (97%), moderate speed (~2-3s). Ideal balance for professional emails, reports, and meeting notes.";
 "models.postProcessing.gpt5.description" = "Highest accuracy (99%+), slowest speed (~3-5s). Best for critical documents, legal, medical transcriptions where precision is paramount.";
 "models.postProcessing.gpt5.1.description" = "State-of-the-art accuracy (98%+), moderate speed (~2-3s). Excellent for complex tasks, legal documents, and technical content with superior reasoning.";
-"models.postProcessing.gpt5.2.description" = "Latest GPT-5 series with enhanced reasoning and faster inference. Best overall choice for high-quality text processing.";
 "models.postProcessing.claude4.5.haiku.description" = "Latest Claude Haiku with improved reasoning while keeping response times snappy.";
 "models.postProcessing.claude4.sonnet.description" = "Balanced performance. Superior reasoning and formatting capabilities for professional documents.";
 "models.postProcessing.gemini3.flash.description" = "Gemini 3 series with Pro-level intelligence at Flash speed. Advanced reasoning with dynamic thinking capabilities.";
 "models.postProcessing.gemini2.5.flash.description" = "Best in terms of price-performance. Optimized for speed while maintaining good accuracy for everyday use.";
-"models.postProcessing.gemini2.5.flashLite.description" = "Ultra fast model optimized for cost-efficiency and high throughput.";
 "models.postProcessing.groq.llama33.70b.description" = "Versatile 70B model with excellent quality. ~280 tokens/sec. Recommended.";
 "models.postProcessing.groq.llama31.8b.description" = "Ultra-fast 8B model. ~560 tokens/sec for instant text processing.";
 "models.postProcessing.groq.gptoss.120b.description" = "OpenAI's open-source 120B model. ~500 tokens/sec for high-quality processing.";

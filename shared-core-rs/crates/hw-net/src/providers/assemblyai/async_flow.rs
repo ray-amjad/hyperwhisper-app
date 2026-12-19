@@ -383,7 +383,7 @@ mod tests {
         let mut p = params();
         p.model = "".to_string();
         let j = body_json(&build_create_request(&p, "u").unwrap());
-        assert_eq!(j["speech_models"], serde_json::json!(["universal-3-5-pro"]));
+        assert_eq!(j["speech_models"], serde_json::json!(["assemblyai-stt-3-7"]));
     }
 
     #[test]
@@ -407,7 +407,7 @@ mod tests {
     #[test]
     fn create_request_pro_model_higher_cap() {
         let mut p = params();
-        p.model = "slam-1".to_string(); // -> universal-3-pro
+        p.model = "slam-1".to_string(); // -> assemblyai-stt-3-7
         p.vocabulary = (0..1001).map(|i| format!("t{i}")).collect();
         let j = body_json(&build_create_request(&p, "u").unwrap());
         assert_eq!(
@@ -417,14 +417,15 @@ mod tests {
     }
 
     #[test]
-    fn create_request_universal_3_5_pro_higher_cap() {
-        // universal-3-5-pro (the new default Pro-tier model) must get the same
-        // 1000-term cap as universal-3-pro, not silently fall back to the
-        // 200-term default cap.
+    fn create_request_removed_universal_3_5_pro_runs_stt_3_7() {
+        // universal-3-5-pro was removed in the 15 Dec 2026 lineup review; a
+        // saved id now runs its successor STT-3.7, with the same 1000-term cap.
         let mut p = params();
         p.model = "universal-3-5-pro".to_string();
         p.vocabulary = (0..1001).map(|i| format!("t{i}")).collect();
         let j = body_json(&build_create_request(&p, "u").unwrap());
+        assert_eq!(j["speech_models"], serde_json::json!(["assemblyai-stt-3-7"]));
+        assert!(j.get("domain").is_none());
         assert_eq!(
             j["keyterms_prompt"].as_array().unwrap().len(),
             MAX_KEYTERMS_PRO
@@ -434,7 +435,7 @@ mod tests {
     #[test]
     fn create_request_stt_3_7_keeps_the_1000_term_cap() {
         // #3106: STT-3.7 accepts up to 1,000 keyterms. Keying the cap on the
-        // deprecated universal-3-5-pro id alone cut it to 200.
+        // retired universal-3-5-pro id alone cut it to 200.
         for model in ["assemblyai-stt-3-7", "assemblyai-stt-3-7-medical"] {
             let mut p = params();
             p.model = model.to_string();

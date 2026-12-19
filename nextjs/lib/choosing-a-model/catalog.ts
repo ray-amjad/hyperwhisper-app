@@ -157,8 +157,9 @@ export type CloudModel = {
    * answer this question: it is "the entry-level hint, which is true for six
    * vendors we serve no WebSocket route for". Reading it here published a live
    * claim for AssemblyAI, Mistral and Soniox, which neither app can stream, and
-   * for `gemini-3.5-transcribe`, the pre-recorded Interactions API model, whose
-   * live sibling is a separate row.
+   * for the pre-recorded Gemini Transcribe model (then `gemini-3.5-transcribe`,
+   * now `gemini-transcribe-1`), an Interactions API model whose live sibling is
+   * a separate row.
    *
    * The rule, applied row by row: true when a reader of THIS page can reach
    * this model live in BOTH apps it describes — macOS and Windows. An
@@ -179,7 +180,7 @@ export type CloudModel = {
    *   `nova-3-medical` and nothing else (`StreamingView.swift`, and
    *   `SettingsService.StreamingDeepgramModel` on Windows rewrites any other
    *   value to `nova-3-general`), and `ws-streaming-deepgram.ts` hard-codes
-   *   `model: 'nova-3'`. The two Nova 2 rows are batch-only on both.
+   *   `model: 'nova-3'`. (The two Nova 2 rows left the lineup on 15 Dec 2026.)
    * - xAI has one row, and `live/xai.rs` pins that model on the socket URL, so
    *   the row streams.
    * - Gemini Transcribe: the live row only. No caller sends a model id on this
@@ -260,11 +261,10 @@ export type DeviceModel = {
 export type Model = CloudModel | DeviceModel;
 
 /**
- * Mirrored from `cloud-stt-catalog.json` v12 (2026-09-11). Benchmark columns
- * from the Artificial Analysis non-streaming leaderboard, pulled 2026-08-19,
- * and 2026-08-28 for the `gemini-3.5-transcribe` row — a model that leaderboard
- * has not measured carries `wer: null` / `speedFactor: null` rather than a
- * guess.
+ * Mirrored from `cloud-stt-catalog.json`. Benchmark columns from the
+ * Artificial Analysis non-streaming leaderboard, pulled 2026-08-19 — a model
+ * that leaderboard has not measured carries `wer: null` / `speedFactor: null`
+ * rather than a guess.
  *
  * One leaderboard, deliberately. The page links
  * `artificialanalysis.ai/speech-to-text/non-streaming` beside this column, so
@@ -279,58 +279,60 @@ const CLOUD_MODELS_RAW = [
   { id: "groqWhisper:whisper-large-v3", name: "Whisper Large v3", vendorLabel: "Groq Whisper", vendor: "Groq", sttProvider: "groq", modelId: "whisper-large-v3", credits: 1.85, wer: 4.1, speedFactor: 92.1, languages: 100, streaming: false, customVocabulary: true, preview: false, isDefault: false, byok: true },
   { id: "deepgramNova3:nova-3-general", name: "Nova 3 General", vendorLabel: "Deepgram Nova 3", vendor: "Deepgram", sttProvider: "deepgram", modelId: "nova-3-general", credits: 5.5, wer: 5.2, speedFactor: 541.1, languages: 64, streaming: true, customVocabulary: true, preview: false, isDefault: true, byok: true },
   { id: "deepgramNova3:nova-3-medical", name: "Nova 3 Medical", vendorLabel: "Deepgram Nova 3", vendor: "Deepgram", sttProvider: "deepgram", modelId: "nova-3-medical", credits: 5.5, wer: 5.2, speedFactor: 541.1, languages: 64, streaming: true, customVocabulary: true, preview: false, isDefault: false, byok: true },
-  { id: "deepgramNova3:nova-2-general", name: "Nova 2 General", vendorLabel: "Deepgram Nova 3", vendor: "Deepgram", sttProvider: "deepgram", modelId: "nova-2-general", credits: 5.5, wer: null, speedFactor: null, languages: 64, streaming: false, customVocabulary: true, preview: false, isDefault: false, byok: true },
-  { id: "deepgramNova3:nova-2-medical", name: "Nova 2 Medical", vendorLabel: "Deepgram Nova 3", vendor: "Deepgram", sttProvider: "deepgram", modelId: "nova-2-medical", credits: 5.5, wer: null, speedFactor: null, languages: 64, streaming: false, customVocabulary: true, preview: false, isDefault: false, byok: true },
   { id: "grokStt:grok-voice-transcribe-2.0", name: "Grok Voice Transcribe 2", vendorLabel: "Grok STT", vendor: "SpaceXAI", sttProvider: "grok", modelId: "grok-voice-transcribe-2.0", credits: 1.67, wer: 4.0, speedFactor: 230.1, languages: 25, streaming: true, customVocabulary: true, preview: false, isDefault: true, byok: true },
   // Not on the non-streaming leaderboard this column reads, so both figures
   // stay null and `rankModels` scores it a neutral 0.5 rather than inheriting
-  // 1.5's numbers. Microsoft's own launch post claims it beats 1.5 on both, but
+  // the retired 1.5's numbers. Microsoft's own launch post claims it beats 1.5 on both, but
   // that is a vendor figure measured on vendor audio — the one thing the note
   // above CLOUD_MODELS_RAW forbids this column. Fill these in from the board
   // when Artificial Analysis publishes the row.
   { id: "azureMaiTranscribe:mai-transcribe-2", name: "MAI-Transcribe 2", vendorLabel: "Microsoft MAI-Transcribe", vendor: "Microsoft", sttProvider: "azure-mai", modelId: "mai-transcribe-2", credits: 1.67, wer: null, speedFactor: null, languages: 60, streaming: false, customVocabulary: true, preview: true, isDefault: true, byok: false },
-  // 42, not the provider row's 60: `languages.codes` on `azureMaiTranscribe` is
+  // 60, not the provider row's 65: `languages.codes` on `azureMaiTranscribe` is
   // the UNION of the two models' tables, and this column is per MODEL. The
   // catalog states each model's own figure in `models[].languageCount`, which is
   // what `choosing-a-model-catalog.test.ts` checks these two against.
-  { id: "azureMaiTranscribe:mai-transcribe-1.5", name: "MAI-Transcribe 1.5", vendorLabel: "Microsoft MAI-Transcribe", vendor: "Microsoft", sttProvider: "azure-mai", modelId: "mai-transcribe-1.5", credits: 6.0, wer: 2.4, speedFactor: 183.3, languages: 42, streaming: false, customVocabulary: true, preview: false, isDefault: false, byok: false },
-  // Both figures read from the non-streaming leaderboard on 2026-08-28, a later
-  // pull than the rest of this column. Artificial Analysis re-runs the board, so
-  // any row is only as current as its pull date and the column now holds two of
-  // them. Re-syncing all of it is its own change; this row is the one the
-  // ranking was missing, and it is left with no restated copy of its numbers —
-  // a figure written twice is a figure that decays in one of the two places.
-  { id: "geminiTranscribe:gemini-3.5-transcribe", name: "Gemini 3.5 Transcribe", vendorLabel: "Google Gemini 3.5 Transcribe", vendor: "Google", sttProvider: "gemini-transcribe", modelId: "gemini-3.5-transcribe", credits: 5.5, wer: 2.6, speedFactor: 82.5, languages: null, streaming: false, customVocabulary: true, preview: true, isDefault: true, byok: true },
+  // MAI-Transcribe 2.5 (15 Dec 2026 lineup): not on the leaderboard, so null
+  // figures — never 2's (also null) or the retired 1.5's numbers.
+  { id: "azureMaiTranscribe:mai-transcribe-2.5", name: "MAI-Transcribe 2.5", vendorLabel: "Microsoft MAI-Transcribe", vendor: "Microsoft", sttProvider: "azure-mai", modelId: "mai-transcribe-2.5", credits: 1.67, wer: null, speedFactor: null, languages: 65, streaming: false, customVocabulary: true, preview: true, isDefault: false, byok: false },
+  // Google's drop-in upgrade of Gemini 3.5 Transcribe (released 2026-12-10),
+  // which replaced it in the 2026-12-15 model review. Not on the leaderboard
+  // pull this column reads, so wer and speedFactor stay null: 3.5 Transcribe's
+  // measured figures belong to that model, not to this one.
+  { id: "geminiTranscribe:gemini-transcribe-1", name: "Gemini Transcribe 1", vendorLabel: "Google Gemini Transcribe 1", vendor: "Google", sttProvider: "gemini-transcribe", modelId: "gemini-transcribe-1", credits: 3.3, wer: null, speedFactor: null, languages: null, streaming: false, customVocabulary: true, preview: false, isDefault: true, byok: true },
   // Not on the non-streaming leaderboard, so both columns stay null and
   // `rankModels` scores it a neutral 0.5 on accuracy and latency rather than a
-  // guess. The row above is NOT a stand-in for it: they are different models on
+  // guess. The pre-recorded row above is NOT a stand-in for it: they are different models on
   // different APIs (Interactions vs the live WebSocket), and they are priced
   // apart. Fill these two fields only from the board this column already reads
   // — see the note above CLOUD_MODELS_RAW.
-  { id: "geminiTranscribe:gemini-3.5-transcribe-live", name: "Gemini 3.5 Transcribe Live", vendorLabel: "Google Gemini 3.5 Transcribe", vendor: "Google", sttProvider: "gemini-transcribe", modelId: "gemini-3.5-transcribe-live", credits: 9.6, wer: null, speedFactor: null, languages: null, streaming: true, customVocabulary: true, preview: true, isDefault: false, byok: true },
+  { id: "geminiTranscribe:gemini-3.5-transcribe-live", name: "Gemini 3.5 Transcribe Live", vendorLabel: "Google Gemini Transcribe 1", vendor: "Google", sttProvider: "gemini-transcribe", modelId: "gemini-3.5-transcribe-live", credits: 9.6, wer: null, speedFactor: null, languages: null, streaming: true, customVocabulary: true, preview: true, isDefault: false, byok: true },
   { id: "elevenLabsScribeV2:scribe_v2", name: "Scribe v2", vendorLabel: "ElevenLabs Scribe v2", vendor: "ElevenLabs", sttProvider: "elevenlabs", modelId: "scribe_v2", credits: 9.83, wer: 2.2, speedFactor: 57.0, languages: 99, streaming: false, customVocabulary: true, preview: false, isDefault: true, byok: true },
-  { id: "openaiWhisper:gpt-4o-transcribe", name: "GPT-4o Transcribe", vendorLabel: "OpenAI Whisper", vendor: "OpenAI", sttProvider: "openai", modelId: "gpt-4o-transcribe", credits: 6.0, wer: 4.0, speedFactor: 38.1, languages: 100, streaming: false, customVocabulary: true, preview: false, isDefault: false, byok: true },
-  { id: "openaiWhisper:gpt-4o-mini-transcribe", name: "GPT-4o Mini Transcribe", vendorLabel: "OpenAI Whisper", vendor: "OpenAI", sttProvider: "openai", modelId: "gpt-4o-mini-transcribe", credits: 3.0, wer: 4.5, speedFactor: 43.5, languages: 100, streaming: false, customVocabulary: true, preview: false, isDefault: false, byok: true },
-  { id: "openaiWhisper:whisper-1", name: "Whisper", vendorLabel: "OpenAI Whisper", vendor: "OpenAI", sttProvider: "openai", modelId: "whisper-1", credits: 6.0, wer: 4.1, speedFactor: 29.1, languages: 100, streaming: false, customVocabulary: true, preview: false, isDefault: false, byok: true },
+  { id: "elevenLabsScribeV2:scribe_v3", name: "Scribe v3", vendorLabel: "ElevenLabs Scribe v2", vendor: "ElevenLabs", sttProvider: "elevenlabs", modelId: "scribe_v3", credits: 3.3333333333, wer: null, speedFactor: null, languages: 99, streaming: false, customVocabulary: true, preview: false, isDefault: false, byok: true },
   { id: "openaiWhisper:gpt-transcribe", name: "GPT Transcribe", vendorLabel: "OpenAI Whisper", vendor: "OpenAI", sttProvider: "openai", modelId: "gpt-transcribe", credits: 4.5, wer: 3.3, speedFactor: 39.9, languages: 100, streaming: false, customVocabulary: true, preview: false, isDefault: true, byok: true },
   { id: "openaiWhisper:gpt-live-transcribe", name: "GPT Live Transcribe", vendorLabel: "OpenAI Whisper", vendor: "OpenAI", sttProvider: "openai", modelId: "gpt-live-transcribe", credits: 17.0, wer: null, speedFactor: null, languages: 100, streaming: false, customVocabulary: true, preview: false, isDefault: false, byok: true },
-  // The dated snapshot a gpt-4o-mini-transcribe cloud request is now served by
-  // (#797). Not on the leaderboard pull this column reads, so both stay null.
-  { id: "openaiWhisper:gpt-4o-mini-transcribe-2025-12-15", name: "GPT-4o Mini Transcribe (2025-12-15)", vendorLabel: "OpenAI Whisper", vendor: "OpenAI", sttProvider: "openai", modelId: "gpt-4o-mini-transcribe-2025-12-15", credits: 3.0, wer: null, speedFactor: null, languages: 100, streaming: false, customVocabulary: true, preview: false, isDefault: false, byok: true },
-  { id: "assemblyAI:universal-3-5-pro", name: "Universal-3.5 Pro", vendorLabel: "AssemblyAI", vendor: "AssemblyAI", sttProvider: "assemblyai", modelId: "universal-3-5-pro", credits: 3.5, wer: 3.0, speedFactor: null, languages: 98, streaming: false, customVocabulary: true, preview: false, isDefault: true, byok: true },
+  // STT-3.7 replaced Universal-3.5 Pro as the AssemblyAI default (15 Dec 2026
+  // lineup). Not on the leaderboard pull this column reads, so both figures stay
+  // null rather than inheriting Universal-3.5 Pro's.
+  { id: "assemblyAI:assemblyai-stt-3-7", name: "STT-3.7", vendorLabel: "AssemblyAI", vendor: "AssemblyAI", sttProvider: "assemblyai", modelId: "assemblyai-stt-3-7", credits: 3.5, wer: null, speedFactor: null, languages: 98, streaming: false, customVocabulary: true, preview: false, isDefault: true, byok: true },
   { id: "assemblyAI:universal-2", name: "Universal-2", vendorLabel: "AssemblyAI", vendor: "AssemblyAI", sttProvider: "assemblyai", modelId: "universal-2", credits: 2.5, wer: 3.8, speedFactor: 123.1, languages: 98, streaming: false, customVocabulary: true, preview: false, isDefault: false, byok: true },
   // Dictation has its own 32-language set, not the provider's 101-language
   // union. No published benchmark is recorded for this cleanup-enabled model.
   { id: "assemblyAI:dictation", name: "Dictation", vendorLabel: "AssemblyAI", vendor: "AssemblyAI", sttProvider: "assemblyai", modelId: "dictation", credits: 10.3333333333, wer: null, speedFactor: null, languages: 32, streaming: false, customVocabulary: true, preview: false, isDefault: false, byok: true },
-  { id: "mistralVoxtral:voxtral-mini-latest", name: "Voxtral Mini", vendorLabel: "Mistral Voxtral", vendor: "Mistral", sttProvider: "mistral", modelId: "voxtral-mini-latest", credits: 3.0, wer: 3.8, speedFactor: 78.1, languages: 13, streaming: false, customVocabulary: true, preview: false, isDefault: true, byok: true },
+  // Voxtral Mini Transcribe 3 replaced Voxtral Mini (voxtral-mini-latest) as the
+  // Mistral default (15 Dec 2026 lineup). Not benchmarked yet: null, never the
+  // old Mini's figures.
+  { id: "mistralVoxtral:voxtral-mini-transcribe-3-0", name: "Voxtral Mini Transcribe 3", vendorLabel: "Mistral Voxtral", vendor: "Mistral", sttProvider: "mistral", modelId: "voxtral-mini-transcribe-3-0", credits: 3.5, wer: null, speedFactor: null, languages: 53, streaming: false, customVocabulary: true, preview: true, isDefault: true, byok: true },
+  { id: "mistralVoxtral:voxtral-small-transcribe-3", name: "Voxtral Small Transcribe 3", vendorLabel: "Mistral Voxtral", vendor: "Mistral", sttProvider: "mistral", modelId: "voxtral-small-transcribe-3", credits: 4.0, wer: null, speedFactor: null, languages: 53, streaming: false, customVocabulary: true, preview: false, isDefault: false, byok: true },
   // Async v6 has not been benchmarked yet. The 3.8 / 18.8 figures were measured
   // on Async v5 (#3030), so both columns stay null until the board measures v6.
   { id: "soniox:stt-async-v6", name: "Async v6", vendorLabel: "Soniox", vendor: "Soniox", sttProvider: "soniox", modelId: "stt-async-v6", credits: 1.67, wer: null, speedFactor: null, languages: 60, streaming: false, customVocabulary: true, preview: false, isDefault: true, byok: true },
   // The Gemini default since #1019. No leaderboard figures yet, so wer and
   // speedFactor stay null (scored a neutral 0.5) rather than borrowing 2.5's.
   { id: "gemini:gemini-3.8-flash", name: "Gemini 3.8 Flash", vendorLabel: "Google Gemini", vendor: "Google", sttProvider: "gemini", modelId: "gemini-3.8-flash", credits: 3.0, wer: null, speedFactor: null, languages: null, streaming: false, customVocabulary: true, preview: false, isDefault: true, byok: true },
-  { id: "gemini:gemini-2.5-flash-lite", name: "Gemini 2.5 Flash Lite", vendorLabel: "Google Gemini", vendor: "Google", sttProvider: "gemini", modelId: "gemini-2.5-flash-lite", credits: 0.8, wer: 5.2, speedFactor: 70.7, languages: null, streaming: false, customVocabulary: true, preview: false, isDefault: false, byok: true },
-  { id: "gemini:gemini-3.1-pro-preview", name: "Gemini 3.1 Pro", vendorLabel: "Google Gemini", vendor: "Google", sttProvider: "gemini", modelId: "gemini-3.1-pro-preview", credits: 10.0, wer: 2.8, speedFactor: 7.0, languages: null, streaming: false, customVocabulary: true, preview: true, isDefault: false, byok: true },
+  // Added in the 2026-12-15 model review, replacing the 2.5 and 3.1 Flash Lite
+  // speech rows. Not on the leaderboard pull this column reads, so wer and
+  // speedFactor stay null rather than borrowing 2.5 Flash Lite's figures.
+  { id: "gemini:gemini-3.5-flash-lite", name: "Gemini 3.5 Flash Lite", vendorLabel: "Google Gemini", vendor: "Google", sttProvider: "gemini", modelId: "gemini-3.5-flash-lite", credits: 1.1, wer: null, speedFactor: null, languages: null, streaming: false, customVocabulary: true, preview: false, isDefault: false, byok: true },
   // `languages` is null, not 25: cloud-stt-catalog.json records this count as
   // "unverified" — Meta reports "25+ evaluated languages" and the Model API
   // reference enumerates no codes. A vendor that publishes no number is

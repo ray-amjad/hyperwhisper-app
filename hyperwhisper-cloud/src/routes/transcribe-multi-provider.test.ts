@@ -228,7 +228,9 @@ describe('fail-closed provider/model validation', () => {
 
     expect(response.status).toBe(400);
     expect(body.error).toBe('Invalid STT model');
-    expect(body.valid_models).toContain('gpt-4o-transcribe');
+    expect(body.valid_models).toContain('gpt-transcribe');
+    // A retired id is an alias, never a listed row.
+    expect(body.valid_models).not.toContain('gpt-4o-transcribe');
     expect(upstreamCalled).toBe(false);
   });
 
@@ -285,9 +287,9 @@ describe('AssemblyAI bills the model that actually ran (speech_models fallback)'
   beforeEach(() => { process.env.ASSEMBLYAI_API_KEY = 'test-asm-key'; });
   afterEach(() => { globalThis.fetch = originalFetch; });
 
-  // universal-3-5-pro requested + keyterms, but the completed job reports it fell
+  // assemblyai-stt-3-7 requested + keyterms, but the completed job reports it fell
   // back to universal-2 → bill the universal-2 base rate with NO keyterms add-on.
-  test('a universal-2 fallback is billed at the universal-2 rate, not universal-3-5-pro + keyterms', async () => {
+  test('a universal-2 fallback is billed at the universal-2 rate, not assemblyai-stt-3-7 + keyterms', async () => {
     globalThis.fetch = mock(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       const method = (init?.method || 'GET').toUpperCase();
@@ -314,11 +316,11 @@ describe('AssemblyAI bills the model that actually ran (speech_models fallback)'
     expect(response.status).toBe(200);
     // universal-2 base for 60s = $0.0025; keyterms are free on universal-2.
     expect(body.cost.usd).toBeCloseTo(0.15 / 60, 6);
-    // Must be strictly cheaper than universal-3-5-pro base + keyterms add-on,
+    // Must be strictly cheaper than assemblyai-stt-3-7 base + keyterms add-on,
     // which is what billing the REQUESTED model would have charged.
     expect(body.cost.usd).toBeLessThan((0.21 / 60) + (0.05 / 60));
     // The transcript ran on universal-2, so X-STT-Model must report that — not
-    // the requested universal-3-5-pro — so the label matches what was billed.
+    // the requested assemblyai-stt-3-7 — so the label matches what was billed.
     expect(response.headers.get('X-STT-Model')).toBe('universal-2');
   }, 10_000);
 
@@ -336,7 +338,7 @@ describe('AssemblyAI bills the model that actually ran (speech_models fallback)'
         if (url.endsWith('/v2/transcript/tid-2') && method === 'GET') {
           return Response.json({
             status: 'completed', text: 'hello', language_code: 'en',
-            audio_duration: 30, speech_model_used: 'universal-3-5-pro',
+            audio_duration: 30, speech_model_used: 'assemblyai-stt-3-7',
           });
         }
         if (method === 'DELETE') return Response.json({});
@@ -376,38 +378,50 @@ describe('AssemblyAI sync fast path (clips under the byte-size duration estimate
     text, confidence: 0.98, audio_duration_ms: 1500, session_id: 'sess-1',
   });
 
-  test('a short clip hits sync.assemblyai.com and never touches the async v2 endpoints', async () => {
-    let sawAsyncCall = false;
-    let sawSyncModelHeader: unknown;
+  // Since 2026-12 the sync path is model-gated: sync runs only
+  // universal-3-6-pro, which no registry row is, so a sync-shaped request runs
+  // the model it asked for through the async flow. (The adapter's retained sync
+  // code and its fallback are covered in providers/assemblyai.test.ts.)
+  test('a short explicit-language WAV clip goes async and runs STT-3.7, never sync', async () => {
+    let sawSyncCall = false;
+    let sentSpeechModels: unknown;
     globalThis.fetch = mock(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
+      const method = (init?.method || 'GET').toUpperCase();
       if (url === 'https://sync.assemblyai.com/v1/transcribe') {
-        sawSyncModelHeader = (init?.headers as Record<string, string>)['X-AAI-Model'];
-        return syncOk();
+        sawSyncCall = true;
+        throw new Error('sync endpoint must not be called: no registry model is a sync model');
       }
       if (url.includes('api.assemblyai.com')) {
-        sawAsyncCall = true;
-        throw new Error('async v2 endpoint should not be called for a short clip');
+        if (url.endsWith('/v2/upload')) return Response.json({ upload_url: 'https://cdn.assemblyai.com/u/s' });
+        if (url.endsWith('/v2/transcript') && method === 'POST') {
+          sentSpeechModels = JSON.parse(String(init?.body)).speech_models;
+          return Response.json({ id: 'tid-short' });
+        }
+        if (url.endsWith('/v2/transcript/tid-short') && method === 'GET') {
+          return Response.json({ status: 'completed', text: 'short async text', audio_duration: 1.5, speech_model_used: 'assemblyai-stt-3-7' });
+        }
+        if (method === 'DELETE') return Response.json({});
       }
       if (url.includes('/api/license/credits')) return Response.json({ credits_remaining: 999 });
-      throw new Error(`Unexpected fetch: ${url}`);
+      throw new Error(`Unexpected fetch: ${method} ${url}`);
     }) as unknown as typeof fetch;
 
-    // 2048 bytes ≈ 0.26s estimated — well under the sync cap. Explicit
-    // language required for sync eligibility (see the auto-language test below).
+    // 2048 bytes ≈ 0.26s estimated — well under the sync cap, explicit language,
+    // WAV: every term of the old gate passes, only the model term fails.
     const response = await buildApp().fetch(
       requestWithAudio(2048, { 'X-STT-Provider': 'assemblyai' }, '&language=en'),
     );
     const body = await response.json() as { text: string; cost: { usd: number } };
 
     expect(response.status).toBe(200);
-    expect(body.text).toBe('hello sync world');
-    expect(sawAsyncCall).toBe(false);
-    expect(sawSyncModelHeader).toBe('universal-3-5-pro');
-    expect(response.headers.get('X-STT-Model')).toBe('universal-3-5-pro');
-    // 1500ms @ $0.45/hr.
-    expect(body.cost.usd).toBeCloseTo((1.5 / 60) * (0.45 / 60), 6);
-  });
+    expect(body.text).toBe('short async text');
+    expect(sawSyncCall).toBe(false);
+    expect(sentSpeechModels).toEqual(['assemblyai-stt-3-7', 'universal-2']);
+    expect(response.headers.get('X-STT-Model')).toBe('assemblyai-stt-3-7');
+    // 1.5s @ $0.21/hr.
+    expect(body.cost.usd).toBeCloseTo((1.5 / 60) * (0.21 / 60), 6);
+  }, 10_000);
 
   test('a clip estimated over the sync threshold skips straight to the async flow', async () => {
     let sawSyncCall = false;
@@ -437,37 +451,6 @@ describe('AssemblyAI sync fast path (clips under the byte-size duration estimate
     expect(response.status).toBe(200);
     expect(body.text).toBe('async fallback text');
     expect(sawSyncCall).toBe(false);
-  }, 10_000);
-
-  test('a sync HTTP error falls back to the async flow instead of failing the request', async () => {
-    let syncAttempted = false;
-    globalThis.fetch = mock(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = String(input);
-      const method = (init?.method || 'GET').toUpperCase();
-      if (url === 'https://sync.assemblyai.com/v1/transcribe') {
-        syncAttempted = true;
-        return new Response('{"status":503,"title":"Capacity Exceeded"}', { status: 503 });
-      }
-      if (url.includes('api.assemblyai.com')) {
-        if (url.endsWith('/v2/upload')) return Response.json({ upload_url: 'https://cdn.assemblyai.com/u/z' });
-        if (url.endsWith('/v2/transcript') && method === 'POST') return Response.json({ id: 'tid-fallback' });
-        if (url.endsWith('/v2/transcript/tid-fallback') && method === 'GET') {
-          return Response.json({ status: 'completed', text: 'recovered via async', audio_duration: 3 });
-        }
-        if (method === 'DELETE') return Response.json({});
-      }
-      if (url.includes('/api/license/credits')) return Response.json({ credits_remaining: 999 });
-      throw new Error(`Unexpected fetch: ${method} ${url}`);
-    }) as unknown as typeof fetch;
-
-    const response = await buildApp().fetch(
-      requestWithAudio(2048, { 'X-STT-Provider': 'assemblyai' }, '&language=en'),
-    );
-    const body = await response.json() as { text: string };
-
-    expect(response.status).toBe(200);
-    expect(syncAttempted).toBe(true);
-    expect(body.text).toBe('recovered via async');
   }, 10_000);
 
   test('an absent language skips sync entirely (an omitted language_codes defaults to English server-side, not auto-detect)', async () => {
@@ -751,7 +734,7 @@ describe('OpenAI language_hint normalization (BCP-47 → ISO)', () => {
     }) as unknown as typeof fetch;
 
     const response = await buildApp().fetch(
-      request({ 'X-STT-Provider': 'openai', 'X-STT-Model': 'whisper-1' }, '&language=en-US'),
+      request({ 'X-STT-Provider': 'openai', 'X-STT-Model': 'gpt-transcribe' }, '&language=en-US'),
     );
 
     expect(response.status).toBe(200);
@@ -872,7 +855,7 @@ describe('Gemini pre-buffer size gate (413 before any upstream call)', () => {
   });
 });
 
-describe('Gemini 3.5 Transcribe routing (X-STT-Provider: gemini-transcribe)', () => {
+describe('Gemini Transcribe routing (X-STT-Provider: gemini-transcribe)', () => {
   afterEach(() => { globalThis.fetch = originalFetch; });
 
   test('routes to /v1beta/interactions and never to :generateContent (TRAP 1)', async () => {
@@ -900,7 +883,7 @@ describe('Gemini 3.5 Transcribe routing (X-STT-Provider: gemini-transcribe)', ()
 
     expect(response.status).toBe(200);
     expect(body.text).toBe('routed ok');
-    expect(body.metadata.stt_provider).toContain('gemini-transcribe/gemini-3.5-transcribe');
+    expect(body.metadata.stt_provider).toContain('gemini-transcribe/gemini-transcribe-1');
     expect(urls.some((u) => u.includes('/v1beta/interactions'))).toBe(true);
     expect(urls.some((u) => u.includes('generateContent'))).toBe(false);
   });
@@ -986,7 +969,8 @@ describe('Gemini 3.5 Transcribe routing (X-STT-Provider: gemini-transcribe)', ()
     expect(body.no_speech_detected).toBe(true);
     expect(body.text).toBe('');
     expect(body.duration).toBeCloseTo(9.44, 2);
-    expect(body.cost.usd).toBeCloseTo(236 * (2 / 1e6), 9);
+    // 236 audio tokens at gemini-transcribe-1's $1.25/1M, to the micro-dollar.
+    expect(body.cost.usd).toBeCloseTo(236 * (1.25 / 1e6), 6);
     expect(body.cost.credits).toBeGreaterThan(0);
     expect(charges).toHaveLength(1);
     expect(charges[0]!.amount).toBe(body.cost.credits);
@@ -1111,8 +1095,8 @@ describe('AssemblyAI keyterms preflight credit reservation', () => {
   // reservation tests below for that case.
   const sizeBytes = 5_000_000;
 
-  test('default model (universal-3-5-pro) with keyterms reserves more than without', () => {
-    // Omitting the model resolves to the provider default (universal-3-5-pro), which
+  test('default model (assemblyai-stt-3-7) with keyterms reserves more than without', () => {
+    // Omitting the model resolves to the provider default (assemblyai-stt-3-7), which
     // charges the keyterms add-on. The reservation must be larger when a prompt is present.
     const base = estimateCreditsForProviderFallbacks({ sizeBytes, provider: 'assemblyai' });
     const withKeyterms = estimateCreditsForProviderFallbacks({ sizeBytes, provider: 'assemblyai', initialPrompt: 'Foo,Bar' });
@@ -1125,27 +1109,29 @@ describe('AssemblyAI keyterms preflight credit reservation', () => {
     expect(withKeyterms).toBe(base);
   });
 
-  test('a short non-medical clip with an explicit language reserves at least the sync rate, not just the (lower) async catalog rate', () => {
-    // Sync always runs universal-3-5-pro at $0.0075/min — higher than either
-    // async tier (universal-2 $0.0025/min, universal-3-5-pro $0.0035/min). A
-    // short clip with an explicit language is exactly sync's target case, so
-    // the reservation must cover the sync rate or a low-balance account could
-    // be deducted more than was reserved when the request actually routes
-    // through sync.
+  test('a short non-medical clip with an explicit language reserves only its async rate: sync is model-gated', () => {
+    // Since 2026-12 sync runs only universal-3-6-pro and a request runs the
+    // model it asked for. No registry row is a sync model, so a sync-shaped
+    // clip goes async and must not reserve the $0.0075/min sync premium (it
+    // used to: sync then ran universal-3-5-pro whatever was requested).
     const shortClipBytes = 2048; // well under the ~100s sync-eligibility threshold
     const universal2 = estimateCreditsForProviderFallbacks({ sizeBytes: shortClipBytes, provider: 'assemblyai', model: 'universal-2', language: 'en' });
-    const universal3Pro = estimateCreditsForProviderFallbacks({ sizeBytes: shortClipBytes, provider: 'assemblyai', model: 'universal-3-5-pro', language: 'en' });
+    const stt37 = estimateCreditsForProviderFallbacks({ sizeBytes: shortClipBytes, provider: 'assemblyai', model: 'assemblyai-stt-3-7', language: 'en' });
+    const defaulted = estimateCreditsForProviderFallbacks({ sizeBytes: shortClipBytes, provider: 'assemblyai', language: 'en' });
     // 10s (the MIN_ESTIMATED_SECONDS floor) at $0.0075/min = 0.00125 USD =
     // 1.25 credits, rounded up to the nearest tenth.
     const minimumSyncRateCredits = 1.3;
-    expect(universal2).toBeGreaterThanOrEqual(minimumSyncRateCredits);
-    expect(universal3Pro).toBeGreaterThanOrEqual(minimumSyncRateCredits);
+    expect(universal2).toBeLessThan(minimumSyncRateCredits);
+    expect(stt37).toBeLessThan(minimumSyncRateCredits);
+    expect(defaulted).toBe(stt37);
+    // And each equals the same request with no language (sync was never in play).
+    expect(stt37).toBe(estimateCreditsForProviderFallbacks({ sizeBytes: shortClipBytes, provider: 'assemblyai', model: 'assemblyai-stt-3-7' }));
   });
 
   test('a short medical clip reserves only the async rate — medical is excluded from sync eligibility', () => {
     // Medical requests never route through sync (sync has no medical/domain
     // concept), so a short medical clip's reservation must NOT be inflated to
-    // the sync rate the way the non-medical test above is. universal-2 base
+    // the sync rate. universal-2 base
     // ($0.0025/min) + the medical add-on ($0.0025/min) over the 10s floor is
     // well under the 1.3-credit sync-rate floor asserted above.
     const shortClipBytes = 2048;
@@ -1200,22 +1186,21 @@ describe('AssemblyAI keyterms preflight credit reservation', () => {
     // the gate on a tiny clip + large vocab and is deducted more than reserved.
     const shortClip = 64_000; // ~8s by the 64 kbps estimate
     const largePrompt = Array.from({ length: 100 }, (_, i) => `Terminology${i}`).join(',');
-    const base = estimateCreditsForProviderFallbacks({ sizeBytes: shortClip, provider: 'gemini', model: 'gemini-3.1-pro-preview' });
-    const withPrompt = estimateCreditsForProviderFallbacks({ sizeBytes: shortClip, provider: 'gemini', model: 'gemini-3.1-pro-preview', initialPrompt: largePrompt });
+    const base = estimateCreditsForProviderFallbacks({ sizeBytes: shortClip, provider: 'gemini', model: 'gemini-3.8-flash' });
+    const withPrompt = estimateCreditsForProviderFallbacks({ sizeBytes: shortClip, provider: 'gemini', model: 'gemini-3.8-flash', initialPrompt: largePrompt });
     expect(withPrompt).toBeGreaterThan(base);
   });
 
-  test('a deprecated OpenAI id reserves exactly what its replacement reserves', () => {
-    // Until #797 this compared gpt-4o-transcribe (token-billed) with whisper-1
-    // (duration-billed). Both ids are now aliased (stt-models.ts), so the
-    // route reserves at the model that actually runs: never more than before
-    // (whisper-1 $0.006 and gpt-4o-transcribe $0.009 drop to $0.0045/min, the
-    // mini tier stays at $0.0045/min).
+  test('a retired OpenAI id reserves exactly what its replacement reserves', () => {
+    // Every retired OpenAI id is an alias to gpt-transcribe (stt-models.ts,
+    // Dec 2026 review), so the route reserves at the model that actually runs.
+    // whisper-1 ($0.006) and gpt-4o-transcribe ($0.009) get cheaper; the mini
+    // tier moves up to $0.0045/min, a decided change.
     const bigBytes = 5_000_000;
     const reserve = (model: string) => estimateCreditsForProviderFallbacks({ sizeBytes: bigBytes, provider: 'openai', model });
-    expect(reserve('whisper-1')).toBe(reserve('gpt-transcribe'));
-    expect(reserve('gpt-4o-transcribe')).toBe(reserve('gpt-transcribe'));
-    expect(reserve('gpt-4o-mini-transcribe')).toBe(reserve('gpt-4o-mini-transcribe-2025-12-15'));
+    for (const retired of ['whisper-1', 'gpt-4o-transcribe', 'gpt-4o-mini-transcribe', 'gpt-4o-mini-transcribe-2025-12-15']) {
+      expect(reserve(retired)).toBe(reserve('gpt-transcribe'));
+    }
     expect(reserve('gpt-live-transcribe')).toBeGreaterThan(reserve('gpt-transcribe'));
   });
 
@@ -1233,7 +1218,7 @@ describe('existing provider model switching (Deepgram)', () => {
   beforeEach(() => { process.env.DEEPGRAM_API_KEY = 'test-deepgram-key'; });
   afterEach(() => { globalThis.fetch = originalFetch; });
 
-  test('passes the chosen Deepgram model through and uses keywords (not keyterm) for nova-2', async () => {
+  test('a retired nova-2-medical id is served as nova-3-medical (one repeated keyterm per term)', async () => {
     let deepgramUrl = '';
     globalThis.fetch = mock(async (input: RequestInfo | URL) => {
       const url = String(input);
@@ -1254,14 +1239,16 @@ describe('existing provider model switching (Deepgram)', () => {
     const body = await response.json() as { metadata: { stt_model: string } };
 
     expect(response.status).toBe(200);
-    expect(deepgramUrl).toContain('model=nova-2-medical');
-    expect(deepgramUrl).not.toContain('keyterm=');
-    expect(body.metadata.stt_model).toBe('nova-2-medical');
+    // nova-2-medical left the lineup (15 Dec 2026); the registry alias serves
+    // it as nova-3-medical, so Deepgram never sees the retired id.
+    expect(deepgramUrl).toContain('model=nova-3-medical');
+    expect(deepgramUrl).not.toContain('nova-2');
+    expect(deepgramUrl).not.toContain('keywords=');
+    expect(body.metadata.stt_model).toBe('nova-3-medical');
 
-    // Each term must be its own repeated `keywords` value, NOT comma-joined into
-    // one literal `keywords=Wellbutrin,Lisinopril` (which boosts nothing).
-    const keywordValues = new URL(deepgramUrl).searchParams.getAll('keywords');
-    expect(keywordValues).toEqual(['Wellbutrin', 'Lisinopril']);
+    // Each term must be its own repeated `keyterm` value, NOT comma-joined.
+    const keytermValues = new URL(deepgramUrl).searchParams.getAll('keyterm');
+    expect(keytermValues).toEqual(['Wellbutrin', 'Lisinopril']);
   });
 
   test('nova-3 emits one repeated keyterm value per term (not comma-joined)', async () => {

@@ -804,7 +804,7 @@
 "modes.cloudAccuracy.elevenLabsScribeV2.description" = "ElevenLabs Scribe v2 - 最高準確性，處理較慢。最適合重要轉錄。";
 "modes.cloudAccuracy.creditsPerMinute" = "約 %@ 點數/分鐘";
 "modes.cloudAccuracy.grokStt.description" = "SpaceXAI Grok STT - 最高準確性，處理較慢。最適合重要轉錄。";
-"modes.cloudAccuracy.geminiTranscribe.description" = "Google Gemini 3.5 Transcribe。支援多語言與自訂詞彙。";
+"modes.cloudAccuracy.geminiTranscribe.description" = "Google Gemini Transcribe 1。支援多語言與自訂詞彙。";
 "modes.cloudAccuracy.azureMaiTranscribe.description" = "透過 Azure Speech 使用 Microsoft MAI-Transcribe。最多支援 60 種語言，並具備上下文偏詞功能。";
 
 "modes.create.title" = "建立新模式";
@@ -1058,12 +1058,10 @@
 "models.postProcessing.gpt5.mini.description" = "卓越準確性 (97%)，中等速度 (~2-3s)。專業電子郵件、報告和會議筆記的理想選擇。";
 "models.postProcessing.gpt5.description" = "最高準確性 (99%+)，最慢速度 (~3-5s)。最適合關鍵文件、法律、醫療轉錄（精確性至關重要）。";
 "models.postProcessing.gpt5.1.description" = "最先進的準確性 (98%+)，中等速度 (~2-3s)。適合複雜任務、法律文件和具有卓越推理的技術內容。";
-"models.postProcessing.gpt5.2.description" = "最新 GPT-5 系列，具有增強的推理和更快的推理。高品質文字處理的最佳整體選擇。";
 "models.postProcessing.claude4.5.haiku.description" = "最新 Claude Haiku，改進的推理同時保持快速響應時間。";
 "models.postProcessing.claude4.sonnet.description" = "平衡效能。為專業文件提供卓越的推理和格式化功能。";
 "models.postProcessing.gemini3.flash.description" = "Gemini 3 系列具有 Pro 級智能的閃速。具有動態思考功能的高級推理。";
 "models.postProcessing.gemini2.5.flash.description" = "價格效能方面最佳。優化速度，同時為日常使用維持良好的準確性。";
-"models.postProcessing.gemini2.5.flashLite.description" = "超快速模型，經過優化以提高成本效率和高吞吐量。";
 "models.postProcessing.groq.llama33.70b.description" = "多功能 70B 模型，品質卓越。~280 tokens/sec。推薦。";
 "models.postProcessing.groq.llama31.8b.description" = "超快速 8B 模型。~560 tokens/sec 進行即時文字處理。";
 "models.postProcessing.groq.gptoss.120b.description" = "OpenAI 的開源 120B 模型。~500 tokens/sec 進行高品質處理。";

@@ -804,7 +804,7 @@ Modifica queste modalità per selezionare un modello diverso prima di rimuoverlo
 "modes.cloudAccuracy.elevenLabsScribeV2.description" = "ElevenLabs Scribe v2 - Massima accuratezza con elaborazione più lenta. Migliore per trascrizioni importanti.";
 "modes.cloudAccuracy.creditsPerMinute" = "~%@ crediti/min";
 "modes.cloudAccuracy.grokStt.description" = "SpaceXAI Grok STT - Massima accuratezza con elaborazione più lenta. Migliore per trascrizioni importanti.";
-"modes.cloudAccuracy.geminiTranscribe.description" = "Google Gemini 3.5 Transcribe. Multilingue, con supporto per il vocabolario personalizzato.";
+"modes.cloudAccuracy.geminiTranscribe.description" = "Google Gemini Transcribe 1. Multilingue, con supporto per il vocabolario personalizzato.";
 "modes.cloudAccuracy.azureMaiTranscribe.description" = "Microsoft MAI-Transcribe tramite Azure Speech. Fino a 60 lingue con adattamento contestuale.";
 
 "modes.create.title" = "Crea Nuova Modalità";
@@ -1058,12 +1058,10 @@ Aggiorna queste modalità per usare un modello diverso prima di eliminarlo.";
 "models.postProcessing.gpt5.mini.description" = "Eccellente accuratezza (97%), velocità moderata (~2-3s). Equilibrio ideale per email professionali, report e note di riunione.";
 "models.postProcessing.gpt5.description" = "Massima accuratezza (99%+), velocità più lenta (~3-5s). Migliore per documenti critici, trascrizioni legali e mediche dove la precisione è fondamentale.";
 "models.postProcessing.gpt5.1.description" = "Accuratezza all'avanguardia (98%+), velocità moderata (~2-3s). Eccellente per compiti complessi, documenti legali e contenuti tecnici con ragionamento superiore.";
-"models.postProcessing.gpt5.2.description" = "Ultima serie GPT-5 con ragionamento migliorato e inferenza più rapida. Migliore scelta generale per elaborazione testo di alta qualità.";
 "models.postProcessing.claude4.5.haiku.description" = "Ultimo Claude Haiku con ragionamento migliorato mantenendo tempi di risposta rapidi.";
 "models.postProcessing.claude4.sonnet.description" = "Prestazioni equilibrate. Capacità di ragionamento e formattazione superiori per documenti professionali.";
 "models.postProcessing.gemini3.flash.description" = "Serie Gemini 3 con intelligenza livello Pro a velocità Flash. Ragionamento avanzato con capacità di pensiero dinamico.";
 "models.postProcessing.gemini2.5.flash.description" = "Migliore in termini di rapporto prezzo-prestazioni. Ottimizzato per la velocità mantenendo una buona accuratezza per l'uso quotidiano.";
-"models.postProcessing.gemini2.5.flashLite.description" = "Modello ultra veloce ottimizzato per efficienza dei costi e alta produttività.";
 "models.postProcessing.groq.llama33.70b.description" = "Modello 70B versatile con eccellente qualità. ~280 token/sec. Consigliato.";
 "models.postProcessing.groq.llama31.8b.description" = "Modello 8B ultra veloce. ~560 token/sec per elaborazione testo istantanea.";
 "models.postProcessing.groq.gptoss.120b.description" = "Modello 120B open-source di OpenAI. ~500 token/sec per elaborazione di alta qualità.";

@@ -912,6 +912,20 @@ public partial class ModeEditorWindow : Window
             var match = FindCloudTierModelItem(targetId);
             if (match == null && !string.IsNullOrEmpty(preferredModelId))
             {
+                // A saved id that left the lineup opens on its successor, never the
+                // tier default: `nova-2-medical` must land on `nova-3-medical`, or
+                // opening and saving the mode drops medical (Codex review, #3217).
+                // The successor counts only when the SAVED tier lists it, and only that
+                // tier's row is selected: an alias into a sibling tier (`gemini-2.0-flash`
+                // under geminiTranscribe -> `gemini-3.8-flash` of tier gemini) would
+                // change the route on Save, so it falls back to the tier default below.
+                var successor = global::HyperWhisper.SharedCore.SharedCoreBridge
+                    .CloudTierModelForSavedId(persistedTierId, preferredModelId);
+                if (successor != null)
+                    match = FindCloudTierModelItem(successor, persistedTierId);
+            }
+            if (match == null && !string.IsNullOrEmpty(preferredModelId))
+            {
                 // The saved model isn't offered by this company any more (retired
                 // id, or a BYOK leftover). Land on the fallback tier's default
                 // rather than the first item in the list, which for a merged row
@@ -936,6 +950,17 @@ public partial class ModeEditorWindow : Window
     /// Tag and id are compared as "" when null, so a mode that recorded no model
     /// still matches an item rather than throwing on the null.
     /// </summary>
+    private ComboBoxItem? FindCloudTierModelItem(string? modelId, string? tierId)
+    {
+        foreach (ComboBoxItem item in CloudTierModelCombo.Items)
+        {
+            if (string.Equals(item.Tag?.ToString() ?? "", modelId ?? "", StringComparison.OrdinalIgnoreCase)
+                && string.Equals(item.DataContext as string, tierId, StringComparison.OrdinalIgnoreCase))
+                return item;
+        }
+        return null;
+    }
+
     private ComboBoxItem? FindCloudTierModelItem(string? modelId)
     {
         foreach (ComboBoxItem item in CloudTierModelCombo.Items)
@@ -1885,7 +1910,7 @@ public partial class ModeEditorWindow : Window
             // and its one model is stored like every other vendor's.
             else if (CloudModelCombo.SelectedItem is ComboBoxItem cloudItem)
             {
-                _mode.CloudTranscriptionModel = cloudItem.Tag?.ToString() ?? "whisper-1";
+                _mode.CloudTranscriptionModel = cloudItem.Tag?.ToString() ?? "gpt-transcribe";
                 _mode.CloudTranscriptionDomain = null;
             }
             else
@@ -2350,7 +2375,7 @@ public partial class ModeEditorWindow : Window
             }
 
             // HyperWhisper Cloud Deepgram tier: the medical models
-            // (nova-3-medical / nova-2-medical) are ENGLISH-ONLY (vendor-confirmed),
+            // (nova-3-medical) are ENGLISH-ONLY (vendor-confirmed),
             // unlike the broad language set of the general models. The catalog-codes
             // fallback below keys on the TIER, not the model, so restrict to English
             // here before it runs. Gated on isHyperWhisperCloud (mirrors the
@@ -2367,48 +2392,57 @@ public partial class ModeEditorWindow : Window
             }
 
             // HyperWhisper Cloud Azure MAI tier: the two models do NOT share a
-            // language set. mai-transcribe-2 documents 60 locales, 1.5 only 42,
+            // language set. mai-transcribe-2.5 documents 65 locales, v2 60,
             // and `cloud-stt-catalog.json`'s provider-level `languages.codes` is
-            // their UNION — so the tier-keyed fallback below would offer a 1.5
-            // user the 18 codes only v2 has, and Azure would silently fall back
+            // their UNION — so the tier-keyed fallback below would offer a v2
+            // user the 5 codes only 2.5 has, and Azure would silently fall back
             // to auto-detect on each of them. The per-model split lives in
             // `shared-models/models-catalog.json` (`supportedLanguages`), which
             // is the same data macOS reads through STTLanguageTemplates; reading
             // it over the FFI here keeps the two heads on one source rather than
             // retyping the list.
             //
-            // Deliberately scoped to Azure. The tier branch below is NOT
+            // Mistral is the same shape: the tier list is the union of its rows'
+            // `supportedLanguages`, so a per-model read keeps a future narrower row
+            // narrow. (Both Voxtral 3 rows carry the same 52-code list today.)
+            //
+            // Deliberately scoped to these two. The tier branch below is NOT
             // generalised to per-model for every provider: nova-3-medical's
             // English-only clamp already sits above with its own vendor-confirmed
             // reasoning, and no other tier's per-model `supportedLanguages` rows
             // have been validated against these branches.
             if (isHyperWhisperCloud
-                && cloudProvider == CloudTranscriptionProvider.MicrosoftAzureSpeech)
+                && cloudProvider is CloudTranscriptionProvider.MicrosoftAzureSpeech
+                    or CloudTranscriptionProvider.Mistral)
             {
-                var azureSupport = Services.SharedModelsCatalog.GetLanguageSupport(
-                    Services.SharedModelsCatalog.CatalogKey(CloudTranscriptionProvider.MicrosoftAzureSpeech),
+                // No tier model picked yet means the tier default runs.
+                var perModelId = string.IsNullOrEmpty(effectiveModelId)
+                    ? Services.AppClassification.CloudSttCatalog.Shared.DefaultModelIdForId(SelectedCloudTierId()) ?? string.Empty
+                    : effectiveModelId;
+                var perModelSupport = Services.SharedModelsCatalog.GetLanguageSupport(
+                    Services.SharedModelsCatalog.CatalogKey(cloudProvider),
                     CatalogKind.Voice,
-                    effectiveModelId);
+                    perModelId);
 
                 // SupportsAll means the catalog does not carry this id — a stale
                 // saved model, say. Fall through to the tier branch, which is
                 // today's behaviour, so the picker degrades rather than empties.
-                if (!azureSupport.SupportsAll && azureSupport.Codes.Count > 0)
+                if (!perModelSupport.SupportsAll && perModelSupport.Codes.Count > 0)
                 {
-                    var allowedAzure = new HashSet<string>(azureSupport.Codes, StringComparer.OrdinalIgnoreCase)
+                    var allowedPerModel = new HashSet<string>(perModelSupport.Codes, StringComparer.OrdinalIgnoreCase)
                     {
                         "auto",
                     };
 
-                    var filteredAzure = LanguageInfo.AllLanguages
-                        .Where(lang => allowedAzure.Contains(lang.Code))
+                    var filteredPerModel = LanguageInfo.AllLanguages
+                        .Where(lang => allowedPerModel.Contains(lang.Code))
                         .ToList();
 
                     // Same safety net as the tier branch: never show a near-empty
                     // picker, fall through to the full list instead.
-                    if (filteredAzure.Count > 2)
+                    if (filteredPerModel.Count > 2)
                     {
-                        ReplaceLanguageItems(filteredAzure);
+                        ReplaceLanguageItems(filteredPerModel);
                         return;
                     }
                 }

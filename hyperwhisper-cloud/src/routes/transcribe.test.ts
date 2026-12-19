@@ -819,10 +819,10 @@ describe('latency clip length and model', () => {
         return Response.json({ success: true });
       }
       if (url.includes('api.openai.com')) {
-        // gpt-4o-transcribe (openai's default) returns tokens, never a
-        // duration, so the adapter bills against the flat 64 kbps estimate:
-        // 12 seconds for this buffer, four times its real length.
-        return Response.json({ text: 'hello', usage: { input_tokens: 10, output_tokens: 3 } });
+        // A response with no duration and no `usage.seconds`, so the adapter
+        // bills against the flat 64 kbps estimate: 12 seconds for this buffer,
+        // four times its real length.
+        return Response.json({ text: 'hello' });
       }
 
       throw new Error(`Unexpected fetch: ${url}`);
@@ -864,10 +864,17 @@ describe('latency clip length and model', () => {
       if (url.includes('/api/license/credits')) {
         return Response.json({ success: true });
       }
-      if (url.includes('sync.assemblyai.com')) {
-        // AssemblyAI's sync fast path always runs universal-3-5-pro, whatever
-        // async model the caller asked for.
-        return Response.json({ text: 'hello', audio_duration_ms: 1_500 });
+      // AssemblyAI's speech_models priority list falls back from
+      // assemblyai-stt-3-7 to universal-2 for a language the Pro tier lacks,
+      // and reports the model that ran.
+      const method = (init?.method || 'GET').toUpperCase();
+      if (url.includes('api.assemblyai.com')) {
+        if (url.endsWith('/v2/upload')) return Response.json({ upload_url: 'https://cdn.assemblyai.com/u/lat' });
+        if (url.endsWith('/v2/transcript') && method === 'POST') return Response.json({ id: 'tid-lat' });
+        if (url.endsWith('/v2/transcript/tid-lat') && method === 'GET') {
+          return Response.json({ status: 'completed', text: 'hello', audio_duration: 1.5, speech_model_used: 'universal-2' });
+        }
+        if (method === 'DELETE') return Response.json({});
       }
 
       throw new Error(`Unexpected fetch: ${url}`);
@@ -881,7 +888,7 @@ describe('latency clip length and model', () => {
           'Content-Type': 'audio/wav',
           'Content-Length': String(audio.byteLength),
           'X-STT-Provider': 'assemblyai',
-          'X-STT-Model': 'universal-2',
+          'X-STT-Model': 'assemblyai-stt-3-7',
           ...ELIGIBLE_CLIENT_HEADERS,
         },
         body: audio,
@@ -892,8 +899,8 @@ describe('latency clip length and model', () => {
 
     expect(batches).toHaveLength(1);
     const [sample] = samplesOf(batches[0]);
-    expect(sample.model).toBe('universal-3-5-pro');
-  });
+    expect(sample.model).toBe('universal-2');
+  }, 10_000);
 });
 
 // Which attempts become a row, and what the number on them means. Both of these

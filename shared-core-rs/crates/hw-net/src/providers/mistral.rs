@@ -29,7 +29,10 @@
 //!
 //! ## Fields & response
 //!
-//! `file`, `model` (default `voxtral-mini-latest`), `language` (omitted when
+//! `file`, `model` (default: the catalog's Mistral default,
+//! `voxtral-mini-transcribe-3-0`; a retired id such as `voxtral-mini-latest`
+//! is resolved through `hw_catalog::resolve_mistral_model_alias` first),
+//! `language` (omitted when
 //! absent / empty / `"auto"`), `context_bias` (repeated, omitted when the
 //! vocabulary is empty). Response is `{ "text": "..." }`.
 //!
@@ -78,11 +81,25 @@ fn spec() -> OpenAiStyleSpec {
     }
 }
 
+/// The wire model id for a requested model: trimmed, then the shared alias
+/// table (`voxtral-mini-latest` → `voxtral-mini-transcribe-3-0`, removed in
+/// the 15 Dec 2026 lineup review). Empty stays empty so the common builder
+/// applies [`default_model`].
+fn resolve_model(model: &str) -> String {
+    hw_catalog::resolve_mistral_model_alias(model.trim())
+}
+
 /// Build the Mistral transcription request.
 pub fn build_transcribe_request(
     params: &TranscribeParams,
 ) -> Result<HttpRequest, TranscriptionError> {
-    common::build_openai_style(params, &spec())
+    let resolved = resolve_model(&params.model);
+    if resolved == params.model {
+        return common::build_openai_style(params, &spec());
+    }
+    let mut p = params.clone();
+    p.model = resolved;
+    common::build_openai_style(&p, &spec())
 }
 
 /// Parse the Mistral transcription response (`{ "text": "..." }`).
@@ -123,13 +140,33 @@ mod tests {
             Body::Multipart { parts, .. } => {
                 assert!(matches!(&parts[0], Part::FileRef { field, mime, .. }
                     if field == "file" && mime == "audio/flac"));
-                assert_eq!(field(parts, "model"), Some("voxtral-mini-latest"));
+                assert_eq!(field(parts, "model"), Some("voxtral-mini-transcribe-3-0"));
                 // Voxtral: no free-text prompt field, no response_format.
                 assert_eq!(field(parts, "prompt"), None);
                 assert_eq!(field(parts, "response_format"), None);
                 assert!(fields(parts, "context_bias").is_empty());
             }
             other => panic!("expected multipart, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn retired_voxtral_mini_latest_runs_mini_transcribe_3() {
+        for (asked, sent) in [
+            ("voxtral-mini-latest", "voxtral-mini-transcribe-3-0"),
+            ("  Voxtral-Mini-Latest ", "voxtral-mini-transcribe-3-0"),
+            ("voxtral-mini-transcribe-3-0", "voxtral-mini-transcribe-3-0"),
+            ("voxtral-small-transcribe-3", "voxtral-small-transcribe-3"),
+        ] {
+            let mut p = params();
+            p.model = asked.to_string();
+            let req = build_transcribe_request(&p).unwrap();
+            match &req.body {
+                Body::Multipart { parts, .. } => {
+                    assert_eq!(field(parts, "model"), Some(sent), "{asked:?}")
+                }
+                other => panic!("expected multipart, got {other:?}"),
+            }
         }
     }
 

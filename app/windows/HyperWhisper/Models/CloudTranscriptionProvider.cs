@@ -3,7 +3,7 @@
 // This mirrors the macOS CloudProvider enum for cross-platform consistency.
 //
 // PROVIDERS:
-// 1. OpenAI - Whisper API (whisper-1, gpt-4o-transcribe, gpt-4o-mini-transcribe)
+// 1. OpenAI - transcription API (gpt-transcribe)
 // 2. Groq - Fast Whisper inference (whisper-large-v3-turbo, whisper-large-v3)
 // 3. Deepgram - Nova models (nova-3, nova-2, enhanced, base, whisper)
 // 4. AssemblyAI - Universal and SLAM-1 models
@@ -12,7 +12,7 @@
 // 7. Soniox - Async/file speech-to-text
 // 8. HyperWhisperCloud - Built-in cloud service (no API key required)
 // 9. Gemini - Google Gemini multimodal transcription
-// 10. GeminiTranscribe - Google Gemini 3.5 Transcribe (dedicated STT endpoint)
+// 10. GeminiTranscribe - Google Gemini Transcribe (dedicated STT endpoint; gemini-transcribe-1)
 
 using HyperWhisper.Localization;
 
@@ -26,7 +26,7 @@ public enum CloudTranscriptionProvider
     /// <summary>No cloud provider selected (use local transcription).</summary>
     None = 0,
 
-    /// <summary>OpenAI Whisper API (whisper-1, gpt-4o-transcribe, gpt-4o-mini-transcribe).</summary>
+    /// <summary>OpenAI transcription API (gpt-transcribe).</summary>
     OpenAI = 1,
 
     /// <summary>Groq Whisper API (whisper-large-v3-turbo, whisper-large-v3).</summary>
@@ -66,7 +66,7 @@ public enum CloudTranscriptionProvider
     GoogleSpeech = 13,
 
     /// <summary>
-    /// Google Gemini 3.5 Transcribe — the dedicated /v1beta/interactions STT
+    /// Google Gemini Transcribe (gemini-transcribe-1) — the dedicated /v1beta/interactions STT
     /// endpoint. Same vendor as <see cref="Gemini"/> but a different API and its
     /// OWN key slot; the two are never interchangeable.
     /// </summary>
@@ -351,7 +351,7 @@ public static class CloudTranscriptionProviderExtensions
         CloudTranscriptionProvider.AssemblyAI => 5L * 1024 * 1024 * 1024, // 5 GB
         CloudTranscriptionProvider.ElevenLabs => 3L * 1024 * 1024 * 1024, // 3 GB
         CloudTranscriptionProvider.Gemini => 2L * 1024 * 1024 * 1024, // 2 GB (Files API upload limit)
-        // Gemini 3.5 Transcribe sends the audio INLINE as base64 in the JSON body
+        // Gemini Transcribe sends the audio INLINE as base64 in the JSON body
         // (~33% inflation), so the raw-file cap is well below the request cap.
         CloudTranscriptionProvider.GeminiTranscribe => 14L * 1024 * 1024, // 14 MB raw
         // The server's body cap (hyperwhisper-cloud MAX_AUDIO_SIZE_BYTES). A larger

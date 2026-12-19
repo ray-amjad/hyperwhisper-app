@@ -42,7 +42,10 @@ describe('resolveModel', () => {
   test('no provider default is a model its vendor has deprecated', () => {
     // The OpenAI default was a deprecated id for 16 days before anyone noticed.
     // Pin the general rule, not just the one instance.
-    const deprecated = new Set(['whisper-1', 'gpt-4o-transcribe', 'gpt-4o-mini-transcribe']);
+    const deprecated = new Set([
+      'whisper-1', 'gpt-4o-transcribe', 'gpt-4o-mini-transcribe', 'gpt-4o-mini-transcribe-2025-12-15',
+      'gemini-2.5-flash-lite', 'gemini-3.1-pro-preview', 'gemini-3.5-transcribe',
+    ]);
     for (const providerId of ALL_STT_PROVIDER_IDS) {
       const { defaultModel } = getProviderDef(providerId);
       expect(
@@ -52,44 +55,70 @@ describe('resolveModel', () => {
     }
   });
 
-  test('a deprecated OpenAI model is still accepted, and is served by its replacement', () => {
-    // The three ids retire 2027-02-26. An explicit request for one must keep
-    // working — nothing here may fail closed on a saved setting — but it is
-    // served by the replacement OpenAI names, mirroring the shared Rust core's
-    // OPENAI_ALIASES, so the retiring id never reaches OpenAI.
-    const expected: Record<string, string> = {
-      'whisper-1': 'gpt-transcribe',
-      'gpt-4o-transcribe': 'gpt-transcribe',
-      'gpt-4o-mini-transcribe': 'gpt-4o-mini-transcribe-2025-12-15',
-    };
-    for (const [id, target] of Object.entries(expected)) {
-      const r = resolveModel('openai', id);
-      expect(r.ok).toBe(true);
-      if (r.ok) expect(r.model.id).toBe(target);
+  // Ray's model review (15 Dec, agreed 17 Dec 2026): every retired id, and the
+  // live row an old app version that still sends it is served by. Nothing here
+  // may fail closed on a saved setting.
+  const RETIRED_TO_SUCCESSOR: Array<[SttProviderId, string, string]> = [
+    ['openai', 'whisper-1', 'gpt-transcribe'],
+    ['openai', 'gpt-4o-transcribe', 'gpt-transcribe'],
+    ['openai', 'gpt-4o-mini-transcribe', 'gpt-transcribe'],
+    ['openai', 'gpt-4o-mini-transcribe-2025-12-15', 'gpt-transcribe'],
+    ['gemini', 'gemini-2.5-flash-lite', 'gemini-3.5-flash-lite'],
+    ['gemini', 'gemini-3.1-flash-lite', 'gemini-3.5-flash-lite'],
+    ['gemini', 'gemini-3.1-flash-lite-preview', 'gemini-3.5-flash-lite'],
+    ['gemini', 'gemini-3.6-flash', 'gemini-3.8-flash'],
+    // NOT gemini-transcribe-1: aliases are per provider, and the gemini adapter
+    // would send a transcribe id to :generateContent (TRAP 1).
+    ['gemini', 'gemini-3.1-pro-preview', 'gemini-3.8-flash'],
+    ['gemini', 'gemini-3-flash-preview', 'gemini-3.8-flash'],
+    ['gemini', 'gemini-2.5-pro', 'gemini-3.8-flash'],
+    ['gemini', 'gemini-2.5-flash', 'gemini-3.8-flash'],
+    ['gemini-transcribe', 'gemini-3.5-transcribe', 'gemini-transcribe-1'],
+  ];
+
+  test('each retired model id resolves to its successor, and is no row of its own', () => {
+    for (const [provider, retired, successor] of RETIRED_TO_SUCCESSOR) {
+      const r = resolveModel(provider, retired);
+      expect(r.ok, `${provider}/${retired} must not 400`).toBe(true);
+      if (r.ok) expect(r.model.id, `${provider}/${retired}`).toBe(successor);
+      expect(getProviderDef(provider).models.map((m) => m.id)).not.toContain(retired);
+      expect(estimatedUsdPerMinute(provider, retired)).toBe(estimatedUsdPerMinute(provider, successor));
     }
   });
 
-  test('every alias target is a model of the same provider', () => {
-    // An alias whose target is not in `models` turns a working request into a
-    // 400 (resolveModel fails closed on the canonical id).
+  test('the OpenAI registry is exactly gpt-transcribe + gpt-live-transcribe, all retired ids aliased', () => {
     const openai = getProviderDef('openai');
-    expect(openai.aliases).toBeDefined();
+    expect(openai.models.map((m) => m.id).sort()).toEqual(['gpt-live-transcribe', 'gpt-transcribe']);
+    expect(openai.aliases).toEqual({
+      'whisper-1': 'gpt-transcribe',
+      'gpt-4o-transcribe': 'gpt-transcribe',
+      'gpt-4o-mini-transcribe': 'gpt-transcribe',
+      'gpt-4o-mini-transcribe-2025-12-15': 'gpt-transcribe',
+    });
+    // No OpenAI row is token-billed any more.
+    for (const m of openai.models) expect(m.billing.kind).toBe('perMinute');
+  });
+
+  test('every alias in every provider targets a live row, and no alias key is itself a row', () => {
+    // An alias whose target is not in `models` turns a working request into a
+    // 400 (resolveModel fails closed on the canonical id). An alias key that is
+    // also a row would silently shadow that row.
+    let aliasCount = 0;
     for (const providerId of ALL_STT_PROVIDER_IDS) {
       const def = getProviderDef(providerId);
       const ids = new Set(def.models.map((m) => m.id));
       for (const [from, to] of Object.entries(def.aliases ?? {})) {
+        aliasCount += 1;
         expect(ids.has(to), `${providerId} aliases ${from} to ${to}, which is not in its models`).toBe(true);
+        expect(ids.has(from), `${providerId} alias key ${from} is also a live row`).toBe(false);
       }
     }
+    expect(aliasCount).toBeGreaterThanOrEqual(RETIRED_TO_SUCCESSOR.length);
   });
 
-  test('an aliased OpenAI request never reserves more than the id it replaces', () => {
-    // The issue's billing rule: the alias cannot make a mode dearer.
-    const openai = getProviderDef('openai');
-    const rateOf = (id: string) => openai.models.find((m) => m.id === id)!.estimatedUsdPerMinute;
-    for (const [from, to] of Object.entries(openai.aliases ?? {})) {
-      expect(rateOf(to)).toBeLessThanOrEqual(rateOf(from));
-      expect(estimatedUsdPerMinute('openai', from)).toBe(rateOf(to));
+  test('no gemini alias targets a gemini-transcribe model (TRAP 1)', () => {
+    for (const to of Object.values(getProviderDef('gemini').aliases ?? {})) {
+      expect(to).not.toContain('transcribe');
     }
   });
 
@@ -97,7 +126,7 @@ describe('resolveModel', () => {
     const r = resolveModel('openai', 'nova-3-medical');
     expect(r.ok).toBe(false);
     if (!r.ok) {
-      expect(r.validModels).toContain('gpt-4o-transcribe');
+      expect(r.validModels).toContain('gpt-transcribe');
       expect(r.validModels).not.toContain('nova-3-medical');
     }
   });
@@ -114,9 +143,13 @@ describe('resolveModel', () => {
   });
 
   test('flags preview models', () => {
-    const r = resolveModel('gemini', 'gemini-3.1-pro-preview');
+    const r = resolveModel('gemini-transcribe', 'gemini-3.5-transcribe-live');
     expect(r.ok).toBe(true);
     if (r.ok) expect(r.model.isPreview).toBe(true);
+    // The stable batch model is not a preview.
+    const stable = resolveModel('gemini-transcribe', 'gemini-transcribe-1');
+    expect(stable.ok).toBe(true);
+    if (stable.ok) expect(stable.model.isPreview).toBe(false);
   });
 
   test('resolves the new OpenAI transcription models', () => {
@@ -129,23 +162,22 @@ describe('resolveModel', () => {
     if (live.ok) expect(live.model.id).toBe('gpt-live-transcribe');
   });
 
-  test('AssemblyAI universal-3-5-pro resolves and is now the provider default', () => {
-    const explicit = resolveModel('assemblyai', 'universal-3-5-pro');
+  test('AssemblyAI assemblyai-stt-3-7 resolves and is now the provider default', () => {
+    const explicit = resolveModel('assemblyai', 'assemblyai-stt-3-7');
     expect(explicit.ok).toBe(true);
-    if (explicit.ok) expect(explicit.model.id).toBe('universal-3-5-pro');
+    if (explicit.ok) expect(explicit.model.id).toBe('assemblyai-stt-3-7');
 
     const defaulted = resolveModel('assemblyai', undefined);
     expect(defaulted.ok).toBe(true);
-    if (defaulted.ok) expect(defaulted.model.id).toBe('universal-3-5-pro');
+    if (defaulted.ok) expect(defaulted.model.id).toBe('assemblyai-stt-3-7');
 
-    // Retired ids remain accepted only as compatibility aliases.
-    const legacy = resolveModel('assemblyai', 'universal-3-pro');
-    expect(legacy.ok).toBe(true);
-    if (legacy.ok) expect(legacy.model.id).toBe('universal-3-5-pro');
-
-    const slam = resolveModel('assemblyai', 'slam-1');
-    expect(slam.ok).toBe(true);
-    if (slam.ok) expect(slam.model.id).toBe('universal-3-5-pro');
+    // Retired ids remain accepted only as compatibility aliases, one hop.
+    for (const retired of ['universal-3-5-pro', 'universal-3-pro', 'slam-1']) {
+      const legacy = resolveModel('assemblyai', retired);
+      expect(legacy.ok, retired).toBe(true);
+      if (legacy.ok) expect(legacy.model.id, retired).toBe('assemblyai-stt-3-7');
+    }
+    expect(getProviderDef('assemblyai').models.map((m) => m.id)).not.toContain('universal-3-5-pro');
   });
 
   test('the retired gemini-3-flash-preview id is served as gemini-3.8-flash', () => {
@@ -164,15 +196,34 @@ describe('resolveModel', () => {
     // The alias cannot raise the bill: the retired 2.5 Pro row reserved $0.0075/min.
     expect(estimatedUsdPerMinute('gemini', 'gemini-2.5-pro')).toBeLessThanOrEqual(0.0075);
     // 2.5 Flash went the same way (Ray, #3009): served and billed as 3.8 Flash at
-    // its existing rate. 2.5 Flash Lite is not deprecated and keeps its row.
+    // its existing rate.
     const flash = resolveModel('gemini', 'gemini-2.5-flash');
     expect(flash.ok).toBe(true);
     if (flash.ok) expect(flash.model.id).toBe('gemini-3.8-flash');
     expect(getProviderDef('gemini').models.map((m) => m.id)).not.toContain('gemini-2.5-flash');
     expect(estimatedUsdPerMinute('gemini', 'gemini-2.5-flash')).toBe(estimatedUsdPerMinute('gemini', 'gemini-3.8-flash'));
-    const lite = resolveModel('gemini', 'gemini-2.5-flash-lite');
-    expect(lite.ok).toBe(true);
-    if (lite.ok) expect(lite.model.id).toBe('gemini-2.5-flash-lite');
+  });
+
+  test('the gemini registry is exactly 3.8 Flash + 3.5 Flash Lite (Dec 2026 review)', () => {
+    const gemini = getProviderDef('gemini');
+    expect(gemini.models.map((m) => m.id).sort()).toEqual(['gemini-3.5-flash-lite', 'gemini-3.8-flash']);
+    expect(gemini.defaultModel).toBe('gemini-3.8-flash');
+  });
+
+  test('gemini-3.5-flash-lite reserves 0.0011/min and pins thinking to minimal', () => {
+    const r = resolveModel('gemini', 'gemini-3.5-flash-lite');
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.model.estimatedUsdPerMinute).toBe(0.0011);
+    expect(estimatedUsdPerMinute('gemini', 'gemini-3.5-flash-lite')).toBe(0.0011);
+    expect(r.model.thinking).toEqual({ thinkingLevel: 'minimal' });
+    expect(r.model.isPreview).toBeFalsy();
+    // $0.30/1M input on every modality, $2.50/1M output.
+    expect(r.model.billing).toEqual({
+      kind: 'tokens', textInputPerToken: 0.30 / 1e6, audioInputPerToken: 0.30 / 1e6, outputPerToken: 2.50 / 1e6,
+    });
+    // The reservation covers ~1,920 audio tok/min + ~200 out tok/min.
+    expect(1920 * 0.30e-6 + 200 * 2.50e-6).toBeLessThanOrEqual(0.0011);
   });
 
   test('the retired grok-voice-transcribe-1.0 id is served as 2.0, not a 400 (#1908)', () => {
@@ -188,9 +239,12 @@ describe('resolveModel', () => {
   });
 
   test('gemini-transcribe resolves both speech models and defaults to the pre-recorded one', () => {
+    expect(getProviderDef('gemini-transcribe').defaultModel).toBe('gemini-transcribe-1');
+    expect(getProviderDef('gemini-transcribe').models.map((m) => m.id).sort())
+      .toEqual(['gemini-3.5-transcribe-live', 'gemini-transcribe-1']);
     const defaulted = resolveModel('gemini-transcribe', undefined);
     expect(defaulted.ok).toBe(true);
-    if (defaulted.ok) expect(defaulted.model.id).toBe('gemini-3.5-transcribe');
+    if (defaulted.ok) expect(defaulted.model.id).toBe('gemini-transcribe-1');
 
     const live = resolveModel('gemini-transcribe', 'gemini-3.5-transcribe-live');
     expect(live.ok).toBe(true);
@@ -201,18 +255,26 @@ describe('resolveModel', () => {
     // providers/gemini-transcribe.ts) and must not cross-resolve.
     expect(resolveModel('gemini-transcribe', 'gemini-2.5-flash').ok).toBe(false);
     expect(resolveModel('gemini', 'gemini-3.5-transcribe').ok).toBe(false);
+    expect(resolveModel('gemini', 'gemini-transcribe-1').ok).toBe(false);
+  });
+
+  test('gemini-transcribe-1 reserves 0.0033/min at $1.25 in / $7.50 out per 1M', () => {
+    const r = resolveModel('gemini-transcribe', 'gemini-transcribe-1');
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.model.estimatedUsdPerMinute).toBe(0.0033);
+    expect(r.model.billing).toEqual({
+      kind: 'tokens', textInputPerToken: 1.25 / 1e6, audioInputPerToken: 1.25 / 1e6, outputPerToken: 7.50 / 1e6,
+    });
   });
 
   test('gemini-transcribe advertises real vocabulary support, unlike the Gemini LLM entry', () => {
     // `custom_vocabulary` is a first-class field on /v1beta/interactions; the
     // LLM path can only ask nicely in the prompt.
-    for (const id of ['gemini-3.5-transcribe', 'gemini-3.5-transcribe-live']) {
+    for (const id of ['gemini-transcribe-1', 'gemini-3.5-transcribe-live']) {
       const r = resolveModel('gemini-transcribe', id);
       expect(r.ok).toBe(true);
-      if (r.ok) {
-        expect(r.model.supportsVocabulary).toBe(true);
-        expect(r.model.isPreview).toBe(true);
-      }
+      if (r.ok) expect(r.model.supportsVocabulary).toBe(true);
     }
     const llm = resolveModel('gemini', 'gemini-2.5-flash');
     if (llm.ok) expect(llm.model.supportsVocabulary).toBe(false);
@@ -259,17 +321,102 @@ describe('resolveModel', () => {
   });
 });
 
+// 15 Dec 2026 lineup review: universal-3-5-pro, nova-2-general/-medical,
+// mai-transcribe-1.5 and voxtral-mini-latest left Cloud; STT-3.7, MAI 2.5 and
+// Voxtral Mini Transcribe 3 joined. PARITY: hw-catalog model_alias.
+describe('lineup change (15 Dec 2026): retired ids, aliases and new rows', () => {
+  const RETIRED: Record<string, [SttProviderId, string]> = {
+    'universal-3-5-pro': ['assemblyai', 'assemblyai-stt-3-7'],
+    'universal-3-pro': ['assemblyai', 'assemblyai-stt-3-7'],
+    'slam-1': ['assemblyai', 'assemblyai-stt-3-7'],
+    'nova-2': ['deepgram', 'nova-3-general'],
+    'nova-2-general': ['deepgram', 'nova-3-general'],
+    'nova-2-medical': ['deepgram', 'nova-3-medical'],
+    'mai-transcribe-1.5': ['azure-mai', 'mai-transcribe-2'],
+    'voxtral-mini-latest': ['mistral', 'voxtral-mini-transcribe-3-0'],
+  };
+
+  test('each retired id resolves to its successor and is no longer a row', () => {
+    for (const [retired, [provider, successor]] of Object.entries(RETIRED)) {
+      const r = resolveModel(provider, retired);
+      expect(r.ok, retired).toBe(true);
+      if (r.ok) expect(r.model.id, retired).toBe(successor);
+      expect(getProviderDef(provider).models.map((m) => m.id), retired).not.toContain(retired);
+    }
+  });
+
+  test('no alias target is itself an alias key (one hop, never a chain)', () => {
+    for (const provider of ALL_STT_PROVIDER_IDS) {
+      const aliases = getProviderDef(provider).aliases ?? {};
+      for (const [from, to] of Object.entries(aliases)) {
+        expect(Object.hasOwn(aliases, to), `${provider}: ${from} -> ${to} lands on another alias key`).toBe(false);
+      }
+    }
+  });
+
+  test('no alias key is still a live row', () => {
+    // OpenAI used to keep its retiring rows a release; #3216 removed them.
+    for (const provider of ALL_STT_PROVIDER_IDS) {
+      const ids = new Set(getProviderDef(provider).models.map((m) => m.id));
+      for (const from of Object.keys(getProviderDef(provider).aliases ?? {})) {
+        expect(ids.has(from), `${provider}: alias key ${from} is also a row`).toBe(false);
+      }
+    }
+  });
+
+  test('aliases match whole ids only: prefixes and longer ids never borrow a successor', () => {
+    // `nova-2` must not swallow `nova-2-drivethru`; the Cloud has no medical
+    // AssemblyAI row, so `universal-3-5-pro-medical` must 400 rather than land
+    // on the non-medical successor and silently drop the domain.
+    expect(resolveModel('deepgram', 'nova-2-drivethru').ok).toBe(false);
+    expect(resolveModel('deepgram', 'nova-2-general-x').ok).toBe(false);
+    expect(resolveModel('assemblyai', 'universal-3-5-pro-medical').ok).toBe(false);
+    expect(resolveModel('assemblyai', 'universal-3-pro-medical').ok).toBe(false);
+    expect(resolveModel('assemblyai', 'universal-3-6-pro').ok).toBe(false);
+    expect(resolveModel('mistral', 'voxtral-mini').ok).toBe(false);
+    // mai-transcribe-2 and 2.5 are distinct rows; neither resolves to the other.
+    const v2 = resolveModel('azure-mai', 'mai-transcribe-2');
+    const v25 = resolveModel('azure-mai', 'mai-transcribe-2.5');
+    expect(v2.ok && v2.model.id).toBe('mai-transcribe-2');
+    expect(v25.ok && v25.model.id).toBe('mai-transcribe-2.5');
+    expect(resolveModel('azure-mai', 'mai-transcribe-1').ok).toBe(false);
+  });
+
+  test('defaults: STT-3.7 and Voxtral Mini 3 are defaults, MAI 2.5 is not', () => {
+    expect(getProviderDef('assemblyai').defaultModel).toBe('assemblyai-stt-3-7');
+    expect(getProviderDef('mistral').defaultModel).toBe('voxtral-mini-transcribe-3-0');
+    expect(getProviderDef('azure-mai').defaultModel).toBe('mai-transcribe-2');
+    expect(getProviderDef('deepgram').defaultModel).toBe('nova-3-general');
+  });
+
+  test('new rows bill their list rates (3.5 / 1.67 / 3.5 credits per minute)', () => {
+    expect(estimatedUsdPerMinute('assemblyai', 'assemblyai-stt-3-7') * 1000).toBeCloseTo(3.5, 6);
+    expect(estimatedUsdPerMinute('azure-mai', 'mai-transcribe-2.5') * 1000).toBeCloseTo(1.6667, 3);
+    expect(estimatedUsdPerMinute('mistral', 'voxtral-mini-transcribe-3-0') * 1000).toBeCloseTo(3.5, 6);
+    // STT-3.7 keeps Universal-3.5 Pro's add-ons: medical +$0.15/hr, keyterms +$0.05/hr.
+    expect(estimatedUsdPerMinute('assemblyai', 'assemblyai-stt-3-7', true, false)).toBeCloseTo((0.21 + 0.15) / 60, 10);
+    expect(estimatedUsdPerMinute('assemblyai', 'assemblyai-stt-3-7', false, true)).toBeCloseTo((0.21 + 0.05) / 60, 10);
+  });
+
+  test('MAI 2.5 and Voxtral Mini 3 are flagged preview; STT-3.7 is not', () => {
+    const preview = (p: SttProviderId, id: string) => getProviderDef(p).models.find((m) => m.id === id)?.isPreview ?? false;
+    expect(preview('azure-mai', 'mai-transcribe-2.5')).toBe(true);
+    expect(preview('mistral', 'voxtral-mini-transcribe-3-0')).toBe(true);
+    expect(preview('assemblyai', 'assemblyai-stt-3-7')).toBe(false);
+    expect(getProviderDef('azure-mai').models.find((m) => m.id === 'mai-transcribe-2.5')?.supportsVocabulary).toBe(true);
+  });
+});
+
 describe('estimatedUsdPerMinute', () => {
   test('is model-specific within a provider', () => {
-    // gpt-4o-transcribe vs mini until #797 aliased both to $0.0045/min rows.
     const transcribe = estimatedUsdPerMinute('openai', 'gpt-transcribe');
     const live = estimatedUsdPerMinute('openai', 'gpt-live-transcribe');
     expect(transcribe).toBeLessThan(live);
   });
 
   test('adds the medical add-on only for AssemblyAI', () => {
-    const base = estimatedUsdPerMinute('assemblyai', 'universal-3-5-pro', false);
-    const medical = estimatedUsdPerMinute('assemblyai', 'universal-3-5-pro', true);
+    const base = estimatedUsdPerMinute('assemblyai', 'assemblyai-stt-3-7', false);
+    const medical = estimatedUsdPerMinute('assemblyai', 'assemblyai-stt-3-7', true);
     expect(medical).toBeGreaterThan(base);
 
     // A provider that doesn't meter medical ignores the flag.
@@ -302,7 +449,9 @@ describe('estimatedUsdPerMinute', () => {
     // 0.006 while billing $0.10/hr, which refused a 4-minute request from a
     // 15-credit balance that would have billed ~6.7.
     expect(estimatedUsdPerMinute('azure-mai', 'mai-transcribe-2')).toBeCloseTo(0.10 / 60, 8);
-    expect(estimatedUsdPerMinute('azure-mai', 'mai-transcribe-1.5')).toBeCloseTo(0.006, 8);
+    expect(estimatedUsdPerMinute('azure-mai', 'mai-transcribe-2.5')).toBeCloseTo(0.10 / 60, 8);
+    // The retired 1.5 id is served (and reserved) as v2, below its old 0.006.
+    expect(estimatedUsdPerMinute('azure-mai', 'mai-transcribe-1.5')).toBeCloseTo(0.10 / 60, 8);
 
     // And the default a model-less request resolves to is v2's own rate, not
     // the provider's dearest — that path is `resolveModel`, not the fallback.
@@ -454,7 +603,7 @@ describe('servedNameFor', () => {
 describe('formatProviderName', () => {
   test('appends the model that actually ran', () => {
     expect(formatProviderName('deepgram', 'nova-3-medical')).toBe('deepgram/nova-3-medical');
-    expect(formatProviderName('openai', 'gpt-4o-transcribe')).toBe('openai/gpt-4o-transcribe');
+    expect(formatProviderName('openai', 'gpt-transcribe')).toBe('openai/gpt-transcribe');
   });
 
   test('uses the served label, not the provider id', () => {
@@ -501,13 +650,9 @@ describe('cloud STT registry ↔ cloud-stt-catalog.json parity', () => {
   // authors a preflight reservation. Each one is listed by name so a NEW token
   // row (or a flat row turning into one) must be classified here on purpose.
   const TOKEN_BILLED_SKIPS: Record<string, string> = {
-    'openai/gpt-4o-transcribe': 'token-billed; reservation adds an output-token allowance on top of the catalog input rate',
-    'openai/gpt-4o-mini-transcribe': 'token-billed; reservation adds an output-token allowance on top of the catalog input rate',
-    'openai/gpt-4o-mini-transcribe-2025-12-15': 'token-billed at the gpt-4o-mini-transcribe rates (same reservation)',
     'gemini/gemini-3.8-flash': 'token-billed (input + output tokens); priced per usage, not per minute',
-    'gemini/gemini-2.5-flash-lite': 'token-billed (input + output tokens); priced per usage, not per minute',
-    'gemini/gemini-3.1-pro-preview': 'token-billed (input + output tokens); priced per usage, not per minute',
-    'gemini-transcribe/gemini-3.5-transcribe': 'token-billed; 5.5 credits/min is pinned in cost-calculator.test.ts',
+    'gemini/gemini-3.5-flash-lite': 'token-billed (input + output tokens); 1.1 credits/min is its reservation, pinned above',
+    'gemini-transcribe/gemini-transcribe-1': 'token-billed; 3.3 credits/min is pinned in cost-calculator.test.ts',
     'gemini-transcribe/gemini-3.5-transcribe-live': 'token-billed and live-only (WebSocket route); estimate tracks words, not seconds',
   };
 
@@ -534,8 +679,8 @@ describe('cloud STT registry ↔ cloud-stt-catalog.json parity', () => {
         expect(def.models.map((row) => row.id), `${provider}/${m.id}`).toContain(m.id);
         const r = resolveModel(provider, m.id);
         expect(r.ok, `${provider}/${m.id}`).toBe(true);
-        // A retiring id (openai whisper-1 / gpt-4o-*) is served by its named
-        // replacement; every other id is served as itself.
+        // A retired id is served by its named replacement; every other id is
+        // served as itself.
         if (r.ok) expect(r.model.id, `${provider}/${m.id}`).toBe(def.aliases?.[m.id] ?? m.id);
       }
     }
@@ -575,8 +720,9 @@ describe('cloud STT registry ↔ cloud-stt-catalog.json parity', () => {
         checked++;
       }
     }
-    // 19 flat rows today; a catalog that silently lost its rows must not pass.
-    expect(checked).toBeGreaterThanOrEqual(19);
+    // 18 flat rows today (whisper-1 left in Dec 2026); a catalog that silently
+    // lost its rows must not pass.
+    expect(checked).toBeGreaterThanOrEqual(18);
   });
 
   test('cloudTier.creditsPerMinute is the flat rate of the registry default', async () => {

@@ -81,7 +81,7 @@
     fn params() -> TranscribeParams {
         TranscribeParams {
             api_key: "key-alpha".to_string(),
-            model: "whisper-1".to_string(),
+            model: "gpt-9-transcribe".to_string(),
             language: Some("en-US".to_string()),
             vocabulary: vec!["Rust".to_string(), "UniFFI".to_string()],
             prompt: Some("Be terse.".to_string()),
@@ -386,7 +386,9 @@
         );
 
         let parts = parts_of(&request.body);
-        assert_eq!(field(parts, "model").as_deref(), Some("whisper-1"));
+        // An id outside openai::KEYWORDS_MODELS and no alias key, so it reaches
+        // the wire unchanged and keeps the framed-prompt shape.
+        assert_eq!(field(parts, "model").as_deref(), Some("gpt-9-transcribe"));
         // "en-US" is cut to the ISO-639-1 code Whisper expects.
         assert_eq!(field(parts, "language").as_deref(), Some("en"));
         assert_eq!(
@@ -935,7 +937,7 @@
             _ => panic!("the create wrapper must return a JSON body"),
         };
         assert_eq!(body["audio_url"], "https://cdn.assemblyai.test/audio-123");
-        assert_eq!(body["speech_models"], serde_json::json!(["universal-3-5-pro"]));
+        assert_eq!(body["speech_models"], serde_json::json!(["assemblyai-stt-3-7"]));
         assert_eq!(body["domain"], "medical-v1");
         assert_eq!(body["language_code"], "fr-CA");
         assert_eq!(body["keyterms_prompt"], serde_json::json!(["HyperWhisper"]));
@@ -966,7 +968,8 @@
     fn assemblyai_sync_wrapper_canonicalizes_wav_and_carries_the_config() {
         let mut p = params();
         p.api_key = "assembly-key".to_string();
-        p.model = "universal-2".to_string();
+        // The one model the sync API runs; no catalog model is sync-eligible.
+        p.model = "universal-3-6-pro".to_string();
         p.language = Some("en-US".to_string());
         p.vocabulary = vec!["HyperWhisper".to_string(), "UniFFI".to_string()];
         p.prompt = Some("Keep product names exact.".to_string());
@@ -979,7 +982,7 @@
         assert_eq!(assemblyai_sync_timeout_ms(), 15_000);
         assert_eq!(request.url, "https://sync.assemblyai.com/v1/transcribe");
         assert_eq!(header(&request, "Authorization").as_deref(), Some("assembly-key"));
-        assert_eq!(header(&request, "X-AAI-Model").as_deref(), Some("universal-3-5-pro"));
+        assert_eq!(header(&request, "X-AAI-Model").as_deref(), Some("universal-3-6-pro"));
 
         let parts = parts_of(&request.body);
         let (file_field, path, mime, filename) = file_ref(parts);
@@ -1021,6 +1024,20 @@
             expect_error(assemblyai_build_sync_request(medical), "medical mode must use async"),
             HwTranscriptionError::Parse { .. }
         ));
+
+        // Model gate: sync runs only universal-3-6-pro, so a request for any
+        // selectable model (or the empty default, STT-3.7) goes async and runs
+        // the model it asked for.
+        for model in ["assemblyai-stt-3-7", "universal-2", "universal-3-5-pro", ""] {
+            let mut async_only = params();
+            async_only.model = model.to_string();
+            async_only.language = Some("en".to_string());
+            async_only.audio_mime = Some("audio/wav".to_string());
+            assert!(matches!(
+                expect_error(assemblyai_build_sync_request(async_only), "async-only model must use async"),
+                HwTranscriptionError::Parse { .. }
+            ));
+        }
 
         let transcript = assemblyai_parse_sync_response(response(
             200,
@@ -1541,7 +1558,7 @@
                 parts: vec![
                     HwPart::Field {
                         name: "model".to_string(),
-                        value: "whisper-1".to_string(),
+                        value: "gpt-transcribe".to_string(),
                     },
                     HwPart::FileRef {
                         field: "file".to_string(),
@@ -1568,7 +1585,7 @@
         match &back.body {
             Body::Multipart { boundary, parts } => {
                 assert_eq!(boundary, "boundary-1");
-                assert_eq!(field(parts, "model").as_deref(), Some("whisper-1"));
+                assert_eq!(field(parts, "model").as_deref(), Some("gpt-transcribe"));
                 let (field_name, path, mime, filename) = file_ref(parts);
                 assert_eq!(field_name, "file");
                 assert_eq!(path, "/tmp/take-one.wav");

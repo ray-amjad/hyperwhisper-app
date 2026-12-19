@@ -869,14 +869,14 @@
       "mode": {
         "id": "00000000-0000-4000-8000-000000000058",
         "name": "vec-058",
-        "cloudPostProcessingModel": "openai:gpt-5.6-luna"
+        "cloudPostProcessingModel": "openai:gpt-6-luna"
       },
       "expected": {
         "cloudProvider": null,
         "cloudTranscriptionModel": null,
         "cloudTranscriptionDomain": null,
         "cloudAccuracyTier": "elevenLabsScribeV2",
-        "cloudPostProcessingModel": "openai:gpt-5.6-luna"
+        "cloudPostProcessingModel": "openai:gpt-6-luna"
       }
     },
     {
@@ -1084,7 +1084,7 @@
       },
       "expected": {
         "cloudProvider": "deepgram",
-        "cloudTranscriptionModel": "nova-2-general",
+        "cloudTranscriptionModel": "nova-3-general",
         "cloudTranscriptionDomain": null,
         "cloudAccuracyTier": "elevenLabsScribeV2",
         "cloudPostProcessingModel": "anthropic:claude-haiku-4-5"
@@ -1194,7 +1194,7 @@
       },
       "expected": {
         "cloudProvider": "assemblyai",
-        "cloudTranscriptionModel": "universal-3-5-pro",
+        "cloudTranscriptionModel": "assemblyai-stt-3-7",
         "cloudTranscriptionDomain": null,
         "cloudAccuracyTier": "elevenLabsScribeV2",
         "cloudPostProcessingModel": "anthropic:claude-haiku-4-5"
@@ -1210,7 +1210,7 @@
       },
       "expected": {
         "cloudProvider": "assemblyai",
-        "cloudTranscriptionModel": "universal-3-5-pro",
+        "cloudTranscriptionModel": "assemblyai-stt-3-7",
         "cloudTranscriptionDomain": null,
         "cloudAccuracyTier": "elevenLabsScribeV2",
         "cloudPostProcessingModel": "anthropic:claude-haiku-4-5"
@@ -1226,7 +1226,7 @@
       },
       "expected": {
         "cloudProvider": "assemblyai",
-        "cloudTranscriptionModel": "universal-3-5-pro-medical",
+        "cloudTranscriptionModel": "assemblyai-stt-3-7-medical",
         "cloudTranscriptionDomain": null,
         "cloudAccuracyTier": "elevenLabsScribeV2",
         "cloudPostProcessingModel": "anthropic:claude-haiku-4-5"
@@ -1274,7 +1274,7 @@
       },
       "expected": {
         "cloudProvider": "gemini",
-        "cloudTranscriptionModel": "gemini-2.5-flash-lite",
+        "cloudTranscriptionModel": "gemini-3.5-flash-lite",
         "cloudTranscriptionDomain": null,
         "cloudAccuracyTier": "elevenLabsScribeV2",
         "cloudPostProcessingModel": "anthropic:claude-haiku-4-5"
@@ -1375,6 +1375,148 @@
       }
     },
     {
+      "name": "model alias: openai gpt-4o-transcribe migrates to gpt-transcribe (2026-12-15 review)",
+      "mode": {
+        "id": "00000000-0000-4000-8000-000000000151",
+        "name": "vec-151",
+        "cloudProvider": "openai",
+        "cloudTranscriptionModel": "gpt-4o-transcribe"
+      },
+      "expected": {
+        "cloudProvider": "openai",
+        "cloudTranscriptionModel": "gpt-transcribe",
+        "cloudTranscriptionDomain": null,
+        "cloudAccuracyTier": "elevenLabsScribeV2",
+        "cloudPostProcessingModel": "anthropic:claude-haiku-4-5"
+      }
+    },
+    {
+      "name": "model alias: openai gpt-4o-mini-transcribe-2025-12-15 migrates to gpt-transcribe (2026-12-15 review)",
+      "mode": {
+        "id": "00000000-0000-4000-8000-000000000152",
+        "name": "vec-152",
+        "cloudProvider": "openai",
+        "cloudTranscriptionModel": "gpt-4o-mini-transcribe-2025-12-15"
+      },
+      "expected": {
+        "cloudProvider": "openai",
+        "cloudTranscriptionModel": "gpt-transcribe",
+        "cloudTranscriptionDomain": null,
+        "cloudAccuracyTier": "elevenLabsScribeV2",
+        "cloudPostProcessingModel": "anthropic:claude-haiku-4-5"
+      }
+    },
+    {
+      "name": "gemini model alias: \"gemini-3.1-flash-lite\" (2026-12-15 review)",
+      "mode": {
+        "id": "00000000-0000-4000-8000-000000000153",
+        "name": "vec-153",
+        "cloudProvider": "gemini",
+        "cloudTranscriptionModel": "gemini-3.1-flash-lite"
+      },
+      "expected": {
+        "cloudProvider": "gemini",
+        "cloudTranscriptionModel": "gemini-3.5-flash-lite",
+        "cloudTranscriptionDomain": null,
+        "cloudAccuracyTier": "elevenLabsScribeV2",
+        "cloudPostProcessingModel": "anthropic:claude-haiku-4-5"
+      }
+    },
+    {
+      "name": "gemini model alias: \"gemini-2.5-flash-lite\" (2026-12-15 review)",
+      "mode": {
+        "id": "00000000-0000-4000-8000-000000000154",
+        "name": "vec-154",
+        "cloudProvider": "gemini",
+        "cloudTranscriptionModel": "gemini-2.5-flash-lite"
+      },
+      "expected": {
+        "cloudProvider": "gemini",
+        "cloudTranscriptionModel": "gemini-3.5-flash-lite",
+        "cloudTranscriptionDomain": null,
+        "cloudAccuracyTier": "elevenLabsScribeV2",
+        "cloudPostProcessingModel": "anthropic:claude-haiku-4-5"
+      }
+    },
+    {
+      "name": "gemini model alias: \"gemini-3.6-flash\" (2026-12-15 review)",
+      "mode": {
+        "id": "00000000-0000-4000-8000-000000000155",
+        "name": "vec-155",
+        "cloudProvider": "gemini",
+        "cloudTranscriptionModel": "gemini-3.6-flash"
+      },
+      "expected": {
+        "cloudProvider": "gemini",
+        "cloudTranscriptionModel": "gemini-3.8-flash",
+        "cloudTranscriptionDomain": null,
+        "cloudAccuracyTier": "elevenLabsScribeV2",
+        "cloudPostProcessingModel": "anthropic:claude-haiku-4-5"
+      }
+    },
+    {
+      "name": "gemini model alias: \"gemini-3.1-pro-preview\" stays on the gemini provider (2026-12-15 review)",
+      "mode": {
+        "id": "00000000-0000-4000-8000-000000000156",
+        "name": "vec-156",
+        "cloudProvider": "gemini",
+        "cloudTranscriptionModel": "gemini-3.1-pro-preview"
+      },
+      "expected": {
+        "cloudProvider": "gemini",
+        "cloudTranscriptionModel": "gemini-3.8-flash",
+        "cloudTranscriptionDomain": null,
+        "cloudAccuracyTier": "elevenLabsScribeV2",
+        "cloudPostProcessingModel": "anthropic:claude-haiku-4-5"
+      }
+    },
+    {
+      "name": "geminiTranscribe model alias: \"gemini-3.5-transcribe\" migrates to gemini-transcribe-1 (2026-12-15 review)",
+      "mode": {
+        "id": "00000000-0000-4000-8000-000000000157",
+        "name": "vec-157",
+        "cloudProvider": "geminiTranscribe",
+        "cloudTranscriptionModel": "gemini-3.5-transcribe"
+      },
+      "expected": {
+        "cloudProvider": "geminitranscribe",
+        "cloudTranscriptionModel": "gemini-transcribe-1",
+        "cloudTranscriptionDomain": null,
+        "cloudAccuracyTier": "elevenLabsScribeV2",
+        "cloudPostProcessingModel": "anthropic:claude-haiku-4-5"
+      }
+    },
+    {
+      "name": "unknown provider: chain resolves a retired gemini-3.5-transcribe id",
+      "mode": {
+        "id": "00000000-0000-4000-8000-000000000149",
+        "name": "vec-149",
+        "cloudTranscriptionModel": "gemini-3.5-transcribe"
+      },
+      "expected": {
+        "cloudProvider": null,
+        "cloudTranscriptionModel": "gemini-transcribe-1",
+        "cloudTranscriptionDomain": null,
+        "cloudAccuracyTier": "elevenLabsScribeV2",
+        "cloudPostProcessingModel": "anthropic:claude-haiku-4-5"
+      }
+    },
+    {
+      "name": "unknown provider: chain resolves a retired gpt-4o-mini-transcribe-2025-12-15 id",
+      "mode": {
+        "id": "00000000-0000-4000-8000-000000000150",
+        "name": "vec-150",
+        "cloudTranscriptionModel": "gpt-4o-mini-transcribe-2025-12-15"
+      },
+      "expected": {
+        "cloudProvider": null,
+        "cloudTranscriptionModel": "gpt-transcribe",
+        "cloudTranscriptionDomain": null,
+        "cloudAccuracyTier": "elevenLabsScribeV2",
+        "cloudPostProcessingModel": "anthropic:claude-haiku-4-5"
+      }
+    },
+    {
       "name": "deepgram model alias: \"nova-3\"",
       "mode": {
         "id": "00000000-0000-4000-8000-000000000085",
@@ -1400,7 +1542,7 @@
       },
       "expected": {
         "cloudProvider": "deepgram",
-        "cloudTranscriptionModel": "nova-2-general",
+        "cloudTranscriptionModel": "nova-3-general",
         "cloudTranscriptionDomain": null,
         "cloudAccuracyTier": "elevenLabsScribeV2",
         "cloudPostProcessingModel": "anthropic:claude-haiku-4-5"
@@ -1860,11 +2002,11 @@
         "id": "00000000-0000-4000-8000-000000000115",
         "name": "vec-115",
         "cloudProvider": "assemblyai",
-        "cloudTranscriptionModel": "universal-3-5-pro"
+        "cloudTranscriptionModel": "assemblyai-stt-3-7"
       },
       "expected": {
         "cloudProvider": "assemblyai",
-        "cloudTranscriptionModel": "universal-3-5-pro",
+        "cloudTranscriptionModel": "assemblyai-stt-3-7",
         "cloudTranscriptionDomain": null,
         "cloudAccuracyTier": "elevenLabsScribeV2",
         "cloudPostProcessingModel": "anthropic:claude-haiku-4-5"
@@ -1903,7 +2045,7 @@
       }
     },
     {
-      "name": "model alias: openai gpt-4o-mini-transcribe migrates to its dated snapshot, same price tier",
+      "name": "model alias: openai gpt-4o-mini-transcribe migrates to gpt-transcribe (its dated snapshot left the lineup 2026-12-15)",
       "mode": {
         "id": "00000000-0000-4000-8000-000000000136",
         "name": "vec-136",
@@ -1912,7 +2054,7 @@
       },
       "expected": {
         "cloudProvider": "openai",
-        "cloudTranscriptionModel": "gpt-4o-mini-transcribe-2025-12-15",
+        "cloudTranscriptionModel": "gpt-transcribe",
         "cloudTranscriptionDomain": null,
         "cloudAccuracyTier": "elevenLabsScribeV2",
         "cloudPostProcessingModel": "anthropic:claude-haiku-4-5"
@@ -2140,7 +2282,7 @@
       },
       "expected": {
         "cloudProvider": "deepgram",
-        "cloudTranscriptionModel": "nova-2-general",
+        "cloudTranscriptionModel": "nova-3-general",
         "cloudTranscriptionDomain": null,
         "cloudAccuracyTier": "elevenLabsScribeV2",
         "cloudPostProcessingModel": "anthropic:claude-haiku-4-5"
@@ -2179,7 +2321,7 @@
       },
       "expected": {
         "cloudProvider": "hyperwhisper",
-        "cloudTranscriptionModel": "mai-transcribe-1.5",
+        "cloudTranscriptionModel": "mai-transcribe-2",
         "cloudTranscriptionDomain": "medical",
         "cloudAccuracyTier": "groqWhisper",
         "cloudPostProcessingModel": "cerebras:gpt-oss-120b"
@@ -2198,7 +2340,7 @@
       },
       "expected": {
         "cloudProvider": "assemblyai",
-        "cloudTranscriptionModel": "universal-3-5-pro-medical",
+        "cloudTranscriptionModel": "assemblyai-stt-3-7-medical",
         "cloudTranscriptionDomain": null,
         "cloudAccuracyTier": "elevenLabsScribeV2",
         "cloudPostProcessingModel": "groq:openai/gpt-oss-120b"
@@ -2231,6 +2373,117 @@
         "cloudTranscriptionModel": null,
         "cloudTranscriptionDomain": null,
         "cloudAccuracyTier": "geminiTranscribe",
+        "cloudPostProcessingModel": "anthropic:claude-haiku-4-5"
+      }
+    },
+    {
+      "name": "lineup 2026-12: assemblyai \"universal-3-5-pro\" -> STT-3.7",
+      "mode": {
+        "id": "00000000-0000-4000-8000-000000000142",
+        "name": "vec-142",
+        "cloudProvider": "assemblyai",
+        "cloudTranscriptionModel": "universal-3-5-pro"
+      },
+      "expected": {
+        "cloudProvider": "assemblyai",
+        "cloudTranscriptionModel": "assemblyai-stt-3-7",
+        "cloudTranscriptionDomain": null,
+        "cloudAccuracyTier": "elevenLabsScribeV2",
+        "cloudPostProcessingModel": "anthropic:claude-haiku-4-5"
+      }
+    },
+    {
+      "name": "lineup 2026-12: assemblyai \"universal-3-5-pro-medical\" keeps medical on STT-3.7",
+      "mode": {
+        "id": "00000000-0000-4000-8000-000000000143",
+        "name": "vec-143",
+        "cloudProvider": "assemblyai",
+        "cloudTranscriptionModel": "universal-3-5-pro-medical"
+      },
+      "expected": {
+        "cloudProvider": "assemblyai",
+        "cloudTranscriptionModel": "assemblyai-stt-3-7-medical",
+        "cloudTranscriptionDomain": null,
+        "cloudAccuracyTier": "elevenLabsScribeV2",
+        "cloudPostProcessingModel": "anthropic:claude-haiku-4-5"
+      }
+    },
+    {
+      "name": "lineup 2026-12: deepgram \"nova-2-general\" -> nova-3-general",
+      "mode": {
+        "id": "00000000-0000-4000-8000-000000000144",
+        "name": "vec-144",
+        "cloudProvider": "deepgram",
+        "cloudTranscriptionModel": "nova-2-general"
+      },
+      "expected": {
+        "cloudProvider": "deepgram",
+        "cloudTranscriptionModel": "nova-3-general",
+        "cloudTranscriptionDomain": null,
+        "cloudAccuracyTier": "elevenLabsScribeV2",
+        "cloudPostProcessingModel": "anthropic:claude-haiku-4-5"
+      }
+    },
+    {
+      "name": "lineup 2026-12: deepgram \"nova-2-medical\" keeps medical on nova-3-medical",
+      "mode": {
+        "id": "00000000-0000-4000-8000-000000000145",
+        "name": "vec-145",
+        "cloudProvider": "deepgram",
+        "cloudTranscriptionModel": "nova-2-medical"
+      },
+      "expected": {
+        "cloudProvider": "deepgram",
+        "cloudTranscriptionModel": "nova-3-medical",
+        "cloudTranscriptionDomain": null,
+        "cloudAccuracyTier": "elevenLabsScribeV2",
+        "cloudPostProcessingModel": "anthropic:claude-haiku-4-5"
+      }
+    },
+    {
+      "name": "lineup 2026-12: chain arm, no provider: \"nova-2-medical\" -> nova-3-medical",
+      "mode": {
+        "id": "00000000-0000-4000-8000-000000000146",
+        "name": "vec-146",
+        "cloudTranscriptionModel": "nova-2-medical"
+      },
+      "expected": {
+        "cloudProvider": null,
+        "cloudTranscriptionModel": "nova-3-medical",
+        "cloudTranscriptionDomain": null,
+        "cloudAccuracyTier": "elevenLabsScribeV2",
+        "cloudPostProcessingModel": "anthropic:claude-haiku-4-5"
+      }
+    },
+    {
+      "name": "lineup 2026-12: mistral \"voxtral-mini-latest\" -> voxtral-mini-transcribe-3-0",
+      "mode": {
+        "id": "00000000-0000-4000-8000-000000000147",
+        "name": "vec-147",
+        "cloudProvider": "mistral",
+        "cloudTranscriptionModel": "voxtral-mini-latest"
+      },
+      "expected": {
+        "cloudProvider": "mistral",
+        "cloudTranscriptionModel": "voxtral-mini-transcribe-3-0",
+        "cloudTranscriptionDomain": null,
+        "cloudAccuracyTier": "elevenLabsScribeV2",
+        "cloudPostProcessingModel": "anthropic:claude-haiku-4-5"
+      }
+    },
+    {
+      "name": "lineup 2026-12: HyperWhisper Cloud mode \"mai-transcribe-1.5\" -> mai-transcribe-2",
+      "mode": {
+        "id": "00000000-0000-4000-8000-000000000148",
+        "name": "vec-148",
+        "cloudProvider": "hyperwhisper",
+        "cloudTranscriptionModel": "mai-transcribe-1.5"
+      },
+      "expected": {
+        "cloudProvider": "hyperwhisper",
+        "cloudTranscriptionModel": "mai-transcribe-2",
+        "cloudTranscriptionDomain": null,
+        "cloudAccuracyTier": "elevenLabsScribeV2",
         "cloudPostProcessingModel": "anthropic:claude-haiku-4-5"
       }
     }

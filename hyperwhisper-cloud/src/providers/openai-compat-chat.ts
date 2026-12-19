@@ -31,16 +31,20 @@ type OpenAICompatAdapter = {
   omitTemperature?: boolean | ((model: string) => boolean);
 };
 
-// The 2.5-flash and 3.8-flash families default to a dynamic thinking budget and
-// bill thinking tokens as output — wasted latency/cost for simple text cleanup —
-// so each is sent the lowest reasoning_effort it accepts. Listed per family rather
-// than matched on a generic /gemini-\d+.*flash/ so an id we have not checked (e.g.
-// a future 3.x flash, or any -pro id) keeps its own default instead of silently
-// inheriting one of these. First match wins, so keep a longer prefix above a
+// The 3.8-flash family defaults to a dynamic thinking budget and bills thinking
+// tokens as output — wasted latency/cost for simple text cleanup — so it is sent
+// the lowest reasoning_effort it accepts. Listed per family rather than matched
+// on a generic /gemini-\d+.*flash/ so an id we have not checked (e.g. a future
+// 3.x flash, or any -pro id) keeps its own default instead of silently
+// inheriting this one. First match wins, so keep a longer prefix above a
 // shorter one it extends.
 //
-// - 2.5-flash-lite: 'none' turns thinking off. (gemini-2.5-flash itself is gone,
-//   #3009; a saved id resolves to 3.8 Flash before it gets here.)
+// 3.8 Flash is the only Gemini post-processing row. The 2.5-flash-lite entry
+// ('none') went with its PP row on 2026-12-17, and gemini-2.5-flash with #3009:
+// a saved id of either resolves to 3.8 Flash (resolveLLMModel) before it gets
+// here. (2.5 Flash Lite is still an STT model; its thinking config is the
+// `thinking` field on its stt-models.ts row, not this table.)
+//
 // - 3.8-flash: thinking cannot be turned off; its levels are low/medium/high
 //   (https://ai.google.dev/gemini-api/docs/thinking, read 2026-10-07). Measured on
 //   the OpenAI-compat surface 2026-10-15: 'minimal' is a 400 ("Thinking level
@@ -51,7 +55,6 @@ type OpenAICompatAdapter = {
 //   matches the transcription client (the `thinking` field on the gemini rows
 //   in stt-models.ts).
 const GEMINI_REASONING_EFFORT_BY_PREFIX: ReadonlyArray<readonly [prefix: string, effort: string]> = [
-  ['gemini-2.5-flash-lite', 'none'],
   ['gemini-3.8-flash', 'low'],
 ];
 
@@ -79,12 +82,12 @@ const OPENAI_COMPAT_ADAPTERS: Record<OpenAICompatProvider, OpenAICompatAdapter> 
     extraBody: () => ({ reasoning_effort: 'none' }),
     extraBodyFirst: true,
   },
-  // GPT-5 family on /v1/chat/completions only supports the default
+  // The Luna models on /v1/chat/completions only support the default
   // `temperature` (1), so `temperature: 0` errors and buildBody drops it.
-  // `reasoning_effort: 'none'` is the lowest-latency setting gpt-5.6-luna accepts
-  // (none|low|medium|high|xhigh|max, default medium; `'minimal'` is NOT accepted)
-  // and keeps post-processing fast/cheap. Verified against the OpenAI model doc
-  // 2026-09-25: https://developers.openai.com/api/docs/models/gpt-5.6-luna
+  // `reasoning_effort: 'none'` is the lowest-latency setting gpt-6-luna accepts
+  // (none|low|medium|high|xhigh|max, the same set as gpt-5.6-luna before it;
+  // `'minimal'` is NOT accepted) and keeps post-processing fast/cheap. Per the
+  // OpenAI model doc: https://developers.openai.com/api/docs/models/gpt-6-luna
   openai: {
     baseUrl: 'https://api.openai.com/v1',
     apiKeyEnv: ['OPENAI_API_KEY'],
@@ -105,8 +108,10 @@ const OPENAI_COMPAT_ADAPTERS: Record<OpenAICompatProvider, OpenAICompatAdapter> 
       return effort ? { reasoning_effort: effort } : {};
     },
     // Gemini 3.x removed the sampling parameters (Gemini API changelog
-    // 2026-11-02, #3009), so only the 2.5 rows still get `temperature: 0`.
-    // Matches generationConfig() in providers/gemini.ts.
+    // 2026-11-02, #3009), so only a 2.5 id would still get `temperature: 0`.
+    // No 2.5 PP row is left (the only row is 3.8 Flash), but the predicate
+    // stays: it matches generationConfig() in providers/gemini.ts, whose STT
+    // rows still include 2.5 Flash Lite.
     omitTemperature: (model) => !model.startsWith('gemini-2.5-'),
   },
   // Mistral's chat/completions accepts the shared chat payload unchanged.

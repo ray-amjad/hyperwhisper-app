@@ -43,7 +43,7 @@ public sealed record CloudPostProcessingFailure(
     string Message);
 
 /// <param name="Provider">
-/// The human display label for the run — <c>"OpenAI · gpt-5.6-luna"</c>. UI
+/// The human display label for the run — <c>"OpenAI · gpt-6-luna"</c>. UI
 /// text only: never put it on the wire or in a transcript row. Read
 /// <see cref="ProviderId"/> for that (issue #1158). <see cref="ProviderLabel"/>
 /// names the same value.

@@ -172,7 +172,15 @@ struct TranscriptionLabel: Hashable, Sendable {
                 modelId: storedModel, modelName: storedModel.isEmpty ? name : storedModel
             )
         }
-        let modelId = storedModel.isEmpty ? catalog.defaultModelId(forEntryId: entry.id) : storedModel
+        // The id the request sends, from the RAW stored id the provider hands the core, so
+        // the History row records `nova-3-general` for a mode stored on the removed
+        // `nova-2-general` (#3217 verify), `gpt-transcribe` for `whisper-1` and
+        // `gemini-transcribe-1` for `gemini-3.5-transcribe` (#3216), and follows the
+        // builder's case and trimming rule.
+        let modelId = storedModel.isEmpty
+            ? catalog.defaultModelId(forEntryId: entry.id)
+            : CloudTranscriptionModels.byokWireModelId(
+                cloudTranscriptionModel ?? "", provider: CloudProvider.parse(provider))
         let resolved = cloudSttResolveModelAlias(modelId: modelId, provider: provider)
         let name = catalog.model(forEntryId: entry.id, modelId: modelId)?.displayName
             ?? catalog.model(forEntryId: entry.id, modelId: resolved)?.displayName

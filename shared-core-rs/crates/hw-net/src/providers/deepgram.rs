@@ -72,37 +72,6 @@ pub fn default_model() -> &'static str {
     super::defaults::default_model(CATALOG_ENTRY_ID)
 }
 
-/// Deepgram model IDs removed in the 2026-05 catalog cleanup; these migrate to
-/// `nova-3-general`. PARITY: macOS `CloudTranscriptionModels.removedDeepgramModelIds`
-/// + `resolveDeepgramModelAlias`, and Windows `ResolveDeepgramModelAlias`.
-const REMOVED_MODEL_IDS: &[&str] = &[
-    "nova-2-meeting",
-    "nova-2-phonecall",
-    "nova-2-voicemail",
-    "nova-2-finance",
-    "nova-2-conversationalai",
-    "nova-2-automotive",
-    "nova-2-video",
-    "nova",
-    "nova-phonecall",
-    "enhanced-general",
-    "enhanced-meeting",
-    "enhanced-phonecall",
-    "enhanced-finance",
-    "base-general",
-    "base-meeting",
-    "base-phonecall",
-    "base-voicemail",
-    "base-finance",
-    "base-conversationalai",
-    "base-video",
-    "whisper-tiny",
-    "whisper-base",
-    "whisper-small",
-    "whisper-medium",
-    "whisper-large",
-];
-
 /// Resolve a (possibly removed) Deepgram model alias to its canonical ID, then
 /// fall back to [`default_model`] when empty. PARITY: macOS
 /// `resolveDeepgramModelAlias` returns `nil`/passes through, and the call site
@@ -110,15 +79,19 @@ const REMOVED_MODEL_IDS: &[&str] = &[
 /// `pub(crate)` because [`crate::live::LiveSession`]'s Deepgram protocol needs
 /// the same answer: the live path had this resolver on macOS and Windows and
 /// not on Linux, which sent the mode's model straight to the vendor.
+///
+/// The alias step is the ONE shared table, `hw_catalog::resolve_deepgram_model_alias`
+/// (whole-key, case-insensitive). It used to be a hand copy of the 25 ids from
+/// the 2026-05 cleanup, sent to the default; the shared table maps the same 25
+/// onto `nova-3-general` (the default) and also carries the Nova 2 ids removed
+/// in the 15 Dec 2026 lineup review: `nova-2` / `nova-2-general` →
+/// `nova-3-general`, `nova-2-medical` → `nova-3-medical` (the domain is kept).
 pub(crate) fn resolve_model(model: &str) -> String {
     let trimmed = model.trim();
     if trimmed.is_empty() {
         return default_model().to_string();
     }
-    if REMOVED_MODEL_IDS.contains(&trimmed) {
-        return default_model().to_string();
-    }
-    trimmed.to_string()
+    hw_catalog::resolve_deepgram_model_alias(trimmed)
 }
 
 /// True when the language is explicit (monolingual): present, non-empty, not
@@ -467,8 +440,10 @@ mod tests {
 
     #[test]
     fn nova2_uses_keywords_with_boost() {
+        // `nova-2-general` itself now aliases to Nova 3, so the keywords branch
+        // is exercised with a Nova 2 id that is in no alias table.
         let mut p = params();
-        p.model = "nova-2-general".to_string();
+        p.model = "nova-2-drivethru".to_string();
         p.language = Some("en".to_string());
         p.vocabulary = vec!["Rust".to_string(), "UniFFI".to_string()];
         let q = query(&build_transcribe_request(&p).unwrap());
@@ -482,7 +457,7 @@ mod tests {
         // PARITY divergence note: macOS appends keywords for nova-2 regardless of
         // language; we follow macOS.
         let mut p = params();
-        p.model = "nova-2-general".to_string();
+        p.model = "nova-2-drivethru".to_string();
         p.language = None;
         p.vocabulary = vec!["Rust".to_string()];
         let q = query(&build_transcribe_request(&p).unwrap());
@@ -516,6 +491,30 @@ mod tests {
         assert!(q.starts_with("model=nova-3-general&"));
         // Resolved to nova-3 → keyterm path.
         assert_eq!(values_for(&q, "keyterm"), vec!["Rust"]);
+    }
+
+    #[test]
+    fn lineup_review_removed_nova2_ids_run_nova3_at_request_time() {
+        // Exact ids, not prefixes: general -> general, medical -> medical.
+        for (from, to) in [
+            ("nova-2-general", "nova-3-general"),
+            ("nova-2-medical", "nova-3-medical"),
+            ("nova-2", "nova-3-general"),
+            ("  nova-2-medical  ", "nova-3-medical"),
+        ] {
+            let mut p = params();
+            p.model = from.to_string();
+            p.language = Some("en".to_string());
+            p.vocabulary = vec!["Rust".to_string()];
+            let q = query(&build_transcribe_request(&p).unwrap());
+            assert!(q.starts_with(&format!("model={to}&")), "{from:?}: {q}");
+            // Nova 3 -> keyterm, never the Nova 2 keywords field.
+            assert_eq!(values_for(&q, "keyterm"), vec!["Rust"], "{from:?}");
+            assert!(values_for(&q, "keywords").is_empty(), "{from:?}");
+        }
+        // Live Nova 3 ids are untouched.
+        assert_eq!(resolve_model("nova-3-medical"), "nova-3-medical");
+        assert_eq!(resolve_model("nova-3-general"), "nova-3-general");
     }
 
     #[test]

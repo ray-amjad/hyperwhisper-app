@@ -158,8 +158,8 @@ public sealed partial class ModesViewModel
     {
         if (_loadingEditor || !IsYourProviderSource) return;
         var catalog = CloudVendorModelIds(_cloudProvider);
-        // OrdinalIgnoreCase, as the vendor lookup is: a mode persisted with `Whisper-1` names the
-        // catalog's `whisper-1` and must not be treated as a model openai does not offer.
+        // OrdinalIgnoreCase, as the vendor lookup is: a mode persisted with `GPT-Transcribe` names the
+        // catalog's `gpt-transcribe` and must not be treated as a model openai does not offer.
         if (catalog.Any(id => string.Equals(id, _transcriptionModel, StringComparison.OrdinalIgnoreCase))) return;
         // Hand the combo the new vendor's list BEFORE the new selection — see the order note above.
         // The getter is a pure read, so this only releases the cache the vendor change invalidated;
@@ -255,6 +255,17 @@ public sealed partial class ModesViewModel
         _cloudModelsProvider = _cloudProvider;
         _cloudModelsPinnedId = null;
         _cloudModels = null;
+        // A HyperWhisper Cloud mode saved on an id the 15 Dec 2026 review removed
+        // (`nova-2-medical` on deepgramNova3) opens on its successor through SavedTierModel. The
+        // FIELD must hold that successor too, or Save writes the retired id back unchanged while
+        // the editor showed Nova 3 Medical (#3217 verify). The same tier-scoped rule: the saved id
+        // when the tier lists it, else its alias successor only when THIS tier lists it, else
+        // untouched (blank, a sibling tier's id) so the display fallback and Save behave as before.
+        if (IsHwCloudSource)
+        {
+            if (SavedTierModel() is { } tierModel) _transcriptionModel = tierModel;
+            return;
+        }
         // Only the BYOK picker draws this list, so only the BYOK state may pin into it. The
         // HyperWhisper Cloud segment edits the same TranscriptionModel field through its own tier
         // model control (ShowCloudAccuracyPanel), and On-device edits it through LocalModels.
@@ -267,7 +278,7 @@ public sealed partial class ModesViewModel
         // OrdinalIgnoreCase, as CloudSttModelCatalog keys its vendors and as Windows matches its
         // combo tags (ModeEditorWindow.xaml.cs:497, :519-523). Ordinal here listed one model twice:
         // a mode POSTed with `Whisper-1` (no write path folds that column's case) missed the
-        // catalog row `whisper-1`, so it was pinned and appended, and because Label() is an Ordinal
+        // then-catalog row `whisper-1`, so it was pinned and appended, and because Label() is an Ordinal
         // dictionary the catalog row drew its display name and the pinned row drew the raw id.
         // Folding the field onto the catalog's spelling is what Windows does through
         // ResolveModelAlias plus its OrdinalIgnoreCase tag match; both callers notify right after.
@@ -275,7 +286,7 @@ public sealed partial class ModesViewModel
         // An id the vendor no longer lists but the shared alias table (hw-catalog model_alias)
         // names a successor for, such as Grok `grok-voice-transcribe-1.0` -> 2.0 (#1908), is that
         // successor rather than an unknown id to pin. The alias is consulted only for an unlisted
-        // id: a deprecated id that is still a row (OpenAI `gpt-4o-transcribe`) stays as saved.
+        // id: a deprecated id that is still a row stays as saved.
         var vendorIds = CloudVendorModelIds(_cloudProvider);
         var listed = vendorIds
             .FirstOrDefault(id => string.Equals(id, _transcriptionModel, StringComparison.OrdinalIgnoreCase));

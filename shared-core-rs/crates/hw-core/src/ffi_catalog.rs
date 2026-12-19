@@ -1206,41 +1206,41 @@ mod tests {
     /// the kind (or mapped both arms to `Voice`) would answer `true` twice.
     #[test]
     fn models_lookups_are_kind_sensitive() {
-        let id = "gemini-2.5-flash-lite".to_string();
+        let id = "gpt-transcribe".to_string();
         assert!(models_supports_custom_vocabulary(
-            "gemini".to_string(),
+            "openai".to_string(),
             HwKind::Voice,
             id.clone()
         ));
         assert!(!models_supports_custom_vocabulary(
-            "gemini".to_string(),
+            "openai".to_string(),
             HwKind::Text,
             id.clone()
         ));
         assert!(models_available_via_hw_cloud(
-            "gemini".to_string(),
+            "openai".to_string(),
             HwKind::Voice,
             id.clone()
         ));
         assert!(!models_available_via_hw_cloud(
-            "gemini".to_string(),
+            "openai".to_string(),
             HwKind::Text,
             id
         ));
     }
 
     /// Custom vocabulary and HyperWhisper Cloud availability are two separate
-    /// catalog columns; `gemini-3.1-flash-lite` sets the first and clears the second.
+    /// catalog columns; `gpt-live-transcribe` sets the first and clears the second.
     #[test]
     fn models_custom_vocabulary_and_cloud_availability_are_different_flags() {
-        let id = "gemini-3.1-flash-lite".to_string();
+        let id = "gpt-live-transcribe".to_string();
         assert!(models_supports_custom_vocabulary(
-            "gemini".to_string(),
+            "openai".to_string(),
             HwKind::Voice,
             id.clone()
         ));
         assert!(!models_available_via_hw_cloud(
-            "gemini".to_string(),
+            "openai".to_string(),
             HwKind::Voice,
             id
         ));
@@ -1261,19 +1261,24 @@ mod tests {
 
     /// The leaf holds the codes in a `BTreeSet`; the FFI record flattens it to
     /// a `Vec`. The catalog lists Voxtral's languages in a different order
-    /// (`en`, `zh`, `hi`, ...), so this pins the sorted-order contract the
+    /// (`ar`, `bn`, `bg`, `my`, ...), so this pins the sorted-order contract the
     /// platforms read.
     #[test]
     fn models_language_support_flattens_the_code_set_in_sorted_order() {
         let s = models_language_support(
             "mistral".to_string(),
             HwKind::Voice,
-            "voxtral-mini-latest".to_string(),
+            "voxtral-mini-transcribe-3-0".to_string(),
         );
         assert!(!s.supports_all);
         assert_eq!(
             s.codes,
-            vec!["ar", "de", "en", "es", "fr", "hi", "it", "ja", "ko", "nl", "pt", "ru", "zh"]
+            vec![
+            "ar", "bg", "bn", "ca", "cs", "da", "de", "el", "en", "es", "et", "fa", "fi", "fr",
+            "gu", "hi", "hu", "id", "is", "it", "ja", "km", "kn", "ko", "lb", "lt", "lv", "mk",
+            "ml", "mr", "ms", "mt", "my", "nl", "no", "pa", "pl", "pt", "ro", "ru", "sk", "sl",
+            "sr", "sv", "ta", "te", "th", "tl", "tr", "uk", "vi", "zh"
+            ]
         );
     }
 
@@ -1293,16 +1298,16 @@ mod tests {
         assert_eq!(
             cloud_stt_credits_per_minute_for_model(
                 "openaiWhisper".to_string(),
-                "gpt-4o-transcribe".to_string()
+                "gpt-transcribe".to_string()
             ),
-            6.0
+            4.5
         );
         assert_eq!(
             cloud_stt_credits_per_minute_for_model(
                 "openaiWhisper".to_string(),
-                "gpt-4o-mini-transcribe".to_string()
+                "gpt-live-transcribe".to_string()
             ),
-            3.0
+            17.0
         );
         assert_eq!(
             cloud_stt_credits_per_minute("deepgramNova3".to_string()),
@@ -1334,19 +1339,20 @@ mod tests {
         );
     }
 
-    /// AssemblyAI's retired Pro model must not survive in the shared cloud catalog,
-    /// and the current 3.5 Pro model remains the routed default.
+    /// AssemblyAI's retired Pro models must not survive in the shared cloud
+    /// catalog, and STT-3.7 is the routed default (15 Dec 2026 lineup review).
     #[test]
     fn cloud_stt_assemblyai_catalog_uses_the_current_default() {
         let models = cloud_stt_models("assemblyAI".to_string());
         assert_eq!(
             models.first().map(|m| m.id.as_str()),
-            Some("universal-3-5-pro")
+            Some("assemblyai-stt-3-7")
         );
         assert!(!models.iter().any(|m| m.id == "universal-3-pro"));
+        assert!(!models.iter().any(|m| m.id == "universal-3-5-pro"));
         assert_eq!(
             cloud_stt_default_model_id("assemblyAI".to_string()).as_deref(),
-            Some("universal-3-5-pro")
+            Some("assemblyai-stt-3-7")
         );
     }
 
@@ -1421,37 +1427,29 @@ mod tests {
     /// flags differ, so a swapped pair of fields cannot pass.
     #[test]
     fn cloud_stt_models_mirror_every_field_in_catalog_order() {
-        let models = cloud_stt_models("openaiWhisper".to_string());
+        // geminiTranscribe: its two rows differ in every flag but vocabulary
+        // (default, preview, price, streaming), so a swapped pair of fields
+        // cannot pass. (This used openaiWhisper until the 2026-12-15 review
+        // left it two rows that agree on preview and streaming.)
+        let models = cloud_stt_models("geminiTranscribe".to_string());
         let ids: Vec<&str> = models.iter().map(|m| m.id.as_str()).collect();
-        assert_eq!(
-            ids,
-            vec![
-                "gpt-4o-transcribe",
-                "gpt-4o-mini-transcribe",
-                "whisper-1",
-                "gpt-transcribe",
-                "gpt-live-transcribe",
-                "gpt-4o-mini-transcribe-2025-12-15",
-            ]
-        );
+        assert_eq!(ids, vec!["gemini-transcribe-1", "gemini-3.5-transcribe-live"]);
 
-        // The default is NOT the first row (issue #580 moved it to
-        // `gpt-transcribe`), which is the point of pinning a pair whose flags
-        // differ: `is_default` must come from the flag and not from catalog
-        // position.
-        let default_row = &models[3];
-        assert_eq!(default_row.display_name, "GPT Transcribe");
-        assert_eq!(default_row.credits_per_minute, Some(4.5));
+        let default_row = &models[0];
+        assert_eq!(default_row.display_name, "Gemini Transcribe 1");
+        assert_eq!(default_row.credits_per_minute, Some(3.3));
         assert_eq!(default_row.is_default, Some(true));
         assert_eq!(default_row.preview_status, Some(false));
         assert_eq!(default_row.supports_custom_vocabulary, Some(true));
+        assert_eq!(default_row.streaming, None);
 
         let other_row = &models[1];
-        assert_eq!(other_row.display_name, "GPT-4o Mini Transcribe");
-        assert_eq!(other_row.credits_per_minute, Some(3.0));
+        assert_eq!(other_row.display_name, "Gemini 3.5 Transcribe Live");
+        assert_eq!(other_row.credits_per_minute, Some(9.6));
         assert_eq!(other_row.is_default, Some(false));
-        assert_eq!(other_row.preview_status, Some(false));
+        assert_eq!(other_row.preview_status, Some(true));
         assert_eq!(other_row.supports_custom_vocabulary, Some(true));
+        assert_eq!(other_row.streaming, Some(true));
 
         assert!(cloud_stt_models("noSuchProvider".to_string()).is_empty());
     }
@@ -1525,11 +1523,11 @@ mod tests {
     #[test]
     fn cloud_pp_llm_model_header_takes_the_engine_id_first() {
         assert_eq!(
-            cloud_pp_llm_model_header("openai".to_string(), "gpt-5.6-luna".to_string()).as_deref(),
-            Some("gpt-5.6-luna")
+            cloud_pp_llm_model_header("openai".to_string(), "gpt-6-luna".to_string()).as_deref(),
+            Some("gpt-6-luna")
         );
         assert_eq!(
-            cloud_pp_llm_model_header("gpt-5.6-luna".to_string(), "openai".to_string()),
+            cloud_pp_llm_model_header("gpt-6-luna".to_string(), "openai".to_string()),
             None
         );
         assert_eq!(
@@ -1572,7 +1570,7 @@ mod tests {
     /// differ, and so do accuracy and speed, so a swapped pair fails.
     #[test]
     fn pp_model_mirrors_every_field_of_the_default_model() {
-        // gemini, not openai: gpt-5.6-luna has accuracy == speed (4, 4), so it
+        // gemini, not openai: gpt-6-luna has accuracy == speed (4, 4), so it
         // could not catch a swapped pair.
         let m = cloud_pp()
             .default_model("gemini")
@@ -1594,11 +1592,11 @@ mod tests {
             .default_model("openai")
             .map(PpModel::from)
             .expect("openai has a default model");
-        assert_eq!(luna.id, "gpt-5.6-luna");
-        assert_eq!(luna.display_name, "GPT-5.6 Luna");
-        assert_eq!(luna.llm_model_header.as_deref(), Some("gpt-5.6-luna"));
-        assert_eq!(luna.price_per_m_input, Some(0.20));
-        assert_eq!(luna.price_per_m_output, Some(1.2));
+        assert_eq!(luna.id, "gpt-6-luna");
+        assert_eq!(luna.display_name, "GPT-6 Luna");
+        assert_eq!(luna.llm_model_header.as_deref(), Some("gpt-6-luna"));
+        assert_eq!(luna.price_per_m_input, Some(0.10));
+        assert_eq!(luna.price_per_m_output, Some(0.5));
         assert_eq!(luna.is_default, Some(true));
         assert_eq!(luna.is_recommended, Some(true));
         assert_eq!(luna.accuracy, Some(4));
@@ -1609,24 +1607,24 @@ mod tests {
         assert!(cloud_pp().default_model("noSuchEngine").is_none());
     }
 
-    /// A non-default model is reachable by id, and carries its own flags.
+    /// A model is reachable by (engine, id) and carries its own flags. Since the
+    /// 2026-12 lineup review every engine has one model, so this looks up a
+    /// default by id; the retired ids are gone.
     #[test]
-    fn cloud_pp_model_looks_up_a_non_default_model_by_id() {
-        let m = cloud_pp_model("gemini".to_string(), "gemini-2.5-flash-lite".to_string())
-            .expect("gemini-2.5-flash-lite is catalogued");
-        assert_eq!(m.id, "gemini-2.5-flash-lite");
-        assert_eq!(m.display_name, "Gemini 2.5 Flash Lite");
-        assert_eq!(m.price_per_m_input, Some(0.10));
-        assert_eq!(m.price_per_m_output, Some(0.4));
-        assert_eq!(m.is_default, Some(false));
-        assert_eq!(m.is_recommended, Some(false));
-        assert_eq!(m.accuracy, Some(2));
-        assert_eq!(m.speed, Some(2));
+    fn cloud_pp_model_looks_up_a_model_by_id() {
+        let m = cloud_pp_model("gemini".to_string(), "gemini-3.8-flash".to_string())
+            .expect("gemini-3.8-flash is catalogued");
+        assert_eq!(m.id, "gemini-3.8-flash");
+        assert_eq!(m.display_name, "Gemini 3.8 Flash");
+        assert_eq!(m.is_default, Some(true));
 
         assert!(cloud_pp_model("gemini".to_string(), "no-such-model".to_string()).is_none());
-        // Retired from the Cloud OpenAI tier (#1018).
+        // Retired from the Cloud OpenAI tier (#1018, and the 2026-12 lineup review).
         assert!(cloud_pp_model("openai".to_string(), "gpt-5-nano".to_string()).is_none());
-        assert!(cloud_pp_model("noSuchEngine".to_string(), "gemini-2.5-flash-lite".to_string()).is_none());
+        assert!(cloud_pp_model("openai".to_string(), "gpt-5.6-luna".to_string()).is_none());
+        // Retired from the Cloud Gemini tier (2026-12 lineup review).
+        assert!(cloud_pp_model("gemini".to_string(), "gemini-2.5-flash-lite".to_string()).is_none());
+        assert!(cloud_pp_model("noSuchEngine".to_string(), "gemini-3.8-flash".to_string()).is_none());
     }
 
     /// The engine's models come back in catalog order, default first here.
@@ -1640,10 +1638,7 @@ mod tests {
             .collect();
         assert_eq!(
             ids,
-            vec![
-                "gemini-3.8-flash".to_string(),
-                "gemini-2.5-flash-lite".to_string()
-            ]
+            vec!["gemini-3.8-flash".to_string()]
         );
         let openai: Vec<String> = pp_provider("openai")
             .expect("openai is catalogued")
@@ -1651,7 +1646,7 @@ mod tests {
             .into_iter()
             .map(|m| m.id)
             .collect();
-        assert_eq!(openai, vec!["gpt-5.6-luna".to_string()]);
+        assert_eq!(openai, vec!["gpt-6-luna".to_string()]);
     }
 }
 

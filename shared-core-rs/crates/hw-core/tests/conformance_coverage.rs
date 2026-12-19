@@ -55,6 +55,23 @@ enum Head {
 /// `(file name, head, why)`. Delete an entry when its gap closes; the test
 /// prints a warning naming it until you do.
 const KNOWN_GAPS: &[(&str, Head, &str)] = &[
+    // The Mistral Voxtral Realtime live protocol is core-only so far (PR #3121):
+    // no head opens a Mistral socket yet, so only the Rust core replays it.
+    (
+        "mistral-live-frame-vectors.json",
+        Head::Swift,
+        "Mistral live is core-only; no macOS head yet",
+    ),
+    (
+        "mistral-live-frame-vectors.json",
+        Head::Dotnet,
+        "Mistral live is core-only; no .NET head yet",
+    ),
+    (
+        "mistral-live-frame-vectors.json",
+        Head::Windows,
+        "Mistral live is core-only; no Windows head yet",
+    ),
     // The completion policy is consumed by the Rust core, the macOS app and the
     // cloud backend. No .NET head reads it yet, so neither does Windows.
     (

@@ -88,30 +88,16 @@ enum STTLanguageTemplates {
         "sv", "tl", "ta", "te", "th", "tr", "uk", "ur", "vi", "cy"
     ], context: "Soniox async language filter")
 
-    /// Azure MAI-Transcribe 1.5 supported languages, normalized from the shared
-    /// catalog (azureMaiTranscribe, ISO-639-1) to the macOS picker code space.
-    /// Catalog "or" (Odia) is dropped — no LanguageData entry; "nb" → "no".
-    /// Without this the HyperWhisper Cloud Azure MAI tier fell through to the full
-    /// ~100-language list and let users pick unsupported languages.
-    ///
-    /// PER MODEL — do not merge with `azureMaiTranscribeV2` below. The catalog's
-    /// provider-level `languages.codes` is the 60-code UNION of the two models;
-    /// only `models-catalog.json`'s per-model `supportedLanguages` carries the
-    /// split, and this template mirrors 1.5's half of it.
-    static let azureMaiTranscribe: [STTLanguageSpec] = codes([
-        "auto",
-        "ar", "as", "bg", "bn", "ca", "cs", "da", "de", "el", "en",
-        "es", "et", "fi", "fr", "gu", "hi", "hu", "id", "it", "ja",
-        "kn", "ko", "lt", "ml", "mr", "no", "nl", "pa", "pl", "pt",
-        "ro", "ru", "sk", "sl", "sv", "ta", "te", "th", "tr", "uk",
-        "vi"
-    ], context: "Azure MAI-Transcribe language filter")
-
-    /// Azure MAI-Transcribe 2 supported languages — 18 codes more than 1.5.
-    /// Normalized from the same catalog entry to the macOS picker code space:
+    /// Azure MAI-Transcribe 2 supported languages, normalized from the shared
+    /// catalog (azureMaiTranscribe) to the macOS picker code space:
     /// "nb" → "no", "fil" → "tl", Cantonese kept as "yue", and "or" (Odia)
-    /// dropped for the same reason as above (no LanguageData entry). 60 upstream
-    /// codes become the 59 here plus "auto".
+    /// dropped (no LanguageData entry). 60 upstream codes become the 59 here
+    /// plus "auto". Without this the Cloud Azure MAI tier fell through to the
+    /// full ~100-language list.
+    ///
+    /// PER MODEL — do not merge with `azureMaiTranscribeV25` below. The catalog's
+    /// provider-level `languages.codes` is the UNION of the two models; only
+    /// `models-catalog.json`'s per-model `supportedLanguages` carries the split.
     static let azureMaiTranscribeV2: [STTLanguageSpec] = codes([
         "auto",
         "af", "ar", "as", "az", "bg", "bn", "bs", "ca", "cs", "da",
@@ -121,6 +107,33 @@ enum STTLanguageTemplates {
         "pa", "pl", "pt", "ro", "ru", "sk", "sl", "sv", "sw", "ta",
         "te", "th", "tl", "tr", "uk", "ur", "vi", "yue", "zh"
     ], context: "Azure MAI-Transcribe 2 language filter")
+
+    /// Azure MAI-Transcribe 2.5 (preview, 15 Dec 2026 lineup review): MAI 2's
+    /// set plus cy, hr, jw (upstream "jv"), my, sr — 65 upstream codes, 64 here
+    /// plus "auto" ("or" dropped as above).
+    static let azureMaiTranscribeV25: [STTLanguageSpec] = codes([
+        "auto",
+        "af", "ar", "as", "az", "bg", "bn", "bs", "ca", "cs", "cy",
+        "da", "de", "el", "en", "es", "et", "fa", "fi", "fr", "gl",
+        "gu", "he", "hi", "hr", "hu", "hy", "id", "is", "it", "ja",
+        "jw", "kk", "kn", "ko", "lt", "lv", "mk", "ml", "mr", "ms",
+        "my", "ne", "nl", "no", "pa", "pl", "pt", "ro", "ru", "sk",
+        "sl", "sr", "sv", "sw", "ta", "te", "th", "tl", "tr", "uk",
+        "ur", "vi", "yue", "zh"
+    ], context: "Azure MAI-Transcribe 2.5 language filter")
+
+    /// Voxtral 3 (voxtral-small-transcribe-3, voxtral-mini-transcribe-3-0).
+    /// Mistral's Languages page list for voxtral-small-transcribe-3-0 (53, the set
+    /// in shared-models/models-catalog.json) minus Odia `or`: the shared language
+    /// table has no row for it, and LanguageData asserts on an unknown code (the
+    /// Azure lists drop it the same way). 52 here plus "auto".
+    static let voxtral3: [STTLanguageSpec] = codes([
+        "auto", "ar", "bn", "bg", "my", "ca", "zh", "cs", "da", "nl", "en",
+        "et", "tl", "fi", "fr", "de", "el", "gu", "hi", "hu", "is", "id", "it",
+        "ja", "kn", "km", "ko", "lv", "lt", "lb", "mk", "ms", "ml", "mt", "mr",
+        "no", "fa", "pl", "pt", "pa", "ro", "ru", "sr", "sk", "sl", "es", "sv",
+        "ta", "te", "th", "tr", "uk", "vi"
+    ], context: "Mistral Voxtral 3 language filter")
 
     /// ElevenLabs Scribe v2 supported languages, normalized from the shared
     /// catalog (elevenLabsScribeV2, ISO-639-3) to the macOS picker code space:
@@ -200,23 +213,11 @@ enum STTCapabilities {
                 id: "openai",
                 authKeyName: "OpenAI",
                 lastVerifiedAt: "2025-09-17",
-                models: [
-                    STTModelSpec(
-                        id: "gpt-4o-transcribe",
-                        languages: STTLanguageTemplates.whisperUniversal,
-                        notes: "Advanced speech-to-text powered by GPT-4o with Whisper language coverage."
-                    ),
-                    STTModelSpec(
-                        id: "gpt-4o-mini-transcribe",
-                        languages: STTLanguageTemplates.whisperUniversal,
-                        notes: "Fast GPT-4o Mini transcription with full Whisper language support."
-                    ),
-                    STTModelSpec(
-                        id: "whisper-1",
-                        languages: STTLanguageTemplates.whisperUniversal,
-                        notes: "General-purpose Whisper model with multilingual support and auto-detection."
-                    )
-                ]
+                // whisper-1, gpt-4o-transcribe and gpt-4o-mini-transcribe left the
+                // lineup in Ray's 2026-12-15 model review (aliased to
+                // gpt-transcribe). gpt-transcribe deliberately has no row here: its
+                // picker takes the openaiWhisper catalog set (#831, #1942).
+                models: []
             ),
             STTProviderSpec(
                 id: "groq",
@@ -250,35 +251,8 @@ enum STTCapabilities {
                         id: "nova-3-medical",
                         languages: STTLanguageTemplates.codes(["en", "en-US", "en-AU", "en-CA", "en-GB", "en-IE", "en-IN", "en-NZ"]),
                         notes: "Medical domain vocabulary."
-                    ),
-
-                    // Nova-2 Models
-                    STTModelSpec(
-                        id: "nova-2-general",
-                        languages: STTLanguageTemplates.codes([
-                            "auto",
-                            "bg", "ca", "zh", "zh-CN", "zh-Hans", "zh-TW", "zh-Hant", "zh-HK",
-                            "cs", "da", "da-DK", "nl", "nl-BE",
-                            "en", "en-US", "en-AU", "en-GB", "en-NZ", "en-IN",
-                            "et", "fi", "fr", "fr-CA",
-                            "de", "de-CH",
-                            "el", "hi", "hu", "id", "it", "ja",
-                            "ko", "ko-KR",
-                            "lv", "lt", "ms", "no", "pl",
-                            "pt", "pt-BR", "pt-PT",
-                            "ro", "ru", "sk",
-                            "es", "es-419",
-                            "sv", "sv-SE",
-                            "th", "th-TH",
-                            "tr", "uk", "vi"
-                        ]),
-                        notes: "General-purpose with wide language support and auto-detection."
-                    ),
-                    STTModelSpec(
-                        id: "nova-2-medical",
-                        languages: STTLanguageTemplates.englishUS,
-                        notes: "Medical domain vocabulary."
                     )
+                    // nova-2-general / nova-2-medical removed (15 Dec 2026 lineup review).
                 ]
             ),
             STTProviderSpec(
@@ -312,27 +286,11 @@ enum STTCapabilities {
                         notes: "Supports 99 languages with automatic language detection. Keyterms prompting up to 200 terms."
                     ),
                     STTModelSpec(
-                        id: "universal-3-5-pro",
-                        languages: STTLanguageTemplates.codes([
-                            "auto",
-                            "en", "es", "fr", "de", "it", "pt",
-                            "ar", "da", "nl", "fi", "he", "hi", "ja", "no", "sv", "tr", "vi", "zh"
-                        ]),
-                        notes: "Default AssemblyAI model. Natively supports 18 languages with mid-sentence code-switching. Keyterms prompting up to 1000 terms."
-                    ),
-                    STTModelSpec(
                         id: "universal-2-medical",
                         languages: STTLanguageTemplates.codes([
                             "auto", "en", "es", "de", "fr"
                         ]),
                         notes: "Universal-2 with the Medical Mode add-on. Domain correction is only applied for English, Spanish, German, and French — other languages fall back to plain transcription."
-                    ),
-                    STTModelSpec(
-                        id: "universal-3-5-pro-medical",
-                        languages: STTLanguageTemplates.codes([
-                            "auto", "en", "es", "de", "fr"
-                        ]),
-                        notes: "Universal-3.5 Pro with the Medical Mode add-on. Domain correction is only applied for English, Spanish, German, and French — other languages fall back to plain transcription."
                     ),
                     // STT-3.7 (released 2026-11-18, #3106), BYOK only. 32 languages per
                     // docs.assemblyai.com/docs/pre-recorded-audio/supported-languages;
@@ -396,25 +354,20 @@ enum STTCapabilities {
                 authKeyName: "Mistral",
                 lastVerifiedAt: "2025-11-27",
                 models: [
+                    // Voxtral Mini Transcribe 3 (Public Preview) replaced voxtral-mini-latest
+                    // in the 15 Dec 2026 lineup review. Mistral's page says "over 50
+                    // languages" with no list, so it shares the Voxtral 3 list below
+                    // (as shared-models/models-catalog.json does).
                     STTModelSpec(
-                        id: "voxtral-mini-latest",
-                        languages: STTLanguageTemplates.codes([
-                            "auto",
-                            "en",  // English
-                            "zh",  // Chinese
-                            "hi",  // Hindi
-                            "es",  // Spanish
-                            "ar",  // Arabic
-                            "fr",  // French
-                            "pt",  // Portuguese
-                            "ru",  // Russian
-                            "de",  // German
-                            "ja",  // Japanese
-                            "ko",  // Korean
-                            "it",  // Italian
-                            "nl"   // Dutch
-                        ]),
-                        notes: "Mistral's state-of-the-art transcription model. Supports 13 languages with automatic detection. Custom vocabulary is sent as a context_bias list (max 100 terms)."
+                        id: "voxtral-mini-transcribe-3-0",
+                        languages: STTLanguageTemplates.voxtral3,
+                        notes: "Mistral's Voxtral 3 Mini transcription model. Supports over 50 languages with automatic detection. Custom vocabulary is sent as a context_bias list (max 100 terms)."
+                    ),
+                    // Voxtral Small Transcribe 3 (2026-11).
+                    STTModelSpec(
+                        id: "voxtral-small-transcribe-3",
+                        languages: STTLanguageTemplates.voxtral3,
+                        notes: "Mistral's larger Voxtral 3 transcription model. Supports 53 languages with automatic detection. Custom vocabulary is sent as a context_bias list (max 100 terms)."
                     )
                 ]
             ),
@@ -470,12 +423,12 @@ enum STTCapabilities {
                     STTModelSpec(
                         id: "mai-transcribe-2",
                         languages: STTLanguageTemplates.azureMaiTranscribeV2,
-                        notes: "Microsoft Azure MAI-Transcribe 2 (public preview). Multilingual mode with a 60-language set — 18 codes wider than 1.5."
+                        notes: "Microsoft Azure MAI-Transcribe 2 (public preview). Multilingual mode with a 60-language set."
                     ),
                     STTModelSpec(
-                        id: "mai-transcribe-1.5",
-                        languages: STTLanguageTemplates.azureMaiTranscribe,
-                        notes: "Microsoft Azure MAI-Transcribe 1.5. Multilingual mode with a restricted ~42-language set."
+                        id: "mai-transcribe-2.5",
+                        languages: STTLanguageTemplates.azureMaiTranscribeV25,
+                        notes: "Microsoft Azure MAI-Transcribe 2.5 (preview). Multilingual mode with a 65-language set — MAI 2's plus Welsh, Croatian, Javanese, Burmese and Serbian."
                     )
                 ]
             ),

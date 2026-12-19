@@ -3,13 +3,9 @@
 // This mirrors the macOS CloudTranscriptionModels.swift for cross-platform consistency.
 //
 // MODEL SELECTION:
-// Each mode can specify a cloudTranscriptionModel (e.g., "whisper-1").
-// The model ID is sent directly to the cloud API.
-//
-// PRICING (as of Dec 2024):
-// - whisper-1: $0.006/min
-// - gpt-4o-transcribe: ~$0.006/min (varies)
-// - gpt-4o-mini-transcribe: ~$0.003/min (varies)
+// Each mode can specify a cloudTranscriptionModel (e.g., "gpt-transcribe").
+// The model ID is sent directly to the cloud API, after a retired id has been
+// resolved to its successor through ResolveModelAlias (hw-catalog model_alias.rs).
 
 using uniffi.hyperwhisper_core;
 
@@ -77,46 +73,16 @@ public static class CloudTranscriptionModels
     // =========================================================================
 
     /// <summary>
-    /// OpenAI Whisper models.
-    /// - whisper-1: Classic Whisper model, most cost-effective
-    /// - gpt-4o-transcribe: GPT-4o based, most capable and accurate
-    /// - gpt-4o-mini-transcribe: Balanced cost and capability
+    /// OpenAI transcription models.
+    /// - gpt-transcribe: flat-rate batch model (default)
+    /// - gpt-live-transcribe: Realtime-only, catalogued but not selectable
+    /// whisper-1, gpt-4o-transcribe, gpt-4o-mini-transcribe and
+    /// gpt-4o-mini-transcribe-2025-12-15 left the lineup in Ray's model review
+    /// (2026-12-15; OpenAI shuts them off 2027-02-26). A saved id resolves to
+    /// gpt-transcribe through ResolveModelAlias (hw-catalog OPENAI_ALIASES).
     /// </summary>
     public static readonly CloudTranscriptionModel[] OpenAI = new[]
     {
-        new CloudTranscriptionModel
-        {
-            Id = "gpt-4o-mini-transcribe-2025-12-15",
-            Description = "Latest dated snapshot of GPT-4o Mini Transcribe",
-            Provider = CloudTranscriptionProvider.OpenAI,
-            PricePerMinute = 0.003m
-        },
-        // The three rows below were deprecated by OpenAI on 2026-08-26 and shut
-        // down 2027-02-26. They still work, and a user who has one selected keeps
-        // working, so the rows stay for this release — but they are no longer
-        // promoted, and ResolveModelAlias now migrates them through the shared
-        // Rust table. Delete the rows once a build carrying it has shipped.
-        new CloudTranscriptionModel
-        {
-            Id = "gpt-4o-transcribe",
-            Description = "Deprecated by OpenAI - retires 2027-02-26, use GPT Transcribe",
-            Provider = CloudTranscriptionProvider.OpenAI,
-            PricePerMinute = 0.006m
-        },
-        new CloudTranscriptionModel
-        {
-            Id = "gpt-4o-mini-transcribe",
-            Description = "Deprecated by OpenAI - retires 2027-02-26, use the 2025-12-15 snapshot",
-            Provider = CloudTranscriptionProvider.OpenAI,
-            PricePerMinute = 0.003m
-        },
-        new CloudTranscriptionModel
-        {
-            Id = "whisper-1",
-            Description = "Deprecated by OpenAI - retires 2027-02-26, use GPT Transcribe",
-            Provider = CloudTranscriptionProvider.OpenAI,
-            PricePerMinute = 0.006m
-        },
         new CloudTranscriptionModel
         {
             Id = "gpt-transcribe",
@@ -197,22 +163,10 @@ public static class CloudTranscriptionModels
             Description = "Optimized audio with medical oriented vocabulary",
             Provider = CloudTranscriptionProvider.Deepgram,
             PricePerMinute = 0.0043m
-        },
-        new CloudTranscriptionModel
-        {
-            Id = "nova-2-general",
-            Description = "General-purpose transcription with high accuracy for diverse audio sources",
-            Provider = CloudTranscriptionProvider.Deepgram,
-            PricePerMinute = 0.0043m
-        },
-        new CloudTranscriptionModel
-        {
-            Id = "nova-2-medical",
-            Description = "Medical domain vocabulary for clinical conversations and healthcare settings",
-            Provider = CloudTranscriptionProvider.Deepgram,
-            PricePerMinute = 0.0043m,
-            IsPopular = true
         }
+        // nova-2-general / nova-2-medical rows removed (15 Dec 2026 lineup review). A
+        // saved id resolves through ResolveModelAlias (hw-catalog DEEPGRAM_ALIASES):
+        // nova-2 / nova-2-general -> nova-3-general, nova-2-medical -> nova-3-medical.
     };
 
     // =========================================================================
@@ -222,10 +176,11 @@ public static class CloudTranscriptionModels
 
     /// <summary>
     /// AssemblyAI transcription models.
-    /// - universal-2: Multi-language model supporting 99 languages (default, keyterms_prompt ≤ 200 terms)
-    /// - universal-3-5-pro: Highest-accuracy model, 18 languages, keyterms_prompt ≤ 1000 terms
-    /// - assemblyai-stt-3-7 (+ -medical): STT-3.7, 32 languages, keyterms_prompt ≤ 1000 terms (BYOK only)
-    /// Legacy IDs "universal" and "slam-1" are resolved to these via GetById for backward compatibility.
+    /// - assemblyai-stt-3-7 (+ -medical): STT-3.7, the default, 32 languages, keyterms_prompt ≤ 1000 terms
+    /// - universal-2: Multi-language model supporting 99 languages (keyterms_prompt ≤ 200 terms)
+    /// Legacy IDs ("universal", "slam-1", "universal-3-pro", "universal-3-5-pro" and their
+    /// medical variants) resolve to these via GetById / ResolveModelAlias (hw-catalog
+    /// ASSEMBLYAI_ALIASES). universal-3-5-pro(-medical) left in the 15 Dec 2026 lineup review.
     /// </summary>
     public static readonly CloudTranscriptionModel[] AssemblyAI = new[]
     {
@@ -239,44 +194,30 @@ public static class CloudTranscriptionModels
         },
         new CloudTranscriptionModel
         {
-            Id = "universal-3-5-pro",
-            Description = "AssemblyAI's most accurate model. Natively covers 18 languages. Keyterms prompting up to 1000 terms.",
-            Provider = CloudTranscriptionProvider.AssemblyAI,
-            PricePerMinute = 0.0035m,  // $0.21/hour - same as Universal-3 Pro
-            IsPopular = true
-        },
-        new CloudTranscriptionModel
-        {
             Id = "universal-2-medical",
             Description = "Universal-2 with Medical Mode add-on for clinical vocabulary. EN/ES/DE/FR only. Medical Mode is billed as a separate add-on on top of Universal-2 pricing.",
             Provider = CloudTranscriptionProvider.AssemblyAI,
             IsPopular = true,
             PricePerMinute = 0.0025m  // $0.15/hour base — medical add-on billed separately
         },
-        new CloudTranscriptionModel
-        {
-            Id = "universal-3-5-pro-medical",
-            Description = "Universal-3.5 Pro with Medical Mode add-on for clinical vocabulary. EN/ES/DE/FR only. Medical Mode is billed as a separate add-on on top of Universal-3.5 Pro pricing.",
-            Provider = CloudTranscriptionProvider.AssemblyAI,
-            IsPopular = true,
-            PricePerMinute = 0.0035m  // $0.21/hour base — medical add-on billed separately
-        },
-        // STT-3.7 (released 2026-11-18, #3106): successor to universal-3-5-pro.
-        // BYOK only — not Cloud-tier eligible until HyperWhisper Cloud prices it.
-        // Price copied from universal-3-5-pro pending AssemblyAI's published rate.
+        // STT-3.7 (released 2026-11-18, #3106): the AssemblyAI default since the
+        // 15 Dec 2026 lineup review, which removed universal-3-5-pro(-medical).
+        // $0.21/hour (assemblyai.com/llms/pricing.md); also a HyperWhisper Cloud row.
         new CloudTranscriptionModel
         {
             Id = "assemblyai-stt-3-7",
             Description = "AssemblyAI's newest flagship model. Covers 32 languages. Keyterms prompting up to 1000 terms.",
             Provider = CloudTranscriptionProvider.AssemblyAI,
-            PricePerMinute = 0.0035m
+            PricePerMinute = 0.0035m,  // $0.21/hour
+            IsPopular = true
         },
         new CloudTranscriptionModel
         {
             Id = "assemblyai-stt-3-7-medical",
             Description = "STT-3.7 with Medical Mode add-on for clinical vocabulary. EN/ES/DE/FR only. Medical Mode is billed as a separate add-on on top of STT-3.7 pricing.",
             Provider = CloudTranscriptionProvider.AssemblyAI,
-            PricePerMinute = 0.0035m
+            IsPopular = true,
+            PricePerMinute = 0.0035m  // $0.21/hour base — medical add-on billed separately
         },
         new CloudTranscriptionModel
         {
@@ -292,25 +233,18 @@ public static class CloudTranscriptionModels
     // ELEVENLABS MODELS
     // ElevenLabs Scribe for speech-to-text.
     // Scribe V2 supports custom vocabulary via keyterms (up to 100 terms).
-    // Scribe V1 does NOT support custom vocabulary.
     // =========================================================================
 
     /// <summary>
     /// ElevenLabs transcription models.
     /// - scribe_v2: Model with keyterm prompting support (default)
     /// - scribe_v2_medical: Scribe v2 tuned for clinical audio, keyterms too
-    /// - scribe_v3: Newest batch model, keyterms too (BYOK only)
-    /// - scribe_v1: Original flagship model (no vocabulary support)
+    /// - scribe_v3: Newest batch model, keyterms too
+    /// scribe_v1 (retired by ElevenLabs 2026-07-09) lost its hidden row in the 15 Dec 2026
+    /// lineup review; a saved id still resolves to scribe_v2 (hw-catalog ELEVENLABS_ALIASES).
     /// </summary>
     public static readonly CloudTranscriptionModel[] ElevenLabs = new[]
     {
-        new CloudTranscriptionModel
-        {
-            Id = "scribe_v1",
-            Description = "Original flagship model (no vocabulary support)",
-            Provider = CloudTranscriptionProvider.ElevenLabs,
-            IsAvailable = false  // Retired by ElevenLabs 2026-07-09 — resolved to scribe_v2 via LegacyElevenLabsAliases
-        },
         new CloudTranscriptionModel
         {
             Id = "scribe_v2",
@@ -343,17 +277,29 @@ public static class CloudTranscriptionModels
 
     /// <summary>
     /// Mistral transcription models.
-    /// - voxtral-mini-latest: Latest Voxtral Mini model
+    /// - voxtral-mini-transcribe-3-0: Voxtral Mini Transcribe 3 (Public Preview), the default
+    /// - voxtral-small-transcribe-3: Voxtral 3 Small
+    /// voxtral-mini-latest left in the 15 Dec 2026 lineup review; a saved id resolves to
+    /// voxtral-mini-transcribe-3-0 (hw-catalog MISTRAL_ALIASES).
     /// NOTE: Custom vocabulary is sent as `context_bias`.
     /// </summary>
     public static readonly CloudTranscriptionModel[] Mistral = new[]
     {
         new CloudTranscriptionModel
         {
-            Id = "voxtral-mini-latest",
-            Description = "Audio transcription with context-bias vocabulary",
+            Id = "voxtral-mini-transcribe-3-0",
+            Description = "Voxtral 3 Mini model, over 50 languages, context-bias vocabulary",
             Provider = CloudTranscriptionProvider.Mistral,
+            PricePerMinute = 0.0035m,
             IsPopular = true
+        },
+        // Voxtral Small Transcribe 3 (2026-11): same endpoint and request shape as
+        // Voxtral Mini. Not the default.
+        new CloudTranscriptionModel
+        {
+            Id = "voxtral-small-transcribe-3",
+            Description = "Larger Voxtral 3 model, 53 languages, context-bias vocabulary",
+            Provider = CloudTranscriptionProvider.Mistral
         }
     };
 
@@ -388,11 +334,13 @@ public static class CloudTranscriptionModels
 
     /// <summary>
     /// Google Gemini transcription models.
-    /// - gemini-3.8-flash: Current Flash model (default since #1019 — Google limits
-    ///   the 2.5 models to accounts that used them before 2026-09-18)
-    /// - gemini-2.5-flash-lite: Cheapest option
-    /// - gemini-3.x: Current and preview models
+    /// - gemini-3.8-flash: Current Flash model (default since #1019)
+    /// - gemini-3.5-flash-lite: Cheapest option
     /// The default itself is read from cloud-stt-catalog.json (see GetDefault).
+    /// Ray's model review (2026-12-15) removed gemini-2.5-flash-lite and
+    /// gemini-3.1-flash-lite (saved ids resolve to gemini-3.5-flash-lite) and
+    /// gemini-3.6-flash and gemini-3.1-pro-preview (saved ids resolve to
+    /// gemini-3.8-flash), all through ResolveModelAlias (hw-catalog GEMINI_ALIASES).
     /// </summary>
     public static readonly CloudTranscriptionModel[] Gemini = new[]
     {
@@ -403,36 +351,17 @@ public static class CloudTranscriptionModels
             Provider = CloudTranscriptionProvider.Gemini,
             IsPopular = true
         },
-        // gemini-2.5-flash row removed (#3009): Google deprecated it 2026-11-02. A saved
-        // id resolves to gemini-3.8-flash through ResolveModelAlias (hw-catalog GEMINI_ALIASES).
+        // gemini-2.5-flash, gemini-2.5-pro (#3009), gemini-3.6-flash and
+        // gemini-3.1-pro-preview (2026-12-15) resolve to gemini-3.8-flash.
         new CloudTranscriptionModel
         {
-            Id = "gemini-2.5-flash-lite",
+            Id = "gemini-3.5-flash-lite",
             Description = "Cheapest option - good for high-volume use",
             Provider = CloudTranscriptionProvider.Gemini,
             IsPopular = true
-        },
-        // gemini-2.5-pro row removed (#3009): Google deprecated it 2026-11-02 and
-        // auto-routes it to 3.8 Flash from 2026-12-01. A saved id resolves to
-        // gemini-3.8-flash through ResolveModelAlias (hw-catalog GEMINI_ALIASES).
-        new CloudTranscriptionModel
-        {
-            Id = "gemini-3.1-flash-lite",
-            Description = "Lightweight, fast and cost-efficient",
-            Provider = CloudTranscriptionProvider.Gemini
-        },
-        new CloudTranscriptionModel
-        {
-            Id = "gemini-3.6-flash",
-            Description = "Current general-purpose Gemini Flash model",
-            Provider = CloudTranscriptionProvider.Gemini
-        },
-        new CloudTranscriptionModel
-        {
-            Id = "gemini-3.1-pro-preview",
-            Description = "Next-gen pro model - highest quality (preview)",
-            Provider = CloudTranscriptionProvider.Gemini
         }
+        // gemini-2.5-flash-lite and gemini-3.1-flash-lite (2026-12-15) resolve to
+        // gemini-3.5-flash-lite.
     };
 
     // =========================================================================
@@ -485,11 +414,13 @@ public static class CloudTranscriptionModels
     // =========================================================================
 
     /// <summary>
-    /// Microsoft MAI-Transcribe 2 and 1.5 via Azure Speech / Foundry. Routed
-    /// through the Fly /transcribe service with X-STT-Provider: azure-mai and
-    /// X-STT-Model set to the id below. The two models do NOT share a language
-    /// set — v2 documents 60 codes to 1.5's 42 — so the Mode editor's language
+    /// Microsoft MAI-Transcribe 2 and 2.5 (preview) via Azure Speech / Foundry.
+    /// Routed through the Fly /transcribe service with X-STT-Provider: azure-mai
+    /// and X-STT-Model set to the id below. The two models do NOT share a language
+    /// set — 2.5 documents 65 codes to v2's 60 — so the Mode editor's language
     /// picker narrows per model, not per tier; see ModeEditorWindow.xaml.cs.
+    /// mai-transcribe-1.5 left in the 15 Dec 2026 lineup review; a saved id
+    /// resolves to mai-transcribe-2 (hw-catalog MAI_ALIASES).
     /// </summary>
     public static readonly CloudTranscriptionModel[] MicrosoftAzureSpeech = new[]
     {
@@ -506,11 +437,10 @@ public static class CloudTranscriptionModels
         },
         new CloudTranscriptionModel
         {
-            Id = "mai-transcribe-1.5",
-            Description = "Microsoft's 42-language transcription model with contextual biasing.",
+            Id = "mai-transcribe-2.5",
+            Description = "Microsoft's 65-language transcription model with contextual biasing (preview).",
             Provider = CloudTranscriptionProvider.MicrosoftAzureSpeech,
-            PricePerMinute = 0.006m,
-            IsPopular = true
+            PricePerMinute = 0.10m / 60m
         }
     };
 
@@ -535,14 +465,17 @@ public static class CloudTranscriptionModels
     };
 
     // =========================================================================
-    // GEMINI 3.5 TRANSCRIBE MODELS
+    // GEMINI TRANSCRIBE MODELS
     // Google's dedicated STT endpoint (/v1beta/interactions). Distinct from the
     // Gemini multimodal models above — different API, different key.
     // =========================================================================
 
     /// <summary>
-    /// Google Gemini 3.5 Transcribe models (pre-recorded only).
-    /// - gemini-3.5-transcribe: the one batch model.
+    /// Google Gemini Transcribe models (pre-recorded only).
+    /// - gemini-transcribe-1: the one batch model (released 2026-12-10, the
+    ///   drop-in upgrade of gemini-3.5-transcribe, same request shape). A saved
+    ///   gemini-3.5-transcribe resolves here through ResolveModelAlias
+    ///   (hw-catalog GEMINI_TRANSCRIBE_ALIASES).
     /// The live/streaming sibling (gemini-3.5-transcribe-live) is deliberately
     /// NOT listed here — it belongs to the streaming provider list, and the Rust
     /// builder rejects it on the pre-recorded path.
@@ -551,7 +484,7 @@ public static class CloudTranscriptionModels
     {
         new CloudTranscriptionModel
         {
-            Id = "gemini-3.5-transcribe",
+            Id = "gemini-transcribe-1",
             Description = "Google's dedicated speech-to-text model with custom vocabulary support",
             Provider = CloudTranscriptionProvider.GeminiTranscribe,
             IsPopular = true
@@ -674,10 +607,24 @@ public static class CloudTranscriptionModels
     /// <summary>Resolve a legacy Gemini model ID to its current equivalent.</summary>
     /// <remarks>
     /// The table is hw-catalog GEMINI_ALIASES (model_alias.rs); Windows keeps no copy.
-    /// PARITY: gemini-2.5-pro and gemini-2.5-flash → gemini-3.8-flash (#3009) live there.
+    /// PARITY: gemini-2.5-pro and gemini-2.5-flash → gemini-3.8-flash (#3009) live there,
+    /// as do the 2026-12-15 retirements (2.5/3.1 Flash Lite → 3.5 Flash Lite;
+    /// 3.6 Flash and 3.1 Pro Preview → 3.8 Flash).
     /// </remarks>
     public static string ResolveGeminiModelAlias(string modelId)
         => ResolveScopedModelAlias(modelId, "gemini");
+
+    /// <summary>Resolve a retired OpenAI STT model ID (whisper-1, gpt-4o-*) to gpt-transcribe.</summary>
+    public static string ResolveOpenAIModelAlias(string modelId)
+        => ResolveScopedModelAlias(modelId, "openai");
+
+    /// <summary>
+    /// Resolve a retired Gemini Transcribe model ID (gemini-3.5-transcribe) to
+    /// gemini-transcribe-1. The identifier is the provider's GetIdentifier()
+    /// value, "geminiTranscribe", which the core matches case-insensitively.
+    /// </summary>
+    public static string ResolveGeminiTranscribeModelAlias(string modelId)
+        => ResolveScopedModelAlias(modelId, "geminiTranscribe");
 
     /// <summary>
     /// Resolve provider-specific model aliases before display, import, or request configuration.

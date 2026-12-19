@@ -270,10 +270,8 @@ final class ModelLibraryManager: ObservableObject {
     // Unknown IDs default to (3, 3) — "average, unmeasured".
     static let cloudRatings: [String: (speed: Int, accuracy: Int)] = [
         // OpenAI
-        "gpt-4o-mini-transcribe-2025-12-15": (3, 3),
-        "gpt-4o-transcribe":                 (3, 2),
-        "gpt-4o-mini-transcribe":            (3, 3),
-        "whisper-1":                         (3, 5),
+        // whisper-1 and the gpt-4o-*transcribe* voice rows were removed in Ray's
+        // model review (2026-12-15); they resolve to gpt-transcribe.
         "gpt-transcribe":                    (3, 5),
         "gpt-live-transcribe":               (3, 5), // proxy: GPT Transcribe
         // Groq
@@ -282,35 +280,30 @@ final class ModelLibraryManager: ObservableObject {
         // Deepgram
         "nova-3-general":                    (3, 4),
         "nova-3-medical":                    (3, 3),
-        "nova-2-general":                    (3, 3),
-        "nova-2-medical":                    (3, 3),
         // AssemblyAI
         "dictation":                         (3, 5), // proxy: Universal-3.5 Pro
         "universal-2":                       (3, 4),
-        "universal-3-5-pro":                 (3, 5),
         "universal-2-medical":               (2, 4),
-        "universal-3-5-pro-medical":         (3, 5), // proxy: Universal-3.5 Pro
         "assemblyai-stt-3-7":                (3, 5),
         "assemblyai-stt-3-7-medical":        (3, 5), // proxy: STT-3.7
         // ElevenLabs
-        "scribe_v1":                         (3, 5),
         "scribe_v2":                         (3, 5),
         "scribe_v2_medical":                 (3, 5), // proxy: Scribe v2
         "scribe_v3":                         (3, 5),
-        // Mistral
-        "voxtral-mini-latest":               (4, 3),
+        // Mistral: voxtral-mini-transcribe-3-0 and voxtral-small-transcribe-3 are
+        // not yet rated (cloudNotYetRated).
         // Soniox
         "stt-async-v6":                      (3, 5), // proxy: Soniox v5 async
         // Gemini
         "gemini-3.8-flash":                  (2, 5), // proxy: Gemini 3 Flash
-        "gemini-2.5-flash-lite":             (2, 4),
         // gemini-2.5-pro voice row removed (#3009); it resolves to gemini-3.8-flash.
-        "gemini-3.1-flash-lite":             (3, 4),
-        "gemini-3.1-pro-preview":            (1, 5),
-        "gemini-3.5-transcribe":             (3, 5),
+        // Ray's model review (2026-12-15) removed the 2.5 Flash Lite, 3.1 Flash
+        // Lite, 3.1 Pro and 3.5 Transcribe voice rows (aliased to their
+        // successors). gemini-3.5-flash-lite and gemini-transcribe-1 are not yet
+        // rated (cloudNotYetRated), never a predecessor's bars.
         // HyperWhisper Cloud routed tiers (Azure MAI / Google Chirp).
         "mai-transcribe-2":                  (3, 5),
-        "mai-transcribe-1.5":                (3, 5),
+        // mai-transcribe-2.5 is not yet rated (cloudNotYetRated).
         "chirp_3":                           (2, 4),
         // xAI
         "grok-voice-transcribe-2.0":         (3, 5),
@@ -321,6 +314,17 @@ final class ModelLibraryManager: ObservableObject {
 
     /// Rows whose Speed bar is not measured (only accuracy is). Kept at the default.
     static let cloudSpeedNotMeasured: Set<String> = ["muse-voice-transcribe-1.0"]
+
+    /// New rows with no benchmark yet. They carry NO entry in `cloudRatings`
+    /// (never a predecessor's numbers) and show the (3, 3) "unmeasured" default
+    /// until the ratings thread measures them.
+    static let cloudNotYetRated: Set<String> = [
+        "voxtral-small-transcribe-3",
+        "voxtral-mini-transcribe-3-0",
+        "mai-transcribe-2.5",
+        "gemini-3.5-flash-lite",
+        "gemini-transcribe-1",
+    ]
 
     private func cloudSpeed(for model: CloudTranscriptionModel) -> Int {
         Self.cloudRatings[model.id]?.speed ?? 3
@@ -623,43 +627,31 @@ final class ModelLibraryManager: ObservableObject {
     //
     // Rows marked `// not measured` could not be scored (newer models, or
     // Gemma 12B / 31B, which do not fit the test hardware) and keep their
-    // previous bars; they are listed in `postProcessingNotMeasured`. Ids with no
-    // live picker row (retired models) are kept so old modes still rank sanely.
-    // Unknown model IDs default to (3, 3) — "average, unmeasured".
+    // previous bars; they are listed in `postProcessingNotMeasured`. Some ids
+    // with no live picker row (older retired models) are still listed; a saved
+    // mode on a retired id resolves to its live successor's row anyway.
+    // Unknown model IDs, and new rows in `postProcessingUnrated`, default to
+    // (3, 3) — "average, unmeasured".
     static let postProcessingRatings: [String: (speed: Int, accuracy: Int)] = [
         "hyperwhisper-cloud":                            (5, 1), // routes to Cerebras GPT OSS 120B
         "gpt-4.1":                                       (4, 5),
         "gpt-5.1":                                       (4, 5),
         "gpt-4.1-mini":                                  (4, 5),
-        "gpt-5.2":                                       (5, 4),
-        "gpt-5.4":                                       (4, 4),
         "gpt-5.4-nano":                                  (4, 4),
-        "gpt-5.6-luna":                                  (4, 4), // not measured
         "gpt-6-luna":                                    (4, 4), // not measured
-        "gpt-5.4-mini":                                  (5, 3),
-        "claude-sonnet-4-6":                             (4, 5),
-        "claude-sonnet-5":                               (4, 5), // not measured
         "claude-sonnet-5-5":                             (4, 5), // not measured
         "claude-haiku-5-5":                              (4, 4), // not measured
         "gemini-3.5-flash":                              (2, 5),
-        "gemini-3.6-flash":                              (2, 5), // not measured
         "gemini-3.7-flash":                              (2, 5),
         "gemini-3.8-flash":                              (2, 5), // not measured
-        "gemini-2.5-flash-lite":                         (5, 4),
         "gemini-3.5-flash-lite":                         (5, 4), // not measured
         "gemini-2.5-pro":                                (2, 4),
-        "gemini-3.1-pro-preview":                        (2, 3), // not measured
         "gemini-3.1-flash-lite":                         (4, 3),
         "openai/gpt-oss-120b":                           (5, 1),
         "openai/gpt-oss-20b":                            (5, 1),
-        "qwen/qwen3.8-27b":                              (4, 3), // not measured
         "grok-4.3":                                      (3, 4),
-        "grok-4.5":                                      (2, 5), // not measured
-        "grok-4.6":                                      (2, 5), // not measured
         "mistral-small-latest":                          (2, 3), // not measured
-        "mistral-medium-3-5":                            (2, 4), // not measured
         "gpt-oss-120b":                                  (5, 1),
-        "qwen-3.8-27b":                                  (4, 3), // not measured
         "gemma-4-E2B-it-Q4_K_M.gguf":                    (4, 1),
         "gemma-4-E4B-it-Q4_K_M.gguf":                    (3, 3),
         "gemma-4-12b-it-Q4_K_M.gguf":                    (3, 3), // not measured
@@ -670,13 +662,19 @@ final class ModelLibraryManager: ObservableObject {
     /// Text rows the clean-up test could not score. They keep their previous
     /// bars (the values above, or the flat local-model bars for Gemma).
     static let postProcessingNotMeasured: Set<String> = [
-        "gpt-5.6-luna", "gpt-6-luna",
-        "claude-haiku-5-5", "claude-sonnet-5-5", "claude-sonnet-5",
-        "qwen/qwen3.8-27b", "qwen-3.8-27b",
-        "grok-4.5", "grok-4.6",
-        "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-pro-preview",
-        "mistral-small-latest", "mistral-medium-3-5",
+        "gpt-6-luna",
+        "claude-haiku-5-5", "claude-sonnet-5-5",
+        "gemini-3.8-flash", "gemini-3.5-flash-lite",
+        "mistral-small-latest",
         "gemma-4-12b-it-Q4_K_M.gguf", "gemma-4-31B-it-Q4_K_M.gguf",
+    ]
+
+    /// Live text rows with no bars at all yet (added after the last clean-up
+    /// test, with no earlier bars to keep). They show the (3, 3) default; never
+    /// copy a predecessor's numbers here.
+    static let postProcessingUnrated: Set<String> = [
+        "gpt-6.1-terra",
+        "grok-4.7",
     ]
 
     private func postSpeed(for id: String) -> Int {

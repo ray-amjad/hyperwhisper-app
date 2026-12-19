@@ -42,10 +42,12 @@ public class AzureMAITranscriptionService : RoutedTranscriptionServiceBase
 
     /// <summary>
     /// Azure MAI serves TWO models through one route — <c>mai-transcribe-2</c>
-    /// (the default, 1.67 credits/min) and <c>mai-transcribe-1.5</c> (6.0) —
-    /// and the only place the choice can travel is <c>X-STT-Model</c>. Sending
-    /// nothing means the backend applies its own default, so a mode pinned to
-    /// 1.5 would transcribe and bill as 2, with a different transcribeStyle.
+    /// (the default) and <c>mai-transcribe-2.5</c> (preview), both 1.67
+    /// credits/min — and the only place the choice can travel is
+    /// <c>X-STT-Model</c>. Sending nothing means the backend applies its own
+    /// default, so a mode pinned to 2.5 would transcribe as 2. A mode still
+    /// pinned to the retired <c>mai-transcribe-1.5</c> resolves to
+    /// <c>mai-transcribe-2</c> (hw-catalog MAI_ALIASES).
     ///
     /// Reuses <c>HyperWhisperCloudService.ResolveDictationModelId</c> — the same
     /// validation the HyperWhisper Cloud tier path runs, so a stale id, a BYOK

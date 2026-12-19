@@ -14,7 +14,8 @@ static class ModelRatingsTests
     private static readonly HashSet<string> KnownUnrated = new(StringComparer.Ordinal)
     {
         "gemini-3.5-transcribe-live", // Linux live row; no measurement
-        "open-mistral-nemo",          // BYOK text row; no measurement
+        "grok-4.7",                   // BYOK text row added 2026-12; no measurement yet
+        "gpt-6.1-terra",              // BYOK text row added 2026-12; no measurement yet
     };
 
     // Rows only the Linux head draws, so only the shared table carries them.
@@ -63,7 +64,8 @@ static class ModelRatingsTests
                         ? ModelRatings.Parakeet
                         : ModelRatings.Whisper)
                     : ModelRatings.Cloud;
-            if (!table.ContainsKey(capability.ModelId) && !KnownUnrated.Contains(capability.ModelId))
+            if (!table.ContainsKey(capability.ModelId) && !KnownUnrated.Contains(capability.ModelId)
+                && !(table == ModelRatings.Cloud && ModelRatings.CloudNotYetRated.Contains(capability.ModelId)))
                 missing.Add($"{capability.Key} ({capability.ModelId})");
         }
         Check(missing.Count == 0, "library rows with no rating: " + string.Join(", ", missing));
@@ -75,6 +77,17 @@ static class ModelRatingsTests
             Check(ModelRatings.PostProcessing.ContainsKey(id), $"{id} is marked not measured but has no bars");
         foreach (var id in ModelRatings.CloudSpeedNotMeasured)
             Check(ModelRatings.Cloud.ContainsKey(id), $"{id} is marked not measured but has no bars");
+        // A not-yet-rated row carries no copied rating, and the rows the 15 Dec 2026 lineup
+        // review removed carry none either.
+        foreach (var id in ModelRatings.CloudNotYetRated)
+            Check(!ModelRatings.Cloud.ContainsKey(id), $"{id} is not yet rated but has bars");
+        foreach (var id in new[] { "universal-3-5-pro", "universal-3-5-pro-medical", "nova-2-general", "nova-2-medical",
+                     "mai-transcribe-1.5", "voxtral-mini-latest", "scribe_v1",
+                     // #3216 (OpenAI + Gemini speech rows).
+                     "whisper-1", "gpt-4o-transcribe", "gpt-4o-mini-transcribe", "gpt-4o-mini-transcribe-2025-12-15",
+                     "gemini-2.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash", "gemini-3.1-pro-preview",
+                     "gemini-3.5-transcribe" })
+            Check(!ModelRatings.Cloud.ContainsKey(id), $"{id} left the lineup but still has bars");
     }
 
     private static void WindowsTablesMatchShared()

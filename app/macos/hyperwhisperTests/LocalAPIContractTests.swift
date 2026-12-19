@@ -376,9 +376,9 @@ struct LocalAPIContractTests {
         #expect(label(tier: "elevenLabsScribeV2", storedModel: seeded) == seeded)
     }
 
-    /// A BYOK provider sends `cloudTranscriptionModel` verbatim, so the label is
-    /// that field — except when it is unset, where the provider's own default is
-    /// what runs and `""` was equally wrong.
+    /// A BYOK provider sends `cloudTranscriptionModel` after alias resolution, so
+    /// the label is that resolved field — except when it is unset, where the
+    /// provider's own default is what runs and `""` was equally wrong.
     @MainActor
     @Test func transcribeReportsTheProviderDefaultForBYOK() {
         let persistence = PersistenceController(inMemory: true)
@@ -393,8 +393,18 @@ struct LocalAPIContractTests {
 
         let openAIDefault = CloudTranscriptionModels.defaultModel(for: .openai)
         #expect(label(provider: CloudProvider.openai.rawValue, storedModel: nil) == openAIDefault)
+        #expect(label(provider: CloudProvider.openai.rawValue, storedModel: "gpt-transcribe")
+                == "gpt-transcribe")
+        // Retired ids (Ray's 2026-12-15 model review) run, and so are reported,
+        // as their successors.
         #expect(label(provider: CloudProvider.openai.rawValue, storedModel: "gpt-4o-transcribe")
-                == "gpt-4o-transcribe")
+                == "gpt-transcribe")
+        #expect(label(provider: CloudProvider.openai.rawValue, storedModel: "whisper-1")
+                == "gpt-transcribe")
+        #expect(label(provider: CloudProvider.geminiTranscribe.rawValue, storedModel: "gemini-3.5-transcribe")
+                == "gemini-transcribe-1")
+        #expect(label(provider: CloudProvider.gemini.rawValue, storedModel: "gemini-2.5-flash-lite")
+                == "gemini-3.5-flash-lite")
 
         // An unrecognised provider string can reach the column through a Local
         // API mode write or a backup restore. There is no send path to consult,
@@ -411,8 +421,20 @@ struct LocalAPIContractTests {
         #expect(label(provider: azure, storedModel: "whisper-1")
                 == AzureMAIProvider.routedModelId(storedModelId: "whisper-1"))
         #expect(label(provider: azure, storedModel: "whisper-1") != "whisper-1")
-        #expect(label(provider: azure, storedModel: "mai-transcribe-1.5") == "mai-transcribe-1.5")
+        #expect(label(provider: azure, storedModel: "mai-transcribe-2.5") == "mai-transcribe-2.5")
+        // A retired id reports the successor it runs as (15 Dec 2026 lineup review).
+        #expect(label(provider: azure, storedModel: "mai-transcribe-1.5") == "mai-transcribe-2")
         #expect(!label(provider: azure, storedModel: nil).isEmpty)
+
+        // #3217 verify + review: an own-key mode on a removed id reports what the core's
+        // builder sends for the RAW stored id, with that builder's case and padding rule.
+        #expect(label(provider: "deepgram", storedModel: "NOVA-2-General") == "nova-3-general")
+        #expect(label(provider: "assemblyai", storedModel: "universal-3-5-pro") == "assemblyai-stt-3-7")
+        #expect(label(provider: "mistral", storedModel: " voxtral-mini-latest ") == "voxtral-mini-transcribe-3-0")
+        #expect(label(provider: "soniox", storedModel: "stt-async-v5") == "stt-async-v6")
+        #expect(label(provider: "soniox", storedModel: "STT-ASYNC-V5") == "STT-ASYNC-V5")
+        #expect(label(provider: "grok", storedModel: "grok-voice-transcribe-1.0")
+                == CloudTranscriptionModels.defaultModel(for: .grok))
     }
 
     /// `applyEngineModel`'s inferred-tier arm used to overwrite
@@ -428,14 +450,14 @@ struct LocalAPIContractTests {
         mode.model = "cloud"
         mode.cloudProvider = CloudProvider.hyperwhisper.rawValue
         mode.cloudAccuracyTier = "azureMaiTranscribe"
-        mode.cloudTranscriptionModel = "mai-transcribe-1.5"
+        mode.cloudTranscriptionModel = "mai-transcribe-2.5"
 
         TranscribeEndpoint.applyEngineModel(to: mode, engine: "microsoftazurespeech", model: nil)
 
         #expect(mode.cloudAccuracyTier == "azureMaiTranscribe")
-        #expect(mode.cloudTranscriptionModel == "mai-transcribe-1.5",
+        #expect(mode.cloudTranscriptionModel == "mai-transcribe-2.5",
                 "re-asserting the engine dropped a sub-model pinned in the same tier")
-        #expect(TranscribeEndpoint.modelLabel(forMode: mode) == "mai-transcribe-1.5")
+        #expect(TranscribeEndpoint.modelLabel(forMode: mode) == "mai-transcribe-2.5")
 
         // An explicit model still wins outright.
         TranscribeEndpoint.applyEngineModel(

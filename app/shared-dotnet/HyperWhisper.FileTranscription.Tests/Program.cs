@@ -12,6 +12,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("HyperWhisper guest device readiness and model fallback match routing", HyperWhisperGuestReadiness),
     ("Azure MAI file transcription accepts both models", AzureMaiAcceptsBothModels),
     ("ElevenLabs file transcription accepts Scribe v2 Medical", ElevenLabsAcceptsScribeV2Medical),
+    ("ElevenLabs and Mistral file transcription accept Scribe v3 and Voxtral Small Transcribe 3", AcceptsScribeV3AndVoxtralSmall3),
     ("a retired BYOK model id resolves through the alias table before the check", RetiredModelAliasesBeforeCheck),
     ("AssemblyAI Dictation accepts only short PCM16 WAV on BYOK and Cloud", AssemblyAiDictationFiles),
     ("Meta Muse accepts canonical WAV without conversion", MetaMuseCanonicalWave),
@@ -44,9 +45,9 @@ static async Task CloudByteLimits()
         new ProviderLimit(CloudTranscriptionProvider.OpenAi, "gpt-transcribe", 25L * ByteSizes.MiB, false),
         new ProviderLimit(CloudTranscriptionProvider.Groq, "whisper-large-v3-turbo", 25L * ByteSizes.MiB, false),
         new ProviderLimit(CloudTranscriptionProvider.Deepgram, "nova-3-general", 2L * ByteSizes.GiB, false),
-        new ProviderLimit(CloudTranscriptionProvider.AssemblyAi, "universal-3-5-pro", 5L * ByteSizes.GiB, false),
+        new ProviderLimit(CloudTranscriptionProvider.AssemblyAi, "assemblyai-stt-3-7", 5L * ByteSizes.GiB, false),
         new ProviderLimit(CloudTranscriptionProvider.ElevenLabs, "scribe_v2", 3L * ByteSizes.GiB, false),
-        new ProviderLimit(CloudTranscriptionProvider.Mistral, "voxtral-mini-latest", 100L * ByteSizes.MiB, false),
+        new ProviderLimit(CloudTranscriptionProvider.Mistral, "voxtral-mini-transcribe-3-0", 100L * ByteSizes.MiB, false),
         // stt-async-v6: Soniox removes v5 on 2026-12-15 (#3030).
         new ProviderLimit(CloudTranscriptionProvider.Soniox, "stt-async-v6", 1L * ByteSizes.GiB, false),
         // gemini-3.8-flash, not 2.5 Flash: Google limits 2.5 to past users (#1019).
@@ -54,11 +55,12 @@ static async Task CloudByteLimits()
         new ProviderLimit(CloudTranscriptionProvider.Grok, "", 500L * ByteSizes.MiB, false),
         // The default model only — the loop below sends an EMPTY model id and
         // asserts it resolves to `item.Model`, so a second row here would claim
-        // 1.5 is also the default. 1.5 is still accepted; that is asserted
+        // 2.5 is also the default. 2.5 is accepted; that is asserted
         // separately in AzureMaiAcceptsBothModels.
         new ProviderLimit(CloudTranscriptionProvider.AzureMai, "mai-transcribe-2", 300L * ByteSizes.MiB, true),
         new ProviderLimit(CloudTranscriptionProvider.GoogleChirp, "chirp_3", 9_500_000L, true),
-        new ProviderLimit(CloudTranscriptionProvider.GeminiTranscribe, "gemini-3.5-transcribe", 14L * ByteSizes.MiB, false),
+        // gemini-transcribe-1 replaced gemini-3.5-transcribe as the default on 2026-12-15.
+        new ProviderLimit(CloudTranscriptionProvider.GeminiTranscribe, "gemini-transcribe-1", 14L * ByteSizes.MiB, false),
         new ProviderLimit(CloudTranscriptionProvider.HyperWhisperCloud, "nova-3-general", 128L * ByteSizes.MiB, true, "deepgramNova3"),
         new ProviderLimit(CloudTranscriptionProvider.Meta, "muse-voice-transcribe-1.0", 32L * ByteSizes.MiB, false),
     };
@@ -110,13 +112,30 @@ static async Task CloudByteLimits()
 static async Task AzureMaiAcceptsBothModels()
 {
     var metadata = new FakeMetadata { Value = new(1024, TimeSpan.FromSeconds(1)) };
-    foreach (var model in new[] { "mai-transcribe-2", "mai-transcribe-1.5" })
+    foreach (var model in new[] { "mai-transcribe-2", "mai-transcribe-2.5" })
     {
         var result = await Service(metadata, account: true).ValidateAsync(
             "recording.wav",
             new(FileTranscriptionRoute.Cloud, model, CloudProvider: CloudTranscriptionProvider.AzureMai));
         Assert(result.IsSuccess && result.ResolvedModel == model,
             $"Azure MAI file transcription rejected '{model}'");
+    }
+
+    // 15 Dec 2026 lineup review: a stored id of a removed row is accepted as its successor.
+    foreach (var (provider, stored, successor, account) in new[]
+    {
+        (CloudTranscriptionProvider.AzureMai, "mai-transcribe-1.5", "mai-transcribe-2", true),
+        (CloudTranscriptionProvider.AssemblyAi, "universal-3-5-pro", "assemblyai-stt-3-7", false),
+        (CloudTranscriptionProvider.AssemblyAi, "universal-3-5-pro-medical", "assemblyai-stt-3-7-medical", false),
+        (CloudTranscriptionProvider.Deepgram, "nova-2-general", "nova-3-general", false),
+        (CloudTranscriptionProvider.Deepgram, "nova-2-medical", "nova-3-medical", false),
+        (CloudTranscriptionProvider.Mistral, "voxtral-mini-latest", "voxtral-mini-transcribe-3-0", false),
+    })
+    {
+        var result = await Service(metadata, account: account).ValidateAsync(
+            "recording.wav", new(FileTranscriptionRoute.Cloud, stored, CloudProvider: provider));
+        Assert(result.IsSuccess && result.ResolvedModel == successor,
+            $"{provider} file transcription did not resolve retired '{stored}' to '{successor}' (got '{result.ResolvedModel}')");
     }
 
     AssertCode(await Service(new FakeMetadata { Value = metadata.Value }, account: true).ValidateAsync(
@@ -135,6 +154,26 @@ static async Task ElevenLabsAcceptsScribeV2Medical()
     Assert(result.IsSuccess && result.ResolvedModel == "scribe_v2_medical"
         && result.Constraints?.MaximumBytes == 3L * ByteSizes.GiB,
         "ElevenLabs file transcription rejected scribe_v2_medical");
+}
+
+// Scribe v3 (#3049) and Voxtral Small Transcribe 3 are BYOK batch rows on the same
+// endpoints and caps as their siblings, so a file import must not fail them as
+// model_unsupported.
+static async Task AcceptsScribeV3AndVoxtralSmall3()
+{
+    var metadata = new FakeMetadata { Value = new(1024, TimeSpan.FromSeconds(1)) };
+    var scribe = await Service(metadata).ValidateAsync(
+        "recording.wav",
+        new(FileTranscriptionRoute.Cloud, "scribe_v3", CloudProvider: CloudTranscriptionProvider.ElevenLabs));
+    Assert(scribe.IsSuccess && scribe.ResolvedModel == "scribe_v3"
+        && scribe.Constraints?.MaximumBytes == 3L * ByteSizes.GiB,
+        "ElevenLabs file transcription rejected scribe_v3");
+    var voxtral = await Service(metadata).ValidateAsync(
+        "recording.wav",
+        new(FileTranscriptionRoute.Cloud, "voxtral-small-transcribe-3", CloudProvider: CloudTranscriptionProvider.Mistral));
+    Assert(voxtral.IsSuccess && voxtral.ResolvedModel == "voxtral-small-transcribe-3"
+        && voxtral.Constraints?.MaximumBytes == 100L * ByteSizes.MiB,
+        "Mistral file transcription rejected voxtral-small-transcribe-3");
 }
 
 // A Linux mode saved before the 2026-10 retirement carries cloudProvider=gemini and
@@ -156,6 +195,21 @@ static async Task RetiredModelAliasesBeforeCheck()
         (CloudTranscriptionProvider.Gemini, "gemini-2.5-flash", "gemini-3.8-flash"),
         (CloudTranscriptionProvider.Soniox, "stt-async-v5", "stt-async-v6"),
         (CloudTranscriptionProvider.Soniox, "stt-async-v4", "stt-async-v6"),
+        // Ray's model review (2026-12-15): OpenAI whisper-1 / gpt-4o-* -> gpt-transcribe;
+        // Gemini 2.5 / 3.1 Flash Lite -> 3.5 Flash Lite, 3.6 Flash / 3.1 Pro Preview -> 3.8 Flash;
+        // Gemini 3.5 Transcribe -> Gemini Transcribe 1.
+        (CloudTranscriptionProvider.OpenAi, "whisper-1", "gpt-transcribe"),
+        (CloudTranscriptionProvider.OpenAi, "gpt-4o-transcribe", "gpt-transcribe"),
+        (CloudTranscriptionProvider.OpenAi, "gpt-4o-mini-transcribe", "gpt-transcribe"),
+        (CloudTranscriptionProvider.OpenAi, "gpt-4o-mini-transcribe-2025-12-15", "gpt-transcribe"),
+        (CloudTranscriptionProvider.Gemini, "gemini-2.5-flash-lite", "gemini-3.5-flash-lite"),
+        (CloudTranscriptionProvider.Gemini, "gemini-3.1-flash-lite", "gemini-3.5-flash-lite"),
+        (CloudTranscriptionProvider.Gemini, "gemini-3.6-flash", "gemini-3.8-flash"),
+        (CloudTranscriptionProvider.Gemini, "gemini-3.1-pro-preview", "gemini-3.8-flash"),
+        (CloudTranscriptionProvider.GeminiTranscribe, "gemini-3.5-transcribe", "gemini-transcribe-1"),
+        // The new rows are accepted as they are.
+        (CloudTranscriptionProvider.Gemini, "gemini-3.5-flash-lite", "gemini-3.5-flash-lite"),
+        (CloudTranscriptionProvider.GeminiTranscribe, "gemini-transcribe-1", "gemini-transcribe-1"),
     })
     {
         var aliased = await Service(new FakeMetadata { Value = metadata.Value }).ValidateAsync("recording.wav",
@@ -222,7 +276,7 @@ static async Task AssemblyAiDictationFiles()
         Assert((await service.ValidateAsync("recording.wav", target)).IsSuccess,
             "Dictation inherited Muse's channel/sample-rate restriction");
         metadata.Value = new(1024, TimeSpan.FromMinutes(5));
-        Assert((await service.ValidateAsync("recording.mp3", target with { Model = "universal-3-5-pro" })).IsSuccess,
+        Assert((await service.ValidateAsync("recording.mp3", target with { Model = "assemblyai-stt-3-7" })).IsSuccess,
             "Universal inherited Dictation file restrictions");
     }
 
@@ -371,7 +425,7 @@ static async Task CloudReadinessPrecedesMetadata()
     var metadata = new FakeMetadata { Value = new(1024, TimeSpan.FromSeconds(1)) };
     var missing = new PortableFileTranscriptionPreflight(metadata, new FakeLocalReadiness(), new FakeCredentials(false, false));
     var result = await missing.ValidateAsync("secret-filename.wav",
-        new(FileTranscriptionRoute.Cloud, "whisper-1", CloudProvider: CloudTranscriptionProvider.OpenAi));
+        new(FileTranscriptionRoute.Cloud, "gpt-transcribe", CloudProvider: CloudTranscriptionProvider.OpenAi));
     AssertCode(result, "file_preflight.credential_missing");
     Assert(metadata.Calls == 0, "metadata was read before credential readiness");
 

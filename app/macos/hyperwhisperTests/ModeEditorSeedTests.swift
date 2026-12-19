@@ -93,18 +93,46 @@ struct ModeEditorSeedTests {
 
         let seed = ModeEditorSeed.make(mode: mode, availableModelIds: [])
 
-        #expect(seed.cloudTranscriptionModel == "whisper-1")
+        // The OpenAI default, never the retired "whisper-1" (Ray's 2026-12-15
+        // model review).
+        #expect(seed.cloudTranscriptionModel == CloudTranscriptionModels.defaultModelId)
+        #expect(seed.cloudTranscriptionModel == "gpt-transcribe")
     }
 
     @Test func aSavedModelIsKept() {
         let persistence = PersistenceController(inMemory: true)
         let mode = makeMode(in: persistence)
         mode.cloudProvider = CloudProvider.openai.rawValue
-        mode.cloudTranscriptionModel = "gpt-4o-transcribe"
+        mode.cloudTranscriptionModel = "gpt-transcribe"
 
         let seed = ModeEditorSeed.make(mode: mode, availableModelIds: [])
 
-        #expect(seed.cloudTranscriptionModel == "gpt-4o-transcribe")
+        #expect(seed.cloudTranscriptionModel == "gpt-transcribe")
+    }
+
+    /// Ray's 2026-12-15 model review removed these speech rows. A mode saved on
+    /// one opens on its successor, so the Model picker shows a live row instead
+    /// of a blank menu button.
+    @Test func aSavedRetiredModelOpensOnItsSuccessor() {
+        let persistence = PersistenceController(inMemory: true)
+        let mode = makeMode(in: persistence)
+        let cases: [(CloudProvider, String, String)] = [
+            (.openai, "whisper-1", "gpt-transcribe"),
+            (.openai, "gpt-4o-transcribe", "gpt-transcribe"),
+            (.openai, "gpt-4o-mini-transcribe", "gpt-transcribe"),
+            (.openai, "gpt-4o-mini-transcribe-2025-12-15", "gpt-transcribe"),
+            (.gemini, "gemini-2.5-flash-lite", "gemini-3.5-flash-lite"),
+            (.gemini, "gemini-3.1-flash-lite", "gemini-3.5-flash-lite"),
+            (.gemini, "gemini-3.6-flash", "gemini-3.8-flash"),
+            (.gemini, "gemini-3.1-pro-preview", "gemini-3.8-flash"),
+            (.geminiTranscribe, "gemini-3.5-transcribe", "gemini-transcribe-1"),
+        ]
+        for (provider, stored, successor) in cases {
+            mode.cloudProvider = provider.rawValue
+            mode.cloudTranscriptionModel = stored
+            let seed = ModeEditorSeed.make(mode: mode, availableModelIds: [])
+            #expect(seed.cloudTranscriptionModel == successor, "\(provider.rawValue)/\(stored)")
+        }
     }
 
     // MARK: - Cloud provider spelling
@@ -116,7 +144,7 @@ struct ModeEditorSeedTests {
         let persistence = PersistenceController(inMemory: true)
         let mode = makeMode(in: persistence)
         mode.cloudProvider = "geminiTranscribe"
-        mode.cloudTranscriptionModel = "gemini-3.5-transcribe"
+        mode.cloudTranscriptionModel = "gemini-transcribe-1"
 
         let seed = ModeEditorSeed.make(mode: mode, availableModelIds: [])
 
@@ -178,5 +206,71 @@ struct ModeEditorSeedTests {
         #expect(seed.provider == .local)
         #expect(seed.model == "large-v3")
         #expect(seed.missingLocalModelId == "large-v3")
+    }
+
+    // MARK: - Removed ids (15 Dec 2026 lineup review, Codex review on #3217)
+
+    /// A HyperWhisper Cloud mode saved with a removed id opens on its successor, so
+    /// opening and saving it cannot drop medical (`nova-2-medical` used to fall to
+    /// the tier default `nova-3-general`). Live Cloud rows are never rewritten.
+    @Test func aCloudModeOnARemovedIdOpensOnItsSuccessor() {
+        let persistence = PersistenceController(inMemory: true)
+        let cases: [(saved: String, tier: CloudAccuracyTier, expected: String)] = [
+            ("nova-2-medical", .deepgramNova3, "nova-3-medical"),
+            ("nova-2-general", .deepgramNova3, "nova-3-general"),
+            ("universal-3-5-pro", .assemblyAI, "assemblyai-stt-3-7"),
+            ("mai-transcribe-1.5", .azureMaiTranscribe, "mai-transcribe-2"),
+            ("voxtral-mini-latest", .mistralVoxtral, "voxtral-mini-transcribe-3-0"),
+            // #3216 retired whisper-1 on Cloud too; the live row stays put.
+            ("whisper-1", .openaiWhisper, "gpt-transcribe"),
+            ("gpt-transcribe", .openaiWhisper, "gpt-transcribe"),
+        ]
+        for c in cases {
+            let mode = makeMode(in: persistence)
+            mode.cloudProvider = CloudProvider.hyperwhisper.rawValue
+            mode.cloudAccuracyTier = c.tier.rawValue
+            mode.cloudTranscriptionModel = c.saved
+            let seed = ModeEditorSeed.make(mode: mode, availableModelIds: [])
+            #expect(seed.cloudTranscriptionModel == c.expected, "\(c.saved)")
+        }
+    }
+
+    /// An alias never moves a Cloud mode to a sibling tier (Codex review round 2,
+    /// #3217): `gemini-2.0-flash` aliases to `gemini-3.8-flash`, a row of tier
+    /// `gemini`, not of the saved `geminiTranscribe`, so the seed keeps the saved
+    /// id, the tier stays put, and the tier picker shows the tier default that the
+    /// send path runs.
+    @Test func aCloudAliasIntoASiblingTierIsRejected() {
+        let persistence = PersistenceController(inMemory: true)
+        let mode = makeMode(in: persistence)
+        mode.cloudProvider = CloudProvider.hyperwhisper.rawValue
+        mode.cloudAccuracyTier = CloudAccuracyTier.geminiTranscribe.rawValue
+        mode.cloudTranscriptionModel = "gemini-2.0-flash"
+        let seed = ModeEditorSeed.make(mode: mode, availableModelIds: [])
+        #expect(seed.cloudTranscriptionModel == "gemini-2.0-flash")
+        #expect(seed.cloudAccuracyTier == CloudAccuracyTier.geminiTranscribe.rawValue)
+        #expect(CloudTranscriptionModels.cloudTierModelId(
+            forSaved: "gemini-2.0-flash", tierId: CloudAccuracyTier.geminiTranscribe.rawValue) == nil)
+        #expect(CloudTranscriptionModels.cloudTierModelId(
+            forSaved: "nova-2-medical", tierId: CloudAccuracyTier.deepgramNova3.rawValue) == "nova-3-medical")
+    }
+
+    /// The same for an own-key mode, scoped by its provider.
+    @Test func anOwnKeyModeOnARemovedIdOpensOnItsSuccessor() {
+        let persistence = PersistenceController(inMemory: true)
+        let cases: [(saved: String, provider: CloudProvider, expected: String)] = [
+            ("nova-2-medical", .deepgram, "nova-3-medical"),
+            ("nova-2-general", .deepgram, "nova-3-general"),
+            ("universal-3-5-pro", .assemblyAI, "assemblyai-stt-3-7"),
+            ("universal-3-5-pro-medical", .assemblyAI, "assemblyai-stt-3-7-medical"),
+            ("voxtral-mini-latest", .mistral, "voxtral-mini-transcribe-3-0"),
+        ]
+        for c in cases {
+            let mode = makeMode(in: persistence)
+            mode.cloudProvider = c.provider.rawValue
+            mode.cloudTranscriptionModel = c.saved
+            let seed = ModeEditorSeed.make(mode: mode, availableModelIds: [])
+            #expect(seed.cloudTranscriptionModel == c.expected, "\(c.saved)")
+        }
     }
 }

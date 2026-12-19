@@ -204,6 +204,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("Dictation uses one request, validates audio, and never falls back", TestDictationAsync),
     ("multi-step providers execute upload poll parse and cleanup flows", TestMultiStepProvidersAsync),
     ("AssemblyAI STT-3.7 keeps the 1,000 keyterm cap and medical sends domain medical-v1", TestAssemblyAiStt37CreateRequestAsync),
+    ("a retired OpenAI / Gemini Transcribe id goes on the wire as its successor (2026-12-15)", TestRetiredSttIdsSendSuccessorAsync),
     ("observer diagnostics redact credentials and request bodies", TestObserverRedactionAsync),
     ("retry policy retries transient responses deterministically", TestRetryAsync),
     ("the retry backoff budget stops a hard-down provider early", TestRetryBudgetAsync),
@@ -588,6 +589,71 @@ var tests = new (string Name, Func<Task> Run)[]
         Assert.True(mismatches.Count == 0, string.Join("\n", mismatches));
         return Task.CompletedTask;
     }),
+    // Codex review rounds 1-2 on #3217: a Cloud mode's saved id resolves to its alias
+    // successor only when the SAVED tier lists it; an alias into a sibling tier is rejected.
+    ("a Cloud tier picker takes an alias successor only from the saved tier", () =>
+    {
+        Assert.True(SharedCoreBridge.CloudTierModelForSavedId("deepgramNova3", "nova-2-medical") == "nova-3-medical",
+            "nova-2-medical under deepgramNova3 did not land on nova-3-medical");
+        Assert.True(SharedCoreBridge.CloudTierModelForSavedId("assemblyAI", "universal-3-5-pro") == "assemblyai-stt-3-7",
+            "universal-3-5-pro under assemblyAI did not land on STT-3.7");
+        Assert.True(SharedCoreBridge.CloudTierModelForSavedId("azureMaiTranscribe", "mai-transcribe-1.5") == "mai-transcribe-2",
+            "mai-transcribe-1.5 did not land on mai-transcribe-2");
+        Assert.True(SharedCoreBridge.CloudTierModelForSavedId("mistralVoxtral", "voxtral-mini-latest") == "voxtral-mini-transcribe-3-0",
+            "voxtral-mini-latest did not land on Voxtral Mini Transcribe 3");
+        // A live row is never rewritten; whisper-1 left the Cloud tier in #3216 and opens on
+        // its successor.
+        Assert.True(SharedCoreBridge.CloudTierModelForSavedId("openaiWhisper", "gpt-transcribe") == "gpt-transcribe",
+            "gpt-transcribe under openaiWhisper was rewritten");
+        Assert.True(SharedCoreBridge.CloudTierModelForSavedId("openaiWhisper", "whisper-1") == "gpt-transcribe",
+            "whisper-1 under openaiWhisper did not land on gpt-transcribe");
+        // The cross-tier case: gemini-2.0-flash aliases to gemini-3.8-flash, a row of tier
+        // gemini, not of the saved geminiTranscribe, so there is no match (tier default runs).
+        Assert.True(SharedCoreBridge.CloudTierModelForSavedId("geminiTranscribe", "gemini-2.0-flash") is null,
+            "an alias moved a geminiTranscribe mode onto the gemini tier's row");
+        Assert.True(SharedCoreBridge.CloudTierModelForSavedId("gemini", "gemini-2.0-flash") == "gemini-3.8-flash",
+            "gemini-2.0-flash under the gemini tier did not land on gemini-3.8-flash");
+        // A successor in another company's tier is rejected too.
+        Assert.True(SharedCoreBridge.CloudTierModelForSavedId("elevenLabsScribeV2", "nova-2-medical") is null,
+            "nova-2-medical under an ElevenLabs tier resolved to a Deepgram row");
+        return Task.CompletedTask;
+    }),
+    // #3217 verify: the send path, every label and the Local API share one rule for a
+    // removed id, so a mode that RUNS Nova 3 Medical never READS Nova 3 General.
+    ("a Cloud dictation model and a BYOK wire model resolve a removed id to its sent successor", () =>
+    {
+        Assert.True(SharedCoreBridge.CloudSttDictationModelForStoredId("deepgramNova3", "nova-2-medical") == "nova-3-medical",
+            "nova-2-medical under deepgramNova3 did not dispatch nova-3-medical");
+        Assert.True(SharedCoreBridge.CloudSttDictationModelForStoredId("azureMaiTranscribe", "mai-transcribe-1.5") == "mai-transcribe-2",
+            "mai-transcribe-1.5 did not dispatch mai-transcribe-2");
+        Assert.True(SharedCoreBridge.CloudSttDictationModelForStoredId("openaiWhisper", "gpt-transcribe") == "gpt-transcribe",
+            "a live gpt-transcribe row was rewritten");
+        Assert.True(SharedCoreBridge.CloudSttDictationModelForStoredId("openaiWhisper", "whisper-1") == "gpt-transcribe",
+            "whisper-1 (retired in #3216) did not dispatch gpt-transcribe");
+        Assert.True(SharedCoreBridge.CloudSttDictationModelForStoredId("geminiTranscribe", "gemini-2.0-flash") is null,
+            "an alias into a sibling tier was dispatched");
+        Assert.True(SharedCoreBridge.CloudSttDictationModelForStoredId("deepgramNova3", "") is null,
+            "a blank id did not fall to the tier default");
+        foreach (var (provider, stored, sent) in new[]
+        {
+            ("deepgram", "nova-2-general", "nova-3-general"),
+            ("deepgram", "nova-2-medical", "nova-3-medical"),
+            ("assemblyai", "universal-3-5-pro", "assemblyai-stt-3-7"),
+            ("mistral", "voxtral-mini-latest", "voxtral-mini-transcribe-3-0"),
+            ("deepgram", "nova-3-general", "nova-3-general"),
+            // #3216: the OpenAI and Gemini Transcribe builders alias too.
+            ("openai", "whisper-1", "gpt-transcribe"),
+            ("geminitranscribe", "gemini-3.5-transcribe", "gemini-transcribe-1"),
+            // Sent verbatim: this request builder does not alias.
+            ("elevenlabs", "scribe_v1", "scribe_v1"),
+        })
+        {
+            var wire = SharedCoreBridge.ByokWireModelId(provider, stored);
+            Assert.True(wire == sent, $"own-key {provider} on {stored} reported '{wire}', not {sent}");
+        }
+        return Task.CompletedTask;
+    }),
+    ("ByokWireModelId reports exactly what each hw-net builder sends, case and padding included (#3217 review)", TestByokWireModelMatchesBuildersAsync),
     ("cloud preflight: a BYOK key without an account sends; whitespace keys count as missing", TestPreflightCredentialFactsAsync),
     ("Dictation uploads a corrected copy of an unpatched WAV and leaves the file alone (#2654)", TestDictationUnpatchedWaveAsync),
     ("a very quiet WAV goes to the local engine raised to -1 dBFS; loud, silent, voiceless (hiss, breath) and unread files are left alone (#3199)", TestQuietSpeechGainAsync),
@@ -642,16 +708,16 @@ static async Task TestSingleShotProvidersAsync()
 {
     var cases = new[]
     {
-        new ProviderCase(CloudTranscriptionProvider.OpenAi, "whisper-1", "{\"text\":\"openai text\"}", "openai text"),
+        new ProviderCase(CloudTranscriptionProvider.OpenAi, "gpt-transcribe", "{\"text\":\"openai text\"}", "openai text"),
         new ProviderCase(CloudTranscriptionProvider.Groq, "whisper-large-v3", "{\"text\":\"groq text\"}", "groq text"),
         new ProviderCase(CloudTranscriptionProvider.ElevenLabs, "scribe_v2", "{\"text\":\"eleven text\"}", "eleven text"),
-        new ProviderCase(CloudTranscriptionProvider.Mistral, "voxtral-mini-latest", "{\"text\":\"mistral text\"}", "mistral text"),
+        new ProviderCase(CloudTranscriptionProvider.Mistral, "voxtral-mini-transcribe-3-0", "{\"text\":\"mistral text\"}", "mistral text"),
         new ProviderCase(CloudTranscriptionProvider.Grok, "grok-2-audio", "{\"text\":\"grok text\"}", "grok text"),
         new ProviderCase(CloudTranscriptionProvider.Deepgram, "nova-3", "{\"results\":{\"channels\":[{\"alternatives\":[{\"transcript\":\"deepgram text\"}]}]}}", "deepgram text"),
         new ProviderCase(CloudTranscriptionProvider.AzureMai, "mai-1.5", "{\"text\":\"azure text\",\"cost\":{\"credits\":1.0}}", "azure text", true),
         new ProviderCase(CloudTranscriptionProvider.GoogleChirp, "chirp_3", "{\"text\":\"chirp text\",\"cost\":{\"credits\":1.0}}", "chirp text", true),
         new ProviderCase(CloudTranscriptionProvider.HyperWhisperCloud, "", "{\"text\":\"cloud text\",\"credits_remaining\":99}", "cloud text", true),
-        new ProviderCase(CloudTranscriptionProvider.GeminiTranscribe, "gemini-3.5-transcribe", "{\"steps\":[{\"content\":[{\"text\":\"gemini transcribe text\"}]}]}", "gemini transcribe text"),
+        new ProviderCase(CloudTranscriptionProvider.GeminiTranscribe, "gemini-transcribe-1", "{\"steps\":[{\"content\":[{\"text\":\"gemini transcribe text\"}]}]}", "gemini transcribe text"),
         new ProviderCase(CloudTranscriptionProvider.Meta, "muse-voice-transcribe-1.0", "{\"transcript\":\"meta text\",\"audioDurationMs\":1000}", "meta text"),
     };
 
@@ -743,7 +809,7 @@ static async Task TestInlineBase64BodyAsync()
         var result = await service.TranscribeAsync(new CloudTranscriptionRequest(
             CloudTranscriptionProvider.GeminiTranscribe,
             audio,
-            "gemini-3.5-transcribe",
+            "gemini-transcribe-1",
             Language: "en-US",
             Vocabulary: ["HyperWhisper"]));
 
@@ -760,7 +826,7 @@ static async Task TestInlineBase64BodyAsync()
             Convert.ToBase64String(Encoding.UTF8.GetBytes(audioBytes)),
             input.GetProperty("data").GetString());
         Assert.Equal(
-            "gemini-3.5-transcribe",
+            "gemini-transcribe-1",
             document.RootElement.GetProperty("model").GetString());
 
         // Content-Length must match what was actually written, or HttpClient
@@ -832,7 +898,7 @@ static async Task TestObserverRedactionAsync()
         var result = await service.TranscribeAsync(new CloudTranscriptionRequest(
             CloudTranscriptionProvider.OpenAi,
             audio,
-            "whisper-1"));
+            "gpt-transcribe"));
         Assert.True(result.IsSuccess);
         var diagnostics = string.Join("\n", observer.Events.Select(value => value.ToString()));
         Assert.DoesNotContain(secret, diagnostics);
@@ -913,7 +979,7 @@ static async Task TestMultiStepProvidersAsync()
 }
 
 /// <summary>
-/// #3106: STT-3.7 accepts up to 1,000 keyterms like universal-3-5-pro. The cap is
+/// #3106: STT-3.7 accepts up to 1,000 keyterms (as the retired universal-3-5-pro did). The cap is
 /// keyed on a SET in hw-net (HIGH_KEYTERM_CAP_MODELS); a model missing from it
 /// silently falls to 200. -medical strips to speech model assemblyai-stt-3-7 and
 /// adds domain medical-v1.
@@ -964,6 +1030,43 @@ static async Task TestAssemblyAiStt37CreateRequestAsync()
                 Assert.False(root.TryGetProperty("domain", out _));
             }
         }
+    }
+    finally
+    {
+        File.Delete(audio);
+    }
+}
+
+/// <summary>
+/// Ray's model review (2026-12-15) retired whisper-1 and the gpt-4o-* transcribe rows
+/// (-> gpt-transcribe) and gemini-3.5-transcribe (-> gemini-transcribe-1). A mode saved
+/// on one must still dictate: the core folds the id onto its successor when it builds
+/// the request, so the retired id never reaches the vendor.
+/// </summary>
+static async Task TestRetiredSttIdsSendSuccessorAsync()
+{
+    var audio = TempWaveAudio();
+    try
+    {
+        foreach (var retired in new[] { "whisper-1", "gpt-4o-transcribe", "gpt-4o-mini-transcribe", "gpt-4o-mini-transcribe-2025-12-15" })
+        {
+            var handler = new RecordingHandler((_, _) => Json("{\"text\":\"openai text\"}"));
+            using var service = new CloudTranscriptionService(handler, new StaticCredentials(), Sharing);
+            var result = await service.TranscribeAsync(new CloudTranscriptionRequest(CloudTranscriptionProvider.OpenAi, audio, retired));
+            Assert.True(result.IsSuccess);
+            var body = Encoding.UTF8.GetString(handler.LastBody!);
+            Assert.True(body.Contains("gpt-transcribe", StringComparison.Ordinal), $"{retired}: gpt-transcribe missing from the request body");
+            Assert.True(!body.Contains(retired, StringComparison.Ordinal), $"{retired}: the retired id reached OpenAI");
+        }
+
+        var geminiHandler = new RecordingHandler((_, _) =>
+            Json("{\"steps\":[{\"content\":[{\"text\":\"gemini transcribe text\"}]}]}"));
+        using var gemini = new CloudTranscriptionService(geminiHandler, new StaticCredentials(), Sharing);
+        var geminiResult = await gemini.TranscribeAsync(new CloudTranscriptionRequest(
+            CloudTranscriptionProvider.GeminiTranscribe, audio, "gemini-3.5-transcribe"));
+        Assert.True(geminiResult.IsSuccess);
+        using var document = System.Text.Json.JsonDocument.Parse(Encoding.UTF8.GetString(geminiHandler.LastBody!));
+        Assert.Equal("gemini-transcribe-1", document.RootElement.GetProperty("model").GetString());
     }
     finally
     {
@@ -1219,7 +1322,7 @@ static async Task TestUnauthorizedAsync()
         var result = await service.TranscribeAsync(new CloudTranscriptionRequest(
             CloudTranscriptionProvider.OpenAi,
             audio,
-            "whisper-1"));
+            "gpt-transcribe"));
         Assert.False(result.IsSuccess);
         Assert.Equal(CloudTranscriptionErrorCode.Unauthorized, result.Failure!.Code);
         Assert.Equal(401, result.Failure.HttpStatus);
@@ -1251,7 +1354,7 @@ static async Task TestCloudAccountRequiredAsync()
         var byok = await service.TranscribeAsync(new CloudTranscriptionRequest(
             CloudTranscriptionProvider.OpenAi,
             audio,
-            "whisper-1"));
+            "gpt-transcribe"));
         Assert.Equal(CloudTranscriptionErrorCode.Unauthorized, byok.Failure!.Code);
     }
     finally
@@ -1270,7 +1373,7 @@ static async Task TestPreflightCredentialFactsAsync()
     {
         var handler = new RecordingHandler((_, _) => Json("{\"text\":\"hello\"}"));
         using var byokOnly = new CloudTranscriptionService(handler, new FixedCredentials(new CloudCredential("sk-test", null, null)), Sharing);
-        var sent = await byokOnly.TranscribeAsync(new CloudTranscriptionRequest(CloudTranscriptionProvider.OpenAi, audio, "whisper-1"));
+        var sent = await byokOnly.TranscribeAsync(new CloudTranscriptionRequest(CloudTranscriptionProvider.OpenAi, audio, "gpt-transcribe"));
         Assert.True(sent.IsSuccess, sent.Failure?.Message ?? "");
         Assert.True(handler.LastRequest is not null);
 
@@ -1316,7 +1419,7 @@ static async Task TestCancellationAsync()
         using var source = new CancellationTokenSource();
         source.CancelAfter(TimeSpan.FromMilliseconds(20));
         var result = await service.TranscribeAsync(
-            new CloudTranscriptionRequest(CloudTranscriptionProvider.OpenAi, audio, "whisper-1"),
+            new CloudTranscriptionRequest(CloudTranscriptionProvider.OpenAi, audio, "gpt-transcribe"),
             source.Token);
         Assert.Equal(CloudTranscriptionErrorCode.Cancelled, result.Failure!.Code);
         Assert.Equal(1, result.Attempts);
@@ -2809,6 +2912,101 @@ static StreamingWebSocketFrame TextFrame(string value) =>
 
 static StreamingWebSocketFrame CloseFrame() =>
     new([], System.Net.WebSockets.WebSocketMessageType.Close, CloseStatus: System.Net.WebSockets.WebSocketCloseStatus.NormalClosure);
+
+// #3217 review: the reporting helper must apply each builder's own matching rule. Soniox
+// matches only the exact lowercase retired ids, AssemblyAI does not trim, the rest trim and
+// match case-insensitively. Every case builds the REAL hw-net request and reads its model.
+static async Task TestByokWireModelMatchesBuildersAsync()
+{
+    var audio = TempAudio();
+    try
+    {
+        foreach (var (provider, handed) in new[]
+        {
+            ("deepgram", "nova-2-general"), ("deepgram", "NOVA-2-General"), ("deepgram", " Nova-2-Medical "),
+            ("deepgram", "nova-3-general"),
+            ("assemblyai", "universal-3-5-pro"), ("assemblyai", "Universal-3-5-Pro"),
+            ("assemblyai", "UNIVERSAL-3-5-PRO-MEDICAL"), ("assemblyai", " universal-3-5-pro "),
+            ("mistral", "voxtral-mini-latest"), ("mistral", "Voxtral-Mini-Latest"), ("mistral", " VOXTRAL-MINI-LATEST "),
+            ("grok", "grok-voice-transcribe-1.0"), ("grok", "Grok-Voice-Transcribe-1.0"), ("grok", " GROK-VOICE-TRANSCRIBE-1.0 "),
+            ("soniox", "stt-async-v5"), ("soniox", "stt-async-v4"), ("soniox", "STT-ASYNC-V5"),
+            ("soniox", "Stt-Async-V4"), ("soniox", " stt-async-v5 "), ("soniox", " STT-ASYNC-V5 "),
+            // #3216: OpenAI, Gemini and Gemini Transcribe resolve retired ids at send time.
+            ("openai", "whisper-1"), ("openai", " Whisper-1 "), ("openai", "GPT-4O-MINI-TRANSCRIBE"), ("openai", "gpt-transcribe"),
+            ("gemini", "gemini-2.5-flash-lite"), ("gemini", " Gemini-3.1-Pro-Preview "), ("gemini", "gemini-3.8-flash"),
+            ("geminitranscribe", "gemini-3.5-transcribe"), ("geminitranscribe", " Gemini-3.5-Transcribe "),
+            ("geminitranscribe", "gemini-transcribe-1"),
+        })
+        {
+            var sent = await SentModelAsync(provider, handed, audio);
+            var reported = SharedCoreBridge.ByokWireModelId(provider, handed);
+            Assert.True(reported == sent,
+                $"{provider} handed '{handed}': the builder sent '{sent}' but the helper reports '{reported}'");
+        }
+        // The case Codex found: Soniox sends a mixed-case retired id as is.
+        Assert.True(SharedCoreBridge.ByokWireModelId("soniox", "STT-ASYNC-V5") == "STT-ASYNC-V5",
+            "a mixed-case Soniox id was reported as its successor");
+    }
+    finally
+    {
+        File.Delete(audio);
+    }
+}
+
+/// The model the real hw-net builder puts on the wire for <paramref name="model"/>. AssemblyAI's
+/// medical domain is folded back into the <c>-medical</c> id every label uses.
+static async Task<string> SentModelAsync(string provider, string model, string audio)
+{
+    var parameters = new uniffi.hyperwhisper_core.TranscribeParams(
+        "test-key", model, "en", [], null, null, audio, "audio/wav",
+        null, null, null, null, null, null, true);
+    var request = provider switch
+    {
+        "deepgram" => uniffi.hyperwhisper_core.HyperwhisperCoreMethods.DeepgramBuildTranscribeRequest(parameters),
+        "mistral" => uniffi.hyperwhisper_core.HyperwhisperCoreMethods.MistralBuildTranscribeRequest(parameters),
+        "grok" => uniffi.hyperwhisper_core.HyperwhisperCoreMethods.GrokBuildTranscribeRequest(parameters),
+        "assemblyai" => uniffi.hyperwhisper_core.HyperwhisperCoreMethods.AssemblyaiBuildCreateRequest(parameters, "https://example.test/upload"),
+        "soniox" => uniffi.hyperwhisper_core.HyperwhisperCoreMethods.SonioxBuildCreateRequest(parameters, "file-1"),
+        "openai" => uniffi.hyperwhisper_core.HyperwhisperCoreMethods.OpenaiBuildTranscribeRequest(parameters),
+        "gemini" => uniffi.hyperwhisper_core.HyperwhisperCoreMethods.GeminiBuildGenerateRequest(
+            parameters, new uniffi.hyperwhisper_core.GeminiFile("files/abc", "https://example.test/abc", "audio/wav", "ACTIVE")),
+        "geminitranscribe" => uniffi.hyperwhisper_core.HyperwhisperCoreMethods.GeminiTranscribeBuildTranscribeRequest(parameters),
+        _ => throw new ArgumentOutOfRangeException(nameof(provider)),
+    };
+    using var message = RustHttpTransport.BuildRequestMessage(request);
+    var body = message.Content is null ? string.Empty : Encoding.UTF8.GetString(await message.Content.ReadAsByteArrayAsync());
+    switch (provider)
+    {
+        case "deepgram":
+            var query = System.Web.HttpUtility.ParseQueryString(message.RequestUri!.Query);
+            return query["model"] ?? string.Empty;
+        case "assemblyai":
+        {
+            using var json = JsonDocument.Parse(body);
+            var speechModel = json.RootElement.GetProperty("speech_models")[0].GetString() ?? string.Empty;
+            return json.RootElement.TryGetProperty("domain", out _) ? speechModel + "-medical" : speechModel;
+        }
+        case "soniox":
+        case "geminitranscribe":
+        {
+            using var json = JsonDocument.Parse(body);
+            return json.RootElement.GetProperty("model").GetString() ?? string.Empty;
+        }
+        case "gemini":
+        {
+            var path = message.RequestUri!.AbsolutePath;
+            var start = path.IndexOf("/models/", StringComparison.Ordinal) + "/models/".Length;
+            return path[start..path.IndexOf(':', start)];
+        }
+        default:
+        {
+            var match = System.Text.RegularExpressions.Regex.Match(
+                body, "name=\"?model\"?[^\r\n]*\r\n(?:[^\r\n]+\r\n)*\r\n([^\r\n]*)\r\n");
+            Assert.True(match.Success, $"{provider}: no model part in the multipart body");
+            return match.Groups[1].Value;
+        }
+    }
+}
 
 static string TempAudio(string content = "RIFF-test-audio")
 {

@@ -18,11 +18,11 @@ public enum CloudAccuracyTier
     /// <summary>xAI Grok STT — High tier (vocabulary sent as repeated `keyterm` fields)</summary>
     GrokStt,
 
-    /// <summary>Microsoft MAI-Transcribe — High tier (HW Cloud only; models mai-transcribe-2 and mai-transcribe-1.5)</summary>
+    /// <summary>Microsoft MAI-Transcribe — High tier (HW Cloud only; models mai-transcribe-2 and mai-transcribe-2.5)</summary>
     AzureMaiTranscribe,
 
     /// <summary>
-    /// Gemini 3.5 Transcribe — High tier (vocabulary sent as the structured
+    /// Gemini Transcribe (gemini-transcribe-1 since 2026-12-15) — High tier (vocabulary sent as the structured
     /// <c>custom_vocabulary</c> field). Catalog v8 replaced <c>googleChirp3</c>
     /// with this entry as Google's cloud tier.
     ///
@@ -36,7 +36,7 @@ public enum CloudAccuracyTier
     /// <summary>ElevenLabs Scribe v2 — Highest tier</summary>
     ElevenLabsScribeV2,
 
-    /// <summary>OpenAI Whisper / GPT-4o Transcribe</summary>
+    /// <summary>OpenAI GPT Transcribe</summary>
     OpenaiWhisper,
 
     /// <summary>Google Gemini (multimodal LLM transcription)</summary>

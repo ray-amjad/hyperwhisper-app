@@ -26,6 +26,7 @@ try
     await TestParakeetLiveProtocolAsync(root);
     TestCredentials();
     TestDefaultModelVectors();
+    TestRemovedIdDispatchedModel();
     Console.WriteLine("HyperWhisper.TranscriptionRouting tests passed.");
     return 0;
 }
@@ -198,7 +199,7 @@ static async Task TestRouterAsync(string root)
                 $"cloud provider id '{providerId}' mapped to {mapped.Provider}, not GeminiTranscribe");
         if (providerId == "hyperwhisper")
             Assert(mapped.RoutedProvider == "gemini-transcribe"
-                && mapped.RoutedModel == "gemini-3.5-transcribe"
+                && mapped.RoutedModel == "gemini-transcribe-1"
                 && mapped.RoutedDomain == "medical",
                 "HyperWhisper routed tier/model/domain mapping changed: the retired "
                     + $"googleChirp3 tier routed to '{mapped.RoutedProvider}'/'{mapped.RoutedModel}'");
@@ -236,7 +237,7 @@ static async Task TestRouterAsync(string root)
                 + "mode. Its `migrateFrom` alias is missing from the geminiTranscribe catalog entry.");
         Assert(routed.RoutedProvider == "gemini-transcribe",
             $"legacy tier '{legacyTier}' routed to '{routed.RoutedProvider}', not 'gemini-transcribe'.");
-        Assert(routed.RoutedModel == "gemini-3.5-transcribe",
+        Assert(routed.RoutedModel == "gemini-transcribe-1",
             $"legacy tier '{legacyTier}' kept model '{routed.RoutedModel}'; chirp_3 is not a model "
                 + "of geminiTranscribe, so the tier default must win.");
     }
@@ -314,26 +315,47 @@ static async Task TestRouterAsync(string root)
     dictationMode.CloudProvider = "assemblyai";
     await router.TranscribeAsync(audio, new TranscriptionWorkflowRequest(SelectedMode: dictationMode));
     Assert(cloud.LastRequest is { Provider: CloudTranscriptionProvider.AssemblyAi, Model: "dictation", RoutedModel: null }, "BYOK Dictation must retain its vendor model");
-    Assert(SharedCoreBridge.CloudSttDefaultModel("assemblyAI") == "universal-3-5-pro", "Dictation changed the AssemblyAI default");
+    Assert(SharedCoreBridge.CloudSttDefaultModel("assemblyAI") == "assemblyai-stt-3-7", "Dictation changed the AssemblyAI default");
     Assert(SharedCoreBridge.CloudSttDictationModels("assemblyAI").Contains("dictation"), "Linux cloud picker lacks Dictation");
 
     // AZURE MAI — a standalone `microsoftazurespeech` mode is not a BYOK mode.
     // It terminates at the same HW Cloud /transcribe proxy, where the model is
     // `X-STT-Model`, built by hw-net from `routed_model` and never from `model`.
     // A null RoutedModel let the backend apply its own default, so a mode pinned
-    // to 1.5 transcribed AND billed as mai-transcribe-2.
+    // to the non-default model transcribed AND billed as mai-transcribe-2.
     var azurePinnedMode = new Mode
     {
         ProviderType = "cloud",
         CloudProvider = "microsoftazurespeech",
-        CloudTranscriptionModel = "mai-transcribe-1.5",
+        CloudTranscriptionModel = "mai-transcribe-2.5",
     };
     await router.TranscribeAsync(audio, new TranscriptionWorkflowRequest(SelectedMode: azurePinnedMode));
     Assert(cloud.LastRequest is
         {
             Provider: CloudTranscriptionProvider.AzureMai,
-            RoutedModel: "mai-transcribe-1.5",
-        }, "an Azure MAI mode pinned to 1.5 did not carry that model as the routed (X-STT-Model) value");
+            RoutedModel: "mai-transcribe-2.5",
+        }, "an Azure MAI mode pinned to 2.5 did not carry that model as the routed (X-STT-Model) value");
+
+    // 15 Dec 2026 lineup review: a mode still pinned to a removed row runs its
+    // successor, not merely the tier default (nova-2-medical keeps medical).
+    azurePinnedMode.CloudTranscriptionModel = "mai-transcribe-1.5";
+    await router.TranscribeAsync(audio, new TranscriptionWorkflowRequest(SelectedMode: azurePinnedMode));
+    Assert(cloud.LastRequest is { Provider: CloudTranscriptionProvider.AzureMai, RoutedModel: "mai-transcribe-2" },
+        "an Azure MAI mode pinned to the retired 1.5 did not run mai-transcribe-2");
+    foreach (var (tierId, stored, successor) in new[]
+    {
+        ("deepgramNova3", "nova-2-medical", "nova-3-medical"),
+        ("deepgramNova3", "nova-2-general", "nova-3-general"),
+        ("assemblyAI", "universal-3-5-pro", "assemblyai-stt-3-7"),
+        ("mistralVoxtral", "voxtral-mini-latest", "voxtral-mini-transcribe-3-0"),
+        ("azureMaiTranscribe", "mai-transcribe-1.5", "mai-transcribe-2"),
+    })
+    {
+        var retiredCloudMode = new Mode { ProviderType = "cloud", CloudProvider = "hyperwhisper", CloudAccuracyTier = tierId, CloudTranscriptionModel = stored };
+        await router.TranscribeAsync(audio, new TranscriptionWorkflowRequest(SelectedMode: retiredCloudMode));
+        Assert(cloud.LastRequest?.RoutedModel == successor,
+            $"a {tierId} Cloud mode pinned to retired {stored} routed {cloud.LastRequest?.RoutedModel}, not {successor}");
+    }
 
     // A model id that is not one of this entry's pre-recorded models — a stale
     // save, a BYOK id left in the shared field — degrades to the catalog default
@@ -342,7 +364,7 @@ static async Task TestRouterAsync(string root)
     {
         ProviderType = "cloud",
         CloudProvider = "microsoftazurespeech",
-        CloudTranscriptionModel = "whisper-1",
+        CloudTranscriptionModel = "nova-3-general",
     };
     await router.TranscribeAsync(audio, new TranscriptionWorkflowRequest(SelectedMode: azureStaleMode));
     Assert(cloud.LastRequest!.RoutedModel == SharedCoreBridge.CloudSttDefaultModel("azureMaiTranscribe"),
@@ -354,11 +376,32 @@ static async Task TestRouterAsync(string root)
     {
         ProviderType = "cloud",
         CloudProvider = "openai",
-        CloudTranscriptionModel = "whisper-1",
+        CloudTranscriptionModel = "gpt-transcribe",
     };
     await router.TranscribeAsync(audio, new TranscriptionWorkflowRequest(SelectedMode: byokOpenAiMode));
-    Assert(cloud.LastRequest is { Model: "whisper-1", RoutedModel: null },
+    Assert(cloud.LastRequest is { Model: "gpt-transcribe", RoutedModel: null },
         "a BYOK OpenAI mode gained a routed model");
+
+    // HyperWhisper Cloud: the retired id resolves BEFORE the tier-membership check, so a
+    // mode keeps its tier's successor model instead of falling to the tier default
+    // (gemini-2.5-flash-lite -> gemini-3.5-flash-lite, not gemini-3.8-flash).
+    foreach (var (tier, retired, successor) in new[]
+    {
+        ("gemini", "gemini-2.5-flash-lite", "gemini-3.5-flash-lite"),
+        ("gemini", "gemini-3.1-flash-lite", "gemini-3.5-flash-lite"),
+        ("gemini", "gemini-3.1-pro-preview", "gemini-3.8-flash"),
+        ("geminiTranscribe", "gemini-3.5-transcribe", "gemini-transcribe-1"),
+        ("openaiWhisper", "whisper-1", "gpt-transcribe"),
+        ("openaiWhisper", "gpt-4o-mini-transcribe", "gpt-transcribe"),
+    })
+    {
+        var retiredCloud = new Mode { ProviderType = "cloud", CloudProvider = "hyperwhisper", CloudAccuracyTier = tier, CloudTranscriptionModel = retired };
+        await router.TranscribeAsync(audio, new TranscriptionWorkflowRequest(SelectedMode: retiredCloud));
+        Assert(cloud.LastRequest!.RoutedModel == successor,
+            $"a HyperWhisper Cloud {tier} mode on the retired {retired} routed '{cloud.LastRequest.RoutedModel}', not {successor}");
+    }
+    Assert(SharedCoreBridge.CloudSttDefaultModel("geminiTranscribe") == "gemini-transcribe-1",
+        $"the geminiTranscribe default is '{SharedCoreBridge.CloudSttDefaultModel("geminiTranscribe")}', not gemini-transcribe-1");
 
     // This route's own 1000-term cap, kept out of the shared core deliberately:
     // the live-streaming router caps at 100 and neither may drift onto the other.
@@ -375,7 +418,7 @@ static async Task TestRouterAsync(string root)
 
     var assemblyMode = new Mode { ProviderType = "cloud", CloudProvider = "assemblyai", CloudTranscriptionModel = null };
     await router.TranscribeAsync(audio, new TranscriptionWorkflowRequest(SelectedMode: assemblyMode));
-    Assert(cloud.LastRequest?.Model == "universal-3-5-pro",
+    Assert(cloud.LastRequest?.Model == "assemblyai-stt-3-7",
         "AssemblyAI default drifted from the authoritative shared catalog");
     Assert(router.Capability.IsAvailable,
         "cloud-only routing was blocked by unavailable local models");
@@ -914,6 +957,32 @@ static void TestDefaultModelVectors()
             $"{entryId}: HyperWhisper Cloud selects by accuracy tier, not by a default model id — see issue #600");
         Assert(ModeAwareTranscriptionRouter.DispatchedCloudModelId(provider, null, null) == want,
             $"{entryId}: a blank model column does not dispatch '{want}'");
+    }
+}
+
+// #3217 verify: the Local API `model` field is the id actually sent. HyperWhisper Cloud
+// dispatches the tier-scoped successor; an own-key Deepgram / AssemblyAI / Mistral request
+// is aliased by hw-net, so it reports the successor, not the removed id it stored.
+static void TestRemovedIdDispatchedModel()
+{
+    foreach (var (provider, tier, stored, sent) in new (CloudTranscriptionProvider, string?, string, string)[]
+    {
+        (CloudTranscriptionProvider.HyperWhisperCloud, "deepgramNova3", "nova-2-medical", "nova-3-medical"),
+        (CloudTranscriptionProvider.HyperWhisperCloud, "azureMaiTranscribe", "mai-transcribe-1.5", "mai-transcribe-2"),
+        (CloudTranscriptionProvider.Deepgram, null, "nova-2-general", "nova-3-general"),
+        (CloudTranscriptionProvider.Deepgram, null, "nova-2-medical", "nova-3-medical"),
+        (CloudTranscriptionProvider.AssemblyAi, null, "universal-3-5-pro", "assemblyai-stt-3-7"),
+        (CloudTranscriptionProvider.Mistral, null, "voxtral-mini-latest", "voxtral-mini-transcribe-3-0"),
+        // #3216: the OpenAI builder aliases retired ids too.
+        (CloudTranscriptionProvider.OpenAi, null, "whisper-1", "gpt-transcribe"),
+        // #3217 review: Soniox's builder matches only the exact lowercase retired id.
+        (CloudTranscriptionProvider.Soniox, null, "stt-async-v5", "stt-async-v6"),
+        (CloudTranscriptionProvider.Soniox, null, "STT-ASYNC-V5", "STT-ASYNC-V5"),
+        (CloudTranscriptionProvider.Deepgram, null, " NOVA-2-General ", "nova-3-general"),
+    })
+    {
+        var reported = ModeAwareTranscriptionRouter.DispatchedCloudModelId(provider, tier, stored);
+        Assert(reported == sent, $"{provider} on {stored} reported '{reported}', not {sent}");
     }
 }
 

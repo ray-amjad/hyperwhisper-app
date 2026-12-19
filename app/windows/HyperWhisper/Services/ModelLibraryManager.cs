@@ -472,10 +472,8 @@ public sealed class ModelLibraryManager
     private static readonly Dictionary<string, (int speed, int accuracy)> CloudRatings = new()
     {
         // OpenAI
-        ["gpt-4o-mini-transcribe-2025-12-15"] = (3, 3),
-        ["gpt-4o-transcribe"]                 = (3, 2),
-        ["gpt-4o-mini-transcribe"]            = (3, 3),
-        ["whisper-1"]                         = (3, 5),
+        // whisper-1 and the gpt-4o-* transcribe rows left the lineup 2026-12-15;
+        // a saved id aliases to gpt-transcribe.
         ["gpt-transcribe"]                    = (3, 5),
         ["gpt-live-transcribe"]               = (3, 5), // proxy: GPT Transcribe
         // Groq
@@ -484,37 +482,29 @@ public sealed class ModelLibraryManager
         // Deepgram
         ["nova-3-general"]                    = (3, 4),
         ["nova-3-medical"]                    = (3, 3),
-        ["nova-2-general"]                    = (3, 3),
-        ["nova-2-medical"]                    = (3, 3),
         // AssemblyAI
         ["dictation"]                         = (3, 5), // proxy: Universal-3.5 Pro
         ["universal-2"]                       = (3, 4),
-        ["universal-3-5-pro"]                 = (3, 5),
         ["universal-2-medical"]               = (2, 4),
-        ["universal-3-5-pro-medical"]         = (3, 5), // proxy: Universal-3.5 Pro
         ["assemblyai-stt-3-7"]                = (3, 5),
         ["assemblyai-stt-3-7-medical"]        = (3, 5), // proxy: STT-3.7
         // ElevenLabs
-        ["scribe_v1"]                         = (3, 5),
         ["scribe_v2"]                         = (3, 5),
         ["scribe_v2_medical"]                 = (3, 5), // proxy: Scribe v2
         ["scribe_v3"]                         = (3, 5),
         // Mistral
-        ["voxtral-mini-latest"]               = (4, 3),
         // Soniox
         ["stt-async-v6"]                      = (3, 5), // proxy: Soniox v5 async
         // Gemini
         ["gemini-3.8-flash"]                  = (2, 5), // proxy: Gemini 3 Flash
-        ["gemini-2.5-flash-lite"]             = (2, 4),
         // gemini-2.5-pro / gemini-2.5-flash voice rows removed (#3009); a saved
-        // gemini-2.5-flash id aliases to gemini-3.8-flash.
-        ["gemini-3.1-flash-lite"]             = (3, 4),
-        ["gemini-3.6-flash"]                  = (2, 5), // proxy: Gemini 3 Flash
-        ["gemini-3.1-pro-preview"]            = (1, 5),
-        ["gemini-3.5-transcribe"]             = (3, 5),
+        // gemini-2.5-flash id aliases to gemini-3.8-flash. 2026-12-15: the
+        // 2.5 / 3.1 Flash Lite, 3.6 Flash and 3.1 Pro Preview voice rows and
+        // gemini-3.5-transcribe left too. gemini-3.5-flash-lite and
+        // gemini-transcribe-1 are unmeasured and take the (3, 3) default rather
+        // than a predecessor's bars.
         // HyperWhisper Cloud routed tiers (Azure MAI / Google Chirp)
         ["mai-transcribe-2"]                  = (3, 5),
-        ["mai-transcribe-1.5"]                = (3, 5),
         ["chirp_3"]                           = (2, 4),
         // xAI
         ["grok-voice-transcribe-2.0"]         = (3, 5),
@@ -555,35 +545,21 @@ public sealed class ModelLibraryManager
         ["gpt-4.1"]                                       = (4, 5),
         ["gpt-5.1"]                                       = (4, 5),
         ["gpt-4.1-mini"]                                  = (4, 5),
-        ["gpt-5.2"]                                       = (5, 4),
-        ["gpt-5.4"]                                       = (4, 4),
         ["gpt-5.4-nano"]                                  = (4, 4),
-        ["gpt-5.4-mini"]                                  = (5, 3),
-        ["gpt-5.6-luna"]                                  = (4, 4), // not measured
         ["gpt-6-luna"]                                    = (4, 4), // not measured
-        ["claude-sonnet-4-6"]                             = (4, 5),
-        ["claude-sonnet-5"]                               = (4, 5), // not measured
         ["claude-sonnet-5-5"]                             = (4, 5), // not measured
         ["claude-haiku-5-5"]                              = (4, 4), // not measured
         ["gemini-3.5-flash"]                              = (2, 5),
-        ["gemini-3.6-flash"]                              = (2, 5), // not measured
         ["gemini-3.7-flash"]                              = (2, 5),
         ["gemini-3.8-flash"]                              = (2, 5), // not measured
-        ["gemini-2.5-flash-lite"]                         = (5, 4),
         ["gemini-3.5-flash-lite"]                         = (5, 4), // not measured
         ["gemini-2.5-pro"]                                = (2, 4),
-        ["gemini-3.1-pro-preview"]                        = (2, 3), // not measured
         ["gemini-3.1-flash-lite"]                         = (4, 3),
         ["openai/gpt-oss-120b"]                           = (5, 1),
         ["openai/gpt-oss-20b"]                            = (5, 1),
-        ["qwen/qwen3.8-27b"]                              = (4, 3), // not measured
         ["grok-4.3"]                                      = (3, 4),
-        ["grok-4.5"]                                      = (2, 5), // not measured
-        ["grok-4.6"]                                      = (2, 5), // not measured
         ["mistral-small-latest"]                          = (2, 3), // not measured
-        ["mistral-medium-3-5"]                            = (2, 4), // not measured
         ["gpt-oss-120b"]                                  = (5, 1),
-        ["qwen-3.8-27b"]                                  = (4, 3), // not measured
         ["gemma-4-E2B-it-Q4_K_M.gguf"]                    = (4, 1),
         ["gemma-4-E4B-it-Q4_K_M.gguf"]                    = (3, 3),
         ["gemma-4-12b-it-Q4_K_M.gguf"]                    = (3, 3), // not measured
@@ -595,12 +571,10 @@ public sealed class ModelLibraryManager
     /// bars (the table value, or the flat local-model bars for Gemma 12B / 31B).
     private static readonly HashSet<string> PostProcessingNotMeasured = new(StringComparer.Ordinal)
     {
-        "gpt-5.6-luna", "gpt-6-luna",
-        "claude-haiku-5-5", "claude-sonnet-5-5", "claude-sonnet-5",
-        "qwen/qwen3.8-27b", "qwen-3.8-27b",
-        "grok-4.5", "grok-4.6",
-        "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-pro-preview",
-        "mistral-small-latest", "mistral-medium-3-5",
+        "gpt-6-luna",
+        "claude-haiku-5-5", "claude-sonnet-5-5",
+        "gemini-3.8-flash", "gemini-3.5-flash-lite",
+        "mistral-small-latest",
         "gemma-4-12b-it-Q4_K_M.gguf", "gemma-4-31B-it-Q4_K_M.gguf",
     };
 

@@ -61,19 +61,21 @@ struct ModeEditorSeed {
 
         // A mode can carry no transcription model at all (backup restore, or a
         // ModesEndpoint PATCH that sets only cloudProvider). Seed the SAVED
-        // provider's own default rather than a blanket "whisper-1": Grok's
-        // single implicit model has the empty-string id, so "whisper-1" would
+        // provider's own default rather than a blanket OpenAI id: Grok's
+        // single implicit model has the empty-string id, so an OpenAI id would
         // match no picker tag and render the Model row as a blank menu button.
-        // Only fall back to "whisper-1" when the provider itself is unknown.
+        // Only fall back to the OpenAI default (`gpt-transcribe`; it was the
+        // retired "whisper-1" before Ray's 2026-12-15 model review) when the
+        // provider itself is unknown.
         let savedCloudProviderEnum = CloudProvider.parse(mode.cloudProvider)
         let savedCloudModel = mode.cloudTranscriptionModel?
             .trimmingCharacters(in: .whitespacesAndNewlines)
         let seededCloudModel: String = {
             if let savedCloudModel, !savedCloudModel.isEmpty { return savedCloudModel }
-            guard let savedCloudProviderEnum else { return "whisper-1" }
+            guard let savedCloudProviderEnum else { return CloudTranscriptionModels.defaultModelId }
             return CloudTranscriptionModels.defaultModel(for: savedCloudProviderEnum)
         }()
-        let initialCloudTranscriptionModel = CloudTranscriptionModels.resolveModelAlias(
+        let providerResolvedCloudModel = CloudTranscriptionModels.resolveModelAlias(
             seededCloudModel,
             provider: savedCloudProviderEnum
         )
@@ -96,6 +98,17 @@ struct ModeEditorSeed {
         let migratedAccuracyTierRaw = legacyProviderTier?.rawValue
             ?? CloudAccuracyTier.fromStorageValue(mode.cloudAccuracyTier).rawValue
         let initialCloudProvider = CloudProvider.parse(migratedCloudProviderRaw) ?? .hyperwhisper
+        // A HyperWhisper Cloud mode's id is checked against its SAVED tier: the id, or
+        // its alias successor when that tier lists it, never a sibling tier's row
+        // (`cloudTierModelId`). Anything else keeps the provider-scoped result above,
+        // and the tier picker falls back to the tier default as it always did.
+        let initialCloudTranscriptionModel: String = {
+            guard initialCloudProvider == .hyperwhisper else { return providerResolvedCloudModel }
+            return CloudTranscriptionModels.cloudTierModelId(
+                forSaved: seededCloudModel,
+                tierId: migratedAccuracyTierRaw
+            ) ?? providerResolvedCloudModel
+        }()
 
         let resolvedPostProvider = resolvedPostProcessingProvider(
             mode: mode,
@@ -116,7 +129,7 @@ struct ModeEditorSeed {
             capitalization: mode.capitalization,
             profanityFilter: mode.profanityFilter,
             customInstructions: mode.customInstructions ?? "",
-            languageModel: mode.languageModel ?? "gpt-5.6-luna",
+            languageModel: mode.languageModel ?? "gpt-6-luna",
             postProcessingMode: processingMode,
             postProcessingProvider: resolvedPostProvider,
             cloudProvider: migratedCloudProviderRaw,

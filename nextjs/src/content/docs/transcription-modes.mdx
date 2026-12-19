@@ -73,15 +73,15 @@ The Provider row shows 11 companies, in alphabetical order:
 
 | Provider | Models in the Model row |
 |---|---|
-| AssemblyAI | Universal-3.5 Pro, Universal-2, Dictation |
-| Deepgram | Nova 3 General, Nova 3 Medical, Nova 2 General, Nova 2 Medical |
+| AssemblyAI | STT-3.7, Universal-2, Dictation |
+| Deepgram | Nova 3 General, Nova 3 Medical |
 | ElevenLabs | Scribe v2 |
-| Google | Gemini 3.5 Transcribe, Gemini 3.8 Flash, Gemini 2.5 Flash Lite, Gemini 3.1 Pro |
+| Google | Gemini Transcribe 1, Gemini 3.8 Flash, Gemini 3.5 Flash Lite |
 | Groq | Whisper Large v3 Turbo, Whisper Large v3 |
-| Microsoft | MAI-Transcribe 2, MAI-Transcribe 1.5 |
-| Mistral | Voxtral Mini |
+| Microsoft | MAI-Transcribe 2, MAI-Transcribe 2.5 |
+| Mistral | Voxtral Mini Transcribe 3, Voxtral Small Transcribe 3 |
 | Meta | Muse Voice Transcribe 1 |
-| OpenAI | GPT-4o Transcribe, GPT-4o Mini Transcribe, Whisper, GPT Transcribe |
+| OpenAI | GPT Transcribe |
 | Soniox | Async v6 |
 | SpaceXAI | Grok Voice Transcribe 2 |
 
@@ -104,7 +104,7 @@ The Provider row shows **(Recommended)** on the ElevenLabs row only. ElevenLabs 
 </Note>
 
 <Note>
-  **AssemblyAI → Dictation** is a different model from Universal-3.5 Pro and Universal-2. It needs an explicit language, it does not accept Medical Mode, and it takes recordings up to 120 seconds. Read [AssemblyAI Dictation](/docs/choosing-a-provider#assemblyai-dictation).
+  **AssemblyAI → Dictation** is a different model from STT-3.7 and Universal-2. It needs an explicit language, it does not accept Medical Mode, and it takes recordings up to 120 seconds. Read [AssemblyAI Dictation](/docs/choosing-a-provider#assemblyai-dictation).
 </Note>
 
 Below the two rows, HyperWhisper shows the approximate credit cost for each minute of the model that you selected. A badge also appears there when the model is a **Preview** model, or when the model does not support custom vocabulary. Today every HyperWhisper Cloud model supports custom vocabulary, thus only the **Preview** badge appears. For your own provider (BYOK), some models still have no vocabulary support, and the mode editor shows a notice for them.
@@ -220,7 +220,7 @@ This field is not the [User-Supplied System Prompt](#user-supplied-system-prompt
 
 For HyperWhisper Cloud transcription, you can set a **Transcription Domain** on a mode. The audio then goes to a model for that domain. At this time, the only supported value is `medical`. This value selects a backend for clinical vocabulary and note formats.
 
-The **Medical** control appears only when the provider is **AssemblyAI**. AssemblyAI is the only provider that uses a domain for this. For Deepgram, medical is a model: select **Nova 3 Medical** or **Nova 2 Medical** in the Model row instead.
+The **Medical** control appears only when the provider is **AssemblyAI**. AssemblyAI is the only provider that uses a domain for this. For Deepgram, medical is a model: select **Nova 3 Medical** in the Model row instead.
 
 You set this value for each mode, and HyperWhisper sends it to the cloud backend as a hint. For general-purpose transcription, keep the field empty.
 

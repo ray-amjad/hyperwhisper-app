@@ -1,10 +1,10 @@
-// GEMINI 3.5 TRANSCRIBE SERVICE
+// GEMINI TRANSCRIBE SERVICE
 // Cloud transcription via Google's dedicated speech endpoint,
 // POST https://generativelanguage.googleapis.com/v1beta/interactions
 //
 // NOT the same thing as GeminiTranscriptionService. That one is the multimodal
 // Files API + `:generateContent` path. `:generateContent` ACCEPTS the
-// gemini-3.5-transcribe model, BILLS the audio, and returns empty text with no
+// gemini-transcribe-1 model, BILLS the audio, and returns empty text with no
 // error — a silent, paid no-op. The transcribe models only work here.
 //
 // AUTHENTICATION: `x-goog-api-key` header (not `?key=`), plus a pinned
@@ -29,7 +29,7 @@ using uniffi.hyperwhisper_core;
 namespace HyperWhisper.Services;
 
 /// <summary>
-/// Cloud transcription service using Google Gemini 3.5 Transcribe
+/// Cloud transcription service using Google Gemini Transcribe 1
 /// (/v1beta/interactions). Single-shot: build, send, parse.
 /// </summary>
 public class GeminiTranscribeService : ApiKeyTranscriptionServiceBase
@@ -39,7 +39,9 @@ public class GeminiTranscribeService : ApiKeyTranscriptionServiceBase
     // =========================================================================
 
     private const int DefaultTimeoutSeconds = 300;
-    private const string DefaultModelId = "gemini-3.5-transcribe";
+    // gemini-transcribe-1 replaced gemini-3.5-transcribe on 2026-12-15 (Ray's
+    // model review); the catalog default moved with it.
+    private const string DefaultModelId = "gemini-transcribe-1";
 
     // =========================================================================
     // ITranscriptionProvider IMPLEMENTATION
@@ -74,11 +76,14 @@ public class GeminiTranscribeService : ApiKeyTranscriptionServiceBase
 
     /// <inheritdoc />
     /// <remarks>
-    /// No alias table for this provider yet — an empty id falls back to the
-    /// single pre-recorded model rather than reaching the core's own default.
+    /// An empty id falls back to the single pre-recorded model rather than
+    /// reaching the core's own default; a retired id (gemini-3.5-transcribe)
+    /// resolves through the core's GEMINI_TRANSCRIBE_ALIASES.
     /// </remarks>
     protected override string ResolveModelId(string modelId)
-        => string.IsNullOrWhiteSpace(modelId) ? DefaultModelId : modelId;
+        => string.IsNullOrWhiteSpace(modelId)
+            ? DefaultModelId
+            : CloudTranscriptionModels.ResolveGeminiTranscribeModelAlias(modelId);
 
     // =========================================================================
     // TRANSCRIPTION

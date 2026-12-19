@@ -1,4 +1,4 @@
-// Tests for the Gemini 3.5 Transcribe adapter (/v1beta/interactions).
+// Tests for the Gemini Transcribe adapter (/v1beta/interactions).
 //
 // Only global `fetch` is mocked — never a shared module. bun's `mock.module` is
 // process-wide and leaks into every other file in the same `bun test src` run.
@@ -31,7 +31,7 @@ const SAMPLE_TRANSCRIPT = 'Hello, this is a test of HyperWhisper transcription. 
 const sampleResponse = (text = SAMPLE_TRANSCRIPT) => ({
   id: 'interaction-abc123',
   status: 'completed',
-  model: 'gemini-3.5-transcribe',
+  model: 'gemini-transcribe-1',
   steps: [{ content: [{ type: 'text', text }] }],
   usage: {
     total_tokens: 237,
@@ -138,7 +138,8 @@ describe('transcribeWithGeminiTranscribe — request shape', () => {
     const bytes = new Uint8Array([1, 2, 3, 4]);
     await transcribeWithGeminiTranscribe(bytes.buffer, 'audio/wav');
 
-    expect(captured.body?.model).toBe('gemini-3.5-transcribe');
+    // The registry default: the stable gemini-transcribe-1 (Dec 2026).
+    expect(captured.body?.model).toBe('gemini-transcribe-1');
     expect(captured.body?.input).toEqual([{
       type: 'audio',
       mime_type: 'audio/wav',
@@ -173,9 +174,9 @@ describe('transcribeWithGeminiTranscribe — request shape', () => {
   test('honours an explicitly requested model', async () => {
     const captured = captureJsonRequest();
     await transcribeWithGeminiTranscribe(audio(), 'audio/mp3', undefined, undefined, {
-      model: 'gemini-3.5-transcribe',
+      model: 'gemini-transcribe-1',
     });
-    expect(captured.body?.model).toBe('gemini-3.5-transcribe');
+    expect(captured.body?.model).toBe('gemini-transcribe-1');
   });
 });
 
@@ -261,8 +262,9 @@ describe('transcribeWithGeminiTranscribe — response handling', () => {
     expect(result.requestId).toBe('interaction-abc123');
     // 236 audio tokens at 25 tok/s is the clip's real 9.44 s.
     expect(result.durationSeconds).toBeCloseTo(9.44, 2);
-    // 237 input tokens @ $2/1M + ceil(119/4)=30 output tokens @ $12/1M.
-    expect(result.costUsd).toBeCloseTo(237 * (2 / 1e6) + 30 * (12 / 1e6), 9);
+    // 237 input tokens @ $1.25/1M + ceil(119/4)=30 output tokens @ $7.50/1M
+    // (gemini-transcribe-1), rounded to the micro-dollar.
+    expect(result.costUsd).toBeCloseTo(237 * (1.25 / 1e6) + 30 * (7.5 / 1e6), 6);
   });
 
   test('joins multiple steps and content entries', () => {
@@ -289,9 +291,9 @@ describe('transcribeWithGeminiTranscribe — response handling', () => {
     expect(result.text).toBe('');
     // The real clip length, not 0: 236 audio tokens at 25 tok/s.
     expect(result.durationSeconds).toBeCloseTo(9.44, 2);
-    // 236 audio + 1 text input token at $2/1M, and no output tokens — there is
-    // genuinely no transcript to bill for.
-    expect(result.costUsd).toBeCloseTo(237 * (2 / 1e6), 9);
+    // 236 audio + 1 text input token at $1.25/1M, and no output tokens — there
+    // is genuinely no transcript to bill for.
+    expect(result.costUsd).toBeCloseTo(237 * (1.25 / 1e6), 6);
   });
 
   test('the no_speech log event derives the upstream duration from audio tokens, never the byte estimate', async () => {
@@ -315,9 +317,9 @@ describe('transcribeWithGeminiTranscribe — response handling', () => {
     const result = await transcribeWithGeminiTranscribe(audio(320_000), 'audio/wav');
 
     expect(result.source).toBe('no_speech');
-    // 10 s of wav: 250 audio tokens at $2/1M, plus the per-second output
+    // 10 s of wav: 250 audio tokens at $1.25/1M, plus the per-second output
     // estimate the fail-closed fallback carries.
-    expect(result.costUsd).toBeCloseTo(10 * 25 * (2 / 1e6) + 10 * 3.125 * (12 / 1e6), 9);
+    expect(result.costUsd).toBeCloseTo(10 * 25 * (1.25 / 1e6) + 10 * 3.125 * (7.5 / 1e6), 6);
     expect(result.durationSeconds).toBeCloseTo(10, 3);
   });
 
@@ -331,11 +333,11 @@ describe('transcribeWithGeminiTranscribe — response handling', () => {
 
     expect(result.text).toBe('hello there');
     expect(result.durationSeconds).toBeCloseTo(10, 3);
-    // 10 s at 25 audio tok/s × $2/1M + the 3.125 output tok/s estimate × $12/1M.
-    expect(result.costUsd).toBeCloseTo(0.000875, 9);
+    // 10 s at 25 audio tok/s × $1.25/1M + the 3.125 output tok/s estimate × $7.50/1M.
+    expect(result.costUsd).toBeCloseTo(0.000547, 6);
     // What billing the estimated output tokens alone would have charged — 24x
-    // under. ceil(11 chars / 4) = 3 tokens at $12/1M.
-    expect(result.costUsd).toBeGreaterThan(3 * (12 / 1e6) * 20);
+    // under. ceil(11 chars / 4) = 3 tokens at $7.50/1M.
+    expect(result.costUsd).toBeGreaterThan(3 * (7.5 / 1e6) * 20);
   });
 
   test('a usage object that reports text tokens but no audio modality also fails closed', async () => {
@@ -351,7 +353,7 @@ describe('transcribeWithGeminiTranscribe — response handling', () => {
 
     // The audio-token count is the one field that cannot be reconstructed, so
     // its absence — not a zero TOTAL — is what arms the duration fallback.
-    expect(result.costUsd).toBeCloseTo(0.000875, 9);
+    expect(result.costUsd).toBeCloseTo(0.000547, 6);
     expect(result.durationSeconds).toBeCloseTo(10, 3);
   });
 

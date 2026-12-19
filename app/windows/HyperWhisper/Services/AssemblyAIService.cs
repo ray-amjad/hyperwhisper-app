@@ -31,18 +31,19 @@
 //   like the async poll path does.
 //
 // MODELS (as of 2026-04):
-// - universal-2: Multi-language (99 languages), auto-detection, $0.15/hr (default)
-// - universal-3-5-pro: 18 languages, highest accuracy, $0.21/hr
-// - assemblyai-stt-3-7: STT-3.7 (2026-11-18, #3106), 32 languages, BYOK only.
-//   Never takes the sync fast path (sync always runs universal-3-5-pro); see SyncServesModel.
+// - assemblyai-stt-3-7: STT-3.7 (2026-11-18, #3106), 32 languages, $0.21/hr (default
+//   since the 15 Dec 2026 lineup review, which removed universal-3-5-pro).
+// - universal-2: Multi-language (99 languages), auto-detection, $0.15/hr
+//   Neither takes the sync fast path: the sync API runs only universal-3-6-pro; see SyncServesModel.
 //   "assemblyai-stt-3-7-medical" is the same speech model + domain medical-v1
 //   (GetAssemblyAIRequestParams strips the -medical suffix).
-// Legacy "universal" / "slam-1" IDs are resolved via CloudTranscriptionModels.ResolveAssemblyAIModelAlias.
+// Legacy "universal" / "slam-1" / "universal-3-pro" / "universal-3-5-pro" IDs are resolved via
+// CloudTranscriptionModels.ResolveAssemblyAIModelAlias (hw-catalog ASSEMBLYAI_ALIASES).
 //
 // VOCABULARY BOOSTING:
 // - keyterms_prompt: Array of terms (max 6 words per phrase).
-//   Caps: 1000 for the hw-net HIGH_KEYTERM_CAP_MODELS set (assemblyai-stt-3-7,
-//   universal-3-5-pro, universal-3-pro), 200 otherwise. The cap is applied by the
+//   Caps: 1000 for the hw-net HIGH_KEYTERM_CAP_MODELS set (assemblyai-stt-3-7, which
+//   the retired Pro ids resolve to first), 200 otherwise. The cap is applied by the
 //   Rust core's request builder (hw-net assemblyai max_keyterms_for), not here.
 // - The legacy word_boost/boost_param fields are deprecated by AssemblyAI on 2026-05-11.
 //
@@ -281,8 +282,8 @@ public class AssemblyAIService : ApiKeyTranscriptionServiceBase
         // STEP 3.5: Try the sync fast path for short clips. Uses the EXACT NAudio
         // duration (not a byte-size estimate) since we have the file on disk.
         // Unknown duration, >= the sync cap, or a medical model (the sync API
-        // has no medical/domain concept and always runs plain
-        // universal-3-5-pro, so routing a medical request through sync would
+        // has no medical/domain concept and runs only universal-3-6-pro,
+        // so routing a medical request through sync would
         // silently drop the paid Medical Mode add-on) skip straight to the
         // async workflow — matches the cloud TS path's existing exclusion.
         //
@@ -416,7 +417,7 @@ public class AssemblyAIService : ApiKeyTranscriptionServiceBase
     /// Pure duration+model gate decision for the sync fast path: eligible only
     /// when the duration probe succeeded, the exact duration is strictly under
     /// the sync cap, AND the model is not a medical variant (the sync API has
-    /// no medical/domain concept and always runs plain universal-3-5-pro, so
+    /// no medical/domain concept and runs only universal-3-6-pro, so
     /// routing a medical request through sync would silently drop the paid
     /// Medical Mode add-on with no error or fallback signal). An unknown
     /// duration (probe failure), a duration at/over the cap, or a medical
@@ -429,7 +430,7 @@ public class AssemblyAIService : ApiKeyTranscriptionServiceBase
     /// <remarks>
     /// <paramref name="syncServesModel"/> (see <see cref="SyncServesModel"/>) is
     /// false for a model the sync endpoint cannot run: it would silently answer
-    /// with universal-3-5-pro instead (#3106), so that model goes straight to async.
+    /// with universal-3-6-pro instead (#3106), so that model goes straight to async.
     /// </remarks>
     // internal for SmokeTests.
     internal static bool IsSyncEligible(
@@ -439,18 +440,26 @@ public class AssemblyAIService : ApiKeyTranscriptionServiceBase
     }
 
     /// <summary>
+    /// Models AssemblyAI's sync API runs (its API reference: universal-3-6-pro
+    /// only). PARITY: hw-net <c>assemblyai::sync_flow::SYNC_MODELS</c>, macOS
+    /// <c>AssemblyAIProvider.assemblyAISyncModels</c>.
+    /// </summary>
+    internal static readonly IReadOnlySet<string> SyncModels =
+        new HashSet<string>(StringComparer.Ordinal) { "universal-3-6-pro" };
+
+    /// <summary>
     /// Whether the sync fast path can serve a resolved speech model (the
-    /// <c>-medical</c> suffix already stripped). The core's sync builder always
-    /// sends <c>X-AAI-Model: universal-3-5-pro</c> (hw-net sync_model()), so a
-    /// user who picked STT-3.7 would silently get 3.5 Pro on short clips (#3106).
-    /// Narrow on purpose: only STT-3.7 is excluded; universal-2 and 3.5 Pro keep
-    /// their existing sync behaviour.
+    /// <c>-medical</c> suffix already stripped). A request runs the model it
+    /// asked for, so only a model the sync API runs qualifies. No catalog row
+    /// does today (STT-3.7 and universal-2 are async-only), so the fast path is
+    /// dormant until one does. A null or empty model is the core default
+    /// (STT-3.7), which sync does not run either. The core's sync builder
+    /// refuses the same set (hw-net <c>is_sync_model</c>).
     /// </summary>
     // internal for SmokeTests.
     internal static bool SyncServesModel(string? resolvedSpeechModel)
     {
-        return resolvedSpeechModel is null
-            || !resolvedSpeechModel.StartsWith("assemblyai-stt-3-7", StringComparison.Ordinal);
+        return !string.IsNullOrEmpty(resolvedSpeechModel) && SyncModels.Contains(resolvedSpeechModel);
     }
 
     /// <summary>
@@ -465,7 +474,7 @@ public class AssemblyAIService : ApiKeyTranscriptionServiceBase
         return isMedicalModel
             ? "medical model (sync has no medical/domain concept)"
             : !syncServesModel
-            ? "model not served by sync (sync always runs universal-3-5-pro)"
+            ? "model not served by sync (sync runs only universal-3-6-pro)"
             : durationResult.IsSuccess
                 ? $"duration {durationResult.Value:F1}s >= {syncMaxDurationSeconds:F0}s sync cap"
                 : $"duration unknown ({durationResult.Error})";

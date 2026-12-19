@@ -35,14 +35,48 @@ struct ModelLibraryRatingsTests {
     }
 
     @Test func everyCloudSpeechRowHasARating() {
-        for model in CloudTranscriptionModels.availableModels {
+        for model in CloudTranscriptionModels.availableModels
+        where !ModelLibraryManager.cloudNotYetRated.contains(model.id) {
             #expect(ModelLibraryManager.cloudRatings[model.id] != nil, "\(model.id) has no rating")
         }
     }
 
+    @Test func notYetRatedRowsCarryNoCopiedRating() {
+        for id in ModelLibraryManager.cloudNotYetRated {
+            #expect(ModelLibraryManager.cloudRatings[id] == nil, "\(id) is not yet rated but has bars")
+        }
+    }
+
+    /// 15 Dec 2026 lineup review: removed rows lose their bars, and the rows
+    /// that replaced them start unrated instead of inheriting a predecessor's.
+    @Test func lineupReviewRemovedRowsHaveNoRatingAndNewRowsAreUnrated() {
+        for id in ["universal-3-5-pro", "universal-3-5-pro-medical", "nova-2-general", "nova-2-medical",
+                   "mai-transcribe-1.5", "voxtral-mini-latest", "scribe_v1",
+                   // #3216 (OpenAI + Gemini speech rows).
+                   "whisper-1", "gpt-4o-transcribe", "gpt-4o-mini-transcribe", "gpt-4o-mini-transcribe-2025-12-15",
+                   "gemini-2.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash", "gemini-3.1-pro-preview",
+                   "gemini-3.5-transcribe"] {
+            #expect(ModelLibraryManager.cloudRatings[id] == nil, "\(id) left the lineup but still has bars")
+        }
+        for id in ["voxtral-mini-transcribe-3-0", "mai-transcribe-2.5", "gemini-3.5-flash-lite", "gemini-transcribe-1"] {
+            #expect(ModelLibraryManager.cloudNotYetRated.contains(id), "\(id) should be marked not yet rated")
+        }
+    }
+
     @Test func everyTextRowHasARating() {
-        for model in PostProcessingModels.availableModels {
+        for model in PostProcessingModels.availableModels
+        where !ModelLibraryManager.postProcessingUnrated.contains(model.id) {
             #expect(ModelLibraryManager.postProcessingRatings[model.id] != nil, "\(model.id) has no rating")
+        }
+    }
+
+    /// New rows have no bars yet: they must not carry a rating copied from the
+    /// model they replace, and each must still be a live picker row.
+    @Test func unratedTextRowsHaveNoRating() {
+        let liveIds = Set(PostProcessingModels.availableModels.map(\.id))
+        for id in ModelLibraryManager.postProcessingUnrated {
+            #expect(ModelLibraryManager.postProcessingRatings[id] == nil, "\(id) is unrated but has bars")
+            #expect(liveIds.contains(id), "\(id) is not a live text row")
         }
     }
 

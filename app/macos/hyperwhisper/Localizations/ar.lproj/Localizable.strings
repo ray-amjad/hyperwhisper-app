@@ -804,7 +804,7 @@
 "modes.cloudAccuracy.elevenLabsScribeV2.description" = "ElevenLabs Scribe v2 - أعلى دقة مع معالجة أبطأ. الأفضل للنسخ المهمة.";
 "modes.cloudAccuracy.creditsPerMinute" = "~%@ رصيد/دقيقة";
 "modes.cloudAccuracy.grokStt.description" = "SpaceXAI Grok STT - أعلى دقة مع معالجة أبطأ. الأفضل للنسخ المهمة.";
-"modes.cloudAccuracy.geminiTranscribe.description" = "Google Gemini 3.5 Transcribe. متعدد اللغات مع دعم المفردات المخصصة.";
+"modes.cloudAccuracy.geminiTranscribe.description" = "Google Gemini Transcribe 1. متعدد اللغات مع دعم المفردات المخصصة.";
 "modes.cloudAccuracy.azureMaiTranscribe.description" = "Microsoft MAI-Transcribe عبر Azure Speech. حتى 60 لغة مع توجيه سياقي.";
 
 "modes.create.title" = "إنشاء وضع جديد";
@@ -1058,12 +1058,10 @@
 "models.postProcessing.gpt5.mini.description" = "دقة ممتازة (97%)، سرعة متوسطة (~2-3s). التوازن المثالي للرسائل البريد الاحترافية والتقارير ودقائق الاجتماع.";
 "models.postProcessing.gpt5.description" = "أعلى دقة (99%+)، أبطأ سرعة (~3-5s). الأفضل للمستندات الحرجة والقانونية والطبية حيث الدقة الأساسية.";
 "models.postProcessing.gpt5.1.description" = "دقة متقدمة (98%+)، سرعة متوسطة (~2-3s). ممتازة للمهام المعقدة والمستندات القانونية والمحتوى التقني مع المنطق الأفضل.";
-"models.postProcessing.gpt5.2.description" = "أحدث سلسلة GPT-5 مع تحسين المنطق والاستدلال الأسرع. الخيار الأفضل عموماً للمعالجة النصية عالية الجودة.";
 "models.postProcessing.claude4.5.haiku.description" = "أحدث Claude Haiku مع تحسين المنطق مع الحفاظ على أوقات الاستجابة سريعة.";
 "models.postProcessing.claude4.sonnet.description" = "أداء متوازن. قدرات منطق وتنسيق عليا للمستندات الاحترافية.";
 "models.postProcessing.gemini3.flash.description" = "سلسلة Gemini 3 مع ذكاء Pro-level بسرعة Flash. تفكير ديناميكي متقدم.";
 "models.postProcessing.gemini2.5.flash.description" = "الأفضل من حيث نسبة السعر إلى الأداء. مُحسّن للسرعة مع الحفاظ على دقة جيدة للاستخدام اليومي.";
-"models.postProcessing.gemini2.5.flashLite.description" = "نموذج فائق السرعة محسّن للكفاءة من حيث التكلفة والإنتاجية العالية.";
 "models.postProcessing.groq.llama33.70b.description" = "نموذج 70B متعدد الاستخدامات مع جودة ممتازة. ~280 رموز/ثانية. موصى به.";
 "models.postProcessing.groq.llama31.8b.description" = "نموذج 8B فائق السرعة. ~560 رموز/ثانية لمعالجة النصوص الفورية.";
 "models.postProcessing.groq.gptoss.120b.description" = "نموذج مفتوح المصدر 120B من OpenAI. ~500 رموز/ثانية لمعالجة عالية الجودة.";

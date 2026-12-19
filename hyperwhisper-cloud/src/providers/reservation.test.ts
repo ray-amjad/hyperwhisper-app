@@ -1,10 +1,12 @@
 import { describe, expect, test } from 'bun:test';
 import { maxReservationUsdPerMinute, type ReservationRateInput } from './reservation';
+import { SYNC_DEFAULT_MODEL, couldRouteThroughSync } from './assemblyai';
 import {
   estimatedUsdPerMinute,
   fallbackChainFor,
   ALL_STT_PROVIDER_IDS,
   ASSEMBLYAI_SYNC_USD_PER_MINUTE,
+  getProviderDef,
 } from '../lib/stt-models';
 
 /** A long-enough clip that no provider's short-clip routing tier applies, so a
@@ -40,10 +42,10 @@ describe('maxReservationUsdPerMinute — chain pricing', () => {
   });
 
   test('the requested model prices the primary; siblings price at their own default', () => {
-    // universal-2 is cheaper than the universal-3-5-pro default, and AssemblyAI
+    // universal-2 is cheaper than the assemblyai-stt-3-7 default, and AssemblyAI
     // is self-only, so the requested model is the whole answer here.
     const universal2 = maxReservationUsdPerMinute(input({ provider: 'assemblyai', model: 'universal-2' }));
-    const universal3Pro = maxReservationUsdPerMinute(input({ provider: 'assemblyai', model: 'universal-3-5-pro' }));
+    const universal3Pro = maxReservationUsdPerMinute(input({ provider: 'assemblyai', model: 'assemblyai-stt-3-7' }));
     expect(universal2).toBeLessThan(universal3Pro);
     expect(universal2).toBe(estimatedUsdPerMinute('assemblyai', 'universal-2'));
   });
@@ -76,13 +78,13 @@ describe('maxReservationUsdPerMinute — keyterm surcharge', () => {
     }
   });
 
-  test('keyterms are free on AssemblyAI universal-2 and billed on universal-3-5-pro', () => {
+  test('keyterms are free on AssemblyAI universal-2 and billed on assemblyai-stt-3-7', () => {
     const u2 = maxReservationUsdPerMinute(input({ provider: 'assemblyai', model: 'universal-2' }));
     const u2Prompt = maxReservationUsdPerMinute(input({ provider: 'assemblyai', model: 'universal-2', hasInitialPrompt: true }));
     expect(u2Prompt).toBe(u2);
 
-    const pro = maxReservationUsdPerMinute(input({ provider: 'assemblyai', model: 'universal-3-5-pro' }));
-    const proPrompt = maxReservationUsdPerMinute(input({ provider: 'assemblyai', model: 'universal-3-5-pro', hasInitialPrompt: true }));
+    const pro = maxReservationUsdPerMinute(input({ provider: 'assemblyai', model: 'assemblyai-stt-3-7' }));
+    const proPrompt = maxReservationUsdPerMinute(input({ provider: 'assemblyai', model: 'assemblyai-stt-3-7', hasInitialPrompt: true }));
     expect(proPrompt).toBeGreaterThan(pro);
   });
 });
@@ -90,14 +92,29 @@ describe('maxReservationUsdPerMinute — keyterm surcharge', () => {
 describe('maxReservationUsdPerMinute — AssemblyAI sync premium route', () => {
   const syncEligible = { provider: 'assemblyai' as const, estimatedSeconds: SHORT_CLIP_SECONDS, language: 'en' };
 
-  test('a short, non-medical, explicit-language clip reserves the sync rate', () => {
-    // Sync always runs universal-3-5-pro at its own published rate, above
-    // either async tier. Reserving only the async catalog rate for the
-    // requested model would let the request deduct more than it held.
-    for (const model of ['universal-2', 'universal-3-5-pro'] as const) {
+  test('model-gated: a sync-shaped clip for any selectable model reserves only that model\'s async rate', () => {
+    // Since 2026-12 sync runs only universal-3-6-pro and a request runs the
+    // model it asked for, so no registry row can take sync and none reserves
+    // the sync premium (it used to, for every row, because sync then ran
+    // universal-3-5-pro whatever was requested).
+    for (const model of [undefined, ...getProviderDef('assemblyai').models.map((m) => m.id)]) {
+      if (model === 'dictation') continue; // its own endpoint; priced separately
       const reserved = maxReservationUsdPerMinute(input({ ...syncEligible, model }));
-      expect(reserved).toBe(ASSEMBLYAI_SYNC_USD_PER_MINUTE);
-      expect(reserved).toBeGreaterThan(estimatedUsdPerMinute('assemblyai', model));
+      expect(reserved, String(model)).toBe(estimatedUsdPerMinute('assemblyai', model));
+      expect(reserved, String(model)).toBeLessThan(ASSEMBLYAI_SYNC_USD_PER_MINUTE);
+    }
+  });
+
+  test('the reservation follows the adapter gate: a sync model on a sync-shaped clip reserves the sync rate', () => {
+    // No row is a sync model today; this pins the retained path for a future
+    // sync-capable row so it cannot under-reserve.
+    const shape = { medical: false, language: 'en', estimatedSeconds: SHORT_CLIP_SECONDS };
+    expect(couldRouteThroughSync({ ...shape, model: SYNC_DEFAULT_MODEL })).toBe(true);
+    const reserved = maxReservationUsdPerMinute(input({ ...syncEligible, model: SYNC_DEFAULT_MODEL }));
+    expect(reserved).toBeGreaterThanOrEqual(ASSEMBLYAI_SYNC_USD_PER_MINUTE);
+    // And for every row the gate and the reservation agree that sync is out.
+    for (const row of getProviderDef('assemblyai').models) {
+      expect(couldRouteThroughSync({ ...shape, model: row.id }), row.id).toBe(false);
     }
   });
 
@@ -129,21 +146,44 @@ describe('maxReservationUsdPerMinute — AssemblyAI sync premium route', () => {
     expect(short).toBe(long);
   });
 
-  test('EVERY provider whose chain can reach AssemblyAI reserves the sync rate on a sync-shaped request', () => {
+  test('EVERY provider whose chain can reach AssemblyAI reserves the sync rate when that member could take sync', () => {
     // The premium route is evaluated for each chain member, not only for the
     // requested provider: fallback forwards the same audio, language and content
     // type, so a sibling reaches its own premium tier on the same terms. This
-    // holds vacuously today (AssemblyAI is self-only) and is here so that adding
-    // 'assemblyai' to another provider's fallbackChain — a one-line registry
-    // edit — cannot silently under-reserve.
+    // holds vacuously today (AssemblyAI is self-only, and its default is not a
+    // sync model) and is here so that adding 'assemblyai' to another provider's
+    // fallbackChain — a one-line registry edit — cannot silently under-reserve.
     for (const provider of ALL_STT_PROVIDER_IDS) {
       const reachesAssemblyAI = fallbackChainFor(provider).includes('assemblyai');
       const reserved = maxReservationUsdPerMinute(input({
         provider, estimatedSeconds: SHORT_CLIP_SECONDS, language: 'en',
       }));
-      if (reachesAssemblyAI) {
+      // A sibling is reached with its default model; the primary with none here.
+      const memberCouldSync = couldRouteThroughSync({
+        model: undefined, medical: false, language: 'en', estimatedSeconds: SHORT_CLIP_SECONDS,
+      });
+      if (reachesAssemblyAI && memberCouldSync) {
         expect(reserved).toBeGreaterThanOrEqual(ASSEMBLYAI_SYNC_USD_PER_MINUTE);
       }
     }
+  });
+});
+
+describe('maxReservationUsdPerMinute — scribe_v3 and voxtral-small-transcribe-3 rows', () => {
+  test('a request for either new row reserves at least what that row bills', () => {
+    const scribeV3 = getProviderDef('elevenlabs').models.find((m) => m.id === 'scribe_v3')!;
+    const surcharge = scribeV3.addOns?.keytermsSurcharge ?? 0;
+    const v3PromptedRate = scribeV3.estimatedUsdPerMinute * (1 + surcharge);
+    expect(maxReservationUsdPerMinute(input({ provider: 'elevenlabs', model: 'scribe_v3', hasInitialPrompt: true })))
+      .toBeGreaterThanOrEqual(v3PromptedRate - 1e-12);
+    expect(maxReservationUsdPerMinute(input({ provider: 'mistral', model: 'voxtral-small-transcribe-3' })))
+      .toBeGreaterThanOrEqual(estimatedUsdPerMinute('mistral', 'voxtral-small-transcribe-3'));
+  });
+
+  test('a request with no model still reserves at the default rows', () => {
+    expect(maxReservationUsdPerMinute(input({ provider: 'mistral' })))
+      .toBe(maxReservationUsdPerMinute(input({ provider: 'mistral', model: 'voxtral-mini-transcribe-3-0' })));
+    expect(maxReservationUsdPerMinute(input({ provider: 'elevenlabs' })))
+      .toBe(maxReservationUsdPerMinute(input({ provider: 'elevenlabs', model: 'scribe_v2' })));
   });
 });

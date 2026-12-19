@@ -217,7 +217,7 @@ extension ModeEditorView {
     /// Normally the selected `cloudTranscriptionModel`, BUT when the AssemblyAI
     /// Medical Mode add-on is active the domain narrows transcription to EN/ES/DE/FR
     /// — represented in `STTCapabilities` by the `-medical` model variants
-    /// (`universal-2-medical` / `universal-3-5-pro-medical`). Resolve that variant so
+    /// (`universal-2-medical` / `assemblyai-stt-3-7-medical`). Resolve that variant so
     /// the picker restricts to the medical language set instead of offering the base
     /// model's full list (e.g. pt/it). Depends on `cloudTranscriptionDomain`, so the
     /// picker re-filters reactively when the Medical toggle flips (LanguageSelectionView
@@ -253,13 +253,19 @@ extension ModeEditorView {
     /// a live-only id the picker refuses to list — leaving a blank menu button on
     /// a mode whose every dictation fails with HTTP 400.
     ///
+    /// A retired id is folded onto its successor first (chain-all alias
+    /// resolution, as `HyperWhisperCloudProvider.resolvedSTTModelId` does on the
+    /// send path), so a mode saved on e.g. `gemini-2.5-flash-lite` shows
+    /// `gemini-3.5-flash-lite` — the model that is sent — not the tier default.
+    ///
     /// Static and pure so the repair is testable without a SwiftUI environment.
     static func clampedCloudTranscriptionModel(
         tier: CloudAccuracyTier,
         storedModelId: String
     ) -> String {
-        tier.vendorGroupDictationModels.contains { $0.id == storedModelId }
-            ? storedModelId
+        let resolved = CloudTranscriptionModels.resolveModelAlias(storedModelId, provider: nil)
+        return tier.vendorGroupDictationModels.contains { $0.id == resolved }
+            ? resolved
             : tier.defaultModelId
     }
 

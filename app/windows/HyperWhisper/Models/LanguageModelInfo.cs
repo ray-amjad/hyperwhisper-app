@@ -13,12 +13,12 @@ namespace HyperWhisper.Models;
 public class LanguageModelInfo
 {
     /// <summary>
-    /// The model ID used in API requests (e.g., "gpt-5.6-luna", "claude-3-haiku-20240307").
+    /// The model ID used in API requests (e.g., "gpt-6-luna", "claude-3-haiku-20240307").
     /// </summary>
     public string Id { get; }
 
     /// <summary>
-    /// Human-readable name for UI display (e.g., "GPT-5.6 Luna", "Claude 3 Haiku").
+    /// Human-readable name for UI display (e.g., "GPT-6 Luna", "Claude 3 Haiku").
     /// </summary>
     public string DisplayName { get; }
 

@@ -200,9 +200,13 @@ HyperWhisper Cloud gives you all 12 supported provider engines with no key. Four
 
 ### Microsoft MAI-Transcribe 2
 
-The Microsoft row of the Model picker gives two models. **MAI-Transcribe 2** is a public preview model and the model that the row selects first. It costs approximately 1.67 credits per audio minute and it lists 60 languages. **MAI-Transcribe 1.5** stays available at approximately 6.0 credits per minute with 42 languages. Both models are available through HyperWhisper Cloud only, and both accept custom vocabulary as a phrase list.
+The Microsoft row of the Model picker gives two models. **MAI-Transcribe 2** is a public preview model and the model that the row selects first. It costs approximately 1.67 credits per audio minute and it lists 60 languages. **MAI-Transcribe 2.5** is also a public preview model. It costs the same approximately 1.67 credits per minute, and it lists 65 languages: the 60 of MAI-Transcribe 2, plus Welsh, Croatian, Javanese, Burmese, and Serbian. Both models are available through HyperWhisper Cloud only, and both accept custom vocabulary as a phrase list.
 
 Both models accept WAV, MP3, and FLAC files only, to the 128 MB upload limit of HyperWhisper Cloud. Read [File Transcription](/docs/file-transcription) for the automatic conversion that macOS applies. Microsoft documents speaker diarization and word-level timestamps for MAI-Transcribe 2, but HyperWhisper does not request them. Your transcript thus contains the text only.
+
+### Gemini Transcribe 1 and Gemini 3.5 Flash Lite
+
+**Gemini Transcribe 1** is the Gemini 3.5 Transcribe provider's default model, the model that the provider selects first. It replaced the batch model Gemini 3.5 Transcribe, and it costs approximately 3.3 credits per audio minute on HyperWhisper Cloud. **Gemini 3.5 Flash Lite** is the low-cost model of the Google Gemini engine, at approximately 1.1 credits per audio minute on HyperWhisper Cloud. With your own Google key, Google charges \$0.30 per 1 million input tokens and \$2.50 per 1 million output tokens for it. Both models are available through HyperWhisper Cloud and with your own key, and both bill on tokens, so each rate is an estimate for one minute of speech.
 
 ### Meta Muse Voice Transcribe 1
 
@@ -229,11 +233,15 @@ Microsoft MAI-Transcribe is the one engine with no bring-your-own-key route. It 
 </Note>
 
 <Note>
-  Deepgram and AssemblyAI also expose medical-tuned model variants (Deepgram Nova-2 Medical and Nova-3 Medical, AssemblyAI Universal-2 Medical, Universal-3.5 Pro Medical and STT-3.7 Medical) in the Model Library / Mode editor on both platforms, alongside their general-purpose models.
+  Deepgram and AssemblyAI also expose medical-tuned model variants (Deepgram Nova-3 Medical, AssemblyAI Universal-2 Medical and STT-3.7 Medical) in the Model Library / Mode editor on both platforms, alongside their general-purpose models.
 
   ElevenLabs also exposes **Scribe v2 Medical**, a Scribe v2 variant tuned for clinical audio, on macOS and Windows. It works with your own ElevenLabs key only, not through HyperWhisper Cloud. It has the same rate and the same languages as Scribe v2, and it accepts custom vocabulary as keyterms.
 
-  The Deepgram and AssemblyAI medical models support fewer languages than the general models. The two Deepgram medical models transcribe **English only**. The AssemblyAI medical models support English, German, Spanish, and French. The language picker does not show this limit, because it filters the languages by tier. Read [Language & Detection](/docs/language-detection#engine-availability).
+  **Scribe v3** is the newest ElevenLabs batch model, on macOS and Windows. It works with your own ElevenLabs key and through HyperWhisper Cloud, where it costs about 3.33 credits per minute (25% more with custom vocabulary). Scribe v2 stays the default. It has the same languages as Scribe v2, and it accepts custom vocabulary as keyterms (HyperWhisper sends up to 100).
+
+  Mistral also exposes **Voxtral Small Transcribe 3**, the larger Voxtral 3 transcription model, on macOS and Windows. It works with your own Mistral key and through HyperWhisper Cloud, where it costs about 4.0 credits per minute. **Voxtral Mini Transcribe 3** (a public preview model) is the default, at about 3.5 credits per minute through HyperWhisper Cloud. Both list 53 languages, and both accept custom vocabulary as context bias.
+
+  The Deepgram and AssemblyAI medical models support fewer languages than the general models. The Deepgram medical model, Nova 3 Medical, transcribes **English only**. The AssemblyAI medical models support English, German, Spanish, and French. The language picker does not show this limit, because it filters the languages by tier. Read [Language & Detection](/docs/language-detection#engine-availability).
 </Note>
 
 ## Retired speech models
@@ -250,31 +258,37 @@ model.
 | Retired model | Replacement |
 | --- | --- |
 | AssemblyAI Universal | Universal-2 |
-| AssemblyAI Slam-1 | Universal-3.5 Pro |
-| AssemblyAI Universal-3 Pro | Universal-3.5 Pro |
-| AssemblyAI Universal-3 Pro Medical | Universal-3.5 Pro Medical |
+| AssemblyAI Slam-1, Universal-3 Pro, and Universal-3.5 Pro | STT-3.7 |
+| AssemblyAI Universal-3 Pro Medical and Universal-3.5 Pro Medical | STT-3.7 Medical |
+| Deepgram Nova 2 General | Nova 3 General |
+| Deepgram Nova 2 Medical | Nova 3 Medical |
+| Microsoft MAI-Transcribe 1.5 (HyperWhisper Cloud) | MAI-Transcribe 2 |
+| Mistral Voxtral Mini | Voxtral Mini Transcribe 3 |
 | ElevenLabs Scribe v1 | Scribe v2 |
 | SpaceXAI Grok Voice Transcribe 1 | Grok Voice Transcribe 2 |
 | Soniox Async v4 and Async v5 | Async v6 |
-| Gemini 3.1 Flash Lite Preview | Gemini 3.1 Flash Lite |
-| Gemini 2.0 Flash (Windows) | Gemini 3.6 Flash |
+| Gemini 2.5 Flash Lite, Gemini 3.1 Flash Lite, and Gemini 3.1 Flash Lite Preview | Gemini 3.5 Flash Lite |
+| Gemini 2.0 Flash and Gemini 3.6 Flash (Windows) | Gemini 3.8 Flash |
+| Gemini 3.1 Pro | Gemini 3.8 Flash |
 | Gemini 3 Flash | Gemini 3.8 Flash |
 | Gemini 2.5 Pro and Gemini 2.5 Flash | Gemini 3.8 Flash |
 | Deepgram Nova, Nova-2 domain models, and all Enhanced, Base, and Whisper models | Nova 3 General |
-| Google Chirp 3 | Google Gemini 3.5 Transcribe |
-| OpenAI Whisper and GPT-4o Transcribe | GPT Transcribe |
-| OpenAI GPT-4o Mini Transcribe | GPT-4o Mini Transcribe (2025-12-15) |
+| Google Chirp 3 | Gemini Transcribe 1 |
+| Gemini 3.5 Transcribe (the batch model) | Gemini Transcribe 1 |
+| OpenAI Whisper, GPT-4o Transcribe, GPT-4o Mini Transcribe, and GPT-4o Mini Transcribe (2025-12-15) | GPT Transcribe |
 
-The three retired OpenAI rows remain in the picker for one release. They are
-not promoted. New OpenAI modes use GPT Transcribe by default, and saved modes
-move to the replacements in the table.
+OpenAI turns off the four retired OpenAI models on February 26, 2027. New
+OpenAI modes use GPT Transcribe, and saved modes move to GPT Transcribe. A mode
+that moves to a replacement bills the rate of the replacement. For example, a
+HyperWhisper Cloud mode that you saved with GPT-4o Mini Transcribe now costs
+approximately 4.5 credits per minute, the rate of GPT Transcribe.
 
-The Deepgram row covers the domain-tuned Nova-2 models (Meeting, Phone Call, Voicemail, Finance, Conversational AI, Automotive, Video) and every Enhanced, Base, and Whisper model. Nova 2 General and Nova 2 Medical are not retired.
+The Deepgram row covers the domain-tuned Nova-2 models (Meeting, Phone Call, Voicemail, Finance, Conversational AI, Automotive, Video) and every Enhanced, Base, and Whisper model. Nova 2 General and Nova 2 Medical have their own rows: Nova 2 Medical keeps its medical domain on Nova 3 Medical.
 
-The Google Chirp 3 row is different from the other rows. Chirp 3 was the Google engine of HyperWhisper Cloud, and Google Gemini 3.5 Transcribe replaced it. The app changes each saved mode one time, at the first start after the update. A mode that used Chirp 3 then uses Gemini 3.5 Transcribe, and it bills the rate of Gemini 3.5 Transcribe. Your imported backups get the same change.
+The Google Chirp 3 row is different from the other rows. Chirp 3 was the Google engine of HyperWhisper Cloud, and Google Gemini 3.5 Transcribe replaced it. The app changes each saved mode one time, at the first start after the update. A mode that used Chirp 3 then uses Gemini Transcribe 1, and it bills the rate of Gemini Transcribe 1. Your imported backups get the same change.
 
 <Note>
-  HyperWhisper Cloud applies the same map on the server. If a request gives a retired AssemblyAI or Soniox model, the server transcribes with the replacement model and bills the rate of the replacement model.
+  HyperWhisper Cloud applies the same map on the server. If a request gives a retired AssemblyAI, Deepgram, Microsoft, Mistral, Soniox, OpenAI, or Gemini speech model, the server transcribes with the replacement model and bills the rate of the replacement model. Voxtral Mini Transcribe 3 costs more than Voxtral Mini did (about 3.5 credits per minute, not 3.0). MAI-Transcribe 2 costs less than MAI-Transcribe 1.5 did.
 </Note>
 
 # Post-processing models
@@ -288,13 +302,13 @@ You can use cloud post-processing through HyperWhisper Cloud with no key, or wit
 | Provider | Bring-your-own-key needed? | Character |
 | --- | --- | --- |
 | **HyperWhisper Cloud** | No | Built-in, credit-based |
-| **OpenAI** | Yes | GPT-5 family and GPT-6 Luna. Fast and accurate |
+| **OpenAI** | Yes | GPT-6 Luna and GPT-6.1 Terra. Fast and accurate |
 | **Anthropic (Claude)** | Yes | Claude Haiku and Sonnet. High-quality reasoning |
-| **Google Gemini** | Yes | Gemini Flash and Pro. Efficient and multilingual |
-| **Groq** | Yes | GPT OSS 120B, GPT OSS 20B, and Qwen 3.8 27B models |
-| **SpaceXAI (Grok)** | Yes | Grok 4.3, Grok 4.5, and Grok 4.6. High accuracy with low latency |
-| **Cerebras** | Yes | GPT OSS 120B and Qwen 3.8 27B models |
-| **Mistral** | Yes | Good for many languages. Mistral Small and Mistral Medium 3.5 |
+| **Google Gemini** | Yes | Gemini 3.8 Flash and Gemini 3.5 Flash Lite. Efficient and multilingual |
+| **Groq** | Yes | GPT OSS 120B and GPT OSS 20B models |
+| **SpaceXAI (Grok)** | Yes | Grok 4.3 and Grok 4.7. High accuracy |
+| **Cerebras** | Yes | GPT OSS 120B model |
+| **Mistral** | Yes | Good for many languages. Mistral Small |
 
 Every cloud post-processing model has a **speed** rating and an **accuracy** rating. The [Rating scale](#rating-scale) section explains these ratings. They let you choose the trade that is important to you.
 
@@ -305,9 +319,9 @@ API key and through HyperWhisper Cloud. The model appears in the Gemini model
 picker on macOS and Windows. On Linux, select it from the HyperWhisper Cloud
 model list, or enter `gemini-3.8-flash` for Google Gemini with your own key.
 Gemini 3.8 Flash is the default Google Gemini model on HyperWhisper Cloud, on
-every platform. A mode that you saved with Gemini 2.5 Flash Lite on HyperWhisper
-Cloud keeps that model. Gemini 2.5 Flash is retired on HyperWhisper Cloud, so a
-mode that you saved with it now runs Gemini 3.8 Flash. With your own key, Gemini 3.8 Flash
+every platform, and the only Google Gemini model there. Gemini 2.5 Flash and
+Gemini 2.5 Flash Lite are retired for post-processing on HyperWhisper Cloud, so a
+mode that you saved with either of them now runs Gemini 3.8 Flash. With your own key, Gemini 3.8 Flash
 is the default model on macOS and Windows. On Linux it is not the default
 model for your own key, so select it explicitly when you want to use it.
 
@@ -318,14 +332,36 @@ for the input and output tokens. Its introductory rates are \$0.75 per 1 million
 input tokens and \$3.75 per 1 million output tokens through December 31, 2026.
 
 Gemini 3.8 Flash is also the default transcription model of the **Google
-Gemini** engine, on macOS and Windows and through HyperWhisper Cloud. Google
-limits the Gemini 2.5 models to accounts that used them before September 18,
-2026, so a new API key can fail on Gemini 2.5 Flash Lite. Google retired Gemini
-2.5 Pro and Gemini 2.5 Flash for transcription, so a mode that you saved with
-either of them now runs Gemini 3.8 Flash. A mode that you saved with Gemini 2.5
-Flash Lite keeps that model. Gemini 3.8 Flash is different from
-**Gemini 3.5 Transcribe**, which is a separate speech engine with its own key
+Gemini** engine, on macOS and Windows and through HyperWhisper Cloud. A mode
+that you saved with Gemini 2.5 Pro, Gemini 2.5 Flash, Gemini 3.1 Pro, or (on
+Windows) Gemini 3.6 Flash for transcription now runs Gemini 3.8 Flash. A mode
+that you saved with Gemini 2.5 Flash Lite or Gemini 3.1 Flash Lite for
+transcription now runs Gemini 3.5 Flash Lite. Gemini 3.8 Flash is different
+from **Gemini 3.5 Transcribe**, which is a separate speech engine with its own key
 slot.
+
+### GPT-6 Luna
+
+GPT-6 Luna (OpenAI) is available for post-processing through HyperWhisper Cloud
+and with your own OpenAI API key. It is the only OpenAI model on HyperWhisper
+Cloud: choose HyperWhisper Cloud for post-processing in a mode, then select
+**OpenAI**. With your own key, GPT-6 Luna is the default OpenAI model. GPT-5.6
+Luna is retired, so a mode that you saved with it, on HyperWhisper Cloud or with
+your own key, now runs GPT-6 Luna.
+
+HyperWhisper Cloud uses the lowest reasoning level for GPT-6 Luna, because
+post-processing needs text cleanup rather than a reasoning response. The Cloud
+route charges for the input and output tokens: \$0.10 per 1 million input tokens
+and \$0.50 per 1 million output tokens (100 and 500 credits per 1 million tokens).
+
+### GPT-6.1 Terra and Grok 4.7
+
+GPT-6.1 Terra (OpenAI) and Grok 4.7 (SpaceXAI) are available for post-processing
+with your own API key only. They are not available through HyperWhisper Cloud.
+You pay the provider directly: OpenAI lists GPT-6.1 Terra at \$1 per 1 million
+input tokens and \$5 per 1 million output tokens, and SpaceXAI lists Grok 4.7 at
+\$2 and \$6. Grok 4.7 reasons by default, so it is slower than Grok 4.3, which
+stays the default Grok model.
 
 ### Retired post-processing models
 
@@ -335,26 +371,26 @@ The replacement is always a model of the same provider, except for the local Gem
 
 | Retired model | Replacement |
 | --- | --- |
-| Mistral Nemo | Mistral Small |
-| GPT-4.1 Nano, GPT-5, GPT-5 Mini, GPT-5 Nano and GPT-5.1 (OpenAI) | GPT-5.6 Luna |
-| GPT-4.1, GPT-4.1 Mini and GPT-5.4 Nano (OpenAI) | GPT-6 Luna |
+| Mistral Nemo and Mistral Medium 3.5 | Mistral Small |
+| GPT-4.1, GPT-4.1 Mini, GPT-4.1 Nano, GPT-5, GPT-5 Mini, GPT-5 Nano, GPT-5.1, GPT-5.4 Nano and GPT-5.6 Luna (OpenAI) | GPT-6 Luna |
+| GPT-5.2, GPT-5.4 and GPT-5.4 Mini (OpenAI) | GPT-6.1 Terra |
 | Kimi K2 (Groq) | GPT OSS 120B |
 | Llama 3.3 70B (Groq and Cerebras) | GPT OSS 120B |
-| Gemma 4 31B and Llama 3.1 8B (Cerebras) | Qwen 3.8 27B |
+| Gemma 4 31B, Llama 3.1 8B and Qwen 3.8 27B (Cerebras) | GPT OSS 120B |
 | Qwen 3 235B Instruct (Cerebras) | GPT OSS 120B |
 | Z.ai GLM 4.7 (Cerebras) | GPT OSS 120B |
 | Grok 4 and Grok 4.1 Fast (SpaceXAI) | Grok 4.3 |
+| Grok 4.5 and Grok 4.6 (SpaceXAI) | Grok 4.7 |
 | Gemma 3 12B and 27B (Gemini) | Gemini 3.8 Flash |
-| Gemini 2.0 Flash (Gemini) | Gemini 3.6 Flash |
-| Gemini 2.0 Flash Lite (Gemini) | Gemini 3.5 Flash Lite |
-| Gemini 3 Pro (Gemini) | Gemini 3.1 Pro |
+| Gemini 2.0 Flash, Gemini 3.5 Flash and Gemini 3.6 Flash (Gemini) | Gemini 3.8 Flash |
+| Gemini 2.0 Flash Lite and Gemini 2.5 Flash Lite (Gemini) | Gemini 3.5 Flash Lite |
+| Gemini 3 Pro and Gemini 3.1 Pro (Gemini) | Gemini 3.8 Flash |
 | Gemini 3.1 Flash Lite and Gemini 3.1 Flash Lite Preview (Gemini) | Gemini 3.5 Flash Lite |
-| Gemini 3.5 Flash (Gemini) | Gemini 3.6 Flash |
 | Gemini 3.7 Flash (Gemini) | Gemini 3.8 Flash |
 | Gemini 3 Flash (Gemini) | Gemini 3.8 Flash |
 | Claude Haiku 4.5 (Anthropic) | Claude Haiku 5.5 |
-| Claude Sonnet 4.5 (Anthropic) | Claude Sonnet 5.5 |
-| Qwen 3.6 27B (Groq) | Qwen 3.8 27B |
+| Claude Sonnet 4.5, Claude Sonnet 4.6 and Claude Sonnet 5 (Anthropic) | Claude Sonnet 5.5 |
+| Qwen 3.6 27B and Qwen 3.8 27B (Groq) | GPT OSS 120B |
 | Qwen 3.5 (local) | Gemma 4 |
 
 ## Local LLM post-processing

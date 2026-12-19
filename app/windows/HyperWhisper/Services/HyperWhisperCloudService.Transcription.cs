@@ -47,7 +47,7 @@ public partial class HyperWhisperCloudService
     ///
     /// An empty/null stored model — OR a stale value that does not belong to this
     /// tier (the field is shared with the BYOK path, so a mode can carry e.g.
-    /// "whisper-1") — means "use the catalog default for this tier". Validating
+    /// "nova-3-general" under the Gemini tier) — means "use the catalog default for this tier". Validating
     /// the id keeps the header consistent with the picker and avoids a backend
     /// 400 on a mismatched model. Falls back to empty (backend default) when the
     /// catalog has no models for the tier.
@@ -64,17 +64,29 @@ public partial class HyperWhisperCloudService
     /// It was previously inline, and the only coverage asserted on
     /// CloudSttCatalog.DictationModelsForId — a helper with no production caller,
     /// so the assertion held whether or not the send path guarded anything.
+    ///
+    /// A retired id that is not a member is resolved through the shared alias
+    /// table first, so a mode pinned to a removed row keeps the matching live row
+    /// (nova-2-medical lands on nova-3-medical, not the tier default
+    /// nova-3-general; a mode saved on gemini-2.5-flash-lite sends
+    /// gemini-3.5-flash-lite, Ray's 2026-12-15 review). A member id is never
+    /// rewritten.
     /// </summary>
     internal static string ResolveDictationModelId(string tierStorageId, string? cloudTranscriptionModel)
     {
         if (tierStorageId == "assemblyAI" && cloudTranscriptionModel == "dictation-medical")
             throw new TranscriptionException(TranscriptionErrorCode.InvalidRequest, "AssemblyAI Dictation does not support Medical Mode.", "AssemblyAI");
         var catalog = Services.AppClassification.CloudSttCatalog.Shared;
-        var modelBelongsToTier = !string.IsNullOrEmpty(cloudTranscriptionModel)
-            && !Services.AppClassification.CloudSttCatalog.IsLiveOnlyModel(cloudTranscriptionModel)
-            && catalog.GetModel(tierStorageId, cloudTranscriptionModel) != null;
-        return modelBelongsToTier
-            ? cloudTranscriptionModel!
+        bool BelongsToTier(string? id) => !string.IsNullOrEmpty(id)
+            && !Services.AppClassification.CloudSttCatalog.IsLiveOnlyModel(id)
+            && catalog.GetModel(tierStorageId, id) != null;
+        if (BelongsToTier(cloudTranscriptionModel))
+            return cloudTranscriptionModel!;
+        var resolved = string.IsNullOrEmpty(cloudTranscriptionModel)
+            ? cloudTranscriptionModel
+            : CloudTranscriptionModels.ResolveModelAlias(cloudTranscriptionModel);
+        return BelongsToTier(resolved)
+            ? resolved!
             : (catalog.DefaultModelIdForId(tierStorageId) ?? "");
     }
 

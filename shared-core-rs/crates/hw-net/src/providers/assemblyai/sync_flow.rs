@@ -20,10 +20,22 @@
 //!   populate the fields this codebase's async create-request already sends
 //!   (language, keyterms, prompt) — no PCM/timestamps support needed today.
 //! - Headers: bare `Authorization: <key>` (matches the async steps), and
-//!   `X-AAI-Model` — the SDK always sends this, defaulting to the sync
-//!   product's only model, `universal-3-5-pro` ([`SYNC_DEFAULT_MODEL`] is the
-//!   only member today; unlike async's `speech_models` priority list, there
-//!   is no alias table to reuse here).
+//!   `X-AAI-Model` — the sync product's only model, `universal-3-6-pro`
+//!   ([`SYNC_DEFAULT_MODEL`]; "universal-3-5-pro is retired: requests that set
+//!   it are routed to universal-3-6-pro", per
+//!   https://www.assemblyai.com/docs/api-reference/sync-api/transcribe.md).
+//!
+//! ## Model gate: a request runs the model it asked for
+//! The sync API serves ONLY [`SYNC_MODELS`]. Until 2026-12 every short,
+//! explicit-language, non-medical WAV went through sync whatever model was
+//! requested, so a user who picked Universal-2 or STT-3.7 silently got
+//! Universal-3.5 Pro. [`build_sync_request`] now refuses (the fallback-to-async
+//! signal) unless the requested model, after alias resolution and the default
+//! fill, is one sync actually runs. No selectable catalog model qualifies
+//! today (STT-3.7 and Universal-2 are async-only), so every BYOK AssemblyAI
+//! request goes async and runs the model it names. The sync code stays for a
+//! future sync-capable row; `no_catalog_model_is_sync_eligible_today` pins the
+//! current state. Tradeoff: short clips lose sync's latency win.
 //! - Success (2xx): `{ "text", "words"?, "confidence", "audio_duration_ms",
 //!   "session_id", "request_time_ms"? }`. We only need `text`.
 //! - Failure (non-2xx): an RFC 9457 problem-details envelope
@@ -84,11 +96,30 @@ pub const SYNC_MAX_DURATION_SECS: f64 = 120.0;
 /// copy of this same value).
 pub const SYNC_TIMEOUT_MS: u64 = 15_000;
 
-/// The sync API's only supported model today (`X-AAI-Model`). Verified
-/// against the Python SDK's `SyncSpeechModel` enum, which has exactly this
-/// one member — if AssemblyAI adds more, give this an alias table like
-/// [`super::resolve_model_alias`] instead of a single constant.
-pub const SYNC_DEFAULT_MODEL: &str = "universal-3-5-pro";
+/// The sync API's only supported model today (`X-AAI-Model`), per AssemblyAI's
+/// sync API reference (2026-12): `universal-3-5-pro` is retired there and
+/// routed to this id, so nothing sends the retired id any more. NOT a catalog
+/// row: no picker offers it, which is why the sync path is unreachable for
+/// every selectable model today (see the module doc's "Model gate").
+pub const SYNC_DEFAULT_MODEL: &str = "universal-3-6-pro";
+
+/// Every model the sync API runs. A request is sync-eligible only when its
+/// resolved model is in this set ([`is_sync_model`]).
+pub const SYNC_MODELS: &[&str] = &[SYNC_DEFAULT_MODEL];
+
+/// Whether the sync API runs `model` as asked: `model` after the shared alias
+/// table and the empty → catalog-default fill (so an empty model, which runs
+/// the async default STT-3.7, is NOT sync-eligible). Medical variants are
+/// never eligible (their stripped base model is checked AND the medical flag).
+pub fn is_sync_model(model: &str) -> bool {
+    let model = if model.trim().is_empty() {
+        super::default_model()
+    } else {
+        model
+    };
+    let (speech_model, medical) = request_params(model);
+    !medical && SYNC_MODELS.contains(&speech_model.as_str())
+}
 
 /// Character budget (not term count) for the sync `config.keyterms_prompt`
 /// array — the sync API docs cap it at 2048 total characters, unlike async's
@@ -103,13 +134,12 @@ fn sync_base(params: &TranscribeParams) -> String {
         .unwrap_or_else(|| SYNC_BASE_URL.to_string())
 }
 
-/// Resolve the `X-AAI-Model` header value. Sync has exactly one model, so
-/// this always returns [`SYNC_DEFAULT_MODEL`] regardless of `params.model`
-/// (an async-only id like `universal-2`/`slam-1` would be meaningless to the
-/// sync endpoint). Takes `params` for symmetry with the async resolvers and
-/// so a future multi-model sync API only needs to change this function.
-fn sync_model(_params: &TranscribeParams) -> &'static str {
-    SYNC_DEFAULT_MODEL
+/// Resolve the `X-AAI-Model` header value: the requested model, resolved.
+/// Only called after [`build_sync_request`] has checked [`is_sync_model`], so
+/// it is always a member of [`SYNC_MODELS`]; an async-only id never reaches
+/// the header (the builder refuses it instead of rewriting it).
+fn sync_model(params: &TranscribeParams) -> String {
+    request_params(&params.model).0
 }
 
 /// `true` when `params.language` is an explicit, non-"auto" language code —
@@ -226,6 +256,10 @@ const SYNC_AUDIO_MIME: &str = "audio/wav";
 /// Returns [`TranscriptionError::Parse`] WITHOUT building anything when:
 /// - `params.language` is absent/`"auto"` — see the module doc's "Language"
 ///   section.
+/// - the requested model is not one the sync API runs ([`is_sync_model`]) —
+///   sync would run [`SYNC_DEFAULT_MODEL`] instead of the model the user chose.
+///   No selectable catalog model passes this today, so every catalog model
+///   goes async (see the module doc's "Model gate").
 /// - `params.model` is a medical variant (`-medical` suffix) — Medical Mode
 ///   is an async-only `domain: "medical-v1"` add-on with no sync equivalent.
 ///   This is a defense-in-depth check: every platform call site is already
@@ -260,6 +294,16 @@ pub fn build_sync_request(params: &TranscribeParams) -> Result<HttpRequest, Tran
         });
     }
 
+    if !is_sync_model(&params.model) {
+        return Err(TranscriptionError::Parse {
+            message: format!(
+                "sync API does not run model {:?} (it runs only {SYNC_MODELS:?}) — falling back \
+                 to async so the request runs the model it asked for",
+                params.model
+            ),
+        });
+    }
+
     let mime = params
         .audio_mime
         .clone()
@@ -289,7 +333,7 @@ pub fn build_sync_request(params: &TranscribeParams) -> Result<HttpRequest, Tran
         url: format!("{}{}", sync_base(params), SYNC_TRANSCRIBE_PATH),
         headers: vec![
             auth_header(&params.api_key),
-            Header::new("X-AAI-Model", sync_model(params).to_string()),
+            Header::new("X-AAI-Model", sync_model(params)),
         ],
         body: Body::Multipart {
             boundary: crate::helpers::MULTIPART_BOUNDARY.to_string(),
@@ -368,26 +412,48 @@ mod tests {
     use crate::providers::assemblyai::test_support::params;
     use crate::providers::test_support::field;
 
-    /// [`SYNC_DEFAULT_MODEL`] is deliberately NOT the catalog's default model
-    /// for `assemblyAI` — it is the sync endpoint's only supported model, a
-    /// different fact — so issue #580 left it a literal rather than folding it
-    /// into `providers::defaults`. That is only safe while the id still names a
-    /// model the catalog knows: if AssemblyAI retires it and the catalog drops
-    /// the row, this constant would keep posting a dead `X-AAI-Model` and every
-    /// sync call would 4xx into the async fallback, silently, at double the
-    /// latency. Pinning membership (not defaultness) catches that without
-    /// coupling the two facts.
+    /// The sync API runs only `universal-3-6-pro`, which is deliberately NOT a
+    /// catalog row (no picker offers it). So no selectable AssemblyAI model is
+    /// sync-eligible: each one, under the most sync-friendly params (explicit
+    /// language, WAV), must refuse to build and fall back to async, where it
+    /// runs the model the user chose. When AssemblyAI adds a sync model the
+    /// catalog sells, add it to SYNC_MODELS and flip this test.
     #[test]
-    fn the_sync_model_is_still_a_model_the_catalog_lists() {
+    fn no_catalog_model_is_sync_eligible_today() {
         let catalog = hw_catalog::CloudSttCatalog::embedded().expect("the embedded catalog parses");
         let entry_id = crate::providers::assemblyai::CATALOG_ENTRY_ID;
         assert!(
-            catalog
-                .models(entry_id)
-                .iter()
-                .any(|model| model.id == SYNC_DEFAULT_MODEL),
-            "{SYNC_DEFAULT_MODEL} is not a model of the {entry_id} catalog entry"
+            !catalog.models(entry_id).iter().any(|m| m.id == SYNC_DEFAULT_MODEL),
+            "{SYNC_DEFAULT_MODEL} became a catalog row: revisit the sync gate"
         );
+        let mut ids: Vec<String> = catalog.models(entry_id).iter().map(|m| m.id.clone()).collect();
+        ids.push(String::new()); // empty = the catalog default
+        for id in ids {
+            let mut p = sync_params();
+            p.model = id.clone();
+            assert!(!is_sync_model(&id), "{id:?}");
+            assert!(build_sync_request(&p).is_err(), "{id:?} must go async");
+        }
+    }
+
+    #[test]
+    fn sync_gate_is_model_exact() {
+        assert!(is_sync_model("universal-3-6-pro"));
+        // Retired / async-only / prefix neighbours are not sync models.
+        for id in [
+            "universal-3-5-pro",
+            "universal-3-5-pro-medical",
+            "universal-3-6-pro-medical",
+            "universal-3-6",
+            "universal-2",
+            "slam-1",
+            "assemblyai-stt-3-7",
+            "assemblyai-stt-3-7-medical",
+            "dictation",
+            "",
+        ] {
+            assert!(!is_sync_model(id), "{id:?}");
+        }
     }
 
     /// Sync requests need an explicit language AND a WAV container (see the
@@ -396,6 +462,9 @@ mod tests {
     /// `audio_path` is `.m4a`).
     fn sync_params() -> TranscribeParams {
         let mut p = params();
+        // The one model sync runs; every catalog model is refused (see
+        // `no_catalog_model_is_sync_eligible_today`).
+        p.model = SYNC_DEFAULT_MODEL.to_string();
         p.language = Some("en".to_string());
         p.audio_mime = Some("audio/wav".to_string());
         p
@@ -421,7 +490,7 @@ mod tests {
             .contains(&Header::new("Authorization", "aai-key")));
         assert!(req
             .headers
-            .contains(&Header::new("X-AAI-Model", "universal-3-5-pro")));
+            .contains(&Header::new("X-AAI-Model", "universal-3-6-pro")));
         match &req.body {
             Body::Multipart { parts, .. } => match &parts[0] {
                 Part::FileRef { field, path, .. } => {
@@ -469,20 +538,14 @@ mod tests {
     }
 
     #[test]
-    fn sync_request_ignores_async_model_ids() {
-        // The sync endpoint has exactly one model; an async-only (non-medical)
-        // id must not leak into X-AAI-Model (it would be meaningless
-        // upstream). Medical ids are covered separately below — they must be
-        // REJECTED, not resolved to the sync default.
-        for model in ["universal-2", "slam-1", ""] {
+    fn sync_request_refuses_async_model_ids_instead_of_rewriting_them() {
+        // Before 2026-12 an async-only id was rewritten to the sync model, so
+        // the user silently got a different model. Now it is refused (the
+        // fallback-to-async signal) and never reaches X-AAI-Model.
+        for model in ["universal-2", "slam-1", "universal-3-5-pro", "assemblyai-stt-3-7", ""] {
             let mut p = sync_params();
             p.model = model.to_string();
-            let req = build_sync_request(&p).unwrap();
-            assert!(
-                req.headers
-                    .contains(&Header::new("X-AAI-Model", "universal-3-5-pro")),
-                "model {model:?} should resolve to the sync default"
-            );
+            assert!(build_sync_request(&p).is_err(), "model {model:?} must fall back to async");
         }
     }
 
@@ -496,6 +559,8 @@ mod tests {
         for model in [
             "universal-2-medical",
             "universal-3-pro-medical",
+            "universal-3-5-pro-medical",
+            "universal-3-6-pro-medical",
             "slam-1-medical",
         ] {
             let mut p = sync_params();
