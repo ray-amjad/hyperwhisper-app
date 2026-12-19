@@ -213,6 +213,10 @@ struct ModelLibraryView: View {
             TextField("Search models", text: $searchText)
                 .textFieldStyle(.plain)
                 .font(.system(size: 13))
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .layoutPriority(1)
 
             if let chip = typeFilter.chipLabel {
                 FilterChip(label: chip) { typeFilter = .all }
@@ -267,6 +271,7 @@ struct ModelLibraryView: View {
         .padding(.vertical, 8)
         .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.primary.opacity(0.05)))
         .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color.primary.opacity(0.06), lineWidth: 0.5))
+        .clipped()
     }
 
     private func openAPIKeysManagerIfRequested() {
