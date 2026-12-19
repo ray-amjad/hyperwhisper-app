@@ -110,7 +110,15 @@ Check(half.Ok && JsonNode.DeepEquals(Expect(half)["ok"], JsonNode.Parse("{\"floa
 var notWrittenBySettings = new Dictionary<string, string>(StringComparer.Ordinal)
 {
     ["general.checkForUpdatesAutomatically"] = "backup-only on Linux; the live switch is autoUpdateEnabled",
-    ["streaming.shortcut"] = "backup-only on Linux; the live shortcut is streamingShortcutModifiers + streamingShortcutKey",
+    // Streaming mode was removed. The registry (the shared core) still carries its rows until the
+    // core's own live code goes, but the Linux head no longer stores any of them.
+    ["streaming.enabled"] = "streaming mode was removed; the key is cleaned from old profiles",
+    ["streaming.provider"] = "as above",
+    ["streaming.language"] = "as above",
+    ["streaming.deepgramModel"] = "as above",
+    ["streaming.cloudTier"] = "as above",
+    ["streaming.fastFormatting"] = "as above",
+    ["streaming.shortcut"] = "as above",
     ["advanced.maxRecordingDuration"] = "backup-only on Linux",
     ["advanced.typingSpeedWPM"] = "HomeViewModel owns it (default 40, pinned by hw-backup's Linux table)",
     ["audio.inputDeviceName"] = "MicrophonePickerViewModel owns it; absent follows the system input",
@@ -121,8 +129,6 @@ var notWrittenBySettings = new Dictionary<string, string>(StringComparer.Ordinal
 var linuxOnlyOutsideContract = new Dictionary<string, string>(StringComparer.Ordinal)
 {
     ["autoUpdateEnabled"] = "the Linux updates switch; device-local, never in a backup",
-    ["streamingShortcutModifiers"] = "the live Linux streaming shortcut; the contract row is the backup's streaming.shortcut",
-    ["streamingShortcutKey"] = "as above",
     ["pushToTalkShortcutModifiers"] = "the custom push-to-talk shortcut has a different shape per platform",
     ["pushToTalkShortcutKey"] = "as above",
 };
@@ -160,7 +166,7 @@ foreach (var key in written.Keys.Where(k => !covered.Contains(k)))
     Check(linuxOnlyOutsideContract.ContainsKey(key), $"SettingsViewModel writes {key}, which is neither a registry row nor a named exclusion");
 foreach (var key in notWrittenBySettings.Keys)
     Check(registry.Any(s => s.LinuxKey == key), $"exclusion {key} is not a registry Linux key");
-Check(checkedDefaults >= 40, $"only {checkedDefaults} Linux defaults were checked");
+Check(checkedDefaults >= 38, $"only {checkedDefaults} Linux defaults were checked");
 
 // ---- 3. settings storage (piece 5) -----------------------------------------
 var storageCases = SettingsStorageChecks.Run(Check);
