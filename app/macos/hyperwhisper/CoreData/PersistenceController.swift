@@ -1228,8 +1228,6 @@ class PersistenceController: ObservableObject {
             }
             // Option A: save the model that ran (route, vendor, id, name) so
             // History can draw the logo + model + route badge.
-            // Live streaming runs the streaming settings' model, not the
-            // mode's, so its caller passes `stampsModeLabel: false`.
             // `modeLabel` is the label of the mode that ran, built by the caller
             // (a Mode cannot cross to this context); without it the row's mode
             // is found by its stored name.

@@ -555,7 +555,7 @@ class AppState: ObservableObject {
     /// Whether AI post‑processing is currently streaming
     @Published var isStreaming: Bool = false
 
-    /// Dedicated high-frequency object for the streaming preview text. Kept off
+    /// Dedicated high-frequency object for the post-processing preview text. Kept off
     /// `AppState`'s own `@Published` storage so rapid streaming deltas don't
     /// invalidate every view observing `AppState` — see `StreamingLiveText` for the
     /// full rationale (HYPERWHISPER-F7).

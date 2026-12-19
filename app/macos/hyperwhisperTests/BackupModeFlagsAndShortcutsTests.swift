@@ -180,7 +180,7 @@ struct BackupModeFlagsAndShortcutsTests {
     @Test func everyRegisteredShortcutIsExported() {
         #expect(Set(BackupKeyboardShortcuts.registeredNames) == [
             "toggleRecordingWithTranscription", "cancelRecording", "pushToTalk",
-            "startStreaming", "changeMode", "quickCapture",
+            "changeMode", "quickCapture",
         ])
     }
 
