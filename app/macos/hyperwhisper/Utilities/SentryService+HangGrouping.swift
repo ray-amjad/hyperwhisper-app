@@ -78,10 +78,9 @@ extension SentryService {
     ///
     /// **`mechanismType` is a PARAMETER, not an `if` around the call.** That is
     /// the load-bearing part of the shape. `beforeSend` sees every event the SDK
-    /// sends, and six other sites set a deliberate custom fingerprint —
-    /// `capture(error:)` in SentryService+Diagnostics.swift, `AppLogger.swift`, `LocalModelManager.swift`,
-    /// `HyperWhisperCloudProvider.swift` and `StreamingTranscriptionClient.swift`
-    /// (twice). A hang fingerprint that escaped the mechanism check would
+    /// sends, and other sites set a deliberate custom fingerprint —
+    /// `capture(error:)` in SentryService+Diagnostics.swift, `AppLogger.swift`, `LocalModelManager.swift`
+    /// and `HyperWhisperCloudProvider.swift`. A hang fingerprint that escaped the mechanism check would
     /// overwrite all of them on every event. With the check inside this
     /// function, "a non-hang event is left alone" is a case a unit test runs,
     /// rather than a shape a reader has to eyeball in a closure nothing calls.

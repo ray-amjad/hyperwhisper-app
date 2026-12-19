@@ -1242,35 +1242,6 @@ struct MenuBarIconView: View {
             }
         }
 
-        // MARK: Start Streaming Shortcut
-        // Dedicated shortcut for streaming transcription (Option+Shift+Space)
-        // Uses the language configured in streaming settings (independent of modes)
-        // Only works when streaming is enabled in settings
-        KeyboardShortcuts.onKeyUp(for: .startStreaming) {
-            Task { @MainActor in
-                // Check if streaming is enabled - if not, ignore the shortcut
-                guard self.settingsManager.streamingEnabled else {
-                    AppLogger.ui.debug("📡 Streaming shortcut pressed but streaming is disabled")
-                    return
-                }
-
-                // If already recording, toggle off
-                if self.audioManager.isRecording {
-                    self.audioManager.toggleRecordingFromShortcut(trigger: .streamingShortcut)
-                    return
-                }
-
-                // Mark that this recording was triggered by streaming shortcut
-                // RecordingTranscriptionFlow will check this flag and use streaming flow
-                self.appState.isStreamingShortcutTriggered = true
-
-                // Start recording (will use streaming flow due to isStreamingShortcutTriggered flag)
-                self.audioManager.toggleRecordingFromShortcut(trigger: .streamingShortcut)
-                let language = self.settingsManager.streamingLanguageEffective
-                AppLogger.ui.info("📡 Started streaming transcription with language: \(language, privacy: .public)")
-            }
-        }
-
         // MARK: Quick Capture Shortcut
         // Records and routes the transcription to Apple Notes (new note).
         // No default key combo — the user must bind one in Settings → Shortcuts.
@@ -1342,7 +1313,6 @@ struct MenuBarIconView: View {
     private func syncFeatureGatedHotkeys() {
         let gated: [(name: KeyboardShortcuts.Name, isEnabled: Bool)] = [
             (.quickCapture, settingsManager.quickCaptureEnabled),
-            (.startStreaming, settingsManager.streamingEnabled),
         ]
         for (name, isEnabled) in gated {
             if isEnabled {
