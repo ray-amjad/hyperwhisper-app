@@ -956,6 +956,9 @@ Do you want to restart now?</value>
   <data name="recording.state.transcribing" xml:space="preserve">
     <value>Transcribing...</value>
   </data>
+  <data name="recording.state.loadingModel" xml:space="preserve">
+    <value>Loading model…</value>
+  </data>
   <data name="recording.success.pasted" xml:space="preserve">
     <value>Pasted!</value>
   </data>

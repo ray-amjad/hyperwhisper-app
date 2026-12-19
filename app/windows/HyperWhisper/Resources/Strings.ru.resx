@@ -721,6 +721,9 @@
   <data name="recording.state.transcribing" xml:space="preserve">
     <value>Транскрипция...</value>
   </data>
+  <data name="recording.state.loadingModel" xml:space="preserve">
+    <value>Загрузка модели…</value>
+  </data>
   <data name="recording.success.pasted" xml:space="preserve">
     <value>Вставлено!</value>
   </data>

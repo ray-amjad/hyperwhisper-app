@@ -187,7 +187,9 @@ static void AllCatalogsLoad()
     // apart from an unreadable file.
     // 878 -> 882 (#3198): `model.label.route.hyperwhisperCloud`, `.ownKey`, `.thisPc` and
     // `.thisComputer` are new (the model label's hover text, Windows and Linux).
-    Equal(882,PortableLocalizer.BaseKeyCount, "base key count");
+    // 882 -> 883 (macOS #3151 parity): `recording.state.loadingModel` (the Windows overlay says
+    // "Loading model…" while Parakeet cold-loads).
+    Equal(883,PortableLocalizer.BaseKeyCount, "base key count");
     var english = new PortableLocalizer(CultureInfo.InvariantCulture);
     var key = english.Key("home.welcome.title");
     NotBlank(english.Get(key), "base value");
