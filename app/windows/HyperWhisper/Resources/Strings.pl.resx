@@ -891,9 +891,6 @@ Tej czynności nie można cofnąć.</value>
   <data name="errors.recordingDurationLimit" xml:space="preserve">
     <value>Nagrywanie zatrzymane — osiągnięto 20-minutowy limit bezpieczeństwa.</value>
   </data>
-  <data name="errors.streamingDurationLimit" xml:space="preserve">
-    <value>Przesyłanie strumieniowe osiągnęło 20-minutowy limit bezpieczeństwa.</value>
-  </data>
 
   <!-- Recording States -->
   <data name="recording.state.enhancing" xml:space="preserve">
@@ -1135,14 +1132,8 @@ Musisz mieć co najmniej jeden tryb.</value>
   <data name="settings.shortcuts.conflict.title" xml:space="preserve">
     <value>Konflikt skrótów</value>
   </data>
-  <data name="settings.streaming.conflict.title" xml:space="preserve">
-    <value>Konflikt skrótu strumieniowania</value>
-  </data>
   <data name="settings.shortcuts.conflict.openSettings" xml:space="preserve">
     <value>Otwórz ustawienia skrótów</value>
-  </data>
-  <data name="settings.shortcuts.conflict.changeShortcut" xml:space="preserve">
-    <value>Zmień skrót</value>
   </data>
   <!-- App Error Messages -->
   <data name="errors.database.initFailed" xml:space="preserve">
@@ -1759,9 +1750,6 @@ Możesz pobrać go ponownie później.</value>
   <data name="vocabulary.manual.badge" xml:space="preserve">
     <value>Ręcznie</value>
   </data>
-  <data name="settings.nav.streaming" xml:space="preserve">
-    <value>Strumieniowanie</value>
-  </data>
   <data name="settings.general.support.title" xml:space="preserve">
     <value>Potrzebujesz pomocy?</value>
   </data>
@@ -1849,9 +1837,6 @@ Możesz pobrać go ponownie później.</value>
   <data name="settings.about.exportDiagnostics.failed.message" xml:space="preserve">
     <value>Nie udało się wyeksportować diagnostyki: {0}</value>
   </data>
-  <data name="recording.state.streaming" xml:space="preserve">
-    <value>Na żywo</value>
-  </data>
   <data name="settings.models.directory.show" xml:space="preserve">
     <value>Pokaż w Eksploratorze plików</value>
   </data>
@@ -1923,99 +1908,6 @@ Możesz pobrać go ponownie później.</value>
   </data>
   <data name="mode.editor.postProcessing.appAwareHint" xml:space="preserve">
     <value>Przetwarzanie końcowe AI może dostosować formatowanie do aktywnej aplikacji, np. poczty e-mail, czatu, dokumentów, kodu lub okien terminala. Klienci Local API mogą jawnie przekazać applicationContext; dla żądań API nie jest on przechwytywany automatycznie.</value>
-  </data>
-  <data name="settings.shortcuts.streaming.label" xml:space="preserve">
-    <value>Strumieniowanie</value>
-  </data>
-  <data name="settings.streaming.title" xml:space="preserve">
-    <value>Strumieniowanie</value>
-  </data>
-  <data name="settings.streaming.enable.title" xml:space="preserve">
-    <value>Włącz transkrypcję strumieniową</value>
-  </data>
-  <data name="settings.streaming.enable.subtitle" xml:space="preserve">
-    <value>Użyj osobnego skrótu klawiszowego, aby transkrybować w sposób ciągły i wklejać końcowe fragmenty mowy do aktywnej aplikacji.</value>
-  </data>
-  <data name="settings.streaming.shortcut.title" xml:space="preserve">
-    <value>Skrót strumieniowania</value>
-  </data>
-  <data name="settings.streaming.provider.title" xml:space="preserve">
-    <value>Dostawca</value>
-  </data>
-  <data name="settings.streaming.provider.hyperwhisperCloud" xml:space="preserve">
-    <value>HyperWhisper Cloud</value>
-  </data>
-  <data name="settings.streaming.provider.deepgram" xml:space="preserve">
-    <value>Deepgram</value>
-  </data>
-  <data name="settings.streaming.provider.elevenLabs" xml:space="preserve">
-    <value>ElevenLabs</value>
-  </data>
-  <data name="settings.streaming.provider.openAI" xml:space="preserve">
-    <value>OpenAI</value>
-  </data>
-  <data name="settings.streaming.provider.xai" xml:space="preserve">
-    <value>SpaceXAI</value>
-  </data>
-  <data name="settings.streaming.provider.geminiTranscribe" xml:space="preserve">
-    <value>Gemini 3.5 Transcribe</value>
-  </data>
-  <data name="settings.streaming.providerStatus.hyperwhisperCloud" xml:space="preserve">
-    <value>Używa Twoich kredytów HyperWhisper Cloud. Nie jest wymagany oddzielny klucz API.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.deepgram.configured" xml:space="preserve">
-    <value>Klucz API Deepgram jest skonfigurowany.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.deepgram.missingKey" xml:space="preserve">
-    <value>Strumieniowanie Deepgram wymaga klucza API Deepgram w menedżerze kluczy API w Bibliotece modeli.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.elevenLabs.configured" xml:space="preserve">
-    <value>Klucz API ElevenLabs jest skonfigurowany.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.elevenLabs.missingKey" xml:space="preserve">
-    <value>Strumieniowanie ElevenLabs wymaga klucza API ElevenLabs w menedżerze kluczy API w Bibliotece modeli.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.openAI.configured" xml:space="preserve">
-    <value>Klucz API OpenAI jest skonfigurowany.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.openAI.missingKey" xml:space="preserve">
-    <value>Strumieniowanie OpenAI wymaga klucza API OpenAI w menedżerze kluczy API w Bibliotece modeli.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.xai.configured" xml:space="preserve">
-    <value>Klucz API SpaceXAI jest skonfigurowany.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.xai.missingKey" xml:space="preserve">
-    <value>Strumieniowanie SpaceXAI wymaga klucza API Grok w menedżerze kluczy API w Bibliotece modeli.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.geminiTranscribe.configured" xml:space="preserve">
-    <value>Klucz API Gemini jest skonfigurowany.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.geminiTranscribe.missingKey" xml:space="preserve">
-    <value>Strumieniowanie Gemini 3.5 Transcribe wymaga klucza API Google Gemini w menedżerze kluczy API w Bibliotece modeli.</value>
-  </data>
-  <data name="settings.streaming.cloudTier.title" xml:space="preserve">
-    <value>Silnik na żywo</value>
-  </data>
-  <data name="settings.streaming.cloudTier.subtitle" xml:space="preserve">
-    <value>Którego silnika mowy HyperWhisper Cloud używa do transkrypcji na żywo.</value>
-  </data>
-  <data name="settings.streaming.warning.vocabularyUnsupported" xml:space="preserve">
-    <value>Niestandardowe słownictwo nie jest używane z wybranym dostawcą strumieniowania.</value>
-  </data>
-  <data name="settings.streaming.warning.vocabularyAutoDetect" xml:space="preserve">
-    <value>Niestandardowe słownictwo jest wyłączone dla strumieniowania, gdy język jest ustawiony na automatyczny. Ustaw konkretny język, aby włączyć wzmacnianie słownictwa.</value>
-  </data>
-  <data name="settings.streaming.language.title" xml:space="preserve">
-    <value>Język</value>
-  </data>
-  <data name="settings.streaming.deepgram.model.title" xml:space="preserve">
-    <value>Model</value>
-  </data>
-  <data name="settings.streaming.fastFormatting.title" xml:space="preserve">
-    <value>Szybkie formatowanie</value>
-  </data>
-  <data name="settings.streaming.fastFormatting.subtitle" xml:space="preserve">
-    <value>Zwracaj sformatowany tekst z mniejszym opóźnieniem.</value>
   </data>
   <data name="provider.none" xml:space="preserve">
     <value>Brak</value>

@@ -130,10 +130,8 @@ public static class CloudTranscriptionModels
             Id = "gpt-live-transcribe",
             // Requires OpenAI's Realtime WebSocket API. NOT request-capable via this
             // catalog today: OpenAIWhisperService (the consumer of this registry) is a
-            // REST/batch client. Windows DOES have a WebSocket transport elsewhere
-            // (Services/Streaming/, through the shared core's live protocols), but that's a separate
-            // live-dictation feature with its own hardcoded "gpt-realtime-whisper"
-            // model, not wired to this catalog. Marked unavailable so it can't be
+            // REST/batch client, and Windows has no live
+            // WebSocket transport (streaming mode was removed). Marked unavailable so it can't be
             // selected until a REST or streaming path is built for it — same caveat
             // macOS flagged for this model. Kept in the catalog for pricing/metadata.
             Description = "OpenAI's realtime transcription model for the Realtime WebSocket API, billed per audio minute. Not yet functional in this app (REST-only integration).",

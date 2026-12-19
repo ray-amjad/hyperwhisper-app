@@ -9,7 +9,6 @@ using HyperWhisper.Linux.Overlay;
 using HyperWhisper.Platform.Abstractions;
 using HyperWhisper.SharedCore;
 using HyperWhisper.PortableApplication.Transcription;
-using HyperWhisper.LiveStreaming;
 using HyperWhisper.Telemetry;
 using HyperWhisper.PortableApplication.Audio;
 using HyperWhisper.TranscriptionRouting;
@@ -57,19 +56,6 @@ internal sealed class LinuxDesktopServices : IDisposable
         AudioDeviceWatcher = new PulseAudioDeviceWatcher();
         SoundEffects = new LinuxSoundEffectsService();
         AudioEnvironment = new LinuxAudioEnvironmentService();
-        LivePreviewState = new EphemeralLiveTranscriptPreview();
-        LivePreview = new LinuxLiveTranscriptPreviewFeedback(LivePreviewState);
-        LiveTranscripts = new LinuxLiveTranscriptSink(LivePreviewState);
-        var cloudLive = new SharedCoreLiveCloudTranscriber(
-            new LiveCloudTranscriptionService(transcripts: LiveTranscripts));
-        var localLive = new ParakeetDaemonLiveTranscriber(
-            new LinuxNativeRuntimeLocator(),
-            new LinuxChildProcessLauncher(),
-            Paths.ModelsDirectory,
-            LiveTranscripts);
-        LiveStreaming = new LiveStreamingSessionController(
-            new PulseStreamingAudioCapture(),
-            new LinuxRoutingLiveTranscriber(cloudLive, localLive));
     }
 
     public IAppPaths Paths { get; }
@@ -97,10 +83,6 @@ internal sealed class LinuxDesktopServices : IDisposable
     public PulseAudioDeviceWatcher AudioDeviceWatcher { get; }
     public ISoundEffectsService SoundEffects { get; }
     public IAudioEnvironmentService AudioEnvironment { get; }
-    public LiveStreamingSessionController LiveStreaming { get; }
-    public LinuxLiveTranscriptSink LiveTranscripts { get; }
-    public EphemeralLiveTranscriptPreview LivePreviewState { get; }
-    public LinuxLiveTranscriptPreviewFeedback LivePreview { get; }
     public LinuxSentryService Telemetry { get; }
     public TranscriptionBackendCapability LocalWhisperCapability => _localWhisper.Capability;
     public TranscriptionBackendCapability LocalParakeetCapability => _localParakeet.Capability;
@@ -143,8 +125,6 @@ internal sealed class LinuxDesktopServices : IDisposable
         AudioDeviceWatcher.Dispose();
         MicrophoneKeepWarm.Dispose();
         SoundEffects.Dispose();
-        LiveStreaming.DisposeAsync().AsTask().GetAwaiter().GetResult();
-        LivePreview.Dispose();
         if (_ownsTelemetry) Telemetry.Dispose();
     }
 
