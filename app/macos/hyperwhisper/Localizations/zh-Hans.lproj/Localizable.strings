@@ -448,7 +448,6 @@
 "license.error.invalidResponse" = "响应格式无效";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "HyperWhisper Cloud 额度";
 "settings.credits.refresh" = "刷新";
 "settings.credits.timeRemaining" = "剩余转写时长";
 "settings.credits.minutesApproximate" = "~%d";

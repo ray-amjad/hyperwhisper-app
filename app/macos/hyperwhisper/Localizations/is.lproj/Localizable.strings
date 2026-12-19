@@ -448,7 +448,6 @@
 "license.error.invalidResponse" = "Ógilt svarform";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "HyperWhisper Cloud einingar";
 "settings.credits.refresh" = "Endurhlaða";
 "settings.credits.timeRemaining" = "Afritunatími eftir";
 "settings.credits.minutesApproximate" = "~%d";

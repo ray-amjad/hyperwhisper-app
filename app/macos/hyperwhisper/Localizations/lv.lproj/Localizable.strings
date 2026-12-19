@@ -448,7 +448,6 @@
 "license.error.invalidResponse" = "Nepareiza atbildes formāta";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "HyperWhisper Cloud kredīti";
 "settings.credits.refresh" = "Atsvaidzināt";
 "settings.credits.timeRemaining" = "Palikušais transkripciijas laiks";
 "settings.credits.minutesApproximate" = "~%d";

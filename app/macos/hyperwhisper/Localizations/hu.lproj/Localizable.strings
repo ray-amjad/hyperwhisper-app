@@ -448,7 +448,6 @@
 "license.error.invalidResponse" = "Érvénytelen válasz formátum";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "HyperWhisper Cloud kreditek";
 "settings.credits.refresh" = "Frissítés";
 "settings.credits.timeRemaining" = "Hátralevő átírási idő";
 "settings.credits.minutesApproximate" = "~%d";

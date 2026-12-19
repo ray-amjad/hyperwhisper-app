@@ -448,7 +448,6 @@
 "license.error.invalidResponse" = "Nieprawidłowy format odpowiedzi";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "Kredyty HyperWhisper Cloud";
 "settings.credits.refresh" = "Odśwież";
 "settings.credits.timeRemaining" = "Pozostały czas transkrypcji";
 "settings.credits.minutesApproximate" = "~%d";

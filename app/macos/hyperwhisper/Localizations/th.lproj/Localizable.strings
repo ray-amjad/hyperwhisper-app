@@ -448,7 +448,6 @@
 "license.error.invalidResponse" = "รูปแบบการตอบสนองไม่ถูกต้อง";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "เครดิต HyperWhisper Cloud";
 "settings.credits.refresh" = "รีเฟรช";
 "settings.credits.timeRemaining" = "เวลาการสัญลักษณ์ที่เหลือ";
 "settings.credits.minutesApproximate" = "~%d";

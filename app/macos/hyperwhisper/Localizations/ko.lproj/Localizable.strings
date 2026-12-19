@@ -448,7 +448,6 @@
 "license.error.invalidResponse" = "잘못된 응답 형식";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "HyperWhisper Cloud 크레딧";
 "settings.credits.refresh" = "새로 고침";
 "settings.credits.timeRemaining" = "남은 음성 인식 시간";
 "settings.credits.minutesApproximate" = "~%d";

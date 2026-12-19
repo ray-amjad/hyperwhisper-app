@@ -448,7 +448,6 @@
 "license.error.invalidResponse" = "Neplatný formát odpovede";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "Kredity HyperWhisper Cloud";
 "settings.credits.refresh" = "Obnoviť";
 "settings.credits.timeRemaining" = "Zostávajúci čas prepisu";
 "settings.credits.minutesApproximate" = "~%d";

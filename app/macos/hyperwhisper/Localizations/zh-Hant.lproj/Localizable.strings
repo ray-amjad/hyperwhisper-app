@@ -448,7 +448,6 @@
 "license.error.invalidResponse" = "無效的回應格式";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "HyperWhisper 雲端額度";
 "settings.credits.refresh" = "重新整理";
 "settings.credits.timeRemaining" = "轉錄時間剩餘";
 "settings.credits.minutesApproximate" = "~%d";

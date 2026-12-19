@@ -448,7 +448,6 @@
 "license.error.invalidResponse" = "Ugyldig responsformat";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "HyperWhisper Cloud-kreditter";
 "settings.credits.refresh" = "Oppdater";
 "settings.credits.timeRemaining" = "Gjenværende transkripsjonsstid";
 "settings.credits.minutesApproximate" = "~%d";

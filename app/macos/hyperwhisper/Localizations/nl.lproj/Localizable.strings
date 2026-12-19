@@ -448,7 +448,6 @@
 "license.error.invalidResponse" = "Ongeldig responsformaat";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "HyperWhisper Cloud-tegoed";
 "settings.credits.refresh" = "Vernieuwen";
 "settings.credits.timeRemaining" = "Resterende transcriptietijd";
 "settings.credits.minutesApproximate" = "~%d";

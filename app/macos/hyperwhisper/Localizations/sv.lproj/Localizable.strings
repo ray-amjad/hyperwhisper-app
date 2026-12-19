@@ -448,7 +448,6 @@
 "license.error.invalidResponse" = "Ogiltigt svarsformat";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "HyperWhisper Cloud-krediter";
 "settings.credits.refresh" = "Uppdatera";
 "settings.credits.timeRemaining" = "Transkriptionstid återstår";
 "settings.credits.minutesApproximate" = "~%d";

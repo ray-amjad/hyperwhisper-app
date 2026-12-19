@@ -448,7 +448,6 @@
 "license.error.invalidResponse" = "Nevažeći format odgovora";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "HyperWhisper Cloud krediti";
 "settings.credits.refresh" = "Osvježi";
 "settings.credits.timeRemaining" = "Preostalo vrijeme transkripcije";
 "settings.credits.minutesApproximate" = "~%d";

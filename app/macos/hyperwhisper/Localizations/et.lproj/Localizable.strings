@@ -448,7 +448,6 @@
 "license.error.invalidResponse" = "Vale vastuse vorming";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "HyperWhisper Cloud krediidid";
 "settings.credits.refresh" = "Värskenda";
 "settings.credits.timeRemaining" = "Transkriptsiooni aeg jäänud";
 "settings.credits.minutesApproximate" = "~%d";

@@ -448,7 +448,6 @@
 "license.error.invalidResponse" = "Μη έγκυρη μορφή απάντησης";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "Πιστώσεις HyperWhisper Cloud";
 "settings.credits.refresh" = "Ανανέωση";
 "settings.credits.timeRemaining" = "Χρόνος Μεταγραφής Απομένει";
 "settings.credits.minutesApproximate" = "~%d";

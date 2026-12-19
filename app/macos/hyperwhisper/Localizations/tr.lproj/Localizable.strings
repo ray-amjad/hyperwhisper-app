@@ -448,7 +448,6 @@
 "license.error.invalidResponse" = "Geçersiz yanıt biçimi";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "HyperWhisper Cloud Kredileri";
 "settings.credits.refresh" = "Yenile";
 "settings.credits.timeRemaining" = "Kalan Transkripsiyon Süresi";
 "settings.credits.minutesApproximate" = "~%d";

@@ -448,7 +448,6 @@
 "license.error.invalidResponse" = "応答フォーマットが不正です";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "HyperWhisperクラウドクレジット";
 "settings.credits.refresh" = "更新";
 "settings.credits.timeRemaining" = "残りの文字起こし時間";
 "settings.credits.minutesApproximate" = "~%d";

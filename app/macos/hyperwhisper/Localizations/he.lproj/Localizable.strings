@@ -448,7 +448,6 @@
 "license.error.invalidResponse" = "פורמט תגובה לא תקין";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "נקודות זכות של HyperWhisper Cloud";
 "settings.credits.refresh" = "רענן";
 "settings.credits.timeRemaining" = "זמן תמלול שנותר";
 "settings.credits.minutesApproximate" = "~%d";

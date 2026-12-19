@@ -448,7 +448,6 @@
 "license.error.invalidResponse" = "अमान्य प्रतिक्रिया प्रारूप";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "HyperWhisper क्लाउड क्रेडिट";
 "settings.credits.refresh" = "रीफ़्रेश करें";
 "settings.credits.timeRemaining" = "ट्रांसक्रिप्शन समय शेष";
 "settings.credits.minutesApproximate" = "~%d";

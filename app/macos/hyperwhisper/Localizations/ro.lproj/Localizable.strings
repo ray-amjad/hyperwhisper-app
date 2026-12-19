@@ -448,7 +448,6 @@
 "license.error.invalidResponse" = "Format de răspuns nevalid";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "Credite HyperWhisper Cloud";
 "settings.credits.refresh" = "Actualizați";
 "settings.credits.timeRemaining" = "Timp de transcriere rămas";
 "settings.credits.minutesApproximate" = "~%d";

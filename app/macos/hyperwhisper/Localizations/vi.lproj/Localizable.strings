@@ -448,7 +448,6 @@
 "license.error.invalidResponse" = "Định dạng phản hồi không hợp lệ";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "Tín dụng HyperWhisper Cloud";
 "settings.credits.refresh" = "Làm mới";
 "settings.credits.timeRemaining" = "Thời gian Chuyển đổi Còn lại";
 "settings.credits.minutesApproximate" = "~%d";

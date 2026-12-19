@@ -448,7 +448,6 @@
 "license.error.invalidResponse" = "Format respons tidak valid";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "Kredit HyperWhisper Cloud";
 "settings.credits.refresh" = "Segarkan";
 "settings.credits.timeRemaining" = "Waktu Transkripsi Tersisa";
 "settings.credits.minutesApproximate" = "~%d";

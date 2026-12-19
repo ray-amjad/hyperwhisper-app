@@ -448,7 +448,6 @@
 "license.error.invalidResponse" = "صيغة الرد غير صحيحة";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "رصيد HyperWhisper Cloud";
 "settings.credits.refresh" = "تحديث";
 "settings.credits.timeRemaining" = "وقت النسخ المتبقي";
 "settings.credits.minutesApproximate" = "~%d";
