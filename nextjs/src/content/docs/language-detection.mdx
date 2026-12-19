@@ -91,10 +91,9 @@ The number of available languages depends on the model or the provider that you 
 | **HyperWhisper Cloud, OpenAI, Groq, Deepgram, AssemblyAI, ElevenLabs, Soniox, Mistral, Gemini, Grok** | Different for each model — the picker filters the list |
 | **ElevenLabs Scribe v2** | 83 languages |
 | **Deepgram Nova 3 General** | 47 languages |
-| **Deepgram Nova 2 General** | 33 languages. The two lists are different: Thai and Chinese are on Nova 2 only |
-| **Deepgram Nova 3 Medical, Nova 2 Medical** | English only |
+| **Deepgram Nova 3 Medical** | English only |
 | **Google Gemini 3.5 Transcribe** | Google publishes "85+ languages" and gives no list for each code. Thus the picker shows every language |
-| **Azure MAI-Transcribe** (via HyperWhisper Cloud) | Different for each model: **MAI-Transcribe 2** lists 60 languages, **MAI-Transcribe 1.5** lists 42. The picker shows one less for each model, because HyperWhisper has no picker entry for Odia |
+| **Azure MAI-Transcribe** (via HyperWhisper Cloud) | Different for each model: **MAI-Transcribe 2** lists 60 languages, **MAI-Transcribe 2.5** lists 65 (the 60 plus Welsh, Croatian, Javanese, Burmese, and Serbian). The picker shows one less for each model, because HyperWhisper has no picker entry for Odia |
 | **Meta Muse Voice Transcribe** (Cloud or direct Meta key) | Meta reports 25+ evaluated languages. Its Model API reference does not publish an exact count or a closed code list |
 | **Parakeet V3** (macOS) | 25 European languages (English, German, French, Spanish, Italian, Portuguese, Dutch, Polish, Russian, Ukrainian, Czech, Slovak, Hungarian, Romanian, Bulgarian, Croatian, Slovenian, Serbian, Danish, Swedish, Norwegian, Finnish, Estonian, Latvian, Lithuanian) |
 | **Parakeet V3** (Windows) | 26 European languages — the macOS list without Russian and Serbian, plus Greek, Catalan, and Basque |
@@ -131,7 +130,7 @@ If you enable AI post-processing, a language model improves the transcription re
 
 If a model does not support your language, the picker changes to the first language in the list of that model. HyperWhisper makes this change when you select the model.
 
-The Deepgram medical models are an exception. The picker filters the languages by accuracy tier, not by model, so all the languages of the Deepgram tier stay in the list. But **Nova 3 Medical** and **Nova 2 Medical** transcribe English only. If you select a medical model with a different language, HyperWhisper Cloud removes the language and Deepgram detects it from the audio.
+The Deepgram medical model is an exception. The picker filters the languages by accuracy tier, not by model, so all the languages of the Deepgram tier stay in the list. But **Nova 3 Medical** transcribes English only. If you select the medical model with a different language, HyperWhisper Cloud removes the language and Deepgram detects it from the audio.
 
 **AssemblyAI Dictation** is the second exception, and it works in the opposite direction. Dictation supports 32 languages and it does not support **Automatic**. When you select Dictation, the app does not put a language in its place: it clears the language and you must select one of the 32 languages yourself. Until you do, macOS keeps the **Save** button disabled, and Windows and Linux refuse the save with the message `Dictation needs an explicit supported language and no Medical domain.` HyperWhisper refuses a Dictation request that carries an unsupported language. It does not silently transcribe the audio as English.
 
@@ -142,7 +141,7 @@ The 32 languages are Afrikaans, Arabic, Catalan, Cantonese, Chinese, Danish, Dut
 Each provider has its own spelling of a language code. For a request through HyperWhisper Cloud, the server changes the code of the mode into the code that the provider accepts. Examples:
 
 - **Google Gemini 3.5 Transcribe** accepts a bare code such as `en` and a full locale such as `en-US`. HyperWhisper Cloud sends the code of the mode without a change.
-- **Azure MAI-Transcribe** lists Norwegian as `nb`. HyperWhisper Cloud sends `nb` for Norwegian. **MAI-Transcribe 2** also lists Filipino as `fil` and Cantonese as `yue`, and HyperWhisper Cloud sends those codes for it.
+- **Azure MAI-Transcribe** lists Norwegian as `nb`. HyperWhisper Cloud sends `nb` for Norwegian. Both models also list Filipino as `fil` and Cantonese as `yue`, and HyperWhisper Cloud sends those codes. **MAI-Transcribe 2.5** lists Javanese as `jv`, and HyperWhisper Cloud sends `jv` for it.
 - **ElevenLabs Scribe** lists Tagalog as `fil`, and Mandarin as `cmn`.
 - **Meta Muse Voice Transcribe** takes a language name for biasing. Cloud and direct Meta requests map a known picker code to that name. They send no language bias for **Automatic** or for a code that they cannot map.
 

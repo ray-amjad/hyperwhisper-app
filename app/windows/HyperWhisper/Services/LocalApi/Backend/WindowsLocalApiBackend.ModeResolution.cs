@@ -383,11 +383,13 @@ internal sealed partial class WindowsLocalApiBackend
                     CloudAccuracyTierExtensions.FromString(mode.CloudAccuracyTier).ToStorageValue(),
                     mode.CloudTranscriptionModel);
             }
-            // A BYOK provider sends this field verbatim, so it is already the
-            // model that ran — except when it is unset, where the provider
-            // applies its own default.
+            // A BYOK provider sends this field after its service's alias step and
+            // hw-net's builder: a mode stored on the removed `nova-2-general` sends,
+            // and so reports, `nova-3-general` (#3217 verify). The same function
+            // the History label reads, so the two cannot disagree. When it is
+            // unset the provider applies its own default.
             return !string.IsNullOrEmpty(mode.CloudTranscriptionModel)
-                ? mode.CloudTranscriptionModel
+                ? WindowsTranscriptionLabels.ByokWireModel(provider.GetIdentifier(), mode.CloudTranscriptionModel)
                 : CloudTranscriptionModels.GetDefault(provider)?.Id ?? "";
         }
         if (IsParakeetMode(mode))

@@ -1,7 +1,7 @@
 {
   "$schema": "./schema.json",
   "schemaVersion": 1,
-  "lastUpdated": "2026-10-18",
+  "lastUpdated": "2026-12-17",
   "models": [
     {
       "provider": "appleSpeech",
@@ -160,27 +160,6 @@
       "supportedLanguages": ["en"],
       "isEnglishOnly": true
     },
-    {
-      "provider": "deepgram",
-      "id": "nova-2-general",
-      "kind": "voice",
-      "displayName": "Nova 2 General",
-      "supportsCustomVocabulary": true,
-      "availableViaHyperWhisperCloud": true,
-      "platforms": ["macos", "windows"],
-      "supportedLanguages": ["bg", "ca", "cs", "da", "de", "el", "en", "es", "et", "fi", "fr", "hi", "hu", "id", "it", "ja", "ko", "lt", "lv", "ms", "nl", "no", "pl", "pt", "ro", "ru", "sk", "sv", "th", "tr", "uk", "vi", "zh"]
-    },
-    {
-      "provider": "deepgram",
-      "id": "nova-2-medical",
-      "kind": "voice",
-      "displayName": "Nova 2 Medical",
-      "supportsCustomVocabulary": true,
-      "availableViaHyperWhisperCloud": true,
-      "platforms": ["macos", "windows"],
-      "supportedLanguages": ["en"],
-      "isEnglishOnly": true
-    },
 
     {
       "provider": "assemblyAI",
@@ -242,17 +221,6 @@
     },
     {
       "provider": "assemblyAI",
-      "id": "universal-3-5-pro",
-      "kind": "voice",
-      "displayName": "Universal-3.5 Pro",
-      "supportsCustomVocabulary": true,
-      "availableViaHyperWhisperCloud": true,
-      "platforms": ["macos", "windows"],
-      "supportedLanguages": ["ar", "da", "de", "en", "es", "fi", "fr", "he", "hi", "it", "ja", "nl", "no", "pt", "sv", "tr", "vi", "zh"],
-      "notes": "Now the AssemblyAI default (GA 2026-07-01, successor to universal-3-pro). Natively supports 18 languages with mid-sentence code-switching per AssemblyAI's public supported-languages docs (docs.assemblyai.com/docs/supported-languages); falls back to universal-2 for the rest."
-    },
-    {
-      "provider": "assemblyAI",
       "id": "universal-2-medical",
       "kind": "voice",
       "displayName": "Universal-2 Medical",
@@ -263,25 +231,14 @@
     },
     {
       "provider": "assemblyAI",
-      "id": "universal-3-5-pro-medical",
-      "kind": "voice",
-      "displayName": "Universal-3.5 Pro Medical",
-      "supportsCustomVocabulary": true,
-      "availableViaHyperWhisperCloud": false,
-      "platforms": ["macos", "windows"],
-      "supportedLanguages": ["de", "en", "es", "fr"],
-      "notes": "Medical Mode add-on variant of universal-3-5-pro, available in both native BYOK pickers."
-    },
-    {
-      "provider": "assemblyAI",
       "id": "assemblyai-stt-3-7",
       "kind": "voice",
       "displayName": "STT-3.7",
       "supportsCustomVocabulary": true,
-      "availableViaHyperWhisperCloud": false,
-      "platforms": ["macos", "windows"],
+      "availableViaHyperWhisperCloud": true,
+      "platforms": ["macos", "windows", "linux"],
       "supportedLanguages": ["af", "ar", "ca", "da", "de", "en", "es", "et", "fa", "fi", "fr", "gl", "he", "hi", "it", "ja", "ko", "mr", "nl", "nn", "no", "pt", "ro", "ru", "sv", "tr", "ur", "vi", "xh", "yue", "zh", "zu"],
-      "notes": "AssemblyAI's flagship pre-recorded model (released 2026-11-18), successor to the deprecated universal-3-5-pro (#3106). 32 languages per docs.assemblyai.com/docs/pre-recorded-audio/supported-languages; keyterms prompting up to 1,000 terms. BYOK only until HyperWhisper Cloud prices it."
+      "notes": "AssemblyAI's flagship pre-recorded model (released 2026-11-18), successor to universal-3-5-pro (#3106), whose rows were removed in the 15 Dec 2026 lineup review (hw-catalog model_alias ASSEMBLYAI_ALIASES folds universal-3-5-pro, universal-3-pro and slam-1 onto it). The AssemblyAI default on every BYOK head and on HyperWhisper Cloud ($0.21/hr = 3.5 credits/min). 32 languages per docs.assemblyai.com/docs/pre-recorded-audio/supported-languages; keyterms prompting up to 1,000 terms. Async API only: AssemblyAI's sync API runs only universal-3-6-pro."
     },
     {
       "provider": "assemblyAI",
@@ -292,20 +249,9 @@
       "availableViaHyperWhisperCloud": false,
       "platforms": ["macos", "windows"],
       "supportedLanguages": ["de", "en", "es", "fr"],
-      "notes": "Medical Mode add-on variant of assemblyai-stt-3-7 (domain medical-v1), available in both native BYOK pickers."
+      "notes": "Medical Mode add-on variant of assemblyai-stt-3-7 (domain medical-v1), available in both native BYOK pickers. Successor of universal-3-5-pro-medical / universal-3-pro-medical (hw-catalog model_alias ASSEMBLYAI_ALIASES)."
     },
 
-    {
-      "provider": "elevenLabs",
-      "id": "scribe_v1",
-      "kind": "voice",
-      "displayName": "Scribe v1",
-      "supportsCustomVocabulary": false,
-      "availableViaHyperWhisperCloud": false,
-      "platforms": ["macos", "windows"],
-      "supportsAllLanguages": true,
-      "notes": "Retired by ElevenLabs 2026-07-09 (see ElevenLabs changelog 2026-6-8) — successor is scribe_v2 (batch) or scribe_v2_realtime (realtime, not cataloged here). Removed from hyperwhisper-cloud's stt-models.ts registry (fail-closed, 400 on request), so availableViaHyperWhisperCloud is flipped false here per this catalog's own rule. Entry kept (not deleted) only so native-app alias/migration logic added in a later phase has a row to point at; still expected to be dropped from the Model Library UI or resolved to scribe_v2."
-    },
     {
       "provider": "elevenLabs",
       "id": "scribe_v2",
@@ -333,21 +279,22 @@
       "kind": "voice",
       "displayName": "Scribe v3",
       "supportsCustomVocabulary": true,
-      "availableViaHyperWhisperCloud": false,
-      "platforms": ["macos", "windows"],
+      "availableViaHyperWhisperCloud": true,
+      "platforms": ["macos", "windows", "linux"],
       "supportedLanguages": ["af", "am", "ar", "as", "az", "be", "bg", "bn", "bs", "ca", "cs", "cy", "da", "de", "el", "en", "es", "et", "fa", "fi", "fr", "gl", "gu", "ha", "he", "hi", "hr", "hu", "hy", "id", "is", "it", "ja", "jw", "ka", "kk", "km", "kn", "ko", "lb", "ln", "lo", "lt", "lv", "mi", "mk", "ml", "mn", "mr", "ms", "mt", "my", "ne", "nl", "no", "oc", "pa", "pl", "ps", "pt", "ro", "ru", "sd", "sk", "sl", "sn", "so", "sr", "sv", "sw", "ta", "te", "tg", "th", "tl", "tr", "uk", "ur", "uz", "vi", "yo", "yue", "zh"],
-      "notes": "ElevenLabs' batch model since 2026-11-09, succeeding scribe_v2 (which remains available) on the same endpoint and request parameters, with keyterm prompting (#3049). ElevenLabs allows up to 1,000 keyterms on v3; every head keeps the shared 100-term cap. The Speech to Text capability page gives one language list for 'Scribe v3 and Scribe v2', so supportedLanguages is scribe_v2's. BYOK only: hyperwhisper-cloud stt-models.ts has no row for it."
+      "notes": "ElevenLabs' batch model since 2026-11-09, succeeding scribe_v2 (which remains available) on the same endpoint and request parameters, with keyterm prompting (#3049). ElevenLabs allows up to 1,000 keyterms on v3; every head keeps the shared 100-term cap. The Speech to Text capability page gives one language list for 'Scribe v3 and Scribe v2', so supportedLanguages is scribe_v2's. Also on HyperWhisper Cloud (hyperwhisper-cloud stt-models.ts row, not the ElevenLabs default)."
     },
 
     {
       "provider": "mistral",
-      "id": "voxtral-mini-latest",
+      "id": "voxtral-mini-transcribe-3-0",
       "kind": "voice",
-      "displayName": "Voxtral Mini",
+      "displayName": "Voxtral Mini Transcribe 3",
       "supportsCustomVocabulary": true,
       "availableViaHyperWhisperCloud": true,
       "platforms": ["macos", "windows"],
-      "supportedLanguages": ["en", "zh", "hi", "es", "ar", "fr", "pt", "ru", "de", "ja", "ko", "it", "nl"]
+      "supportedLanguages": ["ar", "bn", "bg", "my", "ca", "zh", "cs", "da", "nl", "en", "et", "tl", "fi", "fr", "de", "el", "gu", "hi", "hu", "is", "id", "it", "ja", "kn", "km", "ko", "lv", "lt", "lb", "mk", "ms", "ml", "mt", "mr", "no", "fa", "pl", "pt", "pa", "ro", "ru", "sr", "sk", "sl", "es", "sv", "ta", "te", "th", "tr", "uk", "vi"],
+      "notes": "Mistral's Voxtral Mini Transcribe 3 (Public Preview, docs.mistral.ai/models/voxtral-mini-transcribe-3-0), on the same POST /v1/audio/transcriptions endpoint and multipart shape as the voxtral-mini-latest row it replaced as the Mistral default on BYOK and HyperWhisper Cloud (15 Dec 2026 lineup review; hw-catalog model_alias MISTRAL_ALIASES folds a saved voxtral-mini-latest onto it). context_bias vocabulary. Mistral's page says 'over 50 languages' with no list, so supportedLanguages is the Voxtral 3 list voxtral-small-transcribe-3 carries (52 picker codes; Odia dropped)."
     },
     {
       "provider": "mistral",
@@ -355,10 +302,10 @@
       "kind": "voice",
       "displayName": "Voxtral Small Transcribe 3",
       "supportsCustomVocabulary": true,
-      "availableViaHyperWhisperCloud": false,
+      "availableViaHyperWhisperCloud": true,
       "platforms": ["macos", "windows"],
       "supportedLanguages": ["ar", "bn", "bg", "my", "ca", "zh", "cs", "da", "nl", "en", "et", "tl", "fi", "fr", "de", "el", "gu", "hi", "hu", "is", "id", "it", "ja", "kn", "km", "ko", "lv", "lt", "lb", "mk", "ms", "ml", "mt", "mr", "no", "fa", "pl", "pt", "pa", "ro", "ru", "sr", "sk", "sl", "es", "sv", "ta", "te", "th", "tr", "uk", "vi"],
-      "notes": "Mistral's Voxtral 3 batch transcription model (2026-11), on the same POST /v1/audio/transcriptions endpoint and multipart shape as voxtral-mini-latest, with context_bias vocabulary. Mistral's alias for voxtral-small-transcribe-3-0 (the migration page also lists voxtral-small-transcribe-latest). Voxtral 3 dropped word timestamps (timestamp_granularities=word is a 400); no head sends that field. supportedLanguages is the 53-language list on Mistral's Languages page (docs.mistral.ai/studio/audio/specs-and-limits/languages) minus Odia (or), which the shared language table has no row for (as on mai-transcribe-2); 52 here. BYOK only until hyperwhisper-cloud stt-models.ts has a row for it."
+      "notes": "Mistral's Voxtral 3 batch transcription model (2026-11), on the same POST /v1/audio/transcriptions endpoint and multipart shape as voxtral-mini-transcribe-3-0, with context_bias vocabulary. Mistral's alias for voxtral-small-transcribe-3-0 (the migration page also lists voxtral-small-transcribe-latest). Voxtral 3 dropped word timestamps (timestamp_granularities=word is a 400); no head sends that field. supportedLanguages is the 53-language list on Mistral's Languages page (docs.mistral.ai/studio/audio/specs-and-limits/languages) minus Odia (or), which the shared language table has no row for (as on mai-transcribe-2); 52 here. Also on HyperWhisper Cloud (hyperwhisper-cloud stt-models.ts row, not the Mistral default)."
     },
 
     {
@@ -656,17 +603,6 @@
 
     {
       "provider": "microsoftAzureSpeech",
-      "id": "mai-transcribe-1.5",
-      "kind": "voice",
-      "displayName": "MAI-Transcribe 1.5",
-      "supportsCustomVocabulary": true,
-      "availableViaHyperWhisperCloud": true,
-      "platforms": ["macos", "windows"],
-      "supportedLanguages": ["ar", "as", "bg", "bn", "ca", "cs", "da", "de", "el", "en", "es", "et", "fi", "fr", "gu", "hi", "hu", "id", "it", "ja", "kn", "ko", "lt", "ml", "mr", "nl", "no", "pa", "pl", "pt", "ro", "ru", "sk", "sl", "sv", "ta", "te", "th", "tr", "uk", "vi"],
-      "notes": "Microsoft MAI-Transcribe 1.5 via Azure Speech / Foundry. HyperWhisper Cloud only (X-STT-Provider: azure-mai). Languages from shared-app-classification/cloud-stt-catalog.json (azureMaiTranscribe), base-normalized to the picker code space: catalog \"nb\" folds to \"no\" and \"or\" (Odia) is dropped (no shared language-catalog row), so 42 upstream codes become the 41 here. The provider-level catalog list is the union across both Azure models, so this per-model array is what narrows the picker; STTLanguageTemplates.azureMaiTranscribe in macOS STTCapabilities mirrors it."
-    },
-    {
-      "provider": "microsoftAzureSpeech",
       "id": "mai-transcribe-2",
       "kind": "voice",
       "displayName": "MAI-Transcribe 2",
@@ -674,7 +610,18 @@
       "availableViaHyperWhisperCloud": true,
       "platforms": ["macos", "windows"],
       "supportedLanguages": ["af", "ar", "as", "az", "bg", "bn", "bs", "ca", "cs", "da", "de", "el", "en", "es", "et", "fa", "fi", "fr", "gl", "gu", "he", "hi", "hu", "hy", "id", "is", "it", "ja", "kk", "kn", "ko", "lt", "lv", "mk", "ml", "mr", "ms", "ne", "nl", "no", "pa", "pl", "pt", "ro", "ru", "sk", "sl", "sv", "sw", "ta", "te", "th", "tl", "tr", "uk", "ur", "vi", "yue", "zh"],
-      "notes": "Microsoft MAI-Transcribe-2 via Azure Speech / Foundry (public preview). HyperWhisper Cloud only (X-STT-Provider: azure-mai, X-STT-Model: mai-transcribe-2). Languages from shared-app-classification/cloud-stt-catalog.json (azureMaiTranscribe), base-normalized to the picker code space: 60 upstream codes become the 59 here — \"nb\" folds to \"no\", \"fil\" folds to \"tl\", \"yue\" is kept in its three-letter form, and \"or\" (Odia) is dropped (no shared language-catalog row). 18 codes more than mai-transcribe-1.5."
+      "notes": "Microsoft MAI-Transcribe-2 via Azure Speech / Foundry (public preview). HyperWhisper Cloud only (X-STT-Provider: azure-mai, X-STT-Model: mai-transcribe-2). Languages from shared-app-classification/cloud-stt-catalog.json (azureMaiTranscribe), base-normalized to the picker code space: 60 upstream codes become the 59 here — \"nb\" folds to \"no\", \"fil\" folds to \"tl\", \"yue\" is kept in its three-letter form, and \"or\" (Odia) is dropped (no shared language-catalog row)."
+    },
+    {
+      "provider": "microsoftAzureSpeech",
+      "id": "mai-transcribe-2.5",
+      "kind": "voice",
+      "displayName": "MAI-Transcribe 2.5",
+      "supportsCustomVocabulary": true,
+      "availableViaHyperWhisperCloud": true,
+      "platforms": ["macos", "windows"],
+      "supportedLanguages": ["af", "ar", "as", "az", "bg", "bn", "bs", "ca", "cs", "cy", "da", "de", "el", "en", "es", "et", "fa", "fi", "fr", "gl", "gu", "he", "hi", "hr", "hu", "hy", "id", "is", "it", "ja", "jw", "kk", "kn", "ko", "lt", "lv", "mk", "ml", "mr", "ms", "my", "ne", "nl", "no", "pa", "pl", "pt", "ro", "ru", "sk", "sl", "sr", "sv", "sw", "ta", "te", "th", "tl", "tr", "uk", "ur", "vi", "yue", "zh"],
+      "notes": "Microsoft MAI-Transcribe-2.5 via Azure Speech / Foundry (preview; wire model name MAI-Transcribe-2.5). HyperWhisper Cloud only (X-STT-Provider: azure-mai, X-STT-Model: mai-transcribe-2.5), not the azureMaiTranscribe default. Phrase list up to 10,000 words per the MAI-Transcribe Learn page. Languages from shared-app-classification/cloud-stt-catalog.json (azureMaiTranscribe), base-normalized to the picker code space: 65 upstream codes become the 64 here — mai-transcribe-2's 59 plus cy, hr, jw (upstream jv), my, sr; \"or\" (Odia) is dropped (no shared language-catalog row)."
     },
     {
       "provider": "googleSpeech",

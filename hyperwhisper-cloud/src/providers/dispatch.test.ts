@@ -40,9 +40,8 @@ describe('transcribeWithProvider', () => {
   // model arrives inside `context`. Dropping any of them would silently run the
   // provider default on auto-detect with no vocabulary — a correct-looking 200
   // that bills the wrong model. The upstream ids below are the adapter's own
-  // translation of the registry ids (`nova-2-general` → `nova-2`, and nova-2
-  // takes `keywords` where nova-3 takes `keyterm`); what this pins is that all
-  // three values reach it at all.
+  // translation of the registry ids (`nova-3-general` → `nova-3`, which takes
+  // `keyterm`); what this pins is that all three values reach it at all.
   test('forwards the language, the prompt and the request context to the adapter', async () => {
     let calledUrl = '';
     globalThis.fetch = mock(async (input: RequestInfo | URL) => {
@@ -56,12 +55,12 @@ describe('transcribeWithProvider', () => {
     await transcribeWithProvider('deepgram', audio(), 'audio/wav', 'de', 'HyperWhisper', {
       requestId: 'req-dispatch',
       attempt: 2,
-      model: 'nova-2-general',
+      model: 'nova-3-general',
     });
 
-    expect(calledUrl).toContain('model=nova-2');
+    expect(calledUrl).toContain('model=nova-3');
     expect(calledUrl).toContain('language=de');
-    expect(calledUrl).toContain('keywords=HyperWhisper');
+    expect(calledUrl).toContain('keyterm=HyperWhisper');
   });
 
   // The route falls back to a sibling on ProviderUnavailableError, returns 400

@@ -129,23 +129,22 @@ describe('resolveModel', () => {
     if (live.ok) expect(live.model.id).toBe('gpt-live-transcribe');
   });
 
-  test('AssemblyAI universal-3-5-pro resolves and is now the provider default', () => {
-    const explicit = resolveModel('assemblyai', 'universal-3-5-pro');
+  test('AssemblyAI assemblyai-stt-3-7 resolves and is now the provider default', () => {
+    const explicit = resolveModel('assemblyai', 'assemblyai-stt-3-7');
     expect(explicit.ok).toBe(true);
-    if (explicit.ok) expect(explicit.model.id).toBe('universal-3-5-pro');
+    if (explicit.ok) expect(explicit.model.id).toBe('assemblyai-stt-3-7');
 
     const defaulted = resolveModel('assemblyai', undefined);
     expect(defaulted.ok).toBe(true);
-    if (defaulted.ok) expect(defaulted.model.id).toBe('universal-3-5-pro');
+    if (defaulted.ok) expect(defaulted.model.id).toBe('assemblyai-stt-3-7');
 
-    // Retired ids remain accepted only as compatibility aliases.
-    const legacy = resolveModel('assemblyai', 'universal-3-pro');
-    expect(legacy.ok).toBe(true);
-    if (legacy.ok) expect(legacy.model.id).toBe('universal-3-5-pro');
-
-    const slam = resolveModel('assemblyai', 'slam-1');
-    expect(slam.ok).toBe(true);
-    if (slam.ok) expect(slam.model.id).toBe('universal-3-5-pro');
+    // Retired ids remain accepted only as compatibility aliases, one hop.
+    for (const retired of ['universal-3-5-pro', 'universal-3-pro', 'slam-1']) {
+      const legacy = resolveModel('assemblyai', retired);
+      expect(legacy.ok, retired).toBe(true);
+      if (legacy.ok) expect(legacy.model.id, retired).toBe('assemblyai-stt-3-7');
+    }
+    expect(getProviderDef('assemblyai').models.map((m) => m.id)).not.toContain('universal-3-5-pro');
   });
 
   test('the retired gemini-3-flash-preview id is served as gemini-3.8-flash', () => {
@@ -259,6 +258,92 @@ describe('resolveModel', () => {
   });
 });
 
+// 15 Dec 2026 lineup review: universal-3-5-pro, nova-2-general/-medical,
+// mai-transcribe-1.5 and voxtral-mini-latest left Cloud; STT-3.7, MAI 2.5 and
+// Voxtral Mini Transcribe 3 joined. PARITY: hw-catalog model_alias.
+describe('lineup change (15 Dec 2026): retired ids, aliases and new rows', () => {
+  const RETIRED: Record<string, [SttProviderId, string]> = {
+    'universal-3-5-pro': ['assemblyai', 'assemblyai-stt-3-7'],
+    'universal-3-pro': ['assemblyai', 'assemblyai-stt-3-7'],
+    'slam-1': ['assemblyai', 'assemblyai-stt-3-7'],
+    'nova-2': ['deepgram', 'nova-3-general'],
+    'nova-2-general': ['deepgram', 'nova-3-general'],
+    'nova-2-medical': ['deepgram', 'nova-3-medical'],
+    'mai-transcribe-1.5': ['azure-mai', 'mai-transcribe-2'],
+    'voxtral-mini-latest': ['mistral', 'voxtral-mini-transcribe-3-0'],
+  };
+
+  test('each retired id resolves to its successor and is no longer a row', () => {
+    for (const [retired, [provider, successor]] of Object.entries(RETIRED)) {
+      const r = resolveModel(provider, retired);
+      expect(r.ok, retired).toBe(true);
+      if (r.ok) expect(r.model.id, retired).toBe(successor);
+      expect(getProviderDef(provider).models.map((m) => m.id), retired).not.toContain(retired);
+    }
+  });
+
+  test('no alias target is itself an alias key (one hop, never a chain)', () => {
+    for (const provider of ALL_STT_PROVIDER_IDS) {
+      const aliases = getProviderDef(provider).aliases ?? {};
+      for (const [from, to] of Object.entries(aliases)) {
+        expect(Object.hasOwn(aliases, to), `${provider}: ${from} -> ${to} lands on another alias key`).toBe(false);
+      }
+    }
+  });
+
+  test('no alias key is still a live row (OpenAI keeps its retiring rows a release)', () => {
+    for (const provider of ALL_STT_PROVIDER_IDS) {
+      if (provider === 'openai') continue;
+      const ids = new Set(getProviderDef(provider).models.map((m) => m.id));
+      for (const from of Object.keys(getProviderDef(provider).aliases ?? {})) {
+        expect(ids.has(from), `${provider}: alias key ${from} is also a row`).toBe(false);
+      }
+    }
+  });
+
+  test('aliases match whole ids only: prefixes and longer ids never borrow a successor', () => {
+    // `nova-2` must not swallow `nova-2-drivethru`; the Cloud has no medical
+    // AssemblyAI row, so `universal-3-5-pro-medical` must 400 rather than land
+    // on the non-medical successor and silently drop the domain.
+    expect(resolveModel('deepgram', 'nova-2-drivethru').ok).toBe(false);
+    expect(resolveModel('deepgram', 'nova-2-general-x').ok).toBe(false);
+    expect(resolveModel('assemblyai', 'universal-3-5-pro-medical').ok).toBe(false);
+    expect(resolveModel('assemblyai', 'universal-3-pro-medical').ok).toBe(false);
+    expect(resolveModel('assemblyai', 'universal-3-6-pro').ok).toBe(false);
+    expect(resolveModel('mistral', 'voxtral-mini').ok).toBe(false);
+    // mai-transcribe-2 and 2.5 are distinct rows; neither resolves to the other.
+    const v2 = resolveModel('azure-mai', 'mai-transcribe-2');
+    const v25 = resolveModel('azure-mai', 'mai-transcribe-2.5');
+    expect(v2.ok && v2.model.id).toBe('mai-transcribe-2');
+    expect(v25.ok && v25.model.id).toBe('mai-transcribe-2.5');
+    expect(resolveModel('azure-mai', 'mai-transcribe-1').ok).toBe(false);
+  });
+
+  test('defaults: STT-3.7 and Voxtral Mini 3 are defaults, MAI 2.5 is not', () => {
+    expect(getProviderDef('assemblyai').defaultModel).toBe('assemblyai-stt-3-7');
+    expect(getProviderDef('mistral').defaultModel).toBe('voxtral-mini-transcribe-3-0');
+    expect(getProviderDef('azure-mai').defaultModel).toBe('mai-transcribe-2');
+    expect(getProviderDef('deepgram').defaultModel).toBe('nova-3-general');
+  });
+
+  test('new rows bill their list rates (3.5 / 1.67 / 3.5 credits per minute)', () => {
+    expect(estimatedUsdPerMinute('assemblyai', 'assemblyai-stt-3-7') * 1000).toBeCloseTo(3.5, 6);
+    expect(estimatedUsdPerMinute('azure-mai', 'mai-transcribe-2.5') * 1000).toBeCloseTo(1.6667, 3);
+    expect(estimatedUsdPerMinute('mistral', 'voxtral-mini-transcribe-3-0') * 1000).toBeCloseTo(3.5, 6);
+    // STT-3.7 keeps Universal-3.5 Pro's add-ons: medical +$0.15/hr, keyterms +$0.05/hr.
+    expect(estimatedUsdPerMinute('assemblyai', 'assemblyai-stt-3-7', true, false)).toBeCloseTo((0.21 + 0.15) / 60, 10);
+    expect(estimatedUsdPerMinute('assemblyai', 'assemblyai-stt-3-7', false, true)).toBeCloseTo((0.21 + 0.05) / 60, 10);
+  });
+
+  test('MAI 2.5 and Voxtral Mini 3 are flagged preview; STT-3.7 is not', () => {
+    const preview = (p: SttProviderId, id: string) => getProviderDef(p).models.find((m) => m.id === id)?.isPreview ?? false;
+    expect(preview('azure-mai', 'mai-transcribe-2.5')).toBe(true);
+    expect(preview('mistral', 'voxtral-mini-transcribe-3-0')).toBe(true);
+    expect(preview('assemblyai', 'assemblyai-stt-3-7')).toBe(false);
+    expect(getProviderDef('azure-mai').models.find((m) => m.id === 'mai-transcribe-2.5')?.supportsVocabulary).toBe(true);
+  });
+});
+
 describe('estimatedUsdPerMinute', () => {
   test('is model-specific within a provider', () => {
     // gpt-4o-transcribe vs mini until #797 aliased both to $0.0045/min rows.
@@ -268,8 +353,8 @@ describe('estimatedUsdPerMinute', () => {
   });
 
   test('adds the medical add-on only for AssemblyAI', () => {
-    const base = estimatedUsdPerMinute('assemblyai', 'universal-3-5-pro', false);
-    const medical = estimatedUsdPerMinute('assemblyai', 'universal-3-5-pro', true);
+    const base = estimatedUsdPerMinute('assemblyai', 'assemblyai-stt-3-7', false);
+    const medical = estimatedUsdPerMinute('assemblyai', 'assemblyai-stt-3-7', true);
     expect(medical).toBeGreaterThan(base);
 
     // A provider that doesn't meter medical ignores the flag.
@@ -302,7 +387,9 @@ describe('estimatedUsdPerMinute', () => {
     // 0.006 while billing $0.10/hr, which refused a 4-minute request from a
     // 15-credit balance that would have billed ~6.7.
     expect(estimatedUsdPerMinute('azure-mai', 'mai-transcribe-2')).toBeCloseTo(0.10 / 60, 8);
-    expect(estimatedUsdPerMinute('azure-mai', 'mai-transcribe-1.5')).toBeCloseTo(0.006, 8);
+    expect(estimatedUsdPerMinute('azure-mai', 'mai-transcribe-2.5')).toBeCloseTo(0.10 / 60, 8);
+    // The retired 1.5 id is served (and reserved) as v2, below its old 0.006.
+    expect(estimatedUsdPerMinute('azure-mai', 'mai-transcribe-1.5')).toBeCloseTo(0.10 / 60, 8);
 
     // And the default a model-less request resolves to is v2's own rate, not
     // the provider's dearest — that path is `resolveModel`, not the fallback.

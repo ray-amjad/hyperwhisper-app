@@ -217,7 +217,7 @@ extension ModeEditorView {
     /// Normally the selected `cloudTranscriptionModel`, BUT when the AssemblyAI
     /// Medical Mode add-on is active the domain narrows transcription to EN/ES/DE/FR
     /// — represented in `STTCapabilities` by the `-medical` model variants
-    /// (`universal-2-medical` / `universal-3-5-pro-medical`). Resolve that variant so
+    /// (`universal-2-medical` / `assemblyai-stt-3-7-medical`). Resolve that variant so
     /// the picker restricts to the medical language set instead of offering the base
     /// model's full list (e.g. pt/it). Depends on `cloudTranscriptionDomain`, so the
     /// picker re-filters reactively when the Medical toggle flips (LanguageSelectionView

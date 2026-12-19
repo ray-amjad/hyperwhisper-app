@@ -12,8 +12,11 @@
 //  - Response: { "text": "..." }
 //
 //  SUPPORTED MODELS:
-//  - voxtral-mini-latest: State-of-the-art transcription model ($0.002/min)
-//  - voxtral-small-transcribe-3: Voxtral 3 Small, same request shape ($0.004/min, BYOK)
+//  - voxtral-mini-transcribe-3-0: Voxtral 3 Mini, the default ($0.0035/min)
+//  - voxtral-small-transcribe-3: Voxtral 3 Small, same request shape ($0.004/min)
+//  (voxtral-mini-latest left the lineup 2026-12-15; a saved id resolves to
+//  voxtral-mini-transcribe-3-0 via CloudTranscriptionModels.resolveModelAlias
+//  and in the core at request time.)
 //
 //  LIMITATIONS:
 //  - No free-text prompt field; vocabulary goes out as `context_bias`
@@ -81,7 +84,7 @@ class MistralProvider: TranscriptionProvider {
         }
 
         // STEP 2: Build TranscribeParams. Model: mode selection or "" (core
-        // defaults to voxtral-mini-latest). Pass the RAW vocabulary terms — the
+        // defaults to voxtral-mini-transcribe-3-0). Pass the RAW vocabulary terms — the
         // core normalizes them and caps the `context_bias` list. Pass the
         // natively-resolved mime (fallback audio/wav) explicitly.
         let model = (mode?.cloudTranscriptionModel?.isEmpty == false)

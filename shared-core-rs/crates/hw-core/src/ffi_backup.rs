@@ -408,8 +408,9 @@ mod normalize_universal_mode_tests {
     fn model_alias_resolves_against_the_raw_pre_fold_provider() {
         // THE TRAP: Windows passes universal.CloudProvider — not the folded value —
         // to ResolveModelAlias. A folded azure mode therefore resolves under
-        // MicrosoftAzureSpeech (the passthrough arm) even though its stored
-        // provider became "hyperwhisper". Reproduced deliberately.
+        // MicrosoftAzureSpeech (an arm that consults only the MAI table) even
+        // though its stored provider became "hyperwhisper". Reproduced
+        // deliberately.
         let out = run(json!({
             "cloudProvider": "microsoftazurespeech",
             "cloudTranscriptionModel": "nova-2"
@@ -424,7 +425,7 @@ mod normalize_universal_mode_tests {
     #[test]
     fn model_alias_uses_the_provider_scoped_table() {
         let out = run(json!({ "cloudProvider": "deepgram", "cloudTranscriptionModel": "nova-2" }));
-        assert_eq!(out["cloudTranscriptionModel"], "nova-2-general");
+        assert_eq!(out["cloudTranscriptionModel"], "nova-3-general");
     }
 
     #[test]

@@ -146,9 +146,9 @@ describe('resolveProviderLanguage — the shared contract', () => {
   });
 
   test('the reason separates "vendor never had it" from "this model cannot"', () => {
-    // Deepgram has Tamil; nova-2 does not.
+    // Deepgram has Spanish; nova-3-medical (English-only) does not.
     const modelDrift = captureEvents(() => {
-      resolveProviderLanguage({ provider: 'deepgram', model: 'nova-2-general', language: 'ta' });
+      resolveProviderLanguage({ provider: 'deepgram', model: 'nova-3-medical', language: 'es' });
     });
     expect(modelDrift[0]!.details.reason).toBe('model_unsupported');
 
@@ -276,37 +276,25 @@ describe('google-chirp', () => {
 });
 
 describe('deepgram', () => {
-  test('the medical models are English-only', () => {
+  test('the medical model is English-only', () => {
     expect(resolve('deepgram', 'nova-3-medical', 'en')).toBe('en');
     expect(resolve('deepgram', 'nova-3-medical', 'en-GB')).toBe('en-gb');
     expect(resolve('deepgram', 'nova-3-medical', 'es')).toBeNull();
-    expect(resolve('deepgram', 'nova-2-medical', 'ja')).toBeNull();
+    expect(resolve('deepgram', 'nova-3-medical', 'ja')).toBeNull();
   });
 
-  test('nova-2 lacks the languages nova-3 added', () => {
-    expect(resolve('deepgram', 'nova-3-general', 'ta')).toBe('ta');
-    expect(resolve('deepgram', 'nova-2-general', 'ta')).toBeNull();
-    expect(resolve('deepgram', 'nova-2-general', 'de')).toBe('de');
+  test('nova-3 carries the languages the old hand-typed table got wrong', () => {
+    // GROUP B1: `lt`, `ar`, `hr` and `ta` are nova-3 languages.
+    for (const code of ['ta', 'lt', 'ar', 'hr', 'de']) {
+      expect(resolve('deepgram', 'nova-3-general', code), code).toBe(code);
+    }
   });
 
-  test('nova-2 keeps the languages the old hand-typed table wrongly took away', () => {
-    // GROUP B1: `lt` was listed as nova-3-only, so Lithuanian on nova-2 was
-    // silently downgraded to auto-detect even though nova-2 supports it.
-    expect(resolve('deepgram', 'nova-2-general', 'lt')).toBe('lt');
-  });
-
-  test('nova-2 drops the languages the old table wrongly let through', () => {
-    // GROUP B1: `ar` and `hr` were missing from the nova-3-only set, so they
-    // were still forwarded to nova-2 — the exact case the table existed for.
-    expect(resolve('deepgram', 'nova-2-general', 'ar')).toBeNull();
-    expect(resolve('deepgram', 'nova-2-general', 'hr')).toBeNull();
-  });
-
-  test('the nova-2-ONLY languages are not forwarded to nova-3', () => {
-    // GROUP B1: `th`/`zh` exist on nova-2 and NOT on nova-3. A nova-3-only
-    // difference set is structurally blind to that direction.
-    expect(resolve('deepgram', 'nova-2-general', 'th')).toBe('th');
-    expect(resolve('deepgram', 'nova-2-general', 'zh')).toBe('zh');
+  test('only the shipped models have rows: nova-2 left the lineup (15 Dec 2026)', () => {
+    // The registry aliases nova-2-* onto Nova-3 before a language is resolved,
+    // so the table carries exactly the live rows.
+    expect(Object.keys(__tables.DEEPGRAM_MODEL_LANGUAGES).sort()).toEqual(['nova-3-general', 'nova-3-medical']);
+    // th/zh were nova-2-ONLY; nova-3 has neither, so they now go to auto-detect.
     expect(resolve('deepgram', 'nova-3-general', 'th')).toBeNull();
     expect(resolve('deepgram', 'nova-3-general', 'zh')).toBeNull();
   });
@@ -315,7 +303,7 @@ describe('deepgram', () => {
     // Dropping `en-GB` to `en` would quietly move British dictation onto the
     // US spelling model.
     expect(resolve('deepgram', 'nova-3-general', 'en-GB')).toBe('en-gb');
-    expect(resolve('deepgram', 'nova-2-general', 'pt-PT')).toBe('pt-pt');
+    expect(resolve('deepgram', 'nova-3-general', 'pt-PT')).toBe('pt-pt');
     // A region Deepgram does not list degrades to the base code, not to null.
     expect(resolve('deepgram', 'nova-3-general', 'de-AT')).toBe('de');
   });
@@ -326,61 +314,77 @@ describe('deepgram', () => {
     // medical clamp, so the sentinel bypassed the English-only guard. The
     // language param is an unvalidated raw query param in transcribe.ts.
     expect(resolve('deepgram', 'nova-3-medical', 'multi')).toBeNull();
-    expect(resolve('deepgram', 'nova-2-general', 'multi')).toBeNull();
   });
 });
 
 describe('azure-mai', () => {
   test('folds Norwegian onto the code Azure documents', () => {
     // The picker offers `no`; Azure's table lists only `nb`.
-    expect(resolve('azure-mai', 'mai-transcribe-1.5', 'no')).toBe('nb');
-    expect(resolve('azure-mai', 'mai-transcribe-1.5', 'nn')).toBe('nb');
-    expect(resolve('azure-mai', 'mai-transcribe-1.5', 'nb')).toBe('nb');
+    expect(resolve('azure-mai', 'mai-transcribe-2', 'no')).toBe('nb');
+    expect(resolve('azure-mai', 'mai-transcribe-2', 'nn')).toBe('nb');
+    expect(resolve('azure-mai', 'mai-transcribe-2', 'nb')).toBe('nb');
   });
 
   test('strips the region', () => {
-    expect(resolve('azure-mai', 'mai-transcribe-1.5', 'en-US')).toBe('en');
+    expect(resolve('azure-mai', 'mai-transcribe-2', 'en-US')).toBe('en');
+    expect(resolve('azure-mai', 'mai-transcribe-2.5', 'cy-GB')).toBe('cy');
   });
 
   test('returns null for a language Azure does not list', () => {
-    expect(resolve('azure-mai', 'mai-transcribe-1.5', 'zz')).toBeNull();
-    expect(resolve('azure-mai', 'mai-transcribe-1.5', 'cy')).toBeNull();
     expect(resolve('azure-mai', 'mai-transcribe-2', 'zz')).toBeNull();
     expect(resolve('azure-mai', 'mai-transcribe-2', 'cy')).toBeNull();
+    expect(resolve('azure-mai', 'mai-transcribe-2.5', 'zz')).toBeNull();
+    expect(resolve('azure-mai', 'mai-transcribe-2.5', 'eu')).toBeNull();
   });
 
   test('scopes the locale table to the model that ran', () => {
-    // Hebrew is on v2's 60-code table and not on 1.5's 42-code one. Sending it
-    // on 1.5 would pin that model to a locale it does not document, so it has
-    // to fall to auto-detect instead.
-    expect(resolve('azure-mai', 'mai-transcribe-2', 'he')).toBe('he');
-    expect(resolve('azure-mai', 'mai-transcribe-1.5', 'he')).toBeNull();
-    // Same split for the other v2-only additions.
-    expect(resolve('azure-mai', 'mai-transcribe-2', 'af')).toBe('af');
-    expect(resolve('azure-mai', 'mai-transcribe-1.5', 'af')).toBeNull();
-    expect(resolve('azure-mai', 'mai-transcribe-2', 'yue')).toBe('yue');
-    expect(resolve('azure-mai', 'mai-transcribe-1.5', 'yue')).toBeNull();
+    // 2.5 lists v2's 60 codes plus cy, hr, jv, my, sr. Sending one of those on
+    // v2 would pin it to a locale it does not document, so v2 auto-detects.
+    for (const code of ['cy', 'hr', 'jv', 'my', 'sr']) {
+      expect(resolve('azure-mai', 'mai-transcribe-2.5', code), code).toBe(code);
+      expect(resolve('azure-mai', 'mai-transcribe-2', code), code).toBeNull();
+    }
+    for (const code of ['he', 'af', 'yue', 'zh']) {
+      expect(resolve('azure-mai', 'mai-transcribe-2', code), code).toBe(code);
+      expect(resolve('azure-mai', 'mai-transcribe-2.5', code), code).toBe(code);
+    }
   });
 
-  test('unfolds the picker code for Filipino onto the code Azure documents', () => {
-    // The picker lists Filipino as `tl`; Azure lists `fil` (v2 only).
+  test('2.5 has exactly v2\'s 60 locales plus cy, hr, jv, my, sr (65)', () => {
+    const v2 = __tables.AZURE_MAI_MODEL_LOCALES['mai-transcribe-2']!;
+    const v25 = __tables.AZURE_MAI_MODEL_LOCALES['mai-transcribe-2.5']!;
+    expect(v2.size).toBe(60);
+    expect(v25.size).toBe(65);
+    expect([...v25].filter((c) => !v2.has(c)).sort()).toEqual(['cy', 'hr', 'jv', 'my', 'sr']);
+    expect([...v2].every((c) => v25.has(c))).toBe(true);
+    expect(Object.keys(__tables.AZURE_MAI_MODEL_LOCALES).sort()).toEqual(['mai-transcribe-2', 'mai-transcribe-2.5']);
+  });
+
+  test('unfolds the picker codes for Filipino and Javanese onto the codes Azure documents', () => {
+    // The picker lists Filipino as `tl`; Azure lists `fil`.
     expect(resolve('azure-mai', 'mai-transcribe-2', 'tl')).toBe('fil');
-    expect(resolve('azure-mai', 'mai-transcribe-1.5', 'tl')).toBeNull();
+    expect(resolve('azure-mai', 'mai-transcribe-2.5', 'tl')).toBe('fil');
+    // The picker lists Javanese as Whisper's `jw`; Azure lists `jv` (2.5 only).
+    expect(resolve('azure-mai', 'mai-transcribe-2.5', 'jw')).toBe('jv');
+    expect(resolve('azure-mai', 'mai-transcribe-2', 'jw')).toBeNull();
   });
 
   test('Norwegian folds the same way on both models', () => {
-    for (const model of ['mai-transcribe-1.5', 'mai-transcribe-2']) {
+    for (const model of ['mai-transcribe-2', 'mai-transcribe-2.5']) {
       expect(resolve('azure-mai', model, 'no')).toBe('nb');
       expect(resolve('azure-mai', model, 'nn')).toBe('nb');
       expect(resolve('azure-mai', model, 'nb')).toBe('nb');
     }
   });
 
-  test('an unknown model id falls back to the narrower 1.5 table', () => {
+  test('an unknown model id falls back to the narrower v2 table', () => {
     // Fail-closed: an id we do not carry must not be allowed to send a locale
     // the model behind it may not support.
     expect(resolve('azure-mai', 'mai-transcribe-99', 'en')).toBe('en');
-    expect(resolve('azure-mai', 'mai-transcribe-99', 'he')).toBeNull();
+    expect(resolve('azure-mai', 'mai-transcribe-99', 'cy')).toBeNull();
+    // The retired 1.5 id reaches this resolver only through a direct call (the
+    // registry aliases it to v2 first); it gets the same narrow table.
+    expect(resolve('azure-mai', 'mai-transcribe-1.5', 'cy')).toBeNull();
   });
 });
 
@@ -511,10 +515,10 @@ describe('google-chirp locale tables (no longer catalog-backed)', () => {
 
 describe('catalog parity — VALUE space (cloud-stt-catalog.json)', () => {
   test('the UNION of the Azure per-model locale sets matches the catalog exactly', async () => {
-    // `azureMaiTranscribe.languages.codes` is provider-level, so since
-    // MAI-Transcribe-2 landed it is the union of the two model tables (60
-    // codes), not either one of them. Asserting 1.5's 42 against it would fail;
-    // asserting the union still catches a code added on one side only.
+    // `azureMaiTranscribe.languages.codes` is provider-level, so it is the
+    // union of the model tables (65 codes since MAI-Transcribe-2.5), not either
+    // one of them. Asserting v2's 60 against it would fail; asserting the
+    // union still catches a code added on one side only.
     const codes = await upstreamCodes('azureMaiTranscribe');
     const union = new Set(
       Object.values(__tables.AZURE_MAI_MODEL_LOCALES).flatMap(set => [...set]),
@@ -629,11 +633,13 @@ describe('catalog parity — KEY space (models-catalog.json)', () => {
     // The Azure tables are UPSTREAM codes; models-catalog holds PICKER codes.
     // The fold between them is the rule documented in
     // hw-catalog/src/cloud_stt/lang.rs and in each model's catalog `notes`:
-    // `nb` → `no`, `fil` → `tl`, `yue` kept, and `or` (Odia) dropped because
-    // the shared language catalog has no row for it.
+    // `nb` → `no`, `fil` → `tl`, `jv` → `jw` (Whisper's Javanese, 2.5 only),
+    // `yue` kept, and `or` (Odia) dropped because the shared language catalog
+    // has no row for it.
     const UPSTREAM_TO_PICKER: Record<string, string | null> = {
       nb: 'no',
       fil: 'tl',
+      jv: 'jw',
       or: null,
     };
     for (const [model, set] of Object.entries(__tables.AZURE_MAI_MODEL_LOCALES)) {
@@ -664,11 +670,83 @@ describe('catalog parity — KEY space (models-catalog.json)', () => {
     // Gemini has no picker narrowing at all, so it receives the union of every
     // other tier's codes and turns them into prose.
     const all = new Set<string>();
-    for (const model of ['chirp_3', 'scribe_v2', 'mai-transcribe-1.5', 'mai-transcribe-2', 'nova-3-general', 'nova-2-general']) {
+    for (const model of ['chirp_3', 'scribe_v2', 'mai-transcribe-2', 'mai-transcribe-2.5', 'nova-3-general', 'voxtral-mini-transcribe-3-0']) {
       for (const code of await pickerCodes(model)) all.add(primarySubtag(code));
     }
     for (const code of await upstreamCodes('openaiWhisper')) all.add(primarySubtag(code));
     const unnamed = [...all].filter(base => !__tables.LANGUAGE_NAMES[base]);
     expect(unnamed).toEqual([]);
+  });
+});
+
+describe('Mistral Voxtral — per-model languages', () => {
+  test('the per-model table covers exactly the catalog models', async () => {
+    const ids = await modelIdsFor('mistral');
+    expect(Object.keys(__tables.MISTRAL_MODEL_LANGUAGES).sort()).toEqual([...ids].sort());
+  });
+
+  test('each model list folds onto its models-catalog row exactly', async () => {
+    // The tables are Mistral's own lists. models-catalog holds the picker
+    // codes, which drop Odia `or` (the shared language catalog has no row for
+    // it, the same fold as Azure). The backend keeps it: a free-text `or`
+    // from the Linux head is a language Voxtral Small 3 does have.
+    for (const [model, set] of Object.entries(__tables.MISTRAL_MODEL_LANGUAGES)) {
+      const folded = [...set].filter(code => code !== 'or').sort();
+      const codes = await pickerCodes(model);
+      expect({ model, codes: folded }).toEqual({ model, codes: [...codes].sort() });
+    }
+  });
+
+  test('every Mistral picker code resolves on its own model', async () => {
+    for (const model of Object.keys(__tables.MISTRAL_MODEL_LANGUAGES)) {
+      const codes = await pickerCodes(model);
+      const unresolved = codes.filter(code => resolve('mistral', model, code) === null);
+      expect({ model, unresolved }).toEqual({ model, unresolved: [] });
+    }
+  });
+
+  test('the union of the model lists is the cloud-stt-catalog provider list', async () => {
+    const codes = await upstreamCodes('mistralVoxtral');
+    const union = new Set(Object.values(__tables.MISTRAL_MODEL_LANGUAGES).flatMap(set => [...set]));
+    expect([...union].sort()).toEqual([...codes].sort());
+  });
+
+  test('every alias target is a code some model lists', () => {
+    const listed = new Set(Object.values(__tables.MISTRAL_MODEL_LANGUAGES).flatMap(set => [...set]));
+    const strays = Object.values(__tables.MISTRAL_ALIASES).filter(code => !listed.has(code));
+    expect(strays).toEqual([]);
+  });
+
+  test('Voxtral Mini Transcribe 3 uses the Voxtral 3 list (53), the same as Small 3', () => {
+    // Mistral's Mini 3 page says "over 50 languages" with no list, so it takes
+    // the Voxtral 3 list voxtral-small-transcribe-3 uses. The retired
+    // voxtral-mini-latest row (13 languages) is gone; Bengali now goes out.
+    const mini = __tables.MISTRAL_MODEL_LANGUAGES['voxtral-mini-transcribe-3-0']!;
+    const small = __tables.MISTRAL_MODEL_LANGUAGES['voxtral-small-transcribe-3']!;
+    expect(mini.size).toBe(53);
+    expect([...mini].sort()).toEqual([...small].sort());
+    expect(resolve('mistral', 'voxtral-mini-transcribe-3-0', 'bn')).toBe('bn');
+    expect(resolve('mistral', 'voxtral-small-transcribe-3', 'bn')).toBe('bn');
+    expect(Object.keys(__tables.MISTRAL_MODEL_LANGUAGES)).not.toContain('voxtral-mini-latest');
+  });
+
+  test('a shared language goes out as a bare primary subtag on both models', () => {
+    expect(resolve('mistral', 'voxtral-mini-transcribe-3-0', 'en-US')).toBe('en');
+    expect(resolve('mistral', 'voxtral-small-transcribe-3', 'pt-BR')).toBe('pt');
+    expect(resolve('mistral', 'voxtral-small-transcribe-3', 'nb')).toBe('no');
+  });
+
+  test('auto and blank stay auto-detect; an unknown model gets the Voxtral 3 list', () => {
+    expect(resolve('mistral', 'voxtral-small-transcribe-3', 'auto')).toBeNull();
+    expect(resolve('mistral', 'voxtral-small-transcribe-3', undefined)).toBeNull();
+    expect(resolve('mistral', 'not-a-model', 'fr')).toBe('fr');
+    expect(resolve('mistral', 'not-a-model', 'eu')).toBeNull();
+  });
+
+  test('a language no Mistral model has is no_locale', () => {
+    const events = captureEvents(() => {
+      expect(resolve('mistral', 'voxtral-small-transcribe-3', 'eu')).toBeNull();
+    });
+    expect(events.find(e => e.event === 'language_unmappable')?.details.reason).toBe('no_locale');
   });
 });

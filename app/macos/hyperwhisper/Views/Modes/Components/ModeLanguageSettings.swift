@@ -136,7 +136,7 @@ struct LanguageSelectionView: View {
         cloudTierId: String? = nil
     ) -> [LanguageData.LanguageInfo] {
         // A vendor-confirmed per-model set wins: it can be narrower than its
-        // tier (AssemblyAI Universal 3.5 Pro is 18 languages, its tier 99).
+        // tier (AssemblyAI STT-3.7 is 32 languages, its tier 98).
         // The tier's catalog set answers for a model `STTCapabilities` does
         // not list, which used to fall through to every language (#831).
         if provider == .cloud, let pid = cloudProviderId, let mid = cloudModelId {

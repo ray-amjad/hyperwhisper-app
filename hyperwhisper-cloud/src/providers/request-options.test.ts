@@ -32,8 +32,8 @@ describe('rejectRequestOptions', () => {
   });
 
   test('another AssemblyAI model has no option rules', () => {
-    expect(rejectRequestOptions('assemblyai', 'universal-3-5-pro', {})).toBeNull();
-    expect(rejectRequestOptions('assemblyai', 'universal-3-5-pro', { domain: 'medical' })).toBeNull();
+    expect(rejectRequestOptions('assemblyai', 'assemblyai-stt-3-7', {})).toBeNull();
+    expect(rejectRequestOptions('assemblyai', 'assemblyai-stt-3-7', { domain: 'medical' })).toBeNull();
   });
 
   test('another provider has no option rules, even with the model id dictation', () => {

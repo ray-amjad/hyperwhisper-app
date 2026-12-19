@@ -73,6 +73,76 @@ struct TranscriptionLabelTests {
         #expect(label.tooltip == "Grok Voice Transcribe 2 · SpaceXAI · your SpaceXAI key")
     }
 
+    @Test("A mode on a removed id is labelled with the successor it sends (#3217)")
+    func removedIdsLabelTheSentSuccessor() {
+        // HyperWhisper Cloud: the tier-scoped successor, never the tier default
+        // (Nova 3 General would hide that medical still runs).
+        let cloud = TranscriptionLabel.forMode(
+            model: "cloud",
+            cloudProvider: "hyperwhisper",
+            cloudAccuracyTier: "deepgramNova3",
+            cloudTranscriptionModel: "nova-2-medical",
+            localDisplayName: nil
+        )
+        #expect(cloud.modelId == "nova-3-medical")
+        #expect(cloud.modelName == "Nova 3 Medical")
+
+        // Own key: the History row records the id the core's request builder sends.
+        for (provider, stored, sent) in [
+            ("deepgram", "nova-2-general", "nova-3-general"),
+            ("deepgram", "nova-2-medical", "nova-3-medical"),
+            ("assemblyai", "universal-3-5-pro", "assemblyai-stt-3-7"),
+            ("mistral", "voxtral-mini-latest", "voxtral-mini-transcribe-3-0"),
+        ] {
+            let label = TranscriptionLabel.forMode(
+                model: "cloud",
+                cloudProvider: provider,
+                cloudAccuracyTier: nil,
+                cloudTranscriptionModel: stored,
+                localDisplayName: nil
+            )
+            #expect(label.route == .ownKey)
+            #expect(label.modelId == sent, "\(provider) \(stored)")
+            #expect(CloudTranscriptionModels.byokWireModelId(stored, provider: CloudProvider.parse(provider)) == sent)
+        }
+        // A provider whose request sends the stored id verbatim keeps it.
+        #expect(CloudTranscriptionModels.byokWireModelId("whisper-1", provider: .openai) == "whisper-1")
+    }
+
+    @Test("byokWireModelId follows each request path's case and padding rule (#3217 review)")
+    func byokWireModelIdMatchesEachBuilder() {
+        let grokDefault = CloudTranscriptionModels.defaultModel(for: .grok)
+        for (provider, raw, sent) in [
+            // Deepgram / Mistral: trim, then case-insensitive alias.
+            (CloudProvider.deepgram, "NOVA-2-General", "nova-3-general"),
+            (.deepgram, " Nova-2-Medical ", "nova-3-medical"),
+            (.mistral, " Voxtral-Mini-Latest ", "voxtral-mini-transcribe-3-0"),
+            // AssemblyAI: case-insensitive on the id as passed, never trimmed.
+            (.assemblyAI, "Universal-3-5-Pro", "assemblyai-stt-3-7"),
+            (.assemblyAI, " universal-3-5-pro ", " universal-3-5-pro "),
+            // Soniox: trim, then only the exact lowercase retired ids.
+            (.soniox, "stt-async-v5", "stt-async-v6"),
+            (.soniox, " stt-async-v4 ", "stt-async-v6"),
+            (.soniox, "STT-ASYNC-V5", "STT-ASYNC-V5"),
+            // Grok: GrokSTTProvider passes no model, so the core sends the default.
+            (.grok, "Grok-Voice-Transcribe-1.0", grokDefault),
+            // Blank is each provider's default.
+            (.deepgram, "  ", CloudTranscriptionModels.defaultModel(for: .deepgram)),
+        ] {
+            #expect(CloudTranscriptionModels.byokWireModelId(raw, provider: provider) == sent,
+                    "\(provider.rawValue) '\(raw)'")
+        }
+        // The History label takes the RAW stored id, as the provider hands it to the core.
+        let soniox = TranscriptionLabel.forMode(
+            model: "cloud",
+            cloudProvider: "soniox",
+            cloudAccuracyTier: nil,
+            cloudTranscriptionModel: "STT-ASYNC-V5",
+            localDisplayName: nil
+        )
+        #expect(soniox.modelId == "STT-ASYNC-V5")
+    }
+
     @Test("On-device models name their maker")
     func onDevice() {
         let parakeet = TranscriptionLabel.forMode(

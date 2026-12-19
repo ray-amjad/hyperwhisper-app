@@ -211,7 +211,12 @@ struct BackupConformanceVectorTests {
         //
         // 139 → 141: `gemini-2.5-flash` follows 2.5 Pro to `gemini-3.8-flash`
         // (#3009): one provider-scoped row and one no-provider chain row.
-        #expect(rows.count == 141, "the frozen modeNormalization row count changed")
+        //
+        // 141 → 148: the 15 Dec 2026 lineup review removed universal-3-5-pro(-medical),
+        // nova-2-general/-medical, voxtral-mini-latest and mai-transcribe-1.5: one
+        // provider-scoped row per removed id and one chain-arm row for nova-2-medical.
+        // No row was removed.
+        #expect(rows.count == 148, "the frozen modeNormalization row count changed")
 
         for row in rows {
             let label = Self.name(row)

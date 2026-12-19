@@ -1261,19 +1261,24 @@ mod tests {
 
     /// The leaf holds the codes in a `BTreeSet`; the FFI record flattens it to
     /// a `Vec`. The catalog lists Voxtral's languages in a different order
-    /// (`en`, `zh`, `hi`, ...), so this pins the sorted-order contract the
+    /// (`ar`, `bn`, `bg`, `my`, ...), so this pins the sorted-order contract the
     /// platforms read.
     #[test]
     fn models_language_support_flattens_the_code_set_in_sorted_order() {
         let s = models_language_support(
             "mistral".to_string(),
             HwKind::Voice,
-            "voxtral-mini-latest".to_string(),
+            "voxtral-mini-transcribe-3-0".to_string(),
         );
         assert!(!s.supports_all);
         assert_eq!(
             s.codes,
-            vec!["ar", "de", "en", "es", "fr", "hi", "it", "ja", "ko", "nl", "pt", "ru", "zh"]
+            vec![
+            "ar", "bg", "bn", "ca", "cs", "da", "de", "el", "en", "es", "et", "fa", "fi", "fr",
+            "gu", "hi", "hu", "id", "is", "it", "ja", "km", "kn", "ko", "lb", "lt", "lv", "mk",
+            "ml", "mr", "ms", "mt", "my", "nl", "no", "pa", "pl", "pt", "ro", "ru", "sk", "sl",
+            "sr", "sv", "ta", "te", "th", "tl", "tr", "uk", "vi", "zh"
+            ]
         );
     }
 
@@ -1334,19 +1339,20 @@ mod tests {
         );
     }
 
-    /// AssemblyAI's retired Pro model must not survive in the shared cloud catalog,
-    /// and the current 3.5 Pro model remains the routed default.
+    /// AssemblyAI's retired Pro models must not survive in the shared cloud
+    /// catalog, and STT-3.7 is the routed default (15 Dec 2026 lineup review).
     #[test]
     fn cloud_stt_assemblyai_catalog_uses_the_current_default() {
         let models = cloud_stt_models("assemblyAI".to_string());
         assert_eq!(
             models.first().map(|m| m.id.as_str()),
-            Some("universal-3-5-pro")
+            Some("assemblyai-stt-3-7")
         );
         assert!(!models.iter().any(|m| m.id == "universal-3-pro"));
+        assert!(!models.iter().any(|m| m.id == "universal-3-5-pro"));
         assert_eq!(
             cloud_stt_default_model_id("assemblyAI".to_string()).as_deref(),
-            Some("universal-3-5-pro")
+            Some("assemblyai-stt-3-7")
         );
     }
 

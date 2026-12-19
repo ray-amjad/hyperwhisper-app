@@ -145,21 +145,8 @@ extension CloudTranscriptionModels {
             provider: .deepgram,
             pricePerSecond: 0.0043 / 60.0
         ),
-        CloudTranscriptionModel(
-            id: "nova-2-general",
-            isAvailable: true,
-            description: "General-purpose transcription with high accuracy for diverse audio sources.",
-            provider: .deepgram,
-            pricePerSecond: 0.0043 / 60.0
-        ),
-        CloudTranscriptionModel(
-            id: "nova-2-medical",
-            isAvailable: true,
-            description: "Medical domain vocabulary for clinical conversations and healthcare settings.",
-            provider: .deepgram,
-            isPopular: true,
-            pricePerSecond: 0.0043 / 60.0
-        ),
+        // nova-2-general / nova-2-medical rows removed (15 Dec 2026 lineup review).
+        // Saved modes resolve through removedDeepgramModelAliases (medical keeps medical).
         ]
     }
 
@@ -183,57 +170,39 @@ extension CloudTranscriptionModels {
             pricePerSecond: 0.15 / 60.0 / 60.0 // $0.15 per hour
         ),
         CloudTranscriptionModel(
-            id: "universal-3-5-pro",
-            isAvailable: true,
-            description: "AssemblyAI's most accurate model. Natively covers 18 languages. Keyterms prompting up to 1000 terms.",
-            provider: .assemblyAI,
-            isPopular: true,
-            pricePerSecond: 0.21 / 60.0 / 60.0 // $0.21 per hour — same as Universal-3 Pro
-        ),
-        CloudTranscriptionModel(
             id: "universal-2-medical",
             isAvailable: true,
             description: "Universal-2 with Medical Mode add-on for clinical/medical vocabulary. Limited to English, Spanish, German, and French. Billed as a separate add-on on top of Universal-2 pricing.",
             provider: .assemblyAI,
             pricePerSecond: 0.15 / 60.0 / 60.0 // $0.15/hr base — medical add-on billed separately
         ),
-        CloudTranscriptionModel(
-            id: "universal-3-5-pro-medical",
-            isAvailable: true,
-            description: "Universal-3.5 Pro with Medical Mode add-on for clinical/medical vocabulary. Limited to English, Spanish, German, and French. Billed as a separate add-on on top of Universal-3.5 Pro pricing.",
-            provider: .assemblyAI,
-            pricePerSecond: 0.21 / 60.0 / 60.0 // $0.21/hr base — same as Universal-3 Pro; medical add-on billed separately
-        ),
-        // STT-3.7 (released 2026-11-18, #3106): BYOK only — no HyperWhisper Cloud
-        // row until Cloud prices it. Successor to universal-3-5-pro, which stays
-        // the default for now.
+        // STT-3.7 (released 2026-11-18, #3106) is the AssemblyAI default since the
+        // 15 Dec 2026 lineup review, which removed universal-3-5-pro and
+        // universal-3-5-pro-medical (saved ids resolve via legacyAssemblyAIAliases).
+        // $0.21/hr (assemblyai.com/llms/pricing.md); medical add-on billed separately.
         CloudTranscriptionModel(
             id: "assemblyai-stt-3-7",
             isAvailable: true,
             description: "AssemblyAI's newest flagship model. Natively covers 32 languages. Keyterms prompting up to 1000 terms.",
             provider: .assemblyAI,
-            pricePerSecond: nil
+            isPopular: true,
+            pricePerSecond: 0.21 / 60.0 / 60.0 // $0.21 per hour
         ),
         CloudTranscriptionModel(
             id: "assemblyai-stt-3-7-medical",
             isAvailable: true,
             description: "STT-3.7 with Medical Mode add-on for clinical/medical vocabulary. Limited to English, Spanish, German, and French. Medical add-on billed separately.",
             provider: .assemblyAI,
-            pricePerSecond: nil
+            pricePerSecond: 0.21 / 60.0 / 60.0 // $0.21/hr base — medical add-on billed separately
         ),
         ]
     }
 
     private static func elevenLabsModels() -> [CloudTranscriptionModel] {
         [
-        // ElevenLabs Models
-        CloudTranscriptionModel(
-            id: "scribe_v1",
-            isAvailable: false,  // Retired by ElevenLabs 2026-07-09 — resolved to scribe_v2 via legacyElevenLabsAliases
-            description: "ElevenLabs Scribe model with multilingual coverage and word-level timestamps. Does not support custom vocabulary.",
-            provider: .elevenLabs,
-            pricePerSecond: nil
-        ),
+        // ElevenLabs Models. scribe_v1 (retired by ElevenLabs 2026-07-09) lost its
+        // hidden row in the 15 Dec 2026 lineup review; legacyElevenLabsAliases still
+        // resolves a saved scribe_v1 to scribe_v2.
         CloudTranscriptionModel(
             id: "scribe_v2",
             isAvailable: true,
@@ -263,18 +232,19 @@ extension CloudTranscriptionModels {
 
     private static func mistralModels() -> [CloudTranscriptionModel] {
         [
-        // Mistral Models
+        // Mistral Models. Voxtral Mini Transcribe 3 (Public Preview) replaced
+        // voxtral-mini-latest as the default in the 15 Dec 2026 lineup review; a
+        // saved voxtral-mini-latest resolves via legacyMistralAliases.
         CloudTranscriptionModel(
-            id: "voxtral-mini-latest",
+            id: "voxtral-mini-transcribe-3-0",
             isAvailable: true,
-            description: "Mistral's state-of-the-art transcription model. Faster and more accurate than Whisper large-v3.",
+            description: "Mistral's Voxtral 3 Mini transcription model, over 50 languages. Supports custom vocabulary with context bias.",
             provider: .mistral,
             isPopular: true,
-            pricePerSecond: 0.003 / 60.0  // $0.003 per minute
+            pricePerSecond: 0.0035 / 60.0  // $0.0035 per minute
         ),
-        // Voxtral Small Transcribe 3 (2026-11): BYOK only (no HyperWhisper Cloud
-        // row yet), same endpoint and request shape as Voxtral Mini. Not the
-        // default — voxtral-mini-latest stays isPopular.
+        // Voxtral Small Transcribe 3 (2026-11), same endpoint and request shape
+        // as Voxtral Mini. Not the default.
         CloudTranscriptionModel(
             id: "voxtral-small-transcribe-3",
             isAvailable: true,
@@ -373,13 +343,15 @@ extension CloudTranscriptionModels {
             // `AZURE_MAI_COST_PER_AUDIO_MINUTE` in the Cloud backend.
             pricePerSecond: 0.10 / 3600.0
         ),
+        // MAI-Transcribe 2.5 (preview) joined in the 15 Dec 2026 lineup review,
+        // not the default; it replaced mai-transcribe-1.5, whose saved ids resolve
+        // via legacyAzureMAIAliases. Same $0.10/hr as MAI-Transcribe 2.
         CloudTranscriptionModel(
-            id: "mai-transcribe-1.5",
+            id: "mai-transcribe-2.5",
             isAvailable: true,
-            description: "Microsoft's 42-language transcription model with contextual biasing.",
+            description: "Microsoft's 65-language transcription model with contextual biasing (preview).",
             provider: .microsoftAzureSpeech,
-            isPopular: true,
-            pricePerSecond: 0.006 / 60.0
+            pricePerSecond: 0.10 / 3600.0
         ),
         ]
     }

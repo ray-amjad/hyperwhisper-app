@@ -45,9 +45,9 @@ static async Task CloudByteLimits()
         new ProviderLimit(CloudTranscriptionProvider.OpenAi, "gpt-transcribe", 25L * ByteSizes.MiB, false),
         new ProviderLimit(CloudTranscriptionProvider.Groq, "whisper-large-v3-turbo", 25L * ByteSizes.MiB, false),
         new ProviderLimit(CloudTranscriptionProvider.Deepgram, "nova-3-general", 2L * ByteSizes.GiB, false),
-        new ProviderLimit(CloudTranscriptionProvider.AssemblyAi, "universal-3-5-pro", 5L * ByteSizes.GiB, false),
+        new ProviderLimit(CloudTranscriptionProvider.AssemblyAi, "assemblyai-stt-3-7", 5L * ByteSizes.GiB, false),
         new ProviderLimit(CloudTranscriptionProvider.ElevenLabs, "scribe_v2", 3L * ByteSizes.GiB, false),
-        new ProviderLimit(CloudTranscriptionProvider.Mistral, "voxtral-mini-latest", 100L * ByteSizes.MiB, false),
+        new ProviderLimit(CloudTranscriptionProvider.Mistral, "voxtral-mini-transcribe-3-0", 100L * ByteSizes.MiB, false),
         // stt-async-v6: Soniox removes v5 on 2026-12-15 (#3030).
         new ProviderLimit(CloudTranscriptionProvider.Soniox, "stt-async-v6", 1L * ByteSizes.GiB, false),
         // gemini-3.8-flash, not 2.5 Flash: Google limits 2.5 to past users (#1019).
@@ -55,7 +55,7 @@ static async Task CloudByteLimits()
         new ProviderLimit(CloudTranscriptionProvider.Grok, "", 500L * ByteSizes.MiB, false),
         // The default model only — the loop below sends an EMPTY model id and
         // asserts it resolves to `item.Model`, so a second row here would claim
-        // 1.5 is also the default. 1.5 is still accepted; that is asserted
+        // 2.5 is also the default. 2.5 is accepted; that is asserted
         // separately in AzureMaiAcceptsBothModels.
         new ProviderLimit(CloudTranscriptionProvider.AzureMai, "mai-transcribe-2", 300L * ByteSizes.MiB, true),
         new ProviderLimit(CloudTranscriptionProvider.GoogleChirp, "chirp_3", 9_500_000L, true),
@@ -111,13 +111,30 @@ static async Task CloudByteLimits()
 static async Task AzureMaiAcceptsBothModels()
 {
     var metadata = new FakeMetadata { Value = new(1024, TimeSpan.FromSeconds(1)) };
-    foreach (var model in new[] { "mai-transcribe-2", "mai-transcribe-1.5" })
+    foreach (var model in new[] { "mai-transcribe-2", "mai-transcribe-2.5" })
     {
         var result = await Service(metadata, account: true).ValidateAsync(
             "recording.wav",
             new(FileTranscriptionRoute.Cloud, model, CloudProvider: CloudTranscriptionProvider.AzureMai));
         Assert(result.IsSuccess && result.ResolvedModel == model,
             $"Azure MAI file transcription rejected '{model}'");
+    }
+
+    // 15 Dec 2026 lineup review: a stored id of a removed row is accepted as its successor.
+    foreach (var (provider, stored, successor, account) in new[]
+    {
+        (CloudTranscriptionProvider.AzureMai, "mai-transcribe-1.5", "mai-transcribe-2", true),
+        (CloudTranscriptionProvider.AssemblyAi, "universal-3-5-pro", "assemblyai-stt-3-7", false),
+        (CloudTranscriptionProvider.AssemblyAi, "universal-3-5-pro-medical", "assemblyai-stt-3-7-medical", false),
+        (CloudTranscriptionProvider.Deepgram, "nova-2-general", "nova-3-general", false),
+        (CloudTranscriptionProvider.Deepgram, "nova-2-medical", "nova-3-medical", false),
+        (CloudTranscriptionProvider.Mistral, "voxtral-mini-latest", "voxtral-mini-transcribe-3-0", false),
+    })
+    {
+        var result = await Service(metadata, account: account).ValidateAsync(
+            "recording.wav", new(FileTranscriptionRoute.Cloud, stored, CloudProvider: provider));
+        Assert(result.IsSuccess && result.ResolvedModel == successor,
+            $"{provider} file transcription did not resolve retired '{stored}' to '{successor}' (got '{result.ResolvedModel}')");
     }
 
     AssertCode(await Service(new FakeMetadata { Value = metadata.Value }, account: true).ValidateAsync(
@@ -243,7 +260,7 @@ static async Task AssemblyAiDictationFiles()
         Assert((await service.ValidateAsync("recording.wav", target)).IsSuccess,
             "Dictation inherited Muse's channel/sample-rate restriction");
         metadata.Value = new(1024, TimeSpan.FromMinutes(5));
-        Assert((await service.ValidateAsync("recording.mp3", target with { Model = "universal-3-5-pro" })).IsSuccess,
+        Assert((await service.ValidateAsync("recording.mp3", target with { Model = "assemblyai-stt-3-7" })).IsSuccess,
             "Universal inherited Dictation file restrictions");
     }
 

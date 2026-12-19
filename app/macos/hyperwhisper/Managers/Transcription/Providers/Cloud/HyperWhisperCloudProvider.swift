@@ -73,8 +73,13 @@ class HyperWhisperCloudProvider: TranscriptionProvider {
     ///
     /// Static and pure so the resolution is testable on its own — the caller
     /// needs a license manager, a credit manager and an audio file.
+    ///
+    /// A retired id is resolved to its successor first, so a mode pinned to a
+    /// removed row keeps the matching live row (`nova-2-medical` lands on
+    /// `nova-3-medical`, not the tier default `nova-3-general`).
     static func resolvedSTTModelId(tier: CloudAccuracyTier, storedModelId: String?) -> String {
-        let raw = (storedModelId ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = (storedModelId ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let raw = trimmed.isEmpty ? trimmed : CloudTranscriptionModels.resolveModelAlias(trimmed, provider: nil)
         return tier.dictationModels.contains { $0.id == raw } ? raw : tier.defaultModelId
     }
 

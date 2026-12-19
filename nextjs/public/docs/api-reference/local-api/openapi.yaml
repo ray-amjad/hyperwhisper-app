@@ -697,7 +697,7 @@ components:
             the request runs on HyperWhisper Cloud — spending credits — with the
             tier `geminiTranscribe` or `azureMaiTranscribe`, and the response
             reports `engine: "hyperwhisper"`. Send an explicit `model` to pin a
-            model INSIDE that tier (`mai-transcribe-1.5` rather than the default
+            model INSIDE that tier (`mai-transcribe-2.5` rather than the default
             `mai-transcribe-2`); with no `model`, the Mode's own sub-model is
             kept when the tier serves it and the tier default runs otherwise.
             The fold replaces the Mode's provider and tier for this one call and
