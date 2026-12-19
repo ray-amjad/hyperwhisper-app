@@ -96,5 +96,8 @@
     "head_sampling_rate": 1,
     "logs": { "enabled": true, "invocation_logs": true }
   },
-  "upload_source_maps": true
+  "upload_source_maps": true,
+  // Axiom: scrubbed failures, timeouts and latency via the shared axiom-relay Tail Worker
+  // (21-Dreams/dream-team workers/axiom-relay). DRAFT: the relay must be deployed first.
+  "tail_consumers": [{ "service": "axiom-relay" }]
 }
