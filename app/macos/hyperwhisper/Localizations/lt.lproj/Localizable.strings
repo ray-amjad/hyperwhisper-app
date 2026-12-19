@@ -38,24 +38,6 @@
 "vocabulary.limit.title" = "Ključevių žodžių limitas viršytas";
 "vocabulary.limit.message" = "Turite %d žodžių, tačiau transskripcijos sustiprinimui bus naudoti tik pirmieji %d.";
 
-// MARK: - Streaming View
-"streaming.title" = "Srautinis (Beta)";
-"streaming.description" = "Realiojo laiko transkripija kalbant. Tekstas tiesiogiai įrašomas į suaktyvintą programą.";
-"streaming.enable.title" = "Įjungti srautą";
-"streaming.provider.picker.title" = "Teikėjas";
-"streaming.model.title" = "Modelis";
-"streaming.cloudTier.title" = "Tiesioginis variklis";
-"streaming.cloudTier.description" = "Kurį kalbos variklį „HyperWhisper Cloud“ naudoja tiesioginei transkripcijai";
-"streaming.fastFormatting.title" = "Greitas formatavimas";
-"streaming.fastFormatting.description" = "Sumažina protingą formatavimo delsa greitesniu rašymui";
-"streaming.warning.vocabAutoDetect" = "Pasirinktas žodynas išjungtas automatinio aptikimo režime";
-"streaming.warning.vocabUnsupported" = "Pasirinktas žodynas nepalaikomas %@ srautinės transktripcijos metu";
-"streaming.warning.apiKeyRequired" = "%@ API raktas reikalingas";
-"streaming.warning.apiKeyRequired.action" = "Konfigūruoti";
-"streaming.warning.apiKeyInvalid" = "%@ API raktas neveikia. Atnaujinkite jį Nustatymuose > API raktai.";
-"streaming.warning.apiKeyInvalid.action" = "Atnaujinti raktą";
-"streaming.language.title" = "Kalba";
-"streaming.shortcut.title" = "Nuoroda";
 
 // MARK: - Home View
 "home.get.started" = "Pradėti";
@@ -85,7 +67,6 @@
 "sidebar.home" = "Pradžia";
 "sidebar.modes" = "Režimai";
 "sidebar.vocabulary" = "Žodynas";
-"sidebar.streaming" = "Srautinis";
 "sidebar.history" = "Istorija";
 "sidebar.settings" = "Nustatymai";
 
@@ -166,7 +147,6 @@
 "sidebar.home.help" = "Pradėkite su HyperWhisper";
 "sidebar.modes.help" = "Valdyti transkriptsiniu režimai skirtingiems kontekstams";
 "sidebar.vocabulary.help" = "Pridėkite pasirinktinius žodžius ir žodžių junginius geresniam atpažinimui";
-"sidebar.streaming.help" = "Realiojo laiko srautinio transkriptsiniu nustatymai (reikalingas internetas)";
 "sidebar.history.help" = "Peržiūrėti ir ieškoti savo transkriptsiniu istorijos";
 "sidebar.settings.help" = "Sukonfigūruokite programos nustatymus ir nuostatas";
 
@@ -796,7 +776,6 @@ Redaguokite tuos režimus, kad pasirinktumėte kitą modelį prieš jį pašalin
 "modes.gemini.customPrompt.helper" = "Neprivaloma. Pvz. \"Formatuoti kaip sąrašą\", \"Naudoti formalią kalbą\". Jūsų kalbos ir žodyno nustatymai įtraukiami automatiškai.";
 "modes.cloud.apiKeyMissing" = "%@ API raktas nesukonfigūruotas. Pridėkite jį nustatymuose, jei norite naudoti debesies transkripciją.";
 
-// Streaming transcription
 
 // Accuracy tier (HyperWhisper Cloud)
 "modes.cloudAccuracy.title" = "Tikslumas";
@@ -868,14 +847,9 @@ Redaguokite tuos režimus, kad pasirinktumėte kitą modelį prieš jį pašalin
 "recording.success.pasted" = "Įklijuota!";
 "recording.loading.retrying" = "Bandau iš naujo…";
 "recording.loading.postprocessing" = "Apdorojimas su AI…";
-"recording.loading.starting" = "Pradžia srautinio…";
 "recording.loading.transcribing" = "Transkripcija…";
 "recording.loading.model" = "Įkeliamas modelis…";
 
-// Streaming connection states
-"streaming.status.connecting" = "Prisijungiama...";
-"streaming.status.ready" = "Paruošta - pradėkite kalbėti";
-"streaming.status.warming" = "Šildoma...";
 "modes.badge.recommended" = "Rekomenduojama";
 "modes.source.label" = "Šaltinis";
 "modes.source.onDevice" = "Įrenginyje";
@@ -894,13 +868,6 @@ Prieš trindami atnaujinkite šiuos režimus, kad naudotų kitą modelį.";
 "recording.success.savedToNotes" = "Išsaugota užrašuose!";
 "modes.provider.needsKey" = "%@ reikalingas veikiantis raktas.";
 "modes.provider.manageInLibrary" = "Valdyti bibliotekoje →";
-"streaming.loading.warming" = "Šildomas vietinis modelis...";
-"streaming.status.listening" = "Klausomasi...";
-"streaming.status.disconnecting" = "Sustabdomas...";
-"streaming.loading.connecting" = "Prisijungimas prie serverio...";
-"streaming.loading.ready" = "Audio inicializacija...";
-"streaming.loading.streaming" = "Laukimas kalbos...";
-"streaming.state.reconnecting" = "Iš naujo prijungiama...";
 "recording.stop.help" = "Sustabdyti įrašymą (%@)";
 "recording.warning.micSilent" = "Negaunamas garsas iš įrenginio %@";
 "recording.retry" = "Bandyti iš naujo";
@@ -1185,7 +1152,6 @@ Prieš trindami atnaujinkite šiuos režimus, kad naudotų kitą modelį.";
 "history.autoDelete.cleanup.summary" = "Ištrintas %d įrašymas (-ai) ir atlaisvinta %@";
 "history.status.interrupted" = "Transkripcija nutraukta — programa užsidarė nebaigusi darbo";
 "recording.maxDuration.reachedToast" = "Įrašymas sustabdytas — pasiekta %d min. riba";
-"streaming.maxDuration.reachedToast" = "Srautinis perdavimas sustabdytas — pasiekta %d min. riba";
 "settings.storage.maxRecordingDuration.title" = "Maksimali įrašymo trukmė";
 "settings.storage.maxRecordingDuration.subtitle" = "Automatiškai sustabdyti ir transkribuoti įrašus, trunkančius ilgiau nei šis laikas.";
 "settings.storage.maxRecordingDuration.minutes" = "%d min.";

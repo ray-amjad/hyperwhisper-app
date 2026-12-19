@@ -36,7 +36,6 @@ $RustMapping = Get-Content -Raw -LiteralPath (Join-Path $RepoRoot "shared-core-r
 $MacFlow = Get-Content -Raw -LiteralPath (Join-Path $RepoRoot "app\macos\hyperwhisper\Managers\AudioRecording\RecordingFlow\RecordingTranscriptionFlow.swift")
 $MacStart = Get-Content -Raw -LiteralPath (Join-Path $RepoRoot "app\macos\hyperwhisper\Managers\AudioRecording\RecordingFlow\RecordingTranscriptionFlow+StartRecording.swift")
 $MacStop = Get-Content -Raw -LiteralPath (Join-Path $RepoRoot "app\macos\hyperwhisper\Managers\AudioRecording\RecordingFlow\RecordingTranscriptionFlow+StopRecording.swift")
-$MacStreaming = Get-Content -Raw -LiteralPath (Join-Path $RepoRoot "app\macos\hyperwhisper\Managers\AudioRecording\RecordingFlow\RecordingTranscriptionFlow+Streaming.swift")
 
 # macOS's cap is user-configurable (SettingsManager.maxRecordingDurationSeconds,
 # default 1 hour, 0 = off) — the assertions below verify the setting-driven timer
@@ -60,16 +59,6 @@ Assert-Match `
     -Content $MacStop `
     -Pattern "guard !isStopInProgress else.*?Stop recording ignored because another stop is already in progress.*?return.*?isStopInProgress = true.*?defer \{ isStopInProgress = false \}" `
     -Message "macOS stop handler must acquire the stop latch at entry so queued manual and timer stops cannot double-finalize."
-
-Assert-Match `
-    -Content $MacStreaming `
-    -Pattern "Timer\.scheduledTimer\(withTimeInterval: maxDuration.*?!self\.isStopInProgress.*?self\.isStopInProgress = true.*?streaming\.maxDuration\.reachedToast.*?currentRecordingTriggerSource = \.autoStop.*?stopStreamingTranscription\(mode: modeName\)" `
-    -Message "macOS streaming must use the same user-configured cap, claim the stop latch, and stop normally."
-
-Assert-NotMatch `
-    -Content $MacStreaming `
-    -Pattern "withTimeInterval: 3600|withTimeInterval: 20 \* 60|withTimeInterval: Self\.maxRecordingDuration" `
-    -Message "macOS streaming must not hardcode a runaway limit; the cap comes from the user setting."
 
 Assert-Match `
     -Content $WindowsViewModel `

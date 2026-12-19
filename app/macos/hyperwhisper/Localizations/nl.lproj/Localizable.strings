@@ -38,24 +38,6 @@
 "vocabulary.limit.title" = "Limiet voor trefwoorden overschreden";
 "vocabulary.limit.message" = "Je hebt %d woorden, maar alleen de eerste %d worden gebruikt voor versterking van transcriptie.";
 
-// MARK: - Streaming View
-"streaming.title" = "Streaming (Beta)";
-"streaming.description" = "Real-time transcriptie terwijl je spreekt. Tekst wordt direct in de gefocuste applicatie getypt.";
-"streaming.enable.title" = "Streaming inschakelen";
-"streaming.provider.picker.title" = "Provider";
-"streaming.model.title" = "Model";
-"streaming.cloudTier.title" = "Live-engine";
-"streaming.cloudTier.description" = "Welke spraakengine HyperWhisper Cloud gebruikt voor live transcriptie";
-"streaming.fastFormatting.title" = "Snelle opmaak";
-"streaming.fastFormatting.description" = "Vermindert slimme opmaakavertraging voor sneller typen";
-"streaming.warning.vocabAutoDetect" = "Aangepaste woordenlijst is uitgeschakeld in modus voor automatische detectie";
-"streaming.warning.vocabUnsupported" = "Aangepaste woordenlijst wordt niet ondersteund bij %@ streaming";
-"streaming.warning.apiKeyRequired" = "%@ API-sleutel vereist";
-"streaming.warning.apiKeyRequired.action" = "Configureren";
-"streaming.warning.apiKeyInvalid" = "%@ API-sleutel werkt niet. Werk deze bij in Instellingen > API-sleutels.";
-"streaming.warning.apiKeyInvalid.action" = "Sleutel bijwerken";
-"streaming.language.title" = "Taal";
-"streaming.shortcut.title" = "Sneltoets";
 
 // MARK: - Home View
 "home.get.started" = "Aan de slag";
@@ -85,7 +67,6 @@
 "sidebar.home" = "Startpagina";
 "sidebar.modes" = "Modi";
 "sidebar.vocabulary" = "Woordenlijst";
-"sidebar.streaming" = "Streaming";
 "sidebar.history" = "Geschiedenis";
 "sidebar.settings" = "Instellingen";
 
@@ -166,7 +147,6 @@
 "sidebar.home.help" = "Aan de slag met HyperWhisper";
 "sidebar.modes.help" = "Beheer transcriptiemodi voor verschillende contexten";
 "sidebar.vocabulary.help" = "Voeg aangepaste woorden en zinnen toe voor betere herkenning";
-"sidebar.streaming.help" = "Instellingen voor real-time streamingtranscriptie (vereist internet)";
 "sidebar.history.help" = "Bekijk en doorzoek je transcriptiegeschiedenis";
 "sidebar.settings.help" = "Configureer app-instellingen en voorkeuren";
 
@@ -796,7 +776,6 @@ Bewerk die modi om een ander model te selecteren voordat je het verwijdert.";
 "modes.gemini.customPrompt.helper" = "Optioneel. Bijv. \"Opmaak als opsommingstekens\", \"Gebruik formele taal\". Uw taal- en woordenschatinstellingen worden automatisch meegenomen.";
 "modes.cloud.apiKeyMissing" = "%@ API-sleutel niet geconfigureerd. Voeg dit toe in Instellingen om cloudtranscriptie te gebruiken.";
 
-// Streaming transcription
 
 // Accuracy tier (HyperWhisper Cloud)
 "modes.cloudAccuracy.title" = "Nauwkeurigheid";
@@ -868,14 +847,9 @@ Bewerk die modi om een ander model te selecteren voordat je het verwijdert.";
 "recording.success.pasted" = "Geplakt!";
 "recording.loading.retrying" = "Opnieuw proberen…";
 "recording.loading.postprocessing" = "Verwerken met AI…";
-"recording.loading.starting" = "Stream starten…";
 "recording.loading.transcribing" = "Transcriberen…";
 "recording.loading.model" = "Model laden…";
 
-// Streaming connection states
-"streaming.status.connecting" = "Verbinden...";
-"streaming.status.ready" = "Klaar - Begin met spreken";
-"streaming.status.warming" = "Opwarmen...";
 "modes.badge.recommended" = "Aanbevolen";
 "modes.source.label" = "Bron";
 "modes.source.onDevice" = "Op apparaat";
@@ -894,13 +868,6 @@ Wijzig deze modi zodat ze een ander model gebruiken voordat je verwijdert.";
 "recording.success.savedToNotes" = "Opgeslagen in Notities!";
 "modes.provider.needsKey" = "%@ heeft een werkende sleutel nodig.";
 "modes.provider.manageInLibrary" = "Beheren in bibliotheek →";
-"streaming.loading.warming" = "Lokaal model opwarmen...";
-"streaming.status.listening" = "Luisteren...";
-"streaming.status.disconnecting" = "Stoppen...";
-"streaming.loading.connecting" = "Verbinden met server...";
-"streaming.loading.ready" = "Audio initialiseren...";
-"streaming.loading.streaming" = "Wacht op spraak...";
-"streaming.state.reconnecting" = "Opnieuw verbinden...";
 "recording.stop.help" = "Opnamen stoppen (%@)";
 "recording.warning.micSilent" = "Geen geluid van %@";
 "recording.retry" = "Opnieuw proberen";
@@ -1185,7 +1152,6 @@ Wijzig deze modi zodat ze een ander model gebruiken voordat je verwijdert.";
 "history.autoDelete.cleanup.summary" = "Verwijderd %d opname(n) en %@ vrijgemaakt";
 "history.status.interrupted" = "Transcriptie onderbroken — de app werd afgesloten voordat deze klaar was";
 "recording.maxDuration.reachedToast" = "Opname gestopt — limiet van %d minuten bereikt";
-"streaming.maxDuration.reachedToast" = "Streaming gestopt — limiet van %d minuten bereikt";
 "settings.storage.maxRecordingDuration.title" = "Maximale opnameduur";
 "settings.storage.maxRecordingDuration.subtitle" = "Stop automatisch met opnemen en transcribeer opnames die langer duren dan dit.";
 "settings.storage.maxRecordingDuration.minutes" = "%d minuten";

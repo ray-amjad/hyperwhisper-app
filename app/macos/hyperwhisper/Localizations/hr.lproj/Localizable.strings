@@ -38,24 +38,6 @@
 "vocabulary.limit.title" = "Prekoračeno ograničenje ključnih riječi";
 "vocabulary.limit.message" = "Imate %d riječi, ali samo prvih %d će se koristiti za pojačanje transkripcije.";
 
-// MARK: - Streaming View
-"streaming.title" = "Strujanje (Beta)";
-"streaming.description" = "Transkripcija u stvarnom vremenu dok govorite. Tekst se upisuje izravno u fokusiranu aplikaciju.";
-"streaming.enable.title" = "Omogući strujanje";
-"streaming.provider.picker.title" = "Pružatelj usluga";
-"streaming.model.title" = "Model";
-"streaming.cloudTier.title" = "Pogon uživo";
-"streaming.cloudTier.description" = "Koji govorni pogon HyperWhisper Cloud koristi za transkripciju uživo";
-"streaming.fastFormatting.title" = "Brzo formatiranje";
-"streaming.fastFormatting.description" = "Smanjuje kašnjenje pametnog formatiranja za brže tipkanje";
-"streaming.warning.vocabAutoDetect" = "Prilagođeni rječnik je onemogućen u načinu automatskog prepoznavanja";
-"streaming.warning.vocabUnsupported" = "Prilagođeni rječnik nije podržan sa %@ struјanjem";
-"streaming.warning.apiKeyRequired" = "Potreban %@ API ključ";
-"streaming.warning.apiKeyRequired.action" = "Konfiguriraj";
-"streaming.warning.apiKeyInvalid" = "%@ API ključ ne radi. Ažurirajte ga u Postavke > API ključevi.";
-"streaming.warning.apiKeyInvalid.action" = "Ažuriraj ključ";
-"streaming.language.title" = "Jezik";
-"streaming.shortcut.title" = "Prečac";
 
 // MARK: - Home View
 "home.get.started" = "Započni";
@@ -85,7 +67,6 @@
 "sidebar.home" = "Početna";
 "sidebar.modes" = "Načini";
 "sidebar.vocabulary" = "Rječnik";
-"sidebar.streaming" = "Strujanje";
 "sidebar.history" = "Povijest";
 "sidebar.settings" = "Postavke";
 
@@ -166,7 +147,6 @@
 "sidebar.home.help" = "Započnite s HyperWhisper";
 "sidebar.modes.help" = "Upravljajte načinima transkripcije za različite kontekste";
 "sidebar.vocabulary.help" = "Dodajte prilagođene riječi i fraze za bolje prepoznavanje";
-"sidebar.streaming.help" = "Postavke transkripcije u stvarnom vremenu (potreban internet)";
 "sidebar.history.help" = "Pregledajte i pretražite svoju povijest transkripcije";
 "sidebar.settings.help" = "Konfigurirajte postavke aplikacije i postavke";
 
@@ -796,7 +776,6 @@ Uredi te načine rada kako bi odabrao drugi model prije uklanjanja.";
 "modes.gemini.customPrompt.helper" = "Neobavezno. Npr. \"Formatiraj kao točke\", \"Koristi formalni jezik\". Vaše postavke jezika i rječnika automatski su uključene.";
 "modes.cloud.apiKeyMissing" = "%@ API ključ nije konfiguriran. Dodajte ga u Postavke za korištenje transkripcije u oblaku.";
 
-// Streaming transcription
 
 // Accuracy tier (HyperWhisper Cloud)
 "modes.cloudAccuracy.title" = "Točnost";
@@ -868,14 +847,9 @@ Uredi te načine rada kako bi odabrao drugi model prije uklanjanja.";
 "recording.success.pasted" = "Umetnuto!";
 "recording.loading.retrying" = "Ponovno pokušavanje…";
 "recording.loading.postprocessing" = "Obrada s AI…";
-"recording.loading.starting" = "Pokretanje strujanja…";
 "recording.loading.transcribing" = "Transkripcija…";
 "recording.loading.model" = "Učitavanje modela…";
 
-// Streaming connection states
-"streaming.status.connecting" = "Povezivanje...";
-"streaming.status.ready" = "Spremno - počnite govoriti";
-"streaming.status.warming" = "Zagrijavanje...";
 "modes.badge.recommended" = "Preporučeno";
 "modes.source.label" = "Izvor";
 "modes.source.onDevice" = "Na uređaju";
@@ -894,13 +868,6 @@ Prije brisanja ažurirajte ove načine rada da koriste drugi model.";
 "recording.success.savedToNotes" = "Spremljeno u Bilješke!";
 "modes.provider.needsKey" = "%@ treba ispravan ključ.";
 "modes.provider.manageInLibrary" = "Upravljaj u knjižnici →";
-"streaming.loading.warming" = "Zagrijavanje lokalnog modela...";
-"streaming.status.listening" = "Slušanje...";
-"streaming.status.disconnecting" = "Zaustavljanje...";
-"streaming.loading.connecting" = "Povezivanje s poslužiteljem...";
-"streaming.loading.ready" = "Inicijalizacija zvuka...";
-"streaming.loading.streaming" = "Čekanje govora...";
-"streaming.state.reconnecting" = "Ponovno povezivanje...";
 "recording.stop.help" = "Zaustavi snimanje (%@)";
 "recording.warning.micSilent" = "Nema zvuka s uređaja %@";
 "recording.retry" = "Pokušaj ponovno";
@@ -1185,7 +1152,6 @@ Prije brisanja ažurirajte ove načine rada da koriste drugi model.";
 "history.autoDelete.cleanup.summary" = "Izbrisano %d snimanje/a i oslobođeno %@";
 "history.status.interrupted" = "Transkripcija je prekinuta — aplikacija se zatvorila prije nego što je završila";
 "recording.maxDuration.reachedToast" = "Snimanje zaustavljeno — dosegnuto ograničenje od %d minuta";
-"streaming.maxDuration.reachedToast" = "Strujanje zaustavljeno — dosegnuto ograničenje od %d minuta";
 "settings.storage.maxRecordingDuration.title" = "Maksimalno trajanje snimanja";
 "settings.storage.maxRecordingDuration.subtitle" = "Automatski zaustavi i transkribiraj snimke duže od ovog vremena.";
 "settings.storage.maxRecordingDuration.minutes" = "%d minuta";

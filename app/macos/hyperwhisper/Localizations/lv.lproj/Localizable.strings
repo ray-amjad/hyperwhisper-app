@@ -38,24 +38,6 @@
 "vocabulary.limit.title" = "Atslēgvārdu limits pārsniegts";
 "vocabulary.limit.message" = "Jums ir %d vārdi, bet transkripcijai tiks izmantoti tikai pirmie %d.";
 
-// MARK: - Streaming View
-"streaming.title" = "Straumēšana (Beta)";
-"streaming.description" = "Reāllaika transkripcija, kamēr jūs runājat. Teksts tiek ierakstīts tieši fokusētā lietotnē.";
-"streaming.enable.title" = "Iespējot straumēšanu";
-"streaming.provider.picker.title" = "Sniedzējs";
-"streaming.model.title" = "Modelis";
-"streaming.cloudTier.title" = "Tiešraides dzinējs";
-"streaming.cloudTier.description" = "Kuru runas dzinēju HyperWhisper Cloud izmanto tiešraides transkripcijai";
-"streaming.fastFormatting.title" = "Ātra formatēšana";
-"streaming.fastFormatting.description" = "Samazina intelektuālās formatēšanas aizkavi ātrākai rakstīšanai";
-"streaming.warning.vocabAutoDetect" = "Pielāgotais vārdu krājums ir atspējots automātiskās valodas noteikšanas režīmā";
-"streaming.warning.vocabUnsupported" = "Pielāgotais vārdu krājums netiek atbalstīts ar %@ straumēšanu";
-"streaming.warning.apiKeyRequired" = "%@ API atslēga ir nepieciešama";
-"streaming.warning.apiKeyRequired.action" = "Konfigurēt";
-"streaming.warning.apiKeyInvalid" = "%@ API atslēga nedarbojas. Atjauniniet to sadaļā Iestatījumi > API atslēgas.";
-"streaming.warning.apiKeyInvalid.action" = "Atjaunināt atslēgu";
-"streaming.language.title" = "Valoda";
-"streaming.shortcut.title" = "Saīsinājums";
 
 // MARK: - Home View
 "home.get.started" = "Darba sākšana";
@@ -85,7 +67,6 @@
 "sidebar.home" = "Sākums";
 "sidebar.modes" = "Režīmi";
 "sidebar.vocabulary" = "Vārdu krājums";
-"sidebar.streaming" = "Straumēšana";
 "sidebar.history" = "Vēsture";
 "sidebar.settings" = "Iestatījumi";
 
@@ -166,7 +147,6 @@
 "sidebar.home.help" = "Sākt darbību ar HyperWhisper";
 "sidebar.modes.help" = "Pārvaldiet transkripciijas režīmus dažādiem kontekstiem";
 "sidebar.vocabulary.help" = "Pievienojiet pielāgotus vārdus un frāzes labākai atpazīšanai";
-"sidebar.streaming.help" = "Reāllaika straumēšanas transkripciijas iestatījumi (nepieciešams internets)";
 "sidebar.history.help" = "Skatiet un meklējiet savu transkripciiju vēsturi";
 "sidebar.settings.help" = "Konfigurējiet programmas iestatījumus un preferences";
 
@@ -796,7 +776,6 @@ Rediģē šos režīmus, lai pirms noņemšanas atlasītu citu modeli.";
 "modes.gemini.customPrompt.helper" = "Neobligāti. Piem. \"Formatēt kā sarakstu\", \"Lietot formālu valodu\". Jūsu valodas un vārdnīcas iestatījumi tiek iekļauti automātiski.";
 "modes.cloud.apiKeyMissing" = "%@ API atslēga nav konfigurēta. Pievienojiet to sadaļā Iestatījumi, lai izmantotu mākoņa transkripciiju.";
 
-// Streaming transcription
 
 // Accuracy tier (HyperWhisper Cloud)
 "modes.cloudAccuracy.title" = "Precizitāte";
@@ -868,14 +847,9 @@ Rediģē šos režīmus, lai pirms noņemšanas atlasītu citu modeli.";
 "recording.success.pasted" = "Ielīmēts!";
 "recording.loading.retrying" = "Atkārto…";
 "recording.loading.postprocessing" = "Apstrāde ar AI…";
-"recording.loading.starting" = "Straumēšanas sākšana…";
 "recording.loading.transcribing" = "Transkribēšana…";
 "recording.loading.model" = "Ielādē modeli…";
 
-// Streaming connection states
-"streaming.status.connecting" = "Pieslēdzas...";
-"streaming.status.ready" = "Gatavs - Sākt runāt";
-"streaming.status.warming" = "Uzsilda...";
 "modes.badge.recommended" = "Ieteicams";
 "modes.source.label" = "Avots";
 "modes.source.onDevice" = "Ierīcē";
@@ -894,13 +868,6 @@ Pirms dzēšanas atjauniniet šos režīmus, lai izmantotu citu modeli.";
 "recording.success.savedToNotes" = "Saglabāts Piezīmēs!";
 "modes.provider.needsKey" = "%@ ir nepieciešama darbojošā atslēga.";
 "modes.provider.manageInLibrary" = "Pārvaldīt bibliotēkā →";
-"streaming.loading.warming" = "Uzsilda vietējo modeli...";
-"streaming.status.listening" = "Klausās...";
-"streaming.status.disconnecting" = "Apstājas...";
-"streaming.loading.connecting" = "Pieslēdzas serverim...";
-"streaming.loading.ready" = "Audio inicializēšana...";
-"streaming.loading.streaming" = "Gaida runājamo...";
-"streaming.state.reconnecting" = "Atkārtoti pieslēdzas...";
 "recording.stop.help" = "Apturēt ierakstīšanu (%@)";
 "recording.warning.micSilent" = "Nav skaņas no ierīces %@";
 "recording.retry" = "Atkārtot";
@@ -1185,7 +1152,6 @@ Pirms dzēšanas atjauniniet šos režīmus, lai izmantotu citu modeli.";
 "history.autoDelete.cleanup.summary" = "Dzēsti %d ieraksti un atbrīvoti %@";
 "history.status.interrupted" = "Transkripcija tika pārtraukta — lietotne aizvērās pirms tā pabeidza darbu";
 "recording.maxDuration.reachedToast" = "Ierakstīšana apturēta — sasniegts %d minūšu ierobežojums";
-"streaming.maxDuration.reachedToast" = "Straumēšana apturēta — sasniegts %d minūšu ierobežojums";
 "settings.storage.maxRecordingDuration.title" = "Maksimālais ieraksta ilgums";
 "settings.storage.maxRecordingDuration.subtitle" = "Automātiski apturēt un transkribēt ierakstus, kas ilgst vairāk par šo laiku.";
 "settings.storage.maxRecordingDuration.minutes" = "%d minūtes";

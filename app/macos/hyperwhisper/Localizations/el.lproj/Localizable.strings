@@ -38,24 +38,6 @@
 "vocabulary.limit.title" = "Λήφθηκε Ανώτατο Όριο Λέξεων-Κλειδιών";
 "vocabulary.limit.message" = "Έχετε %d λέξεις, αλλά μόνο οι πρώτες %d θα χρησιμοποιηθούν για ενίσχυση της μεταγραφής.";
 
-// MARK: - Streaming View
-"streaming.title" = "Ροή (Beta)";
-"streaming.description" = "Μεταγραφή σε πραγματικό χρόνο καθώς μιλάτε. Το κείμενο πληκτρολογείται απευθείας στην εστιασμένη εφαρμογή.";
-"streaming.enable.title" = "Ενεργοποίηση Ροής";
-"streaming.provider.picker.title" = "Πάροχος";
-"streaming.model.title" = "Μοντέλο";
-"streaming.cloudTier.title" = "Μηχανή ζωντανής ροής";
-"streaming.cloudTier.description" = "Ποια μηχανή ομιλίας χρησιμοποιεί το HyperWhisper Cloud για ζωντανή μεταγραφή";
-"streaming.fastFormatting.title" = "Γρήγορη Μορφοποίηση";
-"streaming.fastFormatting.description" = "Μειώνει την καθυστέρηση της έξυπνης μορφοποίησης για ταχύτερη πληκτρολόγηση";
-"streaming.warning.vocabAutoDetect" = "Το προσαρμοσμένο λεξιλόγιο είναι απενεργοποιημένο στη λειτουργία αυτόματης ανίχνευσης";
-"streaming.warning.vocabUnsupported" = "Το προσαρμοσμένο λεξιλόγιο δεν υποστηρίζεται με ροή %@";
-"streaming.warning.apiKeyRequired" = "Απαιτείται κλειδί API %@";
-"streaming.warning.apiKeyRequired.action" = "Διαμόρφωση";
-"streaming.warning.apiKeyInvalid" = "Το κλειδί API %@ δεν λειτουργεί. Ενημερώστε το στο Ρυθμίσεις > Κλειδιά API.";
-"streaming.warning.apiKeyInvalid.action" = "Ενημέρωση Κλειδιού";
-"streaming.language.title" = "Γλώσσα";
-"streaming.shortcut.title" = "Συντόμευση";
 
 // MARK: - Home View
 "home.get.started" = "Ξεκινήστε";
@@ -85,7 +67,6 @@
 "sidebar.home" = "Αρχική";
 "sidebar.modes" = "Λειτουργίες";
 "sidebar.vocabulary" = "Λεξιλόγιο";
-"sidebar.streaming" = "Ροή";
 "sidebar.history" = "Ιστορικό";
 "sidebar.settings" = "Ρυθμίσεις";
 
@@ -166,7 +147,6 @@
 "sidebar.home.help" = "Ξεκινήστε με το HyperWhisper";
 "sidebar.modes.help" = "Διαχειρίστε τις λειτουργίες μεταγραφής για διαφορετικά πλαίσια";
 "sidebar.vocabulary.help" = "Προσθέστε προσαρμοσμένες λέξεις και φράσεις για καλύτερη αναγνώριση";
-"sidebar.streaming.help" = "Ρυθμίσεις ροής ρεμάτων σε πραγματικό χρόνο (απαιτείται Διαδίκτυο)";
 "sidebar.history.help" = "Δείτε και αναζητήστε το ιστορικό μεταγραφής σας";
 "sidebar.settings.help" = "Διαμορφώστε τις ρυθμίσεις και τις προτιμήσεις της εφαρμογής";
 
@@ -796,7 +776,6 @@
 "modes.gemini.customPrompt.helper" = "Προαιρετικό. Π.χ. \"Μορφοποίηση ως κουκκίδες\", \"Χρήση επίσημης γλώσσας\". Οι ρυθμίσεις γλώσσας και λεξιλογίου συμπεριλαμβάνονται αυτόματα.";
 "modes.cloud.apiKeyMissing" = "Το κλειδί API %@ δεν έχει διαμορφωθεί. Προσθέστε το στις Ρυθμίσεις για να χρησιμοποιήσετε τη μεταγραφή cloud.";
 
-// Streaming transcription
 
 // Accuracy tier (HyperWhisper Cloud)
 "modes.cloudAccuracy.title" = "Ακρίβεια";
@@ -868,14 +847,9 @@
 "recording.success.pasted" = "Επικολλημένη!";
 "recording.loading.retrying" = "Δοκιμή ξανά…";
 "recording.loading.postprocessing" = "Επεξεργασία με AI…";
-"recording.loading.starting" = "Έναρξη ρευστοποίησης…";
 "recording.loading.transcribing" = "Μεταγραφή…";
 "recording.loading.model" = "Φόρτωση μοντέλου…";
 
-// Streaming connection states
-"streaming.status.connecting" = "Σύνδεση...";
-"streaming.status.ready" = "Έτοιμη - Ξεκινήστε να Μιλάτε";
-"streaming.status.warming" = "Προθέρμανση...";
 "modes.badge.recommended" = "Προτεινόμενο";
 "modes.source.label" = "Πηγή";
 "modes.source.onDevice" = "Στη συσκευή";
@@ -894,13 +868,6 @@
 "recording.success.savedToNotes" = "Αποθηκεύτηκε στις Σημειώσεις!";
 "modes.provider.needsKey" = "Το %@ χρειάζεται ένα λειτουργικό κλειδί.";
 "modes.provider.manageInLibrary" = "Διαχείριση στη Βιβλιοθήκη →";
-"streaming.loading.warming" = "Προθέρμανση τοπικού μοντέλου...";
-"streaming.status.listening" = "Ακούω...";
-"streaming.status.disconnecting" = "Διακοπή...";
-"streaming.loading.connecting" = "Σύνδεση με διακομιστή...";
-"streaming.loading.ready" = "Αρχικοποίηση ήχου...";
-"streaming.loading.streaming" = "Αναμονή για ομιλία...";
-"streaming.state.reconnecting" = "Σύνδεση ξανά...";
 "recording.stop.help" = "Διακοπή Εγγραφής (%@)";
 "recording.warning.micSilent" = "Δεν ακούγεται ήχος από %@";
 "recording.retry" = "Δοκιμάστε ξανά";
@@ -1185,7 +1152,6 @@
 "history.autoDelete.cleanup.summary" = "Διαγράφηκε %d εγγραφή(έ) και ελευθερώθησε %@";
 "history.status.interrupted" = "Η μεταγραφή διακόπηκε — η εφαρμογή τερματίστηκε πριν ολοκληρωθεί";
 "recording.maxDuration.reachedToast" = "Η εγγραφή σταμάτησε — συμπληρώθηκε το όριο των %d λεπτών";
-"streaming.maxDuration.reachedToast" = "Η ροή σταμάτησε — συμπληρώθηκε το όριο των %d λεπτών";
 "settings.storage.maxRecordingDuration.title" = "Μέγιστη διάρκεια εγγραφής";
 "settings.storage.maxRecordingDuration.subtitle" = "Αυτόματη διακοπή και μεταγραφή εγγραφών που διαρκούν περισσότερο από αυτό το χρονικό διάστημα.";
 "settings.storage.maxRecordingDuration.minutes" = "%d λεπτά";

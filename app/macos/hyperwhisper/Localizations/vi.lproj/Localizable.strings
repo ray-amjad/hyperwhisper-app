@@ -38,24 +38,6 @@
 "vocabulary.limit.title" = "Vượt quá giới hạn từ khóa";
 "vocabulary.limit.message" = "Bạn có %d từ, nhưng chỉ %d từ đầu tiên sẽ được sử dụng để tăng cường bản ghi âm.";
 
-// MARK: - Streaming View
-"streaming.title" = "Luồng phát (Beta)";
-"streaming.description" = "Phiên bản chuyển đổi tức thì khi bạn nói. Văn bản được nhập trực tiếp vào ứng dụng đang tập trung.";
-"streaming.enable.title" = "Bật Luồng phát";
-"streaming.provider.picker.title" = "Nhà cung cấp";
-"streaming.model.title" = "Mô hình";
-"streaming.cloudTier.title" = "Công cụ trực tiếp";
-"streaming.cloudTier.description" = "Công cụ giọng nói mà HyperWhisper Cloud dùng cho phiên âm trực tiếp";
-"streaming.fastFormatting.title" = "Định dạng nhanh";
-"streaming.fastFormatting.description" = "Giảm độ trễ định dạng thông minh để nhập nhanh hơn";
-"streaming.warning.vocabAutoDetect" = "Từ vựng tùy chỉnh được vô hiệu hóa ở chế độ tự động phát hiện";
-"streaming.warning.vocabUnsupported" = "Từ vựng tùy chỉnh không được hỗ trợ với %@ streaming";
-"streaming.warning.apiKeyRequired" = "Cần khóa API %@";
-"streaming.warning.apiKeyRequired.action" = "Cấu hình";
-"streaming.warning.apiKeyInvalid" = "Khóa API %@ không hoạt động. Cập nhật nó trong Cài đặt > Khóa API.";
-"streaming.warning.apiKeyInvalid.action" = "Cập nhật khóa";
-"streaming.language.title" = "Ngôn ngữ";
-"streaming.shortcut.title" = "Phím tắt";
 
 // MARK: - Home View
 "home.get.started" = "Bắt đầu";
@@ -85,7 +67,6 @@
 "sidebar.home" = "Trang chủ";
 "sidebar.modes" = "Chế độ";
 "sidebar.vocabulary" = "Từ vựng";
-"sidebar.streaming" = "Luồng phát";
 "sidebar.history" = "Lịch sử";
 "sidebar.settings" = "Cài đặt";
 
@@ -166,7 +147,6 @@
 "sidebar.home.help" = "Bắt đầu với HyperWhisper";
 "sidebar.modes.help" = "Quản lý chế độ phiên bản chuyển đổi cho các bối cảnh khác nhau";
 "sidebar.vocabulary.help" = "Thêm các từ và cụm từ tùy chỉnh để nhận dạng tốt hơn";
-"sidebar.streaming.help" = "Cài đặt phiên bản chuyển đổi luồng phát thực tế (yêu cầu Internet)";
 "sidebar.history.help" = "Xem và tìm kiếm lịch sử phiên bản chuyển đổi của bạn";
 "sidebar.settings.help" = "Cấu hình cài đặt ứng dụng và tùy chọn";
 
@@ -796,7 +776,6 @@ Chỉnh sửa các chế độ đó để chọn mô hình khác trước khi x�
 "modes.gemini.customPrompt.helper" = "Tùy chọn. VD: \"Định dạng dạng gạch đầu dòng\", \"Sử dụng ngôn ngữ trang trọng\". Cài đặt ngôn ngữ và từ vựng của bạn được tự động bao gồm.";
 "modes.cloud.apiKeyMissing" = "Khóa API %@ không được cấu hình. Thêm nó trong Cài đặt để sử dụng chuyển đổi đám mây.";
 
-// Streaming transcription
 
 // Accuracy tier (HyperWhisper Cloud)
 "modes.cloudAccuracy.title" = "Độ chính xác";
@@ -868,14 +847,9 @@ Chỉnh sửa các chế độ đó để chọn mô hình khác trước khi x�
 "recording.success.pasted" = "Đã dán!";
 "recording.loading.retrying" = "Đang thử lại…";
 "recording.loading.postprocessing" = "Đang xử lý bằng AI…";
-"recording.loading.starting" = "Đang bắt đầu luồng phát…";
 "recording.loading.transcribing" = "Đang chuyển đổi…";
 "recording.loading.model" = "Đang tải mô hình…";
 
-// Streaming connection states
-"streaming.status.connecting" = "Đang kết nối...";
-"streaming.status.ready" = "Sẵn sàng - Bắt đầu Nói";
-"streaming.status.warming" = "Đang khởi động...";
 "modes.badge.recommended" = "Được đề xuất";
 "modes.source.label" = "Nguồn";
 "modes.source.onDevice" = "Trên thiết bị";
@@ -894,13 +868,6 @@ Cập nhật các chế độ này để sử dụng mô hình khác trước kh
 "recording.success.savedToNotes" = "Đã lưu vào Ghi chú!";
 "modes.provider.needsKey" = "%@ cần một khóa hoạt động.";
 "modes.provider.manageInLibrary" = "Quản lý trong Thư viện →";
-"streaming.loading.warming" = "Đang khởi động mô hình cục bộ...";
-"streaming.status.listening" = "Đang nghe...";
-"streaming.status.disconnecting" = "Đang dừng...";
-"streaming.loading.connecting" = "Đang kết nối với máy chủ...";
-"streaming.loading.ready" = "Khởi tạo âm thanh...";
-"streaming.loading.streaming" = "Chờ đợi lời nói...";
-"streaming.state.reconnecting" = "Đang kết nối lại...";
 "recording.stop.help" = "Dừng Ghi âm (%@)";
 "recording.warning.micSilent" = "Không có âm thanh từ %@";
 "recording.retry" = "Thử lại";
@@ -1185,7 +1152,6 @@ Cập nhật các chế độ này để sử dụng mô hình khác trước kh
 "history.autoDelete.cleanup.summary" = "Đã xóa %d bản ghi âm và giải phóng %@";
 "history.status.interrupted" = "Bản ghi bị gián đoạn — ứng dụng đã thoát trước khi hoàn tất";
 "recording.maxDuration.reachedToast" = "Đã dừng ghi âm — đạt giới hạn %d phút";
-"streaming.maxDuration.reachedToast" = "Đã dừng phát trực tuyến — đạt giới hạn %d phút";
 "settings.storage.maxRecordingDuration.title" = "Thời lượng ghi âm tối đa";
 "settings.storage.maxRecordingDuration.subtitle" = "Tự động dừng và phiên âm các bản ghi dài hơn thời gian này.";
 "settings.storage.maxRecordingDuration.minutes" = "%d phút";
