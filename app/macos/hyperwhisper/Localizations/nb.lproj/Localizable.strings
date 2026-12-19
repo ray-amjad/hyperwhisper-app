@@ -380,8 +380,7 @@
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Hold en tast for å ta opp, slipp når ferdig";
 "settings.shortcuts.pushToTalk.enable.info" = "Aktiverer Push to Talk-modus for rask opptak med ett tastetrykk.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Opptaksmodus";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Velg hvilken tast som skal brukes";
+"settings.shortcuts.pushToTalk.mode.title" = "Push to Talk-tast";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Deaktivert";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN-tast";
 "settings.shortcuts.pushToTalk.mode.control" = "Control-tast";

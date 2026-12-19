@@ -562,8 +562,7 @@
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Hold a key to record, release when done";
 "settings.shortcuts.pushToTalk.enable.info" = "Enables Push to Talk mode for quick recording with a single key press.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Recording Mode";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Choose which key to use";
+"settings.shortcuts.pushToTalk.mode.title" = "Push-to-talk key";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Disabled";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN Key";
 "settings.shortcuts.pushToTalk.mode.control" = "Control Key";

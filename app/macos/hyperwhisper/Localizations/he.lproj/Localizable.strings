@@ -380,8 +380,7 @@
 "settings.shortcuts.pushToTalk.enable.subtitle" = "החזק מקש כדי להקליט, שחרר כאשר סיימת";
 "settings.shortcuts.pushToTalk.enable.info" = "מאפשר מצב לחץ כדי לדבר להקלטה מהירה בלחיצת מקש אחת.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "מצב הקלטה";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "בחר באיזה מקש להשתמש";
+"settings.shortcuts.pushToTalk.mode.title" = "מקש לחץ כדי לדבר";
 "settings.shortcuts.pushToTalk.mode.disabled" = "מושבת";
 "settings.shortcuts.pushToTalk.mode.fn" = "מקש FN";
 "settings.shortcuts.pushToTalk.mode.control" = "מקש Control";

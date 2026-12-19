@@ -380,8 +380,7 @@
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Haltu niðri lykli til að taka upp, slepptu þegar þú ert búinn";
 "settings.shortcuts.pushToTalk.enable.info" = "Virkjar ýta-til-að-tala ham fyrir skjóta upptöku með einu lyklapressu.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Upptökuhamur";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Veldu hvaða lykil á að nota";
+"settings.shortcuts.pushToTalk.mode.title" = "Lykill fyrir Ýta til að tala";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Óvirkur";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN lykill";
 "settings.shortcuts.pushToTalk.mode.control" = "Control lykill";

@@ -1769,7 +1769,7 @@ You can re-download it later.</value>
     <value>Hold a key to record, release when done</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.modifier.label" xml:space="preserve">
-    <value>Modifier</value>
+    <value>Push-to-talk key</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.custom.label" xml:space="preserve">
     <value>Custom Shortcut</value>

@@ -380,8 +380,7 @@
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Задръжте клавиш, за да записвате, отпуснете, когато приключите";
 "settings.shortcuts.pushToTalk.enable.info" = "Активира режима Push to Talk за бърз запис с натискане на един клавиш.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Режим на запис";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Изберете кой клавиш да използвате";
+"settings.shortcuts.pushToTalk.mode.title" = "Клавиш за Push to Talk";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Деактивиран";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN Key";
 "settings.shortcuts.pushToTalk.mode.control" = "Control Key";

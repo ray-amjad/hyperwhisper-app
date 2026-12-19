@@ -1692,7 +1692,7 @@
     <value>素早く2回押して、押し続けずに録音を続ける</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.modifier.label" xml:space="preserve">
-    <value>修飾キー</value>
+    <value>プッシュトゥトークのキー</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.subtitle" xml:space="preserve">
     <value>キーを押し続けて録音、完了したら離す</value>

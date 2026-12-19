@@ -1614,7 +1614,7 @@ You can re-download it later.</value>
     <value>Tekan dua kali dengan pantas untuk merakam berterusan tanpa menahan</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.modifier.label" xml:space="preserve">
-    <value>Pengubah</value>
+    <value>Kekunci Push to Talk</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.subtitle" xml:space="preserve">
     <value>Tahan kekunci untuk merakam, lepaskan apabila selesai</value>

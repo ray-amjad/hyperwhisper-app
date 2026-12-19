@@ -380,8 +380,7 @@
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Држи тастер да би снимао, пусти када си готов";
 "settings.shortcuts.pushToTalk.enable.info" = "Омогућава режим Push to Talk за брзо снимање једном притиском тастера.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Режим Снимања";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Изабери који тастер да користиш";
+"settings.shortcuts.pushToTalk.mode.title" = "Тастер Push to Talk";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Онемогућено";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN Тастер";
 "settings.shortcuts.pushToTalk.mode.control" = "Control Тастер";

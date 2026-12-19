@@ -103,13 +103,8 @@ struct ShortcutsSettingsSection: View {
                             .foregroundColor(.accentColor)
                             .frame(width: 30)
 
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("settings.shortcuts.pushToTalk.mode.title")
-                                .font(.headline)
-                            Text("settings.shortcuts.pushToTalk.mode.subtitle")
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-                        }
+                        Text("settings.shortcuts.pushToTalk.mode.title")
+                            .font(.headline)
 
                         Spacer(minLength: 12)
 

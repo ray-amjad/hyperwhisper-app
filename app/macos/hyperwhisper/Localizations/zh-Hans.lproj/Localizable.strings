@@ -380,8 +380,7 @@
 "settings.shortcuts.pushToTalk.enable.subtitle" = "按住按键开始录音，松开结束";
 "settings.shortcuts.pushToTalk.enable.info" = "启用按住说话模式，以单键快速录音。";
 
-"settings.shortcuts.pushToTalk.mode.title" = "录音模式";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "选择要使用的按键";
+"settings.shortcuts.pushToTalk.mode.title" = "按住说话键";
 "settings.shortcuts.pushToTalk.mode.disabled" = "已禁用";
 "settings.shortcuts.pushToTalk.mode.fn" = "Fn 键";
 "settings.shortcuts.pushToTalk.mode.control" = "Control 键";

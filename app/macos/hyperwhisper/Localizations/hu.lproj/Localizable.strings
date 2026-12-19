@@ -380,8 +380,7 @@
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Tartsd lenyomva a billentyűt a felvételhez, engedd el, ha kész";
 "settings.shortcuts.pushToTalk.enable.info" = "Push to Talk mód engedélyezése gyors felvételhez egyetlen billentyű lenyomással.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Felvételi mód";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Válaszd ki, melyik billentyűt használd";
+"settings.shortcuts.pushToTalk.mode.title" = "Push to Talk billentyű";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Letiltva";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN billentyű";
 "settings.shortcuts.pushToTalk.mode.control" = "Control billentyű";

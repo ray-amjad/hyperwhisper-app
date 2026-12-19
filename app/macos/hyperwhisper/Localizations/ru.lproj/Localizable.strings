@@ -380,8 +380,7 @@
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Нажмите клавишу для записи, отпустите по окончании";
 "settings.shortcuts.pushToTalk.enable.info" = "Включает режим «Нажать для разговора» для быстрой записи с помощью одного нажатия клавиши.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Режим записи";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Выберите, какую клавишу использовать";
+"settings.shortcuts.pushToTalk.mode.title" = "Клавиша «Нажать для разговора»";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Отключено";
 "settings.shortcuts.pushToTalk.mode.fn" = "Клавиша FN";
 "settings.shortcuts.pushToTalk.mode.control" = "Клавиша Control";

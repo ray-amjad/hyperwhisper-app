@@ -1614,7 +1614,7 @@ You can re-download it later.</value>
     <value>Trykk to ganger raskt for å ta opp uten å holde nede</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.modifier.label" xml:space="preserve">
-    <value>Modifikator</value>
+    <value>Push to Talk-tast</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.subtitle" xml:space="preserve">
     <value>Hold en tast nede for å ta opp, slipp når du er ferdig</value>

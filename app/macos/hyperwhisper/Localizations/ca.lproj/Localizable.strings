@@ -380,8 +380,7 @@
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Manteniu una tecla premuda per gravar, deixeu-la anar quan hàgiu acabat";
 "settings.shortcuts.pushToTalk.enable.info" = "Activa el mode Prémer per parlar per a gravacions ràpides amb una sola tecla.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Mode de gravació";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Trieu quina tecla utilitzar";
+"settings.shortcuts.pushToTalk.mode.title" = "Tecla per prémer i parlar";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Desactivat";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN Key";
 "settings.shortcuts.pushToTalk.mode.control" = "Tecla Control";

@@ -380,8 +380,7 @@
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Halten Sie zum Aufnehmen eine Taste gedrückt und lassen Sie sie los, wenn Sie fertig sind";
 "settings.shortcuts.pushToTalk.enable.info" = "Aktiviert den Push-to-Talk-Modus für eine schnelle Aufnahme mit einem einzigen Tastendruck.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Aufnahmemodus";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Wählen Sie aus, welchen Schlüssel Sie verwenden möchten";
+"settings.shortcuts.pushToTalk.mode.title" = "Push-to-Talk-Taste";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Deaktiviert";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN-Taste";
 "settings.shortcuts.pushToTalk.mode.control" = "Steuertaste";

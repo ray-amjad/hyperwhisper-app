@@ -380,8 +380,7 @@
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Houd een toets ingedrukt om op te nemen, loslaten als je klaar bent";
 "settings.shortcuts.pushToTalk.enable.info" = "Schakelt Push-to-Talk-modus in voor snelle opnamen met een enkele toetsaanslag.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Opnammodus";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Kies welke toets je wilt gebruiken";
+"settings.shortcuts.pushToTalk.mode.title" = "Push-to-Talk-toets";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Uitgeschakeld";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN-toets";
 "settings.shortcuts.pushToTalk.mode.control" = "Controletoets";

@@ -380,8 +380,7 @@
 "settings.shortcuts.pushToTalk.enable.subtitle" = "키를 누르고 있으면 녹음, 놓으면 완료";
 "settings.shortcuts.pushToTalk.enable.info" = "단일 키 누름으로 빠른 녹음을 위한 누름 말하기 모드를 활성화합니다.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "녹음 모드";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "사용할 키 선택";
+"settings.shortcuts.pushToTalk.mode.title" = "누름 말하기 키";
 "settings.shortcuts.pushToTalk.mode.disabled" = "비활성화";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN 키";
 "settings.shortcuts.pushToTalk.mode.control" = "Control 키";

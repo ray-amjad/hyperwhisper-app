@@ -380,8 +380,7 @@
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Hoidke klahvi salvestamiseks, vabastage kui valmis";
 "settings.shortcuts.pushToTalk.enable.info" = "Lubab vajuta rääkimiseks režiimi kiire salvestamise jaoks ühe klahvivajutusega.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Salvestamise režiim";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Valige, millist klahvi kasutada";
+"settings.shortcuts.pushToTalk.mode.title" = "Rääkimiseks vajutatav klahv";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Keelatud";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN klahv";
 "settings.shortcuts.pushToTalk.mode.control" = "Control klahv";

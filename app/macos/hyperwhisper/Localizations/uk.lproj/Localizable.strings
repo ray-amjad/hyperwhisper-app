@@ -380,8 +380,7 @@
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Утримуйте клавішу для запису, відпустіть коли готово";
 "settings.shortcuts.pushToTalk.enable.info" = "Увімкнути режим Push to Talk для швидкого запису однією натискою клавіші.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Режим запису";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Виберіть, яку клавішу використовувати";
+"settings.shortcuts.pushToTalk.mode.title" = "Клавіша Push to Talk";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Вимкнено";
 "settings.shortcuts.pushToTalk.mode.fn" = "Клавіша FN";
 "settings.shortcuts.pushToTalk.mode.control" = "Клавіша Control";

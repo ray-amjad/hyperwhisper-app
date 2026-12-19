@@ -380,8 +380,7 @@
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Laikykite raktą, atlaisvinkite kai baigsite";
 "settings.shortcuts.pushToTalk.enable.info" = "Suaktyvina spustelti ir kalbėti režimą greitam įrašymui vienu mygtuko paspaudimu.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Įrašymo režimas";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Pasirinkite, kurį raktą naudoti";
+"settings.shortcuts.pushToTalk.mode.title" = "Klavišas „Spustelti ir kalbėti“";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Išjungta";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN raktas";
 "settings.shortcuts.pushToTalk.mode.control" = "Control raktas";

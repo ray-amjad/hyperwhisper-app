@@ -380,8 +380,7 @@
 "settings.shortcuts.pushToTalk.enable.subtitle" = "キーを押して記録開始、離して終了";
 "settings.shortcuts.pushToTalk.enable.info" = "ワンキーで素早く録音できるプッシュトゥトークモードを有効にします。";
 
-"settings.shortcuts.pushToTalk.mode.title" = "録音モード";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "使用するキーを選択";
+"settings.shortcuts.pushToTalk.mode.title" = "プッシュトゥトークのキー";
 "settings.shortcuts.pushToTalk.mode.disabled" = "無効";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN キー";
 "settings.shortcuts.pushToTalk.mode.control" = "Control キー";

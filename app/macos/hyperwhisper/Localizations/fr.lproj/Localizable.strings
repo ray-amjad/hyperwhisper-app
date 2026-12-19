@@ -380,8 +380,7 @@
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Maintenez une touche pour enregistrer, relâchez quand c’est fini";
 "settings.shortcuts.pushToTalk.enable.info" = "Active le mode Push to Talk pour un enregistrement rapide avec une seule touche.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Mode d’enregistrement";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Choisissez la touche à utiliser";
+"settings.shortcuts.pushToTalk.mode.title" = "Touche Push to Talk";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Désactivé";
 "settings.shortcuts.pushToTalk.mode.fn" = "Touche FN";
 "settings.shortcuts.pushToTalk.mode.control" = "Touche Contrôle";

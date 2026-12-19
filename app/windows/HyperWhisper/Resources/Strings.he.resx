@@ -1614,7 +1614,7 @@ You can re-download it later.</value>
     <value>לחץ פעמיים במהירות להקלטה רציפה ללא החזקה</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.modifier.label" xml:space="preserve">
-    <value>מגביל</value>
+    <value>מקש לחץ כדי לדבר</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.subtitle" xml:space="preserve">
     <value>החזק מקש להקלטה, שחרר בסיום</value>

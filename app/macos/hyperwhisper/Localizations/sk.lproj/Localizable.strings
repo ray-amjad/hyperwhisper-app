@@ -380,8 +380,7 @@
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Podržte kľúč na nahrávanie, uvoľnite keď ste hotový";
 "settings.shortcuts.pushToTalk.enable.info" = "Povoľuje režim Push to Talk na rýchle nahrávanie jedným stlačením kľúča.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Režim nahrávania";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Zvoľte, ktorý kľúč chcete používať";
+"settings.shortcuts.pushToTalk.mode.title" = "Kláves Push to Talk";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Zakázané";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN kľúč";
 "settings.shortcuts.pushToTalk.mode.control" = "Control kľúč";

@@ -380,8 +380,7 @@
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Κρατήστε ένα πλήκτρο για να εγγράψετε, αφήστε όταν τελειώσετε";
 "settings.shortcuts.pushToTalk.enable.info" = "Ενεργοποιεί τη λειτουργία Push to Talk για γρήγορη εγγραφή με μία μόνο πίεση πλήκτρου.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Λειτουργία Εγγραφής";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Επιλέξτε ποιο πλήκτρο θα χρησιμοποιήσετε";
+"settings.shortcuts.pushToTalk.mode.title" = "Πλήκτρο Push to Talk";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Απενεργοποιημένο";
 "settings.shortcuts.pushToTalk.mode.fn" = "Πλήκτρο FN";
 "settings.shortcuts.pushToTalk.mode.control" = "Πλήκτρο Ελέγχου";

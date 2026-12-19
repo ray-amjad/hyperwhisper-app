@@ -380,8 +380,7 @@
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Tahan kekunci untuk rakam, lepaskan apabila selesai";
 "settings.shortcuts.pushToTalk.enable.info" = "Dayakan mod Push to Talk untuk rakaman pantas dengan satu tekanan kekunci.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Mod Rakaman";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Pilih kekunci mana untuk digunakan";
+"settings.shortcuts.pushToTalk.mode.title" = "Kekunci Push to Talk";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Dilumpuhkan";
 "settings.shortcuts.pushToTalk.mode.fn" = "Kekunci FN";
 "settings.shortcuts.pushToTalk.mode.control" = "Kekunci Control";

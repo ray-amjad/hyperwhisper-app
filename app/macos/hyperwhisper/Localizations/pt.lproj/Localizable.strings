@@ -380,8 +380,7 @@
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Segure uma tecla para gravar, solte quando pronto";
 "settings.shortcuts.pushToTalk.enable.info" = "Ativa o modo Push to Talk para gravação rápida com um único toque de tecla.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Modo de Gravação";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Escolha qual tecla usar";
+"settings.shortcuts.pushToTalk.mode.title" = "Tecla Push to Talk";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Desabilitado";
 "settings.shortcuts.pushToTalk.mode.fn" = "Tecla FN";
 "settings.shortcuts.pushToTalk.mode.control" = "Tecla Control";

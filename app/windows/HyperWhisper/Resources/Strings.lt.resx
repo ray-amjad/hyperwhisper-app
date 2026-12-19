@@ -1614,7 +1614,7 @@ You can re-download it later.</value>
     <value>Paspauskite du kartus greitai, kad įrašytumėte nelaikydami</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.modifier.label" xml:space="preserve">
-    <value>Modifikatorius</value>
+    <value>Klavišas „Spustelti ir kalbėti“</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.subtitle" xml:space="preserve">
     <value>Laikykite klavišą, kad įrašytumėte, atleiskite baigę</value>

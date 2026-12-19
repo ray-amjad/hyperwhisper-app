@@ -380,8 +380,7 @@
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Podrzte klavesu pro nahravani, uvolnete po dokonceni";
 "settings.shortcuts.pushToTalk.enable.info" = "Povoluje rezim Push to Talk pro rychle nahravani jednim stisknutim klavesy.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Rezim nahravani";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Zvolte, kterou klavesu pouzit";
+"settings.shortcuts.pushToTalk.mode.title" = "Klávesa Push to Talk";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Vypnuto";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN Key";
 "settings.shortcuts.pushToTalk.mode.control" = "Control Key";

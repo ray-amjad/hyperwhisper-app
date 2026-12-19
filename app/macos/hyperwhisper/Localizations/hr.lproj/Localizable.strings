@@ -380,8 +380,7 @@
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Držite tipku za snimanje, pustite kada završite";
 "settings.shortcuts.pushToTalk.enable.info" = "Omogućuje Push to Talk način za brzo snimanje s jednim pritiskom tipke.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Način snimanja";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Odaberite koju tipku koristiti";
+"settings.shortcuts.pushToTalk.mode.title" = "Tipka Push to Talk";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Onemogućeno";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN tipka";
 "settings.shortcuts.pushToTalk.mode.control" = "Control tipka";

@@ -380,8 +380,7 @@
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Turiet taustiņu, lai ierakstītu, atlaidiet, kad beidzat";
 "settings.shortcuts.pushToTalk.enable.info" = "Iespējo spiez un runā režīmu ātrai ierakstīšanai ar viena taustiņa nospiešanu.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Ierakstīšanas režīms";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Izvēlieties, kuru taustiņu izmantot";
+"settings.shortcuts.pushToTalk.mode.title" = "Taustiņš „Spied un runā”";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Atspējots";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN taustiņš";
 "settings.shortcuts.pushToTalk.mode.control" = "Control taustiņš";

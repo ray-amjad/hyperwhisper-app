@@ -380,8 +380,7 @@
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Tahan tombol untuk merekam, lepaskan saat selesai";
 "settings.shortcuts.pushToTalk.enable.info" = "Mengaktifkan mode Push to Talk untuk perekaman cepat dengan sekali tekan tombol.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Mode Perekaman";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Pilih tombol mana yang akan digunakan";
+"settings.shortcuts.pushToTalk.mode.title" = "Tombol Push to Talk";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Nonaktif";
 "settings.shortcuts.pushToTalk.mode.fn" = "Tombol FN";
 "settings.shortcuts.pushToTalk.mode.control" = "Tombol Control";

@@ -1614,7 +1614,7 @@ Je kunt het later opnieuw downloaden.</value>
     <value>Druk twee keer snel in om op te nemen zonder ingedrukt te houden</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.modifier.label" xml:space="preserve">
-    <value>Modificatietoets</value>
+    <value>Push-to-Talk-toets</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.subtitle" xml:space="preserve">
     <value>Houd een toets ingedrukt om op te nemen, laat los als u klaar bent</value>

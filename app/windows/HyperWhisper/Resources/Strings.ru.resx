@@ -1614,7 +1614,7 @@
     <value>Нажмите дважды быстро для непрерывной записи без удержания</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.modifier.label" xml:space="preserve">
-    <value>Модификатор</value>
+    <value>Клавиша «Нажать для разговора»</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.subtitle" xml:space="preserve">
     <value>Удерживайте клавишу для записи, отпустите по завершении</value>

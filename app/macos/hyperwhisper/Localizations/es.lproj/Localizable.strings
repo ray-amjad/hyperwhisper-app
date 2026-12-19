@@ -380,8 +380,7 @@
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Mantén pulsada una tecla para grabar y suéltala al terminar";
 "settings.shortcuts.pushToTalk.enable.info" = "Activa el modo Pulsar para hablar para grabar rápidamente con una sola tecla.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Modo de grabación";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Elige qué tecla usar";
+"settings.shortcuts.pushToTalk.mode.title" = "Tecla para pulsar y hablar";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Desactivado";
 "settings.shortcuts.pushToTalk.mode.fn" = "Tecla Fn";
 "settings.shortcuts.pushToTalk.mode.control" = "Tecla Control";

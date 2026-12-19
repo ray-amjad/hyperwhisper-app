@@ -380,8 +380,7 @@
 "settings.shortcuts.pushToTalk.enable.subtitle" = "रिकॉर्ड करने के लिए एक कुंजी दबाएं, पूर्ण होने पर रिलीज़ करें";
 "settings.shortcuts.pushToTalk.enable.info" = "एकल कुंजी दबाव के साथ त्वरित रिकॉर्डिंग के लिए पुश टू टॉक मोड सक्षम करता है।";
 
-"settings.shortcuts.pushToTalk.mode.title" = "रिकॉर्डिंग मोड";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "चुनें कि किस कुंजी का उपयोग करें";
+"settings.shortcuts.pushToTalk.mode.title" = "पुश टू टॉक कुंजी";
 "settings.shortcuts.pushToTalk.mode.disabled" = "अक्षम";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN कुंजी";
 "settings.shortcuts.pushToTalk.mode.control" = "Control कुंजी";

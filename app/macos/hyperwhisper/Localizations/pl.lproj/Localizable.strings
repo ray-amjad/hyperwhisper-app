@@ -380,8 +380,7 @@
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Przytrzymaj klawisz, aby nagrywać, puść gdy gotowy";
 "settings.shortcuts.pushToTalk.enable.info" = "Włącza tryb Push to Talk do szybkiego nagrywania za pomocą jednego naciśnięcia klawisza.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Tryb nagrywania";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Wybierz klawisz do użycia";
+"settings.shortcuts.pushToTalk.mode.title" = "Klawisz Push to Talk";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Wyłączony";
 "settings.shortcuts.pushToTalk.mode.fn" = "Klawisz FN";
 "settings.shortcuts.pushToTalk.mode.control" = "Klawisz Control";

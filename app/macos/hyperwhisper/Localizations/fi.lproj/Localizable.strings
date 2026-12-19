@@ -380,8 +380,7 @@
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Pidä näppäintä painettuna nauhoittaaksesi, päästä irti lopettaaksesi";
 "settings.shortcuts.pushToTalk.enable.info" = "Ottaa käyttöön Push to Talk -tilan nopeaa nauhoitusta varten yhdellä näppäinpainalluksella.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Nauhoitustila";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Valitse käytettävä näppäin";
+"settings.shortcuts.pushToTalk.mode.title" = "Push to Talk -näppäin";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Pois käytöstä";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN-näppäin";
 "settings.shortcuts.pushToTalk.mode.control" = "Control-näppäin";

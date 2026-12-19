@@ -380,8 +380,7 @@
 "settings.shortcuts.pushToTalk.enable.subtitle" = "اضغط على مفتاح للتسجيل، أطلقه عند الانتهاء";
 "settings.shortcuts.pushToTalk.enable.info" = "يفعّل وضع اضغط للتحدث للتسجيل السريع بضغطة مفتاح واحدة.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "وضع التسجيل";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "اختر أي مفتاح تستخدمه";
+"settings.shortcuts.pushToTalk.mode.title" = "مفتاح الضغط للتحدث";
 "settings.shortcuts.pushToTalk.mode.disabled" = "معطّل";
 "settings.shortcuts.pushToTalk.mode.fn" = "مفتاح FN";
 "settings.shortcuts.pushToTalk.mode.control" = "مفتاح Control";

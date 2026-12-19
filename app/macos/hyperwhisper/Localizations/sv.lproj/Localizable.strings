@@ -380,8 +380,7 @@
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Håll in en tangent för att spela in, släpp när det är klart";
 "settings.shortcuts.pushToTalk.enable.info" = "Aktiverar Push to Talk-läge för snabb inspelning med ett enkelt tangenttryck.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Inspelningsläge";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Välj vilken tangent som ska användas";
+"settings.shortcuts.pushToTalk.mode.title" = "Push to Talk-tangent";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Inaktiverad";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN-tangent";
 "settings.shortcuts.pushToTalk.mode.control" = "Ctrl-tangent";

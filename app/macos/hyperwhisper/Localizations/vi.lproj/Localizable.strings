@@ -380,8 +380,7 @@
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Giữ một phím để ghi âm, nhả khi xong";
 "settings.shortcuts.pushToTalk.enable.info" = "Bật chế độ Bấm để Nói để ghi âm nhanh bằng một lần nhấn phím.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Chế độ Ghi âm";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Chọn phím nào để sử dụng";
+"settings.shortcuts.pushToTalk.mode.title" = "Phím Bấm để Nói";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Vô hiệu hóa";
 "settings.shortcuts.pushToTalk.mode.fn" = "Phím FN";
 "settings.shortcuts.pushToTalk.mode.control" = "Phím Control";

@@ -380,8 +380,7 @@
 "settings.shortcuts.pushToTalk.enable.subtitle" = "ค้างปุ่มเพื่อบันทึก ปล่อยเมื่อเสร็จ";
 "settings.shortcuts.pushToTalk.enable.info" = "เปิดใช้งานโหมด Push to Talk เพื่อการบันทึกอย่างรวดเร็วด้วยการกดปุ่มเดียว";
 
-"settings.shortcuts.pushToTalk.mode.title" = "โหมดการบันทึก";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "เลือกปุ่มที่จะใช้";
+"settings.shortcuts.pushToTalk.mode.title" = "ปุ่ม Push to Talk";
 "settings.shortcuts.pushToTalk.mode.disabled" = "ปิดใช้งาน";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN Key";
 "settings.shortcuts.pushToTalk.mode.control" = "Control Key";

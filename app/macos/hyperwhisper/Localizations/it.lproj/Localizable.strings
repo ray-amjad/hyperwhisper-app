@@ -380,8 +380,7 @@
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Tieni premuto un tasto per registrare, rilascia quando hai finito";
 "settings.shortcuts.pushToTalk.enable.info" = "Abilita la modalità Push to Talk per una registrazione rapida con una singola pressione di un tasto.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Modalità di Registrazione";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Scegli quale tasto usare";
+"settings.shortcuts.pushToTalk.mode.title" = "Tasto Push to Talk";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Disabilitato";
 "settings.shortcuts.pushToTalk.mode.fn" = "Tasto FN";
 "settings.shortcuts.pushToTalk.mode.control" = "Tasto Control";

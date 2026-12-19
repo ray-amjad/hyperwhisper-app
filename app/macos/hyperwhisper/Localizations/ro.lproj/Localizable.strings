@@ -380,8 +380,7 @@
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Țineți o tastă pentru a înregistra, eliberați când terminați";
 "settings.shortcuts.pushToTalk.enable.info" = "Activează modul Push to Talk pentru înregistrare rapidă cu o singură apăsare de tastă.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Mod de înregistrare";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Alegeți care tastă să utilizați";
+"settings.shortcuts.pushToTalk.mode.title" = "Tasta Push to Talk";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Dezactivat";
 "settings.shortcuts.pushToTalk.mode.fn" = "Tastă FN";
 "settings.shortcuts.pushToTalk.mode.control" = "Tastă Control";

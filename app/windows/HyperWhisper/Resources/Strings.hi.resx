@@ -1614,7 +1614,7 @@ You can re-download it later.</value>
     <value>बिना होल्ड किए लगातार रिकॉर्डिंग के लिए दो बार तेज़ी से दबाएं</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.modifier.label" xml:space="preserve">
-    <value>मॉडिफायर</value>
+    <value>पुश टू टॉक कुंजी</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.subtitle" xml:space="preserve">
     <value>रिकॉर्ड करने के लिए कुंजी दबाए रखें, समाप्त होने पर छोड़ें</value>
