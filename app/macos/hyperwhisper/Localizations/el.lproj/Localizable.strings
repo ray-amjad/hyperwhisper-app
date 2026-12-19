@@ -197,7 +197,6 @@
 "menu.bar.state.processing" = "Επεξεργασία";
 "menu.bar.state.idle" = "Αδρανής";
 "menu.command.check.updates" = "Έλεγχος Ενημερώσεων…";
-"menu.debug.title" = "Αποσφαλμάτωση";
 "menu.command.export.logs" = "Εξαγωγή Καταλόγου Ενημερώσεων…";
 "menu.command.export.diagnostics" = "Εξαγωγή Διαγνωστικών…";
 "menu.command.help.website" = "Ιστότοπος Βοήθειας";

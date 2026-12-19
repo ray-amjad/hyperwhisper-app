@@ -197,7 +197,6 @@
 "menu.bar.state.processing" = "Обработка";
 "menu.bar.state.idle" = "Простой";
 "menu.command.check.updates" = "Проверить обновления…";
-"menu.debug.title" = "Отладка";
 "menu.command.export.logs" = "Экспортировать журналы обновлений…";
 "menu.command.export.diagnostics" = "Экспортировать диагностику…";
 "menu.command.help.website" = "Справка";

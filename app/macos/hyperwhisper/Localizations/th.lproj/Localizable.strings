@@ -197,7 +197,6 @@
 "menu.bar.state.processing" = "กำลังประมวลผล";
 "menu.bar.state.idle" = "พักผ่อน";
 "menu.command.check.updates" = "ตรวจสอบการอัปเดต…";
-"menu.debug.title" = "ดีบัก";
 "menu.command.export.logs" = "ส่งออกบันทึกการอัปเดต…";
 "menu.command.export.diagnostics" = "ส่งออกการวินิจฉัย…";
 "menu.command.help.website" = "เว็บไซต์วิธีใช้";

@@ -197,7 +197,6 @@
 "menu.bar.state.processing" = "Feldolgozás";
 "menu.bar.state.idle" = "Inaktív";
 "menu.command.check.updates" = "Frissítések keresése…";
-"menu.debug.title" = "Hibakeresés";
 "menu.command.export.logs" = "Frissítési naplók exportálása…";
 "menu.command.export.diagnostics" = "Diagnosztika exportálása…";
 "menu.command.help.website" = "Súgó weboldal";

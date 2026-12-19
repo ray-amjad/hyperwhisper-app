@@ -197,7 +197,6 @@
 "menu.bar.state.processing" = "Verwerken";
 "menu.bar.state.idle" = "Niet-actief";
 "menu.command.check.updates" = "Controleren op updates…";
-"menu.debug.title" = "Foutopsporing";
 "menu.command.export.logs" = "Updatelogboeken exporteren…";
 "menu.command.export.diagnostics" = "Diagnostische gegevens exporteren…";
 "menu.command.help.website" = "Website met hulp";

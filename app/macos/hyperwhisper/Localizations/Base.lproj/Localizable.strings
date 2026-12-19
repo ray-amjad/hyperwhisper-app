@@ -234,7 +234,6 @@
 "menu.bar.state.processing" = "Processing";
 "menu.bar.state.idle" = "Idle";
 "menu.command.check.updates" = "Check for Updates…";
-"menu.debug.title" = "Debug";
 "menu.command.export.logs" = "Export Update Logs…";
 "menu.command.export.diagnostics" = "Export Diagnostics…";
 "menu.command.help.website" = "Help Website";

@@ -1334,6 +1334,20 @@
             </StackPanel>
             <CheckBox Grid.Column="1" x:Name="SettingsPasteResultText" IsChecked="{Binding Settings.PasteResultText}" VerticalAlignment="Center"/>
           </Grid>
+          <!-- Linux Wayland only, off by default (Windows has no such row): with AT-SPI blind to the
+               focused field, paste into whatever has focus instead of copying only. Hidden on X11,
+               which checks the target with xprop/wmctrl instead. Only meaningful while auto-paste is on. -->
+          <StackPanel IsVisible="{Binding Settings.WaylandPasteWithoutFocusCheckAvailable}">
+            <Border Classes="divider mid" Margin="0,12,0,12"/>
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Margin="0,0,12,0">
+                <TextBlock Text="{ReflectionBinding [linux.settings.output.pasteWithoutFocusCheck.title], Source={StaticResource Localization}}" Classes="rowTitle"/>
+                <TextBlock Text="{ReflectionBinding [linux.settings.output.pasteWithoutFocusCheck.subtitle], Source={StaticResource Localization}}" Classes="caption" Margin="0,2,0,0" TextWrapping="Wrap"/>
+              </StackPanel>
+              <CheckBox Grid.Column="1" x:Name="SettingsWaylandPasteWithoutFocusCheck" IsChecked="{Binding Settings.WaylandPasteWithoutFocusCheck}"
+                        IsEnabled="{Binding Settings.PasteResultText}" VerticalAlignment="Center"/>
+            </Grid>
+          </StackPanel>
           <Border Classes="divider mid" Margin="0,12,0,12"/>
           <Grid ColumnDefinitions="*,Auto">
             <StackPanel Margin="0,0,12,0">

@@ -197,7 +197,6 @@
 "menu.bar.state.processing" = "Apdorojama";
 "menu.bar.state.idle" = "Neatidus";
 "menu.command.check.updates" = "Patikrinti atnaujinimų…";
-"menu.debug.title" = "Derinimas";
 "menu.command.export.logs" = "Eksportuoti atnaujinimo žurnalus…";
 "menu.command.export.diagnostics" = "Eksportuoti diagnostiką…";
 "menu.command.help.website" = "Pagalbos svetainė";

@@ -197,7 +197,6 @@
 "menu.bar.state.processing" = "מעבד";
 "menu.bar.state.idle" = "במנוחה";
 "menu.command.check.updates" = "בדוק עדכונים…";
-"menu.debug.title" = "ניפוי באגים";
 "menu.command.export.logs" = "ייצא יומני עדכון…";
 "menu.command.export.diagnostics" = "ייצא אבחון…";
 "menu.command.help.website" = "אתר עזרה";

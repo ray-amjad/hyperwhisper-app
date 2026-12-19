@@ -197,7 +197,6 @@
 "menu.bar.state.processing" = "Обрада";
 "menu.bar.state.idle" = "Неактивно";
 "menu.command.check.updates" = "Провери Ажурирања…";
-"menu.debug.title" = "Отклањање Грешака";
 "menu.command.export.logs" = "Извези Дневнике Ажурирања…";
 "menu.command.export.diagnostics" = "Извези Дијагностику…";
 "menu.command.help.website" = "Веб Сајт Помоћи";

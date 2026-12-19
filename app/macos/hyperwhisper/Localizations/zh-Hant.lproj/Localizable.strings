@@ -197,7 +197,6 @@
 "menu.bar.state.processing" = "處理中";
 "menu.bar.state.idle" = "閒置";
 "menu.command.check.updates" = "檢查更新…";
-"menu.debug.title" = "偵錯";
 "menu.command.export.logs" = "匯出更新日誌…";
 "menu.command.export.diagnostics" = "匯出診斷…";
 "menu.command.help.website" = "說明網站";
