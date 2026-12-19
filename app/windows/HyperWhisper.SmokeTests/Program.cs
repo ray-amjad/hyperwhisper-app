@@ -4117,6 +4117,28 @@ internal static class Program
                     ["MaxRecordingDuration"] = "MaxRecordingDurationSeconds",
                 };
 
+                // Registry rows Windows no longer stores, and why. Streaming mode was
+                // removed from Windows; the shared core keeps its rows until the core's
+                // own live code goes, so the row stays but SettingsData has no property.
+                // Linux names the same rows in HyperWhisper.SettingsContract.Tests.
+                var retiredOnWindows = new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    ["streaming.enabled"] = "streaming mode was removed",
+                    ["streaming.provider"] = "as above",
+                    ["streaming.language"] = "as above",
+                    ["streaming.deepgramModel"] = "as above",
+                    ["streaming.cloudTier"] = "as above",
+                    ["streaming.fastFormatting"] = "as above",
+                    ["streaming.shortcut"] = "as above",
+                };
+                foreach (var key in retiredOnWindows.Keys)
+                {
+                    var spec = registry.SingleOrDefault(s => s.Key == key);
+                    Assert(spec?.WindowsKey is not null, $"retired row {key} is not a registry row with a Windows key");
+                    Assert(dataType.GetProperty(spec!.WindowsKey!.Split('.')[0]) is null,
+                        $"retired row {key}: SettingsData still has {spec.WindowsKey}");
+                }
+
                 var checkedRows = 0;
                 foreach (var spec in registry.Where(s => s.WindowsKey is not null))
                 {
@@ -4124,6 +4146,8 @@ internal static class Program
                     // shape is per-platform; the recordings folder default is a path
                     // computed on the machine.
                     if (spec.Access is "secret" or "osPermission" || spec.Type == "list" || spec.WindowsKey == "RecordingsFolder")
+                        continue;
+                    if (retiredOnWindows.ContainsKey(spec.Key))
                         continue;
                     var path = spec.WindowsKey!.Split('.');
                     object? raw = dataType.GetProperty(path[0])!.GetValue(data);
@@ -4143,7 +4167,7 @@ internal static class Program
                     Assert(got == want, $"{spec.Key}: Windows holds {got ?? "null"}, the registry says {want ?? "null"}");
                     checkedRows++;
                 }
-                Assert(checkedRows >= 35, $"only {checkedRows} Windows settings defaults were checked");
+                Assert(checkedRows >= 33, $"only {checkedRows} Windows settings defaults were checked");
 
                 // The validation cases, and the Windows spelling cases, through this
                 // head's DLL.

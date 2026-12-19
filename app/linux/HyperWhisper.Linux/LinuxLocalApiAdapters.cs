@@ -31,13 +31,31 @@ internal sealed class LinuxLocalApiCapabilityCatalog(
     private static readonly string AccountKeyAccount =
         CredentialStoreCloudCredentialSource.AccountFor(CloudTranscriptionProvider.HyperWhisperCloud)!;
 
-    private IReadOnlyList<ModelCapability> Capabilities => UnifiedModelCatalog.LoadBundled(
-        (settings.Get<PortableCustomPostProcessingEndpoint[]>("customEndpoints", []) ?? [])
-        .Where(endpoint => Uri.TryCreate(endpoint.EndpointUrl, UriKind.Absolute, out var uri)
-            && uri.Scheme is "https" or "http")
-        .Select(endpoint => new CustomEndpointDefinition(
-            endpoint.Id, endpoint.Name, new Uri(endpoint.EndpointUrl), endpoint.ModelName,
-            $"CustomEndpoint_{endpoint.Id:D}")));
+    /// <summary>
+    /// The catalog rows `/models` and `/health` are built from. The catalog's only
+    /// HyperWhisper Cloud voice row used to be its live (streaming) row, and
+    /// streaming mode is gone. Cloud transcription is not: `/transcribe` still runs
+    /// the provider, and `/health` has always listed it with the account key's
+    /// key_present (issue #650). So a batch HyperWhisper Cloud voice row stands in
+    /// for it here, once, and both `/models` and `/health` see the same row.
+    /// </summary>
+    private IReadOnlyList<ModelCapability> Capabilities
+    {
+        get
+        {
+            var catalog = UnifiedModelCatalog.LoadBundled(
+                (settings.Get<PortableCustomPostProcessingEndpoint[]>("customEndpoints", []) ?? [])
+                .Where(endpoint => Uri.TryCreate(endpoint.EndpointUrl, UriKind.Absolute, out var uri)
+                    && uri.Scheme is "https" or "http")
+                .Select(endpoint => new CustomEndpointDefinition(
+                    endpoint.Id, endpoint.Name, new Uri(endpoint.EndpointUrl), endpoint.ModelName,
+                    $"CustomEndpoint_{endpoint.Id:D}")));
+            if (catalog.Any(capability => capability.Workload == ModelWorkload.Voice
+                    && capability.ProviderId.Equals("hyperwhisper", StringComparison.OrdinalIgnoreCase)))
+                return catalog;
+            return [.. catalog, HyperWhisperCloudTranscription];
+        }
+    }
 
     public IReadOnlyList<ModelEntry> Models => Capabilities
         .GroupBy(capability => $"{capability.ProviderId}\n{capability.ModelId}\n{capability.Workload}",
@@ -52,19 +70,9 @@ internal sealed class LinuxLocalApiCapabilityCatalog(
             IsEnabled(capability),
             capability.ApproximateSizeBytes is { } size ? size / 1_000_000d : null)).ToArray();
 
-    public IReadOnlyList<ProviderStatus> TranscriptionProviders
-    {
-        get
-        {
-            var voice = Capabilities.Where(capability => capability.Workload == ModelWorkload.Voice).ToList();
-            // The catalog's HyperWhisper Cloud voice row was its live (streaming) row, and streaming
-            // mode is gone. Cloud transcription is not, and /health has always listed it with the
-            // account key's key_present (issue #650), so the row is kept on its own.
-            if (!voice.Any(capability => capability.ProviderId.Equals("hyperwhisper", StringComparison.OrdinalIgnoreCase)))
-                voice.Add(HyperWhisperCloudTranscription);
-            return BuildProviders(voice, includeLocalRuntime: true);
-        }
-    }
+    public IReadOnlyList<ProviderStatus> TranscriptionProviders => BuildProviders(
+        Capabilities.Where(capability => capability.Workload == ModelWorkload.Voice),
+        includeLocalRuntime: true);
 
     private static readonly ModelCapability HyperWhisperCloudTranscription = new(
         "cloud/stt/hyperwhisper", "HyperWhisper Cloud", "hyperwhisper", "default",

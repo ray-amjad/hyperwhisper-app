@@ -118,6 +118,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("Local API post-processing refuses a Cloud run with no account key", LocalApiPostProcessingCloudAccountRequired),
     ("Local API post-processing answers a deleted mode_id as MODE_NOT_FOUND", LocalApiPostProcessingDeletedModeNotFound),
     ("Local API /health key_present for hyperwhisper follows the account key", LocalApiHealthCloudKeyFollowsAccountKey),
+    ("Local API /models keeps the Cloud batch models without streaming mode", LocalApiModelsKeepCloudBatchModels),
     ("mode cycling is deterministic and wraps", ModeCyclingIsDeterministic),
     ("the Local API preferred port clamps, refuses and reads like the control", LocalApiPortEntryRules),
     ("typed tray actions route without unsafe overlap", TypedTrayActionsRouteSafely),
@@ -1796,6 +1797,8 @@ static async Task LocalApiHealthCloudKeyFollowsAccountKey()
                 .Where(model => model.Provider.Equals("hyperwhisper", StringComparison.OrdinalIgnoreCase))
                 .ToArray();
             Assert(cloudModels.Length > 0, $"{label}: /models lists no hyperwhisper Cloud model");
+            Assert(cloudModels.Any(model => model.Kind == "voice"),
+                $"{label}: /models lists no hyperwhisper Cloud voice model, though /transcribe runs the provider");
             foreach (var model in cloudModels)
                 Assert(model.Installed == present,
                     $"{label}: /models {model.Id} enabled={model.Installed}, /transcribe would {(present ? "run" : "refuse")}");
@@ -1813,6 +1816,52 @@ static async Task LocalApiHealthCloudKeyFollowsAccountKey()
     {
         Directory.Delete(root, recursive: true);
     }
+}
+
+// Streaming mode's removal took the catalog's live rows (cloud/streaming/*,
+// local/streaming/*) out of /models. Nothing else may go with them: every Cloud
+// batch model the catalog has stays listed, and HyperWhisper Cloud keeps a voice
+// row, because /transcribe still runs it and /health still lists it.
+static Task LocalApiModelsKeepCloudBatchModels()
+{
+    var root = Path.Combine(Path.GetTempPath(), $"hyperwhisper-models-cloud-{Guid.NewGuid():N}");
+    Directory.CreateDirectory(root);
+    try
+    {
+        using var http = new HttpClient();
+        var catalog = new LinuxLocalApiCapabilityCatalog(
+            new HyperWhisper.ModelManagement.PortableModelManager(new StaticPaths(root), http),
+            new NoLocalTranscriber(),
+            new MemoryCredentialStore(),
+            new FixedDeviceIdentity(),
+            new PortableSettingsService(new MissingPrivateFiles(), Path.Combine(root, "settings.json")));
+        var models = catalog.Models;
+        var ids = models.Select(model => model.Id).ToHashSet(StringComparer.Ordinal);
+
+        var batch = UnifiedModelCatalog.LoadBundled()
+            .Where(capability => capability.Key.StartsWith("cloud/stt/", StringComparison.Ordinal))
+            .Select(capability => capability.Key).ToArray();
+        Assert(batch.Length > 10, $"the catalog has only {batch.Length} Cloud batch models");
+        foreach (var key in batch)
+            Assert(ids.Contains(key), $"/models dropped the Cloud batch model {key}");
+
+        var cloudVoice = models.Where(model => model.Kind == "voice"
+            && model.Provider.Equals("hyperwhisper", StringComparison.OrdinalIgnoreCase)).ToArray();
+        Assert(cloudVoice.Length == 1 && cloudVoice[0].Id == "cloud/stt/hyperwhisper",
+            $"/models HyperWhisper Cloud voice rows: [{string.Join(", ", cloudVoice.Select(model => model.Id))}]");
+        Assert(catalog.TranscriptionProviders.Any(row => row.Id == "hyperwhisper"),
+            "/health lists no hyperwhisper transcription provider");
+
+        var streaming = models.Where(model => model.Id.StartsWith("cloud/streaming/", StringComparison.Ordinal)
+            || model.Id.StartsWith("local/streaming/", StringComparison.Ordinal)).Select(model => model.Id).ToArray();
+        Assert(streaming.Length == 0, $"/models still lists streaming-only models: {string.Join(", ", streaming)}");
+        Assert(ids.Count == models.Count, "/models lists a model id twice");
+    }
+    finally
+    {
+        Directory.Delete(root, recursive: true);
+    }
+    return Task.CompletedTask;
 }
 
 static async Task LocalApiPostProcessingTransientModes()
