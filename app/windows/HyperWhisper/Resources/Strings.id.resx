@@ -891,9 +891,6 @@ Tindakan ini tidak dapat dibatalkan.</value>
   <data name="errors.recordingDurationLimit" xml:space="preserve">
     <value>Perekaman dihentikan — batas keamanan 20 menit tercapai.</value>
   </data>
-  <data name="errors.streamingDurationLimit" xml:space="preserve">
-    <value>Streaming mencapai batas keamanan 20 menit.</value>
-  </data>
 
   <!-- Recording States -->
   <data name="recording.state.enhancing" xml:space="preserve">
@@ -1135,14 +1132,8 @@ Anda harus memiliki setidaknya satu mode.</value>
   <data name="settings.shortcuts.conflict.title" xml:space="preserve">
     <value>Konflik Pintasan</value>
   </data>
-  <data name="settings.streaming.conflict.title" xml:space="preserve">
-    <value>Konflik Pintasan Streaming</value>
-  </data>
   <data name="settings.shortcuts.conflict.openSettings" xml:space="preserve">
     <value>Buka Pengaturan Pintasan</value>
-  </data>
-  <data name="settings.shortcuts.conflict.changeShortcut" xml:space="preserve">
-    <value>Ubah Pintasan</value>
   </data>
   <!-- App Error Messages -->
   <data name="errors.database.initFailed" xml:space="preserve">
@@ -1759,9 +1750,6 @@ Anda dapat mengunduhnya lagi nanti.</value>
   <data name="vocabulary.manual.badge" xml:space="preserve">
     <value>Manual</value>
   </data>
-  <data name="settings.nav.streaming" xml:space="preserve">
-    <value>Streaming</value>
-  </data>
   <data name="settings.general.support.title" xml:space="preserve">
     <value>Butuh bantuan?</value>
   </data>
@@ -1849,9 +1837,6 @@ Anda dapat mengunduhnya lagi nanti.</value>
   <data name="settings.about.exportDiagnostics.failed.message" xml:space="preserve">
     <value>Gagal mengekspor diagnostik: {0}</value>
   </data>
-  <data name="recording.state.streaming" xml:space="preserve">
-    <value>Langsung</value>
-  </data>
   <data name="settings.models.directory.show" xml:space="preserve">
     <value>Tampilkan di Explorer</value>
   </data>
@@ -1923,99 +1908,6 @@ Anda dapat mengunduhnya lagi nanti.</value>
   </data>
   <data name="mode.editor.postProcessing.appAwareHint" xml:space="preserve">
     <value>Pascapemrosesan AI dapat menyesuaikan format dengan aplikasi aktif, seperti email, obrolan, dokumen, kode, atau jendela terminal. Pemanggil Local API dapat meneruskan applicationContext secara eksplisit; konteks ini tidak direkam otomatis untuk permintaan API.</value>
-  </data>
-  <data name="settings.shortcuts.streaming.label" xml:space="preserve">
-    <value>Streaming</value>
-  </data>
-  <data name="settings.streaming.title" xml:space="preserve">
-    <value>Streaming</value>
-  </data>
-  <data name="settings.streaming.enable.title" xml:space="preserve">
-    <value>Aktifkan transkripsi streaming</value>
-  </data>
-  <data name="settings.streaming.enable.subtitle" xml:space="preserve">
-    <value>Gunakan pintasan terpisah untuk mentranskripsi secara terus-menerus dan menempelkan segmen ucapan final ke aplikasi aktif.</value>
-  </data>
-  <data name="settings.streaming.shortcut.title" xml:space="preserve">
-    <value>Pintasan streaming</value>
-  </data>
-  <data name="settings.streaming.provider.title" xml:space="preserve">
-    <value>Penyedia</value>
-  </data>
-  <data name="settings.streaming.provider.hyperwhisperCloud" xml:space="preserve">
-    <value>HyperWhisper Cloud</value>
-  </data>
-  <data name="settings.streaming.provider.deepgram" xml:space="preserve">
-    <value>Deepgram</value>
-  </data>
-  <data name="settings.streaming.provider.elevenLabs" xml:space="preserve">
-    <value>ElevenLabs</value>
-  </data>
-  <data name="settings.streaming.provider.openAI" xml:space="preserve">
-    <value>OpenAI</value>
-  </data>
-  <data name="settings.streaming.provider.xai" xml:space="preserve">
-    <value>SpaceXAI</value>
-  </data>
-  <data name="settings.streaming.provider.geminiTranscribe" xml:space="preserve">
-    <value>Gemini 3.5 Transcribe</value>
-  </data>
-  <data name="settings.streaming.providerStatus.hyperwhisperCloud" xml:space="preserve">
-    <value>Menggunakan kredit HyperWhisper Cloud Anda. Tidak diperlukan kunci API terpisah.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.deepgram.configured" xml:space="preserve">
-    <value>Kunci API Deepgram sudah dikonfigurasi.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.deepgram.missingKey" xml:space="preserve">
-    <value>Streaming Deepgram memerlukan kunci API Deepgram di pengelola kunci API Pustaka Model.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.elevenLabs.configured" xml:space="preserve">
-    <value>Kunci API ElevenLabs sudah dikonfigurasi.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.elevenLabs.missingKey" xml:space="preserve">
-    <value>Streaming ElevenLabs memerlukan kunci API ElevenLabs di pengelola kunci API Pustaka Model.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.openAI.configured" xml:space="preserve">
-    <value>Kunci API OpenAI sudah dikonfigurasi.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.openAI.missingKey" xml:space="preserve">
-    <value>Streaming OpenAI memerlukan kunci API OpenAI di pengelola kunci API Pustaka Model.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.xai.configured" xml:space="preserve">
-    <value>Kunci API SpaceXAI sudah dikonfigurasi.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.xai.missingKey" xml:space="preserve">
-    <value>Streaming SpaceXAI memerlukan kunci API Grok di pengelola kunci API Pustaka Model.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.geminiTranscribe.configured" xml:space="preserve">
-    <value>Kunci API Gemini sudah dikonfigurasi.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.geminiTranscribe.missingKey" xml:space="preserve">
-    <value>Streaming Gemini 3.5 Transcribe memerlukan kunci API Google Gemini di pengelola kunci API Pustaka Model.</value>
-  </data>
-  <data name="settings.streaming.cloudTier.title" xml:space="preserve">
-    <value>Mesin langsung</value>
-  </data>
-  <data name="settings.streaming.cloudTier.subtitle" xml:space="preserve">
-    <value>Mesin ucapan yang digunakan HyperWhisper Cloud untuk transkripsi langsung.</value>
-  </data>
-  <data name="settings.streaming.warning.vocabularyUnsupported" xml:space="preserve">
-    <value>Kosakata khusus tidak digunakan dengan penyedia streaming yang dipilih.</value>
-  </data>
-  <data name="settings.streaming.warning.vocabularyAutoDetect" xml:space="preserve">
-    <value>Kosakata khusus dinonaktifkan untuk streaming saat bahasa diatur ke otomatis. Atur bahasa tertentu untuk mengaktifkan penguatan kosakata.</value>
-  </data>
-  <data name="settings.streaming.language.title" xml:space="preserve">
-    <value>Bahasa</value>
-  </data>
-  <data name="settings.streaming.deepgram.model.title" xml:space="preserve">
-    <value>Model</value>
-  </data>
-  <data name="settings.streaming.fastFormatting.title" xml:space="preserve">
-    <value>Pemformatan cepat</value>
-  </data>
-  <data name="settings.streaming.fastFormatting.subtitle" xml:space="preserve">
-    <value>Kembalikan teks berformat dengan latensi lebih rendah.</value>
   </data>
   <data name="provider.none" xml:space="preserve">
     <value>Tidak ada</value>

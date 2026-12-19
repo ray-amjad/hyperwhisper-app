@@ -979,9 +979,6 @@
   <data name="errors.recordingDurationLimit" xml:space="preserve">
     <value>録音が停止しました — 20分の安全制限に達しました。</value>
   </data>
-  <data name="errors.streamingDurationLimit" xml:space="preserve">
-    <value>ストリーミングが20分の安全制限に達しました。</value>
-  </data>
 
   <!-- Recording States -->
   <data name="recording.state.enhancing" xml:space="preserve">
@@ -1226,14 +1223,8 @@
   <data name="settings.shortcuts.conflict.title" xml:space="preserve">
     <value>ショートカットの競合</value>
   </data>
-  <data name="settings.streaming.conflict.title" xml:space="preserve">
-    <value>ストリーミングのショートカットの競合</value>
-  </data>
   <data name="settings.shortcuts.conflict.openSettings" xml:space="preserve">
     <value>ショートカット設定を開く</value>
-  </data>
-  <data name="settings.shortcuts.conflict.changeShortcut" xml:space="preserve">
-    <value>ショートカットを変更</value>
   </data>
   <!-- App Error Messages -->
   <data name="errors.database.initFailed" xml:space="preserve">
@@ -1779,14 +1770,8 @@
   <data name="mode.editor.cloudModel.showAll" xml:space="preserve">
     <value>すべてのモデルを表示</value>
   </data>
-  <data name="recording.state.streaming" xml:space="preserve">
-    <value>ライブ</value>
-  </data>
   <data name="settings.api.provider.grok.post.description" xml:space="preserve">
     <value>テキスト補正のための SpaceXAI Grok モデル</value>
-  </data>
-  <data name="settings.nav.streaming" xml:space="preserve">
-    <value>ストリーミング</value>
   </data>
   <data name="settings.output.hideClipboardHistory.subtitle" xml:space="preserve">
     <value>文字起こしが Windows のクリップボード履歴に表示されないようにします</value>
@@ -1794,95 +1779,11 @@
   <data name="settings.output.hideClipboardHistory.title" xml:space="preserve">
     <value>クリップボード履歴に残さない</value>
   </data>
-  <data name="settings.shortcuts.streaming.label" xml:space="preserve">
-    <value>ストリーミング</value>
-  </data>
   <data name="settings.storage.storeAsM4A.subtitle" xml:space="preserve">
     <value>文字起こしの後、WAV の録音をより小さいファイルに変換します。元の WAV ファイルを残す場合はオフにしてください。</value>
   </data>
   <data name="settings.storage.storeAsM4A.title" xml:space="preserve">
     <value>録音を M4A に圧縮</value>
-  </data>
-  <data name="settings.streaming.deepgram.model.title" xml:space="preserve">
-    <value>モデル</value>
-  </data>
-  <data name="settings.streaming.enable.subtitle" xml:space="preserve">
-    <value>専用のショートカットで連続文字起こしを行い、確定した音声セグメントをアクティブなアプリに貼り付けます。</value>
-  </data>
-  <data name="settings.streaming.enable.title" xml:space="preserve">
-    <value>ストリーミング文字起こしを有効にする</value>
-  </data>
-  <data name="settings.streaming.fastFormatting.subtitle" xml:space="preserve">
-    <value>低遅延で整形済みテキストを返します。</value>
-  </data>
-  <data name="settings.streaming.fastFormatting.title" xml:space="preserve">
-    <value>高速整形</value>
-  </data>
-  <data name="settings.streaming.language.title" xml:space="preserve">
-    <value>言語</value>
-  </data>
-  <data name="settings.streaming.provider.deepgram" xml:space="preserve">
-    <value>Deepgram</value>
-  </data>
-  <data name="settings.streaming.provider.elevenLabs" xml:space="preserve">
-    <value>ElevenLabs</value>
-  </data>
-  <data name="settings.streaming.provider.hyperwhisperCloud" xml:space="preserve">
-    <value>HyperWhisper Cloud</value>
-  </data>
-  <data name="settings.streaming.provider.title" xml:space="preserve">
-    <value>プロバイダー</value>
-  </data>
-  <data name="settings.streaming.provider.xai" xml:space="preserve">
-    <value>SpaceXAI</value>
-  </data>
-  <data name="settings.streaming.provider.geminiTranscribe" xml:space="preserve">
-    <value>Gemini 3.5 Transcribe</value>
-  </data>
-  <data name="settings.streaming.providerStatus.deepgram.configured" xml:space="preserve">
-    <value>Deepgram APIキーが設定されています。</value>
-  </data>
-  <data name="settings.streaming.providerStatus.deepgram.missingKey" xml:space="preserve">
-    <value>Deepgramストリーミングには、モデルのAPIキーマネージャーでDeepgram APIキーが必要です。</value>
-  </data>
-  <data name="settings.streaming.providerStatus.elevenLabs.configured" xml:space="preserve">
-    <value>ElevenLabs APIキーが設定されています。</value>
-  </data>
-  <data name="settings.streaming.providerStatus.elevenLabs.missingKey" xml:space="preserve">
-    <value>ElevenLabsストリーミングには、モデルのAPIキーマネージャーでElevenLabs APIキーが必要です。</value>
-  </data>
-  <data name="settings.streaming.providerStatus.hyperwhisperCloud" xml:space="preserve">
-    <value>HyperWhisper Cloud のクレジットを使用します。別の API キーは不要です。</value>
-  </data>
-  <data name="settings.streaming.providerStatus.xai.configured" xml:space="preserve">
-    <value>SpaceXAI APIキーが設定されています。</value>
-  </data>
-  <data name="settings.streaming.providerStatus.xai.missingKey" xml:space="preserve">
-    <value>SpaceXAIストリーミングには、モデルのAPIキーマネージャーでGrok APIキーが必要です。</value>
-  </data>
-  <data name="settings.streaming.providerStatus.geminiTranscribe.configured" xml:space="preserve">
-    <value>Gemini の API キーが設定されています。</value>
-  </data>
-  <data name="settings.streaming.providerStatus.geminiTranscribe.missingKey" xml:space="preserve">
-    <value>Gemini 3.5 Transcribe のストリーミングには、モデルライブラリの API キー管理で Google Gemini の API キーが必要です。</value>
-  </data>
-  <data name="settings.streaming.cloudTier.title" xml:space="preserve">
-    <value>ライブエンジン</value>
-  </data>
-  <data name="settings.streaming.cloudTier.subtitle" xml:space="preserve">
-    <value>HyperWhisper Cloud がライブ文字起こしに使う音声エンジンです。</value>
-  </data>
-  <data name="settings.streaming.shortcut.title" xml:space="preserve">
-    <value>ストリーミングショートカット</value>
-  </data>
-  <data name="settings.streaming.title" xml:space="preserve">
-    <value>ストリーミング</value>
-  </data>
-  <data name="settings.streaming.warning.vocabularyAutoDetect" xml:space="preserve">
-    <value>言語が自動の場合、ストリーミングではカスタム語彙が無効になります。語彙ブーストを有効にするには特定の言語を選択してください。</value>
-  </data>
-  <data name="settings.streaming.warning.vocabularyUnsupported" xml:space="preserve">
-    <value>選択したストリーミングプロバイダーではカスタム語彙は使用されません。</value>
   </data>
 
   <!-- Synced fallback strings -->
@@ -2029,15 +1930,6 @@
   </data>
   <data name="mode.editor.postProcessing.appAwareHint" xml:space="preserve">
     <value>AI 後処理は、メール、チャット、ドキュメント、コード、ターミナルなど、アクティブなアプリに合わせて書式を調整できます。ローカル API を呼び出す場合は applicationContext を明示的に渡せます。API リクエストでは自動的には取得されません。</value>
-  </data>
-  <data name="settings.streaming.provider.openAI" xml:space="preserve">
-    <value>OpenAI</value>
-  </data>
-  <data name="settings.streaming.providerStatus.openAI.configured" xml:space="preserve">
-    <value>OpenAI の API キーが設定されています。</value>
-  </data>
-  <data name="settings.streaming.providerStatus.openAI.missingKey" xml:space="preserve">
-    <value>OpenAI のストリーミングには、モデルライブラリの API キー管理で OpenAI の API キーが必要です。</value>
   </data>
   <data name="provider.none" xml:space="preserve">
     <value>なし</value>
