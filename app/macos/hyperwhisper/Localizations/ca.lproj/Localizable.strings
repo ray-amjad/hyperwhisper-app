@@ -197,7 +197,6 @@
 "menu.bar.state.processing" = "Processant";
 "menu.bar.state.idle" = "Inactiu";
 "menu.command.check.updates" = "Comprovar actualitzacions…";
-"menu.debug.title" = "Depuració";
 "menu.command.export.logs" = "Exportar registres d'actualització…";
 "menu.command.export.diagnostics" = "Exportar diagnòstics…";
 "menu.command.help.website" = "Lloc web d'ajuda";

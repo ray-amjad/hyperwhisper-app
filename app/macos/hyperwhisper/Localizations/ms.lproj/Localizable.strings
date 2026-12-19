@@ -197,7 +197,6 @@
 "menu.bar.state.processing" = "Memproses";
 "menu.bar.state.idle" = "Menganggur";
 "menu.command.check.updates" = "Semak Kemas Kini…";
-"menu.debug.title" = "Debug";
 "menu.command.export.logs" = "Eksport Log Kemas Kini…";
 "menu.command.export.diagnostics" = "Eksport Diagnostik…";
 "menu.command.help.website" = "Laman Web Bantuan";

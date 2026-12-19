@@ -197,7 +197,6 @@
 "menu.bar.state.processing" = "Elaborazione";
 "menu.bar.state.idle" = "Inattivo";
 "menu.command.check.updates" = "Controlla Aggiornamenti…";
-"menu.debug.title" = "Debug";
 "menu.command.export.logs" = "Esporta Log Aggiornamenti…";
 "menu.command.export.diagnostics" = "Esporta Diagnostici…";
 "menu.command.help.website" = "Sito di Aiuto";

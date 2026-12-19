@@ -197,7 +197,6 @@
 "menu.bar.state.processing" = "Обработка";
 "menu.bar.state.idle" = "Неактивен";
 "menu.command.check.updates" = "Проверка за актуализации...";
-"menu.debug.title" = "Отстраняване на грешки";
 "menu.command.export.logs" = "Експортиране на дневници за актуализации...";
 "menu.command.export.diagnostics" = "Експортиране на диагностика...";
 "menu.command.help.website" = "Уебсайт за помощ";
