@@ -78,7 +78,9 @@ whose fold expands one character into two, a lone combining mark that folds to
 nothing, an astral character at the `<=2`-scalar gate, and `İ` for the
 culture-invariant case fold.
 
-Machine-found additions are **not** committed; only the curated seeds are.
+`substring-expanding-oom` is the 148-byte input that realloc'd 336 MB by
+applying `a` → `aa…` rows in list order. Machine-found additions beyond the
+curated seeds are **not** committed.
 
 ## CI does not run this
 

@@ -31,6 +31,8 @@ exclude = [
     "crates/hw-releasenotes/fuzz",
     "crates/hw-localapi/fuzz",
     "crates/hw-phonetic/fuzz",
+    "crates/hw-backup/fuzz",
+    "crates/hw-text/fuzz",
 ]
 
 # Shared release profile for every crate's artifacts. Matches the tuning the
