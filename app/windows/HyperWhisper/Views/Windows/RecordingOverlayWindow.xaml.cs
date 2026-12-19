@@ -470,13 +470,30 @@ public partial class RecordingOverlayWindow : Window
     }
 
     /// <summary>
-    /// Shows success state.
+    /// Shows success state ("Pasted!").
     /// </summary>
     public void ShowSuccess()
     {
         _deferredHide.Supersede();
+        ShowSuccessState(savedToFile: false);
+    }
+
+    /// <summary>
+    /// Shows the success state reading "Saved to file!" after a Quick Capture
+    /// (macOS RecordingDialog shows "Saved to Notes!" there).
+    /// </summary>
+    public void ShowSavedToFile()
+    {
+        _deferredHide.Supersede();
+        ShowSuccessState(savedToFile: true);
+    }
+
+    private void ShowSuccessState(bool savedToFile)
+    {
         Dispatcher.Invoke(() =>
         {
+            SuccessPastedText.Visibility = savedToFile ? Visibility.Collapsed : Visibility.Visible;
+            SuccessSavedToFileText.Visibility = savedToFile ? Visibility.Visible : Visibility.Collapsed;
             RecordingState.Visibility = Visibility.Collapsed;
             TranscribingState.Visibility = Visibility.Collapsed;
             SuccessState.Visibility = Visibility.Visible;

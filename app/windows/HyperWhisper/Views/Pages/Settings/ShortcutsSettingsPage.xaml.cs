@@ -3,12 +3,16 @@
 
 using System;
 using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using HyperWhisper.Data.Entities;
 using HyperWhisper.Models;
 using HyperWhisper.Services;
 using HyperWhisper.Views.Controls;
+using Forms = System.Windows.Forms;
 
 namespace HyperWhisper.Views.Pages.Settings;
 
@@ -45,6 +49,7 @@ public partial class ShortcutsSettingsPage : Page
         UpdateConflictBanner();
         UpdatePushToTalkVisibility();
         UpdateStreamingShortcutVisibility();
+        LoadQuickCaptureSettings();
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
@@ -129,6 +134,10 @@ public partial class ShortcutsSettingsPage : Page
                 break;
             case "Streaming":
                 _settingsService.StreamingShortcut = e.Shortcut;
+                break;
+            case "QuickCapture":
+                _settingsService.QuickCaptureShortcut = e.Shortcut;
+                UpdateQuickCaptureShortcutConflict();
                 break;
             case "PushToTalkCustom":
                 UpdatePushToTalkSetting(p =>
@@ -221,6 +230,7 @@ public partial class ShortcutsSettingsPage : Page
     {
         _settingsService.ResetShortcutsToDefaults();
         LoadShortcutSettings();
+        LoadQuickCaptureSettings();
         UpdatePushToTalkVisibility();
     }
 
@@ -250,6 +260,144 @@ public partial class ShortcutsSettingsPage : Page
         var visibility = _settingsService.StreamingEnabled ? Visibility.Visible : Visibility.Collapsed;
         StreamingShortcutSeparator.Visibility = visibility;
         StreamingShortcutRow.Visibility = visibility;
+    }
+
+    // =========================================================================
+    // QUICK CAPTURE (macOS ShortcutsSettingsSection.quickCaptureCard)
+    // =========================================================================
+
+    /// <summary>Guards the mode picker while it is being filled from settings.</summary>
+    private bool _loadingQuickCapture;
+
+    private void LoadQuickCaptureSettings()
+    {
+        _loadingQuickCapture = true;
+        try
+        {
+            QuickCaptureEnabledBox.IsChecked = _settingsService.QuickCaptureEnabled;
+            var shortcut = _settingsService.QuickCaptureShortcut;
+            QuickCaptureShortcutBox.DisplayText = shortcut.IsEmpty
+                ? Localization.Loc.S("settings.shortcuts.pushToTalk.unassigned")
+                : shortcut.ToDisplayString();
+            QuickCaptureFolderText.Text = _settingsService.QuickCaptureFolder;
+            LoadQuickCaptureModes();
+            UpdateQuickCaptureVisibility();
+        }
+        finally
+        {
+            _loadingQuickCapture = false;
+        }
+    }
+
+    /// <summary>
+    /// "Selected mode" (empty tag, resolved when the shortcut fires), then every
+    /// Mode. A pinned Mode that was deleted falls back to "Selected mode".
+    /// </summary>
+    private void LoadQuickCaptureModes()
+    {
+        QuickCaptureModeBox.Items.Clear();
+        QuickCaptureModeBox.Items.Add(new ComboBoxItem
+        {
+            Content = Localization.Loc.S("settings.shortcuts.quickCapture.mode.current"),
+            Tag = string.Empty,
+        });
+
+        List<Mode> modes;
+        try
+        {
+            modes = ModeService.Instance.GetAllModes();
+        }
+        catch (Exception ex)
+        {
+            LoggingService.Warn($"ShortcutsSettingsPage: could not list modes for Quick Capture: {ex.Message}");
+            modes = new List<Mode>();
+        }
+
+        var pinned = _settingsService.QuickCaptureModeId;
+        var selectedIndex = 0;
+        foreach (var mode in modes)
+        {
+            var tag = mode.Id.ToString();
+            QuickCaptureModeBox.Items.Add(new ComboBoxItem { Content = mode.Name, Tag = tag });
+            if (string.Equals(tag, pinned, StringComparison.OrdinalIgnoreCase))
+                selectedIndex = QuickCaptureModeBox.Items.Count - 1;
+        }
+        QuickCaptureModeBox.SelectedIndex = selectedIndex;
+    }
+
+    private void UpdateQuickCaptureVisibility()
+    {
+        QuickCaptureDetailsPanel.Visibility = _settingsService.QuickCaptureEnabled
+            ? Visibility.Visible : Visibility.Collapsed;
+        UpdateQuickCaptureShortcutConflict();
+    }
+
+    /// <summary>
+    /// The Quick Capture chord claims its key only while the feature is on, so a
+    /// chord given to another action meanwhile clashes the moment it is turned
+    /// back on. Show that on the row (MainViewModel does not register it).
+    /// </summary>
+    private void UpdateQuickCaptureShortcutConflict()
+    {
+        QuickCaptureShortcutBox.StandingError = _settingsService.QuickCaptureEnabled
+            ? ShortcutValidationService.ValidateDuplicate(
+                _settingsService.QuickCaptureShortcut,
+                "QuickCapture",
+                _settingsService.ToggleShortcut,
+                _settingsService.CancelShortcut,
+                _settingsService.ChangeModeShortcut,
+                _settingsService.StreamingEnabled ? _settingsService.StreamingShortcut : new KeyboardShortcut())
+            : null;
+    }
+
+    private void QuickCaptureEnabledBox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loadingQuickCapture) return;
+        _settingsService.QuickCaptureEnabled = QuickCaptureEnabledBox.IsChecked == true;
+        UpdateQuickCaptureVisibility();
+    }
+
+    private void QuickCaptureModeBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingQuickCapture) return;
+        var tag = (QuickCaptureModeBox.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? string.Empty;
+        _settingsService.QuickCaptureModeId = tag;
+    }
+
+    private void ChooseQuickCaptureFolder_Click(object sender, RoutedEventArgs e)
+    {
+        using var dialog = new Forms.FolderBrowserDialog
+        {
+            Description = Localization.Loc.S("settings.shortcuts.quickCapture.folder.subtitle"),
+            SelectedPath = _settingsService.QuickCaptureFolder,
+            ShowNewFolderButton = true,
+        };
+
+        if (dialog.ShowDialog() != Forms.DialogResult.OK || string.IsNullOrWhiteSpace(dialog.SelectedPath))
+            return;
+
+        _settingsService.QuickCaptureFolder = dialog.SelectedPath;
+        QuickCaptureFolderText.Text = _settingsService.QuickCaptureFolder;
+        LoggingService.Info("Settings: Quick Capture folder changed");
+    }
+
+    private void ShowQuickCaptureFolder_Click(object sender, RoutedEventArgs e)
+    {
+        var path = _settingsService.QuickCaptureFolder;
+        try
+        {
+            Directory.CreateDirectory(path);
+            Process.Start(new ProcessStartInfo { FileName = path, UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            LoggingService.Warn($"ShortcutsSettingsPage: could not open the Quick Capture folder ({ex.GetType().Name})");
+            WpfMessageBox.Show(
+                Localization.Loc.S("settings.shortcuts.quickCapture.folder.openFailed", ex.Message),
+                Localization.Loc.S("settings.shortcuts.quickCapture.enable.title"),
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+        }
     }
 
     private PushToTalkMode GetSelectedPushToTalkMode()

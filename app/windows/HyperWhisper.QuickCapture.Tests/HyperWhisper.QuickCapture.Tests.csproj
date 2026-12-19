@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Console harness for QuickCaptureFileWriter (the Windows Quick Capture
+       destination, macOS NotesDestination parity). The app project is
+       net10.0-windows WPF, so this compiles the writer and Result<T> directly
+       instead of referencing it. Plain net10.0, so it builds and runs on Linux too. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\HyperWhisper\Services\QuickCaptureFileWriter.cs" Link="QuickCaptureFileWriter.cs" />
+    <Compile Include="..\HyperWhisper\Models\Result.cs" Link="Result.cs" />
+  </ItemGroup>
+
+</Project>

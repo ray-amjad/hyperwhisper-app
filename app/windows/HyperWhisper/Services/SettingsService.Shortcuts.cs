@@ -143,6 +143,8 @@ public partial class SettingsService
         _settings.CancelShortcut ??= DefaultCancelShortcut.ToPersistedString();
         _settings.ChangeModeShortcut ??= DefaultChangeModeShortcut.ToPersistedString();
         _settings.StreamingShortcut ??= DefaultStreamingShortcut.ToPersistedString();
+        // Quick Capture has no default chord (macOS parity): unassigned is "".
+        _settings.QuickCaptureShortcut ??= string.Empty;
 
         // #2114: a bare typing key (Tab, K, Shift+Tab) or a single bare modifier saved
         // by an older build would otherwise be registered as a live global shortcut.
@@ -151,6 +153,7 @@ public partial class SettingsService
         _settings.CancelShortcut = ResetIfUnsafe("Cancel", _settings.CancelShortcut);
         _settings.ChangeModeShortcut = ResetIfUnsafe("ChangeMode", _settings.ChangeModeShortcut);
         _settings.StreamingShortcut = ResetIfUnsafe("Streaming", _settings.StreamingShortcut);
+        _settings.QuickCaptureShortcut = ResetIfUnsafe("QuickCapture", _settings.QuickCaptureShortcut);
 
         // STREAMING DEFAULTS
         _settings.StreamingEnabled ??= false;
@@ -227,8 +230,9 @@ public partial class SettingsService
     }
 
     /// <summary>
-    /// The default for one of the four action roles ("Toggle", "Cancel",
-    /// "ChangeMode", "Streaming").
+    /// The default for one of the action roles ("Toggle", "Cancel", "ChangeMode",
+    /// "Streaming", "QuickCapture"). Quick Capture has no default chord (macOS
+    /// ships it unassigned too), so its default is empty.
     /// </summary>
     internal static KeyboardShortcut DefaultActionShortcut(string role) => role switch
     {
@@ -236,6 +240,7 @@ public partial class SettingsService
         "Cancel" => DefaultCancelShortcut.Clone(),
         "ChangeMode" => DefaultChangeModeShortcut.Clone(),
         "Streaming" => DefaultStreamingShortcut.Clone(),
+        "QuickCapture" => new KeyboardShortcut(),
         _ => throw new ArgumentException($"Unknown shortcut role '{role}'", nameof(role)),
     };
 
@@ -270,6 +275,7 @@ public partial class SettingsService
         _settings.CancelShortcut = DefaultCancelShortcut.ToPersistedString();
         _settings.ChangeModeShortcut = DefaultChangeModeShortcut.ToPersistedString();
         _settings.StreamingShortcut = DefaultStreamingShortcut.ToPersistedString();
+        _settings.QuickCaptureShortcut = string.Empty;
         _settings.PushToTalk = new PushToTalkSettings();
         Save();
         NotifySettingsChanged();

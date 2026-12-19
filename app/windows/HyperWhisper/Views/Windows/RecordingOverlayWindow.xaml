@@ -142,8 +142,17 @@
                               HorizontalAlignment="Center"
                               Margin="2"/>
                     </Grid>
-                    <!-- Success Text -->
-                    <TextBlock Text="{loc:Loc recording.success.pasted}"
+                    <!-- Success Text (one of the two is visible; see ShowSuccess) -->
+                    <TextBlock x:Name="SuccessPastedText"
+                               Text="{loc:Loc recording.success.pasted}"
+                               Foreground="#E6FFFFFF"
+                               FontSize="12"
+                               FontWeight="Medium"
+                               VerticalAlignment="Center"
+                               Margin="10,0,0,0"/>
+                    <TextBlock x:Name="SuccessSavedToFileText"
+                               Text="{loc:Loc recording.success.savedToFile}"
+                               Visibility="Collapsed"
                                Foreground="#E6FFFFFF"
                                FontSize="12"
                                FontWeight="Medium"

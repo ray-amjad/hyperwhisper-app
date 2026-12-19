@@ -504,6 +504,20 @@ pub static REGISTRY: &[SettingSpec] = &[
         .mac("pushToTalkDoublePressEnabled", D::Bool(true))
         .win("PushToTalk.DoublePressLock", D::Bool(false))
         .linux("pushToTalkDoublePressLock", D::Bool(false)),
+    spec("shortcuts.quickCapture", G::Shortcuts, T::String)
+        .nullable()
+        .null_as_false_on(MACOS)
+        .mac("KeyboardShortcuts_quickCapture", D::Null)
+        .win("QuickCaptureShortcut", D::Str(""))
+        .note("Each platform's own persisted shortcut form, passed through untranslated. No default chord on either platform, so it cannot collide with a shortcut the user already has. Linux has no Quick Capture yet."),
+    spec("shortcuts.quickCaptureEnabled", G::Shortcuts, T::Bool)
+        .mac("quickCaptureEnabled", D::Bool(false))
+        .win("QuickCaptureEnabled", D::Bool(false))
+        .note("macOS sends a capture to a new Apple Notes note, Windows to a new text file (its folder, QuickCaptureFolder, is a Windows-only path and not a contract row)."),
+    spec("shortcuts.quickCaptureModeId", G::Shortcuts, T::String)
+        .mac("quickCaptureModeId", D::Str(""))
+        .win("QuickCaptureModeId", D::Str(""))
+        .note("Device-local: the id of a mode row in the app's own store. Empty means the mode selected when the shortcut fires."),
     // ----------------------------------------------------------------- models
     spec("models.selectedModeId", G::Models, T::String)
         .nullable()

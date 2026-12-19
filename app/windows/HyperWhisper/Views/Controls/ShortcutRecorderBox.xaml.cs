@@ -450,7 +450,9 @@ public partial class ShortcutRecorderBox : WpfUserControl
             settings.ToggleShortcut,
             settings.CancelShortcut,
             settings.ChangeModeShortcut,
-            settings.StreamingEnabled ? settings.StreamingShortcut : new KeyboardShortcut());
+            settings.StreamingEnabled ? settings.StreamingShortcut : new KeyboardShortcut(),
+            // Quick Capture claims its chord only while it is on, like Streaming.
+            settings.QuickCaptureEnabled ? settings.QuickCaptureShortcut : new KeyboardShortcut());
 
         if (validationError != null)
         {

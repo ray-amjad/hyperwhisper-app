@@ -104,6 +104,13 @@ public partial class MainWindow : Window
                 _recordingOverlay?.ShowSuccess();
             }
         });
+        _viewModel.ShowSavedToFileRequested += (s, e) => Dispatcher.Invoke(() =>
+        {
+            if (SettingsService.Instance.ShowRecordingWindow)
+            {
+                _recordingOverlay?.ShowSavedToFile();
+            }
+        });
         _viewModel.ShowCopiedRequested += (s, e) => Dispatcher.Invoke(() =>
         {
             if (SettingsService.Instance.ShowRecordingWindow)

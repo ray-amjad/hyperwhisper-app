@@ -187,7 +187,10 @@ static void AllCatalogsLoad()
     // apart from an unreadable file.
     // 878 -> 882 (#3198): `model.label.route.hyperwhisperCloud`, `.ownKey`, `.thisPc` and
     // `.thisComputer` are new (the model label's hover text, Windows and Linux).
-    Equal(882,PortableLocalizer.BaseKeyCount, "base key count");
+    // 882 -> 894 (Windows Quick Capture, macOS parity): `settings.shortcuts.quickCapture.*` (enable
+    // title/subtitle, shortcut title/subtitle, mode title/subtitle/current, folder title/subtitle/
+    // openFailed), `recording.success.savedToFile` and `errors.quickCaptureSaveFailed`.
+    Equal(894,PortableLocalizer.BaseKeyCount, "base key count");
     var english = new PortableLocalizer(CultureInfo.InvariantCulture);
     var key = english.Key("home.welcome.title");
     NotBlank(english.Get(key), "base value");
