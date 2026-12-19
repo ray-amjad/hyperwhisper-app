@@ -308,8 +308,15 @@ extension SentryService {
         // app hang. The guard is an argument, not an `if` wrapped round
         // the call, so a unit test can execute it; this function takes the
         // Sentry package's `Event`, which `hyperwhisperTests` does not
-        // link, so no test can execute this. What is left here is two
-        // reads and two writes.
+        // link, so no test can execute this. What is left here is the
+        // reads and the writes.
+        //
+        // SYSTEM CONTEXT (issue #3192), on app hangs only, so it sits
+        // inside the same guard: `thermal_state` and `screen_count` tags
+        // and a `hang_system` context of seconds since launch, the last
+        // screen change and the last wake. Counts and enum names only;
+        // `hangSystemContext` decides, the recorder only copies under a
+        // lock and never calls AppKit from this thread.
         let hangFrames: [(image: String, symbol: String)] =
             (event.exceptions?.first?.stacktrace?.frames ?? []).map {
                 (image: $0.package ?? "", symbol: $0.function ?? "")
@@ -319,8 +326,12 @@ extension SentryService {
             imagesAndSymbols: hangFrames,
             existingTags: event.tags
         ) {
+            let system = Self.hangSystemContext(HangSystemRecorder.shared.snapshot())
             event.fingerprint = grouping.fingerprint
-            event.tags = grouping.tags
+            event.tags = grouping.tags.merging(system.tags) { _, fresh in fresh }
+            event.context = (event.context ?? [:]).merging(
+                [Self.hangSystemContextKey: system.context as [String: Any]]
+            ) { _, fresh in fresh }
         }
 
         return event

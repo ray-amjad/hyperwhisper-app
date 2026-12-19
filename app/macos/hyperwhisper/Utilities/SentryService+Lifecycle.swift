@@ -95,6 +95,8 @@ extension SentryService {
             "cpu_cores": String(ProcessInfo.processInfo.processorCount)
         ]
         logScopeState.reset(tags: deviceTags)
+        // Screen-change and wake timestamps for app hang events (#3192).
+        HangSystemRecorder.shared.startIfNeeded()
 
         SentrySDK.start { options in
             options.dsn = dsn
