@@ -804,7 +804,7 @@ Redaguokite tuos režimus, kad pasirinktumėte kitą modelį prieš jį pašalin
 "modes.cloudAccuracy.elevenLabsScribeV2.description" = "ElevenLabs Scribe v2 - Aukščiausias tikslumas su lėtesniu apdorojimu. Geriausia svarbių transkriptsiniu.";
 "modes.cloudAccuracy.creditsPerMinute" = "~%@ kreditų/min";
 "modes.cloudAccuracy.grokStt.description" = "SpaceXAI Grok STT - Aukščiausias tikslumas su lėtesniu apdorojimu. Geriausia svarbių transkriptsiniu.";
-"modes.cloudAccuracy.geminiTranscribe.description" = "„Google Gemini 3.5 Transcribe“. Daugiakalbis, palaiko tinkintą žodyną.";
+"modes.cloudAccuracy.geminiTranscribe.description" = "„Google Gemini Transcribe 1“. Daugiakalbis, palaiko tinkintą žodyną.";
 "modes.cloudAccuracy.azureMaiTranscribe.description" = "Microsoft MAI-Transcribe per Azure Speech. Iki 60 kalbų su kontekstiniu pritaikymu.";
 
 "modes.create.title" = "Sukurti naują režimą";

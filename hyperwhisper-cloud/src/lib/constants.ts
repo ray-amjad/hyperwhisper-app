@@ -50,7 +50,7 @@ export const GOOGLE_CHIRP_INLINE_MAX_BYTES = 9_500_000;
 // rather than after buffering up to MAX_AUDIO_SIZE_BYTES on the Fly machine.
 export const GEMINI_INLINE_MAX_BYTES = 14 * 1024 * 1024;
 
-// Gemini 3.5 Transcribe inline-audio cap. The `/v1beta/interactions` endpoint
+// Gemini Transcribe inline-audio cap. The `/v1beta/interactions` endpoint
 // has NO file-reference form at all (unlike `:generateContent`, which can point
 // at a Files-API upload), so the audio is always inline base64 under the same
 // 20 MB request ceiling — raw audio caps at ~14 MB. Deliberately a separate

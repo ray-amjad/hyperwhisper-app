@@ -804,7 +804,7 @@ Edit mod tersebut untuk memilih model yang berbeza sebelum mengalihkannya.";
 "modes.cloudAccuracy.elevenLabsScribeV2.description" = "ElevenLabs Scribe v2 - Ketepatan tertinggi dengan pemprosesan yang lebih perlahan. Terbaik untuk transkripsi penting.";
 "modes.cloudAccuracy.creditsPerMinute" = "~%@ kredit/min";
 "modes.cloudAccuracy.grokStt.description" = "SpaceXAI Grok STT - Ketepatan tertinggi dengan pemprosesan yang lebih perlahan. Terbaik untuk transkripsi penting.";
-"modes.cloudAccuracy.geminiTranscribe.description" = "Google Gemini 3.5 Transcribe. Berbilang bahasa, dengan sokongan perbendaharaan kata tersuai.";
+"modes.cloudAccuracy.geminiTranscribe.description" = "Google Gemini Transcribe 1. Berbilang bahasa, dengan sokongan perbendaharaan kata tersuai.";
 "modes.cloudAccuracy.azureMaiTranscribe.description" = "Microsoft MAI-Transcribe melalui Azure Speech. Sehingga 60 bahasa dengan pemberatan kontekstual.";
 
 "modes.create.title" = "Cipta Mod Baharu";

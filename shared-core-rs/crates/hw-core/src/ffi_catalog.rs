@@ -1206,41 +1206,41 @@ mod tests {
     /// the kind (or mapped both arms to `Voice`) would answer `true` twice.
     #[test]
     fn models_lookups_are_kind_sensitive() {
-        let id = "gemini-2.5-flash-lite".to_string();
+        let id = "gpt-transcribe".to_string();
         assert!(models_supports_custom_vocabulary(
-            "gemini".to_string(),
+            "openai".to_string(),
             HwKind::Voice,
             id.clone()
         ));
         assert!(!models_supports_custom_vocabulary(
-            "gemini".to_string(),
+            "openai".to_string(),
             HwKind::Text,
             id.clone()
         ));
         assert!(models_available_via_hw_cloud(
-            "gemini".to_string(),
+            "openai".to_string(),
             HwKind::Voice,
             id.clone()
         ));
         assert!(!models_available_via_hw_cloud(
-            "gemini".to_string(),
+            "openai".to_string(),
             HwKind::Text,
             id
         ));
     }
 
     /// Custom vocabulary and HyperWhisper Cloud availability are two separate
-    /// catalog columns; `gemini-3.1-flash-lite` sets the first and clears the second.
+    /// catalog columns; `gpt-live-transcribe` sets the first and clears the second.
     #[test]
     fn models_custom_vocabulary_and_cloud_availability_are_different_flags() {
-        let id = "gemini-3.1-flash-lite".to_string();
+        let id = "gpt-live-transcribe".to_string();
         assert!(models_supports_custom_vocabulary(
-            "gemini".to_string(),
+            "openai".to_string(),
             HwKind::Voice,
             id.clone()
         ));
         assert!(!models_available_via_hw_cloud(
-            "gemini".to_string(),
+            "openai".to_string(),
             HwKind::Voice,
             id
         ));
@@ -1293,16 +1293,16 @@ mod tests {
         assert_eq!(
             cloud_stt_credits_per_minute_for_model(
                 "openaiWhisper".to_string(),
-                "gpt-4o-transcribe".to_string()
+                "gpt-transcribe".to_string()
             ),
-            6.0
+            4.5
         );
         assert_eq!(
             cloud_stt_credits_per_minute_for_model(
                 "openaiWhisper".to_string(),
-                "gpt-4o-mini-transcribe".to_string()
+                "gpt-live-transcribe".to_string()
             ),
-            3.0
+            17.0
         );
         assert_eq!(
             cloud_stt_credits_per_minute("deepgramNova3".to_string()),
@@ -1421,37 +1421,29 @@ mod tests {
     /// flags differ, so a swapped pair of fields cannot pass.
     #[test]
     fn cloud_stt_models_mirror_every_field_in_catalog_order() {
-        let models = cloud_stt_models("openaiWhisper".to_string());
+        // geminiTranscribe: its two rows differ in every flag but vocabulary
+        // (default, preview, price, streaming), so a swapped pair of fields
+        // cannot pass. (This used openaiWhisper until the 2026-12-15 review
+        // left it two rows that agree on preview and streaming.)
+        let models = cloud_stt_models("geminiTranscribe".to_string());
         let ids: Vec<&str> = models.iter().map(|m| m.id.as_str()).collect();
-        assert_eq!(
-            ids,
-            vec![
-                "gpt-4o-transcribe",
-                "gpt-4o-mini-transcribe",
-                "whisper-1",
-                "gpt-transcribe",
-                "gpt-live-transcribe",
-                "gpt-4o-mini-transcribe-2025-12-15",
-            ]
-        );
+        assert_eq!(ids, vec!["gemini-transcribe-1", "gemini-3.5-transcribe-live"]);
 
-        // The default is NOT the first row (issue #580 moved it to
-        // `gpt-transcribe`), which is the point of pinning a pair whose flags
-        // differ: `is_default` must come from the flag and not from catalog
-        // position.
-        let default_row = &models[3];
-        assert_eq!(default_row.display_name, "GPT Transcribe");
-        assert_eq!(default_row.credits_per_minute, Some(4.5));
+        let default_row = &models[0];
+        assert_eq!(default_row.display_name, "Gemini Transcribe 1");
+        assert_eq!(default_row.credits_per_minute, Some(3.3));
         assert_eq!(default_row.is_default, Some(true));
         assert_eq!(default_row.preview_status, Some(false));
         assert_eq!(default_row.supports_custom_vocabulary, Some(true));
+        assert_eq!(default_row.streaming, None);
 
         let other_row = &models[1];
-        assert_eq!(other_row.display_name, "GPT-4o Mini Transcribe");
-        assert_eq!(other_row.credits_per_minute, Some(3.0));
+        assert_eq!(other_row.display_name, "Gemini 3.5 Transcribe Live");
+        assert_eq!(other_row.credits_per_minute, Some(9.6));
         assert_eq!(other_row.is_default, Some(false));
-        assert_eq!(other_row.preview_status, Some(false));
+        assert_eq!(other_row.preview_status, Some(true));
         assert_eq!(other_row.supports_custom_vocabulary, Some(true));
+        assert_eq!(other_row.streaming, Some(true));
 
         assert!(cloud_stt_models("noSuchProvider".to_string()).is_empty());
     }

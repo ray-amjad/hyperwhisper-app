@@ -302,6 +302,18 @@ test("a retired model keeps its own row, named as the app last named it (#1978)"
   // The name belongs to that provider only.
   assert.equal(modelDisplayName("openai", "grok-voice-transcribe-1.0"), "grok-voice-transcribe-1.0");
 
+  // The 2026-12-15 model review dropped four OpenAI speech models and the
+  // pre-recorded Gemini 3.5 Transcribe. Their rows keep their own names, apart
+  // from the successor the cloud now serves the old id as.
+  assert.equal(modelDisplayName("openai", "whisper-1"), "Whisper");
+  assert.notEqual(
+    modelDisplayName("openai", "gpt-4o-mini-transcribe"),
+    modelDisplayName("openai", "gpt-transcribe"),
+  );
+  assert.equal(modelDisplayName("gemini-transcribe", "gemini-3.5-transcribe"), "Gemini 3.5 Transcribe");
+  assert.equal(isDefaultModel("gemini-transcribe", "gemini-3.5-transcribe"), false);
+  assert.equal(modelDisplayName("gemini", "gemini-2.5-flash-lite"), "Gemini 2.5 Flash Lite");
+
   // A retired entry that the catalog still carries would be dead: the catalog
   // name wins. Keep the list to models the catalog really dropped.
   for (const entry of readCatalog().providers) {
@@ -317,7 +329,7 @@ test("exactly one model per vendor is badged as the default", async () => {
 
   // A row on the page is a vendor, so "default" has to mean what the app means
   // by it: what picking that vendor and touching nothing else gives you. Google
-  // marks a default inside BOTH its entries (gemini-3.5-transcribe and
+  // marks a default inside BOTH its entries (gemini-transcribe-1 and
   // gemini-3.8-flash), but selecting Google lands on the first entry in catalog
   // order and then on that entry's default — one model, not two.
   const badged = new Map<string, string[]>();
@@ -340,7 +352,7 @@ test("exactly one model per vendor is badged as the default", async () => {
   const firstGoogle = readCatalog().providers.find((entry) => entry.vendor === "google");
   const expectedDefault = firstGoogle?.models.find((model) => model.isDefault === true);
   assert.deepEqual(badged.get("google"), [expectedDefault?.displayName]);
-  assert.equal(expectedDefault?.displayName, "Gemini 3.5 Transcribe");
+  assert.equal(expectedDefault?.displayName, "Gemini Transcribe 1");
 });
 
 test("rejects a failure sample with no failure kind", async () => {

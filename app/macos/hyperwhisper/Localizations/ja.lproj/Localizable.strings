@@ -810,7 +810,7 @@
 "modes.cloudAccuracy.elevenLabsScribeV2.description" = "ElevenLabs Scribe v2 - 最高精度、処理は遅め。重要な文字起こしに最適。";
 "modes.cloudAccuracy.creditsPerMinute" = "約 %@ クレジット/分";
 "modes.cloudAccuracy.grokStt.description" = "SpaceXAI Grok STT - 最高精度、処理は遅め。重要な文字起こしに最適。";
-"modes.cloudAccuracy.geminiTranscribe.description" = "Google Gemini 3.5 Transcribe。多言語に対応し、カスタム語彙を利用できます。";
+"modes.cloudAccuracy.geminiTranscribe.description" = "Google Gemini Transcribe 1。多言語に対応し、カスタム語彙を利用できます。";
 "modes.cloudAccuracy.azureMaiTranscribe.description" = "Azure Speech 経由の Microsoft MAI-Transcribe。最大 60 言語に対応し、文脈バイアスを利用できます。";
 
 "modes.create.title" = "新しいモードを作成";

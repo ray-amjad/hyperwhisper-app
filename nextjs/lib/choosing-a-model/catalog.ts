@@ -157,8 +157,9 @@ export type CloudModel = {
    * answer this question: it is "the entry-level hint, which is true for six
    * vendors we serve no WebSocket route for". Reading it here published a live
    * claim for AssemblyAI, Mistral and Soniox, which neither app can stream, and
-   * for `gemini-3.5-transcribe`, the pre-recorded Interactions API model, whose
-   * live sibling is a separate row.
+   * for the pre-recorded Gemini Transcribe model (then `gemini-3.5-transcribe`,
+   * now `gemini-transcribe-1`), an Interactions API model whose live sibling is
+   * a separate row.
    *
    * The rule, applied row by row: true when a reader of THIS page can reach
    * this model live in BOTH apps it describes — macOS and Windows. An
@@ -260,11 +261,10 @@ export type DeviceModel = {
 export type Model = CloudModel | DeviceModel;
 
 /**
- * Mirrored from `cloud-stt-catalog.json` v12 (2026-09-11). Benchmark columns
- * from the Artificial Analysis non-streaming leaderboard, pulled 2026-08-19,
- * and 2026-08-28 for the `gemini-3.5-transcribe` row — a model that leaderboard
- * has not measured carries `wer: null` / `speedFactor: null` rather than a
- * guess.
+ * Mirrored from `cloud-stt-catalog.json`. Benchmark columns from the
+ * Artificial Analysis non-streaming leaderboard, pulled 2026-08-19 — a model
+ * that leaderboard has not measured carries `wer: null` / `speedFactor: null`
+ * rather than a guess.
  *
  * One leaderboard, deliberately. The page links
  * `artificialanalysis.ai/speech-to-text/non-streaming` beside this column, so
@@ -294,29 +294,21 @@ const CLOUD_MODELS_RAW = [
   // catalog states each model's own figure in `models[].languageCount`, which is
   // what `choosing-a-model-catalog.test.ts` checks these two against.
   { id: "azureMaiTranscribe:mai-transcribe-1.5", name: "MAI-Transcribe 1.5", vendorLabel: "Microsoft MAI-Transcribe", vendor: "Microsoft", sttProvider: "azure-mai", modelId: "mai-transcribe-1.5", credits: 6.0, wer: 2.4, speedFactor: 183.3, languages: 42, streaming: false, customVocabulary: true, preview: false, isDefault: false, byok: false },
-  // Both figures read from the non-streaming leaderboard on 2026-08-28, a later
-  // pull than the rest of this column. Artificial Analysis re-runs the board, so
-  // any row is only as current as its pull date and the column now holds two of
-  // them. Re-syncing all of it is its own change; this row is the one the
-  // ranking was missing, and it is left with no restated copy of its numbers —
-  // a figure written twice is a figure that decays in one of the two places.
-  { id: "geminiTranscribe:gemini-3.5-transcribe", name: "Gemini 3.5 Transcribe", vendorLabel: "Google Gemini 3.5 Transcribe", vendor: "Google", sttProvider: "gemini-transcribe", modelId: "gemini-3.5-transcribe", credits: 5.5, wer: 2.6, speedFactor: 82.5, languages: null, streaming: false, customVocabulary: true, preview: true, isDefault: true, byok: true },
+  // Google's drop-in upgrade of Gemini 3.5 Transcribe (released 2026-12-10),
+  // which replaced it in the 2026-12-15 model review. Not on the leaderboard
+  // pull this column reads, so wer and speedFactor stay null: 3.5 Transcribe's
+  // measured figures belong to that model, not to this one.
+  { id: "geminiTranscribe:gemini-transcribe-1", name: "Gemini Transcribe 1", vendorLabel: "Google Gemini Transcribe 1", vendor: "Google", sttProvider: "gemini-transcribe", modelId: "gemini-transcribe-1", credits: 3.3, wer: null, speedFactor: null, languages: null, streaming: false, customVocabulary: true, preview: false, isDefault: true, byok: true },
   // Not on the non-streaming leaderboard, so both columns stay null and
   // `rankModels` scores it a neutral 0.5 on accuracy and latency rather than a
-  // guess. The row above is NOT a stand-in for it: they are different models on
+  // guess. The pre-recorded row above is NOT a stand-in for it: they are different models on
   // different APIs (Interactions vs the live WebSocket), and they are priced
   // apart. Fill these two fields only from the board this column already reads
   // — see the note above CLOUD_MODELS_RAW.
-  { id: "geminiTranscribe:gemini-3.5-transcribe-live", name: "Gemini 3.5 Transcribe Live", vendorLabel: "Google Gemini 3.5 Transcribe", vendor: "Google", sttProvider: "gemini-transcribe", modelId: "gemini-3.5-transcribe-live", credits: 9.6, wer: null, speedFactor: null, languages: null, streaming: true, customVocabulary: true, preview: true, isDefault: false, byok: true },
+  { id: "geminiTranscribe:gemini-3.5-transcribe-live", name: "Gemini 3.5 Transcribe Live", vendorLabel: "Google Gemini Transcribe 1", vendor: "Google", sttProvider: "gemini-transcribe", modelId: "gemini-3.5-transcribe-live", credits: 9.6, wer: null, speedFactor: null, languages: null, streaming: true, customVocabulary: true, preview: true, isDefault: false, byok: true },
   { id: "elevenLabsScribeV2:scribe_v2", name: "Scribe v2", vendorLabel: "ElevenLabs Scribe v2", vendor: "ElevenLabs", sttProvider: "elevenlabs", modelId: "scribe_v2", credits: 9.83, wer: 2.2, speedFactor: 57.0, languages: 99, streaming: false, customVocabulary: true, preview: false, isDefault: true, byok: true },
-  { id: "openaiWhisper:gpt-4o-transcribe", name: "GPT-4o Transcribe", vendorLabel: "OpenAI Whisper", vendor: "OpenAI", sttProvider: "openai", modelId: "gpt-4o-transcribe", credits: 6.0, wer: 4.0, speedFactor: 38.1, languages: 100, streaming: false, customVocabulary: true, preview: false, isDefault: false, byok: true },
-  { id: "openaiWhisper:gpt-4o-mini-transcribe", name: "GPT-4o Mini Transcribe", vendorLabel: "OpenAI Whisper", vendor: "OpenAI", sttProvider: "openai", modelId: "gpt-4o-mini-transcribe", credits: 3.0, wer: 4.5, speedFactor: 43.5, languages: 100, streaming: false, customVocabulary: true, preview: false, isDefault: false, byok: true },
-  { id: "openaiWhisper:whisper-1", name: "Whisper", vendorLabel: "OpenAI Whisper", vendor: "OpenAI", sttProvider: "openai", modelId: "whisper-1", credits: 6.0, wer: 4.1, speedFactor: 29.1, languages: 100, streaming: false, customVocabulary: true, preview: false, isDefault: false, byok: true },
   { id: "openaiWhisper:gpt-transcribe", name: "GPT Transcribe", vendorLabel: "OpenAI Whisper", vendor: "OpenAI", sttProvider: "openai", modelId: "gpt-transcribe", credits: 4.5, wer: 3.3, speedFactor: 39.9, languages: 100, streaming: false, customVocabulary: true, preview: false, isDefault: true, byok: true },
   { id: "openaiWhisper:gpt-live-transcribe", name: "GPT Live Transcribe", vendorLabel: "OpenAI Whisper", vendor: "OpenAI", sttProvider: "openai", modelId: "gpt-live-transcribe", credits: 17.0, wer: null, speedFactor: null, languages: 100, streaming: false, customVocabulary: true, preview: false, isDefault: false, byok: true },
-  // The dated snapshot a gpt-4o-mini-transcribe cloud request is now served by
-  // (#797). Not on the leaderboard pull this column reads, so both stay null.
-  { id: "openaiWhisper:gpt-4o-mini-transcribe-2025-12-15", name: "GPT-4o Mini Transcribe (2025-12-15)", vendorLabel: "OpenAI Whisper", vendor: "OpenAI", sttProvider: "openai", modelId: "gpt-4o-mini-transcribe-2025-12-15", credits: 3.0, wer: null, speedFactor: null, languages: 100, streaming: false, customVocabulary: true, preview: false, isDefault: false, byok: true },
   { id: "assemblyAI:universal-3-5-pro", name: "Universal-3.5 Pro", vendorLabel: "AssemblyAI", vendor: "AssemblyAI", sttProvider: "assemblyai", modelId: "universal-3-5-pro", credits: 3.5, wer: 3.0, speedFactor: null, languages: 98, streaming: false, customVocabulary: true, preview: false, isDefault: true, byok: true },
   { id: "assemblyAI:universal-2", name: "Universal-2", vendorLabel: "AssemblyAI", vendor: "AssemblyAI", sttProvider: "assemblyai", modelId: "universal-2", credits: 2.5, wer: 3.8, speedFactor: 123.1, languages: 98, streaming: false, customVocabulary: true, preview: false, isDefault: false, byok: true },
   // Dictation has its own 32-language set, not the provider's 101-language
@@ -329,8 +321,10 @@ const CLOUD_MODELS_RAW = [
   // The Gemini default since #1019. No leaderboard figures yet, so wer and
   // speedFactor stay null (scored a neutral 0.5) rather than borrowing 2.5's.
   { id: "gemini:gemini-3.8-flash", name: "Gemini 3.8 Flash", vendorLabel: "Google Gemini", vendor: "Google", sttProvider: "gemini", modelId: "gemini-3.8-flash", credits: 3.0, wer: null, speedFactor: null, languages: null, streaming: false, customVocabulary: true, preview: false, isDefault: true, byok: true },
-  { id: "gemini:gemini-2.5-flash-lite", name: "Gemini 2.5 Flash Lite", vendorLabel: "Google Gemini", vendor: "Google", sttProvider: "gemini", modelId: "gemini-2.5-flash-lite", credits: 0.8, wer: 5.2, speedFactor: 70.7, languages: null, streaming: false, customVocabulary: true, preview: false, isDefault: false, byok: true },
-  { id: "gemini:gemini-3.1-pro-preview", name: "Gemini 3.1 Pro", vendorLabel: "Google Gemini", vendor: "Google", sttProvider: "gemini", modelId: "gemini-3.1-pro-preview", credits: 10.0, wer: 2.8, speedFactor: 7.0, languages: null, streaming: false, customVocabulary: true, preview: true, isDefault: false, byok: true },
+  // Added in the 2026-12-15 model review, replacing the 2.5 and 3.1 Flash Lite
+  // speech rows. Not on the leaderboard pull this column reads, so wer and
+  // speedFactor stay null rather than borrowing 2.5 Flash Lite's figures.
+  { id: "gemini:gemini-3.5-flash-lite", name: "Gemini 3.5 Flash Lite", vendorLabel: "Google Gemini", vendor: "Google", sttProvider: "gemini", modelId: "gemini-3.5-flash-lite", credits: 1.1, wer: null, speedFactor: null, languages: null, streaming: false, customVocabulary: true, preview: false, isDefault: false, byok: true },
   // `languages` is null, not 25: cloud-stt-catalog.json records this count as
   // "unverified" — Meta reports "25+ evaluated languages" and the Model API
   // reference enumerates no codes. A vendor that publishes no number is

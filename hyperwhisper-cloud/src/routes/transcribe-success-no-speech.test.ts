@@ -1,5 +1,5 @@
 // Issue #2634: a no_speech result from a TOKEN-billed upstream (Gemini
-// :generateContent, OpenAI gpt-4o*-transcribe) carries the cost the upstream
+// :generateContent, Gemini Transcribe) carries the cost the upstream
 // billed, and the real /transcribe route charges it. A per-minute model's
 // no_speech stays free. Every request goes through the real route — real auth,
 // real `validateCredits`, real `deductCredits` — with only the edges faked: the
@@ -100,14 +100,17 @@ describe('/transcribe charges a token-billed no_speech (#2634)', () => {
     expect(charges[0]).toMatchObject({ license_key: 'test-license', amount: body.cost.credits });
   });
 
-  test('openai gpt-4o-mini-transcribe: silent audio is charged the tokens OpenAI billed', async () => {
-    upstreamBody = { text: '', language: 'en', usage: { type: 'tokens', input_tokens: 6_000, output_tokens: 0 } };
-    const { status, body } = await send('openai', 'gpt-4o-mini-transcribe-2025-12-15');
-    expect(status).toBe(200);
-    expect(body.no_speech_detected).toBe(true);
-    expect(body.cost.usd).toBeGreaterThan(0);
-    expect(charges).toHaveLength(1);
-    expect(charges[0]).toMatchObject({ license_key: 'test-license', amount: body.cost.credits });
+  test('a retired openai id (gpt-4o-mini-transcribe) is served as per-minute gpt-transcribe: silence stays free', async () => {
+    // The token-billed gpt-4o-* rows were retired in Dec 2026; their ids alias
+    // to gpt-transcribe, so an old app's silent clip is no longer charged.
+    for (const retired of ['gpt-4o-mini-transcribe', 'gpt-4o-mini-transcribe-2025-12-15', 'whisper-1']) {
+      upstreamBody = { text: '', language: 'en', usage: { type: 'duration', seconds: 60 } };
+      const { status, body } = await send('openai', retired);
+      expect(status, retired).toBe(200);
+      expect(body.no_speech_detected, retired).toBe(true);
+      expect(body.cost.credits, retired).toBe(0);
+    }
+    expect(charges).toEqual([]);
   });
 
   test('openai gpt-transcribe (per minute): silent audio stays free', async () => {

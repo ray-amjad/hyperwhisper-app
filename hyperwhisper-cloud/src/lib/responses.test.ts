@@ -208,7 +208,7 @@ describe('size refusals', () => {
 const ADAPTER_CAPS: Record<string, number> = {
   'Azure MAI': AZURE_MAI_MAX_BYTES,
   Gemini: GEMINI_INLINE_MAX_BYTES,
-  'Gemini 3.5 Transcribe': GEMINI_TRANSCRIBE_INLINE_MAX_BYTES,
+  'Gemini Transcribe': GEMINI_TRANSCRIBE_INLINE_MAX_BYTES,
   'Google Chirp': GOOGLE_CHIRP_INLINE_MAX_BYTES,
   'Meta Muse': META_MUSE_MAX_BYTES,
   OpenAI: OPENAI_INLINE_MAX_BYTES,

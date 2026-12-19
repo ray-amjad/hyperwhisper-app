@@ -111,14 +111,15 @@ struct CloudSttTierParityTests {
 
     @Test("Retired cloud model ids resolve to selectable canonical models")
     func retiredCloudModelIdsResolve() {
-        let cases: [(String, CloudProvider, String)] = [
+        var cases: [(String, CloudProvider, String)] = [
             ("slam-1", .assemblyAI, "universal-3-5-pro"),
             ("universal-3-pro", .assemblyAI, "universal-3-5-pro"),
             ("universal-3-pro-medical", .assemblyAI, "universal-3-5-pro-medical"),
             // Soniox removes v5 on 2026-12-15 (#3030): v4 and v5 both land on v6 in one hop.
             ("stt-async-v4", .soniox, "stt-async-v6"),
             ("stt-async-v5", .soniox, "stt-async-v6"),
-            ("gemini-3.1-flash-lite-preview", .gemini, "gemini-2.5-flash-lite"),
+            // Repointed from 2.5 Flash Lite when that row left (2026-12-15 review).
+            ("gemini-3.1-flash-lite-preview", .gemini, "gemini-3.5-flash-lite"),
             ("gemini-2.0-flash", .gemini, "gemini-3.8-flash"),
             // Google auto-routes 2.5 Pro to 3.8 Flash from 2026-12-01 (#3009).
             ("gemini-2.5-pro", .gemini, "gemini-3.8-flash"),
@@ -127,6 +128,7 @@ struct CloudSttTierParityTests {
             // xAI ended 1.0 on 2026-10-02 (#1908).
             ("grok-voice-transcribe-1.0", .grok, "grok-voice-transcribe-2.0"),
         ]
+        cases += Self.lineupReview20261215
 
         for (oldId, provider, replacement) in cases {
             #expect(CloudTranscriptionModels.resolveModelAlias(oldId, provider: provider) == replacement)
@@ -141,8 +143,12 @@ struct CloudSttTierParityTests {
         #expect(CloudTranscriptionModels.resolveModelAlias("gemini-2.5-pro", provider: nil) == "gemini-3.8-flash")
         #expect(CloudTranscriptionModels.resolveModelAlias("gemini-2.5-flash", provider: nil) == "gemini-3.8-flash")
         #expect(CloudTranscriptionModels.resolveModelAlias("stt-async-v5", provider: nil) == "stt-async-v6")
-        // 2.5 Flash Lite is NOT retired: it keeps its own id.
-        #expect(CloudTranscriptionModels.resolveModelAlias("gemini-2.5-flash-lite", provider: .gemini) == "gemini-2.5-flash-lite")
+        // ...and every id Ray's 2026-12-15 model review retired.
+        for (oldId, _, replacement) in Self.lineupReview20261215 {
+            #expect(
+                CloudTranscriptionModels.resolveModelAlias(oldId, provider: nil) == replacement,
+                "\(oldId) with no provider must resolve to \(replacement)")
+        }
         #expect(CloudTranscriptionModels.defaultModel(for: .soniox) == "stt-async-v6")
         #expect(
             CloudTranscriptionModels.availableModels.allSatisfy { $0.id != "grok-voice-transcribe-1.0" },
@@ -152,10 +158,102 @@ struct CloudSttTierParityTests {
         // and swapped, so pin each target to the catalog entry's models.
         let sold = Set(CloudSTTCatalog.shared.models(forEntryId: "gemini").map(\.id))
         #expect(!sold.isEmpty)
-        for oldId in ["gemini-3.1-flash-lite-preview", "gemini-2.0-flash", "gemini-3-flash-preview", "gemini-2.5-pro", "gemini-2.5-flash"] {
+        for oldId in [
+            "gemini-3.1-flash-lite-preview", "gemini-2.0-flash", "gemini-3-flash-preview", "gemini-2.5-pro", "gemini-2.5-flash",
+            "gemini-3.1-flash-lite", "gemini-2.5-flash-lite", "gemini-3.6-flash", "gemini-3.1-pro-preview",
+        ] {
             let target = CloudTranscriptionModels.resolveModelAlias(oldId, provider: .gemini)
             #expect(sold.contains(target), "\(oldId) resolves to \(target), which the gemini catalog entry does not sell")
         }
+    }
+
+    /// The speech ids Ray's model review (2026-12-15, agreed 2026-12-17) removed,
+    /// with the provider a saved mode names beside each and its successor.
+    /// PARITY: hw-catalog OPENAI_ALIASES, GEMINI_ALIASES, GEMINI_TRANSCRIBE_ALIASES.
+    static let lineupReview20261215: [(String, CloudProvider, String)] = [
+        ("whisper-1", .openai, "gpt-transcribe"),
+        ("gpt-4o-transcribe", .openai, "gpt-transcribe"),
+        ("gpt-4o-mini-transcribe", .openai, "gpt-transcribe"),
+        ("gpt-4o-mini-transcribe-2025-12-15", .openai, "gpt-transcribe"),
+        ("gemini-3.1-flash-lite", .gemini, "gemini-3.5-flash-lite"),
+        ("gemini-2.5-flash-lite", .gemini, "gemini-3.5-flash-lite"),
+        ("gemini-3.6-flash", .gemini, "gemini-3.8-flash"),
+        // NOT gemini-transcribe-1: a model-only alias cannot move a mode across
+        // the gemini -> geminiTranscribe provider boundary.
+        ("gemini-3.1-pro-preview", .gemini, "gemini-3.8-flash"),
+        ("gemini-3.5-transcribe", .geminiTranscribe, "gemini-transcribe-1"),
+    ]
+
+    @Test("The 2026-12-15 lineup review: retired speech ids resolve, are not rows, and new rows exist")
+    func lineupReview20261215RetiresAndAdds() {
+        let selectable = Set(CloudTranscriptionModels.availableModels.map { $0.id })
+        for (oldId, provider, replacement) in Self.lineupReview20261215 {
+            #expect(CloudTranscriptionModels.resolveModelAlias(oldId, provider: provider) == replacement)
+            #expect(CloudTranscriptionModels.resolveModelAlias(oldId, provider: nil) == replacement)
+            #expect(!selectable.contains(oldId), "\(oldId) must not be a selectable row")
+            // A saved mode on the retired id still opens on a live row.
+            #expect(CloudTranscriptionModels.model(withId: oldId, provider: provider)?.id == replacement)
+            #expect(CloudTranscriptionModels.model(withId: oldId)?.id == replacement)
+            // No alias may land on a removed id.
+            #expect(!Self.lineupReview20261215.contains { $0.0 == replacement }, "\(oldId) targets a retired id")
+            // macOS keeps its own tables; they must answer what the shared core's
+            // (hw-catalog `resolve_model_alias`) answers, scoped and unscoped.
+            #expect(cloudSttResolveModelAlias(modelId: oldId, provider: provider.rawValue) == replacement)
+            #expect(cloudSttResolveModelAlias(modelId: oldId, provider: nil) == replacement)
+        }
+
+        // The new rows: selectable, catalog-named, and on the Cloud tier.
+        let flashLite = CloudTranscriptionModels.model(withId: "gemini-3.5-flash-lite", provider: .gemini)
+        #expect(flashLite != nil)
+        #expect(flashLite?.displayName != "gemini-3.5-flash-lite", "the row needs a models-catalog voice name")
+        let transcribe1 = CloudTranscriptionModels.model(withId: "gemini-transcribe-1", provider: .geminiTranscribe)
+        #expect(transcribe1 != nil)
+        #expect(transcribe1?.displayName != "gemini-transcribe-1", "the row needs a models-catalog voice name")
+        #expect(CloudSTTCatalog.shared.models(forEntryId: "gemini").contains { $0.id == "gemini-3.5-flash-lite" })
+        #expect(CloudSTTCatalog.shared.models(forEntryId: "geminiTranscribe").contains { $0.id == "gemini-transcribe-1" })
+
+        // Gemini Transcribe 1 is the geminiTranscribe default on BYOK and Cloud.
+        #expect(CloudTranscriptionModels.defaultModel(for: .geminiTranscribe) == "gemini-transcribe-1")
+        #expect(CloudAccuracyTier.geminiTranscribe.defaultModelId == "gemini-transcribe-1")
+        #expect(CloudTranscriptionModels.defaultModel(for: .openai) == "gpt-transcribe")
+        #expect(CloudTranscriptionModels.defaultModelId == "gpt-transcribe")
+
+        // Exact-id matching: live ids, including ones that share a prefix or a
+        // family with a retired id, pass through unchanged.
+        let live: [(String, CloudProvider)] = [
+            ("gemini-3.5-flash-lite", .gemini), ("gemini-3.8-flash", .gemini),
+            ("gpt-transcribe", .openai), ("gemini-transcribe-1", .geminiTranscribe),
+            ("gemini-3.5-transcribe-live", .geminiTranscribe),
+        ]
+        for (id, provider) in live {
+            #expect(CloudTranscriptionModels.resolveModelAlias(id, provider: provider) == id)
+            #expect(CloudTranscriptionModels.resolveModelAlias(id, provider: nil) == id)
+        }
+        // Groq's Whisper ids are not OpenAI's `whisper-1`.
+        #expect(CloudTranscriptionModels.resolveModelAlias("whisper-large-v3-turbo", provider: nil) == "whisper-large-v3-turbo")
+    }
+
+    /// A HyperWhisper Cloud mode saved on a retired id lands on its successor in
+    /// the SAME tier, not on the tier default: `resolvedSTTModelId` resolves the
+    /// alias before the tier-membership test.
+    @Test("A Cloud mode on a retired id sends its successor, not the tier default")
+    func cloudTierSendsTheRetiredIdsSuccessor() {
+        // The gemini tier default is 3.8 Flash, so 3.5 Flash Lite proves the
+        // alias ran first rather than the default fallback.
+        #expect(CloudAccuracyTier.gemini.defaultModelId != "gemini-3.5-flash-lite")
+        for stored in ["gemini-2.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.1-flash-lite-preview", " gemini-2.5-flash-lite "] {
+            #expect(
+                HyperWhisperCloudProvider.resolvedSTTModelId(tier: .gemini, storedModelId: stored) == "gemini-3.5-flash-lite",
+                "'\(stored)' must send its successor")
+        }
+        #expect(HyperWhisperCloudProvider.resolvedSTTModelId(tier: .gemini, storedModelId: "gemini-3.1-pro-preview") == "gemini-3.8-flash")
+        #expect(HyperWhisperCloudProvider.resolvedSTTModelId(tier: .gemini, storedModelId: "gemini-3.5-flash-lite") == "gemini-3.5-flash-lite")
+        #expect(HyperWhisperCloudProvider.resolvedSTTModelId(tier: .geminiTranscribe, storedModelId: "gemini-3.5-transcribe") == "gemini-transcribe-1")
+        #expect(HyperWhisperCloudProvider.resolvedSTTModelId(tier: .openaiWhisper, storedModelId: "gpt-4o-mini-transcribe") == "gpt-transcribe")
+        // A successor outside the mode's tier still falls back to that tier's default.
+        #expect(
+            HyperWhisperCloudProvider.resolvedSTTModelId(tier: .deepgramNova3, storedModelId: "whisper-1")
+                == CloudAccuracyTier.deepgramNova3.defaultModelId)
     }
 
     /// AssemblyAI STT-3.7 (#3106) is BYOK only: a selectable direct-AssemblyAI
@@ -206,20 +304,16 @@ struct CloudSttTierParityTests {
         }
     }
 
-    /// Gemini 3.5 Transcribe (`geminiTranscribe`) is a separate provider from
-    /// `gemini`: different API, different key slot, different default model. It
-    /// has no legacy aliases, so what needs pinning is that its default model id
-    /// survives the alias dispatcher untouched (it relies on the `default:` arm,
-    /// scoped AND unscoped) and that the WebSocket-only live model never leaks
-    /// into the pre-recorded registry.
-    ///
-    /// NOTE: no row was added to `retiredCloudModelIdsResolve` above, and none
-    /// belongs there — that table pins *retired* ids resolving to their
-    /// replacements, and this provider is new, so it has no retired ids.
-    @Test("Gemini 3.5 Transcribe's model id passes through the alias dispatcher")
+    /// Gemini Transcribe (`geminiTranscribe`) is a separate provider from
+    /// `gemini`: different API, different key slot, different default model.
+    /// What needs pinning is that its default model id survives the alias
+    /// dispatcher untouched (scoped AND unscoped) and that the WebSocket-only
+    /// live model never leaks into the pre-recorded registry. Its one retired
+    /// id (`gemini-3.5-transcribe`, 2026-12-15) is in `lineupReview20261215`.
+    @Test("Gemini Transcribe 1's model id passes through the alias dispatcher")
     func geminiTranscribeModelIdPassesThrough() {
         let defaultId = CloudTranscriptionModels.defaultModel(for: .geminiTranscribe)
-        #expect(defaultId == "gemini-3.5-transcribe")
+        #expect(defaultId == "gemini-transcribe-1")
 
         // The default must actually be selectable, or the Mode editor's model
         // dropdown is empty and the provider cannot be used.
@@ -399,7 +493,7 @@ struct CloudSttTierParityTests {
         #expect(CloudSTTCatalog.shared.entry(byId: "googleChirp3") == nil)
 
         // And the tier the user lands on has to be usable, not just parseable.
-        #expect(CloudAccuracyTier.geminiTranscribe.defaultModelId == "gemini-3.5-transcribe")
+        #expect(CloudAccuracyTier.geminiTranscribe.defaultModelId == "gemini-transcribe-1")
         #expect(CloudAccuracyTier.geminiTranscribe.sttProvider == "gemini-transcribe")
         #expect(
             CloudAccuracyTier.defaultTier(forVendorKey: "google")?.rawValue == "geminiTranscribe",
@@ -474,7 +568,7 @@ struct CloudSttTierParityTests {
             "universal-3-pro", "universal-3-pro-medical",
             "stt-async-v4", "stt-async-v5", "gemini-3.1-flash-lite-preview",
             "gemini-2.5-pro", "gemini-2.5-flash",
-        ])
+        ]).union(Self.lineupReview20261215.map { $0.0 })
         #expect(CloudTranscriptionModels.availableModels.allSatisfy { !retired.contains($0.id) })
     }
 }

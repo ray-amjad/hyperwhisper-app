@@ -26,11 +26,11 @@ public readonly record struct ModelRating(int Speed, int Accuracy);
 /// Application tests (ModelRatingsTests) parse the Windows source and pin it equal to this
 /// file, so change a number in all three places together.
 ///
-/// FOUR tables, not one, and the split is load-bearing: several ids appear in both
-/// <see cref="Cloud"/> and <see cref="PostProcessing"/> with DIFFERENT values
-/// (gemini-2.5-flash-lite, gemini-3.1-pro-preview, gemini-3.1-flash-lite), because a model
-/// that transcribes well does not necessarily clean text up well. Merging the dictionaries
-/// would silently corrupt them.
+/// FOUR tables, not one, and the split is load-bearing: an id can appear in both
+/// <see cref="Cloud"/> and <see cref="PostProcessing"/> with DIFFERENT values (gemini-2.5-flash-lite,
+/// gemini-3.1-pro-preview and gemini-3.1-flash-lite did until their voice rows left on
+/// 2026-12-15), because a model that transcribes well does not necessarily
+/// clean text up well. Merging the dictionaries would silently corrupt them.
 /// </summary>
 public static class ModelRatings
 {
@@ -48,10 +48,8 @@ public static class ModelRatings
         new Dictionary<string, ModelRating>(StringComparer.Ordinal)
         {
             // OpenAI
-            ["gpt-4o-mini-transcribe-2025-12-15"] = new(3, 3),
-            ["gpt-4o-transcribe"]                 = new(3, 2),
-            ["gpt-4o-mini-transcribe"]            = new(3, 3),
-            ["whisper-1"]                         = new(3, 5),
+            // whisper-1 and the gpt-4o-* transcribe rows left the lineup 2026-12-15;
+            // a saved id aliases to gpt-transcribe.
             ["gpt-transcribe"]                    = new(3, 5),
             ["gpt-live-transcribe"]               = new(3, 5), // proxy: GPT Transcribe
             // Groq
@@ -81,13 +79,12 @@ public static class ModelRatings
             ["stt-async-v6"]                      = new(3, 5), // proxy: Soniox v5 async
             // Gemini
             ["gemini-3.8-flash"]                  = new(2, 5), // proxy: Gemini 3 Flash
-            ["gemini-2.5-flash-lite"]             = new(2, 4),
             // gemini-2.5-pro / gemini-2.5-flash voice rows removed (#3009); a saved
-            // gemini-2.5-flash id aliases to gemini-3.8-flash.
-            ["gemini-3.1-flash-lite"]             = new(3, 4),
-            ["gemini-3.6-flash"]                  = new(2, 5), // proxy: Gemini 3 Flash
-            ["gemini-3.1-pro-preview"]            = new(1, 5),
-            ["gemini-3.5-transcribe"]             = new(3, 5),
+            // gemini-2.5-flash id aliases to gemini-3.8-flash. 2026-12-15: the
+            // 2.5 / 3.1 Flash Lite, 3.6 Flash and 3.1 Pro Preview voice rows and
+            // gemini-3.5-transcribe left too. gemini-3.5-flash-lite and
+            // gemini-transcribe-1 are unmeasured and take Default rather than a
+            // predecessor's bars.
             // HyperWhisper Cloud routed tiers (Azure MAI / Google Chirp)
             ["mai-transcribe-2"]                  = new(3, 5),
             ["mai-transcribe-1.5"]                = new(3, 5),

@@ -263,7 +263,7 @@ static void RtlCulturesAreIdentified()
 static void IdentifiersRemainOpaque()
 {
     Equal("openai", PortableLocalizer.PreserveIdentifier(LocalizationIdentifierKind.Provider, "openai"), "provider");
-    Equal("whisper-1", PortableLocalizer.PreserveIdentifier(LocalizationIdentifierKind.Model, "whisper-1"), "model");
+    Equal("gpt-transcribe", PortableLocalizer.PreserveIdentifier(LocalizationIdentifierKind.Model, "gpt-transcribe"), "model");
     Equal("PushToTalk", PortableLocalizer.PreserveIdentifier(LocalizationIdentifierKind.PersistedValue, "PushToTalk"), "persisted value");
 }
 

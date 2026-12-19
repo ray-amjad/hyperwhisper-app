@@ -198,7 +198,7 @@ static async Task TestRouterAsync(string root)
                 $"cloud provider id '{providerId}' mapped to {mapped.Provider}, not GeminiTranscribe");
         if (providerId == "hyperwhisper")
             Assert(mapped.RoutedProvider == "gemini-transcribe"
-                && mapped.RoutedModel == "gemini-3.5-transcribe"
+                && mapped.RoutedModel == "gemini-transcribe-1"
                 && mapped.RoutedDomain == "medical",
                 "HyperWhisper routed tier/model/domain mapping changed: the retired "
                     + $"googleChirp3 tier routed to '{mapped.RoutedProvider}'/'{mapped.RoutedModel}'");
@@ -236,7 +236,7 @@ static async Task TestRouterAsync(string root)
                 + "mode. Its `migrateFrom` alias is missing from the geminiTranscribe catalog entry.");
         Assert(routed.RoutedProvider == "gemini-transcribe",
             $"legacy tier '{legacyTier}' routed to '{routed.RoutedProvider}', not 'gemini-transcribe'.");
-        Assert(routed.RoutedModel == "gemini-3.5-transcribe",
+        Assert(routed.RoutedModel == "gemini-transcribe-1",
             $"legacy tier '{legacyTier}' kept model '{routed.RoutedModel}'; chirp_3 is not a model "
                 + "of geminiTranscribe, so the tier default must win.");
     }
@@ -342,7 +342,7 @@ static async Task TestRouterAsync(string root)
     {
         ProviderType = "cloud",
         CloudProvider = "microsoftazurespeech",
-        CloudTranscriptionModel = "whisper-1",
+        CloudTranscriptionModel = "nova-3-general",
     };
     await router.TranscribeAsync(audio, new TranscriptionWorkflowRequest(SelectedMode: azureStaleMode));
     Assert(cloud.LastRequest!.RoutedModel == SharedCoreBridge.CloudSttDefaultModel("azureMaiTranscribe"),
@@ -354,11 +354,32 @@ static async Task TestRouterAsync(string root)
     {
         ProviderType = "cloud",
         CloudProvider = "openai",
-        CloudTranscriptionModel = "whisper-1",
+        CloudTranscriptionModel = "gpt-transcribe",
     };
     await router.TranscribeAsync(audio, new TranscriptionWorkflowRequest(SelectedMode: byokOpenAiMode));
-    Assert(cloud.LastRequest is { Model: "whisper-1", RoutedModel: null },
+    Assert(cloud.LastRequest is { Model: "gpt-transcribe", RoutedModel: null },
         "a BYOK OpenAI mode gained a routed model");
+
+    // HyperWhisper Cloud: the retired id resolves BEFORE the tier-membership check, so a
+    // mode keeps its tier's successor model instead of falling to the tier default
+    // (gemini-2.5-flash-lite -> gemini-3.5-flash-lite, not gemini-3.8-flash).
+    foreach (var (tier, retired, successor) in new[]
+    {
+        ("gemini", "gemini-2.5-flash-lite", "gemini-3.5-flash-lite"),
+        ("gemini", "gemini-3.1-flash-lite", "gemini-3.5-flash-lite"),
+        ("gemini", "gemini-3.1-pro-preview", "gemini-3.8-flash"),
+        ("geminiTranscribe", "gemini-3.5-transcribe", "gemini-transcribe-1"),
+        ("openaiWhisper", "whisper-1", "gpt-transcribe"),
+        ("openaiWhisper", "gpt-4o-mini-transcribe", "gpt-transcribe"),
+    })
+    {
+        var retiredCloud = new Mode { ProviderType = "cloud", CloudProvider = "hyperwhisper", CloudAccuracyTier = tier, CloudTranscriptionModel = retired };
+        await router.TranscribeAsync(audio, new TranscriptionWorkflowRequest(SelectedMode: retiredCloud));
+        Assert(cloud.LastRequest!.RoutedModel == successor,
+            $"a HyperWhisper Cloud {tier} mode on the retired {retired} routed '{cloud.LastRequest.RoutedModel}', not {successor}");
+    }
+    Assert(SharedCoreBridge.CloudSttDefaultModel("geminiTranscribe") == "gemini-transcribe-1",
+        $"the geminiTranscribe default is '{SharedCoreBridge.CloudSttDefaultModel("geminiTranscribe")}', not gemini-transcribe-1");
 
     // This route's own 1000-term cap, kept out of the shared core deliberately:
     // the live-streaming router caps at 100 and neither may drift onto the other.

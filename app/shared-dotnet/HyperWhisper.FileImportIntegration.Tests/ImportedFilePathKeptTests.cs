@@ -28,7 +28,7 @@ static class ImportedFilePathKeptTests
         var mode = new Mode
         {
             Name = "Cloud", ProviderType = "cloud", CloudProvider = "openai",
-            CloudTranscriptionModel = "whisper-1", Language = "en",
+            CloudTranscriptionModel = "gpt-transcribe", Language = "en",
         };
         using var viewModel = new TranscriptionWorkflowViewModel(
             workflow, () => new TranscriptionWorkflowRequest(SelectedMode: mode), importer, preflight)

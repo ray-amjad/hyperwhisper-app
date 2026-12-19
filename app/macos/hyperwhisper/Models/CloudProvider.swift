@@ -20,7 +20,7 @@ enum CloudProvider: String, CaseIterable, Identifiable {
     case googleSpeech = "googlespeech"
     /// Google's dedicated speech API (`POST /v1beta/interactions`). Same vendor
     /// as `.gemini` but a DIFFERENT API, key slot and eligibility — the
-    /// `:generateContent` path accepts `gemini-3.5-transcribe`, bills the audio
+    /// `:generateContent` path accepts a transcribe id (`gemini-transcribe-1`), bills the audio
     /// and returns empty text, so the two must never be merged.
     case geminiTranscribe = "geminitranscribe"
     /// Meta Muse batch transcription using the user's own Meta Model API key.

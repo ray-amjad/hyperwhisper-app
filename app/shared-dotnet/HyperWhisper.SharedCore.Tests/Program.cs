@@ -204,6 +204,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("Dictation uses one request, validates audio, and never falls back", TestDictationAsync),
     ("multi-step providers execute upload poll parse and cleanup flows", TestMultiStepProvidersAsync),
     ("AssemblyAI STT-3.7 keeps the 1,000 keyterm cap and medical sends domain medical-v1", TestAssemblyAiStt37CreateRequestAsync),
+    ("a retired OpenAI / Gemini Transcribe id goes on the wire as its successor (2026-12-15)", TestRetiredSttIdsSendSuccessorAsync),
     ("observer diagnostics redact credentials and request bodies", TestObserverRedactionAsync),
     ("retry policy retries transient responses deterministically", TestRetryAsync),
     ("the retry backoff budget stops a hard-down provider early", TestRetryBudgetAsync),
@@ -642,7 +643,7 @@ static async Task TestSingleShotProvidersAsync()
 {
     var cases = new[]
     {
-        new ProviderCase(CloudTranscriptionProvider.OpenAi, "whisper-1", "{\"text\":\"openai text\"}", "openai text"),
+        new ProviderCase(CloudTranscriptionProvider.OpenAi, "gpt-transcribe", "{\"text\":\"openai text\"}", "openai text"),
         new ProviderCase(CloudTranscriptionProvider.Groq, "whisper-large-v3", "{\"text\":\"groq text\"}", "groq text"),
         new ProviderCase(CloudTranscriptionProvider.ElevenLabs, "scribe_v2", "{\"text\":\"eleven text\"}", "eleven text"),
         new ProviderCase(CloudTranscriptionProvider.Mistral, "voxtral-mini-latest", "{\"text\":\"mistral text\"}", "mistral text"),
@@ -651,7 +652,7 @@ static async Task TestSingleShotProvidersAsync()
         new ProviderCase(CloudTranscriptionProvider.AzureMai, "mai-1.5", "{\"text\":\"azure text\",\"cost\":{\"credits\":1.0}}", "azure text", true),
         new ProviderCase(CloudTranscriptionProvider.GoogleChirp, "chirp_3", "{\"text\":\"chirp text\",\"cost\":{\"credits\":1.0}}", "chirp text", true),
         new ProviderCase(CloudTranscriptionProvider.HyperWhisperCloud, "", "{\"text\":\"cloud text\",\"credits_remaining\":99}", "cloud text", true),
-        new ProviderCase(CloudTranscriptionProvider.GeminiTranscribe, "gemini-3.5-transcribe", "{\"steps\":[{\"content\":[{\"text\":\"gemini transcribe text\"}]}]}", "gemini transcribe text"),
+        new ProviderCase(CloudTranscriptionProvider.GeminiTranscribe, "gemini-transcribe-1", "{\"steps\":[{\"content\":[{\"text\":\"gemini transcribe text\"}]}]}", "gemini transcribe text"),
         new ProviderCase(CloudTranscriptionProvider.Meta, "muse-voice-transcribe-1.0", "{\"transcript\":\"meta text\",\"audioDurationMs\":1000}", "meta text"),
     };
 
@@ -743,7 +744,7 @@ static async Task TestInlineBase64BodyAsync()
         var result = await service.TranscribeAsync(new CloudTranscriptionRequest(
             CloudTranscriptionProvider.GeminiTranscribe,
             audio,
-            "gemini-3.5-transcribe",
+            "gemini-transcribe-1",
             Language: "en-US",
             Vocabulary: ["HyperWhisper"]));
 
@@ -760,7 +761,7 @@ static async Task TestInlineBase64BodyAsync()
             Convert.ToBase64String(Encoding.UTF8.GetBytes(audioBytes)),
             input.GetProperty("data").GetString());
         Assert.Equal(
-            "gemini-3.5-transcribe",
+            "gemini-transcribe-1",
             document.RootElement.GetProperty("model").GetString());
 
         // Content-Length must match what was actually written, or HttpClient
@@ -832,7 +833,7 @@ static async Task TestObserverRedactionAsync()
         var result = await service.TranscribeAsync(new CloudTranscriptionRequest(
             CloudTranscriptionProvider.OpenAi,
             audio,
-            "whisper-1"));
+            "gpt-transcribe"));
         Assert.True(result.IsSuccess);
         var diagnostics = string.Join("\n", observer.Events.Select(value => value.ToString()));
         Assert.DoesNotContain(secret, diagnostics);
@@ -964,6 +965,43 @@ static async Task TestAssemblyAiStt37CreateRequestAsync()
                 Assert.False(root.TryGetProperty("domain", out _));
             }
         }
+    }
+    finally
+    {
+        File.Delete(audio);
+    }
+}
+
+/// <summary>
+/// Ray's model review (2026-12-15) retired whisper-1 and the gpt-4o-* transcribe rows
+/// (-> gpt-transcribe) and gemini-3.5-transcribe (-> gemini-transcribe-1). A mode saved
+/// on one must still dictate: the core folds the id onto its successor when it builds
+/// the request, so the retired id never reaches the vendor.
+/// </summary>
+static async Task TestRetiredSttIdsSendSuccessorAsync()
+{
+    var audio = TempWaveAudio();
+    try
+    {
+        foreach (var retired in new[] { "whisper-1", "gpt-4o-transcribe", "gpt-4o-mini-transcribe", "gpt-4o-mini-transcribe-2025-12-15" })
+        {
+            var handler = new RecordingHandler((_, _) => Json("{\"text\":\"openai text\"}"));
+            using var service = new CloudTranscriptionService(handler, new StaticCredentials(), Sharing);
+            var result = await service.TranscribeAsync(new CloudTranscriptionRequest(CloudTranscriptionProvider.OpenAi, audio, retired));
+            Assert.True(result.IsSuccess);
+            var body = Encoding.UTF8.GetString(handler.LastBody!);
+            Assert.True(body.Contains("gpt-transcribe", StringComparison.Ordinal), $"{retired}: gpt-transcribe missing from the request body");
+            Assert.True(!body.Contains(retired, StringComparison.Ordinal), $"{retired}: the retired id reached OpenAI");
+        }
+
+        var geminiHandler = new RecordingHandler((_, _) =>
+            Json("{\"steps\":[{\"content\":[{\"text\":\"gemini transcribe text\"}]}]}"));
+        using var gemini = new CloudTranscriptionService(geminiHandler, new StaticCredentials(), Sharing);
+        var geminiResult = await gemini.TranscribeAsync(new CloudTranscriptionRequest(
+            CloudTranscriptionProvider.GeminiTranscribe, audio, "gemini-3.5-transcribe"));
+        Assert.True(geminiResult.IsSuccess);
+        using var document = System.Text.Json.JsonDocument.Parse(Encoding.UTF8.GetString(geminiHandler.LastBody!));
+        Assert.Equal("gemini-transcribe-1", document.RootElement.GetProperty("model").GetString());
     }
     finally
     {
@@ -1219,7 +1257,7 @@ static async Task TestUnauthorizedAsync()
         var result = await service.TranscribeAsync(new CloudTranscriptionRequest(
             CloudTranscriptionProvider.OpenAi,
             audio,
-            "whisper-1"));
+            "gpt-transcribe"));
         Assert.False(result.IsSuccess);
         Assert.Equal(CloudTranscriptionErrorCode.Unauthorized, result.Failure!.Code);
         Assert.Equal(401, result.Failure.HttpStatus);
@@ -1251,7 +1289,7 @@ static async Task TestCloudAccountRequiredAsync()
         var byok = await service.TranscribeAsync(new CloudTranscriptionRequest(
             CloudTranscriptionProvider.OpenAi,
             audio,
-            "whisper-1"));
+            "gpt-transcribe"));
         Assert.Equal(CloudTranscriptionErrorCode.Unauthorized, byok.Failure!.Code);
     }
     finally
@@ -1270,7 +1308,7 @@ static async Task TestPreflightCredentialFactsAsync()
     {
         var handler = new RecordingHandler((_, _) => Json("{\"text\":\"hello\"}"));
         using var byokOnly = new CloudTranscriptionService(handler, new FixedCredentials(new CloudCredential("sk-test", null, null)), Sharing);
-        var sent = await byokOnly.TranscribeAsync(new CloudTranscriptionRequest(CloudTranscriptionProvider.OpenAi, audio, "whisper-1"));
+        var sent = await byokOnly.TranscribeAsync(new CloudTranscriptionRequest(CloudTranscriptionProvider.OpenAi, audio, "gpt-transcribe"));
         Assert.True(sent.IsSuccess, sent.Failure?.Message ?? "");
         Assert.True(handler.LastRequest is not null);
 
@@ -1316,7 +1354,7 @@ static async Task TestCancellationAsync()
         using var source = new CancellationTokenSource();
         source.CancelAfter(TimeSpan.FromMilliseconds(20));
         var result = await service.TranscribeAsync(
-            new CloudTranscriptionRequest(CloudTranscriptionProvider.OpenAi, audio, "whisper-1"),
+            new CloudTranscriptionRequest(CloudTranscriptionProvider.OpenAi, audio, "gpt-transcribe"),
             source.Token);
         Assert.Equal(CloudTranscriptionErrorCode.Cancelled, result.Failure!.Code);
         Assert.Equal(1, result.Attempts);

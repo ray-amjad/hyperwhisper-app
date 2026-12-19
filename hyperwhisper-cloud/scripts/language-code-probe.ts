@@ -229,7 +229,7 @@ async function callOpenAI(
   const form = new FormData();
   form.append('file', new Blob([new Uint8Array(audio)], { type: FIXTURE_MIME }), 'audio.mp3');
   form.append('model', model);
-  form.append('response_format', model === 'whisper-1' ? 'verbose_json' : 'json');
+  form.append('response_format', 'json');
   if (field && value) form.append(field, value);
 
   const response = await call('https://api.openai.com/v1/audio/transcriptions', {
@@ -454,8 +454,7 @@ const ROWS: ProbeRow[] = [
   openaiRow('gpt-transcribe', null, null, 'baseline with no language at all'),
   openaiRow('gpt-transcribe', 'language', 'ja', 'does the singular field even bite?'),
   openaiRow('gpt-transcribe', 'languages', 'ja', 'does the plural field bite?'),
-  openaiRow('whisper-1', 'language', 'en', 'baseline — whisper takes the singular'),
-  openaiRow('whisper-1', 'language', 'zz', 'unknown code on whisper'),
+  openaiRow('gpt-transcribe', 'language', 'zz', 'unknown code on the singular field'),
 
   // --- azure-mai: the `no` / `nb` Norwegian split. ---
   azureRow('en', 'baseline — the 2-letter form our adapter sends'),

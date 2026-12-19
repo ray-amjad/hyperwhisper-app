@@ -24,8 +24,8 @@
 //! - **`prompt` (vocabulary)**: terms are wrapped as `"Important terms to
 //!   recognize: a, b, c. "` (comma-**space** join, trailing `". "`) before
 //!   `params.prompt` (custom instructions) is appended, matching macOS/Windows.
-//!   This preamble is restored (not just cosmetic) for `gpt-4o-transcribe` /
-//!   `gpt-4o-mini-transcribe`: unlike `whisper-1`, those models are LLM-based
+//!   This preamble was restored (not just cosmetic) for the retired
+//!   `gpt-4o-*transcribe` models: unlike `whisper-1`, those models are LLM-based
 //!   and treat `prompt` as an instruction rather than a decoding hint, so a
 //!   bare comma-separated term list can be read as the task itself instead of
 //!   a vocabulary hint — the failure mode reported in issue #76. See
@@ -61,8 +61,9 @@ pub fn default_model() -> &'static str {
 
 /// Models that take a structured `keywords[]` list instead of vocabulary in the
 /// `prompt` field. Only `gpt-transcribe` documents it; `gpt-live-transcribe` is
-/// realtime-only and never reaches this REST builder, and the `gpt-4o-*` and
-/// `whisper-1` models have no such parameter.
+/// realtime-only and never reaches this REST builder. The `gpt-4o-*` and
+/// `whisper-1` models had no such parameter; they left the lineup on 2026-12-15
+/// and [`resolve_model`] sends `gpt-transcribe` in their place.
 pub const KEYWORDS_MODELS: &[&str] = &["gpt-transcribe"];
 
 fn spec() -> OpenAiStyleSpec {
@@ -76,11 +77,31 @@ fn spec() -> OpenAiStyleSpec {
     }
 }
 
+/// The model id to put on the wire. A retired id (`whisper-1`, the
+/// `gpt-4o-*transcribe*` ids; 2026-12-15 review) is folded onto
+/// `gpt-transcribe` through the shared alias table, so a mode that still names
+/// one keeps working after OpenAI's 2027-02-26 shutoff. Blank stays blank: the
+/// builder applies the catalog default.
+pub fn resolve_model(model: &str) -> String {
+    let trimmed = model.trim();
+    if trimmed.is_empty() {
+        String::new()
+    } else {
+        hw_catalog::resolve_model_alias(trimmed, Some("openai"))
+    }
+}
+
 /// Build the OpenAI transcription request.
 pub fn build_transcribe_request(
     params: &TranscribeParams,
 ) -> Result<HttpRequest, TranscriptionError> {
-    common::build_openai_style(params, &spec())
+    let resolved = resolve_model(&params.model);
+    if resolved == params.model {
+        return common::build_openai_style(params, &spec());
+    }
+    let mut params = params.clone();
+    params.model = resolved;
+    common::build_openai_style(&params, &spec())
 }
 
 /// Parse the OpenAI transcription response (`{ "text": "..." }`).
@@ -98,7 +119,7 @@ mod tests {
     fn params() -> TranscribeParams {
         TranscribeParams {
             api_key: "sk-test".to_string(),
-            model: "gpt-4o-transcribe".to_string(),
+            model: "gpt-transcribe".to_string(),
             audio_path: "/tmp/rec.m4a".to_string(),
             ..Default::default()
         }
@@ -122,7 +143,7 @@ mod tests {
                 assert_eq!(boundary, MULTIPART_BOUNDARY);
                 assert!(matches!(&parts[0], Part::FileRef { field, mime, filename, .. }
                     if field == "file" && mime == "audio/mp4" && filename == "rec.m4a"));
-                assert_eq!(field(parts, "model"), Some("gpt-4o-transcribe"));
+                assert_eq!(field(parts, "model"), Some("gpt-transcribe"));
                 assert_eq!(field(parts, "response_format"), Some("json"));
                 assert_eq!(field(parts, "language"), None);
                 assert_eq!(field(parts, "prompt"), None);
@@ -163,9 +184,16 @@ mod tests {
         }
     }
 
+    /// No live OpenAI row is outside [`KEYWORDS_MODELS`] since the 2026-12-15
+    /// review removed whisper-1 and the gpt-4o-* rows, but the framed-prompt
+    /// path stays for any id that is (a future row, or one the caller passes
+    /// through). Not an alias key, so it reaches the wire unchanged.
+    const UNLISTED_MODEL: &str = "gpt-9-transcribe";
+
     #[test]
     fn vocabulary_goes_into_prompt_with_framing_preamble() {
         let mut p = params();
+        p.model = UNLISTED_MODEL.to_string();
         p.vocabulary = vec!["Rust".to_string(), "UniFFI".to_string()];
         let req = build_transcribe_request(&p).unwrap();
         if let Body::Multipart { parts, .. } = &req.body {
@@ -179,6 +207,7 @@ mod tests {
     #[test]
     fn prompt_appends_custom_instructions_after_vocab() {
         let mut p = params();
+        p.model = UNLISTED_MODEL.to_string();
         p.vocabulary = vec!["Rust".to_string()];
         p.prompt = Some("Format as bullet points.".to_string());
         let req = build_transcribe_request(&p).unwrap();
@@ -191,13 +220,14 @@ mod tests {
     }
 
     #[test]
-    fn gpt4o_transcribe_vocabulary_prompt_is_framed_not_bare_csv() {
-        // Regression test for issue #76: gpt-4o-transcribe / gpt-4o-mini-transcribe
-        // are LLM-based and treat an unframed comma-separated term list as the task
-        // itself rather than a vocabulary hint. The `prompt` field must always carry
-        // the "Important terms to recognize: ..." preamble, never a bare CSV.
+    fn unlisted_model_vocabulary_prompt_is_framed_not_bare_csv() {
+        // Regression test for issue #76: LLM-based transcribe models (the retired
+        // gpt-4o-* family) treat an unframed comma-separated term list as the task
+        // itself rather than a vocabulary hint. Outside KEYWORDS_MODELS the
+        // `prompt` field must always carry the "Important terms to recognize: ..."
+        // preamble, never a bare CSV.
         let mut p = params();
-        p.model = "gpt-4o-transcribe".to_string();
+        p.model = UNLISTED_MODEL.to_string();
         p.vocabulary = vec![
             "Kubernetes".to_string(),
             "Terraform".to_string(),
@@ -258,21 +288,43 @@ mod tests {
     }
 
     #[test]
-    fn whisper_and_gpt4o_models_never_send_keywords() {
-        for model in ["whisper-1", "gpt-4o-transcribe", "gpt-4o-mini-transcribe"] {
+    fn retired_models_are_sent_as_gpt_transcribe() {
+        // 2026-12-15 review: a mode still naming a removed row sends
+        // gpt-transcribe (and so its keywords[] shape), never the retired id
+        // OpenAI shuts off on 2027-02-26.
+        for model in [
+            "whisper-1",
+            "gpt-4o-transcribe",
+            "gpt-4o-mini-transcribe",
+            "gpt-4o-mini-transcribe-2025-12-15",
+            " Whisper-1 ",
+        ] {
             let mut p = params();
             p.model = model.to_string();
             p.vocabulary = vec!["Kubernetes".to_string()];
             let req = build_transcribe_request(&p).unwrap();
             if let Body::Multipart { parts, .. } = &req.body {
-                assert!(fields(parts, "keywords[]").is_empty(), "model={model}");
-                assert!(
-                    field(parts, "prompt").unwrap().starts_with("Important terms"),
-                    "model={model}"
-                );
+                assert_eq!(field(parts, "model"), Some("gpt-transcribe"), "model={model}");
+                assert_eq!(fields(parts, "keywords[]"), vec!["Kubernetes"], "model={model}");
+                assert_eq!(field(parts, "prompt"), None, "model={model}");
             } else {
                 panic!("expected multipart body");
             }
+        }
+    }
+
+    #[test]
+    fn unlisted_model_never_sends_keywords() {
+        let mut p = params();
+        p.model = UNLISTED_MODEL.to_string();
+        p.vocabulary = vec!["Kubernetes".to_string()];
+        let req = build_transcribe_request(&p).unwrap();
+        if let Body::Multipart { parts, .. } = &req.body {
+            assert_eq!(field(parts, "model"), Some(UNLISTED_MODEL));
+            assert!(fields(parts, "keywords[]").is_empty());
+            assert!(field(parts, "prompt").unwrap().starts_with("Important terms"));
+        } else {
+            panic!("expected multipart body");
         }
     }
 

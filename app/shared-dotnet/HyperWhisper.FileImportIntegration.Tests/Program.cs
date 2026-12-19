@@ -166,7 +166,7 @@ async Task ModeSnapshot()
     metadata.Release.TrySetResult();
     await import;
     Assert(transcriber.Request?.SelectedMode is
-        { CloudProvider: "openai", CloudTranscriptionModel: "whisper-1", Name: "Cloud snapshot" },
+        { CloudProvider: "openai", CloudTranscriptionModel: "gpt-transcribe", Name: "Cloud snapshot" },
         "in-flight import observed a later mode mutation");
 }
 
@@ -230,7 +230,7 @@ async Task SharedCoreArtifactCap()
     // sends no header) is the honest value to hand it.
     using var service = new CloudTranscriptionService(handler, new FakeCredentials(), () => true);
     var result = await service.TranscribeAsync(new(
-        CloudTranscriptionProvider.OpenAi, path, "whisper-1"));
+        CloudTranscriptionProvider.OpenAi, path, "gpt-transcribe"));
     Assert(result.Failure?.Code == CloudTranscriptionErrorCode.FileTooLarge && handler.Calls == 0,
         "shared core attempted transport for an oversized actual artifact");
 }
@@ -267,7 +267,7 @@ string Source(string name, byte[] bytes)
 static Mode CloudMode() => new()
 {
     Name = "Cloud snapshot", ProviderType = "cloud", CloudProvider = "openai",
-    CloudTranscriptionModel = "whisper-1", Language = "en",
+    CloudTranscriptionModel = "gpt-transcribe", Language = "en",
 };
 
 static Mode LocalMode() => new()
