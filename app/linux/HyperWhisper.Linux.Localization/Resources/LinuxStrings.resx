@@ -317,6 +317,10 @@
        which is meaningless here. Same sentence with the platform noun dropped, so the row still
        reads as one line at the same length the Windows row draws. -->
   <data name="linux.settings.output.hideClipboardHistory.subtitle" xml:space="preserve"><value>Prevent transcriptions from appearing in clipboard history</value></data>
+  <!-- Wayland-only opt-in that skips the AT-SPI focus check. The subtitle names the risk, because
+       the switch trades away the check that keeps text out of the wrong window and password fields. -->
+  <data name="linux.settings.output.pasteWithoutFocusCheck.title" xml:space="preserve"><value>Paste when the focused field can't be checked</value></data>
+  <data name="linux.settings.output.pasteWithoutFocusCheck.subtitle" xml:space="preserve"><value>Wayland: if accessibility can't see the focused field, paste into whatever window has focus when transcription ends. Text may land in the wrong chat, a terminal or a password field.</value></data>
   <!-- One line each, not a sentence pair: these sit under the switch they describe and a second
        wrapped line pushes the page past 680px and gives it a scrollbar Windows does not have.
        They are the switch's tooltip now: Windows draws two lines in this row and no third. -->

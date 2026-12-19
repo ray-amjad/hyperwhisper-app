@@ -197,7 +197,6 @@
 "menu.bar.state.processing" = "処理中";
 "menu.bar.state.idle" = "待機中";
 "menu.command.check.updates" = "アップデートを確認…";
-"menu.debug.title" = "デバッグ";
 "menu.command.export.logs" = "更新ログを書き出す…";
 "menu.command.export.diagnostics" = "診断ログを書き出す…";
 "menu.command.help.website" = "ヘルプサイト";
