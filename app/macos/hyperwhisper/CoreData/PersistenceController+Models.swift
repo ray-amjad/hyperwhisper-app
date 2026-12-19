@@ -59,6 +59,10 @@ struct ModeSnapshot: Sendable {
     let id: UUID
     let name: String
     let model: String
+    /// `Mode.model` as stored. A nil or blank model routes to the cloud
+    /// (`TranscriptionProviderRouter.selectProvider`), which `model`'s "base"
+    /// default hides; the option A label reads this one.
+    let rawModel: String?
     /// The Mode's transcription language, exactly as stored — including the
     /// literal `"auto"`. Kept raw so the snapshot stays a faithful copy;
     /// `ModeSnapshot.effectiveLanguage(_:)` below is what maps `"auto"` onto
@@ -69,6 +73,10 @@ struct ModeSnapshot: Sendable {
     let language: String?
     let cloudProvider: String
     let rawCloudProvider: String?
+    /// The HyperWhisper Cloud tier and chosen model, as stored. Read by the
+    /// status bar and the menu bar's mode list to name the model (option A).
+    let cloudAccuracyTier: String?
+    let cloudTranscriptionModel: String?
     let postProcessingMode: Int16
     let postProcessingProvider: String
     let rawPostProcessingProvider: String?
@@ -80,9 +88,12 @@ struct ModeSnapshot: Sendable {
         self.id = mode.id ?? UUID()
         self.name = mode.name ?? "Default"
         self.model = mode.model ?? "base"
+        self.rawModel = mode.model
         self.language = mode.language
         self.cloudProvider = CloudProvider.effectiveModeStorageValue(mode.cloudProvider)
         self.rawCloudProvider = mode.cloudProvider
+        self.cloudAccuracyTier = mode.cloudAccuracyTier
+        self.cloudTranscriptionModel = mode.cloudTranscriptionModel
         self.postProcessingMode = mode.postProcessingMode
         self.postProcessingProvider = mode.postProcessingProvider ?? "hyperwhisper"
         self.rawPostProcessingProvider = mode.postProcessingProvider

@@ -394,6 +394,27 @@ class TranscriptionPipeline: ObservableObject {
         }
     }
 
+    /// The app's name for an on-device model id ("Parakeet V2 (English)"),
+    /// from the catalog the mode card and the menu use; nil until both model
+    /// managers are injected. Option A: the status bar and History name the
+    /// model exactly as the card does.
+    func localModelDisplayName(for modelId: String) -> String? {
+        guard let whisperModelManager, let parakeetModelManager else { return nil }
+        return TranscriptionModelCatalog(whisper: whisperModelManager, parakeet: parakeetModelManager)
+            .displayName(for: modelId)
+    }
+
+    /// The History label for `mode` as the selected provider will run it. An
+    /// on-device model takes the catalog name (`localModelDisplayName`), not
+    /// the provider's engine string ("Parakeet TDT"); `providerName` is only
+    /// the fallback before the managers are injected.
+    func historyLabel(for mode: Mode, providerName: String) -> TranscriptionLabel {
+        TranscriptionLabel.forMode(
+            mode,
+            localDisplayName: localModelDisplayName(for: mode.model ?? "") ?? providerName
+        )
+    }
+
     /// Injects the Parakeet model manager for FluidAudio provider.
     func setParakeetModelManager(_ modelManager: ParakeetModelManager) {
         parakeetModelManager = modelManager

@@ -33,7 +33,15 @@ internal interface ICapturedTargetService
     PlatformResult<CapturedTarget?> Capture();
     ValueTask<TargetFocusState> ValidateAndFocusAsync(CapturedTarget target, CancellationToken cancellationToken);
 }
-internal interface IUInputPasteBackend { bool IsAvailable { get; } PlatformResult Paste(); }
+internal interface IUInputPasteBackend : IDisposable
+{
+    bool IsAvailable { get; }
+    /// <summary>Starts creating the session's virtual keyboard without blocking the caller.</summary>
+    void Prepare();
+    /// <summary>Ends the session's hold on the virtual keyboard; it is destroyed shortly after.</summary>
+    void Release();
+    PlatformResult Paste();
+}
 
 public sealed class LinuxTextInjectionService : ITextInjectionService
 {
@@ -217,6 +225,9 @@ public sealed class LinuxTextInjectionService : ITextInjectionService
     {
         if (_disposed) return;
         Interlocked.Exchange(ref _pastedWithoutFocusCheck, 0);
+        // The compositor needs time to attach a new virtual keyboard before it can receive the
+        // paste shortcut, so it is created now, off this thread, and kept for the session.
+        try { _uinput.Prepare(); } catch { }
         // Before the cancel: a restore already inside RestoreAsync may still finish, and must not
         // clear the state this session is about to keep or replace.
         lock (_gate) _sessionGeneration++;
@@ -262,6 +273,7 @@ public sealed class LinuxTextInjectionService : ITextInjectionService
             _capture = null;
         }
         capture?.Cancel();
+        try { _uinput.Release(); } catch { }
     }
     public void CancelPendingClipboardRestore()
     {
@@ -638,6 +650,7 @@ public sealed class LinuxTextInjectionService : ITextInjectionService
         }
         capture?.Cancel();
         if (_clipboard is IDisposable disposable) disposable.Dispose();
+        try { _uinput.Dispose(); } catch { }
         GC.SuppressFinalize(this);
     }
 }

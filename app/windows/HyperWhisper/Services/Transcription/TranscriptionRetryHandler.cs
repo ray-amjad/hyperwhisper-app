@@ -18,6 +18,7 @@ using System.IO;
 using HyperWhisper.Data.Entities;
 using HyperWhisper.Models;
 using HyperWhisper.ViewModels;
+using HyperWhisper.Services.Onboarding;
 
 namespace HyperWhisper.Services.Transcription;
 
@@ -138,8 +139,15 @@ public class TranscriptionRetryHandler : IDisposable
 
         LoggingService.Info($"TranscriptionRetryHandler: Retrying transcript {transcript.Id} with mode '{mode.Name}'");
 
+        // One detached copy of the mode for the whole retry: the model load, the provider
+        // choice, the request and the History label all read it. The editor edits the live
+        // Mode in place, and the local model load below awaits, so reading the live mode
+        // again after it could run a cloud retry under an on-device label.
+        mode = WindowsOnboardingRestorePoint.Clone(mode);
+
         // Update UI state
         transcript.IsRetrying = true;
+        var modelLabel = HyperWhisper.Models.WindowsTranscriptionLabels.CaptureForHistory(mode);
 
         try
         {
@@ -174,7 +182,7 @@ public class TranscriptionRetryHandler : IDisposable
                 cancellationToken);
 
             // Update transcript entity with success
-            UpdateTranscriptSuccess(transcript, mode, result);
+            UpdateTranscriptSuccess(transcript, mode, result, modelLabel);
 
             LoggingService.Info($"TranscriptionRetryHandler: Retry successful for transcript {transcript.Id}");
 
@@ -254,7 +262,7 @@ public class TranscriptionRetryHandler : IDisposable
         return await _parakeetTranscriptionService.ReloadWhenIdleAsync(modelInfo.Id, modelDir, language, cancellationToken);
     }
 
-    private void UpdateTranscriptSuccess(TranscriptViewModel transcript, Mode mode, TranscriptionResult result)
+    private void UpdateTranscriptSuccess(TranscriptViewModel transcript, Mode mode, TranscriptionResult result, HyperWhisper.PortableApplication.TranscriptionLabel? modelLabel)
     {
         var entity = transcript.ToEntity();
         entity.Text = result.FinalText;
@@ -267,6 +275,8 @@ public class TranscriptionRetryHandler : IDisposable
         entity.RetryCount++;
         entity.LastRetryDate = DateTime.UtcNow;
         entity.Mode = mode.Name;
+        // A retry is a new transcription: save the model it ran with (option A label).
+        HyperWhisper.Models.WindowsTranscriptionLabels.Stamp(entity, modelLabel);
 
         _saveTranscript(entity);
 
@@ -281,6 +291,8 @@ public class TranscriptionRetryHandler : IDisposable
         transcript.RetryCount++;
         transcript.LastRetryDate = DateTime.UtcNow;
         transcript.Mode = mode.Name;
+        try { transcript.TranscriptionLabel = HyperWhisper.PortableApplication.TranscriptionLabels.ForHistory(entity); }
+        catch (Exception) { }
     }
 
     private void UpdateTranscriptFailure(TranscriptViewModel transcript, Exception ex)

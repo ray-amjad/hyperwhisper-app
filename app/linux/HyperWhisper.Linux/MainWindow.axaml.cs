@@ -1282,8 +1282,10 @@ public partial class MainWindow : Window
         });
         if (result.IsFailure)
         {
-            ShowPlatformStatus(LF("linux.platform.warning", result.Error!.Message), true);
-            ReportShortcutConflict(result.Error.Message);
+            // A keyboard-permission failure names its fix (usermod, or log out and back in).
+            var message = LinuxShortcutStartMessages.Describe(result.Error!, L);
+            ShowPlatformStatus(LF("linux.platform.warning", message), true);
+            ReportShortcutConflict(message);
         }
         else
         {
@@ -1548,11 +1550,21 @@ public partial class MainWindow : Window
             // (IsRefreshing -> false) schedules the publish instead.
             if (modes.IsRefreshing) return;
             _platformServices.Tray.PublishModeMenu(TrayModeMenu.Create(
-                modes.Items.Select(mode => new TrayModeEntry(mode.Id, mode.Name)).ToList(),
+                modes.Items.Select(mode => new TrayModeEntry(mode.Id, TrayModeName(mode))).ToList(),
                 modes.Selected?.Id,
                 enabled: _onboarding?.IsVisible != true));
         }
         catch { /* The tray mirrors state; it must never break the window. */ }
+    }
+
+    /// <summary>
+    /// A tray row: the mode name, then the model it runs and where (option A). The tray menu is a
+    /// text-only StatusNotifierItem, so the logo and badge become words here.
+    /// </summary>
+    private static string TrayModeName(HyperWhisper.Data.Entities.Mode mode)
+    {
+        try { return TranscriptionLabelText.TrayLine(mode.Name, TranscriptionLabelView.ForMode(mode)); }
+        catch (Exception) { return mode.Name; }
     }
 
     /// <summary>

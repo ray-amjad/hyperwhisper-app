@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
 using HyperWhisper.Linux.Platform.Desktop;
+using HyperWhisper.Linux.Platform.Input;
 using HyperWhisper.Platform.Abstractions;
 using HyperWhisper.Platform.Abstractions.Audio;
 using System.Runtime.InteropServices;
@@ -108,6 +109,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("OCR survives unavailable context", OcrSurvivesUnavailableContext),
     ("context survives OCR failure", ContextSurvivesOcrFailure),
     ("live post-processing failure persists raw transcript", LivePostProcessingFailurePersistsRaw),
+    ("a live History row names the streaming model the session started with (#3198)", LiveRowNamesTheStreamingModel),
     ("live output processing matches batch semantics", LiveOutputProcessingMatchesBatch),
     ("live auto-paste off copies and persists", LiveAutoPasteOffCopiesAndPersists),
     ("live delivered final is not injected twice", LiveDeliveredFinalIsNotDuplicated),
@@ -139,6 +141,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("shortcut recorder rules judge the key, not the role", ShortcutRecorderRulesJudgeTheKey),
     ("shortcut recorder rules replay the shared vectors", ShortcutRecorderRulesReplayTheSharedVectors),
     ("shortcut recorder verdicts all carry a catalogued message", ShortcutRecorderVerdictsCarryMessages),
+    ("a keyboard-permission start failure shows its fix, other failures keep their text", ShortcutStartPermissionMessages),
     ("diagnostic capabilities fail closed from platform evidence", DiagnosticCapabilitiesFailClosed),
     ("lifecycle diagnostics expose only fixed fields", LifecycleDiagnosticsAreContentFree),
     ("M4A storage performs a real private FFmpeg encode", M4aStorageEncodes),
@@ -958,6 +961,43 @@ static Task ShortcutRecorderRulesJudgeTheKey()
     return Task.CompletedTask;
 }
 
+static Task ShortcutStartPermissionMessages()
+{
+    using var strings = new AvaloniaLocalizationBridge(CultureInfo.GetCultureInfo("en"));
+    var join = LinuxShortcutStartMessages.Describe(
+        new PlatformError(EvdevErrorCodes.PermissionDenied, "platform text"), strings.GetRequired);
+    Assert(join.Contains("sudo usermod -aG hyperwhisper-input $USER", StringComparison.Ordinal),
+        $"the not-a-member banner does not give the exact usermod command: {join}");
+    Assert(join.Contains("log out and back in", StringComparison.Ordinal),
+        "the not-a-member banner does not say to log out and back in");
+
+    var relogin = LinuxShortcutStartMessages.Describe(
+        new PlatformError(EvdevErrorCodes.PermissionRelogin, "platform text"), strings.GetRequired);
+    Assert(relogin.Contains("Log out and back in", StringComparison.Ordinal),
+        $"the already-a-member banner does not say to log out and back in: {relogin}");
+    Assert(!relogin.Contains("usermod", StringComparison.Ordinal),
+        "the already-a-member banner tells the user to join a group they are already in");
+
+    var rules = LinuxShortcutStartMessages.Describe(
+        new PlatformError(EvdevErrorCodes.PermissionRules, "platform text"), strings.GetRequired);
+    Assert(rules.Contains("sudo udevadm control --reload-rules && sudo udevadm trigger --subsystem-match=input && sudo udevadm trigger --subsystem-match=misc --sysname-match=uinput", StringComparison.Ordinal),
+        $"the rule-not-applied banner does not give the exact udevadm commands: {rules}");
+    Assert(rules.Contains("restart HyperWhisper", StringComparison.Ordinal),
+        "the rule-not-applied banner does not say to restart HyperWhisper");
+    Assert(!rules.Contains("usermod", StringComparison.Ordinal) && !rules.Contains("log out", StringComparison.OrdinalIgnoreCase),
+        "the rule-not-applied banner tells a member to join or log in again, which cannot restore access");
+
+    // Every other failure keeps the platform text the banner shows today.
+    foreach (var code in new[] { "evdev_unavailable", "evdev_enumeration_failed", "x11_grab_failed" })
+    {
+        Assert(LinuxShortcutStartMessages.MessageKey(code) is null, $"{code} was given a permission message");
+        Assert(LinuxShortcutStartMessages.Describe(new PlatformError(code, "No readable keyboard event devices were found."),
+                strings.GetRequired) == "No readable keyboard event devices were found.",
+            $"{code} lost its platform message");
+    }
+    return Task.CompletedTask;
+}
+
 static Task ShortcutRecorderVerdictsCarryMessages()
 {
     // OnShortcutBoxKeyDown has no per-verdict arm any more: it refuses everything that is not
@@ -1314,6 +1354,30 @@ static async Task ContextSurvivesOcrFailure()
     var outcome = await new LinuxContextCaptureCoordinator(provider, ocr).CaptureAsync(true);
     Assert(outcome.Snapshot?.ProcessName == "editor", "context was lost after OCR failure");
     Assert(outcome.OcrFailure?.Code == "ocr.denied", "OCR failure was lost");
+}
+
+static async Task LiveRowNamesTheStreamingModel()
+{
+    // HyperWhisper Cloud live on its default tier: the relay serves Deepgram's live model.
+    var cloudLabel = LinuxLiveTranscriptionFinalizer.ModelLabelFor(
+        new LiveTranscriptionConfig(LiveTranscriptionProvider.HyperWhisperCloud, CloudTier: "deepgramNova3"));
+    var transcript = new Transcript { Status = TranscriptStatus.Processing, Text = "processing" };
+    var history = new FakeHistory(transcript);
+    // The mode is on-device; the row must still name the streaming model, not the mode's.
+    var mode = new Mode { Name = "Local", ProviderType = "local", LocalEngine = "parakeet", LocalParakeetModel = "parakeet-v3" };
+    var result = await LinuxLiveTranscriptionFinalizer.FinalizeAndPersistAsync(
+        "live words", transcript, mode, null, new ThrowingPostProcessor(),
+        new FakeTextInjection(), history, new TranscriptionWorkflowRequest(), modelLabel: cloudLabel);
+    Assert(result.Result.IsSuccess, "live finalization failed");
+    Assert(history.Updated?.TranscriptionRoute == "hyperwhisperCloud" && history.Updated.TranscriptionVendor == "deepgram"
+        && history.Updated.TranscriptionModelId == "nova-3-general",
+        $"the live row saved {history.Updated?.TranscriptionRoute} / {history.Updated?.TranscriptionVendor} / {history.Updated?.TranscriptionModelId}");
+
+    // On-device Parakeet live names the Linux catalog's model.
+    var local = LinuxLiveTranscriptionFinalizer.ModelLabelFor(
+        new LiveTranscriptionConfig(LiveTranscriptionProvider.ParakeetLocal, Model: "parakeet-v2"));
+    Assert(local is { Route: HyperWhisper.PortableApplication.TranscriptionRoute.OnDevice, VendorName: "NVIDIA", ModelId: "parakeet-v2" }
+        && local.ModelName != "parakeet-v2", $"parakeet live label read {local?.Route} / {local?.VendorName} / {local?.ModelName}");
 }
 
 static async Task LivePostProcessingFailurePersistsRaw()

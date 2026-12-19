@@ -37,12 +37,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const sitemap: MetadataRoute.Sitemap = [];
 
-  // Generate entries for each page in each locale
+  // lastmod is omitted here on purpose. `new Date()` made every localized URL
+  // look freshly updated on each hourly revalidate, so Google ignored lastmod
+  // for the whole sitemap — including rewritten blog posts.
   pages.forEach((page) => {
     locales.forEach((locale) => {
       sitemap.push({
         url: `${baseUrl}/${locale}${page}`,
-        lastModified: new Date(),
         changeFrequency: "weekly",
         priority: page === "" ? 1 : 0.8,
         alternates: {
@@ -59,19 +60,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // they must stay out of the 40-locale loop above and carry no `alternates`.
   sitemap.push({
     url: `${baseUrl}/en/blog`,
-    lastModified: new Date(),
     changeFrequency: "weekly",
     priority: 0.8,
   });
   sitemap.push({
     url: `${baseUrl}/en/choosing-a-model`,
-    lastModified: new Date(),
     changeFrequency: "weekly",
     priority: 0.8,
   });
   sitemap.push({
     url: `${baseUrl}/en/latency`,
-    lastModified: new Date(),
     changeFrequency: "daily",
     priority: 0.6,
   });
@@ -86,21 +84,24 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   blogPosts.forEach((post) => {
     if (post.locale !== "en") return;
     const url = `${baseUrl}/en/blog/${post.slug}`;
-    const parsedDate = post.frontMatter.date
-      ? new Date(post.frontMatter.date)
-      : null;
     const lastModified =
-      parsedDate && !Number.isNaN(parsedDate.getTime())
-        ? parsedDate
-        : new Date();
+      parseSitemapDate(post.frontMatter.updated) ??
+      parseSitemapDate(post.frontMatter.date);
 
     sitemap.push({
       url,
-      lastModified,
+      ...(lastModified ? { lastModified } : {}),
       changeFrequency: "monthly",
       priority: 0.7,
     });
   });
 
   return sitemap;
+}
+
+/** A real content timestamp, or undefined — never "now". */
+function parseSitemapDate(value: string | undefined): Date | undefined {
+  if (!value) return undefined;
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? undefined : parsed;
 }

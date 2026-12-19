@@ -814,6 +814,18 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
   <data name="status.model.keyInvalid" xml:space="preserve">
     <value>{0} (Schlüssel ungültig)</value>
   </data>
+  <data name="model.label.route.hyperwhisperCloud" xml:space="preserve">
+    <value>über HyperWhisper Cloud</value>
+  </data>
+  <data name="model.label.route.ownKey" xml:space="preserve">
+    <value>dein {0}-Schlüssel</value>
+  </data>
+  <data name="model.label.route.thisPc" xml:space="preserve">
+    <value>auf diesem PC</value>
+  </data>
+  <data name="model.label.route.thisComputer" xml:space="preserve">
+    <value>auf diesem Computer</value>
+  </data>
   <data name="status.model.loadFailed" xml:space="preserve">
     <value>Laden fehlgeschlagen</value>
   </data>

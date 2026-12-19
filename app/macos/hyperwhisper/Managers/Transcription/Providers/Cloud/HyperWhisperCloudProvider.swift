@@ -388,7 +388,9 @@ class HyperWhisperCloudProvider: TranscriptionProvider {
             detectedLanguage: detectedLanguage,
             timestamps: nil,
             diagnostics: attemptDiagnostics,
-            serverCorrectedText: serverCorrectedText
+            serverCorrectedText: serverCorrectedText,
+            sentAccuracyTier: accuracyTier.rawValue,
+            sentModelId: selectedModelId
         )
     }
 
