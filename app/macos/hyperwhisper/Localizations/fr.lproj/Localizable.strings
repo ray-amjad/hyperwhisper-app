@@ -339,7 +339,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "Dossier des enregistrements";
-"settings.storage.showFolder.title" = "Afficher le dossier des enregistrements";
 "settings.storage.showFolder.button" = "Afficher dans le Finder";
 "settings.storage.notice" = "Changer le dossier d’enregistrement n’affecte que les nouveaux enregistrements. Les anciens restent à leur emplacement d’origine.";
 "settings.storage.choose.button" = "Choisir...";
@@ -1163,6 +1162,8 @@ Mettez à jour ces modes pour utiliser un autre modèle avant de supprimer.";
 "settings.storage.maxRecordingDuration.title" = "Durée maximale d'enregistrement";
 "settings.storage.maxRecordingDuration.subtitle" = "Arrêter et transcrire automatiquement les enregistrements qui dépassent cette durée.";
 "settings.storage.maxRecordingDuration.minutes" = "%d minutes";
+"settings.storage.autoDelete.nextCheck" = "Prochaine vérification : %@";
+"settings.storage.autoDelete.nextCheck.now" = "Prochaine vérification : maintenant";
 "settings.storage.maxRecordingDuration.hour" = "1 heure";
 "settings.storage.maxRecordingDuration.hours" = "%d heures";
 "settings.storage.maxRecordingDuration.off" = "Désactivé";

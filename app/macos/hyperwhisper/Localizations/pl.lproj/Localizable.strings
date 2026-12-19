@@ -339,7 +339,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "Folder nagrań";
-"settings.storage.showFolder.title" = "Pokaż folder nagrań";
 "settings.storage.showFolder.button" = "Pokaż w Finderze";
 "settings.storage.notice" = "Zmiana folderu nagrań dotyczy tylko nowych nagrań. Istniejące nagrania pozostają w oryginalnej lokalizacji.";
 "settings.storage.choose.button" = "Wybierz...";
@@ -1163,6 +1162,8 @@ Przed usunięciem zaktualizuj te tryby, aby korzystały z innego modelu.";
 "settings.storage.maxRecordingDuration.title" = "Maksymalny czas nagrywania";
 "settings.storage.maxRecordingDuration.subtitle" = "Automatycznie zatrzymuj i transkrybuj nagrania trwające dłużej niż ten czas.";
 "settings.storage.maxRecordingDuration.minutes" = "%d minut";
+"settings.storage.autoDelete.nextCheck" = "Następne sprawdzenie: %@";
+"settings.storage.autoDelete.nextCheck.now" = "Następne sprawdzenie: teraz";
 "settings.storage.maxRecordingDuration.hour" = "1 godzina";
 "settings.storage.maxRecordingDuration.hours" = "%d godzin";
 "settings.storage.maxRecordingDuration.off" = "Wyłączone";

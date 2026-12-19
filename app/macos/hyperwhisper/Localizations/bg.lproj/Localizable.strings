@@ -339,7 +339,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "Папка за записи";
-"settings.storage.showFolder.title" = "Показване на папката за записи";
 "settings.storage.showFolder.button" = "Покажи във Finder";
 "settings.storage.notice" = "Промяната на папката за записи засяга само новите записи. Съществуващите записи остават на оригиналното си място.";
 "settings.storage.choose.button" = "Избери...";
@@ -1163,6 +1162,8 @@
 "settings.storage.maxRecordingDuration.title" = "Максимална продължителност на записа";
 "settings.storage.maxRecordingDuration.subtitle" = "Автоматично спиране и транскрибиране на записи, по-дълги от това време.";
 "settings.storage.maxRecordingDuration.minutes" = "%d минути";
+"settings.storage.autoDelete.nextCheck" = "Следваща проверка: %@";
+"settings.storage.autoDelete.nextCheck.now" = "Следваща проверка: сега";
 "settings.storage.maxRecordingDuration.hour" = "1 час";
 "settings.storage.maxRecordingDuration.hours" = "%d часа";
 "settings.storage.maxRecordingDuration.off" = "Изключено";

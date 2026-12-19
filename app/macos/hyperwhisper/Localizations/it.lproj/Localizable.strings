@@ -339,7 +339,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "Cartella Registrazioni";
-"settings.storage.showFolder.title" = "Mostra cartella registrazioni";
 "settings.storage.showFolder.button" = "Mostra nel Finder";
 "settings.storage.notice" = "La modifica della cartella delle registrazioni riguarda solo le nuove registrazioni. Le registrazioni esistenti rimangono nella loro posizione originale.";
 "settings.storage.choose.button" = "Scegli...";
@@ -1163,6 +1162,8 @@ Aggiorna queste modalità per usare un modello diverso prima di eliminarlo.";
 "settings.storage.maxRecordingDuration.title" = "Durata massima registrazione";
 "settings.storage.maxRecordingDuration.subtitle" = "Interrompi e trascrivi automaticamente le registrazioni più lunghe di questo tempo.";
 "settings.storage.maxRecordingDuration.minutes" = "%d minuti";
+"settings.storage.autoDelete.nextCheck" = "Prossimo controllo: %@";
+"settings.storage.autoDelete.nextCheck.now" = "Prossimo controllo: ora";
 "settings.storage.maxRecordingDuration.hour" = "1 ora";
 "settings.storage.maxRecordingDuration.hours" = "%d ore";
 "settings.storage.maxRecordingDuration.off" = "Disattivato";

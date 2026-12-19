@@ -339,7 +339,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "Upptökumappa";
-"settings.storage.showFolder.title" = "Sýna upptökumöppu";
 "settings.storage.showFolder.button" = "Sýna í Finder";
 "settings.storage.notice" = "Að breyta upptökumöppu hefur aðeins áhrif á nýjar upptökur. Núverandi upptökur eru áfram á upprunalegri staðsetningu.";
 "settings.storage.choose.button" = "Velja...";
@@ -1163,6 +1162,8 @@ Upperfærðu þessar stillingar til að nota annað líkan áður en þú eyðir
 "settings.storage.maxRecordingDuration.title" = "Hámarkslengd upptöku";
 "settings.storage.maxRecordingDuration.subtitle" = "Stöðva og umrita sjálfkrafa upptökur sem eru lengri en þetta.";
 "settings.storage.maxRecordingDuration.minutes" = "%d mínútur";
+"settings.storage.autoDelete.nextCheck" = "Næsta athugun: %@";
+"settings.storage.autoDelete.nextCheck.now" = "Næsta athugun: núna";
 "settings.storage.maxRecordingDuration.hour" = "1 klukkustund";
 "settings.storage.maxRecordingDuration.hours" = "%d klukkustundir";
 "settings.storage.maxRecordingDuration.off" = "Slökkt";

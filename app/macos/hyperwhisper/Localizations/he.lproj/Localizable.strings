@@ -339,7 +339,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "תיקיית הקלטות";
-"settings.storage.showFolder.title" = "הצג תיקיית הקלטות";
 "settings.storage.showFolder.button" = "הצג ב-Finder";
 "settings.storage.notice" = "שינוי תיקיית ההקלטות משפיע רק על הקלטות חדשות. הקלטות קיימות נשארות במיקום המקורי שלהן.";
 "settings.storage.choose.button" = "בחר...";
@@ -1163,6 +1162,8 @@
 "settings.storage.maxRecordingDuration.title" = "משך הקלטה מרבי";
 "settings.storage.maxRecordingDuration.subtitle" = "עצירה ותמלול אוטומטיים של הקלטות שאורכן עולה על משך זה.";
 "settings.storage.maxRecordingDuration.minutes" = "%d דקות";
+"settings.storage.autoDelete.nextCheck" = "הבדיקה הבאה: %@";
+"settings.storage.autoDelete.nextCheck.now" = "הבדיקה הבאה: עכשיו";
 "settings.storage.maxRecordingDuration.hour" = "שעה אחת";
 "settings.storage.maxRecordingDuration.hours" = "%d שעות";
 "settings.storage.maxRecordingDuration.off" = "כבוי";

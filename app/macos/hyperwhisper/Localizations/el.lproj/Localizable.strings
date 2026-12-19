@@ -339,7 +339,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "Φάκελος Εγγραφών";
-"settings.storage.showFolder.title" = "Εμφάνιση φακέλου εγγραφών";
 "settings.storage.showFolder.button" = "Εμφάνιση στο Finder";
 "settings.storage.notice" = "Η αλλαγή του φακέλου εγγραφών επηρεάζει μόνο τις νέες εγγραφές. Οι υπάρχουσες εγγραφές παραμένουν στην αρχική τους θέση.";
 "settings.storage.choose.button" = "Επιλογή...";
@@ -1163,6 +1162,8 @@
 "settings.storage.maxRecordingDuration.title" = "Μέγιστη διάρκεια εγγραφής";
 "settings.storage.maxRecordingDuration.subtitle" = "Αυτόματη διακοπή και μεταγραφή εγγραφών που διαρκούν περισσότερο από αυτό το χρονικό διάστημα.";
 "settings.storage.maxRecordingDuration.minutes" = "%d λεπτά";
+"settings.storage.autoDelete.nextCheck" = "Επόμενος έλεγχος: %@";
+"settings.storage.autoDelete.nextCheck.now" = "Επόμενος έλεγχος: τώρα";
 "settings.storage.maxRecordingDuration.hour" = "1 ώρα";
 "settings.storage.maxRecordingDuration.hours" = "%d ώρες";
 "settings.storage.maxRecordingDuration.off" = "Απενεργοποιημένο";

@@ -339,7 +339,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "Folder Rakaman";
-"settings.storage.showFolder.title" = "Tunjuk folder rakaman";
 "settings.storage.showFolder.button" = "Tunjuk dalam Finder";
 "settings.storage.notice" = "Menukar folder rakaman hanya mempengaruhi rakaman baharu. Rakaman sedia ada kekal di lokasi asal mereka.";
 "settings.storage.choose.button" = "Pilih...";
@@ -1163,6 +1162,8 @@ Kemas kini mod-mod ini untuk menggunakan model yang berbeza sebelum memadam.";
 "settings.storage.maxRecordingDuration.title" = "Tempoh rakaman maksimum";
 "settings.storage.maxRecordingDuration.subtitle" = "Hentikan dan transkripsikan secara automatik rakaman yang berlangsung lebih lama daripada ini.";
 "settings.storage.maxRecordingDuration.minutes" = "%d minit";
+"settings.storage.autoDelete.nextCheck" = "Semakan seterusnya: %@";
+"settings.storage.autoDelete.nextCheck.now" = "Semakan seterusnya: sekarang";
 "settings.storage.maxRecordingDuration.hour" = "1 jam";
 "settings.storage.maxRecordingDuration.hours" = "%d jam";
 "settings.storage.maxRecordingDuration.off" = "Mati";

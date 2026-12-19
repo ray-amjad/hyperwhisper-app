@@ -339,7 +339,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "Pasta de Gravações";
-"settings.storage.showFolder.title" = "Mostrar pasta de gravações";
 "settings.storage.showFolder.button" = "Mostrar no Finder";
 "settings.storage.notice" = "Alterar a pasta de gravações afeta apenas novas gravações. As gravações existentes permanecem em seu local original.";
 "settings.storage.choose.button" = "Escolher...";
@@ -1163,6 +1162,8 @@ Atualize esses modos para usar um modelo diferente antes de excluir.";
 "settings.storage.maxRecordingDuration.title" = "Duração máxima da gravação";
 "settings.storage.maxRecordingDuration.subtitle" = "Interromper e transcrever automaticamente gravações que durem mais do que esse tempo.";
 "settings.storage.maxRecordingDuration.minutes" = "%d minutos";
+"settings.storage.autoDelete.nextCheck" = "Próxima verificação: %@";
+"settings.storage.autoDelete.nextCheck.now" = "Próxima verificação: agora";
 "settings.storage.maxRecordingDuration.hour" = "1 hora";
 "settings.storage.maxRecordingDuration.hours" = "%d horas";
 "settings.storage.maxRecordingDuration.off" = "Desativado";

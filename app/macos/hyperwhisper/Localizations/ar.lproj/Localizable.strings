@@ -339,7 +339,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "مجلد التسجيلات";
-"settings.storage.showFolder.title" = "عرض مجلد التسجيلات";
 "settings.storage.showFolder.button" = "عرض في Finder";
 "settings.storage.notice" = "تغيير مجلد التسجيلات يؤثر فقط على التسجيلات الجديدة. تبقى التسجيلات الموجودة في موقعها الأصلي.";
 "settings.storage.choose.button" = "اختر...";
@@ -1163,6 +1162,8 @@
 "settings.storage.maxRecordingDuration.title" = "الحد الأقصى لمدة التسجيل";
 "settings.storage.maxRecordingDuration.subtitle" = "إيقاف التسجيلات الأطول من هذه المدة تلقائيًا ونسخها.";
 "settings.storage.maxRecordingDuration.minutes" = "%d دقيقة";
+"settings.storage.autoDelete.nextCheck" = "الفحص التالي: %@";
+"settings.storage.autoDelete.nextCheck.now" = "الفحص التالي: الآن";
 "settings.storage.maxRecordingDuration.hour" = "ساعة واحدة";
 "settings.storage.maxRecordingDuration.hours" = "%d ساعات";
 "settings.storage.maxRecordingDuration.off" = "إيقاف";

@@ -339,7 +339,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "Optagelsesmappe";
-"settings.storage.showFolder.title" = "Vis optagelsesmappe";
 "settings.storage.showFolder.button" = "Vis i Finder";
 "settings.storage.notice" = "Ændring af optagelsesmappen påvirker kun nye optagelser. Eksisterende optagelser forbliver på deres oprindelige placering.";
 "settings.storage.choose.button" = "Vælg...";
@@ -1163,6 +1162,8 @@ Opdater disse tilstande til at bruge en anden model, inden du sletter.";
 "settings.storage.maxRecordingDuration.title" = "Maksimal optagelsesvarighed";
 "settings.storage.maxRecordingDuration.subtitle" = "Stop og transskriber automatisk optagelser, der varer længere end dette.";
 "settings.storage.maxRecordingDuration.minutes" = "%d minutter";
+"settings.storage.autoDelete.nextCheck" = "Næste kontrol: %@";
+"settings.storage.autoDelete.nextCheck.now" = "Næste kontrol: nu";
 "settings.storage.maxRecordingDuration.hour" = "1 time";
 "settings.storage.maxRecordingDuration.hours" = "%d timer";
 "settings.storage.maxRecordingDuration.off" = "Fra";

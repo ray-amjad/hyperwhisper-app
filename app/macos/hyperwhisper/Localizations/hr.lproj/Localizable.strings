@@ -339,7 +339,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "Mapa snimki";
-"settings.storage.showFolder.title" = "Prikaži mapu snimki";
 "settings.storage.showFolder.button" = "Prikaži u Finder-u";
 "settings.storage.notice" = "Promjena mape snimki utječe samo na nove snimke. Postojeće snimke ostaju na izvornoj lokaciji.";
 "settings.storage.choose.button" = "Odaberi...";
@@ -1163,6 +1162,8 @@ Prije brisanja ažurirajte ove načine rada da koriste drugi model.";
 "settings.storage.maxRecordingDuration.title" = "Maksimalno trajanje snimanja";
 "settings.storage.maxRecordingDuration.subtitle" = "Automatski zaustavi i transkribiraj snimke duže od ovog vremena.";
 "settings.storage.maxRecordingDuration.minutes" = "%d minuta";
+"settings.storage.autoDelete.nextCheck" = "Sljedeća provjera: %@";
+"settings.storage.autoDelete.nextCheck.now" = "Sljedeća provjera: sada";
 "settings.storage.maxRecordingDuration.hour" = "1 sat";
 "settings.storage.maxRecordingDuration.hours" = "%d sati";
 "settings.storage.maxRecordingDuration.off" = "Isključeno";

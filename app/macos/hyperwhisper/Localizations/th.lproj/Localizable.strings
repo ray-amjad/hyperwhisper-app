@@ -339,7 +339,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "โฟลเดอร์การบันทึก";
-"settings.storage.showFolder.title" = "แสดงโฟลเดอร์การบันทึก";
 "settings.storage.showFolder.button" = "แสดงใน Finder";
 "settings.storage.notice" = "การเปลี่ยนโฟลเดอร์การบันทึกจะมีผลต่อการบันทึกใหม่เท่านั้น การบันทึกที่มีอยู่ยังคงอยู่ในตำแหน่งดั้งเดิม";
 "settings.storage.choose.button" = "เลือก...";
@@ -1163,6 +1162,8 @@
 "settings.storage.maxRecordingDuration.title" = "ระยะเวลาบันทึกสูงสุด";
 "settings.storage.maxRecordingDuration.subtitle" = "หยุดและถอดเสียงการบันทึกที่นานเกินระยะเวลานี้โดยอัตโนมัติ";
 "settings.storage.maxRecordingDuration.minutes" = "%d นาที";
+"settings.storage.autoDelete.nextCheck" = "ตรวจสอบครั้งถัดไป: %@";
+"settings.storage.autoDelete.nextCheck.now" = "ตรวจสอบครั้งถัดไป: ตอนนี้";
 "settings.storage.maxRecordingDuration.hour" = "1 ชั่วโมง";
 "settings.storage.maxRecordingDuration.hours" = "%d ชั่วโมง";
 "settings.storage.maxRecordingDuration.off" = "ปิด";

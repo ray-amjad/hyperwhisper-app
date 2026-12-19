@@ -339,7 +339,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "Folder înregistrări";
-"settings.storage.showFolder.title" = "Afișați folderul înregistrări";
 "settings.storage.showFolder.button" = "Afișați în Finder";
 "settings.storage.notice" = "Schimbarea folderului de înregistrări afectează doar înregistrări noi. Înregistrările existente rămân în locația lor originală.";
 "settings.storage.choose.button" = "Alegeți...";
@@ -1163,6 +1162,8 @@ Actualizați aceste moduri pentru a utiliza un model diferit înainte de șterge
 "settings.storage.maxRecordingDuration.title" = "Durata maximă de înregistrare";
 "settings.storage.maxRecordingDuration.subtitle" = "Oprește și transcrie automat înregistrările mai lungi decât această durată.";
 "settings.storage.maxRecordingDuration.minutes" = "%d minute";
+"settings.storage.autoDelete.nextCheck" = "Următoarea verificare: %@";
+"settings.storage.autoDelete.nextCheck.now" = "Următoarea verificare: acum";
 "settings.storage.maxRecordingDuration.hour" = "1 oră";
 "settings.storage.maxRecordingDuration.hours" = "%d ore";
 "settings.storage.maxRecordingDuration.off" = "Dezactivat";

@@ -339,7 +339,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "Ierakstu mape";
-"settings.storage.showFolder.title" = "Rādīt ierakstu mapi";
 "settings.storage.showFolder.button" = "Rādīt atrašanās vietā";
 "settings.storage.notice" = "Ierakstu mapes maiņa ietekmē tikai jaunos ierakstus. Esošie ieraksti paliek sākotnējā vietā.";
 "settings.storage.choose.button" = "Izvēlieties...";
@@ -1163,6 +1162,8 @@ Pirms dzēšanas atjauniniet šos režīmus, lai izmantotu citu modeli.";
 "settings.storage.maxRecordingDuration.title" = "Maksimālais ieraksta ilgums";
 "settings.storage.maxRecordingDuration.subtitle" = "Automātiski apturēt un transkribēt ierakstus, kas ilgst vairāk par šo laiku.";
 "settings.storage.maxRecordingDuration.minutes" = "%d minūtes";
+"settings.storage.autoDelete.nextCheck" = "Nākamā pārbaude: %@";
+"settings.storage.autoDelete.nextCheck.now" = "Nākamā pārbaude: tagad";
 "settings.storage.maxRecordingDuration.hour" = "1 stunda";
 "settings.storage.maxRecordingDuration.hours" = "%d stundas";
 "settings.storage.maxRecordingDuration.off" = "Izslēgts";

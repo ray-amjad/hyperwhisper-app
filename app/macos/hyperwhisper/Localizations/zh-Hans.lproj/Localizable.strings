@@ -339,7 +339,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "录音文件夹";
-"settings.storage.showFolder.title" = "显示录音文件夹";
 "settings.storage.showFolder.button" = "在访达中显示";
 "settings.storage.notice" = "更改录音文件夹只会影响新录音。已有录音仍保留在原位置。";
 "settings.storage.choose.button" = "选择...";
@@ -1164,6 +1163,8 @@
 "settings.storage.maxRecordingDuration.title" = "最长录音时长";
 "settings.storage.maxRecordingDuration.subtitle" = "自动停止并转录超过此时长的录音。";
 "settings.storage.maxRecordingDuration.minutes" = "%d 分钟";
+"settings.storage.autoDelete.nextCheck" = "下次检查：%@";
+"settings.storage.autoDelete.nextCheck.now" = "下次检查：现在";
 "settings.storage.maxRecordingDuration.hour" = "1 小时";
 "settings.storage.maxRecordingDuration.hours" = "%d 小时";
 "settings.storage.maxRecordingDuration.off" = "关闭";

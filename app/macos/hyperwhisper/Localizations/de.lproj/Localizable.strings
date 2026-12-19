@@ -339,7 +339,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "Aufnahmeordner";
-"settings.storage.showFolder.title" = "Aufzeichnungsordner anzeigen";
 "settings.storage.showFolder.button" = "Im Finder anzeigen";
 "settings.storage.notice" = "Das Ändern des Aufnahmeordners wirkt sich nur auf neue Aufnahmen aus. Vorhandene Aufnahmen bleiben an ihrem ursprünglichen Speicherort.";
 "settings.storage.choose.button" = "Wählen...";
@@ -1163,6 +1162,8 @@ Aktualisiere diese Modi, um ein anderes Modell zu verwenden, bevor du es löschs
 "settings.storage.maxRecordingDuration.title" = "Maximale Aufnahmedauer";
 "settings.storage.maxRecordingDuration.subtitle" = "Aufnahmen, die länger als diese Zeit dauern, automatisch stoppen und transkribieren.";
 "settings.storage.maxRecordingDuration.minutes" = "%d Minuten";
+"settings.storage.autoDelete.nextCheck" = "Nächste Prüfung: %@";
+"settings.storage.autoDelete.nextCheck.now" = "Nächste Prüfung: jetzt";
 "settings.storage.maxRecordingDuration.hour" = "1 Stunde";
 "settings.storage.maxRecordingDuration.hours" = "%d Stunden";
 "settings.storage.maxRecordingDuration.off" = "Aus";

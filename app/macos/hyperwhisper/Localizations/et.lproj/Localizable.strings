@@ -339,7 +339,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "Salvestuste kaust";
-"settings.storage.showFolder.title" = "Kuva salvestuste kaust";
 "settings.storage.showFolder.button" = "Kuva Finderis";
 "settings.storage.notice" = "Salvestuste kausta muutmine mõjutab ainult uusi salvestusi. Olemasolevad salvestused jäävad oma algsesse asukohta.";
 "settings.storage.choose.button" = "Vali...";
@@ -1163,6 +1162,8 @@ Ennе kustutamist uuenda neid režiime teise mudeli kasutamiseks.";
 "settings.storage.maxRecordingDuration.title" = "Salvestuse maksimaalne kestus";
 "settings.storage.maxRecordingDuration.subtitle" = "Peata ja transkribeeri automaatselt salvestused, mis kestavad sellest kauem.";
 "settings.storage.maxRecordingDuration.minutes" = "%d minutit";
+"settings.storage.autoDelete.nextCheck" = "Järgmine kontroll: %@";
+"settings.storage.autoDelete.nextCheck.now" = "Järgmine kontroll: kohe";
 "settings.storage.maxRecordingDuration.hour" = "1 tund";
 "settings.storage.maxRecordingDuration.hours" = "%d tundi";
 "settings.storage.maxRecordingDuration.off" = "Väljas";

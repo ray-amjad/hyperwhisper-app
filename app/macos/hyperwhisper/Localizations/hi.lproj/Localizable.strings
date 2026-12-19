@@ -339,7 +339,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "रिकॉर्डिंग फ़ोल्डर";
-"settings.storage.showFolder.title" = "रिकॉर्डिंग फ़ोल्डर दिखाएं";
 "settings.storage.showFolder.button" = "Finder में दिखाएं";
 "settings.storage.notice" = "रिकॉर्डिंग फ़ोल्डर को बदलना केवल नई रिकॉर्डिंग को प्रभावित करता है। मौजूदा रिकॉर्डिंग उनके मूल स्थान पर रहती हैं।";
 "settings.storage.choose.button" = "चुनें...";
@@ -1163,6 +1162,8 @@
 "settings.storage.maxRecordingDuration.title" = "अधिकतम रिकॉर्डिंग अवधि";
 "settings.storage.maxRecordingDuration.subtitle" = "इस समय से लंबी चलने वाली रिकॉर्डिंग को अपने आप रोकें और ट्रांसक्राइब करें।";
 "settings.storage.maxRecordingDuration.minutes" = "%d मिनट";
+"settings.storage.autoDelete.nextCheck" = "अगली जाँच: %@";
+"settings.storage.autoDelete.nextCheck.now" = "अगली जाँच: अभी";
 "settings.storage.maxRecordingDuration.hour" = "1 घंटा";
 "settings.storage.maxRecordingDuration.hours" = "%d घंटे";
 "settings.storage.maxRecordingDuration.off" = "बंद";

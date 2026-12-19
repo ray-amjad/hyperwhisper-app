@@ -339,7 +339,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "Felvételek mappa";
-"settings.storage.showFolder.title" = "Felvételek mappa megjelenítése";
 "settings.storage.showFolder.button" = "Megjelenítés Finderben";
 "settings.storage.notice" = "A felvételek mappa megváltoztatása csak az új felvételeket érinti. A meglévő felvételek az eredeti helyükön maradnak.";
 "settings.storage.choose.button" = "Választás...";
@@ -1163,6 +1162,8 @@ A törlés előtt frissítsd ezeket a módokat, hogy más modellt használjanak.
 "settings.storage.maxRecordingDuration.title" = "Maximális felvételi időtartam";
 "settings.storage.maxRecordingDuration.subtitle" = "Az ennél hosszabb felvételek automatikus leállítása és átírása.";
 "settings.storage.maxRecordingDuration.minutes" = "%d perc";
+"settings.storage.autoDelete.nextCheck" = "Következő ellenőrzés: %@";
+"settings.storage.autoDelete.nextCheck.now" = "Következő ellenőrzés: most";
 "settings.storage.maxRecordingDuration.hour" = "1 óra";
 "settings.storage.maxRecordingDuration.hours" = "%d óra";
 "settings.storage.maxRecordingDuration.off" = "Kikapcsolva";

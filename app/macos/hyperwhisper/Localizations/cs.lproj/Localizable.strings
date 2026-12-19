@@ -339,7 +339,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "Slozka nahravek";
-"settings.storage.showFolder.title" = "Zobrazit slozku nahravek";
 "settings.storage.showFolder.button" = "Zobrazit ve Finderu";
 "settings.storage.notice" = "Zmena slozky nahravek ovlivni pouze nove nahravky. Stavajici nahravky zustanou na svem puvodnim miste.";
 "settings.storage.choose.button" = "Vybrat...";
@@ -1163,6 +1162,8 @@ Před smazáním aktualizujte tyto režimy, aby používaly jiný model.";
 "settings.storage.maxRecordingDuration.title" = "Maximální délka nahrávání";
 "settings.storage.maxRecordingDuration.subtitle" = "Automaticky zastavit a přepsat nahrávky delší než tato doba.";
 "settings.storage.maxRecordingDuration.minutes" = "%d minut";
+"settings.storage.autoDelete.nextCheck" = "Další kontrola: %@";
+"settings.storage.autoDelete.nextCheck.now" = "Další kontrola: nyní";
 "settings.storage.maxRecordingDuration.hour" = "1 hodina";
 "settings.storage.maxRecordingDuration.hours" = "%d hodin";
 "settings.storage.maxRecordingDuration.off" = "Vypnuto";

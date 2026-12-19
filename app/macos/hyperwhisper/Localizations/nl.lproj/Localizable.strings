@@ -339,7 +339,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "Map voor opnamen";
-"settings.storage.showFolder.title" = "Map met opnamen weergeven";
 "settings.storage.showFolder.button" = "Toon in Finder";
 "settings.storage.notice" = "Het wijzigen van de opnamemap heeft alleen invloed op nieuwe opnamen. Bestaande opnamen blijven op hun originele locatie.";
 "settings.storage.choose.button" = "Kies...";
@@ -1163,6 +1162,8 @@ Wijzig deze modi zodat ze een ander model gebruiken voordat je verwijdert.";
 "settings.storage.maxRecordingDuration.title" = "Maximale opnameduur";
 "settings.storage.maxRecordingDuration.subtitle" = "Stop automatisch met opnemen en transcribeer opnames die langer duren dan dit.";
 "settings.storage.maxRecordingDuration.minutes" = "%d minuten";
+"settings.storage.autoDelete.nextCheck" = "Volgende controle: %@";
+"settings.storage.autoDelete.nextCheck.now" = "Volgende controle: nu";
 "settings.storage.maxRecordingDuration.hour" = "1 uur";
 "settings.storage.maxRecordingDuration.hours" = "%d uur";
 "settings.storage.maxRecordingDuration.off" = "Uit";

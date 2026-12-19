@@ -339,7 +339,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "Фолдер Снимања";
-"settings.storage.showFolder.title" = "Прикажи фолдер снимања";
 "settings.storage.showFolder.button" = "Прикажи у Finder-у";
 "settings.storage.notice" = "Промена фолдера снимања утиче само на нова снимања. Постојећа снимања остају у својој оригиналној локацији.";
 "settings.storage.choose.button" = "Изабери...";
@@ -1163,6 +1162,8 @@ Pre brisanja ažurirajte ove režime da koriste drugi model.";
 "settings.storage.maxRecordingDuration.title" = "Максимално трајање снимања";
 "settings.storage.maxRecordingDuration.subtitle" = "Аутоматски заустави и транскрибуј снимке који трају дуже од овог времена.";
 "settings.storage.maxRecordingDuration.minutes" = "%d минута";
+"settings.storage.autoDelete.nextCheck" = "Следећа провера: %@";
+"settings.storage.autoDelete.nextCheck.now" = "Следећа провера: сада";
 "settings.storage.maxRecordingDuration.hour" = "1 сат";
 "settings.storage.maxRecordingDuration.hours" = "%d сати";
 "settings.storage.maxRecordingDuration.off" = "Искључено";

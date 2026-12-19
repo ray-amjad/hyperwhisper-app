@@ -339,7 +339,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "Kayıtlar Klasörü";
-"settings.storage.showFolder.title" = "Kayıtlar klasörünü göster";
 "settings.storage.showFolder.button" = "Finder'de Göster";
 "settings.storage.notice" = "Kayıtlar klasörünü değiştirmek yalnızca yeni kayıtları etkiler. Mevcut kayıtlar orijinal konumlarında kalır.";
 "settings.storage.choose.button" = "Seç...";
@@ -1163,6 +1162,8 @@ Silmeden önce bu modları farklı bir model kullanacak şekilde güncelleyin.";
 "settings.storage.maxRecordingDuration.title" = "Maksimum kayıt süresi";
 "settings.storage.maxRecordingDuration.subtitle" = "Bu süreden uzun kayıtları otomatik olarak durdurup transkript oluştur.";
 "settings.storage.maxRecordingDuration.minutes" = "%d dakika";
+"settings.storage.autoDelete.nextCheck" = "Sonraki kontrol: %@";
+"settings.storage.autoDelete.nextCheck.now" = "Sonraki kontrol: şimdi";
 "settings.storage.maxRecordingDuration.hour" = "1 saat";
 "settings.storage.maxRecordingDuration.hours" = "%d saat";
 "settings.storage.maxRecordingDuration.off" = "Kapalı";

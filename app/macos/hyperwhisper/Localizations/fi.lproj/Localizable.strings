@@ -339,7 +339,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "Nauhoituskansio";
-"settings.storage.showFolder.title" = "Näytä nauhoituskansio";
 "settings.storage.showFolder.button" = "Näytä Finderissa";
 "settings.storage.notice" = "Nauhoituskansion vaihtaminen vaikuttaa vain uusiin nauhoituksiin. Olemassa olevat nauhoitukset pysyvät alkuperäisessä sijainnissaan.";
 "settings.storage.choose.button" = "Valitse...";
@@ -1163,6 +1162,8 @@ Päivitä nämä tilat käyttämään eri mallia ennen poistamista.";
 "settings.storage.maxRecordingDuration.title" = "Enimmäistallennuskesto";
 "settings.storage.maxRecordingDuration.subtitle" = "Pysäytä ja litteroi automaattisesti tätä pidemmät tallenteet.";
 "settings.storage.maxRecordingDuration.minutes" = "%d minuuttia";
+"settings.storage.autoDelete.nextCheck" = "Seuraava tarkistus: %@";
+"settings.storage.autoDelete.nextCheck.now" = "Seuraava tarkistus: nyt";
 "settings.storage.maxRecordingDuration.hour" = "1 tunti";
 "settings.storage.maxRecordingDuration.hours" = "%d tuntia";
 "settings.storage.maxRecordingDuration.off" = "Pois päältä";

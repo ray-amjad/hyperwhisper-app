@@ -339,7 +339,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "錄音資料夾";
-"settings.storage.showFolder.title" = "顯示錄音資料夾";
 "settings.storage.showFolder.button" = "在 Finder 中顯示";
 "settings.storage.notice" = "變更錄音資料夾只會影響新錄音。現有錄音會保留在其原始位置。";
 "settings.storage.choose.button" = "選擇...";
@@ -1163,6 +1162,8 @@
 "settings.storage.maxRecordingDuration.title" = "最長錄音時間";
 "settings.storage.maxRecordingDuration.subtitle" = "自動停止並轉錄超過此時間長度的錄音。";
 "settings.storage.maxRecordingDuration.minutes" = "%d 分鐘";
+"settings.storage.autoDelete.nextCheck" = "下次檢查：%@";
+"settings.storage.autoDelete.nextCheck.now" = "下次檢查：現在";
 "settings.storage.maxRecordingDuration.hour" = "1 小時";
 "settings.storage.maxRecordingDuration.hours" = "%d 小時";
 "settings.storage.maxRecordingDuration.off" = "關閉";

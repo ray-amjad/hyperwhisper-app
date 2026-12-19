@@ -339,7 +339,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "Folder Rekaman";
-"settings.storage.showFolder.title" = "Tampilkan folder rekaman";
 "settings.storage.showFolder.button" = "Tampilkan di Finder";
 "settings.storage.notice" = "Mengubah folder rekaman hanya memengaruhi rekaman baru. Rekaman yang ada tetap di lokasi aslinya.";
 "settings.storage.choose.button" = "Pilih...";
@@ -1163,6 +1162,8 @@ Perbarui mode-mode ini untuk menggunakan model yang berbeda sebelum menghapus.";
 "settings.storage.maxRecordingDuration.title" = "Durasi perekaman maksimum";
 "settings.storage.maxRecordingDuration.subtitle" = "Hentikan dan transkripsikan otomatis rekaman yang lebih lama dari durasi ini.";
 "settings.storage.maxRecordingDuration.minutes" = "%d menit";
+"settings.storage.autoDelete.nextCheck" = "Pemeriksaan berikutnya: %@";
+"settings.storage.autoDelete.nextCheck.now" = "Pemeriksaan berikutnya: sekarang";
 "settings.storage.maxRecordingDuration.hour" = "1 jam";
 "settings.storage.maxRecordingDuration.hours" = "%d jam";
 "settings.storage.maxRecordingDuration.off" = "Nonaktif";

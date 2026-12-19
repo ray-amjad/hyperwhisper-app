@@ -339,7 +339,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "Carpeta de gravacions";
-"settings.storage.showFolder.title" = "Mostrar carpeta de gravacions";
 "settings.storage.showFolder.button" = "Mostrar al Finder";
 "settings.storage.notice" = "Canviar la carpeta de gravacions només afecta les noves gravacions. Les gravacions existents romanen a la seva ubicació original.";
 "settings.storage.choose.button" = "Triar...";
@@ -1163,6 +1162,8 @@ Actualitza aquests modes per utilitzar un model diferent abans d'eliminar-lo.";
 "settings.storage.maxRecordingDuration.title" = "Durada màxima de gravació";
 "settings.storage.maxRecordingDuration.subtitle" = "Atura i transcriu automàticament les gravacions que durin més d'aquest temps.";
 "settings.storage.maxRecordingDuration.minutes" = "%d minuts";
+"settings.storage.autoDelete.nextCheck" = "Propera comprovació: %@";
+"settings.storage.autoDelete.nextCheck.now" = "Propera comprovació: ara";
 "settings.storage.maxRecordingDuration.hour" = "1 hora";
 "settings.storage.maxRecordingDuration.hours" = "%d hores";
 "settings.storage.maxRecordingDuration.off" = "Desactivat";

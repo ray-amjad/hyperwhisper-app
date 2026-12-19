@@ -339,7 +339,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "Zložka nahrávok";
-"settings.storage.showFolder.title" = "Zobraziť zložku nahrávok";
 "settings.storage.showFolder.button" = "Zobraziť v Finderi";
 "settings.storage.notice" = "Zmena zložky nahrávok ovplyvňuje iba nové nahrávky. Existujúce nahrávky ostávajú v pôvodnom umiestnení.";
 "settings.storage.choose.button" = "Zvoľte...";
@@ -1163,6 +1162,8 @@ Pred odstránením aktualizujte tieto režimy, aby používali iný model.";
 "settings.storage.maxRecordingDuration.title" = "Maximálna dĺžka nahrávania";
 "settings.storage.maxRecordingDuration.subtitle" = "Automaticky zastaviť a prepísať nahrávky dlhšie ako tento čas.";
 "settings.storage.maxRecordingDuration.minutes" = "%d minút";
+"settings.storage.autoDelete.nextCheck" = "Ďalšia kontrola: %@";
+"settings.storage.autoDelete.nextCheck.now" = "Ďalšia kontrola: teraz";
 "settings.storage.maxRecordingDuration.hour" = "1 hodina";
 "settings.storage.maxRecordingDuration.hours" = "%d hodín";
 "settings.storage.maxRecordingDuration.off" = "Vypnuté";

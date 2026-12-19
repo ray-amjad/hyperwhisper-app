@@ -339,7 +339,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "Thư mục Bản ghi âm";
-"settings.storage.showFolder.title" = "Hiển thị thư mục bản ghi âm";
 "settings.storage.showFolder.button" = "Hiển thị trong Finder";
 "settings.storage.notice" = "Thay đổi thư mục bản ghi âm chỉ ảnh hưởng đến các bản ghi âm mới. Các bản ghi âm hiện có vẫn ở vị trí ban đầu.";
 "settings.storage.choose.button" = "Chọn...";
@@ -1163,6 +1162,8 @@ Cập nhật các chế độ này để sử dụng mô hình khác trước kh
 "settings.storage.maxRecordingDuration.title" = "Thời lượng ghi âm tối đa";
 "settings.storage.maxRecordingDuration.subtitle" = "Tự động dừng và phiên âm các bản ghi dài hơn thời gian này.";
 "settings.storage.maxRecordingDuration.minutes" = "%d phút";
+"settings.storage.autoDelete.nextCheck" = "Lần kiểm tra tiếp theo: %@";
+"settings.storage.autoDelete.nextCheck.now" = "Lần kiểm tra tiếp theo: ngay bây giờ";
 "settings.storage.maxRecordingDuration.hour" = "1 giờ";
 "settings.storage.maxRecordingDuration.hours" = "%d giờ";
 "settings.storage.maxRecordingDuration.off" = "Tắt";

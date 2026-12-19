@@ -508,7 +508,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "Recordings Folder";
-"settings.storage.showFolder.title" = "Show recordings folder";
 "settings.storage.showFolder.button" = "Show in Finder";
 "settings.storage.notice" = "Changing the recordings folder only affects new recordings. Existing recordings remain in their original location.";
 "settings.storage.choose.button" = "Choose...";
@@ -525,6 +524,8 @@
 "settings.storage.maxRecordingDuration.hour" = "1 hour";
 "settings.storage.maxRecordingDuration.hours" = "%d hours";
 "settings.storage.maxRecordingDuration.minutes" = "%d minutes";
+"settings.storage.autoDelete.nextCheck" = "Next check: %@";
+"settings.storage.autoDelete.nextCheck.now" = "Next check: now";
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Paste result automatically";

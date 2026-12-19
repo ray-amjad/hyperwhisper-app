@@ -339,7 +339,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "録音フォルダ";
-"settings.storage.showFolder.title" = "録音フォルダを表示";
 "settings.storage.showFolder.button" = "Finderで表示";
 "settings.storage.notice" = "録音フォルダを変更しても新規録音にのみ適用されます。既存の録音は元の場所に残ります。";
 "settings.storage.choose.button" = "選択...";
@@ -1164,6 +1163,8 @@
 "settings.storage.maxRecordingDuration.title" = "最大録音時間";
 "settings.storage.maxRecordingDuration.subtitle" = "この時間を超える録音を自動的に停止して文字起こしします。";
 "settings.storage.maxRecordingDuration.minutes" = "%d分";
+"settings.storage.autoDelete.nextCheck" = "次回のチェック: %@";
+"settings.storage.autoDelete.nextCheck.now" = "次回のチェック: 今すぐ";
 "settings.storage.maxRecordingDuration.hour" = "1時間";
 "settings.storage.maxRecordingDuration.hours" = "%d時間";
 "settings.storage.maxRecordingDuration.off" = "オフ";

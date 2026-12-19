@@ -339,7 +339,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "Inspelningsmapp";
-"settings.storage.showFolder.title" = "Visa inspelningsmapp";
 "settings.storage.showFolder.button" = "Visa i Finder";
 "settings.storage.notice" = "Om du ändrar inspelningsmappen påverkas endast nya inspelningar. Befintliga inspelningar förblir på sin ursprungliga plats.";
 "settings.storage.choose.button" = "Välj...";
@@ -1163,6 +1162,8 @@ Uppdatera dessa lägen för att använda en annan modell innan du raderar.";
 "settings.storage.maxRecordingDuration.title" = "Maximal inspelningslängd";
 "settings.storage.maxRecordingDuration.subtitle" = "Stoppa och transkribera automatiskt inspelningar som pågår längre än detta.";
 "settings.storage.maxRecordingDuration.minutes" = "%d minuter";
+"settings.storage.autoDelete.nextCheck" = "Nästa kontroll: %@";
+"settings.storage.autoDelete.nextCheck.now" = "Nästa kontroll: nu";
 "settings.storage.maxRecordingDuration.hour" = "1 timme";
 "settings.storage.maxRecordingDuration.hours" = "%d timmar";
 "settings.storage.maxRecordingDuration.off" = "Av";
