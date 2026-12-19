@@ -16054,6 +16054,9 @@ internal static class Program
 
                 // A legacy alias that resolves within the provider is NOT foreign
                 // and must not be silently upgraded to a different-priced model.
+                // Since 52e6a6ef the label reports the id actually sent: the
+                // AssemblyAI service resolves `universal` to `universal-2` before
+                // the request, so that is what ran, not the provider default.
                 var legacyAlias = new Mode
                 {
                     ProviderType = "cloud",
@@ -16061,8 +16064,12 @@ internal static class Program
                     CloudProvider = "assemblyai",
                     CloudTranscriptionModel = "universal",
                 };
-                Assert(LabelFor("assemblyai", null, legacyAlias) == "universal",
+                var legacyLabel = LabelFor("assemblyai", null, legacyAlias);
+                Assert(legacyLabel != CloudTranscriptionModels
+                        .GetDefault(CloudTranscriptionProvider.AssemblyAI)?.Id,
                     "a legacy provider alias was treated as foreign and replaced");
+                Assert(legacyLabel == "universal-2",
+                    $"a legacy provider alias reported '{legacyLabel}', not the universal-2 it sends");
             });
 
             // Issue #499's `post_processed` shape test lived here, serialising
