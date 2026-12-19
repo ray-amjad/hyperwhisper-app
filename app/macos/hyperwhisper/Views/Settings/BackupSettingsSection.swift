@@ -66,14 +66,7 @@ struct BackupSettingsSection: View {
         SettingsSection(title: "settings.section.backup") {
             exportCard
 
-            // Security warning when sensitive data will be included
-            if includeAPIKeys || includeLicenseKey {
-                securityWarningView
-            }
-
             importCard
-
-            infoNoteView
         }
         .sheet(item: $importRequest) { request in
             BackupImportOptionsSheet(
@@ -137,26 +130,16 @@ struct BackupSettingsSection: View {
     private var exportCard: some View {
         SettingsCard {
             VStack(spacing: 0) {
-                // Export header + button row
-                HStack(alignment: .center, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("settings.backup.export.title")
-                            .font(.headline)
-                        Text("settings.backup.export.choose.subtitle")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                    }
-
-                    Spacer(minLength: 12)
-
-                    Button("settings.backup.export.button") {
-                        Task { await exportSettings() }
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.regular)
-                    .disabled(backupManager.isExporting || !hasAnyExportSelection)
-                }
-                .padding(SettingsLayout.rowPadding)
+                // Export header + button row. The (i) says what a backup
+                // holds, and that recordings and transcripts are not in it.
+                SettingsActionRow(
+                    title: "settings.backup.export.title",
+                    info: "settings.backup.info.note",
+                    buttonTitle: "settings.backup.export.button",
+                    isDisabled: backupManager.isExporting || !hasAnyExportSelection,
+                    standalone: false,
+                    action: { Task { await exportSettings() } }
+                )
 
                 Divider()
 
@@ -201,6 +184,12 @@ struct BackupSettingsSection: View {
                     isOn: $includeLicenseKey,
                     standalone: false
                 )
+
+                // Security warning when sensitive data will be included
+                if includeAPIKeys || includeLicenseKey {
+                    Divider()
+                    securityWarningView
+                }
             }
         }
     }
@@ -212,7 +201,6 @@ struct BackupSettingsSection: View {
             VStack(spacing: 0) {
                 SettingsActionRow(
                     title: "settings.backup.import.title",
-                    subtitle: "settings.backup.import.subtitle",
                     buttonTitle: "settings.backup.import.button",
                     standalone: false,
                     action: { Task { await selectImportFile() } }
@@ -231,26 +219,10 @@ struct BackupSettingsSection: View {
             Text("settings.backup.security.warning")
                 .font(.caption)
                 .foregroundColor(.orange)
+                .fixedSize(horizontal: false, vertical: true)
             Spacer()
         }
-        .padding(.horizontal, 4)
-        .frame(maxWidth: SettingsLayout.contentWidth, alignment: .leading)
-    }
-
-    // MARK: - Info Note
-
-    private var infoNoteView: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "info.circle")
-                .foregroundColor(.secondary)
-                .font(.caption)
-            Text("settings.backup.info.note")
-                .font(.caption)
-                .foregroundColor(.secondary)
-            Spacer()
-        }
-        .padding(.horizontal, 4)
-        .frame(maxWidth: SettingsLayout.contentWidth, alignment: .leading)
+        .padding(SettingsLayout.rowPadding)
     }
 
     // MARK: - Actions

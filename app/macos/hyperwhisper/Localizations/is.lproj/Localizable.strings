@@ -1071,7 +1071,6 @@ Upperfærðu þessar stillingar til að nota annað líkan áður en þú eyðir
 "settings.backup.includeAPIKeys.subtitle" = "Geyma API lykla í öryggisafritsskránni (ekki mælt með fyrir deilingu)";
 "settings.backup.includeLicense.title" = "Innihalda leyfislykil";
 "settings.backup.import.title" = "Flytja inn stillingar";
-"settings.backup.import.subtitle" = "Endurheimta stillingar úr öryggisafritsskrá";
 "settings.backup.import.button" = "Flytja inn...";
 "settings.backup.import.panel.title" = "Flytja inn stillingar";
 "settings.backup.import.result" = "Innflutningur lokið: %@";
@@ -1107,7 +1106,6 @@ Upperfærðu þessar stillingar til að nota annað líkan áður en þú eyðir
 "settings.backup.result.success.title" = "Árangur";
 "settings.backup.result.error.title" = "Villa";
 "settings.backup.result.incomplete.title" = "Innflutningur ófullgerður";
-"settings.backup.export.choose.subtitle" = "Veldu hvað á að hafa með í öryggisafritunarskránni";
 "settings.backup.export.section.settings" = "Stillingar";
 "settings.backup.export.section.modes" = "Stillingar";
 "settings.backup.export.section.vocabulary" = "Orðaforði";

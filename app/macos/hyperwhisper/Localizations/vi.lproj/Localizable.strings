@@ -1071,7 +1071,6 @@ Cập nhật các chế độ này để sử dụng mô hình khác trước kh
 "settings.backup.includeAPIKeys.subtitle" = "Lưu trữ khóa API trong tệp sao lưu (không được đề xuất để chia sẻ)";
 "settings.backup.includeLicense.title" = "Bao gồm Khóa Giấy phép";
 "settings.backup.import.title" = "Nhập Cài đặt";
-"settings.backup.import.subtitle" = "Khôi phục cài đặt từ tệp sao lưu";
 "settings.backup.import.button" = "Nhập...";
 "settings.backup.import.panel.title" = "Nhập Cài đặt";
 "settings.backup.import.result" = "Nhập hoàn tất: %@";
@@ -1107,7 +1106,6 @@ Cập nhật các chế độ này để sử dụng mô hình khác trước kh
 "settings.backup.result.success.title" = "Thành công";
 "settings.backup.result.error.title" = "Lỗi";
 "settings.backup.result.incomplete.title" = "Nhập chưa hoàn tất";
-"settings.backup.export.choose.subtitle" = "Chọn những gì cần đưa vào tệp sao lưu";
 "settings.backup.export.section.settings" = "Cài đặt";
 "settings.backup.export.section.modes" = "Chế độ";
 "settings.backup.export.section.vocabulary" = "Từ vựng";

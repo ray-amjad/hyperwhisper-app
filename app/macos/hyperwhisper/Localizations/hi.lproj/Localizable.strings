@@ -1071,7 +1071,6 @@
 "settings.backup.includeAPIKeys.subtitle" = "बैकअप फ़ाइल में API कुंजियों को स्टोर करें (साझा करने के लिए अनुशंसित नहीं)";
 "settings.backup.includeLicense.title" = "लाइसेंस कुंजी शामिल करें";
 "settings.backup.import.title" = "सेटिंग्स आयात करें";
-"settings.backup.import.subtitle" = "बैकअप फ़ाइल से सेटिंग्स पुनः स्थापित करें";
 "settings.backup.import.button" = "आयात...";
 "settings.backup.import.panel.title" = "सेटिंग्स आयात करें";
 "settings.backup.import.result" = "आयात पूर्ण: %@";
@@ -1107,7 +1106,6 @@
 "settings.backup.result.success.title" = "सफलता";
 "settings.backup.result.error.title" = "त्रुटि";
 "settings.backup.result.incomplete.title" = "आयात अधूरा";
-"settings.backup.export.choose.subtitle" = "बैकअप फ़ाइल में क्या शामिल करना है चुनें";
 "settings.backup.export.section.settings" = "सेटिंग्स";
 "settings.backup.export.section.modes" = "मोड";
 "settings.backup.export.section.vocabulary" = "शब्दावली";

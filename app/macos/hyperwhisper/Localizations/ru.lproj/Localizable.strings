@@ -1071,7 +1071,6 @@
 "settings.backup.includeAPIKeys.subtitle" = "Сохранить ключи API в файл резервной копии (не рекомендуется для общего доступа)";
 "settings.backup.includeLicense.title" = "Включить лицензионный ключ";
 "settings.backup.import.title" = "Импортировать параметры";
-"settings.backup.import.subtitle" = "Восстановить параметры из файла резервной копии";
 "settings.backup.import.button" = "Импортировать...";
 "settings.backup.import.panel.title" = "Импортировать параметры";
 "settings.backup.import.result" = "Импорт завершен: %@";
@@ -1107,7 +1106,6 @@
 "settings.backup.result.success.title" = "Успешно";
 "settings.backup.result.error.title" = "Ошибка";
 "settings.backup.result.incomplete.title" = "Импорт не завершён";
-"settings.backup.export.choose.subtitle" = "Выберите, что включить в файл резервной копии";
 "settings.backup.export.section.settings" = "Настройки";
 "settings.backup.export.section.modes" = "Режимы";
 "settings.backup.export.section.vocabulary" = "Словарь";

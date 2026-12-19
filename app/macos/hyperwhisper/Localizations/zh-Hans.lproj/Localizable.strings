@@ -1072,7 +1072,6 @@
 "settings.backup.includeAPIKeys.subtitle" = "将 API 密钥存入备份文件（不建议分享）";
 "settings.backup.includeLicense.title" = "包含许可证密钥";
 "settings.backup.import.title" = "导入设置";
-"settings.backup.import.subtitle" = "从备份文件恢复设置";
 "settings.backup.import.button" = "导入...";
 "settings.backup.import.panel.title" = "导入设置";
 "settings.backup.import.result" = "导入完成：%@";
@@ -1108,7 +1107,6 @@
 "settings.backup.result.success.title" = "成功";
 "settings.backup.result.error.title" = "错误";
 "settings.backup.result.incomplete.title" = "导入未完成";
-"settings.backup.export.choose.subtitle" = "选择要包含在备份文件中的内容";
 "settings.backup.export.section.settings" = "设置";
 "settings.backup.export.section.modes" = "模式";
 "settings.backup.export.section.vocabulary" = "词汇";

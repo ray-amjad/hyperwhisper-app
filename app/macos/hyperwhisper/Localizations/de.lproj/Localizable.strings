@@ -1071,7 +1071,6 @@ Aktualisiere diese Modi, um ein anderes Modell zu verwenden, bevor du es löschs
 "settings.backup.includeAPIKeys.subtitle" = "API-Schlüssel in der Sicherungsdatei speichern (nicht zum Teilen empfohlen)";
 "settings.backup.includeLicense.title" = "Lizenz einschließen Schlüssel";
 "settings.backup.import.title" = "Einstellungen importieren";
-"settings.backup.import.subtitle" = "Einstellungen aus einem Backup wiederherstellen Datei";
 "settings.backup.import.button" = "Importieren...";
 "settings.backup.import.panel.title" = "Einstellungen importieren";
 "settings.backup.import.result" = "Import abgeschlossen: %@";
@@ -1107,7 +1106,6 @@ Aktualisiere diese Modi, um ein anderes Modell zu verwenden, bevor du es löschs
 "settings.backup.result.success.title" = "Erfolg";
 "settings.backup.result.error.title" = "Fehler";
 "settings.backup.result.incomplete.title" = "Import unvollständig";
-"settings.backup.export.choose.subtitle" = "Wählen Sie aus, was in die Sicherungsdatei aufgenommen werden soll";
 "settings.backup.export.section.settings" = "Einstellungen";
 "settings.backup.export.section.modes" = "Modi";
 "settings.backup.export.section.vocabulary" = "Vokabular";

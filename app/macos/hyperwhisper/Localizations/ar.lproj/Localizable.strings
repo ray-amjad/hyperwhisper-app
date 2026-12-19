@@ -1071,7 +1071,6 @@
 "settings.backup.includeAPIKeys.subtitle" = "تخزين مفاتيح API في ملف النسخة الاحتياطية (غير موصى به للمشاركة)";
 "settings.backup.includeLicense.title" = "تضمين مفتاح الترخيص";
 "settings.backup.import.title" = "استيراد الإعدادات";
-"settings.backup.import.subtitle" = "استعادة الإعدادات من ملف النسخة الاحتياطية";
 "settings.backup.import.button" = "استيراد...";
 "settings.backup.import.panel.title" = "استيراد الإعدادات";
 "settings.backup.import.result" = "اكتمل الاستيراد: %@";
@@ -1107,7 +1106,6 @@
 "settings.backup.result.success.title" = "نجح";
 "settings.backup.result.error.title" = "خطأ";
 "settings.backup.result.incomplete.title" = "الاستيراد غير مكتمل";
-"settings.backup.export.choose.subtitle" = "اختر ما تريد تضمينه في ملف النسخ الاحتياطي";
 "settings.backup.export.section.settings" = "الإعدادات";
 "settings.backup.export.section.modes" = "الأوضاع";
 "settings.backup.export.section.vocabulary" = "المفردات";

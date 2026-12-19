@@ -1071,7 +1071,6 @@
 "settings.backup.includeAPIKeys.subtitle" = "จัดเก็บคีย์ API ในไฟล์สำรอง (ไม่แนะนำสำหรับการแชร์)";
 "settings.backup.includeLicense.title" = "รวมคีย์ลัทธิ";
 "settings.backup.import.title" = "นำเข้าการตั้งค่า";
-"settings.backup.import.subtitle" = "คืนค่าการตั้งค่าจากไฟล์สำรอง";
 "settings.backup.import.button" = "นำเข้า...";
 "settings.backup.import.panel.title" = "นำเข้าการตั้งค่า";
 "settings.backup.import.result" = "นำเข้าเสร็จสิ้น: %@";
@@ -1107,7 +1106,6 @@
 "settings.backup.result.success.title" = "ความสำเร็จ";
 "settings.backup.result.error.title" = "ข้อผิดพลาด";
 "settings.backup.result.incomplete.title" = "นำเข้าไม่ครบถ้วน";
-"settings.backup.export.choose.subtitle" = "เลือกสิ่งที่จะรวมไว้ในไฟล์สำรองข้อมูล";
 "settings.backup.export.section.settings" = "การตั้งค่า";
 "settings.backup.export.section.modes" = "โหมด";
 "settings.backup.export.section.vocabulary" = "คำศัพท์";

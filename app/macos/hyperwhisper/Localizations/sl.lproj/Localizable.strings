@@ -1071,7 +1071,6 @@ Pred brisanjem posodobite te načine delovanja, da bodo uporabljali drug model."
 "settings.backup.includeAPIKeys.subtitle" = "Shrani API ključe v varnostno kopijo datoteke (ni priporočeno za deljenje)";
 "settings.backup.includeLicense.title" = "Vključi ključ licence";
 "settings.backup.import.title" = "Uvezi nastavitve";
-"settings.backup.import.subtitle" = "Obnovi nastavitve iz varnostne kopije datoteke";
 "settings.backup.import.button" = "Uvezi...";
 "settings.backup.import.panel.title" = "Uvezi nastavitve";
 "settings.backup.import.result" = "Uvoz zaključen: %@";
@@ -1107,7 +1106,6 @@ Pred brisanjem posodobite te načine delovanja, da bodo uporabljali drug model."
 "settings.backup.result.success.title" = "Uspeh";
 "settings.backup.result.error.title" = "Napaka";
 "settings.backup.result.incomplete.title" = "Uvoz ni popoln";
-"settings.backup.export.choose.subtitle" = "Izberite, kaj vključiti v datoteko varnostne kopije";
 "settings.backup.export.section.settings" = "Nastavitve";
 "settings.backup.export.section.modes" = "Načini";
 "settings.backup.export.section.vocabulary" = "Besednjak";

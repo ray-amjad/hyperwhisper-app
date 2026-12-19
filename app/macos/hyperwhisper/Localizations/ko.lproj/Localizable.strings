@@ -1071,7 +1071,6 @@
 "settings.backup.includeAPIKeys.subtitle" = "백업 파일에 API 키 저장 (공유에는 권장되지 않음)";
 "settings.backup.includeLicense.title" = "라이선스 키 포함";
 "settings.backup.import.title" = "설정 가져오기";
-"settings.backup.import.subtitle" = "백업 파일에서 설정 복원";
 "settings.backup.import.button" = "가져오기...";
 "settings.backup.import.panel.title" = "설정 가져오기";
 "settings.backup.import.result" = "가져오기 완료: %@";
@@ -1107,7 +1106,6 @@
 "settings.backup.result.success.title" = "성공";
 "settings.backup.result.error.title" = "오류";
 "settings.backup.result.incomplete.title" = "가져오기 불완전";
-"settings.backup.export.choose.subtitle" = "백업 파일에 포함할 항목 선택";
 "settings.backup.export.section.settings" = "설정";
 "settings.backup.export.section.modes" = "모드";
 "settings.backup.export.section.vocabulary" = "어휘";

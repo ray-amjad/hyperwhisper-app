@@ -1071,7 +1071,6 @@
 "settings.backup.includeAPIKeys.subtitle" = "Αποθηκεύστε τα κλειδιά API στο αρχείο αντίγραφης ασφαλείας (δεν συνιστάται για κοινή χρήση)";
 "settings.backup.includeLicense.title" = "Συμπερίληψη Κλειδιού Άδειας";
 "settings.backup.import.title" = "Εισαγωγή Ρυθμίσεων";
-"settings.backup.import.subtitle" = "Επαναφορά ρυθμίσεων από ένα αρχείο αντίγραφης ασφαλείας";
 "settings.backup.import.button" = "Εισαγωγή...";
 "settings.backup.import.panel.title" = "Εισαγωγή Ρυθμίσεων";
 "settings.backup.import.result" = "Ολοκλήρωση εισαγωγής: %@";
@@ -1107,7 +1106,6 @@
 "settings.backup.result.success.title" = "Επιτυχία";
 "settings.backup.result.error.title" = "Σφάλμα";
 "settings.backup.result.incomplete.title" = "Ελλιπής εισαγωγή";
-"settings.backup.export.choose.subtitle" = "Επιλέξτε τι θα συμπεριλάβετε στο αρχείο αντιγράφου ασφαλείας";
 "settings.backup.export.section.settings" = "Ρυθμίσεις";
 "settings.backup.export.section.modes" = "Λειτουργίες";
 "settings.backup.export.section.vocabulary" = "Λεξιλόγιο";

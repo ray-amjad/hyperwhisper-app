@@ -1072,7 +1072,6 @@
 "settings.backup.includeAPIKeys.subtitle" = "バックアップファイルにAPIキーを保存（共有は非推奨）";
 "settings.backup.includeLicense.title" = "ライセンスキーを含める";
 "settings.backup.import.title" = "設定をインポート";
-"settings.backup.import.subtitle" = "バックアップファイルから設定を復元";
 "settings.backup.import.button" = "インポート...";
 "settings.backup.import.panel.title" = "設定をインポート";
 "settings.backup.import.result" = "インポート完了: %@";
@@ -1108,7 +1107,6 @@
 "settings.backup.result.success.title" = "成功";
 "settings.backup.result.error.title" = "エラー";
 "settings.backup.result.incomplete.title" = "インポート未完了";
-"settings.backup.export.choose.subtitle" = "バックアップファイルに含めるものを選択してください";
 "settings.backup.export.section.settings" = "設定";
 "settings.backup.export.section.modes" = "モード";
 "settings.backup.export.section.vocabulary" = "ボキャブラリー";

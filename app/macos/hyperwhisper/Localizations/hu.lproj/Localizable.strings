@@ -1071,7 +1071,6 @@ A törlés előtt frissítsd ezeket a módokat, hogy más modellt használjanak.
 "settings.backup.includeAPIKeys.subtitle" = "API kulcsok tárolása a biztonsági mentés fájlban (nem ajánlott megosztáshoz)";
 "settings.backup.includeLicense.title" = "Licenckulcs belefoglalása";
 "settings.backup.import.title" = "Beállítások importálása";
-"settings.backup.import.subtitle" = "Beállítások visszaállítása biztonsági mentés fájlból";
 "settings.backup.import.button" = "Importálás...";
 "settings.backup.import.panel.title" = "Beállítások importálása";
 "settings.backup.import.result" = "Importálás kész: %@";
@@ -1107,7 +1106,6 @@ A törlés előtt frissítsd ezeket a módokat, hogy más modellt használjanak.
 "settings.backup.result.success.title" = "Sikeres";
 "settings.backup.result.error.title" = "Hiba";
 "settings.backup.result.incomplete.title" = "Hiányos importálás";
-"settings.backup.export.choose.subtitle" = "Válassza ki, mit tartalmazzon a biztonsági mentési fájl";
 "settings.backup.export.section.settings" = "Beállítások";
 "settings.backup.export.section.modes" = "Módok";
 "settings.backup.export.section.vocabulary" = "Szótár";

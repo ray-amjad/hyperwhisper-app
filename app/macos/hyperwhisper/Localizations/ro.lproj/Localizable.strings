@@ -1071,7 +1071,6 @@ Actualizați aceste moduri pentru a utiliza un model diferit înainte de șterge
 "settings.backup.includeAPIKeys.subtitle" = "Stocați chei API în fișierul de copie de siguranță (nu se recomandă pentru partajare)";
 "settings.backup.includeLicense.title" = "Includeți cheia de licență";
 "settings.backup.import.title" = "Importați setări";
-"settings.backup.import.subtitle" = "Restabiliți setări dintr-un fișier de copie de siguranță";
 "settings.backup.import.button" = "Importați...";
 "settings.backup.import.panel.title" = "Importați setări";
 "settings.backup.import.result" = "Import complet: %@";
@@ -1107,7 +1106,6 @@ Actualizați aceste moduri pentru a utiliza un model diferit înainte de șterge
 "settings.backup.result.success.title" = "Succes";
 "settings.backup.result.error.title" = "Eroare";
 "settings.backup.result.incomplete.title" = "Import incomplet";
-"settings.backup.export.choose.subtitle" = "Alegeți ce să includeți în fișierul de rezervă";
 "settings.backup.export.section.settings" = "Setări";
 "settings.backup.export.section.modes" = "Moduri";
 "settings.backup.export.section.vocabulary" = "Vocabular";

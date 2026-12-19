@@ -1112,7 +1112,6 @@
 "settings.backup.includeAPIKeys.subtitle" = "Store API keys in the backup file (not recommended for sharing)";
 "settings.backup.includeLicense.title" = "Include License Key";
 "settings.backup.import.title" = "Import Settings";
-"settings.backup.import.subtitle" = "Restore settings from a backup file";
 "settings.backup.import.button" = "Import...";
 "settings.backup.import.panel.title" = "Import Settings";
 "settings.backup.import.result" = "Import complete: %@";
@@ -1149,7 +1148,6 @@
 "settings.backup.result.error.title" = "Error";
 "settings.backup.result.incomplete.title" = "Import Incomplete";
 // Section-selectable backup (export)
-"settings.backup.export.choose.subtitle" = "Choose what to include in the backup file";
 "settings.backup.export.section.settings" = "Settings";
 "settings.backup.export.section.modes" = "Modes";
 "settings.backup.export.section.vocabulary" = "Vocabulary";

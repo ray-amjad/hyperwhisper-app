@@ -1071,7 +1071,6 @@
 "settings.backup.includeAPIKeys.subtitle" = "Зберегти API ключі у файл резервної копії (не рекомендується для спільного використання)";
 "settings.backup.includeLicense.title" = "Включити ліцензійний ключ";
 "settings.backup.import.title" = "Імпортувати параметри";
-"settings.backup.import.subtitle" = "Відновити параметри з файла резервної копії";
 "settings.backup.import.button" = "Імпортувати...";
 "settings.backup.import.panel.title" = "Імпортувати параметри";
 "settings.backup.import.result" = "Імпорт завершено: %@";
@@ -1107,7 +1106,6 @@
 "settings.backup.result.success.title" = "Успіх";
 "settings.backup.result.error.title" = "Помилка";
 "settings.backup.result.incomplete.title" = "Імпорт неповний";
-"settings.backup.export.choose.subtitle" = "Виберіть, що включити до файлу резервної копії";
 "settings.backup.export.section.settings" = "Налаштування";
 "settings.backup.export.section.modes" = "Режими";
 "settings.backup.export.section.vocabulary" = "Словник";

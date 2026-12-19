@@ -1071,7 +1071,6 @@
 "settings.backup.includeAPIKeys.subtitle" = "在備份檔案中儲存 API 金鑰（不建議分享）";
 "settings.backup.includeLicense.title" = "包含授權金鑰";
 "settings.backup.import.title" = "匯入設定";
-"settings.backup.import.subtitle" = "從備份檔案恢復設定";
 "settings.backup.import.button" = "匯入...";
 "settings.backup.import.panel.title" = "匯入設定";
 "settings.backup.import.result" = "匯入完成：%@";
@@ -1107,7 +1106,6 @@
 "settings.backup.result.success.title" = "成功";
 "settings.backup.result.error.title" = "錯誤";
 "settings.backup.result.incomplete.title" = "匯入未完成";
-"settings.backup.export.choose.subtitle" = "選擇要包含在備份檔案中的內容";
 "settings.backup.export.section.settings" = "設定";
 "settings.backup.export.section.modes" = "模式";
 "settings.backup.export.section.vocabulary" = "詞彙";
