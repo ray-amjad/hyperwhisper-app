@@ -2,7 +2,7 @@
 //  APIServerSettingsSection.swift
 //  hyperwhisper
 //
-//  Settings → Local API. Off by default. Toggle on to start a localhost-only
+//  Settings → Local API. Toggle on to start a localhost-only
 //  HTTP server that exposes /health, /models, /modes, /transcribe,
 //  /post-process, /recordings/search so MCP clients, benchmarking scripts,
 //  and Shortcuts/Raycast can drive HyperWhisper.
@@ -29,16 +29,16 @@ struct APIServerSettingsSection: View {
         var id: String { rawValue }
         var label: String {
             switch self {
-            case .connection: return "Connection"
-            case .mcp: return "MCP setup"
+            case .connection: return "settings.api_server.tab.connection".localized
+            case .mcp: return "settings.api_server.tab.mcp".localized
+            // A tool's name, the same in every language.
             case .curl: return "cURL"
             }
         }
     }
 
     var body: some View {
-        SettingsSection(title: "Local API") {
-            blurb
+        SettingsSection(title: "settings.section.localApi") {
             topBar
             if enabled {
                 tabBar
@@ -47,56 +47,56 @@ struct APIServerSettingsSection: View {
         }
     }
 
-    // MARK: - Blurb
-
-    private var blurb: some View {
-        Text("An MCP server + HTTP API on 127.0.0.1 for Claude Code, Cursor, benchmarking, and Shortcuts. Off by default.")
-            .font(.callout)
-            .foregroundColor(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, 4)
-    }
-
     // MARK: - Top compact bar
 
     private var topBar: some View {
-        SettingsCard(horizontalPadding: 14) {
-            HStack(spacing: 14) {
-                Toggle("", isOn: Binding(
-                    get: { enabled },
-                    set: { newValue in
-                        enabled = newValue
-                        if newValue {
-                            LocalAPIServer.shared.start()
-                        } else {
-                            LocalAPIServer.shared.stop()
+        SettingsCard {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("settings.api_server.subtitle")
+                    .font(.callout)
+                    .foregroundColor(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(SettingsLayout.rowPadding)
+
+                Divider()
+
+                HStack(spacing: 12) {
+                    Toggle("", isOn: Binding(
+                        get: { enabled },
+                        set: { newValue in
+                            enabled = newValue
+                            if newValue {
+                                LocalAPIServer.shared.start()
+                            } else {
+                                LocalAPIServer.shared.stop()
+                            }
                         }
+                    ))
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(statusRow.title)
+                            .font(.system(size: 13, weight: .semibold))
+                        Text(statusRow.detail)
+                            .font(.caption)
+                            .foregroundColor(.secondary)
                     }
-                ))
-                .labelsHidden()
-                .toggleStyle(.switch)
 
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(statusRow.title)
-                        .font(.system(size: 13, weight: .semibold))
-                    Text(statusRow.detail)
-                        .font(.caption)
-                        .foregroundColor(.secondary)
+                    Spacer(minLength: 8)
+
+                    Button {
+                        NSWorkspace.shared.open(Self.docsURL)
+                    } label: {
+                        Label("settings.api_server.docs", systemImage: "arrow.up.right.square")
+                            .labelStyle(.titleAndIcon)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
                 }
-
-                Spacer(minLength: 8)
-
-                Button {
-                    NSWorkspace.shared.open(Self.docsURL)
-                } label: {
-                    Label("Docs", systemImage: "arrow.up.right.square")
-                        .labelStyle(.titleAndIcon)
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
+                .padding(SettingsLayout.rowPadding)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.vertical, 12)
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -134,13 +134,29 @@ struct APIServerSettingsSection: View {
                 )
                 return (title, detail)
             }
-            return ("Server disabled", "No network sockets bound.")
+            return (
+                NSLocalizedString("settings.api_server.status.disabled", value: "Server disabled", comment: "Local API status: switched off"),
+                NSLocalizedString("settings.api_server.status.noSockets", value: "No network sockets bound.", comment: "Local API status detail: switched off")
+            )
         }
+        let enabledTitle = NSLocalizedString(
+            "settings.api_server.status.enabled",
+            value: "Server enabled",
+            comment: "Local API status: switched on"
+        )
         if isRunning {
             let portText = listeningPort > 0 ? "127.0.0.1:\(listeningPort)" : "127.0.0.1"
-            return ("Server enabled", "\(portText) · token ••••\(tokenSuffix)")
+            let format = NSLocalizedString(
+                "settings.api_server.status.listening",
+                value: "%1$@ · token ••••%2$@",
+                comment: "Local API status detail: address, then the token's last 4 characters"
+            )
+            return (enabledTitle, String(format: format, portText, tokenSuffix))
         }
-        return ("Server enabled", "Starting…")
+        return (
+            enabledTitle,
+            NSLocalizedString("settings.api_server.status.starting", value: "Starting…", comment: "Local API status detail: starting")
+        )
     }
 
     // MARK: - Tab bar (underline-style)
@@ -191,26 +207,28 @@ struct APIServerSettingsSection: View {
     }
 
     private var connectionTab: some View {
-        SettingsCard(horizontalPadding: 14) {
+        SettingsCard {
             VStack(alignment: .leading, spacing: 0) {
-                kvRow(label: "Port",
+                kvRow(label: "settings.api_server.port".localized,
                       value: server.listeningPort > 0 ? "\(server.listeningPort)" : "—") {
-                    Button("Copy") { copyToPasteboard("\(server.listeningPort)") }
+                    Button("common.copy") { copyToPasteboard("\(server.listeningPort)") }
                         .buttonStyle(.bordered).controlSize(.small)
                         .disabled(server.listeningPort == 0)
                 }
                 Divider().padding(.vertical, 8)
 
                 // #643: once revealed, the token wraps so all of it can be read.
-                kvRow(label: "Bearer token",
+                kvRow(label: "settings.api_server.token".localized,
                       value: tokenDisplay,
                       monospaced: true,
                       wrap: revealToken) {
                     HStack(spacing: 6) {
-                        Button(revealToken ? "Hide" : "Reveal") { revealToken.toggle() }
+                        Button(LocalizedStringKey(revealToken ? "settings.api_server.token.hide" : "settings.api_server.token.reveal")) {
+                            revealToken.toggle()
+                        }
                             .buttonStyle(.bordered).controlSize(.small)
                             .disabled(server.bearerToken.isEmpty)
-                        Button("Copy") { copyToPasteboard(server.bearerToken) }
+                        Button("common.copy") { copyToPasteboard(server.bearerToken) }
                             .buttonStyle(.bordered).controlSize(.small)
                             .disabled(server.bearerToken.isEmpty)
                         Button(role: .destructive) {
@@ -219,17 +237,17 @@ struct APIServerSettingsSection: View {
                             Image(systemName: "arrow.triangle.2.circlepath")
                         }
                         .buttonStyle(.bordered).controlSize(.small)
-                        .help("Regenerate token (invalidates the current one immediately)")
+                        .help(LocalizedStringKey("settings.api_server.token.regenerate"))
                     }
                 }
 
                 Divider().padding(.vertical, 8)
 
-                kvRow(label: "Port file",
+                kvRow(label: "settings.api_server.portFile".localized,
                       value: LocalAPIServer.portFileURL.path,
                       monospaced: true,
                       truncate: true) {
-                    Button("Show") {
+                    Button("settings.api_server.portFile.show") {
                         NSWorkspace.shared.activateFileViewerSelecting([LocalAPIServer.portFileURL])
                     }
                     .buttonStyle(.bordered).controlSize(.small)
@@ -247,14 +265,14 @@ struct APIServerSettingsSection: View {
                     .padding(.top, 8)
                 }
             }
-            .padding(.vertical, 12)
+            .padding(SettingsLayout.rowPadding)
         }
     }
 
     private var mcpTab: some View {
-        SettingsCard(horizontalPadding: 14) {
+        SettingsCard {
             VStack(alignment: .leading, spacing: 10) {
-                Text("Drop into Cursor, Claude Code, or Claude Desktop's `mcpServers` block. The wrapper auto-reads the port and token from the discovery file at startup — no secrets in client config.")
+                Text("settings.api_server.mcp.hint")
                     .font(.caption)
                     .foregroundColor(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -263,23 +281,23 @@ struct APIServerSettingsSection: View {
 
                 HStack {
                     Link(destination: Self.mcpDocsURL) {
-                        Label("MCP setup guide", systemImage: "book")
+                        Label("settings.api_server.mcp.guide", systemImage: "book")
                             .font(.caption)
                     }
                     Spacer()
-                    Button("Copy") { copyToPasteboard(mcpSnippet) }
+                    Button("common.copy") { copyToPasteboard(mcpSnippet) }
                         .buttonStyle(.bordered).controlSize(.small)
                 }
             }
-            .padding(.vertical, 12)
+            .padding(SettingsLayout.rowPadding)
         }
     }
 
     private func snippetTab(_ language: SnippetLanguage) -> some View {
         let snippet = snippet(for: language)
-        return SettingsCard(horizontalPadding: 14) {
+        return SettingsCard {
             VStack(alignment: .leading, spacing: 10) {
-                Text("Pre-filled with your port and token.")
+                Text("settings.api_server.curl.hint")
                     .font(.caption)
                     .foregroundColor(.secondary)
 
@@ -287,11 +305,11 @@ struct APIServerSettingsSection: View {
 
                 HStack {
                     Spacer()
-                    Button("Copy") { copyToPasteboard(snippet) }
+                    Button("common.copy") { copyToPasteboard(snippet) }
                         .buttonStyle(.bordered).controlSize(.small)
                 }
             }
-            .padding(.vertical, 12)
+            .padding(SettingsLayout.rowPadding)
         }
     }
 
@@ -356,7 +374,7 @@ struct APIServerSettingsSection: View {
     // MARK: - Helpers
 
     private var tokenDisplay: String {
-        if server.bearerToken.isEmpty { return "<no token yet>" }
+        if server.bearerToken.isEmpty { return "settings.api_server.token.none".localized }
         if revealToken { return server.bearerToken }
         let masked = String(repeating: "•", count: max(server.bearerToken.count - 4, 0))
         return masked + server.bearerToken.suffix(4)

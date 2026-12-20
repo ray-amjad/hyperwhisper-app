@@ -38,24 +38,6 @@
 "vocabulary.limit.title" = "เกินขีดจำกัดคำหลัก";
 "vocabulary.limit.message" = "คุณมี %d คำ แต่จะใช้เฉพาะ %d คำแรกสำหรับการเพิ่มศัพท์เฉพาะ";
 
-// MARK: - Streaming View
-"streaming.title" = "สตรีมมิง (เบตา)";
-"streaming.description" = "การสัญลักษณ์แบบเรียลไทม์เมื่อคุณพูด ข้อความจะพิมพ์โดยตรงลงในแอปพลิเคชันที่มีการโฟกัส";
-"streaming.enable.title" = "เปิดใช้สตรีมมิง";
-"streaming.provider.picker.title" = "ผู้ให้บริการ";
-"streaming.model.title" = "โมเดล";
-"streaming.cloudTier.title" = "เอนจินสด";
-"streaming.cloudTier.description" = "เอนจินเสียงพูดที่ HyperWhisper Cloud ใช้สำหรับการถอดเสียงแบบสด";
-"streaming.fastFormatting.title" = "การจัดรูปแบบแบบรวดเร็ว";
-"streaming.fastFormatting.description" = "ลดความล่าช้าของการจัดรูปแบบอัจฉริยะเพื่อให้พิมพ์เร็วขึ้น";
-"streaming.warning.vocabAutoDetect" = "ศัพท์เฉพาะที่กำหนดเองถูกปิดใช้งานในโหมดตรวจสอบอัตโนมัติ";
-"streaming.warning.vocabUnsupported" = "ศัพท์เฉพาะที่กำหนดเองไม่ได้รับการสนับสนุนกับสตรีมมิง %@";
-"streaming.warning.apiKeyRequired" = "ต้องการคีย์ API %@";
-"streaming.warning.apiKeyRequired.action" = "กำหนดค่า";
-"streaming.warning.apiKeyInvalid" = "คีย์ API %@ ไม่ทำงาน อัปเดตในการตั้งค่า > คีย์ API";
-"streaming.warning.apiKeyInvalid.action" = "อัปเดตคีย์";
-"streaming.language.title" = "ภาษา";
-"streaming.shortcut.title" = "ลัดโปรแกรม";
 
 // MARK: - Home View
 "home.get.started" = "เริ่มต้นใช้งาน";
@@ -85,7 +67,6 @@
 "sidebar.home" = "หน้าแรก";
 "sidebar.modes" = "โหมด";
 "sidebar.vocabulary" = "ศัพท์เฉพาะ";
-"sidebar.streaming" = "สตรีมมิง";
 "sidebar.history" = "ประวัติ";
 "sidebar.settings" = "การตั้งค่า";
 
@@ -166,7 +147,6 @@
 "sidebar.home.help" = "เริ่มต้นใช้งาน HyperWhisper";
 "sidebar.modes.help" = "จัดการโหมดการสัญลักษณ์สำหรับบริบทต่างๆ";
 "sidebar.vocabulary.help" = "เพิ่มคำศัพท์และวลีที่กำหนดเองเพื่อการรู้จำที่ดีขึ้น";
-"sidebar.streaming.help" = "การตั้งค่าการสัญลักษณ์สตรีมมิงแบบเรียลไทม์ (ต้องเชื่อมต่ออินเทอร์เน็ต)";
 "sidebar.history.help" = "ดูและค้นหาประวัติการสัญลักษณ์ของคุณ";
 "sidebar.settings.help" = "กำหนดค่าการตั้งค่าแอปและความสำหรับจำ";
 
@@ -197,7 +177,6 @@
 "menu.bar.state.processing" = "กำลังประมวลผล";
 "menu.bar.state.idle" = "พักผ่อน";
 "menu.command.check.updates" = "ตรวจสอบการอัปเดต…";
-"menu.debug.title" = "ดีบัก";
 "menu.command.export.logs" = "ส่งออกบันทึกการอัปเดต…";
 "menu.command.export.diagnostics" = "ส่งออกการวินิจฉัย…";
 "menu.command.help.website" = "เว็บไซต์วิธีใช้";
@@ -326,7 +305,6 @@
 "settings.sound.mediaControl.title" = "การควบคุมมีเดียขณะบันทึก";
 "settings.sound.mediaControl.info" = "เลือกวิธีจัดการเสียงอื่นขณะบันทึก 'Off' ปล่อยเสียงไม่เปลี่ยนแปลง 'Mute Audio' ปิดเสียงเอาต์พุตระบบขณะบันทึกและเรียกคืนหลังจากนั้น 'ทำให้เสียงอู้อี้' เล่นเสียงเบา ๆ เหมือนมาจากห้องข้าง ๆ";
 "settings.sound.microphone.title" = "ไมโครโฟน";
-"settings.sound.microphone.subtitle" = "ใช้โดย HyperWhisper เท่านั้น จดจำไว้แม้รีสตาร์ท";
 "microphone.picker.default" = "ค่าเริ่มต้น · %@";
 "microphone.picker.notConnected" = "%@ (ไม่ได้เชื่อมต่อ)";
 "microphone.picker.fallback" = "กำลังใช้ %1$@ จนกว่า %2$@ จะเชื่อมต่ออีกครั้ง";
@@ -340,7 +318,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "โฟลเดอร์การบันทึก";
-"settings.storage.showFolder.title" = "แสดงโฟลเดอร์การบันทึก";
 "settings.storage.showFolder.button" = "แสดงใน Finder";
 "settings.storage.notice" = "การเปลี่ยนโฟลเดอร์การบันทึกจะมีผลต่อการบันทึกใหม่เท่านั้น การบันทึกที่มีอยู่ยังคงอยู่ในตำแหน่งดั้งเดิม";
 "settings.storage.choose.button" = "เลือก...";
@@ -354,34 +331,24 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "วางผลลัพธ์โดยอัตโนมัติ";
-"settings.output.paste.subtitle" = "วางข้อความที่สัญลักษณ์โดยอัตโนมัติลงในแอปพลิเคชันที่ใช้งานอยู่";
 "settings.output.paste.info" = "หากเปิดใช้งาน ข้อความจะวางลงในแอปหน้า";
 "settings.output.restoreClipboard.title" = "คืนค่าคลิปบอร์ดหลังการวาง";
-"settings.output.restoreClipboard.subtitle" = "คืนค่าเนื้อหาคลิปบอร์ดก่อนหน้าหลังการวาง";
 "settings.output.restoreClipboard.info" = "คืนค่าเนื้อหาคลิปบอร์ดก่อนหน้าหลังจากที่แอปวางการสัญลักษณ์";
 "settings.output.restore.after" = "คืนค่าหลังจาก";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "ความล่าช้าของการคืนค่าคลิปบอร์ด";
 "settings.output.hideClipboardHistory.title" = "ซ่อนจากประวัติคลิปบอร์ด";
-"settings.output.hideClipboardHistory.subtitle" = "ป้องกันไม่ให้การสัญลักษณ์ปรากฏในแอปประวัติคลิปบอร์ด";
 "settings.output.hideClipboardHistory.info" = "เมื่อเปิดใช้งาน ข้อความที่สัญลักษณ์จะไม่ได้รับการบันทึกโดยตัวจัดการคลิปบอร์ดเช่น Paste Maccy หรือ Alfred";
 "settings.output.clipboard.header" = "คลิปบอร์ด";
-"settings.output.removeFillers.title" = "ลบคำเติม";
-"settings.output.removeFillers.subtitle" = "ลบ 'uh', 'um' และ 'er' ออกจากบทถอดเสียงดิบ";
-"settings.output.removeFillers.info" = "เมื่อเปิดใช้งาน HyperWhisper จะลบคำเติมที่พบบ่อยออกจากบทถอดเสียงดิบก่อนแสดงผล.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "สลับการบันทึก";
-"settings.shortcuts.toggleRecording.subtitle" = "เริ่มและหยุดการบันทึก";
 "settings.shortcuts.cancelRecording.title" = "ยกเลิกการบันทึก";
-"settings.shortcuts.cancelRecording.subtitle" = "ยกเลิกการบันทึกที่ใช้งานอยู่";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "Push to Talk";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "ค้างปุ่มเพื่อบันทึก ปล่อยเมื่อเสร็จ";
-"settings.shortcuts.pushToTalk.enable.info" = "เปิดใช้งานโหมด Push to Talk เพื่อการบันทึกอย่างรวดเร็วด้วยการกดปุ่มเดียว";
 
-"settings.shortcuts.pushToTalk.mode.title" = "โหมดการบันทึก";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "เลือกปุ่มที่จะใช้";
+"settings.shortcuts.pushToTalk.mode.title" = "ปุ่ม Push to Talk";
 "settings.shortcuts.pushToTalk.mode.disabled" = "ปิดใช้งาน";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN Key";
 "settings.shortcuts.pushToTalk.mode.control" = "Control Key";
@@ -391,7 +358,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "กดสองครั้งอย่างรวดเร็วเพื่อให้การบันทึกดำเนินต่อไปโดยไม่ต้องค้าง";
 
 "settings.shortcuts.pushToTalk.custom.title" = "ลัดแป้นพิมพ์ที่กำหนดเอง";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "กดชุดปุ่มเพื่อใช้";
 
 
 "settings.shortcuts.changeMode.title" = "เปลี่ยนโหมด";
@@ -460,7 +426,6 @@
 "license.error.invalidResponse" = "รูปแบบการตอบสนองไม่ถูกต้อง";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "เครดิต HyperWhisper Cloud";
 "settings.credits.refresh" = "รีเฟรช";
 "settings.credits.timeRemaining" = "เวลาการสัญลักษณ์ที่เหลือ";
 "settings.credits.minutesApproximate" = "~%d";
@@ -613,26 +578,15 @@
 "vocabulary.action.replace" = "แทนที่";
 "vocabulary.replacement.field.placeholder" = "ข้อความแทนที่…";
 "settings.output.autocapitalizeInsert.title" = "พิมพ์ตัวพิมพ์ใหญ่อัตโนมัติเมื่อแทรก";
-"settings.output.autocapitalizeInsert.subtitle" = "จับคู่บริบทเคอร์เซอร์เมื่อแทรกข้อความ";
 "settings.output.autocapitalizeInsert.info" = "หากเปิดใช้งาน คำแรกของข้อความถอดเสียงที่แทรกจะถูกปรับให้ตรงกับบริบทของเคอร์เซอร์ (ต้นประโยคหรือกลางประโยค) ปิดเพื่อการบอกเนื้อหาแบบตัวพิมพ์เล็กเสมอ";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper ต้องการสิทธิ์การเข้าถึงเพื่ออ่านบริบทเคอร์เซอร์ที่จำเป็นสำหรับตัวพิมพ์ใหญ่อัตโนมัติ\n\nคลิก \"เปิดการตั้งค่า\" กดปุ่มสลับข้าง HyperWhisper จากนั้นลองอีกครั้ง";
 "settings.output.removeFillerWords.title" = "ลบคำเติม";
 "settings.output.removeFillerWords.subtitle" = "ลบ \"เอ่อ\" \"อืม\" และ \"เออ\" จากการถอดเสียงดิบเมื่อปิดการประมวลผลหลัง AI";
-"settings.output.removeFillerWords.info" = "ใช้เฉพาะเมื่อโหมดข้ามการประมวลผลหลัง AI โหมดที่ AI ปรับปรุงจะจัดการการล้างข้อความพูดในพรอมต์";
 "sidebar.modelLibrary" = "คลังโมเดล";
 "sidebar.modelLibrary.help" = "เรียกดูโมเดลเสียงและโมเดลหลังประมวลผลทั้งหมดในที่เดียว";
-"settings.shortcuts.quickCapture.enable.title" = "จับภาพด่วน";
-"settings.shortcuts.quickCapture.enable.subtitle" = "บันทึกและส่งการถอดเสียงไปยังโน้ต — โดยไม่ต้องโฟกัสที่แอปก่อน";
-"settings.shortcuts.quickCapture.shortcut.title" = "ทางลัด";
-"settings.shortcuts.quickCapture.shortcut.subtitle" = "กดที่ใดก็ได้เพื่อบันทึกและส่งไปยังโน้ต";
-"settings.shortcuts.quickCapture.mode.title" = "โหมด";
-"settings.shortcuts.quickCapture.mode.subtitle" = "โหมดการถอดเสียงที่ใช้ — ควบคุมโมเดล พรอมต์ และการประมวลผลหลัง";
-"settings.shortcuts.quickCapture.mode.current" = "โหมดปัจจุบัน";
-"settings.shortcuts.quickCapture.permission.banner" = "HyperWhisper ต้องการสิทธิ์ในการควบคุมโน้ต อนุญาตได้ที่การตั้งค่าระบบ → ความเป็นส่วนตัว → ระบบอัตโนมัติ";
 "settings.section.vocabulary" = "คำศัพท์";
 "settings.vocabulary.icloudSync.title" = "การซิงค์ iCloud";
-"settings.vocabulary.icloudSync.subtitle" = "ซิงค์คำศัพท์ที่กำหนดเองของคุณในทุก Mac ที่ลงชื่อเข้าใช้ด้วย iCloud บัญชีเดียวกัน";
-"settings.vocabulary.icloudSync.info" = "ปิดใช้งานตามค่าเริ่มต้น ซิงค์เฉพาะคำศัพท์ที่กำหนดเองของคุณเท่านั้น — ข้อความและการบันทึกเสียงจะอยู่ใน Mac เครื่องนี้ การเปลี่ยนแปลงจะมีผลในครั้งถัดไปที่คุณเปิด HyperWhisper";
+"settings.vocabulary.icloudSync.info" = "ซิงค์เฉพาะคำศัพท์ที่กำหนดเองของคุณเท่านั้น — ข้อความและการบันทึกเสียงจะอยู่ใน Mac เครื่องนี้ การเปลี่ยนแปลงจะมีผลในครั้งถัดไปที่คุณเปิด HyperWhisper";
 "settings.vocabulary.autoLearn.title" = "Auto-learn Vocabulary (Experimental)";
 "settings.vocabulary.autoLearn.subtitle" = "Learn corrected names, places, and organizations after you edit pasted dictation.";
 "settings.vocabulary.autoLearn.info" = "When enabled, HyperWhisper briefly watches the text field where it pasted dictation. If you correct a name, place, or organization, that spelling is added to Vocabulary. Analysis stays on this Mac and is not sent anywhere.";
@@ -796,7 +750,6 @@
 "modes.gemini.customPrompt.helper" = "ไม่บังคับ เช่น \"จัดรูปแบบเป็นหัวข้อย่อย\", \"ใช้ภาษาทางการ\" การตั้งค่าภาษาและคำศัพท์ของคุณจะถูกรวมโดยอัตโนมัติ";
 "modes.cloud.apiKeyMissing" = "ไม่ได้กำหนดค่าคีย์ API %@ เพิ่มในการตั้งค่าเพื่อใช้การสัญลักษณ์คลาวด์";
 
-// Streaming transcription
 
 // Accuracy tier (HyperWhisper Cloud)
 "modes.cloudAccuracy.title" = "ความแม่นยำ";
@@ -868,14 +821,9 @@
 "recording.success.pasted" = "วางแล้ว!";
 "recording.loading.retrying" = "กำลังลองใหม่…";
 "recording.loading.postprocessing" = "กำลังประมวลผลด้วย AI…";
-"recording.loading.starting" = "เริ่มสตรีม…";
 "recording.loading.transcribing" = "กำลังสัญลักษณ์…";
 "recording.loading.model" = "กำลังโหลดโมเดล…";
 
-// Streaming connection states
-"streaming.status.connecting" = "กำลังเชื่อมต่อ...";
-"streaming.status.ready" = "พร้อม - เริ่มพูด";
-"streaming.status.warming" = "กำลังอุ่น...";
 "modes.badge.recommended" = "แนะนำ";
 "modes.source.label" = "แหล่งที่มา";
 "modes.source.onDevice" = "บนอุปกรณ์";
@@ -891,16 +839,8 @@
 
 อัปเดตโหมดเหล่านี้ให้ใช้โมเดลอื่นก่อนลบ";
 "models.postProcessing.gemma4.12b.description" = "โมเดลหนาแน่นขนาดกลาง สมดุลระหว่างคุณภาพและความเร็วบน Mac 16 GB";
-"recording.success.savedToNotes" = "บันทึกไว้ในบันทึกแล้ว!";
 "modes.provider.needsKey" = "%@ ต้องการคีย์ที่ใช้งานได้";
 "modes.provider.manageInLibrary" = "จัดการในคลัง →";
-"streaming.loading.warming" = "กำลังอุ่นโมเดลในเครื่อง...";
-"streaming.status.listening" = "กำลังฟัง...";
-"streaming.status.disconnecting" = "กำลังหยุด...";
-"streaming.loading.connecting" = "กำลังเชื่อมต่อกับเซิร์ฟเวอร์...";
-"streaming.loading.ready" = "กำลังเริ่มต้นเสียง...";
-"streaming.loading.streaming" = "รอเสียงพูด...";
-"streaming.state.reconnecting" = "กำลังเชื่อมต่อใหม่...";
 "recording.stop.help" = "หยุดการบันทึก (%@)";
 "recording.warning.micSilent" = "ไม่มีเสียงจาก %@";
 "recording.retry" = "ลองใหม่";
@@ -1081,6 +1021,7 @@
 
 // MARK: - Settings · Backup
 "settings.section.backup" = "สำรอง";
+"settings.section.localApi" = "API ภายในเครื่อง";
 "settings.backup.export.title" = "ส่งออกการตั้งค่า";
 "settings.backup.export.subtitle" = "บันทึกการตั้งค่า โหมด และศัพท์เฉพาะของคุณไปยังไฟล์";
 "settings.backup.export.button" = "ส่งออก...";
@@ -1094,7 +1035,6 @@
 "settings.backup.includeAPIKeys.subtitle" = "จัดเก็บคีย์ API ในไฟล์สำรอง (ไม่แนะนำสำหรับการแชร์)";
 "settings.backup.includeLicense.title" = "รวมคีย์ลัทธิ";
 "settings.backup.import.title" = "นำเข้าการตั้งค่า";
-"settings.backup.import.subtitle" = "คืนค่าการตั้งค่าจากไฟล์สำรอง";
 "settings.backup.import.button" = "นำเข้า...";
 "settings.backup.import.panel.title" = "นำเข้าการตั้งค่า";
 "settings.backup.import.result" = "นำเข้าเสร็จสิ้น: %@";
@@ -1130,7 +1070,6 @@
 "settings.backup.result.success.title" = "ความสำเร็จ";
 "settings.backup.result.error.title" = "ข้อผิดพลาด";
 "settings.backup.result.incomplete.title" = "นำเข้าไม่ครบถ้วน";
-"settings.backup.export.choose.subtitle" = "เลือกสิ่งที่จะรวมไว้ในไฟล์สำรองข้อมูล";
 "settings.backup.export.section.settings" = "การตั้งค่า";
 "settings.backup.export.section.modes" = "โหมด";
 "settings.backup.export.section.vocabulary" = "คำศัพท์";
@@ -1185,11 +1124,32 @@
 "history.autoDelete.cleanup.summary" = "ลบ %d การบันทึก และปลดปล่อย %@";
 "history.status.interrupted" = "การถอดเสียงถูกขัดจังหวะ — แอปปิดตัวก่อนที่จะเสร็จสิ้น";
 "recording.maxDuration.reachedToast" = "หยุดการบันทึกแล้ว — ถึงขีดจำกัด %d นาที";
-"streaming.maxDuration.reachedToast" = "หยุดการสตรีมแล้ว — ถึงขีดจำกัด %d นาที";
 "settings.storage.maxRecordingDuration.title" = "ระยะเวลาบันทึกสูงสุด";
 "settings.storage.maxRecordingDuration.subtitle" = "หยุดและถอดเสียงการบันทึกที่นานเกินระยะเวลานี้โดยอัตโนมัติ";
 "settings.storage.maxRecordingDuration.minutes" = "%d นาที";
+"settings.storage.autoDelete.nextCheck" = "ตรวจสอบครั้งถัดไป: %@";
+"settings.storage.autoDelete.nextCheck.now" = "ตรวจสอบครั้งถัดไป: ตอนนี้";
 "settings.storage.maxRecordingDuration.hour" = "1 ชั่วโมง";
 "settings.storage.maxRecordingDuration.hours" = "%d ชั่วโมง";
 "settings.storage.maxRecordingDuration.off" = "ปิด";
 "settings.api_server.status.stopping" = "กำลังหยุด…";
+"settings.api_server.subtitle" = "เซิร์ฟเวอร์ MCP และ HTTP API บน 127.0.0.1 สำหรับ Claude Code, Cursor, สคริปต์ และคำสั่งลัด";
+"settings.api_server.docs" = "เอกสาร";
+"settings.api_server.status.disabled" = "เซิร์ฟเวอร์ปิดอยู่";
+"settings.api_server.status.noSockets" = "ไม่มีการผูกซ็อกเก็ตเครือข่าย";
+"settings.api_server.status.enabled" = "เซิร์ฟเวอร์เปิดอยู่";
+"settings.api_server.status.starting" = "กำลังเริ่ม…";
+"settings.api_server.status.listening" = "%1$@ · โทเค็น ••••%2$@";
+"settings.api_server.tab.connection" = "การเชื่อมต่อ";
+"settings.api_server.tab.mcp" = "การตั้งค่า MCP";
+"settings.api_server.port" = "พอร์ต";
+"settings.api_server.token" = "โทเค็น Bearer";
+"settings.api_server.token.reveal" = "แสดง";
+"settings.api_server.token.hide" = "ซ่อน";
+"settings.api_server.token.regenerate" = "สร้างโทเค็นใหม่ (โทเค็นปัจจุบันจะใช้ไม่ได้ทันที)";
+"settings.api_server.token.none" = "ยังไม่มีโทเค็น";
+"settings.api_server.portFile" = "ไฟล์พอร์ต";
+"settings.api_server.portFile.show" = "แสดง";
+"settings.api_server.mcp.hint" = "วางลงในบล็อก `mcpServers` ของ Cursor, Claude Code หรือ Claude Desktop ตัวครอบจะอ่านพอร์ตและโทเค็นจากไฟล์ค้นหาโดยอัตโนมัติเมื่อเริ่มต้น — ไม่มีข้อมูลลับในการตั้งค่าไคลเอนต์";
+"settings.api_server.mcp.guide" = "คู่มือการตั้งค่า MCP";
+"settings.api_server.curl.hint" = "กรอกพอร์ตและโทเค็นของคุณไว้ให้แล้ว";

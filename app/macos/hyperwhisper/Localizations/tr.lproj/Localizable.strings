@@ -38,24 +38,6 @@
 "vocabulary.limit.title" = "Anahtar Kelime Sınırı Aşıldı";
 "vocabulary.limit.message" = "%d kelimeye sahipsiniz, ancak transkripsiyon artırımı için yalnızca ilk %d kullanılacaktır.";
 
-// MARK: - Streaming View
-"streaming.title" = "Akış (Beta)";
-"streaming.description" = "Konuşurken gerçek zamanlı transkripsiyon. Metin doğrudan odaklanmış uygulamaya yazılır.";
-"streaming.enable.title" = "Akışı Etkinleştir";
-"streaming.provider.picker.title" = "Sağlayıcı";
-"streaming.model.title" = "Model";
-"streaming.cloudTier.title" = "Canlı Motor";
-"streaming.cloudTier.description" = "HyperWhisper Cloud'un canlı transkripsiyon için kullandığı konuşma motoru";
-"streaming.fastFormatting.title" = "Hızlı Biçimlendirme";
-"streaming.fastFormatting.description" = "Daha hızlı yazma için akıllı biçimlendirme gecikmesini azaltır";
-"streaming.warning.vocabAutoDetect" = "Özel kelime hazinesi otomatik algılama modunda devre dışıdır";
-"streaming.warning.vocabUnsupported" = "Özel kelime hazinesi %@ akışında desteklenmez";
-"streaming.warning.apiKeyRequired" = "%@ API anahtarı gerekli";
-"streaming.warning.apiKeyRequired.action" = "Yapılandır";
-"streaming.warning.apiKeyInvalid" = "%@ API anahtarı çalışmıyor. Bunu Ayarlar > API Anahtarları'nda güncelleyin.";
-"streaming.warning.apiKeyInvalid.action" = "Anahtarı Güncelle";
-"streaming.language.title" = "Dil";
-"streaming.shortcut.title" = "Kısayol";
 
 // MARK: - Home View
 "home.get.started" = "Başlayın";
@@ -85,7 +67,6 @@
 "sidebar.home" = "Ana Sayfa";
 "sidebar.modes" = "Modlar";
 "sidebar.vocabulary" = "Kelime Hazinesi";
-"sidebar.streaming" = "Akış";
 "sidebar.history" = "Geçmiş";
 "sidebar.settings" = "Ayarlar";
 
@@ -166,7 +147,6 @@
 "sidebar.home.help" = "HyperWhisper'ı kullanmaya başlayın";
 "sidebar.modes.help" = "Farklı bağlamlar için transkripsiyon modlarını yönet";
 "sidebar.vocabulary.help" = "Daha iyi tanıma için özel kelimeler ve ifadeler ekleyin";
-"sidebar.streaming.help" = "Gerçek zamanlı akış transkripsiyon ayarları (İnternet gerekir)";
 "sidebar.history.help" = "Transkripsiyon geçmişinizi görüntüleyin ve arayın";
 "sidebar.settings.help" = "Uygulama ayarlarını ve tercihlerini yapılandırın";
 
@@ -197,7 +177,6 @@
 "menu.bar.state.processing" = "İşleniyor";
 "menu.bar.state.idle" = "Boş";
 "menu.command.check.updates" = "Güncellemeleri Denetle…";
-"menu.debug.title" = "Hata Ayıkla";
 "menu.command.export.logs" = "Güncellemeler Günlüğünü Dışa Aktar…";
 "menu.command.export.diagnostics" = "Tanıları Dışa Aktar…";
 "menu.command.help.website" = "Yardım Web Sitesi";
@@ -326,7 +305,6 @@
 "settings.sound.mediaControl.title" = "Kaydı sırasında ortam kontrolü";
 "settings.sound.mediaControl.info" = "Kayıt sırasında HyperWhisper'ın diğer sesleri nasıl yönettiğini seçin. 'Kapalı' sesi değişmez bırakır, 'Sesi Sustur' kayıt sırasında sistem sesini kapar ve sonrasında geri yükler, 'Sesi Kıs' ise sesi bitişik odadan geliyormuş gibi yumuşak çalmaya devam ettirir.";
 "settings.sound.microphone.title" = "Mikrofon";
-"settings.sound.microphone.subtitle" = "Yalnızca HyperWhisper tarafından kullanılır. Yeniden başlatmadan sonra hatırlanır.";
 "microphone.picker.default" = "Varsayılan · %@";
 "microphone.picker.notConnected" = "%@ (bağlı değil)";
 "microphone.picker.fallback" = "%2$@ yeniden bağlanana kadar %1$@ kullanılıyor.";
@@ -340,7 +318,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "Kayıtlar Klasörü";
-"settings.storage.showFolder.title" = "Kayıtlar klasörünü göster";
 "settings.storage.showFolder.button" = "Finder'de Göster";
 "settings.storage.notice" = "Kayıtlar klasörünü değiştirmek yalnızca yeni kayıtları etkiler. Mevcut kayıtlar orijinal konumlarında kalır.";
 "settings.storage.choose.button" = "Seç...";
@@ -354,34 +331,24 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Sonucu otomatik olarak yapıştır";
-"settings.output.paste.subtitle" = "Transkribe edilen metni aktif uygulamaya otomatik olarak yapıştır";
 "settings.output.paste.info" = "Etkinleştirilirse, metin en ön plana alındığı uygulamaya yapıştırılır.";
 "settings.output.restoreClipboard.title" = "Yapıştırdıktan sonra panoyu geri yükle";
-"settings.output.restoreClipboard.subtitle" = "Yapıştırdıktan sonra önceki pano içeriğini geri yükle";
 "settings.output.restoreClipboard.info" = "Uygulamayı yapıştırdıktan sonra önceki pano içeriğini geri yükler.";
 "settings.output.restore.after" = "Sonra geri yükle";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "Pano geri yükleme gecikmes";
 "settings.output.hideClipboardHistory.title" = "Pano geçmişinden gizle";
-"settings.output.hideClipboardHistory.subtitle" = "Transkripsiyon metinlerinin pano geçmişi uygulamalarında görünmesini önle";
 "settings.output.hideClipboardHistory.info" = "Etkinleştirildiğinde, transkribe edilen metin Paste, Maccy veya Alfred gibi pano yöneticileri tarafından kaydedilmeyecektir.";
 "settings.output.clipboard.header" = "Pano";
-"settings.output.removeFillers.title" = "Doldurma kelimelerini kaldır";
-"settings.output.removeFillers.subtitle" = "Ham dökümlerden 'uh', 'um' ve 'er' ifadelerini kaldırır.";
-"settings.output.removeFillers.info" = "Etkinleştirildiğinde HyperWhisper, çıktıdan önce ham dökümlerden yaygın doldurma kelimelerini kaldırır.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Kaydı Aç/Kapat";
-"settings.shortcuts.toggleRecording.subtitle" = "Kayıtları başlatır ve durdurur";
 "settings.shortcuts.cancelRecording.title" = "Kaydı İptal Et";
-"settings.shortcuts.cancelRecording.subtitle" = "Etkin kaydı iptal et";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "Konuş";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Bir tuşa basın, yapıldığında bırakın";
-"settings.shortcuts.pushToTalk.enable.info" = "Hızlı kayıt için Konuş modunu etkinleştir.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Kayıt Modu";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Hangi tuşu kullanacağını seç";
+"settings.shortcuts.pushToTalk.mode.title" = "Bas-Konuş tuşu";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Devre Dışı";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN Tuşu";
 "settings.shortcuts.pushToTalk.mode.control" = "Control Tuşu";
@@ -391,7 +358,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "Tutmadan kayıt yapmaya devam etmek için hızlı şekilde iki kez basın";
 
 "settings.shortcuts.pushToTalk.custom.title" = "Özel Kısayol";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "Kullanılacak tuş kombinasyonuna basın";
 
 
 "settings.shortcuts.changeMode.title" = "Modu Değiştir";
@@ -460,7 +426,6 @@
 "license.error.invalidResponse" = "Geçersiz yanıt biçimi";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "HyperWhisper Cloud Kredileri";
 "settings.credits.refresh" = "Yenile";
 "settings.credits.timeRemaining" = "Kalan Transkripsiyon Süresi";
 "settings.credits.minutesApproximate" = "~%d";
@@ -613,26 +578,15 @@
 "vocabulary.action.replace" = "Değiştir";
 "vocabulary.replacement.field.placeholder" = "Değiştirme metni…";
 "settings.output.autocapitalizeInsert.title" = "Eklemede Otomatik Büyük Harf";
-"settings.output.autocapitalizeInsert.subtitle" = "Metin eklerken imleç bağlamını eşleştir";
 "settings.output.autocapitalizeInsert.info" = "Etkinleştirilirse, eklenen transkript metninin ilk kelimesi imleç bağlamına (cümle başı veya ortası) göre ayarlanır. Her zaman küçük harfli dikte için bunu kapatın.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper, otomatik büyük harf için gereken imleç bağlamını okumak için Erişilebilirlik iznine ihtiyaç duyar.\n\n\"Ayarları Aç\"a tıklayın, HyperWhisper'ın yanındaki düğmeye basın ve tekrar deneyin.";
 "settings.output.removeFillerWords.title" = "Dolgu kelimelerini kaldır";
 "settings.output.removeFillerWords.subtitle" = "AI son işleme kapalıyken ham transkriptlerden \"äh\", \"um\" ve \"er\"i kaldırın";
-"settings.output.removeFillerWords.info" = "Yalnızca bir mod AI son işlemeyi atladığında geçerlidir. AI ile geliştirilmiş modlar, istemde konuşma temizliğini yönetir.";
 "sidebar.modelLibrary" = "Model Kütüphanesi";
 "sidebar.modelLibrary.help" = "Tüm ses ve son işleme modellerini tek bir yerde göz atın";
-"settings.shortcuts.quickCapture.enable.title" = "Hızlı Yakalama";
-"settings.shortcuts.quickCapture.enable.subtitle" = "Kaydedip metni Notlar'a gönderin — uygulamaya önce odaklanmanıza gerek yok.";
-"settings.shortcuts.quickCapture.shortcut.title" = "Kısayol";
-"settings.shortcuts.quickCapture.shortcut.subtitle" = "Kaydetmek ve Notlar'a göndermek için herhangi bir yere basın.";
-"settings.shortcuts.quickCapture.mode.title" = "Mod";
-"settings.shortcuts.quickCapture.mode.subtitle" = "Kullanılan transkripsiyon modu — model, istem ve son işlemeyi kontrol eder.";
-"settings.shortcuts.quickCapture.mode.current" = "Mevcut mod";
-"settings.shortcuts.quickCapture.permission.banner" = "HyperWhisper, Notlar'ı kontrol etmek için izin gerektirir. Sistem Ayarları → Gizlilik → Otomasyon'dan verin.";
 "settings.section.vocabulary" = "Kelime Hazinesi";
 "settings.vocabulary.icloudSync.title" = "iCloud Senkronizasyonu";
-"settings.vocabulary.icloudSync.subtitle" = "Özel kelime haznenizi aynı iCloud hesabına giriş yapmış tüm Mac'lerde senkronize edin.";
-"settings.vocabulary.icloudSync.info" = "Varsayılan olarak kapalı. Yalnızca özel kelime hazneniz senkronize edilir — dökümanlar ve kayıtlar bu Mac'te kalır. Değişiklikler, HyperWhisper'ı bir sonraki açışınızda geçerli olur.";
+"settings.vocabulary.icloudSync.info" = "Yalnızca özel kelime hazneniz senkronize edilir — dökümanlar ve kayıtlar bu Mac'te kalır. Değişiklikler, HyperWhisper'ı bir sonraki açışınızda geçerli olur.";
 "settings.vocabulary.autoLearn.title" = "Auto-learn Vocabulary (Experimental)";
 "settings.vocabulary.autoLearn.subtitle" = "Learn corrected names, places, and organizations after you edit pasted dictation.";
 "settings.vocabulary.autoLearn.info" = "When enabled, HyperWhisper briefly watches the text field where it pasted dictation. If you correct a name, place, or organization, that spelling is added to Vocabulary. Analysis stays on this Mac and is not sent anywhere.";
@@ -796,7 +750,6 @@ Kaldırmadan önce farklı bir model seçmek için o modları düzenleyin.";
 "modes.gemini.customPrompt.helper" = "İsteğe bağlı. Örn. \"Madde işaretleri olarak biçimlendir\", \"Resmi dil kullan\". Dil ve kelime dağarcığı ayarlarınız otomatik olarak dahil edilir.";
 "modes.cloud.apiKeyMissing" = "%@ API anahtarı yapılandırılmamıştır. Bulut transkripsiyon'u kullanmak için bunu Ayarlar'da ekleyin.";
 
-// Streaming transcription
 
 // Accuracy tier (HyperWhisper Cloud)
 "modes.cloudAccuracy.title" = "Doğruluk";
@@ -868,14 +821,9 @@ Kaldırmadan önce farklı bir model seçmek için o modları düzenleyin.";
 "recording.success.pasted" = "Yapıştırıldı!";
 "recording.loading.retrying" = "Yeniden deneniyor…";
 "recording.loading.postprocessing" = "Yapay zekâ ile işleniyor…";
-"recording.loading.starting" = "Akış başlatılıyor…";
 "recording.loading.transcribing" = "Transkribe ediliyor…";
 "recording.loading.model" = "Model yükleniyor…";
 
-// Streaming connection states
-"streaming.status.connecting" = "Bağlanıyor...";
-"streaming.status.ready" = "Hazır - Konuşmaya Başla";
-"streaming.status.warming" = "Isınıyor...";
 "modes.badge.recommended" = "Önerilen";
 "modes.source.label" = "Kaynak";
 "modes.source.onDevice" = "Cihazda";
@@ -891,16 +839,8 @@ Kaldırmadan önce farklı bir model seçmek için o modları düzenleyin.";
 
 Silmeden önce bu modları farklı bir model kullanacak şekilde güncelleyin.";
 "models.postProcessing.gemma4.12b.description" = "Orta boyutlu yoğun model. 16 GB Mac'lerde kalite ve hız dengesini sağlar.";
-"recording.success.savedToNotes" = "Notlara Kaydedildi!";
 "modes.provider.needsKey" = "%@ çalışan bir anahtar gerektiriyor.";
 "modes.provider.manageInLibrary" = "Kütüphanede Yönet →";
-"streaming.loading.warming" = "Yerel model ısınıyor...";
-"streaming.status.listening" = "Dinleniyor...";
-"streaming.status.disconnecting" = "Durduruluyor...";
-"streaming.loading.connecting" = "Sunucuya bağlanıyor...";
-"streaming.loading.ready" = "Ses başlatılıyor...";
-"streaming.loading.streaming" = "Konuşma bekleniyor...";
-"streaming.state.reconnecting" = "Yeniden bağlanıyor...";
 "recording.stop.help" = "Kaydı Durdur (%@)";
 "recording.warning.micSilent" = "%@ cihazından ses gelmiyor";
 "recording.retry" = "Yeniden Dene";
@@ -1081,6 +1021,7 @@ Silmeden önce bu modları farklı bir model kullanacak şekilde güncelleyin.";
 
 // MARK: - Settings · Backup
 "settings.section.backup" = "Yedekleme";
+"settings.section.localApi" = "Yerel API";
 "settings.backup.export.title" = "Ayarları Dışa Aktar";
 "settings.backup.export.subtitle" = "Ayarları, modları ve kelime hazinesini bir dosyaya kaydet";
 "settings.backup.export.button" = "Dışa Aktar...";
@@ -1094,7 +1035,6 @@ Silmeden önce bu modları farklı bir model kullanacak şekilde güncelleyin.";
 "settings.backup.includeAPIKeys.subtitle" = "API anahtarlarını yedekleme dosyasında saklayın (paylaşım için önerilmez)";
 "settings.backup.includeLicense.title" = "Lisans Anahtarını Ekle";
 "settings.backup.import.title" = "Ayarları İçe Aktar";
-"settings.backup.import.subtitle" = "Ayarları yedekleme dosyasından geri yükle";
 "settings.backup.import.button" = "İçe Aktar...";
 "settings.backup.import.panel.title" = "Ayarları İçe Aktar";
 "settings.backup.import.result" = "İçe aktarma tamamlandı: %@";
@@ -1130,7 +1070,6 @@ Silmeden önce bu modları farklı bir model kullanacak şekilde güncelleyin.";
 "settings.backup.result.success.title" = "Başarı";
 "settings.backup.result.error.title" = "Hata";
 "settings.backup.result.incomplete.title" = "İçe Aktarma Eksik";
-"settings.backup.export.choose.subtitle" = "Yedek dosyasına nelerin dahil edileceğini seçin";
 "settings.backup.export.section.settings" = "Ayarlar";
 "settings.backup.export.section.modes" = "Modlar";
 "settings.backup.export.section.vocabulary" = "Kelime Hazinesi";
@@ -1185,11 +1124,32 @@ Silmeden önce bu modları farklı bir model kullanacak şekilde güncelleyin.";
 "history.autoDelete.cleanup.summary" = "%d kayıt silindi ve %@ boşa çıkarıldı";
 "history.status.interrupted" = "Transkripsiyon kesildi — uygulama tamamlanmadan önce kapandı";
 "recording.maxDuration.reachedToast" = "Kayıt durduruldu — %d dakikalık sınıra ulaşıldı";
-"streaming.maxDuration.reachedToast" = "Yayın durduruldu — %d dakikalık sınıra ulaşıldı";
 "settings.storage.maxRecordingDuration.title" = "Maksimum kayıt süresi";
 "settings.storage.maxRecordingDuration.subtitle" = "Bu süreden uzun kayıtları otomatik olarak durdurup transkript oluştur.";
 "settings.storage.maxRecordingDuration.minutes" = "%d dakika";
+"settings.storage.autoDelete.nextCheck" = "Sonraki kontrol: %@";
+"settings.storage.autoDelete.nextCheck.now" = "Sonraki kontrol: şimdi";
 "settings.storage.maxRecordingDuration.hour" = "1 saat";
 "settings.storage.maxRecordingDuration.hours" = "%d saat";
 "settings.storage.maxRecordingDuration.off" = "Kapalı";
 "settings.api_server.status.stopping" = "Durduruluyor…";
+"settings.api_server.subtitle" = "Claude Code, Cursor, betikler ve Kestirmeler için 127.0.0.1 üzerinde bir MCP sunucusu ve HTTP API.";
+"settings.api_server.docs" = "Belgeler";
+"settings.api_server.status.disabled" = "Sunucu devre dışı";
+"settings.api_server.status.noSockets" = "Bağlı ağ soketi yok.";
+"settings.api_server.status.enabled" = "Sunucu etkin";
+"settings.api_server.status.starting" = "Başlatılıyor…";
+"settings.api_server.status.listening" = "%1$@ · belirteç ••••%2$@";
+"settings.api_server.tab.connection" = "Bağlantı";
+"settings.api_server.tab.mcp" = "MCP kurulumu";
+"settings.api_server.port" = "Port";
+"settings.api_server.token" = "Bearer belirteci";
+"settings.api_server.token.reveal" = "Göster";
+"settings.api_server.token.hide" = "Gizle";
+"settings.api_server.token.regenerate" = "Belirteci yeniden oluştur (mevcut olan hemen geçersiz olur)";
+"settings.api_server.token.none" = "Henüz belirteç yok";
+"settings.api_server.portFile" = "Port dosyası";
+"settings.api_server.portFile.show" = "Göster";
+"settings.api_server.mcp.hint" = "Cursor, Claude Code veya Claude Desktop'taki `mcpServers` bloğuna ekleyin. Sarmalayıcı, başlangıçta portu ve belirteci keşif dosyasından otomatik olarak okur — istemci yapılandırmasında gizli bilgi yok.";
+"settings.api_server.mcp.guide" = "MCP kurulum kılavuzu";
+"settings.api_server.curl.hint" = "Portunuz ve belirteciniz önceden doldurulmuş.";

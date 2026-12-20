@@ -228,8 +228,6 @@ struct MainAppView: View {
             VocabularyView()
         case .modelLibrary:
             ModelLibraryView()
-        case .streaming:
-            StreamingView()
         case .history:
             HistoryView()
         case .settings:

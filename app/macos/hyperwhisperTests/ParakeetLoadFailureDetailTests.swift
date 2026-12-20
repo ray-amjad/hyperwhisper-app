@@ -10,8 +10,8 @@
 //  the underlying-error paths, the phase box, and that no returned value ever
 //  carries the error's path, message or snippet.
 //
-//  #1980 adds the Nemotron runtime-load Sentry extras/tags, the public
-//  one-line error summary, and a guard on the live streaming log lines.
+//  #1980 adds the Nemotron runtime-load Sentry extras/tags and the public
+//  one-line error summary.
 //
 
 import Foundation
@@ -319,7 +319,7 @@ struct ParakeetLoadFailureDetailTests {
 
     @Test func publicSummaryOfHuggingFaceDownloadFailedIsPathFree() {
         let error = HFError.downloadFailed(path: Self.secretPath, underlying: URLError(.timedOut))
-        // The description this replaces in the streaming logs holds the path.
+        // The error's own description holds the path.
         let summary = Detail.publicSummary(for: error)
         #expect(summary.hasPrefix("errorDomain="))
         #expect(summary.contains("hfErrorCase=download_failed httpStatus=none underlyingErrorDomain=\(NSURLErrorDomain) underlyingErrorCode=\(URLError.timedOut.rawValue)"))
@@ -327,82 +327,5 @@ struct ParakeetLoadFailureDetailTests {
         for secret in Self.secrets {
             #expect(!summary.contains(secret), "leaked \(secret) in \(summary)")
         }
-    }
-
-    // MARK: - Live streaming log lines (#1980)
-
-    /// The live local-streaming files must not put an error's description in a
-    /// public os_log interpolation. Comments are stripped before the scan.
-    @Test func liveStreamingFilesLogNoPublicErrorDescription() throws {
-        let directory = "app/macos/hyperwhisper/Managers/AudioRecording/Streaming/Local/"
-        // The 2 engine files log nothing since #807 (the shared client logs
-        // for both), so they are only checked for the public description.
-        for file in [
-            "LocalParakeetStreamingClient.swift",
-            "LocalNemotronStreamingClient.swift",
-        ] {
-            let code = try ProductionSource.code(of: directory + file)
-            #expect(!code.contains("localizedDescription, privacy: .public"), "\(file)")
-        }
-        for file in [
-            "LocalStreamingClient.swift",
-            "ParakeetStreamingSession.swift",
-            "NemotronStreamingSession.swift",
-        ] {
-            let code = try ProductionSource.code(of: directory + file)
-            #expect(!code.contains("localizedDescription, privacy: .public"), "\(file)")
-            #expect(code.contains("LocalModelLoadFailureDetail.publicSummary(for: error)"), "\(file)")
-        }
-    }
-
-    // MARK: - Model path in the warmup log line (#2020)
-
-    /// A `.path` (or `.path(…)`, `.relativePath`, `.absoluteString`) logged
-    /// with `privacy: .public`.
-    private static let publicPathPattern =
-        #"\.(path|relativePath|absoluteString)\b(\([^)\n]*\))?\s*,\s*privacy:\s*\.public"#
-    /// Any of those inside an engine's `logDetail:` string, however deep the
-    /// interpolated expression is.
-    private static let pathInLogDetailPattern =
-        #"logDetail:\s*"[^"\n]*\\\([^"\n]*\.(path|relativePath|absoluteString)\b"#
-
-    /// A path holds the account name (`/Users/<name>/…`), so no live
-    /// streaming file may log one publicly: neither a `.path` interpolated
-    /// with `privacy: .public`, nor a `.path` in an engine's `logDetail`,
-    /// which the shared client logs with `privacy: .public`.
-    @Test func liveStreamingFilesLogNoPublicPath() throws {
-        let directory = "app/macos/hyperwhisper/Managers/AudioRecording/Streaming/Local/"
-        for file in [
-            "LocalParakeetStreamingClient.swift",
-            "LocalNemotronStreamingClient.swift",
-            "LocalStreamingClient.swift",
-            "ParakeetStreamingSession.swift",
-            "NemotronStreamingSession.swift",
-        ] {
-            let code = try ProductionSource.code(of: directory + file)
-            #expect(code.range(of: Self.publicPathPattern, options: .regularExpression) == nil, "\(file)")
-            #expect(code.range(of: Self.pathInLogDetailPattern, options: .regularExpression) == nil, "\(file)")
-        }
-    }
-
-    /// The two scan patterns above catch the shapes they are meant to, so a
-    /// typo in a pattern cannot make the scan pass vacuously.
-    @Test func publicPathPatternsMatchTheLeakShapes() {
-        let leaks = [
-            (#"logger.info("at \(directory.path, privacy: .public)")"#, Self.publicPathPattern),
-            (#"logger.info("at \(url.path(), privacy: .public)")"#, Self.publicPathPattern),
-            (#"logger.info("at \(url.path(percentEncoded: false), privacy: .public)")"#, Self.publicPathPattern),
-            (#"logger.info("at \(url.relativePath, privacy: .public)")"#, Self.publicPathPattern),
-            (#"return .present(logDetail: "models present at \(directory.path)")"#, Self.pathInLogDetailPattern),
-            (#"return .present(logDetail: "at \(AsrModels.defaultCacheDirectory(for: version).path)")"#, Self.pathInLogDetailPattern),
-        ]
-        for (line, pattern) in leaks {
-            #expect(line.range(of: pattern, options: .regularExpression) != nil, "\(line)")
-        }
-        let safe = #"return .present(logDetail: "models present in \(directory.lastPathComponent)")"#
-        #expect(safe.range(of: Self.publicPathPattern, options: .regularExpression) == nil)
-        #expect(safe.range(of: Self.pathInLogDetailPattern, options: .regularExpression) == nil)
-        let pathExtension = #"logger.info("ext \(url.pathExtension, privacy: .public)")"#
-        #expect(pathExtension.range(of: Self.publicPathPattern, options: .regularExpression) == nil)
     }
 }

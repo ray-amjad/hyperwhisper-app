@@ -16,8 +16,8 @@ extension RecordingTranscriptionFlow {
 
     // MARK: - Delivery
 
-    /// Delivers a finished batch transcript the way a dictation does: Quick
-    /// Capture to Notes, else auto-paste into the previously focused app (which
+    /// Delivers a finished batch transcript the way a dictation does:
+    /// auto-paste into the previously focused app (which
     /// falls back to the clipboard when it cannot paste), else the pill keeps
     /// the text with a Copy button. Sets `transcriptionPasteFailed` and
     /// `showRecordingDialog` so the pill says "Pasted!" only after a real paste.
@@ -28,14 +28,12 @@ extension RecordingTranscriptionFlow {
     /// - Parameters:
     ///   - sessionStartedSuppressed: whether delivery was suppressed when the
     ///     recording began (onboarding).
-    ///   - isQuickCaptureRouting: route to Notes instead of pasting.
     ///   - pasteStart: when delivery began, for the paste-latency log line.
     func deliverBatchTranscript(
         _ transcriptionResult: TranscriptionResult,
         transcriptionMode: Mode?,
         sessionStartedSuppressed: Bool,
         trigger: RecordingTriggerSource,
-        isQuickCaptureRouting: Bool,
         pasteStart: Date
     ) {
         // ONBOARDING: the transcript is surfaced inline in the onboarding
@@ -56,8 +54,7 @@ extension RecordingTranscriptionFlow {
             trigger: trigger
         )
         let shouldDeliverText = !suppressForOnboarding
-            && (isQuickCaptureRouting
-                || (settingsManager?.pasteResultText ?? false))
+            && (settingsManager?.pasteResultText ?? false)
 
         if suppressForOnboarding {
             // The onboarding view owns this result. Do not misclassify
@@ -65,7 +62,6 @@ extension RecordingTranscriptionFlow {
             // floating recording dialog open behind the onboarding sheet.
             appState?.transcriptionPasteFailed = false
             appState?.showRecordingDialog = false
-            appState?.isStreamingShortcutTriggered = false
         } else if shouldDeliverText, let settings = settingsManager {
             var processedText = transcriptionResult.text
 
@@ -75,10 +71,6 @@ extension RecordingTranscriptionFlow {
             if transcriptionMode?.removeTrailingPeriod == true {
                 processedText = TranscriptionTextProcessing.removeTrailingPeriod(processedText)
             }
-
-            // Snapshot for the Quick Capture path: Notes wants a fresh-note
-            // transcript before any paste-target adjustments below mutate it.
-            let notesText = processedText
 
             // AUTOCAPITALIZE INSERT:
             // Lowercase the first letter when the caret is mid-sentence
@@ -101,27 +93,9 @@ extension RecordingTranscriptionFlow {
             let modeLanguage = transcriptionMode?.language ?? "en"
             let spacedText = SmartSpacing.appendTrailingSpace(processedText, modeLanguage: modeLanguage)
 
-            // Drives the success toast: "Saved to Notes!" vs "Pasted!".
-            // Set synchronously before the delivery await so RecordingDialog
-            // sees the correct value when `lastTranscription` changes — the
-            // Notes await can block 0.5–2s on cold launch, long enough for
-            // the dialog to render "Pasted!" first if we set this later.
-            appState?.lastDeliveryWasQuickCapture = isQuickCaptureRouting
-
-            // Quick Capture sessions go to Notes; everything else uses the
-            // accessibility-driven paste into the previously focused app.
+            // Accessibility-driven paste into the previously focused app.
             Task { @MainActor in
-                let delivered: Bool
-                if isQuickCaptureRouting {
-                    // Notes gets the un-paste-adjusted transcript:
-                    // AutocapitalizeInsert reads the *previously focused*
-                    // app's caret context (Slack/Safari/etc) and would
-                    // demote a brand-new note's first letter; SmartSpacing's
-                    // trailing space is for seamless paste, not a fresh note.
-                    delivered = await NotesDestination.send(text: notesText)
-                } else {
-                    delivered = await autoPasteHandler.handleAutoPaste(spacedText)
-                }
+                let delivered = await autoPasteHandler.handleAutoPaste(spacedText)
 
                 // Paste runs concurrently with the Core Data write, so its
                 // latency is logged here rather than in the flow-completion line.
@@ -129,15 +103,9 @@ extension RecordingTranscriptionFlow {
                 if delivered {
                     appState?.transcriptionPasteFailed = false
                     appState?.showRecordingDialog = false
-                    appState?.isStreamingShortcutTriggered = false
-                    if isQuickCaptureRouting {
-                        AppLogger.audio.info("✅ Quick Capture: saved to Notes — closing dialog · pasteMs=\(pasteElapsedMs)")
-                    } else {
-                        AppLogger.audio.info("✅ Auto-paste succeeded - closing dialog · pasteMs=\(pasteElapsedMs)")
-                    }
+                    AppLogger.audio.info("✅ Auto-paste succeeded - closing dialog · pasteMs=\(pasteElapsedMs)")
                 } else {
-                    // Paste path: text is on the clipboard.
-                    // Quick Capture path: NotesDestination has surfaced the banner.
+                    // The text is on the clipboard.
                     appState?.transcriptionPasteFailed = true
                     appState?.showRecordingDialog = true
                     AppLogger.audio.info("📋 Text delivery failed - keeping dialog open · pasteMs=\(pasteElapsedMs)")

@@ -48,13 +48,6 @@ class TranscriptionPipeline: ObservableObject {
     /// Local Cohere Transcribe 2 provider (FluidAudio).
     private var cohereProvider: (any TranscriptionProvider)?
 
-    /// Concrete handle for the streaming client to share the provider's
-    /// per-variant `Runtime` cache (avoids 1–3 s repeat CoreML preload on each PTT).
-    @available(macOS 14.0, *)
-    var nemotronProviderForStreaming: NemotronProvider? {
-        nemotronProvider as? NemotronProvider
-    }
-
     /// Apple SpeechAnalyzer provider (stored as protocol type to avoid @available on stored properties).
     private var speechAnalyzerProvider: (any TranscriptionProvider)?
 

@@ -38,24 +38,6 @@
 "vocabulary.limit.title" = "Лимитът на ключови думи е надвишен";
 "vocabulary.limit.message" = "Имате %d думи, но само първите %d ще бъдат използвани за подобряване на транскрипцията.";
 
-// MARK: - Streaming View
-"streaming.title" = "Поточно предаване (Бета)";
-"streaming.description" = "Транскрипция в реално време, докато говорите. Текстът се въвежда директно във фокусираното приложение.";
-"streaming.enable.title" = "Активиране на поточно предаване";
-"streaming.provider.picker.title" = "Доставчик";
-"streaming.model.title" = "Модел";
-"streaming.cloudTier.title" = "Механизъм на живо";
-"streaming.cloudTier.description" = "Кой гласов механизъм използва HyperWhisper Cloud за транскрипция на живо";
-"streaming.fastFormatting.title" = "Бързо форматиране";
-"streaming.fastFormatting.description" = "Намалява забавянето на интелигентното форматиране за по-бързо въвеждане";
-"streaming.warning.vocabAutoDetect" = "Потребителският речник е деактивиран в режим на автоматично разпознаване";
-"streaming.warning.vocabUnsupported" = "Потребителският речник не се поддържа с %@ поточно предаване";
-"streaming.warning.apiKeyRequired" = "Необходим е %@ API ключ";
-"streaming.warning.apiKeyRequired.action" = "Настройване";
-"streaming.warning.apiKeyInvalid" = "%@ API ключът не работи. Актуализирайте го в Настройки > API ключове.";
-"streaming.warning.apiKeyInvalid.action" = "Актуализиране на ключа";
-"streaming.language.title" = "Език";
-"streaming.shortcut.title" = "Клавишна комбинация";
 
 // MARK: - Home View
 "home.get.started" = "Започнете";
@@ -85,7 +67,6 @@
 "sidebar.home" = "Начало";
 "sidebar.modes" = "Режими";
 "sidebar.vocabulary" = "Речник";
-"sidebar.streaming" = "Поточно предаване";
 "sidebar.history" = "История";
 "sidebar.settings" = "Настройки";
 
@@ -166,7 +147,6 @@
 "sidebar.home.help" = "Започнете работа с HyperWhisper";
 "sidebar.modes.help" = "Управление на режимите за транскрипция за различни контексти";
 "sidebar.vocabulary.help" = "Добавяне на потребителски думи и фрази за по-добро разпознаване";
-"sidebar.streaming.help" = "Настройки за поточна транскрипция в реално време (изисква интернет)";
 "sidebar.history.help" = "Преглед и търсене в историята на транскрипциите";
 "sidebar.settings.help" = "Конфигуриране на настройки и предпочитания на приложението";
 
@@ -197,7 +177,6 @@
 "menu.bar.state.processing" = "Обработка";
 "menu.bar.state.idle" = "Неактивен";
 "menu.command.check.updates" = "Проверка за актуализации...";
-"menu.debug.title" = "Отстраняване на грешки";
 "menu.command.export.logs" = "Експортиране на дневници за актуализации...";
 "menu.command.export.diagnostics" = "Експортиране на диагностика...";
 "menu.command.help.website" = "Уебсайт за помощ";
@@ -326,7 +305,6 @@
 "settings.sound.mediaControl.title" = "Управление на медиите по време на запис";
 "settings.sound.mediaControl.info" = "Изберете как HyperWhisper обработва друго аудио, докато записвате. 'Изкл.' оставя аудиото непроменено, 'Заглушаване на звука' заглушава системния изход по време на запис и го възстановява след това, а 'Приглушаване на звука' го оставя да звучи тихо, сякаш от съседната стая.";
 "settings.sound.microphone.title" = "Микрофон";
-"settings.sound.microphone.subtitle" = "Използва се само от HyperWhisper. Запазва се след рестартиране.";
 "microphone.picker.default" = "По подразбиране · %@";
 "microphone.picker.notConnected" = "%@ (не е свързан)";
 "microphone.picker.fallback" = "Използва се %1$@, докато %2$@ не бъде свързан отново.";
@@ -340,7 +318,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "Папка за записи";
-"settings.storage.showFolder.title" = "Показване на папката за записи";
 "settings.storage.showFolder.button" = "Покажи във Finder";
 "settings.storage.notice" = "Промяната на папката за записи засяга само новите записи. Съществуващите записи остават на оригиналното си място.";
 "settings.storage.choose.button" = "Избери...";
@@ -354,34 +331,24 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Автоматично поставяне на резултата";
-"settings.output.paste.subtitle" = "Автоматично поставяне на транскрибирания текст в активното приложение";
 "settings.output.paste.info" = "Ако е активирано, текстът се поставя в най-предното приложение.";
 "settings.output.restoreClipboard.title" = "Възстановяване на клипборда след поставяне";
-"settings.output.restoreClipboard.subtitle" = "Възстановяване на предишното съдържание на клипборда след поставяне";
 "settings.output.restoreClipboard.info" = "Възстановява предишното съдържание на клипборда, след като приложението постави транскрипцията.";
 "settings.output.restore.after" = "Възстановяване след";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "Забавяне на възстановяването на клипборда";
 "settings.output.hideClipboardHistory.title" = "Скриване от историята на клипборда";
-"settings.output.hideClipboardHistory.subtitle" = "Предотвратяване на показването на транскрипции в приложения за история на клипборда";
 "settings.output.hideClipboardHistory.info" = "Когато е активирано, транскрибираният текст няма да бъде запазван от мениджъри на клипборда като Paste, Maccy или Alfred.";
 "settings.output.clipboard.header" = "Клипборд";
-"settings.output.removeFillers.title" = "Премахване на паразитни думи";
-"settings.output.removeFillers.subtitle" = "Премахва 'uh', 'um' и 'er' от суровите транскрипции.";
-"settings.output.removeFillers.info" = "Когато е включено, HyperWhisper премахва често срещани паразитни думи от суровите транскрипции преди извеждане.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Превключване на записа";
-"settings.shortcuts.toggleRecording.subtitle" = "Стартира и спира записите";
 "settings.shortcuts.cancelRecording.title" = "Отмяна на записа";
-"settings.shortcuts.cancelRecording.subtitle" = "Отхвърля активния запис";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "Push to Talk";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Задръжте клавиш, за да записвате, отпуснете, когато приключите";
-"settings.shortcuts.pushToTalk.enable.info" = "Активира режима Push to Talk за бърз запис с натискане на един клавиш.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Режим на запис";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Изберете кой клавиш да използвате";
+"settings.shortcuts.pushToTalk.mode.title" = "Клавиш за Push to Talk";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Деактивиран";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN Key";
 "settings.shortcuts.pushToTalk.mode.control" = "Control Key";
@@ -391,7 +358,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "Натиснете два пъти бързо, за да продължите да записвате без задържане";
 
 "settings.shortcuts.pushToTalk.custom.title" = "Потребителска комбинация";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "Натиснете клавишната комбинация, която искате да използвате";
 
 
 "settings.shortcuts.changeMode.title" = "Смяна на режим";
@@ -460,7 +426,6 @@
 "license.error.invalidResponse" = "Невалиден формат на отговора";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "Кредити за HyperWhisper Cloud";
 "settings.credits.refresh" = "Обнови";
 "settings.credits.timeRemaining" = "Оставащо време за транскрипция";
 "settings.credits.minutesApproximate" = "~%d";
@@ -613,26 +578,15 @@
 "vocabulary.action.replace" = "Замяна";
 "vocabulary.replacement.field.placeholder" = "Заместващ текст…";
 "settings.output.autocapitalizeInsert.title" = "Автоматично главни букви при вмъкване";
-"settings.output.autocapitalizeInsert.subtitle" = "Съобразяване с контекста на курсора при вмъкване на текст";
 "settings.output.autocapitalizeInsert.info" = "Ако е активирано, първата дума от вмъкнатия текст се коригира спрямо контекста на курсора (начало или среда на изречение). Изключете го за диктовка с постоянно малки букви.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper се нуждае от разрешение за достъпност, за да чете контекста на курсора, необходим за автоматично главни букви.\n\nКликнете \"Отвори настройки\", натиснете превключвателя до HyperWhisper и опитайте отново.";
 "settings.output.removeFillerWords.title" = "Премахване на запълващи думи";
 "settings.output.removeFillerWords.subtitle" = "Премахвайте \"ъъ\", \"ем\" и \"ер\" от необработените транскрипции, когато AI постобработката е изключена";
-"settings.output.removeFillerWords.info" = "Прилага се само когато даден режим пропуска AI постобработка. AI-подобрените режими обработват почистването на речта в подканата.";
 "sidebar.modelLibrary" = "Библиотека с модели";
 "sidebar.modelLibrary.help" = "Разгледайте всички гласови и модели за постобработка на едно място";
-"settings.shortcuts.quickCapture.enable.title" = "Бързо записване";
-"settings.shortcuts.quickCapture.enable.subtitle" = "Запишете и изпратете транскрипцията в Бележки — без да се налага да фокусирате приложението.";
-"settings.shortcuts.quickCapture.shortcut.title" = "Клавишна комбинация";
-"settings.shortcuts.quickCapture.shortcut.subtitle" = "Натиснете навсякъде, за да запишете и изпратите в Бележки.";
-"settings.shortcuts.quickCapture.mode.title" = "Режим";
-"settings.shortcuts.quickCapture.mode.subtitle" = "Режимът на транскрипция — управлява модела, подсказката и последващата обработка.";
-"settings.shortcuts.quickCapture.mode.current" = "Текущ режим";
-"settings.shortcuts.quickCapture.permission.banner" = "HyperWhisper се нуждае от разрешение за управление на Бележки. Дайте го в Системни настройки → Поверителност → Автоматизация.";
 "settings.section.vocabulary" = "Речник";
 "settings.vocabulary.icloudSync.title" = "Синхронизация с iCloud";
-"settings.vocabulary.icloudSync.subtitle" = "Синхронизирайте персонализирания си речник на всички Mac компютри, влезли в същия iCloud акаунт.";
-"settings.vocabulary.icloudSync.info" = "Изключено по подразбиране. Синхронизира се само персонализираният речник — преписите и записите остават на този Mac. Промените влизат в сила следващия път, когато отворите HyperWhisper.";
+"settings.vocabulary.icloudSync.info" = "Синхронизира се само персонализираният речник — преписите и записите остават на този Mac. Промените влизат в сила следващия път, когато отворите HyperWhisper.";
 "settings.vocabulary.autoLearn.title" = "Auto-learn Vocabulary (Experimental)";
 "settings.vocabulary.autoLearn.subtitle" = "Learn corrected names, places, and organizations after you edit pasted dictation.";
 "settings.vocabulary.autoLearn.info" = "When enabled, HyperWhisper briefly watches the text field where it pasted dictation. If you correct a name, place, or organization, that spelling is added to Vocabulary. Analysis stays on this Mac and is not sent anywhere.";
@@ -796,7 +750,6 @@
 "modes.gemini.customPrompt.helper" = "По избор. Напр. \"Форматирай като точки\", \"Използвай официален език\". Вашите настройки за език и речник се включват автоматично.";
 "modes.cloud.apiKeyMissing" = "%@ API ключът не е конфигуриран. Добавете го в Настройки, за да използвате облачна транскрипция.";
 
-// Streaming transcription
 
 // Accuracy tier (HyperWhisper Cloud)
 "modes.cloudAccuracy.title" = "Точност";
@@ -868,14 +821,9 @@
 "recording.success.pasted" = "Поставено!";
 "recording.loading.retrying" = "Повторен опит...";
 "recording.loading.postprocessing" = "Обработка с ИИ...";
-"recording.loading.starting" = "Стартиране на поток...";
 "recording.loading.transcribing" = "Транскрибиране...";
 "recording.loading.model" = "Зареждане на модела…";
 
-// Streaming connection states
-"streaming.status.connecting" = "Свързване...";
-"streaming.status.ready" = "Готов - Започнете да говорите";
-"streaming.status.warming" = "Загряване...";
 "modes.badge.recommended" = "Препоръчано";
 "modes.source.label" = "Източник";
 "modes.source.onDevice" = "На устройството";
@@ -891,16 +839,8 @@
 
 Актуализирайте тези режими, за да използват различен модел, преди да изтриете.";
 "models.postProcessing.gemma4.12b.description" = "Среден плътен модел. Балансира качество и скорост на Mac с 16 GB.";
-"recording.success.savedToNotes" = "Запазено в бележките!";
 "modes.provider.needsKey" = "%@ изисква работещ ключ.";
 "modes.provider.manageInLibrary" = "Управление в библиотеката →";
-"streaming.loading.warming" = "Загряване на локалния модел...";
-"streaming.status.listening" = "Слушане...";
-"streaming.status.disconnecting" = "Спиране...";
-"streaming.loading.connecting" = "Свързване със сървъра...";
-"streaming.loading.ready" = "Инициализиране на аудиото...";
-"streaming.loading.streaming" = "Очакване на реч...";
-"streaming.state.reconnecting" = "Повторно свързване...";
 "recording.stop.help" = "Спиране на записа (%@)";
 "recording.warning.micSilent" = "Няма звук от %@";
 "recording.retry" = "Опитай отново";
@@ -1081,6 +1021,7 @@
 
 // MARK: - Settings · Backup
 "settings.section.backup" = "Резервно копие";
+"settings.section.localApi" = "Локален API";
 "settings.backup.export.title" = "Експортиране на настройки";
 "settings.backup.export.subtitle" = "Запазване на настройки, режими и речник във файл";
 "settings.backup.export.button" = "Експортиране...";
@@ -1094,7 +1035,6 @@
 "settings.backup.includeAPIKeys.subtitle" = "Съхраняване на API ключове във файла за резервно копие (не се препоръчва за споделяне)";
 "settings.backup.includeLicense.title" = "Включване на лицензен ключ";
 "settings.backup.import.title" = "Импортиране на настройки";
-"settings.backup.import.subtitle" = "Възстановяване на настройки от файл за резервно копие";
 "settings.backup.import.button" = "Импортиране...";
 "settings.backup.import.panel.title" = "Импортиране на настройки";
 "settings.backup.import.result" = "Импортирането завърши: %@";
@@ -1130,7 +1070,6 @@
 "settings.backup.result.success.title" = "Успех";
 "settings.backup.result.error.title" = "Грешка";
 "settings.backup.result.incomplete.title" = "Непълен импорт";
-"settings.backup.export.choose.subtitle" = "Изберете какво да включите в архивния файл";
 "settings.backup.export.section.settings" = "Настройки";
 "settings.backup.export.section.modes" = "Режими";
 "settings.backup.export.section.vocabulary" = "Речник";
@@ -1185,11 +1124,32 @@
 "history.autoDelete.cleanup.summary" = "Изтрити %d записа и освободени %@";
 "history.status.interrupted" = "Транскрипцията беше прекъсната — приложението спря преди да приключи";
 "recording.maxDuration.reachedToast" = "Записът спря — достигнат е лимит от %d минути";
-"streaming.maxDuration.reachedToast" = "Стриймингът спря — достигнат е лимит от %d минути";
 "settings.storage.maxRecordingDuration.title" = "Максимална продължителност на записа";
 "settings.storage.maxRecordingDuration.subtitle" = "Автоматично спиране и транскрибиране на записи, по-дълги от това време.";
 "settings.storage.maxRecordingDuration.minutes" = "%d минути";
+"settings.storage.autoDelete.nextCheck" = "Следваща проверка: %@";
+"settings.storage.autoDelete.nextCheck.now" = "Следваща проверка: сега";
 "settings.storage.maxRecordingDuration.hour" = "1 час";
 "settings.storage.maxRecordingDuration.hours" = "%d часа";
 "settings.storage.maxRecordingDuration.off" = "Изключено";
 "settings.api_server.status.stopping" = "Спиране…";
+"settings.api_server.subtitle" = "MCP сървър и HTTP API на 127.0.0.1 за Claude Code, Cursor, скриптове и Бързи команди.";
+"settings.api_server.docs" = "Документация";
+"settings.api_server.status.disabled" = "Сървърът е изключен";
+"settings.api_server.status.noSockets" = "Няма свързани мрежови сокети.";
+"settings.api_server.status.enabled" = "Сървърът е включен";
+"settings.api_server.status.starting" = "Стартиране…";
+"settings.api_server.status.listening" = "%1$@ · токен ••••%2$@";
+"settings.api_server.tab.connection" = "Връзка";
+"settings.api_server.tab.mcp" = "Настройка на MCP";
+"settings.api_server.port" = "Порт";
+"settings.api_server.token" = "Bearer токен";
+"settings.api_server.token.reveal" = "Покажи";
+"settings.api_server.token.hide" = "Скрий";
+"settings.api_server.token.regenerate" = "Генериране на нов токен (текущият става невалиден веднага)";
+"settings.api_server.token.none" = "Все още няма токен";
+"settings.api_server.portFile" = "Файл с порта";
+"settings.api_server.portFile.show" = "Покажи";
+"settings.api_server.mcp.hint" = "Поставете в блока `mcpServers` на Cursor, Claude Code или Claude Desktop. При стартиране обвивката автоматично чете порта и токена от файла за откриване — без тайни в конфигурацията на клиента.";
+"settings.api_server.mcp.guide" = "Ръководство за настройка на MCP";
+"settings.api_server.curl.hint" = "Предварително попълнено с вашия порт и токен.";

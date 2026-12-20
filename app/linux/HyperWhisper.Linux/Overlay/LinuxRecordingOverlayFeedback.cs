@@ -3,8 +3,6 @@ namespace HyperWhisper.Linux.Overlay;
 internal interface ILinuxRecordingOverlayFeedback : IDisposable
 {
     void RecordingStarted(LinuxOverlayModeLabel mode);
-    void StreamingStarted(LinuxOverlayModeLabel mode);
-    void StreamingConnectionChanged(LinuxStreamingOverlayConnectionState state);
     void AudioLevelChanged(float level);
     void Transcribing();
     void Completed(LinuxRecordingOverlayCompletion completion);
@@ -46,9 +44,6 @@ internal sealed class LazyLinuxRecordingOverlayFeedback : ILinuxRecordingOverlay
     }
 
     public void RecordingStarted(LinuxOverlayModeLabel mode) => Post(controller => controller.ShowRecording(mode));
-    public void StreamingStarted(LinuxOverlayModeLabel mode) => Post(controller => controller.ShowStreaming(mode));
-    public void StreamingConnectionChanged(LinuxStreamingOverlayConnectionState state) =>
-        Post(controller => controller.UpdateStreamingConnection(state));
     public void AudioLevelChanged(float level) => Post(controller => controller.UpdateAudioLevel(level));
     public void Transcribing() => Post(controller => controller.ShowTranscribing());
     public void Completed(LinuxRecordingOverlayCompletion completion) =>

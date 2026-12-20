@@ -894,9 +894,6 @@ Dit kan niet ongedaan worden gemaakt.</value>
   <data name="errors.recordingDurationLimit" xml:space="preserve">
     <value>Opname gestopt — veiligheidslimiet van 20 minuten bereikt.</value>
   </data>
-  <data name="errors.streamingDurationLimit" xml:space="preserve">
-    <value>Streaming bereikte de veiligheidslimiet van 20 minuten.</value>
-  </data>
 
   <!-- Recording States -->
   <data name="recording.state.enhancing" xml:space="preserve">
@@ -1138,14 +1135,8 @@ Je hebt minstens één modus nodig.</value>
   <data name="settings.shortcuts.conflict.title" xml:space="preserve">
     <value>Sneltoetsconflict</value>
   </data>
-  <data name="settings.streaming.conflict.title" xml:space="preserve">
-    <value>Sneltoetsconflict bij streamen</value>
-  </data>
   <data name="settings.shortcuts.conflict.openSettings" xml:space="preserve">
     <value>Sneltoetsinstellingen openen</value>
-  </data>
-  <data name="settings.shortcuts.conflict.changeShortcut" xml:space="preserve">
-    <value>Sneltoets wijzigen</value>
   </data>
   <!-- App Error Messages -->
   <data name="errors.database.initFailed" xml:space="preserve">
@@ -1617,7 +1608,7 @@ Je kunt het later opnieuw downloaden.</value>
     <value>Druk twee keer snel in om op te nemen zonder ingedrukt te houden</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.modifier.label" xml:space="preserve">
-    <value>Modificatietoets</value>
+    <value>Push-to-Talk-toets</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.subtitle" xml:space="preserve">
     <value>Houd een toets ingedrukt om op te nemen, laat los als u klaar bent</value>
@@ -1762,9 +1753,6 @@ Je kunt het later opnieuw downloaden.</value>
   <data name="vocabulary.manual.badge" xml:space="preserve">
     <value>Handmatig</value>
   </data>
-  <data name="settings.nav.streaming" xml:space="preserve">
-    <value>Streaming</value>
-  </data>
   <data name="settings.general.support.title" xml:space="preserve">
     <value>Hulp nodig?</value>
   </data>
@@ -1852,9 +1840,6 @@ Je kunt het later opnieuw downloaden.</value>
   <data name="settings.about.exportDiagnostics.failed.message" xml:space="preserve">
     <value>Kan de diagnostiek niet exporteren: {0}</value>
   </data>
-  <data name="recording.state.streaming" xml:space="preserve">
-    <value>Live</value>
-  </data>
   <data name="settings.models.directory.show" xml:space="preserve">
     <value>Toon in Verkenner</value>
   </data>
@@ -1926,99 +1911,6 @@ Je kunt het later opnieuw downloaden.</value>
   </data>
   <data name="mode.editor.postProcessing.appAwareHint" xml:space="preserve">
     <value>AI-nabewerking kan de opmaak aanpassen aan de actieve app, zoals e-mail, chat, documenten, code of terminalvensters. Wie de lokale API aanroept, kan applicationContext expliciet meegeven; bij API-verzoeken wordt die niet automatisch vastgesteld.</value>
-  </data>
-  <data name="settings.shortcuts.streaming.label" xml:space="preserve">
-    <value>Streamen</value>
-  </data>
-  <data name="settings.streaming.title" xml:space="preserve">
-    <value>Streaming</value>
-  </data>
-  <data name="settings.streaming.enable.title" xml:space="preserve">
-    <value>Streamingtranscriptie inschakelen</value>
-  </data>
-  <data name="settings.streaming.enable.subtitle" xml:space="preserve">
-    <value>Gebruik een aparte sneltoets om doorlopend te transcriberen en afgeronde spraakfragmenten in de actieve app te plakken.</value>
-  </data>
-  <data name="settings.streaming.shortcut.title" xml:space="preserve">
-    <value>Sneltoets voor streaming</value>
-  </data>
-  <data name="settings.streaming.provider.title" xml:space="preserve">
-    <value>Provider</value>
-  </data>
-  <data name="settings.streaming.provider.hyperwhisperCloud" xml:space="preserve">
-    <value>HyperWhisper Cloud</value>
-  </data>
-  <data name="settings.streaming.provider.deepgram" xml:space="preserve">
-    <value>Deepgram</value>
-  </data>
-  <data name="settings.streaming.provider.elevenLabs" xml:space="preserve">
-    <value>ElevenLabs</value>
-  </data>
-  <data name="settings.streaming.provider.openAI" xml:space="preserve">
-    <value>OpenAI</value>
-  </data>
-  <data name="settings.streaming.provider.xai" xml:space="preserve">
-    <value>SpaceXAI</value>
-  </data>
-  <data name="settings.streaming.provider.geminiTranscribe" xml:space="preserve">
-    <value>Gemini 3.5 Transcribe</value>
-  </data>
-  <data name="settings.streaming.providerStatus.hyperwhisperCloud" xml:space="preserve">
-    <value>Gebruikt uw HyperWhisper Cloud-tegoed. Er is geen aparte API-sleutel vereist.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.deepgram.configured" xml:space="preserve">
-    <value>De API-sleutel van Deepgram is ingesteld.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.deepgram.missingKey" xml:space="preserve">
-    <value>Streaming met Deepgram vereist een API-sleutel van Deepgram in het API-sleutelbeheer van de Modelbibliotheek.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.elevenLabs.configured" xml:space="preserve">
-    <value>De API-sleutel van ElevenLabs is ingesteld.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.elevenLabs.missingKey" xml:space="preserve">
-    <value>Streaming met ElevenLabs vereist een API-sleutel van ElevenLabs in het API-sleutelbeheer van de Modelbibliotheek.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.openAI.configured" xml:space="preserve">
-    <value>De API-sleutel van OpenAI is ingesteld.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.openAI.missingKey" xml:space="preserve">
-    <value>Streaming met OpenAI vereist een API-sleutel van OpenAI in het API-sleutelbeheer van de Modelbibliotheek.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.xai.configured" xml:space="preserve">
-    <value>De API-sleutel van SpaceXAI is ingesteld.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.xai.missingKey" xml:space="preserve">
-    <value>Streaming met SpaceXAI vereist een API-sleutel van Grok in het API-sleutelbeheer van de Modelbibliotheek.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.geminiTranscribe.configured" xml:space="preserve">
-    <value>De API-sleutel van Gemini is ingesteld.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.geminiTranscribe.missingKey" xml:space="preserve">
-    <value>Streaming met Gemini 3.5 Transcribe vereist een API-sleutel van Google Gemini in het API-sleutelbeheer van de Modelbibliotheek.</value>
-  </data>
-  <data name="settings.streaming.cloudTier.title" xml:space="preserve">
-    <value>Live-engine</value>
-  </data>
-  <data name="settings.streaming.cloudTier.subtitle" xml:space="preserve">
-    <value>Welke spraakengine HyperWhisper Cloud gebruikt voor live transcriptie.</value>
-  </data>
-  <data name="settings.streaming.warning.vocabularyUnsupported" xml:space="preserve">
-    <value>De gekozen streamingprovider gebruikt geen eigen woordenlijst.</value>
-  </data>
-  <data name="settings.streaming.warning.vocabularyAutoDetect" xml:space="preserve">
-    <value>Een eigen woordenlijst werkt niet bij streaming wanneer de taal op automatisch staat. Stel een specifieke taal in om de woordenlijst te laten meewegen.</value>
-  </data>
-  <data name="settings.streaming.language.title" xml:space="preserve">
-    <value>Taal</value>
-  </data>
-  <data name="settings.streaming.deepgram.model.title" xml:space="preserve">
-    <value>Model</value>
-  </data>
-  <data name="settings.streaming.fastFormatting.title" xml:space="preserve">
-    <value>Snelle opmaak</value>
-  </data>
-  <data name="settings.streaming.fastFormatting.subtitle" xml:space="preserve">
-    <value>Lever opgemaakte tekst met minder vertraging.</value>
   </data>
   <data name="provider.none" xml:space="preserve">
     <value>Geen</value>

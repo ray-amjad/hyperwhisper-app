@@ -12,11 +12,10 @@ import Foundation
 /// Gate that every transcript-delivery sink consults before emitting text into
 /// another application.
 ///
-/// Transcription reaches other apps through three independent sinks:
+/// Transcription reaches other apps through two independent sinks:
 /// - CGEvent keystroke typing + clipboard paste — `TextInputService`
 ///   (`typeText`, `typeTextAsync`, `typeSegment`, `pasteTextForStreaming`)
 /// - accessibility-driven paste — `AutoPasteHandler.handleAutoPaste`
-/// - AppleScript into Notes — `NotesDestination.send`
 ///
 /// Each sink checks `isSuppressed` before emitting, so suppression is defined in
 /// exactly ONE place and no *caller* can leak text by forgetting a per-call
@@ -27,7 +26,7 @@ import Foundation
 /// Currently suppressed for the entire lifetime of the first-run onboarding sheet
 /// (driven by `AppState.showOnboarding`), where transcripts are surfaced inline
 /// only and must never reach another app — regardless of trigger (global
-/// shortcut, streaming shortcut, or the in-onboarding "give it a try" button).
+/// shortcut, or the in-onboarding "give it a try" button).
 ///
 /// Backed by an atomic because the streaming callbacks and `TextInputService`'s
 /// serial coordinator both run off the main actor and must read the flag without

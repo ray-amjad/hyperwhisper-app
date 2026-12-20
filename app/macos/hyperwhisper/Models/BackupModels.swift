@@ -470,13 +470,14 @@ struct BackupTextOutputSettings: Codable {
 /// Keyboard shortcut settings
 /// Source: SettingsManager
 ///
-/// `quickCapture*` fields are optional so backups created before v1 of the
-/// Quick Capture feature still decode without error.
+/// `quickCapture*` are DEPRECATED: Quick Capture was removed from the app.
+/// They stay optional so a backup that carries them still decodes; a restore
+/// ignores them, and an export leaves them out (`nil` is not encoded).
 struct BackupShortcutSettings: Codable {
     let pushToTalkMode: String
     let pushToTalkDoublePressEnabled: Bool
-    let quickCaptureEnabled: Bool?
-    let quickCaptureModeId: String?
+    var quickCaptureEnabled: Bool? = nil
+    var quickCaptureModeId: String? = nil
     /// The key combo of every `KeyboardShortcuts.Name`, keyed by its raw value
     /// (#1481). Optional: a backup written before this field existed decodes to
     /// `nil`, and the restore then leaves every shortcut as it is. See
@@ -486,7 +487,7 @@ struct BackupShortcutSettings: Codable {
 
 /// One action's key combo in a backup (#1481): `.combo` holds the two Carbon values the
 /// KeyboardShortcuts package itself persists, or JSON `null` when the action
-/// has no shortcut (the user cleared it, or Quick Capture was never set).
+/// has no shortcut (the user cleared it).
 enum BackupShortcutBinding: Codable, Equatable {
     case unassigned
     case combo(carbonKeyCode: Int, carbonModifiers: Int)

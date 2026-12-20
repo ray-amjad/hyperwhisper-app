@@ -9,7 +9,7 @@ using HyperWhisper.Linux.Platform.Desktop;
 using HyperWhisper.PortableApplication.ViewModels;
 
 // Issue #2599. The real MainWindow's StatusText, the line the user reads: no record hint while anything
-// is in flight (an open stream, a shell Busy line) or on an error line, and the hint back as soon as the
+// is in flight (a stop still finishing, a shell Busy line) or on an error line, and the hint back as soon as the
 // session ends, even when the stop wrote its own line while still finishing. History's empty-state
 // hotkey line is out of the issue's scope and keeps its hint throughout.
 //
@@ -68,20 +68,17 @@ static class StatusHintRenderTests
         shell.ShowReadyStatus();
         await Expect("at rest", window, shell, resting, resting, failures);
 
-        // The sandbox has no parec, so no real stream starts: turn live capture on the way StartAsync's
-        // success does. The session is open (HasOpenSession), so the shortcut would stop it.
-        SetLiveCapture(session, true);
-        shell.Status.Success("Live transcription recording…");
-        await Expect("while a live stream is open", window, shell, "Live transcription recording…",
-            $"Live transcription recording… - {hint}", failures);
-
-        // A stop writes its result while it is still finishing; the hint must come back once it is done.
-        shell.Status.Success("Live transcription pasted and saved");
-        await Expect("with the stop's line written while still open", window, shell, "Live transcription pasted and saved",
-            $"Live transcription pasted and saved - {hint}", failures);
-        SetLiveCapture(session, false);
-        await Expect("once the session ended", window, shell, $"Live transcription pasted and saved - {hint}",
-            $"Live transcription pasted and saved - {hint}", failures);
+        // The sandbox records nothing real: mark a stop as still finishing the way StopAsync does, which
+        // is in flight like a recording, so the shortcut would not record.
+        SetFinishing(session, true);
+        shell.Status.Success("Transcription saved, but text injection failed");
+        await Expect("while a stop is still finishing", window, shell, "Transcription saved, but text injection failed",
+            $"Transcription saved, but text injection failed - {hint}", failures);
+        // The stop ends and raises ActivityChanged: the hint comes back with its own line.
+        SetFinishing(session, false);
+        RaiseActivityChanged(session);
+        await Expect("once the stop finished", window, shell, $"Transcription saved, but text injection failed - {hint}",
+            $"Transcription saved, but text injection failed - {hint}", failures);
 
         shell.Status.Busy("Importing universal backup…");
         await Expect("on a shell Busy line", window, shell, "Importing universal backup…",
@@ -95,9 +92,13 @@ static class StatusHintRenderTests
         await Expect("back at rest", window, shell, resting, resting, failures);
     }
 
-    private static void SetLiveCapture(LinuxInteractionRecordingSession session, bool value) =>
-        typeof(LinuxInteractionRecordingSession).GetMethod("SetLiveCapture", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .Invoke(session, [value]);
+    private static void SetFinishing(LinuxInteractionRecordingSession session, bool value) =>
+        typeof(LinuxInteractionRecordingSession).GetField("_finishing", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .SetValue(session, value);
+
+    private static void RaiseActivityChanged(LinuxInteractionRecordingSession session) =>
+        typeof(LinuxInteractionRecordingSession).GetMethod("RaiseActivityChanged", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .Invoke(session, []);
 
     // statusBar is what StatusText must read; history is History's empty-state line, which keeps the
     // hint in every state, exactly as on main.

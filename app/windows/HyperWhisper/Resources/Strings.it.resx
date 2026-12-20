@@ -894,9 +894,6 @@ Questa azione non può essere annullata.</value>
   <data name="errors.recordingDurationLimit" xml:space="preserve">
     <value>Registrazione interrotta — raggiunto il limite di sicurezza di 20 minuti.</value>
   </data>
-  <data name="errors.streamingDurationLimit" xml:space="preserve">
-    <value>Lo streaming ha raggiunto il limite di sicurezza di 20 minuti.</value>
-  </data>
 
   <!-- Recording States -->
   <data name="recording.state.enhancing" xml:space="preserve">
@@ -1138,14 +1135,8 @@ Deve esserci almeno una modalità.</value>
   <data name="settings.shortcuts.conflict.title" xml:space="preserve">
     <value>Conflitto di scorciatoie</value>
   </data>
-  <data name="settings.streaming.conflict.title" xml:space="preserve">
-    <value>Conflitto della scorciatoia di streaming</value>
-  </data>
   <data name="settings.shortcuts.conflict.openSettings" xml:space="preserve">
     <value>Apri le impostazioni delle scorciatoie</value>
-  </data>
-  <data name="settings.shortcuts.conflict.changeShortcut" xml:space="preserve">
-    <value>Cambia scorciatoia</value>
   </data>
   <!-- App Error Messages -->
   <data name="errors.database.initFailed" xml:space="preserve">
@@ -1617,7 +1608,7 @@ Potrai scaricarlo di nuovo in seguito.</value>
     <value>Premi due volte rapidamente per registrare senza tenere premuto</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.modifier.label" xml:space="preserve">
-    <value>Modificatore</value>
+    <value>Tasto Push to Talk</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.subtitle" xml:space="preserve">
     <value>Tieni premuto un tasto per registrare, rilascia quando hai finito</value>
@@ -1762,9 +1753,6 @@ Potrai scaricarlo di nuovo in seguito.</value>
   <data name="vocabulary.manual.badge" xml:space="preserve">
     <value>Manuale</value>
   </data>
-  <data name="settings.nav.streaming" xml:space="preserve">
-    <value>Streaming</value>
-  </data>
   <data name="settings.general.support.title" xml:space="preserve">
     <value>Ti serve aiuto?</value>
   </data>
@@ -1852,9 +1840,6 @@ Potrai scaricarlo di nuovo in seguito.</value>
   <data name="settings.about.exportDiagnostics.failed.message" xml:space="preserve">
     <value>Impossibile esportare la diagnostica: {0}</value>
   </data>
-  <data name="recording.state.streaming" xml:space="preserve">
-    <value>In diretta</value>
-  </data>
   <data name="settings.models.directory.show" xml:space="preserve">
     <value>Mostra in Esplora file</value>
   </data>
@@ -1926,99 +1911,6 @@ Potrai scaricarlo di nuovo in seguito.</value>
   </data>
   <data name="mode.editor.postProcessing.appAwareHint" xml:space="preserve">
     <value>La post-elaborazione con AI può adattare la formattazione all'app attiva, come email, chat, documenti, codice o finestre di terminale. Chi usa l'API locale può passare applicationContext in modo esplicito: per le richieste API non viene rilevato automaticamente.</value>
-  </data>
-  <data name="settings.shortcuts.streaming.label" xml:space="preserve">
-    <value>Streaming</value>
-  </data>
-  <data name="settings.streaming.title" xml:space="preserve">
-    <value>Streaming</value>
-  </data>
-  <data name="settings.streaming.enable.title" xml:space="preserve">
-    <value>Attiva la trascrizione in streaming</value>
-  </data>
-  <data name="settings.streaming.enable.subtitle" xml:space="preserve">
-    <value>Usa una scorciatoia separata per trascrivere di continuo e incollare i segmenti di parlato definitivi nell'app attiva.</value>
-  </data>
-  <data name="settings.streaming.shortcut.title" xml:space="preserve">
-    <value>Scorciatoia per lo streaming</value>
-  </data>
-  <data name="settings.streaming.provider.title" xml:space="preserve">
-    <value>Provider</value>
-  </data>
-  <data name="settings.streaming.provider.hyperwhisperCloud" xml:space="preserve">
-    <value>HyperWhisper Cloud</value>
-  </data>
-  <data name="settings.streaming.provider.deepgram" xml:space="preserve">
-    <value>Deepgram</value>
-  </data>
-  <data name="settings.streaming.provider.elevenLabs" xml:space="preserve">
-    <value>ElevenLabs</value>
-  </data>
-  <data name="settings.streaming.provider.openAI" xml:space="preserve">
-    <value>OpenAI</value>
-  </data>
-  <data name="settings.streaming.provider.xai" xml:space="preserve">
-    <value>SpaceXAI</value>
-  </data>
-  <data name="settings.streaming.provider.geminiTranscribe" xml:space="preserve">
-    <value>Gemini 3.5 Transcribe</value>
-  </data>
-  <data name="settings.streaming.providerStatus.hyperwhisperCloud" xml:space="preserve">
-    <value>Utilizza i tuoi crediti HyperWhisper Cloud. Non è richiesta una chiave API separata.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.deepgram.configured" xml:space="preserve">
-    <value>La chiave API Deepgram è configurata.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.deepgram.missingKey" xml:space="preserve">
-    <value>Lo streaming Deepgram richiede una chiave API Deepgram nella gestione delle chiavi API della Libreria dei modelli.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.elevenLabs.configured" xml:space="preserve">
-    <value>La chiave API ElevenLabs è configurata.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.elevenLabs.missingKey" xml:space="preserve">
-    <value>Lo streaming ElevenLabs richiede una chiave API ElevenLabs nella gestione delle chiavi API della Libreria dei modelli.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.openAI.configured" xml:space="preserve">
-    <value>La chiave API OpenAI è configurata.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.openAI.missingKey" xml:space="preserve">
-    <value>Lo streaming OpenAI richiede una chiave API OpenAI nella gestione delle chiavi API della Libreria dei modelli.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.xai.configured" xml:space="preserve">
-    <value>La chiave API SpaceXAI è configurata.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.xai.missingKey" xml:space="preserve">
-    <value>Lo streaming SpaceXAI richiede una chiave API Grok nella gestione delle chiavi API della Libreria dei modelli.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.geminiTranscribe.configured" xml:space="preserve">
-    <value>La chiave API Gemini è configurata.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.geminiTranscribe.missingKey" xml:space="preserve">
-    <value>Lo streaming di Gemini 3.5 Transcribe richiede una chiave API Google Gemini nella gestione delle chiavi API della Libreria dei modelli.</value>
-  </data>
-  <data name="settings.streaming.cloudTier.title" xml:space="preserve">
-    <value>Motore in diretta</value>
-  </data>
-  <data name="settings.streaming.cloudTier.subtitle" xml:space="preserve">
-    <value>Quale motore vocale usa HyperWhisper Cloud per la trascrizione in diretta.</value>
-  </data>
-  <data name="settings.streaming.warning.vocabularyUnsupported" xml:space="preserve">
-    <value>Il vocabolario personalizzato non viene usato con il provider di streaming selezionato.</value>
-  </data>
-  <data name="settings.streaming.warning.vocabularyAutoDetect" xml:space="preserve">
-    <value>Il vocabolario personalizzato è disattivato per lo streaming quando la lingua è impostata su automatica. Imposta una lingua specifica per attivare il potenziamento del vocabolario.</value>
-  </data>
-  <data name="settings.streaming.language.title" xml:space="preserve">
-    <value>Lingua</value>
-  </data>
-  <data name="settings.streaming.deepgram.model.title" xml:space="preserve">
-    <value>Modello</value>
-  </data>
-  <data name="settings.streaming.fastFormatting.title" xml:space="preserve">
-    <value>Formattazione rapida</value>
-  </data>
-  <data name="settings.streaming.fastFormatting.subtitle" xml:space="preserve">
-    <value>Restituisci il testo formattato con una latenza inferiore.</value>
   </data>
   <data name="provider.none" xml:space="preserve">
     <value>Nessuno</value>

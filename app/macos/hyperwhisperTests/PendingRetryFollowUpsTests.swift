@@ -5,11 +5,8 @@
 //  Regression cover for issue #1643, the follow-ups PR #1640 (#1636) left on
 //  the recording pill's pending-file Retry.
 //
-//  1. A Quick Capture recording whose file could not be read was PASTED on a
-//     successful Retry: its Quick Capture context ends at the stop, and the
-//     Retry delivered with `isQuickCaptureRouting: false`. Ray (inbox ask
-//     #490): it goes to Notes, like any Quick Capture dictation. The stop now
-//     keeps the routing beside the pending path, and the Retry reads it.
+//  1. (Quick Capture routing of a pending-file Retry: removed with Quick
+//     Capture itself.)
 //  2. A failed pill Retry wrote "Error: …" on the row. History's Retry writes
 //     "Retry failed: …" (and a too-short file's length). Both now share
 //     `TranscriptionRetryController.failedRow`.
@@ -24,7 +21,7 @@ import Testing
 
 @testable import HyperWhisper
 
-@Suite("Pending-file Retry follow-ups: Quick Capture routing and the failed row (#1643)")
+@Suite("Pending-file Retry follow-ups: the failed row (#1643)")
 struct PendingRetryFollowUpsTests {
 
     private struct Row: Sendable {
@@ -115,73 +112,10 @@ struct PendingRetryFollowUpsTests {
         #expect(row.text == "Retry failed: \(error.localizedDescription)")
     }
 
-    // MARK: - 1. The Quick Capture routing's lifetime
-
-    /// The routing belongs to one pending file, like its row write: a new
-    /// file, or none, drops it, so a later paste-mode file is never sent to
-    /// Notes.
-    @MainActor
-    @Test func theQuickCaptureRoutingResetsWhenThePendingFileChanges() {
-        let appState = AppState()
-
-        appState.pendingRetryAudioPath = "/tmp/a.wav"
-        appState.pendingRetryIsQuickCapture = true
-
-        appState.pendingRetryAudioPath = "/tmp/a.wav"
-        #expect(appState.pendingRetryIsQuickCapture, "re-setting the same file must keep its routing")
-
-        appState.pendingRetryAudioPath = "/tmp/b.wav"
-        #expect(!appState.pendingRetryIsQuickCapture)
-
-        appState.pendingRetryIsQuickCapture = true
-        appState.pendingRetryAudioPath = nil
-        #expect(!appState.pendingRetryIsQuickCapture)
-    }
-
     // MARK: - Call sites, read from the production source
 
-    private static let errorHandlingPath =
-        "app/macos/hyperwhisper/Managers/AudioRecording/RecordingFlow/RecordingTranscriptionFlow+ErrorHandling.swift"
-    private static let stopPath =
-        "app/macos/hyperwhisper/Managers/AudioRecording/RecordingFlow/RecordingTranscriptionFlow+StopRecording.swift"
     private static let dialogPath =
         "app/macos/hyperwhisper/Views/RecordingDialog.swift"
-
-    /// The stop keeps the Quick Capture routing in the same main-actor turn
-    /// as the path that shows the Retry button, after the path (whose didSet
-    /// drops it) and while the session's context still exists.
-    @Test func theUnreadableFileBranchKeepsTheQuickCaptureRouting() throws {
-        let branch = try ProductionSource.slice(
-            of: Self.stopPath,
-            from: "Audio file not readable after stop-flow check.",
-            to: "let vadStart = Date()"
-        )
-        let path = try #require(branch.range(of: "appState?.pendingRetryAudioPath = audioURL.path"), "\(branch)")
-        let routing = try #require(
-            branch.range(of: "appState?.pendingRetryIsQuickCapture = quickCaptureContext != nil"),
-            "the stop drops the recording's Quick Capture routing: \(branch)"
-        )
-        #expect(path.lowerBound < routing.lowerBound, "the path's didSet drops a routing set before it")
-        let turn = String(branch[path.lowerBound..<routing.lowerBound])
-        #expect(!turn.contains("await"), "the path and the routing are set in different main-actor turns: \(turn)")
-    }
-
-    /// The Retry delivers with the recording's routing, read before the path
-    /// is cleared, never a hard-coded paste.
-    @Test func theRetryDeliversWithTheRecordingsRouting() throws {
-        let body = try ProductionSource.slice(
-            of: Self.errorHandlingPath,
-            from: "private func retryTranscriptionFromPendingPath(",
-            to: "func handleRecordingStartFailure("
-        )
-        #expect(!body.contains("isQuickCaptureRouting: false"), "the Retry pastes a Quick Capture recording again")
-        let read = try #require(body.range(of: "appState.pendingRetryIsQuickCapture"), "\(body)")
-        let clear = try #require(body.range(of: "appState.pendingRetryAudioPath = nil", range: read.upperBound..<body.endIndex),
-                                 "the routing is read after the path is cleared: \(body)")
-        let deliver = try #require(body.range(of: "isQuickCaptureRouting: isQuickCaptureRetry"), "\(body)")
-        #expect(read.lowerBound < clear.lowerBound)
-        #expect(read.lowerBound < deliver.lowerBound)
-    }
 
     /// 3. The dead dialog Retry stays deleted (Ray, inbox ask #490).
     @Test func theRecordingDialogHasNoRetryOfItsOwn() throws {

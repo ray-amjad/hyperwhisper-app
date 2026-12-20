@@ -982,9 +982,6 @@
   <data name="errors.recordingDurationLimit" xml:space="preserve">
     <value>录音已停止 — 已达到 20 分钟的安全限制。</value>
   </data>
-  <data name="errors.streamingDurationLimit" xml:space="preserve">
-    <value>直播已达到 20 分钟的安全限制。</value>
-  </data>
 
   <!-- Recording States -->
   <data name="recording.state.enhancing" xml:space="preserve">
@@ -1229,14 +1226,8 @@
   <data name="settings.shortcuts.conflict.title" xml:space="preserve">
     <value>快捷键冲突</value>
   </data>
-  <data name="settings.streaming.conflict.title" xml:space="preserve">
-    <value>流式传输快捷键冲突</value>
-  </data>
   <data name="settings.shortcuts.conflict.openSettings" xml:space="preserve">
     <value>打开快捷键设置</value>
-  </data>
-  <data name="settings.shortcuts.conflict.changeShortcut" xml:space="preserve">
-    <value>更改快捷键</value>
   </data>
   <!-- App Error Messages -->
   <data name="errors.database.initFailed" xml:space="preserve">
@@ -1695,7 +1686,7 @@
     <value>快速双击以保持录音而无需按住</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.modifier.label" xml:space="preserve">
-    <value>修饰键</value>
+    <value>按住说话键</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.subtitle" xml:space="preserve">
     <value>按住按键录音，完成后松开</value>
@@ -1782,14 +1773,8 @@
   <data name="mode.editor.cloudModel.showAll" xml:space="preserve">
     <value>显示全部模型</value>
   </data>
-  <data name="recording.state.streaming" xml:space="preserve">
-    <value>实时</value>
-  </data>
   <data name="settings.api.provider.grok.post.description" xml:space="preserve">
     <value>用于文本润色的 SpaceXAI Grok 模型</value>
-  </data>
-  <data name="settings.nav.streaming" xml:space="preserve">
-    <value>流式转写</value>
   </data>
   <data name="settings.output.hideClipboardHistory.subtitle" xml:space="preserve">
     <value>防止转写文本出现在 Windows 剪贴板历史记录中</value>
@@ -1797,95 +1782,11 @@
   <data name="settings.output.hideClipboardHistory.title" xml:space="preserve">
     <value>不写入剪贴板历史</value>
   </data>
-  <data name="settings.shortcuts.streaming.label" xml:space="preserve">
-    <value>流式转写</value>
-  </data>
   <data name="settings.storage.storeAsM4A.subtitle" xml:space="preserve">
     <value>转写完成后把 WAV 录音转换为更小的文件。关闭则保留原始 WAV 文件。</value>
   </data>
   <data name="settings.storage.storeAsM4A.title" xml:space="preserve">
     <value>将录音压缩为 M4A</value>
-  </data>
-  <data name="settings.streaming.deepgram.model.title" xml:space="preserve">
-    <value>模型</value>
-  </data>
-  <data name="settings.streaming.enable.subtitle" xml:space="preserve">
-    <value>使用单独的快捷键连续转写，并将最终语音片段粘贴到当前应用中。</value>
-  </data>
-  <data name="settings.streaming.enable.title" xml:space="preserve">
-    <value>启用流式转写</value>
-  </data>
-  <data name="settings.streaming.fastFormatting.subtitle" xml:space="preserve">
-    <value>以更低延迟返回已格式化文本。</value>
-  </data>
-  <data name="settings.streaming.fastFormatting.title" xml:space="preserve">
-    <value>快速格式化</value>
-  </data>
-  <data name="settings.streaming.language.title" xml:space="preserve">
-    <value>语言</value>
-  </data>
-  <data name="settings.streaming.provider.deepgram" xml:space="preserve">
-    <value>Deepgram</value>
-  </data>
-  <data name="settings.streaming.provider.elevenLabs" xml:space="preserve">
-    <value>ElevenLabs</value>
-  </data>
-  <data name="settings.streaming.provider.hyperwhisperCloud" xml:space="preserve">
-    <value>HyperWhisper Cloud</value>
-  </data>
-  <data name="settings.streaming.provider.title" xml:space="preserve">
-    <value>提供商</value>
-  </data>
-  <data name="settings.streaming.provider.xai" xml:space="preserve">
-    <value>SpaceXAI</value>
-  </data>
-  <data name="settings.streaming.provider.geminiTranscribe" xml:space="preserve">
-    <value>Gemini 3.5 Transcribe</value>
-  </data>
-  <data name="settings.streaming.providerStatus.deepgram.configured" xml:space="preserve">
-    <value>已配置 Deepgram API 密钥。</value>
-  </data>
-  <data name="settings.streaming.providerStatus.deepgram.missingKey" xml:space="preserve">
-    <value>Deepgram 流式转写需要在模型的 API 密钥管理器中配置 Deepgram API 密钥。</value>
-  </data>
-  <data name="settings.streaming.providerStatus.elevenLabs.configured" xml:space="preserve">
-    <value>已配置 ElevenLabs API 密钥。</value>
-  </data>
-  <data name="settings.streaming.providerStatus.elevenLabs.missingKey" xml:space="preserve">
-    <value>ElevenLabs 流式转写需要在模型的 API 密钥管理器中配置 ElevenLabs API 密钥。</value>
-  </data>
-  <data name="settings.streaming.providerStatus.hyperwhisperCloud" xml:space="preserve">
-    <value>使用您的 HyperWhisper Cloud 点数。无需单独的 API 密钥。</value>
-  </data>
-  <data name="settings.streaming.providerStatus.xai.configured" xml:space="preserve">
-    <value>已配置 SpaceXAI API 密钥。</value>
-  </data>
-  <data name="settings.streaming.providerStatus.xai.missingKey" xml:space="preserve">
-    <value>SpaceXAI 流式转写需要在模型的 API 密钥管理器中配置 Grok API 密钥。</value>
-  </data>
-  <data name="settings.streaming.providerStatus.geminiTranscribe.configured" xml:space="preserve">
-    <value>已配置 Gemini API 密钥。</value>
-  </data>
-  <data name="settings.streaming.providerStatus.geminiTranscribe.missingKey" xml:space="preserve">
-    <value>Gemini 3.5 Transcribe 流式转写需要在模型库的 API 密钥管理中配置 Google Gemini API 密钥。</value>
-  </data>
-  <data name="settings.streaming.cloudTier.title" xml:space="preserve">
-    <value>实时引擎</value>
-  </data>
-  <data name="settings.streaming.cloudTier.subtitle" xml:space="preserve">
-    <value>HyperWhisper Cloud 用于实时转写的语音引擎。</value>
-  </data>
-  <data name="settings.streaming.shortcut.title" xml:space="preserve">
-    <value>流式转写快捷键</value>
-  </data>
-  <data name="settings.streaming.title" xml:space="preserve">
-    <value>流式转写</value>
-  </data>
-  <data name="settings.streaming.warning.vocabularyAutoDetect" xml:space="preserve">
-    <value>当语言设置为自动时，流式转写会禁用自定义词汇。请选择具体语言以启用词汇增强。</value>
-  </data>
-  <data name="settings.streaming.warning.vocabularyUnsupported" xml:space="preserve">
-    <value>所选流式转写提供商不会使用自定义词汇。</value>
   </data>
 
   <!-- Synced fallback strings -->
@@ -2032,15 +1933,6 @@
   </data>
   <data name="mode.editor.postProcessing.appAwareHint" xml:space="preserve">
     <value>AI 后处理可以根据当前应用调整格式，例如邮件、聊天、文档、代码或终端窗口。调用本地 API 时可以显式传入 applicationContext；API 请求不会自动获取它。</value>
-  </data>
-  <data name="settings.streaming.provider.openAI" xml:space="preserve">
-    <value>OpenAI</value>
-  </data>
-  <data name="settings.streaming.providerStatus.openAI.configured" xml:space="preserve">
-    <value>已配置 OpenAI API 密钥。</value>
-  </data>
-  <data name="settings.streaming.providerStatus.openAI.missingKey" xml:space="preserve">
-    <value>OpenAI 流式转写需要在模型库的 API 密钥管理中配置 OpenAI API 密钥。</value>
   </data>
   <data name="provider.none" xml:space="preserve">
     <value>无</value>
