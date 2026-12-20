@@ -1614,7 +1614,7 @@ You can re-download it later.</value>
     <value>กดสองครั้งเร็วๆ เพื่อบันทึกต่อเนื่องโดยไม่ต้องค้างปุ่ม</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.modifier.label" xml:space="preserve">
-    <value>ตัวปรับแต่ง</value>
+    <value>ปุ่ม Push to Talk</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.subtitle" xml:space="preserve">
     <value>กดค้างปุ่มเพื่อบันทึก ปล่อยเมื่อเสร็จสิ้น</value>

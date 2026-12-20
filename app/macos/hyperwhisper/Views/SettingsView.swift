@@ -65,7 +65,7 @@ struct SettingsView: View {
             Label("settings.section.backup".localized, systemImage: "externaldrive")
                 .tag("backup")
 
-            Label("API Server", systemImage: "network")
+            Label("settings.section.localApi".localized, systemImage: "network")
                 .tag("apiserver")
         }
         .listStyle(.sidebar)

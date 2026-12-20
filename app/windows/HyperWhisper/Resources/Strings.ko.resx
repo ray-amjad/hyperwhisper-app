@@ -1614,7 +1614,7 @@
     <value>빠르게 두 번 눌러 누르지 않고 계속 녹음</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.modifier.label" xml:space="preserve">
-    <value>수정자</value>
+    <value>누름 말하기 키</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.subtitle" xml:space="preserve">
     <value>키를 눌러 녹음, 완료되면 놓기</value>

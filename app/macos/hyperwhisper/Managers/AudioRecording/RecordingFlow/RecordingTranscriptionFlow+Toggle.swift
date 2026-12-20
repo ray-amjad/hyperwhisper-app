@@ -44,11 +44,6 @@ extension RecordingTranscriptionFlow {
         // CancellationError + "Audio file missing" errors.
         if isStopInProgress {
             AppLogger.audio.info("Ignoring toggle — stop already in progress")
-            // NOTE: Do not clear `quickCaptureContext` here. A normal toggle pressed
-            // during an in-flight Quick Capture stop must NOT wipe the context that
-            // stop flow is still using to decide routing. The Quick Capture leak case
-            // (QC toggle pressed during a stop) is prevented in `toggleQuickCapture`
-            // at the call site — it skips setting context when `isStopInProgress`.
             return
         }
 

@@ -346,7 +346,7 @@ struct PendingRetrySavesTranscriptTests {
 
         let start = try ProductionSource.slice(
             of: Self.startPath,
-            from: "appState?.lastDeliveryWasQuickCapture = false",
+            from: "appState?.showCancelConfirmation = false",
             to: "if appState?.isStreamingShortcutTriggered == true {"
         )
         #expect(start.contains("capturePasteTarget()"),

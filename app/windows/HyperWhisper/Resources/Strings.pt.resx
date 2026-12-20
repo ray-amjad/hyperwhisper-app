@@ -1614,7 +1614,7 @@ Pode voltar a descarregá-lo mais tarde.</value>
     <value>Prima duas vezes rapidamente para gravar sem manter premido</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.modifier.label" xml:space="preserve">
-    <value>Modificador</value>
+    <value>Tecla Push to Talk</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.subtitle" xml:space="preserve">
     <value>Mantenha uma tecla premida para gravar, solte quando terminar</value>

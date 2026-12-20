@@ -1614,7 +1614,7 @@ Sie können es später erneut herunterladen.</value>
     <value>Zweimal schnell drücken, um ohne Halten aufzunehmen</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.modifier.label" xml:space="preserve">
-    <value>Modifikator</value>
+    <value>Push-to-Talk-Taste</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.subtitle" xml:space="preserve">
     <value>Taste gedrückt halten zum Aufnehmen, loslassen wenn fertig</value>

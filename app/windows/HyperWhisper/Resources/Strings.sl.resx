@@ -1614,7 +1614,7 @@ You can re-download it later.</value>
     <value>Pritisnite dvakrat hitro za neprekinjeno snemanje brez držanja</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.modifier.label" xml:space="preserve">
-    <value>Modifikator</value>
+    <value>Tipka »Potisni in govori«</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.subtitle" xml:space="preserve">
     <value>Pridržite tipko za snemanje, sprostite ko ste končali</value>

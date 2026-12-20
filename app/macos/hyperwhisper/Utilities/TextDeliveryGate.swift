@@ -12,11 +12,10 @@ import Foundation
 /// Gate that every transcript-delivery sink consults before emitting text into
 /// another application.
 ///
-/// Transcription reaches other apps through three independent sinks:
+/// Transcription reaches other apps through two independent sinks:
 /// - CGEvent keystroke typing + clipboard paste — `TextInputService`
 ///   (`typeText`, `typeTextAsync`, `typeSegment`, `pasteTextForStreaming`)
 /// - accessibility-driven paste — `AutoPasteHandler.handleAutoPaste`
-/// - AppleScript into Notes — `NotesDestination.send`
 ///
 /// Each sink checks `isSuppressed` before emitting, so suppression is defined in
 /// exactly ONE place and no *caller* can leak text by forgetting a per-call

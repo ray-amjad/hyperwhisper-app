@@ -325,7 +325,6 @@
 "settings.sound.mediaControl.title" = "Управление медиа при записи";
 "settings.sound.mediaControl.info" = "Выберите, как HyperWhisper обрабатывает другой звук при записи. 'Выключено' оставляет звук без изменений, 'Отключить звук' отключает системный вывод во время записи и восстанавливает его после, а 'Приглушить звук' оставляет его тихо играть, как из соседней комнаты.";
 "settings.sound.microphone.title" = "Микрофон";
-"settings.sound.microphone.subtitle" = "Используется только HyperWhisper. Сохраняется после перезапуска.";
 "microphone.picker.default" = "По умолчанию · %@";
 "microphone.picker.notConnected" = "%@ (не подключён)";
 "microphone.picker.fallback" = "Используется %1$@, пока %2$@ не будет снова подключён.";
@@ -339,7 +338,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "Папка записей";
-"settings.storage.showFolder.title" = "Показать папку записей";
 "settings.storage.showFolder.button" = "Показать в Finder";
 "settings.storage.notice" = "Изменение папки записей влияет только на новые записи. Существующие записи остаются в исходном местоположении.";
 "settings.storage.choose.button" = "Выбрать...";
@@ -353,34 +351,24 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Вставить результат автоматически";
-"settings.output.paste.subtitle" = "Автоматически вставить транскрибированный текст в активное приложение";
 "settings.output.paste.info" = "Если включено, текст будет вставлен в передний план приложения.";
 "settings.output.restoreClipboard.title" = "Восстановить буфер обмена после вставки";
-"settings.output.restoreClipboard.subtitle" = "Восстановить предыдущее содержимое буфера обмена после вставки";
 "settings.output.restoreClipboard.info" = "Восстанавливает предыдущее содержимое буфера обмена после вставки транскрипции приложением.";
 "settings.output.restore.after" = "Восстановить через";
 "settings.output.restore.seconds" = "%dс";
 "settings.output.restore.accessibility" = "Задержка восстановления буфера обмена";
 "settings.output.hideClipboardHistory.title" = "Скрыть из истории буфера обмена";
-"settings.output.hideClipboardHistory.subtitle" = "Предотвратить появление транскрипций в приложениях истории буфера обмена";
 "settings.output.hideClipboardHistory.info" = "Если включено, транскрибированный текст не будет сохранен менеджерами буфера обмена, такими как Paste, Maccy или Alfred.";
 "settings.output.clipboard.header" = "Буфер обмена";
-"settings.output.removeFillers.title" = "Удалять слова-паразиты";
-"settings.output.removeFillers.subtitle" = "Удаляет 'uh', 'um' и 'er' из исходных расшифровок.";
-"settings.output.removeFillers.info" = "Когда этот параметр включен, HyperWhisper удаляет распространенные слова-паразиты из исходных расшифровок перед выводом.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Переключить запись";
-"settings.shortcuts.toggleRecording.subtitle" = "Начинает и останавливает записи";
 "settings.shortcuts.cancelRecording.title" = "Отмена записи";
-"settings.shortcuts.cancelRecording.subtitle" = "Отменить активную запись";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "Нажать для разговора";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Нажмите клавишу для записи, отпустите по окончании";
-"settings.shortcuts.pushToTalk.enable.info" = "Включает режим «Нажать для разговора» для быстрой записи с помощью одного нажатия клавиши.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Режим записи";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Выберите, какую клавишу использовать";
+"settings.shortcuts.pushToTalk.mode.title" = "Клавиша «Нажать для разговора»";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Отключено";
 "settings.shortcuts.pushToTalk.mode.fn" = "Клавиша FN";
 "settings.shortcuts.pushToTalk.mode.control" = "Клавиша Control";
@@ -390,7 +378,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "Дважды быстро нажмите, чтобы продолжить запись без удержания";
 
 "settings.shortcuts.pushToTalk.custom.title" = "Пользовательский ярлык";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "Нажмите комбинацию клавиш для использования";
 
 
 "settings.shortcuts.changeMode.title" = "Изменить режим";
@@ -459,7 +446,6 @@
 "license.error.invalidResponse" = "Неверный формат ответа";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "Кредиты HyperWhisper Cloud";
 "settings.credits.refresh" = "Обновить";
 "settings.credits.timeRemaining" = "Оставшееся время транскрипции";
 "settings.credits.minutesApproximate" = "~%d";
@@ -612,26 +598,15 @@
 "vocabulary.action.replace" = "Заменить";
 "vocabulary.replacement.field.placeholder" = "Текст замены…";
 "settings.output.autocapitalizeInsert.title" = "Автозаглавная буква при вставке";
-"settings.output.autocapitalizeInsert.subtitle" = "Учитывать контекст курсора при вставке текста";
 "settings.output.autocapitalizeInsert.info" = "Если включено, первое слово вставляемого текста транскрипции подстраивается под контекст курсора (начало предложения или середина). Отключите для диктовки всегда строчными буквами.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper требует разрешения на доступность для чтения контекста курсора, необходимого для автозаглавной буквы.\n\nНажмите \"Открыть настройки\", переключите тумблер рядом с HyperWhisper и повторите попытку.";
 "settings.output.removeFillerWords.title" = "Удалить слова-паразиты";
 "settings.output.removeFillerWords.subtitle" = "Удалять \"э\", \"мм\" и \"ер\" из необработанных транскриптов при выключенной постобработке ИИ";
-"settings.output.removeFillerWords.info" = "Применяется только тогда, когда режим пропускает постобработку ИИ. Режимы с улучшением ИИ обрабатывают очистку речи в запросе.";
 "sidebar.modelLibrary" = "Библиотека моделей";
 "sidebar.modelLibrary.help" = "Просматривайте все голосовые модели и модели постобработки в одном месте";
-"settings.shortcuts.quickCapture.enable.title" = "Быстрый захват";
-"settings.shortcuts.quickCapture.enable.subtitle" = "Запишите и отправьте транскрипцию в Заметки — не нужно предварительно фокусировать приложение.";
-"settings.shortcuts.quickCapture.shortcut.title" = "Сочетание клавиш";
-"settings.shortcuts.quickCapture.shortcut.subtitle" = "Нажмите в любом месте, чтобы записать и отправить в Заметки.";
-"settings.shortcuts.quickCapture.mode.title" = "Режим";
-"settings.shortcuts.quickCapture.mode.subtitle" = "Используемый режим транскрипции — управляет моделью, подсказкой и постобработкой.";
-"settings.shortcuts.quickCapture.mode.current" = "Текущий режим";
-"settings.shortcuts.quickCapture.permission.banner" = "HyperWhisper требуется разрешение для управления Заметками. Дайте его в Системные настройки → Конфиденциальность → Автоматизация.";
 "settings.section.vocabulary" = "Словарь";
 "settings.vocabulary.icloudSync.title" = "Синхронизация iCloud";
-"settings.vocabulary.icloudSync.subtitle" = "Синхронизируйте пользовательский словарь на всех Mac, вошедших в один и тот же аккаунт iCloud.";
-"settings.vocabulary.icloudSync.info" = "По умолчанию отключено. Синхронизируется только пользовательский словарь — транскрипции и записи остаются на этом Mac. Изменения вступят в силу при следующем открытии HyperWhisper.";
+"settings.vocabulary.icloudSync.info" = "Синхронизируется только пользовательский словарь — транскрипции и записи остаются на этом Mac. Изменения вступят в силу при следующем открытии HyperWhisper.";
 "settings.vocabulary.autoLearn.title" = "Auto-learn Vocabulary (Experimental)";
 "settings.vocabulary.autoLearn.subtitle" = "Learn corrected names, places, and organizations after you edit pasted dictation.";
 "settings.vocabulary.autoLearn.info" = "When enabled, HyperWhisper briefly watches the text field where it pasted dictation. If you correct a name, place, or organization, that spelling is added to Vocabulary. Analysis stays on this Mac and is not sent anywhere.";
@@ -890,7 +865,6 @@
 
 Обновите эти режимы, чтобы использовать другую модель, прежде чем удалять.";
 "models.postProcessing.gemma4.12b.description" = "Плотная модель среднего размера. Баланс качества и скорости на Mac с 16 ГБ.";
-"recording.success.savedToNotes" = "Сохранено в Заметках!";
 "modes.provider.needsKey" = "Для %@ требуется рабочий ключ.";
 "modes.provider.manageInLibrary" = "Управление в библиотеке →";
 "streaming.loading.warming" = "Прогрев локальной модели...";
@@ -1080,6 +1054,7 @@
 
 // MARK: - Settings · Backup
 "settings.section.backup" = "Резервная копия";
+"settings.section.localApi" = "Локальный API";
 "settings.backup.export.title" = "Экспортировать параметры";
 "settings.backup.export.subtitle" = "Сохранить параметры, режимы и словарь в файл";
 "settings.backup.export.button" = "Экспортировать...";
@@ -1093,7 +1068,6 @@
 "settings.backup.includeAPIKeys.subtitle" = "Сохранить ключи API в файл резервной копии (не рекомендуется для общего доступа)";
 "settings.backup.includeLicense.title" = "Включить лицензионный ключ";
 "settings.backup.import.title" = "Импортировать параметры";
-"settings.backup.import.subtitle" = "Восстановить параметры из файла резервной копии";
 "settings.backup.import.button" = "Импортировать...";
 "settings.backup.import.panel.title" = "Импортировать параметры";
 "settings.backup.import.result" = "Импорт завершен: %@";
@@ -1129,7 +1103,6 @@
 "settings.backup.result.success.title" = "Успешно";
 "settings.backup.result.error.title" = "Ошибка";
 "settings.backup.result.incomplete.title" = "Импорт не завершён";
-"settings.backup.export.choose.subtitle" = "Выберите, что включить в файл резервной копии";
 "settings.backup.export.section.settings" = "Настройки";
 "settings.backup.export.section.modes" = "Режимы";
 "settings.backup.export.section.vocabulary" = "Словарь";
@@ -1188,7 +1161,29 @@
 "settings.storage.maxRecordingDuration.title" = "Максимальная длительность записи";
 "settings.storage.maxRecordingDuration.subtitle" = "Автоматически останавливать и расшифровывать записи длиннее этого времени.";
 "settings.storage.maxRecordingDuration.minutes" = "%d минут";
+"settings.storage.autoDelete.nextCheck" = "Следующая проверка: %@";
+"settings.storage.autoDelete.nextCheck.now" = "Следующая проверка: сейчас";
 "settings.storage.maxRecordingDuration.hour" = "1 час";
 "settings.storage.maxRecordingDuration.hours" = "%d часов";
 "settings.storage.maxRecordingDuration.off" = "Выключено";
 "settings.api_server.status.stopping" = "Остановка…";
+"settings.api_server.subtitle" = "MCP-сервер и HTTP API на 127.0.0.1 для Claude Code, Cursor, скриптов и Команд.";
+"settings.api_server.docs" = "Документация";
+"settings.api_server.status.disabled" = "Сервер отключён";
+"settings.api_server.status.noSockets" = "Сетевые сокеты не привязаны.";
+"settings.api_server.status.enabled" = "Сервер включён";
+"settings.api_server.status.starting" = "Запуск…";
+"settings.api_server.status.listening" = "%1$@ · токен ••••%2$@";
+"settings.api_server.tab.connection" = "Подключение";
+"settings.api_server.tab.mcp" = "Настройка MCP";
+"settings.api_server.port" = "Порт";
+"settings.api_server.token" = "Bearer-токен";
+"settings.api_server.token.reveal" = "Показать";
+"settings.api_server.token.hide" = "Скрыть";
+"settings.api_server.token.regenerate" = "Создать новый токен (текущий сразу станет недействительным)";
+"settings.api_server.token.none" = "Токена пока нет";
+"settings.api_server.portFile" = "Файл порта";
+"settings.api_server.portFile.show" = "Показать";
+"settings.api_server.mcp.hint" = "Вставьте в блок `mcpServers` в Cursor, Claude Code или Claude Desktop. При запуске обёртка автоматически считывает порт и токен из файла обнаружения — никаких секретов в конфигурации клиента.";
+"settings.api_server.mcp.guide" = "Руководство по настройке MCP";
+"settings.api_server.curl.hint" = "Уже содержит ваш порт и токен.";

@@ -1692,7 +1692,7 @@
     <value>快速双击以保持录音而无需按住</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.modifier.label" xml:space="preserve">
-    <value>修饰键</value>
+    <value>按住说话键</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.subtitle" xml:space="preserve">
     <value>按住按键录音，完成后松开</value>

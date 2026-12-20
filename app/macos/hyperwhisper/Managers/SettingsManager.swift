@@ -161,15 +161,6 @@ class SettingsManager: ObservableObject {
     /// Push to Talk Double Press - determines if double pressing the PTT key toggles recording
     @AppStorage("pushToTalkDoublePressEnabled") var pushToTalkDoublePressEnabled: Bool = true
 
-    /// Quick Capture feature toggle - when on, the quickCapture shortcut starts a
-    /// recording whose transcription is sent to Apple Notes (instead of pasted into
-    /// the focused app).
-    @AppStorage("quickCaptureEnabled") var quickCaptureEnabled: Bool = false
-
-    /// Quick Capture transcription mode (UUID string). Empty string means
-    /// "use the currently active mode at the moment the shortcut fires".
-    @AppStorage("quickCaptureModeId") var quickCaptureModeId: String = ""
-
     /// Whether streaming transcription is enabled
     /// When disabled, the streaming shortcut does nothing and UI elements are disabled
     /// Defaults to false - users must opt-in to enable streaming
@@ -667,8 +658,6 @@ extension UserDefaults {
             "pushToTalkEnabled": false,
             "pushToTalkMode": "disabled",
             "pushToTalkDoublePressEnabled": true,
-            "quickCaptureEnabled": false,
-            "quickCaptureModeId": ""
         ]
 
         UserDefaults.standard.register(defaults: defaults)

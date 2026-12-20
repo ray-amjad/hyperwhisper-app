@@ -325,7 +325,6 @@
 "settings.sound.mediaControl.title" = "Control media în timp ce înregistrați";
 "settings.sound.mediaControl.info" = "Aleţeţi cum gestionează HyperWhisper alt audio în timp ce înregistraţi. 'Oprit' lasă audio neschimbat, 'Asmuţiţi audio' taie ieşirea sistemului în timp ce înregistraţi şi o restaurează după aceea, iar 'Estompați audio' îl menține redat încet, ca din camera alăturată.";
 "settings.sound.microphone.title" = "Microfon";
-"settings.sound.microphone.subtitle" = "Folosit doar de HyperWhisper. Este reținut după repornire.";
 "microphone.picker.default" = "Implicit · %@";
 "microphone.picker.notConnected" = "%@ (neconectat)";
 "microphone.picker.fallback" = "Se folosește %1$@ până când %2$@ este reconectat.";
@@ -339,7 +338,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "Folder înregistrări";
-"settings.storage.showFolder.title" = "Afișați folderul înregistrări";
 "settings.storage.showFolder.button" = "Afișați în Finder";
 "settings.storage.notice" = "Schimbarea folderului de înregistrări afectează doar înregistrări noi. Înregistrările existente rămân în locația lor originală.";
 "settings.storage.choose.button" = "Alegeți...";
@@ -353,34 +351,24 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Lipeți rezultatul automat";
-"settings.output.paste.subtitle" = "Lipeți automat textul transcris în aplicația activă";
 "settings.output.paste.info" = "Dacă este activat, textul este lipit în aplicația frontală.";
 "settings.output.restoreClipboard.title" = "Restabiliți clipboard după lipire";
-"settings.output.restoreClipboard.subtitle" = "Restabiliți conținutul anterior al clipboard după lipire";
 "settings.output.restoreClipboard.info" = "Restabilește conținutul anterior al clipboard după ce aplicația lipește transcriere.";
 "settings.output.restore.after" = "Restabiliți după";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "Întârziere de restaurare a clipboard";
 "settings.output.hideClipboardHistory.title" = "Ascundeți din istoricul clipboard";
-"settings.output.hideClipboardHistory.subtitle" = "Evitați apariția transcrierii în istoricul clipboard";
 "settings.output.hideClipboardHistory.info" = "Când este activat, textul transcris nu va fi salvat de managerii de clipboard precum Paste, Maccy sau Alfred.";
 "settings.output.clipboard.header" = "Clipboard";
-"settings.output.removeFillers.title" = "Elimină cuvintele de umplutură";
-"settings.output.removeFillers.subtitle" = "Elimină 'uh', 'um' și 'er' din transcrierile brute.";
-"settings.output.removeFillers.info" = "Când este activat, HyperWhisper elimină cuvintele de umplutură obișnuite din transcrierile brute înainte de ieșire.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Comutați înregistrarea";
-"settings.shortcuts.toggleRecording.subtitle" = "Pornește și oprește înregistrări";
 "settings.shortcuts.cancelRecording.title" = "Anulați înregistrarea";
-"settings.shortcuts.cancelRecording.subtitle" = "Renunțați la înregistrarea activă";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "Push to Talk";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Țineți o tastă pentru a înregistra, eliberați când terminați";
-"settings.shortcuts.pushToTalk.enable.info" = "Activează modul Push to Talk pentru înregistrare rapidă cu o singură apăsare de tastă.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Mod de înregistrare";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Alegeți care tastă să utilizați";
+"settings.shortcuts.pushToTalk.mode.title" = "Tasta Push to Talk";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Dezactivat";
 "settings.shortcuts.pushToTalk.mode.fn" = "Tastă FN";
 "settings.shortcuts.pushToTalk.mode.control" = "Tastă Control";
@@ -390,7 +378,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "Apăsați de două ori rapid pentru a continua înregistrarea fără a ține apăsat";
 
 "settings.shortcuts.pushToTalk.custom.title" = "Scurtătură personalizată";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "Apăsați combinația de taste pe care doriți să o utilizați";
 
 
 "settings.shortcuts.changeMode.title" = "Schimbați modul";
@@ -459,7 +446,6 @@
 "license.error.invalidResponse" = "Format de răspuns nevalid";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "Credite HyperWhisper Cloud";
 "settings.credits.refresh" = "Actualizați";
 "settings.credits.timeRemaining" = "Timp de transcriere rămas";
 "settings.credits.minutesApproximate" = "~%d";
@@ -612,26 +598,15 @@
 "vocabulary.action.replace" = "Înlocuiește";
 "vocabulary.replacement.field.placeholder" = "Text de înlocuire…";
 "settings.output.autocapitalizeInsert.title" = "Literă mare automată la inserare";
-"settings.output.autocapitalizeInsert.subtitle" = "Potriviți contextul cursorului la inserarea textului";
 "settings.output.autocapitalizeInsert.info" = "Dacă este activat, primul cuvânt al textului de transcriere inserat este ajustat pentru a se potrivi cu contextul cursorului (început sau mijloc de propoziție). Dezactivați pentru dictare întotdeauna cu litere mici.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper are nevoie de permisiunea de accesibilitate pentru a citi contextul cursorului necesar pentru majusculele automate.\n\nFaceți clic pe \"Deschide Setări\", apăsați comutatorul de lângă HyperWhisper, apoi încercați din nou.";
 "settings.output.removeFillerWords.title" = "Eliminați cuvintele de umplutură";
 "settings.output.removeFillerWords.subtitle" = "Eliminați \"ă\", \"um\" și \"er\" din transcrierile brute când postprocesarea AI este dezactivată";
-"settings.output.removeFillerWords.info" = "Se aplică numai atunci când un mod sare postprocesarea AI. Modurile îmbunătățite cu AI gestionează curățarea vorbirii în prompt.";
 "sidebar.modelLibrary" = "Biblioteca de modele";
 "sidebar.modelLibrary.help" = "Răsfoiți toate modelele vocale și de postprocesare într-un singur loc";
-"settings.shortcuts.quickCapture.enable.title" = "Captură rapidă";
-"settings.shortcuts.quickCapture.enable.subtitle" = "Înregistrează și trimite transcrierea la Note — fără a fi nevoie să focalizezi mai întâi aplicația.";
-"settings.shortcuts.quickCapture.shortcut.title" = "Comandă rapidă";
-"settings.shortcuts.quickCapture.shortcut.subtitle" = "Apasă oriunde pentru a înregistra și a trimite la Note.";
-"settings.shortcuts.quickCapture.mode.title" = "Mod";
-"settings.shortcuts.quickCapture.mode.subtitle" = "Modul de transcriere folosit — controlează modelul, promptul și postprocesarea.";
-"settings.shortcuts.quickCapture.mode.current" = "Mod curent";
-"settings.shortcuts.quickCapture.permission.banner" = "HyperWhisper are nevoie de permisiunea de a controla Note. Acordați-o în Setările sistemului → Confidențialitate → Automatizare.";
 "settings.section.vocabulary" = "Vocabular";
 "settings.vocabulary.icloudSync.title" = "Sincronizare iCloud";
-"settings.vocabulary.icloudSync.subtitle" = "Sincronizați vocabularul personalizat pe toate Mac-urile conectate la același cont iCloud.";
-"settings.vocabulary.icloudSync.info" = "Dezactivat implicit. Numai vocabularul personalizat este sincronizat — transcrierile și înregistrările rămân pe acest Mac. Modificările intră în vigoare la următoarea deschidere a HyperWhisper.";
+"settings.vocabulary.icloudSync.info" = "Numai vocabularul personalizat este sincronizat — transcrierile și înregistrările rămân pe acest Mac. Modificările intră în vigoare la următoarea deschidere a HyperWhisper.";
 "settings.vocabulary.autoLearn.title" = "Auto-learn Vocabulary (Experimental)";
 "settings.vocabulary.autoLearn.subtitle" = "Learn corrected names, places, and organizations after you edit pasted dictation.";
 "settings.vocabulary.autoLearn.info" = "When enabled, HyperWhisper briefly watches the text field where it pasted dictation. If you correct a name, place, or organization, that spelling is added to Vocabulary. Analysis stays on this Mac and is not sent anywhere.";
@@ -890,7 +865,6 @@ Editează acele moduri pentru a selecta un alt model înainte de a-l elimina.";
 
 Actualizați aceste moduri pentru a utiliza un model diferit înainte de ștergere.";
 "models.postProcessing.gemma4.12b.description" = "Model dens de dimensiune medie. Echilibrează calitatea și viteza pe Mac-uri de 16 GB.";
-"recording.success.savedToNotes" = "Salvat în Note!";
 "modes.provider.needsKey" = "%@ necesită o cheie funcțională.";
 "modes.provider.manageInLibrary" = "Gestionați în Bibliotecă →";
 "streaming.loading.warming" = "Încălzirea modelului local...";
@@ -1080,6 +1054,7 @@ Actualizați aceste moduri pentru a utiliza un model diferit înainte de șterge
 
 // MARK: - Settings · Backup
 "settings.section.backup" = "Copie de siguranță";
+"settings.section.localApi" = "API local";
 "settings.backup.export.title" = "Exportați setări";
 "settings.backup.export.subtitle" = "Salvați setări, moduri și vocabular într-un fișier";
 "settings.backup.export.button" = "Exportați...";
@@ -1093,7 +1068,6 @@ Actualizați aceste moduri pentru a utiliza un model diferit înainte de șterge
 "settings.backup.includeAPIKeys.subtitle" = "Stocați chei API în fișierul de copie de siguranță (nu se recomandă pentru partajare)";
 "settings.backup.includeLicense.title" = "Includeți cheia de licență";
 "settings.backup.import.title" = "Importați setări";
-"settings.backup.import.subtitle" = "Restabiliți setări dintr-un fișier de copie de siguranță";
 "settings.backup.import.button" = "Importați...";
 "settings.backup.import.panel.title" = "Importați setări";
 "settings.backup.import.result" = "Import complet: %@";
@@ -1129,7 +1103,6 @@ Actualizați aceste moduri pentru a utiliza un model diferit înainte de șterge
 "settings.backup.result.success.title" = "Succes";
 "settings.backup.result.error.title" = "Eroare";
 "settings.backup.result.incomplete.title" = "Import incomplet";
-"settings.backup.export.choose.subtitle" = "Alegeți ce să includeți în fișierul de rezervă";
 "settings.backup.export.section.settings" = "Setări";
 "settings.backup.export.section.modes" = "Moduri";
 "settings.backup.export.section.vocabulary" = "Vocabular";
@@ -1188,7 +1161,29 @@ Actualizați aceste moduri pentru a utiliza un model diferit înainte de șterge
 "settings.storage.maxRecordingDuration.title" = "Durata maximă de înregistrare";
 "settings.storage.maxRecordingDuration.subtitle" = "Oprește și transcrie automat înregistrările mai lungi decât această durată.";
 "settings.storage.maxRecordingDuration.minutes" = "%d minute";
+"settings.storage.autoDelete.nextCheck" = "Următoarea verificare: %@";
+"settings.storage.autoDelete.nextCheck.now" = "Următoarea verificare: acum";
 "settings.storage.maxRecordingDuration.hour" = "1 oră";
 "settings.storage.maxRecordingDuration.hours" = "%d ore";
 "settings.storage.maxRecordingDuration.off" = "Dezactivat";
 "settings.api_server.status.stopping" = "Se oprește…";
+"settings.api_server.subtitle" = "Un server MCP și un API HTTP pe 127.0.0.1 pentru Claude Code, Cursor, scripturi și Scurtături.";
+"settings.api_server.docs" = "Documentație";
+"settings.api_server.status.disabled" = "Server dezactivat";
+"settings.api_server.status.noSockets" = "Niciun socket de rețea legat.";
+"settings.api_server.status.enabled" = "Server activat";
+"settings.api_server.status.starting" = "Se pornește…";
+"settings.api_server.status.listening" = "%1$@ · token ••••%2$@";
+"settings.api_server.tab.connection" = "Conexiune";
+"settings.api_server.tab.mcp" = "Configurare MCP";
+"settings.api_server.port" = "Port";
+"settings.api_server.token" = "Token Bearer";
+"settings.api_server.token.reveal" = "Afișați";
+"settings.api_server.token.hide" = "Ascundeți";
+"settings.api_server.token.regenerate" = "Regenerați tokenul (cel actual devine invalid imediat)";
+"settings.api_server.token.none" = "Niciun token încă";
+"settings.api_server.portFile" = "Fișier port";
+"settings.api_server.portFile.show" = "Afișați";
+"settings.api_server.mcp.hint" = "Inserați în blocul `mcpServers` din Cursor, Claude Code sau Claude Desktop. La pornire, wrapperul citește automat portul și tokenul din fișierul de descoperire — fără secrete în configurația clientului.";
+"settings.api_server.mcp.guide" = "Ghid de configurare MCP";
+"settings.api_server.curl.hint" = "Precompletat cu portul și tokenul dvs.";

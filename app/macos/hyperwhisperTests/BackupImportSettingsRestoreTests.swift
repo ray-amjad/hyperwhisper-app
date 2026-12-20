@@ -76,7 +76,6 @@ struct BackupImportSettingsRestoreTests {
         launchMinimized: Bool,
         removeFillerWords: Bool,
         soundEffectsVolume: Double,
-        quickCaptureModeId: String,
         maxRecordingDuration: Int,
         defaultModelByMode: [String: String]
     ) -> BackupSettings {
@@ -110,8 +109,6 @@ struct BackupImportSettingsRestoreTests {
             shortcuts: BackupShortcutSettings(
                 pushToTalkMode: "disabled",
                 pushToTalkDoublePressEnabled: false,
-                quickCaptureEnabled: true,
-                quickCaptureModeId: quickCaptureModeId,
                 keyboardShortcuts: ["toggleRecordingWithTranscription": .combo(carbonKeyCode: 32, carbonModifiers: 4608)]
             ),
             aiModel: BackupAIModelSettings(
@@ -129,15 +126,14 @@ struct BackupImportSettingsRestoreTests {
         )
     }
 
-    /// The app's settings before the import. The Quick Capture mode is a
-    /// local one; 300 s is a real user value here, not the legacy placeholder.
+    /// The app's settings before the import. The per-mode default model names
+    /// a local mode; 300 s is a real user value here, not the legacy placeholder.
     private static let localModeId = UUID()
     private static func before() -> BackupSettings {
         settings(
             launchMinimized: false,
             removeFillerWords: false,
             soundEffectsVolume: 0.25,
-            quickCaptureModeId: localModeId.uuidString,
             maxRecordingDuration: 300,
             defaultModelByMode: [localModeId.uuidString: "base"]
         )
@@ -150,7 +146,6 @@ struct BackupImportSettingsRestoreTests {
             launchMinimized: true,
             removeFillerWords: true,
             soundEffectsVolume: 0.9,
-            quickCaptureModeId: importedModeId.uuidString,
             maxRecordingDuration: 1200,
             defaultModelByMode: [importedModeId.uuidString: "percy1627-model"]
         )
@@ -270,7 +265,6 @@ struct BackupImportSettingsRestoreTests {
 
         // Done when: the settings are as they were before the import.
         #expect(try Self.json(store.live) == Self.json(Self.before()))
-        #expect(store.live.shortcuts.quickCaptureModeId == Self.localModeId.uuidString)
         #expect(store.live.advanced.maxRecordingDuration == 300)
         #expect(store.defaultModelByMode == [Self.localModeId.uuidString: "base"])
 

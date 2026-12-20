@@ -1614,7 +1614,7 @@ You can re-download it later.</value>
     <value>Paina kahdesti nopeasti jatkuvaan tallennukseen ilman pitämistä</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.modifier.label" xml:space="preserve">
-    <value>Muokkain</value>
+    <value>Push to Talk -näppäin</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.subtitle" xml:space="preserve">
     <value>Pidä näppäintä tallentaaksesi, vapauta lopettaaksesi</value>

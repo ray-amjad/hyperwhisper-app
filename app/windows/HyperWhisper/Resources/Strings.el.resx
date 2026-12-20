@@ -1614,7 +1614,7 @@ You can re-download it later.</value>
     <value>Πατήστε δύο φορές γρήγορα για συνεχή εγγραφή χωρίς κράτημα</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.modifier.label" xml:space="preserve">
-    <value>Τροποποιητής</value>
+    <value>Πλήκτρο Push to Talk</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.subtitle" xml:space="preserve">
     <value>Κρατήστε ένα πλήκτρο για εγγραφή, αφήστε όταν τελειώσετε</value>

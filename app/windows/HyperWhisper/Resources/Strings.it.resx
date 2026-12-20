@@ -1614,7 +1614,7 @@ Potrai scaricarlo di nuovo in seguito.</value>
     <value>Premi due volte rapidamente per registrare senza tenere premuto</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.modifier.label" xml:space="preserve">
-    <value>Modificatore</value>
+    <value>Tasto Push to Talk</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.subtitle" xml:space="preserve">
     <value>Tieni premuto un tasto per registrare, rilascia quando hai finito</value>

@@ -1614,7 +1614,7 @@ You can re-download it later.</value>
     <value>Tryk to gange hurtigt for at optage uden at holde nede</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.modifier.label" xml:space="preserve">
-    <value>Modifikator</value>
+    <value>Push-to-talk-tast</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.subtitle" xml:space="preserve">
     <value>Hold en tast nede for at optage, slip når du er færdig</value>
