@@ -81,9 +81,6 @@ extension RecordingTranscriptionFlow {
             currentRecordingAttemptId = nil
             currentRecordingTriggerSource = .unknown
             sessionStartedWithTextDeliverySuppressed = false
-            // Quick Capture context lives for one session — clear it now so the
-            // next non-QC recording doesn't accidentally re-route to Notes.
-            quickCaptureContext = nil
         }
 
         SentryService.addBreadcrumb(
@@ -301,9 +298,6 @@ extension RecordingTranscriptionFlow {
                 // Retry button, so a Retry that ends before the row lands
                 // awaits it instead of saving a second row.
                 appState?.pendingRetryFailedRowWrite = failedRowWrite
-                // #1643: the Quick Capture context ends with this session, so
-                // the Retry keeps its routing here: Notes, not a paste.
-                appState?.pendingRetryIsQuickCapture = quickCaptureContext != nil
                 appState?.showRecordingDialog = true
                 KeyboardShortcuts.disable(.cancelRecording)
             }
@@ -473,11 +467,7 @@ extension RecordingTranscriptionFlow {
 
                 powerActivityManager.endPowerActivity()
 
-                // Quick Capture always routes to Notes, regardless of the
-                // `pasteResultText` setting. The user opted in by binding a
-                // dedicated shortcut and toggling the feature on.
-                //
-                // Delivery (onboarding suppression, paste or Notes, clipboard
+                // Delivery (onboarding suppression, paste, clipboard
                 // fallback, the "Pasted!" state) is shared with the pending-file
                 // Retry (#1636): see `deliverBatchTranscript`.
                 deliverBatchTranscript(
@@ -485,7 +475,6 @@ extension RecordingTranscriptionFlow {
                     transcriptionMode: transcriptionMode,
                     sessionStartedSuppressed: sessionStartedWithTextDeliverySuppressed,
                     trigger: RecordingTriggerSource(rawValue: trigger) ?? .unknown,
-                    isQuickCaptureRouting: quickCaptureContext != nil,
                     pasteStart: pasteStart
                 )
             }

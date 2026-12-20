@@ -11,10 +11,6 @@ internal static class DaemonTests
     {
         var tests = new (string Name, Action Run)[]
         {
-            ("three stable passes commit while retaining a tail", StableAgreement),
-            ("unstable hypotheses remain volatile", UnstableAgreement),
-            ("finish commits the unconfirmed tail without overlap", FinishDeduplicates),
-            ("no-space languages preserve their join policy", NoSpaceJoin),
             ("the join policy comes from the shared core", NoSpaceLanguageTable),
             ("the shared table widens the daemon's old four codes", NoSpaceLanguageWidening),
             ("an auto language joins VAD segments from the text", AutoLanguageSegmentJoin),
@@ -38,46 +34,6 @@ internal static class DaemonTests
         }
         Console.WriteLine($"{tests.Length - failures}/{tests.Length} tests passed");
         return failures == 0 ? 0 : 1;
-    }
-
-    private static void StableAgreement()
-    {
-        var engine = new BoundedWordAgreement(" ");
-        var value = "one two three four five six seven eight nine ten";
-        Equal("", engine.Observe(value).Committed);
-        Equal("", engine.Observe(value).Committed);
-        var third = engine.Observe(value);
-        Equal("one two three four five six seven", third.Committed);
-        Equal(value, third.Preview);
-    }
-
-    private static void UnstableAgreement()
-    {
-        var engine = new BoundedWordAgreement(" ");
-        _ = engine.Observe("one two three four five six seven eight");
-        _ = engine.Observe("one two changed four five six seven eight");
-        var third = engine.Observe("one two three four five six seven eight");
-        Equal("", third.Committed);
-        Equal("one two three four five six seven eight", third.Preview);
-    }
-
-    private static void FinishDeduplicates()
-    {
-        var engine = new BoundedWordAgreement(" ");
-        var value = "one two three four five six seven eight nine ten";
-        _ = engine.Observe(value);
-        _ = engine.Observe(value);
-        _ = engine.Observe(value);
-        var final = engine.Finish("six seven eight nine ten eleven");
-        Equal("eight nine ten eleven", final.Committed);
-        Equal("one two three four five six seven eight nine ten eleven", final.Preview);
-    }
-
-    private static void NoSpaceJoin()
-    {
-        var engine = new BoundedWordAgreement("");
-        var final = engine.Finish("alpha beta gamma");
-        Equal("alphabetagamma", final.Preview);
     }
 
     // Program.IsNoSpaceLanguage now delegates to hw-text through the UniFFI core
@@ -107,7 +63,7 @@ internal static class DaemonTests
     }
 
     // `--language auto` is what the hosts send for a mode with no language
-    // (`ParakeetDaemonLiveTranscriber.NormalizeLanguage`), and it is not a
+    // (`ParakeetDaemonTranscriber.NormalizeLanguage`), and it is not a
     // no-space code — so `DecodeOfflineWithVad` used to wedge a space between
     // every Japanese VAD segment. It now resolves the separator per boundary
     // from the segment text, mirroring `append_trailing_space`.

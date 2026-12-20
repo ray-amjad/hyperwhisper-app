@@ -346,7 +346,7 @@ struct PendingRetrySavesTranscriptTests {
 
         let start = try ProductionSource.slice(
             of: Self.startPath,
-            from: "appState?.lastDeliveryWasQuickCapture = false",
+            from: "appState?.showCancelConfirmation = false",
             to: "enterPreflightStep(.microphonePermission)"
         )
         #expect(start.contains("capturePasteTarget()"),

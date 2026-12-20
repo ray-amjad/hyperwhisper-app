@@ -182,6 +182,9 @@ struct HyperWhisperApp: App {
             UserDefaults.standard.removeObject(forKey: key2)
         }
 
+        // Quick Capture was removed: free its hotkey and drop its settings.
+        QuickCaptureRemoval.cleanUpStoredSettings()
+
         // Configure the app's dock behavior based on user preference
         // This must be done early in the app lifecycle
         configureAppAppearance()
@@ -503,10 +506,12 @@ struct MenuBarIconView: View {
                         NSWorkspace.shared.open(supportURL)
                     }
                 }
-            }
 
-            // Debug utilities available in production builds for support
-            CommandMenu("menu.debug.title".localized) {
+                Divider()
+
+                // Log exports for support requests. They lived in a top-level
+                // "Debug" menu until 2.53.0, which looked unfinished in a
+                // released build (#3196); the support docs point here now.
                 Button("menu.command.export.logs".localized) {
                     exportUpdateLogs()
                 }
@@ -1242,103 +1247,12 @@ struct MenuBarIconView: View {
             }
         }
 
-        // MARK: Quick Capture Shortcut
-        // Records and routes the transcription to Apple Notes (new note).
-        // No default key combo — the user must bind one in Settings → Shortcuts.
-        // The feature is gated by `quickCaptureEnabled` so a stray binding from a
-        // disabled state doesn't trigger.
-        KeyboardShortcuts.onKeyUp(for: .quickCapture) { [weak settingsManager, weak audioManager] in
-            Task { @MainActor in
-                guard let settings = settingsManager, settings.quickCaptureEnabled else {
-                    AppLogger.ui.debug("📝 Quick Capture shortcut pressed but feature is disabled")
-                    return
-                }
-                guard let audioManager else {
-                    AppLogger.ui.error("Quick Capture: AudioManager not available")
-                    return
-                }
-
-                // Resolve the pinned mode. Empty sentinel / not-found returns nil,
-                // which causes the flow to fall back to AppState's active mode
-                // at the moment the shortcut fires. Uses the background fetch
-                // helper to keep Core Data work off the main thread (see Sentry
-                // HYPERWHISPER-KP).
-                let storedId = settings.quickCaptureModeId
-                let modeOverride: Mode?
-                if storedId.isEmpty {
-                    modeOverride = nil
-                } else {
-                    modeOverride = await PersistenceController.shared.fetchModeInBackground(withId: storedId)
-                    if modeOverride == nil {
-                        AppLogger.ui.warning("Quick Capture: pinned mode id \(storedId, privacy: .public) not found, falling back to current mode")
-                    }
-                }
-
-                audioManager.toggleQuickCapture(modeOverride: modeOverride)
-                AppLogger.ui.info("📝 Quick Capture toggled via shortcut (modeId=\(modeOverride?.id?.uuidString ?? "current", privacy: .public))")
-            }
-        }
-
-        // Attaching the onKeyUp handlers above registers each system-wide
-        // hotkey as a side effect, even when its feature is off — which steals
-        // the key combo from other apps. Release feature-gated hotkeys when
-        // disabled, and keep OS-level registration in sync with the settings
-        // toggles (settings change paths post .shortcutDidChange).
-        syncFeatureGatedHotkeys()
-
         // A recorder refuses a combo another action uses, and says which (#1474).
         ShortcutConflictGuard.shared.start()
-
-        NotificationCenter.default.addObserver(
-            forName: .shortcutDidChange,
-            object: nil,
-            queue: .main
-        ) { _ in
-            Task { @MainActor in
-                self.syncFeatureGatedHotkeys()
-            }
-        }
 
         AppLogger.ui.debug("✅ Global hotkeys setup complete")
     }
 
-    /// Last enabled-state applied per gated shortcut, so the sync only logs on
-    /// real transitions rather than on every .shortcutDidChange post.
-    private static var gatedHotkeyState: [KeyboardShortcuts.Name: Bool] = [:]
-
-    /// Registers or unregisters feature-gated hotkeys at the OS level so a
-    /// disabled feature doesn't hold its key combo hostage from other apps.
-    /// The guards inside the onKeyUp handlers stay as a second line of defense.
-    @MainActor
-    private func syncFeatureGatedHotkeys() {
-        let gated: [(name: KeyboardShortcuts.Name, isEnabled: Bool)] = [
-            (.quickCapture, settingsManager.quickCaptureEnabled),
-        ]
-        for (name, isEnabled) in gated {
-            if isEnabled {
-                KeyboardShortcuts.enable(name)
-            } else if !Self.comboIsShared(by: name) {
-                // Carbon registration is keyed by key combo, not by name —
-                // unregistering a combo shared with another shortcut would tear
-                // that shortcut down too. Leave shared combos registered; the
-                // handler guard ignores the press.
-                KeyboardShortcuts.disable(name)
-            }
-            if Self.gatedHotkeyState[name] != isEnabled {
-                Self.gatedHotkeyState[name] = isEnabled
-                let action = isEnabled ? "registered" : "released"
-                AppLogger.ui.debug("⌨️ Feature-gated hotkey \(name.rawValue, privacy: .public) \(action, privacy: .public)")
-            }
-        }
-    }
-
-    /// True when `name`'s key combo is also bound to another shortcut name.
-    private static func comboIsShared(by name: KeyboardShortcuts.Name) -> Bool {
-        guard let combo = KeyboardShortcuts.getShortcut(for: name) else { return false }
-        return KeyboardShortcuts.Name.allCases.contains { other in
-            other != name && KeyboardShortcuts.getShortcut(for: other) == combo
-        }
-    }
     
     /// Checks for app updates
     private func checkForUpdates() {

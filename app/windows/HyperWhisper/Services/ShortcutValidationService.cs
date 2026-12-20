@@ -75,16 +75,15 @@ public static class ShortcutValidationService
         new(shortcut.Control, shortcut.Alt, shortcut.Shift, shortcut.Win, CoreKeyName(shortcut));
 
     /// <summary>
-    /// The four action roles, each with the resource key for the label the
+    /// The three action roles, each with the resource key for the label the
     /// Shortcuts page already prints above its row. The duplicate message names
     /// a row, so it has to name it the way the user sees it.
     ///
-    /// The role strings themselves ("Toggle", "Cancel", "ChangeMode",
-    /// "Streaming") are call-site identifiers and settings keys, NOT display
+    /// The role strings themselves ("Toggle", "Cancel", "ChangeMode") are call-site identifiers and settings keys, NOT display
     /// text: they are never translated. Only the label is.
     ///
-    /// A table rather than four branches: once the four sentences became one
-    /// template, the four checks differed only by these two fields, and a
+    /// A table rather than one branch per role: once the sentences became one
+    /// template, the checks differed only by these two fields, and a
     /// copy-paste slip between them would silently name the wrong row in every
     /// language while still compiling and still reading correctly.
     /// </summary>
@@ -93,7 +92,6 @@ public static class ShortcutValidationService
         ("Toggle", "settings.shortcuts.toggle.label"),
         ("Cancel", "settings.shortcuts.cancel.label"),
         ("ChangeMode", "settings.shortcuts.changeMode.label"),
-        ("Streaming", "settings.shortcuts.streaming.label"),
     };
 
     /// <summary>
@@ -102,11 +100,10 @@ public static class ShortcutValidationService
     /// </summary>
     public static string? ValidateDuplicate(
         KeyboardShortcut shortcut,
-        string currentRole,  // "Toggle", "Cancel", "ChangeMode", or "Streaming"
+        string currentRole,  // "Toggle", "Cancel" or "ChangeMode"
         KeyboardShortcut toggleShortcut,
         KeyboardShortcut cancelShortcut,
-        KeyboardShortcut changeModeShortcut,
-        KeyboardShortcut streamingShortcut)
+        KeyboardShortcut changeModeShortcut)
     {
         if (shortcut.IsEmpty) return null;
 
@@ -114,10 +111,10 @@ public static class ShortcutValidationService
         var actionError = ValidateActionShortcut(shortcut);
         if (actionError != null) return actionError;
 
-        // Check against each of the four action shortcuts, skipping the one the
+        // Check against each of the action shortcuts, skipping the one the
         // caller is setting. Order is the page's order, which is the order this
         // used to test them in. The lookup is the shared core's (#1474).
-        var assigned = new[] { toggleShortcut, cancelShortcut, changeModeShortcut, streamingShortcut };
+        var assigned = new[] { toggleShortcut, cancelShortcut, changeModeShortcut };
         var bindings = ActionRoles.Select((role, i) => new PortableShortcutBinding(
             role.Role,
             assigned[i] is { IsEmpty: false } saved ? ToCoreChord(saved) : null));

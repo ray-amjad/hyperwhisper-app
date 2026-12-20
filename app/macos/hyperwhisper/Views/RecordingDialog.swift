@@ -439,12 +439,6 @@ struct RecordingDialog: View {
     /// Success state - animated checkmark with text
     @ViewBuilder
     private var successStateView: some View {
-        let wasQuickCapture = appState.lastDeliveryWasQuickCapture
-        let iconName = wasQuickCapture ? "note.text.badge.plus" : "checkmark.circle.fill"
-        let labelKey = wasQuickCapture
-            ? "recording.success.savedToNotes"
-            : "recording.success.pasted"
-
         HStack(spacing: 10) {
             // Animated checkmark with spring bounce
             ZStack {
@@ -454,15 +448,15 @@ struct RecordingDialog: View {
                     .frame(width: 16, height: 16)
                     .scaleEffect(successScale)
 
-                // Checkmark / destination icon with scale animation
-                Image(systemName: iconName)
+                // Checkmark icon with scale animation
+                Image(systemName: "checkmark.circle.fill")
                     .font(.system(size: 16))
                     .foregroundColor(.green)
                     .scaleEffect(successScale)
             }
 
             // Text with slide-in animation
-            Text(labelKey.localized)
+            Text("recording.success.pasted".localized)
                 .font(.system(size: 12, weight: .medium))
                 .foregroundColor(.white.opacity(0.9))
                 .opacity(successScale > 0.5 ? 1.0 : 0.0)

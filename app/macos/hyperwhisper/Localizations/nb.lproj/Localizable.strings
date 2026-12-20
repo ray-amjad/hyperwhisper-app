@@ -177,7 +177,6 @@
 "menu.bar.state.processing" = "Behandler";
 "menu.bar.state.idle" = "Inaktiv";
 "menu.command.check.updates" = "Søk etter oppdateringer…";
-"menu.debug.title" = "Feilsøk";
 "menu.command.export.logs" = "Eksporter oppdateringslogger…";
 "menu.command.export.diagnostics" = "Eksporter diagnostikk…";
 "menu.command.help.website" = "Nettside for hjelp";
@@ -306,7 +305,6 @@
 "settings.sound.mediaControl.title" = "Mediekontroll under opptak";
 "settings.sound.mediaControl.info" = "Velg hvordan HyperWhisper håndterer annen lyd mens du tar opp. 'Av' lar lyden være uendret, 'Demp lyd' demper systemutgangen under opptak og gjenoppretter den etterpå, og 'Dump lyd' lar den spille svakt, som fra rommet ved siden av.";
 "settings.sound.microphone.title" = "Mikrofon";
-"settings.sound.microphone.subtitle" = "Brukes bare av HyperWhisper. Huskes etter omstart.";
 "microphone.picker.default" = "Standard · %@";
 "microphone.picker.notConnected" = "%@ (ikke tilkoblet)";
 "microphone.picker.fallback" = "Bruker %1$@ til %2$@ kobles til igjen.";
@@ -320,7 +318,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "Opptaksmappe";
-"settings.storage.showFolder.title" = "Vis opptaksmappe";
 "settings.storage.showFolder.button" = "Vis i Finder";
 "settings.storage.notice" = "Endring av opptaksmappe påvirker bare nye opptak. Eksisterende opptak forblir på sin opprinnelige plassering.";
 "settings.storage.choose.button" = "Velg...";
@@ -334,34 +331,24 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Lim inn resultat automatisk";
-"settings.output.paste.subtitle" = "Lim automatisk inn transkribert tekst i den aktive applikasjonen";
 "settings.output.paste.info" = "Hvis aktivert, limes teksten inn i appen i forgrunnen.";
 "settings.output.restoreClipboard.title" = "Gjenopprett utklippstavle etter innliming";
-"settings.output.restoreClipboard.subtitle" = "Gjenopprett tidligere utklippstavleinnhold etter innliming";
 "settings.output.restoreClipboard.info" = "Gjenoppretter tidligere utklippstavleinnhold etter at appen limer inn transkripsjonen.";
 "settings.output.restore.after" = "Gjenopprett etter";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "Forsinkelse for gjenoppretting av utklippstavle";
 "settings.output.hideClipboardHistory.title" = "Skjul fra utklippstavlehistorikk";
-"settings.output.hideClipboardHistory.subtitle" = "Hindre transkripsjoner fra å vises i utklippstavlehistorikkapper";
 "settings.output.hideClipboardHistory.info" = "Når aktivert, blir ikke transkribert tekst lagret av utklippstavleadministratorer som Paste, Maccy eller Alfred.";
 "settings.output.clipboard.header" = "Utklippstavle";
-"settings.output.removeFillers.title" = "Fjern fyllord";
-"settings.output.removeFillers.subtitle" = "Fjerner 'uh', 'um' og 'er' fra rå transkripsjoner.";
-"settings.output.removeFillers.info" = "Når dette er aktivert, fjerner HyperWhisper vanlige fyllord fra rå transkripsjoner før utdata.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Veksle opptak";
-"settings.shortcuts.toggleRecording.subtitle" = "Starter og stopper opptak";
 "settings.shortcuts.cancelRecording.title" = "Avbryt opptak";
-"settings.shortcuts.cancelRecording.subtitle" = "Forkaster det aktive opptaket";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "Push to Talk";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Hold en tast for å ta opp, slipp når ferdig";
-"settings.shortcuts.pushToTalk.enable.info" = "Aktiverer Push to Talk-modus for rask opptak med ett tastetrykk.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Opptaksmodus";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Velg hvilken tast som skal brukes";
+"settings.shortcuts.pushToTalk.mode.title" = "Push to Talk-tast";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Deaktivert";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN-tast";
 "settings.shortcuts.pushToTalk.mode.control" = "Control-tast";
@@ -371,7 +358,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "Trykk to ganger raskt for å fortsette opptak uten å holde";
 
 "settings.shortcuts.pushToTalk.custom.title" = "Tilpasset snarvei";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "Trykk på tastekombinasjonen som skal brukes";
 
 
 "settings.shortcuts.changeMode.title" = "Endre modus";
@@ -440,7 +426,6 @@
 "license.error.invalidResponse" = "Ugyldig responsformat";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "HyperWhisper Cloud-kreditter";
 "settings.credits.refresh" = "Oppdater";
 "settings.credits.timeRemaining" = "Gjenværende transkripsjonsstid";
 "settings.credits.minutesApproximate" = "~%d";
@@ -593,26 +578,15 @@
 "vocabulary.action.replace" = "Erstatt";
 "vocabulary.replacement.field.placeholder" = "Erstatningstekst…";
 "settings.output.autocapitalizeInsert.title" = "Automatisk stor forbokstav ved innsetting";
-"settings.output.autocapitalizeInsert.subtitle" = "Tilpass markørkontekst ved innsetting av tekst";
 "settings.output.autocapitalizeInsert.info" = "Hvis aktivert, justeres det første ordet i den innsatte transkripssjonsteksten for å matche markørkonteksten (setningsstart eller midten av setning). Slå av for alltid-med-små-bokstaver-diktering.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper trenger tilgjengelighetstillatelse for å lese markørkonteksten som kreves for automatisk stor forbokstav.\n\nKlikk på \"Åpne innstillinger\", trykk på knappen ved siden av HyperWhisper og prøv igjen.";
 "settings.output.removeFillerWords.title" = "Fjern fyllord";
 "settings.output.removeFillerWords.subtitle" = "Fjern \"øh\", \"um\" og \"er\" fra rå transkripsjoner når AI-etterbehandling er slått av";
-"settings.output.removeFillerWords.info" = "Gjelder kun når en modus hopper over AI-etterbehandling. AI-forbedrede modi håndterer talerensing i prompten.";
 "sidebar.modelLibrary" = "Modellbibliotek";
 "sidebar.modelLibrary.help" = "Bla gjennom alle tale- og etterbehandlingsmodeller på ett sted";
-"settings.shortcuts.quickCapture.enable.title" = "Hurtigopptak";
-"settings.shortcuts.quickCapture.enable.subtitle" = "Ta opp og send transkripsjon til Notater — uten å måtte fokusere appen først.";
-"settings.shortcuts.quickCapture.shortcut.title" = "Snarvei";
-"settings.shortcuts.quickCapture.shortcut.subtitle" = "Trykk hvor som helst for å ta opp og sende til Notater.";
-"settings.shortcuts.quickCapture.mode.title" = "Modus";
-"settings.shortcuts.quickCapture.mode.subtitle" = "Transkripsjonsmodusen som brukes — styrer modell, ledetekst og etterbehandling.";
-"settings.shortcuts.quickCapture.mode.current" = "Gjeldende modus";
-"settings.shortcuts.quickCapture.permission.banner" = "HyperWhisper trenger tillatelse til å styre Notater. Gi det i Systeminnstillinger → Personvern → Automatisering.";
 "settings.section.vocabulary" = "Ordforråd";
 "settings.vocabulary.icloudSync.title" = "iCloud-synkronisering";
-"settings.vocabulary.icloudSync.subtitle" = "Synkroniser ditt egendefinerte ordforråd på tvers av Macs som er logget på den samme iCloud-kontoen.";
-"settings.vocabulary.icloudSync.info" = "Av som standard. Bare ditt egendefinerte ordforråd synkroniseres — transkripsjoner og opptak forblir på denne Macen. Endringer trer i kraft neste gang du åpner HyperWhisper.";
+"settings.vocabulary.icloudSync.info" = "Bare ditt egendefinerte ordforråd synkroniseres — transkripsjoner og opptak forblir på denne Macen. Endringer trer i kraft neste gang du åpner HyperWhisper.";
 "settings.vocabulary.autoLearn.title" = "Auto-learn Vocabulary (Experimental)";
 "settings.vocabulary.autoLearn.subtitle" = "Learn corrected names, places, and organizations after you edit pasted dictation.";
 "settings.vocabulary.autoLearn.info" = "When enabled, HyperWhisper briefly watches the text field where it pasted dictation. If you correct a name, place, or organization, that spelling is added to Vocabulary. Analysis stays on this Mac and is not sent anywhere.";
@@ -865,7 +839,6 @@ Rediger disse modusene for å velge en annen modell før du fjerner den.";
 
 Oppdater disse modusene til å bruke en annen modell før du sletter.";
 "models.postProcessing.gemma4.12b.description" = "Mellomstort tett modell. Balanserer kvalitet og hastighet på 16 GB Macs.";
-"recording.success.savedToNotes" = "Lagret i Notater!";
 "modes.provider.needsKey" = "%@ trenger en fungerende nøkkel.";
 "modes.provider.manageInLibrary" = "Administrer i biblioteket →";
 "recording.stop.help" = "Stopp opptak (%@)";
@@ -1048,6 +1021,7 @@ Oppdater disse modusene til å bruke en annen modell før du sletter.";
 
 // MARK: - Settings · Backup
 "settings.section.backup" = "Sikkerhetskopi";
+"settings.section.localApi" = "Lokalt API";
 "settings.backup.export.title" = "Eksporter innstillinger";
 "settings.backup.export.subtitle" = "Lagre innstillingene, modusene og ordforrådet til en fil";
 "settings.backup.export.button" = "Eksporter...";
@@ -1061,7 +1035,6 @@ Oppdater disse modusene til å bruke en annen modell før du sletter.";
 "settings.backup.includeAPIKeys.subtitle" = "Lagre API-nøkler i sikkerhetskopifilen (anbefales ikke for deling)";
 "settings.backup.includeLicense.title" = "Inkluder lisensnøkkel";
 "settings.backup.import.title" = "Importer innstillinger";
-"settings.backup.import.subtitle" = "Gjenopprett innstillinger fra en sikkerhetskopifil";
 "settings.backup.import.button" = "Importer...";
 "settings.backup.import.panel.title" = "Importer innstillinger";
 "settings.backup.import.result" = "Import fullført: %@";
@@ -1097,7 +1070,6 @@ Oppdater disse modusene til å bruke en annen modell før du sletter.";
 "settings.backup.result.success.title" = "Vellykket";
 "settings.backup.result.error.title" = "Feil";
 "settings.backup.result.incomplete.title" = "Import ufullstendig";
-"settings.backup.export.choose.subtitle" = "Velg hva som skal inkluderes i sikkerhetskopifilen";
 "settings.backup.export.section.settings" = "Innstillinger";
 "settings.backup.export.section.modes" = "Modi";
 "settings.backup.export.section.vocabulary" = "Ordforråd";
@@ -1155,7 +1127,29 @@ Oppdater disse modusene til å bruke en annen modell før du sletter.";
 "settings.storage.maxRecordingDuration.title" = "Maksimal opptaksvarighet";
 "settings.storage.maxRecordingDuration.subtitle" = "Stopp og transkriber automatisk opptak som varer lenger enn dette.";
 "settings.storage.maxRecordingDuration.minutes" = "%d minutter";
+"settings.storage.autoDelete.nextCheck" = "Neste kontroll: %@";
+"settings.storage.autoDelete.nextCheck.now" = "Neste kontroll: nå";
 "settings.storage.maxRecordingDuration.hour" = "1 time";
 "settings.storage.maxRecordingDuration.hours" = "%d timer";
 "settings.storage.maxRecordingDuration.off" = "Av";
 "settings.api_server.status.stopping" = "Stopper…";
+"settings.api_server.subtitle" = "En MCP-server og HTTP API på 127.0.0.1 for Claude Code, Cursor, skript og Snarveier.";
+"settings.api_server.docs" = "Dokumentasjon";
+"settings.api_server.status.disabled" = "Server deaktivert";
+"settings.api_server.status.noSockets" = "Ingen nettverkssockets bundet.";
+"settings.api_server.status.enabled" = "Server aktivert";
+"settings.api_server.status.starting" = "Starter…";
+"settings.api_server.status.listening" = "%1$@ · token ••••%2$@";
+"settings.api_server.tab.connection" = "Tilkobling";
+"settings.api_server.tab.mcp" = "MCP-oppsett";
+"settings.api_server.port" = "Port";
+"settings.api_server.token" = "Bearer-token";
+"settings.api_server.token.reveal" = "Vis";
+"settings.api_server.token.hide" = "Skjul";
+"settings.api_server.token.regenerate" = "Generer nytt token (gjør det nåværende ugyldig umiddelbart)";
+"settings.api_server.token.none" = "Ingen token ennå";
+"settings.api_server.portFile" = "Portfil";
+"settings.api_server.portFile.show" = "Vis";
+"settings.api_server.mcp.hint" = "Lim inn i `mcpServers`-blokken i Cursor, Claude Code eller Claude Desktop. Wrapperen leser porten og tokenet automatisk fra discovery-filen ved oppstart — ingen hemmeligheter i klientkonfigurasjonen.";
+"settings.api_server.mcp.guide" = "Veiledning for MCP-oppsett";
+"settings.api_server.curl.hint" = "Forhåndsutfylt med porten og tokenet ditt.";

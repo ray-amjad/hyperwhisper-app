@@ -129,6 +129,21 @@ var tests = new (string Name, Func<Task> Run)[]
     ("a Copy button press in the restore window survives the restore", InjectionCopyButtonInRestoreWindowSurvivesRestore),
     ("Wayland AT-SPI target accepts stable focused identity", AtSpiTargetStable),
     ("Wayland AT-SPI target rejects changed identity", AtSpiTargetChanged),
+    ("Wayland AT-SPI capture does not block the recording start", AtSpiCaptureTests.CaptureDoesNotBlockStart),
+    ("Wayland AT-SPI walk is launched before CaptureTarget returns, not behind the probe", AtSpiCaptureTests.CaptureLaunchesWalkBeforeReturning),
+    ("Wayland AT-SPI probe that said no skips the walk", AtSpiCaptureTests.ProbeSaidNoSkipsWalk),
+    ("Wayland AT-SPI capture slower than the stale limit counts as nothing", AtSpiCaptureTests.SlowCaptureCountsAsNothing),
+    ("Wayland AT-SPI capture from an ended session never reaches the next", AtSpiCaptureTests.StaleCaptureIsDiscarded),
+    ("Wayland session end during the capture wait copies only", AtSpiCaptureTests.SessionEndDuringCaptureWaitCopiesOnly),
+    ("Wayland capture past the wait limit copies only", AtSpiCaptureTests.CaptureTimeoutCopiesOnly),
+    ("Wayland paste makes two AT-SPI walks, not three", AtSpiCaptureTests.PasteUsesTwoFocusQueries),
+    ("Wayland nothing focused copies only with the opt-in off", AtSpiCaptureTests.SettingOffNothingFocusedCopiesOnly),
+    ("Wayland nothing focused pastes with the opt-in on", AtSpiCaptureTests.SettingOnNothingFocusedPastes),
+    ("Wayland AT-SPI unavailable pastes with the opt-in on", AtSpiCaptureTests.SettingOnAtSpiUnavailablePastes),
+    ("Wayland changed or lost target copies only with the opt-in on", AtSpiCaptureTests.SettingOnChangedOrLostTargetCopiesOnly),
+    ("Wayland node focused only at paste time copies only with the opt-in on", AtSpiCaptureTests.SettingOnNodeAppearedAtPasteCopiesOnly),
+    ("Wayland password field is skipped with the opt-in on", AtSpiCaptureTests.SettingOnSecureFieldIsSkipped),
+    ("X11 target path is unchanged by the Wayland capture and opt-in", AtSpiCaptureTests.X11TargetPathUnchanged),
     ("AT-SPI insertion context matches Windows terminators", AtSpiInsertionContextClassification),
     ("AT-SPI insertion context rejects content-bearing output", AtSpiInsertionContextPrivacy),
     ("clipboard failure prevents uinput", ClipboardFailurePreventsUInput),
@@ -221,14 +236,6 @@ var tests = new (string Name, Func<Task> Run)[]
     ("push-to-talk active interference cancels without key data", PushToTalkActiveInterference),
     ("interaction registers cancel and change-mode actions atomically", InteractionActionRegistration),
     ("interaction suppresses repeats and emits content-free mode changes", InteractionActionPrivacy),
-    ("streaming startup is cancellable and excludes batch starts", StreamingStartupCancellation),
-    ("batch and streaming shortcuts refuse the opposite active kind", InteractionKindMutualExclusion),
-    ("Stop ends a live stream held after its connection was lost", InteractionStopEndsHeldStream),
-    ("shortcuts stop or cancel a held live stream and never start over it", InteractionShortcutsRespectHeldStream),
-    ("duration limit ends a held live stream without a false limit message", InteractionDurationLimitEndsHeldStream),
-    ("a stream held during start keeps its injection session until Stop", InteractionStartKeepsHeldStreamSession),
-    ("a live stream that ends by itself is stopped at once and its failure shown", InteractionLiveSessionEndedStopsAtOnce),
-    ("a late live-stream end never stops a stopped or newer session", InteractionLiveSessionEndedIgnoresOtherSessions),
     ("interaction accepts unassigned and multi-modifier shortcuts", InteractionFlexibleShortcutValidation),
     ("interaction conflicts and registration failures restore prior bindings", InteractionActionRollback),
     ("interaction restores live X11 grabs after registration failure", InteractionX11Rollback),
@@ -4274,162 +4281,6 @@ static Task InteractionActionPrivacy()
     return Task.CompletedTask;
 }
 
-static async Task StreamingStartupCancellation()
-{
-    var shortcuts = new FakeInteractionShortcutService();
-    var recording = new BlockingInteractionRecordingSession();
-    using var coordinator = new LinuxInteractionCoordinator(
-        shortcuts, new FakeInteractionPushToTalk(), new FakeInteractionTextInjection(), recording,
-        new ImmediateUiDispatcher());
-    var configuration = InteractionConfiguration() with
-    {
-        StreamingEnabled = true,
-        StreamingShortcut = new(ShortcutModifiers.Control | ShortcutModifiers.Alt, new("S")),
-    };
-    Assert.Success(coordinator.ConfigureAndStart(configuration));
-    var failures = new List<PlatformError>();
-    coordinator.OperationFailed += (_, error) => failures.Add(error);
-
-    shortcuts.Emit(LinuxInteractionCoordinator.StreamingActionName, true);
-    await recording.StreamingStarted.Task.WaitAsync(TimeSpan.FromSeconds(2));
-    shortcuts.Emit(LinuxInteractionCoordinator.ToggleActionName, true);
-    Assert.Equal("interaction.batch_while_streaming_starting", failures.Single().Code);
-    shortcuts.Emit(LinuxInteractionCoordinator.StreamingActionName, false);
-    shortcuts.Emit(LinuxInteractionCoordinator.StreamingActionName, true);
-    await recording.StreamingCancelled.Task.WaitAsync(TimeSpan.FromSeconds(2));
-    await Task.Delay(30);
-    Assert.True(recording.StartKinds.SequenceEqual([InteractionRecordingKind.Streaming]));
-}
-
-static Task InteractionKindMutualExclusion()
-{
-    var shortcuts = new FakeInteractionShortcutService();
-    var recording = new FakeInteractionRecordingSession { Active = true, Streaming = true };
-    using var coordinator = new LinuxInteractionCoordinator(
-        shortcuts, new FakeInteractionPushToTalk(), new FakeInteractionTextInjection(), recording,
-        new ImmediateUiDispatcher());
-    Assert.Success(coordinator.ConfigureAndStart(InteractionConfiguration() with
-    {
-        StreamingEnabled = true,
-        StreamingShortcut = new(ShortcutModifiers.Control | ShortcutModifiers.Alt, new("S")),
-    }));
-    var failures = new List<PlatformError>();
-    coordinator.OperationFailed += (_, error) => failures.Add(error);
-    shortcuts.Emit(LinuxInteractionCoordinator.ToggleActionName, true);
-    Assert.Equal("interaction.batch_while_streaming", failures.Single().Code);
-    recording.Streaming = false;
-    shortcuts.Emit(LinuxInteractionCoordinator.StreamingActionName, true);
-    Assert.Equal("interaction.streaming_while_batch", failures.Last().Code);
-    Assert.Equal(0, recording.StopCalls);
-    return Task.CompletedTask;
-}
-
-// #1246: the live worker ended (connection lost), so IsActive is false, but the session is still
-// held. Stop must reach the session's stop path, not return early and leave it open.
-static async Task InteractionStopEndsHeldStream()
-{
-    var recording = new FakeInteractionRecordingSession { Streaming = true, Held = true };
-    using var coordinator = new LinuxInteractionCoordinator(
-        new FakeInteractionShortcutService(), new FakeInteractionPushToTalk(), new FakeInteractionTextInjection(),
-        recording, new ImmediateUiDispatcher());
-    Assert.Success(coordinator.ConfigureAndStart(InteractionConfiguration() with
-    {
-        StreamingEnabled = true,
-        StreamingShortcut = new(ShortcutModifiers.Control | ShortcutModifiers.Alt, new("S")),
-    }));
-    await coordinator.StopRecordingAsync().WaitAsync(TimeSpan.FromSeconds(2));
-    Assert.Equal(1, recording.StopCalls);
-    Assert.True(!recording.HasOpenSession);
-    await coordinator.StopRecordingAsync().WaitAsync(TimeSpan.FromSeconds(2));
-    Assert.Equal(1, recording.StopCalls);
-    Assert.Equal(0, recording.StartCalls);
-}
-
-static Task InteractionShortcutsRespectHeldStream()
-{
-    var shortcuts = new FakeInteractionShortcutService();
-    var recording = new FakeInteractionRecordingSession { Streaming = true, Held = true };
-    using var coordinator = new LinuxInteractionCoordinator(
-        shortcuts, new FakeInteractionPushToTalk(), new FakeInteractionTextInjection(), recording,
-        new ImmediateUiDispatcher());
-    Assert.Success(coordinator.ConfigureAndStart(InteractionConfiguration() with
-    {
-        StreamingEnabled = true,
-        StreamingShortcut = new(ShortcutModifiers.Control | ShortcutModifiers.Alt, new("S")),
-    }));
-    var failures = new List<PlatformError>();
-    coordinator.OperationFailed += (_, error) => failures.Add(error);
-    shortcuts.Emit(LinuxInteractionCoordinator.ToggleActionName, true);
-    Assert.Equal("interaction.batch_while_streaming", failures.Single().Code);
-    shortcuts.Emit(LinuxInteractionCoordinator.StreamingActionName, true);
-    Assert.Equal(1, recording.StopCalls);
-    Assert.Equal(0, recording.StartCalls);
-    Assert.True(!recording.HasOpenSession);
-
-    recording.Streaming = true;
-    recording.Held = true;
-    shortcuts.Emit(LinuxInteractionCoordinator.CancelActionName, true);
-    Assert.Equal(1, recording.CancelCalls);
-    Assert.True(!recording.HasOpenSession);
-    Assert.Equal(0, recording.StartCalls);
-    return Task.CompletedTask;
-}
-
-// #1246: the worker ended after a lost connection, so IsActive is false but the stream is held and
-// Escape is still grabbed. The limit must end it through Stop, and must not claim it hit the limit.
-static async Task InteractionDurationLimitEndsHeldStream()
-{
-    var shortcuts = new FakeInteractionShortcutService();
-    var recording = new FakeInteractionRecordingSession();
-    var scheduler = new FakeInteractionDurationScheduler();
-    using var coordinator = new LinuxInteractionCoordinator(
-        shortcuts, new FakeInteractionPushToTalk(), new FakeInteractionTextInjection(), recording,
-        new ImmediateUiDispatcher(), scheduler, TimeSpan.FromMilliseconds(25));
-    Assert.Success(coordinator.ConfigureAndStart(InteractionConfiguration() with
-    {
-        StreamingEnabled = true,
-        StreamingShortcut = new(ShortcutModifiers.Control | ShortcutModifiers.Alt, new("S")),
-    }));
-    var errors = new List<PlatformError>();
-    coordinator.OperationFailed += (_, error) => errors.Add(error);
-    await coordinator.StartStreamingAsync();
-    Assert.True(shortcuts.Current.Any(item => item.Name == LinuxInteractionCoordinator.SessionCancelActionName));
-    recording.Active = false;
-    recording.Held = true;
-
-    scheduler.Advance(TimeSpan.FromMilliseconds(25));
-    Assert.Equal(1, recording.StopCalls);
-    Assert.True(!recording.HasOpenSession);
-    Assert.Equal(0, errors.Count);
-    Assert.True(shortcuts.Current.All(item => item.Name != LinuxInteractionCoordinator.SessionCancelActionName));
-    scheduler.Advance(TimeSpan.FromMinutes(1));
-    Assert.Equal(1, recording.StopCalls);
-}
-
-// #1246: the worker ends between a successful start and the start's cleanup. The stream is held, so
-// the injection session and the clipboard belong to its Stop, not to the failed-start cleanup.
-static async Task InteractionStartKeepsHeldStreamSession()
-{
-    var injection = new FakeInteractionTextInjection();
-    var recording = new FakeInteractionRecordingSession { WorkerEndsOnStart = true };
-    using var coordinator = new LinuxInteractionCoordinator(
-        new FakeInteractionShortcutService(), new FakeInteractionPushToTalk(), injection, recording,
-        new ImmediateUiDispatcher());
-    Assert.Success(coordinator.ConfigureAndStart(InteractionConfiguration() with
-    {
-        StreamingEnabled = true,
-        StreamingShortcut = new(ShortcutModifiers.Control | ShortcutModifiers.Alt, new("S")),
-    }));
-    await coordinator.StartStreamingAsync();
-    Assert.True(!recording.IsActive && recording.HasOpenSession);
-    Assert.Equal(0, injection.EndSessionCalls);
-    Assert.Equal(0, injection.RestoreClipboardImmediatelyCalls);
-
-    await coordinator.StopRecordingAsync();
-    Assert.Equal(1, recording.StopCalls);
-    Assert.Equal(1, injection.EndSessionCalls);
-}
-
 static Task InteractionFlexibleShortcutValidation()
 {
     using var coordinator = new LinuxInteractionCoordinator(
@@ -4503,90 +4354,6 @@ static Task InteractionActionRollback()
     shortcuts.Emit(LinuxInteractionCoordinator.CancelActionName, true);
     Assert.Equal(1, recording.CancelCalls);
     return Task.CompletedTask;
-}
-
-// #2250: the provider closed the stream while the user was still talking. The session raises
-// LiveSessionEnded, and the coordinator ends it through Stop at once, so its failure is shown now
-// and the injection session closes, not on the user's next Stop.
-static async Task InteractionLiveSessionEndedStopsAtOnce()
-{
-    var recording = new SelfEndingInteractionRecordingSession();
-    var injection = new FakeInteractionTextInjection();
-    var shortcuts = new FakeInteractionShortcutService();
-    using var coordinator = new LinuxInteractionCoordinator(
-        shortcuts, new FakeInteractionPushToTalk(), injection, recording, new ImmediateUiDispatcher());
-    var failures = new List<PlatformError>();
-    coordinator.OperationFailed += (_, error) => failures.Add(error);
-    Assert.Success(coordinator.ConfigureAndStart(InteractionConfiguration() with
-    {
-        StreamingEnabled = true,
-        StreamingShortcut = new(ShortcutModifiers.Control | ShortcutModifiers.Alt, new("S")),
-    }));
-    shortcuts.Emit(LinuxInteractionCoordinator.StreamingActionName, true);
-    await WaitUntilAsync(() => recording.Active);
-    Assert.Equal(0, recording.StopCalls);
-
-    recording.EndWorker();
-    await WaitUntilAsync(() => recording.StopCalls == 1);
-    Assert.True(!recording.HasOpenSession);
-    Assert.Equal("streaming.transcription_failed", failures.Single().Code);
-    Assert.Equal(1, injection.EndSessionCalls);
-
-    // The user's own Stop that follows finds nothing open and stops nothing twice.
-    await coordinator.StopRecordingAsync().WaitAsync(TimeSpan.FromSeconds(2));
-    Assert.Equal(1, recording.StopCalls);
-    Assert.Equal(1, failures.Count);
-
-    // Disposed: a late end is ignored.
-    coordinator.Dispose();
-    recording.Held = true;
-    recording.Streaming = true;
-    recording.RaiseEnded();
-    Assert.Equal(1, recording.StopCalls);
-}
-
-static async Task InteractionLiveSessionEndedIgnoresOtherSessions()
-{
-    var recording = new SelfEndingInteractionRecordingSession();
-    using var coordinator = new LinuxInteractionCoordinator(
-        new FakeInteractionShortcutService(), new FakeInteractionPushToTalk(), new FakeInteractionTextInjection(),
-        recording, new ImmediateUiDispatcher());
-    Assert.Success(coordinator.ConfigureAndStart(InteractionConfiguration() with
-    {
-        StreamingEnabled = true,
-        StreamingShortcut = new(ShortcutModifiers.Control | ShortcutModifiers.Alt, new("S")),
-    }));
-
-    // An end that arrives after the user already stopped: nothing is open.
-    recording.RaiseEnded();
-    Assert.Equal(0, recording.StopCalls);
-
-    // An end that arrives while a newer stream is live: that session is active, not held.
-    await coordinator.StartStreamingAsync().WaitAsync(TimeSpan.FromSeconds(2));
-    Assert.True(recording.Active);
-    recording.RaiseEnded();
-    await Task.Delay(50);
-    Assert.Equal(0, recording.StopCalls);
-    Assert.True(recording.Active);
-
-    // A batch recording is never stopped by a live-stream end.
-    await coordinator.CancelRecordingAsync().WaitAsync(TimeSpan.FromSeconds(2));
-    await coordinator.StartRecordingAsync().WaitAsync(TimeSpan.FromSeconds(2));
-    recording.Active = false;
-    recording.Held = true;
-    recording.RaiseEnded();
-    await Task.Delay(50);
-    Assert.Equal(0, recording.StopCalls);
-}
-
-static async Task WaitUntilAsync(Func<bool> condition)
-{
-    var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(2);
-    while (!condition())
-    {
-        if (DateTime.UtcNow > deadline) throw new InvalidOperationException("Timed out waiting for the condition.");
-        await Task.Delay(10);
-    }
 }
 
 static LinuxInteractionConfiguration InteractionConfiguration() => new(
@@ -4752,17 +4519,6 @@ static async Task InteractionDurationLimitStopsOnce()
     Assert.Equal("interaction.recording_duration_limit_reached", errors.Single().Code);
     scheduler.Advance(TimeSpan.FromMinutes(1));
     Assert.Equal(1, recording.StopCalls);
-
-    Assert.Success(coordinator.ConfigureAndStart(InteractionConfiguration() with
-    {
-        StreamingEnabled = true,
-        StreamingShortcut = new(ShortcutModifiers.Control | ShortcutModifiers.Alt, new("S")),
-    }));
-    await coordinator.StartStreamingAsync();
-    scheduler.Advance(TimeSpan.FromMilliseconds(25));
-    Assert.Equal(2, recording.StopCalls);
-    Assert.Equal(2, errors.Count);
-    Assert.Equal("interaction.streaming_duration_limit_reached", errors[1].Code);
 }
 
 static async Task InteractionDurationLimitManualCompletion()
@@ -5642,12 +5398,6 @@ sealed class FakeInteractionRecordingSession : IInteractionRecordingSession
 {
     public bool Active { get; set; }
     public bool IsActive => Active;
-    public bool Streaming { get; set; }
-    public bool IsStreaming => Streaming;
-    public bool Held { get; set; }
-    public bool HasOpenSession => Active || Held;
-    /// <summary>A streaming start succeeds but the worker is already gone, leaving the stream held.</summary>
-    public bool WorkerEndsOnStart { get; set; }
     public int StartCalls { get; private set; }
     public int StopCalls { get; private set; }
     public int CancelCalls { get; private set; }
@@ -5658,45 +5408,19 @@ sealed class FakeInteractionRecordingSession : IInteractionRecordingSession
     public ValueTask<PlatformResult> StartAsync(
         InteractionRecordingKind kind,
         CancellationToken cancellationToken = default)
-    { cancellationToken.ThrowIfCancellationRequested(); StartCalls++; StartKinds.Add(kind); Streaming = kind == InteractionRecordingKind.Streaming; Active = StartResult.IsSuccess && !WorkerEndsOnStart; Held = StartResult.IsSuccess && WorkerEndsOnStart && Streaming; return ValueTask.FromResult(StartResult); }
+    { cancellationToken.ThrowIfCancellationRequested(); StartCalls++; StartKinds.Add(kind); Active = StartResult.IsSuccess; return ValueTask.FromResult(StartResult); }
     public ValueTask<InteractionStopOutcome> StopAsync(CancellationToken cancellationToken = default)
-    { cancellationToken.ThrowIfCancellationRequested(); StopCalls++; Active = false; Held = false; return ValueTask.FromResult(new InteractionStopOutcome(PlatformResult.Success())); }
+    { cancellationToken.ThrowIfCancellationRequested(); StopCalls++; Active = false; return ValueTask.FromResult(new InteractionStopOutcome(PlatformResult.Success())); }
     public ValueTask CancelAsync(CancellationToken cancellationToken = default)
-    { cancellationToken.ThrowIfCancellationRequested(); CancelCalls++; Active = false; Held = false; return ValueTask.CompletedTask; }
+    { cancellationToken.ThrowIfCancellationRequested(); CancelCalls++; Active = false; return ValueTask.CompletedTask; }
     public ValueTask<bool> RequestCancelAsync(CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         CancelRequestCalls++;
         if (DeferCancelRequest) return ValueTask.FromResult(false);
-        CancelCalls++; Active = false; Held = false;
+        CancelCalls++; Active = false;
         return ValueTask.FromResult(true);
     }
-}
-
-sealed class BlockingInteractionRecordingSession : IInteractionRecordingSession
-{
-    public bool IsActive => false;
-    public List<InteractionRecordingKind> StartKinds { get; } = [];
-    public TaskCompletionSource StreamingStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    public TaskCompletionSource StreamingCancelled { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    public async ValueTask<PlatformResult> StartAsync(
-        InteractionRecordingKind kind,
-        CancellationToken cancellationToken = default)
-    {
-        StartKinds.Add(kind);
-        if (kind == InteractionRecordingKind.Batch) return PlatformResult.Success();
-        StreamingStarted.TrySetResult();
-        try { await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken); }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            StreamingCancelled.TrySetResult();
-            throw;
-        }
-        return PlatformResult.Success();
-    }
-    public ValueTask<InteractionStopOutcome> StopAsync(CancellationToken cancellationToken = default) =>
-        ValueTask.FromResult(new InteractionStopOutcome(PlatformResult.Success()));
-    public ValueTask CancelAsync(CancellationToken cancellationToken = default) => ValueTask.CompletedTask;
 }
 
 sealed class FakeInteractionDurationScheduler : IInteractionDurationScheduler
@@ -5913,56 +5637,6 @@ static class Assert
         catch (T) { return; }
         throw new InvalidOperationException($"Expected {typeof(T).Name}.");
     }
-}
-
-/// <summary>#2250: a live-stream session whose worker can end by itself, as the provider closing it.</summary>
-sealed class SelfEndingInteractionRecordingSession : IInteractionRecordingSession
-{
-    public bool Active { get; set; }
-    public bool IsActive => Active;
-    public bool Streaming { get; set; }
-    public bool IsStreaming => Streaming;
-    public bool Held { get; set; }
-    public bool HasOpenSession => Active || Held;
-    public int StopCalls { get; private set; }
-    public event EventHandler? LiveSessionEnded;
-    public ValueTask<PlatformResult> StartAsync(
-        InteractionRecordingKind kind,
-        CancellationToken cancellationToken = default)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        Streaming = kind == InteractionRecordingKind.Streaming;
-        Active = true;
-        return ValueTask.FromResult(PlatformResult.Success());
-    }
-    public ValueTask<InteractionStopOutcome> StopAsync(CancellationToken cancellationToken = default)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        StopCalls++;
-        var failed = Held && !Active;
-        Active = false;
-        Held = false;
-        Streaming = false;
-        return ValueTask.FromResult(new InteractionStopOutcome(failed
-            ? PlatformResult.Failure("streaming.transcription_failed", "The streaming provider closed the session unexpectedly.")
-            : PlatformResult.Success()));
-    }
-    public ValueTask CancelAsync(CancellationToken cancellationToken = default)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        Active = false;
-        Held = false;
-        Streaming = false;
-        return ValueTask.CompletedTask;
-    }
-    /// <summary>The worker ends: the stream is held, no longer active, and says so.</summary>
-    public void EndWorker()
-    {
-        Active = false;
-        Held = true;
-        RaiseEnded();
-    }
-    public void RaiseEnded() => LiveSessionEnded?.Invoke(this, EventArgs.Empty);
 }
 
 sealed class ModeProbe : IAsyncDisposable

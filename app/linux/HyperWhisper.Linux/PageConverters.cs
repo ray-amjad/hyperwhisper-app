@@ -536,24 +536,6 @@ public sealed class CloudVendorLabelConverter : IValueConverter
 }
 
 /// <summary>
-/// "elevenLabsScribeV2" becomes "ElevenLabs Scribe v2" — the TIER name, from the catalog.
-///
-/// The streaming picker chooses a tier, not a company: a live session names one upstream
-/// route. So this draws the entry's own <c>displayName</c>, where the Mode editor's
-/// Provider row draws the company that owns it.
-/// </summary>
-public sealed class CloudSttTierLabelConverter : IValueConverter
-{
-    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-        => value is string id && id.Length > 0
-            ? SharedCoreBridge.CloudSttTierLabel(id) ?? id
-            : string.Empty;
-
-    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
-        => throw new NotSupportedException();
-}
-
-/// <summary>
 /// "mai-transcribe-2" becomes "MAI-Transcribe 2".
 ///
 /// A SECOND model-label converter, because the two pickers list different sets.

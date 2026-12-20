@@ -171,12 +171,6 @@ extension RecordingTranscriptionFlow {
             let failedRowWrite = appState.pendingRetryAudioPath == path
                 ? appState.pendingRetryFailedRowWrite
                 : nil
-            // #1643: a Quick Capture recording's Retry goes to Notes, like a
-            // Quick Capture dictation, never pasted (Ray, inbox ask #490).
-            // Read with the row write, before the path is cleared below.
-            let isQuickCaptureRetry = appState.pendingRetryAudioPath == path
-                && appState.pendingRetryIsQuickCapture
-
             // A retry that hears no speech keeps the row failed, with the
             // "no speech" reason, instead of a blank completed row (#1815).
             // Nothing is delivered; the catch below saves and shows the error.
@@ -192,14 +186,12 @@ extension RecordingTranscriptionFlow {
                 appState.pendingRetryAudioPath = nil
                 // The recording's session ended at its stop: no onboarding
                 // gate of its own is left, and a newer session would have
-                // superseded this retry. Its Quick Capture routing was kept
-                // at the stop (#1643).
+                // superseded this retry.
                 deliverBatchTranscript(
                     transcriptionResult,
                     transcriptionMode: transcriptionMode,
                     sessionStartedSuppressed: false,
                     trigger: .unknown,
-                    isQuickCaptureRouting: isQuickCaptureRetry,
                     pasteStart: pasteStart
                 )
             }
@@ -293,7 +285,6 @@ extension RecordingTranscriptionFlow {
         currentRecordingAttemptId = nil
         currentRecordingTriggerSource = .unknown
         sessionStartedWithTextDeliverySuppressed = false
-        quickCaptureContext = nil
     }
 
     private func recordingStartFailureMetadata(error: Error) -> [String: Any] {

@@ -62,6 +62,23 @@ const KNOWN_GAPS: &[(&str, Head, &str)] = &[
         Head::Swift,
         "macOS no longer has streaming mode",
     ),
+    // The Mistral Voxtral Realtime live protocol is core-only so far (PR #3121):
+    // no head opens a Mistral socket yet, so only the Rust core replays it.
+    (
+        "mistral-live-frame-vectors.json",
+        Head::Swift,
+        "Mistral live is core-only; no macOS head yet",
+    ),
+    (
+        "mistral-live-frame-vectors.json",
+        Head::Dotnet,
+        "Mistral live is core-only; no .NET head yet",
+    ),
+    (
+        "mistral-live-frame-vectors.json",
+        Head::Windows,
+        "Mistral live is core-only; no Windows head yet",
+    ),
     // The completion policy is consumed by the Rust core, the macOS app and the
     // cloud backend. No .NET head reads it yet, so neither does Windows.
     (
@@ -92,12 +109,25 @@ const KNOWN_GAPS: &[(&str, Head, &str)] = &[
     (
         "live-frame-vectors.json",
         Head::Dotnet,
-        "SharedCore.Tests hand-copies the expected frames",
+        "Windows and Linux no longer have streaming mode",
     ),
     (
         "live-frame-vectors.json",
         Head::Windows,
-        "the SmokeTests replay hand-copies the expected frames",
+        "Windows and Linux no longer have streaming mode",
+    ),
+    // Windows and Linux removed streaming mode (19 Dec 2026), so no .NET or
+    // Windows test replays the live reconnect policy any more. The vectors go
+    // with the Rust live code.
+    (
+        "live-reconnect-vectors.json",
+        Head::Dotnet,
+        "Windows and Linux no longer have streaming mode",
+    ),
+    (
+        "live-reconnect-vectors.json",
+        Head::Windows,
+        "Windows and Linux no longer have streaming mode",
     ),
     // The live-only model list is read by the .NET catalog bridge only. The
     // Rust core and the macOS app do not load it yet.

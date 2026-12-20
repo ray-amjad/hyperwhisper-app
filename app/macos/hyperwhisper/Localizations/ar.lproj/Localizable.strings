@@ -177,7 +177,6 @@
 "menu.bar.state.processing" = "المعالجة";
 "menu.bar.state.idle" = "خامل";
 "menu.command.check.updates" = "البحث عن تحديثات…";
-"menu.debug.title" = "التصحيح";
 "menu.command.export.logs" = "تصدير سجلات التحديث…";
 "menu.command.export.diagnostics" = "تصدير التشخيصات…";
 "menu.command.help.website" = "موقع المساعدة";
@@ -306,7 +305,6 @@
 "settings.sound.mediaControl.title" = "التحكم في الوسائط أثناء التسجيل";
 "settings.sound.mediaControl.info" = "اختر كيفية تعامل HyperWhisper مع الصوت الآخر أثناء التسجيل. 'إيقاف' يترك الصوت دون تغيير، 'كتم الصوت' يسكت مخرجات النظام أثناء التسجيل ويستعيدها بعد ذلك، و'إخماد الصوت' يبقيه يعمل بهدوء، كأنه من الغرفة المجاورة.";
 "settings.sound.microphone.title" = "الميكروفون";
-"settings.sound.microphone.subtitle" = "يستخدمه HyperWhisper فقط. يُحفظ بعد إعادة التشغيل.";
 "microphone.picker.default" = "الافتراضي · %@";
 "microphone.picker.notConnected" = "%@ (غير متصل)";
 "microphone.picker.fallback" = "يتم استخدام %1$@ حتى تتم إعادة توصيل %2$@.";
@@ -320,7 +318,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "مجلد التسجيلات";
-"settings.storage.showFolder.title" = "عرض مجلد التسجيلات";
 "settings.storage.showFolder.button" = "عرض في Finder";
 "settings.storage.notice" = "تغيير مجلد التسجيلات يؤثر فقط على التسجيلات الجديدة. تبقى التسجيلات الموجودة في موقعها الأصلي.";
 "settings.storage.choose.button" = "اختر...";
@@ -334,34 +331,24 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "لصق النتيجة تلقائياً";
-"settings.output.paste.subtitle" = "لصق النص المنسوخ تلقائياً في التطبيق النشط";
 "settings.output.paste.info" = "إذا تم التفعيل، يتم لصق النص في التطبيق الأمامي.";
 "settings.output.restoreClipboard.title" = "استعادة الحافظة بعد اللصق";
-"settings.output.restoreClipboard.subtitle" = "استعادة محتوى الحافظة السابق بعد اللصق";
 "settings.output.restoreClipboard.info" = "يستعيد محتوى الحافظة السابق بعد لصق التطبيق للنسخ.";
 "settings.output.restore.after" = "استعادة بعد";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "تأخير استعادة الحافظة";
 "settings.output.hideClipboardHistory.title" = "إخفاء من سجل الحافظة";
-"settings.output.hideClipboardHistory.subtitle" = "منع ظهور النسخ في تطبيقات سجل الحافظة";
 "settings.output.hideClipboardHistory.info" = "عند التفعيل، لن يتم حفظ النص المنسوخ بواسطة مديري الحافظة مثل Paste أو Maccy أو Alfred.";
 "settings.output.clipboard.header" = "الحافظة";
-"settings.output.removeFillers.title" = "إزالة كلمات الحشو";
-"settings.output.removeFillers.subtitle" = "يزيل 'uh' و'um' و'er' من النصوص الخام.";
-"settings.output.removeFillers.info" = "عند التفعيل، يزيل HyperWhisper كلمات الحشو الشائعة من النصوص الخام قبل الإخراج.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "تبديل التسجيل";
-"settings.shortcuts.toggleRecording.subtitle" = "بدء وإيقاف التسجيلات";
 "settings.shortcuts.cancelRecording.title" = "إلغاء التسجيل";
-"settings.shortcuts.cancelRecording.subtitle" = "تجاهل التسجيل النشط";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "انقر للتحدث";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "اضغط على مفتاح للتسجيل، أطلقه عند الانتهاء";
-"settings.shortcuts.pushToTalk.enable.info" = "يفعّل وضع اضغط للتحدث للتسجيل السريع بضغطة مفتاح واحدة.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "وضع التسجيل";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "اختر أي مفتاح تستخدمه";
+"settings.shortcuts.pushToTalk.mode.title" = "مفتاح الضغط للتحدث";
 "settings.shortcuts.pushToTalk.mode.disabled" = "معطّل";
 "settings.shortcuts.pushToTalk.mode.fn" = "مفتاح FN";
 "settings.shortcuts.pushToTalk.mode.control" = "مفتاح Control";
@@ -371,7 +358,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "اضغط مرتين بسرعة للحفاظ على التسجيل دون الضغط المستمر";
 
 "settings.shortcuts.pushToTalk.custom.title" = "اختصار مخصص";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "اضغط على مجموعة المفاتيح لاستخدامها";
 
 
 "settings.shortcuts.changeMode.title" = "تغيير الوضع";
@@ -440,7 +426,6 @@
 "license.error.invalidResponse" = "صيغة الرد غير صحيحة";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "رصيد HyperWhisper Cloud";
 "settings.credits.refresh" = "تحديث";
 "settings.credits.timeRemaining" = "وقت النسخ المتبقي";
 "settings.credits.minutesApproximate" = "~%d";
@@ -593,26 +578,15 @@
 "vocabulary.action.replace" = "استبدال";
 "vocabulary.replacement.field.placeholder" = "نص الاستبدال…";
 "settings.output.autocapitalizeInsert.title" = "كتابة بالحروف الكبيرة تلقائياً عند الإدراج";
-"settings.output.autocapitalizeInsert.subtitle" = "مطابقة سياق المؤشر عند إدراج النص";
 "settings.output.autocapitalizeInsert.info" = "عند التفعيل، يُعدَّل أول كلمة من النص المُدرج لتتناسب مع سياق المؤشر (بداية جملة أو منتصفها). أوقف هذا الخيار للإملاء دائم بأحرف صغيرة.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "يحتاج HyperWhisper إلى إذن إمكانية الوصول لقراءة سياق المؤشر المطلوب للكتابة بالحروف الكبيرة تلقائياً.\n\nانقر على \"فتح الإعدادات\"، اضغط على المفتاح بجوار HyperWhisper، ثم حاول مجدداً.";
 "settings.output.removeFillerWords.title" = "إزالة الكلمات الحشو";
 "settings.output.removeFillerWords.subtitle" = "حذف \"آه\" و\"أم\" و\"إيه\" من النصوص الخام عند إيقاف معالجة الذكاء الاصطناعي";
-"settings.output.removeFillerWords.info" = "يُطبَّق فقط عند تخطي أحد الأوضاع لمعالجة الذكاء الاصطناعي. تعالج الأوضاع المحسّنة بالذكاء الاصطناعي تنظيف الكلام في النص التوجيهي.";
 "sidebar.modelLibrary" = "مكتبة النماذج";
 "sidebar.modelLibrary.help" = "تصفح كل نماذج الصوت ومعالجة النصوص في مكان واحد";
-"settings.shortcuts.quickCapture.enable.title" = "التقاط سريع";
-"settings.shortcuts.quickCapture.enable.subtitle" = "سجّل وأرسل النص إلى الملاحظات — دون الحاجة إلى تركيز التطبيق أولاً.";
-"settings.shortcuts.quickCapture.shortcut.title" = "اختصار";
-"settings.shortcuts.quickCapture.shortcut.subtitle" = "اضغط في أي مكان للتسجيل والإرسال إلى الملاحظات.";
-"settings.shortcuts.quickCapture.mode.title" = "الوضع";
-"settings.shortcuts.quickCapture.mode.subtitle" = "وضع النسخ المستخدم — يتحكم في النموذج والمطالبة والمعالجة اللاحقة.";
-"settings.shortcuts.quickCapture.mode.current" = "الوضع الحالي";
-"settings.shortcuts.quickCapture.permission.banner" = "يحتاج HyperWhisper إلى إذن للتحكم في الملاحظات. امنحه في إعدادات النظام ← الخصوصية ← الأتمتة.";
 "settings.section.vocabulary" = "المفردات";
 "settings.vocabulary.icloudSync.title" = "مزامنة iCloud";
-"settings.vocabulary.icloudSync.subtitle" = "زامن مفرداتك المخصصة عبر أجهزة Mac المسجلة بنفس حساب iCloud.";
-"settings.vocabulary.icloudSync.info" = "مُعطَّل افتراضياً. تتم مزامنة مفرداتك المخصصة فقط — تبقى النصوص والتسجيلات على هذا الجهاز. تسري التغييرات في المرة القادمة التي تفتح فيها HyperWhisper.";
+"settings.vocabulary.icloudSync.info" = "تتم مزامنة مفرداتك المخصصة فقط — تبقى النصوص والتسجيلات على هذا الجهاز. تسري التغييرات في المرة القادمة التي تفتح فيها HyperWhisper.";
 "settings.vocabulary.autoLearn.title" = "Auto-learn Vocabulary (Experimental)";
 "settings.vocabulary.autoLearn.subtitle" = "Learn corrected names, places, and organizations after you edit pasted dictation.";
 "settings.vocabulary.autoLearn.info" = "When enabled, HyperWhisper briefly watches the text field where it pasted dictation. If you correct a name, place, or organization, that spelling is added to Vocabulary. Analysis stays on this Mac and is not sent anywhere.";
@@ -865,7 +839,6 @@
 
 قم بتحديث هذه الأوضاع لاستخدام نموذج مختلف قبل الحذف.";
 "models.postProcessing.gemma4.12b.description" = "نموذج كثيف متوسط الحجم. يوازن بين الجودة والسرعة على أجهزة Mac بذاكرة 16 GB.";
-"recording.success.savedToNotes" = "تم الحفظ في الملاحظات!";
 "modes.provider.needsKey" = "يحتاج %@ إلى مفتاح صالح.";
 "modes.provider.manageInLibrary" = "إدارة في المكتبة ←";
 "recording.stop.help" = "إيقاف التسجيل (%@)";
@@ -1048,6 +1021,7 @@
 
 // MARK: - Settings · Backup
 "settings.section.backup" = "النسخة الاحتياطية";
+"settings.section.localApi" = "واجهة API المحلية";
 "settings.backup.export.title" = "تصدير الإعدادات";
 "settings.backup.export.subtitle" = "حفظ الإعدادات والأوضاع والمفردات في ملف";
 "settings.backup.export.button" = "تصدير...";
@@ -1061,7 +1035,6 @@
 "settings.backup.includeAPIKeys.subtitle" = "تخزين مفاتيح API في ملف النسخة الاحتياطية (غير موصى به للمشاركة)";
 "settings.backup.includeLicense.title" = "تضمين مفتاح الترخيص";
 "settings.backup.import.title" = "استيراد الإعدادات";
-"settings.backup.import.subtitle" = "استعادة الإعدادات من ملف النسخة الاحتياطية";
 "settings.backup.import.button" = "استيراد...";
 "settings.backup.import.panel.title" = "استيراد الإعدادات";
 "settings.backup.import.result" = "اكتمل الاستيراد: %@";
@@ -1097,7 +1070,6 @@
 "settings.backup.result.success.title" = "نجح";
 "settings.backup.result.error.title" = "خطأ";
 "settings.backup.result.incomplete.title" = "الاستيراد غير مكتمل";
-"settings.backup.export.choose.subtitle" = "اختر ما تريد تضمينه في ملف النسخ الاحتياطي";
 "settings.backup.export.section.settings" = "الإعدادات";
 "settings.backup.export.section.modes" = "الأوضاع";
 "settings.backup.export.section.vocabulary" = "المفردات";
@@ -1155,7 +1127,29 @@
 "settings.storage.maxRecordingDuration.title" = "الحد الأقصى لمدة التسجيل";
 "settings.storage.maxRecordingDuration.subtitle" = "إيقاف التسجيلات الأطول من هذه المدة تلقائيًا ونسخها.";
 "settings.storage.maxRecordingDuration.minutes" = "%d دقيقة";
+"settings.storage.autoDelete.nextCheck" = "الفحص التالي: %@";
+"settings.storage.autoDelete.nextCheck.now" = "الفحص التالي: الآن";
 "settings.storage.maxRecordingDuration.hour" = "ساعة واحدة";
 "settings.storage.maxRecordingDuration.hours" = "%d ساعات";
 "settings.storage.maxRecordingDuration.off" = "إيقاف";
 "settings.api_server.status.stopping" = "جارٍ الإيقاف…";
+"settings.api_server.subtitle" = "خادم MCP وHTTP API على 127.0.0.1 لـ Claude Code وCursor والبرامج النصية والاختصارات.";
+"settings.api_server.docs" = "المستندات";
+"settings.api_server.status.disabled" = "الخادم معطَّل";
+"settings.api_server.status.noSockets" = "لا توجد مآخذ شبكة مرتبطة.";
+"settings.api_server.status.enabled" = "الخادم مفعَّل";
+"settings.api_server.status.starting" = "جارٍ البدء…";
+"settings.api_server.status.listening" = "%1$@ · الرمز المميز ••••%2$@";
+"settings.api_server.tab.connection" = "الاتصال";
+"settings.api_server.tab.mcp" = "إعداد MCP";
+"settings.api_server.port" = "المنفذ";
+"settings.api_server.token" = "رمز Bearer المميز";
+"settings.api_server.token.reveal" = "إظهار";
+"settings.api_server.token.hide" = "إخفاء";
+"settings.api_server.token.regenerate" = "إعادة إنشاء الرمز المميز (يُبطل الرمز الحالي فوراً)";
+"settings.api_server.token.none" = "لا يوجد رمز مميز بعد";
+"settings.api_server.portFile" = "ملف المنفذ";
+"settings.api_server.portFile.show" = "إظهار";
+"settings.api_server.mcp.hint" = "ضعه في كتلة `mcpServers` في Cursor أو Claude Code أو Claude Desktop. تقرأ الأداة المغلِّفة المنفذ والرمز المميز تلقائياً من ملف الاكتشاف عند بدء التشغيل — دون أي أسرار في إعدادات العميل.";
+"settings.api_server.mcp.guide" = "دليل إعداد MCP";
+"settings.api_server.curl.hint" = "معبأ مسبقاً بالمنفذ والرمز المميز الخاصين بك.";

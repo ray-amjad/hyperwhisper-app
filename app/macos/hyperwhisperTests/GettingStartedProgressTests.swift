@@ -132,12 +132,6 @@ struct GettingStartedProgressTests {
 
         // Push to Talk turned on.
         #expect(GettingStartedProgress.hasCustomShortcut(pushToTalkMode: .fn, shortcut: defaults))
-
-        // Quick Capture has no default, so setting one is a change.
-        let quickCaptureSet = GettingStartedProgress.hasCustomShortcut(pushToTalkMode: .disabled) { name in
-            name == .quickCapture ? KeyboardShortcuts.Shortcut(.n, modifiers: [.command, .option]) : name.defaultShortcut
-        }
-        #expect(quickCaptureSet)
     }
 
     @Test("shortcuts: the loader reports the shortcut check it was given")

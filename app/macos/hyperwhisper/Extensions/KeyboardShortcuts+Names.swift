@@ -28,13 +28,6 @@ extension KeyboardShortcuts.Name {
     /// Open the mode switcher
     static let changeMode = Self("changeMode", default: .init(.k, modifiers: [.control, .shift]))
 
-    // MARK: - Destination Shortcuts
-
-    /// Quick Capture: record from anywhere and send the transcription to Apple Notes
-    /// as a new note. No default key combo — user must pick one to avoid collisions
-    /// with apps that already use distinctive chords.
-    static let quickCapture = Self("quickCapture")
-
 }
 
 // MARK: - CaseIterable Conformance
@@ -45,6 +38,5 @@ extension KeyboardShortcuts.Name: CaseIterable {
         .cancelRecording,
         .pushToTalk,
         .changeMode,
-        .quickCapture
     ]
 }

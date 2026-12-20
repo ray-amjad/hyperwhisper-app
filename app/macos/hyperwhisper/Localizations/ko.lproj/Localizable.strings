@@ -177,7 +177,6 @@
 "menu.bar.state.processing" = "처리 중";
 "menu.bar.state.idle" = "대기 중";
 "menu.command.check.updates" = "업데이트 확인…";
-"menu.debug.title" = "디버그";
 "menu.command.export.logs" = "업데이트 로그 내보내기…";
 "menu.command.export.diagnostics" = "진단 내보내기…";
 "menu.command.help.website" = "도움말 웹사이트";
@@ -306,7 +305,6 @@
 "settings.sound.mediaControl.title" = "녹음 중 미디어 제어";
 "settings.sound.mediaControl.info" = "녹음하는 동안 HyperWhisper가 다른 오디오를 처리하는 방법을 선택하세요. '끄기'는 오디오를 변경하지 않고 그대로 두고, '오디오 음소거'는 녹음 중 시스템 출력을 음소거하고 이후 복원합니다, '오디오 먹먹하게'는 옆방에서 들리는 것처럼 부드럽게 계속 재생합니다.";
 "settings.sound.microphone.title" = "마이크";
-"settings.sound.microphone.subtitle" = "HyperWhisper에서만 사용됩니다. 재시작 후에도 유지됩니다.";
 "microphone.picker.default" = "기본값 · %@";
 "microphone.picker.notConnected" = "%@ (연결 안 됨)";
 "microphone.picker.fallback" = "%2$@이(가) 다시 연결될 때까지 %1$@ 사용 중입니다.";
@@ -320,7 +318,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "녹음 폴더";
-"settings.storage.showFolder.title" = "녹음 폴더 표시";
 "settings.storage.showFolder.button" = "Finder에서 표시";
 "settings.storage.notice" = "녹음 폴더를 변경하면 새 녹음에만 영향을 줍니다. 기존 녹음은 원래 위치에 남아 있습니다.";
 "settings.storage.choose.button" = "선택...";
@@ -334,34 +331,24 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "결과 자동 붙여넣기";
-"settings.output.paste.subtitle" = "음성 인식된 텍스트를 활성 애플리케이션에 자동으로 붙여넣기";
 "settings.output.paste.info" = "활성화된 경우 텍스트가 최전면 앱에 붙여넣어집니다.";
 "settings.output.restoreClipboard.title" = "붙여넣기 후 클립보드 복원";
-"settings.output.restoreClipboard.subtitle" = "붙여넣기 후 이전 클립보드 내용 복원";
 "settings.output.restoreClipboard.info" = "앱이 음성 인식을 붙여넣은 후 이전 클립보드 내용을 복원합니다.";
 "settings.output.restore.after" = "복원 후";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "클립보드 복원 지연";
 "settings.output.hideClipboardHistory.title" = "클립보드 기록에서 숨기기";
-"settings.output.hideClipboardHistory.subtitle" = "클립보드 기록 앱에 음성 인식이 나타나지 않도록 방지";
 "settings.output.hideClipboardHistory.info" = "활성화된 경우 음성 인식된 텍스트가 Paste, Maccy 또는 Alfred와 같은 클립보드 관리자에 저장되지 않습니다.";
 "settings.output.clipboard.header" = "클립보드";
-"settings.output.removeFillers.title" = "필러 삭제";
-"settings.output.removeFillers.subtitle" = "원본 전사에서 'uh', 'um', 'er'를 제거합니다.";
-"settings.output.removeFillers.info" = "이 기능을 켜면 HyperWhisper가 출력 전에 원본 전사에서 흔한 필러를 제거합니다.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "녹음 전환";
-"settings.shortcuts.toggleRecording.subtitle" = "녹음 시작 및 중지";
 "settings.shortcuts.cancelRecording.title" = "녹음 취소";
-"settings.shortcuts.cancelRecording.subtitle" = "활성 녹음 삭제";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "누름 말하기";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "키를 누르고 있으면 녹음, 놓으면 완료";
-"settings.shortcuts.pushToTalk.enable.info" = "단일 키 누름으로 빠른 녹음을 위한 누름 말하기 모드를 활성화합니다.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "녹음 모드";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "사용할 키 선택";
+"settings.shortcuts.pushToTalk.mode.title" = "누름 말하기 키";
 "settings.shortcuts.pushToTalk.mode.disabled" = "비활성화";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN 키";
 "settings.shortcuts.pushToTalk.mode.control" = "Control 키";
@@ -371,7 +358,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "두 번 빠르게 눌러 누르고 있지 않고도 녹음 유지";
 
 "settings.shortcuts.pushToTalk.custom.title" = "사용자 정의 단축키";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "사용할 키 조합 누르기";
 
 
 "settings.shortcuts.changeMode.title" = "모드 변경";
@@ -440,7 +426,6 @@
 "license.error.invalidResponse" = "잘못된 응답 형식";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "HyperWhisper Cloud 크레딧";
 "settings.credits.refresh" = "새로 고침";
 "settings.credits.timeRemaining" = "남은 음성 인식 시간";
 "settings.credits.minutesApproximate" = "~%d";
@@ -593,26 +578,15 @@
 "vocabulary.action.replace" = "교체";
 "vocabulary.replacement.field.placeholder" = "대체 텍스트…";
 "settings.output.autocapitalizeInsert.title" = "삽입 시 자동 대문자화";
-"settings.output.autocapitalizeInsert.subtitle" = "텍스트 삽입 시 커서 컨텍스트 맞추기";
 "settings.output.autocapitalizeInsert.info" = "활성화되면 삽입된 받아쓰기 텍스트의 첫 번째 단어가 커서 컨텍스트(문장 시작 또는 중간)에 맞게 조정됩니다. 항상 소문자 받아쓰기에는 이 기능을 끄세요.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper는 자동 대문자화에 필요한 커서 컨텍스트를 읽기 위해 손쉬운 사용 권한이 필요합니다.\n\n\"설정 열기\"를 클릭하고 HyperWhisper 옆의 토글을 누른 후 다시 시도하세요.";
 "settings.output.removeFillerWords.title" = "군더더기 단어 제거";
 "settings.output.removeFillerWords.subtitle" = "AI 후처리가 꺼져 있을 때 원시 받아쓰기에서 \"어\", \"음\" 등을 제거합니다";
-"settings.output.removeFillerWords.info" = "모드가 AI 후처리를 건너뛸 때만 적용됩니다. AI 향상 모드는 프롬프트에서 음성 정리를 처리합니다.";
 "sidebar.modelLibrary" = "모델 라이브러리";
 "sidebar.modelLibrary.help" = "모든 음성 및 후처리 모델을 한 곳에서 탐색하세요";
-"settings.shortcuts.quickCapture.enable.title" = "빠른 캡처";
-"settings.shortcuts.quickCapture.enable.subtitle" = "앱을 먼저 포커스하지 않고도 바로 녹음하여 메모로 전송합니다.";
-"settings.shortcuts.quickCapture.shortcut.title" = "단축키";
-"settings.shortcuts.quickCapture.shortcut.subtitle" = "어디서든 눌러 녹음하고 메모로 전송합니다.";
-"settings.shortcuts.quickCapture.mode.title" = "모드";
-"settings.shortcuts.quickCapture.mode.subtitle" = "사용할 전사 모드 — 모델, 프롬프트, 후처리를 제어합니다.";
-"settings.shortcuts.quickCapture.mode.current" = "현재 모드";
-"settings.shortcuts.quickCapture.permission.banner" = "HyperWhisper가 메모를 제어할 권한이 필요합니다. 시스템 설정 → 개인 정보 보호 → 자동화에서 허용하세요.";
 "settings.section.vocabulary" = "어휘";
 "settings.vocabulary.icloudSync.title" = "iCloud 동기화";
-"settings.vocabulary.icloudSync.subtitle" = "동일한 iCloud 계정에 로그인된 모든 Mac에서 맞춤 어휘를 동기화합니다.";
-"settings.vocabulary.icloudSync.info" = "기본적으로 꺼져 있습니다. 맞춤 어휘만 동기화되며, 녹취록과 녹음은 이 Mac에 남습니다. 변경 사항은 다음에 HyperWhisper를 열 때 적용됩니다.";
+"settings.vocabulary.icloudSync.info" = "맞춤 어휘만 동기화되며, 녹취록과 녹음은 이 Mac에 남습니다. 변경 사항은 다음에 HyperWhisper를 열 때 적용됩니다.";
 "settings.vocabulary.autoLearn.title" = "Auto-learn Vocabulary (Experimental)";
 "settings.vocabulary.autoLearn.subtitle" = "Learn corrected names, places, and organizations after you edit pasted dictation.";
 "settings.vocabulary.autoLearn.info" = "When enabled, HyperWhisper briefly watches the text field where it pasted dictation. If you correct a name, place, or organization, that spelling is added to Vocabulary. Analysis stays on this Mac and is not sent anywhere.";
@@ -865,7 +839,6 @@
 
 삭제하기 전에 이 모드들을 다른 모델을 사용하도록 업데이트하세요.";
 "models.postProcessing.gemma4.12b.description" = "중간 크기 밀집 모델. 16GB Mac에서 품질과 속도의 균형을 유지합니다.";
-"recording.success.savedToNotes" = "노트에 저장되었습니다!";
 "modes.provider.needsKey" = "%@에는 유효한 키가 필요합니다.";
 "modes.provider.manageInLibrary" = "라이브러리에서 관리 →";
 "recording.stop.help" = "녹음 중지 (%@)";
@@ -1048,6 +1021,7 @@
 
 // MARK: - Settings · Backup
 "settings.section.backup" = "백업";
+"settings.section.localApi" = "로컬 API";
 "settings.backup.export.title" = "설정 내보내기";
 "settings.backup.export.subtitle" = "설정, 모드 및 어휘를 파일에 저장";
 "settings.backup.export.button" = "내보내기...";
@@ -1061,7 +1035,6 @@
 "settings.backup.includeAPIKeys.subtitle" = "백업 파일에 API 키 저장 (공유에는 권장되지 않음)";
 "settings.backup.includeLicense.title" = "라이선스 키 포함";
 "settings.backup.import.title" = "설정 가져오기";
-"settings.backup.import.subtitle" = "백업 파일에서 설정 복원";
 "settings.backup.import.button" = "가져오기...";
 "settings.backup.import.panel.title" = "설정 가져오기";
 "settings.backup.import.result" = "가져오기 완료: %@";
@@ -1097,7 +1070,6 @@
 "settings.backup.result.success.title" = "성공";
 "settings.backup.result.error.title" = "오류";
 "settings.backup.result.incomplete.title" = "가져오기 불완전";
-"settings.backup.export.choose.subtitle" = "백업 파일에 포함할 항목 선택";
 "settings.backup.export.section.settings" = "설정";
 "settings.backup.export.section.modes" = "모드";
 "settings.backup.export.section.vocabulary" = "어휘";
@@ -1155,7 +1127,29 @@
 "settings.storage.maxRecordingDuration.title" = "최대 녹음 시간";
 "settings.storage.maxRecordingDuration.subtitle" = "이 시간보다 길게 실행되는 녹음을 자동으로 중지하고 전사합니다.";
 "settings.storage.maxRecordingDuration.minutes" = "%d분";
+"settings.storage.autoDelete.nextCheck" = "다음 확인: %@";
+"settings.storage.autoDelete.nextCheck.now" = "다음 확인: 지금";
 "settings.storage.maxRecordingDuration.hour" = "1시간";
 "settings.storage.maxRecordingDuration.hours" = "%d시간";
 "settings.storage.maxRecordingDuration.off" = "끄기";
 "settings.api_server.status.stopping" = "중지 중…";
+"settings.api_server.subtitle" = "Claude Code, Cursor, 스크립트 및 단축어를 위한 127.0.0.1의 MCP 서버 및 HTTP API.";
+"settings.api_server.docs" = "문서";
+"settings.api_server.status.disabled" = "서버 비활성화됨";
+"settings.api_server.status.noSockets" = "바인딩된 네트워크 소켓이 없습니다.";
+"settings.api_server.status.enabled" = "서버 활성화됨";
+"settings.api_server.status.starting" = "시작 중…";
+"settings.api_server.status.listening" = "%1$@ · 토큰 ••••%2$@";
+"settings.api_server.tab.connection" = "연결";
+"settings.api_server.tab.mcp" = "MCP 설정";
+"settings.api_server.port" = "포트";
+"settings.api_server.token" = "Bearer 토큰";
+"settings.api_server.token.reveal" = "표시";
+"settings.api_server.token.hide" = "숨기기";
+"settings.api_server.token.regenerate" = "토큰 재생성(현재 토큰이 즉시 무효화됨)";
+"settings.api_server.token.none" = "아직 토큰 없음";
+"settings.api_server.portFile" = "포트 파일";
+"settings.api_server.portFile.show" = "표시";
+"settings.api_server.mcp.hint" = "Cursor, Claude Code 또는 Claude Desktop의 `mcpServers` 블록에 넣으세요. 래퍼가 시작 시 검색 파일에서 포트와 토큰을 자동으로 읽으므로 클라이언트 설정에 비밀 정보가 없습니다.";
+"settings.api_server.mcp.guide" = "MCP 설정 가이드";
+"settings.api_server.curl.hint" = "포트와 토큰이 미리 입력되어 있습니다.";

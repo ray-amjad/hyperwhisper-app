@@ -50,32 +50,47 @@ except Exception:
 print('UNKNOWN')
 """;
 
-    private readonly string? _python = CommandClipboardBackend.FindExecutable("python3");
-    private bool? _available;
+    private readonly string? _python;
+    // The one-time probe spawns python3. It starts in the background when the query is built (app
+    // start), so the walk CaptureTarget launches at the hotkey never waits behind it: until the
+    // probe answers, the walk runs anyway (no gi/Atspi just exits non-zero or prints UNKNOWN).
+    // The Settings and diagnostics surfaces read IsAvailable, which waits for the probe.
+    private readonly Task<bool> _available;
+    private readonly Func<string, IReadOnlyList<string>, CancellationToken, Task<ExternalProcessResult>> _run;
 
-    public bool IsAvailable
+    public PythonAtSpiFocusQuery() : this(CommandClipboardBackend.FindExecutable("python3"), null, null) { }
+
+    /// <summary>Test seam: the python3 path, the probe, and the process runner.</summary>
+    internal PythonAtSpiFocusQuery(string? python, Func<string, bool>? probe,
+        Func<string, IReadOnlyList<string>, CancellationToken, Task<ExternalProcessResult>>? run)
     {
-        get
+        _python = python;
+        _run = run ?? (static (executable, arguments, token) => ExternalProcessRunner.RunAsync(executable, arguments, null, token));
+        var probeWith = probe ?? Probe;
+        _available = python is null ? Task.FromResult(false) : Task.Run(() => probeWith(python));
+    }
+
+    public bool IsAvailable => _available.GetAwaiter().GetResult();
+
+    private static bool Probe(string python)
+    {
+        try
         {
-            if (_available.HasValue) return _available.Value;
-            if (_python is null) return (_available = false).Value;
-            try
-            {
-                var result = ExternalProcessRunner.RunAsync(_python, ["-c", ProbeScript], null,
-                    CancellationToken.None).GetAwaiter().GetResult();
-                return (_available = result.ExitCode == 0).Value;
-            }
-            catch { return (_available = false).Value; }
+            var result = ExternalProcessRunner.RunAsync(python, ["-c", ProbeScript], null,
+                CancellationToken.None).GetAwaiter().GetResult();
+            return result.ExitCode == 0;
         }
+        catch { return false; }
     }
 
     public async ValueTask<AtSpiFocusInfo?> GetFocusedAsync(CancellationToken cancellationToken)
     {
-        if (!IsAvailable || _python is null) return null;
+        // Only a probe that already said no skips the walk; one still running never delays it, so
+        // the process starts before this first awaits (CaptureTarget relies on that).
+        if (_python is null || _available is { IsCompletedSuccessfully: true, Result: false }) return null;
         try
         {
-            var result = await ExternalProcessRunner.RunAsync(_python, ["-c", FocusScript], null,
-                cancellationToken).ConfigureAwait(false);
+            var result = await _run(_python, ["-c", FocusScript], cancellationToken).ConfigureAwait(false);
             if (result.ExitCode != 0) return null;
             var parts = Encoding.UTF8.GetString(result.Output).Trim().Split('|');
             if (parts.Length != 4 || parts[0] != "FOCUS") return null;
@@ -88,7 +103,17 @@ print('UNKNOWN')
     }
 }
 
-internal sealed class AtSpiCapturedTargetService : ICapturedTargetService
+/// <summary>
+/// The Wayland target check. One AT-SPI walk answers both which node is focused and whether it is
+/// a password field, so the service hands the whole answer to the caller: the paste path uses a
+/// single walk for the first focus check and the secure-field check.
+/// </summary>
+internal interface IAtSpiTargetService : ICapturedTargetService
+{
+    ValueTask<AtSpiFocusInfo?> QueryFocusedAsync(CancellationToken cancellationToken);
+}
+
+internal sealed class AtSpiCapturedTargetService : IAtSpiTargetService
 {
     private readonly IAtSpiFocusQuery _query;
     public AtSpiCapturedTargetService() : this(new PythonAtSpiFocusQuery()) { }
@@ -107,10 +132,14 @@ internal sealed class AtSpiCapturedTargetService : ICapturedTargetService
         catch { return PlatformResult<CapturedTarget?>.Failure("target_capture_failed", "The focused accessible could not be captured."); }
     }
 
-    public async ValueTask<TargetFocusState> ValidateAndFocusAsync(CapturedTarget target, CancellationToken cancellationToken)
-    {
-        var focused = await _query.GetFocusedAsync(cancellationToken).ConfigureAwait(false);
-        return focused is null ? TargetFocusState.Lost
+    public async ValueTask<TargetFocusState> ValidateAndFocusAsync(CapturedTarget target, CancellationToken cancellationToken) =>
+        Classify(target, await _query.GetFocusedAsync(cancellationToken).ConfigureAwait(false));
+
+    public ValueTask<AtSpiFocusInfo?> QueryFocusedAsync(CancellationToken cancellationToken) =>
+        _query.GetFocusedAsync(cancellationToken);
+
+    /// <summary>Ready when the focused node is the captured one, Changed for another node, Lost for none.</summary>
+    internal static TargetFocusState Classify(CapturedTarget target, AtSpiFocusInfo? focused) =>
+        focused is null ? TargetFocusState.Lost
             : focused.Identity == target.OpaqueId ? TargetFocusState.Ready : TargetFocusState.Changed;
-    }
 }

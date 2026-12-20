@@ -148,56 +148,6 @@ export type CloudModel = {
   languages: number | null;
   /** Derived from `languages` by `scopeForCount`. */
   languageScope: LanguageScope;
-  /**
-   * Whether HyperWhisper can transcribe live with THIS model — the "Live
-   * streaming" chip.
-   *
-   * An app fact, not a vendor fact, so it is not mirrored from the catalog's
-   * `features.streaming`. `CloudSTTCatalog.swift` says why that field cannot
-   * answer this question: it is "the entry-level hint, which is true for six
-   * vendors we serve no WebSocket route for". Reading it here published a live
-   * claim for AssemblyAI, Mistral and Soniox, which neither app can stream, and
-   * for `gemini-3.5-transcribe`, the pre-recorded Interactions API model, whose
-   * live sibling is a separate row.
-   *
-   * The rule, applied row by row: true when a reader of THIS page can reach
-   * this model live in BOTH apps it describes — macOS and Windows. An
-   * intersection, not a union, and `supportsStreaming` in `scoring.ts` takes no
-   * platform for cloud rows because of it. Linux is outside the page's scope and
-   * outside this rule: its streaming model box is free text
-   * (`LinuxLiveStreamingAdapters.cs` forwards whatever is typed), so a union
-   * rule would turn every Deepgram model into a live claim that the two apps
-   * this page names cannot honour.
-   *
-   * Five routes live in `shared-core-rs/crates/hw-net/src/live/` (`deepgram.rs`,
-   * `elevenlabs.rs`, `openai.rs`, `xai.rs`, `gemini.rs`) with the native
-   * strategies beside them, and two HyperWhisper Cloud proxies in
-   * `hyperwhisper-cloud/src/routes/`. A route existing is not enough — what the
-   * picker in front of it can select is what decides the flag:
-   *
-   * - Deepgram: two rows only. Both desktop pickers offer `nova-3-general` and
-   *   `nova-3-medical` and nothing else (`StreamingView.swift`, and
-   *   `SettingsService.StreamingDeepgramModel` on Windows rewrites any other
-   *   value to `nova-3-general`), and `ws-streaming-deepgram.ts` hard-codes
-   *   `model: 'nova-3'`. The two Nova 2 rows are batch-only on both.
-   * - xAI has one row, and `live/xai.rs` pins that model on the socket URL, so
-   *   the row streams.
-   * - Gemini Transcribe: the live row only. No caller sends a model id on this
-   *   path — macOS passes nil for `.gemini` deliberately — and each side
-   *   substitutes its own live constant when the id is empty: `LIVE_MODEL` in
-   *   `providers/gemini_transcribe/mod.rs`, reached through `live/gemini.rs`, and a
-   *   duplicate `liveModel` literal in `GeminiStreamingStrategy`. Nothing on
-   *   the path would reject the pre-recorded id; nothing sends it either.
-   * - OpenAI and ElevenLabs have live routes, but they run
-   *   `gpt-realtime-whisper` and `scribe_v2_realtime` — ids this page does not
-   *   list — so no row of either vendor claims live. `gpt-live-transcribe` in
-   *   particular is `IsAvailable = false` in `CloudTranscriptionModel.cs` and
-   *   runs on neither the batch nor the live path.
-   *
-   * The drift test holds this column to the same list, so changing a row here
-   * alone fails it.
-   */
-  streaming: boolean;
   customVocabulary: boolean;
   preview: boolean;
   isDefault: boolean;
@@ -227,22 +177,6 @@ export type DeviceModel = {
    * the drift test re-derives it from the registries with `scopeForCodes`.
    */
   languageScope: LanguageScope;
-  /**
-   * Platforms whose app can transcribe live with this model.
-   *
-   * Per platform, and emphatically not a boolean: macOS exposes exactly two
-   * local streaming providers, `parakeetLocal` and `nemotronLocal`
-   * (`StreamingProviderStrategy.swift`), while the Windows enum
-   * (`Models/StreamingTranscriptionProvider.cs`) is five cloud vendors and no
-   * local member at all. The page previously kept every local model under a
-   * "Live streaming" filter on both platforms.
-   *
-   * Windows ships a model NAMED "Nemotron 3.5 Streaming": the name describes a
-   * cache-aware online transducer inside the daemon, and it is reached through
-   * the ordinary record-then-transcribe path. It is not a streaming provider,
-   * so it is not listed here.
-   */
-  streamingPlatforms: readonly Platform[];
   /**
    * Platforms whose app actually applies a vocabulary list to this model.
    *
@@ -275,71 +209,71 @@ export type Model = CloudModel | DeviceModel;
  * so it keeps a null `wer` — see the note on its row.
  */
 const CLOUD_MODELS_RAW = [
-  { id: "groqWhisper:whisper-large-v3-turbo", name: "Whisper Large v3 Turbo", vendorLabel: "Groq Whisper", vendor: "Groq", sttProvider: "groq", modelId: "whisper-large-v3-turbo", credits: 0.667, wer: 4.6, speedFactor: 122.2, languages: 100, streaming: false, customVocabulary: true, preview: false, isDefault: true, byok: true },
-  { id: "groqWhisper:whisper-large-v3", name: "Whisper Large v3", vendorLabel: "Groq Whisper", vendor: "Groq", sttProvider: "groq", modelId: "whisper-large-v3", credits: 1.85, wer: 4.1, speedFactor: 92.1, languages: 100, streaming: false, customVocabulary: true, preview: false, isDefault: false, byok: true },
-  { id: "deepgramNova3:nova-3-general", name: "Nova 3 General", vendorLabel: "Deepgram Nova 3", vendor: "Deepgram", sttProvider: "deepgram", modelId: "nova-3-general", credits: 5.5, wer: 5.2, speedFactor: 541.1, languages: 64, streaming: true, customVocabulary: true, preview: false, isDefault: true, byok: true },
-  { id: "deepgramNova3:nova-3-medical", name: "Nova 3 Medical", vendorLabel: "Deepgram Nova 3", vendor: "Deepgram", sttProvider: "deepgram", modelId: "nova-3-medical", credits: 5.5, wer: 5.2, speedFactor: 541.1, languages: 64, streaming: true, customVocabulary: true, preview: false, isDefault: false, byok: true },
-  { id: "deepgramNova3:nova-2-general", name: "Nova 2 General", vendorLabel: "Deepgram Nova 3", vendor: "Deepgram", sttProvider: "deepgram", modelId: "nova-2-general", credits: 5.5, wer: null, speedFactor: null, languages: 64, streaming: false, customVocabulary: true, preview: false, isDefault: false, byok: true },
-  { id: "deepgramNova3:nova-2-medical", name: "Nova 2 Medical", vendorLabel: "Deepgram Nova 3", vendor: "Deepgram", sttProvider: "deepgram", modelId: "nova-2-medical", credits: 5.5, wer: null, speedFactor: null, languages: 64, streaming: false, customVocabulary: true, preview: false, isDefault: false, byok: true },
-  { id: "grokStt:grok-voice-transcribe-2.0", name: "Grok Voice Transcribe 2", vendorLabel: "Grok STT", vendor: "SpaceXAI", sttProvider: "grok", modelId: "grok-voice-transcribe-2.0", credits: 1.67, wer: 4.0, speedFactor: 230.1, languages: 25, streaming: true, customVocabulary: true, preview: false, isDefault: true, byok: true },
+  { id: "groqWhisper:whisper-large-v3-turbo", name: "Whisper Large v3 Turbo", vendorLabel: "Groq Whisper", vendor: "Groq", sttProvider: "groq", modelId: "whisper-large-v3-turbo", credits: 0.667, wer: 4.6, speedFactor: 122.2, languages: 100, customVocabulary: true, preview: false, isDefault: true, byok: true },
+  { id: "groqWhisper:whisper-large-v3", name: "Whisper Large v3", vendorLabel: "Groq Whisper", vendor: "Groq", sttProvider: "groq", modelId: "whisper-large-v3", credits: 1.85, wer: 4.1, speedFactor: 92.1, languages: 100, customVocabulary: true, preview: false, isDefault: false, byok: true },
+  { id: "deepgramNova3:nova-3-general", name: "Nova 3 General", vendorLabel: "Deepgram Nova 3", vendor: "Deepgram", sttProvider: "deepgram", modelId: "nova-3-general", credits: 5.5, wer: 5.2, speedFactor: 541.1, languages: 64, customVocabulary: true, preview: false, isDefault: true, byok: true },
+  { id: "deepgramNova3:nova-3-medical", name: "Nova 3 Medical", vendorLabel: "Deepgram Nova 3", vendor: "Deepgram", sttProvider: "deepgram", modelId: "nova-3-medical", credits: 5.5, wer: 5.2, speedFactor: 541.1, languages: 64, customVocabulary: true, preview: false, isDefault: false, byok: true },
+  { id: "deepgramNova3:nova-2-general", name: "Nova 2 General", vendorLabel: "Deepgram Nova 3", vendor: "Deepgram", sttProvider: "deepgram", modelId: "nova-2-general", credits: 5.5, wer: null, speedFactor: null, languages: 64, customVocabulary: true, preview: false, isDefault: false, byok: true },
+  { id: "deepgramNova3:nova-2-medical", name: "Nova 2 Medical", vendorLabel: "Deepgram Nova 3", vendor: "Deepgram", sttProvider: "deepgram", modelId: "nova-2-medical", credits: 5.5, wer: null, speedFactor: null, languages: 64, customVocabulary: true, preview: false, isDefault: false, byok: true },
+  { id: "grokStt:grok-voice-transcribe-2.0", name: "Grok Voice Transcribe 2", vendorLabel: "Grok STT", vendor: "SpaceXAI", sttProvider: "grok", modelId: "grok-voice-transcribe-2.0", credits: 1.67, wer: 4.0, speedFactor: 230.1, languages: 25, customVocabulary: true, preview: false, isDefault: true, byok: true },
   // Not on the non-streaming leaderboard this column reads, so both figures
   // stay null and `rankModels` scores it a neutral 0.5 rather than inheriting
   // 1.5's numbers. Microsoft's own launch post claims it beats 1.5 on both, but
   // that is a vendor figure measured on vendor audio — the one thing the note
   // above CLOUD_MODELS_RAW forbids this column. Fill these in from the board
   // when Artificial Analysis publishes the row.
-  { id: "azureMaiTranscribe:mai-transcribe-2", name: "MAI-Transcribe 2", vendorLabel: "Microsoft MAI-Transcribe", vendor: "Microsoft", sttProvider: "azure-mai", modelId: "mai-transcribe-2", credits: 1.67, wer: null, speedFactor: null, languages: 60, streaming: false, customVocabulary: true, preview: true, isDefault: true, byok: false },
+  { id: "azureMaiTranscribe:mai-transcribe-2", name: "MAI-Transcribe 2", vendorLabel: "Microsoft MAI-Transcribe", vendor: "Microsoft", sttProvider: "azure-mai", modelId: "mai-transcribe-2", credits: 1.67, wer: null, speedFactor: null, languages: 60, customVocabulary: true, preview: true, isDefault: true, byok: false },
   // 42, not the provider row's 60: `languages.codes` on `azureMaiTranscribe` is
   // the UNION of the two models' tables, and this column is per MODEL. The
   // catalog states each model's own figure in `models[].languageCount`, which is
   // what `choosing-a-model-catalog.test.ts` checks these two against.
-  { id: "azureMaiTranscribe:mai-transcribe-1.5", name: "MAI-Transcribe 1.5", vendorLabel: "Microsoft MAI-Transcribe", vendor: "Microsoft", sttProvider: "azure-mai", modelId: "mai-transcribe-1.5", credits: 6.0, wer: 2.4, speedFactor: 183.3, languages: 42, streaming: false, customVocabulary: true, preview: false, isDefault: false, byok: false },
+  { id: "azureMaiTranscribe:mai-transcribe-1.5", name: "MAI-Transcribe 1.5", vendorLabel: "Microsoft MAI-Transcribe", vendor: "Microsoft", sttProvider: "azure-mai", modelId: "mai-transcribe-1.5", credits: 6.0, wer: 2.4, speedFactor: 183.3, languages: 42, customVocabulary: true, preview: false, isDefault: false, byok: false },
   // Both figures read from the non-streaming leaderboard on 2026-08-28, a later
   // pull than the rest of this column. Artificial Analysis re-runs the board, so
   // any row is only as current as its pull date and the column now holds two of
   // them. Re-syncing all of it is its own change; this row is the one the
   // ranking was missing, and it is left with no restated copy of its numbers —
   // a figure written twice is a figure that decays in one of the two places.
-  { id: "geminiTranscribe:gemini-3.5-transcribe", name: "Gemini 3.5 Transcribe", vendorLabel: "Google Gemini 3.5 Transcribe", vendor: "Google", sttProvider: "gemini-transcribe", modelId: "gemini-3.5-transcribe", credits: 5.5, wer: 2.6, speedFactor: 82.5, languages: null, streaming: false, customVocabulary: true, preview: true, isDefault: true, byok: true },
+  { id: "geminiTranscribe:gemini-3.5-transcribe", name: "Gemini 3.5 Transcribe", vendorLabel: "Google Gemini 3.5 Transcribe", vendor: "Google", sttProvider: "gemini-transcribe", modelId: "gemini-3.5-transcribe", credits: 5.5, wer: 2.6, speedFactor: 82.5, languages: null, customVocabulary: true, preview: true, isDefault: true, byok: true },
   // Not on the non-streaming leaderboard, so both columns stay null and
   // `rankModels` scores it a neutral 0.5 on accuracy and latency rather than a
   // guess. The row above is NOT a stand-in for it: they are different models on
   // different APIs (Interactions vs the live WebSocket), and they are priced
   // apart. Fill these two fields only from the board this column already reads
   // — see the note above CLOUD_MODELS_RAW.
-  { id: "geminiTranscribe:gemini-3.5-transcribe-live", name: "Gemini 3.5 Transcribe Live", vendorLabel: "Google Gemini 3.5 Transcribe", vendor: "Google", sttProvider: "gemini-transcribe", modelId: "gemini-3.5-transcribe-live", credits: 9.6, wer: null, speedFactor: null, languages: null, streaming: true, customVocabulary: true, preview: true, isDefault: false, byok: true },
-  { id: "elevenLabsScribeV2:scribe_v2", name: "Scribe v2", vendorLabel: "ElevenLabs Scribe v2", vendor: "ElevenLabs", sttProvider: "elevenlabs", modelId: "scribe_v2", credits: 9.83, wer: 2.2, speedFactor: 57.0, languages: 99, streaming: false, customVocabulary: true, preview: false, isDefault: true, byok: true },
-  { id: "openaiWhisper:gpt-4o-transcribe", name: "GPT-4o Transcribe", vendorLabel: "OpenAI Whisper", vendor: "OpenAI", sttProvider: "openai", modelId: "gpt-4o-transcribe", credits: 6.0, wer: 4.0, speedFactor: 38.1, languages: 100, streaming: false, customVocabulary: true, preview: false, isDefault: false, byok: true },
-  { id: "openaiWhisper:gpt-4o-mini-transcribe", name: "GPT-4o Mini Transcribe", vendorLabel: "OpenAI Whisper", vendor: "OpenAI", sttProvider: "openai", modelId: "gpt-4o-mini-transcribe", credits: 3.0, wer: 4.5, speedFactor: 43.5, languages: 100, streaming: false, customVocabulary: true, preview: false, isDefault: false, byok: true },
-  { id: "openaiWhisper:whisper-1", name: "Whisper", vendorLabel: "OpenAI Whisper", vendor: "OpenAI", sttProvider: "openai", modelId: "whisper-1", credits: 6.0, wer: 4.1, speedFactor: 29.1, languages: 100, streaming: false, customVocabulary: true, preview: false, isDefault: false, byok: true },
-  { id: "openaiWhisper:gpt-transcribe", name: "GPT Transcribe", vendorLabel: "OpenAI Whisper", vendor: "OpenAI", sttProvider: "openai", modelId: "gpt-transcribe", credits: 4.5, wer: 3.3, speedFactor: 39.9, languages: 100, streaming: false, customVocabulary: true, preview: false, isDefault: true, byok: true },
-  { id: "openaiWhisper:gpt-live-transcribe", name: "GPT Live Transcribe", vendorLabel: "OpenAI Whisper", vendor: "OpenAI", sttProvider: "openai", modelId: "gpt-live-transcribe", credits: 17.0, wer: null, speedFactor: null, languages: 100, streaming: false, customVocabulary: true, preview: false, isDefault: false, byok: true },
+  { id: "geminiTranscribe:gemini-3.5-transcribe-live", name: "Gemini 3.5 Transcribe Live", vendorLabel: "Google Gemini 3.5 Transcribe", vendor: "Google", sttProvider: "gemini-transcribe", modelId: "gemini-3.5-transcribe-live", credits: 9.6, wer: null, speedFactor: null, languages: null, customVocabulary: true, preview: true, isDefault: false, byok: true },
+  { id: "elevenLabsScribeV2:scribe_v2", name: "Scribe v2", vendorLabel: "ElevenLabs Scribe v2", vendor: "ElevenLabs", sttProvider: "elevenlabs", modelId: "scribe_v2", credits: 9.83, wer: 2.2, speedFactor: 57.0, languages: 99, customVocabulary: true, preview: false, isDefault: true, byok: true },
+  { id: "openaiWhisper:gpt-4o-transcribe", name: "GPT-4o Transcribe", vendorLabel: "OpenAI Whisper", vendor: "OpenAI", sttProvider: "openai", modelId: "gpt-4o-transcribe", credits: 6.0, wer: 4.0, speedFactor: 38.1, languages: 100, customVocabulary: true, preview: false, isDefault: false, byok: true },
+  { id: "openaiWhisper:gpt-4o-mini-transcribe", name: "GPT-4o Mini Transcribe", vendorLabel: "OpenAI Whisper", vendor: "OpenAI", sttProvider: "openai", modelId: "gpt-4o-mini-transcribe", credits: 3.0, wer: 4.5, speedFactor: 43.5, languages: 100, customVocabulary: true, preview: false, isDefault: false, byok: true },
+  { id: "openaiWhisper:whisper-1", name: "Whisper", vendorLabel: "OpenAI Whisper", vendor: "OpenAI", sttProvider: "openai", modelId: "whisper-1", credits: 6.0, wer: 4.1, speedFactor: 29.1, languages: 100, customVocabulary: true, preview: false, isDefault: false, byok: true },
+  { id: "openaiWhisper:gpt-transcribe", name: "GPT Transcribe", vendorLabel: "OpenAI Whisper", vendor: "OpenAI", sttProvider: "openai", modelId: "gpt-transcribe", credits: 4.5, wer: 3.3, speedFactor: 39.9, languages: 100, customVocabulary: true, preview: false, isDefault: true, byok: true },
+  { id: "openaiWhisper:gpt-live-transcribe", name: "GPT Live Transcribe", vendorLabel: "OpenAI Whisper", vendor: "OpenAI", sttProvider: "openai", modelId: "gpt-live-transcribe", credits: 17.0, wer: null, speedFactor: null, languages: 100, customVocabulary: true, preview: false, isDefault: false, byok: true },
   // The dated snapshot a gpt-4o-mini-transcribe cloud request is now served by
   // (#797). Not on the leaderboard pull this column reads, so both stay null.
-  { id: "openaiWhisper:gpt-4o-mini-transcribe-2025-12-15", name: "GPT-4o Mini Transcribe (2025-12-15)", vendorLabel: "OpenAI Whisper", vendor: "OpenAI", sttProvider: "openai", modelId: "gpt-4o-mini-transcribe-2025-12-15", credits: 3.0, wer: null, speedFactor: null, languages: 100, streaming: false, customVocabulary: true, preview: false, isDefault: false, byok: true },
-  { id: "assemblyAI:universal-3-5-pro", name: "Universal-3.5 Pro", vendorLabel: "AssemblyAI", vendor: "AssemblyAI", sttProvider: "assemblyai", modelId: "universal-3-5-pro", credits: 3.5, wer: 3.0, speedFactor: null, languages: 98, streaming: false, customVocabulary: true, preview: false, isDefault: true, byok: true },
-  { id: "assemblyAI:universal-2", name: "Universal-2", vendorLabel: "AssemblyAI", vendor: "AssemblyAI", sttProvider: "assemblyai", modelId: "universal-2", credits: 2.5, wer: 3.8, speedFactor: 123.1, languages: 98, streaming: false, customVocabulary: true, preview: false, isDefault: false, byok: true },
+  { id: "openaiWhisper:gpt-4o-mini-transcribe-2025-12-15", name: "GPT-4o Mini Transcribe (2025-12-15)", vendorLabel: "OpenAI Whisper", vendor: "OpenAI", sttProvider: "openai", modelId: "gpt-4o-mini-transcribe-2025-12-15", credits: 3.0, wer: null, speedFactor: null, languages: 100, customVocabulary: true, preview: false, isDefault: false, byok: true },
+  { id: "assemblyAI:universal-3-5-pro", name: "Universal-3.5 Pro", vendorLabel: "AssemblyAI", vendor: "AssemblyAI", sttProvider: "assemblyai", modelId: "universal-3-5-pro", credits: 3.5, wer: 3.0, speedFactor: null, languages: 98, customVocabulary: true, preview: false, isDefault: true, byok: true },
+  { id: "assemblyAI:universal-2", name: "Universal-2", vendorLabel: "AssemblyAI", vendor: "AssemblyAI", sttProvider: "assemblyai", modelId: "universal-2", credits: 2.5, wer: 3.8, speedFactor: 123.1, languages: 98, customVocabulary: true, preview: false, isDefault: false, byok: true },
   // Dictation has its own 32-language set, not the provider's 101-language
   // union. No published benchmark is recorded for this cleanup-enabled model.
-  { id: "assemblyAI:dictation", name: "Dictation", vendorLabel: "AssemblyAI", vendor: "AssemblyAI", sttProvider: "assemblyai", modelId: "dictation", credits: 10.3333333333, wer: null, speedFactor: null, languages: 32, streaming: false, customVocabulary: true, preview: false, isDefault: false, byok: true },
-  { id: "mistralVoxtral:voxtral-mini-latest", name: "Voxtral Mini", vendorLabel: "Mistral Voxtral", vendor: "Mistral", sttProvider: "mistral", modelId: "voxtral-mini-latest", credits: 3.0, wer: 3.8, speedFactor: 78.1, languages: 13, streaming: false, customVocabulary: true, preview: false, isDefault: true, byok: true },
+  { id: "assemblyAI:dictation", name: "Dictation", vendorLabel: "AssemblyAI", vendor: "AssemblyAI", sttProvider: "assemblyai", modelId: "dictation", credits: 10.3333333333, wer: null, speedFactor: null, languages: 32, customVocabulary: true, preview: false, isDefault: false, byok: true },
+  { id: "mistralVoxtral:voxtral-mini-latest", name: "Voxtral Mini", vendorLabel: "Mistral Voxtral", vendor: "Mistral", sttProvider: "mistral", modelId: "voxtral-mini-latest", credits: 3.0, wer: 3.8, speedFactor: 78.1, languages: 13, customVocabulary: true, preview: false, isDefault: true, byok: true },
   // Async v6 has not been benchmarked yet. The 3.8 / 18.8 figures were measured
   // on Async v5 (#3030), so both columns stay null until the board measures v6.
-  { id: "soniox:stt-async-v6", name: "Async v6", vendorLabel: "Soniox", vendor: "Soniox", sttProvider: "soniox", modelId: "stt-async-v6", credits: 1.67, wer: null, speedFactor: null, languages: 60, streaming: false, customVocabulary: true, preview: false, isDefault: true, byok: true },
+  { id: "soniox:stt-async-v6", name: "Async v6", vendorLabel: "Soniox", vendor: "Soniox", sttProvider: "soniox", modelId: "stt-async-v6", credits: 1.67, wer: null, speedFactor: null, languages: 60, customVocabulary: true, preview: false, isDefault: true, byok: true },
   // The Gemini default since #1019. No leaderboard figures yet, so wer and
   // speedFactor stay null (scored a neutral 0.5) rather than borrowing 2.5's.
-  { id: "gemini:gemini-3.8-flash", name: "Gemini 3.8 Flash", vendorLabel: "Google Gemini", vendor: "Google", sttProvider: "gemini", modelId: "gemini-3.8-flash", credits: 3.0, wer: null, speedFactor: null, languages: null, streaming: false, customVocabulary: true, preview: false, isDefault: true, byok: true },
-  { id: "gemini:gemini-2.5-flash-lite", name: "Gemini 2.5 Flash Lite", vendorLabel: "Google Gemini", vendor: "Google", sttProvider: "gemini", modelId: "gemini-2.5-flash-lite", credits: 0.8, wer: 5.2, speedFactor: 70.7, languages: null, streaming: false, customVocabulary: true, preview: false, isDefault: false, byok: true },
-  { id: "gemini:gemini-3.1-pro-preview", name: "Gemini 3.1 Pro", vendorLabel: "Google Gemini", vendor: "Google", sttProvider: "gemini", modelId: "gemini-3.1-pro-preview", credits: 10.0, wer: 2.8, speedFactor: 7.0, languages: null, streaming: false, customVocabulary: true, preview: true, isDefault: false, byok: true },
+  { id: "gemini:gemini-3.8-flash", name: "Gemini 3.8 Flash", vendorLabel: "Google Gemini", vendor: "Google", sttProvider: "gemini", modelId: "gemini-3.8-flash", credits: 3.0, wer: null, speedFactor: null, languages: null, customVocabulary: true, preview: false, isDefault: true, byok: true },
+  { id: "gemini:gemini-2.5-flash-lite", name: "Gemini 2.5 Flash Lite", vendorLabel: "Google Gemini", vendor: "Google", sttProvider: "gemini", modelId: "gemini-2.5-flash-lite", credits: 0.8, wer: 5.2, speedFactor: 70.7, languages: null, customVocabulary: true, preview: false, isDefault: false, byok: true },
+  { id: "gemini:gemini-3.1-pro-preview", name: "Gemini 3.1 Pro", vendorLabel: "Google Gemini", vendor: "Google", sttProvider: "gemini", modelId: "gemini-3.1-pro-preview", credits: 10.0, wer: 2.8, speedFactor: 7.0, languages: null, customVocabulary: true, preview: true, isDefault: false, byok: true },
   // `languages` is null, not 25: cloud-stt-catalog.json records this count as
   // "unverified" — Meta reports "25+ evaluated languages" and the Model API
   // reference enumerates no codes. A vendor that publishes no number is
   // mirrored as null here, never as a guess, the same way every Gemini row is.
   // Muse is ranked on Artificial Analysis's streaming board, not on the
   // non-streaming board used by this page. Do not put that streaming WER or
-  // speed figure beside batch results. Meta supports streaming upstream, but
-  // HyperWhisper has no Meta live relay, so this batch row is not live-selectable.
-  { id: "metaMuse:muse-voice-transcribe-1.0", name: "Muse Voice Transcribe 1", vendorLabel: "Meta Muse Voice Transcribe", vendor: "Meta", sttProvider: "meta", modelId: "muse-voice-transcribe-1.0", credits: 3.0, wer: null, speedFactor: null, languages: null, streaming: false, customVocabulary: true, preview: false, isDefault: true, byok: true },
+  // speed figure beside batch results. Meta supports streaming upstream;
+  // HyperWhisper uses only the batch path.
+  { id: "metaMuse:muse-voice-transcribe-1.0", name: "Muse Voice Transcribe 1", vendorLabel: "Meta Muse Voice Transcribe", vendor: "Meta", sttProvider: "meta", modelId: "muse-voice-transcribe-1.0", credits: 3.0, wer: null, speedFactor: null, languages: null, customVocabulary: true, preview: false, isDefault: true, byok: true },
 ] as const;
 
 export const CLOUD_MODELS: readonly CloudModel[] = CLOUD_MODELS_RAW.map(
@@ -379,25 +313,25 @@ export const CLOUD_MODELS: readonly CloudModel[] = CLOUD_MODELS_RAW.map(
  * `european` and the count shown is the macOS one.
  */
 const DEVICE_MODELS_RAW = [
-  { id: "device:whisper-large-v3-turbo", name: "Whisper Large v3 Turbo", vendorLabel: "Whisper", platforms: ["macos", "windows"], size: "1.6 GB", sizeWindows: "1.5 GB", wer: 4.6, accuracyBasis: "sameWeights", speedRating: 4, accuracyRating: 3, languages: 100, languageScope: "wide", streamingPlatforms: [], customVocabularyPlatforms: ["macos"] },
-  { id: "device:whisper-large-v3", name: "Whisper Large v3", vendorLabel: "Whisper", platforms: ["macos", "windows"], size: "3.1 GB", wer: 4.1, accuracyBasis: "sameWeights", speedRating: 3, accuracyRating: 3, languages: 100, languageScope: "wide", streamingPlatforms: [], customVocabularyPlatforms: ["macos"] },
-  { id: "device:whisper-large-v2", name: "Whisper Large v2", vendorLabel: "Whisper", platforms: ["macos", "windows"], size: "3.1 GB", sizeWindows: "3.1 GB", wer: 4.1, accuracyBasis: "sameWeights", speedRating: 3, accuracyRating: 3, languages: 100, languageScope: "wide", streamingPlatforms: [], customVocabularyPlatforms: ["macos"] },
-  { id: "device:whisper-medium", name: "Whisper Medium", vendorLabel: "Whisper", platforms: ["macos", "windows"], size: "1.5 GB", wer: null, accuracyBasis: "appRating", speedRating: 4, accuracyRating: 3, languages: 100, languageScope: "wide", streamingPlatforms: [], customVocabularyPlatforms: ["macos"] },
-  { id: "device:whisper-medium-en", name: "Whisper Medium (English)", vendorLabel: "Whisper", platforms: ["macos", "windows"], size: "1.5 GB", wer: null, accuracyBasis: "appRating", speedRating: 4, accuracyRating: 2, languages: 1, languageScope: "narrow", streamingPlatforms: [], customVocabularyPlatforms: ["macos"] },
-  { id: "device:whisper-small", name: "Whisper Small", vendorLabel: "Whisper", platforms: ["macos", "windows"], size: "488 MB", sizeWindows: "488 MB", wer: null, accuracyBasis: "appRating", speedRating: 4, accuracyRating: 2, languages: 100, languageScope: "wide", streamingPlatforms: [], customVocabularyPlatforms: ["macos"] },
-  { id: "device:whisper-small-en", name: "Whisper Small (English)", vendorLabel: "Whisper", platforms: ["macos", "windows"], size: "488 MB", sizeWindows: "488 MB", wer: null, accuracyBasis: "appRating", speedRating: 5, accuracyRating: 2, languages: 1, languageScope: "narrow", streamingPlatforms: [], customVocabularyPlatforms: ["macos"] },
-  { id: "device:whisper-base", name: "Whisper Base", vendorLabel: "Whisper", platforms: ["macos", "windows"], size: "148 MB", sizeWindows: "148 MB", wer: null, accuracyBasis: "appRating", speedRating: 5, accuracyRating: 1, languages: 100, languageScope: "wide", streamingPlatforms: [], customVocabularyPlatforms: ["macos"] },
-  { id: "device:whisper-base-en", name: "Whisper Base (English)", vendorLabel: "Whisper", platforms: ["macos", "windows"], size: "148 MB", sizeWindows: "148 MB", wer: null, accuracyBasis: "appRating", speedRating: 5, accuracyRating: 2, languages: 1, languageScope: "narrow", streamingPlatforms: [], customVocabularyPlatforms: ["macos"] },
-  { id: "device:whisper-tiny", name: "Whisper Tiny", vendorLabel: "Whisper", platforms: ["macos", "windows"], size: "78 MB", sizeWindows: "78 MB", wer: null, accuracyBasis: "appRating", speedRating: 5, accuracyRating: 1, languages: 100, languageScope: "wide", streamingPlatforms: [], customVocabularyPlatforms: ["macos"] },
-  { id: "device:whisper-tiny-en", name: "Whisper Tiny (English)", vendorLabel: "Whisper", platforms: ["macos", "windows"], size: "78 MB", sizeWindows: "78 MB", wer: null, accuracyBasis: "appRating", speedRating: 5, accuracyRating: 1, languages: 1, languageScope: "narrow", streamingPlatforms: [], customVocabularyPlatforms: ["macos"] },
-  { id: "device:parakeet-v3", name: "Parakeet V3", vendorLabel: "Parakeet", platforms: ["macos", "windows"], size: "494 MB", sizeWindows: "671 MB", wer: 4.5, accuracyBasis: "sameWeights", speedRating: 5, accuracyRating: 3, languages: 25, languageScope: "european", streamingPlatforms: ["macos"], customVocabularyPlatforms: [] },
-  { id: "device:parakeet-v2", name: "Parakeet V2", vendorLabel: "Parakeet", platforms: ["macos", "windows"], size: "474 MB", sizeWindows: "661 MB", wer: 6.4, accuracyBasis: "sameWeights", speedRating: 5, accuracyRating: 3, languages: 1, languageScope: "narrow", streamingPlatforms: ["macos"], customVocabularyPlatforms: [] },
-  { id: "device:nemotron-multilingual", name: "Nemotron 3.5 Multilingual", vendorLabel: "Nemotron", platforms: ["macos"], size: "~665 MB", wer: null, accuracyBasis: "appRating", speedRating: 5, accuracyRating: 4, languages: 30, languageScope: "wide", streamingPlatforms: ["macos"], customVocabularyPlatforms: [] },
-  { id: "device:nemotron-latin", name: "Nemotron 3.5 Latin", vendorLabel: "Nemotron", platforms: ["macos"], size: "~610 MB", wer: null, accuracyBasis: "appRating", speedRating: 5, accuracyRating: 4, languages: 6, languageScope: "european", streamingPlatforms: ["macos"], customVocabularyPlatforms: [] },
-  { id: "device:nemotron-streaming", name: "Nemotron 3.5 Streaming", vendorLabel: "Nemotron", platforms: ["windows"], size: "~660 MB", wer: null, accuracyBasis: "appRating", speedRating: 5, accuracyRating: 4, languages: 2, languageScope: "narrow", streamingPlatforms: [], customVocabularyPlatforms: [] },
-  { id: "device:qwen3-asr", name: "Qwen3 ASR", vendorLabel: "Qwen3", platforms: ["macos"], size: "~1.9 GB", wer: null, accuracyBasis: "appRating", speedRating: 4, accuracyRating: 1, languages: 30, languageScope: "wide", streamingPlatforms: [], customVocabularyPlatforms: [] },
-  { id: "device:qwen3-asr-0.6b", name: "Qwen3 ASR 0.6B", vendorLabel: "Qwen3", platforms: ["windows"], size: "~985 MB", wer: null, accuracyBasis: "appRating", speedRating: 3, accuracyRating: 4, languages: 11, languageScope: "european", streamingPlatforms: [], customVocabularyPlatforms: [] },
-  { id: "device:apple-speech", name: "Apple Speech", vendorLabel: "Apple", platforms: ["macos"], size: "Built-in", wer: null, accuracyBasis: "appRating", speedRating: 5, accuracyRating: 3, languages: 23, languageScope: "wide", streamingPlatforms: [], customVocabularyPlatforms: ["macos"] },
+  { id: "device:whisper-large-v3-turbo", name: "Whisper Large v3 Turbo", vendorLabel: "Whisper", platforms: ["macos", "windows"], size: "1.6 GB", sizeWindows: "1.5 GB", wer: 4.6, accuracyBasis: "sameWeights", speedRating: 2, accuracyRating: 3, languages: 100, languageScope: "wide", customVocabularyPlatforms: ["macos"] },
+  { id: "device:whisper-large-v3", name: "Whisper Large v3", vendorLabel: "Whisper", platforms: ["macos", "windows"], size: "3.1 GB", wer: 4.1, accuracyBasis: "sameWeights", speedRating: 2, accuracyRating: 5, languages: 100, languageScope: "wide", customVocabularyPlatforms: ["macos"] },
+  { id: "device:whisper-large-v2", name: "Whisper Large v2", vendorLabel: "Whisper", platforms: ["macos", "windows"], size: "3.1 GB", sizeWindows: "3.1 GB", wer: 4.1, accuracyBasis: "sameWeights", speedRating: 2, accuracyRating: 4, languages: 100, languageScope: "wide", customVocabularyPlatforms: ["macos"] },
+  { id: "device:whisper-medium", name: "Whisper Medium", vendorLabel: "Whisper", platforms: ["macos", "windows"], size: "1.5 GB", wer: null, accuracyBasis: "appRating", speedRating: 2, accuracyRating: 3, languages: 100, languageScope: "wide", customVocabularyPlatforms: ["macos"] },
+  { id: "device:whisper-medium-en", name: "Whisper Medium (English)", vendorLabel: "Whisper", platforms: ["macos", "windows"], size: "1.5 GB", wer: null, accuracyBasis: "appRating", speedRating: 2, accuracyRating: 3, languages: 1, languageScope: "narrow", customVocabularyPlatforms: ["macos"] },
+  { id: "device:whisper-small", name: "Whisper Small", vendorLabel: "Whisper", platforms: ["macos", "windows"], size: "488 MB", sizeWindows: "488 MB", wer: null, accuracyBasis: "appRating", speedRating: 3, accuracyRating: 2, languages: 100, languageScope: "wide", customVocabularyPlatforms: ["macos"] },
+  { id: "device:whisper-small-en", name: "Whisper Small (English)", vendorLabel: "Whisper", platforms: ["macos", "windows"], size: "488 MB", sizeWindows: "488 MB", wer: null, accuracyBasis: "appRating", speedRating: 3, accuracyRating: 3, languages: 1, languageScope: "narrow", customVocabularyPlatforms: ["macos"] },
+  { id: "device:whisper-base", name: "Whisper Base", vendorLabel: "Whisper", platforms: ["macos", "windows"], size: "148 MB", sizeWindows: "148 MB", wer: null, accuracyBasis: "appRating", speedRating: 4, accuracyRating: 1, languages: 100, languageScope: "wide", customVocabularyPlatforms: ["macos"] },
+  { id: "device:whisper-base-en", name: "Whisper Base (English)", vendorLabel: "Whisper", platforms: ["macos", "windows"], size: "148 MB", sizeWindows: "148 MB", wer: null, accuracyBasis: "appRating", speedRating: 4, accuracyRating: 2, languages: 1, languageScope: "narrow", customVocabularyPlatforms: ["macos"] },
+  { id: "device:whisper-tiny", name: "Whisper Tiny", vendorLabel: "Whisper", platforms: ["macos", "windows"], size: "78 MB", sizeWindows: "78 MB", wer: null, accuracyBasis: "appRating", speedRating: 5, accuracyRating: 1, languages: 100, languageScope: "wide", customVocabularyPlatforms: ["macos"] },
+  { id: "device:whisper-tiny-en", name: "Whisper Tiny (English)", vendorLabel: "Whisper", platforms: ["macos", "windows"], size: "78 MB", sizeWindows: "78 MB", wer: null, accuracyBasis: "appRating", speedRating: 5, accuracyRating: 1, languages: 1, languageScope: "narrow", customVocabularyPlatforms: ["macos"] },
+  { id: "device:parakeet-v3", name: "Parakeet V3", vendorLabel: "Parakeet", platforms: ["macos", "windows"], size: "494 MB", sizeWindows: "671 MB", wer: 4.5, accuracyBasis: "sameWeights", speedRating: 5, accuracyRating: 4, languages: 25, languageScope: "european", customVocabularyPlatforms: [] },
+  { id: "device:parakeet-v2", name: "Parakeet V2", vendorLabel: "Parakeet", platforms: ["macos", "windows"], size: "474 MB", sizeWindows: "661 MB", wer: 6.4, accuracyBasis: "sameWeights", speedRating: 5, accuracyRating: 4, languages: 1, languageScope: "narrow", customVocabularyPlatforms: [] },
+  { id: "device:nemotron-multilingual", name: "Nemotron 3.5 Multilingual", vendorLabel: "Nemotron", platforms: ["macos"], size: "~665 MB", wer: null, accuracyBasis: "appRating", speedRating: 5, accuracyRating: 2, languages: 30, languageScope: "wide", customVocabularyPlatforms: [] },
+  { id: "device:nemotron-latin", name: "Nemotron 3.5 Latin", vendorLabel: "Nemotron", platforms: ["macos"], size: "~610 MB", wer: null, accuracyBasis: "appRating", speedRating: 5, accuracyRating: 2, languages: 6, languageScope: "european", customVocabularyPlatforms: [] },
+  { id: "device:nemotron-streaming", name: "Nemotron 3.5 Streaming", vendorLabel: "Nemotron", platforms: ["windows"], size: "~660 MB", wer: null, accuracyBasis: "appRating", speedRating: 5, accuracyRating: 1, languages: 2, languageScope: "narrow", customVocabularyPlatforms: [] },
+  { id: "device:qwen3-asr", name: "Qwen3 ASR", vendorLabel: "Qwen3", platforms: ["macos"], size: "~1.9 GB", wer: null, accuracyBasis: "appRating", speedRating: 4, accuracyRating: 1, languages: 30, languageScope: "wide", customVocabularyPlatforms: [] },
+  { id: "device:qwen3-asr-0.6b", name: "Qwen3 ASR 0.6B", vendorLabel: "Qwen3", platforms: ["windows"], size: "~985 MB", wer: null, accuracyBasis: "appRating", speedRating: 2, accuracyRating: 3, languages: 11, languageScope: "european", customVocabularyPlatforms: [] },
+  { id: "device:apple-speech", name: "Apple Speech", vendorLabel: "Apple", platforms: ["macos"], size: "Built-in", wer: null, accuracyBasis: "appRating", speedRating: 5, accuracyRating: 3, languages: 23, languageScope: "wide", customVocabularyPlatforms: ["macos"] },
 ] as const;
 
 export const DEVICE_MODELS: readonly DeviceModel[] = DEVICE_MODELS_RAW.map(

@@ -76,16 +76,6 @@ public partial class MainWindow : Window
                 _recordingOverlay.ShowRecording();
             }
         });
-        _viewModel.ShowStreamingOverlayRequested += (s, providerName) => Dispatcher.Invoke(() =>
-        {
-            if (SettingsService.Instance.ShowRecordingWindow)
-            {
-                EnsureOverlayCreated();
-                _recordingOverlay!.ShowStreaming(providerName);
-            }
-        });
-        _viewModel.StreamingConnectionStateChanged += (s, state) => Dispatcher.Invoke(() =>
-            _recordingOverlay?.UpdateStreamingConnectionState(state));
         _viewModel.HideOverlayRequested += (s, e) => Dispatcher.Invoke(() => _recordingOverlay?.Hide());
         _viewModel.HideOverlayAfterHoldRequested += (s, hold) => Dispatcher.Invoke(() => _recordingOverlay?.HideAfter(hold));
         _viewModel.ShowTranscribingRequested += (s, e) => Dispatcher.Invoke(() =>
@@ -312,7 +302,6 @@ public partial class MainWindow : Window
             MainViewModel.NavigationPage.Home => new HomePage(),
             MainViewModel.NavigationPage.Modes => new ModesPage(),
             MainViewModel.NavigationPage.Vocabulary => new VocabularyPage(),
-            MainViewModel.NavigationPage.Streaming => new StreamingSettingsPage(),
             MainViewModel.NavigationPage.ModelLibrary => new ModelsSettingsPage(),
             MainViewModel.NavigationPage.History => new HistoryPage(),
             MainViewModel.NavigationPage.Settings => string.IsNullOrWhiteSpace(settingsSection) ? new SettingsPage() : new SettingsPage(settingsSection),
@@ -470,8 +459,7 @@ public partial class MainWindow : Window
         // SetActive(true) below raises the text-delivery gate, and a
         // transcription that completes after that lands on
         // SmartPasteResult.Failed: SmartPasteService returns Failed before any
-        // clipboard write, the batch arm is an empty `case Failed: break;` and
-        // the streaming finalise switch has no Failed case at all. The user's
+        // clipboard write, and the batch arm is an empty `case Failed: break;`. The user's
         // sentence reaches no application, no clipboard and no overlay, and the
         // tray's Stop item is disabled the moment the window appears, so the
         // hotkey is the only way out.

@@ -35,8 +35,15 @@ struct ModelLibraryRatingsTests {
     }
 
     @Test func everyCloudSpeechRowHasARating() {
-        for model in CloudTranscriptionModels.availableModels {
+        for model in CloudTranscriptionModels.availableModels
+        where !ModelLibraryManager.cloudNotYetRated.contains(model.id) {
             #expect(ModelLibraryManager.cloudRatings[model.id] != nil, "\(model.id) has no rating")
+        }
+    }
+
+    @Test func notYetRatedRowsCarryNoCopiedRating() {
+        for id in ModelLibraryManager.cloudNotYetRated {
+            #expect(ModelLibraryManager.cloudRatings[id] == nil, "\(id) is not yet rated but has bars")
         }
     }
 

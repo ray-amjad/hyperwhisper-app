@@ -67,8 +67,8 @@ Assert-Match `
 
 Assert-Match `
     -Content $WindowsViewModel `
-    -Pattern "private void CheckRecordingDurationLimit\(\).*?_isStreamingSession.*?_recordingDurationLimitReached.*?RecordingDuration < EffectiveMaxRecordingDuration.*?recording_duration_limit_reached.*?AutoStopRecordingAfterDurationLimitAsync\(\)" `
-    -Message "Windows batch duration guard must be one-shot, exclude streaming, and dispatch normal auto-stop."
+    -Pattern "private void CheckRecordingDurationLimit\(\).*?_recordingDurationLimitReached.*?RecordingDuration < EffectiveMaxRecordingDuration.*?recording_duration_limit_reached.*?AutoStopRecordingAfterDurationLimitAsync\(\)" `
+    -Message "Windows batch duration guard must be one-shot and dispatch normal auto-stop."
 
 # The cap became restorable from a backup in phase 3 (issue #288), so the
 # 20-minute value is now a CEILING as well as the default. These assertions are
@@ -112,24 +112,8 @@ Assert-Match `
     -Pattern "errors\.recordingDurationLimit.*?20-minute safety limit reached" `
     -Message "The batch auto-stop toast must still name the 20-minute limit."
 
-Assert-Match `
-    -Content $WindowsViewModel `
-    -Pattern "private void CheckStreamingDurationLimit\(\).*?RecordingDuration < EffectiveMaxRecordingDuration.*?_streamingFailureMessage = Loc\.S\(`"errors\.streamingDurationLimit`"\)" `
-    -Message "Windows streaming must use the shared 20-minute cap."
 
-Assert-Match `
-    -Content $WindowsStrings `
-    -Pattern "errors\.streamingDurationLimit.*?Streaming reached the 20-minute safety limit\." `
-    -Message "The streaming limit toast must still name the 20-minute limit."
 
-Assert-Match `
-    -Content $WindowsViewModel `
-    -Pattern "if \(!string\.IsNullOrWhiteSpace\(_streamingFailureMessage\) && !_streamingDurationLimitReached\)" `
-    -Message "Windows duration-limited streaming sessions with text must not be marked failed."
 
-Assert-NotMatch `
-    -Content $WindowsViewModel `
-    -Pattern "MaxStreamingDuration|60-minute session limit" `
-    -Message "Windows must not keep the previous 60-minute streaming-only cap."
 
 Write-Host "Recording runaway guard verifier passed."
