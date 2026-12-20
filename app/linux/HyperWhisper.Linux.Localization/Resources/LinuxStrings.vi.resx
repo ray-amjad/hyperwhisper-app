@@ -54,4 +54,10 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>Đã lưu</value>
   </data>
+  <data name="linux.window.caption.maximize" xml:space="preserve">
+    <value>Phóng to</value>
+  </data>
+  <data name="linux.window.caption.restore" xml:space="preserve">
+    <value>Khôi phục</value>
+  </data>
 </root>

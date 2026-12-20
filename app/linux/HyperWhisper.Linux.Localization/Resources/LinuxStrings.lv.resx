@@ -54,4 +54,10 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>Saglabāts</value>
   </data>
+  <data name="linux.window.caption.maximize" xml:space="preserve">
+    <value>Maksimizēt</value>
+  </data>
+  <data name="linux.window.caption.restore" xml:space="preserve">
+    <value>Atjaunot</value>
+  </data>
 </root>

@@ -54,4 +54,10 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>保存済み</value>
   </data>
+  <data name="linux.window.caption.maximize" xml:space="preserve">
+    <value>最大化</value>
+  </data>
+  <data name="linux.window.caption.restore" xml:space="preserve">
+    <value>元に戻す</value>
+  </data>
 </root>
