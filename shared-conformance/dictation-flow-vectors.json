@@ -969,7 +969,7 @@
       "platforms": {
         "macos": "keeps the processing row, marked failed with reason 'cancelled' (retryable)",
         "windows": "deletes the row",
-        "linux": "deletes the row; a cancel from the hotkey or the overlay waits behind the running stop, so today it reaches the workflow only during a history retry"
+        "linux": "deletes the row; but a cancel from the hotkey or the overlay waits behind the running stop, so today it lands after the paste; during a history retry it cancels the retry and puts the row back as failed"
       }
     },
     {
@@ -1036,7 +1036,7 @@
       "platforms": {
         "macos": "cancels; keeps a failed 'cancelled' row",
         "windows": "cancels; deletes the row",
-        "linux": "cancels; deletes the row; a cancel from the hotkey or the overlay waits behind the running stop, so today it reaches the workflow only during a history retry"
+        "linux": "cancels; deletes the row; but a cancel from the hotkey or the overlay waits behind the running stop, so today it lands after the paste; during a history retry it cancels the retry and puts the row back as failed"
       }
     },
     {
@@ -1071,7 +1071,7 @@
       "platforms": {
         "macos": "the cancel shortcut is off once the transcript is complete",
         "windows": "no cancel check in the paste step",
-        "linux": "cancels the paste and the row; a cancel from the hotkey or the overlay waits behind the running stop, so today it reaches the workflow only during a history retry"
+        "linux": "cancels the paste and the row; but a cancel from the hotkey or the overlay waits behind the running stop, so today it lands after the paste; during a history retry it cancels the retry and puts the row back as failed"
       }
     },
     {
