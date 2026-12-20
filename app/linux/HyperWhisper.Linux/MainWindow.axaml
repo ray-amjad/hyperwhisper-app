@@ -3,8 +3,8 @@
         Title="{ReflectionBinding [app.title], Source={StaticResource Localization}}" FlowDirection="{ReflectionBinding FlowDirection, Source={StaticResource Localization}}"
         FontFamily="{StaticResource HwUiFont}"
         TextOptions.TextRenderingMode="Antialias"
-        Width="1000" Height="680" MinWidth="1000" MinHeight="680" MaxWidth="1000" MaxHeight="680"
-        CanResize="False" WindowStartupLocation="CenterScreen"
+        Width="1000" Height="680" MinWidth="1000" MinHeight="680"
+        CanResize="True" WindowStartupLocation="CenterScreen"
         WindowDecorations="None"
         Background="{DynamicResource HwContentBackgroundBrush}" Foreground="{DynamicResource HwTextPrimaryBrush}">
   <Window.Resources>
@@ -24,6 +24,36 @@
     <DataTemplate x:Key="NavHistory"><Grid ColumnDefinitions="Auto,*" ColumnSpacing="12"><Border Width="30" Height="30" CornerRadius="8" BoxShadow="1 1 8 0 #18000000" Background="{StaticResource HwTileHistoryBrush}"><Path Data="{StaticResource HwIconHistory}" Fill="White" Stretch="Uniform" Width="14" Height="14"/></Border><TextBlock Grid.Column="1" Text="{Binding}" VerticalAlignment="Center" Margin="0,0,0,1"/></Grid></DataTemplate>
     <DataTemplate x:Key="NavSettings"><Grid ColumnDefinitions="Auto,*" ColumnSpacing="12"><Border Width="30" Height="30" CornerRadius="8" BoxShadow="1 1 8 0 #18000000" Background="{StaticResource HwTileSettingsBrush}"><Path Data="{StaticResource HwIconGear}" Fill="White" Stretch="Uniform" Width="14" Height="14"/></Border><TextBlock Grid.Column="1" Text="{Binding}" VerticalAlignment="Center" Margin="0,0,0,1"/></Grid></DataTemplate>
   </Window.Resources>
+  <Window.Styles>
+    <!-- The middle caption button reads Maximize on a normal window and Restore on a maximised
+         one (#3236). MainWindow.Chrome.cs sets the "restore" class from WindowState; the name a
+         screen reader announces, the tooltip and the glyph all follow the class. Setters, not
+         attributes on the button, because a local value would always beat the class. -->
+    <Style Selector="Button#WindowMaximizeButton">
+      <Setter Property="AutomationProperties.Name" Value="{ReflectionBinding [linux.window.caption.maximize], Source={StaticResource Localization}}"/>
+      <Setter Property="ToolTip.Tip" Value="{ReflectionBinding [linux.window.caption.maximize], Source={StaticResource Localization}}"/>
+    </Style>
+    <Style Selector="Button#WindowMaximizeButton.restore">
+      <Setter Property="AutomationProperties.Name" Value="{ReflectionBinding [linux.window.caption.restore], Source={StaticResource Localization}}"/>
+      <Setter Property="ToolTip.Tip" Value="{ReflectionBinding [linux.window.caption.restore], Source={StaticResource Localization}}"/>
+    </Style>
+    <Style Selector="Button#WindowMaximizeButton.restore Path#WindowMaximizeGlyph">
+      <Setter Property="IsVisible" Value="False"/>
+    </Style>
+    <Style Selector="Button#WindowMaximizeButton Path#WindowRestoreGlyph">
+      <Setter Property="IsVisible" Value="False"/>
+    </Style>
+    <Style Selector="Button#WindowMaximizeButton.restore Path#WindowRestoreGlyph">
+      <Setter Property="IsVisible" Value="True"/>
+    </Style>
+    <!-- The invisible resize grips (#3236): hit-testable (a transparent fill), never focusable,
+         and left out of the accessibility tree; the window manager's resize is pointer-only. -->
+    <Style Selector="Border.resizeGrip">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="AutomationProperties.AccessibilityView" Value="Raw"/>
+    </Style>
+  </Window.Styles>
   <Window.DataTemplates>
     <!-- HOME
          The Windows page in the same order: the two warning banners, the stats bar, Getting
@@ -2290,26 +2320,41 @@
     </DataTemplate>
   </Window.DataTemplates>
   <Grid ColumnDefinitions="232,*" RowDefinitions="44,*,Auto">
-    <!-- Custom title row. Windows owns its caption through WindowChrome and draws the two
-         buttons itself. Here the window asks the window manager for no frame at all
-         (WindowDecorations="None", as the overlays do), so this row is the only title bar: it
-         starts a manual drag (BeginMoveDrag) so the window still moves, and its two buttons
-         minimise and close. ExtendClientAreaToDecorationsHint is not used: Avalonia's X11
-         backend ignores it unless the experimental EnableDrawnDecorations flag is set, so
-         GNOME, KDE and every other window manager drew their own title bar above this row
-         (#3185). On a Wayland session the app runs through XWayland, so the same applies. -->
+    <!-- Custom title row. Windows owns its caption through WindowChrome and draws the buttons
+         itself. Here the window asks the window manager for no frame at all
+         (WindowDecorations="None", as the overlays do), so this row is the only title bar: a press
+         starts a manual move (BeginMoveDrag), a double-click maximises or restores, and its three
+         buttons minimise, maximise/restore and close. The grips at the bottom of this grid resize
+         the window. ExtendClientAreaToDecorationsHint is not used: Avalonia's X11 backend ignores
+         it unless the experimental EnableDrawnDecorations flag is set, so GNOME, KDE and every
+         other window manager drew their own title bar above this row (#3185). On a Wayland
+         session the app runs through XWayland, so the same applies.
+
+         A window manager that draws its frame anyway gets native decorations instead, and the
+         caption buttons and grips hide, so there is one title bar either way (#3236,
+         MainWindow.Chrome.cs). The row then stays as plain header space. -->
     <Border x:Name="TitleBar" Grid.ColumnSpan="2" Background="Transparent"
             BorderBrush="{DynamicResource HwBorderBrush}" BorderThickness="0,0,0,1"
             PointerPressed="OnTitleBarPressed">
-      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0">
-        <Button x:Name="WindowMinimizeButton" Classes="caption" Click="OnMinimizeWindow"
-                ToolTip.Tip="{ReflectionBinding [window.caption.minimize], Source={StaticResource Localization}}">
+      <StackPanel x:Name="WindowCaptionButtons" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0">
+        <Button x:Name="WindowMinimizeButton" Classes="caption" Click="OnMinimizeWindow" IsTabStop="True"
+                ToolTip.Tip="{ReflectionBinding [window.caption.minimize], Source={StaticResource Localization}}"
+                AutomationProperties.Name="{ReflectionBinding [window.caption.minimize], Source={StaticResource Localization}}">
           <Path Data="{StaticResource HwIconCaptionMinimize}" Width="10" Height="2" Stretch="Fill"
                 Stroke="{DynamicResource HwTextSecondaryBrush}" StrokeThickness="1.6"
                 StrokeLineCap="Round"/>
         </Button>
-        <Button x:Name="WindowCloseButton" Classes="caption" Click="OnCloseWindow"
-                ToolTip.Tip="{ReflectionBinding [window.caption.close], Source={StaticResource Localization}}">
+        <Button x:Name="WindowMaximizeButton" Classes="caption" Click="OnMaximizeWindow" IsTabStop="True">
+          <Panel>
+            <Path x:Name="WindowMaximizeGlyph" Data="{StaticResource HwIconCaptionMaximize}" Width="10" Height="10" Stretch="Fill"
+                  Stroke="{DynamicResource HwTextSecondaryBrush}" StrokeThickness="1.4"/>
+            <Path x:Name="WindowRestoreGlyph" Data="{StaticResource HwIconCaptionRestore}" Width="10" Height="10" Stretch="Fill"
+                  Stroke="{DynamicResource HwTextSecondaryBrush}" StrokeThickness="1.4"/>
+          </Panel>
+        </Button>
+        <Button x:Name="WindowCloseButton" Classes="caption" Click="OnCloseWindow" IsTabStop="True"
+                ToolTip.Tip="{ReflectionBinding [window.caption.close], Source={StaticResource Localization}}"
+                AutomationProperties.Name="{ReflectionBinding [window.caption.close], Source={StaticResource Localization}}">
           <Path Data="{StaticResource HwIconCaptionClose}" Width="10" Height="10" Stretch="Fill"
                 Stroke="{DynamicResource HwTextSecondaryBrush}" StrokeThickness="1.5"
                 StrokeLineCap="Round"/>
@@ -2548,7 +2593,24 @@
          against a background of the sidebar's colour the window's edge vanished. Windows gets
          its 1px edge from DWM, not from MainWindow.xaml. This draws the same 1px line on top of
          everything, the onboarding scrim included, takes no layout space and no input. -->
+    <!-- Hidden while maximised and under a native frame (MainWindow.Chrome.cs, #3236): a
+         maximised window meets the screen edge, and a native frame draws its own. -->
     <Border x:Name="WindowEdge" Grid.ColumnSpan="2" Grid.RowSpan="3" ZIndex="101" IsHitTestVisible="False"
             BorderBrush="{DynamicResource HwBorderBrush}" BorderThickness="1"/>
+    <!-- Resize grips (#3236): a window without a window-manager frame has no edges to drag, so
+         these eight transparent strips start the window manager's resize (BeginResizeDrag) for
+         the WindowEdge in their Tag. 5px edges, 10px corners, above everything like the edge
+         line. FlowDirection is pinned so an RTL locale does not mirror West onto the right edge.
+         Hidden while maximised and under a native frame. -->
+    <Grid x:Name="WindowResizeGrips" Grid.ColumnSpan="2" Grid.RowSpan="3" ZIndex="102" FlowDirection="LeftToRight">
+      <Border Classes="resizeGrip" Tag="North" Height="5" VerticalAlignment="Top" Margin="10,0" Cursor="TopSide" PointerPressed="OnResizeGripPressed"/>
+      <Border Classes="resizeGrip" Tag="South" Height="5" VerticalAlignment="Bottom" Margin="10,0" Cursor="BottomSide" PointerPressed="OnResizeGripPressed"/>
+      <Border Classes="resizeGrip" Tag="West" Width="5" HorizontalAlignment="Left" Margin="0,10" Cursor="LeftSide" PointerPressed="OnResizeGripPressed"/>
+      <Border Classes="resizeGrip" Tag="East" Width="5" HorizontalAlignment="Right" Margin="0,10" Cursor="RightSide" PointerPressed="OnResizeGripPressed"/>
+      <Border Classes="resizeGrip" Tag="NorthWest" Width="10" Height="10" HorizontalAlignment="Left" VerticalAlignment="Top" Cursor="TopLeftCorner" PointerPressed="OnResizeGripPressed"/>
+      <Border Classes="resizeGrip" Tag="NorthEast" Width="10" Height="10" HorizontalAlignment="Right" VerticalAlignment="Top" Cursor="TopRightCorner" PointerPressed="OnResizeGripPressed"/>
+      <Border Classes="resizeGrip" Tag="SouthWest" Width="10" Height="10" HorizontalAlignment="Left" VerticalAlignment="Bottom" Cursor="BottomLeftCorner" PointerPressed="OnResizeGripPressed"/>
+      <Border Classes="resizeGrip" Tag="SouthEast" Width="10" Height="10" HorizontalAlignment="Right" VerticalAlignment="Bottom" Cursor="BottomRightCorner" PointerPressed="OnResizeGripPressed"/>
+    </Grid>
   </Grid>
 </Window>

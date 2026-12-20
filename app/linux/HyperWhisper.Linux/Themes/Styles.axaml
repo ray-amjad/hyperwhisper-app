@@ -745,6 +745,14 @@
     <Setter Property="Background" Value="{DynamicResource HwHoverBackgroundBrush}"/>
     <Setter Property="BorderThickness" Value="0"/>
   </Style>
+  <!-- Keyboard focus on a caption button (#3236): Tab reaches all three, and the ring has to
+       read against the title row, so it is the accent colour rather than the hover fill alone.
+       Declared after :pointerover so a focused button keeps its ring under the mouse. -->
+  <Style Selector="Button.caption:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource HwHoverBackgroundBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource HwAccentBrush}"/>
+    <Setter Property="BorderThickness" Value="2"/>
+  </Style>
 
   <!-- The 14x14 transparent gear beside the "Saved this week" caption. -->
   <Style Selector="Button.statGear">
