@@ -38,24 +38,6 @@
 "vocabulary.limit.title" = "Límit de paraules superat";
 "vocabulary.limit.message" = "Teniu %d paraules, però només les primeres %d s'utilitzaran per millorar la transcripció.";
 
-// MARK: - Streaming View
-"streaming.title" = "Transmissió en temps real (Beta)";
-"streaming.description" = "Transcripció en temps real mentre parleu. El text s'escriu directament a l'aplicació activa.";
-"streaming.enable.title" = "Activar la transmissió en temps real";
-"streaming.provider.picker.title" = "Proveïdor";
-"streaming.model.title" = "Model";
-"streaming.cloudTier.title" = "Motor en directe";
-"streaming.cloudTier.description" = "Quin motor de veu utilitza HyperWhisper Cloud per a la transcripció en directe";
-"streaming.fastFormatting.title" = "Format ràpid";
-"streaming.fastFormatting.description" = "Redueix el retard del format intel·ligent per escriure més ràpid";
-"streaming.warning.vocabAutoDetect" = "El vocabulari personalitzat està desactivat en mode de detecció automàtica";
-"streaming.warning.vocabUnsupported" = "El vocabulari personalitzat no és compatible amb la transmissió de %@";
-"streaming.warning.apiKeyRequired" = "Es requereix la clau API de %@";
-"streaming.warning.apiKeyRequired.action" = "Configurar";
-"streaming.warning.apiKeyInvalid" = "La clau API de %@ no funciona. Actualitzeu-la a Configuració > Claus API.";
-"streaming.warning.apiKeyInvalid.action" = "Actualitzar clau";
-"streaming.language.title" = "Idioma";
-"streaming.shortcut.title" = "Drecera";
 
 // MARK: - Home View
 "home.get.started" = "Comenceu";
@@ -85,7 +67,6 @@
 "sidebar.home" = "Inici";
 "sidebar.modes" = "Modes";
 "sidebar.vocabulary" = "Vocabulari";
-"sidebar.streaming" = "Transmissió en temps real";
 "sidebar.history" = "Historial";
 "sidebar.settings" = "Configuració";
 
@@ -166,7 +147,6 @@
 "sidebar.home.help" = "Comenceu amb HyperWhisper";
 "sidebar.modes.help" = "Gestioneu els modes de transcripció per a diferents contextos";
 "sidebar.vocabulary.help" = "Afegiu paraules i frases personalitzades per a un millor reconeixement";
-"sidebar.streaming.help" = "Configuració de la transmissió en temps real (requereix Internet)";
 "sidebar.history.help" = "Visualitzeu i cerqueu el vostre historial de transcripcions";
 "sidebar.settings.help" = "Configureu les preferències de l'aplicació";
 
@@ -770,7 +750,6 @@ Edita aquests modes per seleccionar un model diferent abans de eliminar-lo.";
 "modes.gemini.customPrompt.helper" = "Opcional. P. ex. \"Formata com a punts\", \"Utilitza llenguatge formal\". La configuració d'idioma i vocabulari s'inclou automàticament.";
 "modes.cloud.apiKeyMissing" = "La clau API de %@ no està configurada. Afegiu-la a la Configuració per utilitzar la transcripció al núvol.";
 
-// Streaming transcription
 
 // Accuracy tier (HyperWhisper Cloud)
 "modes.cloudAccuracy.title" = "Precisió";
@@ -842,14 +821,9 @@ Edita aquests modes per seleccionar un model diferent abans de eliminar-lo.";
 "recording.success.pasted" = "Enganxat!";
 "recording.loading.retrying" = "Reintentant…";
 "recording.loading.postprocessing" = "Processant amb IA…";
-"recording.loading.starting" = "Iniciant transmissió…";
 "recording.loading.transcribing" = "Transcrivint…";
 "recording.loading.model" = "Carregant el model…";
 
-// Streaming connection states
-"streaming.status.connecting" = "Connectant...";
-"streaming.status.ready" = "Preparat - Comenceu a parlar";
-"streaming.status.warming" = "Escalfant...";
 "modes.badge.recommended" = "Recomanat";
 "modes.source.label" = "Font";
 "modes.source.onDevice" = "Al dispositiu";
@@ -867,13 +841,6 @@ Actualitza aquests modes per utilitzar un model diferent abans d'eliminar-lo.";
 "models.postProcessing.gemma4.12b.description" = "Model dens de mida mitjana. Equilibra qualitat i velocitat en Macs de 16 GB.";
 "modes.provider.needsKey" = "El %@ necessita una clau vàlida.";
 "modes.provider.manageInLibrary" = "Gestiona a la biblioteca →";
-"streaming.loading.warming" = "Escalfant el model local...";
-"streaming.status.listening" = "Escoltant...";
-"streaming.status.disconnecting" = "Aturant...";
-"streaming.loading.connecting" = "Connectant al servidor...";
-"streaming.loading.ready" = "Inicialitzant àudio...";
-"streaming.loading.streaming" = "Esperant la parla...";
-"streaming.state.reconnecting" = "Reconnectant...";
 "recording.stop.help" = "Aturar gravació (%@)";
 "recording.warning.micSilent" = "No hi ha so de %@";
 "recording.retry" = "Reintentar";
@@ -1157,7 +1124,6 @@ Actualitza aquests modes per utilitzar un model diferent abans d'eliminar-lo.";
 "history.autoDelete.cleanup.summary" = "S'han eliminat %d gravació(ns) i s'han alliberat %@";
 "history.status.interrupted" = "Transcripció interrompuda — l'aplicació s'ha tancat abans d'acabar";
 "recording.maxDuration.reachedToast" = "Gravació aturada — s'ha arribat al límit de %d minuts";
-"streaming.maxDuration.reachedToast" = "Transmissió aturada — s'ha arribat al límit de %d minuts";
 "settings.storage.maxRecordingDuration.title" = "Durada màxima de gravació";
 "settings.storage.maxRecordingDuration.subtitle" = "Atura i transcriu automàticament les gravacions que durin més d'aquest temps.";
 "settings.storage.maxRecordingDuration.minutes" = "%d minuts";

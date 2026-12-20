@@ -26,7 +26,6 @@ enum NavigationItem: String, CaseIterable, Identifiable {
     case modes = "Modes"
     case vocabulary = "Vocabulary"
     case modelLibrary = "Model Library"
-    case streaming = "Streaming"
     case history = "History"
     case settings = "Settings"
 
@@ -45,8 +44,6 @@ enum NavigationItem: String, CaseIterable, Identifiable {
             return "character.book.closed.fill"  // Book icon for vocabulary
         case .modelLibrary:
             return "books.vertical.fill"
-        case .streaming:
-            return "waveform.badge.mic"  // Waveform icon for real-time streaming
         case .history:
             return "clock.fill"  // Clock icon for history
         case .settings:
@@ -61,7 +58,6 @@ enum NavigationItem: String, CaseIterable, Identifiable {
         case .modes: return "sidebar.modes".localized
         case .vocabulary: return "sidebar.vocabulary".localized
         case .modelLibrary: return "sidebar.modelLibrary".localized
-        case .streaming: return "sidebar.streaming".localized
         case .history: return "sidebar.history".localized
         case .settings: return "sidebar.settings".localized
         }
@@ -78,8 +74,6 @@ enum NavigationItem: String, CaseIterable, Identifiable {
             return "sidebar.vocabulary.help".localized
         case .modelLibrary:
             return "sidebar.modelLibrary.help".localized
-        case .streaming:
-            return "sidebar.streaming.help".localized
         case .history:
             return "sidebar.history.help".localized
         case .settings:
@@ -219,22 +213,6 @@ enum RecordingState: Equatable {
         }
     }
     
-}
-
-// MARK: - Streaming Connection State Enum
-
-/// Represents the lifecycle states of a streaming transcription WebSocket connection
-/// This enum helps provide visual feedback to users during the connection setup phase
-/// and prevents lost audio by showing when the system is ready to capture speech
-enum StreamingConnectionState: Equatable {
-    case idle                    // Not streaming
-    case warmingUp               // Local model/session warmup before capture starts
-    case connecting              // WebSocket connecting, waiting for "ready"
-    case ready                   // "ready" received, audio engine starting
-    case streaming               // Audio actively streaming to server
-    case reconnecting            // WebSocket dropped unexpectedly, attempting auto-reconnect (amber indicator)
-    case disconnecting           // Graceful shutdown
-    case error(String)           // Connection/streaming error
 }
 
 // MARK: - Mode Preparation Keys
@@ -572,7 +550,7 @@ class AppState: ObservableObject {
     /// Whether AI post‑processing is currently streaming
     @Published var isStreaming: Bool = false
 
-    /// Dedicated high-frequency object for the streaming preview text. Kept off
+    /// Dedicated high-frequency object for the post-processing preview text. Kept off
     /// `AppState`'s own `@Published` storage so rapid streaming deltas don't
     /// invalidate every view observing `AppState` — see `StreamingLiveText` for the
     /// full rationale (HYPERWHISPER-F7).
@@ -586,34 +564,6 @@ class AppState: ObservableObject {
     var streamingText: String {
         get { liveStreamingText.text }
         set { liveStreamingText.text = newValue }
-    }
-
-    /// True when the current recording was started via the streaming shortcut (Option+Shift+Space)
-    /// Used to show "Streaming" badge in RecordingDialog instead of the mode name
-    @Published var isStreamingShortcutTriggered: Bool = false
-
-    /// Streaming connection lifecycle states
-    /// Tracks the WebSocket connection state for streaming transcription to provide visual feedback
-    /// This helps users know when they can start speaking (avoiding lost audio during connection setup)
-    @Published var streamingConnectionState: StreamingConnectionState = .idle {
-        willSet {
-            MainActorHangTrace.shared.recordUIUpdateRequest(
-                property: .streamingConnectionState,
-                state: newValue.mainActorUIState
-            )
-        }
-    }
-
-    /// Whether the floating preview bubble should be shown above the recording dialog.
-    /// Set when a streaming session targets a preview-only app (e.g. terminals) — text is
-    /// shown in the bubble during speech and pasted in one shot at session end.
-    @Published var showStreamingPreview: Bool = false {
-        willSet {
-            MainActorHangTrace.shared.recordUIUpdateRequest(
-                property: .showStreamingPreview,
-                state: newValue ? .booleanTrue : .booleanFalse
-            )
-        }
     }
 
     /// Error message to display (nil if no error)
@@ -801,13 +751,9 @@ class AppState: ObservableObject {
         // Show for errors the user can fix in settings (API keys, auth, credits,
         // billing).
         //
-        // Kept in step with `StreamingProviderErrorPolicy.terminalMarkers`: the
-        // streaming client classifies exactly these conditions as user-fixable
-        // and suppresses the reconnect on that basis, so the toast that replaces
-        // the retry has to offer the fix. Five hand-written predicates missed
-        // most of them — "exceeded your current quota" is not "quota exceeded" —
-        // which left the app deciding a fault was the user's to fix and then
-        // hiding where to fix it.
+        // Five hand-written predicates once missed most of these — "exceeded
+        // your current quota" is not "quota exceeded" — which left the app
+        // deciding a fault was the user's to fix and then hiding where to fix it.
         let settingsActionableMarkers = [
             "api key",
             "api_key",
@@ -851,9 +797,6 @@ class AppState: ObservableObject {
             // through the typed overload, not lengthening this list, is the
             // actual fix. Deliberately not attempted in this change.
             //
-            // Deliberately absent from `StreamingProviderErrorPolicy.terminalMarkers`: that
-            // list classifies messages a provider sent over the wire, and this
-            // refusal never reaches a provider.
             "account key"
         ]
         let showSettings = settingsActionableMarkers.contains { message.localizedCaseInsensitiveContains($0) }

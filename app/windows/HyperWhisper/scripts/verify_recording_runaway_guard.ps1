@@ -60,8 +60,6 @@ Assert-Match `
     -Pattern "guard !isStopInProgress else.*?Stop recording ignored because another stop is already in progress.*?return.*?isStopInProgress = true.*?defer \{ isStopInProgress = false \}" `
     -Message "macOS stop handler must acquire the stop latch at entry so queued manual and timer stops cannot double-finalize."
 
-
-
 Assert-Match `
     -Content $WindowsViewModel `
     -Pattern "MaxRecordingDuration = TimeSpan\.FromMinutes\(20\).*?_durationTimer\.Elapsed \+= \(s, e\) =>.*?RecordingDuration = _recorderService\.Duration;.*?CheckRecordingDurationLimit\(\)" `

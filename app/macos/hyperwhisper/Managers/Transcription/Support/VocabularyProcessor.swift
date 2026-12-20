@@ -23,22 +23,18 @@ class VocabularyProcessor {
 
     /// Apply a single hardened, word-boundary-anchored vocabulary replacement.
     ///
-    /// This is the canonical per-word logic shared by the batch
-    /// (`applyVocabularyReplacements`) and streaming
-    /// (`RecordingTranscriptionFlow.applyStreamingVocabulary`) paths so they
-    /// behave identically:
+    /// This is the canonical per-word logic used by `applyVocabularyReplacements`:
     /// - both `word` and `replacement` are trimmed, and an empty trimmed word or
     ///   empty trimmed replacement is a no-op (an empty `word` would build the
     ///   pattern "\b\b", which matches at every word boundary and injects the
-    ///   replacement throughout the transcript; trimming the replacement keeps
-    ///   the batch and streaming callers identical — e.g. " Katherine " inserts
-    ///   "Katherine", not " Katherine " with stray spaces),
+    ///   replacement throughout the transcript; trimming the replacement means
+    ///   " Katherine " inserts "Katherine", not " Katherine " with stray spaces),
     /// - the word is `escapedPattern`-quoted and wrapped in `\b…\b` so only
     ///   standalone occurrences match (no substring mangling),
     /// - the replacement is `escapedTemplate`-quoted so "$1"/"$&"/"\" are treated
     ///   as literal text rather than regex template references,
     /// - matching is case-insensitive (mirrors the batch matcher; deliberately
-    ///   NOT diacritic-insensitive so streaming and batch stay consistent).
+    ///   NOT diacritic-insensitive).
     /// Now a thin shim over the shared Rust core (`hw-text`,
     /// `applyHardenedReplacement`) so macOS and Windows apply vocabulary
     /// identically. Normalizes the transcript and search word to NFC first

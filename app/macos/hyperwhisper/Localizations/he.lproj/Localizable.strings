@@ -38,24 +38,6 @@
 "vocabulary.limit.title" = "חריגה ממגבלת מילות מפתח";
 "vocabulary.limit.message" = "יש לך %d מילים, אך רק %d הראשונות ישמשו לשיפור התמלול.";
 
-// MARK: - Streaming View
-"streaming.title" = "סטרימינג (בטא)";
-"streaming.description" = "תמלול בזמן אמת בזמן שאתה מדבר. הטקסט מוקלד ישירות לאפליקציה הפעילה.";
-"streaming.enable.title" = "הפעל סטרימינג";
-"streaming.provider.picker.title" = "ספק";
-"streaming.model.title" = "מודל";
-"streaming.cloudTier.title" = "מנוע בזמן אמת";
-"streaming.cloudTier.description" = "באיזה מנוע דיבור HyperWhisper Cloud משתמש לתמלול בזמן אמת";
-"streaming.fastFormatting.title" = "עיצוב מהיר";
-"streaming.fastFormatting.description" = "מקטין את עיכוב העיצוב החכם להקלדה מהירה יותר";
-"streaming.warning.vocabAutoDetect" = "אוצר מילים מותאם אישי מושבת במצב זיהוי אוטומטי";
-"streaming.warning.vocabUnsupported" = "אוצר מילים מותאם אישי אינו נתמך בסטרימינג של %@";
-"streaming.warning.apiKeyRequired" = "נדרש מפתח API של %@";
-"streaming.warning.apiKeyRequired.action" = "הגדר";
-"streaming.warning.apiKeyInvalid" = "מפתח ה-API של %@ אינו עובד. עדכן אותו בהגדרות > מפתחות API.";
-"streaming.warning.apiKeyInvalid.action" = "עדכן מפתח";
-"streaming.language.title" = "שפה";
-"streaming.shortcut.title" = "קיצור דרך";
 
 // MARK: - Home View
 "home.get.started" = "התחל";
@@ -85,7 +67,6 @@
 "sidebar.home" = "בית";
 "sidebar.modes" = "מצבים";
 "sidebar.vocabulary" = "אוצר מילים";
-"sidebar.streaming" = "סטרימינג";
 "sidebar.history" = "היסטוריה";
 "sidebar.settings" = "הגדרות";
 
@@ -166,7 +147,6 @@
 "sidebar.home.help" = "התחל עם HyperWhisper";
 "sidebar.modes.help" = "נהל מצבי תמלול להקשרים שונים";
 "sidebar.vocabulary.help" = "הוסף מילים וביטויים מותאמים אישית לזיהוי טוב יותר";
-"sidebar.streaming.help" = "הגדרות תמלול סטרימינג בזמן אמת (דורש אינטרנט)";
 "sidebar.history.help" = "הצג וחפש בהיסטוריית התמלול שלך";
 "sidebar.settings.help" = "הגדר הגדרות אפליקציה והעדפות";
 
@@ -770,7 +750,6 @@
 "modes.gemini.customPrompt.helper" = "אופציונלי. לדוגמה: \"עצב כנקודות\", \"השתמש בשפה רשמית\". הגדרות השפה והמילון שלך נכללות אוטומטית.";
 "modes.cloud.apiKeyMissing" = "מפתח API של %@ לא מוגדר. הוסף אותו בהגדרות כדי להשתמש בתמלול ענן.";
 
-// Streaming transcription
 
 // Accuracy tier (HyperWhisper Cloud)
 "modes.cloudAccuracy.title" = "דיוק";
@@ -842,14 +821,9 @@
 "recording.success.pasted" = "הודבק!";
 "recording.loading.retrying" = "מנסה שוב…";
 "recording.loading.postprocessing" = "מעבד עם AI…";
-"recording.loading.starting" = "מתחיל הזרמה…";
 "recording.loading.transcribing" = "מתמלל…";
 "recording.loading.model" = "טוען מודל…";
 
-// Streaming connection states
-"streaming.status.connecting" = "מתחבר...";
-"streaming.status.ready" = "מוכן - התחל לדבר";
-"streaming.status.warming" = "מתחמם...";
 "modes.badge.recommended" = "מומלץ";
 "modes.source.label" = "מקור";
 "modes.source.onDevice" = "במכשיר";
@@ -867,13 +841,6 @@
 "models.postProcessing.gemma4.12b.description" = "מודל צפוף בינוני. מאזן בין איכות למהירות על Mac עם 16 GB.";
 "modes.provider.needsKey" = "ל-%@ דרוש מפתח פעיל.";
 "modes.provider.manageInLibrary" = "נהל בספרייה →";
-"streaming.loading.warming" = "מחמם את המודל המקומי...";
-"streaming.status.listening" = "מאזין...";
-"streaming.status.disconnecting" = "עוצר...";
-"streaming.loading.connecting" = "מתחבר לשרת...";
-"streaming.loading.ready" = "מאתחל אודיו...";
-"streaming.loading.streaming" = "ממתין לדיבור...";
-"streaming.state.reconnecting" = "מתחבר מחדש...";
 "recording.stop.help" = "עצור הקלטה (%@)";
 "recording.warning.micSilent" = "אין צליל מ-%@";
 "recording.retry" = "נסה שוב";
@@ -1157,7 +1124,6 @@
 "history.autoDelete.cleanup.summary" = "נמחקו %d הקלטה/ות ושוחררו %@";
 "history.status.interrupted" = "התמלול הופרע — האפליקציה נסגרה לפני שהסתיים";
 "recording.maxDuration.reachedToast" = "ההקלטה נעצרה — הגעת למגבלת %d דקות";
-"streaming.maxDuration.reachedToast" = "ההזרמה נעצרה — הגעת למגבלת %d דקות";
 "settings.storage.maxRecordingDuration.title" = "משך הקלטה מרבי";
 "settings.storage.maxRecordingDuration.subtitle" = "עצירה ותמלול אוטומטיים של הקלטות שאורכן עולה על משך זה.";
 "settings.storage.maxRecordingDuration.minutes" = "%d דקות";

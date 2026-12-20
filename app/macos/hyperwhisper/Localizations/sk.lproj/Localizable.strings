@@ -38,24 +38,6 @@
 "vocabulary.limit.title" = "Limit kľúčových slov je prekročený";
 "vocabulary.limit.message" = "Máte %d slov, ale pre zosilnenie prepisu sa použije len prvých %d.";
 
-// MARK: - Streaming View
-"streaming.title" = "Streamovanie (Beta)";
-"streaming.description" = "Prepis v reálnom čase podľa vášho rozprávania. Text sa zadáva priamo do zameranej aplikácie.";
-"streaming.enable.title" = "Povoliť streamovanie";
-"streaming.provider.picker.title" = "Poskytovateľ";
-"streaming.model.title" = "Model";
-"streaming.cloudTier.title" = "Živý engine";
-"streaming.cloudTier.description" = "Ktorý hlasový engine používa HyperWhisper Cloud na živý prepis";
-"streaming.fastFormatting.title" = "Rýchle formátovanie";
-"streaming.fastFormatting.description" = "Znižuje oneskorenie inteligentného formátovania pre rýchlejšie písanie";
-"streaming.warning.vocabAutoDetect" = "Vlastný slovník je v režime automatickej detekcie zakázaný";
-"streaming.warning.vocabUnsupported" = "Vlastný slovník nie je podporovaný pri streamovaní %@";
-"streaming.warning.apiKeyRequired" = "Je vyžadovaný %@ API kľúč";
-"streaming.warning.apiKeyRequired.action" = "Konfigurovať";
-"streaming.warning.apiKeyInvalid" = "%@ API kľúč nefunguje. Aktualizujte ho v Nastavenia > API kľúče.";
-"streaming.warning.apiKeyInvalid.action" = "Aktualizovať kľúč";
-"streaming.language.title" = "Jazyk";
-"streaming.shortcut.title" = "Klávesová skratka";
 
 // MARK: - Home View
 "home.get.started" = "Začať";
@@ -85,7 +67,6 @@
 "sidebar.home" = "Domov";
 "sidebar.modes" = "Režimy";
 "sidebar.vocabulary" = "Slovník";
-"sidebar.streaming" = "Streamovanie";
 "sidebar.history" = "História";
 "sidebar.settings" = "Nastavenia";
 
@@ -166,7 +147,6 @@
 "sidebar.home.help" = "Začať s HyperWhisper";
 "sidebar.modes.help" = "Spravovať režimy prepisu pre rôzne kontexty";
 "sidebar.vocabulary.help" = "Pridať vlastné slová a frázy pre lepšie rozpoznávanie";
-"sidebar.streaming.help" = "Nastavenia streamovania prepisov v reálnom čase (vyžaduje Internet)";
 "sidebar.history.help" = "Zobraziť a vyhľadávať svoju históriu prepisov";
 "sidebar.settings.help" = "Konfigurujte nastavenia a preferencie aplikácie";
 
@@ -770,7 +750,6 @@ Uprav tieto režimy a vyber iný model pred jeho odstránením.";
 "modes.gemini.customPrompt.helper" = "Voliteľné. Napr. \"Formátovať ako odrážky\", \"Použiť formálny jazyk\". Nastavenia jazyka a slovníka sú automaticky zahrnuté.";
 "modes.cloud.apiKeyMissing" = "%@ API kľúč nie je nakonfigurovaný. Pridajte ho v Nastaveniach na použitie cloudového prepisu.";
 
-// Streaming transcription
 
 // Accuracy tier (HyperWhisper Cloud)
 "modes.cloudAccuracy.title" = "Presnosť";
@@ -842,14 +821,9 @@ Uprav tieto režimy a vyber iný model pred jeho odstránením.";
 "recording.success.pasted" = "Vložené!";
 "recording.loading.retrying" = "Pokúšam sa znova…";
 "recording.loading.postprocessing" = "Spracúvam pomocou AI…";
-"recording.loading.starting" = "Spúšťam stream…";
 "recording.loading.transcribing" = "Prepisujem…";
 "recording.loading.model" = "Načítava sa model…";
 
-// Streaming connection states
-"streaming.status.connecting" = "Pripájam sa...";
-"streaming.status.ready" = "Pripravené - Začať hovoriť";
-"streaming.status.warming" = "Zahrievanie...";
 "modes.badge.recommended" = "Odporúčané";
 "modes.source.label" = "Zdroj";
 "modes.source.onDevice" = "V zariadení";
@@ -867,13 +841,6 @@ Pred odstránením aktualizujte tieto režimy, aby používali iný model.";
 "models.postProcessing.gemma4.12b.description" = "Stredne veľký hustý model. Vyvažuje kvalitu a rýchlosť na Macoch s 16 GB.";
 "modes.provider.needsKey" = "%@ vyžaduje funkčný kľúč.";
 "modes.provider.manageInLibrary" = "Spravovať v knižnici →";
-"streaming.loading.warming" = "Zahrievanie lokálneho modelu...";
-"streaming.status.listening" = "Počúvam...";
-"streaming.status.disconnecting" = "Zastavujem...";
-"streaming.loading.connecting" = "Pripájam sa na server...";
-"streaming.loading.ready" = "Inicializujem zvuk...";
-"streaming.loading.streaming" = "Čakám na reč...";
-"streaming.state.reconnecting" = "Opätovné pripojenie...";
 "recording.stop.help" = "Zastaviť nahrávanie (%@)";
 "recording.warning.micSilent" = "Žiadny zvuk zo zariadenia %@";
 "recording.retry" = "Skúsiť znova";
@@ -1157,7 +1124,6 @@ Pred odstránením aktualizujte tieto režimy, aby používali iný model.";
 "history.autoDelete.cleanup.summary" = "Vymazaných %d nahrávok a uvoľnených %@";
 "history.status.interrupted" = "Prepis bol prerušený — aplikácia sa ukončila skôr, ako dokončila prácu";
 "recording.maxDuration.reachedToast" = "Nahrávanie zastavené — dosiahnutý limit %d minút";
-"streaming.maxDuration.reachedToast" = "Streamovanie zastavené — dosiahnutý limit %d minút";
 "settings.storage.maxRecordingDuration.title" = "Maximálna dĺžka nahrávania";
 "settings.storage.maxRecordingDuration.subtitle" = "Automaticky zastaviť a prepísať nahrávky dlhšie ako tento čas.";
 "settings.storage.maxRecordingDuration.minutes" = "%d minút";

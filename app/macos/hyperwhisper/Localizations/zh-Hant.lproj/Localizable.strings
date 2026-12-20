@@ -38,24 +38,6 @@
 "vocabulary.limit.title" = "關鍵詞限制已超過";
 "vocabulary.limit.message" = "您有 %d 個詞，但轉錄增強功能只會使用前 %d 個。";
 
-// MARK: - Streaming View
-"streaming.title" = "即時串流 (試驗版)";
-"streaming.description" = "當您說話時進行即時轉錄。文字會直接輸入到焦點應用程式中。";
-"streaming.enable.title" = "啟用串流";
-"streaming.provider.picker.title" = "提供商";
-"streaming.model.title" = "模型";
-"streaming.cloudTier.title" = "即時引擎";
-"streaming.cloudTier.description" = "HyperWhisper Cloud 用於即時轉錄的語音引擎";
-"streaming.fastFormatting.title" = "快速格式化";
-"streaming.fastFormatting.description" = "減少聰明格式化延遲以加快輸入速度";
-"streaming.warning.vocabAutoDetect" = "自動偵測模式中自訂詞彙已停用";
-"streaming.warning.vocabUnsupported" = "%@ 串流不支援自訂詞彙";
-"streaming.warning.apiKeyRequired" = "需要 %@ API 金鑰";
-"streaming.warning.apiKeyRequired.action" = "設定";
-"streaming.warning.apiKeyInvalid" = "%@ API 金鑰無法運作。請在設定 > API 金鑰中更新它。";
-"streaming.warning.apiKeyInvalid.action" = "更新金鑰";
-"streaming.language.title" = "語言";
-"streaming.shortcut.title" = "快捷鍵";
 
 // MARK: - Home View
 "home.get.started" = "開始使用";
@@ -85,7 +67,6 @@
 "sidebar.home" = "主頁";
 "sidebar.modes" = "模式";
 "sidebar.vocabulary" = "詞彙";
-"sidebar.streaming" = "串流";
 "sidebar.history" = "歷史記錄";
 "sidebar.settings" = "設定";
 
@@ -166,7 +147,6 @@
 "sidebar.home.help" = "開始使用 HyperWhisper";
 "sidebar.modes.help" = "管理不同內容的轉錄模式";
 "sidebar.vocabulary.help" = "新增自訂詞語和短語以提高識別率";
-"sidebar.streaming.help" = "即時串流轉錄設定（需要網際網路）";
 "sidebar.history.help" = "檢視和搜尋您的轉錄歷史記錄";
 "sidebar.settings.help" = "設定應用程式設定和偏好設定";
 
@@ -770,7 +750,6 @@
 "modes.gemini.customPrompt.helper" = "選填。例如\"格式化為要點\"、\"使用正式語言\"。您的語言和詞彙設定會自動包含。";
 "modes.cloud.apiKeyMissing" = "%@ API 金鑰未設定。請在設定中新增它以使用雲端轉錄。";
 
-// Streaming transcription
 
 // Accuracy tier (HyperWhisper Cloud)
 "modes.cloudAccuracy.title" = "準確性";
@@ -842,14 +821,9 @@
 "recording.success.pasted" = "已貼上！";
 "recording.loading.retrying" = "重試中…";
 "recording.loading.postprocessing" = "使用 AI 進行處理中…";
-"recording.loading.starting" = "啟動串流中…";
 "recording.loading.transcribing" = "轉錄中…";
 "recording.loading.model" = "正在載入模型…";
 
-// Streaming connection states
-"streaming.status.connecting" = "連線中...";
-"streaming.status.ready" = "準備就緒 - 開始說話";
-"streaming.status.warming" = "正在預熱...";
 "modes.badge.recommended" = "推薦";
 "modes.source.label" = "來源";
 "modes.source.onDevice" = "本地";
@@ -867,13 +841,6 @@
 "models.postProcessing.gemma4.12b.description" = "中等規模稠密模型。在 16 GB Mac 上兼顧品質與速度。";
 "modes.provider.needsKey" = "%@ 需要一個有效的金鑰。";
 "modes.provider.manageInLibrary" = "在庫中管理 →";
-"streaming.loading.warming" = "正在預熱本機模型...";
-"streaming.status.listening" = "聆聽中...";
-"streaming.status.disconnecting" = "停止中...";
-"streaming.loading.connecting" = "連線到伺服器中...";
-"streaming.loading.ready" = "初始化音頻中...";
-"streaming.loading.streaming" = "等待語音中...";
-"streaming.state.reconnecting" = "重新連線中...";
 "recording.stop.help" = "停止錄音 (%@)";
 "recording.warning.micSilent" = "%@ 沒有聲音";
 "recording.retry" = "重試";
@@ -1157,7 +1124,6 @@
 "history.autoDelete.cleanup.summary" = "已刪除 %d 個錄音並釋放 %@";
 "history.status.interrupted" = "轉錄已中斷 — 應用程式在完成前結束了";
 "recording.maxDuration.reachedToast" = "錄音已停止 — 已達到 %d 分鐘上限";
-"streaming.maxDuration.reachedToast" = "串流已停止 — 已達到 %d 分鐘上限";
 "settings.storage.maxRecordingDuration.title" = "最長錄音時間";
 "settings.storage.maxRecordingDuration.subtitle" = "自動停止並轉錄超過此時間長度的錄音。";
 "settings.storage.maxRecordingDuration.minutes" = "%d 分鐘";

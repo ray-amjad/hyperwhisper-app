@@ -38,24 +38,6 @@
 "vocabulary.limit.title" = "Nyckelordsgräns överskriden";
 "vocabulary.limit.message" = "Du har %d ord, men endast de första %d kommer att användas för transkriptionsförstärkning.";
 
-// MARK: - Streaming View
-"streaming.title" = "Streaming (Beta)";
-"streaming.description" = "Transkription i realtid när du talar. Text skrivs direkt in i det fokuserade programmet.";
-"streaming.enable.title" = "Aktivera streaming";
-"streaming.provider.picker.title" = "Leverantör";
-"streaming.model.title" = "Modell";
-"streaming.cloudTier.title" = "Realtidsmotor";
-"streaming.cloudTier.description" = "Vilken talmotor HyperWhisper Cloud använder för realtidstranskribering";
-"streaming.fastFormatting.title" = "Snabb formatering";
-"streaming.fastFormatting.description" = "Minskar smart formateringsfördröjning för snabbare skrivning";
-"streaming.warning.vocabAutoDetect" = "Anpassat ordförråd är inaktiverat i läge för automatisk identifiering";
-"streaming.warning.vocabUnsupported" = "Anpassat ordförråd stöds inte med %@ streaming";
-"streaming.warning.apiKeyRequired" = "%@ API-nyckel krävs";
-"streaming.warning.apiKeyRequired.action" = "Konfigurera";
-"streaming.warning.apiKeyInvalid" = "%@ API-nyckel fungerar inte. Uppdatera den i Inställningar > API-nycklar.";
-"streaming.warning.apiKeyInvalid.action" = "Uppdatera nyckel";
-"streaming.language.title" = "Språk";
-"streaming.shortcut.title" = "Genväg";
 
 // MARK: - Home View
 "home.get.started" = "Kom igång";
@@ -85,7 +67,6 @@
 "sidebar.home" = "Hem";
 "sidebar.modes" = "Lägen";
 "sidebar.vocabulary" = "Ordförråd";
-"sidebar.streaming" = "Streaming";
 "sidebar.history" = "Historik";
 "sidebar.settings" = "Inställningar";
 
@@ -166,7 +147,6 @@
 "sidebar.home.help" = "Kom igång med HyperWhisper";
 "sidebar.modes.help" = "Hantera transkriptionslägen för olika sammanhang";
 "sidebar.vocabulary.help" = "Lägg till anpassade ord och fraser för bättre igenkänning";
-"sidebar.streaming.help" = "Inställningar för transkription i realtid (kräver Internet)";
 "sidebar.history.help" = "Visa och sök i din transkriptionshistorik";
 "sidebar.settings.help" = "Konfigurera appinställningar och inställningar";
 
@@ -770,7 +750,6 @@ Redigera dessa lägen för att välja en annan modell innan du tar bort den.";
 "modes.gemini.customPrompt.helper" = "Valfritt. T.ex. \"Formatera som punktlista\", \"Använd formellt språk\". Dina språk- och ordförrådsinställningar inkluderas automatiskt.";
 "modes.cloud.apiKeyMissing" = "%@ API-nyckel inte konfigurerad. Lägg till den i inställningar för att använda molntranskription.";
 
-// Streaming transcription
 
 // Accuracy tier (HyperWhisper Cloud)
 "modes.cloudAccuracy.title" = "Noggrannhet";
@@ -842,14 +821,9 @@ Redigera dessa lägen för att välja en annan modell innan du tar bort den.";
 "recording.success.pasted" = "Inklistrad!";
 "recording.loading.retrying" = "Försöker igen...";
 "recording.loading.postprocessing" = "Bearbetar med AI...";
-"recording.loading.starting" = "Startar stream...";
 "recording.loading.transcribing" = "Transkriberar...";
 "recording.loading.model" = "Läser in modell…";
 
-// Streaming connection states
-"streaming.status.connecting" = "Ansluter...";
-"streaming.status.ready" = "Klar – börja tala";
-"streaming.status.warming" = "Värmer upp...";
 "modes.badge.recommended" = "Rekommenderat";
 "modes.source.label" = "Källa";
 "modes.source.onDevice" = "På enheten";
@@ -867,13 +841,6 @@ Uppdatera dessa lägen för att använda en annan modell innan du raderar.";
 "models.postProcessing.gemma4.12b.description" = "Mellanstor tät modell. Balanserar kvalitet och hastighet på 16 GB Mac-datorer.";
 "modes.provider.needsKey" = "%@ behöver en fungerande nyckel.";
 "modes.provider.manageInLibrary" = "Hantera i biblioteket →";
-"streaming.loading.warming" = "Värmer upp lokal modell...";
-"streaming.status.listening" = "Lyssnar...";
-"streaming.status.disconnecting" = "Stoppar...";
-"streaming.loading.connecting" = "Ansluter till servern...";
-"streaming.loading.ready" = "Initierar ljud...";
-"streaming.loading.streaming" = "Väntar på tal...";
-"streaming.state.reconnecting" = "Återansluter...";
 "recording.stop.help" = "Stoppa inspelning (%@)";
 "recording.warning.micSilent" = "Inget ljud från %@";
 "recording.retry" = "Försök igen";
@@ -1157,7 +1124,6 @@ Uppdatera dessa lägen för att använda en annan modell innan du raderar.";
 "history.autoDelete.cleanup.summary" = "Raderade %d inspelning(ar) och frigöra %@";
 "history.status.interrupted" = "Transkriberingen avbröts — appen avslutades innan den var klar";
 "recording.maxDuration.reachedToast" = "Inspelningen stoppades — gränsen på %d minuter uppnådd";
-"streaming.maxDuration.reachedToast" = "Strömningen stoppades — gränsen på %d minuter uppnådd";
 "settings.storage.maxRecordingDuration.title" = "Maximal inspelningslängd";
 "settings.storage.maxRecordingDuration.subtitle" = "Stoppa och transkribera automatiskt inspelningar som pågår längre än detta.";
 "settings.storage.maxRecordingDuration.minutes" = "%d minuter";

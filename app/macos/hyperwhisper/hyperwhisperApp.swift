@@ -1247,95 +1247,12 @@ struct MenuBarIconView: View {
             }
         }
 
-        // MARK: Start Streaming Shortcut
-        // Dedicated shortcut for streaming transcription (Option+Shift+Space)
-        // Uses the language configured in streaming settings (independent of modes)
-        // Only works when streaming is enabled in settings
-        KeyboardShortcuts.onKeyUp(for: .startStreaming) {
-            Task { @MainActor in
-                // Check if streaming is enabled - if not, ignore the shortcut
-                guard self.settingsManager.streamingEnabled else {
-                    AppLogger.ui.debug("📡 Streaming shortcut pressed but streaming is disabled")
-                    return
-                }
-
-                // If already recording, toggle off
-                if self.audioManager.isRecording {
-                    self.audioManager.toggleRecordingFromShortcut(trigger: .streamingShortcut)
-                    return
-                }
-
-                // Mark that this recording was triggered by streaming shortcut
-                // RecordingTranscriptionFlow will check this flag and use streaming flow
-                self.appState.isStreamingShortcutTriggered = true
-
-                // Start recording (will use streaming flow due to isStreamingShortcutTriggered flag)
-                self.audioManager.toggleRecordingFromShortcut(trigger: .streamingShortcut)
-                let language = self.settingsManager.streamingLanguageEffective
-                AppLogger.ui.info("📡 Started streaming transcription with language: \(language, privacy: .public)")
-            }
-        }
-
-        // Attaching the onKeyUp handlers above registers each system-wide
-        // hotkey as a side effect, even when its feature is off — which steals
-        // the key combo from other apps. Release feature-gated hotkeys when
-        // disabled, and keep OS-level registration in sync with the settings
-        // toggles (settings change paths post .shortcutDidChange).
-        syncFeatureGatedHotkeys()
-
         // A recorder refuses a combo another action uses, and says which (#1474).
         ShortcutConflictGuard.shared.start()
-
-        NotificationCenter.default.addObserver(
-            forName: .shortcutDidChange,
-            object: nil,
-            queue: .main
-        ) { _ in
-            Task { @MainActor in
-                self.syncFeatureGatedHotkeys()
-            }
-        }
 
         AppLogger.ui.debug("✅ Global hotkeys setup complete")
     }
 
-    /// Last enabled-state applied per gated shortcut, so the sync only logs on
-    /// real transitions rather than on every .shortcutDidChange post.
-    private static var gatedHotkeyState: [KeyboardShortcuts.Name: Bool] = [:]
-
-    /// Registers or unregisters feature-gated hotkeys at the OS level so a
-    /// disabled feature doesn't hold its key combo hostage from other apps.
-    /// The guards inside the onKeyUp handlers stay as a second line of defense.
-    @MainActor
-    private func syncFeatureGatedHotkeys() {
-        let gated: [(name: KeyboardShortcuts.Name, isEnabled: Bool)] = [
-            (.startStreaming, settingsManager.streamingEnabled),
-        ]
-        for (name, isEnabled) in gated {
-            if isEnabled {
-                KeyboardShortcuts.enable(name)
-            } else if !Self.comboIsShared(by: name) {
-                // Carbon registration is keyed by key combo, not by name —
-                // unregistering a combo shared with another shortcut would tear
-                // that shortcut down too. Leave shared combos registered; the
-                // handler guard ignores the press.
-                KeyboardShortcuts.disable(name)
-            }
-            if Self.gatedHotkeyState[name] != isEnabled {
-                Self.gatedHotkeyState[name] = isEnabled
-                let action = isEnabled ? "registered" : "released"
-                AppLogger.ui.debug("⌨️ Feature-gated hotkey \(name.rawValue, privacy: .public) \(action, privacy: .public)")
-            }
-        }
-    }
-
-    /// True when `name`'s key combo is also bound to another shortcut name.
-    private static func comboIsShared(by name: KeyboardShortcuts.Name) -> Bool {
-        guard let combo = KeyboardShortcuts.getShortcut(for: name) else { return false }
-        return KeyboardShortcuts.Name.allCases.contains { other in
-            other != name && KeyboardShortcuts.getShortcut(for: other) == combo
-        }
-    }
     
     /// Checks for app updates
     private func checkForUpdates() {

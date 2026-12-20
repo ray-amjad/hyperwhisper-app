@@ -38,24 +38,6 @@
 "vocabulary.limit.title" = "키워드 제한 초과";
 "vocabulary.limit.message" = "%d개의 단어가 있지만 음성 인식 부스팅에는 처음 %d개만 사용됩니다.";
 
-// MARK: - Streaming View
-"streaming.title" = "스트리밍 (베타)";
-"streaming.description" = "말하는 동안 실시간 음성 인식. 텍스트가 포커스된 애플리케이션에 직접 입력됩니다.";
-"streaming.enable.title" = "스트리밍 활성화";
-"streaming.provider.picker.title" = "제공자";
-"streaming.model.title" = "모델";
-"streaming.cloudTier.title" = "실시간 엔진";
-"streaming.cloudTier.description" = "HyperWhisper Cloud가 실시간 받아쓰기에 사용하는 음성 엔진";
-"streaming.fastFormatting.title" = "빠른 서식";
-"streaming.fastFormatting.description" = "더 빠른 타이핑을 위해 스마트 서식 지연 감소";
-"streaming.warning.vocabAutoDetect" = "자동 감지 모드에서는 사용자 정의 어휘가 비활성화됩니다";
-"streaming.warning.vocabUnsupported" = "%@ 스트리밍에서는 사용자 정의 어휘가 지원되지 않습니다";
-"streaming.warning.apiKeyRequired" = "%@ API 키 필요";
-"streaming.warning.apiKeyRequired.action" = "구성";
-"streaming.warning.apiKeyInvalid" = "%@ API 키가 작동하지 않습니다. 설정 > API 키에서 업데이트하세요.";
-"streaming.warning.apiKeyInvalid.action" = "키 업데이트";
-"streaming.language.title" = "언어";
-"streaming.shortcut.title" = "단축키";
 
 // MARK: - Home View
 "home.get.started" = "시작하기";
@@ -85,7 +67,6 @@
 "sidebar.home" = "홈";
 "sidebar.modes" = "모드";
 "sidebar.vocabulary" = "어휘";
-"sidebar.streaming" = "스트리밍";
 "sidebar.history" = "기록";
 "sidebar.settings" = "설정";
 
@@ -166,7 +147,6 @@
 "sidebar.home.help" = "HyperWhisper 시작하기";
 "sidebar.modes.help" = "다양한 컨텍스트에 대한 음성 인식 모드 관리";
 "sidebar.vocabulary.help" = "더 나은 인식을 위한 사용자 정의 단어 및 구문 추가";
-"sidebar.streaming.help" = "실시간 스트리밍 음성 인식 설정 (인터넷 필요)";
 "sidebar.history.help" = "음성 인식 기록 보기 및 검색";
 "sidebar.settings.help" = "앱 설정 및 기본 설정 구성";
 
@@ -770,7 +750,6 @@
 "modes.gemini.customPrompt.helper" = "선택 사항. 예: \"글머리 기호로 형식 지정\", \"격식체 사용\". 언어 및 어휘 설정이 자동으로 포함됩니다.";
 "modes.cloud.apiKeyMissing" = "%@ API 키가 구성되지 않았습니다. 클라우드 음성 인식을 사용하려면 설정에 추가하세요.";
 
-// Streaming transcription
 
 // Accuracy tier (HyperWhisper Cloud)
 "modes.cloudAccuracy.title" = "정확도";
@@ -842,14 +821,9 @@
 "recording.success.pasted" = "붙여넣기 완료!";
 "recording.loading.retrying" = "재시도 중…";
 "recording.loading.postprocessing" = "AI로 처리 중…";
-"recording.loading.starting" = "스트림 시작 중…";
 "recording.loading.transcribing" = "음성 인식 중…";
 "recording.loading.model" = "모델 불러오는 중…";
 
-// Streaming connection states
-"streaming.status.connecting" = "연결 중...";
-"streaming.status.ready" = "준비 완료 - 말하기 시작";
-"streaming.status.warming" = "예열 중...";
 "modes.badge.recommended" = "추천";
 "modes.source.label" = "소스";
 "modes.source.onDevice" = "온디바이스";
@@ -867,13 +841,6 @@
 "models.postProcessing.gemma4.12b.description" = "중간 크기 밀집 모델. 16GB Mac에서 품질과 속도의 균형을 유지합니다.";
 "modes.provider.needsKey" = "%@에는 유효한 키가 필요합니다.";
 "modes.provider.manageInLibrary" = "라이브러리에서 관리 →";
-"streaming.loading.warming" = "로컬 모델 예열 중...";
-"streaming.status.listening" = "듣는 중...";
-"streaming.status.disconnecting" = "중지 중...";
-"streaming.loading.connecting" = "서버에 연결 중...";
-"streaming.loading.ready" = "오디오 초기화 중...";
-"streaming.loading.streaming" = "음성 대기 중...";
-"streaming.state.reconnecting" = "재연결 중...";
 "recording.stop.help" = "녹음 중지 (%@)";
 "recording.warning.micSilent" = "%@에서 소리가 들리지 않습니다";
 "recording.retry" = "재시도";
@@ -1157,7 +1124,6 @@
 "history.autoDelete.cleanup.summary" = "%d개 녹음 삭제 및 %@ 확보";
 "history.status.interrupted" = "전사가 중단되었습니다 — 앱이 완료되기 전에 종료되었습니다";
 "recording.maxDuration.reachedToast" = "녹음이 중지되었습니다 — %d분 제한에 도달했습니다";
-"streaming.maxDuration.reachedToast" = "스트리밍이 중지되었습니다 — %d분 제한에 도달했습니다";
 "settings.storage.maxRecordingDuration.title" = "최대 녹음 시간";
 "settings.storage.maxRecordingDuration.subtitle" = "이 시간보다 길게 실행되는 녹음을 자동으로 중지하고 전사합니다.";
 "settings.storage.maxRecordingDuration.minutes" = "%d분";

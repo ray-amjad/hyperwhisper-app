@@ -116,15 +116,6 @@ extension AccessibilityHelper {
         return terminals.contains(bundleId)
     }
 
-    /// Whether the target app is unreliable for live streaming insertion.
-    /// For these targets HyperWhisper shows a preview bubble during speech
-    /// and commits the full transcript with a single paste at session end,
-    /// rather than trying to type each delta as it arrives.
-    func requiresStreamingPreviewFallback(bundleId: String?) -> Bool {
-        guard let bundleId else { return false }
-        return isTerminalBundleId(bundleId)
-    }
-
     /// Remote desktop app detection by bundle identifier
     /// These apps render a remote desktop as a single view surface and don't expose
     /// remote text fields through the local Accessibility API. They also use clipboard

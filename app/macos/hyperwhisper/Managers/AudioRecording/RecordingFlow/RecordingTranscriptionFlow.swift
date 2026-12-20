@@ -12,7 +12,6 @@ import Foundation
 /// Describes what initiated a recording start/stop.
 enum RecordingTriggerSource: String {
     case shortcut = "shortcut"
-    case streamingShortcut = "streaming_shortcut"
     case uiButton = "ui_button"
     case menu = "menu"
     case onboarding = "onboarding"
@@ -135,63 +134,8 @@ class RecordingTranscriptionFlow {
     let permissionManager: MicrophonePermissionManager
     let vadProcessingService = VADProcessingService()
 
-    // MARK: - Streaming Transcription
-
-    /// Real-time streaming transcription service (remote WebSocket or
-    /// local on-device Parakeet). When active, text is typed directly as
-    /// the user speaks instead of waiting for recording to finish.
-    var streamingService: (any StreamingClientProtocol)?
-
-    /// Whether streaming transcription is currently active
-    /// Used to coordinate the stop flow between streaming and batch modes
-    var isStreamingActive = false
-
-    /// Accumulated transcript text from streaming (for final processing)
-    /// Collects all final transcript segments for history and cleanup
-    var streamingAccumulatedText = ""
-
-    /// Latest text shown in the streaming preview surface.
-    /// Unlike `streamingAccumulatedText`, this can include the current interim
-    /// provider hypothesis so stop can commit the same tail the user saw.
-    var streamingPreviewTextSnapshot = ""
-
-    /// When the current streaming session started (for duration tracking)
-    var streamingStartTime: Date?
-
-    /// Safety timer that auto-stops streaming after the max recording duration.
-    var streamingMaxDurationTimer: Timer?
-
-    /// Safety timer that auto-stops batch recordings after the max recording duration.
+    /// Safety timer that auto-stops recordings after the max recording duration.
     var recordingMaxDurationTimer: Timer?
-
-    /// How streaming transcript deltas are delivered to the focused app.
-    /// - `directInsert`: type/paste each final chunk into the focused app as it arrives.
-    /// - `previewOnly`: accumulate text in the floating preview bubble, paste once
-    ///   at session end. Used for apps where live HID typing is unreliable (terminals).
-    enum StreamingDeliveryMode: String {
-        case directInsert
-        case previewOnly
-    }
-
-    /// Delivery mode captured at streaming session start. Fixed for the life of the
-    /// session so mid-session focus changes don't split text between modes.
-    var streamingDeliveryMode: StreamingDeliveryMode = .directInsert
-
-    /// The streaming model this session streams to, captured as it starts from
-    /// the same provider, model and cloud tier the client was built with (not
-    /// the mode: live streaming does not run the mode's model). Stamped on the
-    /// History row the session saves.
-    var streamingModelLabel: TranscriptionLabel?
-
-    /// Bundle identifier of the target app when the streaming session started.
-    /// Used for logging and for the final paste to detect target drift.
-    var streamingTargetBundleId: String?
-
-    /// Pending AppStorage write for `streamingLocalNemotronVariant`. Captured
-    /// when the Nemotron variant fallback resolves a different variant, then
-    /// committed only AFTER `startSession` succeeds — so a startup failure
-    /// keeps the user's pinned preference intact.
-    var pendingNemotronVariantPreferenceUpdate: String?
 
     // MARK: - State Properties
 
@@ -206,7 +150,7 @@ class RecordingTranscriptionFlow {
 
     /// Captures delivery suppression at recording start. This remains fixed for
     /// the session so dismissing onboarding before transcription completes
-    /// cannot release queued batch or streaming text into another app.
+    /// cannot release queued text into another app.
     var sessionStartedWithTextDeliverySuppressed = false
 
     /// PID of app that was frontmost before recording (for auto-paste)

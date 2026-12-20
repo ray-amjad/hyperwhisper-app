@@ -38,24 +38,6 @@
 "vocabulary.limit.title" = "Võtmesõnade limiit ületatud";
 "vocabulary.limit.message" = "Teil on %d sõna, kuid transkriptsiooni võimendamiseks kasutatakse ainult esimest %d.";
 
-// MARK: - Streaming View
-"streaming.title" = "Voogedastus (Beeta)";
-"streaming.description" = "Reaalajas transkriptsioon ajal, mil te räägite. Tekst trükitakse otse fookuses olevasse rakendusse.";
-"streaming.enable.title" = "Luba voogedastus";
-"streaming.provider.picker.title" = "Teenusepakkuja";
-"streaming.model.title" = "Mudel";
-"streaming.cloudTier.title" = "Reaalajamootor";
-"streaming.cloudTier.description" = "Millist kõnemootorit kasutab HyperWhisper Cloud reaalajas transkribeerimiseks";
-"streaming.fastFormatting.title" = "Kiire vormindus";
-"streaming.fastFormatting.description" = "Vähendab nutika vorminduse viivitust kiirema trükkimise jaoks";
-"streaming.warning.vocabAutoDetect" = "Kohandatud sõnavara on automaattuvastuse režiimis keelatud";
-"streaming.warning.vocabUnsupported" = "Kohandatud sõnavara ei ole %@ voogedastusega toetatud";
-"streaming.warning.apiKeyRequired" = "%@ API võti on nõutav";
-"streaming.warning.apiKeyRequired.action" = "Konfigureeri";
-"streaming.warning.apiKeyInvalid" = "%@ API võti ei tööta. Uuendage seda Seaded > API võtmed.";
-"streaming.warning.apiKeyInvalid.action" = "Uuenda võtit";
-"streaming.language.title" = "Keel";
-"streaming.shortcut.title" = "Otsetee";
 
 // MARK: - Home View
 "home.get.started" = "Alusta";
@@ -85,7 +67,6 @@
 "sidebar.home" = "Avaleht";
 "sidebar.modes" = "Režiimid";
 "sidebar.vocabulary" = "Sõnavara";
-"sidebar.streaming" = "Voogedastus";
 "sidebar.history" = "Ajalugu";
 "sidebar.settings" = "Seaded";
 
@@ -166,7 +147,6 @@
 "sidebar.home.help" = "Alusta HyperWhisperiga";
 "sidebar.modes.help" = "Halda transkriptsiooni režiime erinevate kontekstide jaoks";
 "sidebar.vocabulary.help" = "Lisa kohandatud sõnu ja fraase parema äratundmise jaoks";
-"sidebar.streaming.help" = "Reaalajas voogedastuse transkriptsiooni seaded (nõuab internetti)";
 "sidebar.history.help" = "Vaata ja otsi oma transkriptsiooni ajalugu";
 "sidebar.settings.help" = "Konfigureeri rakenduse seadeid ja eelistusi";
 
@@ -770,7 +750,6 @@ Muuda neid režiime, et valida enne eemaldamist mõni muu mudel.";
 "modes.gemini.customPrompt.helper" = "Valikuline. Nt \"Vorminda täpploendina\", \"Kasuta ametlikku keelt\". Teie keele- ja sõnavaraseaded lisatakse automaatselt.";
 "modes.cloud.apiKeyMissing" = "%@ API võti pole konfigureeritud. Lisage see seadetes, et kasutada pilve transkriptsiooni.";
 
-// Streaming transcription
 
 // Accuracy tier (HyperWhisper Cloud)
 "modes.cloudAccuracy.title" = "Täpsus";
@@ -842,14 +821,9 @@ Muuda neid režiime, et valida enne eemaldamist mõni muu mudel.";
 "recording.success.pasted" = "Kleebitud!";
 "recording.loading.retrying" = "Uuesti proovimine…";
 "recording.loading.postprocessing" = "Töötlemine AI-ga…";
-"recording.loading.starting" = "Voo alustamine…";
 "recording.loading.transcribing" = "Transkribeerimine…";
 "recording.loading.model" = "Mudeli laadimine…";
 
-// Streaming connection states
-"streaming.status.connecting" = "Ühendamine...";
-"streaming.status.ready" = "Valmis - Alusta rääkimist";
-"streaming.status.warming" = "Soojendamine...";
 "modes.badge.recommended" = "Soovitatav";
 "modes.source.label" = "Allikas";
 "modes.source.onDevice" = "Seadmes";
@@ -867,13 +841,6 @@ Ennе kustutamist uuenda neid režiime teise mudeli kasutamiseks.";
 "models.postProcessing.gemma4.12b.description" = "Keskmise suurusega tihe mudel. Tasakaalustab kvaliteedi ja kiiruse 16 GB Macidel.";
 "modes.provider.needsKey" = "%@ vajab toimivat võtit.";
 "modes.provider.manageInLibrary" = "Halda kogumisel →";
-"streaming.loading.warming" = "Kohaliku mudeli soojendamine...";
-"streaming.status.listening" = "Kuulamine...";
-"streaming.status.disconnecting" = "Peatamine...";
-"streaming.loading.connecting" = "Ühendamine serveriga...";
-"streaming.loading.ready" = "Heli initialiseerimine...";
-"streaming.loading.streaming" = "Ootan kõnet...";
-"streaming.state.reconnecting" = "Taasühendamine...";
 "recording.stop.help" = "Lõpeta salvestamine (%@)";
 "recording.warning.micSilent" = "Seadmest %@ ei tule heli";
 "recording.retry" = "Proovi uuesti";
@@ -1157,7 +1124,6 @@ Ennе kustutamist uuenda neid režiime teise mudeli kasutamiseks.";
 "history.autoDelete.cleanup.summary" = "Kustutatud %d salvestus(t) ja vabastatud %@";
 "history.status.interrupted" = "Transkriptsioon katkestati — rakendus suleti enne lõpetamist";
 "recording.maxDuration.reachedToast" = "Salvestamine peatati — %d-minutiline piirang saavutatud";
-"streaming.maxDuration.reachedToast" = "Voogesitus peatati — %d-minutiline piirang saavutatud";
 "settings.storage.maxRecordingDuration.title" = "Salvestuse maksimaalne kestus";
 "settings.storage.maxRecordingDuration.subtitle" = "Peata ja transkribeeri automaatselt salvestused, mis kestavad sellest kauem.";
 "settings.storage.maxRecordingDuration.minutes" = "%d minutit";

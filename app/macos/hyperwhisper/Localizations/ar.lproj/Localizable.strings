@@ -38,24 +38,6 @@
 "vocabulary.limit.title" = "تم تجاوز حد الكلمات الرئيسية";
 "vocabulary.limit.message" = "لديك %d كلمات، لكن سيتم استخدام أول %d فقط لتعزيز النسخ.";
 
-// MARK: - Streaming View
-"streaming.title" = "البث المباشر (تجريبي)";
-"streaming.description" = "النسخ الفوري وأنت تتحدث. يتم كتابة النص مباشرة في التطبيق المركز.";
-"streaming.enable.title" = "تفعيل البث المباشر";
-"streaming.provider.picker.title" = "المزود";
-"streaming.model.title" = "النموذج";
-"streaming.cloudTier.title" = "محرك البث المباشر";
-"streaming.cloudTier.description" = "محرك الكلام الذي يستخدمه HyperWhisper Cloud للنسخ المباشر";
-"streaming.fastFormatting.title" = "التنسيق السريع";
-"streaming.fastFormatting.description" = "يقلل من تأخير التنسيق الذكي للكتابة الأسرع";
-"streaming.warning.vocabAutoDetect" = "المفردات المخصصة معطلة في وضع الكشف التلقائي";
-"streaming.warning.vocabUnsupported" = "المفردات المخصصة غير مدعومة مع بث %@";
-"streaming.warning.apiKeyRequired" = "مفتاح API %@ مطلوب";
-"streaming.warning.apiKeyRequired.action" = "تكوين";
-"streaming.warning.apiKeyInvalid" = "مفتاح API %@ لا يعمل. حدّثه في الإعدادات > مفاتيح API.";
-"streaming.warning.apiKeyInvalid.action" = "تحديث المفتاح";
-"streaming.language.title" = "اللغة";
-"streaming.shortcut.title" = "الاختصار";
 
 // MARK: - Home View
 "home.get.started" = "ابدأ الآن";
@@ -85,7 +67,6 @@
 "sidebar.home" = "الرئيسية";
 "sidebar.modes" = "الأوضاع";
 "sidebar.vocabulary" = "المفردات";
-"sidebar.streaming" = "البث المباشر";
 "sidebar.history" = "السجل";
 "sidebar.settings" = "الإعدادات";
 
@@ -166,7 +147,6 @@
 "sidebar.home.help" = "ابدأ مع HyperWhisper";
 "sidebar.modes.help" = "إدارة أوضاع النسخ لسياقات مختلفة";
 "sidebar.vocabulary.help" = "إضافة كلمات وعبارات مخصصة لتحسين التعرف";
-"sidebar.streaming.help" = "إعدادات البث المباشر في الوقت الفعلي (يتطلب الإنترنت)";
 "sidebar.history.help" = "عرض والبحث عن سجل النسخ الخاص بك";
 "sidebar.settings.help" = "تكوين إعدادات التطبيق والتفضيلات";
 
@@ -770,7 +750,6 @@
 "modes.gemini.customPrompt.helper" = "اختياري. مثال: \"تنسيق كنقاط\"، \"استخدام لغة رسمية\". يتم تضمين إعدادات اللغة والمفردات تلقائيًا.";
 "modes.cloud.apiKeyMissing" = "لم يتم تكوين مفتاح API %@. أضفه في الإعدادات لاستخدام النسخ السحابي.";
 
-// Streaming transcription
 
 // Accuracy tier (HyperWhisper Cloud)
 "modes.cloudAccuracy.title" = "الدقة";
@@ -842,14 +821,9 @@
 "recording.success.pasted" = "تم اللصق!";
 "recording.loading.retrying" = "جارٍ المحاولة…";
 "recording.loading.postprocessing" = "المعالجة مع AI…";
-"recording.loading.starting" = "جارٍ بدء البث…";
 "recording.loading.transcribing" = "جارٍ النسخ…";
 "recording.loading.model" = "جارٍ تحميل النموذج…";
 
-// Streaming connection states
-"streaming.status.connecting" = "جارٍ الاتصال...";
-"streaming.status.ready" = "جاهز - ابدأ التحدث";
-"streaming.status.warming" = "جارٍ التسخين...";
 "modes.badge.recommended" = "موصى به";
 "modes.source.label" = "المصدر";
 "modes.source.onDevice" = "على الجهاز";
@@ -867,13 +841,6 @@
 "models.postProcessing.gemma4.12b.description" = "نموذج كثيف متوسط الحجم. يوازن بين الجودة والسرعة على أجهزة Mac بذاكرة 16 GB.";
 "modes.provider.needsKey" = "يحتاج %@ إلى مفتاح صالح.";
 "modes.provider.manageInLibrary" = "إدارة في المكتبة ←";
-"streaming.loading.warming" = "جارٍ تسخين النموذج المحلي...";
-"streaming.status.listening" = "جارٍ الاستماع...";
-"streaming.status.disconnecting" = "جارٍ الإيقاف...";
-"streaming.loading.connecting" = "جارٍ الاتصال بالخادم...";
-"streaming.loading.ready" = "جارٍ تهيئة الصوت...";
-"streaming.loading.streaming" = "جارٍ انتظار الكلام...";
-"streaming.state.reconnecting" = "جارٍ إعادة الاتصال...";
 "recording.stop.help" = "إيقاف التسجيل (%@)";
 "recording.warning.micSilent" = "لا يوجد صوت من %@";
 "recording.retry" = "إعادة المحاولة";
@@ -1157,7 +1124,6 @@
 "history.autoDelete.cleanup.summary" = "تم حذف %d تسجيلات وتحرير %@";
 "history.status.interrupted" = "تم مقاطعة النسخ — أُغلق التطبيق قبل الانتهاء";
 "recording.maxDuration.reachedToast" = "تم إيقاف التسجيل — تم بلوغ الحد الأقصى %d دقيقة";
-"streaming.maxDuration.reachedToast" = "تم إيقاف البث — تم بلوغ الحد الأقصى %d دقيقة";
 "settings.storage.maxRecordingDuration.title" = "الحد الأقصى لمدة التسجيل";
 "settings.storage.maxRecordingDuration.subtitle" = "إيقاف التسجيلات الأطول من هذه المدة تلقائيًا ونسخها.";
 "settings.storage.maxRecordingDuration.minutes" = "%d دقيقة";

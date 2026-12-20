@@ -38,24 +38,6 @@
 "vocabulary.limit.title" = "Anahtar Kelime Sınırı Aşıldı";
 "vocabulary.limit.message" = "%d kelimeye sahipsiniz, ancak transkripsiyon artırımı için yalnızca ilk %d kullanılacaktır.";
 
-// MARK: - Streaming View
-"streaming.title" = "Akış (Beta)";
-"streaming.description" = "Konuşurken gerçek zamanlı transkripsiyon. Metin doğrudan odaklanmış uygulamaya yazılır.";
-"streaming.enable.title" = "Akışı Etkinleştir";
-"streaming.provider.picker.title" = "Sağlayıcı";
-"streaming.model.title" = "Model";
-"streaming.cloudTier.title" = "Canlı Motor";
-"streaming.cloudTier.description" = "HyperWhisper Cloud'un canlı transkripsiyon için kullandığı konuşma motoru";
-"streaming.fastFormatting.title" = "Hızlı Biçimlendirme";
-"streaming.fastFormatting.description" = "Daha hızlı yazma için akıllı biçimlendirme gecikmesini azaltır";
-"streaming.warning.vocabAutoDetect" = "Özel kelime hazinesi otomatik algılama modunda devre dışıdır";
-"streaming.warning.vocabUnsupported" = "Özel kelime hazinesi %@ akışında desteklenmez";
-"streaming.warning.apiKeyRequired" = "%@ API anahtarı gerekli";
-"streaming.warning.apiKeyRequired.action" = "Yapılandır";
-"streaming.warning.apiKeyInvalid" = "%@ API anahtarı çalışmıyor. Bunu Ayarlar > API Anahtarları'nda güncelleyin.";
-"streaming.warning.apiKeyInvalid.action" = "Anahtarı Güncelle";
-"streaming.language.title" = "Dil";
-"streaming.shortcut.title" = "Kısayol";
 
 // MARK: - Home View
 "home.get.started" = "Başlayın";
@@ -85,7 +67,6 @@
 "sidebar.home" = "Ana Sayfa";
 "sidebar.modes" = "Modlar";
 "sidebar.vocabulary" = "Kelime Hazinesi";
-"sidebar.streaming" = "Akış";
 "sidebar.history" = "Geçmiş";
 "sidebar.settings" = "Ayarlar";
 
@@ -166,7 +147,6 @@
 "sidebar.home.help" = "HyperWhisper'ı kullanmaya başlayın";
 "sidebar.modes.help" = "Farklı bağlamlar için transkripsiyon modlarını yönet";
 "sidebar.vocabulary.help" = "Daha iyi tanıma için özel kelimeler ve ifadeler ekleyin";
-"sidebar.streaming.help" = "Gerçek zamanlı akış transkripsiyon ayarları (İnternet gerekir)";
 "sidebar.history.help" = "Transkripsiyon geçmişinizi görüntüleyin ve arayın";
 "sidebar.settings.help" = "Uygulama ayarlarını ve tercihlerini yapılandırın";
 
@@ -770,7 +750,6 @@ Kaldırmadan önce farklı bir model seçmek için o modları düzenleyin.";
 "modes.gemini.customPrompt.helper" = "İsteğe bağlı. Örn. \"Madde işaretleri olarak biçimlendir\", \"Resmi dil kullan\". Dil ve kelime dağarcığı ayarlarınız otomatik olarak dahil edilir.";
 "modes.cloud.apiKeyMissing" = "%@ API anahtarı yapılandırılmamıştır. Bulut transkripsiyon'u kullanmak için bunu Ayarlar'da ekleyin.";
 
-// Streaming transcription
 
 // Accuracy tier (HyperWhisper Cloud)
 "modes.cloudAccuracy.title" = "Doğruluk";
@@ -842,14 +821,9 @@ Kaldırmadan önce farklı bir model seçmek için o modları düzenleyin.";
 "recording.success.pasted" = "Yapıştırıldı!";
 "recording.loading.retrying" = "Yeniden deneniyor…";
 "recording.loading.postprocessing" = "Yapay zekâ ile işleniyor…";
-"recording.loading.starting" = "Akış başlatılıyor…";
 "recording.loading.transcribing" = "Transkribe ediliyor…";
 "recording.loading.model" = "Model yükleniyor…";
 
-// Streaming connection states
-"streaming.status.connecting" = "Bağlanıyor...";
-"streaming.status.ready" = "Hazır - Konuşmaya Başla";
-"streaming.status.warming" = "Isınıyor...";
 "modes.badge.recommended" = "Önerilen";
 "modes.source.label" = "Kaynak";
 "modes.source.onDevice" = "Cihazda";
@@ -867,13 +841,6 @@ Silmeden önce bu modları farklı bir model kullanacak şekilde güncelleyin.";
 "models.postProcessing.gemma4.12b.description" = "Orta boyutlu yoğun model. 16 GB Mac'lerde kalite ve hız dengesini sağlar.";
 "modes.provider.needsKey" = "%@ çalışan bir anahtar gerektiriyor.";
 "modes.provider.manageInLibrary" = "Kütüphanede Yönet →";
-"streaming.loading.warming" = "Yerel model ısınıyor...";
-"streaming.status.listening" = "Dinleniyor...";
-"streaming.status.disconnecting" = "Durduruluyor...";
-"streaming.loading.connecting" = "Sunucuya bağlanıyor...";
-"streaming.loading.ready" = "Ses başlatılıyor...";
-"streaming.loading.streaming" = "Konuşma bekleniyor...";
-"streaming.state.reconnecting" = "Yeniden bağlanıyor...";
 "recording.stop.help" = "Kaydı Durdur (%@)";
 "recording.warning.micSilent" = "%@ cihazından ses gelmiyor";
 "recording.retry" = "Yeniden Dene";
@@ -1157,7 +1124,6 @@ Silmeden önce bu modları farklı bir model kullanacak şekilde güncelleyin.";
 "history.autoDelete.cleanup.summary" = "%d kayıt silindi ve %@ boşa çıkarıldı";
 "history.status.interrupted" = "Transkripsiyon kesildi — uygulama tamamlanmadan önce kapandı";
 "recording.maxDuration.reachedToast" = "Kayıt durduruldu — %d dakikalık sınıra ulaşıldı";
-"streaming.maxDuration.reachedToast" = "Yayın durduruldu — %d dakikalık sınıra ulaşıldı";
 "settings.storage.maxRecordingDuration.title" = "Maksimum kayıt süresi";
 "settings.storage.maxRecordingDuration.subtitle" = "Bu süreden uzun kayıtları otomatik olarak durdurup transkript oluştur.";
 "settings.storage.maxRecordingDuration.minutes" = "%d dakika";

@@ -434,7 +434,9 @@ extension BackupManager {
             return nil
         }
         var settingsObj: [String: JSONValue] = [:]
-        for key in ["general", "textOutput", "storage", "streaming", "advanced"] {
+        // No `streaming` category: live streaming was removed from macOS, so a
+        // new export never writes that block (an import skips it).
+        for key in ["general", "textOutput", "storage", "advanced"] {
             if let v = recordObj[key] { settingsObj[key] = v }
         }
         let settingsValue = JSONValue.object(settingsObj)

@@ -281,7 +281,6 @@ extension RecordingTranscriptionFlow {
 
         appState?.recordingState = .idle
         appState?.showRecordingDialog = false
-        appState?.isStreamingShortcutTriggered = false  // Reset streaming shortcut flag
         appState?.showError(message)
         currentRecordingAttemptId = nil
         currentRecordingTriggerSource = .unknown
@@ -330,7 +329,6 @@ extension RecordingTranscriptionFlow {
             }
         }
 
-        metadata["isStreamingShortcutTriggered"] = appState?.isStreamingShortcutTriggered ?? false
         metadata["recordingLifecycleIsRecording"] = recordingLifecycle.isRecording
         metadata["toggleTaskCancelled"] = toggleTask?.isCancelled ?? false
         metadata["recordingState"] = safeRecordingStateLabel(appState?.recordingState)

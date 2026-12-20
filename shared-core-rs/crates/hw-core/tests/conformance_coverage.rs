@@ -55,6 +55,13 @@ enum Head {
 /// `(file name, head, why)`. Delete an entry when its gap closes; the test
 /// prints a warning naming it until you do.
 const KNOWN_GAPS: &[(&str, Head, &str)] = &[
+    // macOS removed streaming mode (19 Dec 2026), so no Swift test replays the
+    // live reconnect policy any more. The vectors go with the Rust live code.
+    (
+        "live-reconnect-vectors.json",
+        Head::Swift,
+        "macOS no longer has streaming mode",
+    ),
     // The Mistral Voxtral Realtime live protocol is core-only so far (PR #3121):
     // no head opens a Mistral socket yet, so only the Rust core replays it.
     (

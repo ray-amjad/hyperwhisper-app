@@ -38,24 +38,6 @@
 "vocabulary.limit.title" = "キーワード上限を超えました";
 "vocabulary.limit.message" = "%d個の単語がありますが、文字起こし精度向上に使用されるのは最初の%d個のみです。";
 
-// MARK: - Streaming View
-"streaming.title" = "ストリーミング（ベータ）";
-"streaming.description" = "話しながらリアルタイムで文字起こし。テキストはフォーカスされたアプリケーションに直接入力されます。インターネット接続が必要で、HyperWhisper Cloudクレジットを使用します。";
-"streaming.enable.title" = "ストリーミングを有効化";
-"streaming.provider.picker.title" = "プロバイダー";
-"streaming.model.title" = "モデル";
-"streaming.cloudTier.title" = "ライブエンジン";
-"streaming.cloudTier.description" = "HyperWhisper Cloud がライブ文字起こしに使用する音声エンジン";
-"streaming.fastFormatting.title" = "高速フォーマット";
-"streaming.fastFormatting.description" = "スマートフォーマットの遅延を削減して、より高速な入力を実現";
-"streaming.warning.vocabAutoDetect" = "自動検出モードではカスタム語彙が無効になります";
-"streaming.warning.vocabUnsupported" = "%@ ストリーミングではカスタム語彙がサポートされていません";
-"streaming.warning.apiKeyRequired" = "%@ API キーが必要です";
-"streaming.warning.apiKeyRequired.action" = "設定";
-"streaming.warning.apiKeyInvalid" = "%@ のAPIキーが機能していません。設定 > APIキーで更新してください。";
-"streaming.warning.apiKeyInvalid.action" = "キーを更新";
-"streaming.language.title" = "言語";
-"streaming.shortcut.title" = "ショートカット";
 
 // MARK: - Home View
 "home.get.started" = "開始";
@@ -85,7 +67,6 @@
 "sidebar.home" = "ホーム";
 "sidebar.modes" = "モード";
 "sidebar.vocabulary" = "語彙";
-"sidebar.streaming" = "ストリーミング";
 "sidebar.history" = "履歴";
 "sidebar.settings" = "設定";
 
@@ -166,7 +147,6 @@
 "sidebar.home.help" = "HyperWhisperを始めましょう";
 "sidebar.modes.help" = "利用シーンに合わせて文字起こしモードを管理します";
 "sidebar.vocabulary.help" = "精度向上のためにカスタム単語やフレーズを追加します";
-"sidebar.streaming.help" = "リアルタイムストリーミング文字起こしの設定（インターネット接続が必要）";
 "sidebar.history.help" = "文字起こしの履歴を表示・検索します";
 "sidebar.settings.help" = "アプリの設定と各種調整を行います";
 
@@ -776,7 +756,6 @@
 "modes.gemini.customPrompt.helper" = "任意。例: \"箇条書きで書式設定\", \"フォーマルな言葉を使用\"。言語と語彙の設定は自動的に含まれます。";
 "modes.cloud.apiKeyMissing" = "%@ の API キーが設定されていません。クラウド文字起こしを使用するには設定で追加してください。";
 
-// Streaming transcription
 
 // Accuracy tier (HyperWhisper Cloud)
 "modes.cloudAccuracy.title" = "精度";
@@ -843,14 +822,9 @@
 "recording.success.pasted" = "貼り付けました！";
 "recording.loading.retrying" = "再試行中…";
 "recording.loading.postprocessing" = "AIで処理中…";
-"recording.loading.starting" = "ストリームを開始しています…";
 "recording.loading.transcribing" = "文字起こし中…";
 "recording.loading.model" = "モデルを読み込み中…";
 
-// Streaming connection states
-"streaming.status.connecting" = "接続中...";
-"streaming.status.ready" = "準備完了 - 話しかけてください";
-"streaming.status.warming" = "ウォームアップ中...";
 "modes.badge.recommended" = "おすすめ";
 "modes.source.label" = "ソース";
 "modes.source.onDevice" = "オンデバイス";
@@ -868,13 +842,6 @@
 "models.postProcessing.gemma4.12b.description" = "中規模の密集モデル。16 GB Macで品質と速度のバランスを実現。";
 "modes.provider.needsKey" = "%@は有効なキーが必要です。";
 "modes.provider.manageInLibrary" = "ライブラリで管理 →";
-"streaming.loading.warming" = "ローカルモデルをウォームアップ中...";
-"streaming.status.listening" = "リッスン中...";
-"streaming.status.disconnecting" = "停止中...";
-"streaming.loading.connecting" = "サーバーに接続中...";
-"streaming.loading.ready" = "音声を初期化中...";
-"streaming.loading.streaming" = "音声を待機中...";
-"streaming.state.reconnecting" = "再接続中...";
 "recording.stop.help" = "録音を停止 (%@)";
 "recording.warning.micSilent" = "%@ から音が届いていません";
 "recording.retry" = "再試行";
@@ -1158,7 +1125,6 @@
 "history.autoDelete.cleanup.summary" = "%d件の録音を削除し、%@を解放しました";
 "history.status.interrupted" = "文字起こしが中断されました — 完了前にアプリが終了しました";
 "recording.maxDuration.reachedToast" = "録音を停止しました — %d分の上限に達しました";
-"streaming.maxDuration.reachedToast" = "ストリーミングを停止しました — %d分の上限に達しました";
 "settings.storage.maxRecordingDuration.title" = "最大録音時間";
 "settings.storage.maxRecordingDuration.subtitle" = "この時間を超える録音を自動的に停止して文字起こしします。";
 "settings.storage.maxRecordingDuration.minutes" = "%d分";

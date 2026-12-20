@@ -38,24 +38,6 @@
 "vocabulary.limit.title" = "关键词上限已超出";
 "vocabulary.limit.message" = "你有 %d 个词，但只有前 %d 个会用于提升转写效果。";
 
-// MARK: - Streaming View
-"streaming.title" = "流式转写（测试版）";
-"streaming.description" = "边说边实时转写。文本会直接输入到当前焦点应用中。需要互联网连接并使用 HyperWhisper Cloud 额度。";
-"streaming.enable.title" = "启用流式转写";
-"streaming.provider.picker.title" = "提供商";
-"streaming.model.title" = "模型";
-"streaming.cloudTier.title" = "实时引擎";
-"streaming.cloudTier.description" = "HyperWhisper Cloud 用于实时转录的语音引擎";
-"streaming.fastFormatting.title" = "快速格式化";
-"streaming.fastFormatting.description" = "减少智能格式化延迟，实现更快的输入";
-"streaming.warning.vocabAutoDetect" = "自动检测模式下已禁用自定义词汇";
-"streaming.warning.vocabUnsupported" = "%@ 流式传输不支持自定义词汇";
-"streaming.warning.apiKeyRequired" = "需要 %@ API 密钥";
-"streaming.warning.apiKeyRequired.action" = "配置";
-"streaming.warning.apiKeyInvalid" = "%@ API 密钥无法使用。请在“设置 > API 密钥”中更新。";
-"streaming.warning.apiKeyInvalid.action" = "更新密钥";
-"streaming.language.title" = "语言";
-"streaming.shortcut.title" = "快捷键";
 
 // MARK: - Home View
 "home.get.started" = "开始使用";
@@ -85,7 +67,6 @@
 "sidebar.home" = "主页";
 "sidebar.modes" = "模式";
 "sidebar.vocabulary" = "词汇";
-"sidebar.streaming" = "流式转写";
 "sidebar.history" = "历史记录";
 "sidebar.settings" = "设置";
 
@@ -166,7 +147,6 @@
 "sidebar.home.help" = "开始使用 HyperWhisper";
 "sidebar.modes.help" = "为不同场景管理转写模式";
 "sidebar.vocabulary.help" = "添加自定义词语和短语以提升识别";
-"sidebar.streaming.help" = "流式转写设置（需互联网）";
 "sidebar.history.help" = "查看并搜索你的转写历史";
 "sidebar.settings.help" = "配置应用设置和偏好";
 
@@ -776,7 +756,6 @@
 "modes.gemini.customPrompt.helper" = "可选。例如\"格式化为要点\"、\"使用正式语言\"。您的语言和词汇设置会自动包含。";
 "modes.cloud.apiKeyMissing" = "%@ API 密钥未配置。请在设置中添加以使用云端转写。";
 
-// Streaming transcription
 
 // Accuracy tier (HyperWhisper Cloud)
 "modes.cloudAccuracy.title" = "准确度";
@@ -843,14 +822,9 @@
 "recording.success.pasted" = "已粘贴！";
 "recording.loading.retrying" = "正在重试…";
 "recording.loading.postprocessing" = "正在用 AI 处理…";
-"recording.loading.starting" = "正在启动流式…";
 "recording.loading.transcribing" = "正在转写…";
 "recording.loading.model" = "正在加载模型…";
 
-// Streaming connection states
-"streaming.status.connecting" = "正在连接...";
-"streaming.status.ready" = "就绪 - 开始说话";
-"streaming.status.warming" = "正在预热...";
 "modes.badge.recommended" = "推荐";
 "modes.source.label" = "来源";
 "modes.source.onDevice" = "本地";
@@ -868,13 +842,6 @@
 "models.postProcessing.gemma4.12b.description" = "中等规模稠密模型。在 16 GB Mac 上兼顾质量与速度。";
 "modes.provider.needsKey" = "%@ 需要一个有效的密钥。";
 "modes.provider.manageInLibrary" = "在库中管理 →";
-"streaming.loading.warming" = "正在预热本地模型...";
-"streaming.status.listening" = "正在聆听...";
-"streaming.status.disconnecting" = "正在停止...";
-"streaming.loading.connecting" = "正在连接服务器...";
-"streaming.loading.ready" = "正在初始化音频...";
-"streaming.loading.streaming" = "等待语音...";
-"streaming.state.reconnecting" = "正在重新连接...";
 "recording.stop.help" = "停止录音（%@）";
 "recording.warning.micSilent" = "%@ 没有声音";
 "recording.retry" = "重试";
@@ -1158,7 +1125,6 @@
 "history.autoDelete.cleanup.summary" = "已删除 %d 条录音并释放 %@";
 "history.status.interrupted" = "转录已中断 — 应用在完成前退出了";
 "recording.maxDuration.reachedToast" = "录音已停止 — 已达到 %d 分钟上限";
-"streaming.maxDuration.reachedToast" = "流式转录已停止 — 已达到 %d 分钟上限";
 "settings.storage.maxRecordingDuration.title" = "最长录音时长";
 "settings.storage.maxRecordingDuration.subtitle" = "自动停止并转录超过此时长的录音。";
 "settings.storage.maxRecordingDuration.minutes" = "%d 分钟";

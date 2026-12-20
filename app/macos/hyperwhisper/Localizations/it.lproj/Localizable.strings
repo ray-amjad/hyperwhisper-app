@@ -38,24 +38,6 @@
 "vocabulary.limit.title" = "Limite di Parole Chiave Superato";
 "vocabulary.limit.message" = "Hai %d parole, ma solo le prime %d saranno utilizzate per il potenziamento della trascrizione.";
 
-// MARK: - Streaming View
-"streaming.title" = "Streaming (Beta)";
-"streaming.description" = "Trascrizione in tempo reale mentre parli. Il testo viene digitato direttamente nell'applicazione attiva.";
-"streaming.enable.title" = "Abilita Streaming";
-"streaming.provider.picker.title" = "Provider";
-"streaming.model.title" = "Modello";
-"streaming.cloudTier.title" = "Motore in tempo reale";
-"streaming.cloudTier.description" = "Quale motore vocale usa HyperWhisper Cloud per la trascrizione in tempo reale";
-"streaming.fastFormatting.title" = "Formattazione Veloce";
-"streaming.fastFormatting.description" = "Riduce il ritardo della formattazione intelligente per una digitazione più rapida";
-"streaming.warning.vocabAutoDetect" = "Il vocabolario personalizzato è disabilitato in modalità rilevamento automatico";
-"streaming.warning.vocabUnsupported" = "Il vocabolario personalizzato non è supportato con lo streaming %@";
-"streaming.warning.apiKeyRequired" = "Chiave API %@ richiesta";
-"streaming.warning.apiKeyRequired.action" = "Configura";
-"streaming.warning.apiKeyInvalid" = "La chiave API %@ non funziona. Aggiornala in Impostazioni > Chiavi API.";
-"streaming.warning.apiKeyInvalid.action" = "Aggiorna Chiave";
-"streaming.language.title" = "Lingua";
-"streaming.shortcut.title" = "Scorciatoia";
 
 // MARK: - Home View
 "home.get.started" = "Inizia";
@@ -85,7 +67,6 @@
 "sidebar.home" = "Home";
 "sidebar.modes" = "Modalità";
 "sidebar.vocabulary" = "Vocabolario";
-"sidebar.streaming" = "Streaming";
 "sidebar.history" = "Cronologia";
 "sidebar.settings" = "Impostazioni";
 
@@ -166,7 +147,6 @@
 "sidebar.home.help" = "Inizia con HyperWhisper";
 "sidebar.modes.help" = "Gestisci le modalità di trascrizione per diversi contesti";
 "sidebar.vocabulary.help" = "Aggiungi parole e frasi personalizzate per un migliore riconoscimento";
-"sidebar.streaming.help" = "Impostazioni di trascrizione streaming in tempo reale (richiede Internet)";
 "sidebar.history.help" = "Visualizza e cerca la cronologia delle trascrizioni";
 "sidebar.settings.help" = "Configura le impostazioni e le preferenze dell'app";
 
@@ -770,7 +750,6 @@ Modifica queste modalità per selezionare un modello diverso prima di rimuoverlo
 "modes.gemini.customPrompt.helper" = "Facoltativo. Es. \"Formatta come elenco puntato\", \"Usa linguaggio formale\". Le impostazioni di lingua e vocabolario vengono incluse automaticamente.";
 "modes.cloud.apiKeyMissing" = "Chiave API %@ non configurata. Aggiungila nelle Impostazioni per usare la trascrizione cloud.";
 
-// Streaming transcription
 
 // Accuracy tier (HyperWhisper Cloud)
 "modes.cloudAccuracy.title" = "Accuratezza";
@@ -842,14 +821,9 @@ Modifica queste modalità per selezionare un modello diverso prima di rimuoverlo
 "recording.success.pasted" = "Incollato!";
 "recording.loading.retrying" = "Nuovo tentativo…";
 "recording.loading.postprocessing" = "Elaborazione con AI…";
-"recording.loading.starting" = "Avvio streaming…";
 "recording.loading.transcribing" = "Trascrizione…";
 "recording.loading.model" = "Caricamento modello…";
 
-// Streaming connection states
-"streaming.status.connecting" = "Connessione...";
-"streaming.status.ready" = "Pronto - Inizia a Parlare";
-"streaming.status.warming" = "Riscaldamento...";
 "modes.badge.recommended" = "Consigliato";
 "modes.source.label" = "Sorgente";
 "modes.source.onDevice" = "Sul dispositivo";
@@ -867,13 +841,6 @@ Aggiorna queste modalità per usare un modello diverso prima di eliminarlo.";
 "models.postProcessing.gemma4.12b.description" = "Modello denso di medie dimensioni. Bilancia qualità e velocità sui Mac da 16 GB.";
 "modes.provider.needsKey" = "%@ richiede una chiave valida.";
 "modes.provider.manageInLibrary" = "Gestisci nella libreria →";
-"streaming.loading.warming" = "Riscaldamento modello locale...";
-"streaming.status.listening" = "In ascolto...";
-"streaming.status.disconnecting" = "Interruzione...";
-"streaming.loading.connecting" = "Connessione al server...";
-"streaming.loading.ready" = "Inizializzazione audio...";
-"streaming.loading.streaming" = "In attesa di parlato...";
-"streaming.state.reconnecting" = "Riconnessione...";
 "recording.stop.help" = "Interrompi Registrazione (%@)";
 "recording.warning.micSilent" = "Nessun suono da %@";
 "recording.retry" = "Riprova";
@@ -1157,7 +1124,6 @@ Aggiorna queste modalità per usare un modello diverso prima di eliminarlo.";
 "history.autoDelete.cleanup.summary" = "Eliminate %d registrazione(i) e liberati %@";
 "history.status.interrupted" = "Trascrizione interrotta — l'app si è chiusa prima di terminare";
 "recording.maxDuration.reachedToast" = "Registrazione interrotta — raggiunto il limite di %d minuti";
-"streaming.maxDuration.reachedToast" = "Streaming interrotto — raggiunto il limite di %d minuti";
 "settings.storage.maxRecordingDuration.title" = "Durata massima registrazione";
 "settings.storage.maxRecordingDuration.subtitle" = "Interrompi e trascrivi automaticamente le registrazioni più lunghe di questo tempo.";
 "settings.storage.maxRecordingDuration.minutes" = "%d minuti";

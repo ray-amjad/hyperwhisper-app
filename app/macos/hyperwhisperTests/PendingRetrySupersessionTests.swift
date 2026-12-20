@@ -80,12 +80,10 @@ struct PendingRetrySupersessionTests {
     /// the retry, the retry's dialog would sit on "transcribing" for good.
     @Test func onlyAToggleThatStartsOrStopsASessionTakesOver() {
         typealias Flow = RecordingTranscriptionFlow
-        #expect(Flow.toggleTakesOverSession(stopOnly: false, isRecording: false, isStreamingActive: false))
-        #expect(Flow.toggleTakesOverSession(stopOnly: false, isRecording: true, isStreamingActive: false))
-        #expect(Flow.toggleTakesOverSession(stopOnly: false, isRecording: false, isStreamingActive: true))
-        #expect(Flow.toggleTakesOverSession(stopOnly: true, isRecording: true, isStreamingActive: false))
-        #expect(Flow.toggleTakesOverSession(stopOnly: true, isRecording: false, isStreamingActive: true))
-        #expect(!Flow.toggleTakesOverSession(stopOnly: true, isRecording: false, isStreamingActive: false))
+        #expect(Flow.toggleTakesOverSession(stopOnly: false, isRecording: false))
+        #expect(Flow.toggleTakesOverSession(stopOnly: false, isRecording: true))
+        #expect(Flow.toggleTakesOverSession(stopOnly: true, isRecording: true))
+        #expect(!Flow.toggleTakesOverSession(stopOnly: true, isRecording: false))
     }
 
     // MARK: - Call sites, read from the production source

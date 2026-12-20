@@ -1020,8 +1020,8 @@ class AudioRecordingManager: NSObject, ObservableObject {
     ///
     /// **What This Does:**
     /// Saves the choice (UID and name) for HyperWhisper only — the macOS default input is
-    /// NOT changed, so other apps keep theirs. The next recording, the level preview,
-    /// streaming capture and keep-warm open the chosen device directly.
+    /// NOT changed, so other apps keep theirs. The next recording, the level preview
+    /// and keep-warm open the chosen device directly.
     ///
     /// **Parameters:**
     /// - `device`: The device to use (nil = follow the macOS default input)

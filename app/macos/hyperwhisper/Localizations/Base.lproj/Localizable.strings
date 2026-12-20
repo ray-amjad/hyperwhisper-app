@@ -60,25 +60,6 @@
 "vocabulary.export.error.title" = "Couldn't Export Vocabulary";
 "vocabulary.export.error.write" = "The file could not be written.";
 
-// MARK: - Streaming View
-"streaming.title" = "Streaming (Beta)";
-"streaming.description" = "Real-time transcription as you speak. Text is typed directly into the focused application.";
-"streaming.enable.title" = "Enable Streaming";
-"streaming.provider.picker.title" = "Provider";
-"streaming.model.title" = "Model";
-"streaming.cloudTier.title" = "Live Engine";
-"streaming.cloudTier.description" = "Which speech engine HyperWhisper Cloud uses for live transcription";
-"streaming.fastFormatting.title" = "Fast Formatting";
-"streaming.fastFormatting.description" = "Reduces smart formatting delay for faster typing";
-"streaming.warning.vocabAutoDetect" = "Custom vocabulary is disabled in auto-detect mode";
-"streaming.warning.vocabUnsupported" = "Custom vocabulary is not supported with %@ streaming";
-"streaming.warning.apiKeyRequired" = "%@ API key required";
-"streaming.warning.apiKeyRequired.action" = "Configure";
-"streaming.warning.apiKeyInvalid" = "%@ API key is not working. Update it in Settings > API Keys.";
-"streaming.warning.apiKeyInvalid.action" = "Update Key";
-"streaming.language.title" = "Language";
-"streaming.shortcut.title" = "Shortcut";
-"streaming.maxDuration.reachedToast" = "Streaming stopped — %d-minute limit reached";
 "recording.maxDuration.reachedToast" = "Recording stopped — %d-minute limit reached";
 
 // MARK: - Home View
@@ -110,7 +91,6 @@
 "sidebar.modes" = "Modes";
 "sidebar.vocabulary" = "Vocabulary";
 "sidebar.modelLibrary" = "Model Library";
-"sidebar.streaming" = "Streaming";
 "sidebar.history" = "History";
 "sidebar.settings" = "Settings";
 
@@ -203,7 +183,6 @@
 "sidebar.modes.help" = "Manage transcription modes for different contexts";
 "sidebar.vocabulary.help" = "Add custom words and phrases for better recognition";
 "sidebar.modelLibrary.help" = "Browse every voice and post-processing model in one place";
-"sidebar.streaming.help" = "Real-time streaming transcription settings (requires Internet)";
 "sidebar.history.help" = "View and search your transcription history";
 "sidebar.settings.help" = "Configure app settings and preferences";
 
@@ -819,7 +798,6 @@
 "modes.gemini.customPrompt.helper" = "Optional. E.g. \"Format as bullet points\", \"Use formal language\". Your language and vocabulary settings are automatically included.";
 "modes.cloud.apiKeyMissing" = "%@ API key not configured. Add it in Settings to use cloud transcription.";
 
-// Streaming transcription
 
 // Accuracy tier (HyperWhisper Cloud)
 "modes.cloudAccuracy.title" = "Accuracy";
@@ -900,21 +878,9 @@
 "recording.success.pasted" = "Pasted!";
 "recording.loading.retrying" = "Retrying…";
 "recording.loading.postprocessing" = "Enhancing…";
-"recording.loading.starting" = "Starting stream…";
 "recording.loading.transcribing" = "Transcribing…";
 "recording.loading.model" = "Loading model…";
 
-// Streaming connection states
-"streaming.status.warming" = "Warming up...";
-"streaming.status.connecting" = "Connecting...";
-"streaming.status.ready" = "Ready - Start Speaking";
-"streaming.status.listening" = "Listening...";
-"streaming.status.disconnecting" = "Stopping...";
-"streaming.loading.warming" = "Warming up local model...";
-"streaming.loading.connecting" = "Connecting to server...";
-"streaming.loading.ready" = "Initializing audio...";
-"streaming.loading.streaming" = "Waiting for speech...";
-"streaming.state.reconnecting" = "Reconnecting...";
 "recording.stop.help" = "Stop Recording (%@)";
 "recording.warning.micSilent" = "No sound from %@";
 "recording.retry" = "Retry";

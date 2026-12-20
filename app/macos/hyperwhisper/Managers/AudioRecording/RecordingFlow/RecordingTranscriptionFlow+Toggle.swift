@@ -56,7 +56,6 @@ extension RecordingTranscriptionFlow {
                 data: [
                     "stopOnly": stopOnly,
                     "wasRecording": recordingLifecycle.isRecording,
-                    "wasStreamingActive": isStreamingActive,
                     "trigger": trigger.rawValue,
                     "attemptId": currentRecordingAttemptId ?? "none"
                 ]
@@ -69,8 +68,7 @@ extension RecordingTranscriptionFlow {
         // pending-file retry must not write its outcome over it (#1276).
         let takeOverGeneration: UInt64? = Self.toggleTakesOverSession(
             stopOnly: stopOnly,
-            isRecording: recordingLifecycle.isRecording,
-            isStreamingActive: isStreamingActive
+            isRecording: recordingLifecycle.isRecording
         ) ? appState?.beginTranscriptionSession() : nil
 
         // Create a new task for this toggle operation
@@ -78,7 +76,7 @@ extension RecordingTranscriptionFlow {
         toggleTask = Task {
             // The one start/stop decision of this run. No suspension until the
             // branch below, so the cancel guard and the branch agree on it.
-            let stopsASession = recordingLifecycle.isRecording || isStreamingActive
+            let stopsASession = recordingLifecycle.isRecording
             let startsASession = !stopsASession && !stopOnly
 
             // CHECK FOR CANCELLATION: If this task was cancelled (due to a newer toggle),
@@ -97,7 +95,7 @@ extension RecordingTranscriptionFlow {
             let modeToUse = mode ?? appState?.currentSessionModeName ?? "Default"
 
             if stopsASession {
-                // STOP RECORDING AND TRANSCRIBE (includes streaming sessions)
+                // STOP RECORDING AND TRANSCRIBE
                 // Check again for cancellation before stopping
                 guard !Task.isCancelled else {
                     AppLogger.audio.debug("Toggle task cancelled before stop operation")
@@ -144,7 +142,6 @@ extension RecordingTranscriptionFlow {
             takeOverGeneration: generation,
             currentSessionGeneration: appState.transcriptionSessionGeneration,
             isRecording: recordingLifecycle.isRecording,
-            isStreamingActive: isStreamingActive,
             isStopInProgress: isStopInProgress,
             recordingState: appState.recordingState
         ) else { return }
@@ -162,12 +159,11 @@ extension RecordingTranscriptionFlow {
         takeOverGeneration: UInt64?,
         currentSessionGeneration: UInt64,
         isRecording: Bool,
-        isStreamingActive: Bool,
         isStopInProgress: Bool,
         recordingState: RecordingState
     ) -> Bool {
         guard let takeOverGeneration, takeOverGeneration == currentSessionGeneration else { return false }
-        guard !isRecording, !isStreamingActive, !isStopInProgress else { return false }
+        guard !isRecording, !isStopInProgress else { return false }
         return recordingState == .transcribing || recordingState == .postProcessing
     }
 
@@ -177,10 +173,9 @@ extension RecordingTranscriptionFlow {
     /// for it would leave the retry's dialog stuck on "transcribing".
     nonisolated static func toggleTakesOverSession(
         stopOnly: Bool,
-        isRecording: Bool,
-        isStreamingActive: Bool
+        isRecording: Bool
     ) -> Bool {
-        !stopOnly || isRecording || isStreamingActive
+        !stopOnly || isRecording
     }
 
     // MARK: - Cancel Shortcut
@@ -205,20 +200,6 @@ extension RecordingTranscriptionFlow {
             return
         }
 
-        // STREAMING MODE: Cancel streaming session immediately
-        // Streaming doesn't have a "duration" concept since text is typed live,
-        // so we don't show confirmation - just cancel immediately.
-        if isStreamingActive {
-            AppLogger.ui.debug("❌ Cancelled streaming transcription via shortcut")
-            toggleTask?.cancel()
-
-            // Cancel streaming in background
-            Task {
-                await handleStopRecordingWithTranscription(mode: appState.currentSessionModeName, cancelled: true)
-            }
-            return
-        }
-
         // If actively transcribing or post-processing, cancel immediately
         if appState.recordingState == .transcribing || appState.recordingState == .postProcessing {
             AppLogger.ui.debug("❌ Cancelled transcription/processing via shortcut")
@@ -232,7 +213,6 @@ extension RecordingTranscriptionFlow {
 
             appState.recordingState = .idle
             appState.showRecordingDialog = false
-            appState.isStreamingShortcutTriggered = false  // Reset streaming shortcut flag
 
             // Clean up cancel shortcut since we're done
             KeyboardShortcuts.disable(.cancelRecording)
@@ -246,7 +226,6 @@ extension RecordingTranscriptionFlow {
         } else {
             toggleRecordingWithTranscription(stopOnly: true, trigger: .cancelShortcut)
             appState.showRecordingDialog = false
-            appState.isStreamingShortcutTriggered = false  // Reset streaming shortcut flag
             AppLogger.ui.debug("❌ Cancelled recording via shortcut")
         }
     }

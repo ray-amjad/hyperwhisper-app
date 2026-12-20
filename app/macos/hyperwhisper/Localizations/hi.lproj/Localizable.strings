@@ -38,24 +38,6 @@
 "vocabulary.limit.title" = "कीवर्ड सीमा पार हुई";
 "vocabulary.limit.message" = "आपके पास %d शब्द हैं, लेकिन केवल पहले %d का उपयोग ट्रांसक्रिप्शन बूस्टिंग के लिए किया जाएगा।";
 
-// MARK: - Streaming View
-"streaming.title" = "स्ट्रीमिंग (बीटा)";
-"streaming.description" = "जब आप बोलते हैं तो रीयल-टाइम ट्रांसक्रिप्शन। पाठ सीधे केंद्रित एप्लिकेशन में टाइप किया जाता है।";
-"streaming.enable.title" = "स्ट्रीमिंग सक्षम करें";
-"streaming.provider.picker.title" = "प्रदाता";
-"streaming.model.title" = "मॉडल";
-"streaming.cloudTier.title" = "लाइव इंजन";
-"streaming.cloudTier.description" = "लाइव ट्रांसक्रिप्शन के लिए HyperWhisper Cloud कौन सा स्पीच इंजन उपयोग करता है";
-"streaming.fastFormatting.title" = "तेज़ फॉर्मेटिंग";
-"streaming.fastFormatting.description" = "तेज़ टाइपिंग के लिए स्मार्ट फॉर्मेटिंग विलंब को कम करता है";
-"streaming.warning.vocabAutoDetect" = "ऑटो-डिटेक्ट मोड में कस्टम शब्दावली अक्षम है";
-"streaming.warning.vocabUnsupported" = "कस्टम शब्दावली %@ स्ट्रीमिंग के साथ समर्थित नहीं है";
-"streaming.warning.apiKeyRequired" = "%@ API कुंजी आवश्यक है";
-"streaming.warning.apiKeyRequired.action" = "कॉन्फ़िगर करें";
-"streaming.warning.apiKeyInvalid" = "%@ API कुंजी काम नहीं कर रही है। इसे सेटिंग्स > API कुंजियों में अपडेट करें।";
-"streaming.warning.apiKeyInvalid.action" = "कुंजी अपडेट करें";
-"streaming.language.title" = "भाषा";
-"streaming.shortcut.title" = "शॉर्टकट";
 
 // MARK: - Home View
 "home.get.started" = "शुरुआत करें";
@@ -85,7 +67,6 @@
 "sidebar.home" = "होम";
 "sidebar.modes" = "मोड";
 "sidebar.vocabulary" = "शब्दावली";
-"sidebar.streaming" = "स्ट्रीमिंग";
 "sidebar.history" = "इतिहास";
 "sidebar.settings" = "सेटिंग्स";
 
@@ -166,7 +147,6 @@
 "sidebar.home.help" = "HyperWhisper के साथ शुरुआत करें";
 "sidebar.modes.help" = "विभिन्न संदर्भों के लिए ट्रांसक्रिप्शन मोड प्रबंधित करें";
 "sidebar.vocabulary.help" = "बेहतर पहचान के लिए कस्टम शब्द और वाक्यांश जोड़ें";
-"sidebar.streaming.help" = "रीयल-टाइम स्ट्रीमिंग ट्रांसक्रिप्शन सेटिंग्स (इंटरनेट की आवश्यकता है)";
 "sidebar.history.help" = "अपने ट्रांसक्रिप्शन इतिहास को देखें और खोजें";
 "sidebar.settings.help" = "ऐप सेटिंग्स और वरीयताएं कॉन्फ़िगर करें";
 
@@ -770,7 +750,6 @@
 "modes.gemini.customPrompt.helper" = "वैकल्पिक। उदा. \"बुलेट पॉइंट के रूप में प्रारूपित करें\", \"औपचारिक भाषा का उपयोग करें\"। आपकी भाषा और शब्दावली सेटिंग्स स्वचालित रूप से शामिल की जाती हैं।";
 "modes.cloud.apiKeyMissing" = "%@ API कुंजी कॉन्फ़िगर नहीं है। क्लाउड ट्रांसक्रिप्शन का उपयोग करने के लिए इसे सेटिंग्स में जोड़ें।";
 
-// Streaming transcription
 
 // Accuracy tier (HyperWhisper Cloud)
 "modes.cloudAccuracy.title" = "सटीकता";
@@ -842,14 +821,9 @@
 "recording.success.pasted" = "पेस्ट किया गया!";
 "recording.loading.retrying" = "फिर से प्रयास किया जा रहा है…";
 "recording.loading.postprocessing" = "AI के साथ प्रोसेसिंग…";
-"recording.loading.starting" = "स्ट्रीम शुरू किया जा रहा है…";
 "recording.loading.transcribing" = "ट्रांसक्राइब किया जा रहा है…";
 "recording.loading.model" = "मॉडल लोड हो रहा है…";
 
-// Streaming connection states
-"streaming.status.connecting" = "कनेक्ट हो रहा है...";
-"streaming.status.ready" = "तैयार - बोलना शुरू करें";
-"streaming.status.warming" = "गर्म हो रहा है...";
 "modes.badge.recommended" = "अनुशंसित";
 "modes.source.label" = "स्रोत";
 "modes.source.onDevice" = "डिवाइस पर";
@@ -867,13 +841,6 @@
 "models.postProcessing.gemma4.12b.description" = "मध्यम आकार का डेंस मॉडल। 16 GB Mac पर गुणवत्ता और गति में संतुलन।";
 "modes.provider.needsKey" = "%@ को एक कार्यशील कुंजी चाहिए।";
 "modes.provider.manageInLibrary" = "लाइब्रेरी में प्रबंधित करें →";
-"streaming.loading.warming" = "स्थानीय मॉडल गर्म हो रहा है...";
-"streaming.status.listening" = "सुन रहे हैं...";
-"streaming.status.disconnecting" = "बंद किया जा रहा है...";
-"streaming.loading.connecting" = "सर्वर से कनेक्ट किया जा रहा है...";
-"streaming.loading.ready" = "ऑडियो को प्रारंभ किया जा रहा है...";
-"streaming.loading.streaming" = "भाषण की प्रतीक्षा की जा रही है...";
-"streaming.state.reconnecting" = "फिर से कनेक्ट किया जा रहा है...";
 "recording.stop.help" = "रिकॉर्डिंग बंद करें (%@)";
 "recording.warning.micSilent" = "%@ से कोई आवाज़ नहीं आ रही";
 "recording.retry" = "पुनः प्रयास करें";
@@ -1157,7 +1124,6 @@
 "history.autoDelete.cleanup.summary" = "%d रिकॉर्डिंग हटाई गई और %@ खाली किया गया";
 "history.status.interrupted" = "ट्रांसक्रिप्शन बाधित हुआ — पूरा होने से पहले ऐप बंद हो गया";
 "recording.maxDuration.reachedToast" = "रिकॉर्डिंग रोकी गई — %d-मिनट की सीमा पूरी हुई";
-"streaming.maxDuration.reachedToast" = "स्ट्रीमिंग रोकी गई — %d-मिनट की सीमा पूरी हुई";
 "settings.storage.maxRecordingDuration.title" = "अधिकतम रिकॉर्डिंग अवधि";
 "settings.storage.maxRecordingDuration.subtitle" = "इस समय से लंबी चलने वाली रिकॉर्डिंग को अपने आप रोकें और ट्रांसक्राइब करें।";
 "settings.storage.maxRecordingDuration.minutes" = "%d मिनट";

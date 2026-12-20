@@ -62,7 +62,6 @@ extension RecordingTranscriptionFlow {
             // floating recording dialog open behind the onboarding sheet.
             appState?.transcriptionPasteFailed = false
             appState?.showRecordingDialog = false
-            appState?.isStreamingShortcutTriggered = false
         } else if shouldDeliverText, let settings = settingsManager {
             var processedText = transcriptionResult.text
 
@@ -104,7 +103,6 @@ extension RecordingTranscriptionFlow {
                 if delivered {
                     appState?.transcriptionPasteFailed = false
                     appState?.showRecordingDialog = false
-                    appState?.isStreamingShortcutTriggered = false
                     AppLogger.audio.info("✅ Auto-paste succeeded - closing dialog · pasteMs=\(pasteElapsedMs)")
                 } else {
                     // The text is on the clipboard.

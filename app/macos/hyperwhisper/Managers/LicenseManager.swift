@@ -524,7 +524,6 @@ class LicenseManager: ObservableObject {
     /// **Used By:**
     /// - HyperWhisperCloudProvider: Transcription API authentication
     /// - AIPostProcessor: Post-processing API authentication
-    /// - StreamingTranscriptionClient: WebSocket authentication
     /// - HyperWhisperCloudManager: Credit balance fetching
     ///
     /// **Returns:**

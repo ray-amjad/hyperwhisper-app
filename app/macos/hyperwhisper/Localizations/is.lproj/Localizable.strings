@@ -38,24 +38,6 @@
 "vocabulary.limit.title" = "Leitarorðamörk náð";
 "vocabulary.limit.message" = "Þú ert með %d orð, en aðeins fyrstu %d verða notuð fyrir afritunaraukningu.";
 
-// MARK: - Streaming View
-"streaming.title" = "Streymi (Beta)";
-"streaming.description" = "Rauntímaafritun þegar þú talar. Texti er sleginn beint inn í forritið sem er í fókus.";
-"streaming.enable.title" = "Virkja streymi";
-"streaming.provider.picker.title" = "Veitandi";
-"streaming.model.title" = "Líkan";
-"streaming.cloudTier.title" = "Rauntímavél";
-"streaming.cloudTier.description" = "Hvaða talvél HyperWhisper Cloud notar fyrir rauntímaumritun";
-"streaming.fastFormatting.title" = "Hröð sniðsetning";
-"streaming.fastFormatting.description" = "Minnkar snjallsniðstöðvun fyrir hraðari innslátt";
-"streaming.warning.vocabAutoDetect" = "Sérsniðinn orðaforði er óvirkur í sjálfvirkri greiningu";
-"streaming.warning.vocabUnsupported" = "Sérsniðinn orðaforði er ekki studdur með %@ streymi";
-"streaming.warning.apiKeyRequired" = "%@ API lykill nauðsynlegur";
-"streaming.warning.apiKeyRequired.action" = "Stilla";
-"streaming.warning.apiKeyInvalid" = "%@ API lykillinn virkar ekki. Uppfærðu hann í Stillingar > API lyklar.";
-"streaming.warning.apiKeyInvalid.action" = "Uppfæra lykil";
-"streaming.language.title" = "Tungumál";
-"streaming.shortcut.title" = "Flýtileið";
 
 // MARK: - Home View
 "home.get.started" = "Byrja";
@@ -85,7 +67,6 @@
 "sidebar.home" = "Heim";
 "sidebar.modes" = "Hamar";
 "sidebar.vocabulary" = "Orðaforði";
-"sidebar.streaming" = "Streymi";
 "sidebar.history" = "Saga";
 "sidebar.settings" = "Stillingar";
 
@@ -166,7 +147,6 @@
 "sidebar.home.help" = "Byrjaðu með HyperWhisper";
 "sidebar.modes.help" = "Stjórna afritunarhamum fyrir mismunandi samhengi";
 "sidebar.vocabulary.help" = "Bæta við sérsniðnum orðum og orðasamböndum fyrir betri þekkingu";
-"sidebar.streaming.help" = "Rauntímastraumsafritun stillingar (krefst internets)";
 "sidebar.history.help" = "Skoða og leita í afritunarferli þínum";
 "sidebar.settings.help" = "Stilla forritsstillingar og kjörstillingar";
 
@@ -770,7 +750,6 @@ Breyttu þessum stillingum til að velja annað líkan áður en þú fjarlægir
 "modes.gemini.customPrompt.helper" = "Valfrjálst. T.d. \"Sníða sem punkta\", \"Nota formlegt tungumál\". Tungumáls- og orðaforðastillingar þínar eru sjálfkrafa innifaldar.";
 "modes.cloud.apiKeyMissing" = "%@ API lykill ekki stilltur. Bættu honum við í stillingum til að nota skýjaafritun.";
 
-// Streaming transcription
 
 // Accuracy tier (HyperWhisper Cloud)
 "modes.cloudAccuracy.title" = "Nákvæmni";
@@ -842,14 +821,9 @@ Breyttu þessum stillingum til að velja annað líkan áður en þú fjarlægir
 "recording.success.pasted" = "Límt!";
 "recording.loading.retrying" = "Reyni aftur…";
 "recording.loading.postprocessing" = "Vinnur með gervigreind…";
-"recording.loading.starting" = "Byrja straum…";
 "recording.loading.transcribing" = "Afritar…";
 "recording.loading.model" = "Hleður líkani…";
 
-// Streaming connection states
-"streaming.status.connecting" = "Tengist...";
-"streaming.status.ready" = "Tilbúið - byrjaðu að tala";
-"streaming.status.warming" = "Hlýjar upp...";
 "modes.badge.recommended" = "Mælt með";
 "modes.source.label" = "Uppspretta";
 "modes.source.onDevice" = "Á tækinu";
@@ -867,13 +841,6 @@ Upperfærðu þessar stillingar til að nota annað líkan áður en þú eyðir
 "models.postProcessing.gemma4.12b.description" = "Miðstætt þétt líkan. Jafnar gæði og hraða á 16 GB Macs.";
 "modes.provider.needsKey" = "%@ þarf virkan lykil.";
 "modes.provider.manageInLibrary" = "Stjórna í safninu →";
-"streaming.loading.warming" = "Hlýjar upp staðbundið líkan...";
-"streaming.status.listening" = "Hlusta...";
-"streaming.status.disconnecting" = "Stöðva...";
-"streaming.loading.connecting" = "Tengist netþjóni...";
-"streaming.loading.ready" = "Frumstilli hljóð...";
-"streaming.loading.streaming" = "Bíð eftir máli...";
-"streaming.state.reconnecting" = "Endurtengist...";
 "recording.stop.help" = "Stöðva upptöku (%@)";
 "recording.warning.micSilent" = "Ekkert hljóð frá %@";
 "recording.retry" = "Reyna aftur";
@@ -1157,7 +1124,6 @@ Upperfærðu þessar stillingar til að nota annað líkan áður en þú eyðir
 "history.autoDelete.cleanup.summary" = "Eyddi %d upptöku(m) og losaði %@";
 "history.status.interrupted" = "Umritun rofnaði — forritið hætti áður en því lauk";
 "recording.maxDuration.reachedToast" = "Upptöku hætt — %d mínútna hámarki náð";
-"streaming.maxDuration.reachedToast" = "Streymi hætt — %d mínútna hámarki náð";
 "settings.storage.maxRecordingDuration.title" = "Hámarkslengd upptöku";
 "settings.storage.maxRecordingDuration.subtitle" = "Stöðva og umrita sjálfkrafa upptökur sem eru lengri en þetta.";
 "settings.storage.maxRecordingDuration.minutes" = "%d mínútur";
