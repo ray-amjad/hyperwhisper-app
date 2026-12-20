@@ -197,7 +197,6 @@
 "menu.bar.state.processing" = "Bearbetar";
 "menu.bar.state.idle" = "Inaktiv";
 "menu.command.check.updates" = "Sök efter uppdateringar...";
-"menu.debug.title" = "Felsökning";
 "menu.command.export.logs" = "Exportera uppdateringsloggar...";
 "menu.command.export.diagnostics" = "Exportera diagnostik...";
 "menu.command.help.website" = "Hjälpwebbplats";
@@ -326,7 +325,6 @@
 "settings.sound.mediaControl.title" = "Mediakontroll vid inspelning";
 "settings.sound.mediaControl.info" = "Välj hur HyperWhisper hanterar annan ljud under inspelning. 'Av' lämnar ljud oförändrat, 'Stäng av ljud' tystnar systemutgång under inspelning och återställer den efteråt, och 'Dämpa ljud' låter det spelas svagt, som från rummet bredvid.";
 "settings.sound.microphone.title" = "Mikrofon";
-"settings.sound.microphone.subtitle" = "Används bara av HyperWhisper. Sparas efter omstart.";
 "microphone.picker.default" = "Standard · %@";
 "microphone.picker.notConnected" = "%@ (inte ansluten)";
 "microphone.picker.fallback" = "Använder %1$@ tills %2$@ ansluts igen.";
@@ -340,7 +338,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "Inspelningsmapp";
-"settings.storage.showFolder.title" = "Visa inspelningsmapp";
 "settings.storage.showFolder.button" = "Visa i Finder";
 "settings.storage.notice" = "Om du ändrar inspelningsmappen påverkas endast nya inspelningar. Befintliga inspelningar förblir på sin ursprungliga plats.";
 "settings.storage.choose.button" = "Välj...";
@@ -354,34 +351,24 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Klistra in resultat automatiskt";
-"settings.output.paste.subtitle" = "Klistra in transkriberad text automatiskt till den aktiva applikationen";
 "settings.output.paste.info" = "Om aktiverat klistras texten in i den främsta appen.";
 "settings.output.restoreClipboard.title" = "Återställ urklipp efter inklistring";
-"settings.output.restoreClipboard.subtitle" = "Återställ tidigare urklippsinnehål efter inklistring";
 "settings.output.restoreClipboard.info" = "Återställer ditt tidigare urklippsinnehål efter att appen klistrar in transkriptionen.";
 "settings.output.restore.after" = "Återställ efter";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "Urklippets återställningsfördröjning";
 "settings.output.hideClipboardHistory.title" = "Dölj från urklippets historik";
-"settings.output.hideClipboardHistory.subtitle" = "Förhindra att transkriptioner visas i urklippshistoriken";
 "settings.output.hideClipboardHistory.info" = "Om aktiverad sparas transkriberad text inte av urklippshanterare som Paste, Maccy eller Alfred.";
 "settings.output.clipboard.header" = "Urklipp";
-"settings.output.removeFillers.title" = "Ta bort utfyllnadsord";
-"settings.output.removeFillers.subtitle" = "Tar bort 'uh', 'um' och 'er' från råa transkriptioner.";
-"settings.output.removeFillers.info" = "När det här är aktiverat tar HyperWhisper bort vanliga utfyllnadsord från råa transkriptioner före utdata.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Växla inspelning";
-"settings.shortcuts.toggleRecording.subtitle" = "Startar och stoppar inspelningar";
 "settings.shortcuts.cancelRecording.title" = "Avbryt inspelning";
-"settings.shortcuts.cancelRecording.subtitle" = "Kastar den aktiva inspelningen";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "Push to Talk";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Håll in en tangent för att spela in, släpp när det är klart";
-"settings.shortcuts.pushToTalk.enable.info" = "Aktiverar Push to Talk-läge för snabb inspelning med ett enkelt tangenttryck.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Inspelningsläge";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Välj vilken tangent som ska användas";
+"settings.shortcuts.pushToTalk.mode.title" = "Push to Talk-tangent";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Inaktiverad";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN-tangent";
 "settings.shortcuts.pushToTalk.mode.control" = "Ctrl-tangent";
@@ -391,7 +378,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "Tryck två gånger snabbt för att fortsätta spela in utan att hålla";
 
 "settings.shortcuts.pushToTalk.custom.title" = "Anpassad genväg";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "Tryck på tangentkombitionen som du vill använda";
 
 
 "settings.shortcuts.changeMode.title" = "Ändra läge";
@@ -460,7 +446,6 @@
 "license.error.invalidResponse" = "Ogiltigt svarsformat";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "HyperWhisper Cloud-krediter";
 "settings.credits.refresh" = "Uppdatera";
 "settings.credits.timeRemaining" = "Transkriptionstid återstår";
 "settings.credits.minutesApproximate" = "~%d";
@@ -613,26 +598,15 @@
 "vocabulary.action.replace" = "Ersätt";
 "vocabulary.replacement.field.placeholder" = "Ersättningstext…";
 "settings.output.autocapitalizeInsert.title" = "Automatisk stor bokstav vid infogning";
-"settings.output.autocapitalizeInsert.subtitle" = "Matcha markörkontext vid infogning av text";
 "settings.output.autocapitalizeInsert.info" = "Om aktiverat justeras det första ordet i den infogade transkriberingstexten för att matcha markörkontext (meningens start eller mitt). Stäng av för alltid-gemener-diktering.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper behöver Hjälpmedelsbehörighet för att läsa markörkontext som krävs för automatiska versaler.\n\nKlicka på \"Öppna inställningar\", tryck på växeln bredvid HyperWhisper och försök igen.";
 "settings.output.removeFillerWords.title" = "Ta bort fyllnadsord";
 "settings.output.removeFillerWords.subtitle" = "Ta bort \"eh\", \"um\" och \"er\" från råa transkriptioner när AI-efterbearbetning är av";
-"settings.output.removeFillerWords.info" = "Gäller bara när ett läge hoppar över AI-efterbearbetning. AI-förbättrade lägen hanterar talerensning i prompten.";
 "sidebar.modelLibrary" = "Modellbibliotek";
 "sidebar.modelLibrary.help" = "Bläddra bland alla röst- och efterbearbetningsmodeller på ett ställe";
-"settings.shortcuts.quickCapture.enable.title" = "Snabbinspelning";
-"settings.shortcuts.quickCapture.enable.subtitle" = "Spela in och skicka transkription till Anteckningar — utan att behöva fokusera appen först.";
-"settings.shortcuts.quickCapture.shortcut.title" = "Genväg";
-"settings.shortcuts.quickCapture.shortcut.subtitle" = "Tryck var som helst för att spela in och skicka till Anteckningar.";
-"settings.shortcuts.quickCapture.mode.title" = "Läge";
-"settings.shortcuts.quickCapture.mode.subtitle" = "Transkriptionsläget som används — styr modell, prompt och efterbehandling.";
-"settings.shortcuts.quickCapture.mode.current" = "Aktuellt läge";
-"settings.shortcuts.quickCapture.permission.banner" = "HyperWhisper behöver tillåtelse att styra Anteckningar. Bevilja det i Systeminställningar → Integritet → Automatisering.";
 "settings.section.vocabulary" = "Ordlista";
 "settings.vocabulary.icloudSync.title" = "iCloud-synkronisering";
-"settings.vocabulary.icloudSync.subtitle" = "Synkronisera din anpassade ordlista på alla Macs som är inloggade på samma iCloud-konto.";
-"settings.vocabulary.icloudSync.info" = "Avstängt som standard. Endast din anpassade ordlista synkroniseras — transkript och inspelningar stannar på den här Macen. Ändringar träder i kraft nästa gång du öppnar HyperWhisper.";
+"settings.vocabulary.icloudSync.info" = "Endast din anpassade ordlista synkroniseras — transkript och inspelningar stannar på den här Macen. Ändringar träder i kraft nästa gång du öppnar HyperWhisper.";
 "settings.vocabulary.autoLearn.title" = "Auto-learn Vocabulary (Experimental)";
 "settings.vocabulary.autoLearn.subtitle" = "Learn corrected names, places, and organizations after you edit pasted dictation.";
 "settings.vocabulary.autoLearn.info" = "When enabled, HyperWhisper briefly watches the text field where it pasted dictation. If you correct a name, place, or organization, that spelling is added to Vocabulary. Analysis stays on this Mac and is not sent anywhere.";
@@ -879,6 +853,9 @@ Redigera dessa lägen för att välja en annan modell innan du tar bort den.";
 "modes.badge.recommended" = "Rekommenderat";
 "modes.source.label" = "Källa";
 "modes.source.onDevice" = "På enheten";
+"model.label.route.hyperwhisperCloud" = "genom HyperWhisper Cloud";
+"model.label.route.ownKey" = "din %@-nyckel";
+"model.label.route.thisMac" = "på den här Macen";
 "modes.source.hyperwhisperCloud" = "HyperWhisper Cloud";
 "modes.source.yourProvider" = "API-nyckel";
 "modes.field.engine" = "Motor";
@@ -888,7 +865,6 @@ Redigera dessa lägen för att välja en annan modell innan du tar bort den.";
 
 Uppdatera dessa lägen för att använda en annan modell innan du raderar.";
 "models.postProcessing.gemma4.12b.description" = "Mellanstor tät modell. Balanserar kvalitet och hastighet på 16 GB Mac-datorer.";
-"recording.success.savedToNotes" = "Sparat i Anteckningar!";
 "modes.provider.needsKey" = "%@ behöver en fungerande nyckel.";
 "modes.provider.manageInLibrary" = "Hantera i biblioteket →";
 "streaming.loading.warming" = "Värmer upp lokal modell...";
@@ -1078,6 +1054,7 @@ Uppdatera dessa lägen för att använda en annan modell innan du raderar.";
 
 // MARK: - Settings · Backup
 "settings.section.backup" = "Säkerhetskopia";
+"settings.section.localApi" = "Lokalt API";
 "settings.backup.export.title" = "Exportera inställningar";
 "settings.backup.export.subtitle" = "Spara dina inställningar, lägen och ordförråd till en fil";
 "settings.backup.export.button" = "Exportera...";
@@ -1091,7 +1068,6 @@ Uppdatera dessa lägen för att använda en annan modell innan du raderar.";
 "settings.backup.includeAPIKeys.subtitle" = "Lagra API-nycklar i säkerhetskopieringsfilen (rekommenderas inte för delning)";
 "settings.backup.includeLicense.title" = "Inkludera licensnyckel";
 "settings.backup.import.title" = "Importera inställningar";
-"settings.backup.import.subtitle" = "Återställ inställningar från en säkerhetskopieringsfil";
 "settings.backup.import.button" = "Importera...";
 "settings.backup.import.panel.title" = "Importera inställningar";
 "settings.backup.import.result" = "Importering slutförd: %@";
@@ -1127,7 +1103,6 @@ Uppdatera dessa lägen för att använda en annan modell innan du raderar.";
 "settings.backup.result.success.title" = "Framgång";
 "settings.backup.result.error.title" = "Fel";
 "settings.backup.result.incomplete.title" = "Importen är ofullständig";
-"settings.backup.export.choose.subtitle" = "Välj vad som ska inkluderas i säkerhetskopieringsfilen";
 "settings.backup.export.section.settings" = "Inställningar";
 "settings.backup.export.section.modes" = "Lägen";
 "settings.backup.export.section.vocabulary" = "Ordförråd";
@@ -1186,7 +1161,29 @@ Uppdatera dessa lägen för att använda en annan modell innan du raderar.";
 "settings.storage.maxRecordingDuration.title" = "Maximal inspelningslängd";
 "settings.storage.maxRecordingDuration.subtitle" = "Stoppa och transkribera automatiskt inspelningar som pågår längre än detta.";
 "settings.storage.maxRecordingDuration.minutes" = "%d minuter";
+"settings.storage.autoDelete.nextCheck" = "Nästa kontroll: %@";
+"settings.storage.autoDelete.nextCheck.now" = "Nästa kontroll: nu";
 "settings.storage.maxRecordingDuration.hour" = "1 timme";
 "settings.storage.maxRecordingDuration.hours" = "%d timmar";
 "settings.storage.maxRecordingDuration.off" = "Av";
 "settings.api_server.status.stopping" = "Stoppar…";
+"settings.api_server.subtitle" = "En MCP-server och HTTP API på 127.0.0.1 för Claude Code, Cursor, skript och Genvägar.";
+"settings.api_server.docs" = "Dokumentation";
+"settings.api_server.status.disabled" = "Server inaktiverad";
+"settings.api_server.status.noSockets" = "Inga nätverkssocketar bundna.";
+"settings.api_server.status.enabled" = "Server aktiverad";
+"settings.api_server.status.starting" = "Startar…";
+"settings.api_server.status.listening" = "%1$@ · token ••••%2$@";
+"settings.api_server.tab.connection" = "Anslutning";
+"settings.api_server.tab.mcp" = "MCP-konfiguration";
+"settings.api_server.port" = "Port";
+"settings.api_server.token" = "Bearer-token";
+"settings.api_server.token.reveal" = "Visa";
+"settings.api_server.token.hide" = "Dölj";
+"settings.api_server.token.regenerate" = "Generera ny token (ogiltigförklarar den nuvarande direkt)";
+"settings.api_server.token.none" = "Ingen token än";
+"settings.api_server.portFile" = "Portfil";
+"settings.api_server.portFile.show" = "Visa";
+"settings.api_server.mcp.hint" = "Klistra in i `mcpServers`-blocket i Cursor, Claude Code eller Claude Desktop. Wrappern läser automatiskt in port och token från discovery-filen vid start — inga hemligheter i klientkonfigurationen.";
+"settings.api_server.mcp.guide" = "Guide för MCP-konfiguration";
+"settings.api_server.curl.hint" = "Förifylld med din port och token.";

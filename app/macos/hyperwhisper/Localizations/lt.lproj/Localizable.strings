@@ -197,7 +197,6 @@
 "menu.bar.state.processing" = "Apdorojama";
 "menu.bar.state.idle" = "Neatidus";
 "menu.command.check.updates" = "Patikrinti atnaujinimų…";
-"menu.debug.title" = "Derinimas";
 "menu.command.export.logs" = "Eksportuoti atnaujinimo žurnalus…";
 "menu.command.export.diagnostics" = "Eksportuoti diagnostiką…";
 "menu.command.help.website" = "Pagalbos svetainė";
@@ -326,7 +325,6 @@
 "settings.sound.mediaControl.title" = "Medijos valdymas įrašant";
 "settings.sound.mediaControl.info" = "Pasirinkite, kaip HyperWhisper valdys kitą audio įrašant. 'Išjungta' palieka audio nepakeitą, 'Nutildyti audio' nutildo sistemos išvestį įrašymo metu ir vėliau ją atkuria, o 'Prislopinti audio' leidžia jį tyliai, tarsi iš gretimo kambario.";
 "settings.sound.microphone.title" = "Mikrofonas";
-"settings.sound.microphone.subtitle" = "Naudoja tik HyperWhisper. Įsimenama ir po paleidimo iš naujo.";
 "microphone.picker.default" = "Numatytasis · %@";
 "microphone.picker.notConnected" = "%@ (neprijungtas)";
 "microphone.picker.fallback" = "Naudojamas %1$@, kol vėl bus prijungtas %2$@.";
@@ -340,7 +338,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "Įrašų aplankas";
-"settings.storage.showFolder.title" = "Rodyti įrašų aplanką";
 "settings.storage.showFolder.button" = "Rodyti Finder'yje";
 "settings.storage.notice" = "Įrašų aplanko pasikeitimas veikia tik naujus įrašus. Esami įrašai lieka jų pradinėje vietoje.";
 "settings.storage.choose.button" = "Pasirinkti...";
@@ -354,34 +351,24 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Automatiškai įklijuoti rezultatą";
-"settings.output.paste.subtitle" = "Automatiškai įklijuoti transkribuotą tekstą į aktyvią programą";
 "settings.output.paste.info" = "Jei įjungta, tekstas įklijuojamas į priekyje esančią programą.";
 "settings.output.restoreClipboard.title" = "Atkurti iškarpinę po įklijavimo";
-"settings.output.restoreClipboard.subtitle" = "Atkurti ankstesnę iškarpinės turinį po įklijavimo";
 "settings.output.restoreClipboard.info" = "Atkuria jūsų ankstesnę iškarpinės turinį po to, kai programė įklijuoja transkripciją.";
 "settings.output.restore.after" = "Atkurti po";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "Iškarpinės atkūrimo delsa";
 "settings.output.hideClipboardHistory.title" = "Paslėpti iš iškarpinės istorijos";
-"settings.output.hideClipboardHistory.subtitle" = "Išvengti, kad transkriptsiniu pasirodytų iškarpinės istorijos programose";
 "settings.output.hideClipboardHistory.info" = "Jei įjungta, transkribuotas tekstas nebus išsaugomas iškarpinės tvarkytuvais, tokiais kaip Paste, Maccy arba Alfred.";
 "settings.output.clipboard.header" = "Iškarpinė";
-"settings.output.removeFillers.title" = "Pašalinti užpildymo žodžius";
-"settings.output.removeFillers.subtitle" = "Iš neapdorotų nuorašų pašalina 'uh', 'um' ir 'er'.";
-"settings.output.removeFillers.info" = "Įjungus HyperWhisper prieš išvedimą pašalina įprastus užpildymo žodžius iš neapdorotų nuorašų.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Perjungti įrašymą";
-"settings.shortcuts.toggleRecording.subtitle" = "Pradeda ir baigia įrašymus";
 "settings.shortcuts.cancelRecording.title" = "Atšaukti įrašymą";
-"settings.shortcuts.cancelRecording.subtitle" = "Atsisakyti aktyvaus įrašymo";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "Spustelti ir kalbėti";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Laikykite raktą, atlaisvinkite kai baigsite";
-"settings.shortcuts.pushToTalk.enable.info" = "Suaktyvina spustelti ir kalbėti režimą greitam įrašymui vienu mygtuko paspaudimu.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Įrašymo režimas";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Pasirinkite, kurį raktą naudoti";
+"settings.shortcuts.pushToTalk.mode.title" = "Klavišas „Spustelti ir kalbėti“";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Išjungta";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN raktas";
 "settings.shortcuts.pushToTalk.mode.control" = "Control raktas";
@@ -391,7 +378,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "Paspauskite du kartus greitai, jei norite tęsti įrašymą be laikymo";
 
 "settings.shortcuts.pushToTalk.custom.title" = "Pasirinktinė nuoroda";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "Paspauskite raktų kombinaciją naudoti";
 
 
 "settings.shortcuts.changeMode.title" = "Keisti režimą";
@@ -460,7 +446,6 @@
 "license.error.invalidResponse" = "Neteisinas atsakymo formatas";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "HyperWhisper Cloud nuopelnai";
 "settings.credits.refresh" = "Atnaujinti";
 "settings.credits.timeRemaining" = "Transkriptsiniu laikas liko";
 "settings.credits.minutesApproximate" = "~%d";
@@ -613,26 +598,15 @@
 "vocabulary.action.replace" = "Pakeisti";
 "vocabulary.replacement.field.placeholder" = "Pakaitinis tekstas…";
 "settings.output.autocapitalizeInsert.title" = "Automatinės didžiosios raidės įterpiant";
-"settings.output.autocapitalizeInsert.subtitle" = "Suderinkite žymeklio kontekstą įterpiant tekstą";
 "settings.output.autocapitalizeInsert.info" = "Jei įjungta, pirmasis įterpto transkribcijos teksto žodis suderinamas su žymeklio kontekstu (sakinio pradžia arba vidurys). Išjunkite visada mažosiomis raidėmis diktavimui.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper reikia pritaikomumo leidimo, kad skaitytų žymeklio kontekstą, reikalingą automatiniam didžiųjų raidžių naudojimui.\n\nSpustelėkite \"Atidaryti nustatymus\", paspauskite jungiklį šalia HyperWhisper ir bandykite dar kartą.";
 "settings.output.removeFillerWords.title" = "Pašalinti užpildo žodžius";
 "settings.output.removeFillerWords.subtitle" = "Pašalinkite \"ä\", \"um\" ir \"er\" iš neapdorotų transkripcijų, kai AI poapdorojimas yra išjungtas";
-"settings.output.removeFillerWords.info" = "Taikoma tik tada, kai režimas praleido AI poapdorojimą. AI pagerinti režimai valdo kalbos valymą raginime.";
 "sidebar.modelLibrary" = "Modelių biblioteka";
 "sidebar.modelLibrary.help" = "Naršykite visus balso ir poapdorojimo modelius vienoje vietoje";
-"settings.shortcuts.quickCapture.enable.title" = "Greitas fiksavimas";
-"settings.shortcuts.quickCapture.enable.subtitle" = "Įrašykite ir siųskite transkripciją į Pastabas — nereikia pirmiau sufokusuoti programėlės.";
-"settings.shortcuts.quickCapture.shortcut.title" = "Spartusis klavišas";
-"settings.shortcuts.quickCapture.shortcut.subtitle" = "Paspauskite bet kur, kad įrašytumėte ir siųstumėte į Pastabas.";
-"settings.shortcuts.quickCapture.mode.title" = "Režimas";
-"settings.shortcuts.quickCapture.mode.subtitle" = "Naudojamas transkripcijos režimas — valdo modelį, raginimą ir tolesnį apdorojimą.";
-"settings.shortcuts.quickCapture.mode.current" = "Dabartinis režimas";
-"settings.shortcuts.quickCapture.permission.banner" = "HyperWhisper reikia leidimo valdyti Pastabas. Suteikite jį Sistemos nustatymai → Privatumas → Automatizavimas.";
 "settings.section.vocabulary" = "Žodynas";
 "settings.vocabulary.icloudSync.title" = "iCloud sinchronizavimas";
-"settings.vocabulary.icloudSync.subtitle" = "Sinchronizuokite savo tinkintą žodyną visuose Mac, prisijungusiuose prie tos pačios iCloud paskyros.";
-"settings.vocabulary.icloudSync.info" = "Pagal numatytuosius nustatymus išjungta. Sinchronizuojamas tik jūsų tinkintas žodynas — transkripcijos ir įrašai lieka šiame Mac. Pakeitimai įsigalios kitą kartą atidarius HyperWhisper.";
+"settings.vocabulary.icloudSync.info" = "Sinchronizuojamas tik jūsų tinkintas žodynas — transkripcijos ir įrašai lieka šiame Mac. Pakeitimai įsigalios kitą kartą atidarius HyperWhisper.";
 "settings.vocabulary.autoLearn.title" = "Auto-learn Vocabulary (Experimental)";
 "settings.vocabulary.autoLearn.subtitle" = "Learn corrected names, places, and organizations after you edit pasted dictation.";
 "settings.vocabulary.autoLearn.info" = "When enabled, HyperWhisper briefly watches the text field where it pasted dictation. If you correct a name, place, or organization, that spelling is added to Vocabulary. Analysis stays on this Mac and is not sent anywhere.";
@@ -879,6 +853,9 @@ Redaguokite tuos režimus, kad pasirinktumėte kitą modelį prieš jį pašalin
 "modes.badge.recommended" = "Rekomenduojama";
 "modes.source.label" = "Šaltinis";
 "modes.source.onDevice" = "Įrenginyje";
+"model.label.route.hyperwhisperCloud" = "per HyperWhisper Cloud";
+"model.label.route.ownKey" = "jūsų %@ raktas";
+"model.label.route.thisMac" = "šiame Mac";
 "modes.source.hyperwhisperCloud" = "HyperWhisper Cloud";
 "modes.source.yourProvider" = "API raktas";
 "modes.field.engine" = "Variklis";
@@ -888,7 +865,6 @@ Redaguokite tuos režimus, kad pasirinktumėte kitą modelį prieš jį pašalin
 
 Prieš trindami atnaujinkite šiuos režimus, kad naudotų kitą modelį.";
 "models.postProcessing.gemma4.12b.description" = "Vidutinio dydžio tankus modelis. Suderina kokybę ir greitį 16 GB Mac kompiuteriuose.";
-"recording.success.savedToNotes" = "Išsaugota užrašuose!";
 "modes.provider.needsKey" = "%@ reikalingas veikiantis raktas.";
 "modes.provider.manageInLibrary" = "Valdyti bibliotekoje →";
 "streaming.loading.warming" = "Šildomas vietinis modelis...";
@@ -1078,6 +1054,7 @@ Prieš trindami atnaujinkite šiuos režimus, kad naudotų kitą modelį.";
 
 // MARK: - Settings · Backup
 "settings.section.backup" = "Atsarginis kopija";
+"settings.section.localApi" = "Vietinė API";
 "settings.backup.export.title" = "Eksportuoti nustatymai";
 "settings.backup.export.subtitle" = "Išsaugokite savo nustatymus, režimus ir žodyną į failą";
 "settings.backup.export.button" = "Eksportuoti...";
@@ -1091,7 +1068,6 @@ Prieš trindami atnaujinkite šiuos režimus, kad naudotų kitą modelį.";
 "settings.backup.includeAPIKeys.subtitle" = "Saugoti API raktus atsarginio kopijos faile (nerekomenduojama dalintiems)";
 "settings.backup.includeLicense.title" = "Įtraukti licencijos raktą";
 "settings.backup.import.title" = "Importuoti nustatymai";
-"settings.backup.import.subtitle" = "Atkurti nustatymus iš atsarginio kopijos failo";
 "settings.backup.import.button" = "Importuoti...";
 "settings.backup.import.panel.title" = "Importuoti nustatymai";
 "settings.backup.import.result" = "Importas atliktas: %@";
@@ -1127,7 +1103,6 @@ Prieš trindami atnaujinkite šiuos režimus, kad naudotų kitą modelį.";
 "settings.backup.result.success.title" = "Sėkmė";
 "settings.backup.result.error.title" = "Klaida";
 "settings.backup.result.incomplete.title" = "Importavimas nebaigtas";
-"settings.backup.export.choose.subtitle" = "Pasirinkite, ką įtraukti į atsarginės kopijos failą";
 "settings.backup.export.section.settings" = "Nustatymai";
 "settings.backup.export.section.modes" = "Režimai";
 "settings.backup.export.section.vocabulary" = "Žodynas";
@@ -1186,7 +1161,29 @@ Prieš trindami atnaujinkite šiuos režimus, kad naudotų kitą modelį.";
 "settings.storage.maxRecordingDuration.title" = "Maksimali įrašymo trukmė";
 "settings.storage.maxRecordingDuration.subtitle" = "Automatiškai sustabdyti ir transkribuoti įrašus, trunkančius ilgiau nei šis laikas.";
 "settings.storage.maxRecordingDuration.minutes" = "%d min.";
+"settings.storage.autoDelete.nextCheck" = "Kitas patikrinimas: %@";
+"settings.storage.autoDelete.nextCheck.now" = "Kitas patikrinimas: dabar";
 "settings.storage.maxRecordingDuration.hour" = "1 valanda";
 "settings.storage.maxRecordingDuration.hours" = "%d val.";
 "settings.storage.maxRecordingDuration.off" = "Išjungta";
 "settings.api_server.status.stopping" = "Stabdoma…";
+"settings.api_server.subtitle" = "MCP serveris ir HTTP API adresu 127.0.0.1, skirti Claude Code, Cursor, scenarijams ir Spartiesiems klavišams.";
+"settings.api_server.docs" = "Dokumentacija";
+"settings.api_server.status.disabled" = "Serveris išjungtas";
+"settings.api_server.status.noSockets" = "Nėra susietų tinklo lizdų.";
+"settings.api_server.status.enabled" = "Serveris įjungtas";
+"settings.api_server.status.starting" = "Paleidžiama…";
+"settings.api_server.status.listening" = "%1$@ · žetonas ••••%2$@";
+"settings.api_server.tab.connection" = "Ryšys";
+"settings.api_server.tab.mcp" = "MCP sąranka";
+"settings.api_server.port" = "Prievadas";
+"settings.api_server.token" = "Bearer žetonas";
+"settings.api_server.token.reveal" = "Rodyti";
+"settings.api_server.token.hide" = "Slėpti";
+"settings.api_server.token.regenerate" = "Generuoti naują žetoną (dabartinis iš karto taps negaliojantis)";
+"settings.api_server.token.none" = "Žetono dar nėra";
+"settings.api_server.portFile" = "Prievado failas";
+"settings.api_server.portFile.show" = "Rodyti";
+"settings.api_server.mcp.hint" = "Įterpkite į Cursor, Claude Code arba Claude Desktop bloką `mcpServers`. Paleidimo metu apvalkalas automatiškai nuskaito prievadą ir žetoną iš aptikimo failo — kliento konfigūracijoje jokių paslapčių.";
+"settings.api_server.mcp.guide" = "MCP sąrankos vadovas";
+"settings.api_server.curl.hint" = "Iš anksto užpildyta jūsų prievadu ir žetonu.";

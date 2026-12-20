@@ -212,6 +212,28 @@
         "decision": "platforms disagree by design: macOS runs the FluidAudio CoreML export (a different repo and size), Windows/Linux the sherpa-onnx export. Each keeps its own (macos override)"
       },
       {
+        "id": "cohere-transcribe-2.0-nano",
+        "engine": "fluidAudio",
+        "layout": "huggingFaceTree",
+        "repo": "FluidInference/cohere-transcribe-2.0-nano-coreml",
+        "revision": "main",
+        "totalBytes": 529766194,
+        "totalBytesExact": false,
+        "files": [],
+        "decision": "new in the registry, macOS only (no earlier per-head copy to compare); FluidAudio CoreML export, sized by the files the app keeps (the x*x encoder/decoder pair and vocab.json)"
+      },
+      {
+        "id": "cohere-transcribe-2.0",
+        "engine": "fluidAudio",
+        "layout": "huggingFaceTree",
+        "repo": "FluidInference/cohere-transcribe-2.0-coreml",
+        "revision": "main",
+        "totalBytes": 4255118489,
+        "totalBytesExact": false,
+        "files": [],
+        "decision": "new in the registry, macOS only (no earlier per-head copy to compare); FluidAudio CoreML export, sized by the files the app keeps (the x*x encoder/decoder pair and vocab.json)"
+      },
+      {
         "id": "gemma-4-E2B-it-Q4_K_M.gguf",
         "engine": "llamaGguf",
         "layout": "singleFile",
@@ -1169,6 +1191,48 @@
       "query": "TINY",
       "expectedId": null,
       "note": "ids are case-sensitive, as every native table was"
+    },
+    {
+      "platform": "macos",
+      "query": "cohere-transcribe-2.0-nano",
+      "expectedId": "cohere-transcribe-2.0-nano",
+      "note": "Cohere Transcribe 2 is a macOS download (FluidAudio CoreML)"
+    },
+    {
+      "platform": "macos",
+      "query": "cohere-transcribe-2.0",
+      "expectedId": "cohere-transcribe-2.0",
+      "note": "Cohere Transcribe 2 is a macOS download (FluidAudio CoreML)"
+    },
+    {
+      "platform": "windows",
+      "query": "cohere-transcribe-2.0-nano",
+      "expectedId": null,
+      "note": "Cohere Transcribe 2 is macOS only for now; Windows and Linux do not offer it"
+    },
+    {
+      "platform": "windows",
+      "query": "cohere-transcribe-2.0",
+      "expectedId": null,
+      "note": "Cohere Transcribe 2 is macOS only for now; Windows and Linux do not offer it"
+    },
+    {
+      "platform": "linux",
+      "query": "cohere-transcribe-2.0-nano",
+      "expectedId": null,
+      "note": "Cohere Transcribe 2 is macOS only for now; Windows and Linux do not offer it"
+    },
+    {
+      "platform": "linux",
+      "query": "cohere-transcribe-2.0",
+      "expectedId": null,
+      "note": "Cohere Transcribe 2 is macOS only for now; Windows and Linux do not offer it"
+    },
+    {
+      "platform": "macos",
+      "query": "cohere-transcribe-2.0-nan",
+      "expectedId": null,
+      "note": "lookups are exact, never by prefix: the Nano and the 2B ids share a prefix"
     }
   ]
 }

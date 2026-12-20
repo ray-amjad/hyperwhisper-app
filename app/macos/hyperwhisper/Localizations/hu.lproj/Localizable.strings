@@ -197,7 +197,6 @@
 "menu.bar.state.processing" = "Feldolgozás";
 "menu.bar.state.idle" = "Inaktív";
 "menu.command.check.updates" = "Frissítések keresése…";
-"menu.debug.title" = "Hibakeresés";
 "menu.command.export.logs" = "Frissítési naplók exportálása…";
 "menu.command.export.diagnostics" = "Diagnosztika exportálása…";
 "menu.command.help.website" = "Súgó weboldal";
@@ -326,7 +325,6 @@
 "settings.sound.mediaControl.title" = "Média vezérlés felvétel közben";
 "settings.sound.mediaControl.info" = "Válaszd ki, hogyan kezelje a HyperWhisper a többi audio-t felvétel közben. 'Ki' változatlanul hagyja az audio-t, 'Audio némítás' elnémítja a rendszer kimenetét felvétel közben és utána visszallítja, a 'Audio tompítás' halkan szólva hagyja, mintha a szomszéd szobából szólna.";
 "settings.sound.microphone.title" = "Mikrofon";
-"settings.sound.microphone.subtitle" = "Csak a HyperWhisper használja. Újraindítás után is megmarad.";
 "microphone.picker.default" = "Alapértelmezett · %@";
 "microphone.picker.notConnected" = "%@ (nincs csatlakoztatva)";
 "microphone.picker.fallback" = "%1$@ használatban, amíg a(z) %2$@ újra nem csatlakozik.";
@@ -340,7 +338,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "Felvételek mappa";
-"settings.storage.showFolder.title" = "Felvételek mappa megjelenítése";
 "settings.storage.showFolder.button" = "Megjelenítés Finderben";
 "settings.storage.notice" = "A felvételek mappa megváltoztatása csak az új felvételeket érinti. A meglévő felvételek az eredeti helyükön maradnak.";
 "settings.storage.choose.button" = "Választás...";
@@ -354,34 +351,24 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Eredmény automatikus beillesztése";
-"settings.output.paste.subtitle" = "Átírt szöveg automatikus beillesztése az aktív alkalmazásba";
 "settings.output.paste.info" = "Ha engedélyezve van, a szöveg beillesztésre kerül az előtérben lévő alkalmazásba.";
 "settings.output.restoreClipboard.title" = "Vágólap visszaállítása beillesztés után";
-"settings.output.restoreClipboard.subtitle" = "Előző vágólap tartalom visszaállítása beillesztés után";
 "settings.output.restoreClipboard.info" = "Visszaállítja az előző vágólap tartalmat, miután az alkalmazás beillesztette az átírást.";
 "settings.output.restore.after" = "Visszaállítás után";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "Vágólap visszaállítás késleltetés";
 "settings.output.hideClipboardHistory.title" = "Elrejtés a vágólap előzményekből";
-"settings.output.hideClipboardHistory.subtitle" = "Átírások megjelenésének megakadályozása vágólap előzmény alkalmazásokban";
 "settings.output.hideClipboardHistory.info" = "Ha engedélyezve van, az átírt szöveg nem kerül mentésre vágólap kezelők által, mint Paste, Maccy vagy Alfred.";
 "settings.output.clipboard.header" = "Vágólap";
-"settings.output.removeFillers.title" = "Töltelékszavak eltávolítása";
-"settings.output.removeFillers.subtitle" = "Eltávolítja az 'uh', 'um' és 'er' szavakat a nyers átiratokból.";
-"settings.output.removeFillers.info" = "Ha engedélyezve van, a HyperWhisper a kimenet előtt eltávolítja a gyakori töltelékszavakat a nyers átiratokból.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Felvétel váltása";
-"settings.shortcuts.toggleRecording.subtitle" = "Felvétel indítása és leállítása";
 "settings.shortcuts.cancelRecording.title" = "Felvétel megszakítása";
-"settings.shortcuts.cancelRecording.subtitle" = "Aktív felvétel elvetése";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "Push to Talk";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Tartsd lenyomva a billentyűt a felvételhez, engedd el, ha kész";
-"settings.shortcuts.pushToTalk.enable.info" = "Push to Talk mód engedélyezése gyors felvételhez egyetlen billentyű lenyomással.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Felvételi mód";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Válaszd ki, melyik billentyűt használd";
+"settings.shortcuts.pushToTalk.mode.title" = "Push to Talk billentyű";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Letiltva";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN billentyű";
 "settings.shortcuts.pushToTalk.mode.control" = "Control billentyű";
@@ -391,7 +378,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "Nyomd meg gyorsan kétszer a felvétel folytatásához nyomva tartás nélkül";
 
 "settings.shortcuts.pushToTalk.custom.title" = "Egyéni billentyűparancs";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "Nyomd meg a használni kívánt billentyűkombinációt";
 
 
 "settings.shortcuts.changeMode.title" = "Mód váltása";
@@ -460,7 +446,6 @@
 "license.error.invalidResponse" = "Érvénytelen válasz formátum";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "HyperWhisper Cloud kreditek";
 "settings.credits.refresh" = "Frissítés";
 "settings.credits.timeRemaining" = "Hátralevő átírási idő";
 "settings.credits.minutesApproximate" = "~%d";
@@ -613,26 +598,15 @@
 "vocabulary.action.replace" = "Csere";
 "vocabulary.replacement.field.placeholder" = "Helyettesítő szöveg…";
 "settings.output.autocapitalizeInsert.title" = "Automatikus nagybetűsítés beillesztésnél";
-"settings.output.autocapitalizeInsert.subtitle" = "Kurzorkörnyezet egyeztetése szöveg beillesztésekor";
 "settings.output.autocapitalizeInsert.info" = "Ha be van kapcsolva, a beillesztett átirat szövegének első szava a kurzorkörnyezethez igazodik (mondat eleje vagy közepe). Kapcsolja ki az állandóan kisbetűs diktáláshoz.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "A HyperWhispernek hozzáférhetőségi engedélyre van szüksége az automatikus nagybetűsítéshez szükséges kurzorkörnyezet olvasásához.\n\nKattintson a \"Beállítások megnyitása\" gombra, nyomja meg a HyperWhisper melletti kapcsolót, majd próbálja újra.";
 "settings.output.removeFillerWords.title" = "Töltelékszavak eltávolítása";
 "settings.output.removeFillerWords.subtitle" = "Az \"ö\", \"hm\" és \"er\" eltávolítása a nyers átiratokból, ha az AI utófeldolgozás ki van kapcsolva";
-"settings.output.removeFillerWords.info" = "Csak akkor érvényes, ha egy mód kihagyja az AI utófeldolgozást. Az AI-val javított módok az utasításban kezelik a beszédmegtisztítást.";
 "sidebar.modelLibrary" = "Modellkönyvtár";
 "sidebar.modelLibrary.help" = "Böngésszen az összes hang- és utófeldolgozó modell között egy helyen";
-"settings.shortcuts.quickCapture.enable.title" = "Gyors rögzítés";
-"settings.shortcuts.quickCapture.enable.subtitle" = "Rögzíts és küldj el átíratot a Notesba — anélkül, hogy előbb az appra kellene fókuszálnod.";
-"settings.shortcuts.quickCapture.shortcut.title" = "Billentyűparancs";
-"settings.shortcuts.quickCapture.shortcut.subtitle" = "Nyomj meg bárhol a rögzítéshez és a Notesba küldéshez.";
-"settings.shortcuts.quickCapture.mode.title" = "Mód";
-"settings.shortcuts.quickCapture.mode.subtitle" = "A használt átírási mód — szabályozza a modellt, a promptot és az utófeldolgozást.";
-"settings.shortcuts.quickCapture.mode.current" = "Jelenlegi mód";
-"settings.shortcuts.quickCapture.permission.banner" = "A HyperWhispernek engedélyre van szüksége a Notes irányításához. Add meg a Rendszerbeállítások → Adatvédelem → Automatizálás menüpontban.";
 "settings.section.vocabulary" = "Szójegyzék";
 "settings.vocabulary.icloudSync.title" = "iCloud-szinkronizálás";
-"settings.vocabulary.icloudSync.subtitle" = "Szinkronizálja egyéni szójegyzékét az ugyanazon iCloud-fiókba bejelentkezett Mac számítógépek között.";
-"settings.vocabulary.icloudSync.info" = "Alapértelmezés szerint kikapcsolva. Csak az egyéni szójegyzéke szinkronizálódik — az átiratok és felvételek ezen a Macen maradnak. A változások a HyperWhisper következő megnyitásakor lépnek életbe.";
+"settings.vocabulary.icloudSync.info" = "Csak az egyéni szójegyzéke szinkronizálódik — az átiratok és felvételek ezen a Macen maradnak. A változások a HyperWhisper következő megnyitásakor lépnek életbe.";
 "settings.vocabulary.autoLearn.title" = "Auto-learn Vocabulary (Experimental)";
 "settings.vocabulary.autoLearn.subtitle" = "Learn corrected names, places, and organizations after you edit pasted dictation.";
 "settings.vocabulary.autoLearn.info" = "When enabled, HyperWhisper briefly watches the text field where it pasted dictation. If you correct a name, place, or organization, that spelling is added to Vocabulary. Analysis stays on this Mac and is not sent anywhere.";
@@ -879,6 +853,9 @@ Szerkeszd ezeket a módokat, hogy eltávolítás előtt válassz másik modellt.
 "modes.badge.recommended" = "Ajánlott";
 "modes.source.label" = "Forrás";
 "modes.source.onDevice" = "Az eszközön";
+"model.label.route.hyperwhisperCloud" = "a HyperWhisper Cloudon keresztül";
+"model.label.route.ownKey" = "a saját %@-kulcsod";
+"model.label.route.thisMac" = "ezen a Macen";
 "modes.source.hyperwhisperCloud" = "HyperWhisper Cloud";
 "modes.source.yourProvider" = "API-kulcs";
 "modes.field.engine" = "Motor";
@@ -888,7 +865,6 @@ Szerkeszd ezeket a módokat, hogy eltávolítás előtt válassz másik modellt.
 
 A törlés előtt frissítsd ezeket a módokat, hogy más modellt használjanak.";
 "models.postProcessing.gemma4.12b.description" = "Közepes méretű sűrű modell. Egyensúlyt teremt a minőség és a sebesség között 16 GB-os Maceken.";
-"recording.success.savedToNotes" = "Mentve a Notesbe!";
 "modes.provider.needsKey" = "A %@ működő kulcsot igényel.";
 "modes.provider.manageInLibrary" = "Kezelés a könyvtárban →";
 "streaming.loading.warming" = "Helyi modell bemelegítése...";
@@ -1078,6 +1054,7 @@ A törlés előtt frissítsd ezeket a módokat, hogy más modellt használjanak.
 
 // MARK: - Settings · Backup
 "settings.section.backup" = "Biztonsági mentés";
+"settings.section.localApi" = "Helyi API";
 "settings.backup.export.title" = "Beállítások exportálása";
 "settings.backup.export.subtitle" = "Mentsd el a beállításaidat, módokat és szókincset fájlba";
 "settings.backup.export.button" = "Exportálás...";
@@ -1091,7 +1068,6 @@ A törlés előtt frissítsd ezeket a módokat, hogy más modellt használjanak.
 "settings.backup.includeAPIKeys.subtitle" = "API kulcsok tárolása a biztonsági mentés fájlban (nem ajánlott megosztáshoz)";
 "settings.backup.includeLicense.title" = "Licenckulcs belefoglalása";
 "settings.backup.import.title" = "Beállítások importálása";
-"settings.backup.import.subtitle" = "Beállítások visszaállítása biztonsági mentés fájlból";
 "settings.backup.import.button" = "Importálás...";
 "settings.backup.import.panel.title" = "Beállítások importálása";
 "settings.backup.import.result" = "Importálás kész: %@";
@@ -1127,7 +1103,6 @@ A törlés előtt frissítsd ezeket a módokat, hogy más modellt használjanak.
 "settings.backup.result.success.title" = "Sikeres";
 "settings.backup.result.error.title" = "Hiba";
 "settings.backup.result.incomplete.title" = "Hiányos importálás";
-"settings.backup.export.choose.subtitle" = "Válassza ki, mit tartalmazzon a biztonsági mentési fájl";
 "settings.backup.export.section.settings" = "Beállítások";
 "settings.backup.export.section.modes" = "Módok";
 "settings.backup.export.section.vocabulary" = "Szótár";
@@ -1186,7 +1161,29 @@ A törlés előtt frissítsd ezeket a módokat, hogy más modellt használjanak.
 "settings.storage.maxRecordingDuration.title" = "Maximális felvételi időtartam";
 "settings.storage.maxRecordingDuration.subtitle" = "Az ennél hosszabb felvételek automatikus leállítása és átírása.";
 "settings.storage.maxRecordingDuration.minutes" = "%d perc";
+"settings.storage.autoDelete.nextCheck" = "Következő ellenőrzés: %@";
+"settings.storage.autoDelete.nextCheck.now" = "Következő ellenőrzés: most";
 "settings.storage.maxRecordingDuration.hour" = "1 óra";
 "settings.storage.maxRecordingDuration.hours" = "%d óra";
 "settings.storage.maxRecordingDuration.off" = "Kikapcsolva";
 "settings.api_server.status.stopping" = "Leállítás…";
+"settings.api_server.subtitle" = "MCP-szerver és HTTP API a 127.0.0.1 címen a Claude Code, a Cursor, szkriptek és a Parancsok számára.";
+"settings.api_server.docs" = "Dokumentáció";
+"settings.api_server.status.disabled" = "Szerver kikapcsolva";
+"settings.api_server.status.noSockets" = "Nincsenek lefoglalt hálózati socketek.";
+"settings.api_server.status.enabled" = "Szerver bekapcsolva";
+"settings.api_server.status.starting" = "Indítás…";
+"settings.api_server.status.listening" = "%1$@ · token ••••%2$@";
+"settings.api_server.tab.connection" = "Kapcsolat";
+"settings.api_server.tab.mcp" = "MCP beállítása";
+"settings.api_server.port" = "Port";
+"settings.api_server.token" = "Bearer token";
+"settings.api_server.token.reveal" = "Megjelenítés";
+"settings.api_server.token.hide" = "Elrejtés";
+"settings.api_server.token.regenerate" = "Token újragenerálása (a jelenlegi azonnal érvénytelenné válik)";
+"settings.api_server.token.none" = "Még nincs token";
+"settings.api_server.portFile" = "Portfájl";
+"settings.api_server.portFile.show" = "Megjelenítés";
+"settings.api_server.mcp.hint" = "Illessze be a Cursor, a Claude Code vagy a Claude Desktop `mcpServers` blokkjába. Indításkor a wrapper automatikusan beolvassa a portot és a tokent a felderítési fájlból — nincsenek titkok a kliens konfigurációjában.";
+"settings.api_server.mcp.guide" = "MCP beállítási útmutató";
+"settings.api_server.curl.hint" = "Előre kitöltve a portjával és a tokenjével.";

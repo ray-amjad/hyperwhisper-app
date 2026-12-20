@@ -19,7 +19,6 @@ enum RecordingTriggerSource: String {
     case pushToTalk = "push_to_talk"
     case autoStop = "auto_stop"
     case cancelShortcut = "cancel_shortcut"
-    case quickCapture = "quick_capture"
     case unknown = "unknown"
 }
 
@@ -31,24 +30,6 @@ enum RecordingTextDeliveryPolicy {
     ) -> Bool {
         sessionStartedSuppressed || currentlySuppressed || trigger == .onboarding
     }
-}
-
-// MARK: - Quick Capture Context
-
-/// Per-session context for a Quick Capture recording.
-///
-/// The destination is implicit (Apple Notes) for v1 — adding a second
-/// destination is a `case` on this struct, not a refactor of the flow.
-///
-/// Mode resolution: `modeId == nil` means "use the mode that is active at
-/// finish time" (the synthetic "Current mode" option in settings). A concrete
-/// id pins a specific Mode regardless of what `AppState.selectedModeId` says.
-struct QuickCaptureContext {
-    /// Resolved Mode UUID string, or nil to defer to the current active mode.
-    let modeId: String?
-    /// Resolved Mode name (mirrors `modeId`). Used for the recording dialog
-    /// title and as the fallback transcription mode name.
-    let modeName: String?
 }
 
 // MARK: - Pending-File Retry Identity
@@ -196,6 +177,12 @@ class RecordingTranscriptionFlow {
     /// session so mid-session focus changes don't split text between modes.
     var streamingDeliveryMode: StreamingDeliveryMode = .directInsert
 
+    /// The streaming model this session streams to, captured as it starts from
+    /// the same provider, model and cloud tier the client was built with (not
+    /// the mode: live streaming does not run the mode's model). Stamped on the
+    /// History row the session saves.
+    var streamingModelLabel: TranscriptionLabel?
+
     /// Bundle identifier of the target app when the streaming session started.
     /// Used for logging and for the final paste to detect target drift.
     var streamingTargetBundleId: String?
@@ -236,12 +223,6 @@ class RecordingTranscriptionFlow {
     /// the stop flow mid-flight (which causes CancellationError + "Audio file missing").
     var isStopInProgress = false
 
-    /// Active Quick Capture session metadata. Set immediately before
-    /// `toggleRecordingWithTranscription` is invoked by the Quick Capture
-    /// shortcut handler. Non-nil for the duration of the recording → routes
-    /// the final transcription to Notes instead of pasting into the focused app.
-    /// Cleared after the stop/cancel flow finishes.
-    var quickCaptureContext: QuickCaptureContext?
 
     // MARK: - Initialization
 

@@ -38,7 +38,6 @@ using HyperWhisper.Services.AppClassification;
 using HyperWhisper.Services.LocalApi;
 using HyperWhisper.Services.Onboarding;
 using HyperWhisper.Services.Platform;
-using HyperWhisper.Services.Streaming;
 using HyperWhisper.Services.Transcription;
 using HyperWhisper.Utilities;
 using HyperWhisper.ViewModels;
@@ -208,8 +207,46 @@ internal static class Program
                 var document = JsonNode.Parse(File.ReadAllText(canonical))!;
                 Assert(document["schemaVersion"]?.GetValue<int>() == 1 && document["platform"]?.GetValue<string>() == "windows",
                     $"settings.v2.json is not a Windows schema-1 document: {document.ToJsonString()}");
-                Assert(document["values"]?["streaming.provider"]?.GetValue<string>() == "xai", "settings.v2.json lost the streaming provider");
+                Assert(document["values"]?["shortcuts.toggleRecording"]?.GetValue<string>() == "Ctrl+Alt+R", "settings.v2.json lost the toggle shortcut");
                 Assert(document["extra"]?["SomeFutureWindowsKey"] is not null, "settings.v2.json dropped an unknown key");
+            });
+
+            // Streaming mode was removed. A profile from an older build still holds its
+            // seven Streaming* keys; they must not survive the next save, in either file,
+            // and the rest of the profile must. The load alone must not rewrite
+            // settings.json (the test above pins that for the same full profile).
+            Run("settings storage: the retired streaming keys leave both files at the next save", () =>
+            {
+                var profile = Path.Combine(tempRoot, "settings-storage-retired-streaming");
+                Directory.CreateDirectory(profile);
+                var live = Path.Combine(profile, "settings.json");
+                var canonical = Path.Combine(profile, "settings.v2.json");
+                File.WriteAllText(live, SettingsStorageVector("windows migrate full profile"));
+
+                Assert(SettingsService.RetiredStreamingKeysIn(File.ReadAllText(live)).Count == SettingsService.RetiredStreamingKeys.Length,
+                    "the full-profile vector no longer carries every retired streaming key; pick another profile");
+                Assert(SettingsService.RetiredStreamingKeysIn("""{ "TypingSpeedWPM": 40 }""").Count == 0,
+                    "a profile with no streaming key reported one");
+                Assert(SettingsService.RetiredStreamingKeysIn("not json").Count == 0,
+                    "unreadable JSON reported retired keys");
+
+                var output = RunSettingsLoadProbeChild(profile, save: true);
+                Assert(output.Contains("TypingSpeedWPM=55"), $"the profile lost TypingSpeedWPM: {output}");
+
+                var saved = JsonNode.Parse(File.ReadAllText(live))!.AsObject();
+                foreach (var key in SettingsService.RetiredStreamingKeys)
+                    Assert(!saved.ContainsKey(key), $"settings.json still holds the retired {key} after a save");
+                Assert(saved["TypingSpeedWPM"]?.GetValue<int>() == 56, $"settings.json does not hold the save: {saved.ToJsonString()}");
+                Assert(saved["ToggleShortcut"]?.GetValue<string>() == "Ctrl+Alt+R", "settings.json lost the toggle shortcut");
+
+                var document = JsonNode.Parse(File.ReadAllText(canonical))!;
+                var values = document["values"]!.AsObject();
+                Assert(!values.Any(entry => entry.Key.StartsWith("streaming.", StringComparison.Ordinal)),
+                    $"settings.v2.json still holds streaming values: {values.ToJsonString()}");
+                var extra = document["extra"]?.AsObject();
+                foreach (var key in SettingsService.RetiredStreamingKeys)
+                    Assert(extra is null || !extra.ContainsKey(key), $"settings.v2.json carried the retired {key} forward as an unknown key");
+                Assert(extra?["SomeFutureWindowsKey"] is not null, "settings.v2.json dropped an unknown key");
             });
 
             Run("settings storage: a save writes both files, an older build reads settings.json, and its later change wins", () =>
@@ -1700,8 +1737,8 @@ internal static class Program
                 Assert(gates.ContainsKey("toggle"), "a modifier-only shortcut must get a chord gate");
                 Assert(!service.IsModifierOnlyChordHeld("toggle"), "nothing is held yet");
 
-                service.RegisterShortcut("streaming", keyBased); // no window here: RegisterHotKey path, fails
-                Assert(!gates.ContainsKey("streaming"), "a key-based shortcut must not get a chord gate");
+                service.RegisterShortcut("changeMode", keyBased); // no window here: RegisterHotKey path, fails
+                Assert(!gates.ContainsKey("changeMode"), "a key-based shortcut must not get a chord gate");
 
                 service.RegisterShortcut("toggle", keyBased);
                 Assert(!gates.ContainsKey("toggle"), "rebinding to a key-based shortcut must drop the gate");
@@ -1926,8 +1963,6 @@ internal static class Program
                     .IsAssignableFrom(typeof(WindowsAudioInputDeviceService)), "audio device adapter contract missing");
                 Assert(typeof(PlatformContracts.IAudioRecorder)
                     .IsAssignableFrom(typeof(WindowsAudioRecorder)), "audio recorder adapter contract missing");
-                Assert(typeof(PlatformContracts.IStreamingAudioCapture)
-                    .IsAssignableFrom(typeof(WindowsStreamingAudioCapture)), "streaming capture adapter contract missing");
                 Assert(typeof(PlatformContracts.IMicrophoneKeepWarmService)
                     .IsAssignableFrom(typeof(WindowsMicrophoneKeepWarmService)), "keep-warm adapter contract missing");
                 Assert(typeof(PlatformContracts.IAudioPlaybackService)
@@ -3740,81 +3775,6 @@ internal static class Program
                 }
             });
 
-            // Replays shared-conformance/live-reconnect-vectors.json through the same
-            // PortableLiveReconnect wrapper StreamingTranscriptionClient now asks whether a
-            // dropped socket reconnects, how long it waits and when it gives up. The state
-            // machine is the shared core's (hw_net::live::LiveReconnect): macOS replays the
-            // same file in StreamingReconnectBudgetTests.swift, Linux in
-            // HyperWhisper.LiveStreaming.Tests, and Rust in hw-core's
-            // tests/live_reconnect_vectors.rs.
-            Run("live reconnect decisions match shared-conformance vectors", () =>
-            {
-                var repoRoot = new DirectoryInfo(AppContext.BaseDirectory);
-                while (repoRoot is not null && !Directory.Exists(Path.Combine(repoRoot.FullName, "shared-conformance")))
-                    repoRoot = repoRoot.Parent;
-                Assert(repoRoot is not null, "shared-conformance not found above " + AppContext.BaseDirectory);
-                using var vectors = JsonDocument.Parse(File.ReadAllText(
-                    Path.Combine(repoRoot!.FullName, "shared-conformance", "live-reconnect-vectors.json")));
-                var presets = new Dictionary<string, HyperWhisper.SharedCore.PortableLiveReconnectPreset>
-                {
-                    ["macos"] = HyperWhisper.SharedCore.PortableLiveReconnectPreset.MacOS,
-                    ["windows"] = HyperWhisper.SharedCore.PortableLiveReconnectPreset.Windows,
-                    ["sharedDotnet"] = HyperWhisper.SharedCore.PortableLiveReconnectPreset.SharedDotnet,
-                };
-
-                var windows = HyperWhisper.SharedCore.SharedCoreBridge.LiveReconnectPolicy(
-                    HyperWhisper.SharedCore.PortableLiveReconnectPreset.Windows);
-                var expectedWindows = vectors.RootElement.GetProperty("policies").GetProperty("windows");
-                Assert(windows.MaxAttempts == expectedWindows.GetProperty("maxAttempts").GetUInt32(), "Windows maxAttempts");
-                Assert(windows.BackoffBaseMs == expectedWindows.GetProperty("backoffBaseMs").GetUInt32(), "Windows backoffBaseMs");
-                Assert(windows.MaxReconnectsWithoutTranscript == expectedWindows.GetProperty("maxReconnectsWithoutTranscript").GetUInt32(),
-                    "Windows maxReconnectsWithoutTranscript");
-
-                foreach (var row in vectors.RootElement.GetProperty("closeVerdicts").EnumerateArray())
-                {
-                    var code = row.GetProperty("code").GetInt32();
-                    var verdict = HyperWhisper.SharedCore.SharedCoreBridge.LiveCloseVerdict(code).ToString();
-                    Assert(string.Equals(verdict, row.GetProperty("verdict").GetString(), StringComparison.OrdinalIgnoreCase),
-                        $"close {code}: got {verdict}");
-                }
-
-                var checkedSequences = 0;
-                foreach (var seq in vectors.RootElement.GetProperty("sequences").EnumerateArray())
-                {
-                    var name = seq.GetProperty("name").GetString();
-                    var policy = seq.GetProperty("policy").GetString()!;
-                    var runs = policy == "*" ? presets.Values.ToArray() : new[] { presets[policy] };
-                    foreach (var preset in runs)
-                    {
-                        using var reconnect = new HyperWhisper.SharedCore.PortableLiveReconnect(preset);
-                        var index = 0;
-                        foreach (var step in seq.GetProperty("steps").EnumerateArray())
-                        {
-                            int? Opt(string key) =>
-                                step.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetInt32() : null;
-                            var nowMs = step.TryGetProperty("nowMs", out var n) ? n.GetInt64() : 0;
-                            var ending = step.TryGetProperty("ending", out var e) && e.GetBoolean();
-                            string? got = null;
-                            switch (step.GetProperty("event").GetString())
-                            {
-                                case "connected": reconnect.OnConnected(nowMs); break;
-                                case "transcript": reconnect.OnTranscript(); break;
-                                case "stop": reconnect.OnStop(); break;
-                                case "drop": got = reconnect.OnDrop(nowMs, Opt("closeCode"), Opt("upgradeStatus"), ending).Describe(); break;
-                                case "attemptFailed": got = reconnect.OnAttemptFailed(Opt("upgradeStatus"), ending).Describe(); break;
-                                default: Assert(false, $"{name}: unknown event"); break;
-                            }
-                            var want = step.TryGetProperty("expect", out var x) ? x.GetString() : null;
-                            Assert(got == want, $"{name} [{preset}] step {index}: got '{got}', want '{want}'");
-                            index++;
-                        }
-                        Assert(reconnect.Attempts == seq.GetProperty("attempts").GetUInt32(), $"{name} [{preset}] attempts {reconnect.Attempts}");
-                        checkedSequences++;
-                    }
-                }
-                Assert(checkedSequences >= 20, $"only {checkedSequences} reconnect sequences were checked");
-            });
-
             // Replays shared-conformance/redaction-vectors.json (Rust-unification piece 8).
             // The identifier rewrite SentryService applies to every Windows event field is
             // the shared Rust core's now (hw_diag::identifiers), so this is the Windows
@@ -4229,6 +4189,28 @@ internal static class Program
                     ["MaxRecordingDuration"] = "MaxRecordingDurationSeconds",
                 };
 
+                // Registry rows Windows no longer stores, and why. Streaming mode was
+                // removed from Windows; the shared core keeps its rows until the core's
+                // own live code goes, so the row stays but SettingsData has no property.
+                // Linux names the same rows in HyperWhisper.SettingsContract.Tests.
+                var retiredOnWindows = new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    ["streaming.enabled"] = "streaming mode was removed",
+                    ["streaming.provider"] = "as above",
+                    ["streaming.language"] = "as above",
+                    ["streaming.deepgramModel"] = "as above",
+                    ["streaming.cloudTier"] = "as above",
+                    ["streaming.fastFormatting"] = "as above",
+                    ["streaming.shortcut"] = "as above",
+                };
+                foreach (var key in retiredOnWindows.Keys)
+                {
+                    var spec = registry.SingleOrDefault(s => s.Key == key);
+                    Assert(spec?.WindowsKey is not null, $"retired row {key} is not a registry row with a Windows key");
+                    Assert(dataType.GetProperty(spec!.WindowsKey!.Split('.')[0]) is null,
+                        $"retired row {key}: SettingsData still has {spec.WindowsKey}");
+                }
+
                 var checkedRows = 0;
                 foreach (var spec in registry.Where(s => s.WindowsKey is not null))
                 {
@@ -4236,6 +4218,8 @@ internal static class Program
                     // shape is per-platform; the recordings folder default is a path
                     // computed on the machine.
                     if (spec.Access is "secret" or "osPermission" || spec.Type == "list" || spec.WindowsKey == "RecordingsFolder")
+                        continue;
+                    if (retiredOnWindows.ContainsKey(spec.Key))
                         continue;
                     var path = spec.WindowsKey!.Split('.');
                     object? raw = dataType.GetProperty(path[0])!.GetValue(data);
@@ -4255,7 +4239,7 @@ internal static class Program
                     Assert(got == want, $"{spec.Key}: Windows holds {got ?? "null"}, the registry says {want ?? "null"}");
                     checkedRows++;
                 }
-                Assert(checkedRows >= 35, $"only {checkedRows} Windows settings defaults were checked");
+                Assert(checkedRows >= 33, $"only {checkedRows} Windows settings defaults were checked");
 
                 // The validation cases, and the Windows spelling cases, through this
                 // head's DLL.
@@ -4486,9 +4470,12 @@ internal static class Program
                     viaHead++;
                 }
 
-                // Conflicts: rows over the four action roles run through ValidateDuplicate;
-                // every row runs through the bridge the service calls.
-                var roles = new[] { ("toggle", "Toggle"), ("cancel", "Cancel"), ("changeMode", "ChangeMode"), ("streaming", "Streaming") };
+                // Conflicts: rows over the action roles run through ValidateDuplicate;
+                // every row runs through the bridge the service calls. The vectors still
+                // list the retired streaming role (the shared core is unchanged); Windows
+                // has three roles now, so a row's streaming binding is dropped before it
+                // reaches the head, and a row about streaming itself stays bridge-only.
+                var roles = new[] { ("toggle", "Toggle"), ("cancel", "Cancel"), ("changeMode", "ChangeMode") };
                 foreach (var row in json.GetProperty("conflicts").EnumerateArray())
                 {
                     var name = row.GetProperty("name").GetString();
@@ -4510,15 +4497,17 @@ internal static class Program
                         editing, bindings);
                     Assert(got == want, $"conflict '{name}': {got ?? "none"}");
 
-                    var onThePage = bindingRows.Count == roles.Length
-                        && bindingRows.Select(b => b.GetProperty("action").GetString()).SequenceEqual(roles.Select(r => r.Item1));
+                    var pageRows = bindingRows.Where(b => b.GetProperty("action").GetString() != "streaming").ToList();
+                    var onThePage = pageRows.Count == roles.Length
+                        && pageRows.Select(b => b.GetProperty("action").GetString()).SequenceEqual(roles.Select(r => r.Item1))
+                        && want != "streaming" && editing != "streaming";
                     if (!onThePage || FromChord(candidate) is not { IsEmpty: false } shortcut
                         || ShortcutValidationService.ValidateActionShortcut(shortcut) is not null) continue;
-                    var assigned = bindingRows.Select(b => b.GetProperty("chord").ValueKind == JsonValueKind.Null
+                    var assigned = pageRows.Select(b => b.GetProperty("chord").ValueKind == JsonValueKind.Null
                         ? new KeyboardShortcut() : FromChord(b.GetProperty("chord"))!).ToArray();
                     var currentRole = roles.FirstOrDefault(r => r.Item1 == editing).Item2 ?? "";
                     var message = ShortcutValidationService.ValidateDuplicate(
-                        shortcut, currentRole, assigned[0], assigned[1], assigned[2], assigned[3]);
+                        shortcut, currentRole, assigned[0], assigned[1], assigned[2]);
                     Assert((message is null) == (want is null), $"ValidateDuplicate '{name}': {message ?? "free"}");
                     viaHead++;
                 }
@@ -5382,21 +5371,19 @@ internal static class Program
             // net10.0-windows/WPF cannot run in the authoring sandbox, so windows-ci is
             // the instrument.
             //
+            // STREAMING MODE WAS REMOVED from this head. The rows still carry the
+            // streaming keys, because the shared core (and its own vector run) is
+            // unchanged; this head seeds them as no-ops and strips them from every
+            // expectation (WithoutRetiredStreaming), since it neither writes nor applies
+            // them any more. The dedicated "old backup's streaming settings" check pins
+            // that behaviour directly.
+            //
             // What the rows pin:
             //   * the (native, universal) RENAMES. Windows' settings.json is PascalCase
             //     (SettingsService.Save uses a plain JsonSerializerOptions
             //     { WriteIndented = true } — no camelCase policy), and the native names
             //     diverge from the universal ones where macOS's do not:
-            //     textOutput.pasteResultText <- AutoPasteEnabled, plus all seven streaming
-            //     keys, whose native properties are StreamingEnabled / StreamingProvider /
-            //     StreamingLanguage / StreamingDeepgramModel / StreamingCloudTier /
-            //     StreamingFastFormatting / StreamingShortcut.
-            //   * StreamingCloudTier reads through a CLAMPING getter: unset answers
-            //     deepgramNova3, so the export never carries a null tier, and an id
-            //     outside the live-eligible set is rejected back to that default.
-            //   * StreamingShortcut is NOT a scalar: export calls ToPersistedString() and
-            //     import calls KeyboardShortcut.FromPersistedString(), so the persisted
-            //     string form is what crosses the wire — and the setter re-canonicalises it.
+            //     textOutput.pasteResultText <- AutoPasteEnabled.
             //   * platformExtensions.windows.settings is a CURATED list
             //     (WindowsSettingsExtensions), not everything-else. The forbidden-key
             //     assertion is the guard against a 2b port that copies the macOS adapter's
@@ -5428,7 +5415,7 @@ internal static class Program
 
                         var exported = JsonSerializer.SerializeToNode(
                             UniversalBackupMapper.MapSettings(settings), UniversalCaptureOptions);
-                        AssertVectorJson(label, "settings", row["expectedUniversal"], exported);
+                        AssertVectorJson(label, "settings", WithoutRetiredStreaming(row["expectedUniversal"]), exported);
 
                         foreach (var absent in row["absentUniversalKeys"]!.AsArray())
                         {
@@ -5446,7 +5433,7 @@ internal static class Program
                         var windowsSlice = JsonNode.Parse(extensions["windows"].GetRawText())!.AsObject();
                         var extensionSettings = windowsSlice["settings"];
                         AssertVectorJson(label, "platformExtensions.windows.settings",
-                            row["expectedPlatformExtensions"], extensionSettings);
+                            WithoutRetiredStreaming(row["expectedPlatformExtensions"]), extensionSettings);
 
                         foreach (var forbidden in row["forbiddenPlatformExtensionKeys"]!.AsArray())
                             Assert(extensionSettings![forbidden!.GetValue<string>()] is null,
@@ -5466,10 +5453,10 @@ internal static class Program
                     UniversalBackupMapper.ApplySettings(universal, settings);
 
                     AssertVectorJson(label, "native settings",
-                        row["expectedNative"], ReadWindowsSettings(settings));
+                        WithoutRetiredStreaming(row["expectedNative"]), ReadWindowsSettings(settings));
 
                     if (row["expectedUniversalAfterImport"] is { } reExported)
-                        AssertVectorJson(label, "re-export after import", reExported,
+                        AssertVectorJson(label, "re-export after import", WithoutRetiredStreaming(reExported),
                             JsonSerializer.SerializeToNode(
                                 UniversalBackupMapper.MapSettings(settings), UniversalCaptureOptions));
                 }
@@ -5607,12 +5594,8 @@ internal static class Program
                     // are plain cross-platform settings values — neither is a path nor
                     // a device name — so the privacy rule below is unaffected.
                     "StoreAsM4A", "KeepAudioFiles",
-                    "StreamingEnabled", "StreamingProvider", "StreamingLanguage",
-                    // StreamingCloudTier joined with the catalog-v8 live tier picker.
-                    // It reads through a clamping getter, so it is always present and
-                    // never null — a tier id, not a path or a device name.
-                    "StreamingDeepgramModel", "StreamingCloudTier",
-                    "StreamingFastFormatting", "StreamingShortcut",
+                    // The seven Streaming* keys left with streaming mode: a new
+                    // backup carries no streaming block.
                     "TypingSpeedWPM", "MaxRecordingDuration",
                 ];
 
@@ -5641,12 +5624,59 @@ internal static class Program
                     Assert(snapshot[forbidden] is null,
                         $"the backup settings snapshot leaked '{forbidden}'. That value is "
                         + "device-local or a user path and must never reach a shared backup file.");
+            });
 
-                // StreamingShortcut is a KeyboardShortcut, not a scalar: it must cross
-                // as the persisted string, never as an object.
-                Assert(snapshot["StreamingShortcut"] is JsonValue
-                    && snapshot["StreamingShortcut"]!.GetValue<string>() == settings.StreamingShortcut.ToPersistedString(),
-                    "StreamingShortcut must be serialised via ToPersistedString()");
+            // Streaming mode was removed. A backup written before that still carries a
+            // settings.streaming block and six platformExtensions.windows.settings
+            // Streaming* keys: it must import without error, apply none of them, keep
+            // none of them for re-export, and a new export must not write them.
+            Run("backup: an old backup's streaming settings import cleanly and are dropped", () =>
+            {
+                var settings = SettingsService.Instance;
+                SeedWindowsSettings(settings, new JsonObject { ["TypingSpeedWPM"] = 70 }, "retired-streaming");
+
+                var universal = JsonSerializer.Deserialize<UniversalSettings>("""
+                    {
+                      "general": { "launchMinimized": false },
+                      "streaming": {
+                        "enabled": true, "provider": "deepgram", "language": "de",
+                        "deepgramModel": "nova-3-medical", "cloudTier": "geminiTranscribe",
+                        "fastFormatting": false, "shortcut": "Ctrl+Shift+Space",
+                        "someFutureStreamingKey": 1
+                      },
+                      "advanced": { "typingSpeedWPM": 71 }
+                    }
+                    """, UniversalCaptureOptions)
+                    ?? throw new InvalidOperationException("the old backup did not deserialize");
+                Assert(universal.Streaming?.Provider == "deepgram",
+                    "the deprecated streaming block must still deserialize, or an old backup could fail to parse");
+
+                UniversalBackupMapper.ApplySettings(universal, settings);
+                Assert(settings.TypingSpeedWPM == 71, "the rest of an old backup's settings must still import");
+
+                var native = ReadWindowsSettings(settings);
+                foreach (var key in SettingsService.RetiredStreamingKeys)
+                    Assert(native[key] is null, $"the import brought back the retired {key}");
+
+                var exported = JsonSerializer.SerializeToNode(
+                    UniversalBackupMapper.MapSettings(settings), UniversalCaptureOptions)!;
+                Assert(exported["streaming"] is null,
+                    $"a new export wrote a streaming block: {exported.ToJsonString()}");
+                Assert(settings.BackupUnknownSettings is null || !settings.BackupUnknownSettings.Contains("streaming", StringComparison.Ordinal),
+                    $"the old streaming block was kept for re-export: {settings.BackupUnknownSettings}");
+
+                var windows = JsonSerializer.Deserialize<WindowsSettingsExtensions>("""
+                    { "streamingShortcut": "Ctrl+Shift+Space", "streamingEnabled": true,
+                      "streamingProvider": "xai", "streamingLanguage": "de",
+                      "streamingDeepgramModel": "nova-3-medical", "streamingFastFormatting": false }
+                    """, UniversalCaptureOptions);
+                Assert(windows?.StreamingProvider == "xai",
+                    "the deprecated platformExtensions.windows streaming keys must still deserialize");
+
+                var extensions = UniversalBackupMapper.BuildPlatformExtensions(settings);
+                var windowsSlice = JsonNode.Parse(extensions["windows"].GetRawText())!["settings"]!.AsObject();
+                Assert(!windowsSlice.Any(entry => entry.Key.StartsWith("streaming", StringComparison.Ordinal)),
+                    $"platformExtensions.windows.settings still writes streaming keys: {windowsSlice.ToJsonString()}");
             });
 
             // PHASE 2b — the deep-merge on the Windows import half.
@@ -5665,9 +5695,6 @@ internal static class Program
                 {
                     ["LaunchMinimized"] = false,
                     ["TypingSpeedWPM"] = 95,
-                    ["StreamingProvider"] = "deepgram",
-                    ["StreamingLanguage"] = "de",
-                    ["StreamingDeepgramModel"] = "nova-3-medical",
                     ["ClipboardRestoreDelaySeconds"] = 2.5,
                     ["StoreAsM4A"] = true,
                 };
@@ -6357,25 +6384,6 @@ internal static class Program
                     "an active licence must not be reported as lapsed");
                 Assert(!LicenseManager.ShouldExplainLapsedLicense(LicenseStatus.Trial, hasStoredKey: true),
                     "a device back in trial must not be reported as lapsed");
-            });
-
-            Run("Deepgram parses every message shape of its \"channel\" field", () =>
-            {
-                using var strategy = LiveStrategy(StreamingTranscriptionProvider.Deepgram);
-
-                // "channel":[0,1] — the array form used by the endpointing frames.
-                Assert(strategy.ParseMessage("""{"type":"SpeechStarted","channel":[0,1],"timestamp":1.2}""")
-                        is StreamingProviderEvent.Metadata,
-                    "SpeechStarted should parse to a Metadata event");
-                Assert(strategy.ParseMessage("""{"type":"UtteranceEnd","channel":[0,1],"last_word_end":2.5}""")
-                        is StreamingProviderEvent.Metadata,
-                    "UtteranceEnd should parse to a Metadata event");
-
-                // "channel":{...} — the transcript form, which must keep working.
-                Assert(strategy.ParseMessage(
-                        """{"type":"Results","is_final":true,"channel":{"alternatives":[{"transcript":"hello"}]}}""")
-                        is StreamingProviderEvent.FinalTranscript { Text: "hello" },
-                    "Results should still yield its transcript");
             });
 
             // These checks call straight into the generated FFI surface
@@ -7663,14 +7671,14 @@ internal static class Program
                 }
             });
 
-            Run("neither dictation flow awaits the success animation before its teardown (#983)", () =>
+            Run("the dictation flow does not await the success animation before its teardown (#983)", () =>
             {
                 // The flows ran the success/copied wait as `await Task.Delay(400/500)`
                 // inside the try, so their finally (teardown + `_hotkeyBlocked = false`)
                 // waited for the animation and a quick second press was dropped.
                 // Read each flow's async state machine IL: no Task.Delay call may be
                 // left in it, and the deferred hide must be what it uses instead.
-                foreach (var flowName in new[] { "StopRecordingAndTranscribeAsync", "StopStreamingRecordingAsync" })
+                foreach (var flowName in new[] { "StopRecordingAndTranscribeAsync" })
                 {
                     var flow = typeof(MainViewModel).GetMethod(flowName,
                         BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
@@ -10924,534 +10932,6 @@ internal static class Program
                 }
             });
 
-            Run("Deepgram's SessionStartsOnWebSocketOpen is true, and only Deepgram's (regression for #100)", () =>
-            {
-                // Deepgram never sends its only session-shaped message (Metadata) until
-                // after audio is sent, so startup must not block waiting for it — the
-                // client should treat the WebSocket handshake itself as session-start.
-                // A regression to false here reintroduces a guaranteed 10s connect
-                // timeout on every Windows Deepgram live session.
-                //
-                // The flag now comes off the shared core's connect descriptor
-                // (issue #281) rather than a per-strategy literal, so the other four
-                // are asserted here too: the core answering true for one of them
-                // would deadlock its first chunk in the opposite direction.
-                using var deepgram = LiveStrategy(StreamingTranscriptionProvider.Deepgram);
-                Assert(deepgram.SessionStartsOnWebSocketOpen,
-                    "Deepgram must start streaming on WebSocket open, not wait for a Metadata message");
-
-                foreach (var provider in new[]
-                         {
-                             StreamingTranscriptionProvider.HyperWhisperCloud,
-                             StreamingTranscriptionProvider.ElevenLabs,
-                             StreamingTranscriptionProvider.OpenAI,
-                             StreamingTranscriptionProvider.Xai,
-                         })
-                {
-                    using var strategy = LiveStrategy(provider);
-                    Assert(!strategy.SessionStartsOnWebSocketOpen,
-                        $"{provider} must wait for its own session-started message");
-                }
-            });
-
-            Run("Deepgram still classifies a late Metadata message as SessionStarted", () =>
-            {
-                // Even though startup no longer blocks on Metadata, a Metadata message
-                // can still legitimately arrive later (after audio starts flowing) and
-                // must keep parsing correctly.
-                using var strategy = LiveStrategy(StreamingTranscriptionProvider.Deepgram);
-                var evt = strategy.ParseMessage("{\"type\":\"Metadata\",\"request_id\":\"abc-123\"}");
-
-                Assert(evt is StreamingProviderEvent.SessionStarted, $"expected SessionStarted, got {evt}");
-                var sessionStarted = (StreamingProviderEvent.SessionStarted)evt!;
-                Assert(sessionStarted.SessionId == "abc-123", $"expected request id 'abc-123', got '{sessionStarted.SessionId}'");
-            });
-
-            Run("StreamingTranscriptionClient.HandleCloseResult treats an abnormal provider close (1008) as terminal", () =>
-            {
-                // Deepgram's real DATA-xxxx payload errors close with 1008 - before the fix,
-                // HandleCloseResult only recognized HyperWhisper's own 4001/4002 codes and let
-                // everything else fall through to ~3s of doomed reconnect churn before finally
-                // surfacing a generic message instead of the provider's own close description.
-                var config = new StreamingSessionConfig(null, null, "en", null, "test-api-key", null, false, false);
-                var client = new StreamingTranscriptionClient(new NoOpStreamingProviderStrategy(), config);
-                // HandleCloseResult's own shutdown guard no-ops on a freshly constructed
-                // (Idle) client - drive it into a realistic in-session state first.
-                client.SetStateForTesting(StreamingConnectionState.Streaming);
-                string? capturedMessage = null;
-                client.ErrorReceived += m => capturedMessage = m;
-
-                client.HandleCloseResult(new WebSocketReceiveResult(
-                    0, WebSocketMessageType.Close, true, (WebSocketCloseStatus)1008, "DATA-0000: invalid audio codec"));
-
-                Assert(capturedMessage != null, "expected ErrorReceived to fire for an abnormal close code");
-                Assert(capturedMessage!.Contains("DATA-0000"), $"expected the provider's close description to surface, got '{capturedMessage}'");
-                Assert(client.State == StreamingConnectionState.Error, $"expected State Error, got {client.State}");
-            });
-
-            Run("StreamingTranscriptionClient.HandleCloseResult treats an abnormal provider close (1011) as terminal", () =>
-            {
-                // Deepgram's NET-xxxx errors (timeout / no audio) close with 1011.
-                var config = new StreamingSessionConfig(null, null, "en", null, "test-api-key", null, false, false);
-                var client = new StreamingTranscriptionClient(new NoOpStreamingProviderStrategy(), config);
-                client.SetStateForTesting(StreamingConnectionState.Streaming);
-                string? capturedMessage = null;
-                client.ErrorReceived += m => capturedMessage = m;
-
-                client.HandleCloseResult(new WebSocketReceiveResult(
-                    0, WebSocketMessageType.Close, true, (WebSocketCloseStatus)1011, "NET-0000: timeout"));
-
-                Assert(capturedMessage != null, "expected ErrorReceived to fire for an abnormal close code");
-                Assert(capturedMessage!.Contains("NET-0000"), $"expected the provider's close description to surface, got '{capturedMessage}'");
-                Assert(client.State == StreamingConnectionState.Error, $"expected State Error, got {client.State}");
-            });
-
-            Run("StreamingTranscriptionClient.HandleCloseResult still recognizes HyperWhisper's own 4001 (credits exhausted)", () =>
-            {
-                var config = new StreamingSessionConfig(null, null, "en", null, "test-api-key", null, false, false);
-                var client = new StreamingTranscriptionClient(new NoOpStreamingProviderStrategy(), config);
-                client.SetStateForTesting(StreamingConnectionState.Streaming);
-                string? capturedMessage = null;
-                client.ErrorReceived += m => capturedMessage = m;
-
-                client.HandleCloseResult(new WebSocketReceiveResult(
-                    0, WebSocketMessageType.Close, true, (WebSocketCloseStatus)4001, "credits exhausted"));
-
-                Assert(capturedMessage == "Streaming stopped because credits are exhausted.", $"got '{capturedMessage}'");
-                Assert(client.State == StreamingConnectionState.Error, $"expected State Error, got {client.State}");
-            });
-
-            Run("StreamingTranscriptionClient.HandleCloseResult still recognizes HyperWhisper's own 4002 (max session duration)", () =>
-            {
-                var config = new StreamingSessionConfig(null, null, "en", null, "test-api-key", null, false, false);
-                var client = new StreamingTranscriptionClient(new NoOpStreamingProviderStrategy(), config);
-                client.SetStateForTesting(StreamingConnectionState.Streaming);
-                string? capturedMessage = null;
-                client.ErrorReceived += m => capturedMessage = m;
-
-                client.HandleCloseResult(new WebSocketReceiveResult(
-                    0, WebSocketMessageType.Close, true, (WebSocketCloseStatus)4002, "max duration reached"));
-
-                Assert(capturedMessage == "Streaming stopped because the maximum session duration was reached.", $"got '{capturedMessage}'");
-                Assert(client.State == StreamingConnectionState.Error, $"expected State Error, got {client.State}");
-            });
-
-            Run("StreamingTranscriptionClient.HandleCloseResult does not treat a normal closure (1000) as terminal", () =>
-            {
-                var config = new StreamingSessionConfig(null, null, "en", null, "test-api-key", null, false, false);
-                var client = new StreamingTranscriptionClient(new NoOpStreamingProviderStrategy(), config);
-                client.SetStateForTesting(StreamingConnectionState.Streaming);
-                string? capturedMessage = null;
-                client.ErrorReceived += m => capturedMessage = m;
-
-                client.HandleCloseResult(new WebSocketReceiveResult(
-                    0, WebSocketMessageType.Close, true, WebSocketCloseStatus.NormalClosure, ""));
-
-                Assert(capturedMessage == null, $"expected no ErrorReceived for a normal closure, got '{capturedMessage}'");
-                Assert(client.State == StreamingConnectionState.Streaming, $"expected State to remain Streaming, got {client.State}");
-            });
-
-            Run("StreamingTranscriptionClient.HandleCloseResult does not treat a null close status as terminal", () =>
-            {
-                var config = new StreamingSessionConfig(null, null, "en", null, "test-api-key", null, false, false);
-                var client = new StreamingTranscriptionClient(new NoOpStreamingProviderStrategy(), config);
-                client.SetStateForTesting(StreamingConnectionState.Streaming);
-                string? capturedMessage = null;
-                client.ErrorReceived += m => capturedMessage = m;
-
-                client.HandleCloseResult(new WebSocketReceiveResult(0, WebSocketMessageType.Close, true, null, null));
-
-                Assert(capturedMessage == null, $"expected no ErrorReceived when CloseStatus is null (ambiguous), got '{capturedMessage}'");
-                Assert(client.State == StreamingConnectionState.Streaming, $"expected State to remain Streaming, got {client.State}");
-            });
-
-            Run("StreamingTranscriptionClient.HandleCloseResult treats a transient close (1006 abnormal) as recoverable", () =>
-            {
-                // 1006 (no close frame) is a textbook-transient WebSocket close code - it must
-                // keep falling through to the existing reconnect/backoff path, not be treated
-                // as terminal (the earlier blanket "any non-1000 code is terminal" diff broke
-                // this).
-                var config = new StreamingSessionConfig(null, null, "en", null, "test-api-key", null, false, false);
-                var client = new StreamingTranscriptionClient(new NoOpStreamingProviderStrategy(), config);
-                client.SetStateForTesting(StreamingConnectionState.Streaming);
-                string? capturedMessage = null;
-                client.ErrorReceived += m => capturedMessage = m;
-
-                client.HandleCloseResult(new WebSocketReceiveResult(
-                    0, WebSocketMessageType.Close, true, (WebSocketCloseStatus)1006, "abnormal closure"));
-
-                Assert(capturedMessage == null, $"expected no ErrorReceived for a transient close code, got '{capturedMessage}'");
-                Assert(client.State == StreamingConnectionState.Streaming, $"expected State to remain Streaming, got {client.State}");
-            });
-
-            Run("StreamingTranscriptionClient.HandleCloseResult does not reclassify our own shutdown as a provider error", () =>
-            {
-                // Even a code that would otherwise be terminal (e.g. 1011) must not overwrite
-                // an in-flight StopAsync/Dispose shutdown - HandleCloseResult can still observe
-                // a close arriving concurrently with our own Disconnecting/Idle transition.
-                var config = new StreamingSessionConfig(null, null, "en", null, "test-api-key", null, false, false);
-                var client = new StreamingTranscriptionClient(new NoOpStreamingProviderStrategy(), config);
-                client.SetStateForTesting(StreamingConnectionState.Disconnecting);
-                string? capturedMessage = null;
-                client.ErrorReceived += m => capturedMessage = m;
-
-                client.HandleCloseResult(new WebSocketReceiveResult(
-                    0, WebSocketMessageType.Close, true, (WebSocketCloseStatus)1011, "NET-0000: timeout"));
-
-                Assert(capturedMessage == null, $"expected no ErrorReceived while Disconnecting, got '{capturedMessage}'");
-                Assert(client.State == StreamingConnectionState.Disconnecting, $"expected State to remain Disconnecting, got {client.State}");
-            });
-
-            Run("every StreamingTranscriptionProvider round-trips through its storage value", () =>
-            {
-                // The enum has SIX hand-maintained switches and not one of them is
-                // compiler-enforced - every arm ends in `_ =>`. The quiet one is
-                // IsValidStorageValue: SettingsService.StreamingProvider's setter
-                // resets anything it rejects to hyperwhisperCloud, so a member
-                // missing from it makes the user's selection silently revert on the
-                // next save. Nothing tested this before; walk the whole enum.
-                foreach (var provider in Enum.GetValues<StreamingTranscriptionProvider>())
-                {
-                    var storage = provider.StorageValue();
-                    Assert(!string.IsNullOrWhiteSpace(storage), $"{provider}: empty storage value");
-                    Assert(StreamingTranscriptionProviderExtensions.IsValidStorageValue(storage),
-                        $"{provider}: storage value '{storage}' is rejected by IsValidStorageValue, so the setting would silently revert");
-                    Assert(StreamingTranscriptionProviderExtensions.FromStorageValue(storage) == provider,
-                        $"{provider}: '{storage}' round-trips to {StreamingTranscriptionProviderExtensions.FromStorageValue(storage)}");
-                    Assert(!string.IsNullOrWhiteSpace(provider.DisplayName()), $"{provider}: empty display name");
-                }
-                Assert(!StreamingTranscriptionProviderExtensions.IsValidStorageValue("noSuchProvider"),
-                    "an unknown storage value must stay invalid");
-            });
-
-            Run("the Gemini live setup frame puts the config at setup.input_audio_transcription", () =>
-            {
-                // TRAP: the LIVE model takes its transcription config here, while the
-                // PRE-RECORDED model takes the same object at
-                // setup.generation_config.transcription_config. Sending the
-                // pre-recorded shape to the live socket closes it with 1007. Pinned
-                // against shared-conformance/live-frame-vectors.json.
-                // Asserted by PATH, not as raw text: the frame is built by the
-                // shared core now (issue #281), and serde_json sorts object keys
-                // where the old hand-written builder emitted them in declaration
-                // order. Google's protobuf-JSON reader is order-insensitive, so
-                // pinning the literal string would pin the serializer rather
-                // than the contract. The contract is WHERE each value sits.
-                static JsonElement Setup(StreamingSessionConfig config)
-                {
-                    using var strategy = LiveStrategy(
-                        StreamingTranscriptionProvider.GeminiTranscribe, config);
-                    Assert(strategy.BuildWebSocketUri(config) is not null,
-                        "Gemini must build a connect URL from an API key");
-                    var frames = strategy.GetStartMessages(config);
-                    Assert(frames.Count == 1, $"expected one setup frame, got {frames.Count}");
-                    return JsonDocument.Parse(frames[0].Data).RootElement.Clone();
-                }
-
-                var config = new StreamingSessionConfig(
-                    null, null, "en-US", ["HyperWhisper"], "AIza-test", null, false, false);
-                var setup = Setup(config).GetProperty("setup");
-                Assert(setup.GetProperty("model").GetString() == "models/gemini-3.5-transcribe-live",
-                    "unexpected live model");
-                var transcription = setup.GetProperty("input_audio_transcription");
-                Assert(transcription.GetProperty("language_codes")[0].GetString() == "en-US",
-                    "language_codes must carry the selected tag");
-                Assert(transcription.GetProperty("custom_vocabulary")[0].GetString() == "HyperWhisper",
-                    "custom_vocabulary must carry the terms");
-                // The wrong-but-plausible position must be ABSENT, not merely unused.
-                Assert(!setup.TryGetProperty("generation_config", out _),
-                    "the pre-recorded config position must stay empty on the live socket");
-
-                // Auto-detect drops language_codes but KEEPS custom_vocabulary. The
-                // "no vocabulary without a language" rule is Deepgram's, not Google's,
-                // and vocabulary is the headline reason to pick this provider.
-                var auto = new StreamingSessionConfig(
-                    null, null, "auto", ["Kalamazoo"], "AIza-test", null, false, false);
-                var autoTranscription = Setup(auto)
-                    .GetProperty("setup").GetProperty("input_audio_transcription");
-                Assert(!autoTranscription.TryGetProperty("language_codes", out _),
-                    "auto means send no language at all");
-                Assert(autoTranscription.GetProperty("custom_vocabulary")[0].GetString() == "Kalamazoo",
-                    "Gemini takes custom_vocabulary under auto-detect");
-
-                // Region preserved, unlike the primary-subtag providers.
-                var region = new StreamingSessionConfig(
-                    null, null, "en-GB", null, "AIza-test", null, false, false);
-                Assert(Setup(region).GetProperty("setup")
-                        .GetProperty("input_audio_transcription")
-                        .GetProperty("language_codes")[0].GetString() == "en-GB",
-                    "en-GB must not be flattened to en");
-            });
-
-            Run("Gemini maps interim to partial and inputTranscription to final without diffing", () =>
-            {
-                // NOT xAI-shaped. interimInputTranscription is cumulative only WITHIN
-                // a turn and restarts after each final; inputTranscription carries
-                // only that turn's committed text. Prefix-diffing would emit nothing
-                // for a second turn whose text repeats the first.
-                using var strategy = LiveStrategy(StreamingTranscriptionProvider.GeminiTranscribe);
-                Assert(strategy.ParseMessage("{\"setupComplete\":{}}") is StreamingProviderEvent.SessionStarted,
-                    "setupComplete must start the session");
-                Assert(strategy.ParseMessage("{\"serverContent\":{\"interimInputTranscription\":{\"text\":\"hel\"}}}")
-                    is StreamingProviderEvent.PartialTranscript { Text: "hel" }, "interim must be a partial");
-                Assert(strategy.ParseMessage("{\"serverContent\":{\"inputTranscription\":{\"text\":\"again.\"}}}")
-                    is StreamingProviderEvent.FinalTranscript { Text: "again." }, "inputTranscription must be a final");
-                Assert(strategy.ParseMessage("{\"serverContent\":{\"inputTranscription\":{\"text\":\"again.\"}}}")
-                    is StreamingProviderEvent.FinalTranscript { Text: "again." },
-                    "a repeated turn must be emitted whole - diffing would swallow it");
-                // Maps to SessionComplete, but whether that is TERMINAL is decided
-                // by CompleteEndsSessionBeforeStop - see the turn-boundary test.
-                Assert(strategy.ParseMessage("{\"serverContent\":{\"generationComplete\":true}}")
-                    is StreamingProviderEvent.SessionComplete, "generationComplete must map to the completion event");
-                Assert(strategy.ParseMessage("{\"usageMetadata\":{\"totalTokenCount\":3}}") == null,
-                    "an unmodelled frame must be ignored, not an error");
-                Assert(strategy.ParseMessage("{\"error\":{\"code\":1007,\"message\":\"invalid setup\"}}")
-                    is StreamingProviderEvent.Error { Message: "invalid setup" }, "error frame must surface its message");
-            });
-
-            Run("the HyperWhisper Cloud route is derived from the selected cloud tier", () =>
-            {
-                // /ws/streaming-{sttProvider}, derived by the shared core from the
-                // catalog entry the tier names. deepgramNova3 must stay
-                // byte-identical to the literal it replaced, because every installed
-                // client sends no tier at all; an unknown tier must fall back rather
-                // than derive a path the backend will 404.
-                static Uri Route(string? tier, string language, IReadOnlyList<string>? vocabulary = null)
-                {
-                    var config = new StreamingSessionConfig(
-                        "lic", null, language, vocabulary, null, null, false, false, tier);
-                    using var strategy = LiveStrategy(
-                        StreamingTranscriptionProvider.HyperWhisperCloud, config);
-                    var uri = strategy.BuildWebSocketUri(config);
-                    Assert(uri is not null, $"tier '{tier}' must build a connect URL");
-                    return uri!;
-                }
-
-                Assert(Route("deepgramNova3", "en").AbsolutePath == "/ws/streaming-deepgram",
-                    "deepgramNova3 must derive /ws/streaming-deepgram");
-                Assert(Route("geminiTranscribe", "en").AbsolutePath == "/ws/streaming-gemini-transcribe",
-                    "geminiTranscribe must derive /ws/streaming-gemini-transcribe");
-                foreach (var bogus in new string?[] { null, "", "   ", "notATier", "groqWhisper" })
-                {
-                    Assert(Route(bogus, "en").AbsolutePath == "/ws/streaming-deepgram",
-                        $"tier '{bogus}' must fall back to Deepgram");
-                }
-
-                // The auto-detect vocabulary gate is Deepgram's constraint, so it must
-                // NOT be applied to the Gemini tier.
-                Assert(!Route("deepgramNova3", "auto", ["Kalamazoo"]).Query.Contains("vocabulary="),
-                    "Deepgram must withhold vocabulary in auto-detect");
-                Assert(Route("geminiTranscribe", "auto", ["Kalamazoo"]).Query.Contains("vocabulary=Kalamazoo"),
-                    "Gemini must send vocabulary in auto-detect");
-            });
-
-            Run("the live cloud tier picker offers exactly the vendors we serve a WS route for", () =>
-            {
-                // The STT catalog has no `enabled` gate, and the client derives its
-                // route with no allow-list of its own, so this list IS the guard
-                // against shipping a picker row that 404s at dictation time.
-                var ids = CloudSttCatalog.Shared.StreamingCloudTierEntries().Select(e => e.Id).ToArray();
-                Assert(ids.SequenceEqual(new[] { "deepgramNova3", "geminiTranscribe" }),
-                    $"unexpected live tier set: {string.Join(", ", ids)}");
-
-                // The settings ComboBox binds SelectedValue to the stored id with
-                // SelectedValuePath="Id", and WPF matches that case-SENSITIVELY. A
-                // hand-edited settings.json or a retired tier therefore has to come
-                // back in the catalog's own casing, or the row renders blank while
-                // the session quietly runs on the fallback.
-                Assert(SettingsService.NormalizeStreamingCloudTier(" geminiTranscribe ") == "geminiTranscribe",
-                    "a padded id must normalize");
-                Assert(SettingsService.NormalizeStreamingCloudTier("GEMINITRANSCRIBE") == "geminiTranscribe",
-                    "a case variant must come back in the catalog's casing, not the caller's");
-                foreach (var bogus in new string?[] { null, "", "   ", "notATier", "googleChirp3" })
-                {
-                    Assert(SettingsService.NormalizeStreamingCloudTier(bogus) == "deepgramNova3",
-                        $"tier '{bogus}' must clamp to the default");
-                }
-                Assert(ids.Contains(LiveProtocolStreamingStrategy.DefaultCloudTier),
-                    "the fallback tier must itself be offered, or the picker is blank by default");
-            });
-
-            Run("StreamingSettingsPage language picker offers the selected provider's catalog set (#832)", () =>
-            {
-                // macOS keyed every cloud streaming provider on Deepgram Nova-3's list and
-                // this page bound all 126 rows whatever the provider. Both now resolve the
-                // provider to its shared-catalog entry and ask the catalog. The macOS half
-                // of this check is hyperwhisperTests/StreamingLanguagePickerTests.swift.
-                static string[] Codes(StreamingTranscriptionProvider provider, string? tier = null)
-                    => StreamingSettingsPage.AllowedLanguages(
-                            StreamingSettingsPage.LanguageCatalogEntryId(provider, tier))
-                        .Select(lang => lang.Code)
-                        .ToArray();
-
-                var elevenLabs = Codes(StreamingTranscriptionProvider.ElevenLabs);
-                Assert(elevenLabs.Contains("am"), "ElevenLabs streaming must offer Amharic (am)");
-                Assert(elevenLabs.Contains("sw"), "ElevenLabs streaming must offer Swahili (sw)");
-
-                var deepgram = Codes(StreamingTranscriptionProvider.Deepgram);
-                Assert(!deepgram.Contains("am"), "Deepgram streaming must not offer Amharic (am)");
-                Assert(!deepgram.Contains("sw"), "Deepgram streaming must not offer Swahili (sw)");
-                Assert(deepgram.Length < HyperWhisper.Models.LanguageInfo.AllLanguages.Length,
-                    "Deepgram streaming must not bind the unfiltered list");
-
-                // The provider -> entry mapping, one row per cloud provider.
-                Assert(StreamingSettingsPage.LanguageCatalogEntryId(StreamingTranscriptionProvider.Deepgram, null) == "deepgramNova3", "deepgram entry");
-                Assert(StreamingSettingsPage.LanguageCatalogEntryId(StreamingTranscriptionProvider.ElevenLabs, null) == "elevenLabsScribeV2", "elevenLabs entry");
-                Assert(StreamingSettingsPage.LanguageCatalogEntryId(StreamingTranscriptionProvider.OpenAI, null) == "openaiWhisper", "openAI entry");
-                Assert(StreamingSettingsPage.LanguageCatalogEntryId(StreamingTranscriptionProvider.GeminiTranscribe, null) == "geminiTranscribe", "gemini entry");
-                Assert(StreamingSettingsPage.LanguageCatalogEntryId(StreamingTranscriptionProvider.Xai, null) == "grokStt", "xai entry");
-
-                // HyperWhisper Cloud follows the selected live tier, clamped like the route.
-                foreach (var entry in HyperWhisper.Services.AppClassification.CloudSttCatalog.Shared.StreamingCloudTierEntries())
-                {
-                    Assert(StreamingSettingsPage.LanguageCatalogEntryId(StreamingTranscriptionProvider.HyperWhisperCloud, entry.Id) == entry.Id,
-                        $"live tier {entry.Id} must reach the picker unchanged");
-                }
-                Assert(StreamingSettingsPage.LanguageCatalogEntryId(StreamingTranscriptionProvider.HyperWhisperCloud, "notATier") == "deepgramNova3",
-                    "an unknown live tier must clamp to the default tier");
-
-                // An unverified set keeps the full list.
-                Assert(Codes(StreamingTranscriptionProvider.GeminiTranscribe).Length == HyperWhisper.Models.LanguageInfo.AllLanguages.Length,
-                    "Gemini's unverified set must keep the full list");
-
-                // Region rows survive by primary subtag; Automatic stays first.
-                Assert(elevenLabs[0] == "auto", $"Automatic must be the first row, got {elevenLabs[0]}");
-                foreach (var regional in new[] { "en-GB", "en-US", "pt-BR" })
-                {
-                    if (HyperWhisper.Models.LanguageInfo.AllLanguages.Any(lang => lang.Code == regional))
-                        Assert(elevenLabs.Contains(regional), $"{regional} must survive a tier that declares its base code");
-                }
-
-                // A saved language outside the new set resets to Automatic, as macOS's
-                // enforceAllowedLanguage() does; one inside it is kept.
-                var deepgramRows = StreamingSettingsPage.AllowedLanguages("deepgramNova3");
-                Assert(StreamingSettingsPage.ResolveAllowedLanguage("sw", deepgramRows) == "auto",
-                    "a saved Swahili must reset when the provider is Deepgram");
-                Assert(StreamingSettingsPage.ResolveAllowedLanguage("en", deepgramRows) == "en",
-                    "a saved English must be kept on Deepgram");
-                Assert(StreamingSettingsPage.ResolveAllowedLanguage("sw", StreamingSettingsPage.AllowedLanguages("elevenLabsScribeV2")) == "sw",
-                    "a saved Swahili must be kept on ElevenLabs");
-            });
-
-            Run("IStreamingProviderStrategy.IsTerminalCloseCode default covers the standard fatal WebSocket protocol codes", () =>
-            {
-                // The terminal-code allowlist moved from a StreamingTranscriptionClient-private,
-                // Deepgram-flavored comment into the strategy interface as a default interface
-                // method, and from there into the shared Rust core (issue #281) - so this runs
-                // through the real FFI and is the Windows half of a cross-platform check.
-                // No implementation overrides the default, so any strategy exercises it.
-                // Typed as the interface (not the concrete class) so this actually calls through
-                // to the default interface method - C# only considers a DIM when the member is
-                // accessed via the interface type.
-                IStreamingProviderStrategy strategy = new NoOpStreamingProviderStrategy();
-                foreach (var fatalCode in new[] { 1002, 1003, 1007, 1008, 1009, 1011 })
-                {
-                    Assert(strategy.IsTerminalCloseCode(fatalCode), $"expected close code {fatalCode} to be terminal by default");
-                }
-                foreach (var transientCode in new[] { 1000, 1001, 1006, 1012, 1013 })
-                {
-                    Assert(!strategy.IsTerminalCloseCode(transientCode), $"expected close code {transientCode} to remain recoverable");
-                }
-            });
-
-            Run("StreamingTranscriptionClient.HandleCloseResult treats Message Too Big (1009) as terminal", () =>
-            {
-                // Confirmed non-hypothetical: hyperwhisper-cloud/src/routes/ws-streaming-deepgram.ts
-                // sends 1009 for an oversized audio stream from the HyperWhisperCloud backend.
-                var config = new StreamingSessionConfig(null, null, "en", null, "test-api-key", null, false, false);
-                var client = new StreamingTranscriptionClient(new NoOpStreamingProviderStrategy(), config);
-                client.SetStateForTesting(StreamingConnectionState.Streaming);
-                string? capturedMessage = null;
-                client.ErrorReceived += m => capturedMessage = m;
-
-                client.HandleCloseResult(new WebSocketReceiveResult(
-                    0, WebSocketMessageType.Close, true, (WebSocketCloseStatus)1009, "message too big"));
-
-                Assert(capturedMessage != null, "expected ErrorReceived to fire for close code 1009");
-                Assert(client.State == StreamingConnectionState.Error, $"expected State Error, got {client.State}");
-            });
-
-            Run("StreamingTranscriptionClient.HandleCloseResult treats Protocol Error (1002) as terminal", () =>
-            {
-                var config = new StreamingSessionConfig(null, null, "en", null, "test-api-key", null, false, false);
-                var client = new StreamingTranscriptionClient(new NoOpStreamingProviderStrategy(), config);
-                client.SetStateForTesting(StreamingConnectionState.Streaming);
-                string? capturedMessage = null;
-                client.ErrorReceived += m => capturedMessage = m;
-
-                client.HandleCloseResult(new WebSocketReceiveResult(
-                    0, WebSocketMessageType.Close, true, (WebSocketCloseStatus)1002, "protocol error"));
-
-                Assert(capturedMessage != null, "expected ErrorReceived to fire for close code 1002");
-                Assert(client.State == StreamingConnectionState.Error, $"expected State Error, got {client.State}");
-            });
-
-            Run("StreamingTranscriptionClient.HandleCloseResult still records terminal-close bookkeeping when State is already Error", () =>
-            {
-                // Regression for: an in-band provider error (HandleProviderEvent's Error case)
-                // already moved State to Error before the socket's terminal close frame arrives.
-                // TryChangeStateUnless(Error, ...) used to fail in that case because State already
-                // equalled the target, so ErrorReceived never fired again and _receivedTerminalClose
-                // never got set for this close - losing the last partial transcript in StopAsync
-                // (which falls back to FinalText instead of preserving CurrentPartial). The "already
-                // at target state" case must still be treated as success for this bookkeeping.
-                var config = new StreamingSessionConfig(null, null, "en", null, "test-api-key", null, false, false);
-                var client = new StreamingTranscriptionClient(new NoOpStreamingProviderStrategy(), config);
-                client.SetStateForTesting(StreamingConnectionState.Error);
-                string? capturedMessage = null;
-                client.ErrorReceived += m => capturedMessage = m;
-
-                client.HandleCloseResult(new WebSocketReceiveResult(
-                    0, WebSocketMessageType.Close, true, (WebSocketCloseStatus)1011, "NET-0000: timeout"));
-
-                Assert(capturedMessage != null, "expected ErrorReceived to still fire when State was already Error");
-                Assert(client.State == StreamingConnectionState.Error, $"expected State to remain Error, got {client.State}");
-            });
-
-            // Issue #2296: frames after an exception-path reconnect are read (loopback WebSocket).
-            StreamingReconnectReceiveChecks();
-
-            // THE FIVE LIVE PROTOCOLS, from the shared Rust core (issue #281).
-            //
-            // Windows no longer implements any of them. These run through the real
-            // FFI on the real DLL, so between them they are this head's proof that
-            // the provider mapping, the connect descriptor, the framing rule, the
-            // parsers and the ordered stop paths survived the move. The portable
-            // HyperWhisper.SharedCore.Tests suite asserts the same values from the
-            // Linux head; a difference between the two would be a mapping bug here.
-
-            Run("Every streaming provider maps onto the shared core's capability table", () =>
-            {
-                var expected = new (StreamingTranscriptionProvider Provider, string Label, int SampleRate, bool Vocabulary)[]
-                {
-                    (StreamingTranscriptionProvider.HyperWhisperCloud, "HyperWhisper Cloud (Streaming)", 16000, true),
-                    (StreamingTranscriptionProvider.Deepgram, "Deepgram (Streaming)", 16000, true),
-                    (StreamingTranscriptionProvider.ElevenLabs, "ElevenLabs (Streaming)", 16000, false),
-                    (StreamingTranscriptionProvider.OpenAI, "OpenAI (Streaming)", 24000, false),
-                    (StreamingTranscriptionProvider.Xai, "SpaceXAI (Streaming)", 16000, true),
-                };
-
-                foreach (var (provider, label, sampleRate, vocabulary) in expected)
-                {
-                    using var strategy = LiveStrategy(provider);
-
-                    // The " (Streaming)" suffix is persisted on every history entry:
-                    // changing one splits the vendor in two in the history list.
-                    Assert(strategy.TranscriptionProviderLabel == label,
-                        $"{provider}: expected label '{label}', got '{strategy.TranscriptionProviderLabel}'");
-                    // Wrong sample rate is not an error, it is a transcript at the
-                    // wrong speed - the capture graph is configured from this.
-                    Assert(strategy.AudioSampleRate == sampleRate,
-                        $"{provider}: expected {sampleRate}Hz, got {strategy.AudioSampleRate}Hz");
-                    Assert(strategy.SupportsVocabulary == vocabulary,
-                        $"{provider}: expected SupportsVocabulary {vocabulary}");
-                    // The settings page reads the capability with no credential and
-                    // no session, straight off the free function.
-                    Assert(StreamingTranscriptionSessionFactory.SupportsVocabulary(provider) == vocabulary,
-                        $"{provider}: the factory and the strategy disagree about vocabulary support");
-                }
-            });
-
             Run("History provider labels normalize current and legacy SpaceXAI names", () =>
             {
                 var converter = new ProviderNameDisplayConverter();
@@ -11464,608 +10944,6 @@ internal static class Program
                     converter.Convert("xAI (Streaming)", typeof(string), null!, CultureInfo.InvariantCulture)
                         as string == "SpaceXAI (Streaming)",
                     "the legacy persisted label must display as SpaceXAI");
-            });
-
-            Run("Every streaming provider builds its shipped connect URL", () =>
-            {
-                using (var deepgram = LiveStrategy(StreamingTranscriptionProvider.Deepgram))
-                {
-                    var url = deepgram.BuildWebSocketUri(LiveConfig())!.AbsoluteUri;
-                    // The thirteen constant parameters, plus the explicit language.
-                    // macOS sends ten; the .NET set won (issue #281).
-                    Assert(url.StartsWith("wss://api.deepgram.com/v1/listen?model=nova-3-general&", StringComparison.Ordinal),
-                        $"expected the resolved default model to lead the query, got '{url}'");
-                    foreach (var pair in new[]
-                             {
-                                 "encoding=linear16", "sample_rate=16000", "channels=1", "smart_format=true",
-                                 "punctuate=true", "filler_words=true", "no_delay=false", "endpointing=300",
-                                 "utterance_end_ms=1500", "interim_results=true", "vad_events=true",
-                                 "mip_opt_out=true", "language=en",
-                             })
-                    {
-                        Assert(url.Contains(pair, StringComparison.Ordinal), $"expected '{pair}' in '{url}'");
-                    }
-                    Assert(!url.Contains("detect_language", StringComparison.Ordinal),
-                        "an explicit language must not also ask Deepgram to detect one");
-
-                    // Auto-detect is spelled with a parameter, not by omitting one.
-                    var auto = deepgram.BuildWebSocketUri(LiveConfig(language: "auto"))!.AbsoluteUri;
-                    Assert(auto.Contains("detect_language=true", StringComparison.Ordinal),
-                        $"expected detect_language=true under auto, got '{auto}'");
-                    // "&language=", not "language=": detect_language=true contains
-                    // the shorter needle, so the bare form can never be absent.
-                    Assert(!auto.Contains("&language=", StringComparison.Ordinal),
-                        $"expected no language= under auto, got '{auto}'");
-                }
-
-                using (var cloud = LiveStrategy(StreamingTranscriptionProvider.HyperWhisperCloud))
-                {
-                    var url = cloud.BuildWebSocketUri(LiveConfig())!.AbsoluteUri;
-                    Assert(url.StartsWith(
-                            "wss://transcribe-prod-v2.hyperwhisper.com/ws/streaming-deepgram?license_key=smoke-license-key",
-                            StringComparison.Ordinal),
-                        $"expected the production relay with the license key first, got '{url}'");
-                    Assert(url.Contains("language=en", StringComparison.Ordinal), $"expected language=en, got '{url}'");
-                }
-
-                using (var elevenLabs = LiveStrategy(StreamingTranscriptionProvider.ElevenLabs))
-                {
-                    var url = elevenLabs.BuildWebSocketUri(LiveConfig())!.AbsoluteUri;
-                    Assert(url.StartsWith("wss://api.elevenlabs.io/v1/speech-to-text/realtime?", StringComparison.Ordinal),
-                        $"got '{url}'");
-                    foreach (var pair in new[]
-                             {
-                                 "model_id=scribe_v2_realtime", "audio_format=pcm_16000", "commit_strategy=vad",
-                                 "vad_silence_threshold_secs=1.5", "vad_threshold=0.4", "language_code=en",
-                             })
-                    {
-                        Assert(url.Contains(pair, StringComparison.Ordinal), $"expected '{pair}' in '{url}'");
-                    }
-                }
-
-                using (var openAi = LiveStrategy(StreamingTranscriptionProvider.OpenAI))
-                {
-                    var url = openAi.BuildWebSocketUri(LiveConfig())!.AbsoluteUri;
-                    Assert(url == "wss://api.openai.com/v1/realtime?intent=transcription", $"got '{url}'");
-
-                    // turn_detection null is load-bearing: it disables server-side
-                    // VAD, which is what makes the commit gate above ours to get right.
-                    var start = openAi.GetStartMessages(LiveConfig());
-                    Assert(start.Count == 1, $"expected exactly one start message, got {start.Count}");
-                    var frame = System.Text.Encoding.UTF8.GetString(start[0].Data);
-                    Assert(start[0].Type == WebSocketMessageType.Text, "the session update is a text frame");
-                    Assert(frame.Contains("\"type\":\"session.update\"", StringComparison.Ordinal), $"got '{frame}'");
-                    Assert(frame.Contains("\"model\":\"gpt-realtime-whisper\"", StringComparison.Ordinal), $"got '{frame}'");
-                    Assert(frame.Contains("\"rate\":24000", StringComparison.Ordinal), $"got '{frame}'");
-                    Assert(frame.Contains("\"turn_detection\":null", StringComparison.Ordinal), $"got '{frame}'");
-                    Assert(frame.Contains("\"language\":\"en\"", StringComparison.Ordinal), $"got '{frame}'");
-                }
-
-                using (var xai = LiveStrategy(StreamingTranscriptionProvider.Xai))
-                {
-                    var url = xai.BuildWebSocketUri(
-                        LiveConfig(vocabulary: ["HyperWhisper", "Deepgram"]))!.AbsoluteUri;
-                    Assert(url.StartsWith("wss://api.x.ai/v1/stt?", StringComparison.Ordinal), $"got '{url}'");
-                    Assert(url.Contains("language=en", StringComparison.Ordinal), $"got '{url}'");
-                    // keyterm is repeated once per term - the xAI vendor shape.
-                    Assert(url.Contains("keyterm=HyperWhisper", StringComparison.Ordinal), $"got '{url}'");
-                    Assert(url.Contains("keyterm=Deepgram", StringComparison.Ordinal), $"got '{url}'");
-                }
-
-                // Four of the five refuse to build a URL with no credential, and the
-                // client reads null as "cannot start" without opening a socket.
-                foreach (var provider in new[]
-                         {
-                             StreamingTranscriptionProvider.Deepgram,
-                             StreamingTranscriptionProvider.ElevenLabs,
-                             StreamingTranscriptionProvider.OpenAI,
-                             StreamingTranscriptionProvider.Xai,
-                             StreamingTranscriptionProvider.HyperWhisperCloud,
-                         })
-                {
-                    var bare = new StreamingSessionConfig(null, null, "en", null, null, null, false, false);
-                    using var strategy = new LiveProtocolStreamingStrategy(provider, bare);
-                    Assert(strategy.BuildWebSocketUri(bare) is null,
-                        $"{provider} must not build a connect URL with no credential");
-                }
-            });
-
-            Run("Audio framing comes from the core's descriptor, and the samples never cross the FFI", () =>
-            {
-                // The core answers HOW to wrap a chunk once, at connect time, and the
-                // base64 and the concatenation happen here on bytes this process
-                // already holds. Three providers take the PCM untouched; two wrap it
-                // in a fixed JSON envelope with one hole in the middle.
-                foreach (var provider in new[]
-                         {
-                             StreamingTranscriptionProvider.Deepgram,
-                             StreamingTranscriptionProvider.Xai,
-                             StreamingTranscriptionProvider.HyperWhisperCloud,
-                         })
-                {
-                    using var strategy = LiveStrategy(provider);
-                    var pcm = new byte[] { 1, 2, 3, 4 };
-                    var (data, type) = strategy.EncodeAudioChunk(pcm);
-                    Assert(type == WebSocketMessageType.Binary, $"{provider}: expected a binary frame, got {type}");
-                    Assert(data.Length == pcm.Length && data[0] == 1 && data[3] == 4,
-                        $"{provider}: expected the PCM to go out untouched");
-                }
-
-                using (var elevenLabs = LiveStrategy(StreamingTranscriptionProvider.ElevenLabs))
-                {
-                    var (data, type) = elevenLabs.EncodeAudioChunk(new byte[] { 1, 2, 3, 4 });
-                    var frame = System.Text.Encoding.UTF8.GetString(data);
-                    Assert(type == WebSocketMessageType.Text, $"expected a text frame, got {type}");
-                    Assert(frame ==
-                        "{\"message_type\":\"input_audio_chunk\",\"audio_base_64\":\"AQIDBA==\",\"commit\":false,\"sample_rate\":16000}",
-                        $"got '{frame}'");
-                }
-
-                using (var openAi = LiveStrategy(StreamingTranscriptionProvider.OpenAI))
-                {
-                    var (data, type) = openAi.EncodeAudioChunk(new byte[] { 1, 2, 3, 4 });
-                    var frame = System.Text.Encoding.UTF8.GetString(data);
-                    Assert(type == WebSocketMessageType.Text, $"expected a text frame, got {type}");
-                    Assert(frame == "{\"type\":\"input_audio_buffer.append\",\"audio\":\"AQIDBA==\"}",
-                        $"got '{frame}'");
-                }
-            });
-
-            Run("Every streaming provider answers its shipped ordered stop path", () =>
-            {
-                // ORDER IS LOAD-BEARING, and a flat frame list plus one drain timeout
-                // could not express it. Deepgram needs the 500ms gap - sending
-                // Finalize and CloseStream back to back lets the close be processed
-                // before the flush and loses the finalized tail. HyperWhisper Cloud
-                // and xAI wait on an EVENT, which is what carries credits_used.
-                using (var deepgram = LiveStrategy(StreamingTranscriptionProvider.Deepgram))
-                {
-                    var steps = deepgram.GetStopSequence();
-                    Assert(steps.Count == 4, $"expected 4 Deepgram stop steps, got {steps.Count}");
-                    Assert(steps[0].Action == StreamingStopAction.SendMessage
-                        && System.Text.Encoding.UTF8.GetString(steps[0].Payload!) == "{\"type\":\"Finalize\"}",
-                        "expected Finalize first");
-                    Assert(steps[1].Action == StreamingStopAction.Wait
-                        && steps[1].WaitAfter == TimeSpan.FromMilliseconds(500),
-                        $"expected a 500ms gap, got {steps[1].Action}/{steps[1].WaitAfter}");
-                    Assert(steps[2].Action == StreamingStopAction.SendMessage
-                        && System.Text.Encoding.UTF8.GetString(steps[2].Payload!) == "{\"type\":\"CloseStream\"}",
-                        "expected CloseStream after the gap");
-                    Assert(steps[3].Action == StreamingStopAction.Close, "expected a trailing close");
-                }
-
-                foreach (var (provider, frame) in new[]
-                         {
-                             (StreamingTranscriptionProvider.HyperWhisperCloud, "{\"type\":\"stop\"}"),
-                             (StreamingTranscriptionProvider.Xai, "{\"type\":\"audio.done\"}"),
-                         })
-                {
-                    using var strategy = LiveStrategy(provider);
-                    if (provider == StreamingTranscriptionProvider.HyperWhisperCloud)
-                    {
-                        // No `ready` frame yet: the relay never started a session, so
-                        // nothing will send session_complete and the stop must not
-                        // wait 10s for it (issue #834).
-                        var unstarted = strategy.GetStopSequence();
-                        Assert(unstarted.Count == 2
-                            && unstarted[0].Action == StreamingStopAction.SendMessage
-                            && unstarted[1].Action == StreamingStopAction.Close,
-                            $"{provider}: expected stop then close before ready, got {unstarted.Count} steps");
-                        strategy.ParseMessage("{\"type\":\"ready\",\"sessionId\":\"s1\"}");
-                    }
-
-                    var steps = strategy.GetStopSequence();
-                    Assert(steps.Count == 3, $"{provider}: expected 3 stop steps, got {steps.Count}");
-                    Assert(steps[0].Action == StreamingStopAction.SendMessage
-                        && System.Text.Encoding.UTF8.GetString(steps[0].Payload!) == frame,
-                        $"{provider}: expected '{frame}' first");
-                    Assert(steps[1].Action == StreamingStopAction.WaitForSessionComplete
-                        && steps[1].WaitAfter == TimeSpan.FromSeconds(10),
-                        $"{provider}: expected a 10s wait on the completion EVENT, got {steps[1].Action}/{steps[1].WaitAfter}");
-                    Assert(steps[2].Action == StreamingStopAction.Close, $"{provider}: expected a trailing close");
-                }
-
-                using (var elevenLabs = LiveStrategy(StreamingTranscriptionProvider.ElevenLabs))
-                {
-                    // commit_strategy=vad means the server has already committed
-                    // everything it intends to: there is nothing to flush or drain.
-                    var steps = elevenLabs.GetStopSequence();
-                    Assert(steps.Count == 1 && steps[0].Action == StreamingStopAction.Close,
-                        $"expected ElevenLabs to close immediately, got {steps.Count} steps");
-                }
-            });
-
-            Run("Every streaming provider's parser reaches this head's event type", () =>
-            {
-                using (var cloud = LiveStrategy(StreamingTranscriptionProvider.HyperWhisperCloud))
-                {
-                    Assert(cloud.ParseMessage("{\"type\":\"ready\",\"sessionId\":\"s-1\"}")
-                            is StreamingProviderEvent.SessionStarted { SessionId: "s-1" },
-                        "expected ready to carry the session id");
-                    Assert(cloud.ParseMessage("{\"type\":\"transcript\",\"text\":\"hi\",\"is_final\":true}")
-                            is StreamingProviderEvent.FinalTranscript { Text: "hi" },
-                        "expected a final transcript");
-                    Assert(cloud.ParseMessage("{\"type\":\"transcript\",\"text\":\"hi\"}")
-                            is StreamingProviderEvent.PartialTranscript { Text: "hi" },
-                        "expected a partial transcript");
-                    // BILLING DATA. The stop path waits on this frame rather than
-                    // closing on a timer precisely so it is not lost.
-                    Assert(cloud.ParseMessage(
-                            "{\"type\":\"session_complete\",\"duration_seconds\":12.5,\"credits_used\":3.25}")
-                            is StreamingProviderEvent.SessionComplete { DurationSeconds: 12.5, CreditsUsed: 3.25 },
-                        "expected session_complete to carry the duration and the credits");
-                    Assert(cloud.ParseMessage("{\"type\":\"warning\",\"message\":\"almost out\"}")
-                            is StreamingProviderEvent.Warning { Message: "almost out" },
-                        "expected a warning to stay a warning and never end the session");
-                    Assert(cloud.ParseMessage("{\"type\":\"error\",\"message\":\"Credit balance exhausted\"}")
-                            is StreamingProviderEvent.Error { Message: "Credit balance exhausted" },
-                        "expected the provider's own wording to survive, so the classifier can read it");
-                    // A frame that is not JSON must not end a recording in progress.
-                    Assert(cloud.ParseMessage("not json at all") is null, "expected junk to be ignored");
-                    Assert(cloud.ParseMessage("{\"type\":\"something_new\"}") is null,
-                        "expected an unknown frame type to be ignored");
-                }
-
-                using (var xai = LiveStrategy(StreamingTranscriptionProvider.Xai))
-                {
-                    // transcript.done is BOTH the last final and the end of the
-                    // session; splitting it would drop the trailing words.
-                    Assert(xai.ParseMessage("{\"type\":\"transcript.done\",\"text\":\"all done\",\"duration\":4}")
-                            is StreamingProviderEvent.FinalTranscriptAndSessionComplete
-                            { Text: "all done", DurationSeconds: 4 },
-                        "expected transcript.done with text to carry both");
-                    // A second one with nothing new left is a plain completion.
-                    Assert(xai.ParseMessage("{\"type\":\"transcript.done\",\"text\":\"all done\",\"duration\":4}")
-                            is StreamingProviderEvent.SessionComplete,
-                        "expected the prefix delta to leave nothing new the second time");
-                }
-
-                using (var elevenLabs = LiveStrategy(StreamingTranscriptionProvider.ElevenLabs))
-                {
-                    // ELEVENLABS' auth_error WORDING CHANGED ON WINDOWS (issue #281).
-                    // A shared core cannot name one platform's settings screen, so the
-                    // shared sentence names neither. This head used to name its own
-                    // "Model Library API keys manager" and macOS said "in Settings";
-                    // on THIS head "Settings" dead-ends, because the streaming settings
-                    // page only reports whether a key is configured and the field lives
-                    // on the API-keys page. The sentence now names the action instead.
-                    Assert(elevenLabs.ParseMessage("{\"message_type\":\"auth_error\"}")
-                            is StreamingProviderEvent.Error
-                            { Message: "ElevenLabs authentication failed. Check that your ElevenLabs API key is correct and still active." },
-                        "expected the shared auth_error wording");
-                    Assert(elevenLabs.ParseMessage("{\"message_type\":\"quota_exceeded\"}")
-                            is StreamingProviderEvent.Error
-                            { Message: "ElevenLabs quota exceeded. Please check your account billing." },
-                        "quota_exceeded was character-identical and must be unchanged");
-                    Assert(elevenLabs.ParseMessage("{\"message_type\":\"rate_limited\"}")
-                            is StreamingProviderEvent.Error
-                            { Message: "ElevenLabs rate limit reached. Please try again in a moment." },
-                        "rate_limited was character-identical and must be unchanged");
-                }
-
-                using (var openAi = LiveStrategy(StreamingTranscriptionProvider.OpenAI))
-                {
-                    Assert(openAi.ParseMessage("{\"type\":\"session.updated\",\"session\":{\"id\":\"o-1\"}}")
-                            is StreamingProviderEvent.SessionStarted { SessionId: "o-1" },
-                        "expected session.updated to carry the session id");
-                    // Deltas accumulate per item: the client's contract for a partial
-                    // is the whole interim utterance, not what changed.
-                    openAi.ParseMessage(
-                        "{\"type\":\"conversation.item.input_audio_transcription.delta\",\"item_id\":\"i1\",\"delta\":\"he\"}");
-                    Assert(openAi.ParseMessage(
-                            "{\"type\":\"conversation.item.input_audio_transcription.delta\",\"item_id\":\"i1\",\"delta\":\"llo\"}")
-                            is StreamingProviderEvent.PartialTranscript { Text: "hello" },
-                        "expected the deltas to accumulate into one partial");
-                    Assert(openAi.ParseMessage(
-                            "{\"type\":\"conversation.item.input_audio_transcription.completed\",\"item_id\":\"i1\",\"transcript\":\"hello\"}")
-                            is StreamingProviderEvent.FinalTranscript { Text: "hello" },
-                        "expected the completion to confirm the item");
-                    Assert(openAi.ParseMessage("{\"type\":\"error\",\"error\":{\"message\":\"buffer too small\"}}")
-                            is StreamingProviderEvent.Error { Message: "buffer too small" },
-                        "expected OpenAI's nested error wording to survive");
-                }
-            });
-
-            Run("ConfigureWebSocket carries the core's handshake credentials onto the socket", () =>
-            {
-                // ClientWebSocketOptions exposes no reader for what was set, so this
-                // pins that every provider's handshake is applied without throwing -
-                // Deepgram's is two subprotocols ("token", <key>) rather than a header,
-                // and AddSubProtocol validates its argument.
-                foreach (var provider in new[]
-                         {
-                             StreamingTranscriptionProvider.HyperWhisperCloud,
-                             StreamingTranscriptionProvider.Deepgram,
-                             StreamingTranscriptionProvider.ElevenLabs,
-                             StreamingTranscriptionProvider.OpenAI,
-                             StreamingTranscriptionProvider.Xai,
-                         })
-                {
-                    var config = LiveConfig();
-                    using var strategy = LiveStrategy(provider, config);
-                    using var webSocket = new ClientWebSocket();
-                    Assert(strategy.BuildWebSocketUri(config) != null, $"{provider}: expected a connect URL");
-                    strategy.ConfigureWebSocket(webSocket, config);
-                }
-            });
-
-            // OPENAI'S COMMIT GATE, now the shared core's (issue #281).
-            //
-            // These eleven checks are the Windows twin of macOS's
-            // OpenAIStreamingCommitGateTests.swift. The gate itself moved into
-            // hw_net::live::openai and its assertions were ported into
-            // live/tests.rs, but they stay here as well and drive the real FFI:
-            // this is the Windows half of the cross-platform parity check, and it
-            // is the only thing that pins the coupling between
-            // StreamingAudioCapture's buffer length and the server's floor.
-            //
-            // One shared difference from the deleted C# strategy: the core reads
-            // no clock of its own, so it seeds its commit mark on the FIRST send
-            // opportunity instead of at construction. A session's first
-            // opportunity therefore never commits. In production that costs one
-            // 100 ms chunk and the 1.2 s interval had not elapsed at that point
-            // anyway, but a test that drives the periodic path has to prime it.
-
-            Run("OpenAI's stop sequence omits the commit frame below the 100ms server minimum (HYPERWHISPER-S8/S9)", () =>
-            {
-                // OpenAI Realtime rejects input_audio_buffer.commit when under 100ms of
-                // audio was appended since the previous commit. 4080 bytes is the shape
-                // the production events reported: 2040 samples of 24kHz 16-bit mono PCM
-                // = 85ms, under the server floor of 4800 bytes. The stop sequence must
-                // drop that tail rather than provoke a "buffer too small" error frame.
-                using var strategy = LiveStrategy(StreamingTranscriptionProvider.OpenAI);
-                strategy.EncodeAudioChunk(new byte[4080]);
-
-                var steps = strategy.GetStopSequence();
-
-                Assert(steps.Count == 2, $"expected 2 stop steps with no commit, got {steps.Count}");
-                Assert(steps[0].Action == StreamingStopAction.Wait, $"expected the sequence to still wait, got {steps[0].Action}");
-                Assert(steps[1].Action == StreamingStopAction.Close, $"expected the sequence to still close, got {steps[1].Action}");
-            });
-
-            Run("OpenAI's stop sequence commits a buffer sitting exactly on the 100ms minimum", () =>
-            {
-                // THE case Windows actually produces: StreamingAudioCapture sets
-                // BufferMilliseconds = 100, so every capture chunk is exactly 4800 bytes
-                // (2400 samples of 24kHz 16-bit mono PCM) = exactly 100ms. The server
-                // rule is "at least 100ms", so this must commit. Any margin over 100ms
-                // would silently discard the user's whole final capture buffer, and with
-                // turn_detection null there is no server-side VAD auto-commit to save it.
-                using var strategy = LiveStrategy(StreamingTranscriptionProvider.OpenAI);
-                strategy.EncodeAudioChunk(new byte[4800]);
-
-                var steps = strategy.GetStopSequence();
-
-                Assert(steps.Count == 3, $"expected 3 stop steps for a 4800-byte tail, got {steps.Count}");
-                Assert(steps[0].Action == StreamingStopAction.SendMessage, $"expected a SendMessage step first, got {steps[0].Action}");
-                Assert(steps[0].Payload != null, "expected the commit step to carry a payload");
-                var boundaryFrame = System.Text.Encoding.UTF8.GetString(steps[0].Payload!);
-                Assert(boundaryFrame.Contains("input_audio_buffer.commit"), $"expected the commit frame, got '{boundaryFrame}'");
-            });
-
-            Run("OpenAI: a full capture buffer always clears the commit minimum", () =>
-            {
-                // PINS THE COUPLING, not another byte count. Windows can only ever
-                // produce chunks of exactly StreamingAudioCapture.CaptureBufferMilliseconds
-                // worth of audio: Stop() clears IsCapturing before StopRecording(), so
-                // NAudio's short trailing buffer never reaches EncodeAudioChunk, and the
-                // multi-channel path mixes down to the same size. So the pending counter
-                // is only ever 0 or a multiple of one buffer.
-                //
-                // That makes the capture buffer length load-bearing for the commit gate,
-                // and silently so: halve it for latency and the last buffer of every
-                // OpenAI streaming session stops clearing the 100ms floor and is dropped
-                // with no error - the smoke suite would otherwise stay green throughout.
-                // Both numbers below come from production code (the sample rate now from
-                // the shared core's capability table), so this fails the moment either
-                // side of the coupling moves.
-                using var strategy = LiveStrategy(StreamingTranscriptionProvider.OpenAI);
-                const int bytesPerSample = 2; // 16-bit PCM, as CreateWaveIn requests.
-                var captureChunkBytes =
-                    StreamingAudioCapture.CaptureBufferMilliseconds * strategy.AudioSampleRate * bytesPerSample / 1000;
-
-                strategy.EncodeAudioChunk(new byte[captureChunkBytes]);
-                var steps = strategy.GetStopSequence();
-
-                Assert(
-                    steps.Count == 3,
-                    $"a single {StreamingAudioCapture.CaptureBufferMilliseconds}ms capture buffer ({captureChunkBytes} bytes at {strategy.AudioSampleRate}Hz) no longer clears the OpenAI commit minimum - Windows will now silently drop the final buffer of every streaming session; got {steps.Count} stop steps");
-                Assert(steps[0].Action == StreamingStopAction.SendMessage, $"expected a SendMessage step first, got {steps[0].Action}");
-            });
-
-            Run("OpenAI's stop sequence commits once enough audio has accumulated", () =>
-            {
-                // 12000 bytes = 6000 samples of 24kHz 16-bit mono PCM = 250ms, well over
-                // the threshold, so the commit frame must lead the stop sequence.
-                using var strategy = LiveStrategy(StreamingTranscriptionProvider.OpenAI);
-                strategy.EncodeAudioChunk(new byte[12000]);
-
-                var steps = strategy.GetStopSequence();
-
-                Assert(steps.Count == 3, $"expected 3 stop steps, got {steps.Count}");
-                Assert(steps[0].Action == StreamingStopAction.SendMessage, $"expected a SendMessage step first, got {steps[0].Action}");
-                Assert(steps[0].Payload != null, "expected the commit step to carry a payload");
-                var frame = System.Text.Encoding.UTF8.GetString(steps[0].Payload!);
-                Assert(frame.Contains("input_audio_buffer.commit"), $"expected the commit frame, got '{frame}'");
-            });
-
-            Run("OpenAI's stop sequence commits the same audio only once", () =>
-            {
-                // The accumulated bytes are claimed and zeroed in one operation, so a
-                // second read of the stop sequence must not re-commit audio the first
-                // one already covered.
-                using var strategy = LiveStrategy(StreamingTranscriptionProvider.OpenAI);
-                strategy.EncodeAudioChunk(new byte[12000]);
-
-                var first = strategy.GetStopSequence();
-                var second = strategy.GetStopSequence();
-
-                Assert(first[0].Action == StreamingStopAction.SendMessage, $"expected the first sequence to commit, got {first[0].Action}");
-                Assert(second.Count == 2, $"expected the second sequence to drop the commit, got {second.Count} steps");
-                Assert(second[0].Action == StreamingStopAction.Wait, $"expected the second sequence to start with a wait, got {second[0].Action}");
-            });
-
-            Run("Opening a connection clears audio accumulated by a previous session", () =>
-            {
-                // A fresh session starts with an empty server-side buffer, so bytes
-                // counted before it must not license a commit afterwards.
-                //
-                // The reset moved with the protocol: the deleted strategy cleared its
-                // counter in GetStartMessages, the core clears it in connect() - which
-                // this head reaches through BuildWebSocketUri, the call the client makes
-                // once before every socket it opens, including a reconnect. Doing it
-                // there rather than at the start message also covers the four providers
-                // that send no start message at all.
-                using var strategy = LiveStrategy(StreamingTranscriptionProvider.OpenAI);
-                strategy.EncodeAudioChunk(new byte[12000]);
-
-                Assert(strategy.BuildWebSocketUri(LiveConfig()) != null, "expected a connect URL for a keyed OpenAI session");
-                var steps = strategy.GetStopSequence();
-
-                Assert(steps.Count == 2, $"expected 2 stop steps after a session restart, got {steps.Count}");
-                Assert(steps[0].Action == StreamingStopAction.Wait, $"expected the sequence to start with a wait, got {steps[0].Action}");
-            });
-
-            Run("OpenAI holds back a periodic commit under the 100ms minimum", () =>
-            {
-                // The clock is injected so the periodic path can be driven with no
-                // sleeping; advancing it past the 1.2s interval is what opens the gate.
-                // The interval has elapsed, but only 85ms has accumulated, so no commit
-                // frame may go out.
-                long now = 0;
-                using var strategy = LiveStrategy(StreamingTranscriptionProvider.OpenAI, nowMs: () => now);
-                var sent = new List<byte[]>();
-                Func<byte[], WebSocketMessageType, CancellationToken, Task> send =
-                    (data, type, ct) => { sent.Add(data); return Task.CompletedTask; };
-
-                // Seed the core's commit mark - see the note above this group.
-                strategy.OnAudioSendOpportunityAsync(send, CancellationToken.None).GetAwaiter().GetResult();
-                Assert(sent.Count == 0, $"the seeding opportunity must never commit, got {sent.Count} frames");
-
-                strategy.EncodeAudioChunk(new byte[4080]);
-                now += 2000;
-                strategy.OnAudioSendOpportunityAsync(send, CancellationToken.None).GetAwaiter().GetResult();
-
-                Assert(sent.Count == 0, $"expected no periodic commit under the minimum, got {sent.Count} frames");
-            });
-
-            Run("OpenAI sends exactly one periodic commit once the minimum is met", () =>
-            {
-                long now = 0;
-                using var strategy = LiveStrategy(StreamingTranscriptionProvider.OpenAI, nowMs: () => now);
-                var sent = new List<byte[]>();
-                Func<byte[], WebSocketMessageType, CancellationToken, Task> send =
-                    (data, type, ct) => { sent.Add(data); return Task.CompletedTask; };
-
-                strategy.OnAudioSendOpportunityAsync(send, CancellationToken.None).GetAwaiter().GetResult();
-
-                strategy.EncodeAudioChunk(new byte[12000]);
-                now += 2000;
-                strategy.OnAudioSendOpportunityAsync(send, CancellationToken.None).GetAwaiter().GetResult();
-
-                Assert(sent.Count == 1, $"expected exactly one periodic commit, got {sent.Count}");
-                var periodicFrame = System.Text.Encoding.UTF8.GetString(sent[0]);
-                Assert(periodicFrame.Contains("input_audio_buffer.commit"), $"expected the commit frame, got '{periodicFrame}'");
-
-                // A commit DOES stamp the last-commit time, so with the clock held still
-                // the next opportunity must stay quiet.
-                strategy.EncodeAudioChunk(new byte[12000]);
-                strategy.OnAudioSendOpportunityAsync(send, CancellationToken.None).GetAwaiter().GetResult();
-
-                Assert(sent.Count == 1, $"expected the interval to gate the second commit, got {sent.Count} frames");
-            });
-
-            Run("OpenAI commits on the next qualifying chunk after a byte-gate rejection", () =>
-            {
-                // The byte gate deliberately leaves the last-commit time STALE when it
-                // rejects, so the commit fires on the next chunk that clears the floor
-                // rather than a full interval later.
-                long now = 0;
-                using var strategy = LiveStrategy(StreamingTranscriptionProvider.OpenAI, nowMs: () => now);
-                var sent = new List<byte[]>();
-                Func<byte[], WebSocketMessageType, CancellationToken, Task> send =
-                    (data, type, ct) => { sent.Add(data); return Task.CompletedTask; };
-
-                strategy.OnAudioSendOpportunityAsync(send, CancellationToken.None).GetAwaiter().GetResult();
-
-                strategy.EncodeAudioChunk(new byte[4080]);
-                now += 2000;
-                strategy.OnAudioSendOpportunityAsync(send, CancellationToken.None).GetAwaiter().GetResult();
-
-                Assert(sent.Count == 0, $"expected the byte gate to reject 4080 bytes, got {sent.Count} frames");
-
-                // The clock does not move again: 4080 + 4080 = 8160 bytes clears the
-                // 4800-byte floor, so this must commit immediately. Had the rejection
-                // above stamped the timestamp, nothing could commit for another 1.2s.
-                strategy.EncodeAudioChunk(new byte[4080]);
-                strategy.OnAudioSendOpportunityAsync(send, CancellationToken.None).GetAwaiter().GetResult();
-
-                Assert(sent.Count == 1, $"expected the next qualifying chunk to commit immediately, got {sent.Count} frames");
-            });
-
-            Run("OpenAI: a stop right after a periodic commit drops the sub-100ms tail", () =>
-            {
-                // The bug this whole change exists to kill, reproduced end to end on a
-                // SINGLE session rather than in two isolated halves.
-                //
-                // Every other case above drives EITHER the periodic path OR the stop
-                // sequence, so both stay green even if the periodic path stopped zeroing
-                // the counter - and then a real session that periodically commits 250ms
-                // and then captures one 85ms buffer before the user releases the key
-                // would still have 12000 + 4080 bytes pending at stop, clear the gate on
-                // audio the server already has, and emit a commit covering 85ms. That is
-                // exactly the rejected frame of HYPERWHISPER-S8/S9. The periodic commit
-                // must CONSUME its bytes, not merely observe them.
-                long now = 0;
-                using var strategy = LiveStrategy(StreamingTranscriptionProvider.OpenAI, nowMs: () => now);
-                var sent = new List<byte[]>();
-                Func<byte[], WebSocketMessageType, CancellationToken, Task> send =
-                    (data, type, ct) => { sent.Add(data); return Task.CompletedTask; };
-
-                strategy.OnAudioSendOpportunityAsync(send, CancellationToken.None).GetAwaiter().GetResult();
-
-                strategy.EncodeAudioChunk(new byte[12000]);
-                now += 2000;
-                strategy.OnAudioSendOpportunityAsync(send, CancellationToken.None).GetAwaiter().GetResult();
-
-                Assert(sent.Count == 1, $"expected the periodic commit to fire, got {sent.Count} frames");
-
-                // The tail captured after that commit, and nothing more.
-                strategy.EncodeAudioChunk(new byte[4080]);
-                var steps = strategy.GetStopSequence();
-
-                Assert(steps.Count == 2, $"expected the stop sequence to drop the 4080-byte tail, got {steps.Count} steps");
-                Assert(steps[0].Action == StreamingStopAction.Wait, $"expected the sequence to still wait, got {steps[0].Action}");
-                Assert(steps[1].Action == StreamingStopAction.Close, $"expected the sequence to still close, got {steps[1].Action}");
-            });
-
-            Run("OpenAI: a stop after a periodic commit still commits a tail over the minimum", () =>
-            {
-                // The other half of the same composition: consuming the bytes at the
-                // periodic commit must not make the stop sequence permanently silent. A
-                // tail that clears the floor on its own still has to be committed.
-                long now = 0;
-                using var strategy = LiveStrategy(StreamingTranscriptionProvider.OpenAI, nowMs: () => now);
-                var sent = new List<byte[]>();
-                Func<byte[], WebSocketMessageType, CancellationToken, Task> send =
-                    (data, type, ct) => { sent.Add(data); return Task.CompletedTask; };
-
-                strategy.OnAudioSendOpportunityAsync(send, CancellationToken.None).GetAwaiter().GetResult();
-
-                strategy.EncodeAudioChunk(new byte[12000]);
-                now += 2000;
-                strategy.OnAudioSendOpportunityAsync(send, CancellationToken.None).GetAwaiter().GetResult();
-
-                Assert(sent.Count == 1, $"expected the periodic commit to fire, got {sent.Count} frames");
-
-                strategy.EncodeAudioChunk(new byte[12000]);
-                var steps = strategy.GetStopSequence();
-
-                Assert(steps.Count == 3, $"expected the stop sequence to commit a 12000-byte tail, got {steps.Count} steps");
-                Assert(steps[0].Action == StreamingStopAction.SendMessage, $"expected a SendMessage step first, got {steps[0].Action}");
-                Assert(steps[0].Payload != null, "expected the commit step to carry a payload");
-                var tailFrame = System.Text.Encoding.UTF8.GetString(steps[0].Payload!);
-                Assert(tailFrame.Contains("input_audio_buffer.commit"), $"expected the commit frame, got '{tailFrame}'");
             });
 
             Run("TranscriptViewModel.ApplyUpdate never reverts the entity it wraps", () =>
@@ -12122,124 +11000,6 @@ internal static class Program
                 Assert(vm.Status == TranscriptStatus.Failed, $"view model shows {vm.Status}");
                 Assert(vm.Text == "No speech detected", $"view model shows '{vm.Text}'");
                 Assert(vm.RetryCount == 2, $"view model shows retry count {vm.RetryCount}");
-            });
-
-            Run("StreamingTranscriptionClient.AppendFinalTranscript applies filler-word removal to confirmed deltas, gated by _config.RemoveFillerWords (mirrors TranscriptionOrchestrator's batch order)", () =>
-            {
-                // Issue #94: "Remove filler words" stripped fillers from batch
-                // transcription but was silently ignored in streaming. This pins the
-                // fix's wiring in AppendFinalTranscript — the only place confirmed/
-                // final streaming deltas are processed (never PartialTranscript/interim).
-                //
-                // RemoveFillerWords now flows through the immutable StreamingSessionConfig
-                // (built once by StreamingTranscriptionSessionFactory.Create), like every
-                // other per-session setting on this client — so exercising "on" vs "off"
-                // is just two configs, no global-singleton save/mutate/restore needed.
-                const string raw = "I uh think this is, um, correct";
-                var baseConfig = new StreamingSessionConfig(
-                    LicenseKey: null,
-                    DeviceId: null,
-                    Language: "en",
-                    Vocabulary: null,
-                    ApiKey: null,
-                    Model: null,
-                    FastFormatting: false,
-                    RemoveFillerWords: true);
-
-                var enabledClient = new StreamingTranscriptionClient(new NoOpStreamingProviderStrategy(), baseConfig);
-                // Literal, not recomputed from the same helper: the point is to pin
-                // what the shared core produces, not that it equals itself. Verified
-                // identical to the retired C# regex (issue #278).
-                const string expectedEnabled = "I think this is, correct";
-                var actualEnabled = enabledClient.AppendFinalTranscript(raw);
-                Assert(actualEnabled == expectedEnabled,
-                    $"expected filler words stripped ('{expectedEnabled}'), got '{actualEnabled}'");
-                Assert(actualEnabled != null && !actualEnabled.Contains("uh") && !actualEnabled.Contains("um"),
-                    $"filler words were not removed from '{actualEnabled}'");
-
-                var disabledConfig = baseConfig with { RemoveFillerWords = false };
-                var disabledClient = new StreamingTranscriptionClient(new NoOpStreamingProviderStrategy(), disabledConfig);
-                var expectedDisabled = TranscriptionTextProcessing.ProcessVoiceCommands(raw).Trim();
-                var actualDisabled = disabledClient.AppendFinalTranscript(raw);
-                Assert(actualDisabled == expectedDisabled,
-                    $"expected filler words preserved when the setting is off ('{expectedDisabled}'), got '{actualDisabled}'");
-                Assert(actualDisabled != null && actualDisabled.Contains("uh") && actualDisabled.Contains("um"),
-                    $"filler words should be preserved when RemoveFillerWords is disabled, got '{actualDisabled}'");
-            });
-
-            Run("StreamingTranscriptionClient.AppendFinalTranscript passes the session language, so a German stream keeps its real words", () =>
-            {
-                // Filler removal is English-only. AppendFinalTranscript hands the
-                // session's language to the shared core, which no-ops outside en/en-*,
-                // so a German stream keeps its real words ("er" = he, "um" = at) even
-                // with the setting on. This used to need a bespoke IsEnglishLanguage
-                // gate on the Windows side, because the local regex took no language
-                // at all (issue #278).
-                const string german = "ich denke er ist groß";
-                var germanConfig = new StreamingSessionConfig(
-                    LicenseKey: null,
-                    DeviceId: null,
-                    Language: "de",
-                    Vocabulary: null,
-                    ApiKey: null,
-                    Model: null,
-                    FastFormatting: false,
-                    RemoveFillerWords: true);
-
-                var client = new StreamingTranscriptionClient(new NoOpStreamingProviderStrategy(), germanConfig);
-                var actual = client.AppendFinalTranscript(german);
-                Assert(actual == german,
-                    $"expected German real words preserved ('{german}'), got '{actual}'");
-            });
-
-            Run("StreamingTranscriptionClient.AppendFinalTranscript strips a confirmed delta that is entirely a filler word", () =>
-            {
-                // A confirmed segment that is JUST "uh"/"um"/"er" (already trimmed, no
-                // surrounding whitespace) must be stripped down to empty, same as a filler
-                // appearing mid-sentence — regression coverage for the boundary case where
-                // the old regex required whitespace on at least one side to match.
-                var config = new StreamingSessionConfig(
-                    LicenseKey: null,
-                    DeviceId: null,
-                    Language: "en",
-                    Vocabulary: null,
-                    ApiKey: null,
-                    Model: null,
-                    FastFormatting: false,
-                    RemoveFillerWords: true);
-
-                var client = new StreamingTranscriptionClient(new NoOpStreamingProviderStrategy(), config);
-                var actual = client.AppendFinalTranscript("uh");
-                Assert(actual == null,
-                    $"expected a filler-only delta to be stripped down to nothing, got '{actual}'");
-            });
-
-            Run("StreamingTranscriptionClient.AppendFinalTranscript only recapitalizes the leading word for the session's first confirmed delta", () =>
-            {
-                // A leading filler on the FIRST confirmed delta of a session is a real
-                // sentence opener, so the shared core's remove_filler_words correctly
-                // recapitalizes the word after it. But that same recapitalization is wrong for a LATER
-                // delta - "um, this works" following an earlier confirmed "I think" is
-                // mid-transcript, not a new sentence, and must not become "I think This works".
-                var config = new StreamingSessionConfig(
-                    LicenseKey: null,
-                    DeviceId: null,
-                    Language: "en",
-                    Vocabulary: null,
-                    ApiKey: null,
-                    Model: null,
-                    FastFormatting: false,
-                    RemoveFillerWords: true);
-
-                var client = new StreamingTranscriptionClient(new NoOpStreamingProviderStrategy(), config);
-
-                var firstDelta = client.AppendFinalTranscript("um, the cat sat down");
-                Assert(firstDelta == "The cat sat down",
-                    $"expected the session's first delta to recapitalize after its leading filler, got '{firstDelta}'");
-
-                var secondDelta = client.AppendFinalTranscript("um, this works");
-                Assert(secondDelta == "this works",
-                    $"expected a later delta's leading word to stay lowercase (mid-transcript), got '{secondDelta}'");
             });
 
             Run("TranscriptionTextProcessing routes spacing, filler words and autocapitalize through the shared core", () =>
@@ -12305,41 +11065,6 @@ internal static class Program
                     "a single trailing period must be removed");
                 Assert(TranscriptionTextProcessing.RemoveTrailingPeriod("Wait...") == "Wait...",
                     "an ellipsis must be preserved");
-            });
-
-            Run("Deepgram parses Results (object channel) into a FinalTranscript", () =>
-            {
-                using var strategy = LiveStrategy(StreamingTranscriptionProvider.Deepgram);
-                var evt = strategy.ParseMessage(
-                    "{\"type\":\"Results\",\"channel\":{\"alternatives\":[{\"transcript\":\"hello\"}]},\"is_final\":true}");
-
-                var final = evt as StreamingProviderEvent.FinalTranscript;
-                Assert(final != null, $"expected FinalTranscript, got {evt?.GetType().Name ?? "null"}");
-                Assert(final!.Text == "hello", $"expected text 'hello', got '{final.Text}'");
-            });
-
-            Run("Deepgram parses SpeechStarted (array channel) without throwing — issue #106", () =>
-            {
-                // Deepgram overloads "channel": an object on Results frames, an array of channel
-                // indices on SpeechStarted/UtteranceEnd frames. Before the fix, deserializing the
-                // array shape into a typed channel object threw and was swallowed by the outer
-                // try/catch, so this event never reached the caller. The shared core reads the
-                // frame through an untyped JSON value, which makes the polymorphism a non-event —
-                // but this is a shipped regression and keeps a Windows-side assertion.
-                using var strategy = LiveStrategy(StreamingTranscriptionProvider.Deepgram);
-                var evt = strategy.ParseMessage("{\"type\":\"SpeechStarted\",\"channel\":[0,1],\"timestamp\":1.2}");
-
-                Assert(evt is StreamingProviderEvent.Metadata,
-                    $"expected Metadata, got {evt?.GetType().Name ?? "null"}");
-            });
-
-            Run("Deepgram parses UtteranceEnd (array channel) without throwing — issue #106", () =>
-            {
-                using var strategy = LiveStrategy(StreamingTranscriptionProvider.Deepgram);
-                var evt = strategy.ParseMessage("{\"type\":\"UtteranceEnd\",\"channel\":[0,1],\"last_word_end\":2.5}");
-
-                Assert(evt is StreamingProviderEvent.Metadata,
-                    $"expected Metadata, got {evt?.GetType().Name ?? "null"}");
             });
 
             Run("InlineHtml turns release-note <b> into a bold run instead of literal markup", () =>
@@ -13928,46 +12653,6 @@ internal static class Program
                 Assert(result == "hello world", $"expected trimmed text with empty vocabulary, got '{result}'");
             });
 
-            // Vocabulary egress normalization now lives in the shared Rust core
-            // (hw-net, keyword_boost_terms). This runs through the real FFI and
-            // is the Windows half of a cross-platform parity check: macOS
-            // RustCoreMapping.boostVocabularyTerms and the portable
-            // HyperWhisper.SharedCore.Tests assert the same rule.
-            Run("StreamingTranscriptionSessionFactory.BuildVocabulary normalizes through the shared core", () =>
-            {
-                const StreamingTranscriptionProvider deepgram = StreamingTranscriptionProvider.Deepgram;
-                Assert(StreamingTranscriptionSessionFactory.SupportsVocabulary(deepgram),
-                    "Deepgram must still declare vocabulary support");
-
-                var vocabulary = StreamingTranscriptionSessionFactory.BuildVocabulary(
-                    deepgram,
-                    ["  API  ", "api", "Rust<script>", "multi\n  word", "   ", ""]);
-                // A TERM LIST, not a joined string: joining is a per-provider wire
-                // decision and moved into the core with the rest of the protocol
-                // (issue #281). First-seen casing/order, no cap here - the protocols cap.
-                Assert(vocabulary is { Count: 3 },
-                    $"expected 3 sanitized deduped terms, got {vocabulary?.Count.ToString() ?? "null"}");
-                Assert(string.Join(", ", vocabulary!) == "API, Rustscript, multi word",
-                    $"expected the sanitized deduped terms, got '{string.Join(", ", vocabulary!)}'");
-
-                // The shared core owns "does this provider take vocabulary".
-                Assert(!StreamingTranscriptionSessionFactory.SupportsVocabulary(StreamingTranscriptionProvider.OpenAI),
-                    "OpenAI Realtime has no vocabulary parameter");
-                Assert(StreamingTranscriptionSessionFactory.BuildVocabulary(
-                    StreamingTranscriptionProvider.OpenAI, ["API"]) is null,
-                    "a provider without vocabulary support must still get null");
-                Assert(StreamingTranscriptionSessionFactory.BuildVocabulary(deepgram, []) is null,
-                    "an empty vocabulary must still get null");
-                Assert(StreamingTranscriptionSessionFactory.BuildVocabulary(deepgram, ["<>", "   "]) is null,
-                    "a vocabulary that sanitizes away entirely must get null");
-
-                // Sanitization truncates a term at the core's 80-character limit.
-                var truncated = StreamingTranscriptionSessionFactory.BuildVocabulary(
-                    deepgram, new[] { new string('x', 150) });
-                Assert(truncated is { Count: 1 } && truncated[0].Length == 80,
-                    $"expected one 80-character truncated term, got '{string.Join(", ", truncated ?? [])}'");
-            });
-
             // The ISO 3166-1 region table now lives in the shared Rust core
             // (hw-text, EnglishSpelling::for_region). These run through the real
             // FFI, so they are the Windows half of a cross-platform parity check:
@@ -14146,83 +12831,6 @@ internal static class Program
                     "expected null - a 5xx never reaches this predicate as a terminal result, and even if it did, only 400 is the documented verdict status");
                 Assert(LicenseNetworkService.LicenseVerdictReason(401, verdictBody) == null, "expected null at 401");
                 Assert(LicenseNetworkService.LicenseVerdictReason(200, verdictBody) == null, "expected null at 200");
-            });
-
-            RunAsync("a mid-session generationComplete keeps BOTH utterances and still sends audio_stream_end", async () =>
-            {
-                // Google emits serverContent.generationComplete at EVERY turn
-                // boundary. Mapping it to SessionComplete completed
-                // _sessionCompletedTcs at the first pause, so the stop sequence's
-                // WaitForSessionComplete returned immediately, the socket closed
-                // right after audio_stream_end, and the LAST utterance's final never
-                // landed. Backend semantics: terminal only once the client asked to
-                // stop (ws-streaming-shared.ts, the 'complete' arm).
-                var config = new StreamingSessionConfig(null, null, "en", null, "AIza-test", null, false, false);
-                using var strategy = LiveStrategy(StreamingTranscriptionProvider.GeminiTranscribe, config);
-
-                Assert(!strategy.CompleteEndsSessionBeforeStop,
-                    "Gemini must declare its completion frame as a turn boundary before stop");
-                // Every other provider keeps the unconditional reading - a vendor
-                // whose 'complete' really is once-per-session must not be changed.
-                // The answer comes from the shared core (issue #281), so this walks
-                // the real provider enum rather than a hand-kept strategy list.
-                foreach (var provider in Enum.GetValues<StreamingTranscriptionProvider>())
-                {
-                    if (provider == StreamingTranscriptionProvider.GeminiTranscribe)
-                    {
-                        continue;
-                    }
-
-                    using var other = LiveStrategy(provider, config);
-                    Assert(other.CompleteEndsSessionBeforeStop,
-                        $"{other.TranscriptionProviderLabel} must keep the pre-existing terminal reading of SessionComplete");
-                }
-
-                var client = new StreamingTranscriptionClient(strategy, config);
-                client.SetStateForTesting(StreamingConnectionState.Streaming);
-
-                var sessionCompletedCount = 0;
-                client.SessionCompleted += (_, _) => sessionCompletedCount++;
-
-                // Utterance 1, turn boundary, utterance 2 - the exact live shape
-                // pinned by the backend's two-utterance relay test.
-                client.HandleProviderEvent(strategy.ParseMessage(
-                    "{\"serverContent\":{\"inputTranscription\":{\"text\":\"Hello, this is a test.\"}}}"));
-                client.HandleProviderEvent(strategy.ParseMessage(
-                    "{\"serverContent\":{\"generationComplete\":true}}"));
-                client.HandleProviderEvent(strategy.ParseMessage(
-                    "{\"serverContent\":{\"inputTranscription\":{\"text\":\"Let us meet on Wednesday.\"}}}"));
-
-                Assert(client.State == StreamingConnectionState.Streaming,
-                    $"the session must stay open across a turn boundary, State was {client.State}");
-                Assert(sessionCompletedCount == 0,
-                    "a mid-session turn boundary must not raise SessionCompleted - subscribers treat that as end-of-session");
-
-                // The stop sequence still runs in full. No socket is connected, so
-                // the sends are no-ops, but the steps - and the text they are there
-                // to protect - are what this pins.
-                var steps = strategy.GetStopSequence();
-                Assert(steps.Count > 0 && steps[0].Action == StreamingStopAction.SendMessage &&
-                       System.Text.Encoding.UTF8.GetString(steps[0].Payload!) ==
-                           "{\"realtime_input\":{\"audio_stream_end\":true}}",
-                    "the stop sequence must still open with audio_stream_end");
-                Assert(steps.Any(step => step.Action == StreamingStopAction.WaitForSessionComplete),
-                    "the stop sequence must still wait for the trailing final");
-
-                var finalText = await client.StopAsync();
-                Assert(finalText.Contains("Hello, this is a test.") && finalText.Contains("Let us meet on Wednesday."),
-                    $"both utterances must survive the turn boundary, got '{finalText}'");
-
-                // ...and the SAME frame after the client asked to stop IS the
-                // end-of-session signal the stop sequence is waiting for.
-                var stopping = new StreamingTranscriptionClient(strategy, config);
-                stopping.SetStateForTesting(StreamingConnectionState.Disconnecting);
-                var completedAfterStop = 0;
-                stopping.SessionCompleted += (_, _) => completedAfterStop++;
-                stopping.HandleProviderEvent(strategy.ParseMessage(
-                    "{\"serverContent\":{\"generationComplete\":true}}"));
-                Assert(completedAfterStop == 1,
-                    "a post-stop generationComplete must complete the session exactly once");
             });
 
             Run("every registry row takes its name from the shared catalog", () =>
@@ -17477,7 +16085,13 @@ internal static class Program
                     Assert(vm.ModelStatus == L("status.model.notActivated", cloudName), "still not activated before the licence lands");
 
                     statusSetter.Invoke(manager, new object[] { LicenseStatus.Active });
-                    Assert(vm.ModelStatus == L("status.model.ready", cloudName),
+                    // Option A (#3198): Ready names the MODEL the mode runs (its logo and route
+                    // badge sit beside it), where it used to name "HyperWhisper Cloud". The
+                    // not-activated wording above and below still names HyperWhisper Cloud.
+                    var readyLabel = vm.CurrentTranscriptionLabel;
+                    Assert(readyLabel is { IsHyperWhisperCloud: true, ModelName.Length: > 0 },
+                        $"the status bar's label is not the Hyper mode's HyperWhisper Cloud model: '{readyLabel?.ModelName}'");
+                    Assert(vm.ModelStatus == L("status.model.ready", readyLabel!.ModelName),
                         $"LicenseStatusChanged did not refresh the status bar to Ready: '{vm.ModelStatus}'");
 
                     statusSetter.Invoke(manager, new object[] { LicenseStatus.Trial });
@@ -17497,6 +16111,24 @@ internal static class Program
                 Assert(vm.ModelStatus.EndsWith(L("status.model.noApiKey", "").Trim(), StringComparison.Ordinal)
                        && !vm.ModelStatus.Contains(L("status.model.ready", "").Trim(), StringComparison.Ordinal),
                     $"an OpenAI mode with no key must say No API key, got '{vm.ModelStatus}'");
+
+                // #3198: an own-key mode's missing key names the company as the card, menu and
+                // History do, the catalog vendor display name: "SpaceXAI (No API key)", not
+                // "Grok - Grok Voice Transcribe 2 (No API key)".
+                var xaiVendor = HyperWhisper.SharedCore.SharedCoreBridge.CloudSttVendorForProvider("grok")?.VendorDisplayName;
+                Assert(xaiVendor is { Length: > 0 } && !xaiVendor.Contains("Grok", StringComparison.Ordinal),
+                    $"precondition: the catalog's vendor display name for the grok provider is the company, got '{xaiVendor}'");
+                selectedMode.SetValue(vm, new Mode { Name = "My xAI key", ProviderType = "cloud", CloudProvider = "grok" });
+                updateModelStatus.Invoke(vm, null);
+                Assert(vm.CurrentTranscriptionLabel is { IsOwnKey: true } xaiLabel && xaiLabel.VendorName == xaiVendor,
+                    $"the own-key Grok mode's label is not the catalog vendor: '{vm.CurrentTranscriptionLabel?.VendorName}'");
+                Assert(vm.ModelStatus == L("status.model.noApiKey", xaiVendor!),
+                    $"expected '{L("status.model.noApiKey", xaiVendor!)}', got '{vm.ModelStatus}'");
+                // A rejected key names the same company; Ready and the HyperWhisper Cloud route keep theirs.
+                Assert(MainViewModel.OwnKeyCredentialHolder("status.model.keyInvalid", vm.CurrentTranscriptionLabel) == xaiVendor
+                       && MainViewModel.OwnKeyCredentialHolder("status.model.ready", vm.CurrentTranscriptionLabel) is null
+                       && MainViewModel.OwnKeyCredentialHolder("status.model.notActivated", WindowsTranscriptionLabels.ForMode(hyper)) is null,
+                    "only an own-key mode's No API key / Key invalid names the catalog vendor");
             });
 
             Run("issue #2547: a BYOK key the provider rejected reads (Key invalid), not (Ready), and follows the health with no restart", () =>
@@ -23682,7 +22314,7 @@ internal static class Program
             Run("every dropdown in the app is covered, not just the mode editor's", () =>
             {
                 // #493 asked whether the Settings pages and the Model Library need the
-                // same treatment. Streaming, Shortcuts and Sound settings, the History
+                // same treatment. Shortcuts and Sound settings, the History
                 // page and the custom-endpoint window all hold ComboBoxes inside
                 // ScrollViewers; the Model Library (ModelsSettingsPage) holds none.
                 //
@@ -23879,8 +22511,8 @@ internal static class Program
                 Assert(unnamed.Contains(HyperWhisper.Localization.Loc.S("menu.microphone")),
                     $"a device with no name gave '{unnamed}' instead of a generic microphone name");
 
-                // Both capture paths feed the watcher with every buffer's peak.
-                foreach (var capture in new[] { typeof(AudioRecorderService), typeof(StreamingAudioCapture) })
+                // The capture path feeds the watcher with every buffer's peak.
+                foreach (var capture in new[] { typeof(AudioRecorderService) })
                 {
                     var peak = capture.GetEvent("BlockPeakDbfs");
                     Assert(peak?.EventHandlerType == typeof(Action<double>),
@@ -24384,15 +23016,12 @@ internal static class Program
 
                 var storagePage = new StorageSettingsPage();
                 var backupPage = new BackupExportSettingsPage();
-                var streamingPage = new StreamingSettingsPage();
 
                 var rows = new (string Label, System.Windows.Controls.Page Page, System.Windows.Controls.TextBlock Block)[]
                 {
                     ("StorageSettingsPage.StorageNoticeText", storagePage, storagePage.StorageNoticeText),
                     ("StorageSettingsPage.LastCleanupText", storagePage, storagePage.LastCleanupText),
                     ("BackupExportSettingsPage.BackupNoticeText", backupPage, backupPage.BackupNoticeText),
-                    ("StreamingSettingsPage.ProviderStatusText", streamingPage, streamingPage.ProviderStatusText),
-                    ("StreamingSettingsPage.VocabularyWarningText", streamingPage, streamingPage.VocabularyWarningText),
                 };
 
                 // The last-cleanup panel is collapsed until auto-delete is on, and a
@@ -24403,19 +23032,6 @@ internal static class Program
                     "settings.storage.autoDelete.lastCleanup",
                     new DateTime(2026, 9, 8, 1, 5, 0).ToString("g"),
                     7);
-
-                // Same on Streaming: the options block is hidden until streaming is
-                // enabled and the vocabulary warning until there is vocabulary to
-                // warn about. Both rows get the LONGEST string the catalog can put
-                // in them, because the bug scales with the sentence — the Deepgram
-                // line lost four characters and the Gemini line lost "PI keys
-                // manager.", the part that says where to go (#508).
-                streamingPage.StreamingOptionsPanel.Visibility = Visibility.Visible;
-                streamingPage.VocabularyWarningPanel.Visibility = Visibility.Visible;
-                streamingPage.ProviderStatusText.Text = HyperWhisper.Localization.Loc.S(
-                    "settings.streaming.providerStatus.geminiTranscribe.missingKey");
-                streamingPage.VocabularyWarningText.Text = HyperWhisper.Localization.Loc.S(
-                    "settings.streaming.warning.vocabularyAutoDetect");
 
                 // Every row is measured before anything is asserted, so one bad row does
                 // not hide the state of the other two.
@@ -24456,7 +23072,7 @@ internal static class Program
                     //    row and its overhanging child agree with each other.
                     //    Found by walking up to the row's own ScrollViewer rather than
                     //    assuming the page IS one: Storage and Backup put the
-                    //    ScrollViewer at the root, Streaming puts it in row 2 of a Grid.
+                    //    ScrollViewer at the root, but a page is free not to.
                     var column = (FrameworkElement)ScrollViewerAbove(block).Content;
                     var rightInColumn = block.TransformToAncestor(column).Transform(new Point(0, 0)).X
                                         + block.ActualWidth;
@@ -24598,8 +23214,6 @@ internal static class Program
                             new ShortcutsSettingsPage(), FormWidth, PageHeight, problems);
                         CheckLabelsFit(culture, "ApiKeysSettingsPage",
                             new ApiKeysSettingsPage(), apiKeysWidth, 760, problems);
-                        CheckLabelsFit(culture, "StreamingSettingsPage",
-                            new StreamingSettingsPage(), ContentWidth, PageHeight, problems);
 
                         // The rest of the screens the sweep covered. They are clean today,
                         // and they are listed so that they STAY clean: every one of them
@@ -24847,8 +23461,7 @@ internal static class Program
                 {
                     MainViewModel.NavigationPage.Vocabulary, MainViewModel.NavigationPage.Modes,
                     MainViewModel.NavigationPage.History, MainViewModel.NavigationPage.Settings,
-                    MainViewModel.NavigationPage.ModelLibrary, MainViewModel.NavigationPage.Streaming,
-                    MainViewModel.NavigationPage.Home,
+                    MainViewModel.NavigationPage.ModelLibrary, MainViewModel.NavigationPage.Home,
                 })
                 {
                     probe.CurrentPage = page;
@@ -26372,9 +24985,9 @@ internal static class Program
                 // a hard-coded English literal, in a 39-catalog app: the single-modifier
                 // sentence (twice - service and recorder), the four duplicate messages,
                 // the three registration failures, the shortcut conflict banner's title
-                // (twice) and its settings button (twice), the streaming conflict
-                // banner's own title and Change Shortcut button, and About's version
-                // line. Sixteen literals, ten keys. The strings a user needs most in
+                // (twice) and its settings button (twice), the (since removed) streaming
+                // conflict banner's own title and Change Shortcut button, and About's
+                // version line. Sixteen literals, ten keys. The strings a user needs most in
                 // order to understand a refusal were the ones they could not read.
                 DatabaseInitializer.InitializeAsync().GetAwaiter().GetResult();
                 EnsureSmokeApplication();
@@ -26388,12 +25001,10 @@ internal static class Program
                 {
                     ShortcutValidationService.ValidateActionShortcut(ctrl)!,
                     ShortcutValidationService.ValidateDuplicate(
-                        chord, "Cancel", chord, unused, unused, unused)!,
+                        chord, "Cancel", chord, unused, unused)!,
                     ShortcutValidationService.GetRegistrationErrorMessage(1409, chord),
                     ShortcutValidationService.GetRegistrationErrorMessage(1413, chord),
-                    ShortcutValidationService.GetRegistrationErrorMessage(4242, chord),
-                    HyperWhisper.Localization.Loc.S("settings.streaming.conflict.title"),
-                    HyperWhisper.Localization.Loc.S("settings.shortcuts.conflict.changeShortcut")
+                    ShortcutValidationService.GetRegistrationErrorMessage(4242, chord)
                 };
 
                 try
@@ -26464,7 +25075,7 @@ internal static class Program
                         $"the recorder refused a bare Ctrl with '{box.ErrorMessage}', which is not the "
                         + "catalogue's sentence - it still has a copy of its own");
 
-                    // The two XAML sites, measured rather than grepped. The banner is
+                    // The XAML site, measured rather than grepped. The banner is
                     // Collapsed until a conflict happens, so this reads the text, not
                     // the visibility.
                     HyperWhisper.Resources.Strings.Culture = CultureInfo.GetCultureInfo("de");
@@ -26478,32 +25089,6 @@ internal static class Program
                         "the conflict banner title is not the localized string");
                     Assert(!onPage.Contains("Shortcut Conflict"),
                         "the conflict banner is still the English literal");
-
-                    // The streaming page carries a SECOND conflict banner, whose
-                    // heading and first button were the two literals left behind
-                    // when only its "Open Shortcut Settings" button was converted.
-                    var streaming = new StreamingSettingsPage();
-                    streaming.Measure(new Size(900, 900));
-                    streaming.Arrange(new Rect(0, 0, 900, 900));
-                    streaming.UpdateLayout();
-                    var streamingText = VisualTextOf(streaming);
-                    foreach (var key in new[]
-                             {
-                                 "settings.streaming.conflict.title",
-                                 "settings.shortcuts.conflict.changeShortcut",
-                                 "settings.shortcuts.conflict.openSettings"
-                             })
-                    {
-                        Assert(streamingText.Contains(HyperWhisper.Localization.Loc.S(key)),
-                            $"the streaming conflict banner is missing {key}");
-                    }
-                    foreach (var literal in new[]
-                             { "Streaming shortcut conflict", "Change Shortcut", "Open Shortcut Settings" })
-                    {
-                        Assert(!streamingText.Contains(literal),
-                            $"the streaming conflict banner still shows the English literal '{literal}' - "
-                            + "one banner in two languages is what #516 was about");
-                    }
 
                     // About fills its version line from Loaded, so raise it: Measure
                     // and Arrange alone never do.
@@ -26924,46 +25509,6 @@ internal static class Program
                 {
                     TextDeliveryGate.SetSuppressed(previous);
                 }
-            });
-
-            Run("paste guard (#1495): a streaming segment after a deferred one queues behind it", () =>
-            {
-                // Review round 1: segment A arrived during the stop while Alt was
-                // held and went to the pending text; segment B arrived after the
-                // keys came up and was pasted at once. The stop path then pasted
-                // A, so the target read "B A". Replay that sequence through the
-                // handler's own decision and append helpers.
-                var typed = new List<string>();
-                var pending = string.Empty;
-                void Deliver(string segment, bool inStopWindow, bool held)
-                {
-                    if (MainViewModel.ShouldDeferStreamingSegmentToStopPath(inStopWindow, held, pending))
-                        pending = MainViewModel.AppendStreamingPendingText(pending, segment);
-                    else
-                        typed.Add(segment);
-                }
-
-                Deliver("Alpha one.", inStopWindow: true, held: true);
-                Deliver("Bravo two.", inStopWindow: true, held: false);
-                Assert(typed.Count == 0, $"B must not be typed before the queued A, typed: {string.Join(" | ", typed)}");
-                // The stop path pastes its pending text after its wait.
-                typed.Add(pending);
-                var all = string.Join(" ", typed);
-                var a = all.IndexOf("Alpha one.", StringComparison.Ordinal);
-                var b = all.IndexOf("Bravo two.", StringComparison.Ordinal);
-                Assert(a >= 0 && b > a, $"the target must read A then B, got \"{all}\"");
-                Assert(all.Contains("one. Bravo", StringComparison.Ordinal),
-                    $"the queued segments must be joined by one space, got \"{all}\"");
-
-                // Keys up and nothing queued: the stop window pastes at once.
-                Assert(!MainViewModel.ShouldDeferStreamingSegmentToStopPath(true, false, string.Empty),
-                    "with nothing held and nothing queued a segment pastes directly");
-                // Outside the stop window nothing defers (SmartPaste releases at Ctrl+V).
-                Assert(!MainViewModel.ShouldDeferStreamingSegmentToStopPath(false, true, "queued"),
-                    "mid-session a segment never defers to the stop path");
-                // An empty segment leaves the queue as it was.
-                Assert(MainViewModel.AppendStreamingPendingText("kept", "   ") == "kept",
-                    "a blank segment must not change the pending text");
             });
 
             // #1496: a dictation started inside the previous one's restore window
@@ -27457,7 +26002,7 @@ internal static class Program
                 // #513. Field_PreviewKeyDown validated and reported on EVERY key-down,
                 // so typing a three-key chord was three captures. Ctrl+Shift+Space over
                 // the Cancel field produced: Ctrl (refused), Ctrl+Shift (ACCEPTED AND
-                // STORED), Ctrl+Shift+Space (refused as Streaming's). The user read the
+                // STORED), Ctrl+Shift+Space (refused as another role's). The user read the
                 // last verdict and kept the middle one - a bare two-modifier chord that
                 // fires on any Ctrl+Shift in Windows, survives a restart, and is not
                 // what the modifier-only migration undoes (IsSingleBareModifier is
@@ -27468,22 +26013,17 @@ internal static class Program
                 var savedToggle = settings.ToggleShortcut;
                 var savedCancel = settings.CancelShortcut;
                 var savedChangeMode = settings.ChangeModeShortcut;
-                var savedStreaming = settings.StreamingShortcut;
-                var savedStreamingEnabled = settings.StreamingEnabled;
                 try
                 {
                     settings.ToggleShortcut = KeyboardShortcut.FromPersistedString("Ctrl+Alt");
                     settings.CancelShortcut = KeyboardShortcut.FromPersistedString("Esc");
-                    settings.ChangeModeShortcut = KeyboardShortcut.FromPersistedString("Ctrl+Shift+.");
-                    settings.StreamingShortcut = KeyboardShortcut.FromPersistedString("Ctrl+Shift+Space");
-                    // The Streaming chord claims its key only while streaming is on (#704).
-                    settings.StreamingEnabled = true;
+                    settings.ChangeModeShortcut = KeyboardShortcut.FromPersistedString("Ctrl+Shift+Space");
 
                     var recorder = new ShortcutRecorderBox { Role = "Cancel", DisplayText = "Esc" };
                     var captured = new List<string>();
                     recorder.ShortcutCaptured += (_, args) => captured.Add(args.Persisted);
 
-                    // Type the chord that is already Streaming's, one key at a time.
+                    // Type the chord that is already Change Mode's, one key at a time.
                     recorder.HandleKeyDown(Key.LeftCtrl, control: true, alt: false, shift: false, win: false);
                     recorder.HandleKeyDown(Key.LeftShift, control: true, alt: false, shift: true, win: false);
                     Assert(captured.Count == 0,
@@ -27500,7 +26040,7 @@ internal static class Program
                     // label became a resource in #516, so a literal here would fail
                     // on a non-English host and on any English copy edit.
                     Assert(recorder.ErrorMessage != null && recorder.ErrorMessage.Contains(
-                            HyperWhisper.Localization.Loc.S("settings.shortcuts.streaming.label"),
+                            HyperWhisper.Localization.Loc.S("settings.shortcuts.changeMode.label"),
                             StringComparison.Ordinal),
                         "and the user is told which role already holds it");
                     Assert(recorder.Field.Text == "Esc",
@@ -27573,9 +26113,9 @@ internal static class Program
                         "and it still says why - in the catalogue's words, not a literal of its own");
                     Assert(bare.Field.Text == "Esc", "and it leaves the field showing what is configured");
 
-                    // #704. With streaming OFF its chord is not registered and its row is
-                    // hidden on Settings > Shortcuts, so it must not refuse another role.
-                    settings.StreamingEnabled = false;
+                    // Streaming mode was removed, so its old default chord (Ctrl+Shift+Space)
+                    // belongs to no role and must be free for any of them.
+                    settings.ChangeModeShortcut = KeyboardShortcut.FromPersistedString("Ctrl+Shift+.");
                     captured.Clear();
                     var offRecorder = new ShortcutRecorderBox { Role = "Cancel", DisplayText = "Esc" };
                     offRecorder.ShortcutCaptured += (_, args) => captured.Add(args.Persisted);
@@ -27586,7 +26126,7 @@ internal static class Program
                     offRecorder.HandleKeyUp(Key.LeftShift);
                     offRecorder.HandleKeyUp(Key.LeftCtrl);
                     Assert(captured.Count == 1 && captured[0] == "Ctrl+Shift+Space" && offRecorder.ErrorMessage is null,
-                        "while streaming is off its chord is free for another role - got ["
+                        "the retired streaming chord is free for another role - got ["
                         + string.Join(", ", captured) + "], error '" + (offRecorder.ErrorMessage ?? "null") + "'");
                 }
                 finally
@@ -27594,15 +26134,13 @@ internal static class Program
                     settings.ToggleShortcut = savedToggle;
                     settings.CancelShortcut = savedCancel;
                     settings.ChangeModeShortcut = savedChangeMode;
-                    settings.StreamingShortcut = savedStreaming;
-                    settings.StreamingEnabled = savedStreamingEnabled;
                 }
             });
 
             Run("shortcuts: Esc cancels, Tab navigates, a bare typing key is refused - issue #1631", () =>
             {
                 // #1631. The recorder marked EVERY key-down handled and took it as a
-                // chord. Esc over the Streaming box was refused as Cancel's duplicate
+                // chord. Esc over the (since removed) Streaming box was refused as Cancel's duplicate
                 // and left the box capturing, with no keyboard way out; Tab and
                 // Shift+Tab were saved as global shortcuts ("ToggleShortcut": "Tab"),
                 // and focus never left the field. Ray's decisions on the issue: a bare
@@ -27625,7 +26163,7 @@ internal static class Program
                         $"a bare {key} fires on every press while the user types, so it must be refused "
                         + $"with the typing-key sentence - got '{ShortcutValidationService.ValidateActionShortcut(bare) ?? "null"}'");
                     Assert(ShortcutValidationService.ValidateDuplicate(bare, "Toggle",
-                            new KeyboardShortcut(), new KeyboardShortcut(), new KeyboardShortcut(), new KeyboardShortcut())
+                            new KeyboardShortcut(), new KeyboardShortcut(), new KeyboardShortcut())
                         == typingKey, $"and the duplicate check, which leads with the same rule, refuses bare {key} too");
                 }
 
@@ -27676,15 +26214,11 @@ internal static class Program
                 var savedToggle = settings.ToggleShortcut;
                 var savedCancel = settings.CancelShortcut;
                 var savedChangeMode = settings.ChangeModeShortcut;
-                var savedStreaming = settings.StreamingShortcut;
-                var savedStreamingEnabled = settings.StreamingEnabled;
                 try
                 {
                     settings.ToggleShortcut = KeyboardShortcut.FromPersistedString("Ctrl+Alt");
                     settings.CancelShortcut = KeyboardShortcut.FromPersistedString("Esc");
                     settings.ChangeModeShortcut = KeyboardShortcut.FromPersistedString("Ctrl+Shift+.");
-                    settings.StreamingShortcut = KeyboardShortcut.FromPersistedString("Ctrl+Shift+Space");
-                    settings.StreamingEnabled = true;
 
                     var captured = new List<string>();
 
@@ -27728,7 +26262,7 @@ internal static class Program
                     foreach (var key in new[] { Key.A, Key.D7, Key.Space, Key.Enter })
                     {
                         captured.Clear();
-                        var box = new ShortcutRecorderBox { Role = "Streaming", DisplayText = "Ctrl+Shift+Space" };
+                        var box = new ShortcutRecorderBox { Role = "ChangeMode", DisplayText = "Ctrl+Shift+." };
                         box.ShortcutCaptured += (_, args) => captured.Add(args.Persisted);
                         Assert(box.HandleKeyDown(key, control: false, alt: false, shift: false, win: false),
                             $"a bare {key} is consumed by the recorder");
@@ -27736,7 +26270,7 @@ internal static class Program
                         Assert(captured.Count == 0, $"a bare {key} is not captured - got [{string.Join(", ", captured)}]");
                         Assert(box.ErrorMessage == typingKey,
                             $"a bare {key} says why, in the catalogue's words - got '{box.ErrorMessage ?? "null"}'");
-                        Assert(box.Field.Text == "Ctrl+Shift+Space", $"and the field goes back after a bare {key}");
+                        Assert(box.Field.Text == "Ctrl+Shift+.", $"and the field goes back after a bare {key}");
                     }
 
                     // A bare F-key still commits.
@@ -27748,42 +26282,42 @@ internal static class Program
                     Assert(captured.Count == 1 && captured[0] == "F24" && fkey.ErrorMessage is null,
                         $"a bare F24 is a legal shortcut - got [{string.Join(", ", captured)}]");
 
-                    // Step 2 of the issue: Esc over Streaming. It used to be refused as
-                    // Cancel's duplicate and leave the box capturing.
+                    // Step 2 of the issue: Esc over another role's box (it was Streaming's).
+                    // It used to be refused as Cancel's duplicate and leave the box capturing.
                     captured.Clear();
-                    var streaming = new ShortcutRecorderBox { Role = "Streaming", DisplayText = "Ctrl+Shift+Space" };
-                    streaming.ShortcutCaptured += (_, args) => captured.Add(args.Persisted);
-                    Assert(streaming.HandleKeyDown(Key.Escape, control: false, alt: false, shift: false, win: false),
+                    var changeMode = new ShortcutRecorderBox { Role = "ChangeMode", DisplayText = "Ctrl+Shift+." };
+                    changeMode.ShortcutCaptured += (_, args) => captured.Add(args.Persisted);
+                    Assert(changeMode.HandleKeyDown(Key.Escape, control: false, alt: false, shift: false, win: false),
                         "Esc is consumed - it must not reach anything that would close the window");
-                    streaming.HandleKeyUp(Key.Escape);
-                    Assert(captured.Count == 0 && streaming.ErrorMessage is null && streaming.Field.Text == "Ctrl+Shift+Space",
+                    changeMode.HandleKeyUp(Key.Escape);
+                    Assert(captured.Count == 0 && changeMode.ErrorMessage is null && changeMode.Field.Text == "Ctrl+Shift+.",
                         $"Esc cancels: nothing captured, no duplicate refusal, the stored chord shown - got "
-                        + $"[{string.Join(", ", captured)}], error '{streaming.ErrorMessage ?? "null"}', field '{streaming.Field.Text}'");
+                        + $"[{string.Join(", ", captured)}], error '{changeMode.ErrorMessage ?? "null"}', field '{changeMode.Field.Text}'");
 
                     // Esc MID-gesture: a refused attempt's sentence and a half-typed
                     // preview both go, and the pending modifier cannot commit later.
-                    streaming.HandleKeyDown(Key.A, control: false, alt: false, shift: false, win: false);
-                    streaming.HandleKeyUp(Key.A);
-                    Assert(streaming.ErrorMessage == typingKey, "precondition: a refused attempt is on screen");
-                    streaming.HandleKeyDown(Key.LeftCtrl, control: true, alt: false, shift: false, win: false);
-                    Assert(streaming.Field.Text == "Ctrl", "precondition: Ctrl is previewed while held");
-                    streaming.HandleKeyDown(Key.Escape, control: false, alt: false, shift: false, win: false);
-                    Assert(streaming.Field.Text == "Ctrl+Shift+Space" && streaming.ErrorMessage is null,
-                        $"Esc restores the field and clears the verdict - field '{streaming.Field.Text}', "
-                        + $"error '{streaming.ErrorMessage ?? "null"}'");
-                    streaming.HandleKeyUp(Key.LeftCtrl);
-                    streaming.HandleKeyUp(Key.Escape);
-                    Assert(captured.Count == 0 && streaming.ErrorMessage is null,
+                    changeMode.HandleKeyDown(Key.A, control: false, alt: false, shift: false, win: false);
+                    changeMode.HandleKeyUp(Key.A);
+                    Assert(changeMode.ErrorMessage == typingKey, "precondition: a refused attempt is on screen");
+                    changeMode.HandleKeyDown(Key.LeftCtrl, control: true, alt: false, shift: false, win: false);
+                    Assert(changeMode.Field.Text == "Ctrl", "precondition: Ctrl is previewed while held");
+                    changeMode.HandleKeyDown(Key.Escape, control: false, alt: false, shift: false, win: false);
+                    Assert(changeMode.Field.Text == "Ctrl+Shift+." && changeMode.ErrorMessage is null,
+                        $"Esc restores the field and clears the verdict - field '{changeMode.Field.Text}', "
+                        + $"error '{changeMode.ErrorMessage ?? "null"}'");
+                    changeMode.HandleKeyUp(Key.LeftCtrl);
+                    changeMode.HandleKeyUp(Key.Escape);
+                    Assert(captured.Count == 0 && changeMode.ErrorMessage is null,
                         $"the abandoned Ctrl does not commit, or get refused, on release - got "
-                        + $"[{string.Join(", ", captured)}], error '{streaming.ErrorMessage ?? "null"}'");
-                    Assert(settings.StreamingShortcut.ToPersistedString() == "Ctrl+Shift+Space", "Streaming is untouched");
+                        + $"[{string.Join(", ", captured)}], error '{changeMode.ErrorMessage ?? "null"}'");
+                    Assert(settings.ChangeModeShortcut.ToPersistedString() == "Ctrl+Shift+.", "Change Mode is untouched");
 
                     // The host's standing verdict is about the STORED chord, so Esc
                     // leaves it showing.
-                    streaming.StandingError = "standing";
-                    streaming.HandleKeyDown(Key.Escape, control: false, alt: false, shift: false, win: false);
-                    Assert(streaming.ErrorMessage == "standing", "Esc does not erase the host's standing error");
-                    streaming.StandingError = null;
+                    changeMode.StandingError = "standing";
+                    changeMode.HandleKeyDown(Key.Escape, control: false, alt: false, shift: false, win: false);
+                    Assert(changeMode.ErrorMessage == "standing", "Esc does not erase the host's standing error");
+                    changeMode.StandingError = null;
 
                     // Cancel Recording's own box too: bare Esc cancels there, Ctrl+Esc records.
                     captured.Clear();
@@ -27805,8 +26339,6 @@ internal static class Program
                     settings.ToggleShortcut = savedToggle;
                     settings.CancelShortcut = savedCancel;
                     settings.ChangeModeShortcut = savedChangeMode;
-                    settings.StreamingShortcut = savedStreaming;
-                    settings.StreamingEnabled = savedStreamingEnabled;
                 }
 
                 // The sentence is translated, like every other refusal (#516).
@@ -27852,13 +26384,12 @@ internal static class Program
                 settings.CancelShortcut = cancelBefore;
                 var original = File.ReadAllText(settingsFile);
 
-                void SeedAndReload(string toggle, string cancel, string changeMode, string streaming)
+                void SeedAndReload(string toggle, string cancel, string changeMode)
                 {
                     var node = JsonNode.Parse(original)!.AsObject();
                     node["ToggleShortcut"] = toggle;
                     node["CancelShortcut"] = cancel;
                     node["ChangeModeShortcut"] = changeMode;
-                    node["StreamingShortcut"] = streaming;
                     File.WriteAllText(settingsFile, node.ToJsonString());
                     settings.Reload();
                 }
@@ -27866,23 +26397,20 @@ internal static class Program
                 try
                 {
                     // LOAD: the Done-when profile, one unsafe value per role.
-                    SeedAndReload("Tab", "K", "Shift+Tab", "Alt");
+                    SeedAndReload("Tab", "K", "Shift+Tab");
                     Assert(settings.ToggleShortcut.ToPersistedString() == "Ctrl+Alt",
                         $"a stored bare Tab must load as the Toggle default, got '{settings.ToggleShortcut}'");
                     Assert(settings.CancelShortcut.ToPersistedString() == "Esc",
                         $"a stored bare K must load as the Cancel default, got '{settings.CancelShortcut}'");
                     Assert(settings.ChangeModeShortcut.ToPersistedString() == "Ctrl+Shift+.",
                         $"a stored Shift+Tab must load as the Change mode default, got '{settings.ChangeModeShortcut}'");
-                    Assert(settings.StreamingShortcut.ToPersistedString() == "Ctrl+Shift+Space",
-                        $"a stored bare Alt must load as the Streaming default, got '{settings.StreamingShortcut}'");
 
                     // LOAD keeps every legal value exactly. (A blank stored value already
                     // reads as the default through GetShortcutOrDefault.)
-                    SeedAndReload("Shift+A", "F13", "Ctrl+Shift+J", "Ctrl+Win");
+                    SeedAndReload("Shift+A", "F13", "Ctrl+Shift+J");
                     Assert(settings.ToggleShortcut.ToPersistedString() == "Shift+A", $"Shift+A must survive load, got '{settings.ToggleShortcut}'");
                     Assert(settings.CancelShortcut.ToPersistedString() == "F13", $"F13 must survive load, got '{settings.CancelShortcut}'");
                     Assert(settings.ChangeModeShortcut.ToPersistedString() == "Ctrl+Shift+J", $"Ctrl+Shift+J must survive load, got '{settings.ChangeModeShortcut}'");
-                    Assert(settings.StreamingShortcut.ToPersistedString() == "Ctrl+Win", $"Ctrl+Win must survive load, got '{settings.StreamingShortcut}'");
 
                     // IMPORT, Windows slice: each unsafe role resets to its DEFAULT, not
                     // to the current (non-default) value seeded just above.
@@ -27892,28 +26420,25 @@ internal static class Program
                     Assert(settings.ToggleShortcut.ToPersistedString() == "Ctrl+Alt", $"imported K: Toggle is '{settings.ToggleShortcut}'");
                     Assert(settings.CancelShortcut.ToPersistedString() == "Esc", $"imported Ctrl: Cancel is '{settings.CancelShortcut}'");
                     Assert(settings.ChangeModeShortcut.ToPersistedString() == "Ctrl+Shift+.", $"imported Shift+Tab: Change mode is '{settings.ChangeModeShortcut}'");
-                    Assert(settings.StreamingShortcut.ToPersistedString() == "Ctrl+Shift+Space", $"imported Tab: Streaming is '{settings.StreamingShortcut}'");
 
-                    // IMPORT, Windows slice: a legal value still imports as it is.
+                    // IMPORT, Windows slice: a legal value still imports as it is. The
+                    // retired streamingShortcut beside it is ignored, legal or not.
                     var legal = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(
                         """{"windows":{"settings":{"toggleShortcut":"Ctrl+Alt+H","streamingShortcut":"F9"}}}""")!;
                     UniversalBackupMapper.ApplyWindowsPlatformSettings(legal, settings);
                     Assert(settings.ToggleShortcut.ToPersistedString() == "Ctrl+Alt+H", $"imported Ctrl+Alt+H: Toggle is '{settings.ToggleShortcut}'");
-                    Assert(settings.StreamingShortcut.ToPersistedString() == "F9", $"imported F9: Streaming is '{settings.StreamingShortcut}'");
 
-                    // IMPORT, universal streaming.shortcut (what a macOS or Linux backup carries).
-                    UniversalBackupMapper.ApplySettings(new UniversalSettings
-                    {
-                        Streaming = new UniversalStreamingSettings { Shortcut = "K" },
-                    }, settings);
-                    Assert(settings.StreamingShortcut.ToPersistedString() == "Ctrl+Shift+Space",
-                        $"a universal streaming.shortcut of bare K must reset to the default, got '{settings.StreamingShortcut}'");
+                    // IMPORT, universal streaming.shortcut (what an older macOS or Linux
+                    // backup carries) changes nothing: streaming mode was removed.
+                    var before = string.Join("|", settings.ToggleShortcut.ToPersistedString(),
+                        settings.CancelShortcut.ToPersistedString(), settings.ChangeModeShortcut.ToPersistedString());
                     UniversalBackupMapper.ApplySettings(new UniversalSettings
                     {
                         Streaming = new UniversalStreamingSettings { Shortcut = "Ctrl+Alt+S" },
                     }, settings);
-                    Assert(settings.StreamingShortcut.ToPersistedString() == "Ctrl+Alt+S",
-                        $"a legal universal streaming.shortcut must import, got '{settings.StreamingShortcut}'");
+                    var after = string.Join("|", settings.ToggleShortcut.ToPersistedString(),
+                        settings.CancelShortcut.ToPersistedString(), settings.ChangeModeShortcut.ToPersistedString());
+                    Assert(after == before, $"a universal streaming.shortcut moved a live shortcut: '{before}' -> '{after}'");
                 }
                 finally
                 {
@@ -28012,190 +26537,6 @@ internal static class Program
                 }
             });
 
-            Run("shortcuts: Settings > Streaming stores nothing until the gesture closes", () =>
-            {
-                // #794. The SAME setting had two editors and only one was fixed:
-                // Settings > Shortcuts used the recorder, Settings > Streaming kept a
-                // raw TextBox whose PreviewKeyDown saved on EVERY key-down. Reaching
-                // for Ctrl+Shift+X committed Ctrl (refused), then Ctrl+Shift - a legal
-                // two-modifier chord - straight into settings.json, so a user who never
-                // finished the chord was left with a global Ctrl+Shift streaming hotkey
-                // that survived a restart.
-                //
-                // Driving the PAGE's own box is the structural half of the guard too: a
-                // raw TextBox put back here stops this case COMPILING, because
-                // HandleKeyDown belongs to ShortcutRecorderBox.
-                EnsureSmokeApplication();
-
-                var settings = SettingsService.Instance;
-                var savedToggle = settings.ToggleShortcut;
-                var savedCancel = settings.CancelShortcut;
-                var savedChangeMode = settings.ChangeModeShortcut;
-                var savedStreaming = settings.StreamingShortcut;
-                try
-                {
-                    settings.ToggleShortcut = KeyboardShortcut.FromPersistedString("Ctrl+Alt");
-                    settings.CancelShortcut = KeyboardShortcut.FromPersistedString("Esc");
-                    settings.ChangeModeShortcut = KeyboardShortcut.FromPersistedString("Ctrl+Shift+.");
-                    settings.StreamingShortcut = KeyboardShortcut.FromPersistedString("Ctrl+Shift+Space");
-
-                    // Construction alone wires ShortcutCaptured to the page's handler.
-                    // Loaded is NOT raised: it reaches VocabularyService and the DB, and
-                    // none of that is what this case is about.
-                    var streaming = new StreamingSettingsPage();
-
-                    // Reach for Ctrl+Shift+K, one key at a time, and stop short of the K.
-                    streaming.StreamingShortcutBox.HandleKeyDown(Key.LeftCtrl, control: true, alt: false, shift: false, win: false);
-                    streaming.StreamingShortcutBox.HandleKeyDown(Key.LeftShift, control: true, alt: false, shift: true, win: false);
-
-                    Assert(settings.StreamingShortcut.ToPersistedString() == "Ctrl+Shift+Space",
-                        "reaching for the final key must store NOTHING - the Streaming page committed "
-                        + "the Ctrl+Shift prefix on every key-down and it survived a restart (#794) - got "
-                        + settings.StreamingShortcut.ToPersistedString());
-
-                    // Now close the gesture properly. That the value lands at all is what
-                    // proves the page's ShortcutCaptured wiring saves.
-                    streaming.StreamingShortcutBox.HandleKeyDown(Key.K, control: true, alt: false, shift: true, win: false);
-                    streaming.StreamingShortcutBox.HandleKeyUp(Key.K);
-                    streaming.StreamingShortcutBox.HandleKeyUp(Key.LeftShift);
-                    streaming.StreamingShortcutBox.HandleKeyUp(Key.LeftCtrl);
-
-                    Assert(settings.StreamingShortcut.ToPersistedString() == "Ctrl+Shift+K",
-                        "a finished gesture is what saves, and it saves the chord actually typed - got "
-                        + settings.StreamingShortcut.ToPersistedString());
-                    Assert(streaming.StreamingShortcutBox.ErrorMessage is null,
-                        "an accepted chord leaves no verdict behind");
-                }
-                finally
-                {
-                    settings.ToggleShortcut = savedToggle;
-                    settings.CancelShortcut = savedCancel;
-                    settings.ChangeModeShortcut = savedChangeMode;
-                    settings.StreamingShortcut = savedStreaming;
-                }
-            });
-
-            Run("shortcuts: Settings > Streaming says a duplicate it LOADED, and keeps saying it", () =>
-            {
-                // #794 round 1. UpdateStreamingShortcutConflict is the only thing in
-                // this app that reports a duplicate that was ALREADY in settings.json:
-                // the recorder validates on CAPTURE, so a conflict nobody typed today
-                // is invisible to it. Nothing covered that render, and it went silent
-                // two ways, both of which left the suite green:
-                //
-                //   - seed DisplayText AFTER the conflict check instead of before, and
-                //     the recorder's OnDisplayTextChanged withdraws the verdict the
-                //     line above it just drew. Every load-time warning, gone.
-                //   - render it through ShowError, which is the recorder's own seam for
-                //     the chord the user just typed and which focus clears by design.
-                //     The user read "already used by Start/Stop Recording", clicked the
-                //     field to fix it, and the sentence and the red border went with the
-                //     click - with nothing left to repaint them.
-                //
-                // Driven through the PAGE, because the ordering is the page's.
-                EnsureSmokeApplication();
-
-                var settings = SettingsService.Instance;
-                var savedToggle = settings.ToggleShortcut;
-                var savedCancel = settings.CancelShortcut;
-                var savedChangeMode = settings.ChangeModeShortcut;
-                var savedStreaming = settings.StreamingShortcut;
-                StreamingSettingsPage? page = null;
-                try
-                {
-                    // The stored streaming chord IS the toggle chord. This is the state
-                    // the page exists to announce and the recorder will never see.
-                    settings.ToggleShortcut = KeyboardShortcut.FromPersistedString("Ctrl+Shift+Space");
-                    settings.CancelShortcut = KeyboardShortcut.FromPersistedString("Esc");
-                    settings.ChangeModeShortcut = KeyboardShortcut.FromPersistedString("Ctrl+Shift+.");
-                    settings.StreamingShortcut = KeyboardShortcut.FromPersistedString("Ctrl+Shift+Space");
-
-                    page = new StreamingSettingsPage();
-                    page.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
-                    var box = page.StreamingShortcutBox;
-
-                    Assert(box.Field.Text == "Ctrl+Shift+Space",
-                        "precondition: the field is seeded with the chord that is stored - got '"
-                        + box.Field.Text + "'");
-
-                    // THE ORDERING. Swap the two lines in OnLoaded and this is null.
-                    // Against the catalogue value, not an English literal: the role
-                    // labels became resources in #516.
-                    Assert(box.ErrorMessage != null && box.ErrorMessage.Contains(
-                            HyperWhisper.Localization.Loc.S("settings.shortcuts.toggle.label"),
-                            StringComparison.Ordinal),
-                        "a duplicate already in settings.json has to be named on load, and named with "
-                        + "the role that holds it - got '" + (box.ErrorMessage ?? "null") + "'");
-                    Assert(box.ErrorText.Visibility == Visibility.Visible
-                           && box.Field.BorderThickness.Left > 1,
-                        "and DRAWN, not merely recorded - the line and the border are one thing");
-
-                    // THE FOCUS. The user clicks the field to fix the duplicate. The
-                    // verdict is about the chord that is STORED, so arriving focus -
-                    // which clears the recorder's own verdict, on purpose - must not
-                    // take it. Nothing would ever have repainted it.
-                    box.HandleFocusGained();
-                    Assert(box.ErrorMessage != null && box.ErrorText.Visibility == Visibility.Visible,
-                        "clicking the field to FIX the duplicate must not erase the only warning this "
-                        + "app gives about it - got '" + (box.ErrorMessage ?? "null") + "'");
-
-                    // It is still the recorder underneath: the gesture's own verdict
-                    // wins while it exists, because it answers what the user JUST did.
-                    box.HandleKeyDown(Key.LeftCtrl, control: true, alt: false, shift: false, win: false);
-                    box.HandleKeyUp(Key.LeftCtrl);
-                    Assert(box.ErrorMessage == HyperWhisper.Localization.Loc.S(
-                            "settings.shortcuts.error.singleModifier"),
-                        "a refused chord's reason goes on top of the standing one - got '"
-                        + (box.ErrorMessage ?? "null") + "'");
-
-                    // And the one thing that makes the standing verdict untrue is a new
-                    // stored chord, which reaches the box as a DisplayText write.
-                    box.HandleKeyDown(Key.LeftCtrl, control: true, alt: false, shift: false, win: false);
-                    box.HandleKeyDown(Key.LeftAlt, control: true, alt: true, shift: false, win: false);
-                    box.HandleKeyDown(Key.J, control: true, alt: true, shift: false, win: false);
-                    box.HandleKeyUp(Key.J);
-                    box.HandleKeyUp(Key.LeftAlt);
-                    box.HandleKeyUp(Key.LeftCtrl);
-                    Assert(settings.StreamingShortcut.ToPersistedString() == "Ctrl+Alt+J",
-                        "precondition: the page stored the replacement - got "
-                        + settings.StreamingShortcut.ToPersistedString());
-                    Assert(box.ErrorMessage is null,
-                        "a new stored chord withdraws the verdict about the old one - got '"
-                        + box.ErrorMessage + "'");
-
-                    // THE ABANDONED GESTURE. RestoreFieldText was reachable only from
-                    // Commit, so a chord the user gave up on by clicking elsewhere left
-                    // its live preview in the field for the rest of the page visit,
-                    // reading "Ctrl+Shift" while settings.json and the registered hotkey
-                    // were still the real chord. On the page this replaced, the field
-                    // was written only on the line that SAVED, so it could not show an
-                    // unsaved value at all; a control that previews mid-gesture can.
-                    box.HandleKeyDown(Key.LeftCtrl, control: true, alt: false, shift: false, win: false);
-                    box.HandleKeyDown(Key.LeftShift, control: true, alt: false, shift: true, win: false);
-                    Assert(box.Field.Text == "Ctrl+Shift",
-                        "precondition: the recorder previews the chord as it is typed - got '"
-                        + box.Field.Text + "'");
-
-                    box.HandleFocusLost();
-                    Assert(box.Field.Text == "Ctrl+Alt+J",
-                        "focus leaving abandons the gesture, and the field goes back to what is really "
-                        + "configured - got '" + box.Field.Text + "'");
-                    Assert(settings.StreamingShortcut.ToPersistedString() == "Ctrl+Alt+J",
-                        "and it stores nothing on the way out - got "
-                        + settings.StreamingShortcut.ToPersistedString());
-                }
-                finally
-                {
-                    // Loaded subscribed this page to VocabularyService; Unloaded is what
-                    // takes it off a singleton that outlives the case.
-                    page?.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
-                    settings.ToggleShortcut = savedToggle;
-                    settings.CancelShortcut = savedCancel;
-                    settings.ChangeModeShortcut = savedChangeMode;
-                    settings.StreamingShortcut = savedStreaming;
-                }
-            });
-
             Run("shortcuts: a refused chord's reason leaves with the focus it was typed in", () =>
             {
                 // #794 round 2. HandleFocusLost called ResetGesture and
@@ -28217,18 +26558,15 @@ internal static class Program
                 var savedToggle = settings.ToggleShortcut;
                 var savedCancel = settings.CancelShortcut;
                 var savedChangeMode = settings.ChangeModeShortcut;
-                var savedStreaming = settings.StreamingShortcut;
-                StreamingSettingsPage? page = null;
                 try
                 {
                     settings.ToggleShortcut = KeyboardShortcut.FromPersistedString("Ctrl+Shift+Space");
                     settings.CancelShortcut = KeyboardShortcut.FromPersistedString("Esc");
                     settings.ChangeModeShortcut = KeyboardShortcut.FromPersistedString("Ctrl+Shift+.");
-                    settings.StreamingShortcut = KeyboardShortcut.FromPersistedString("Ctrl+Shift+Space");
 
                     // ------------------------------------------------------------------
-                    // A. The six boxes with no host verdict behind them - the five on
-                    // Settings > Shortcuts and the onboarding one. Nothing shows through,
+                    // A. A box with no host verdict behind it - every box in the app
+                    // today: the four on Settings > Shortcuts and the onboarding one. Nothing shows through,
                     // so the line has to end up EMPTY, border included.
                     // ------------------------------------------------------------------
                     var plain = new ShortcutRecorderBox { Role = "Cancel", DisplayText = "Esc" };
@@ -28255,20 +26593,18 @@ internal static class Program
                         + plain.Field.Text + "'");
 
                     // ------------------------------------------------------------------
-                    // B. The Streaming box, which has one. Driven through the real page,
-                    // because the standing verdict is the page's and only its OnLoaded
-                    // produces one anywhere in this app.
+                    // B. A box whose host holds a standing verdict about the stored chord.
+                    // Its one producer was the removed Streaming page's load-time
+                    // duplicate check, so the host is played here through the same
+                    // StandingError seam that page used.
                     // ------------------------------------------------------------------
-                    page = new StreamingSettingsPage();
-                    page.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
-                    var box = page.StreamingShortcutBox;
-
-                    var duplicate = box.ErrorMessage;
-                    Assert(duplicate != null && duplicate.Contains(
-                            HyperWhisper.Localization.Loc.S("settings.shortcuts.toggle.label"),
-                            StringComparison.Ordinal),
-                        "precondition: the stored chord IS Toggle's, and the page says so on load - got '"
-                        + (duplicate ?? "null") + "'");
+                    var box = new ShortcutRecorderBox { Role = "ChangeMode", DisplayText = "Ctrl+Shift+Space" };
+                    var duplicate = HyperWhisper.Localization.Loc.S("settings.shortcuts.error.duplicate",
+                        HyperWhisper.Localization.Loc.S("settings.shortcuts.toggle.label"), "Ctrl+Shift+Space");
+                    box.StandingError = duplicate;
+                    Assert(box.ErrorMessage == duplicate,
+                        "precondition: the standing verdict is on screen before the user touches anything - got '"
+                        + (box.ErrorMessage ?? "null") + "'");
 
                     // The user clicks the field to fix it, fumbles a lone Ctrl, and lets
                     // it go. The refusal paints over the standing warning, which is
@@ -28296,17 +26632,15 @@ internal static class Program
                     Assert(box.Field.Text == "Ctrl+Shift+Space",
                         "which is the invariant: the line and the field describe the same chord - got '"
                         + box.Field.Text + "'");
-                    Assert(settings.StreamingShortcut.ToPersistedString() == "Ctrl+Shift+Space",
+                    Assert(settings.ChangeModeShortcut.ToPersistedString() == "Ctrl+Shift+.",
                         "and an abandoned gesture still stores nothing - got "
-                        + settings.StreamingShortcut.ToPersistedString());
+                        + settings.ChangeModeShortcut.ToPersistedString());
                 }
                 finally
                 {
-                    page?.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
                     settings.ToggleShortcut = savedToggle;
                     settings.CancelShortcut = savedCancel;
                     settings.ChangeModeShortcut = savedChangeMode;
-                    settings.StreamingShortcut = savedStreaming;
                 }
             });
 
@@ -28498,13 +26832,13 @@ internal static class Program
 
                 // shortcuts: any shortcut off its default, or Push to Talk on.
                 KeyboardShortcut D(string role) => SettingsService.DefaultActionShortcut(role);
-                Assert(!MainViewModel.HasCustomShortcut(D("Toggle"), D("Cancel"), D("ChangeMode"), D("Streaming"), PushToTalkMode.Disabled),
+                Assert(!MainViewModel.HasCustomShortcut(D("Toggle"), D("Cancel"), D("ChangeMode"), PushToTalkMode.Disabled),
                     "every shortcut at its default and Push to Talk off is not a customization");
-                Assert(MainViewModel.HasCustomShortcut(KeyboardShortcut.FromPersistedString("Alt+F9"), D("Cancel"), D("ChangeMode"), D("Streaming"), PushToTalkMode.Disabled),
+                Assert(MainViewModel.HasCustomShortcut(KeyboardShortcut.FromPersistedString("Alt+F9"), D("Cancel"), D("ChangeMode"), PushToTalkMode.Disabled),
                     "a changed toggle shortcut counts");
-                Assert(MainViewModel.HasCustomShortcut(D("Toggle"), D("Cancel"), D("ChangeMode"), KeyboardShortcut.FromPersistedString("Ctrl+Shift+F8"), PushToTalkMode.Disabled),
-                    "a changed streaming shortcut counts");
-                Assert(MainViewModel.HasCustomShortcut(D("Toggle"), D("Cancel"), D("ChangeMode"), D("Streaming"), PushToTalkMode.Modifier),
+                Assert(MainViewModel.HasCustomShortcut(D("Toggle"), D("Cancel"), KeyboardShortcut.FromPersistedString("Ctrl+Shift+F8"), PushToTalkMode.Disabled),
+                    "a changed change-mode shortcut counts");
+                Assert(MainViewModel.HasCustomShortcut(D("Toggle"), D("Cancel"), D("ChangeMode"), PushToTalkMode.Modifier),
                     "Push to Talk switched on counts (Ray, 2026-10-20, #652/#2171)");
 
                 // mode: one the user made, not the seeded Hyper mode.
@@ -28777,10 +27111,12 @@ internal static class Program
             OutputMuteOwnershipChecks.RunAll(Run);
             LoggingServiceFlushChecks.RunAll(Run);
             CloudCreditsWarningChecks.RunAll(Run);
+            TranscriptionLabelChecks.RunAll(Run);
             InsufficientCreditsMessageChecks.RunAll(Run);
             PendingHistoryUnreadableChecks.RunAll(Run);
             MonoFoldMidFrameChecks.RunAll(Run);
             ParakeetGuiLoadReloadChecks.RunAll(Run);
+            ParakeetQuietInputChecks.RunAll(Run);
             TranscriptionRetryHandlerChecks.RunAll(Run);
             UpdateMessageWindowChecks.RunAll(Run);
             WindowIconDpiChecks.RunAll(Run, EnsureSmokeApplication);
@@ -30204,6 +28540,26 @@ internal static class Program
     }
 
     /// <summary>
+    /// A backup-vectors.json expectation without what streaming mode's removal took
+    /// out of this head: the universal <c>streaming</c> section, and every
+    /// <c>Streaming*</c> / <c>streaming*</c> key of a flat native or
+    /// platformExtensions block. A copy; the vectors document is not touched.
+    /// </summary>
+    private static JsonNode? WithoutRetiredStreaming(JsonNode? expected)
+    {
+        if (expected is not JsonObject source) return expected?.DeepClone();
+        var copy = source.DeepClone().AsObject();
+        copy.Remove("streaming");
+        foreach (var key in copy.Select(entry => entry.Key).ToList())
+        {
+            if (key.StartsWith("Streaming", StringComparison.Ordinal)
+                || key.StartsWith("streaming", StringComparison.Ordinal))
+                copy.Remove(key);
+        }
+        return copy;
+    }
+
+    /// <summary>
     /// Writes a backup-vectors.json <c>native</c> block onto the live SettingsService.
     /// Keys are the NATIVE names — settings.json is PascalCase — and every one of them
     /// goes through the real public setter, so the row is seeded through exactly the
@@ -30236,13 +28592,16 @@ internal static class Program
                 case "StoreAsM4A": settings.StoreAsM4A = value.GetValue<bool>(); break;
                 case "KeepAudioFiles": settings.KeepAudioFiles = value.GetValue<bool>(); break;
                 case "MaxRecordingDuration": settings.MaxRecordingDurationSeconds = value.GetValue<int>(); break;
-                case "StreamingEnabled": settings.StreamingEnabled = value.GetValue<bool>(); break;
-                case "StreamingProvider": settings.StreamingProvider = value.GetValue<string>(); break;
-                case "StreamingLanguage": settings.StreamingLanguage = value.GetValue<string>(); break;
-                case "StreamingDeepgramModel": settings.StreamingDeepgramModel = value.GetValue<string>(); break;
-                case "StreamingCloudTier": settings.StreamingCloudTier = value.GetValue<string>(); break;
-                case "StreamingFastFormatting": settings.StreamingFastFormatting = value.GetValue<bool>(); break;
-                case "StreamingShortcut": settings.StreamingShortcut = KeyboardShortcut.FromPersistedString(value.GetValue<string>()); break;
+                // Retired with streaming mode: the vectors still seed them, and this
+                // head has nothing to write them to.
+                case "StreamingEnabled":
+                case "StreamingProvider":
+                case "StreamingLanguage":
+                case "StreamingDeepgramModel":
+                case "StreamingCloudTier":
+                case "StreamingFastFormatting":
+                case "StreamingShortcut":
+                    break;
                 case "TypingSpeedWPM": settings.TypingSpeedWPM = value.GetValue<int>(); break;
                 case "MinimizeToTray": settings.MinimizeToTray = value.GetValue<bool>(); break;
                 case "ThemeMode": settings.ThemeMode = (HyperWhisper.Models.ThemeMode)value.GetValue<int>(); break;
@@ -30396,13 +28755,6 @@ internal static class Program
         ["AutocapitalizeInsert"] = settings.AutocapitalizeInsert,
         ["StoreAsM4A"] = settings.StoreAsM4A,
         ["KeepAudioFiles"] = settings.KeepAudioFiles,
-        ["StreamingEnabled"] = settings.StreamingEnabled,
-        ["StreamingProvider"] = settings.StreamingProvider,
-        ["StreamingLanguage"] = settings.StreamingLanguage,
-        ["StreamingDeepgramModel"] = settings.StreamingDeepgramModel,
-        ["StreamingCloudTier"] = settings.StreamingCloudTier,
-        ["StreamingFastFormatting"] = settings.StreamingFastFormatting,
-        ["StreamingShortcut"] = settings.StreamingShortcut.ToPersistedString(),
         ["TypingSpeedWPM"] = settings.TypingSpeedWPM,
         ["MaxRecordingDuration"] = settings.MaxRecordingDurationSeconds,
         ["MinimizeToTray"] = settings.MinimizeToTray,
@@ -30443,43 +28795,6 @@ internal static class Program
         }
         throw new InvalidOperationException($"expected {typeof(T).Name} was not thrown");
     }
-
-    /// <summary>
-    /// A live-streaming session config with every credential filled in, so a
-    /// strategy built from it reaches the shared core rather than short-circuiting
-    /// on a missing key.
-    /// </summary>
-    private static StreamingSessionConfig LiveConfig(
-        string? language = "en",
-        IReadOnlyList<string>? vocabulary = null,
-        string? model = null,
-        bool fastFormatting = false)
-        => new(
-            LicenseKey: "smoke-license-key",
-            DeviceId: "smoke-device-id",
-            Language: language,
-            Vocabulary: vocabulary,
-            ApiKey: "test-api-key",
-            Model: model,
-            FastFormatting: fastFormatting,
-            RemoveFillerWords: false);
-
-    /// <summary>
-    /// The one streaming strategy (#281), driven through the real FFI. Every
-    /// assertion below that reads a URL, a frame, a parsed event or a stop step
-    /// is reading what the shared Rust core produced on this machine, not a C#
-    /// copy of it.
-    /// </summary>
-    /// <param name="nowMs">
-    /// Injected monotonic clock. The core reads none of its own, so OpenAI's
-    /// 1.2 s commit interval and Deepgram's 3 s keepalive are driven by moving
-    /// this instead of sleeping.
-    /// </param>
-    private static LiveProtocolStreamingStrategy LiveStrategy(
-        StreamingTranscriptionProvider provider,
-        StreamingSessionConfig? config = null,
-        Func<long>? nowMs = null)
-        => new(provider, config ?? LiveConfig(), nowMs);
 
     /// <summary>
     /// Build a post-processing request through the shared core (#282). The URL,
@@ -31161,459 +29476,6 @@ internal static class Program
                 rawText, VocabularyService.Instance.GetAll, isQwen3);
         }
     }
-
-    /// <summary>
-    /// Minimal IStreamingProviderStrategy for exercising StreamingTranscriptionClient
-    /// methods (like AppendFinalTranscript) that never touch the provider strategy.
-    /// Any member a test does end up hitting should throw loudly rather than fake
-    /// network behavior.
-    /// </summary>
-    private sealed class NoOpStreamingProviderStrategy : IStreamingProviderStrategy
-    {
-        public string TranscriptionProviderLabel => "test";
-        public bool SupportsVocabulary => false;
-        public bool SessionStartsOnWebSocketOpen => false;
-        public int AudioSampleRate => 16000;
-
-        public Uri? BuildWebSocketUri(StreamingSessionConfig config) => throw new NotSupportedException();
-        public void ConfigureWebSocket(ClientWebSocket webSocket, StreamingSessionConfig config) => throw new NotSupportedException();
-        public (byte[] Data, WebSocketMessageType Type) EncodeAudioChunk(byte[] pcmData) => throw new NotSupportedException();
-        public StreamingProviderEvent? ParseMessage(string text) => throw new NotSupportedException();
-        public IReadOnlyList<StreamingStopStep> GetStopSequence() => throw new NotSupportedException();
-        public IReadOnlyList<(byte[] Data, WebSocketMessageType Type)> GetStartMessages(StreamingSessionConfig config) => throw new NotSupportedException();
-        public Task OnAudioSendOpportunityAsync(
-            Func<byte[], WebSocketMessageType, CancellationToken, Task> webSocketSendAsync,
-            CancellationToken cancellationToken) => throw new NotSupportedException();
-    }
-
-    // ---- BEGIN #2296 streaming reconnect receive checks ----
-    // STREAMING: FRAMES AFTER AN EXCEPTION-PATH RECONNECT ARE READ (issue #2296)
-    //
-    // The real StreamingTranscriptionClient against a scripted loopback WebSocket
-    // server. Connection #1 ends by an EXCEPTION in the receive loop (a TCP FIN
-    // with no close frame, a TCP RST, or a strategy ParseMessage throw), the client
-    // reconnects, and connection #2 sends a final transcript. Before the fix the
-    // catch path reconnected and then returned, so nothing read connection #2 and
-    // "After reconnect." was lost. A close-frame drop always looped and read on.
-    private static void StreamingReconnectReceiveChecks()
-    {
-        foreach (var drop in new[] { ReconnectDrop.TcpFin, ReconnectDrop.TcpReset, ReconnectDrop.ParseThrows })
-        {
-            RunAsync($"StreamingTranscriptionClient reads the new socket after an exception-path reconnect ({drop}, #2296)", async () =>
-            {
-                var previousContext = SynchronizationContext.Current;
-                SynchronizationContext.SetSynchronizationContext(null);
-                try
-                {
-                    await AssertReconnectKeepsReading(drop);
-                }
-                finally
-                {
-                    SynchronizationContext.SetSynchronizationContext(previousContext);
-                }
-            });
-        }
-
-        RunAsync("StreamingTranscriptionClient does not reconnect after an in-band provider error then a TCP drop (#2296)", async () =>
-        {
-            var previousContext = SynchronizationContext.Current;
-            SynchronizationContext.SetSynchronizationContext(null);
-            try
-            {
-                await AssertProviderErrorThenDropStaysFailed();
-            }
-            finally
-            {
-                SynchronizationContext.SetSynchronizationContext(previousContext);
-            }
-        });
-
-        // Issue #2784: every successful reconnect used to start a fresh MaxReconnectAttempts
-        // loop, so a server that accepts each upgrade and drops it at once (a transient close
-        // frame, or a TCP drop with no close frame) was reconnected forever, never Error. The
-        // client now stops after MaxReconnectsWithoutTranscript (5) reconnects in a row with no
-        // transcript frame, and any transcript frame starts that count over.
-        const int reconnectBudget = 5; // StreamingTranscriptionClient.MaxReconnectsWithoutTranscript
-        foreach (var (closeFrame, sendsTranscript) in new[] { (true, false), (false, false), (true, true) })
-        {
-            var name = sendsTranscript
-                ? "StreamingTranscriptionClient keeps reconnecting while each connection sends a transcript (#2784)"
-                : $"StreamingTranscriptionClient gives up after the no-transcript reconnect budget ({(closeFrame ? "close 1001" : "TCP drop")}, #2784)";
-            RunAsync(name, async () =>
-            {
-                var previousContext = SynchronizationContext.Current;
-                SynchronizationContext.SetSynchronizationContext(null);
-                try
-                {
-                    await AssertEveryConnectionDrops(closeFrame, sendsTranscript);
-                }
-                finally
-                {
-                    SynchronizationContext.SetSynchronizationContext(previousContext);
-                }
-            });
-        }
-
-        static async Task AssertEveryConnectionDrops(bool closeFrame, bool sendsTranscript)
-        {
-            var wait = TimeSpan.FromSeconds(15);
-            var streaming = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            var error = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            var errors = new List<string>();
-
-            await using var server = new ScriptedLoopbackWebSocketServer(async (index, ws, socket, ct) =>
-            {
-                // The first drop waits for StartAsync to reach Streaming, or StartAsync's
-                // Connecting -> Streaming step could lose to the receive loop's Reconnecting.
-                if (index == 0)
-                    await streaming.Task.WaitAsync(wait, ct);
-                if (sendsTranscript)
-                    await ServerSendText(ws, $"{{\"t\":\"final\",\"text\":\"Segment {index}.\"}}", ct);
-
-                if (closeFrame)
-                {
-                    await ws.CloseOutputAsync(WebSocketCloseStatus.EndpointUnavailable, "going away", ct);
-                    await ServerDrainUntilGone(ws, ct);
-                    return;
-                }
-
-                socket.Shutdown(System.Net.Sockets.SocketShutdown.Both);
-                socket.Close();
-            });
-
-            var config = new StreamingSessionConfig(null, null, "en", null, "test-api-key", null, false, false);
-            await using var client = new StreamingTranscriptionClient(new LoopbackScriptedStrategy(server.Uri), config);
-            client.StateChanged += state =>
-            {
-                if (state == StreamingConnectionState.Streaming)
-                    streaming.TrySetResult();
-                if (state == StreamingConnectionState.Error)
-                    error.TrySetResult();
-            };
-            client.ErrorReceived += m => { lock (errors) errors.Add(m); };
-
-            Assert(await client.StartAsync(), $"StartAsync did not start the session (State {client.State})");
-
-            if (sendsTranscript)
-            {
-                // Twice the budget's connections, each with a transcript before its drop:
-                // the budget never runs out. The test stops the session itself.
-                var deadline = DateTime.UtcNow + wait;
-                while (server.ConnectionCount < 2 * (1 + reconnectBudget) && !error.Task.IsCompleted && DateTime.UtcNow < deadline)
-                    await Task.Delay(50);
-                var connections = server.ConnectionCount;
-                var stateBefore = client.State;
-                await client.StopAsync(new CancellationTokenSource(wait).Token);
-
-                Assert(!error.Task.IsCompleted, $"a session that got a transcript on every connection ended in Error after {connections} connections");
-                Assert(connections >= 2 * (1 + reconnectBudget),
-                    $"expected reconnects past the budget while transcripts arrive, saw {connections} connections (State {stateBefore})");
-                lock (errors)
-                    Assert(errors.Count == 0, $"ErrorReceived fired while transcripts arrived: [{string.Join(" | ", errors)}]");
-                return;
-            }
-
-            Assert(await Task.WhenAny(error.Task, Task.Delay(wait)) == error.Task,
-                $"the client never gave up: State {client.State} after {server.ConnectionCount} connections");
-            // Long enough for one more reconnect's 500 ms backoff, had the budget not stopped it.
-            await Task.Delay(TimeSpan.FromSeconds(1.5));
-            var finalConnections = server.ConnectionCount;
-            var stateAfter = client.State;
-            await client.StopAsync(new CancellationTokenSource(wait).Token);
-
-            Assert(stateAfter == StreamingConnectionState.Error, $"expected State Error after the budget, got {stateAfter}");
-            Assert(finalConnections == 1 + reconnectBudget,
-                $"expected exactly {1 + reconnectBudget} connections (1 + budget), saw {finalConnections}");
-            lock (errors)
-                Assert(errors.Any(m => m.Contains("Streaming connection was lost and could not be restored.", StringComparison.Ordinal)),
-                    $"ErrorReceived never named the lost connection: [{string.Join(" | ", errors)}]");
-        }
-    }
-
-    // The close-frame path ends the session once the provider has failed it (State Error).
-    // The exception path must too: an in-band error (e.g. credits exhausted) followed by a
-    // TCP drop with no close frame must not reconnect and resume a session the provider
-    // refused. The wait covers the first reconnect attempt's 500 ms backoff several times.
-    private static async Task AssertProviderErrorThenDropStaysFailed()
-    {
-        var providerError = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        // The error waits for StartAsync to reach Streaming: sent at once, the receive loop
-        // could move to Error before StartAsync's Connecting -> Streaming step, and StartAsync
-        // would return false on a slow runner.
-        var streaming = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var states = new List<StreamingConnectionState>();
-        var errors = new List<string>();
-
-        await using var server = new ScriptedLoopbackWebSocketServer(async (index, ws, socket, ct) =>
-        {
-            if (index == 0)
-            {
-                await streaming.Task.WaitAsync(TimeSpan.FromSeconds(10), ct);
-                await ServerSendText(ws, "{\"t\":\"error\",\"text\":\"Credits exhausted.\"}", ct);
-                await providerError.Task.WaitAsync(TimeSpan.FromSeconds(10), ct);
-                socket.Shutdown(System.Net.Sockets.SocketShutdown.Both);
-                socket.Close();
-                return;
-            }
-
-            await ServerSendText(ws, "{\"t\":\"final\",\"text\":\"After reconnect.\"}", ct);
-            await ServerDrainUntilGone(ws, ct);
-        });
-
-        var config = new StreamingSessionConfig(null, null, "en", null, "test-api-key", null, false, false);
-        await using var client = new StreamingTranscriptionClient(new LoopbackScriptedStrategy(server.Uri), config);
-        client.StateChanged += state =>
-        {
-            lock (states) states.Add(state);
-            if (state == StreamingConnectionState.Streaming)
-                streaming.TrySetResult();
-        };
-        client.ErrorReceived += m =>
-        {
-            lock (errors) errors.Add(m);
-            if (m.Contains("Credits exhausted.", StringComparison.Ordinal))
-                providerError.TrySetResult();
-        };
-
-        Assert(await client.StartAsync(), $"StartAsync did not start the session (State {client.State})");
-        Assert(await Task.WhenAny(providerError.Task, Task.Delay(TimeSpan.FromSeconds(10))) == providerError.Task,
-            "the in-band provider error never reached ErrorReceived");
-
-        await Task.Delay(TimeSpan.FromSeconds(3));
-        var stateAfter = client.State;
-        var connections = server.ConnectionCount;
-        string[] seen;
-        lock (states)
-            seen = states.Select(s => s.ToString()).ToArray();
-        await client.StopAsync(new CancellationTokenSource(TimeSpan.FromSeconds(10)).Token);
-
-        Assert(connections == 1, $"a failed session reconnected after the TCP drop: {connections} connections (states {string.Join(",", seen)})");
-        Assert(!seen.Contains(nameof(StreamingConnectionState.Reconnecting)), $"a failed session moved to Reconnecting (states {string.Join(",", seen)})");
-        Assert(stateAfter == StreamingConnectionState.Error, $"expected State to stay Error after the drop, got {stateAfter} (states {string.Join(",", seen)})");
-        Assert(!client.FinalText.Contains("After reconnect.", StringComparison.Ordinal), "a failed session read a reconnected socket");
-    }
-
-    private enum ReconnectDrop { TcpFin, TcpReset, ParseThrows }
-
-    private static async Task AssertReconnectKeepsReading(ReconnectDrop drop)
-    {
-        var wait = TimeSpan.FromSeconds(10);
-        var firstFinal = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var afterReconnect = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var errors = new List<string>();
-
-        await using var server = new ScriptedLoopbackWebSocketServer(async (index, ws, socket, ct) =>
-        {
-            if (index == 0)
-            {
-                if (drop == ReconnectDrop.ParseThrows)
-                {
-                    // The strategy throws on this frame: the exception path, with the
-                    // TCP connection itself still healthy.
-                    await ServerSendText(ws, "{\"t\":\"boom\"}", ct);
-                    await ServerDrainUntilGone(ws, ct);
-                    return;
-                }
-
-                await ServerSendText(ws, "{\"t\":\"final\",\"text\":\"Before drop.\"}", ct);
-                await firstFinal.Task.WaitAsync(wait, ct);
-                if (drop == ReconnectDrop.TcpReset)
-                    socket.LingerState = new System.Net.Sockets.LingerOption(true, 0);
-                else
-                    socket.Shutdown(System.Net.Sockets.SocketShutdown.Both);
-                socket.Close();
-                return;
-            }
-
-            await ServerSendText(ws, "{\"t\":\"final\",\"text\":\"After reconnect.\"}", ct);
-            await ServerDrainUntilGone(ws, ct);
-        });
-
-        var config = new StreamingSessionConfig(null, null, "en", null, "test-api-key", null, false, false);
-        await using var client = new StreamingTranscriptionClient(new LoopbackScriptedStrategy(server.Uri), config);
-        client.ErrorReceived += m => { lock (errors) errors.Add(m); };
-        client.FinalTranscriptSegmentReceived += segment =>
-        {
-            if (segment.Contains("Before drop.", StringComparison.Ordinal))
-                firstFinal.TrySetResult();
-            if (segment.Contains("After reconnect.", StringComparison.Ordinal))
-                afterReconnect.TrySetResult();
-        };
-
-        Assert(await client.StartAsync(), $"{drop}: StartAsync did not start the session (State {client.State})");
-
-        var arrived = await Task.WhenAny(afterReconnect.Task, Task.Delay(wait)) == afterReconnect.Task;
-        var stateAfter = client.State;
-        var finalBeforeStop = client.FinalText;
-        var stopped = await client.StopAsync(new CancellationTokenSource(wait).Token);
-
-        Assert(server.ConnectionCount == 2,
-            $"{drop}: expected exactly one reconnect (2 connections), saw {server.ConnectionCount}");
-        Assert(arrived,
-            $"{drop}: the final sent on the reconnected socket never reached the client " +
-            $"(State {stateAfter}, FinalText '{finalBeforeStop}', errors [{string.Join(" | ", errors)}])");
-        Assert(stateAfter == StreamingConnectionState.Streaming, $"{drop}: expected Streaming after the reconnect, got {stateAfter}");
-        Assert(stopped.Contains("After reconnect.", StringComparison.Ordinal),
-            $"{drop}: StopAsync returned '{stopped}' without the post-reconnect final");
-        if (drop != ReconnectDrop.ParseThrows)
-            Assert(stopped.Contains("Before drop.", StringComparison.Ordinal), $"{drop}: StopAsync lost the pre-drop final: '{stopped}'");
-        lock (errors)
-            Assert(errors.Count == 0, $"{drop}: a successful reconnect raised ErrorReceived: [{string.Join(" | ", errors)}]");
-    }
-
-    private static Task ServerSendText(WebSocket ws, string text, CancellationToken ct) =>
-        ws.SendAsync(new ArraySegment<byte>(System.Text.Encoding.UTF8.GetBytes(text)), WebSocketMessageType.Text, true, ct);
-
-    // Reads until the client closes or the connection goes away, answering a close frame.
-    private static async Task ServerDrainUntilGone(WebSocket ws, CancellationToken ct)
-    {
-        var buffer = new byte[8192];
-        try
-        {
-            while (ws.State is WebSocketState.Open)
-            {
-                var result = await ws.ReceiveAsync(new ArraySegment<byte>(buffer), ct);
-                if (result.MessageType == WebSocketMessageType.Close)
-                {
-                    await ws.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "bye", ct);
-                    return;
-                }
-            }
-        }
-        catch (Exception ex) when (ex is WebSocketException or OperationCanceledException or IOException or ObjectDisposedException)
-        {
-        }
-    }
-
-    /// <summary>
-    /// A raw TCP WebSocket server on 127.0.0.1 (no HttpListener, so a script can drop
-    /// the TCP connection itself without a close frame). Each accepted connection runs
-    /// the script with its zero-based index.
-    /// </summary>
-    private sealed class ScriptedLoopbackWebSocketServer : IAsyncDisposable
-    {
-        private readonly System.Net.Sockets.TcpListener _listener = new(IPAddress.Loopback, 0);
-        private readonly Func<int, WebSocket, System.Net.Sockets.Socket, CancellationToken, Task> _script;
-        private readonly CancellationTokenSource _cts = new();
-        private readonly List<Task> _connections = new();
-        private readonly Task _acceptLoop;
-        private int _connectionCount;
-
-        public ScriptedLoopbackWebSocketServer(Func<int, WebSocket, System.Net.Sockets.Socket, CancellationToken, Task> script)
-        {
-            _script = script;
-            _listener.Start();
-            Uri = new Uri($"ws://127.0.0.1:{((IPEndPoint)_listener.LocalEndpoint).Port}/live");
-            _acceptLoop = AcceptLoopAsync();
-        }
-
-        public Uri Uri { get; }
-
-        public int ConnectionCount => Volatile.Read(ref _connectionCount);
-
-        private async Task AcceptLoopAsync()
-        {
-            try
-            {
-                while (!_cts.IsCancellationRequested)
-                {
-                    var socket = await _listener.AcceptSocketAsync(_cts.Token);
-                    var index = Interlocked.Increment(ref _connectionCount) - 1;
-                    lock (_connections)
-                        _connections.Add(Task.Run(() => ServeAsync(index, socket)));
-                }
-            }
-            catch (Exception ex) when (ex is OperationCanceledException or System.Net.Sockets.SocketException or ObjectDisposedException)
-            {
-            }
-        }
-
-        private async Task ServeAsync(int index, System.Net.Sockets.Socket socket)
-        {
-            try
-            {
-                var stream = new System.Net.Sockets.NetworkStream(socket, ownsSocket: false);
-                var request = new System.Text.StringBuilder();
-                var one = new byte[1];
-                while (!request.ToString().EndsWith("\r\n\r\n", StringComparison.Ordinal))
-                {
-                    if (await stream.ReadAsync(one, _cts.Token) == 0)
-                        return;
-                    request.Append((char)one[0]);
-                }
-
-                var key = request.ToString().Split("\r\n")
-                    .First(line => line.StartsWith("Sec-WebSocket-Key:", StringComparison.OrdinalIgnoreCase))
-                    .Substring("Sec-WebSocket-Key:".Length).Trim();
-                var accept = Convert.ToBase64String(System.Security.Cryptography.SHA1.HashData(
-                    System.Text.Encoding.ASCII.GetBytes(key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11")));
-                await stream.WriteAsync(System.Text.Encoding.ASCII.GetBytes(
-                    "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n" +
-                    $"Sec-WebSocket-Accept: {accept}\r\n\r\n"), _cts.Token);
-
-                using var ws = WebSocket.CreateFromStream(stream, new WebSocketCreationOptions { IsServer = true });
-                await _script(index, ws, socket, _cts.Token);
-            }
-            catch (Exception ex) when (ex is OperationCanceledException or IOException or WebSocketException
-                                           or System.Net.Sockets.SocketException or ObjectDisposedException or TimeoutException)
-            {
-            }
-            finally
-            {
-                socket.Dispose();
-            }
-        }
-
-        public async ValueTask DisposeAsync()
-        {
-            _cts.Cancel();
-            _listener.Stop();
-            Task[] pending;
-            lock (_connections)
-                pending = _connections.Append(_acceptLoop).ToArray();
-            await Task.WhenAny(Task.WhenAll(pending), Task.Delay(TimeSpan.FromSeconds(5)));
-            _cts.Dispose();
-        }
-    }
-
-    /// <summary>
-    /// Speaks a tiny JSON protocol: <c>{"t":"final","text":...}</c> is a final
-    /// transcript, <c>{"t":"error","text":...}</c> is an in-band provider error and
-    /// <c>{"t":"boom"}</c> makes ParseMessage throw. The session starts
-    /// on open with no start messages, and stop is a plain close.
-    /// </summary>
-    private sealed class LoopbackScriptedStrategy(Uri uri) : IStreamingProviderStrategy
-    {
-        public string TranscriptionProviderLabel => "loopback";
-        public bool SupportsVocabulary => false;
-        public bool SessionStartsOnWebSocketOpen => true;
-        public int AudioSampleRate => 16000;
-
-        public Uri? BuildWebSocketUri(StreamingSessionConfig config) => uri;
-        public void ConfigureWebSocket(ClientWebSocket webSocket, StreamingSessionConfig config) { }
-        public (byte[] Data, WebSocketMessageType Type) EncodeAudioChunk(byte[] pcmData) => (pcmData, WebSocketMessageType.Binary);
-
-        public StreamingProviderEvent? ParseMessage(string text)
-        {
-            var node = JsonNode.Parse(text);
-            return node?["t"]?.GetValue<string>() switch
-            {
-                "final" => new StreamingProviderEvent.FinalTranscript(node["text"]!.GetValue<string>()),
-                "boom" => throw new InvalidOperationException("scripted ParseMessage failure"),
-                "error" => new StreamingProviderEvent.Error(node["text"]!.GetValue<string>()),
-                _ => null
-            };
-        }
-
-        public IReadOnlyList<StreamingStopStep> GetStopSequence() => new[] { new StreamingStopStep(StreamingStopAction.Close) };
-        public IReadOnlyList<(byte[] Data, WebSocketMessageType Type)> GetStartMessages(StreamingSessionConfig config) =>
-            Array.Empty<(byte[] Data, WebSocketMessageType Type)>();
-        public Task OnAudioSendOpportunityAsync(
-            Func<byte[], WebSocketMessageType, CancellationToken, Task> webSocketSendAsync,
-            CancellationToken cancellationToken) => Task.CompletedTask;
-        public bool IsTerminalCloseCode(int closeCode) => false;
-    }
-    // ---- END #2296 streaming reconnect receive checks ----
 
     /// <summary>
     /// An <c>ISampleProvider</c> that hands out a scripted, deliberately awkward number of
@@ -32400,7 +30262,6 @@ internal static class Program
         public ICommand NavigateToHomeCommand => GoTo(MainViewModel.NavigationPage.Home);
         public ICommand NavigateToModesCommand => GoTo(MainViewModel.NavigationPage.Modes);
         public ICommand NavigateToVocabularyCommand => GoTo(MainViewModel.NavigationPage.Vocabulary);
-        public ICommand NavigateToStreamingCommand => GoTo(MainViewModel.NavigationPage.Streaming);
         public ICommand NavigateToModelLibraryCommand => GoTo(MainViewModel.NavigationPage.ModelLibrary);
         public ICommand NavigateToHistoryCommand => GoTo(MainViewModel.NavigationPage.History);
         public ICommand NavigateToSettingsCommand => GoTo(MainViewModel.NavigationPage.Settings);

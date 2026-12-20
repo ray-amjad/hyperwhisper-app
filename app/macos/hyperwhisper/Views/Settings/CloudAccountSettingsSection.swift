@@ -37,7 +37,7 @@ struct CloudAccountSettingsSection: View {
     private var isLicensed: Bool { licenseManager.licenseStatus == .active }
 
     var body: some View {
-        SettingsSection(title: LocalizedStringKey("settings.credits.title")) {
+        SettingsSection(title: "settings.section.cloud") {
             if isLicensed { refreshButton }
         } content: {
             if isLicensed {
@@ -94,22 +94,19 @@ struct CloudAccountSettingsSection: View {
         if isLoading && hyperWhisperCloudManager.credits == nil {
             loadingView
         } else if let credits = hyperWhisperCloudManager.credits {
-            VStack(spacing: 20) {
+            VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
                 balanceCard(credits)
                 accountInfoCard
-                actionRow
             }
         } else if let error = errorMessage {
-            VStack(spacing: 20) {
+            VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
                 errorView(error)
                 accountInfoCard
-                actionRow
             }
         } else {
-            VStack(spacing: 20) {
+            VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
                 emptyStateView
                 accountInfoCard
-                actionRow
             }
         }
     }
@@ -117,8 +114,8 @@ struct CloudAccountSettingsSection: View {
     // MARK: - Unlicensed branch
 
     private var unlicensedContent: some View {
-        VStack(spacing: 20) {
-            GroupBox {
+        VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
+            SettingsCard {
                 VStack(alignment: .leading, spacing: 16) {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(LocalizedStringKey("settings.cloud.activate.title"))
@@ -164,52 +161,55 @@ struct CloudAccountSettingsSection: View {
                             activateLicenseButton
                             Spacer()
                         }
+
+                        if let error = licenseManager.lastError {
+                            licenseErrorBanner(message: error)
+                        }
                     }
                 }
-                .padding(10)
+                .padding(SettingsLayout.rowPadding)
             }
 
-            // Get credits (mints a key) → web /credits page
-            GroupBox {
-                HStack(spacing: 12) {
-                    Image(systemName: "sparkles")
-                        .foregroundColor(.accentColor)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(LocalizedStringKey("settings.cloud.getCredits.title"))
-                            .font(.callout)
-                            .fontWeight(.medium)
-                        Text(LocalizedStringKey("settings.cloud.getCredits.subtitle"))
+            SettingsCard {
+                VStack(spacing: 0) {
+                    // Get credits (mints a key) → web /credits page
+                    HStack(spacing: 12) {
+                        Image(systemName: "sparkles")
+                            .foregroundColor(.accentColor)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(LocalizedStringKey("settings.cloud.getCredits.title"))
+                                .font(.headline)
+                            Text(LocalizedStringKey("settings.cloud.getCredits.subtitle"))
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
+                        Spacer(minLength: 12)
+                        Button {
+                            openCreditsPage()
+                        } label: {
+                            Text(LocalizedStringKey("settings.cloud.getCredits.button"))
+                        }
+                        .buttonStyle(.borderedProminent)
+                    }
+                    .padding(SettingsLayout.rowPadding)
+
+                    Divider()
+
+                    // Recovery
+                    HStack(spacing: 12) {
+                        Image(systemName: "questionmark.circle")
+                            .foregroundColor(.secondary)
+                        Text(LocalizedStringKey("settings.license.recovery.prompt"))
                             .font(.caption)
                             .foregroundColor(.secondary)
+                        Spacer(minLength: 12)
+                        Button(LocalizedStringKey("settings.license.recovery.button")) {
+                            licenseManager.openCustomerPortal()
+                        }
+                        .buttonStyle(.bordered)
                     }
-                    Spacer()
-                    Button {
-                        openCreditsPage()
-                    } label: {
-                        Text(LocalizedStringKey("settings.cloud.getCredits.button"))
-                    }
-                    .buttonStyle(.borderedProminent)
+                    .padding(SettingsLayout.rowPadding)
                 }
-                .padding(10)
-            }
-
-            // Recovery
-            HStack {
-                Image(systemName: "questionmark.circle")
-                    .foregroundColor(.secondary)
-                Text(LocalizedStringKey("settings.license.recovery.prompt"))
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                Spacer()
-                Button(LocalizedStringKey("settings.license.recovery.button")) {
-                    licenseManager.openCustomerPortal()
-                }
-                .buttonStyle(.bordered)
-            }
-            .padding(.horizontal, 4)
-
-            if let error = licenseManager.lastError {
-                licenseErrorBanner(message: error)
             }
         }
     }
@@ -220,7 +220,7 @@ struct CloudAccountSettingsSection: View {
         let remainingCreditsValue = String(format: "%.1f", credits.creditsRemaining)
         let currencyValue = credits.creditsRemaining / 1000.0
 
-        return GroupBox {
+        return SettingsCard {
             VStack(alignment: .leading, spacing: 20) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(LocalizedStringKey("settings.credits.timeRemaining"))
@@ -276,23 +276,30 @@ struct CloudAccountSettingsSection: View {
                     )
                 }
             }
-            .padding(8)
+            .padding(SettingsLayout.rowPadding)
         }
     }
 
     private var accountInfoCard: some View {
-        GroupBox {
-            VStack(alignment: .leading, spacing: 12) {
+        SettingsCard {
+            VStack(alignment: .leading, spacing: 0) {
                 Label(LocalizedStringKey("settings.credits.accountInfo"), systemImage: "info.circle.fill")
                     .font(.headline)
                     .foregroundColor(.secondary)
+                    .padding(SettingsLayout.rowPadding)
 
                 Divider()
 
                 // License key (the wallet) — masked, reveal + copy
                 licenseKeyRow
+                    .padding(SettingsLayout.rowPadding)
+
+                Divider()
+
+                // Purchase / deactivate / billing
+                actionRow
+                    .padding(SettingsLayout.rowPadding)
             }
-            .padding(4)
         }
     }
 
@@ -346,7 +353,6 @@ struct CloudAccountSettingsSection: View {
                 }
             }
             .buttonStyle(.borderedProminent)
-            .controlSize(.large)
 
             Button(LocalizedStringKey(licenseManager.isDeactivating ? "license.button.deactivating" : "license.button.deactivate")) {
                 Task {
@@ -356,16 +362,14 @@ struct CloudAccountSettingsSection: View {
                 }
             }
             .buttonStyle(.bordered)
-            .controlSize(.large)
             .disabled(licenseManager.isDeactivating)
 
             Button(LocalizedStringKey("license.button.manageBilling")) {
                 licenseManager.openCustomerPortal()
             }
             .buttonStyle(.bordered)
-            .controlSize(.large)
 
-            Spacer()
+            Spacer(minLength: 0)
         }
     }
 
@@ -400,7 +404,6 @@ struct CloudAccountSettingsSection: View {
                 .fixedSize(horizontal: false, vertical: true)
             Spacer()
         }
-        .padding(.horizontal, 4)
     }
 
     // MARK: - State views
@@ -429,7 +432,7 @@ struct CloudAccountSettingsSection: View {
     }
 
     private func errorView(_ error: String) -> some View {
-        GroupBox {
+        SettingsCard {
             VStack(spacing: 12) {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .font(.largeTitle)
@@ -455,7 +458,7 @@ struct CloudAccountSettingsSection: View {
     }
 
     private var emptyStateView: some View {
-        GroupBox {
+        SettingsCard {
             VStack(spacing: 12) {
                 Image(systemName: "icloud.slash")
                     .font(.largeTitle)

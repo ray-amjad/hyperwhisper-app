@@ -197,7 +197,6 @@
 "menu.bar.state.processing" = "Töötlemine";
 "menu.bar.state.idle" = "Jõude";
 "menu.command.check.updates" = "Kontrolli uuendusi…";
-"menu.debug.title" = "Silumine";
 "menu.command.export.logs" = "Ekspordi uuenduste logid…";
 "menu.command.export.diagnostics" = "Ekspordi diagnostika…";
 "menu.command.help.website" = "Abi veebileht";
@@ -326,7 +325,6 @@
 "settings.sound.mediaControl.title" = "Meedia kontroll salvestamise ajal";
 "settings.sound.mediaControl.info" = "Valige, kuidas HyperWhisper käsitleb teist heli salvestamise ajal. 'Väljas' jätab heli muutmata, 'Vaigista heli' vaikib süsteemi väljundi salvestamise ajal ja taastab selle seejärel, ja 'Summuta heli' hoiab selle vaikselt mängimas, justkui kõrvalruumist.";
 "settings.sound.microphone.title" = "Mikrofon";
-"settings.sound.microphone.subtitle" = "Kasutab ainult HyperWhisper. Jääb meelde ka pärast taaskäivitamist.";
 "microphone.picker.default" = "Vaikimisi · %@";
 "microphone.picker.notConnected" = "%@ (pole ühendatud)";
 "microphone.picker.fallback" = "Kasutatakse seadet %1$@, kuni %2$@ uuesti ühendatakse.";
@@ -340,7 +338,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "Salvestuste kaust";
-"settings.storage.showFolder.title" = "Kuva salvestuste kaust";
 "settings.storage.showFolder.button" = "Kuva Finderis";
 "settings.storage.notice" = "Salvestuste kausta muutmine mõjutab ainult uusi salvestusi. Olemasolevad salvestused jäävad oma algsesse asukohta.";
 "settings.storage.choose.button" = "Vali...";
@@ -354,34 +351,24 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Kleebi tulemus automaatselt";
-"settings.output.paste.subtitle" = "Kleebi transkribeeritud tekst automaatselt aktiivsesse rakendusse";
 "settings.output.paste.info" = "Kui see on lubatud, kleebitakse tekst esimesena olevasse rakendusse.";
 "settings.output.restoreClipboard.title" = "Taasta lõikelaud pärast kleepimist";
-"settings.output.restoreClipboard.subtitle" = "Taasta eelmine lõikelaua sisu pärast kleepimist";
 "settings.output.restoreClipboard.info" = "Taastab teie eelmise lõikelaua sisu pärast seda, kui rakendus transkriptsiooni kleebib.";
 "settings.output.restore.after" = "Taasta pärast";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "Lõikelaua taastamise viivitus";
 "settings.output.hideClipboardHistory.title" = "Peida lõikelaua ajaloost";
-"settings.output.hideClipboardHistory.subtitle" = "Väldi transkriptsioonide ilmumist lõikelaua ajaloo rakendustes";
 "settings.output.hideClipboardHistory.info" = "Kui see on lubatud, ei salvesta lõikelaualauad haldurid nagu Paste, Maccy või Alfred transkribeeritud teksti.";
 "settings.output.clipboard.header" = "Lõikelaud";
-"settings.output.removeFillers.title" = "Eemalda täitesõnad";
-"settings.output.removeFillers.subtitle" = "Eemaldab toores transkriptsioonist 'uh', 'um' ja 'er'.";
-"settings.output.removeFillers.info" = "Kui see on lubatud, eemaldab HyperWhisper enne väljundi loomist toortranskriptsioonidest levinud täitesõnad.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Lülita salvestamine";
-"settings.shortcuts.toggleRecording.subtitle" = "Alustab ja lõpetab salvestusi";
 "settings.shortcuts.cancelRecording.title" = "Tühista salvestamine";
-"settings.shortcuts.cancelRecording.subtitle" = "Loobub aktiivsest salvestusest";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "Vajuta rääkimiseks";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Hoidke klahvi salvestamiseks, vabastage kui valmis";
-"settings.shortcuts.pushToTalk.enable.info" = "Lubab vajuta rääkimiseks režiimi kiire salvestamise jaoks ühe klahvivajutusega.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Salvestamise režiim";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Valige, millist klahvi kasutada";
+"settings.shortcuts.pushToTalk.mode.title" = "Rääkimiseks vajutatav klahv";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Keelatud";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN klahv";
 "settings.shortcuts.pushToTalk.mode.control" = "Control klahv";
@@ -391,7 +378,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "Vajutage kaks korda kiiresti, et hoida salvestust ilma hoidmata";
 
 "settings.shortcuts.pushToTalk.custom.title" = "Kohandatud otsetee";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "Vajutage klahvikombinatsiooni kasutamiseks";
 
 
 "settings.shortcuts.changeMode.title" = "Muuda režiimi";
@@ -460,7 +446,6 @@
 "license.error.invalidResponse" = "Vale vastuse vorming";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "HyperWhisper Cloud krediidid";
 "settings.credits.refresh" = "Värskenda";
 "settings.credits.timeRemaining" = "Transkriptsiooni aeg jäänud";
 "settings.credits.minutesApproximate" = "~%d";
@@ -613,26 +598,15 @@
 "vocabulary.action.replace" = "Asenda";
 "vocabulary.replacement.field.placeholder" = "Asendustekst…";
 "settings.output.autocapitalizeInsert.title" = "Automaatne suurtäht lisamisel";
-"settings.output.autocapitalizeInsert.subtitle" = "Sobi kursori kontekst teksti lisamisel";
 "settings.output.autocapitalizeInsert.info" = "Kui lubatud, kohandatakse lisatava transkriptsiooniteksti esimene sõna kursori kontekstile (lause algus või keskel). Lülita välja alati väiketähtedega dikteerimiseks.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper vajab juurdepääsetavuse luba, et lugeda automaatse suurtähestuse jaoks vajalikku kursori konteksti.\n\nKlõpsake \"Ava seaded\", vajutage HyperWhisperi kõrval olevat lülitit ja proovige uuesti.";
 "settings.output.removeFillerWords.title" = "Eemalda täitesõnad";
 "settings.output.removeFillerWords.subtitle" = "Eemalda \"äh\", \"um\" ja \"er\" töötlemata transkriptsioonidest, kui AI järeltöötlus on välja lülitatud";
-"settings.output.removeFillerWords.info" = "Kehtib ainult siis, kui režiim jätab AI järeltöötluse vahele. AI-täiustatud režiimid haldavad kõne puhastamist juhises.";
 "sidebar.modelLibrary" = "Mudelikogu";
 "sidebar.modelLibrary.help" = "Sirvi kõiki hääle- ja järeltöötlusmudeleid ühes kohas";
-"settings.shortcuts.quickCapture.enable.title" = "Kiirjäädvustus";
-"settings.shortcuts.quickCapture.enable.subtitle" = "Salvesta ja saada transkriptsioon Märkmetesse — ilma et peaksid rakendusele esmalt fookust andma.";
-"settings.shortcuts.quickCapture.shortcut.title" = "Kiirklahv";
-"settings.shortcuts.quickCapture.shortcut.subtitle" = "Vajuta kõikjal, et salvestada ja saata Märkmetesse.";
-"settings.shortcuts.quickCapture.mode.title" = "Režiim";
-"settings.shortcuts.quickCapture.mode.subtitle" = "Kasutatav transkriptsioonirežiim — juhib mudelit, vihjet ja järeltöötlust.";
-"settings.shortcuts.quickCapture.mode.current" = "Praegune režiim";
-"settings.shortcuts.quickCapture.permission.banner" = "HyperWhisper vajab luba Märkmete juhtimiseks. Anna see rakenduses Süsteemiseaded → Privaatsus → Automatiseerimine.";
 "settings.section.vocabulary" = "Sõnavara";
 "settings.vocabulary.icloudSync.title" = "iCloudi sünkroonimine";
-"settings.vocabulary.icloudSync.subtitle" = "Sünkrooni oma kohandatud sõnavara kõigis Macides, mis on sisse logitud samale iCloudi kontole.";
-"settings.vocabulary.icloudSync.info" = "Vaikimisi välja lülitatud. Sünkroonitakse ainult sinu kohandatud sõnavara — transkriptsioonid ja salvestused jäävad sellesse Maci. Muudatused jõustuvad järgmisel korral, kui avad HyperWhisperi.";
+"settings.vocabulary.icloudSync.info" = "Sünkroonitakse ainult sinu kohandatud sõnavara — transkriptsioonid ja salvestused jäävad sellesse Maci. Muudatused jõustuvad järgmisel korral, kui avad HyperWhisperi.";
 "settings.vocabulary.autoLearn.title" = "Auto-learn Vocabulary (Experimental)";
 "settings.vocabulary.autoLearn.subtitle" = "Learn corrected names, places, and organizations after you edit pasted dictation.";
 "settings.vocabulary.autoLearn.info" = "When enabled, HyperWhisper briefly watches the text field where it pasted dictation. If you correct a name, place, or organization, that spelling is added to Vocabulary. Analysis stays on this Mac and is not sent anywhere.";
@@ -879,6 +853,9 @@ Muuda neid režiime, et valida enne eemaldamist mõni muu mudel.";
 "modes.badge.recommended" = "Soovitatav";
 "modes.source.label" = "Allikas";
 "modes.source.onDevice" = "Seadmes";
+"model.label.route.hyperwhisperCloud" = "HyperWhisper Cloudi kaudu";
+"model.label.route.ownKey" = "sinu %@ võti";
+"model.label.route.thisMac" = "selles Macis";
 "modes.source.hyperwhisperCloud" = "HyperWhisper Cloud";
 "modes.source.yourProvider" = "API-võti";
 "modes.field.engine" = "Mootor";
@@ -888,7 +865,6 @@ Muuda neid režiime, et valida enne eemaldamist mõni muu mudel.";
 
 Ennе kustutamist uuenda neid režiime teise mudeli kasutamiseks.";
 "models.postProcessing.gemma4.12b.description" = "Keskmise suurusega tihe mudel. Tasakaalustab kvaliteedi ja kiiruse 16 GB Macidel.";
-"recording.success.savedToNotes" = "Salvestatud märkmetesse!";
 "modes.provider.needsKey" = "%@ vajab toimivat võtit.";
 "modes.provider.manageInLibrary" = "Halda kogumisel →";
 "streaming.loading.warming" = "Kohaliku mudeli soojendamine...";
@@ -1078,6 +1054,7 @@ Ennе kustutamist uuenda neid režiime teise mudeli kasutamiseks.";
 
 // MARK: - Settings · Backup
 "settings.section.backup" = "Varukoopia";
+"settings.section.localApi" = "Kohalik API";
 "settings.backup.export.title" = "Ekspordi seaded";
 "settings.backup.export.subtitle" = "Salvesta oma seaded, režiimid ja sõnavara faili";
 "settings.backup.export.button" = "Ekspordi...";
@@ -1091,7 +1068,6 @@ Ennе kustutamist uuenda neid režiime teise mudeli kasutamiseks.";
 "settings.backup.includeAPIKeys.subtitle" = "Salvesta API võtmed varukoopia failis (ei soovitata jagamiseks)";
 "settings.backup.includeLicense.title" = "Kaasa litsentsivõti";
 "settings.backup.import.title" = "Impordi seaded";
-"settings.backup.import.subtitle" = "Taasta seaded varukoopia failist";
 "settings.backup.import.button" = "Impordi...";
 "settings.backup.import.panel.title" = "Impordi seaded";
 "settings.backup.import.result" = "Import lõpetatud: %@";
@@ -1127,7 +1103,6 @@ Ennе kustutamist uuenda neid režiime teise mudeli kasutamiseks.";
 "settings.backup.result.success.title" = "Edukalt";
 "settings.backup.result.error.title" = "Viga";
 "settings.backup.result.incomplete.title" = "Import on poolik";
-"settings.backup.export.choose.subtitle" = "Valige, mida lisada varundusfilesse";
 "settings.backup.export.section.settings" = "Seaded";
 "settings.backup.export.section.modes" = "Režiimid";
 "settings.backup.export.section.vocabulary" = "Sõnavara";
@@ -1186,7 +1161,29 @@ Ennе kustutamist uuenda neid režiime teise mudeli kasutamiseks.";
 "settings.storage.maxRecordingDuration.title" = "Salvestuse maksimaalne kestus";
 "settings.storage.maxRecordingDuration.subtitle" = "Peata ja transkribeeri automaatselt salvestused, mis kestavad sellest kauem.";
 "settings.storage.maxRecordingDuration.minutes" = "%d minutit";
+"settings.storage.autoDelete.nextCheck" = "Järgmine kontroll: %@";
+"settings.storage.autoDelete.nextCheck.now" = "Järgmine kontroll: kohe";
 "settings.storage.maxRecordingDuration.hour" = "1 tund";
 "settings.storage.maxRecordingDuration.hours" = "%d tundi";
 "settings.storage.maxRecordingDuration.off" = "Väljas";
 "settings.api_server.status.stopping" = "Peatamine…";
+"settings.api_server.subtitle" = "MCP-server ja HTTP API aadressil 127.0.0.1 rakendustele Claude Code ja Cursor, skriptidele ning Otseteedele.";
+"settings.api_server.docs" = "Dokumentatsioon";
+"settings.api_server.status.disabled" = "Server keelatud";
+"settings.api_server.status.noSockets" = "Võrgusokleid pole seotud.";
+"settings.api_server.status.enabled" = "Server lubatud";
+"settings.api_server.status.starting" = "Käivitamine…";
+"settings.api_server.status.listening" = "%1$@ · tõend ••••%2$@";
+"settings.api_server.tab.connection" = "Ühendus";
+"settings.api_server.tab.mcp" = "MCP seadistus";
+"settings.api_server.port" = "Port";
+"settings.api_server.token" = "Bearer-tõend";
+"settings.api_server.token.reveal" = "Kuva";
+"settings.api_server.token.hide" = "Peida";
+"settings.api_server.token.regenerate" = "Loo uus tõend (praegune muutub kohe kehtetuks)";
+"settings.api_server.token.none" = "Tõendit pole veel";
+"settings.api_server.portFile" = "Pordifail";
+"settings.api_server.portFile.show" = "Kuva";
+"settings.api_server.mcp.hint" = "Lisa see rakenduse Cursor, Claude Code või Claude Desktop plokki `mcpServers`. Wrapper loeb käivitamisel pordi ja tõendi automaatselt tuvastusfailist — kliendi konfiguratsioonis pole saladusi.";
+"settings.api_server.mcp.guide" = "MCP seadistusjuhend";
+"settings.api_server.curl.hint" = "Eeltäidetud sinu pordi ja tõendiga.";

@@ -528,6 +528,7 @@ public sealed class TranscriptionWorkflow : IDisposable
             Mode = request.SelectedMode?.Name ?? request.ModeName,
             ModeId = request.SelectedMode?.Id ?? request.ModeId,
         };
+        if (existingTranscript is null) TranscriptionLabels.Stamp(transcript, ModelLabelFor(request.SelectedMode));
         try
         {
             if (existingTranscript is null)
@@ -573,6 +574,9 @@ public sealed class TranscriptionWorkflow : IDisposable
             catch { transcriptionPath = audioPath; transcript.TrimmedAudioFilePath = null; }
         }
 
+        // The model label, read as the request starts: a mode edited while it runs must not
+        // relabel the row it completes.
+        var modelLabel = ModelLabelFor(request.SelectedMode);
         PortableTranscriptionResult result;
         try
         {
@@ -698,7 +702,7 @@ public sealed class TranscriptionWorkflow : IDisposable
             }
 
             PopulateCompletedTranscript(
-                transcript, request, result, finalText, rawText, postProcessedText, postProcessingProvider);
+                transcript, request, result, finalText, rawText, postProcessedText, postProcessingProvider, modelLabel);
             var deleteCompletedAudio = ownsAudio && _audioRetention is not null && !_audioRetention.ShouldKeepAudio;
             if (ownsAudio && _audioRetention is { ShouldKeepAudio: true })
             {
@@ -838,7 +842,8 @@ public sealed class TranscriptionWorkflow : IDisposable
         string finalText,
         string rawText,
         string? postProcessedText,
-        string? postProcessingProvider)
+        string? postProcessingProvider,
+        TranscriptionLabel? modelLabel)
     {
         transcript.Text = finalText;
         transcript.TranscribedText = rawText;
@@ -852,6 +857,26 @@ public sealed class TranscriptionWorkflow : IDisposable
         transcript.PostProcessingProvider = postProcessingProvider;
         transcript.Mode = request.SelectedMode?.Name ?? request.ModeName;
         transcript.ModeId = request.SelectedMode?.Id ?? request.ModeId;
+        TranscriptionLabels.Stamp(transcript, modelLabel);
+    }
+
+    /// <summary>
+    /// The model a mode transcribes with, saved on its history row (route, vendor, model id and
+    /// name) so History can draw the provider logo, the model and the route badge. Null — and so
+    /// nothing saved — when there is no mode or the catalog cannot answer; History then keeps the
+    /// provider text, as it does for every row saved before this column existed.
+    /// </summary>
+    private static TranscriptionLabel? ModelLabelFor(Mode? mode)
+    {
+        try
+        {
+            return TranscriptionLabels.ForMode(mode, id => HyperWhisper.ModelManagement.PortableModelCatalog.All
+                .FirstOrDefault(model => string.Equals(model.Id, id, StringComparison.Ordinal))?.DisplayName);
+        }
+        catch (Exception)
+        {
+            return null;
+        }
     }
 
     private async Task DeleteCompletedAudioAsync(string audioPath, CancellationToken cancellationToken)

@@ -126,6 +126,9 @@ struct HyperWhisperApp: App {
     /// Manages FluidAudio Nemotron 3.5 ASR models (latin + multilingual)
     @StateObject private var nemotronModelManager = NemotronModelManager()
 
+    /// Manages FluidAudio Cohere Transcribe 2 models (Nano + 2B)
+    @StateObject private var cohereModelManager = CohereTranscribeModelManager()
+
     /// Manages license validation and usage tracking
     @StateObject private var licenseManager: LicenseManager
     
@@ -178,6 +181,9 @@ struct HyperWhisperApp: App {
         if UserDefaults.standard.object(forKey: key2) != nil {
             UserDefaults.standard.removeObject(forKey: key2)
         }
+
+        // Quick Capture was removed: free its hotkey and drop its settings.
+        QuickCaptureRemoval.cleanUpStoredSettings()
 
         // Configure the app's dock behavior based on user preference
         // This must be done early in the app lifecycle
@@ -291,6 +297,7 @@ struct MenuBarIconView: View {
                 .environmentObject(parakeetModelManager)
                 .environmentObject(qwen3AsrModelManager)
                 .environmentObject(nemotronModelManager)
+                .environmentObject(cohereModelManager)
                 .environmentObject(localModelManager)
                 .environmentObject(licenseManager)
                 .environmentObject(hyperWhisperCloudManager)
@@ -396,6 +403,20 @@ struct MenuBarIconView: View {
                         )
                     }
                 }
+                // A finished or removed Cohere Transcribe download prepares the
+                // selected mode again, as for Qwen3 ASR (#2708).
+                .onReceive(
+                    cohereModelManager.$downloadedModelIds
+                        .dropFirst()
+                        .removeDuplicates()
+                ) { _ in
+                    transcriptionPipeline.rescanAvailableLocalModels()
+                    Task { @MainActor in
+                        await transcriptionPipeline.refreshParakeetReadiness(
+                            forModeId: appState.selectedModeId
+                        )
+                    }
+                }
                 .onReceive(localModelManager.$downloadedModels) { _ in
                     cloudProviderHealthManager.refreshAllPostProcessing(force: true)
                     Task { @MainActor in
@@ -485,10 +506,12 @@ struct MenuBarIconView: View {
                         NSWorkspace.shared.open(supportURL)
                     }
                 }
-            }
 
-            // Debug utilities available in production builds for support
-            CommandMenu("menu.debug.title".localized) {
+                Divider()
+
+                // Log exports for support requests. They lived in a top-level
+                // "Debug" menu until 2.53.0, which looked unfinished in a
+                // released build (#3196); the support docs point here now.
                 Button("menu.command.export.logs".localized) {
                     exportUpdateLogs()
                 }
@@ -507,6 +530,7 @@ struct MenuBarIconView: View {
             // The content shown when clicking the menu bar icon
             MenuBarContentView()
                 .environmentObject(appState)
+                .environmentObject(whisperModelManager)
                 .environmentObject(audioManager)
                 .environmentObject(transcriptionPipeline)
                 .environmentObject(settingsManager)
@@ -516,6 +540,7 @@ struct MenuBarIconView: View {
                 .environmentObject(parakeetModelManager)
                 .environmentObject(qwen3AsrModelManager)
                 .environmentObject(nemotronModelManager)
+                .environmentObject(cohereModelManager)
                 .environmentObject(localModelManager)
                 .environmentObject(customPostProcessingManager)
         } label: {
@@ -678,6 +703,7 @@ struct MenuBarIconView: View {
         transcriptionPipeline.setParakeetModelManager(parakeetModelManager)
         transcriptionPipeline.setQwen3AsrModelManager(qwen3AsrModelManager)
         transcriptionPipeline.setNemotronModelManager(nemotronModelManager)
+        transcriptionPipeline.setCohereModelManager(cohereModelManager)
         transcriptionPipeline.setLocalModelManager(localModelManager)
         transcriptionPipeline.setSpeechAnalyzerProvider()
         localModelManager.refreshCatalog()
@@ -690,7 +716,8 @@ struct MenuBarIconView: View {
             parakeetManager: parakeetModelManager,
             qwen3AsrManager: qwen3AsrModelManager,
             nemotronManager: nemotronModelManager,
-            localLLMManager: localModelManager
+            localLLMManager: localModelManager,
+            cohereManager: cohereModelManager
         )
 
         // Configure AudioRecordingManager with dependencies
@@ -1249,43 +1276,6 @@ struct MenuBarIconView: View {
             }
         }
 
-        // MARK: Quick Capture Shortcut
-        // Records and routes the transcription to Apple Notes (new note).
-        // No default key combo — the user must bind one in Settings → Shortcuts.
-        // The feature is gated by `quickCaptureEnabled` so a stray binding from a
-        // disabled state doesn't trigger.
-        KeyboardShortcuts.onKeyUp(for: .quickCapture) { [weak settingsManager, weak audioManager] in
-            Task { @MainActor in
-                guard let settings = settingsManager, settings.quickCaptureEnabled else {
-                    AppLogger.ui.debug("📝 Quick Capture shortcut pressed but feature is disabled")
-                    return
-                }
-                guard let audioManager else {
-                    AppLogger.ui.error("Quick Capture: AudioManager not available")
-                    return
-                }
-
-                // Resolve the pinned mode. Empty sentinel / not-found returns nil,
-                // which causes the flow to fall back to AppState's active mode
-                // at the moment the shortcut fires. Uses the background fetch
-                // helper to keep Core Data work off the main thread (see Sentry
-                // HYPERWHISPER-KP).
-                let storedId = settings.quickCaptureModeId
-                let modeOverride: Mode?
-                if storedId.isEmpty {
-                    modeOverride = nil
-                } else {
-                    modeOverride = await PersistenceController.shared.fetchModeInBackground(withId: storedId)
-                    if modeOverride == nil {
-                        AppLogger.ui.warning("Quick Capture: pinned mode id \(storedId, privacy: .public) not found, falling back to current mode")
-                    }
-                }
-
-                audioManager.toggleQuickCapture(modeOverride: modeOverride)
-                AppLogger.ui.info("📝 Quick Capture toggled via shortcut (modeId=\(modeOverride?.id?.uuidString ?? "current", privacy: .public))")
-            }
-        }
-
         // Attaching the onKeyUp handlers above registers each system-wide
         // hotkey as a side effect, even when its feature is off — which steals
         // the key combo from other apps. Release feature-gated hotkeys when
@@ -1319,7 +1309,6 @@ struct MenuBarIconView: View {
     @MainActor
     private func syncFeatureGatedHotkeys() {
         let gated: [(name: KeyboardShortcuts.Name, isEnabled: Bool)] = [
-            (.quickCapture, settingsManager.quickCaptureEnabled),
             (.startStreaming, settingsManager.streamingEnabled),
         ]
         for (name, isEnabled) in gated {

@@ -197,7 +197,6 @@
 "menu.bar.state.processing" = "Đang xử lý";
 "menu.bar.state.idle" = "Không hoạt động";
 "menu.command.check.updates" = "Kiểm tra Cập nhật…";
-"menu.debug.title" = "Gỡ lỗi";
 "menu.command.export.logs" = "Xuất Nhật ký Cập nhật…";
 "menu.command.export.diagnostics" = "Xuất Chẩn đoán…";
 "menu.command.help.website" = "Trang web Trợ giúp";
@@ -326,7 +325,6 @@
 "settings.sound.mediaControl.title" = "Kiểm soát phương tiện trong khi ghi âm";
 "settings.sound.mediaControl.info" = "Chọn cách HyperWhisper xử lý âm thanh khác trong khi bạn ghi âm. 'Tắt' để giữ âm thanh không thay đổi, 'Tắt tiếng Âm thanh' để tắt tiếng đầu ra hệ thống khi ghi âm và khôi phục sau đó, và 'Làm nghẹt Âm thanh' để âm thanh phát nhẹ nhàng, như từ phòng bên cạnh.";
 "settings.sound.microphone.title" = "Micrô";
-"settings.sound.microphone.subtitle" = "Chỉ HyperWhisper sử dụng. Được ghi nhớ sau khi khởi động lại.";
 "microphone.picker.default" = "Mặc định · %@";
 "microphone.picker.notConnected" = "%@ (chưa kết nối)";
 "microphone.picker.fallback" = "Đang dùng %1$@ cho đến khi %2$@ được kết nối lại.";
@@ -340,7 +338,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "Thư mục Bản ghi âm";
-"settings.storage.showFolder.title" = "Hiển thị thư mục bản ghi âm";
 "settings.storage.showFolder.button" = "Hiển thị trong Finder";
 "settings.storage.notice" = "Thay đổi thư mục bản ghi âm chỉ ảnh hưởng đến các bản ghi âm mới. Các bản ghi âm hiện có vẫn ở vị trí ban đầu.";
 "settings.storage.choose.button" = "Chọn...";
@@ -354,34 +351,24 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Dán kết quả tự động";
-"settings.output.paste.subtitle" = "Tự động dán văn bản chuyển đổi vào ứng dụng hoạt động";
 "settings.output.paste.info" = "Nếu được bật, văn bản sẽ được dán vào ứng dụng ở trước cùng.";
 "settings.output.restoreClipboard.title" = "Khôi phục bảng nhớ tạm sau khi dán";
-"settings.output.restoreClipboard.subtitle" = "Khôi phục nội dung bảng nhớ tạm trước đó sau khi dán";
 "settings.output.restoreClipboard.info" = "Khôi phục nội dung bảng nhớ tạm trước đó của bạn sau khi ứng dụng dán bản chuyển đổi.";
 "settings.output.restore.after" = "Khôi phục sau";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "Độ trễ khôi phục bảng nhớ tạm";
 "settings.output.hideClipboardHistory.title" = "Ẩn khỏi lịch sử bảng nhớ tạm";
-"settings.output.hideClipboardHistory.subtitle" = "Ngăn chặn bản chuyển đổi xuất hiện trong các ứng dụng lịch sử bảng nhớ tạm";
 "settings.output.hideClipboardHistory.info" = "Khi được bật, văn bản chuyển đổi sẽ không được lưu bởi các trình quản lý bảng nhớ tạm như Paste, Maccy hoặc Alfred.";
 "settings.output.clipboard.header" = "Bảng nhớ tạm";
-"settings.output.removeFillers.title" = "Xóa từ đệm";
-"settings.output.removeFillers.subtitle" = "Xóa 'uh', 'um' và 'er' khỏi bản chép thô.";
-"settings.output.removeFillers.info" = "Khi bật, HyperWhisper sẽ xóa các từ đệm phổ biến khỏi bản chép thô trước khi xuất.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Bật/Tắt Ghi âm";
-"settings.shortcuts.toggleRecording.subtitle" = "Bắt đầu và dừng bản ghi âm";
 "settings.shortcuts.cancelRecording.title" = "Hủy Ghi âm";
-"settings.shortcuts.cancelRecording.subtitle" = "Loại bỏ bản ghi âm hoạt động";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "Bấm để Nói";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Giữ một phím để ghi âm, nhả khi xong";
-"settings.shortcuts.pushToTalk.enable.info" = "Bật chế độ Bấm để Nói để ghi âm nhanh bằng một lần nhấn phím.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Chế độ Ghi âm";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Chọn phím nào để sử dụng";
+"settings.shortcuts.pushToTalk.mode.title" = "Phím Bấm để Nói";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Vô hiệu hóa";
 "settings.shortcuts.pushToTalk.mode.fn" = "Phím FN";
 "settings.shortcuts.pushToTalk.mode.control" = "Phím Control";
@@ -391,7 +378,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "Nhấn nhanh hai lần để tiếp tục ghi âm mà không cần giữ";
 
 "settings.shortcuts.pushToTalk.custom.title" = "Phím tắt Tùy chỉnh";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "Nhấn tổ hợp phím để sử dụng";
 
 
 "settings.shortcuts.changeMode.title" = "Thay đổi Chế độ";
@@ -460,7 +446,6 @@
 "license.error.invalidResponse" = "Định dạng phản hồi không hợp lệ";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "Tín dụng HyperWhisper Cloud";
 "settings.credits.refresh" = "Làm mới";
 "settings.credits.timeRemaining" = "Thời gian Chuyển đổi Còn lại";
 "settings.credits.minutesApproximate" = "~%d";
@@ -613,26 +598,15 @@
 "vocabulary.action.replace" = "Thay thế";
 "vocabulary.replacement.field.placeholder" = "Văn bản thay thế…";
 "settings.output.autocapitalizeInsert.title" = "Tự động viết hoa khi chèn";
-"settings.output.autocapitalizeInsert.subtitle" = "Khớp ngữ cảnh con trỏ khi chèn văn bản";
 "settings.output.autocapitalizeInsert.info" = "Nếu được bật, từ đầu tiên của văn bản bản ghi được chèn sẽ được điều chỉnh để khớp với ngữ cảnh con trỏ (đầu câu hoặc giữa câu). Tắt tính năng này để đọc chính tả luôn dùng chữ thường.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper cần quyền Trợ năng để đọc ngữ cảnh con trỏ cần thiết cho viết hoa tự động.\n\nNhấp vào \"Mở Cài đặt\", nhấn nút chuyển đổi bên cạnh HyperWhisper, sau đó thử lại.";
 "settings.output.removeFillerWords.title" = "Xóa từ đệm";
 "settings.output.removeFillerWords.subtitle" = "Loại bỏ \"ừm\", \"à\" và \"ờ\" khỏi bản ghi thô khi tắt hậu xử lý AI";
-"settings.output.removeFillerWords.info" = "Chỉ áp dụng khi một chế độ bỏ qua hậu xử lý AI. Các chế độ được cải tiến bởi AI xử lý việc làm sạch giọng nói trong lời nhắc.";
 "sidebar.modelLibrary" = "Thư viện mô hình";
 "sidebar.modelLibrary.help" = "Duyệt qua mọi mô hình giọng nói và hậu xử lý trong một nơi";
-"settings.shortcuts.quickCapture.enable.title" = "Chụp nhanh";
-"settings.shortcuts.quickCapture.enable.subtitle" = "Ghi âm và gửi bản ghi âm vào Ghi chú — không cần tập trung vào ứng dụng trước.";
-"settings.shortcuts.quickCapture.shortcut.title" = "Phím tắt";
-"settings.shortcuts.quickCapture.shortcut.subtitle" = "Nhấn bất cứ đâu để ghi âm và gửi vào Ghi chú.";
-"settings.shortcuts.quickCapture.mode.title" = "Chế độ";
-"settings.shortcuts.quickCapture.mode.subtitle" = "Chế độ phiên âm được sử dụng — điều khiển mô hình, lời nhắc và xử lý hậu kỳ.";
-"settings.shortcuts.quickCapture.mode.current" = "Chế độ hiện tại";
-"settings.shortcuts.quickCapture.permission.banner" = "HyperWhisper cần quyền kiểm soát Ghi chú. Cấp quyền tại Cài đặt hệ thống → Quyền riêng tư → Tự động hóa.";
 "settings.section.vocabulary" = "Từ điển";
 "settings.vocabulary.icloudSync.title" = "Đồng bộ iCloud";
-"settings.vocabulary.icloudSync.subtitle" = "Đồng bộ từ điển tùy chỉnh của bạn trên tất cả các Mac đã đăng nhập vào cùng một tài khoản iCloud.";
-"settings.vocabulary.icloudSync.info" = "Mặc định tắt. Chỉ từ điển tùy chỉnh của bạn được đồng bộ — bản ghi và bản ghi âm vẫn ở trên Mac này. Các thay đổi sẽ có hiệu lực vào lần tiếp theo bạn mở HyperWhisper.";
+"settings.vocabulary.icloudSync.info" = "Chỉ từ điển tùy chỉnh của bạn được đồng bộ — bản ghi và bản ghi âm vẫn ở trên Mac này. Các thay đổi sẽ có hiệu lực vào lần tiếp theo bạn mở HyperWhisper.";
 "settings.vocabulary.autoLearn.title" = "Auto-learn Vocabulary (Experimental)";
 "settings.vocabulary.autoLearn.subtitle" = "Learn corrected names, places, and organizations after you edit pasted dictation.";
 "settings.vocabulary.autoLearn.info" = "When enabled, HyperWhisper briefly watches the text field where it pasted dictation. If you correct a name, place, or organization, that spelling is added to Vocabulary. Analysis stays on this Mac and is not sent anywhere.";
@@ -879,6 +853,9 @@ Chỉnh sửa các chế độ đó để chọn mô hình khác trước khi x�
 "modes.badge.recommended" = "Được đề xuất";
 "modes.source.label" = "Nguồn";
 "modes.source.onDevice" = "Trên thiết bị";
+"model.label.route.hyperwhisperCloud" = "qua HyperWhisper Cloud";
+"model.label.route.ownKey" = "key %@ của bạn";
+"model.label.route.thisMac" = "trên máy Mac này";
 "modes.source.hyperwhisperCloud" = "HyperWhisper Cloud";
 "modes.source.yourProvider" = "Khóa API";
 "modes.field.engine" = "Công cụ";
@@ -888,7 +865,6 @@ Chỉnh sửa các chế độ đó để chọn mô hình khác trước khi x�
 
 Cập nhật các chế độ này để sử dụng mô hình khác trước khi xóa.";
 "models.postProcessing.gemma4.12b.description" = "Mô hình dày đặc cỡ trung. Cân bằng chất lượng và tốc độ trên Mac 16 GB.";
-"recording.success.savedToNotes" = "Đã lưu vào Ghi chú!";
 "modes.provider.needsKey" = "%@ cần một khóa hoạt động.";
 "modes.provider.manageInLibrary" = "Quản lý trong Thư viện →";
 "streaming.loading.warming" = "Đang khởi động mô hình cục bộ...";
@@ -1078,6 +1054,7 @@ Cập nhật các chế độ này để sử dụng mô hình khác trước kh
 
 // MARK: - Settings · Backup
 "settings.section.backup" = "Sao lưu";
+"settings.section.localApi" = "API cục bộ";
 "settings.backup.export.title" = "Xuất Cài đặt";
 "settings.backup.export.subtitle" = "Lưu cài đặt, chế độ và từ vựng của bạn vào tệp";
 "settings.backup.export.button" = "Xuất...";
@@ -1091,7 +1068,6 @@ Cập nhật các chế độ này để sử dụng mô hình khác trước kh
 "settings.backup.includeAPIKeys.subtitle" = "Lưu trữ khóa API trong tệp sao lưu (không được đề xuất để chia sẻ)";
 "settings.backup.includeLicense.title" = "Bao gồm Khóa Giấy phép";
 "settings.backup.import.title" = "Nhập Cài đặt";
-"settings.backup.import.subtitle" = "Khôi phục cài đặt từ tệp sao lưu";
 "settings.backup.import.button" = "Nhập...";
 "settings.backup.import.panel.title" = "Nhập Cài đặt";
 "settings.backup.import.result" = "Nhập hoàn tất: %@";
@@ -1127,7 +1103,6 @@ Cập nhật các chế độ này để sử dụng mô hình khác trước kh
 "settings.backup.result.success.title" = "Thành công";
 "settings.backup.result.error.title" = "Lỗi";
 "settings.backup.result.incomplete.title" = "Nhập chưa hoàn tất";
-"settings.backup.export.choose.subtitle" = "Chọn những gì cần đưa vào tệp sao lưu";
 "settings.backup.export.section.settings" = "Cài đặt";
 "settings.backup.export.section.modes" = "Chế độ";
 "settings.backup.export.section.vocabulary" = "Từ vựng";
@@ -1186,7 +1161,29 @@ Cập nhật các chế độ này để sử dụng mô hình khác trước kh
 "settings.storage.maxRecordingDuration.title" = "Thời lượng ghi âm tối đa";
 "settings.storage.maxRecordingDuration.subtitle" = "Tự động dừng và phiên âm các bản ghi dài hơn thời gian này.";
 "settings.storage.maxRecordingDuration.minutes" = "%d phút";
+"settings.storage.autoDelete.nextCheck" = "Lần kiểm tra tiếp theo: %@";
+"settings.storage.autoDelete.nextCheck.now" = "Lần kiểm tra tiếp theo: ngay bây giờ";
 "settings.storage.maxRecordingDuration.hour" = "1 giờ";
 "settings.storage.maxRecordingDuration.hours" = "%d giờ";
 "settings.storage.maxRecordingDuration.off" = "Tắt";
 "settings.api_server.status.stopping" = "Đang dừng…";
+"settings.api_server.subtitle" = "Máy chủ MCP và HTTP API trên 127.0.0.1 cho Claude Code, Cursor, script và Phím tắt.";
+"settings.api_server.docs" = "Tài liệu";
+"settings.api_server.status.disabled" = "Máy chủ đã tắt";
+"settings.api_server.status.noSockets" = "Không có socket mạng nào được liên kết.";
+"settings.api_server.status.enabled" = "Máy chủ đã bật";
+"settings.api_server.status.starting" = "Đang khởi động…";
+"settings.api_server.status.listening" = "%1$@ · mã thông báo ••••%2$@";
+"settings.api_server.tab.connection" = "Kết nối";
+"settings.api_server.tab.mcp" = "Thiết lập MCP";
+"settings.api_server.port" = "Cổng";
+"settings.api_server.token" = "Mã thông báo Bearer";
+"settings.api_server.token.reveal" = "Hiển thị";
+"settings.api_server.token.hide" = "Ẩn";
+"settings.api_server.token.regenerate" = "Tạo lại mã thông báo (mã hiện tại sẽ mất hiệu lực ngay lập tức)";
+"settings.api_server.token.none" = "Chưa có mã thông báo";
+"settings.api_server.portFile" = "Tệp cổng";
+"settings.api_server.portFile.show" = "Hiển thị";
+"settings.api_server.mcp.hint" = "Dán vào khối `mcpServers` của Cursor, Claude Code hoặc Claude Desktop. Trình bao bọc tự động đọc cổng và mã thông báo từ tệp khám phá khi khởi động — không có bí mật trong cấu hình máy khách.";
+"settings.api_server.mcp.guide" = "Hướng dẫn thiết lập MCP";
+"settings.api_server.curl.hint" = "Đã điền sẵn cổng và mã thông báo của bạn.";

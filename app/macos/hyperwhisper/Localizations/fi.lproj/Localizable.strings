@@ -197,7 +197,6 @@
 "menu.bar.state.processing" = "Käsitellään";
 "menu.bar.state.idle" = "Tyhjäkäynnillä";
 "menu.command.check.updates" = "Tarkista päivitykset…";
-"menu.debug.title" = "Virheenkorjaus";
 "menu.command.export.logs" = "Vie päivityslokit…";
 "menu.command.export.diagnostics" = "Vie diagnostiikka…";
 "menu.command.help.website" = "Ohjeen verkkosivusto";
@@ -326,7 +325,6 @@
 "settings.sound.mediaControl.title" = "Median hallinta nauhoituksen aikana";
 "settings.sound.mediaControl.info" = "Valitse, miten HyperWhisper käsittelee muuta ääntä nauhoituksen aikana. 'Pois' jättää äänen muuttumattomaksi, 'Mykistä ääni' hiljentää järjestelmän ulostulon nauhoituksen aikana ja palauttaa sen sen jälkeen, ja 'Vaimenna ääni' pitää sen soimassa hiljaa, kuin viereisestä huoneesta.";
 "settings.sound.microphone.title" = "Mikrofoni";
-"settings.sound.microphone.subtitle" = "Vain HyperWhisperin käytössä. Muistetaan uudelleenkäynnistyksen jälkeen.";
 "microphone.picker.default" = "Oletus · %@";
 "microphone.picker.notConnected" = "%@ (ei yhdistetty)";
 "microphone.picker.fallback" = "Käytetään laitetta %1$@, kunnes %2$@ yhdistetään uudelleen.";
@@ -340,7 +338,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "Nauhoituskansio";
-"settings.storage.showFolder.title" = "Näytä nauhoituskansio";
 "settings.storage.showFolder.button" = "Näytä Finderissa";
 "settings.storage.notice" = "Nauhoituskansion vaihtaminen vaikuttaa vain uusiin nauhoituksiin. Olemassa olevat nauhoitukset pysyvät alkuperäisessä sijainnissaan.";
 "settings.storage.choose.button" = "Valitse...";
@@ -354,34 +351,24 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Liitä tulos automaattisesti";
-"settings.output.paste.subtitle" = "Liitä transkriptoitu teksti automaattisesti aktiiviseen sovellukseen";
 "settings.output.paste.info" = "Jos käytössä, teksti liitetään etualaisimmaiseen sovellukseen.";
 "settings.output.restoreClipboard.title" = "Palauta leikepöytä liittämisen jälkeen";
-"settings.output.restoreClipboard.subtitle" = "Palauta edellinen leikepöydän sisältö liittämisen jälkeen";
 "settings.output.restoreClipboard.info" = "Palauttaa edellisen leikepöydän sisällön sen jälkeen, kun sovellus liittää transkription.";
 "settings.output.restore.after" = "Palauta";
 "settings.output.restore.seconds" = "%ds kuluttua";
 "settings.output.restore.accessibility" = "Leikepöydän palautusviive";
 "settings.output.hideClipboardHistory.title" = "Piilota leikepöydän historiasta";
-"settings.output.hideClipboardHistory.subtitle" = "Estä transkriptioiden näkymisen leikepöytähistoriasovelluksissa";
 "settings.output.hideClipboardHistory.info" = "Kun käytössä, transkriptoitua tekstiä eivät tallenna leikepöytähallintaohjelmat kuten Paste, Maccy tai Alfred.";
 "settings.output.clipboard.header" = "Leikepöytä";
-"settings.output.removeFillers.title" = "Poista täytesanat";
-"settings.output.removeFillers.subtitle" = "Poistaa raakatranskriptiosta 'uh', 'um' ja 'er'.";
-"settings.output.removeFillers.info" = "Kun tämä on käytössä, HyperWhisper poistaa tavalliset täytesanat raakatranskriptioista ennen tulostusta.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Käynnistä/lopeta nauhoitus";
-"settings.shortcuts.toggleRecording.subtitle" = "Aloittaa ja lopettaa nauhoitukset";
 "settings.shortcuts.cancelRecording.title" = "Peruuta nauhoitus";
-"settings.shortcuts.cancelRecording.subtitle" = "Hylkää aktiivisen nauhoituksen";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "Push to Talk";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Pidä näppäintä painettuna nauhoittaaksesi, päästä irti lopettaaksesi";
-"settings.shortcuts.pushToTalk.enable.info" = "Ottaa käyttöön Push to Talk -tilan nopeaa nauhoitusta varten yhdellä näppäinpainalluksella.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Nauhoitustila";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Valitse käytettävä näppäin";
+"settings.shortcuts.pushToTalk.mode.title" = "Push to Talk -näppäin";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Pois käytöstä";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN-näppäin";
 "settings.shortcuts.pushToTalk.mode.control" = "Control-näppäin";
@@ -391,7 +378,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "Paina kahdesti nopeasti jatkaaksesi nauhoitusta pitämättä painettuna";
 
 "settings.shortcuts.pushToTalk.custom.title" = "Mukautettu pikanäppäin";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "Paina käytettävää näppäinyhdistelmää";
 
 
 "settings.shortcuts.changeMode.title" = "Vaihda tila";
@@ -460,7 +446,6 @@
 "license.error.invalidResponse" = "Virheellinen vastausmuoto";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "HyperWhisper Cloud -krediitit";
 "settings.credits.refresh" = "Päivitä";
 "settings.credits.timeRemaining" = "Transkriptioaikaa jäljellä";
 "settings.credits.minutesApproximate" = "~%d";
@@ -613,26 +598,15 @@
 "vocabulary.action.replace" = "Korvaa";
 "vocabulary.replacement.field.placeholder" = "Korvaava teksti…";
 "settings.output.autocapitalizeInsert.title" = "Automaattinen isolla alkukirjaimella lisättäessä";
-"settings.output.autocapitalizeInsert.subtitle" = "Sovita kohdistimen konteksti tekstiä lisättäessä";
 "settings.output.autocapitalizeInsert.info" = "Jos käytössä, lisätyn transkriptiotekstin ensimmäinen sana sovitetaan kohdistimen kontekstiin (lauseen alku tai keskikohta). Poista käytöstä aina pienillä kirjaimilla tapahtuvaa sanelua varten.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper tarvitsee esteettömyysluvat lukeakseen kursorikontekstin, jota tarvitaan automaattiseen isoon alkukirjaimeen.\n\nNapsauta \"Avaa asetukset\", paina HyperWhisperin vieressä olevaa kytkintä ja yritä uudelleen.";
 "settings.output.removeFillerWords.title" = "Poista täytesanat";
 "settings.output.removeFillerWords.subtitle" = "Poista \"öh\", \"um\" ja \"er\" raakatranskriptioista, kun tekoälyjälkikäsittely on pois päältä";
-"settings.output.removeFillerWords.info" = "Koskee vain silloin, kun tila ohittaa tekoälyjälkikäsittelyn. Tekoälyllä parannetut tilat käsittelevät puheen puhdistuksen kehotteessa.";
 "sidebar.modelLibrary" = "Mallikirjasto";
 "sidebar.modelLibrary.help" = "Selaa kaikkia ääni- ja jälkikäsittelymalleja yhdestä paikasta";
-"settings.shortcuts.quickCapture.enable.title" = "Pikatallennus";
-"settings.shortcuts.quickCapture.enable.subtitle" = "Tallenna ja lähetä transkriptio Muistiinpanoihin — ilman että sinun täytyy ensin kohdistaa sovellus.";
-"settings.shortcuts.quickCapture.shortcut.title" = "Pikanäppäin";
-"settings.shortcuts.quickCapture.shortcut.subtitle" = "Paina missä tahansa tallentaaksesi ja lähettääksesi Muistiinpanoihin.";
-"settings.shortcuts.quickCapture.mode.title" = "Tila";
-"settings.shortcuts.quickCapture.mode.subtitle" = "Käytettävä transkriptiotila — hallitsee mallia, kehotetta ja jälkikäsittelyä.";
-"settings.shortcuts.quickCapture.mode.current" = "Nykyinen tila";
-"settings.shortcuts.quickCapture.permission.banner" = "HyperWhisper tarvitsee luvan Muistiinpanojen hallintaan. Myönnä se kohdassa Järjestelmäasetukset → Tietosuoja → Automaatio.";
 "settings.section.vocabulary" = "Sanasto";
 "settings.vocabulary.icloudSync.title" = "iCloud-synkronointi";
-"settings.vocabulary.icloudSync.subtitle" = "Synkronoi mukautettu sanastosi kaikkiin Maceihin, jotka on kirjautunut samalle iCloud-tilille.";
-"settings.vocabulary.icloudSync.info" = "Oletuksena pois käytöstä. Vain mukautettu sanastosi synkronoidaan — transkriptiot ja tallenteet pysyvät tällä Macilla. Muutokset tulevat voimaan seuraavan kerran, kun avaat HyperWhisperin.";
+"settings.vocabulary.icloudSync.info" = "Vain mukautettu sanastosi synkronoidaan — transkriptiot ja tallenteet pysyvät tällä Macilla. Muutokset tulevat voimaan seuraavan kerran, kun avaat HyperWhisperin.";
 "settings.vocabulary.autoLearn.title" = "Auto-learn Vocabulary (Experimental)";
 "settings.vocabulary.autoLearn.subtitle" = "Learn corrected names, places, and organizations after you edit pasted dictation.";
 "settings.vocabulary.autoLearn.info" = "When enabled, HyperWhisper briefly watches the text field where it pasted dictation. If you correct a name, place, or organization, that spelling is added to Vocabulary. Analysis stays on this Mac and is not sent anywhere.";
@@ -879,6 +853,9 @@ Muokkaa näitä tiloja valitaksesi eri mallin ennen sen poistamista.";
 "modes.badge.recommended" = "Suositeltu";
 "modes.source.label" = "Lähde";
 "modes.source.onDevice" = "Laitteella";
+"model.label.route.hyperwhisperCloud" = "HyperWhisper Cloudin kautta";
+"model.label.route.ownKey" = "oma %@-avaimesi";
+"model.label.route.thisMac" = "tällä Macilla";
 "modes.source.hyperwhisperCloud" = "HyperWhisper Cloud";
 "modes.source.yourProvider" = "API-avain";
 "modes.field.engine" = "Moottori";
@@ -888,7 +865,6 @@ Muokkaa näitä tiloja valitaksesi eri mallin ennen sen poistamista.";
 
 Päivitä nämä tilat käyttämään eri mallia ennen poistamista.";
 "models.postProcessing.gemma4.12b.description" = "Keskikokoinen tiheä malli. Tasapainottaa laadun ja nopeuden 16 GB Maceissa.";
-"recording.success.savedToNotes" = "Tallennettu Muistiinpanoihin!";
 "modes.provider.needsKey" = "%@ tarvitsee toimivan avaimen.";
 "modes.provider.manageInLibrary" = "Hallitse kirjastossa →";
 "streaming.loading.warming" = "Lämmitetään paikallista mallia...";
@@ -1078,6 +1054,7 @@ Päivitä nämä tilat käyttämään eri mallia ennen poistamista.";
 
 // MARK: - Settings · Backup
 "settings.section.backup" = "Varmuuskopiointi";
+"settings.section.localApi" = "Paikallinen API";
 "settings.backup.export.title" = "Vie asetukset";
 "settings.backup.export.subtitle" = "Tallenna asetuksesi, tilasi ja sanastosi tiedostoon";
 "settings.backup.export.button" = "Vie...";
@@ -1091,7 +1068,6 @@ Päivitä nämä tilat käyttämään eri mallia ennen poistamista.";
 "settings.backup.includeAPIKeys.subtitle" = "Tallenna API-avaimet varmuuskopiotiedostoon (ei suositella jakamiseen)";
 "settings.backup.includeLicense.title" = "Sisällytä lisenssiavain";
 "settings.backup.import.title" = "Tuo asetukset";
-"settings.backup.import.subtitle" = "Palauta asetukset varmuuskopiotiedostosta";
 "settings.backup.import.button" = "Tuo...";
 "settings.backup.import.panel.title" = "Tuo asetukset";
 "settings.backup.import.result" = "Tuonti valmis: %@";
@@ -1127,7 +1103,6 @@ Päivitä nämä tilat käyttämään eri mallia ennen poistamista.";
 "settings.backup.result.success.title" = "Onnistui";
 "settings.backup.result.error.title" = "Virhe";
 "settings.backup.result.incomplete.title" = "Tuonti keskeneräinen";
-"settings.backup.export.choose.subtitle" = "Valitse, mitä varmuuskopiointitiedostoon sisällytetään";
 "settings.backup.export.section.settings" = "Asetukset";
 "settings.backup.export.section.modes" = "Tilat";
 "settings.backup.export.section.vocabulary" = "Sanasto";
@@ -1186,7 +1161,29 @@ Päivitä nämä tilat käyttämään eri mallia ennen poistamista.";
 "settings.storage.maxRecordingDuration.title" = "Enimmäistallennuskesto";
 "settings.storage.maxRecordingDuration.subtitle" = "Pysäytä ja litteroi automaattisesti tätä pidemmät tallenteet.";
 "settings.storage.maxRecordingDuration.minutes" = "%d minuuttia";
+"settings.storage.autoDelete.nextCheck" = "Seuraava tarkistus: %@";
+"settings.storage.autoDelete.nextCheck.now" = "Seuraava tarkistus: nyt";
 "settings.storage.maxRecordingDuration.hour" = "1 tunti";
 "settings.storage.maxRecordingDuration.hours" = "%d tuntia";
 "settings.storage.maxRecordingDuration.off" = "Pois päältä";
 "settings.api_server.status.stopping" = "Pysäytetään…";
+"settings.api_server.subtitle" = "MCP-palvelin ja HTTP API osoitteessa 127.0.0.1 sovelluksille Claude Code ja Cursor sekä skripteille ja Pikakomennoille.";
+"settings.api_server.docs" = "Ohjeet";
+"settings.api_server.status.disabled" = "Palvelin pois käytöstä";
+"settings.api_server.status.noSockets" = "Verkkosocketeja ei ole sidottu.";
+"settings.api_server.status.enabled" = "Palvelin käytössä";
+"settings.api_server.status.starting" = "Käynnistetään…";
+"settings.api_server.status.listening" = "%1$@ · tunnus ••••%2$@";
+"settings.api_server.tab.connection" = "Yhteys";
+"settings.api_server.tab.mcp" = "MCP-määritys";
+"settings.api_server.port" = "Portti";
+"settings.api_server.token" = "Bearer-tunnus";
+"settings.api_server.token.reveal" = "Näytä";
+"settings.api_server.token.hide" = "Piilota";
+"settings.api_server.token.regenerate" = "Luo tunnus uudelleen (nykyinen lakkaa toimimasta heti)";
+"settings.api_server.token.none" = "Ei vielä tunnusta";
+"settings.api_server.portFile" = "Porttitiedosto";
+"settings.api_server.portFile.show" = "Näytä";
+"settings.api_server.mcp.hint" = "Lisää `mcpServers`-lohkoon sovelluksessa Cursor, Claude Code tai Claude Desktop. Wrapper lukee portin ja tunnuksen automaattisesti discovery-tiedostosta käynnistyksen yhteydessä — ei salaisuuksia asiakasohjelman asetuksissa.";
+"settings.api_server.mcp.guide" = "MCP-määritysopas";
+"settings.api_server.curl.hint" = "Valmiiksi täytetty portillasi ja tunnuksellasi.";

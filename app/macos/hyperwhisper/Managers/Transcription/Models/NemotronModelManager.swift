@@ -73,10 +73,11 @@ final class NemotronModelManager: ObservableObject {
         static let multilingualSize = "~665 MB"
         static let multilingualNotes = "NVIDIA's Nemotron 3.5 ASR Streaming, full vocabulary covering ~40 languages including Chinese, Japanese, Korean, and Arabic. Higher coverage, slightly slower than the Latin variant."
 
-        // Auto-retry tuning. FluidAudio's `downloadSubdirectory` reports only per-file
-        // progress (no per-byte liveness), so we can't safely detect a mid-file stall from
-        // the app side — instead we retry when the transfer actually THROWS (the platform
-        // request timeout eventually fires on a silent CDN, e.g. the 2026-06-12 incident).
+        // Auto-retry tuning. We don't detect a mid-file stall from the app side — instead
+        // we retry when the transfer actually THROWS. Since FluidAudio 0.15.6 its own stall
+        // watchdog (`DownloadConfig`: < 1 MiB in 120 s) and per-file retries make that throw
+        // happen; on 0.15.2 only the platform request timeout fired on a silent CDN (e.g.
+        // the 2026-06-12 incident).
         static let maxDownloadAttempts = 3
         static let retryBackoffSeconds: [UInt64] = [2, 5, 10]
 
@@ -225,16 +226,17 @@ final class NemotronModelManager: ObservableObject {
     @Published private(set) var downloadingModels: Set<String> = []
 
     // Per-model download progress 0…1 — the raw `fractionCompleted` from FluidAudio's
-    // `downloadVariant` (→ `DownloadUtils.downloadSubdirectory`), which sweeps 0→1 as
-    // `(filesDone / totalFiles)`. Drives the Model Library ring so it fills instead of
-    // spinning indeterminately. NOTE: this is per-FILE progress, not per-byte — the variant's
-    // large weight files dominate wall-clock, so the ring can pause for a while on one file.
+    // `downloadVariant` (→ `ModelHub.download(_:subdirectory:to:)`), which sweeps 0→1,
+    // byte-weighted, with live bytes inside each file. A fresh 2240 ms download is two
+    // steps since FluidAudio 0.18.4: the variant folder (0→0.5), then
+    // `encoder_v2.mlmodelc` (0.5→1). Drives the Model Library ring so it fills instead of
+    // spinning indeterminately.
     @Published private(set) var downloadProgress: [String: Double] = [:]
 
     /// Retained per-model download tasks. Holding the handle is what makes a download
-    /// cancellable — FluidAudio exposes no cancel API, but its `try await session.download`
-    /// honours Swift cooperative cancellation, so cancelling this `Task` aborts the
-    /// in-flight transfer.
+    /// cancellable — FluidAudio exposes no cancel API, but its transfers honour Swift
+    /// cooperative cancellation (0.15.5+: `withTaskCancellationHandler` around each file's
+    /// data task), so cancelling this `Task` aborts the in-flight transfer.
     private var downloadTasks: [String: Task<Void, Never>] = [:]
 
     /// Model ids the user (or a quit) asked to cancel. Set before the transfer is
@@ -358,7 +360,7 @@ final class NemotronModelManager: ObservableObject {
             if let variant = Self.variant(forModelId: modelId) {
                 // Blocks (bounded): a quit cannot await, and the tmp must go before exit.
                 PartialDownloadCleanup.cancelDownloadTasksBlocking(
-                    in: DownloadUtils.sharedSession,
+                    in: ModelHub.session,
                     whereOriginalPathContains: Self.transferPathFragment(for: variant),
                     timeout: max(deadline.timeIntervalSinceNow, 0.1)
                 )
@@ -638,9 +640,14 @@ final class NemotronModelManager: ObservableObject {
     /// resume data names (#1445). A `Task` cancel alone does a plain cancel, which
     /// leaves that tmp file with nothing naming it. Only this variant's requests are
     /// touched; other FluidAudio downloads in the same session are left running.
+    ///
+    /// FluidAudio 0.15.5+ streams each file through a data task on its own per-file
+    /// session into `<file>.partial` inside the variant directory, so this finds no
+    /// download task in `ModelHub.session` and is a no-op there; the `Task` cancel
+    /// stops the transfer and removing the variant directory removes the partials.
     private static func cancelTransfers(for variant: Variant) async {
         await PartialDownloadCleanup.cancelDownloadTasks(
-            in: DownloadUtils.sharedSession,
+            in: ModelHub.session,
             whereOriginalPathContains: transferPathFragment(for: variant)
         )
     }
@@ -670,11 +677,11 @@ final class NemotronModelManager: ObservableObject {
     /// The actual download, with bounded auto-retry on transport errors. Private — callers go
     /// through `startDownload(_:)` so the task is retained and cancellable.
     ///
-    /// We do NOT run an app-side stall watchdog: FluidAudio's `downloadSubdirectory` reports
-    /// only per-file progress (`sharedSession.download(for:)`, no per-byte callbacks), so a
-    /// healthy multi-hundred-MB weight file is indistinguishable from a stall while it's in
-    /// flight — a fraction/time watchdog would cancel good downloads. Instead we let the
-    /// transfer's own request timeout surface as a thrown error and retry that.
+    /// We do NOT run an app-side stall watchdog. On FluidAudio 0.15.2 `downloadSubdirectory`
+    /// reported only per-file progress, so a healthy multi-hundred-MB weight file was
+    /// indistinguishable from a stall; since 0.15.6 FluidAudio runs its own byte-level stall
+    /// watchdog and per-file retries. Either way the stall surfaces as a thrown error and we
+    /// retry that.
     @MainActor
     private func download(_ modelId: String) async {
         guard let variant = Self.variant(forModelId: modelId) else {
@@ -790,7 +797,7 @@ final class NemotronModelManager: ObservableObject {
             chunkMs: Constants.chunkMs,
             to: nil,
             progressHandler: { [weak self] snapshot in
-                // `downloadSubdirectory` reports per-file progress sweeping 0→1; floor at 0.01
+                // `downloadVariant` reports progress sweeping 0→1; floor at 0.01
                 // so the ring never visually empties. The ring is the only UI surface — no
                 // caption — so we just mirror the fraction.
                 let fraction = min(max(snapshot.fractionCompleted, 0.01), 1.0)

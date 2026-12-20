@@ -197,7 +197,6 @@
 "menu.bar.state.processing" = "Επεξεργασία";
 "menu.bar.state.idle" = "Αδρανής";
 "menu.command.check.updates" = "Έλεγχος Ενημερώσεων…";
-"menu.debug.title" = "Αποσφαλμάτωση";
 "menu.command.export.logs" = "Εξαγωγή Καταλόγου Ενημερώσεων…";
 "menu.command.export.diagnostics" = "Εξαγωγή Διαγνωστικών…";
 "menu.command.help.website" = "Ιστότοπος Βοήθειας";
@@ -326,7 +325,6 @@
 "settings.sound.mediaControl.title" = "Έλεγχος μέσων κατά την εγγραφή";
 "settings.sound.mediaControl.info" = "Επιλέξτε πώς το HyperWhisper χειρίζεται άλλο ήχο κατά την εγγραφή. Το «Απενεργοποίηση» αφήνει τον ήχο αμετάβλητο, η «Σίγαση Ήχου» αποσιωπά την έξοδο συστήματος κατά την εγγραφή και την επαναφέρει στη συνέχεια, και η «Απόσβεση Ήχου» τον διατηρεί να παίζει σιγανά, σαν από το διπλανό δωμάτιο.";
 "settings.sound.microphone.title" = "Μικρόφωνο";
-"settings.sound.microphone.subtitle" = "Χρησιμοποιείται μόνο από το HyperWhisper. Διατηρείται μετά από επανεκκίνηση.";
 "microphone.picker.default" = "Προεπιλογή · %@";
 "microphone.picker.notConnected" = "%@ (μη συνδεδεμένο)";
 "microphone.picker.fallback" = "Χρησιμοποιείται το %1$@ μέχρι να επανασυνδεθεί το %2$@.";
@@ -340,7 +338,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "Φάκελος Εγγραφών";
-"settings.storage.showFolder.title" = "Εμφάνιση φακέλου εγγραφών";
 "settings.storage.showFolder.button" = "Εμφάνιση στο Finder";
 "settings.storage.notice" = "Η αλλαγή του φακέλου εγγραφών επηρεάζει μόνο τις νέες εγγραφές. Οι υπάρχουσες εγγραφές παραμένουν στην αρχική τους θέση.";
 "settings.storage.choose.button" = "Επιλογή...";
@@ -354,34 +351,24 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Αυτόματη επικόλληση αποτελέσματος";
-"settings.output.paste.subtitle" = "Αυτόματη επικόλληση του μεταγεγραμμένου κειμένου στην ενεργή εφαρμογή";
 "settings.output.paste.info" = "Εάν ενεργοποιηθεί, το κείμενο επικολλάται στην εμπρόσθια εφαρμογή.";
 "settings.output.restoreClipboard.title" = "Επαναφορά του προχείρου μετά την επικόλληση";
-"settings.output.restoreClipboard.subtitle" = "Επαναφορά του προηγούμενου περιεχομένου του προχείρου μετά την επικόλληση";
 "settings.output.restoreClipboard.info" = "Επαναφέρει το προηγούμενο περιεχόμενο του προχείρου σας μετά την επικόλληση της μεταγραφής της εφαρμογής.";
 "settings.output.restore.after" = "Επαναφορά μετά";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "Καθυστέρηση επαναφοράς προχείρου";
 "settings.output.hideClipboardHistory.title" = "Απόκρυψη από ιστορικό προχείρου";
-"settings.output.hideClipboardHistory.subtitle" = "Αποτρέψτε τις μεταγραφές από εμφάνιση σε εφαρμογές ιστορικού προχείρου";
 "settings.output.hideClipboardHistory.info" = "Όταν ενεργοποιηθεί, το μεταγεγραμμένο κείμενο δεν θα αποθηκευτεί από διαχειριστές προχείρου όπως το Paste, Maccy ή Alfred.";
 "settings.output.clipboard.header" = "Πρόχειρο";
-"settings.output.removeFillers.title" = "Αφαίρεση γεμιστικών λέξεων";
-"settings.output.removeFillers.subtitle" = "Αφαιρεί τα 'uh', 'um' και 'er' από ακατέργαστες απομαγνητοφωνήσεις.";
-"settings.output.removeFillers.info" = "Όταν είναι ενεργό, το HyperWhisper αφαιρεί κοινές γεμιστικές λέξεις από τις ακατέργαστες απομαγνητοφωνήσεις πριν από την έξοδο.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Εναλλαγή Εγγραφής";
-"settings.shortcuts.toggleRecording.subtitle" = "Ξεκινά και σταματά τις εγγραφές";
 "settings.shortcuts.cancelRecording.title" = "Ακύρωση Εγγραφής";
-"settings.shortcuts.cancelRecording.subtitle" = "Απορρίπτει τη δραστική εγγραφή";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "Push to Talk";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Κρατήστε ένα πλήκτρο για να εγγράψετε, αφήστε όταν τελειώσετε";
-"settings.shortcuts.pushToTalk.enable.info" = "Ενεργοποιεί τη λειτουργία Push to Talk για γρήγορη εγγραφή με μία μόνο πίεση πλήκτρου.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Λειτουργία Εγγραφής";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Επιλέξτε ποιο πλήκτρο θα χρησιμοποιήσετε";
+"settings.shortcuts.pushToTalk.mode.title" = "Πλήκτρο Push to Talk";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Απενεργοποιημένο";
 "settings.shortcuts.pushToTalk.mode.fn" = "Πλήκτρο FN";
 "settings.shortcuts.pushToTalk.mode.control" = "Πλήκτρο Ελέγχου";
@@ -391,7 +378,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "Πατήστε δύο φορές γρήγορα για να διατηρήσετε την εγγραφή χωρίς να κρατάτε";
 
 "settings.shortcuts.pushToTalk.custom.title" = "Προσαρμοσμένη Συντόμευση";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "Πατήστε το συνδυασμό πλήκτρων για χρήση";
 
 
 "settings.shortcuts.changeMode.title" = "Αλλαγή Λειτουργίας";
@@ -460,7 +446,6 @@
 "license.error.invalidResponse" = "Μη έγκυρη μορφή απάντησης";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "Πιστώσεις HyperWhisper Cloud";
 "settings.credits.refresh" = "Ανανέωση";
 "settings.credits.timeRemaining" = "Χρόνος Μεταγραφής Απομένει";
 "settings.credits.minutesApproximate" = "~%d";
@@ -613,26 +598,15 @@
 "vocabulary.action.replace" = "Αντικατάσταση";
 "vocabulary.replacement.field.placeholder" = "Κείμενο αντικατάστασης…";
 "settings.output.autocapitalizeInsert.title" = "Αυτόματα κεφαλαία κατά την εισαγωγή";
-"settings.output.autocapitalizeInsert.subtitle" = "Αντιστοίχιση πλαισίου κέρσορα κατά την εισαγωγή κειμένου";
 "settings.output.autocapitalizeInsert.info" = "Εάν ενεργοποιηθεί, η πρώτη λέξη του εισαγόμενου κειμένου μεταγραφής προσαρμόζεται ώστε να ταιριάζει με το πλαίσιο κέρσορα (αρχή ή μέση πρότασης). Απενεργοποιήστε το για υπαγόρευση πάντα με πεζά.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "Το HyperWhisper χρειάζεται άδεια προσβασιμότητας για να διαβάσει το πλαίσιο κέρσορα που απαιτείται για την αυτόματη χρήση κεφαλαίων.\n\nΚάντε κλικ στο \"Άνοιγμα ρυθμίσεων\", πατήστε την εναλλαγή δίπλα στο HyperWhisper και δοκιμάστε ξανά.";
 "settings.output.removeFillerWords.title" = "Αφαίρεση λέξεων πλήρωσης";
 "settings.output.removeFillerWords.subtitle" = "Αφαιρέστε τα \"ε\", \"μμ\" και \"ε\" από τα ακατέργαστα αντίγραφα όταν η μετεπεξεργασία AI είναι απενεργοποιημένη";
-"settings.output.removeFillerWords.info" = "Εφαρμόζεται μόνο όταν μια λειτουργία παραλείπει τη μετεπεξεργασία AI. Οι λειτουργίες βελτιωμένες από AI διαχειρίζονται τον καθαρισμό ομιλίας στην προτροπή.";
 "sidebar.modelLibrary" = "Βιβλιοθήκη μοντέλων";
 "sidebar.modelLibrary.help" = "Περιηγηθείτε σε όλα τα μοντέλα φωνής και μετεπεξεργασίας σε ένα μέρος";
-"settings.shortcuts.quickCapture.enable.title" = "Γρήγορη καταγραφή";
-"settings.shortcuts.quickCapture.enable.subtitle" = "Εγγράψτε και στείλτε μεταγραφή στις Σημειώσεις — χωρίς να εστιάσετε πρώτα στην εφαρμογή.";
-"settings.shortcuts.quickCapture.shortcut.title" = "Συντόμευση";
-"settings.shortcuts.quickCapture.shortcut.subtitle" = "Πατήστε οπουδήποτε για εγγραφή και αποστολή στις Σημειώσεις.";
-"settings.shortcuts.quickCapture.mode.title" = "Λειτουργία";
-"settings.shortcuts.quickCapture.mode.subtitle" = "Η λειτουργία μεταγραφής — ελέγχει το μοντέλο, το prompt και την μεταεπεξεργασία.";
-"settings.shortcuts.quickCapture.mode.current" = "Τρέχουσα λειτουργία";
-"settings.shortcuts.quickCapture.permission.banner" = "Το HyperWhisper χρειάζεται άδεια ελέγχου των Σημειώσεων. Παραχωρήστε την στις Ρυθμίσεις συστήματος → Απόρρητο → Αυτοματισμός.";
 "settings.section.vocabulary" = "Λεξιλόγιο";
 "settings.vocabulary.icloudSync.title" = "Συγχρονισμός iCloud";
-"settings.vocabulary.icloudSync.subtitle" = "Συγχρονίστε το προσαρμοσμένο λεξιλόγιό σας σε όλα τα Mac που έχουν συνδεθεί στον ίδιο λογαριασμό iCloud.";
-"settings.vocabulary.icloudSync.info" = "Απενεργοποιημένο από προεπιλογή. Συγχρονίζεται μόνο το προσαρμοσμένο λεξιλόγιό σας — τα αντίγραφα και οι εγγραφές παραμένουν σε αυτό το Mac. Οι αλλαγές τίθενται σε ισχύ την επόμενη φορά που θα ανοίξετε το HyperWhisper.";
+"settings.vocabulary.icloudSync.info" = "Συγχρονίζεται μόνο το προσαρμοσμένο λεξιλόγιό σας — τα αντίγραφα και οι εγγραφές παραμένουν σε αυτό το Mac. Οι αλλαγές τίθενται σε ισχύ την επόμενη φορά που θα ανοίξετε το HyperWhisper.";
 "settings.vocabulary.autoLearn.title" = "Auto-learn Vocabulary (Experimental)";
 "settings.vocabulary.autoLearn.subtitle" = "Learn corrected names, places, and organizations after you edit pasted dictation.";
 "settings.vocabulary.autoLearn.info" = "When enabled, HyperWhisper briefly watches the text field where it pasted dictation. If you correct a name, place, or organization, that spelling is added to Vocabulary. Analysis stays on this Mac and is not sent anywhere.";
@@ -879,6 +853,9 @@
 "modes.badge.recommended" = "Προτεινόμενο";
 "modes.source.label" = "Πηγή";
 "modes.source.onDevice" = "Στη συσκευή";
+"model.label.route.hyperwhisperCloud" = "μέσω HyperWhisper Cloud";
+"model.label.route.ownKey" = "το κλειδί σου για %@";
+"model.label.route.thisMac" = "σε αυτό το Mac";
 "modes.source.hyperwhisperCloud" = "HyperWhisper Cloud";
 "modes.source.yourProvider" = "Κλειδί API";
 "modes.field.engine" = "Κινητήρας";
@@ -888,7 +865,6 @@
 
 Ενημερώστε αυτές τις λειτουργίες για να χρησιμοποιούν διαφορετικό μοντέλο πριν τη διαγραφή.";
 "models.postProcessing.gemma4.12b.description" = "Μεσαίου μεγέθους πυκνό μοντέλο. Εξισορροπεί ποιότητα και ταχύτητα σε Mac 16 GB.";
-"recording.success.savedToNotes" = "Αποθηκεύτηκε στις Σημειώσεις!";
 "modes.provider.needsKey" = "Το %@ χρειάζεται ένα λειτουργικό κλειδί.";
 "modes.provider.manageInLibrary" = "Διαχείριση στη Βιβλιοθήκη →";
 "streaming.loading.warming" = "Προθέρμανση τοπικού μοντέλου...";
@@ -1078,6 +1054,7 @@
 
 // MARK: - Settings · Backup
 "settings.section.backup" = "Αντίγραφο Ασφαλείας";
+"settings.section.localApi" = "Τοπικό API";
 "settings.backup.export.title" = "Εξαγωγή Ρυθμίσεων";
 "settings.backup.export.subtitle" = "Αποθηκεύστε τις ρυθμίσεις, τις λειτουργίες και το λεξιλόγιό σας σε ένα αρχείο";
 "settings.backup.export.button" = "Εξαγωγή...";
@@ -1091,7 +1068,6 @@
 "settings.backup.includeAPIKeys.subtitle" = "Αποθηκεύστε τα κλειδιά API στο αρχείο αντίγραφης ασφαλείας (δεν συνιστάται για κοινή χρήση)";
 "settings.backup.includeLicense.title" = "Συμπερίληψη Κλειδιού Άδειας";
 "settings.backup.import.title" = "Εισαγωγή Ρυθμίσεων";
-"settings.backup.import.subtitle" = "Επαναφορά ρυθμίσεων από ένα αρχείο αντίγραφης ασφαλείας";
 "settings.backup.import.button" = "Εισαγωγή...";
 "settings.backup.import.panel.title" = "Εισαγωγή Ρυθμίσεων";
 "settings.backup.import.result" = "Ολοκλήρωση εισαγωγής: %@";
@@ -1127,7 +1103,6 @@
 "settings.backup.result.success.title" = "Επιτυχία";
 "settings.backup.result.error.title" = "Σφάλμα";
 "settings.backup.result.incomplete.title" = "Ελλιπής εισαγωγή";
-"settings.backup.export.choose.subtitle" = "Επιλέξτε τι θα συμπεριλάβετε στο αρχείο αντιγράφου ασφαλείας";
 "settings.backup.export.section.settings" = "Ρυθμίσεις";
 "settings.backup.export.section.modes" = "Λειτουργίες";
 "settings.backup.export.section.vocabulary" = "Λεξιλόγιο";
@@ -1186,7 +1161,29 @@
 "settings.storage.maxRecordingDuration.title" = "Μέγιστη διάρκεια εγγραφής";
 "settings.storage.maxRecordingDuration.subtitle" = "Αυτόματη διακοπή και μεταγραφή εγγραφών που διαρκούν περισσότερο από αυτό το χρονικό διάστημα.";
 "settings.storage.maxRecordingDuration.minutes" = "%d λεπτά";
+"settings.storage.autoDelete.nextCheck" = "Επόμενος έλεγχος: %@";
+"settings.storage.autoDelete.nextCheck.now" = "Επόμενος έλεγχος: τώρα";
 "settings.storage.maxRecordingDuration.hour" = "1 ώρα";
 "settings.storage.maxRecordingDuration.hours" = "%d ώρες";
 "settings.storage.maxRecordingDuration.off" = "Απενεργοποιημένο";
 "settings.api_server.status.stopping" = "Διακοπή…";
+"settings.api_server.subtitle" = "Ένας διακομιστής MCP και ένα HTTP API στο 127.0.0.1 για Claude Code, Cursor, σενάρια και Συντομεύσεις.";
+"settings.api_server.docs" = "Τεκμηρίωση";
+"settings.api_server.status.disabled" = "Διακομιστής απενεργοποιημένος";
+"settings.api_server.status.noSockets" = "Δεν έχουν δεσμευτεί υποδοχές δικτύου.";
+"settings.api_server.status.enabled" = "Διακομιστής ενεργοποιημένος";
+"settings.api_server.status.starting" = "Εκκίνηση…";
+"settings.api_server.status.listening" = "%1$@ · διακριτικό ••••%2$@";
+"settings.api_server.tab.connection" = "Σύνδεση";
+"settings.api_server.tab.mcp" = "Ρύθμιση MCP";
+"settings.api_server.port" = "Θύρα";
+"settings.api_server.token" = "Διακριτικό Bearer";
+"settings.api_server.token.reveal" = "Εμφάνιση";
+"settings.api_server.token.hide" = "Απόκρυψη";
+"settings.api_server.token.regenerate" = "Δημιουργία νέου διακριτικού (το τρέχον ακυρώνεται αμέσως)";
+"settings.api_server.token.none" = "Δεν υπάρχει διακριτικό ακόμα";
+"settings.api_server.portFile" = "Αρχείο θύρας";
+"settings.api_server.portFile.show" = "Εμφάνιση";
+"settings.api_server.mcp.hint" = "Επικολλήστε στο μπλοκ `mcpServers` του Cursor, του Claude Code ή του Claude Desktop. Κατά την εκκίνηση, το wrapper διαβάζει αυτόματα τη θύρα και το διακριτικό από το αρχείο εντοπισμού — χωρίς μυστικά στις ρυθμίσεις του πελάτη.";
+"settings.api_server.mcp.guide" = "Οδηγός ρύθμισης MCP";
+"settings.api_server.curl.hint" = "Προσυμπληρωμένο με τη θύρα και το διακριτικό σας.";

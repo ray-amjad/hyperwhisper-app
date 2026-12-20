@@ -814,6 +814,18 @@ Bu işlem geri alınamaz.</value>
   <data name="status.model.keyInvalid" xml:space="preserve">
     <value>{0} (Anahtar geçersiz)</value>
   </data>
+  <data name="model.label.route.hyperwhisperCloud" xml:space="preserve">
+    <value>HyperWhisper Cloud üzerinden</value>
+  </data>
+  <data name="model.label.route.ownKey" xml:space="preserve">
+    <value>kendi {0} anahtarınız</value>
+  </data>
+  <data name="model.label.route.thisPc" xml:space="preserve">
+    <value>bu PC'de</value>
+  </data>
+  <data name="model.label.route.thisComputer" xml:space="preserve">
+    <value>bu bilgisayarda</value>
+  </data>
   <data name="status.model.loadFailed" xml:space="preserve">
     <value>Yükleme başarısız</value>
   </data>
@@ -878,9 +890,6 @@ Bu işlem geri alınamaz.</value>
   </data>
   <data name="errors.recordingDurationLimit" xml:space="preserve">
     <value>Kayıt durdu — 20 dakikalık güvenlik sınırına ulaşıldı.</value>
-  </data>
-  <data name="errors.streamingDurationLimit" xml:space="preserve">
-    <value>Akış, 20 dakikalık güvenlik sınırına ulaştı.</value>
   </data>
 
   <!-- Recording States -->
@@ -1123,14 +1132,8 @@ En az bir modunuz olmalıdır.</value>
   <data name="settings.shortcuts.conflict.title" xml:space="preserve">
     <value>Kısayol Çakışması</value>
   </data>
-  <data name="settings.streaming.conflict.title" xml:space="preserve">
-    <value>Akış Kısayolu Çakışması</value>
-  </data>
   <data name="settings.shortcuts.conflict.openSettings" xml:space="preserve">
     <value>Kısayol Ayarlarını Aç</value>
-  </data>
-  <data name="settings.shortcuts.conflict.changeShortcut" xml:space="preserve">
-    <value>Kısayolu Değiştir</value>
   </data>
   <!-- App Error Messages -->
   <data name="errors.database.initFailed" xml:space="preserve">
@@ -1602,7 +1605,7 @@ Daha sonra yeniden indirebilirsiniz.</value>
     <value>Basılı tutmadan sürekli kayıt için hızlıca iki kez basın</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.modifier.label" xml:space="preserve">
-    <value>Değiştirici</value>
+    <value>Bas-Konuş tuşu</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.subtitle" xml:space="preserve">
     <value>Kayıt için tuşu basılı tutun, bitince bırakın</value>
@@ -1747,9 +1750,6 @@ Daha sonra yeniden indirebilirsiniz.</value>
   <data name="vocabulary.manual.badge" xml:space="preserve">
     <value>Manuel</value>
   </data>
-  <data name="settings.nav.streaming" xml:space="preserve">
-    <value>Akış</value>
-  </data>
   <data name="settings.general.support.title" xml:space="preserve">
     <value>Yardım mı gerekiyor?</value>
   </data>
@@ -1837,9 +1837,6 @@ Daha sonra yeniden indirebilirsiniz.</value>
   <data name="settings.about.exportDiagnostics.failed.message" xml:space="preserve">
     <value>Tanılama dışa aktarılamadı: {0}</value>
   </data>
-  <data name="recording.state.streaming" xml:space="preserve">
-    <value>Canlı</value>
-  </data>
   <data name="settings.models.directory.show" xml:space="preserve">
     <value>Dosya Gezgini'nde Göster</value>
   </data>
@@ -1911,99 +1908,6 @@ Daha sonra yeniden indirebilirsiniz.</value>
   </data>
   <data name="mode.editor.postProcessing.appAwareHint" xml:space="preserve">
     <value>Yapay zeka son işlemesi, biçimlendirmeyi e-posta, sohbet, belge, kod veya terminal pencereleri gibi etkin uygulamaya göre uyarlayabilir. Local API çağıranları applicationContext değerini açıkça iletebilir; API istekleri için bu bilgi otomatik olarak yakalanmaz.</value>
-  </data>
-  <data name="settings.shortcuts.streaming.label" xml:space="preserve">
-    <value>Akış</value>
-  </data>
-  <data name="settings.streaming.title" xml:space="preserve">
-    <value>Akış</value>
-  </data>
-  <data name="settings.streaming.enable.title" xml:space="preserve">
-    <value>Akış transkripsiyonunu etkinleştir</value>
-  </data>
-  <data name="settings.streaming.enable.subtitle" xml:space="preserve">
-    <value>Sürekli transkripsiyon yapmak ve kesinleşen konuşma bölümlerini etkin uygulamaya yapıştırmak için ayrı bir kısayol tuşu kullanın.</value>
-  </data>
-  <data name="settings.streaming.shortcut.title" xml:space="preserve">
-    <value>Akış kısayolu</value>
-  </data>
-  <data name="settings.streaming.provider.title" xml:space="preserve">
-    <value>Sağlayıcı</value>
-  </data>
-  <data name="settings.streaming.provider.hyperwhisperCloud" xml:space="preserve">
-    <value>HyperWhisper Cloud</value>
-  </data>
-  <data name="settings.streaming.provider.deepgram" xml:space="preserve">
-    <value>Deepgram</value>
-  </data>
-  <data name="settings.streaming.provider.elevenLabs" xml:space="preserve">
-    <value>ElevenLabs</value>
-  </data>
-  <data name="settings.streaming.provider.openAI" xml:space="preserve">
-    <value>OpenAI</value>
-  </data>
-  <data name="settings.streaming.provider.xai" xml:space="preserve">
-    <value>SpaceXAI</value>
-  </data>
-  <data name="settings.streaming.provider.geminiTranscribe" xml:space="preserve">
-    <value>Gemini 3.5 Transcribe</value>
-  </data>
-  <data name="settings.streaming.providerStatus.hyperwhisperCloud" xml:space="preserve">
-    <value>HyperWhisper Cloud kredilerinizi kullanır. Ayrı bir API anahtarı gerekmez.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.deepgram.configured" xml:space="preserve">
-    <value>Deepgram API anahtarı yapılandırıldı.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.deepgram.missingKey" xml:space="preserve">
-    <value>Deepgram akışı, Model Kitaplığı API anahtarları yöneticisinde bir Deepgram API anahtarı gerektirir.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.elevenLabs.configured" xml:space="preserve">
-    <value>ElevenLabs API anahtarı yapılandırıldı.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.elevenLabs.missingKey" xml:space="preserve">
-    <value>ElevenLabs akışı, Model Kitaplığı API anahtarları yöneticisinde bir ElevenLabs API anahtarı gerektirir.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.openAI.configured" xml:space="preserve">
-    <value>OpenAI API anahtarı yapılandırıldı.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.openAI.missingKey" xml:space="preserve">
-    <value>OpenAI akışı, Model Kitaplığı API anahtarları yöneticisinde bir OpenAI API anahtarı gerektirir.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.xai.configured" xml:space="preserve">
-    <value>SpaceXAI API anahtarı yapılandırıldı.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.xai.missingKey" xml:space="preserve">
-    <value>SpaceXAI akışı, Model Kitaplığı API anahtarları yöneticisinde bir Grok API anahtarı gerektirir.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.geminiTranscribe.configured" xml:space="preserve">
-    <value>Gemini API anahtarı yapılandırıldı.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.geminiTranscribe.missingKey" xml:space="preserve">
-    <value>Gemini 3.5 Transcribe akışı, Model Kitaplığı API anahtarları yöneticisinde bir Google Gemini API anahtarı gerektirir.</value>
-  </data>
-  <data name="settings.streaming.cloudTier.title" xml:space="preserve">
-    <value>Canlı motor</value>
-  </data>
-  <data name="settings.streaming.cloudTier.subtitle" xml:space="preserve">
-    <value>HyperWhisper Cloud'un canlı transkripsiyon için kullandığı konuşma motoru.</value>
-  </data>
-  <data name="settings.streaming.warning.vocabularyUnsupported" xml:space="preserve">
-    <value>Seçili akış sağlayıcısıyla özel kelime hazinesi kullanılmaz.</value>
-  </data>
-  <data name="settings.streaming.warning.vocabularyAutoDetect" xml:space="preserve">
-    <value>Dil otomatik olarak ayarlandığında akış için özel kelime hazinesi devre dışıdır. Kelime hazinesi güçlendirmeyi etkinleştirmek için belirli bir dil ayarlayın.</value>
-  </data>
-  <data name="settings.streaming.language.title" xml:space="preserve">
-    <value>Dil</value>
-  </data>
-  <data name="settings.streaming.deepgram.model.title" xml:space="preserve">
-    <value>Model</value>
-  </data>
-  <data name="settings.streaming.fastFormatting.title" xml:space="preserve">
-    <value>Hızlı biçimlendirme</value>
-  </data>
-  <data name="settings.streaming.fastFormatting.subtitle" xml:space="preserve">
-    <value>Biçimlendirilmiş metni daha düşük gecikmeyle döndür.</value>
   </data>
   <data name="provider.none" xml:space="preserve">
     <value>Yok</value>

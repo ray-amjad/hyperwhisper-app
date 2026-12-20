@@ -92,6 +92,8 @@
         },
         "streaming": {
           "type": "object",
+          "deprecated": true,
+          "description": "DEPRECATED. Streaming mode was removed from every app. Readers accept the block and ignore it, so older backups still import; new exports do not write it. Kept optional so a backup that carries it stays valid.",
           "properties": {
             "enabled": { "type": "boolean" },
             "provider": {

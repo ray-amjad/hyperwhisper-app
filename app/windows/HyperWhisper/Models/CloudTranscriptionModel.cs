@@ -130,10 +130,8 @@ public static class CloudTranscriptionModels
             Id = "gpt-live-transcribe",
             // Requires OpenAI's Realtime WebSocket API. NOT request-capable via this
             // catalog today: OpenAIWhisperService (the consumer of this registry) is a
-            // REST/batch client. Windows DOES have a WebSocket transport elsewhere
-            // (Services/Streaming/, through the shared core's live protocols), but that's a separate
-            // live-dictation feature with its own hardcoded "gpt-realtime-whisper"
-            // model, not wired to this catalog. Marked unavailable so it can't be
+            // REST/batch client, and Windows has no live
+            // WebSocket transport (streaming mode was removed). Marked unavailable so it can't be
             // selected until a REST or streaming path is built for it — same caveat
             // macOS flagged for this model. Kept in the catalog for pricing/metadata.
             Description = "OpenAI's realtime transcription model for the Realtime WebSocket API, billed per audio minute. Not yet functional in this app (REST-only integration).",
@@ -344,6 +342,7 @@ public static class CloudTranscriptionModels
     /// <summary>
     /// Mistral transcription models.
     /// - voxtral-mini-latest: Latest Voxtral Mini model
+    /// - voxtral-small-transcribe-3: Voxtral 3 Small (BYOK only)
     /// NOTE: Custom vocabulary is sent as `context_bias`.
     /// </summary>
     public static readonly CloudTranscriptionModel[] Mistral = new[]
@@ -354,6 +353,15 @@ public static class CloudTranscriptionModels
             Description = "Audio transcription with context-bias vocabulary",
             Provider = CloudTranscriptionProvider.Mistral,
             IsPopular = true
+        },
+        // Voxtral Small Transcribe 3 (2026-11): same endpoint and request shape as
+        // Voxtral Mini. BYOK only (no HyperWhisper Cloud row), and not the default:
+        // voxtral-mini-latest stays IsPopular.
+        new CloudTranscriptionModel
+        {
+            Id = "voxtral-small-transcribe-3",
+            Description = "Larger Voxtral 3 model, 53 languages, context-bias vocabulary",
+            Provider = CloudTranscriptionProvider.Mistral
         }
     };
 

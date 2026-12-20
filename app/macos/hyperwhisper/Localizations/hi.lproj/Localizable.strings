@@ -197,7 +197,6 @@
 "menu.bar.state.processing" = "प्रोसेसिंग";
 "menu.bar.state.idle" = "निष्क्रिय";
 "menu.command.check.updates" = "अपडेट के लिए जांचें…";
-"menu.debug.title" = "डीबग";
 "menu.command.export.logs" = "अपडेट लॉग निर्यात करें…";
 "menu.command.export.diagnostics" = "निदान निर्यात करें…";
 "menu.command.help.website" = "मदद वेबसाइट";
@@ -326,7 +325,6 @@
 "settings.sound.mediaControl.title" = "रिकॉर्डिंग के दौरान मीडिया नियंत्रण";
 "settings.sound.mediaControl.info" = "चुनें कि HyperWhisper रिकॉर्ड करते समय अन्य ऑडियो को कैसे संभालता है। 'बंद' ऑडियो को अपरिवर्तित रखता है, 'मूक ऑडियो' रिकॉर्डिंग के दौरान सिस्टम आउटपुट को साइलेंट करता है और बाद में उसे पुनः स्थापित करता है।, और 'ऑडियो मंद करें' उसे धीमे-धीमे चलता रखता है, मानो अगले कमरे से आ रहा हो।";
 "settings.sound.microphone.title" = "माइक्रोफ़ोन";
-"settings.sound.microphone.subtitle" = "केवल HyperWhisper द्वारा उपयोग किया जाता है। रीस्टार्ट के बाद भी याद रहता है।";
 "microphone.picker.default" = "डिफ़ॉल्ट · %@";
 "microphone.picker.notConnected" = "%@ (कनेक्ट नहीं है)";
 "microphone.picker.fallback" = "%2$@ के फिर से कनेक्ट होने तक %1$@ का उपयोग हो रहा है।";
@@ -340,7 +338,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "रिकॉर्डिंग फ़ोल्डर";
-"settings.storage.showFolder.title" = "रिकॉर्डिंग फ़ोल्डर दिखाएं";
 "settings.storage.showFolder.button" = "Finder में दिखाएं";
 "settings.storage.notice" = "रिकॉर्डिंग फ़ोल्डर को बदलना केवल नई रिकॉर्डिंग को प्रभावित करता है। मौजूदा रिकॉर्डिंग उनके मूल स्थान पर रहती हैं।";
 "settings.storage.choose.button" = "चुनें...";
@@ -354,34 +351,24 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "स्वचालित रूप से परिणाम पेस्ट करें";
-"settings.output.paste.subtitle" = "ट्रांसक्राइब किए गए पाठ को सक्रिय एप्लिकेशन में स्वचालित रूप से पेस्ट करें";
 "settings.output.paste.info" = "यदि सक्षम है, तो पाठ सबसे आगे के ऐप में पेस्ट किया जाता है।";
 "settings.output.restoreClipboard.title" = "पेस्ट करने के बाद क्लिपबोर्ड पुनः स्थापित करें";
-"settings.output.restoreClipboard.subtitle" = "पेस्ट करने के बाद पिछली क्लिपबोर्ड सामग्री को पुनः स्थापित करें";
 "settings.output.restoreClipboard.info" = "ऐप ट्रांसक्रिप्शन पेस्ट करने के बाद आपकी पिछली क्लिपबोर्ड सामग्री को पुनः स्थापित करता है।";
 "settings.output.restore.after" = "के बाद पुनः स्थापित करें";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "क्लिपबोर्ड पुनः स्थापना विलंब";
 "settings.output.hideClipboardHistory.title" = "क्लिपबोर्ड इतिहास से छिपाएं";
-"settings.output.hideClipboardHistory.subtitle" = "ट्रांसक्रिप्शन को क्लिपबोर्ड इतिहास ऐप्स में दिखने से रोकें";
 "settings.output.hideClipboardHistory.info" = "जब सक्षम हो, तो ट्रांसक्राइब किए गए पाठ को Paste, Maccy या Alfred जैसे क्लिपबोर्ड प्रबंधकों द्वारा सहेजा नहीं जाएगा।";
 "settings.output.clipboard.header" = "क्लिपबोर्ड";
-"settings.output.removeFillers.title" = "भराव शब्द हटाएं";
-"settings.output.removeFillers.subtitle" = "कच्ची प्रतिलिपियों से 'uh', 'um' और 'er' हटाता है।";
-"settings.output.removeFillers.info" = "जब यह सक्षम होता है, HyperWhisper आउटपुट से पहले कच्ची प्रतिलिपियों से सामान्य भराव शब्द हटाता है।";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "रिकॉर्डिंग टॉगल करें";
-"settings.shortcuts.toggleRecording.subtitle" = "रिकॉर्डिंग शुरू और बंद करता है";
 "settings.shortcuts.cancelRecording.title" = "रिकॉर्डिंग रद्द करें";
-"settings.shortcuts.cancelRecording.subtitle" = "सक्रिय रिकॉर्डिंग को त्यागता है";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "पुश टू टॉक";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "रिकॉर्ड करने के लिए एक कुंजी दबाएं, पूर्ण होने पर रिलीज़ करें";
-"settings.shortcuts.pushToTalk.enable.info" = "एकल कुंजी दबाव के साथ त्वरित रिकॉर्डिंग के लिए पुश टू टॉक मोड सक्षम करता है।";
 
-"settings.shortcuts.pushToTalk.mode.title" = "रिकॉर्डिंग मोड";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "चुनें कि किस कुंजी का उपयोग करें";
+"settings.shortcuts.pushToTalk.mode.title" = "पुश टू टॉक कुंजी";
 "settings.shortcuts.pushToTalk.mode.disabled" = "अक्षम";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN कुंजी";
 "settings.shortcuts.pushToTalk.mode.control" = "Control कुंजी";
@@ -391,7 +378,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "दबाए बिना रिकॉर्डिंग रखने के लिए तेज़ी से दो बार दबाएं";
 
 "settings.shortcuts.pushToTalk.custom.title" = "कस्टम शॉर्टकट";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "उपयोग करने के लिए कुंजी संयोजन दबाएं";
 
 
 "settings.shortcuts.changeMode.title" = "मोड बदलें";
@@ -460,7 +446,6 @@
 "license.error.invalidResponse" = "अमान्य प्रतिक्रिया प्रारूप";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "HyperWhisper क्लाउड क्रेडिट";
 "settings.credits.refresh" = "रीफ़्रेश करें";
 "settings.credits.timeRemaining" = "ट्रांसक्रिप्शन समय शेष";
 "settings.credits.minutesApproximate" = "~%d";
@@ -613,26 +598,15 @@
 "vocabulary.action.replace" = "बदलें";
 "vocabulary.replacement.field.placeholder" = "प्रतिस्थापन पाठ…";
 "settings.output.autocapitalizeInsert.title" = "इन्सर्ट पर ऑटोकैपिटलाइज़";
-"settings.output.autocapitalizeInsert.subtitle" = "टेक्स्ट डालते समय कर्सर संदर्भ मिलाएं";
 "settings.output.autocapitalizeInsert.info" = "यदि सक्षम है, डाले गए ट्रांस्क्रिप्ट टेक्स्ट का पहला शब्द कर्सर संदर्भ (वाक्य की शुरुआत या मध्य) से मेल खाने के लिए समायोजित होता है। हमेशा लोअरकेस डिक्टेशन के लिए इसे बंद करें।";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper को ऑटोकैपिटलाइज़ेशन के लिए आवश्यक कर्सर संदर्भ पढ़ने हेतु एक्सेसिबिलिटी अनुमति चाहिए।\n\n\"सेटिंग खोलें\" पर क्लिक करें, HyperWhisper के बगल में टॉगल दबाएं, फिर पुनः प्रयास करें।";
 "settings.output.removeFillerWords.title" = "फिलर शब्द हटाएं";
 "settings.output.removeFillerWords.subtitle" = "AI पोस्ट-प्रोसेसिंग बंद होने पर रॉ ट्रांस्क्रिप्ट से \"उह\", \"अम\" और \"एर\" हटाएं";
-"settings.output.removeFillerWords.info" = "केवल तब लागू होता है जब कोई मोड AI पोस्ट-प्रोसेसिंग छोड़ देता है। AI-उन्नत मोड प्रॉम्प्ट में भाषण सफाई संभालते हैं।";
 "sidebar.modelLibrary" = "मॉडल लाइब्रेरी";
 "sidebar.modelLibrary.help" = "सभी वॉइस और पोस्ट-प्रोसेसिंग मॉडल एक ही जगह ब्राउज़ करें";
-"settings.shortcuts.quickCapture.enable.title" = "त्वरित कैप्चर";
-"settings.shortcuts.quickCapture.enable.subtitle" = "रिकॉर्ड करें और नोट्स में ट्रांसक्रिप्शन भेजें — पहले ऐप पर फ़ोकस करने की ज़रूरत नहीं।";
-"settings.shortcuts.quickCapture.shortcut.title" = "शॉर्टकट";
-"settings.shortcuts.quickCapture.shortcut.subtitle" = "रिकॉर्ड करने और नोट्स में भेजने के लिए कहीं भी दबाएँ।";
-"settings.shortcuts.quickCapture.mode.title" = "मोड";
-"settings.shortcuts.quickCapture.mode.subtitle" = "उपयोग किया जाने वाला ट्रांसक्रिप्शन मोड — मॉडल, प्रॉम्प्ट और पोस्ट-प्रोसेसिंग को नियंत्रित करता है।";
-"settings.shortcuts.quickCapture.mode.current" = "वर्तमान मोड";
-"settings.shortcuts.quickCapture.permission.banner" = "HyperWhisper को नोट्स को नियंत्रित करने की अनुमति चाहिए। इसे सिस्टम सेटिंग्ज़ → गोपनीयता → स्वचालन में दें।";
 "settings.section.vocabulary" = "शब्द भंडार";
 "settings.vocabulary.icloudSync.title" = "iCloud सिंक";
-"settings.vocabulary.icloudSync.subtitle" = "एक ही iCloud खाते में साइन इन किए गए सभी Mac पर अपना कस्टम शब्द भंडार सिंक करें।";
-"settings.vocabulary.icloudSync.info" = "डिफ़ॉल्ट रूप से बंद। केवल आपका कस्टम शब्द भंडार सिंक होता है — ट्रांस्क्रिप्ट और रिकॉर्डिंग इस Mac पर रहती हैं। परिवर्तन अगली बार HyperWhisper खोलने पर प्रभावी होंगे।";
+"settings.vocabulary.icloudSync.info" = "केवल आपका कस्टम शब्द भंडार सिंक होता है — ट्रांस्क्रिप्ट और रिकॉर्डिंग इस Mac पर रहती हैं। परिवर्तन अगली बार HyperWhisper खोलने पर प्रभावी होंगे।";
 "settings.vocabulary.autoLearn.title" = "Auto-learn Vocabulary (Experimental)";
 "settings.vocabulary.autoLearn.subtitle" = "Learn corrected names, places, and organizations after you edit pasted dictation.";
 "settings.vocabulary.autoLearn.info" = "When enabled, HyperWhisper briefly watches the text field where it pasted dictation. If you correct a name, place, or organization, that spelling is added to Vocabulary. Analysis stays on this Mac and is not sent anywhere.";
@@ -879,6 +853,9 @@
 "modes.badge.recommended" = "अनुशंसित";
 "modes.source.label" = "स्रोत";
 "modes.source.onDevice" = "डिवाइस पर";
+"model.label.route.hyperwhisperCloud" = "HyperWhisper Cloud के ज़रिए";
+"model.label.route.ownKey" = "आपकी %@ कुंजी";
+"model.label.route.thisMac" = "इस Mac पर";
 "modes.source.hyperwhisperCloud" = "HyperWhisper Cloud";
 "modes.source.yourProvider" = "API कुंजी";
 "modes.field.engine" = "इंजन";
@@ -888,7 +865,6 @@
 
 हटाने से पहले इन मोड को किसी अलग मॉडल का उपयोग करने के लिए अपडेट करें।";
 "models.postProcessing.gemma4.12b.description" = "मध्यम आकार का डेंस मॉडल। 16 GB Mac पर गुणवत्ता और गति में संतुलन।";
-"recording.success.savedToNotes" = "नोट्स में सहेजा गया!";
 "modes.provider.needsKey" = "%@ को एक कार्यशील कुंजी चाहिए।";
 "modes.provider.manageInLibrary" = "लाइब्रेरी में प्रबंधित करें →";
 "streaming.loading.warming" = "स्थानीय मॉडल गर्म हो रहा है...";
@@ -1078,6 +1054,7 @@
 
 // MARK: - Settings · Backup
 "settings.section.backup" = "बैकअप";
+"settings.section.localApi" = "लोकल API";
 "settings.backup.export.title" = "सेटिंग्स निर्यात करें";
 "settings.backup.export.subtitle" = "अपनी सेटिंग्स, मोड और शब्दावली को एक फ़ाइल में सहेजें";
 "settings.backup.export.button" = "निर्यात...";
@@ -1091,7 +1068,6 @@
 "settings.backup.includeAPIKeys.subtitle" = "बैकअप फ़ाइल में API कुंजियों को स्टोर करें (साझा करने के लिए अनुशंसित नहीं)";
 "settings.backup.includeLicense.title" = "लाइसेंस कुंजी शामिल करें";
 "settings.backup.import.title" = "सेटिंग्स आयात करें";
-"settings.backup.import.subtitle" = "बैकअप फ़ाइल से सेटिंग्स पुनः स्थापित करें";
 "settings.backup.import.button" = "आयात...";
 "settings.backup.import.panel.title" = "सेटिंग्स आयात करें";
 "settings.backup.import.result" = "आयात पूर्ण: %@";
@@ -1127,7 +1103,6 @@
 "settings.backup.result.success.title" = "सफलता";
 "settings.backup.result.error.title" = "त्रुटि";
 "settings.backup.result.incomplete.title" = "आयात अधूरा";
-"settings.backup.export.choose.subtitle" = "बैकअप फ़ाइल में क्या शामिल करना है चुनें";
 "settings.backup.export.section.settings" = "सेटिंग्स";
 "settings.backup.export.section.modes" = "मोड";
 "settings.backup.export.section.vocabulary" = "शब्दावली";
@@ -1186,7 +1161,29 @@
 "settings.storage.maxRecordingDuration.title" = "अधिकतम रिकॉर्डिंग अवधि";
 "settings.storage.maxRecordingDuration.subtitle" = "इस समय से लंबी चलने वाली रिकॉर्डिंग को अपने आप रोकें और ट्रांसक्राइब करें।";
 "settings.storage.maxRecordingDuration.minutes" = "%d मिनट";
+"settings.storage.autoDelete.nextCheck" = "अगली जाँच: %@";
+"settings.storage.autoDelete.nextCheck.now" = "अगली जाँच: अभी";
 "settings.storage.maxRecordingDuration.hour" = "1 घंटा";
 "settings.storage.maxRecordingDuration.hours" = "%d घंटे";
 "settings.storage.maxRecordingDuration.off" = "बंद";
 "settings.api_server.status.stopping" = "रोका जा रहा है…";
+"settings.api_server.subtitle" = "Claude Code, Cursor, स्क्रिप्ट और शॉर्टकट के लिए 127.0.0.1 पर एक MCP सर्वर और HTTP API।";
+"settings.api_server.docs" = "दस्तावेज़";
+"settings.api_server.status.disabled" = "सर्वर बंद है";
+"settings.api_server.status.noSockets" = "कोई नेटवर्क सॉकेट बाउंड नहीं है।";
+"settings.api_server.status.enabled" = "सर्वर चालू है";
+"settings.api_server.status.starting" = "शुरू हो रहा है…";
+"settings.api_server.status.listening" = "%1$@ · टोकन ••••%2$@";
+"settings.api_server.tab.connection" = "कनेक्शन";
+"settings.api_server.tab.mcp" = "MCP सेटअप";
+"settings.api_server.port" = "पोर्ट";
+"settings.api_server.token" = "Bearer टोकन";
+"settings.api_server.token.reveal" = "दिखाएं";
+"settings.api_server.token.hide" = "छिपाएं";
+"settings.api_server.token.regenerate" = "टोकन फिर से बनाएं (मौजूदा टोकन तुरंत अमान्य हो जाएगा)";
+"settings.api_server.token.none" = "अभी तक कोई टोकन नहीं";
+"settings.api_server.portFile" = "पोर्ट फ़ाइल";
+"settings.api_server.portFile.show" = "दिखाएं";
+"settings.api_server.mcp.hint" = "इसे Cursor, Claude Code या Claude Desktop के `mcpServers` ब्लॉक में डालें। स्टार्टअप पर रैपर डिस्कवरी फ़ाइल से पोर्ट और टोकन अपने आप पढ़ लेता है — क्लाइंट कॉन्फ़िग में कोई सीक्रेट नहीं।";
+"settings.api_server.mcp.guide" = "MCP सेटअप गाइड";
+"settings.api_server.curl.hint" = "आपके पोर्ट और टोकन से पहले से भरा हुआ।";
