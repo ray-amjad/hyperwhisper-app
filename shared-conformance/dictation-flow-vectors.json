@@ -584,6 +584,55 @@
       "note": "macOS (isStopInProgress), Windows (_hotkeyBlocked) and Linux (serialised stop) all ignore it. Linux used to queue a Stop that did nothing, except during a history retry, where it failed the retry's state with 'No recording is active'."
     },
     {
+      "name": "push-to-talk interference while a result is in flight is ignored",
+      "initial": {
+        "phase": "transcribing",
+        "kind": "batch",
+        "insert_text": true
+      },
+      "steps": [
+        {
+          "event": "ptt_interfered",
+          "effects": [],
+          "phase": "transcribing"
+        },
+        {
+          "event": "transcription_succeeded",
+          "effects": [
+            "insert_raw"
+          ],
+          "phase": "inserting"
+        }
+      ],
+      "decision": "dotnet",
+      "platforms": {
+        "windows": "ignored once the recording has stopped (cancels only while IsRecording)",
+        "linux": "queued a cancel while the session was active: it ran after the result and showed a false 'cancelled', or cancelled a history retry"
+      },
+      "note": "Interference only cancels a recording the push-to-talk key is holding open."
+    },
+    {
+      "name": "push-to-talk release, interference and a late duration limit while idle do nothing",
+      "steps": [
+        {
+          "event": "ptt_up",
+          "effects": [],
+          "phase": "idle"
+        },
+        {
+          "event": "ptt_interfered",
+          "effects": [],
+          "phase": "idle"
+        },
+        {
+          "event": "duration_limit_reached",
+          "effects": [],
+          "phase": "idle"
+        }
+      ],
+      "decision": "agreed"
+    },
+    {
       "name": "presses while post-processing, inserting and saving are ignored",
       "initial": {
         "phase": "post_processing",
@@ -920,7 +969,7 @@
       "platforms": {
         "macos": "keeps the processing row, marked failed with reason 'cancelled' (retryable)",
         "windows": "deletes the row",
-        "linux": "deletes the row"
+        "linux": "deletes the row; a cancel from the hotkey or the overlay waits behind the running stop, so today it reaches the workflow only during a history retry"
       }
     },
     {
@@ -987,7 +1036,7 @@
       "platforms": {
         "macos": "cancels; keeps a failed 'cancelled' row",
         "windows": "cancels; deletes the row",
-        "linux": "cancels; deletes the row"
+        "linux": "cancels; deletes the row; a cancel from the hotkey or the overlay waits behind the running stop, so today it reaches the workflow only during a history retry"
       }
     },
     {
@@ -1022,7 +1071,7 @@
       "platforms": {
         "macos": "the cancel shortcut is off once the transcript is complete",
         "windows": "no cancel check in the paste step",
-        "linux": "cancels the paste and the row"
+        "linux": "cancels the paste and the row; a cancel from the hotkey or the overlay waits behind the running stop, so today it reaches the workflow only during a history retry"
       }
     },
     {
@@ -1805,7 +1854,7 @@
         }
       ],
       "decision": "agreed",
-      "note": "Windows stops as soon as the provider fails; Linux matches it since #2250."
+      "note": "Windows stopped as soon as the provider failed; Linux matched it (#2250). Both removed streaming in #3227."
     },
     {
       "name": "duration limit stops a batch recording with a notice",
@@ -2531,7 +2580,7 @@
         }
       ],
       "decision": "agreed",
-      "note": "macOS and Windows cancel a live session at once, with no confirmation; Linux too."
+      "note": "macOS and Windows cancelled a live session at once, with no confirmation, and so did Linux; Windows and Linux removed streaming in #3227."
     },
     {
       "name": "minimum length: a short push-to-talk tap is dropped",
