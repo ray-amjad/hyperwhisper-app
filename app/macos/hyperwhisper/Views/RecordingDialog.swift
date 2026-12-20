@@ -49,7 +49,7 @@ struct RecordingDialog: View {
     /// High-frequency metrics (audioLevel, recordingDuration) isolated for performance.
     /// This prevents MainAppView from re-evaluating at 30 FPS during recording.
     @EnvironmentObject var liveMetrics: RecordingLiveMetrics
-    /// High-frequency streaming preview text, isolated for the same reason (HYPERWHISPER-F7).
+    /// High-frequency post-processing preview text, isolated for the same reason (HYPERWHISPER-F7).
     @EnvironmentObject var liveStreamingText: StreamingLiveText
     @ObservedObject private var network = NetworkStatus.shared
     /// Whether a local model cold load is in flight (Parakeet today).
@@ -85,31 +85,13 @@ struct RecordingDialog: View {
     @State private var stopButtonHovered = false  // Stop button hover state
     @State private var successScale: CGFloat = 0.0  // Success state scale animation
     @State private var stateTransitionScale: CGFloat = 1.0  // Scale for state transitions
-    @State private var pulseAnimation = false  // Pulse animation for connection status indicator
     
     // MARK: - Computed Properties
     
     /// Text to show in the loading overlay
     private var loadingStatusText: String {
-        if appState.isStreamingShortcutTriggered {
-            switch appState.streamingConnectionState {
-            case .warmingUp:
-                return "streaming.loading.warming".localized
-            case .connecting:
-                return "streaming.loading.connecting".localized
-            case .ready:
-                return "streaming.loading.ready".localized
-            case .streaming:
-                return "streaming.loading.streaming".localized
-            case .reconnecting:
-                return "streaming.state.reconnecting".localized
-            default:
-                return "recording.loading.starting".localized
-            }
-        }
-
-        // Non-streaming: "Loading model…" while the transcription waits on a
-        // local model cold load, then "Transcribing…" once it is resident.
+        // "Loading model…" while the transcription waits on a local model
+        // cold load, then "Transcribing…" once it is resident.
         return RecordingDialogLoadingStatus.resolve(
             isRetrying: isRetrying,
             isPostProcessing: isPostProcessing,
@@ -119,33 +101,6 @@ struct RecordingDialog: View {
 
     private var dialogWidth: CGFloat {
         return baseDialogWidth
-    }
-    
-    /// Streaming status indicator with fixed footprint so the waveform width stays stable.
-    @ViewBuilder
-    private var connectionStatusIndicator: some View {
-        if appState.isStreamingShortcutTriggered {
-            Group {
-                switch appState.streamingConnectionState {
-                case .warmingUp, .connecting, .ready:
-                    Circle()
-                        .fill(Color.orange)
-                        .opacity(pulseAnimation ? 0.3 : 1.0)
-                case .streaming:
-                    Circle()
-                        .fill(Color.green)
-                case .reconnecting:
-                    Circle()
-                        .fill(Color.yellow)
-                        .opacity(pulseAnimation ? 0.3 : 1.0)
-                default:
-                    Color.clear
-                }
-            }
-            .frame(width: 6, height: 6)
-            .animation(.easeInOut(duration: 0.8).repeatForever(), value: pulseAnimation)
-            .onAppear { pulseAnimation = true }
-        }
     }
 
     var body: some View {
@@ -424,28 +379,17 @@ struct RecordingDialog: View {
             }
             .help("recording.stop.help".localized)
 
-            // Mode badge - only show for non-streaming recordings
-            if !appState.isStreamingShortcutTriggered {
-                Text(appState.currentSessionModeName)
-                    .font(.system(size: 9, weight: .medium))
-                    .foregroundColor(.white.opacity(0.9))
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 3)
-                    .background(
-                        Capsule()
-                            .fill(Color.white.opacity(0.15))
-                    )
-                    .lineLimit(1)
-            }
-
-            if appState.isStreamingShortcutTriggered {
-                HStack {
-                    Spacer(minLength: 0)
-                    connectionStatusIndicator
-                    Spacer(minLength: 0)
-                }
-                .frame(width: 20)
-            }
+            // Mode badge
+            Text(appState.currentSessionModeName)
+                .font(.system(size: 9, weight: .medium))
+                .foregroundColor(.white.opacity(0.9))
+                .padding(.horizontal, 6)
+                .padding(.vertical, 3)
+                .background(
+                    Capsule()
+                        .fill(Color.white.opacity(0.15))
+                )
+                .lineLimit(1)
 
             // Waveform - Core Animation based for lag-free rendering
             WaveformCARepresentable(level: CGFloat(liveMetrics.audioLevel))
@@ -495,12 +439,6 @@ struct RecordingDialog: View {
     /// Success state - animated checkmark with text
     @ViewBuilder
     private var successStateView: some View {
-        let wasQuickCapture = appState.lastDeliveryWasQuickCapture
-        let iconName = wasQuickCapture ? "note.text.badge.plus" : "checkmark.circle.fill"
-        let labelKey = wasQuickCapture
-            ? "recording.success.savedToNotes"
-            : "recording.success.pasted"
-
         HStack(spacing: 10) {
             // Animated checkmark with spring bounce
             ZStack {
@@ -510,15 +448,15 @@ struct RecordingDialog: View {
                     .frame(width: 16, height: 16)
                     .scaleEffect(successScale)
 
-                // Checkmark / destination icon with scale animation
-                Image(systemName: iconName)
+                // Checkmark icon with scale animation
+                Image(systemName: "checkmark.circle.fill")
                     .font(.system(size: 16))
                     .foregroundColor(.green)
                     .scaleEffect(successScale)
             }
 
             // Text with slide-in animation
-            Text(labelKey.localized)
+            Text("recording.success.pasted".localized)
                 .font(.system(size: 12, weight: .medium))
                 .foregroundColor(.white.opacity(0.9))
                 .opacity(successScale > 0.5 ? 1.0 : 0.0)

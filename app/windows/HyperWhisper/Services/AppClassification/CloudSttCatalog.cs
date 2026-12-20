@@ -82,31 +82,6 @@ public sealed class CloudSttCatalog
     }
 
     /// <summary>
-    /// The cloud-tier entries HyperWhisper Cloud can also serve LIVE, in catalog
-    /// order — the eligible set for the streaming cloud-tier picker.
-    ///
-    /// Catalog-derived in Rust (<c>cloudTierEligible</c> AND some model with
-    /// <c>streaming: true</c>), never a hand-kept list here. Deliberately NOT the
-    /// entry-level <c>features.streaming</c> hint, which is true for six vendors
-    /// we serve no WebSocket route for — offering one of those would ship a 404 at
-    /// dictation time, and the STT catalog has no <c>enabled</c> gate to hide it.
-    ///
-    /// Ids are re-resolved through <see cref="GetById"/> exactly like the vendor
-    /// groups are, so a listed entry and the same entry fetched by id are one
-    /// object rather than two equal copies.
-    /// </summary>
-    public IReadOnlyList<CloudSttCatalogEntry> StreamingCloudTierEntries()
-    {
-        var list = new List<CloudSttCatalogEntry>();
-        foreach (var id in HyperwhisperCoreMethods.CloudSttStreamingCloudTierEntryIds())
-        {
-            var entry = GetById(id);
-            if (entry != null) list.Add(entry);
-        }
-        return list;
-    }
-
-    /// <summary>
     /// The Provider dropdown's rows: cloud-tier entries grouped by <c>vendor</c>
     /// and sorted by company name, so the list reads alphabetically and each
     /// company appears exactly once. Google owns two entries (Chirp + Gemini)
@@ -168,9 +143,7 @@ public sealed class CloudSttCatalog
     /// Live-only models are excluded — see <see cref="LiveOnlyModelIds"/>, and
     /// note in particular that the per-model <c>streaming</c> flag is NOT the
     /// filter. Offering a live-only model in the Mode editor's Model dropdown
-    /// ships a selectable row on which every dictation fails with HTTP 400. The
-    /// live picker is a different list built from
-    /// <see cref="StreamingCloudTierEntries"/>.
+    /// ships a selectable row on which every dictation fails with HTTP 400.
     /// </summary>
     public IReadOnlyList<CloudSttVendorModel> ModelsForVendorKey(string? vendorKey)
     {
@@ -511,9 +484,8 @@ public sealed class CloudSttModel
     /// <c>nova-3-general</c> and <c>nova-3-medical</c> both carry it and are
     /// Deepgram's default DICTATION models. So this is emphatically NOT the
     /// dictation-picker filter; that is
-    /// <see cref="CloudSttCatalog.LiveOnlyModelIds"/>. What it does drive is the
-    /// live tier list (<see cref="CloudSttCatalog.StreamingCloudTierEntries"/>),
-    /// derived in Rust from this same flag.
+    /// <see cref="CloudSttCatalog.LiveOnlyModelIds"/>. Windows no longer reads it
+    /// (streaming mode was removed); it stays as catalog metadata.
     ///
     /// Distinct again from the entry-level <see cref="CloudSttFeatures.Streaming"/>
     /// vendor hint, which is merely "this vendor offers streaming somewhere".

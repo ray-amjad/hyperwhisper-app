@@ -75,7 +75,4 @@
   <data name="recording.maxDuration.reachedToast" xml:space="preserve">
     <value>Ierakstīšana apturēta — sasniegts {0} minūšu ierobežojums</value>
   </data>
-  <data name="streaming.maxDuration.reachedToast" xml:space="preserve">
-    <value>Straumēšana apturēta — sasniegts {0} minūšu ierobežojums</value>
-  </data>
 </root>

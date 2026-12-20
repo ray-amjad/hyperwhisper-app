@@ -38,24 +38,6 @@
 "vocabulary.limit.title" = "Atslēgvārdu limits pārsniegts";
 "vocabulary.limit.message" = "Jums ir %d vārdi, bet transkripcijai tiks izmantoti tikai pirmie %d.";
 
-// MARK: - Streaming View
-"streaming.title" = "Straumēšana (Beta)";
-"streaming.description" = "Reāllaika transkripcija, kamēr jūs runājat. Teksts tiek ierakstīts tieši fokusētā lietotnē.";
-"streaming.enable.title" = "Iespējot straumēšanu";
-"streaming.provider.picker.title" = "Sniedzējs";
-"streaming.model.title" = "Modelis";
-"streaming.cloudTier.title" = "Tiešraides dzinējs";
-"streaming.cloudTier.description" = "Kuru runas dzinēju HyperWhisper Cloud izmanto tiešraides transkripcijai";
-"streaming.fastFormatting.title" = "Ātra formatēšana";
-"streaming.fastFormatting.description" = "Samazina intelektuālās formatēšanas aizkavi ātrākai rakstīšanai";
-"streaming.warning.vocabAutoDetect" = "Pielāgotais vārdu krājums ir atspējots automātiskās valodas noteikšanas režīmā";
-"streaming.warning.vocabUnsupported" = "Pielāgotais vārdu krājums netiek atbalstīts ar %@ straumēšanu";
-"streaming.warning.apiKeyRequired" = "%@ API atslēga ir nepieciešama";
-"streaming.warning.apiKeyRequired.action" = "Konfigurēt";
-"streaming.warning.apiKeyInvalid" = "%@ API atslēga nedarbojas. Atjauniniet to sadaļā Iestatījumi > API atslēgas.";
-"streaming.warning.apiKeyInvalid.action" = "Atjaunināt atslēgu";
-"streaming.language.title" = "Valoda";
-"streaming.shortcut.title" = "Saīsinājums";
 
 // MARK: - Home View
 "home.get.started" = "Darba sākšana";
@@ -85,7 +67,6 @@
 "sidebar.home" = "Sākums";
 "sidebar.modes" = "Režīmi";
 "sidebar.vocabulary" = "Vārdu krājums";
-"sidebar.streaming" = "Straumēšana";
 "sidebar.history" = "Vēsture";
 "sidebar.settings" = "Iestatījumi";
 
@@ -166,7 +147,6 @@
 "sidebar.home.help" = "Sākt darbību ar HyperWhisper";
 "sidebar.modes.help" = "Pārvaldiet transkripciijas režīmus dažādiem kontekstiem";
 "sidebar.vocabulary.help" = "Pievienojiet pielāgotus vārdus un frāzes labākai atpazīšanai";
-"sidebar.streaming.help" = "Reāllaika straumēšanas transkripciijas iestatījumi (nepieciešams internets)";
 "sidebar.history.help" = "Skatiet un meklējiet savu transkripciiju vēsturi";
 "sidebar.settings.help" = "Konfigurējiet programmas iestatījumus un preferences";
 
@@ -197,7 +177,6 @@
 "menu.bar.state.processing" = "Apstrāde";
 "menu.bar.state.idle" = "Dīkstāvē";
 "menu.command.check.updates" = "Pārbaudīt atjauninājumus…";
-"menu.debug.title" = "Atkļūdošana";
 "menu.command.export.logs" = "Eksportēt atjauninājuma žurnālus…";
 "menu.command.export.diagnostics" = "Eksportēt diagnostiku…";
 "menu.command.help.website" = "Palīdzības tīmeklis";
@@ -326,7 +305,6 @@
 "settings.sound.mediaControl.title" = "Skaņas vadīšana ierakstīšanas laikā";
 "settings.sound.mediaControl.info" = "Izvēlieties, kā HyperWhisper apstrādā citu skaņu ieraķstīšanas laikā. 'Izslēgts' nemaina skaņu, 'Izslēgt audio' klusina sistēmas izeju ieraķstīšanas laikā un pēc tam to atjauno, bet 'Apslāpēt audio' turpina to atskaņot klusi, it kā no blakus istabas.";
 "settings.sound.microphone.title" = "Mikrofons";
-"settings.sound.microphone.subtitle" = "Izmanto tikai HyperWhisper. Tiek saglabāts arī pēc restartēšanas.";
 "microphone.picker.default" = "Noklusējums · %@";
 "microphone.picker.notConnected" = "%@ (nav pievienots)";
 "microphone.picker.fallback" = "Tiek izmantots %1$@, līdz %2$@ tiks atkal pievienots.";
@@ -340,7 +318,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "Ierakstu mape";
-"settings.storage.showFolder.title" = "Rādīt ierakstu mapi";
 "settings.storage.showFolder.button" = "Rādīt atrašanās vietā";
 "settings.storage.notice" = "Ierakstu mapes maiņa ietekmē tikai jaunos ierakstus. Esošie ieraksti paliek sākotnējā vietā.";
 "settings.storage.choose.button" = "Izvēlieties...";
@@ -354,34 +331,24 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Automātiski ielīmēt rezultātu";
-"settings.output.paste.subtitle" = "Automātiski ielīmēt transkribēto tekstu aktīvajā lietotnē";
 "settings.output.paste.info" = "Ja iespējots, teksts tiek ielīmēts priekšplānā esošajā aplikācijā.";
 "settings.output.restoreClipboard.title" = "Atjaunot starplaukstu pēc ielīmēšanas";
-"settings.output.restoreClipboard.subtitle" = "Atjaunot iepriekšējo starplauksta saturu pēc ielīmēšanas";
 "settings.output.restoreClipboard.info" = "Atjauno jūsu iepriekšējo starplauksta saturu pēc tam, kad lietotne ielīmē transkripciiju.";
 "settings.output.restore.after" = "Atjaunot pēc";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "Starplauksta atjaunošanas aizkave";
 "settings.output.hideClipboardHistory.title" = "Slēpt no starplauksta vēstures";
-"settings.output.hideClipboardHistory.subtitle" = "Nepieļaut transkripciijām parādīties starplauksta vēstures aplikācijās";
 "settings.output.hideClipboardHistory.info" = "Ja iespējots, transkribēts teksts netiks saglabāts starplauksta vadītājiem, piemēram, Paste, Maccy vai Alfred.";
 "settings.output.clipboard.header" = "Starpliktuve";
-"settings.output.removeFillers.title" = "Noņemt aizpildījuma vārdus";
-"settings.output.removeFillers.subtitle" = "No neapstrādātiem transkriptiem noņem 'uh', 'um' un 'er'.";
-"settings.output.removeFillers.info" = "Kad šī opcija ir ieslēgta, HyperWhisper pirms izvades no neapstrādātiem transkriptiem noņem biežākos aizpildījuma vārdus.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Pārslēgt ierakstīšanu";
-"settings.shortcuts.toggleRecording.subtitle" = "Sāk un aptur ierakstus";
 "settings.shortcuts.cancelRecording.title" = "Atcelt ierakstīšanu";
-"settings.shortcuts.cancelRecording.subtitle" = "Atmet aktīvo ierakstu";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "Spiežam un runājam";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Turiet taustiņu, lai ierakstītu, atlaidiet, kad beidzat";
-"settings.shortcuts.pushToTalk.enable.info" = "Iespējo spiez un runā režīmu ātrai ierakstīšanai ar viena taustiņa nospiešanu.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Ierakstīšanas režīms";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Izvēlieties, kuru taustiņu izmantot";
+"settings.shortcuts.pushToTalk.mode.title" = "Taustiņš „Spied un runā”";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Atspējots";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN taustiņš";
 "settings.shortcuts.pushToTalk.mode.control" = "Control taustiņš";
@@ -391,7 +358,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "Ātri nospiediet divreiz, lai turpinātu ierakstīt bez turēšanas";
 
 "settings.shortcuts.pushToTalk.custom.title" = "Pielāgots saīsinājums";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "Nospiediet taustiņu kombināciju, lai izmantotu";
 
 
 "settings.shortcuts.changeMode.title" = "Mainīt režīmu";
@@ -460,7 +426,6 @@
 "license.error.invalidResponse" = "Nepareiza atbildes formāta";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "HyperWhisper Cloud kredīti";
 "settings.credits.refresh" = "Atsvaidzināt";
 "settings.credits.timeRemaining" = "Palikušais transkripciijas laiks";
 "settings.credits.minutesApproximate" = "~%d";
@@ -613,26 +578,15 @@
 "vocabulary.action.replace" = "Aizstāt";
 "vocabulary.replacement.field.placeholder" = "Aizstāšanas teksts…";
 "settings.output.autocapitalizeInsert.title" = "Automātiskais lielais burts ievietošanas laikā";
-"settings.output.autocapitalizeInsert.subtitle" = "Saskaņot kursora kontekstu, ievietojot tekstu";
 "settings.output.autocapitalizeInsert.info" = "Ja iespējots, ievietotā transkripta teksta pirmais vārds tiek pielāgots kursora kontekstam (teikuma sākums vai vidus). Izslēdziet vienmēr ar mazajiem burtiem diktēšanai.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper ir nepieciešama pieejamības atļauja, lai lasītu kursora kontekstu, kas nepieciešams automātiskajai lielo burtu lietošanai.\n\nNoklikšķiniet uz \"Atvērt iestatījumus\", nospiediet slēdzi blakus HyperWhisper un mēģiniet vēlreiz.";
 "settings.output.removeFillerWords.title" = "Noņemt pildījuma vārdus";
 "settings.output.removeFillerWords.subtitle" = "Noņemiet \"ä\", \"um\" un \"er\" no neapstrādātiem transkriptiem, kad AI pēcapstrāde ir izslēgta";
-"settings.output.removeFillerWords.info" = "Attiecas tikai tad, kad režīms izlaiž AI pēcapstrādi. AI uzlabotie režīmi apstrādā runas tīrīšanu uzvednē.";
 "sidebar.modelLibrary" = "Modeļu bibliotēka";
 "sidebar.modelLibrary.help" = "Pārlūkojiet visus balss un pēcapstrādes modeļus vienā vietā";
-"settings.shortcuts.quickCapture.enable.title" = "Ātrā tveršana";
-"settings.shortcuts.quickCapture.enable.subtitle" = "Ierakstiet un nosūtiet transkripciju uz Piezīmēm — bez nepieciešamības vispirms fokusēties uz lietotni.";
-"settings.shortcuts.quickCapture.shortcut.title" = "Īsinājumtaustiņš";
-"settings.shortcuts.quickCapture.shortcut.subtitle" = "Nospiediet jebkur, lai ierakstītu un nosūtītu uz Piezīmēm.";
-"settings.shortcuts.quickCapture.mode.title" = "Režīms";
-"settings.shortcuts.quickCapture.mode.subtitle" = "Izmantotais transkripcijas režīms — kontrolē modeli, uzvedni un pēcapstrādi.";
-"settings.shortcuts.quickCapture.mode.current" = "Pašreizējais režīms";
-"settings.shortcuts.quickCapture.permission.banner" = "HyperWhisper nepieciešama atļauja piezīmju pārvaldīšanai. Piešķiriet to Sistēmas iestatījumi → Privātums → Automatizācija.";
 "settings.section.vocabulary" = "Vārdu krājums";
 "settings.vocabulary.icloudSync.title" = "iCloud sinhronizācija";
-"settings.vocabulary.icloudSync.subtitle" = "Sinhronizējiet savu pielāgoto vārdu krājumu visos Mac, kas ir pieteikušies vienā iCloud kontā.";
-"settings.vocabulary.icloudSync.info" = "Pēc noklusējuma izslēgts. Tiek sinhronizēts tikai jūsu pielāgotais vārdu krājums — atšifrējumi un ieraksti paliek šajā Mac. Izmaiņas stājas spēkā nākamreiz, kad atverat HyperWhisper.";
+"settings.vocabulary.icloudSync.info" = "Tiek sinhronizēts tikai jūsu pielāgotais vārdu krājums — atšifrējumi un ieraksti paliek šajā Mac. Izmaiņas stājas spēkā nākamreiz, kad atverat HyperWhisper.";
 "settings.vocabulary.autoLearn.title" = "Auto-learn Vocabulary (Experimental)";
 "settings.vocabulary.autoLearn.subtitle" = "Learn corrected names, places, and organizations after you edit pasted dictation.";
 "settings.vocabulary.autoLearn.info" = "When enabled, HyperWhisper briefly watches the text field where it pasted dictation. If you correct a name, place, or organization, that spelling is added to Vocabulary. Analysis stays on this Mac and is not sent anywhere.";
@@ -796,7 +750,6 @@ Rediģē šos režīmus, lai pirms noņemšanas atlasītu citu modeli.";
 "modes.gemini.customPrompt.helper" = "Neobligāti. Piem. \"Formatēt kā sarakstu\", \"Lietot formālu valodu\". Jūsu valodas un vārdnīcas iestatījumi tiek iekļauti automātiski.";
 "modes.cloud.apiKeyMissing" = "%@ API atslēga nav konfigurēta. Pievienojiet to sadaļā Iestatījumi, lai izmantotu mākoņa transkripciiju.";
 
-// Streaming transcription
 
 // Accuracy tier (HyperWhisper Cloud)
 "modes.cloudAccuracy.title" = "Precizitāte";
@@ -868,17 +821,15 @@ Rediģē šos režīmus, lai pirms noņemšanas atlasītu citu modeli.";
 "recording.success.pasted" = "Ielīmēts!";
 "recording.loading.retrying" = "Atkārto…";
 "recording.loading.postprocessing" = "Apstrāde ar AI…";
-"recording.loading.starting" = "Straumēšanas sākšana…";
 "recording.loading.transcribing" = "Transkribēšana…";
 "recording.loading.model" = "Ielādē modeli…";
 
-// Streaming connection states
-"streaming.status.connecting" = "Pieslēdzas...";
-"streaming.status.ready" = "Gatavs - Sākt runāt";
-"streaming.status.warming" = "Uzsilda...";
 "modes.badge.recommended" = "Ieteicams";
 "modes.source.label" = "Avots";
 "modes.source.onDevice" = "Ierīcē";
+"model.label.route.hyperwhisperCloud" = "caur HyperWhisper Cloud";
+"model.label.route.ownKey" = "jūsu %@ atslēga";
+"model.label.route.thisMac" = "šajā Mac datorā";
 "modes.source.hyperwhisperCloud" = "HyperWhisper Cloud";
 "modes.source.yourProvider" = "API atslēga";
 "modes.field.engine" = "Dzinējs";
@@ -888,16 +839,8 @@ Rediģē šos režīmus, lai pirms noņemšanas atlasītu citu modeli.";
 
 Pirms dzēšanas atjauniniet šos režīmus, lai izmantotu citu modeli.";
 "models.postProcessing.gemma4.12b.description" = "Vidēja izmēra blīvs modelis. Līdzsvaro kvalitāti un ātrumu 16 GB Mac datoros.";
-"recording.success.savedToNotes" = "Saglabāts Piezīmēs!";
 "modes.provider.needsKey" = "%@ ir nepieciešama darbojošā atslēga.";
 "modes.provider.manageInLibrary" = "Pārvaldīt bibliotēkā →";
-"streaming.loading.warming" = "Uzsilda vietējo modeli...";
-"streaming.status.listening" = "Klausās...";
-"streaming.status.disconnecting" = "Apstājas...";
-"streaming.loading.connecting" = "Pieslēdzas serverim...";
-"streaming.loading.ready" = "Audio inicializēšana...";
-"streaming.loading.streaming" = "Gaida runājamo...";
-"streaming.state.reconnecting" = "Atkārtoti pieslēdzas...";
 "recording.stop.help" = "Apturēt ierakstīšanu (%@)";
 "recording.warning.micSilent" = "Nav skaņas no ierīces %@";
 "recording.retry" = "Atkārtot";
@@ -1078,6 +1021,7 @@ Pirms dzēšanas atjauniniet šos režīmus, lai izmantotu citu modeli.";
 
 // MARK: - Settings · Backup
 "settings.section.backup" = "Rezerve";
+"settings.section.localApi" = "Lokālais API";
 "settings.backup.export.title" = "Eksportēt iestatījumus";
 "settings.backup.export.subtitle" = "Saglabāt iestatījumus, režīmus un vārdu krājumu uz failu";
 "settings.backup.export.button" = "Eksportēt...";
@@ -1091,7 +1035,6 @@ Pirms dzēšanas atjauniniet šos režīmus, lai izmantotu citu modeli.";
 "settings.backup.includeAPIKeys.subtitle" = "Saglabāt API atslēgas rezerves failā (nav ieteicams dalīšanai)";
 "settings.backup.includeLicense.title" = "Iekļaut licences atslēgu";
 "settings.backup.import.title" = "Importēt iestatījumus";
-"settings.backup.import.subtitle" = "Atjaunot iestatījumus no rezerves faila";
 "settings.backup.import.button" = "Importēt...";
 "settings.backup.import.panel.title" = "Importēt iestatījumus";
 "settings.backup.import.result" = "Imports pabeigts: %@";
@@ -1127,7 +1070,6 @@ Pirms dzēšanas atjauniniet šos režīmus, lai izmantotu citu modeli.";
 "settings.backup.result.success.title" = "Sekmīgi";
 "settings.backup.result.error.title" = "Kļūda";
 "settings.backup.result.incomplete.title" = "Importēšana nepabeigta";
-"settings.backup.export.choose.subtitle" = "Izvēlieties, ko iekļaut dublējuma failā";
 "settings.backup.export.section.settings" = "Iestatījumi";
 "settings.backup.export.section.modes" = "Režīmi";
 "settings.backup.export.section.vocabulary" = "Vārdnīca";
@@ -1182,11 +1124,32 @@ Pirms dzēšanas atjauniniet šos režīmus, lai izmantotu citu modeli.";
 "history.autoDelete.cleanup.summary" = "Dzēsti %d ieraksti un atbrīvoti %@";
 "history.status.interrupted" = "Transkripcija tika pārtraukta — lietotne aizvērās pirms tā pabeidza darbu";
 "recording.maxDuration.reachedToast" = "Ierakstīšana apturēta — sasniegts %d minūšu ierobežojums";
-"streaming.maxDuration.reachedToast" = "Straumēšana apturēta — sasniegts %d minūšu ierobežojums";
 "settings.storage.maxRecordingDuration.title" = "Maksimālais ieraksta ilgums";
 "settings.storage.maxRecordingDuration.subtitle" = "Automātiski apturēt un transkribēt ierakstus, kas ilgst vairāk par šo laiku.";
 "settings.storage.maxRecordingDuration.minutes" = "%d minūtes";
+"settings.storage.autoDelete.nextCheck" = "Nākamā pārbaude: %@";
+"settings.storage.autoDelete.nextCheck.now" = "Nākamā pārbaude: tagad";
 "settings.storage.maxRecordingDuration.hour" = "1 stunda";
 "settings.storage.maxRecordingDuration.hours" = "%d stundas";
 "settings.storage.maxRecordingDuration.off" = "Izslēgts";
 "settings.api_server.status.stopping" = "Aptur…";
+"settings.api_server.subtitle" = "MCP serveris un HTTP API adresē 127.0.0.1 rīkiem Claude Code, Cursor, skriptiem un Īsceļiem.";
+"settings.api_server.docs" = "Dokumentācija";
+"settings.api_server.status.disabled" = "Serveris atspējots";
+"settings.api_server.status.noSockets" = "Nav piesaistītu tīkla ligzdu.";
+"settings.api_server.status.enabled" = "Serveris iespējots";
+"settings.api_server.status.starting" = "Notiek palaišana…";
+"settings.api_server.status.listening" = "%1$@ · marķieris ••••%2$@";
+"settings.api_server.tab.connection" = "Savienojums";
+"settings.api_server.tab.mcp" = "MCP iestatīšana";
+"settings.api_server.port" = "Ports";
+"settings.api_server.token" = "Bearer marķieris";
+"settings.api_server.token.reveal" = "Rādīt";
+"settings.api_server.token.hide" = "Slēpt";
+"settings.api_server.token.regenerate" = "Ģenerēt jaunu marķieri (pašreizējais nekavējoties kļūst nederīgs)";
+"settings.api_server.token.none" = "Marķiera vēl nav";
+"settings.api_server.portFile" = "Porta fails";
+"settings.api_server.portFile.show" = "Rādīt";
+"settings.api_server.mcp.hint" = "Ievietojiet Cursor, Claude Code vai Claude Desktop blokā `mcpServers`. Palaišanas laikā ietvars automātiski nolasa portu un marķieri no atklāšanas faila — klienta konfigurācijā nav noslēpumu.";
+"settings.api_server.mcp.guide" = "MCP iestatīšanas ceļvedis";
+"settings.api_server.curl.hint" = "Iepriekš aizpildīts ar jūsu portu un marķieri.";

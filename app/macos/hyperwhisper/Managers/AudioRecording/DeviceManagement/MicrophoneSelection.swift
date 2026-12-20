@@ -7,7 +7,7 @@
 //  Picking a microphone (Settings → Sound, the menu-bar Microphone submenu, or the
 //  onboarding microphone step) saves ONE choice for HyperWhisper and never changes the
 //  Mac's system-default input, so Zoom and every other app keep theirs. Recording, the
-//  level preview, streaming capture and keep-warm then open the chosen device directly.
+//  level preview and keep-warm then open the chosen device directly.
 //
 //  The saved choice is kept while its device is unplugged: recording falls back to the
 //  automatic pick meanwhile and returns to the chosen device as soon as it reappears.
@@ -153,7 +153,7 @@ struct AutomaticMicrophonePick: Equatable, Sendable {
 /// What a capture opens, in order, and whether it may end up on the macOS default.
 ///
 /// The ONE rule for every open-failure fallback (recording start, mid-recording
-/// restart, streaming, level preview): a capture that was pinned because a virtual
+/// restart, level preview): a capture that was pinned because a virtual
 /// default was skipped never falls back to that virtual default. It tries the next
 /// non-virtual input instead, and fails through the existing open-failure path when
 /// none opens (#2408). Pure, so it is unit tested without CoreAudio.
@@ -294,8 +294,8 @@ enum MicrophoneLevelMeter {
 /// The saved choice's UID, readable from any thread.
 ///
 /// `AudioDeviceManager` (main actor) writes it whenever the choice changes. Capture code
-/// that is not on the main actor and has no reference to the device manager —
-/// `StreamingAudioCapture.start()` — reads it to open the same device the recording uses.
+/// that is not on the main actor and has no reference to the device manager reads it
+/// to open the same device the recording uses.
 final class MicrophoneRoutingStore: @unchecked Sendable {
     static let shared = MicrophoneRoutingStore()
 

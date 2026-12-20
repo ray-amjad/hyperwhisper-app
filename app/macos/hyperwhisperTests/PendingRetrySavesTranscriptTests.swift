@@ -346,8 +346,8 @@ struct PendingRetrySavesTranscriptTests {
 
         let start = try ProductionSource.slice(
             of: Self.startPath,
-            from: "appState?.lastDeliveryWasQuickCapture = false",
-            to: "if appState?.isStreamingShortcutTriggered == true {"
+            from: "appState?.showCancelConfirmation = false",
+            to: "enterPreflightStep(.microphonePermission)"
         )
         #expect(start.contains("capturePasteTarget()"),
                 "a recording start no longer shares the Retry's paste-target capture: \(start)")

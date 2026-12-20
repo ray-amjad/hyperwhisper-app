@@ -75,7 +75,4 @@
   <data name="recording.maxDuration.reachedToast" xml:space="preserve">
     <value>Inspelningen stoppades — gränsen på {0} minuter uppnådd</value>
   </data>
-  <data name="streaming.maxDuration.reachedToast" xml:space="preserve">
-    <value>Strömningen stoppades — gränsen på {0} minuter uppnådd</value>
-  </data>
 </root>

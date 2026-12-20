@@ -75,7 +75,4 @@
   <data name="recording.maxDuration.reachedToast" xml:space="preserve">
     <value>ההקלטה נעצרה — הגעת למגבלת {0} דקות</value>
   </data>
-  <data name="streaming.maxDuration.reachedToast" xml:space="preserve">
-    <value>ההזרמה נעצרה — הגעת למגבלת {0} דקות</value>
-  </data>
 </root>

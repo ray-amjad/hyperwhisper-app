@@ -567,7 +567,13 @@ try
         {
             var exported = JsonNode.Parse(await caseService.ExportAsync(new BackupExportSelection(
                 IncludeSettings: true, IncludeModes: false, IncludeVocabulary: false)))!.AsObject();
-            AssertVectorJson(label, "settings", row["expectedUniversal"], exported["settings"]);
+            // Streaming mode was removed: the core still maps the block (its vectors are unchanged
+            // until the core's live code goes), but the Linux head drops it from every export.
+            var expectedUniversal = row["expectedUniversal"]?.DeepClone() as JsonObject;
+            expectedUniversal?.Remove("streaming");
+            Assert(exported["settings"]?["streaming"] is null,
+                $"linuxSettings '{label}': a new export still wrote the removed streaming block");
+            AssertVectorJson(label, "settings", expectedUniversal, exported["settings"]);
             continue;
         }
 
@@ -586,6 +592,14 @@ try
 
         foreach (var expected in row["expectedNative"]!.AsObject())
         {
+            // An old backup's streaming block is skipped on import: none of its keys is stored.
+            if (expected.Key.StartsWith("streaming.", StringComparison.Ordinal))
+            {
+                if (!seed.ContainsKey(expected.Key))
+                    Assert(caseSettings.Get<JsonElement?>(expected.Key) is null,
+                        $"linuxSettings '{label}': the removed '{expected.Key}' reached storage from an old backup");
+                continue;
+            }
             var stored = caseSettings.Get<JsonElement?>(expected.Key);
             Assert(stored.HasValue, $"linuxSettings '{label}': storage key '{expected.Key}' is missing");
             AssertVectorJson(label, expected.Key, expected.Value,

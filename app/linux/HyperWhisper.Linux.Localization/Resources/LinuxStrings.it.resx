@@ -75,7 +75,4 @@
   <data name="recording.maxDuration.reachedToast" xml:space="preserve">
     <value>Registrazione interrotta — raggiunto il limite di {0} minuti</value>
   </data>
-  <data name="streaming.maxDuration.reachedToast" xml:space="preserve">
-    <value>Streaming interrotto — raggiunto il limite di {0} minuti</value>
-  </data>
 </root>

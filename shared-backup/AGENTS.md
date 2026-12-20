@@ -147,7 +147,14 @@ core imports the value verbatim (the `linuxSettings` vectors pin that); the head
 recordings at five minutes. Unlike macOS, which keeps the live value, Linux falls back to the `3600`
 default in that case.
 
-The universal `streaming` block is Windows- and Linux-only today — macOS does not export it. Its six
+**The universal `streaming` block is deprecated.** Streaming mode was removed from Windows and
+Linux (macOS never exported the block). Windows and Linux no longer write it, and on import they
+skip it: none of its values is applied, and the import goes on. The schema keeps it as an optional,
+`deprecated` object so older backups stay valid, and the core's `WINDOWS_STREAMING_PAIRS` /
+`LINUX_STREAMING_PAIRS` rows stay until the core's own live code is removed; the heads drop the
+block before and after calling the core. The table below documents the historical mapping.
+
+Historically the block was Windows- and Linux-only — macOS does not export it. Its six
 Windows native properties are all separately named, which is why `WINDOWS_STREAMING_PAIRS` exists.
 `StreamingShortcut` is a `KeyboardShortcut`, not a scalar: it crosses as its `ToPersistedString()`
 form, and `FromPersistedString` stays native.
@@ -172,8 +179,8 @@ category-keyed extension above) and round-trip losslessly through the universal 
 |---|---|---|
 | `pushToTalkMode` | `SettingsManager.pushToTalkMode` (raw value) | — |
 | `pushToTalkDoublePressEnabled` | `SettingsManager.pushToTalkDoublePressEnabled` | — |
-| `quickCaptureEnabled` | `SettingsManager.quickCaptureEnabled` | — |
-| `quickCaptureModeId` | `SettingsManager.quickCaptureModeId` (UUID string, `""` = current mode) | — |
+| `quickCaptureEnabled` | DEPRECATED: Quick Capture was removed. Not written by new exports; read from an older backup and ignored | — |
+| `quickCaptureModeId` | DEPRECATED, as `quickCaptureEnabled` | — |
 | `keyboardShortcuts` | The KeyboardShortcuts combo of every `KeyboardShortcuts.Name` (`Extensions/KeyboardShortcuts+Names.swift`), keyed by its raw value: `{"carbonKeyCode": Int, "carbonModifiers": Int}` (the Carbon values the package itself persists), or `null` for an action with no shortcut. Written by `BackupKeyboardShortcuts` (#1481) | — |
 
 `keyboardShortcuts` restore rules (macOS, v1 and v2 alike): an absent map leaves every shortcut
@@ -204,8 +211,8 @@ Linux-only settings go into `platformExtensions.linux.settings` (including `them
 | `cancelShortcutKey` | Linux active-session cancellation key | Stable portable key name; registered only while recording. |
 | `changeModeShortcutModifiers` | Linux mode-cycle shortcut modifiers | `ShortcutModifiers` names, comma separated. |
 | `changeModeShortcutKey` | Linux mode-cycle shortcut key | Stable portable key name. |
-| `streamingShortcutModifiers` | Linux dedicated live-transcription modifiers | `ShortcutModifiers` names, comma separated. |
-| `streamingShortcutKey` | Linux dedicated live-transcription key | Stable portable key name. |
+| `streamingShortcutModifiers` | DEPRECATED. Linux dedicated live-transcription modifiers; ignored on import, no longer exported | `ShortcutModifiers` names, comma separated. |
+| `streamingShortcutKey` | DEPRECATED. Linux dedicated live-transcription key; ignored on import, no longer exported | Stable portable key name. |
 | `pushToTalkMode` | Linux push-to-talk mode | `Disabled`, `Modifier`, or `CustomShortcut`. |
 | `pushToTalkModifier` | Linux modifier-only push-to-talk input | Stable `ModifierSide` name. |
 | `pushToTalkShortcutModifiers` | Linux custom push-to-talk modifiers | `ShortcutModifiers` names, comma separated. |

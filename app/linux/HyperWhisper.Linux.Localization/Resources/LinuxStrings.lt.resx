@@ -75,7 +75,4 @@
   <data name="recording.maxDuration.reachedToast" xml:space="preserve">
     <value>Įrašymas sustabdytas — pasiekta {0} min. riba</value>
   </data>
-  <data name="streaming.maxDuration.reachedToast" xml:space="preserve">
-    <value>Srautinis perdavimas sustabdytas — pasiekta {0} min. riba</value>
-  </data>
 </root>

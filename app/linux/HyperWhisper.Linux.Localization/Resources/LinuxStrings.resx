@@ -101,7 +101,6 @@
   <data name="linux.ui.documentation" xml:space="preserve"><value>Documentation</value></data>
   <data name="linux.ui.double.press.to.lock.push.to.talk" xml:space="preserve"><value>Double press to lock push-to-talk</value></data>
   <data name="linux.ui.enable.provider.fast.formatting" xml:space="preserve"><value>Enable provider fast formatting</value></data>
-  <data name="linux.ui.enable.the.dedicated.live.transcription.shortcut" xml:space="preserve"><value>Enable the dedicated live-transcription shortcut</value></data>
   <data name="linux.ui.enable.the.loopback.only.local.api" xml:space="preserve"><value>Enable the loopback-only local API</value></data>
   <data name="linux.ui.endpoint.credentials.are.kept.in.secret.service.or.owner.onl.dfdbd389" xml:space="preserve"><value>Endpoint credentials are kept in Secret Service or owner-only storage and never exported.</value></data>
   <data name="linux.ui.endpoint.name" xml:space="preserve"><value>Endpoint name</value></data>
@@ -139,7 +138,6 @@
   <data name="linux.ui.launch.with.the.window.hidden.when.the.tray.is.available" xml:space="preserve"><value>Launch with the window hidden when the tray is available</value></data>
   <data name="linux.ui.linux.1.0" xml:space="preserve"><value>Linux</value></data>
   <data name="linux.ui.linux.securely.stores.canonical.wav.files.in.the.fixed.xdg.d.17cd50e7" xml:space="preserve"><value>Linux securely stores canonical WAV files in the fixed XDG data recordings folder. Custom folders and M4A conversion are unavailable because they would weaken current ownership and portable codec guarantees. Imported caller originals are never deleted.</value></data>
-  <data name="linux.ui.live.transcription" xml:space="preserve"><value>Live transcription</value></data>
   <data name="linux.ui.local.engine.used.for.local.modes" xml:space="preserve"><value>Local engine (used for local modes)</value></data>
   <data name="linux.ui.local.gguf.filename.in.models.llm" xml:space="preserve"><value>Local GGUF filename in models/LLM</value></data>
   <data name="linux.ui.local.library" xml:space="preserve"><value>Local library</value></data>
@@ -172,6 +170,9 @@
   <data name="linux.ui.column.type" xml:space="preserve"><value>Type</value></data>
   <data name="linux.shortcuts.error.singleModifier" xml:space="preserve"><value>Single modifier shortcuts such as Ctrl, Alt, Shift, or Win are not supported. Use a key with modifiers or a multi-modifier shortcut such as Ctrl+Win.</value></data>
   <data name="linux.shortcuts.error.typingKey" xml:space="preserve"><value>A shortcut with no modifier must be a function key or Esc. Any other key would fire while you type.</value></data>
+  <data name="linux.shortcuts.permission.join" xml:space="preserve"><value>HyperWhisper cannot read your keyboard, so global shortcuts and paste will not work. Run sudo usermod -aG hyperwhisper-input $USER in a terminal, then log out and back in.</value></data>
+  <data name="linux.shortcuts.permission.relogin" xml:space="preserve"><value>You are in the hyperwhisper-input group, but this login session started before you joined it. Log out and back in so global shortcuts and paste can reach your keyboard.</value></data>
+  <data name="linux.shortcuts.permission.rules" xml:space="preserve"><value>HyperWhisper already has the hyperwhisper-input group, but your keyboard devices are still not readable, so the udev rule has probably not been applied. Reinstall the HyperWhisper package, or run sudo udevadm control --reload-rules &amp;&amp; sudo udevadm trigger --subsystem-match=input &amp;&amp; sudo udevadm trigger --subsystem-match=misc --sysname-match=uinput in a terminal, then restart HyperWhisper.</value></data>
   <data name="linux.shortcuts.error.duplicate" xml:space="preserve"><value>This shortcut is already used for {0} ({1})</value></data>
   <data name="linux.settings.general.shareSpeedData.subtitle" xml:space="preserve"><value>Times cloud providers for a public speed comparison. Never sends audio, text or keys.</value></data>
   <data name="linux.settings.general.errorLogging.subtitle" xml:space="preserve"><value>Sends crash reports only. Your transcriptions are never sent.</value></data>
@@ -263,7 +264,6 @@
   <data name="linux.ui.skip.existing" xml:space="preserve"><value>Skip existing</value></data>
   <data name="linux.ui.start.hyperwhisper.when.this.desktop.session.starts" xml:space="preserve"><value>Start HyperWhisper when this desktop session starts</value></data>
   <data name="linux.ui.start.recording" xml:space="preserve"><value>Start recording</value></data>
-  <data name="linux.ui.start.stop.live.streaming.modifiers.and.key" xml:space="preserve"><value>Start/stop live streaming · modifiers and key</value></data>
   <data name="linux.ui.stop.and.transcribe" xml:space="preserve"><value>Stop and transcribe</value></data>
   <data name="linux.ui.storage.inventory.loads.at.startup" xml:space="preserve"><value>Storage inventory loads at startup.</value></data>
   <data name="linux.ui.support" xml:space="preserve"><value>Support</value></data>
@@ -314,6 +314,10 @@
        which is meaningless here. Same sentence with the platform noun dropped, so the row still
        reads as one line at the same length the Windows row draws. -->
   <data name="linux.settings.output.hideClipboardHistory.subtitle" xml:space="preserve"><value>Prevent transcriptions from appearing in clipboard history</value></data>
+  <!-- Wayland-only opt-in that skips the AT-SPI focus check. The subtitle names the risk, because
+       the switch trades away the check that keeps text out of the wrong window and password fields. -->
+  <data name="linux.settings.output.pasteWithoutFocusCheck.title" xml:space="preserve"><value>Paste when the focused field can't be checked</value></data>
+  <data name="linux.settings.output.pasteWithoutFocusCheck.subtitle" xml:space="preserve"><value>Wayland: if accessibility can't see the focused field, paste into whatever window has focus when transcription ends. Text may land in the wrong chat, a terminal or a password field.</value></data>
   <!-- One line each, not a sentence pair: these sit under the switch they describe and a second
        wrapped line pushes the page past 680px and gives it a scrollbar Windows does not have.
        They are the switch's tooltip now: Windows draws two lines in this row and no third. -->
@@ -348,9 +352,6 @@
   <data name="linux.overlay.error.unknown" xml:space="preserve"><value>Something went wrong</value></data>
   <data name="linux.overlay.mode_changed" xml:space="preserve"><value>Mode changed</value></data>
   <data name="linux.overlay.secure_field" xml:space="preserve"><value>Copied — secure field protected</value></data>
-  <data name="linux.overlay.streaming.connecting" xml:space="preserve"><value>Live transcription connecting…</value></data>
-  <data name="linux.overlay.streaming.reconnecting" xml:space="preserve"><value>Live transcription reconnecting…</value></data>
-  <data name="linux.overlay.streaming.error" xml:space="preserve"><value>Live transcription connection lost</value></data>
   <data name="linux.format.customer.value" xml:space="preserve"><value>Customer: {0}</value></data>
   <data name="linux.format.dictated.values" xml:space="preserve"><value>Dictated: {0:F0}s</value></data>
   <data name="linux.format.duration.values" xml:space="preserve"><value>Duration: {0:F1}s</value></data>
@@ -378,7 +379,6 @@
   <data name="linux.overlay.secure_glyph" xml:space="preserve"><value>🔒</value></data>
   <data name="linux.overlay.escape_hint" xml:space="preserve"><value>Esc ·</value></data>
   <data name="linux.storage.restart_required" xml:space="preserve"><value>Restart HyperWhisper to use this folder for new recordings.</value></data>
-  <data name="linux.ui.use.for.live.transcription" xml:space="preserve"><value>Use for live transcription</value></data>
   <data name="linux.page.subtitle.home" xml:space="preserve">
     <value>Record and transcribe, and see how much time you save.</value>
   </data>
@@ -423,9 +423,6 @@
   </data>
   <data name="linux.status.model_label" xml:space="preserve">
     <value>Model:</value>
-  </data>
-  <data name="linux.page.subtitle.streaming" xml:space="preserve">
-    <value>Use a separate hotkey to transcribe continuously and paste final speech segments into the active app.</value>
   </data>
   <data name="linux.ui.minutes.short" xml:space="preserve">
     <value>minutes</value>
@@ -601,26 +598,14 @@
   <data name="linux.models.chip.cloud" xml:space="preserve">
     <value>On HyperWhisper Cloud</value>
   </data>
-  <data name="linux.models.row.useForLive" xml:space="preserve">
-    <value>Use for live transcription</value>
-  </data>
   <data name="linux.models.row.refreshReadiness" xml:space="preserve">
     <value>Refresh readiness</value>
-  </data>
-  <data name="linux.streaming.section.engine" xml:space="preserve">
-    <value>Engine</value>
   </data>
   <data name="linux.home.stats.wpm" xml:space="preserve">
     <value> WPM</value>
   </data>
   <data name="linux.home.conflict.title" xml:space="preserve">
     <value>Shortcut Conflict</value>
-  </data>
-  <data name="linux.streaming.conflict.title" xml:space="preserve">
-    <value>Streaming shortcut conflict</value>
-  </data>
-  <data name="linux.streaming.conflict.change" xml:space="preserve">
-    <value>Change Shortcut</value>
   </data>
   <data name="linux.streaming.conflict.openSettings" xml:space="preserve">
     <value>Open Shortcut Settings</value>
@@ -680,8 +665,5 @@
   </data>
   <data name="recording.maxDuration.reachedToast" xml:space="preserve">
     <value>Recording stopped — {0}-minute limit reached</value>
-  </data>
-  <data name="streaming.maxDuration.reachedToast" xml:space="preserve">
-    <value>Streaming stopped — {0}-minute limit reached</value>
   </data>
 </root>

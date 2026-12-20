@@ -1,5 +1,5 @@
 {
-  "_note": "Linux-specific copy translated by hand for the mic picker (2026-10-19). Pending native-speaker review; generate-satellites.py merges these into the satellites. API key list captions (linux.credentials.*) added 2026-10-22 for #2484, same review status. Settings -> Storage max recording duration and its auto-stop toasts (settings.storage.maxRecordingDuration.*, recording/streaming.maxDuration.reachedToast) added 2026-12-06: copied from the macOS catalogs of the same keys, %d rewritten to {0}.",
+  "_note": "Linux-specific copy translated by hand for the mic picker (2026-10-19). Pending native-speaker review; generate-satellites.py merges these into the satellites. API key list captions (linux.credentials.*) added 2026-10-22 for #2484, same review status. Settings -> Storage max recording duration and its auto-stop toast (settings.storage.maxRecordingDuration.*, recording.maxDuration.reachedToast) added 2026-12-06: copied from the macOS catalogs of the same keys, %d rewritten to {0}.",
   "translations": {
     "ar": {
       "linux.settings.sound.microphone.subtitle": "يستخدمه HyperWhisper فقط. يُحفظ بعد إعادة التشغيل.",
@@ -18,8 +18,7 @@
       "settings.storage.maxRecordingDuration.hour": "ساعة واحدة",
       "settings.storage.maxRecordingDuration.hours": "{0} ساعات",
       "settings.storage.maxRecordingDuration.minutes": "{0} دقيقة",
-      "recording.maxDuration.reachedToast": "تم إيقاف التسجيل — تم بلوغ الحد الأقصى {0} دقيقة",
-      "streaming.maxDuration.reachedToast": "تم إيقاف البث — تم بلوغ الحد الأقصى {0} دقيقة"
+      "recording.maxDuration.reachedToast": "تم إيقاف التسجيل — تم بلوغ الحد الأقصى {0} دقيقة"
     },
     "bg": {
       "linux.settings.sound.microphone.subtitle": "Използва се само от HyperWhisper. Запомня се след рестартиране.",
@@ -38,8 +37,7 @@
       "settings.storage.maxRecordingDuration.hour": "1 час",
       "settings.storage.maxRecordingDuration.hours": "{0} часа",
       "settings.storage.maxRecordingDuration.minutes": "{0} минути",
-      "recording.maxDuration.reachedToast": "Записът спря — достигнат е лимит от {0} минути",
-      "streaming.maxDuration.reachedToast": "Стриймингът спря — достигнат е лимит от {0} минути"
+      "recording.maxDuration.reachedToast": "Записът спря — достигнат е лимит от {0} минути"
     },
     "ca": {
       "linux.settings.sound.microphone.subtitle": "Només l'utilitza HyperWhisper. Es recorda entre reinicis.",
@@ -58,8 +56,7 @@
       "settings.storage.maxRecordingDuration.hour": "1 hora",
       "settings.storage.maxRecordingDuration.hours": "{0} hores",
       "settings.storage.maxRecordingDuration.minutes": "{0} minuts",
-      "recording.maxDuration.reachedToast": "Gravació aturada — s'ha arribat al límit de {0} minuts",
-      "streaming.maxDuration.reachedToast": "Transmissió aturada — s'ha arribat al límit de {0} minuts"
+      "recording.maxDuration.reachedToast": "Gravació aturada — s'ha arribat al límit de {0} minuts"
     },
     "cs": {
       "linux.settings.sound.microphone.subtitle": "Používá jen HyperWhisper. Zapamatuje se i po restartu.",
@@ -78,8 +75,7 @@
       "settings.storage.maxRecordingDuration.hour": "1 hodina",
       "settings.storage.maxRecordingDuration.hours": "{0} hodin",
       "settings.storage.maxRecordingDuration.minutes": "{0} minut",
-      "recording.maxDuration.reachedToast": "Nahrávání zastaveno — dosažen limit {0} minut",
-      "streaming.maxDuration.reachedToast": "Streamování zastaveno — dosažen limit {0} minut"
+      "recording.maxDuration.reachedToast": "Nahrávání zastaveno — dosažen limit {0} minut"
     },
     "da": {
       "linux.settings.sound.microphone.subtitle": "Bruges kun af HyperWhisper. Huskes efter genstart.",
@@ -98,8 +94,7 @@
       "settings.storage.maxRecordingDuration.hour": "1 time",
       "settings.storage.maxRecordingDuration.hours": "{0} timer",
       "settings.storage.maxRecordingDuration.minutes": "{0} minutter",
-      "recording.maxDuration.reachedToast": "Optagelse stoppet — {0}-minutters grænse nået",
-      "streaming.maxDuration.reachedToast": "Streaming stoppet — {0}-minutters grænse nået"
+      "recording.maxDuration.reachedToast": "Optagelse stoppet — {0}-minutters grænse nået"
     },
     "de": {
       "linux.settings.sound.microphone.subtitle": "Wird nur von HyperWhisper verwendet. Bleibt nach Neustarts erhalten.",
@@ -118,8 +113,7 @@
       "settings.storage.maxRecordingDuration.hour": "1 Stunde",
       "settings.storage.maxRecordingDuration.hours": "{0} Stunden",
       "settings.storage.maxRecordingDuration.minutes": "{0} Minuten",
-      "recording.maxDuration.reachedToast": "Aufnahme gestoppt — {0}-Minuten-Limit erreicht",
-      "streaming.maxDuration.reachedToast": "Streaming gestoppt — {0}-Minuten-Limit erreicht"
+      "recording.maxDuration.reachedToast": "Aufnahme gestoppt — {0}-Minuten-Limit erreicht"
     },
     "el": {
       "linux.settings.sound.microphone.subtitle": "Χρησιμοποιείται μόνο από το HyperWhisper. Διατηρείται μετά από επανεκκινήσεις.",
@@ -138,8 +132,7 @@
       "settings.storage.maxRecordingDuration.hour": "1 ώρα",
       "settings.storage.maxRecordingDuration.hours": "{0} ώρες",
       "settings.storage.maxRecordingDuration.minutes": "{0} λεπτά",
-      "recording.maxDuration.reachedToast": "Η εγγραφή σταμάτησε — συμπληρώθηκε το όριο των {0} λεπτών",
-      "streaming.maxDuration.reachedToast": "Η ροή σταμάτησε — συμπληρώθηκε το όριο των {0} λεπτών"
+      "recording.maxDuration.reachedToast": "Η εγγραφή σταμάτησε — συμπληρώθηκε το όριο των {0} λεπτών"
     },
     "es": {
       "linux.settings.sound.microphone.subtitle": "Solo lo usa HyperWhisper. Se recuerda entre reinicios.",
@@ -158,8 +151,7 @@
       "settings.storage.maxRecordingDuration.hour": "1 hora",
       "settings.storage.maxRecordingDuration.hours": "{0} horas",
       "settings.storage.maxRecordingDuration.minutes": "{0} minutos",
-      "recording.maxDuration.reachedToast": "Grabación detenida — se alcanzó el límite de {0} minutos",
-      "streaming.maxDuration.reachedToast": "Transmisión detenida — se alcanzó el límite de {0} minutos"
+      "recording.maxDuration.reachedToast": "Grabación detenida — se alcanzó el límite de {0} minutos"
     },
     "et": {
       "linux.settings.sound.microphone.subtitle": "Kasutab ainult HyperWhisper. Jäetakse meelde ka pärast taaskäivitust.",
@@ -178,8 +170,7 @@
       "settings.storage.maxRecordingDuration.hour": "1 tund",
       "settings.storage.maxRecordingDuration.hours": "{0} tundi",
       "settings.storage.maxRecordingDuration.minutes": "{0} minutit",
-      "recording.maxDuration.reachedToast": "Salvestamine peatati — {0}-minutiline piirang saavutatud",
-      "streaming.maxDuration.reachedToast": "Voogesitus peatati — {0}-minutiline piirang saavutatud"
+      "recording.maxDuration.reachedToast": "Salvestamine peatati — {0}-minutiline piirang saavutatud"
     },
     "fi": {
       "linux.settings.sound.microphone.subtitle": "Vain HyperWhisperin käytössä. Muistetaan uudelleenkäynnistysten yli.",
@@ -198,8 +189,7 @@
       "settings.storage.maxRecordingDuration.hour": "1 tunti",
       "settings.storage.maxRecordingDuration.hours": "{0} tuntia",
       "settings.storage.maxRecordingDuration.minutes": "{0} minuuttia",
-      "recording.maxDuration.reachedToast": "Nauhoitus pysäytetty — {0} minuutin raja saavutettu",
-      "streaming.maxDuration.reachedToast": "Suoratoisto pysäytetty — {0} minuutin raja saavutettu"
+      "recording.maxDuration.reachedToast": "Nauhoitus pysäytetty — {0} minuutin raja saavutettu"
     },
     "fr": {
       "linux.settings.sound.microphone.subtitle": "Utilisé uniquement par HyperWhisper. Conservé après redémarrage.",
@@ -218,8 +208,7 @@
       "settings.storage.maxRecordingDuration.hour": "1 heure",
       "settings.storage.maxRecordingDuration.hours": "{0} heures",
       "settings.storage.maxRecordingDuration.minutes": "{0} minutes",
-      "recording.maxDuration.reachedToast": "Enregistrement arrêté — limite de {0} minutes atteinte",
-      "streaming.maxDuration.reachedToast": "Streaming arrêté — limite de {0} minutes atteinte"
+      "recording.maxDuration.reachedToast": "Enregistrement arrêté — limite de {0} minutes atteinte"
     },
     "he": {
       "linux.settings.sound.microphone.subtitle": "בשימוש HyperWhisper בלבד. נשמר גם לאחר הפעלה מחדש.",
@@ -238,8 +227,7 @@
       "settings.storage.maxRecordingDuration.hour": "שעה אחת",
       "settings.storage.maxRecordingDuration.hours": "{0} שעות",
       "settings.storage.maxRecordingDuration.minutes": "{0} דקות",
-      "recording.maxDuration.reachedToast": "ההקלטה נעצרה — הגעת למגבלת {0} דקות",
-      "streaming.maxDuration.reachedToast": "ההזרמה נעצרה — הגעת למגבלת {0} דקות"
+      "recording.maxDuration.reachedToast": "ההקלטה נעצרה — הגעת למגבלת {0} דקות"
     },
     "hi": {
       "linux.settings.sound.microphone.subtitle": "केवल HyperWhisper द्वारा उपयोग किया जाता है। रीस्टार्ट के बाद भी याद रहता है।",
@@ -258,8 +246,7 @@
       "settings.storage.maxRecordingDuration.hour": "1 घंटा",
       "settings.storage.maxRecordingDuration.hours": "{0} घंटे",
       "settings.storage.maxRecordingDuration.minutes": "{0} मिनट",
-      "recording.maxDuration.reachedToast": "रिकॉर्डिंग रोकी गई — {0}-मिनट की सीमा पूरी हुई",
-      "streaming.maxDuration.reachedToast": "स्ट्रीमिंग रोकी गई — {0}-मिनट की सीमा पूरी हुई"
+      "recording.maxDuration.reachedToast": "रिकॉर्डिंग रोकी गई — {0}-मिनट की सीमा पूरी हुई"
     },
     "hr": {
       "linux.settings.sound.microphone.subtitle": "Koristi ga samo HyperWhisper. Pamti se i nakon ponovnog pokretanja.",
@@ -278,8 +265,7 @@
       "settings.storage.maxRecordingDuration.hour": "1 sat",
       "settings.storage.maxRecordingDuration.hours": "{0} sati",
       "settings.storage.maxRecordingDuration.minutes": "{0} minuta",
-      "recording.maxDuration.reachedToast": "Snimanje zaustavljeno — dosegnuto ograničenje od {0} minuta",
-      "streaming.maxDuration.reachedToast": "Strujanje zaustavljeno — dosegnuto ograničenje od {0} minuta"
+      "recording.maxDuration.reachedToast": "Snimanje zaustavljeno — dosegnuto ograničenje od {0} minuta"
     },
     "hu": {
       "linux.settings.sound.microphone.subtitle": "Csak a HyperWhisper használja. Újraindítás után is megmarad.",
@@ -298,8 +284,7 @@
       "settings.storage.maxRecordingDuration.hour": "1 óra",
       "settings.storage.maxRecordingDuration.hours": "{0} óra",
       "settings.storage.maxRecordingDuration.minutes": "{0} perc",
-      "recording.maxDuration.reachedToast": "A felvétel leállt — elérte a {0} perces korlátot",
-      "streaming.maxDuration.reachedToast": "A streamelés leállt — elérte a {0} perces korlátot"
+      "recording.maxDuration.reachedToast": "A felvétel leállt — elérte a {0} perces korlátot"
     },
     "id": {
       "linux.settings.sound.microphone.subtitle": "Hanya digunakan oleh HyperWhisper. Diingat setelah dimulai ulang.",
@@ -318,8 +303,7 @@
       "settings.storage.maxRecordingDuration.hour": "1 jam",
       "settings.storage.maxRecordingDuration.hours": "{0} jam",
       "settings.storage.maxRecordingDuration.minutes": "{0} menit",
-      "recording.maxDuration.reachedToast": "Perekaman dihentikan — batas {0} menit tercapai",
-      "streaming.maxDuration.reachedToast": "Streaming dihentikan — batas {0} menit tercapai"
+      "recording.maxDuration.reachedToast": "Perekaman dihentikan — batas {0} menit tercapai"
     },
     "is": {
       "linux.settings.sound.microphone.subtitle": "Aðeins notað af HyperWhisper. Munað eftir endurræsingu.",
@@ -338,8 +322,7 @@
       "settings.storage.maxRecordingDuration.hour": "1 klukkustund",
       "settings.storage.maxRecordingDuration.hours": "{0} klukkustundir",
       "settings.storage.maxRecordingDuration.minutes": "{0} mínútur",
-      "recording.maxDuration.reachedToast": "Upptöku hætt — {0} mínútna hámarki náð",
-      "streaming.maxDuration.reachedToast": "Streymi hætt — {0} mínútna hámarki náð"
+      "recording.maxDuration.reachedToast": "Upptöku hætt — {0} mínútna hámarki náð"
     },
     "it": {
       "linux.settings.sound.microphone.subtitle": "Usato solo da HyperWhisper. Ricordato tra i riavvii.",
@@ -358,8 +341,7 @@
       "settings.storage.maxRecordingDuration.hour": "1 ora",
       "settings.storage.maxRecordingDuration.hours": "{0} ore",
       "settings.storage.maxRecordingDuration.minutes": "{0} minuti",
-      "recording.maxDuration.reachedToast": "Registrazione interrotta — raggiunto il limite di {0} minuti",
-      "streaming.maxDuration.reachedToast": "Streaming interrotto — raggiunto il limite di {0} minuti"
+      "recording.maxDuration.reachedToast": "Registrazione interrotta — raggiunto il limite di {0} minuti"
     },
     "ja": {
       "linux.settings.sound.microphone.subtitle": "HyperWhisper のみで使用されます。再起動後も保持されます。",
@@ -378,8 +360,7 @@
       "settings.storage.maxRecordingDuration.hour": "1時間",
       "settings.storage.maxRecordingDuration.hours": "{0}時間",
       "settings.storage.maxRecordingDuration.minutes": "{0}分",
-      "recording.maxDuration.reachedToast": "録音を停止しました — {0}分の上限に達しました",
-      "streaming.maxDuration.reachedToast": "ストリーミングを停止しました — {0}分の上限に達しました"
+      "recording.maxDuration.reachedToast": "録音を停止しました — {0}分の上限に達しました"
     },
     "ko": {
       "linux.settings.sound.microphone.subtitle": "HyperWhisper에서만 사용됩니다. 다시 시작해도 유지됩니다.",
@@ -398,8 +379,7 @@
       "settings.storage.maxRecordingDuration.hour": "1시간",
       "settings.storage.maxRecordingDuration.hours": "{0}시간",
       "settings.storage.maxRecordingDuration.minutes": "{0}분",
-      "recording.maxDuration.reachedToast": "녹음이 중지되었습니다 — {0}분 제한에 도달했습니다",
-      "streaming.maxDuration.reachedToast": "스트리밍이 중지되었습니다 — {0}분 제한에 도달했습니다"
+      "recording.maxDuration.reachedToast": "녹음이 중지되었습니다 — {0}분 제한에 도달했습니다"
     },
     "lt": {
       "linux.settings.sound.microphone.subtitle": "Naudoja tik HyperWhisper. Įsimenama ir po paleidimo iš naujo.",
@@ -418,8 +398,7 @@
       "settings.storage.maxRecordingDuration.hour": "1 valanda",
       "settings.storage.maxRecordingDuration.hours": "{0} val.",
       "settings.storage.maxRecordingDuration.minutes": "{0} min.",
-      "recording.maxDuration.reachedToast": "Įrašymas sustabdytas — pasiekta {0} min. riba",
-      "streaming.maxDuration.reachedToast": "Srautinis perdavimas sustabdytas — pasiekta {0} min. riba"
+      "recording.maxDuration.reachedToast": "Įrašymas sustabdytas — pasiekta {0} min. riba"
     },
     "lv": {
       "linux.settings.sound.microphone.subtitle": "Izmanto tikai HyperWhisper. Tiek atcerēts pēc restartēšanas.",
@@ -438,8 +417,7 @@
       "settings.storage.maxRecordingDuration.hour": "1 stunda",
       "settings.storage.maxRecordingDuration.hours": "{0} stundas",
       "settings.storage.maxRecordingDuration.minutes": "{0} minūtes",
-      "recording.maxDuration.reachedToast": "Ierakstīšana apturēta — sasniegts {0} minūšu ierobežojums",
-      "streaming.maxDuration.reachedToast": "Straumēšana apturēta — sasniegts {0} minūšu ierobežojums"
+      "recording.maxDuration.reachedToast": "Ierakstīšana apturēta — sasniegts {0} minūšu ierobežojums"
     },
     "ms": {
       "linux.settings.sound.microphone.subtitle": "Digunakan oleh HyperWhisper sahaja. Diingati selepas dimulakan semula.",
@@ -458,8 +436,7 @@
       "settings.storage.maxRecordingDuration.hour": "1 jam",
       "settings.storage.maxRecordingDuration.hours": "{0} jam",
       "settings.storage.maxRecordingDuration.minutes": "{0} minit",
-      "recording.maxDuration.reachedToast": "Rakaman dihentikan — had {0} minit dicapai",
-      "streaming.maxDuration.reachedToast": "Penstriman dihentikan — had {0} minit dicapai"
+      "recording.maxDuration.reachedToast": "Rakaman dihentikan — had {0} minit dicapai"
     },
     "nb": {
       "linux.settings.sound.microphone.subtitle": "Brukes bare av HyperWhisper. Huskes etter omstart.",
@@ -478,8 +455,7 @@
       "settings.storage.maxRecordingDuration.hour": "1 time",
       "settings.storage.maxRecordingDuration.hours": "{0} timer",
       "settings.storage.maxRecordingDuration.minutes": "{0} minutter",
-      "recording.maxDuration.reachedToast": "Opptak stoppet — {0}-minutters grense nådd",
-      "streaming.maxDuration.reachedToast": "Strømming stoppet — {0}-minutters grense nådd"
+      "recording.maxDuration.reachedToast": "Opptak stoppet — {0}-minutters grense nådd"
     },
     "nl": {
       "linux.settings.sound.microphone.subtitle": "Alleen gebruikt door HyperWhisper. Blijft bewaard na herstarten.",
@@ -498,8 +474,7 @@
       "settings.storage.maxRecordingDuration.hour": "1 uur",
       "settings.storage.maxRecordingDuration.hours": "{0} uur",
       "settings.storage.maxRecordingDuration.minutes": "{0} minuten",
-      "recording.maxDuration.reachedToast": "Opname gestopt — limiet van {0} minuten bereikt",
-      "streaming.maxDuration.reachedToast": "Streaming gestopt — limiet van {0} minuten bereikt"
+      "recording.maxDuration.reachedToast": "Opname gestopt — limiet van {0} minuten bereikt"
     },
     "pl": {
       "linux.settings.sound.microphone.subtitle": "Używany tylko przez HyperWhisper. Zapamiętywany po ponownym uruchomieniu.",
@@ -518,8 +493,7 @@
       "settings.storage.maxRecordingDuration.hour": "1 godzina",
       "settings.storage.maxRecordingDuration.hours": "{0} godzin",
       "settings.storage.maxRecordingDuration.minutes": "{0} minut",
-      "recording.maxDuration.reachedToast": "Nagrywanie zatrzymane — osiągnięto limit {0} minut",
-      "streaming.maxDuration.reachedToast": "Przesyłanie strumieniowe zatrzymane — osiągnięto limit {0} minut"
+      "recording.maxDuration.reachedToast": "Nagrywanie zatrzymane — osiągnięto limit {0} minut"
     },
     "pt": {
       "linux.settings.sound.microphone.subtitle": "Usado apenas pelo HyperWhisper. Lembrado entre reinícios.",
@@ -538,8 +512,7 @@
       "settings.storage.maxRecordingDuration.hour": "1 hora",
       "settings.storage.maxRecordingDuration.hours": "{0} horas",
       "settings.storage.maxRecordingDuration.minutes": "{0} minutos",
-      "recording.maxDuration.reachedToast": "Gravação interrompida — limite de {0} minutos atingido",
-      "streaming.maxDuration.reachedToast": "Transmissão interrompida — limite de {0} minutos atingido"
+      "recording.maxDuration.reachedToast": "Gravação interrompida — limite de {0} minutos atingido"
     },
     "ro": {
       "linux.settings.sound.microphone.subtitle": "Folosit doar de HyperWhisper. Reținut și după repornire.",
@@ -558,8 +531,7 @@
       "settings.storage.maxRecordingDuration.hour": "1 oră",
       "settings.storage.maxRecordingDuration.hours": "{0} ore",
       "settings.storage.maxRecordingDuration.minutes": "{0} minute",
-      "recording.maxDuration.reachedToast": "Înregistrarea s-a oprit — a fost atinsă limita de {0} minute",
-      "streaming.maxDuration.reachedToast": "Transmisia s-a oprit — a fost atinsă limita de {0} minute"
+      "recording.maxDuration.reachedToast": "Înregistrarea s-a oprit — a fost atinsă limita de {0} minute"
     },
     "ru": {
       "linux.settings.sound.microphone.subtitle": "Используется только HyperWhisper. Сохраняется после перезапуска.",
@@ -578,8 +550,7 @@
       "settings.storage.maxRecordingDuration.hour": "1 час",
       "settings.storage.maxRecordingDuration.hours": "{0} часов",
       "settings.storage.maxRecordingDuration.minutes": "{0} минут",
-      "recording.maxDuration.reachedToast": "Запись остановлена — достигнут лимит {0} минут",
-      "streaming.maxDuration.reachedToast": "Трансляция остановлена — достигнут лимит {0} минут"
+      "recording.maxDuration.reachedToast": "Запись остановлена — достигнут лимит {0} минут"
     },
     "sk": {
       "linux.settings.sound.microphone.subtitle": "Používa iba HyperWhisper. Zapamätá sa aj po reštarte.",
@@ -598,8 +569,7 @@
       "settings.storage.maxRecordingDuration.hour": "1 hodina",
       "settings.storage.maxRecordingDuration.hours": "{0} hodín",
       "settings.storage.maxRecordingDuration.minutes": "{0} minút",
-      "recording.maxDuration.reachedToast": "Nahrávanie zastavené — dosiahnutý limit {0} minút",
-      "streaming.maxDuration.reachedToast": "Streamovanie zastavené — dosiahnutý limit {0} minút"
+      "recording.maxDuration.reachedToast": "Nahrávanie zastavené — dosiahnutý limit {0} minút"
     },
     "sl": {
       "linux.settings.sound.microphone.subtitle": "Uporablja ga samo HyperWhisper. Ohrani se tudi po ponovnem zagonu.",
@@ -618,8 +588,7 @@
       "settings.storage.maxRecordingDuration.hour": "1 ura",
       "settings.storage.maxRecordingDuration.hours": "{0} ur",
       "settings.storage.maxRecordingDuration.minutes": "{0} minut",
-      "recording.maxDuration.reachedToast": "Snemanje ustavljeno — doseženo je {0}-minutno omejitev",
-      "streaming.maxDuration.reachedToast": "Pretakanje ustavljeno — doseženo je {0}-minutno omejitev"
+      "recording.maxDuration.reachedToast": "Snemanje ustavljeno — doseženo je {0}-minutno omejitev"
     },
     "sr": {
       "linux.settings.sound.microphone.subtitle": "Користи га само HyperWhisper. Памти се и после поновног покретања.",
@@ -638,8 +607,7 @@
       "settings.storage.maxRecordingDuration.hour": "1 сат",
       "settings.storage.maxRecordingDuration.hours": "{0} сати",
       "settings.storage.maxRecordingDuration.minutes": "{0} минута",
-      "recording.maxDuration.reachedToast": "Снимање заустављено — достигнуто ограничење од {0} минута",
-      "streaming.maxDuration.reachedToast": "Стримовање заустављено — достигнуто ограничење од {0} минута"
+      "recording.maxDuration.reachedToast": "Снимање заустављено — достигнуто ограничење од {0} минута"
     },
     "sv": {
       "linux.settings.sound.microphone.subtitle": "Används endast av HyperWhisper. Sparas mellan omstarter.",
@@ -658,8 +626,7 @@
       "settings.storage.maxRecordingDuration.hour": "1 timme",
       "settings.storage.maxRecordingDuration.hours": "{0} timmar",
       "settings.storage.maxRecordingDuration.minutes": "{0} minuter",
-      "recording.maxDuration.reachedToast": "Inspelningen stoppades — gränsen på {0} minuter uppnådd",
-      "streaming.maxDuration.reachedToast": "Strömningen stoppades — gränsen på {0} minuter uppnådd"
+      "recording.maxDuration.reachedToast": "Inspelningen stoppades — gränsen på {0} minuter uppnådd"
     },
     "th": {
       "linux.settings.sound.microphone.subtitle": "ใช้โดย HyperWhisper เท่านั้น จดจำไว้แม้รีสตาร์ท",
@@ -678,8 +645,7 @@
       "settings.storage.maxRecordingDuration.hour": "1 ชั่วโมง",
       "settings.storage.maxRecordingDuration.hours": "{0} ชั่วโมง",
       "settings.storage.maxRecordingDuration.minutes": "{0} นาที",
-      "recording.maxDuration.reachedToast": "หยุดการบันทึกแล้ว — ถึงขีดจำกัด {0} นาที",
-      "streaming.maxDuration.reachedToast": "หยุดการสตรีมแล้ว — ถึงขีดจำกัด {0} นาที"
+      "recording.maxDuration.reachedToast": "หยุดการบันทึกแล้ว — ถึงขีดจำกัด {0} นาที"
     },
     "tr": {
       "linux.settings.sound.microphone.subtitle": "Yalnızca HyperWhisper tarafından kullanılır. Yeniden başlatmalarda hatırlanır.",
@@ -698,8 +664,7 @@
       "settings.storage.maxRecordingDuration.hour": "1 saat",
       "settings.storage.maxRecordingDuration.hours": "{0} saat",
       "settings.storage.maxRecordingDuration.minutes": "{0} dakika",
-      "recording.maxDuration.reachedToast": "Kayıt durduruldu — {0} dakikalık sınıra ulaşıldı",
-      "streaming.maxDuration.reachedToast": "Yayın durduruldu — {0} dakikalık sınıra ulaşıldı"
+      "recording.maxDuration.reachedToast": "Kayıt durduruldu — {0} dakikalık sınıra ulaşıldı"
     },
     "uk": {
       "linux.settings.sound.microphone.subtitle": "Використовується лише HyperWhisper. Зберігається після перезапуску.",
@@ -718,8 +683,7 @@
       "settings.storage.maxRecordingDuration.hour": "1 година",
       "settings.storage.maxRecordingDuration.hours": "{0} годин",
       "settings.storage.maxRecordingDuration.minutes": "{0} хв",
-      "recording.maxDuration.reachedToast": "Запис зупинено — досягнуто ліміту {0} хв",
-      "streaming.maxDuration.reachedToast": "Трансляцію зупинено — досягнуто ліміту {0} хв"
+      "recording.maxDuration.reachedToast": "Запис зупинено — досягнуто ліміту {0} хв"
     },
     "vi": {
       "linux.settings.sound.microphone.subtitle": "Chỉ HyperWhisper sử dụng. Được ghi nhớ sau khi khởi động lại.",
@@ -738,8 +702,7 @@
       "settings.storage.maxRecordingDuration.hour": "1 giờ",
       "settings.storage.maxRecordingDuration.hours": "{0} giờ",
       "settings.storage.maxRecordingDuration.minutes": "{0} phút",
-      "recording.maxDuration.reachedToast": "Đã dừng ghi âm — đạt giới hạn {0} phút",
-      "streaming.maxDuration.reachedToast": "Đã dừng phát trực tuyến — đạt giới hạn {0} phút"
+      "recording.maxDuration.reachedToast": "Đã dừng ghi âm — đạt giới hạn {0} phút"
     },
     "zh-Hans": {
       "linux.settings.sound.microphone.subtitle": "仅供 HyperWhisper 使用。重启后仍会保留。",
@@ -758,8 +721,7 @@
       "settings.storage.maxRecordingDuration.hour": "1 小时",
       "settings.storage.maxRecordingDuration.hours": "{0} 小时",
       "settings.storage.maxRecordingDuration.minutes": "{0} 分钟",
-      "recording.maxDuration.reachedToast": "录音已停止 — 已达到 {0} 分钟上限",
-      "streaming.maxDuration.reachedToast": "流式转录已停止 — 已达到 {0} 分钟上限"
+      "recording.maxDuration.reachedToast": "录音已停止 — 已达到 {0} 分钟上限"
     },
     "zh-Hant": {
       "linux.settings.sound.microphone.subtitle": "僅供 HyperWhisper 使用。重新啟動後仍會保留。",
@@ -778,8 +740,7 @@
       "settings.storage.maxRecordingDuration.hour": "1 小時",
       "settings.storage.maxRecordingDuration.hours": "{0} 小時",
       "settings.storage.maxRecordingDuration.minutes": "{0} 分鐘",
-      "recording.maxDuration.reachedToast": "錄音已停止 — 已達到 {0} 分鐘上限",
-      "streaming.maxDuration.reachedToast": "串流已停止 — 已達到 {0} 分鐘上限"
+      "recording.maxDuration.reachedToast": "錄音已停止 — 已達到 {0} 分鐘上限"
     }
   }
 }

@@ -75,7 +75,4 @@
   <data name="recording.maxDuration.reachedToast" xml:space="preserve">
     <value>Perekaman dihentikan — batas {0} menit tercapai</value>
   </data>
-  <data name="streaming.maxDuration.reachedToast" xml:space="preserve">
-    <value>Streaming dihentikan — batas {0} menit tercapai</value>
-  </data>
 </root>

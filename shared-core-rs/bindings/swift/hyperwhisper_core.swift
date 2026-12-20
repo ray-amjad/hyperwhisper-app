@@ -1192,6 +1192,17 @@ public protocol HwLiveSessionProtocol : AnyObject {
     func controlFrames(nowMs: UInt64)  -> [HwLiveFrame]
     
     /**
+     * Text the provider streamed but never committed, as one final, or nil.
+     *
+     * Call it when the session ends WITHOUT its completion event (the stop
+     * path's `WaitForSessionComplete` timed out, or the socket closed or
+     * failed) and before a reconnect, then append the final like any other.
+     * It answers once, and nil for a provider that commits as it goes, so it
+     * is safe to call on every ending path. Only Mistral holds text back.
+     */
+    func flushUncommitted()  -> HwLiveEvent?
+    
+    /**
      * Record that `byte_count` bytes of PCM were just handed to the socket.
      *
      * A **count**, never the bytes: this is the one place a live session is
@@ -1338,6 +1349,22 @@ open func controlFrames(nowMs: UInt64) -> [HwLiveFrame] {
     return try!  FfiConverterSequenceTypeHwLiveFrame.lift(try! rustCall() {
     uniffi_hyperwhisper_core_fn_method_hwlivesession_control_frames(self.uniffiClonePointer(),
         FfiConverterUInt64.lower(nowMs),$0
+    )
+})
+}
+    
+    /**
+     * Text the provider streamed but never committed, as one final, or nil.
+     *
+     * Call it when the session ends WITHOUT its completion event (the stop
+     * path's `WaitForSessionComplete` timed out, or the socket closed or
+     * failed) and before a reconnect, then append the final like any other.
+     * It answers once, and nil for a provider that commits as it goes, so it
+     * is safe to call on every ending path. Only Mistral holds text back.
+     */
+open func flushUncommitted() -> HwLiveEvent? {
+    return try!  FfiConverterOptionTypeHwLiveEvent.lift(try! rustCall() {
+    uniffi_hyperwhisper_core_fn_method_hwlivesession_flush_uncommitted(self.uniffiClonePointer(),$0
     )
 })
 }
@@ -15149,6 +15176,10 @@ extension HwLiveGiveUp: Equatable, Hashable {}
  * `GeminiTranscribe` is the BYOK Gemini 3.5 Transcribe Live socket, distinct
  * from the same vendor reached through `HyperWhisperCloud`'s `geminiTranscribe`
  * tier — only the latter bills credits.
+ *
+ * `Mistral` is the BYOK Voxtral Mini Transcribe Realtime 3 socket. No head
+ * maps a provider onto it yet; it is here so the core's protocol is reachable
+ * the day one does, and so this enum stays a total mirror of the core's.
  */
 
 public enum HwLiveProvider {
@@ -15159,6 +15190,7 @@ public enum HwLiveProvider {
     case grok
     case geminiTranscribe
     case hyperWhisperCloud
+    case mistral
 }
 
 
@@ -15183,6 +15215,8 @@ public struct FfiConverterTypeHwLiveProvider: FfiConverterRustBuffer {
         case 5: return .geminiTranscribe
         
         case 6: return .hyperWhisperCloud
+        
+        case 7: return .mistral
         
         default: throw UniffiInternalError.unexpectedEnumCase
         }
@@ -15214,6 +15248,10 @@ public struct FfiConverterTypeHwLiveProvider: FfiConverterRustBuffer {
         
         case .hyperWhisperCloud:
             writeInt(&buf, Int32(6))
+        
+        
+        case .mistral:
+            writeInt(&buf, Int32(7))
         
         }
     }
@@ -20847,6 +20885,30 @@ fileprivate struct FfiConverterOptionTypeHwLiveErrorKind: FfiConverterRustBuffer
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeHwLiveEvent: FfiConverterRustBuffer {
+    typealias SwiftType = HwLiveEvent?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeHwLiveEvent.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeHwLiveEvent.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeHwLiveUpgradeRefusal: FfiConverterRustBuffer {
     typealias SwiftType = HwLiveUpgradeRefusal?
 
@@ -26325,6 +26387,9 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_method_hwlivesession_control_frames() != 1430) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hyperwhisper_core_checksum_method_hwlivesession_flush_uncommitted() != 45313) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hyperwhisper_core_checksum_method_hwlivesession_note_audio() != 4758) {

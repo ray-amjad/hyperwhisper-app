@@ -141,28 +141,6 @@ extension PersistenceController {
         }
     }
     
-    /// Fetch all vocabulary entries on a background context to avoid blocking the main thread.
-    /// Returns thread-safe value-type snapshots instead of managed objects, so callers can
-    /// hold them in callbacks that fire on arbitrary threads.
-    /// Same rationale as `fetchModeSnapshotInBackground` (DB on Main Thread during Recording Start).
-    func fetchVocabularyEntriesInBackground() async -> [VocabularyEntrySnapshot] {
-        let context = container.newBackgroundContext()
-        return await context.perform {
-            let request: NSFetchRequest<Vocabulary> = Vocabulary.fetchRequest()
-            request.sortDescriptors = [NSSortDescriptor(keyPath: \Vocabulary.word, ascending: true)]
-            do {
-                return try context.fetch(request).compactMap { item in
-                    guard let word = item.word else { return nil }
-                    return VocabularyEntrySnapshot(word: word, replacement: item.replacement)
-                }
-            } catch {
-                AppLogger.coreData.error("Failed to fetch vocabulary entries: \(error, privacy: .public)")
-                SentryService.capture(error: error, message: "Failed to fetch vocabulary entries", tags: ["component": "PersistenceController", "operation": "fetchVocabularyEntriesInBackground"])
-                return []
-            }
-        }
-    }
-
     /// Fetches all vocabulary items sorted by word
     /// - Returns: Array of vocabulary items
     func fetchAllVocabularyItems() -> [Vocabulary] {

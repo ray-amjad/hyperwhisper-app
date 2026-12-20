@@ -19,8 +19,6 @@ public sealed class SettingsViewModel : ViewModelBase
     private string _cancelShortcutKey = "Escape";
     private string _changeModeShortcutModifiers = "Control, Shift";
     private string _changeModeShortcutKey = "Period";
-    private string _streamingShortcutModifiers = "Control, Shift";
-    private string _streamingShortcutKey = "Space";
     private string _pushToTalkMode = "Disabled";
     private string _pushToTalkModifier = "LeftAlt";
     private string _pushToTalkShortcutModifiers = "None";
@@ -31,14 +29,10 @@ public sealed class SettingsViewModel : ViewModelBase
     private bool _autocapitalizeInsert = true;
     private bool _restoreClipboardAfterPaste = true;
     private bool _hideFromClipboardHistory = true;
+    private bool _waylandPasteWithoutFocusCheck;
+    private bool _waylandPasteWithoutFocusCheckAvailable;
     private double _clipboardRestoreDelaySeconds = 10;
     private bool _storeWordTimestamps = true;
-    private bool _streamingEnabled;
-    private string _streamingProvider = "deepgram";
-    private string _streamingLanguage = "auto";
-    private string _streamingModel = "nova-3-general";
-    private string _streamingCloudTier = "deepgramNova3";
-    private bool _streamingFastFormatting;
     private bool _autostartEnabled;
     private bool _launchMinimized;
     private bool _autoUpdateEnabled = true;
@@ -136,20 +130,6 @@ public sealed class SettingsViewModel : ViewModelBase
     /// "Create a Mode" row, next to the record shortcut on the row above it.
     /// </summary>
     public string ChangeModeShortcutDisplay => FormatShortcut(_changeModeShortcutModifiers, _changeModeShortcutKey);
-    public string StreamingShortcutModifiers
-    {
-        get => _streamingShortcutModifiers;
-        set { if (Set(ref _streamingShortcutModifiers, value ?? string.Empty)) Notify(nameof(StreamingShortcutDisplay)); }
-    }
-    public string StreamingShortcutKey
-    {
-        get => _streamingShortcutKey;
-        set { if (Set(ref _streamingShortcutKey, value ?? string.Empty)) Notify(nameof(StreamingShortcutDisplay)); }
-    }
-
-    /// <summary>The streaming shortcut as one readable combination, for the read-only box the
-    /// Windows streaming page shows beside "Streaming shortcut".</summary>
-    public string StreamingShortcutDisplay => FormatShortcut(_streamingShortcutModifiers, _streamingShortcutKey);
     public string PushToTalkMode
     {
         get => _pushToTalkMode;
@@ -179,6 +159,14 @@ public sealed class SettingsViewModel : ViewModelBase
     public bool RestoreClipboardAfterPaste { get => _restoreClipboardAfterPaste; set => Set(ref _restoreClipboardAfterPaste, value); }
     public bool HideFromClipboardHistory { get => _hideFromClipboardHistory; set => Set(ref _hideFromClipboardHistory, value); }
     /// <summary>
+    /// Linux Wayland only, off by default: when AT-SPI cannot see a focused element, paste into
+    /// whatever window has focus instead of copying only. Device-local, never in a backup: it trades
+    /// a safety check away on this desktop only.
+    /// </summary>
+    public bool WaylandPasteWithoutFocusCheck { get => _waylandPasteWithoutFocusCheck; set => Set(ref _waylandPasteWithoutFocusCheck, value); }
+    /// <summary>Not persisted: the Linux head sets it when the session checks paste targets with AT-SPI (Wayland).</summary>
+    public bool WaylandPasteWithoutFocusCheckAvailable { get => _waylandPasteWithoutFocusCheckAvailable; set => Set(ref _waylandPasteWithoutFocusCheckAvailable, value); }
+    /// <summary>
     /// Seconds before the clipboard is put back. Windows floors this at 1, not 0: its stepper
     /// disables "-" at 1 and "+" at 60 (OutputSettingsPage.xaml.cs:160-161). The lower bound was
     /// 0 here, which no Windows user can reach.
@@ -200,34 +188,6 @@ public sealed class SettingsViewModel : ViewModelBase
     /// <summary>Drives the stepper's "+" button, which Windows greys out at the ceiling.</summary>
     public bool CanIncreaseClipboardRestoreDelay => ClipboardRestoreDelaySeconds < MaxClipboardRestoreDelaySeconds;
     public bool StoreWordTimestamps { get => _storeWordTimestamps; set => Set(ref _storeWordTimestamps, value); }
-    public bool StreamingEnabled
-    {
-        get => _streamingEnabled;
-        set { if (Set(ref _streamingEnabled, value)) Notify(nameof(StreamingCloudTierRowVisible)); }
-    }
-    public string StreamingProvider
-    {
-        get => _streamingProvider;
-        set
-        {
-            if (Set(ref _streamingProvider, NormalizeStreamingProvider(value)))
-            {
-                Notify(nameof(StreamingUsesHyperWhisperCloud));
-                Notify(nameof(StreamingCloudTierRowVisible));
-            }
-        }
-    }
-
-    /// <summary>Gates the cloud live-vendor picker; the tier is meaningless for every other provider.</summary>
-    public bool StreamingUsesHyperWhisperCloud =>
-        string.Equals(_streamingProvider, "hyperwhisper", StringComparison.Ordinal);
-
-    /// <summary>The Streaming page hides every provider row until streaming is on, as Windows does.</summary>
-    public bool StreamingCloudTierRowVisible => _streamingEnabled && StreamingUsesHyperWhisperCloud;
-    public string StreamingLanguage { get => _streamingLanguage; set => Set(ref _streamingLanguage, string.IsNullOrWhiteSpace(value) ? "auto" : value.Trim()); }
-    public string StreamingModel { get => _streamingModel; set => Set(ref _streamingModel, value?.Trim() ?? string.Empty); }
-    public string StreamingCloudTier { get => _streamingCloudTier; set => Set(ref _streamingCloudTier, NormalizeStreamingCloudTier(value)); }
-    public bool StreamingFastFormatting { get => _streamingFastFormatting; set => Set(ref _streamingFastFormatting, value); }
     public bool AutostartEnabled { get => _autostartEnabled; set => Set(ref _autostartEnabled, value); }
     public bool LaunchMinimized { get => _launchMinimized; set => Set(ref _launchMinimized, value); }
     /// <summary>
@@ -432,18 +392,6 @@ public sealed class SettingsViewModel : ViewModelBase
     public IReadOnlyList<string> LocalLlmBackends { get; } = ["cpu", "vulkan", "cuda"];
     public IReadOnlyList<string> PushToTalkModes { get; } = ["Disabled", "Modifier", "CustomShortcut"];
     public IReadOnlyList<string> PushToTalkModifiers { get; } = Enum.GetNames<ModifierSide>();
-    // NOTE the pre-existing casing wart: "grok" here is spelled "xai" on macOS
-    // and Windows. NormalizeStreamingProvider accepts both spellings, and
-    // LiveStreamingModeRouter.TryProvider accepts both too — keep it that way.
-    public IReadOnlyList<string> StreamingProviders { get; } =
-        ["deepgram", "elevenlabs", "openai", "grok", "geminiTranscribe", "hyperwhisper", "parakeetLocal", "nemotronLocal"];
-
-    /// <summary>
-    /// Which vendor HyperWhisper Cloud's live route uses. Catalog-derived, so a
-    /// future third live vendor is a catalog change and no code change here.
-    /// Only meaningful while <see cref="StreamingProvider"/> is "hyperwhisper".
-    /// </summary>
-    public IReadOnlyList<string> StreamingCloudTiers { get; } = SharedCoreBridge.StreamingCloudSttTiers();
     public IReadOnlyList<string> AudioEnvironmentPolicies { get; } = ["unchanged", "duck", "mute", "muffle"];
     public UiStatus Status { get; } = new();
     public ICommand SaveCommand { get; }
@@ -456,6 +404,7 @@ public sealed class SettingsViewModel : ViewModelBase
     {
         var result = _settings.Load();
         if (result.IsFailure) { Status.Failure(result.Error!.Code, result.Error.Message); return; }
+        RemoveRetiredStreamingSettings();
         Language = _settings.Get("language", "auto") ?? "auto";
         LocalLlmBackend = _settings.Get("localLlmBackend", "cpu") ?? "cpu";
         AllowLocalLlmCpuFallback = _settings.Get("allowLocalLlmCpuFallback", true);
@@ -467,8 +416,6 @@ public sealed class SettingsViewModel : ViewModelBase
         CancelShortcutKey = _settings.Get("cancelShortcutKey", "Escape") ?? "Escape";
         ChangeModeShortcutModifiers = _settings.Get("changeModeShortcutModifiers", "Control, Shift") ?? "Control, Shift";
         ChangeModeShortcutKey = _settings.Get("changeModeShortcutKey", "Period") ?? "Period";
-        StreamingShortcutModifiers = _settings.Get("streamingShortcutModifiers", "Control, Shift") ?? "Control, Shift";
-        StreamingShortcutKey = _settings.Get("streamingShortcutKey", "Space") ?? "Space";
         PushToTalkMode = _settings.Get("pushToTalkMode", "Disabled") ?? "Disabled";
         PushToTalkModifier = _settings.Get("pushToTalkModifier", "LeftAlt") ?? "LeftAlt";
         PushToTalkShortcutModifiers = _settings.Get("pushToTalkShortcutModifiers", "None") ?? "None";
@@ -479,16 +426,9 @@ public sealed class SettingsViewModel : ViewModelBase
         AutocapitalizeInsert = _settings.Get("textOutput.autocapitalizeInsert", true);
         RestoreClipboardAfterPaste = _settings.Get("textOutput.restoreClipboardAfterPaste", true);
         HideFromClipboardHistory = _settings.Get("textOutput.hideFromClipboardHistory", true);
+        WaylandPasteWithoutFocusCheck = _settings.Get("linux.waylandPasteWithoutFocusCheck", false);
         ClipboardRestoreDelaySeconds = _settings.Get("textOutput.clipboardRestoreDelaySeconds", 10d);
         StoreWordTimestamps = _settings.Get("textOutput.storeWordTimestamps", true);
-        StreamingEnabled = _settings.Get("streaming.enabled", false);
-        StreamingProvider = _settings.Get("streaming.provider", "deepgram") ?? "deepgram";
-        StreamingCloudTier = _settings.Get("streaming.cloudTier", "deepgramNova3") ?? "deepgramNova3";
-        // The language goes last: StreamingSettingsViewModel resets a language the provider (or
-        // live tier) does not offer, so it must be checked against the saved pair, not a default.
-        StreamingLanguage = _settings.Get("streaming.language", "auto") ?? "auto";
-        StreamingModel = _settings.Get("streaming.deepgramModel", "nova-3-general") ?? "nova-3-general";
-        StreamingFastFormatting = _settings.Get("streaming.fastFormatting", false);
         AutostartEnabled = _settings.Get("autostartEnabled", false);
         LaunchMinimized = _settings.Get("general.launchMinimized", false);
         AutoUpdateEnabled = _settings.Get("autoUpdateEnabled", true);
@@ -545,8 +485,6 @@ public sealed class SettingsViewModel : ViewModelBase
         _settings.Set("cancelShortcutKey", CancelShortcutKey);
         _settings.Set("changeModeShortcutModifiers", ChangeModeShortcutModifiers);
         _settings.Set("changeModeShortcutKey", ChangeModeShortcutKey);
-        _settings.Set("streamingShortcutModifiers", StreamingShortcutModifiers);
-        _settings.Set("streamingShortcutKey", StreamingShortcutKey);
         _settings.Set("pushToTalkMode", PushToTalkMode);
         _settings.Set("pushToTalkModifier", PushToTalkModifier);
         _settings.Set("pushToTalkShortcutModifiers", PushToTalkShortcutModifiers);
@@ -557,14 +495,9 @@ public sealed class SettingsViewModel : ViewModelBase
         _settings.Set("textOutput.autocapitalizeInsert", AutocapitalizeInsert);
         _settings.Set("textOutput.restoreClipboardAfterPaste", RestoreClipboardAfterPaste);
         _settings.Set("textOutput.hideFromClipboardHistory", HideFromClipboardHistory);
+        _settings.Set("linux.waylandPasteWithoutFocusCheck", WaylandPasteWithoutFocusCheck);
         _settings.Set("textOutput.clipboardRestoreDelaySeconds", ClipboardRestoreDelaySeconds);
         _settings.Set("textOutput.storeWordTimestamps", StoreWordTimestamps);
-        _settings.Set("streaming.enabled", StreamingEnabled);
-        _settings.Set("streaming.provider", NormalizeStreamingProvider(StreamingProvider));
-        _settings.Set("streaming.language", StreamingLanguage);
-        _settings.Set("streaming.deepgramModel", StreamingModel);
-        _settings.Set("streaming.cloudTier", NormalizeStreamingCloudTier(StreamingCloudTier));
-        _settings.Set("streaming.fastFormatting", StreamingFastFormatting);
         _settings.Set("autostartEnabled", AutostartEnabled);
         _settings.Set("general.launchMinimized", LaunchMinimized);
         _settings.Set("autoUpdateEnabled", AutoUpdateEnabled);
@@ -606,6 +539,27 @@ public sealed class SettingsViewModel : ViewModelBase
         }
     }
 
+    /// <summary>
+    /// The settings of the removed streaming mode (its page, its hotkey and its provider choice).
+    /// A profile that still carries any of them is cleaned once, here, and saved straight away, so
+    /// the old Ctrl+Shift+Space binding is gone for good and the keys never reach a later save or an
+    /// export. A profile without them is not rewritten.
+    /// </summary>
+    internal static readonly string[] RetiredStreamingSettingKeys =
+    [
+        "streamingShortcutModifiers", "streamingShortcutKey",
+        "streaming.enabled", "streaming.provider", "streaming.cloudTier",
+        "streaming.language", "streaming.deepgramModel", "streaming.fastFormatting",
+        "streaming.shortcut",
+    ];
+
+    private void RemoveRetiredStreamingSettings()
+    {
+        var removed = false;
+        foreach (var key in RetiredStreamingSettingKeys) removed |= _settings.Remove(key);
+        if (removed) _ = _settings.Save();
+    }
+
     public void ResetShortcuts()
     {
         ToggleShortcutModifiers = "Control, Alt";
@@ -614,8 +568,6 @@ public sealed class SettingsViewModel : ViewModelBase
         CancelShortcutKey = "Escape";
         ChangeModeShortcutModifiers = "Control, Shift";
         ChangeModeShortcutKey = "Period";
-        StreamingShortcutModifiers = "Control, Shift";
-        StreamingShortcutKey = "Space";
         PushToTalkMode = "Disabled";
         PushToTalkModifier = "LeftAlt";
         PushToTalkShortcutModifiers = "None";
@@ -634,7 +586,6 @@ public sealed class SettingsViewModel : ViewModelBase
             ("toggle", ToggleShortcutModifiers, ToggleShortcutKey),
             ("cancel", CancelShortcutModifiers, CancelShortcutKey),
             ("change mode", ChangeModeShortcutModifiers, ChangeModeShortcutKey),
-            ("streaming", StreamingShortcutModifiers, StreamingShortcutKey),
         })
         {
             var parsed = ParseShortcut(item.Item2, item.Item3);
@@ -716,35 +667,6 @@ public sealed class SettingsViewModel : ViewModelBase
         "cuda" or "cuda12" => "cuda12",
         _ => "auto",
     };
-
-    // Fails OPEN to "deepgram" — an id this switch does not know is silently
-    // rewritten on the next Save(). LiveStreamingModeRouter.TryProvider is the
-    // second, independent normalization of the same string and fails CLOSED.
-    // Both must learn a new provider; updating one is a silent-drift bug.
-    private static string NormalizeStreamingProvider(string? value) => value?.Trim().ToLowerInvariant() switch
-    {
-        "elevenlabs" => "elevenlabs", "openai" => "openai", "grok" or "xai" => "grok",
-        "geminitranscribe" or "gemini-transcribe" or "gemini_transcribe" => "geminiTranscribe",
-        "hyperwhisper" or "hyperwhispercloud" => "hyperwhisper",
-        "parakeetlocal" or "parakeet_local" => "parakeetLocal",
-        "nemotronlocal" or "nemotron_local" => "nemotronLocal",
-        _ => "deepgram",
-    };
-
-    /// <summary>
-    /// Canonicalise through the shared core (so a retired id like
-    /// <c>googleChirp3</c> migrates rather than resetting), then hold the result
-    /// to the live-eligible set. A tier that is cloud-tier eligible but has no
-    /// backend WebSocket route would 404 at dictation time, so anything outside
-    /// the set falls back to Deepgram.
-    /// </summary>
-    private string NormalizeStreamingCloudTier(string? value)
-    {
-        var canonical = SharedCoreBridge.CanonicalCloudSttTier(value);
-        return StreamingCloudTiers.Contains(canonical, StringComparer.Ordinal)
-            ? canonical
-            : SharedCoreBridge.CanonicalCloudSttTier("deepgramNova3");
-    }
 
     private static string NormalizeAudioPolicy(string? value) => value?.Trim().ToLowerInvariant() switch
     {

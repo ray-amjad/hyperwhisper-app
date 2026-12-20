@@ -193,6 +193,15 @@ public sealed class StatusBarModelConverter : IValueConverter
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
         if (value is not Mode mode) return "None";
+        // Option A: the model name every place draws comes from the one shared label, so a
+        // HyperWhisper Cloud mode reads its MODEL ("Grok Voice Transcribe 2"), not its tier.
+        try
+        {
+            if (TranscriptionLabelView.ForMode(mode) is { } shared && !string.IsNullOrWhiteSpace(shared.ModelName)
+                && !(shared.IsHyperWhisperCloud && shared.ModelId.Length == 0))
+                return shared.ModelName;
+        }
+        catch (Exception) { /* fall through to the per-column reading below */ }
         string? id;
         if (string.Equals(mode.ProviderType, "local", StringComparison.OrdinalIgnoreCase))
         {
@@ -521,24 +530,6 @@ public sealed class CloudVendorLabelConverter : IValueConverter
     private Dictionary<string, string> Names()
         => _names ??= SharedCoreBridge.CloudSttVendorGroups()
             .ToDictionary(g => g.VendorKey, g => g.DisplayName, StringComparer.OrdinalIgnoreCase);
-
-    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
-        => throw new NotSupportedException();
-}
-
-/// <summary>
-/// "elevenLabsScribeV2" becomes "ElevenLabs Scribe v2" — the TIER name, from the catalog.
-///
-/// The streaming picker chooses a tier, not a company: a live session names one upstream
-/// route. So this draws the entry's own <c>displayName</c>, where the Mode editor's
-/// Provider row draws the company that owns it.
-/// </summary>
-public sealed class CloudSttTierLabelConverter : IValueConverter
-{
-    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-        => value is string id && id.Length > 0
-            ? SharedCoreBridge.CloudSttTierLabel(id) ?? id
-            : string.Empty;
 
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
         => throw new NotSupportedException();

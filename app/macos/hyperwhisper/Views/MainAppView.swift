@@ -228,8 +228,6 @@ struct MainAppView: View {
             VocabularyView()
         case .modelLibrary:
             ModelLibraryView()
-        case .streaming:
-            StreamingView()
         case .history:
             HistoryView()
         case .settings:
@@ -562,6 +560,9 @@ struct MenuBarItems: View {
     @EnvironmentObject var cloudProviderHealthManager: CloudProviderHealthManager
     @EnvironmentObject var transcriptionPipeline: TranscriptionPipeline
     @EnvironmentObject var licenseManager: LicenseManager
+    // Names the on-device model in the mode list (option A).
+    @EnvironmentObject var whisperModelManager: WhisperModelManager
+    @EnvironmentObject var parakeetModelManager: ParakeetModelManager
     @Environment(\.openWindow) private var openWindow
     @State private var selectedMicrophone: String = "menu.microphone.default".localized
     // SHORTCUT DISPLAY REFRESH TRIGGER:
@@ -569,6 +570,15 @@ struct MenuBarItems: View {
     // This trigger forces view identity to change when shortcuts are updated, ensuring
     // the menu always shows the current shortcut configuration.
     @State private var shortcutRefreshTrigger = false
+
+    /// The mode's transcription model as logo + name + route badge (option A).
+    private func transcriptionLabel(for mode: ModeSnapshot) -> TranscriptionLabel {
+        let localName = mode.model.lowercased() == "cloud"
+            ? nil
+            : TranscriptionModelCatalog(whisper: whisperModelManager, parakeet: parakeetModelManager)
+                .displayName(for: mode.model)
+        return TranscriptionLabel.forMode(mode, localDisplayName: localName)
+    }
 
     // SwiftUI keyboard shortcut derived from the user's configured global hotkey.
     private var shouldDisableRecording: Bool {
@@ -827,8 +837,20 @@ struct MenuBarItems: View {
                     )) {
                         // An NSMenu grows to its widest item, so bound the
                         // free-text name (#1436). Only the label is cut.
-                        Text(MenuItemText.bounded(mode.name))
-                            .fixedSize() // Prevent text truncation in menu
+                        // Option A: the logo + route badge as the item image
+                        // and the model name after the mode name.
+                        let label = transcriptionLabel(for: mode)
+                        Label {
+                            Text(MenuItemText.bounded(mode.name))
+                                + Text("  \(MenuItemText.bounded(label.modelName))")
+                                    .foregroundColor(.secondary)
+                        } icon: {
+                            if let image = TranscriptionLabelImage.render(label) {
+                                Image(nsImage: image)
+                            }
+                        }
+                        .fixedSize() // Prevent text truncation in menu
+                        .help(label.tooltip)
                     }
                 }
             } label: {

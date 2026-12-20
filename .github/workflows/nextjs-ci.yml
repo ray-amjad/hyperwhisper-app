@@ -25,6 +25,18 @@ on:
       # Read by nextjs/tests (choosing-a-model catalog, credits-per-minute pin).
       - 'shared-models/**'
       - 'hyperwhisper-cloud/src/lib/constants.ts'
+      # Desktop sources nextjs/tests/choosing-a-model-catalog.test.ts reads (the
+      # site's on-device sizes, ratings and languages must match the apps).
+      # Without these, a ratings change in the apps (#3206) skipped this job
+      # and left main red for the next nextjs PR to find.
+      - 'app/macos/hyperwhisper/Managers/ModelLibraryManager.swift'
+      - 'app/macos/hyperwhisper/Managers/Transcription/Models/**'
+      - 'app/macos/hyperwhisper/Managers/AudioRecording/Streaming/Protocols/StreamingProviderStrategy.swift'
+      - 'app/macos/hyperwhisper/Views/Modes/Components/ModeLanguageSettings.swift'
+      - 'app/windows/HyperWhisper/Models/WhisperModelInfo.cs'
+      - 'app/windows/HyperWhisper/Models/ParakeetModelInfo.cs'
+      - 'app/windows/HyperWhisper/Models/StreamingTranscriptionProvider.cs'
+      - 'app/windows/HyperWhisper/Services/ModelLibraryManager.cs'
       - '.github/workflows/nextjs-ci.yml'
   push:
     branches: [main]

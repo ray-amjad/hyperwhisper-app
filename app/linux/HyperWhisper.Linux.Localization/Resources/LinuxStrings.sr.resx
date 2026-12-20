@@ -75,7 +75,4 @@
   <data name="recording.maxDuration.reachedToast" xml:space="preserve">
     <value>Снимање заустављено — достигнуто ограничење од {0} минута</value>
   </data>
-  <data name="streaming.maxDuration.reachedToast" xml:space="preserve">
-    <value>Стримовање заустављено — достигнуто ограничење од {0} минута</value>
-  </data>
 </root>

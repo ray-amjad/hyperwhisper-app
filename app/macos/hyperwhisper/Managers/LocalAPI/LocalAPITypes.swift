@@ -159,6 +159,7 @@ struct ModeDTO: Codable, Sendable {
     let postProcessingMode: Int?
     let postProcessingProvider: String?
     let englishSpelling: String?
+    /// Deprecated: accepted so older scripts keep working, always ignored.
     let useStreamingTranscription: Bool?
     let cloudAccuracyTier: String?
     let removeTrailingPeriod: Bool?
@@ -230,6 +231,7 @@ struct ModePatchDTO: Decodable, Sendable {
     let postProcessingMode: Int?
     @NullablePatch var postProcessingProvider: String?
     @NullablePatch var englishSpelling: String?
+    /// Deprecated: accepted so older scripts keep working, always ignored.
     let useStreamingTranscription: Bool?
     @NullablePatch var cloudAccuracyTier: String?
     let removeTrailingPeriod: Bool?

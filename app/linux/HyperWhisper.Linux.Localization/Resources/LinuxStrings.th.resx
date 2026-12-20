@@ -75,7 +75,4 @@
   <data name="recording.maxDuration.reachedToast" xml:space="preserve">
     <value>หยุดการบันทึกแล้ว — ถึงขีดจำกัด {0} นาที</value>
   </data>
-  <data name="streaming.maxDuration.reachedToast" xml:space="preserve">
-    <value>หยุดการสตรีมแล้ว — ถึงขีดจำกัด {0} นาที</value>
-  </data>
 </root>

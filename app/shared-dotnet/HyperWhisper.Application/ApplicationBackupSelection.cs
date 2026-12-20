@@ -178,8 +178,6 @@ public sealed partial class ApplicationBackupService
                 CopySetting<string>(linuxSettings, "cancelShortcutKey");
                 CopySetting<string>(linuxSettings, "changeModeShortcutModifiers");
                 CopySetting<string>(linuxSettings, "changeModeShortcutKey");
-                CopySetting<string>(linuxSettings, "streamingShortcutModifiers");
-                CopySetting<string>(linuxSettings, "streamingShortcutKey");
                 CopySetting<string>(linuxSettings, "pushToTalkMode");
                 CopySetting<string>(linuxSettings, "pushToTalkModifier");
                 CopySetting<string>(linuxSettings, "pushToTalkShortcutModifiers");

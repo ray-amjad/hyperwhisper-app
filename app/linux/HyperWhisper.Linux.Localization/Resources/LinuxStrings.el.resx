@@ -75,7 +75,4 @@
   <data name="recording.maxDuration.reachedToast" xml:space="preserve">
     <value>Η εγγραφή σταμάτησε — συμπληρώθηκε το όριο των {0} λεπτών</value>
   </data>
-  <data name="streaming.maxDuration.reachedToast" xml:space="preserve">
-    <value>Η ροή σταμάτησε — συμπληρώθηκε το όριο των {0} λεπτών</value>
-  </data>
 </root>

@@ -75,7 +75,4 @@
   <data name="recording.maxDuration.reachedToast" xml:space="preserve">
     <value>Записът спря — достигнат е лимит от {0} минути</value>
   </data>
-  <data name="streaming.maxDuration.reachedToast" xml:space="preserve">
-    <value>Стриймингът спря — достигнат е лимит от {0} минути</value>
-  </data>
 </root>

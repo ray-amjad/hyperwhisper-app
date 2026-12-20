@@ -13,7 +13,6 @@ var tests = new (string Name, Func<Task> Run)[]
     ("cloud STT rows never over-claim a sibling model's languages", TestCloudSttPerModelLanguagesAsync),
     ("every stated languageCount matches the model it describes", TestCloudSttLanguageCountAsync),
     ("a provider whose models differ states languageCount or is a named exception", TestCloudSttLanguageCountCoverageAsync),
-    ("streaming catalog maps every supported provider", TestStreamingCoverageAsync),
     ("post-processing maps shared model catalogs", TestPostProcessingCoverageAsync),
     ("custom endpoints are isolated rows", TestCustomEndpointsAsync),
     ("missing credential never invokes probe", TestMissingCredentialAsync),
@@ -68,22 +67,18 @@ static Task TestCloudPpRetiredGeminiAsync()
 static Task TestLocalCatalogAsync()
 {
     var rows = Load().Where(x => x.Deployment == ModelDeployment.Local).ToArray();
-    Equal(PortableModelCatalog.All.Count + PortableModelCatalog.All.Count(x => x.SupportsStreaming), rows.Length);
+    // One row per local model: streaming mode is gone, so no model has a second, live row.
+    Equal(PortableModelCatalog.All.Count, rows.Length);
     foreach (var model in PortableModelCatalog.All)
     {
-        var modelRows = rows.Where(x => x.ModelId == model.Id).ToArray();
-        Equal(model.SupportsStreaming ? 2 : 1, modelRows.Length);
-        var row = modelRows.Single(x => x.Surface != ModelSurface.StreamingTranscription);
+        var row = rows.Single(x => x.ModelId == model.Id);
         Equal(model.ApproximateSizeBytes, row.ApproximateSizeBytes);
         Equal(model.RecommendedVramBytes, row.RecommendedVramBytes);
         True(row.Runtime is "whisper.cpp" or "sherpa-onnx" or "llama.cpp");
         Equal(model.IsEnglishOnly, row.IsEnglishOnly);
         True(!row.RequiresCredential);
     }
-    var localLive = rows.Where(x => x.Surface == ModelSurface.StreamingTranscription).ToArray();
-    Equal(3, localLive.Length);
-    True(localLive.Count(x => x.ProviderId == "parakeetLocal") == 2);
-    var nemotron = localLive.Single(x => x.ProviderId == "nemotronLocal");
+    var nemotron = rows.Single(x => x.ModelId.StartsWith("nemotron-", StringComparison.Ordinal));
     Equal(32, nemotron.SupportedLanguages.Count);
     True(nemotron.SupportedLanguages.Contains("en-US") && nemotron.SupportedLanguages.Contains("zh-CN"));
     return Task.CompletedTask;
@@ -134,11 +129,8 @@ static Task TestDictationAsync()
         .GetProperty("languages").GetProperty("codes").EnumerateArray()
         .Select(code => code.GetString()!).ToHashSet();
     Equal(101, union.Count); // Forces tests to use the current provider catalog.
-    // The streaming capability retains the raw provider union, read through FFI.
-    var nativeUnion = Load().Single(model => model.ProviderId == "assemblyai"
-        && model.Surface == ModelSurface.StreamingTranscription).SupportedLanguages;
-    True(union.SetEquals(nativeUnion),
-        "The loaded native AssemblyAI catalog differs from the source catalog; rebuild the native library");
+    // The Universal rows carry the raw provider union, read through FFI, less the three
+    // Dictation-only codes: a stale native library fails here.
     var universalCodes = union.Except(new[] { "xh", "yue", "zu" }).ToHashSet();
     foreach (var modelId in new[] { "universal-3-5-pro", "universal-2" })
     {
@@ -350,24 +342,6 @@ static Task TestCloudSttLanguageCountCoverageAsync()
     }
 
     True(checkedProviders > 0, "no provider had comparable per-model language sets - this gate is asserting nothing");
-    return Task.CompletedTask;
-}
-
-static Task TestStreamingCoverageAsync()
-{
-    using var json = OpenCatalog("cloud-stt-catalog.json");
-    using var doc = JsonDocument.Parse(json);
-    var catalogProviders = doc.RootElement.GetProperty("providers").EnumerateArray()
-        .Where(provider => provider.GetProperty("features").GetProperty("streaming").GetBoolean())
-        .Select(provider => provider.GetProperty("sttProvider").GetString()!).ToHashSet(StringComparer.OrdinalIgnoreCase);
-    var rows = Load().Where(x => x.Surface == ModelSurface.StreamingTranscription).ToArray();
-    foreach (var provider in catalogProviders.Where(provider =>
-        !provider.Equals("meta", StringComparison.OrdinalIgnoreCase)))
-        True(rows.Any(x => x.ProviderId.Equals(provider, StringComparison.OrdinalIgnoreCase)));
-    foreach (var provider in new[] { "deepgram", "elevenlabs", "openai", "grok", "hyperwhisper" })
-        True(rows.Any(x => x.ProviderId.Equals(provider, StringComparison.OrdinalIgnoreCase)));
-    True(rows.All(x => !x.ProviderId.Equals("meta", StringComparison.OrdinalIgnoreCase)));
-    True(rows.All(x => x.SupportsStreaming && x.Workload == ModelWorkload.Voice));
     return Task.CompletedTask;
 }
 

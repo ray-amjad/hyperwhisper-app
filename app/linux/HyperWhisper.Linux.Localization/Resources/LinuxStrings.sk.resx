@@ -75,7 +75,4 @@
   <data name="recording.maxDuration.reachedToast" xml:space="preserve">
     <value>Nahrávanie zastavené — dosiahnutý limit {0} minút</value>
   </data>
-  <data name="streaming.maxDuration.reachedToast" xml:space="preserve">
-    <value>Streamovanie zastavené — dosiahnutý limit {0} minút</value>
-  </data>
 </root>

@@ -75,7 +75,4 @@
   <data name="recording.maxDuration.reachedToast" xml:space="preserve">
     <value>Nagrywanie zatrzymane — osiągnięto limit {0} minut</value>
   </data>
-  <data name="streaming.maxDuration.reachedToast" xml:space="preserve">
-    <value>Przesyłanie strumieniowe zatrzymane — osiągnięto limit {0} minut</value>
-  </data>
 </root>

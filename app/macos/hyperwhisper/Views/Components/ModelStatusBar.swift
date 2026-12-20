@@ -21,8 +21,6 @@ struct ModelStatusBar: View {
     @State private var llamaServerState: LlamaServerController.State = .stopped
     @State private var modeName: String = ""
     @State private var modeSnapshot: ModeSnapshot?
-    @State private var streamingConnectionState: StreamingConnectionState = .idle
-    @State private var isStreamingShortcutTriggered = false
 
     // Pulsing animation for loading indicators
     @State private var isPulsing = false
@@ -63,14 +61,6 @@ struct ModelStatusBar: View {
         .onReceive(transcriptionPipeline.modelCoordinator.llamaServerController.$state) { llamaServerState = $0 }
         .onReceive(appState.$selectedModeName) { modeName = $0 }
         .onReceive(appState.$selectedModeSnapshot) { modeSnapshot = $0 }
-        .onReceive(appState.$streamingConnectionState) { newState in
-            streamingConnectionState = newState
-            updatePulsingAnimation(for: modelState)
-        }
-        .onReceive(appState.$isStreamingShortcutTriggered) { isTriggered in
-            isStreamingShortcutTriggered = isTriggered
-            updatePulsingAnimation(for: modelState)
-        }
         .onChange(of: modelState) { _, newValue in
             updatePulsingAnimation(for: newValue)
         }
@@ -98,7 +88,7 @@ struct ModelStatusBar: View {
                     .fill(Color.gray)
                     .frame(width: 6, height: 6)
                     .opacity(isPulsing ? 0.3 : 1.0)
-                Text("\(name)")
+                Text(displayName(forReported: name))
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                 Text("(Loading…)")
@@ -107,23 +97,22 @@ struct ModelStatusBar: View {
 
             case .ready(let name):
                 Circle()
-                    .fill(streamingStartupStatusText == nil ? (name == "Cloud" ? Color.blue : Color.green) : Color.orange)
+                    .fill(name == "Cloud" ? Color.blue : Color.green)
                     .frame(width: 6, height: 6)
-                    .opacity(streamingStartupStatusText == nil ? 1.0 : (isPulsing ? 0.3 : 1.0))
-                Text(name)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                if let streamingStartupStatusText {
-                    Text("(\(streamingStartupStatusText))")
+                if let label = readyLabel(for: name) {
+                    TranscriptionLabelView(label: label)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text(displayName(forReported: name))
                         .font(.system(size: 11))
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                 }
 
             case .unavailable(let name):
                 Circle()
                     .fill(Color.orange)
                     .frame(width: 6, height: 6)
-                Text(name)
+                Text(displayName(forReported: name))
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                 Button {
@@ -139,25 +128,30 @@ struct ModelStatusBar: View {
         }
     }
 
-    private var streamingStartupStatusText: String? {
-        guard isStreamingShortcutTriggered else { return nil }
+    /// The selected mode, only while the coordinator's state describes the
+    /// mode's own model. A switch during a transcription defers preparation,
+    /// so the state can still name the previously loaded model (V2 while the
+    /// mode says V3); the bar then follows the state, not the mode.
+    private func modeForReportedModel(_ name: String) -> ModeSnapshot? {
+        guard let mode = modeSnapshot,
+              TranscriptionModelManager.readyName(for: mode.rawModel ?? "") == name else { return nil }
+        return mode
+    }
 
-        switch streamingConnectionState {
-        case .warmingUp:
-            return "streaming.status.warming".localized
-        case .connecting:
-            return "streaming.status.connecting".localized
-        case .ready:
-            return "streaming.status.ready".localized
-        case .reconnecting:
-            return "streaming.state.reconnecting".localized
-        case .disconnecting:
-            return "streaming.status.disconnecting".localized
-        case .error:
-            return "common.error".localized
-        case .idle, .streaming:
-            return nil
-        }
+    /// The reported model as the card names it ("Parakeet V2 (English)", the
+    /// same one History stamps); the coordinator's short name otherwise.
+    private func displayName(forReported name: String) -> String {
+        guard let mode = modeForReportedModel(name), name != "Cloud" else { return name }
+        return transcriptionPipeline.localModelDisplayName(for: mode.rawModel ?? "") ?? name
+    }
+
+    /// Option A: the ready model as logo + name + route badge, instead of the
+    /// bare "Cloud". Only when the state describes the selected mode's model;
+    /// otherwise the plain name stays.
+    private func readyLabel(for name: String) -> TranscriptionLabel? {
+        guard let mode = modeForReportedModel(name) else { return nil }
+        let localName = name == "Cloud" ? nil : displayName(forReported: name)
+        return TranscriptionLabel.forMode(mode, localDisplayName: localName)
     }
 
     // MARK: - Local Runtime Indicator
@@ -272,7 +266,7 @@ struct ModelStatusBar: View {
         default: llamaStarting = false
         }
 
-        if shouldPulse || llamaStarting || streamingStartupStatusText != nil {
+        if shouldPulse || llamaStarting {
             withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) {
                 isPulsing = true
             }

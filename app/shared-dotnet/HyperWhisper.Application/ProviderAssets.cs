@@ -72,6 +72,8 @@ public static class ProviderAssets
         // provider ids the streaming duplicates get.
         ["localwhisper"] = "providerLocalWhisper",
         ["parakeet"] = "providerParakeet",
+        // The company behind Parakeet and Nemotron; the model labels key logos by vendor.
+        ["nvidia"] = "providerParakeet",
         ["parakeetlocal"] = "providerParakeet",
         ["nemotronlocal"] = "providerParakeet",
         ["localllm"] = "providerLocalLLM",
@@ -87,6 +89,15 @@ public static class ProviderAssets
         => providerId is not null && ByProviderId.TryGetValue(providerId, out var name)
             ? name
             : "providerLocalWhisper";
+
+    /// <summary>
+    /// The logo name for a provider id WITHOUT the local-Whisper fallback: null when the id is not
+    /// mapped or its mapping has no PNG, so the caller draws a monogram rather than a wrong mark.
+    /// </summary>
+    public static string? KnownAssetNameFor(string? providerId)
+        => providerId is not null && ByProviderId.TryGetValue(providerId, out var name) && Exists(name)
+            ? name
+            : null;
 
     /// <summary>Whether a bare asset name has a PNG behind it.</summary>
     public static bool Exists(string? assetName)

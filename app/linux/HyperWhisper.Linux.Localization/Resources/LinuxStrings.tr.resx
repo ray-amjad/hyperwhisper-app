@@ -75,7 +75,4 @@
   <data name="recording.maxDuration.reachedToast" xml:space="preserve">
     <value>Kayıt durduruldu — {0} dakikalık sınıra ulaşıldı</value>
   </data>
-  <data name="streaming.maxDuration.reachedToast" xml:space="preserve">
-    <value>Yayın durduruldu — {0} dakikalık sınıra ulaşıldı</value>
-  </data>
 </root>

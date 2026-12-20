@@ -75,7 +75,4 @@
   <data name="recording.maxDuration.reachedToast" xml:space="preserve">
     <value>Înregistrarea s-a oprit — a fost atinsă limita de {0} minute</value>
   </data>
-  <data name="streaming.maxDuration.reachedToast" xml:space="preserve">
-    <value>Transmisia s-a oprit — a fost atinsă limita de {0} minute</value>
-  </data>
 </root>

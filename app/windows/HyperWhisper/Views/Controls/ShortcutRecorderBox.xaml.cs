@@ -37,9 +37,9 @@ public sealed class ShortcutCapturedEventArgs : EventArgs
 /// A read-only field that records the next key chord pressed into it.
 ///
 /// It validates and it reports. It never writes a setting: the Shortcuts settings
-/// page and the Streaming settings page store the result themselves, and the
-/// onboarding Permissions step hands it to the flow model instead, so first run
-/// keeps its one path in and out of state. Three hosts, seven boxes - see
+/// page stores the result itself, and the onboarding Permissions step hands it to
+/// the flow model instead, so first run keeps its one path in and out of state.
+/// Two hosts, five boxes - see
 /// ShortcutRecorderBox.xaml for the list, and count them before you change any
 /// behaviour here.
 /// </summary>
@@ -55,8 +55,8 @@ public partial class ShortcutRecorderBox : WpfUserControl
     // =========================================================================
 
     /// <summary>
-    /// Which shortcut this box edits: "Toggle", "Cancel", "ChangeMode", "Streaming"
-    /// or "PushToTalkCustom". Passed straight to
+    /// Which shortcut this box edits: "Toggle", "Cancel", "ChangeMode" or
+    /// "PushToTalkCustom". Passed straight to
     /// <see cref="ShortcutValidationService.ValidateDuplicate"/>, which uses it to
     /// exclude the box's own current value from the duplicate check.
     /// </summary>
@@ -102,9 +102,8 @@ public partial class ShortcutRecorderBox : WpfUserControl
         //
         // The host's StandingError goes with it, for a stronger reason: that one is
         // a verdict about the chord that is STORED, so a re-seeded field makes it
-        // stale by definition. This is the whole reason StreamingSettingsPage seeds
-        // DisplayText BEFORE it renders its load-time conflict, and the reason a
-        // successful capture needs no second call to withdraw one - Commit writes
+        // stale by definition. This is why a host seeds DisplayText BEFORE it
+        // renders a load-time conflict, and the reason a successful capture needs no second call to withdraw one - Commit writes
         // DisplayText, and arrives here.
         box._standingError = null;
         box.ClearError();
@@ -135,7 +134,7 @@ public partial class ShortcutRecorderBox : WpfUserControl
 
     /// <summary>
     /// Puts the keyboard in the capture field. A host that asks the user to
-    /// re-record - the Streaming page's "Change shortcut" button - must reach focus
+    /// re-record must reach focus
     /// to the inner field, because the UserControl itself is not focusable and
     /// <c>.Focus()</c> on it would silently do nothing.
     /// </summary>
@@ -430,27 +429,17 @@ public partial class ShortcutRecorderBox : WpfUserControl
             return;
         }
 
-        // VALIDATE: check for duplicates against the other three global shortcuts.
-        // Reading SettingsService here rather than taking the four as properties is
+        // VALIDATE: check for duplicates against the other global shortcuts.
+        // Reading SettingsService here rather than taking them as properties is
         // deliberate: it is what the settings page already did, and a recorder that
         // could be told a stale set of siblings would let two roles claim one chord.
-        //
-        // The Streaming chord claims its key only while streaming is on - the same
-        // rule MainViewModel.RegisterShortcutsFromSettings registers it by - so while
-        // it is off it is passed as unassigned and cannot refuse a chord for a row the
-        // Shortcuts page hides (issue #704). The Streaming box itself skips its own
-        // slot, so it is still checked against the other three either way. A clash
-        // made while streaming was off is reported when it is turned on, by the
-        // Streaming page's StandingError (and, for a RegisterHotKey chord, by the
-        // main window's conflict banner when the second registration fails).
         var settings = SettingsService.Instance;
         var validationError = ShortcutValidationService.ValidateDuplicate(
             shortcut,
             Role,
             settings.ToggleShortcut,
             settings.CancelShortcut,
-            settings.ChangeModeShortcut,
-            settings.StreamingEnabled ? settings.StreamingShortcut : new KeyboardShortcut());
+            settings.ChangeModeShortcut);
 
         if (validationError != null)
         {
@@ -639,10 +628,9 @@ public partial class ShortcutRecorderBox : WpfUserControl
     /// on a re-seeded DisplayText and cannot tell a host's sentence from its own.
     ///
     /// Withdrawn automatically when <see cref="DisplayText"/> changes: a verdict about
-    /// the stored chord cannot outlive the stored chord. There is one producer today -
-    /// StreamingSettingsPage's load-time duplicate check, which is the only thing in
-    /// this app that reports a conflict that was already in settings.json, because the
-    /// recorder validates on capture and not on load.
+    /// the stored chord cannot outlive the stored chord. No host sets it today: its
+    /// one producer was the retired Streaming page's load-time duplicate check. The
+    /// recorder itself validates on capture, not on load.
     /// </summary>
     public string? StandingError
     {

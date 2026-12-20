@@ -38,24 +38,6 @@
 "vocabulary.limit.title" = "חריגה ממגבלת מילות מפתח";
 "vocabulary.limit.message" = "יש לך %d מילים, אך רק %d הראשונות ישמשו לשיפור התמלול.";
 
-// MARK: - Streaming View
-"streaming.title" = "סטרימינג (בטא)";
-"streaming.description" = "תמלול בזמן אמת בזמן שאתה מדבר. הטקסט מוקלד ישירות לאפליקציה הפעילה.";
-"streaming.enable.title" = "הפעל סטרימינג";
-"streaming.provider.picker.title" = "ספק";
-"streaming.model.title" = "מודל";
-"streaming.cloudTier.title" = "מנוע בזמן אמת";
-"streaming.cloudTier.description" = "באיזה מנוע דיבור HyperWhisper Cloud משתמש לתמלול בזמן אמת";
-"streaming.fastFormatting.title" = "עיצוב מהיר";
-"streaming.fastFormatting.description" = "מקטין את עיכוב העיצוב החכם להקלדה מהירה יותר";
-"streaming.warning.vocabAutoDetect" = "אוצר מילים מותאם אישי מושבת במצב זיהוי אוטומטי";
-"streaming.warning.vocabUnsupported" = "אוצר מילים מותאם אישי אינו נתמך בסטרימינג של %@";
-"streaming.warning.apiKeyRequired" = "נדרש מפתח API של %@";
-"streaming.warning.apiKeyRequired.action" = "הגדר";
-"streaming.warning.apiKeyInvalid" = "מפתח ה-API של %@ אינו עובד. עדכן אותו בהגדרות > מפתחות API.";
-"streaming.warning.apiKeyInvalid.action" = "עדכן מפתח";
-"streaming.language.title" = "שפה";
-"streaming.shortcut.title" = "קיצור דרך";
 
 // MARK: - Home View
 "home.get.started" = "התחל";
@@ -85,7 +67,6 @@
 "sidebar.home" = "בית";
 "sidebar.modes" = "מצבים";
 "sidebar.vocabulary" = "אוצר מילים";
-"sidebar.streaming" = "סטרימינג";
 "sidebar.history" = "היסטוריה";
 "sidebar.settings" = "הגדרות";
 
@@ -166,7 +147,6 @@
 "sidebar.home.help" = "התחל עם HyperWhisper";
 "sidebar.modes.help" = "נהל מצבי תמלול להקשרים שונים";
 "sidebar.vocabulary.help" = "הוסף מילים וביטויים מותאמים אישית לזיהוי טוב יותר";
-"sidebar.streaming.help" = "הגדרות תמלול סטרימינג בזמן אמת (דורש אינטרנט)";
 "sidebar.history.help" = "הצג וחפש בהיסטוריית התמלול שלך";
 "sidebar.settings.help" = "הגדר הגדרות אפליקציה והעדפות";
 
@@ -197,7 +177,6 @@
 "menu.bar.state.processing" = "מעבד";
 "menu.bar.state.idle" = "במנוחה";
 "menu.command.check.updates" = "בדוק עדכונים…";
-"menu.debug.title" = "ניפוי באגים";
 "menu.command.export.logs" = "ייצא יומני עדכון…";
 "menu.command.export.diagnostics" = "ייצא אבחון…";
 "menu.command.help.website" = "אתר עזרה";
@@ -326,7 +305,6 @@
 "settings.sound.mediaControl.title" = "בקרת מדיה בזמן הקלטה";
 "settings.sound.mediaControl.info" = "בחר כיצד HyperWhisper מטפל באודיו אחר בזמן שאתה מקליט. 'כבוי' משאיר את האודיו ללא שינוי, 'השתק אודיו' משתיק את פלט המערכת בזמן ההקלטה ומשחזיר אותו לאחר מכן, ו'עמעם אודיו' משאיר אותו מתנגן בשקט, כאילו מהחדר השכן.";
 "settings.sound.microphone.title" = "מיקרופון";
-"settings.sound.microphone.subtitle" = "בשימוש HyperWhisper בלבד. נשמר גם לאחר הפעלה מחדש.";
 "microphone.picker.default" = "ברירת מחדל · %@";
 "microphone.picker.notConnected" = "%@ (לא מחובר)";
 "microphone.picker.fallback" = "נעשה שימוש ב-%1$@ עד ש-%2$@ יחובר מחדש.";
@@ -340,7 +318,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "תיקיית הקלטות";
-"settings.storage.showFolder.title" = "הצג תיקיית הקלטות";
 "settings.storage.showFolder.button" = "הצג ב-Finder";
 "settings.storage.notice" = "שינוי תיקיית ההקלטות משפיע רק על הקלטות חדשות. הקלטות קיימות נשארות במיקום המקורי שלהן.";
 "settings.storage.choose.button" = "בחר...";
@@ -354,34 +331,24 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "הדבק תוצאה אוטומטית";
-"settings.output.paste.subtitle" = "הדבק אוטומטית טקסט מתומלל לאפליקציה הפעילה";
 "settings.output.paste.info" = "אם מופעל, הטקסט מודבק לאפליקציה הקדמית.";
 "settings.output.restoreClipboard.title" = "שחזר לוח אחרי הדבקה";
-"settings.output.restoreClipboard.subtitle" = "שחזר תוכן לוח קודם לאחר הדבקה";
 "settings.output.restoreClipboard.info" = "משחזר את תוכן הלוח הקודם שלך לאחר שהאפליקציה מדביקה את התמלול.";
 "settings.output.restore.after" = "שחזר אחרי";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "עיכוב שחזור לוח";
 "settings.output.hideClipboardHistory.title" = "הסתר מהיסטוריית לוח";
-"settings.output.hideClipboardHistory.subtitle" = "מנע מתמלולים להופיע באפליקציות היסטוריית לוח";
 "settings.output.hideClipboardHistory.info" = "כאשר מופעל, טקסט מתומלל לא יישמר על ידי מנהלי לוח כמו Paste, Maccy או Alfred.";
 "settings.output.clipboard.header" = "לוח";
-"settings.output.removeFillers.title" = "הסרת מילות מילוי";
-"settings.output.removeFillers.subtitle" = "מסיר את 'uh', 'um' ו-'er' מתמלילים גולמיים.";
-"settings.output.removeFillers.info" = "כאשר האפשרות מופעלת, HyperWhisper מסיר מילות מילוי נפוצות מתמלילים גולמיים לפני הפלט.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "החלף הקלטה";
-"settings.shortcuts.toggleRecording.subtitle" = "מתחיל ועוצר הקלטות";
 "settings.shortcuts.cancelRecording.title" = "בטל הקלטה";
-"settings.shortcuts.cancelRecording.subtitle" = "משליך את ההקלטה הפעילה";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "לחץ כדי לדבר";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "החזק מקש כדי להקליט, שחרר כאשר סיימת";
-"settings.shortcuts.pushToTalk.enable.info" = "מאפשר מצב לחץ כדי לדבר להקלטה מהירה בלחיצת מקש אחת.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "מצב הקלטה";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "בחר באיזה מקש להשתמש";
+"settings.shortcuts.pushToTalk.mode.title" = "מקש לחץ כדי לדבר";
 "settings.shortcuts.pushToTalk.mode.disabled" = "מושבת";
 "settings.shortcuts.pushToTalk.mode.fn" = "מקש FN";
 "settings.shortcuts.pushToTalk.mode.control" = "מקש Control";
@@ -391,7 +358,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "לחץ פעמיים במהירות כדי להמשיך להקליט מבלי להחזיק";
 
 "settings.shortcuts.pushToTalk.custom.title" = "קיצור דרך מותאם אישית";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "לחץ על צירוף המקשים לשימוש";
 
 
 "settings.shortcuts.changeMode.title" = "שנה מצב";
@@ -460,7 +426,6 @@
 "license.error.invalidResponse" = "פורמט תגובה לא תקין";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "נקודות זכות של HyperWhisper Cloud";
 "settings.credits.refresh" = "רענן";
 "settings.credits.timeRemaining" = "זמן תמלול שנותר";
 "settings.credits.minutesApproximate" = "~%d";
@@ -613,26 +578,15 @@
 "vocabulary.action.replace" = "החלף";
 "vocabulary.replacement.field.placeholder" = "טקסט חלופי…";
 "settings.output.autocapitalizeInsert.title" = "אות גדולה אוטומטית בהדבקה";
-"settings.output.autocapitalizeInsert.subtitle" = "התאם הקשר סמן בעת הוספת טקסט";
 "settings.output.autocapitalizeInsert.info" = "אם מופעל, המילה הראשונה של טקסט התמליל המוכנס מותאמת להקשר הסמן (תחילת משפט או אמצעו). כבה לתמלול תמיד באותיות קטנות.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper זקוק להרשאת נגישות לקריאת הקשר הסמן הנדרש לאות גדולה אוטומטית.\n\nלחץ על \"פתח הגדרות\", לחץ על המתג ליד HyperWhisper ונסה שוב.";
 "settings.output.removeFillerWords.title" = "הסרת מילות מילוי";
 "settings.output.removeFillerWords.subtitle" = "הסר \"אה\", \"אמ\" ו\"ר\" מתמלולים גולמיים כאשר עיבוד הנתונים של בינה מלאכותית מכובה";
-"settings.output.removeFillerWords.info" = "חל רק כאשר מצב מדלג על עיבוד בינה מלאכותית. מצבים משופרי בינה מלאכותית מטפלים בניקוי הדיבור בהנחיה.";
 "sidebar.modelLibrary" = "ספריית מודלים";
 "sidebar.modelLibrary.help" = "עיין בכל מודלי הקול ועיבוד הנתונים במקום אחד";
-"settings.shortcuts.quickCapture.enable.title" = "לכידה מהירה";
-"settings.shortcuts.quickCapture.enable.subtitle" = "הקלט ושלח תמלול לפתקים — ללא צורך להתמקד תחילה באפליקציה.";
-"settings.shortcuts.quickCapture.shortcut.title" = "קיצור דרך";
-"settings.shortcuts.quickCapture.shortcut.subtitle" = "לחץ בכל מקום כדי להקליט ולשלוח לפתקים.";
-"settings.shortcuts.quickCapture.mode.title" = "מצב";
-"settings.shortcuts.quickCapture.mode.subtitle" = "מצב התמלול בשימוש — שולט במודל, בהנחיה ובעיבוד הסיום.";
-"settings.shortcuts.quickCapture.mode.current" = "מצב נוכחי";
-"settings.shortcuts.quickCapture.permission.banner" = "HyperWhisper זקוק לאישור לשלוט בפתקים. הענק אותו בהגדרות מערכת ← פרטיות ← אוטומציה.";
 "settings.section.vocabulary" = "אוצר מילים";
 "settings.vocabulary.icloudSync.title" = "סנכרון iCloud";
-"settings.vocabulary.icloudSync.subtitle" = "סנכרן את אוצר המילים המותאם אישית שלך בכל Mac המחוברים לאותו חשבון iCloud.";
-"settings.vocabulary.icloudSync.info" = "כבוי כברירת מחדל. רק אוצר המילים המותאם אישית שלך מסונכרן — תמלולים והקלטות נשארים ב-Mac זה. שינויים ייכנסו לתוקף בפעם הבאה שתפתח את HyperWhisper.";
+"settings.vocabulary.icloudSync.info" = "רק אוצר המילים המותאם אישית שלך מסונכרן — תמלולים והקלטות נשארים ב-Mac זה. שינויים ייכנסו לתוקף בפעם הבאה שתפתח את HyperWhisper.";
 "settings.vocabulary.autoLearn.title" = "Auto-learn Vocabulary (Experimental)";
 "settings.vocabulary.autoLearn.subtitle" = "Learn corrected names, places, and organizations after you edit pasted dictation.";
 "settings.vocabulary.autoLearn.info" = "When enabled, HyperWhisper briefly watches the text field where it pasted dictation. If you correct a name, place, or organization, that spelling is added to Vocabulary. Analysis stays on this Mac and is not sent anywhere.";
@@ -796,7 +750,6 @@
 "modes.gemini.customPrompt.helper" = "אופציונלי. לדוגמה: \"עצב כנקודות\", \"השתמש בשפה רשמית\". הגדרות השפה והמילון שלך נכללות אוטומטית.";
 "modes.cloud.apiKeyMissing" = "מפתח API של %@ לא מוגדר. הוסף אותו בהגדרות כדי להשתמש בתמלול ענן.";
 
-// Streaming transcription
 
 // Accuracy tier (HyperWhisper Cloud)
 "modes.cloudAccuracy.title" = "דיוק";
@@ -868,17 +821,15 @@
 "recording.success.pasted" = "הודבק!";
 "recording.loading.retrying" = "מנסה שוב…";
 "recording.loading.postprocessing" = "מעבד עם AI…";
-"recording.loading.starting" = "מתחיל הזרמה…";
 "recording.loading.transcribing" = "מתמלל…";
 "recording.loading.model" = "טוען מודל…";
 
-// Streaming connection states
-"streaming.status.connecting" = "מתחבר...";
-"streaming.status.ready" = "מוכן - התחל לדבר";
-"streaming.status.warming" = "מתחמם...";
 "modes.badge.recommended" = "מומלץ";
 "modes.source.label" = "מקור";
 "modes.source.onDevice" = "במכשיר";
+"model.label.route.hyperwhisperCloud" = "דרך HyperWhisper Cloud";
+"model.label.route.ownKey" = "המפתח שלכם ל-%@";
+"model.label.route.thisMac" = "ב-Mac הזה";
 "modes.source.hyperwhisperCloud" = "HyperWhisper Cloud";
 "modes.source.yourProvider" = "מפתח API";
 "modes.field.engine" = "מנוע";
@@ -888,16 +839,8 @@
 
 עדכן את המצבים האלה לשימוש במודל אחר לפני המחיקה.";
 "models.postProcessing.gemma4.12b.description" = "מודל צפוף בינוני. מאזן בין איכות למהירות על Mac עם 16 GB.";
-"recording.success.savedToNotes" = "נשמר בהערות!";
 "modes.provider.needsKey" = "ל-%@ דרוש מפתח פעיל.";
 "modes.provider.manageInLibrary" = "נהל בספרייה →";
-"streaming.loading.warming" = "מחמם את המודל המקומי...";
-"streaming.status.listening" = "מאזין...";
-"streaming.status.disconnecting" = "עוצר...";
-"streaming.loading.connecting" = "מתחבר לשרת...";
-"streaming.loading.ready" = "מאתחל אודיו...";
-"streaming.loading.streaming" = "ממתין לדיבור...";
-"streaming.state.reconnecting" = "מתחבר מחדש...";
 "recording.stop.help" = "עצור הקלטה (%@)";
 "recording.warning.micSilent" = "אין צליל מ-%@";
 "recording.retry" = "נסה שוב";
@@ -1078,6 +1021,7 @@
 
 // MARK: - Settings · Backup
 "settings.section.backup" = "גיבוי";
+"settings.section.localApi" = "API מקומי";
 "settings.backup.export.title" = "ייצא הגדרות";
 "settings.backup.export.subtitle" = "שמור את ההגדרות, המצבים ואוצר המילים שלך לקובץ";
 "settings.backup.export.button" = "ייצא...";
@@ -1091,7 +1035,6 @@
 "settings.backup.includeAPIKeys.subtitle" = "אחסן מפתחות API בקובץ הגיבוי (לא מומלץ לשיתוף)";
 "settings.backup.includeLicense.title" = "כלול מפתח רישיון";
 "settings.backup.import.title" = "ייבא הגדרות";
-"settings.backup.import.subtitle" = "שחזר הגדרות מקובץ גיבוי";
 "settings.backup.import.button" = "ייבא...";
 "settings.backup.import.panel.title" = "ייבא הגדרות";
 "settings.backup.import.result" = "ייבוא הושלם: %@";
@@ -1127,7 +1070,6 @@
 "settings.backup.result.success.title" = "הצלחה";
 "settings.backup.result.error.title" = "שגיאה";
 "settings.backup.result.incomplete.title" = "הייבוא לא הושלם";
-"settings.backup.export.choose.subtitle" = "בחר מה לכלול בקובץ הגיבוי";
 "settings.backup.export.section.settings" = "הגדרות";
 "settings.backup.export.section.modes" = "מצבים";
 "settings.backup.export.section.vocabulary" = "אוצר מילים";
@@ -1182,11 +1124,32 @@
 "history.autoDelete.cleanup.summary" = "נמחקו %d הקלטה/ות ושוחררו %@";
 "history.status.interrupted" = "התמלול הופרע — האפליקציה נסגרה לפני שהסתיים";
 "recording.maxDuration.reachedToast" = "ההקלטה נעצרה — הגעת למגבלת %d דקות";
-"streaming.maxDuration.reachedToast" = "ההזרמה נעצרה — הגעת למגבלת %d דקות";
 "settings.storage.maxRecordingDuration.title" = "משך הקלטה מרבי";
 "settings.storage.maxRecordingDuration.subtitle" = "עצירה ותמלול אוטומטיים של הקלטות שאורכן עולה על משך זה.";
 "settings.storage.maxRecordingDuration.minutes" = "%d דקות";
+"settings.storage.autoDelete.nextCheck" = "הבדיקה הבאה: %@";
+"settings.storage.autoDelete.nextCheck.now" = "הבדיקה הבאה: עכשיו";
 "settings.storage.maxRecordingDuration.hour" = "שעה אחת";
 "settings.storage.maxRecordingDuration.hours" = "%d שעות";
 "settings.storage.maxRecordingDuration.off" = "כבוי";
 "settings.api_server.status.stopping" = "עוצר…";
+"settings.api_server.subtitle" = "שרת MCP ו-HTTP API בכתובת 127.0.0.1 עבור Claude Code, Cursor, סקריפטים וקיצורים.";
+"settings.api_server.docs" = "תיעוד";
+"settings.api_server.status.disabled" = "השרת מושבת";
+"settings.api_server.status.noSockets" = "אין שקעי רשת מאוגדים.";
+"settings.api_server.status.enabled" = "השרת פעיל";
+"settings.api_server.status.starting" = "מתחיל…";
+"settings.api_server.status.listening" = "%1$@ · אסימון ••••%2$@";
+"settings.api_server.tab.connection" = "חיבור";
+"settings.api_server.tab.mcp" = "הגדרת MCP";
+"settings.api_server.port" = "פורט";
+"settings.api_server.token" = "אסימון Bearer";
+"settings.api_server.token.reveal" = "הצג";
+"settings.api_server.token.hide" = "הסתר";
+"settings.api_server.token.regenerate" = "צור אסימון חדש (האסימון הנוכחי יבוטל מיד)";
+"settings.api_server.token.none" = "עדיין אין אסימון";
+"settings.api_server.portFile" = "קובץ פורט";
+"settings.api_server.portFile.show" = "הצג";
+"settings.api_server.mcp.hint" = "הדבק בבלוק `mcpServers` של Cursor, Claude Code או Claude Desktop. בעת ההפעלה, העטיפה קוראת אוטומטית את הפורט והאסימון מקובץ הגילוי — ללא סודות בהגדרות הלקוח.";
+"settings.api_server.mcp.guide" = "מדריך הגדרת MCP";
+"settings.api_server.curl.hint" = "ממולא מראש בפורט ובאסימון שלך.";
