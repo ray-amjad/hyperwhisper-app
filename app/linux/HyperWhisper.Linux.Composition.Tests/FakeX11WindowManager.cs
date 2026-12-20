@@ -6,7 +6,14 @@ using System.Runtime.InteropServices;
 /// sends to the root window by writing _NET_WM_STATE back on the window, which is how the backend
 /// learns the new state. _NET_WM_STATE add/remove/toggle of MAXIMIZED_VERT/HORZ also resizes the
 /// window to the screen and back; WM_CHANGE_STATE(Iconic) adds _NET_WM_STATE_HIDDEN and unmaps; a
-/// later map request removes HIDDEN. No frames, no focus policy, no stacking.
+/// later map request removes HIDDEN. No focus policy, no stacking.
+///
+/// By default it draws no frames. With <c>frame: true</c> it behaves like twm, a window manager
+/// with no EWMH that ignores the no-frame hint: each window is reparented into a frame window with
+/// a 1 px border, at <see cref="FrameInnerLeft"/>,<see cref="FrameInnerTop"/> (a title strip
+/// above, a 2 px margin on the other sides), and no _NET_FRAME_EXTENTS is ever written. Measured
+/// from outside the frame's border that is <see cref="FrameEdge"/> on the left, right and bottom
+/// and <see cref="FrameTop"/> at the top.
 ///
 /// It runs on its own thread with its own Display, so no Xlib call shares Avalonia's connection.
 /// </summary>
@@ -17,6 +24,13 @@ sealed class FakeX11WindowManager : IDisposable
     private const int MapRequest = 20, ConfigureRequest = 23, ClientMessage = 33;
     private const int IconicState = 3;
 
+    public const int FrameBorder = 1, FrameInnerLeft = 2, FrameInnerTop = 23;
+    public const int FrameEdge = FrameBorder + FrameInnerLeft, FrameTop = FrameBorder + FrameInnerTop;
+    private const int FrameExtraWidth = 2 * FrameInnerLeft, FrameExtraHeight = FrameInnerTop + FrameInnerLeft;
+    private const uint CWX = 1, CWY = 2, CWWidth = 4, CWHeight = 8;
+
+    private readonly bool _frame;
+    private readonly Dictionary<IntPtr, IntPtr> _frames = [];
     private readonly IntPtr _display;
     private readonly IntPtr _root;
     private readonly Thread _thread;
@@ -26,9 +40,10 @@ sealed class FakeX11WindowManager : IDisposable
     private readonly IntPtr _netWmState, _maxVert, _maxHorz, _hidden, _changeState, _atom;
     private readonly int _screenWidth, _screenHeight;
 
-    private FakeX11WindowManager(IntPtr display)
+    private FakeX11WindowManager(IntPtr display, bool frame)
     {
         _display = display;
+        _frame = frame;
         _root = XDefaultRootWindow(display);
         var screen = XDefaultScreen(display);
         _screenWidth = XDisplayWidth(display, screen);
@@ -43,11 +58,11 @@ sealed class FakeX11WindowManager : IDisposable
     }
 
     /// <summary>Takes the window-manager role on $DISPLAY, or returns null when another one holds it.</summary>
-    public static FakeX11WindowManager? Start()
+    public static FakeX11WindowManager? Start(bool frame = false)
     {
         var display = XOpenDisplay(IntPtr.Zero);
         if (display == IntPtr.Zero) return null;
-        var manager = new FakeX11WindowManager(display);
+        var manager = new FakeX11WindowManager(display, frame);
         var failed = false;
         XErrorHandler handler = (_, _) => { failed = true; return 0; };
         var previous = XSetErrorHandler(Marshal.GetFunctionPointerForDelegate(handler));
@@ -74,6 +89,7 @@ sealed class FakeX11WindowManager : IDisposable
                     case MapRequest:
                         var mapped = Marshal.ReadIntPtr(buffer, 40);
                         if (State(mapped).Remove(_hidden)) WriteState(mapped);
+                        if (_frame) Frame(mapped);
                         _ = XMapWindow(_display, mapped);
                         break;
                     case ConfigureRequest:
@@ -84,8 +100,10 @@ sealed class FakeX11WindowManager : IDisposable
                             BorderWidth = Marshal.ReadInt32(buffer, 64), Sibling = Marshal.ReadIntPtr(buffer, 72),
                             StackMode = Marshal.ReadInt32(buffer, 80),
                         };
-                        _ = XConfigureWindow(_display, Marshal.ReadIntPtr(buffer, 40),
-                            (uint)Marshal.ReadInt64(buffer, 88), ref changes);
+                        var configured = Marshal.ReadIntPtr(buffer, 40);
+                        var mask = (uint)Marshal.ReadInt64(buffer, 88);
+                        if (_frames.TryGetValue(configured, out var frameWindow)) ConfigureFramed(configured, frameWindow, mask, changes);
+                        else _ = XConfigureWindow(_display, configured, mask, ref changes);
                         break;
                     case ClientMessage:
                         OnClientMessage(Marshal.ReadIntPtr(buffer, 32), Marshal.ReadIntPtr(buffer, 40),
@@ -97,6 +115,32 @@ sealed class FakeX11WindowManager : IDisposable
         }
         catch { /* The probe reports what it saw; a dead fake WM shows up as a failed check. */ }
         finally { Marshal.FreeHGlobal(buffer); }
+    }
+
+    /// <summary>twm-like: a frame window around the client, the client under a title strip.</summary>
+    private void Frame(IntPtr client)
+    {
+        if (_frames.ContainsKey(client)) return;
+        if (XGetGeometry(_display, client, out _, out var x, out var y, out var width, out var height, out _, out _) == 0) return;
+        var frame = XCreateSimpleWindow(_display, _root, x, y, width + FrameExtraWidth, height + FrameExtraHeight,
+            FrameBorder, 0, 0x808080);
+        _ = XSelectInput(_display, frame, (IntPtr)(SubstructureRedirectMask | SubstructureNotifyMask));
+        _ = XReparentWindow(_display, client, frame, FrameInnerLeft, FrameInnerTop);
+        _ = XMapWindow(_display, frame);
+        _frames[client] = frame;
+    }
+
+    /// <summary>The client keeps its place in the frame; size goes to both, position to the frame.</summary>
+    private void ConfigureFramed(IntPtr client, IntPtr frame, uint mask, XWindowChanges changes)
+    {
+        if (XGetGeometry(_display, client, out _, out _, out _, out var width, out var height, out _, out _) == 0
+            || XGetGeometry(_display, frame, out _, out var x, out var y, out _, out _, out _, out _) == 0) return;
+        if ((mask & CWWidth) != 0 && changes.Width > 0) width = (uint)changes.Width;
+        if ((mask & CWHeight) != 0 && changes.Height > 0) height = (uint)changes.Height;
+        if ((mask & CWX) != 0) x = changes.X;
+        if ((mask & CWY) != 0) y = changes.Y;
+        _ = XMoveResizeWindow(_display, frame, x, y, width + FrameExtraWidth, height + FrameExtraHeight);
+        _ = XMoveResizeWindow(_display, client, FrameInnerLeft, FrameInnerTop, width, height);
     }
 
     private HashSet<IntPtr> State(IntPtr window) =>
@@ -179,6 +223,10 @@ sealed class FakeX11WindowManager : IDisposable
     private static extern int XGetGeometry(IntPtr display, IntPtr drawable, out IntPtr root, out int x, out int y,
         out uint width, out uint height, out uint borderWidth, out uint depth);
     [DllImport("libX11.so.6")] private static extern IntPtr XSetErrorHandler(IntPtr handler);
+    [DllImport("libX11.so.6")]
+    private static extern IntPtr XCreateSimpleWindow(IntPtr display, IntPtr parent, int x, int y, uint width, uint height,
+        uint borderWidth, ulong border, ulong background);
+    [DllImport("libX11.so.6")] private static extern int XReparentWindow(IntPtr display, IntPtr window, IntPtr parent, int x, int y);
     [DllImport("libX11.so.6", CharSet = CharSet.Ansi)]
     private static extern IntPtr XInternAtom(IntPtr display, string name, [MarshalAs(UnmanagedType.Bool)] bool onlyIfExists);
     [DllImport("libX11.so.6")]

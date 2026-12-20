@@ -18,8 +18,9 @@ namespace HyperWhisper.Linux;
 ///
 /// Fallback: a window manager that ignores the no-frame hint draws its own title bar above the
 /// row. After the window opens, the window's _NET_FRAME_EXTENTS are read a few times
-/// (<see cref="ChromeProbeDelays"/>); when <see cref="LinuxWindowChromePolicy"/> sees a title bar
-/// in them, the window switches to native decorations and the row drops its caption buttons and
+/// (<see cref="ChromeProbeDelays"/>), and when a window manager sets none (twm), the frame it
+/// reparented the window into is measured instead; when <see cref="LinuxWindowChromePolicy"/>
+/// sees a title bar in either, the window switches to native decorations and the row drops its caption buttons and
 /// grips, so there is only ever one set of window controls. HYPERWHISPER_LINUX_WINDOW_CHROME
 /// =app|native forces either mode.
 /// </summary>
@@ -73,12 +74,17 @@ public partial class MainWindow
         if (_chromeDecision.IsFinal || _shuttingDown) return;
         try
         {
-            IReadOnlyList<long>? extents = null;
+            IReadOnlyList<long>? extents = null, measured = null;
             var handle = TryGetPlatformHandle();
             if (handle is not null && handle.Handle != IntPtr.Zero
                 && string.Equals(handle.HandleDescriptor, "XID", StringComparison.OrdinalIgnoreCase))
+            {
                 extents = X11WindowFrameExtents.TryRead(handle.Handle);
-            ApplyWindowChrome(LinuxWindowChromePolicy.Decide(_chromeOverride, extents));
+                // A non-EWMH window manager (twm) never writes the extents but may still frame the
+                // window: measure the frame it was reparented into instead.
+                if (extents is null) measured = X11WindowFrameExtents.TryMeasureFrame(handle.Handle);
+            }
+            ApplyWindowChrome(LinuxWindowChromePolicy.Decide(_chromeOverride, extents, measured));
             if (_chromeDecision.IsFinal) LogWindowChromeDecision();
         }
         catch (Exception exception)

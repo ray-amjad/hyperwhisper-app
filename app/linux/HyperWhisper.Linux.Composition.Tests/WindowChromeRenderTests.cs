@@ -20,11 +20,15 @@ using HyperWhisper.Linux.Platform.Desktop;
 // - fallback: once _NET_FRAME_EXTENTS shows a title bar (written here the way a window manager that
 //   ignores the no-frame hint would), the window takes native decorations and hides its own caption
 //   buttons and grips; the reader survives a window id that does not exist;
-// - HYPERWHISPER_LINUX_WINDOW_CHROME=native: native chrome from the first frame.
+// - HYPERWHISPER_LINUX_WINDOW_CHROME=native: native chrome from the first frame;
+// - a window manager without EWMH (twm): FakeX11WindowManager in framing mode reparents the window
+//   under a 23 px title strip and writes no _NET_FRAME_EXTENTS; the window's own timed probes
+//   measure that frame and switch to native chrome with no help from the test.
 static class WindowChromeRenderTests
 {
     public const string ProbeArgument = "--probe-window-chrome";
     public const string NativeProbeArgument = "--probe-window-chrome-native";
+    public const string FramedProbeArgument = "--probe-window-chrome-framed";
 
     public static Task RunAsync() =>
         XvfbProbe.RunAsync(ProbeArgument, "the #3236 window chrome probe", "en", "1920x1080");
@@ -32,14 +36,17 @@ static class WindowChromeRenderTests
     public static Task RunNativeAsync() =>
         XvfbProbe.RunAsync(NativeProbeArgument, "the #3236 forced native chrome probe", "en", "1920x1080");
 
-    public static int RunProbe(bool forceNative)
+    public static Task RunFramedAsync() =>
+        XvfbProbe.RunAsync(FramedProbeArgument, "the #3236 non-EWMH framed window probe", "en", "1920x1080");
+
+    public static int RunProbe(bool forceNative, bool framed = false)
     {
         try
         {
             if (forceNative) Environment.SetEnvironmentVariable(LinuxWindowChromePolicy.OverrideVariable, "native");
             // Bare Xvfb has no window manager, so a WindowState request would never come back as a
             // state change. The fake one answers the EWMH requests the way a real one does.
-            using var windowManager = forceNative ? null : FakeX11WindowManager.Start()
+            using var windowManager = forceNative ? null : FakeX11WindowManager.Start(frame: framed)
                 ?? throw new InvalidOperationException("could not take the window-manager role on the Xvfb display");
             AppBuilder.Configure<App>().UsePlatformDetect().WithInterFont().SetupWithoutStarting();
             var services = new LinuxDesktopServices();
@@ -60,6 +67,7 @@ static class WindowChromeRenderTests
                     await StartUpFinished(window);
                     await Settle();
                     if (forceNative) ExpectNative("after the window opened", window, failures);
+                    else if (framed) await RunFramed(window, failures);
                     else await RunAppChrome(window, failures);
                     exit = failures.Count == 0 ? 0 : 1;
                 }
@@ -184,6 +192,13 @@ static class WindowChromeRenderTests
         // The fallback: a window manager that drew a 30px title bar anyway.
         var xid = window.TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
         Check(xid != IntPtr.Zero, "the window has no X11 handle");
+        // Before that: a window nobody reparented is its own top-level window, so the measured frame
+        // is empty and a probe keeps the app chrome (no window manager, or one that drew no frame).
+        var measured = X11WindowFrameExtents.TryMeasureFrame(xid);
+        Check(measured is [0, 0, 0, 0], $"an unframed window measured {Show(measured)}, expected 0,0,0,0");
+        Check(X11WindowFrameExtents.TryMeasureFrame((IntPtr)0x7ffff001) is null, "a window that does not exist measured as a frame");
+        window.ProbeWindowChrome();
+        Check(window.ChromeMode == LinuxWindowChromeMode.App, $"chrome became {window.ChromeMode} on an unframed window");
         Check(SetFrameExtents(xid, [4, 4, 30, 4]), "could not write _NET_FRAME_EXTENTS");
         Check(X11WindowFrameExtents.TryRead(xid) is [4, 4, 30, 4], "the reader did not read back 4,4,30,4");
         // The atom exists now, so this reaches XGetWindowProperty and its BadWindow, which must not exit.
@@ -207,6 +222,28 @@ static class WindowChromeRenderTests
         Check(window.ChromeMode == LinuxWindowChromeMode.Native, "the native decision was not final");
         Console.WriteLine("app chrome, maximise/restore, double-click, minimise, grips, resize and the native fallback checked");
     }
+
+    /// <summary>twm-like: framed under a title strip, no _NET_FRAME_EXTENTS. Nothing here calls
+    /// ProbeWindowChrome; the window's own probes after Opened must find the frame.</summary>
+    private static async Task RunFramed(MainWindow window, List<string> failures)
+    {
+        void Check(bool condition, string message) { if (!condition) failures.Add(message); }
+        var xid = window.TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
+        Check(xid != IntPtr.Zero, "the window has no X11 handle");
+        var clock = Stopwatch.StartNew();
+        while (window.ChromeMode != LinuxWindowChromeMode.Native && clock.Elapsed < TimeSpan.FromSeconds(8)) await Settle();
+        Check(X11WindowFrameExtents.TryRead(xid) is null, "the framing window manager wrote _NET_FRAME_EXTENTS");
+        var measured = X11WindowFrameExtents.TryMeasureFrame(xid);
+        Check(measured is [FakeX11WindowManager.FrameEdge, FakeX11WindowManager.FrameEdge, FakeX11WindowManager.FrameTop, FakeX11WindowManager.FrameEdge],
+            $"the frame measured {Show(measured)}, expected {FakeX11WindowManager.FrameEdge},{FakeX11WindowManager.FrameEdge},{FakeX11WindowManager.FrameTop},{FakeX11WindowManager.FrameEdge}");
+        ExpectNative("framed with a title bar and no frame extents", window, failures);
+        Check(!Named<Button>(window, "WindowMinimizeButton").IsEffectivelyVisible
+            && !Named<Button>(window, "WindowMaximizeButton").IsEffectivelyVisible
+            && !Named<Button>(window, "WindowCloseButton").IsEffectivelyVisible,
+            "the app's caption buttons are visible under the window manager's frame");
+    }
+
+    private static string Show(IReadOnlyList<long>? values) => values is null ? "null" : string.Join(',', values);
 
     private static void ExpectNative(string step, MainWindow window, List<string> failures)
     {

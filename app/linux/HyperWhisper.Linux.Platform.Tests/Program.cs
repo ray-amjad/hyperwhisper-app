@@ -297,6 +297,8 @@ var tests = new (string Name, Func<Task> Run)[]
     ("window chrome treats unknown override values as automatic (#3236)", WindowChromePolicyTests.UnknownOverridesMeanAutomatic),
     ("window chrome follows the window manager's frame extents (#3236)", WindowChromePolicyTests.FrameExtentsDecideAutomaticMode),
     ("window chrome keeps the app chrome on malformed frame extents (#3236)", WindowChromePolicyTests.MalformedFrameExtentsKeepTheAppChrome),
+    ("window chrome measures the frame when the window manager reports no extents (twm, #3236)", WindowChromePolicyTests.MeasuredFrameDecidesWhenNoExtentsAreReported),
+    ("window chrome trusts reported frame extents over the measured frame (#3236)", WindowChromePolicyTests.ReportedExtentsOutrankTheMeasuredFrame),
     ("window frame extents reader never throws without a window or display (#3236)", WindowChromePolicyTests.FrameExtentsReaderNeverThrows),
 };
 

@@ -6,7 +6,9 @@ namespace HyperWhisper.Linux.Platform.Desktop;
 /// <summary>
 /// #3236. Reads <c>_NET_FRAME_EXTENTS</c> (left, right, top, bottom) off one X11 window on a
 /// private Display connection, so <see cref="LinuxWindowChromePolicy"/> can tell whether the
-/// window manager drew a frame the window did not ask for.
+/// window manager drew a frame the window did not ask for; and, for window managers that never set
+/// that property (twm and other non-EWMH ones), measures the frame directly with
+/// <see cref="TryMeasureFrame"/>.
 ///
 /// Best-effort and never throws: no libX11, no X display, a zero window id, a window that has
 /// gone, or a property the window manager never set all read as null ("unknown").
@@ -23,6 +25,76 @@ public static class X11WindowFrameExtents
         if (window == IntPtr.Zero) return null;
         try { return Read(window); }
         catch { return null; }
+    }
+
+    /// <summary>
+    /// How far the window sits inside the top-level window that holds it, as left, right, top,
+    /// bottom in pixels (the top-level window's own X border included), or null when it cannot be
+    /// measured. The top-level window is the ancestor that is a direct child of the root: the window
+    /// manager's frame when it reparented the window, the window itself when nothing did (then
+    /// 0,0,0,0). A title bar shows up as a top (or other) edge of its height.
+    /// </summary>
+    public static IReadOnlyList<long>? TryMeasureFrame(IntPtr window)
+    {
+        if (window == IntPtr.Zero) return null;
+        try { return Measure(window); }
+        catch { return null; }
+    }
+
+    private const int MaximumTreeDepth = 32;
+
+    private static IReadOnlyList<long>? Measure(IntPtr window)
+    {
+        var display = XOpenDisplay(IntPtr.Zero);
+        if (display == IntPtr.Zero) return null;
+        try
+        {
+            lock (X11HotkeyConnection.ErrorHandlerGate)
+            {
+                var failed = false;
+                X11HotkeyNative.XErrorHandler handler = (_, _) => { failed = true; return 0; };
+                var previous = X11HotkeyNative.XSetErrorHandler(Marshal.GetFunctionPointerForDelegate(handler));
+                try
+                {
+                    // Walk up to the ancestor whose parent is the root.
+                    var topLevel = window;
+                    var reachedRoot = false;
+                    for (var depth = 0; depth < MaximumTreeDepth; depth++)
+                    {
+                        var children = IntPtr.Zero;
+                        var status = XQueryTree(display, topLevel, out var root, out var parent, out children, out _);
+                        if (children != IntPtr.Zero) _ = XFree(children);
+                        if (failed || status == 0 || root == IntPtr.Zero) return null;
+                        if (parent == root || parent == IntPtr.Zero) { reachedRoot = true; break; }
+                        topLevel = parent;
+                    }
+                    if (!reachedRoot) return null;
+                    if (topLevel == window) return [0, 0, 0, 0];
+
+                    if (XGetGeometry(display, window, out _, out _, out _, out var width, out var height, out _, out _) == 0
+                        || XGetGeometry(display, topLevel, out _, out _, out _, out var frameWidth, out var frameHeight,
+                            out var frameBorder, out _) == 0
+                        || !XTranslateCoordinates(display, window, topLevel, 0, 0, out var x, out var y, out _))
+                        return null;
+                    _ = XSync(display, false);
+                    if (failed) return null;
+                    long border = frameBorder;
+                    return
+                    [
+                        border + x,
+                        border + (long)frameWidth - x - width,
+                        border + y,
+                        border + (long)frameHeight - y - height,
+                    ];
+                }
+                finally
+                {
+                    X11HotkeyNative.XSetErrorHandler(previous);
+                    GC.KeepAlive(handler);
+                }
+            }
+        }
+        finally { _ = XCloseDisplay(display); }
     }
 
     private static IReadOnlyList<long>? Read(IntPtr window)
@@ -76,6 +148,16 @@ public static class X11WindowFrameExtents
     [DllImport("libX11.so.6")] private static extern int XCloseDisplay(IntPtr display);
     [DllImport("libX11.so.6")] private static extern int XSync(IntPtr display, [MarshalAs(UnmanagedType.Bool)] bool discard);
     [DllImport("libX11.so.6")] private static extern int XFree(IntPtr data);
+    [DllImport("libX11.so.6")]
+    private static extern int XQueryTree(IntPtr display, IntPtr window, out IntPtr root, out IntPtr parent,
+        out IntPtr children, out uint childCount);
+    [DllImport("libX11.so.6")]
+    private static extern int XGetGeometry(IntPtr display, IntPtr drawable, out IntPtr root, out int x, out int y,
+        out uint width, out uint height, out uint borderWidth, out uint depth);
+    [DllImport("libX11.so.6")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool XTranslateCoordinates(IntPtr display, IntPtr source, IntPtr destination, int sourceX,
+        int sourceY, out int destinationX, out int destinationY, out IntPtr child);
     [DllImport("libX11.so.6", CharSet = CharSet.Ansi)]
     private static extern IntPtr XInternAtom(IntPtr display, string name, [MarshalAs(UnmanagedType.Bool)] bool onlyIfExists);
     [DllImport("libX11.so.6")]
