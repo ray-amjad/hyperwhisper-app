@@ -1,5 +1,5 @@
 // LIVE "MIC HEARS NOTHING" WARNING (#2411)
-// While a dictation records (batch or streaming), the overlay warns
+// While a dictation records, the overlay warns
 // "No sound from {mic}" once 2.0 s of capture have passed with no buffer
 // peaking at -60 dBFS or more. The first heard buffer hides it for the rest of
 // the recording, so pauses in speech never bring it back. The rule itself is
@@ -51,19 +51,18 @@ public partial class MainViewModel
     }
 
     /// <summary>
-    /// Every capture path (batch recorder, streaming capture) subscribes THIS
+    /// Every capture path subscribes THIS
     /// method, never <c>_micSilenceWatcher.ObserveBlockPeak</c> directly: the
     /// delegate's target is the view model, so subscribing works on a view model
-    /// built with GetUninitializedObject (the #2242 streaming smoke harness),
+    /// built with GetUninitializedObject (the smoke harnesses),
     /// where the watcher field was never initialized, and += / -= stay symmetric.
     /// Raised on a capture thread; the watcher is thread-safe.
     /// </summary>
     private void OnCaptureBlockPeak(double peakDbfs) => _micSilenceWatcher?.ObserveBlockPeak(peakDbfs);
 
     /// <summary>
-    /// Follows <see cref="IsRecording"/>: both start paths set it only once the
-    /// capture device is running (streaming: after the connection opened and
-    /// capture started), and every stop, cancel and failure path clears it.
+    /// Follows <see cref="IsRecording"/>: the start path sets it only once the
+    /// capture device is running, and every stop, cancel and failure path clears it.
     /// </summary>
     private void UpdateMicSilenceWatcher(bool recording)
     {

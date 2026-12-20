@@ -22,7 +22,7 @@ static class TranscriptionLabelTests
         OwnKeyGrok();
         OnDeviceModels();
         RoutePhrasesComeFromTheCatalog();
-        StreamingLabels();
+        StreamingHistoryLabels();
         RoutesLikeTheRouter();
         RouteStorageRoundTrip();
         LegacyHistoryRows();
@@ -141,46 +141,15 @@ static class TranscriptionLabelTests
             == "your SpaceXAI key", "a malformed own-key format threw or read wrong");
     }
 
-    private static void StreamingLabels()
+    // Streaming mode is gone, but History rows its sessions saved keep their labels: a
+    // company-only live label (ElevenLabs' live model had no catalog row) still reads back.
+    private static void StreamingHistoryLabels()
     {
-        // HyperWhisper Cloud live: the tier's streaming model; a tier with no live route falls
-        // back to Deepgram, as the core's relay path does.
-        foreach (var tier in new string?[] { null, "deepgramNova3", "grokStt" })
-        {
-            var cloud = TranscriptionLabels.ForStreaming(LiveTranscriptionProvider.HyperWhisperCloud, null, tier)!;
-            Check(cloud.Route == TranscriptionRoute.HyperWhisperCloud && cloud.VendorKey == "deepgram"
-                && cloud.ModelId == "nova-3-general" && cloud.ModelName == "Nova 3 General",
-                $"cloud live tier '{tier}' read {cloud.Route} / {cloud.VendorKey} / {cloud.ModelId} / {cloud.ModelName}");
-        }
-        var gemini = TranscriptionLabels.ForStreaming(LiveTranscriptionProvider.HyperWhisperCloud, null, "geminiTranscribe")!;
-        Check(gemini.VendorKey == "google" && gemini.ModelId == "gemini-3.5-transcribe-live",
-            $"cloud Gemini live read {gemini.VendorKey} / {gemini.ModelId}");
-
-        // Own key: SpaceXAI's socket sends the grokStt default; Deepgram sends the model box.
-        var grok = TranscriptionLabels.ForStreaming(LiveTranscriptionProvider.Grok, null, "deepgramNova3")!;
-        Check(grok.Route == TranscriptionRoute.OwnKey && grok.VendorName == "SpaceXAI" && grok.ModelName == "Grok Voice Transcribe 2",
-            $"own-key xAI live read {grok.Route} / {grok.VendorName} / {grok.ModelName}");
-        var deepgram = TranscriptionLabels.ForStreaming(LiveTranscriptionProvider.Deepgram, "nova-3-medical", null)!;
-        Check(deepgram.Route == TranscriptionRoute.OwnKey && deepgram.ModelName == "Nova 3 Medical",
-            $"own-key Deepgram live read {deepgram.Route} / {deepgram.ModelName}");
-        var deepgramDefault = TranscriptionLabels.ForStreaming(LiveTranscriptionProvider.Deepgram, "  ", null)!;
-        Check(deepgramDefault.ModelId == "nova-3-general", $"blank Deepgram model read '{deepgramDefault.ModelId}'");
-        var geminiOwn = TranscriptionLabels.ForStreaming(LiveTranscriptionProvider.GeminiTranscribe, null, null)!;
-        Check(geminiOwn.Route == TranscriptionRoute.OwnKey && geminiOwn.ModelId == "gemini-3.5-transcribe-live",
-            $"own-key Gemini live read {geminiOwn.Route} / {geminiOwn.ModelId}");
-        // ElevenLabs' live model has no catalog row: the company only, never the batch Scribe v2.
-        var eleven = TranscriptionLabels.ForStreaming(LiveTranscriptionProvider.ElevenLabs, null, null)!;
-        Check(eleven.Route == TranscriptionRoute.OwnKey && eleven.VendorName == "ElevenLabs" && eleven.ModelName == "ElevenLabs"
-            && eleven.ModelId == "", $"own-key ElevenLabs live read {eleven.VendorName} / {eleven.ModelId} / {eleven.ModelName}");
+        var eleven = new TranscriptionLabel(TranscriptionRoute.OwnKey, "elevenlabs", "ElevenLabs", "", "ElevenLabs");
         var stamped = new Transcript();
         TranscriptionLabels.Stamp(stamped, eleven);
-        Check(TranscriptionLabels.ForHistory(stamped) is { ModelName: "ElevenLabs" }, "a company-only live label does not read back");
-
-        // On-device live engines name the head's model.
-        var parakeet = TranscriptionLabels.ForStreaming(LiveTranscriptionProvider.ParakeetLocal, "parakeet-v2", null,
-            id => id == "parakeet-v2" ? "Parakeet V2 (English)" : null)!;
-        Check(parakeet.Route == TranscriptionRoute.OnDevice && parakeet.VendorName == "NVIDIA" && parakeet.ModelName == "Parakeet V2 (English)",
-            $"parakeet live read {parakeet.Route} / {parakeet.VendorName} / {parakeet.ModelName}");
+        Check(TranscriptionLabels.ForHistory(stamped) is { ModelName: "ElevenLabs", VendorName: "ElevenLabs" },
+            "a company-only live label from an old streaming session does not read back");
     }
 
     private static void RoutesLikeTheRouter()

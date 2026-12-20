@@ -93,7 +93,7 @@ public sealed partial class ModesViewModel
     /// <see cref="CloudProviders"/> holds the ids a mode is PERSISTED with; the shared cloud STT
     /// catalog keys its vendors on <c>sttProvider</c>, and the two spellings differ for Gemini
     /// Transcribe (<c>geminitranscribe</c> here, <c>gemini-transcribe</c> there). Without the alias
-    /// that shipping BYOK vendor (LinuxLiveStreamingAdapters.cs:76) drew an EMPTY dropdown. The
+    /// that shipping BYOK vendor drew an EMPTY dropdown. The
     /// same pair of spellings is already reconciled at ProviderAssets.cs:58/:62 and
     /// SettingsViewModel.cs:590; this adds no model id and changes no catalog.
     ///

@@ -96,8 +96,8 @@
     <Setter Property="Foreground" Value="{DynamicResource HwTextPrimaryBrush}"/>
     <Setter Property="Margin" Value="0,4,0,18"/>
   </Style>
-  <!-- The header band over Modes, Vocabulary, Model Library and Streaming. Windows draws these
-       four titles at 26 Bold with a 13px subtitle, not at the 20 SemiBold the Settings
+  <!-- The header band over Modes, Vocabulary and Model Library. Windows draws these
+       three titles at 26 Bold with a 13px subtitle, not at the 20 SemiBold the Settings
        sub-pages use, so the band gets its own pair of classes rather than reusing pageTitle. -->
   <Style Selector="TextBlock.pageHeading">
     <Setter Property="FontSize" Value="26"/>

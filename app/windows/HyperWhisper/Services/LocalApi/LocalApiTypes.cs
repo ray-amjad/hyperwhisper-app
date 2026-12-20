@@ -133,8 +133,9 @@ internal sealed class NonNullStringListConverter : JsonConverter<List<string>>
 
 /// <summary>
 /// Full Mode JSON shape — every field on the Windows Mode entity, plus
-/// `useStreamingTranscription` (mapped to the Windows global Streaming setting
-/// because Windows no longer stores streaming as a per-mode flag). Used for both
+/// `useStreamingTranscription`, which streaming mode's removal made a
+/// deprecated field: accepted and ignored on input, always false on output, so
+/// existing scripts keep working. Used for both
 /// list/get responses and create/patch
 /// request bodies. Keys are camelCase, matching the macOS `ModeDTO`.
 /// </summary>

@@ -4,7 +4,7 @@ namespace HyperWhisper.ModelReadiness;
 
 public enum ModelDeployment { Local, Cloud }
 public enum ModelWorkload { Voice, Text }
-public enum ModelSurface { BatchTranscription, StreamingTranscription, PostProcessing, CustomEndpoint }
+public enum ModelSurface { BatchTranscription, PostProcessing, CustomEndpoint }
 public enum ReadinessState
 {
     Unknown,

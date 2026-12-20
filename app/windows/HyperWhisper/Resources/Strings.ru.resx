@@ -891,9 +891,6 @@
   <data name="errors.recordingDurationLimit" xml:space="preserve">
     <value>Запись остановлена — достигнут 20-минутный лимит безопасности.</value>
   </data>
-  <data name="errors.streamingDurationLimit" xml:space="preserve">
-    <value>Стриминг достиг 20-минутного лимита безопасности.</value>
-  </data>
 
   <!-- Recording States -->
   <data name="recording.state.enhancing" xml:space="preserve">
@@ -1135,14 +1132,8 @@
   <data name="settings.shortcuts.conflict.title" xml:space="preserve">
     <value>Конфликт сочетаний клавиш</value>
   </data>
-  <data name="settings.streaming.conflict.title" xml:space="preserve">
-    <value>Конфликт сочетания клавиш для потоковой передачи</value>
-  </data>
   <data name="settings.shortcuts.conflict.openSettings" xml:space="preserve">
     <value>Открыть настройки сочетаний клавиш</value>
-  </data>
-  <data name="settings.shortcuts.conflict.changeShortcut" xml:space="preserve">
-    <value>Изменить сочетание</value>
   </data>
   <!-- App Error Messages -->
   <data name="errors.database.initFailed" xml:space="preserve">
@@ -1759,9 +1750,6 @@
   <data name="vocabulary.manual.badge" xml:space="preserve">
     <value>Вручную</value>
   </data>
-  <data name="settings.nav.streaming" xml:space="preserve">
-    <value>Потоковый режим</value>
-  </data>
   <data name="settings.general.support.title" xml:space="preserve">
     <value>Нужна помощь?</value>
   </data>
@@ -1849,9 +1837,6 @@
   <data name="settings.about.exportDiagnostics.failed.message" xml:space="preserve">
     <value>Не удалось экспортировать диагностику: {0}</value>
   </data>
-  <data name="recording.state.streaming" xml:space="preserve">
-    <value>В эфире</value>
-  </data>
   <data name="settings.models.directory.show" xml:space="preserve">
     <value>Показать в Проводнике</value>
   </data>
@@ -1923,99 +1908,6 @@
   </data>
   <data name="mode.editor.postProcessing.appAwareHint" xml:space="preserve">
     <value>Постобработка с ИИ может подстраивать форматирование под активное приложение: почту, чат, документы, код или окна терминала. При обращении к локальному API applicationContext можно передать явно — для запросов к API он не определяется автоматически.</value>
-  </data>
-  <data name="settings.shortcuts.streaming.label" xml:space="preserve">
-    <value>Потоковая передача</value>
-  </data>
-  <data name="settings.streaming.title" xml:space="preserve">
-    <value>Потоковый режим</value>
-  </data>
-  <data name="settings.streaming.enable.title" xml:space="preserve">
-    <value>Включить потоковую транскрипцию</value>
-  </data>
-  <data name="settings.streaming.enable.subtitle" xml:space="preserve">
-    <value>Использовать отдельное сочетание клавиш, чтобы транскрибировать непрерывно и вставлять готовые фрагменты речи в активное приложение.</value>
-  </data>
-  <data name="settings.streaming.shortcut.title" xml:space="preserve">
-    <value>Сочетание для потокового режима</value>
-  </data>
-  <data name="settings.streaming.provider.title" xml:space="preserve">
-    <value>Провайдер</value>
-  </data>
-  <data name="settings.streaming.provider.hyperwhisperCloud" xml:space="preserve">
-    <value>HyperWhisper Cloud</value>
-  </data>
-  <data name="settings.streaming.provider.deepgram" xml:space="preserve">
-    <value>Deepgram</value>
-  </data>
-  <data name="settings.streaming.provider.elevenLabs" xml:space="preserve">
-    <value>ElevenLabs</value>
-  </data>
-  <data name="settings.streaming.provider.openAI" xml:space="preserve">
-    <value>OpenAI</value>
-  </data>
-  <data name="settings.streaming.provider.xai" xml:space="preserve">
-    <value>SpaceXAI</value>
-  </data>
-  <data name="settings.streaming.provider.geminiTranscribe" xml:space="preserve">
-    <value>Gemini 3.5 Transcribe</value>
-  </data>
-  <data name="settings.streaming.providerStatus.hyperwhisperCloud" xml:space="preserve">
-    <value>Использует ваши кредиты HyperWhisper Cloud. Отдельный ключ API не требуется.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.deepgram.configured" xml:space="preserve">
-    <value>Ключ API Deepgram настроен.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.deepgram.missingKey" xml:space="preserve">
-    <value>Для потокового режима Deepgram нужен ключ API Deepgram в менеджере ключей API Библиотеки моделей.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.elevenLabs.configured" xml:space="preserve">
-    <value>Ключ API ElevenLabs настроен.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.elevenLabs.missingKey" xml:space="preserve">
-    <value>Для потокового режима ElevenLabs нужен ключ API ElevenLabs в менеджере ключей API Библиотеки моделей.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.openAI.configured" xml:space="preserve">
-    <value>Ключ API OpenAI настроен.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.openAI.missingKey" xml:space="preserve">
-    <value>Для потокового режима OpenAI нужен ключ API OpenAI в менеджере ключей API Библиотеки моделей.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.xai.configured" xml:space="preserve">
-    <value>Ключ API SpaceXAI настроен.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.xai.missingKey" xml:space="preserve">
-    <value>Для потокового режима SpaceXAI нужен ключ API Grok в менеджере ключей API Библиотеки моделей.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.geminiTranscribe.configured" xml:space="preserve">
-    <value>Ключ API Gemini настроен.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.geminiTranscribe.missingKey" xml:space="preserve">
-    <value>Для потокового режима Gemini 3.5 Transcribe нужен ключ API Google Gemini в менеджере ключей API Библиотеки моделей.</value>
-  </data>
-  <data name="settings.streaming.cloudTier.title" xml:space="preserve">
-    <value>Движок реального времени</value>
-  </data>
-  <data name="settings.streaming.cloudTier.subtitle" xml:space="preserve">
-    <value>Какой речевой движок HyperWhisper Cloud использует для транскрипции в реальном времени.</value>
-  </data>
-  <data name="settings.streaming.warning.vocabularyUnsupported" xml:space="preserve">
-    <value>С выбранным провайдером потокового режима свой словарь не используется.</value>
-  </data>
-  <data name="settings.streaming.warning.vocabularyAutoDetect" xml:space="preserve">
-    <value>В потоковом режиме свой словарь отключён, когда язык задан как автоопределение. Укажите конкретный язык, чтобы включить усиление словаря.</value>
-  </data>
-  <data name="settings.streaming.language.title" xml:space="preserve">
-    <value>Язык</value>
-  </data>
-  <data name="settings.streaming.deepgram.model.title" xml:space="preserve">
-    <value>Модель</value>
-  </data>
-  <data name="settings.streaming.fastFormatting.title" xml:space="preserve">
-    <value>Быстрое форматирование</value>
-  </data>
-  <data name="settings.streaming.fastFormatting.subtitle" xml:space="preserve">
-    <value>Возвращать отформатированный текст с меньшей задержкой.</value>
   </data>
   <data name="provider.none" xml:space="preserve">
     <value>Нет</value>

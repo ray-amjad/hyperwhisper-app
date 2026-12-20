@@ -62,12 +62,11 @@ public partial class MainWindow : Window
     private LinuxOnboardingViewModel? _onboarding;
     private readonly TranscriptionWorkflow _workflow;
     private readonly LinuxInteractionRecordingSession _recordingSession;
-    /// <summary>Home's record row shows Stop + Cancel: batch CanStop, or live capture the workflow never sees (#1187).</summary>
+    /// <summary>Home's record row shows Stop + Cancel while the recorder can stop (#1187).</summary>
     public static readonly StyledProperty<bool> IsHomeRecordingActiveProperty =
         AvaloniaProperty.Register<MainWindow, bool>(nameof(IsHomeRecordingActive));
     public bool IsHomeRecordingActive { get => GetValue(IsHomeRecordingActiveProperty); private set => SetValue(IsHomeRecordingActiveProperty, value); }
-    /// <summary>Home's "State: {0}" caption: the workflow state, or a live stream's own Recording / Failed,
-    /// which the batch workflow never sees (#2038).</summary>
+    /// <summary>Home's "State: {0}" caption: the workflow state.</summary>
     public static readonly StyledProperty<string?> HomeRecordingStateProperty =
         AvaloniaProperty.Register<MainWindow, string?>(nameof(HomeRecordingState));
     public string? HomeRecordingState { get => GetValue(HomeRecordingStateProperty); private set => SetValue(HomeRecordingStateProperty, value); }
@@ -201,8 +200,7 @@ public partial class MainWindow : Window
             () => _ = ConfirmCancelFromOverlayAsync(),
             DismissCancelFromOverlay);
         _recordingSession = new LinuxInteractionRecordingSession(
-            _viewModel, _workflow, _platformServices, contextCapture, _postProcessingRouter, history, _overlay,
-            _lifecycleDiagnostics);
+            _viewModel, _workflow, _platformServices, contextCapture, _overlay, _lifecycleDiagnostics);
         _interaction = new LinuxInteractionCoordinator(
             _platformServices.GlobalShortcuts, _platformServices.PushToTalk,
             _platformServices.TextInjection, _recordingSession, new AvaloniaUiDispatcher());
@@ -258,7 +256,6 @@ public partial class MainWindow : Window
             else Dispatcher.UIThread.Post(UpdateShortcutHint);
         });
         _interaction.OperationFailed += OnInteractionFailed;
-        _recordingSession.LiveCaptureChanged += OnLiveCaptureChanged;
         _recordingSession.ActivityChanged += OnRecordingActivityChanged;
         _interaction.ChangeModeRequested += OnChangeModeRequested;
         _platformServices.Tray.ActionRequested += OnTrayActionRequested;
@@ -373,12 +370,10 @@ public partial class MainWindow : Window
         e.Cancel = true;
         try
         {
-            // Restore the sink and the mic first, and whether or not IsActive: a streaming start that is
-            // still resolving credentials has already muted and boosted them. A transcription in flight
-            // holds the coordinator lock and only restores when it ends (#1038).
+            // Restore the sink and the mic first, and whether or not IsActive: a start that is still
+            // capturing context has already muted and boosted them. A transcription in flight holds the
+            // coordinator lock and only restores when it ends (#1038).
             await _recordingSession.RestoreAudioEnvironmentForShutdownAsync();
-            // HasOpenSession, not IsActive: a live stream held after its connection was lost (#1246)
-            // still has a Processing history row, an injection session and a clipboard to restore.
             if (_recordingSession.HasOpenSession)
             {
                 // Confirm, not Cancel: a batch recording past 15 s would only SHOW the cancel prompt.
@@ -414,7 +409,6 @@ public partial class MainWindow : Window
         _viewModel.Settings.TelemetrySettingsChanged -= OnTelemetrySettingsChanged;
         _viewModel.Settings.StorageSettingsChanged -= OnStorageSettingsChanged;
         _interaction.OperationFailed -= OnInteractionFailed;
-        _recordingSession.LiveCaptureChanged -= OnLiveCaptureChanged;
         _recordingSession.ActivityChanged -= OnRecordingActivityChanged;
         _statusBarWatch?.Dispose();
         _interaction.ChangeModeRequested -= OnChangeModeRequested;
@@ -963,7 +957,6 @@ public partial class MainWindow : Window
         if (_onboarding is null || !_onboarding.IsTestReady) return;
         try
         {
-            // HasOpenSession: a held live stream (#1246) is stopped too, not left showing "recording".
             if (_recordingSession.HasOpenSession)
             {
                 _onboarding.SetTestStatus(L("linux.onboarding.test.transcribing"));
@@ -1250,8 +1243,7 @@ public partial class MainWindow : Window
         var toggle = ParseShortcut(settings.ToggleShortcutModifiers, settings.ToggleShortcutKey);
         var cancel = ParseShortcut(settings.CancelShortcutModifiers, settings.CancelShortcutKey);
         var changeMode = ParseShortcut(settings.ChangeModeShortcutModifiers, settings.ChangeModeShortcutKey);
-        var streaming = ParseShortcut(settings.StreamingShortcutModifiers, settings.StreamingShortcutKey);
-        var shortcutFailure = new[] { toggle, cancel, changeMode, streaming }.FirstOrDefault(item => item.IsFailure);
+        var shortcutFailure = new[] { toggle, cancel, changeMode }.FirstOrDefault(item => item.IsFailure);
         if (shortcutFailure?.Error is { } shortcutError)
         {
             ShowPlatformStatus(LF("linux.platform.warning", shortcutError.Message), true);
@@ -1277,8 +1269,6 @@ public partial class MainWindow : Window
             ChangeModeShortcut: changeMode.Value)
         {
             SessionCancelShortcut = cancel.Value,
-            StreamingEnabled = settings.StreamingEnabled,
-            StreamingShortcut = streaming.Value,
         });
         if (result.IsFailure)
         {
@@ -1787,7 +1777,6 @@ public partial class MainWindow : Window
         ("toggle", nameof(SettingsViewModel.ToggleShortcutModifiers), nameof(SettingsViewModel.ToggleShortcutKey), "SettingsToggleKey"),
         ("cancel", nameof(SettingsViewModel.CancelShortcutModifiers), nameof(SettingsViewModel.CancelShortcutKey), "SettingsCancelKey"),
         ("changeMode", nameof(SettingsViewModel.ChangeModeShortcutModifiers), nameof(SettingsViewModel.ChangeModeShortcutKey), "SettingsChangeModeKey"),
-        ("streaming", nameof(SettingsViewModel.StreamingShortcutModifiers), nameof(SettingsViewModel.StreamingShortcutKey), "SettingsStreamingShortcutKey"),
         ("pushToTalk", nameof(SettingsViewModel.PushToTalkShortcutModifiers), nameof(SettingsViewModel.PushToTalkShortcutKey), "SettingsPushToTalkCustomKey"),
     ];
 
@@ -1892,9 +1881,7 @@ public partial class MainWindow : Window
         WriteSetting(_viewModel.Settings, role.Modifiers, modifierText);
         WriteSetting(_viewModel.Settings, role.Key, key);
         // Never stamp a local value over a binding: in Avalonia, as in WPF, a local assignment
-        // outranks the binding and the field would stop following the view model afterwards. The
-        // Streaming page's recorder is bound to StreamingShortcutDisplay, which the write above
-        // has already refreshed.
+        // outranks the binding and the field would stop following the view model afterwards.
         if (!box.Classes.Contains("boundText")) box.Text = FormatChord(modifierText, key);
     }
 
@@ -1903,8 +1890,8 @@ public partial class MainWindow : Window
             or Key.LeftShift or Key.RightShift or Key.LWin or Key.RWin;
 
     /// <summary>
-    /// The four global roles may not claim the same chord. Windows checks Toggle, Cancel,
-    /// ChangeMode and Streaming in <c>ShortcutValidationService.ValidateDuplicate</c>, excluding
+    /// The three global roles may not claim the same chord. Windows checks Toggle, Cancel and
+    /// ChangeMode in <c>ShortcutValidationService.ValidateDuplicate</c>, excluding
     /// the role being edited, and names the clashing role in the message. Push-to-talk is not in
     /// that set on Windows either, so it is not checked here.
     /// </summary>
@@ -1917,7 +1904,6 @@ public partial class MainWindow : Window
             ("toggle", "settings.shortcuts.toggle.label"),
             ("cancel", "settings.shortcuts.cancel.label"),
             ("changeMode", "settings.shortcuts.changeMode.label"),
-            ("streaming", "settings.shortcuts.streaming.label"),
         ];
 
         foreach (var (tag, labelKey) in guarded)
@@ -2669,12 +2655,11 @@ public partial class MainWindow : Window
                 ? _localization[subtitleKey]
                 : string.Empty;
             // The header band and the body share one centred column, so the title always sits
-            // over the content it belongs to. Streaming is a form page and uses the narrow width.
-            if (PageHeaderContent is not null) PageHeaderContent.MaxWidth = pageId == "streaming" ? 560 : 720;
+            // over the content it belongs to.
+            if (PageHeaderContent is not null) PageHeaderContent.MaxWidth = 720;
             // Create Mode belongs on the header band beside the title, as on Windows.
             if (ModeNewButton is not null) ModeNewButton.IsVisible = pageId == "modes";
             if (pageId == "models") Dispatcher.UIThread.Post(UpdateModelLibrarySubtitle);
-            if (pageId == "streaming") Dispatcher.UIThread.Post(UpdateStreamingUi);
             if (pageId == "sound") Dispatcher.UIThread.Post(UpdateSoundUi);
             if (pageId == "settings") Dispatcher.UIThread.Post(UpdateGeneralVersionText);
             // Windows draws no page heading on Home, on History or on any settings section: each
@@ -2700,8 +2685,8 @@ public partial class MainWindow : Window
 
     /// <summary>
     /// The base-catalog key for a page's subtitle, or null for a page Windows gives no subtitle.
-    /// Windows draws one on exactly three pages — Modes (ModesPage.xaml:27), Vocabulary
-    /// (VocabularyPage.xaml:59) and Streaming (StreamingSettingsPage.xaml:23). Model Library
+    /// Windows draws one on exactly two pages — Modes (ModesPage.xaml:27) and Vocabulary
+    /// (VocabularyPage.xaml:59). Model Library
     /// replaces the line with its live summary, and every other page carries its own heading with
     /// no subtitle at all. This used to read linux.page.subtitle.{pageId} for every page, which
     /// invented subtitles Windows does not have and kept three Linux-only copies of strings the
@@ -2711,7 +2696,6 @@ public partial class MainWindow : Window
     {
         "modes" => "modes.header.subtitle",
         "vocabulary" => "vocabulary.description",
-        "streaming" => "settings.streaming.enable.subtitle",
         _ => null,
     };
 
@@ -2725,7 +2709,7 @@ public partial class MainWindow : Window
     /// <summary>
     /// Set by the pixel-parity capture harness only. Under Xvfb there is no readable device in
     /// /dev/input, so the evdev probe always fails and the shortcut-conflict banner covers the top
-    /// of Home, Streaming and Shortcuts, pushing their content down by up to 172px against the
+    /// of Home and Shortcuts, pushing their content down by up to 172px against the
     /// Windows reference. Windows carries the same banner from the same view model; it simply is
     /// not triggered on that box. This flag silences the two warning surfaces for a screenshot run
     /// so the pages underneath can be compared. It changes nothing else, and it is off unless
@@ -2886,7 +2870,7 @@ public partial class MainWindow : Window
     }
 
     /// <summary>The status bar's line for the shell status and what is in flight (#2599): no record hint
-    /// while anything is in flight (a recording, a stream, a stop still finishing, a transcription, an
+    /// while anything is in flight (a recording, a stop still finishing, a transcription, an
     /// import, or a shell Busy line such as "Importing universal backup…"), where the shortcut would stop
     /// rather than record or the app is busy, and none on an error line, as Windows' status.failed has none.
     /// Every other line, the resting "Ready" among them, keeps it.</summary>
@@ -2901,7 +2885,7 @@ public partial class MainWindow : Window
     /// whatever thread changed it: any shell status property (message, error, Busy), the Home recorder's
     /// CanCancel or IsImporting, and the session's ActivityChanged. The last is what brings the hint back
     /// after a stop that wrote its own line while still finishing, such as "Transcription saved, but text
-    /// injection failed" or "Live transcription pasted and saved": nothing else changes after it (#2599).</summary>
+    /// injection failed": nothing else changes after it (#2599).</summary>
     internal static IDisposable WatchStatusBarInputs(UiStatus status, TranscriptionWorkflowViewModel? recording,
         LinuxInteractionRecordingSession session, Action changed)
     {
@@ -2949,10 +2933,10 @@ public partial class MainWindow : Window
         return string.Join(" - ", parts);
     }
 
-    /// <summary>A recording or live stream is running or still finishing (the #1190 predicate), a failed live
-    /// stream is held until Stop (#1246), or the Home recorder is stopping, transcribing or importing (#2599).</summary>
+    /// <summary>A recording is running or still finishing (the #1190 predicate), or the Home recorder is
+    /// stopping, transcribing or importing (#2599).</summary>
     internal static bool IsRecordingInFlight(LinuxInteractionRecordingSession? session, TranscriptionWorkflowViewModel? recording) =>
-        session is { IsRecordingOrFinishing: true } or { HasOpenSession: true } or { IsLiveStarting: true }
+        session is { IsRecordingOrFinishing: true }
         || recording is { CanCancel: true } or { IsImporting: true };
 
     private void OnShellStatusChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -3232,14 +3216,10 @@ public partial class MainWindow : Window
             _viewModel.Home.CompleteGettingStartedStep("recording");
     }
 
-    private void OnLiveCaptureChanged(object? sender, EventArgs e) => Dispatcher.UIThread.Post(UpdateHomeRecordingActive);
-
     private void UpdateHomeRecordingActive() =>
-        IsHomeRecordingActive = _recordingSession.IsLiveCaptureActive || _viewModel.Recording?.CanStop == true;
+        IsHomeRecordingActive = _viewModel.Recording?.CanStop == true;
 
-    // Raised from the live worker's thread as well as the UI thread (#2038).
-    /// <summary>On the UI thread the caption updates at once: a live start shows its overlay inline in the
-    /// same pass, and a posted update let one frame render the pill beside a stale Idle (#2038).</summary>
+    // Raised from a worker thread as well as the UI thread.
     private void OnRecordingActivityChanged(object? sender, EventArgs e)
     {
         if (Dispatcher.UIThread.CheckAccess()) UpdateHomeRecordingState();
@@ -3247,7 +3227,7 @@ public partial class MainWindow : Window
     }
 
     private void UpdateHomeRecordingState() =>
-        HomeRecordingState = _recordingSession.HomeRecordingState(_viewModel.Recording?.State);
+        HomeRecordingState = _viewModel.Recording?.State;
 
     private async void OnStopRecording(object? sender, RoutedEventArgs e) => await _interaction.StopRecordingAsync();
     private async void OnCancelRecording(object? sender, RoutedEventArgs e) => await _interaction.CancelRecordingAsync();
@@ -3717,23 +3697,6 @@ public partial class MainWindow : Window
         menu.Open(target);
     }
 
-    // ---- STREAMING --------------------------------------------------------------------------
-
-    private void OnStreamingProviderChanged(object? sender, SelectionChangedEventArgs e)
-    {
-        if (_streamingSyncing || sender is not ComboBox { SelectedItem: ComboBoxItem { Tag: string id } }) return;
-        _viewModel.Settings.StreamingProvider = id;
-        UpdateStreamingUi();
-    }
-
-    private void OnStreamingDeepgramModelChanged(object? sender, SelectionChangedEventArgs e)
-    {
-        if (_streamingSyncing || sender is not ComboBox { SelectedItem: ComboBoxItem { Tag: string id } }) return;
-        _viewModel.Settings.StreamingModel = id;
-    }
-
-    private void OnFocusStreamingShortcut(object? sender, RoutedEventArgs e) => GoTo("shortcuts");
-
     /// <summary>
     /// The Windows media-control picker writes its Tag straight onto the setting. "duck" has no
     /// Windows item, so a profile already carrying it lands on the first row without being
@@ -3759,65 +3722,6 @@ public partial class MainWindow : Window
         }
         finally { _soundSyncing = false; }
     }
-
-    private bool _streamingSyncing;
-
-    /// <summary>
-    /// Sync the two tag-driven pickers to the stored values, then write the provider status
-    /// sentence and the vocabulary warning the Windows page shows under the Engine card.
-    /// </summary>
-    private void UpdateStreamingUi()
-    {
-        _streamingSyncing = true;
-        try
-        {
-            var settings = _viewModel.Settings;
-            SelectByTag(FindNamed<ComboBox>("StreamingProviderChoice"), settings.StreamingProvider);
-            SelectByTag(FindNamed<ComboBox>("StreamingModelInput"), settings.StreamingModel);
-
-            if (FindNamed<TextBlock>("StreamingProviderStatusText") is { } status)
-                status.Text = ProviderStatusSentence(settings.StreamingProvider);
-
-            // Vocabulary boosting is dropped while the language is auto-detected, which is the
-            // one warning the Linux head can answer without a provider session.
-            var autoLanguage = string.Equals(settings.StreamingLanguage, "auto", StringComparison.OrdinalIgnoreCase);
-            var hasVocabulary = _viewModel.Vocabulary.Items.Count > 0;
-            if (FindNamed<Border>("StreamingVocabularyWarningPanel") is { } warning)
-                warning.IsVisible = hasVocabulary && autoLanguage;
-            if (FindNamed<TextBlock>("StreamingVocabularyWarningText") is { } warningText)
-                warningText.Text = L("settings.streaming.warning.vocabularyAutoDetect");
-
-            var conflict = _viewModel.Home.HasShortcutConflicts;
-            if (FindNamed<Border>("StreamingConflictBanner") is { } banner) banner.IsVisible = conflict;
-            if (FindNamed<TextBlock>("StreamingConflictMessage") is { } message)
-                message.Text = _viewModel.Home.ShortcutConflictMessage;
-        }
-        finally { _streamingSyncing = false; }
-    }
-
-    private string ProviderStatusSentence(string provider)
-    {
-        var configured = HasStreamingCredential(provider);
-        return provider.ToLowerInvariant() switch
-        {
-            "hyperwhisper" => L("settings.streaming.providerStatus.hyperwhisperCloud"),
-            "deepgram" => L(configured ? "settings.streaming.providerStatus.deepgram.configured" : "settings.streaming.providerStatus.deepgram.missingKey"),
-            "elevenlabs" => L(configured ? "settings.streaming.providerStatus.elevenLabs.configured" : "settings.streaming.providerStatus.elevenLabs.missingKey"),
-            "openai" => L(configured ? "settings.streaming.providerStatus.openAI.configured" : "settings.streaming.providerStatus.openAI.missingKey"),
-            "grok" => L(configured ? "settings.streaming.providerStatus.xai.configured" : "settings.streaming.providerStatus.xai.missingKey"),
-            "geminitranscribe" => L(configured ? "settings.streaming.providerStatus.geminiTranscribe.configured" : "settings.streaming.providerStatus.geminiTranscribe.missingKey"),
-            _ => L("settings.streaming.providerStatus.hyperwhisperCloud"),
-        };
-    }
-
-    /// <summary>
-    /// Whether a key for this streaming provider is already stored. The credential list is the
-    /// one the Model Library and the credentials page both read, so no second store is consulted.
-    /// </summary>
-    private bool HasStreamingCredential(string provider)
-        => _viewModel.Credentials?.Items.Any(account =>
-               account.IsPresent
-               && account.Account.Contains(provider, StringComparison.OrdinalIgnoreCase)) == true;
 
     private static void SelectByTag(ComboBox? box, string? tag)
     {

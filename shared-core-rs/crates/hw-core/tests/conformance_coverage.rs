@@ -102,12 +102,25 @@ const KNOWN_GAPS: &[(&str, Head, &str)] = &[
     (
         "live-frame-vectors.json",
         Head::Dotnet,
-        "SharedCore.Tests hand-copies the expected frames",
+        "Windows and Linux no longer have streaming mode",
     ),
     (
         "live-frame-vectors.json",
         Head::Windows,
-        "the SmokeTests replay hand-copies the expected frames",
+        "Windows and Linux no longer have streaming mode",
+    ),
+    // Windows and Linux removed streaming mode (19 Dec 2026), so no .NET or
+    // Windows test replays the live reconnect policy any more. The vectors go
+    // with the Rust live code.
+    (
+        "live-reconnect-vectors.json",
+        Head::Dotnet,
+        "Windows and Linux no longer have streaming mode",
+    ),
+    (
+        "live-reconnect-vectors.json",
+        Head::Windows,
+        "Windows and Linux no longer have streaming mode",
     ),
     // The live-only model list is read by the .NET catalog bridge only. The
     // Rust core and the macOS app do not load it yet.
