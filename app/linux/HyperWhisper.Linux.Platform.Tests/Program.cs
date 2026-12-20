@@ -293,6 +293,11 @@ var tests = new (string Name, Func<Task> Run)[]
     ("muffle parses pactl JSON and parent pids", MuffleTests.ParsesPactlJson),
     ("UI dispatcher posts and invokes through context", UiDispatcherContext),
     ("UI dispatcher cancellation skips queued work", UiDispatcherCancellation),
+    ("window chrome overrides force app or native chrome (#3236)", WindowChromePolicyTests.OverridesForceTheMode),
+    ("window chrome treats unknown override values as automatic (#3236)", WindowChromePolicyTests.UnknownOverridesMeanAutomatic),
+    ("window chrome follows the window manager's frame extents (#3236)", WindowChromePolicyTests.FrameExtentsDecideAutomaticMode),
+    ("window chrome keeps the app chrome on malformed frame extents (#3236)", WindowChromePolicyTests.MalformedFrameExtentsKeepTheAppChrome),
+    ("window frame extents reader never throws without a window or display (#3236)", WindowChromePolicyTests.FrameExtentsReaderNeverThrows),
 };
 
 var failed = 0;

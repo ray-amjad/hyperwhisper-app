@@ -2031,8 +2031,8 @@ public partial class MainWindow
 
         // THE BADGE. It sits in a horizontal StackPanel, and a StackPanel measures its children
         // with infinite width, so TextTrimming on its own changes nothing here — MaxWidth is
-        // what bounds it. The pane cannot be widened: the window is a fixed 1000, CanResize
-        // "False", and this page is a 300,1,* Grid.
+        // what bounds it. Widening the window (#3236) widens the * column, not this
+        // badge: the page is a 300,1,* Grid and the badge keeps its own MaxWidth.
         if (FindNamed<TextBlock>("HistoryDetailModeText") is not { } badge
             || FindNamed<Grid>("HistoryScreen") is not { } page)
         {

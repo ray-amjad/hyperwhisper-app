@@ -34,7 +34,7 @@ public partial class MainWindow
     private string? _chromeOverride;
     private LinuxWindowChromeDecision _chromeDecision;
     private bool _chromeProbesScheduled;
-    private bool _chromeDecisionLogged;
+    private LinuxWindowChromeMode? _chromeLoggedMode;
     private int _chromeProbesLeft;
 
     /// <summary>The chrome the window is using now.</summary>
@@ -97,10 +97,12 @@ public partial class MainWindow
         UpdateCaptionState();
     }
 
+    /// <summary>One stderr line per mode the window settles on: normally exactly one, two only when
+    /// a window manager's frame turns up after the app chrome was already reported.</summary>
     private void LogWindowChromeDecision()
     {
-        if (_chromeDecisionLogged) return;
-        _chromeDecisionLogged = true;
+        if (_chromeLoggedMode == _chromeDecision.Mode) return;
+        _chromeLoggedMode = _chromeDecision.Mode;
         var mode = _chromeDecision.Mode == LinuxWindowChromeMode.Native ? "native" : "app";
         try { Console.Error.WriteLine($"HyperWhisper window chrome: {mode} ({_chromeDecision.Reason})"); } catch { }
     }
@@ -134,24 +136,51 @@ public partial class MainWindow
 
     private void OnCloseWindow(object? sender, RoutedEventArgs e) => Close();
 
+    /// <summary>How far the pointer travels with the button held before a press on the title row
+    /// becomes a move. Below it the press is still a click, so a double-click can be counted.</summary>
+    private const double TitleBarDragThreshold = 4;
+
+    private PointerPressedEventArgs? _titleBarPress;
+    private Point _titleBarPressPoint;
+
     /// <summary>
-    /// A single press starts the window manager's move (BeginMoveDrag); the second press of a
-    /// double-click toggles maximise instead and starts no drag, so the window does not jump into
-    /// a move loop from the maximised position. Under native chrome the row is plain header space:
-    /// the window manager's own title bar moves and maximises the window.
+    /// A press on the title row arms a move; the move starts (BeginMoveDrag) only once the pointer
+    /// travels <see cref="TitleBarDragThreshold"/> px with the button held. Starting it on the press
+    /// itself hands the pointer to the window manager, which then swallows the second click, so a
+    /// double-click never arrived (seen under openbox). The second press of a double-click toggles
+    /// maximise and starts no move. Under native chrome the row is plain header space: the window
+    /// manager's own title bar moves and maximises the window.
     /// </summary>
     private void OnTitleBarPressed(object? sender, PointerPressedEventArgs e)
     {
+        _titleBarPress = null;
         if (_chromeDecision.Mode != LinuxWindowChromeMode.App) return;
         if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+        e.Handled = true;
         if (e.ClickCount >= 2)
         {
-            e.Handled = true;
             ToggleMaximized();
             return;
         }
-        BeginMoveDrag(e);
+        _titleBarPress = e;
+        _titleBarPressPoint = e.GetPosition(this);
     }
+
+    private void OnTitleBarMoved(object? sender, PointerEventArgs e)
+    {
+        if (_titleBarPress is not { } press) return;
+        if (_chromeDecision.Mode != LinuxWindowChromeMode.App || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+        {
+            _titleBarPress = null;
+            return;
+        }
+        var delta = e.GetPosition(this) - _titleBarPressPoint;
+        if (Math.Abs(delta.X) < TitleBarDragThreshold && Math.Abs(delta.Y) < TitleBarDragThreshold) return;
+        _titleBarPress = null;
+        BeginMoveDrag(press);
+    }
+
+    private void OnTitleBarReleased(object? sender, PointerReleasedEventArgs e) => _titleBarPress = null;
 
     /// <summary>Each grip carries its WindowEdge in Tag (North, SouthEast, ...).</summary>
     private void OnResizeGripPressed(object? sender, PointerPressedEventArgs e)

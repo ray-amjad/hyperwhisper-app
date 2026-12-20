@@ -2322,8 +2322,8 @@
   <Grid ColumnDefinitions="232,*" RowDefinitions="44,*,Auto">
     <!-- Custom title row. Windows owns its caption through WindowChrome and draws the buttons
          itself. Here the window asks the window manager for no frame at all
-         (WindowDecorations="None", as the overlays do), so this row is the only title bar: a press
-         starts a manual move (BeginMoveDrag), a double-click maximises or restores, and its three
+         (WindowDecorations="None", as the overlays do), so this row is the only title bar: a press and
+         drag starts a manual move (BeginMoveDrag), a double-click maximises or restores, and its three
          buttons minimise, maximise/restore and close. The grips at the bottom of this grid resize
          the window. ExtendClientAreaToDecorationsHint is not used: Avalonia's X11 backend ignores
          it unless the experimental EnableDrawnDecorations flag is set, so GNOME, KDE and every
@@ -2335,7 +2335,7 @@
          MainWindow.Chrome.cs). The row then stays as plain header space. -->
     <Border x:Name="TitleBar" Grid.ColumnSpan="2" Background="Transparent"
             BorderBrush="{DynamicResource HwBorderBrush}" BorderThickness="0,0,0,1"
-            PointerPressed="OnTitleBarPressed">
+            PointerPressed="OnTitleBarPressed" PointerMoved="OnTitleBarMoved" PointerReleased="OnTitleBarReleased">
       <StackPanel x:Name="WindowCaptionButtons" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0">
         <Button x:Name="WindowMinimizeButton" Classes="caption" Click="OnMinimizeWindow" IsTabStop="True"
                 ToolTip.Tip="{ReflectionBinding [window.caption.minimize], Source={StaticResource Localization}}"
