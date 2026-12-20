@@ -941,15 +941,9 @@ public static class LoggingService
         try
         {
             var settings = SettingsService.Instance;
-            var provider = StreamingTranscriptionProviderExtensions.FromStorageValue(settings.StreamingProvider);
 
             sb.AppendLine("Settings");
             sb.AppendLine("--------");
-            sb.AppendLine($"Streaming enabled: {settings.StreamingEnabled}");
-            sb.AppendLine($"Streaming provider: {provider.DisplayName()} ({provider.StorageValue()})");
-            sb.AppendLine($"Streaming language: {settings.StreamingLanguage}");
-            sb.AppendLine($"Streaming Deepgram model: {settings.StreamingDeepgramModel}");
-            sb.AppendLine($"Streaming fast formatting: {settings.StreamingFastFormatting}");
             sb.AppendLine($"Parakeet enabled: {settings.ParakeetEnabled}");
             sb.AppendLine($"Store recordings as M4A: {settings.StoreAsM4A}");
             sb.AppendLine($"Keep microphone warm: {settings.KeepMicrophoneWarm}");

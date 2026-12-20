@@ -100,7 +100,7 @@ static void AllCatalogsLoad()
     //   reserved         x1
     //   registerFailed   x1
     //   conflict.title   x2  HomePage AND ShortcutsSettingsPage
-    //   openSettings     x2  HomePage AND StreamingSettingsPage
+    //   openSettings     x2  HomePage AND StreamingSettingsPage (the latter since removed)
     //   changeShortcut   x1
     //   streaming title  x1
     // 854 -> 864:
@@ -187,9 +187,13 @@ static void AllCatalogsLoad()
     // apart from an unreadable file.
     // 878 -> 882 (#3198): `model.label.route.hyperwhisperCloud`, `.ownKey`, `.thisPc` and
     // `.thisComputer` are new (the model label's hover text, Windows and Linux).
-    // 882 -> 884: `settings.sound.vad.title` and `settings.sound.vad.info`, the Sound page's
+    // 882 -> 846: streaming mode was removed from Windows and Linux. Its 35 keys are gone
+    // (`settings.nav.streaming`, `recording.state.streaming`, `errors.streamingDurationLimit`,
+    // `settings.shortcuts.streaming.label` and the 31 `settings.streaming.*` keys), and so is
+    // `settings.shortcuts.conflict.changeShortcut`, which only the Streaming page's banner read.
+    // 846 -> 848: `settings.sound.vad.title` and `settings.sound.vad.info`, the Sound page's
     // "Remove silence before transcription" switch (macOS's enableVAD card).
-    Equal(884,PortableLocalizer.BaseKeyCount, "base key count");
+    Equal(848,PortableLocalizer.BaseKeyCount, "base key count");
     var english = new PortableLocalizer(CultureInfo.InvariantCulture);
     var key = english.Key("home.welcome.title");
     NotBlank(english.Get(key), "base value");

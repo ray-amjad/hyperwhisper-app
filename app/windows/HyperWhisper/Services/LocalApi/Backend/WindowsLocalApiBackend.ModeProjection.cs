@@ -21,9 +21,9 @@ internal sealed partial class WindowsLocalApiBackend
     /// <summary>
     /// Convert a `Mode` entity to the wire DTO. Two pieces of normalization
     /// happen here for macOS parity:
-    ///   1. `useStreamingTranscription` reflects Windows' global Streaming
-    ///      setting. Streaming is configured on the Streaming page rather than
-    ///      stored per mode, but the API must not claim the pipeline is absent.
+    ///   1. `useStreamingTranscription` is always false. Streaming mode was
+    ///      removed; the field stays in the wire shape so existing scripts keep
+    ///      parsing it.
     ///   2. When ProviderType is "cloud", the `model` field reports the macOS
     ///      "cloud" sentinel so cross-platform clients can branch on it.
     /// </summary>
@@ -60,7 +60,7 @@ internal sealed partial class WindowsLocalApiBackend
             PostProcessingMode = mode.PostProcessingMode,
             PostProcessingProvider = mode.PostProcessingProvider,
             EnglishSpelling = mode.EnglishSpelling,
-            UseStreamingTranscription = SettingsService.Instance.StreamingEnabled,
+            UseStreamingTranscription = false,
             CloudAccuracyTier = mode.CloudAccuracyTier,
             RemoveTrailingPeriod = mode.RemoveTrailingPeriod,
             EnableScreenOcr = mode.EnableScreenOCR,
@@ -77,8 +77,8 @@ internal sealed partial class WindowsLocalApiBackend
     /// <summary>
     /// Apply only the present keys of a `ModePatchDto` onto an existing Mode.
     /// Absent (nil) keys are left untouched. Matches macOS `applyPatch`.
-    /// Windows streaming is configured globally, so `useStreamingTranscription`
-    /// maps to the global Streaming enabled setting instead of a per-mode column.
+    /// `useStreamingTranscription` is accepted and ignored: streaming mode was
+    /// removed.
     /// </summary>
     internal static void ApplyPatch(ModePatchDto patch, Mode mode)
     {
@@ -140,8 +140,6 @@ internal sealed partial class WindowsLocalApiBackend
         if (patch.PostProcessingMode is { } v11) mode.PostProcessingMode = v11;
         if (patch.PostProcessingProvider is { } v12) mode.PostProcessingProvider = v12;
         if (patch.EnglishSpelling is { } v13) mode.EnglishSpelling = v13;
-        // Streaming is a global setting on Windows. Apply it only after the
-        // patch validates so rejected mode requests have no side effects.
         // Prefer an explicit patch over the migration's inferred tier so a
         // same-PATCH cloudProvider+cloudAccuracyTier pair lands as the caller
         // wrote it.

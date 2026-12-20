@@ -19,23 +19,10 @@ try
         Assert(bundled.Items.Count > PortableModelCatalog.All.Count
             && bundled.Items.Any(item => item.Deployment == nameof(ModelDeployment.Cloud)),
             "default construction did not load the bundled unified catalog");
-        // The streaming capabilities are still loaded and still selectable, but they are NOT rows
-        // in the table: Windows builds that table from four blocks and none has a streaming
-        // surface, so a streaming row there read as a duplicate of the batch row for the same
-        // model (Parakeet v2, Parakeet v3 and Nemotron 3.5 Streaming each appeared twice).
-        Assert(!bundled.Items.Any(item => item.Capability.Surface == ModelSurface.StreamingTranscription),
-            "a streaming capability leaked into the library table");
-        var localLive = bundled.StreamingItems.Where(item => item.Capability.Deployment == ModelDeployment.Local
-            && item.Capability.Surface == ModelSurface.StreamingTranscription).ToArray();
-        Assert(localLive.Length == 3
-            && localLive.Count(item => item.ProviderId == "parakeetLocal") == 2
-            && localLive.Single(item => item.ProviderId == "nemotronLocal").Capability.SupportedLanguages.Count == 32,
-            "local live model rows or Nemotron production locales were not exposed");
         // No local model may appear twice. Identity is the model id, not the display name:
         // Windows shows "Medium" twice on purpose, for whisper medium and medium.en, and tells
-        // them apart with the EN tag. What it never does is list one model id twice, which is
-        // what the batch + streaming capability pair did for the three streaming-capable local
-        // models. Windows draws exactly 20 offline rows, one per local catalog model.
+        // them apart with the EN tag. What it never does is list one model id twice. Windows
+        // draws exactly 20 offline rows, one per local catalog model.
         Assert(bundled.Items.Count(item => item.IsLocal) == PortableModelCatalog.All.Count,
             "the offline row count no longer matches the local catalog, one row per model");
         var duplicateIds = bundled.Items.Where(item => item.IsLocal).GroupBy(item => item.ModelId)
@@ -83,20 +70,15 @@ try
         new("cloud/stt/groq/whisper", "Groq Whisper", "groq", "base",
             ModelDeployment.Cloud, ModelWorkload.Voice, ModelSurface.BatchTranscription,
             true, true, [], false, ByokEligible: true, CredentialAccount: "GroqApiKey"),
-        new("cloud/streaming/hyperwhisper", "HyperWhisper Live", "hyperwhisper", "default",
-            ModelDeployment.Cloud, ModelWorkload.Voice, ModelSurface.StreamingTranscription,
-            true, true, [], true, CloudTierEligible: true, CredentialAccount: "LicenseKey"),
+        new("cloud/stt/hyperwhisper/default", "HyperWhisper Cloud", "hyperwhisper", "default",
+            ModelDeployment.Cloud, ModelWorkload.Voice, ModelSurface.BatchTranscription,
+            true, true, [], false, CloudTierEligible: true, CredentialAccount: "LicenseKey"),
     };
 
     using var viewModel = new ModelLibraryViewModel(manager, readiness, capabilities);
     Assert(probe.CheckCount == 0 && local.CheckCount == 0,
         "constructing the model library performed an implicit readiness or network probe");
-    // Two of the three fixture capabilities are table rows. The third has a streaming surface,
-    // and Windows draws no streaming row at all, so it is reachable through StreamingItems
-    // instead of the table.
-    Assert(viewModel.Items.Count == 2, "unified local/cloud rows were not exposed");
-    Assert(viewModel.StreamingItems.Count == 1,
-        "the streaming capability was dropped instead of moved off the table");
+    Assert(viewModel.Items.Count == 3, "unified local/cloud rows were not exposed");
 
     var localRow = viewModel.Items.Single(item => item.Id == "local/localWhisper/base");
     Assert(localRow.RuntimeBadge == "Local · whisper.cpp"
@@ -108,7 +90,7 @@ try
     Assert(cloudRow.CredentialNavigationActionId == "navigate.credentials:GroqApiKey"
         && cloudRow.AccountNavigationActionId is null && cloudRow.Model is null,
         "BYOK credential navigation action was not provider-scoped");
-    var accountRow = viewModel.StreamingItems.Single(item => item.ProviderId == "hyperwhisper");
+    var accountRow = viewModel.Items.Single(item => item.ProviderId == "hyperwhisper");
     Assert(accountRow.CredentialNavigationActionId == "navigate.account"
         && accountRow.AccountNavigationActionId == "navigate.account",
         "cloud-tier account navigation action was not exposed");
@@ -119,46 +101,17 @@ try
     viewModel.SearchText = string.Empty;
     viewModel.DeploymentFilter = ModelDeployment.Cloud;
     viewModel.SurfaceFilter = ModelSurface.BatchTranscription;
-    Assert(viewModel.Items.Count == 1 && viewModel.Items[0] == cloudRow,
+    Assert(viewModel.Items.Count == 2 && viewModel.Items.Contains(cloudRow) && viewModel.Items.Contains(accountRow),
         "deployment and surface filters were not composed");
-    // A surface filter cannot conjure a streaming row back into the table.
-    viewModel.SurfaceFilter = ModelSurface.StreamingTranscription;
+    viewModel.SurfaceFilter = ModelSurface.PostProcessing;
     Assert(viewModel.Items.Count == 0,
-        "filtering by the streaming surface put a streaming row back in the table");
+        "the post-processing surface filter kept a voice row");
     viewModel.DeploymentFilter = null;
     viewModel.SurfaceFilter = null;
     viewModel.Sort = ModelLibrarySort.Name;
     Assert(viewModel.Items.Select(item => item.DisplayName).SequenceEqual(
         viewModel.Items.Select(item => item.DisplayName).Order(StringComparer.OrdinalIgnoreCase)),
         "name sorting was not deterministic");
-
-    var liveCapability = new ModelCapability(
-        "local/streaming/parakeetLocal/base", "Whisper Base Live Fixture", "parakeetLocal", "base",
-        ModelDeployment.Local, ModelWorkload.Voice, ModelSurface.StreamingTranscription,
-        false, false, ["en"], true, Runtime: "test", RequiresCredential: false);
-    var privateFiles = new MemoryPrivateFiles();
-    var settingsPath = Path.Combine(root, "settings.json");
-    var settings = new SettingsViewModel(new PortableSettingsService(privateFiles, settingsPath))
-        { StreamingLanguage = "fr" };
-    using (var liveViewModel = new ModelLibraryViewModel(manager, capabilities: [liveCapability], streamingSettings: settings))
-    {
-        // The library no longer pre-selects a row, the way Windows does not, so a test that
-        // exercises the selected-row action picks its row first.
-        // Streaming capabilities are not rows in the Windows-shaped table (Windows draws none),
-        // so the live action picks its row from StreamingItems rather than Items.
-        Assert(liveViewModel.Items.Count == 0, "a streaming capability leaked into the library table");
-        liveViewModel.Selected = liveViewModel.StreamingItems[0];
-        liveViewModel.Selected!.Installed = true;
-        await liveViewModel.UseForLiveStreamingAsync();
-        Assert(settings.StreamingEnabled && settings.StreamingProvider == "parakeetLocal"
-            && settings.StreamingModel == "base" && settings.StreamingLanguage == "auto",
-            "local live model action did not configure provider, model, or safe language fallback");
-        var persisted = new SettingsViewModel(new PortableSettingsService(privateFiles, settingsPath));
-        persisted.Load();
-        Assert(persisted.StreamingEnabled && persisted.StreamingProvider == "parakeetLocal"
-            && persisted.StreamingModel == "base" && persisted.StreamingLanguage == "auto",
-            "local live model action was not durable across settings reload");
-    }
 
     viewModel.Selected = cloudRow;
     await viewModel.RefreshSelectedReadinessAsync();

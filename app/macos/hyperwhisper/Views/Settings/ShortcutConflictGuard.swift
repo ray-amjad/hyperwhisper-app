@@ -64,14 +64,10 @@ final class ShortcutConflictGuard {
     /// The actions whose combo is live right now. A feature that is off has
     /// released its hotkey and its row is hidden, so it does not block a combo.
     nonisolated static func liveActions(
-        pushToTalkMode: PushToTalkMode,
-        quickCaptureEnabled: Bool,
-        streamingEnabled: Bool
+        pushToTalkMode: PushToTalkMode
     ) -> [KeyboardShortcuts.Name] {
         var names: [KeyboardShortcuts.Name] = [.toggleRecordingWithTranscription, .cancelRecording, .changeMode]
         if pushToTalkMode == .custom { names.append(.pushToTalk) }
-        if quickCaptureEnabled { names.append(.quickCapture) }
-        if streamingEnabled { names.append(.startStreaming) }
         return names
     }
 
@@ -110,8 +106,6 @@ final class ShortcutConflictGuard {
         case .cancelRecording: return "settings.shortcuts.cancelRecording.title".localized
         case .changeMode: return "settings.shortcuts.changeMode.title".localized
         case .pushToTalk: return "settings.shortcuts.pushToTalk.enable.title".localized
-        case .quickCapture: return "settings.shortcuts.quickCapture.enable.title".localized
-        case .startStreaming: return "streaming.title".localized
         default: return name.rawValue
         }
     }
@@ -130,9 +124,7 @@ final class ShortcutConflictGuard {
     private func liveBindings() -> [(name: KeyboardShortcuts.Name, shortcut: KeyboardShortcuts.Shortcut?)] {
         let settings = SettingsManager.shared
         return Self.liveActions(
-            pushToTalkMode: settings.pushToTalkMode,
-            quickCaptureEnabled: settings.quickCaptureEnabled,
-            streamingEnabled: settings.streamingEnabled
+            pushToTalkMode: settings.pushToTalkMode
         ).map { ($0, KeyboardShortcuts.getShortcut(for: $0)) }
     }
 

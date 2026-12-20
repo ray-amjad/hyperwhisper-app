@@ -105,11 +105,16 @@ public static class UniversalBackupMapper
     /// </summary>
     /// <remarks>
     /// The (native, universal) renames — <c>textOutput.pasteResultText</c> ←
-    /// <c>AutoPasteEnabled</c>, and all seven <c>Streaming*</c> keys — live in the
-    /// core's <c>WINDOWS_*_PAIRS</c> tables, so Windows, Linux and macOS answer
-    /// from one map. The core emits the five universal categories and nothing
-    /// else; <see cref="BuildPlatformExtensions"/> is still the only thing that
-    /// writes <c>platformExtensions.windows</c>, and it stays a CURATED list.
+    /// <c>AutoPasteEnabled</c> — live in the core's <c>WINDOWS_*_PAIRS</c> tables,
+    /// so Windows, Linux and macOS answer from one map. The core emits the
+    /// universal categories and nothing else; <see cref="BuildPlatformExtensions"/>
+    /// is still the only thing that writes <c>platformExtensions.windows</c>, and it
+    /// stays a CURATED list.
+    /// <para>
+    /// Streaming mode was removed, so the snapshot carries no <c>Streaming*</c> key
+    /// and a new backup has no <c>settings.streaming</c> block. It is cleared here
+    /// as well, so nothing (a core default, a preserved key) can bring it back.
+    /// </para>
     /// </remarks>
     public static UniversalSettings MapSettings(SettingsService settings)
     {
@@ -119,6 +124,7 @@ public static class UniversalBackupMapper
             ?? new UniversalSettings();
 
         MergeUnknownSettings(universal, settings.BackupUnknownSettings);
+        universal.Streaming = null;
         return universal;
     }
 
@@ -126,7 +132,11 @@ public static class UniversalBackupMapper
     // UNKNOWN SETTINGS KEYS — capture on import, re-emit on export
     // =========================================================================
 
-    /// <summary>The five known universal settings categories.</summary>
+    /// <summary>
+    /// The five known universal settings categories. <c>streaming</c> stays known
+    /// (so an old backup's block is never mistaken for a future section) but is
+    /// retired: its keys are neither applied nor preserved.
+    /// </summary>
     private static readonly string[] SettingsSections =
         ["general", "textOutput", "storage", "streaming", "advanced"];
 
@@ -165,7 +175,8 @@ public static class UniversalBackupMapper
         AddSection(blob, "general", universal.General?.Additional, typeof(UniversalGeneralSettings));
         AddSection(blob, "textOutput", universal.TextOutput?.Additional, typeof(UniversalTextOutputSettings));
         AddSection(blob, "storage", universal.Storage?.Additional, typeof(UniversalStorageSettings));
-        AddSection(blob, "streaming", universal.Streaming?.Additional, typeof(UniversalStreamingSettings));
+        // Not "streaming": streaming mode was removed, so an old backup's streaming
+        // block (known or unknown keys) is skipped, not preserved for re-export.
         AddSection(blob, "advanced", universal.Advanced?.Additional, typeof(UniversalAdvancedSettings));
 
         return blob.Count == 0 ? null : blob.ToJsonString();
@@ -245,8 +256,8 @@ public static class UniversalBackupMapper
                                 typeof(UniversalStorageSettings), keyed.Key, keyed.Value);
                             break;
                         case "streaming":
-                            Assign((universal.Streaming ??= new()).Additional ??= [],
-                                typeof(UniversalStreamingSettings), keyed.Key, keyed.Value);
+                            // Retired with streaming mode: a blob preserved by an
+                            // older build is not re-emitted.
                             break;
                         case "advanced":
                             Assign((universal.Advanced ??= new()).Additional ??= [],
@@ -511,12 +522,6 @@ public static class UniversalBackupMapper
             ToggleShortcut = settings.ToggleShortcut.ToPersistedString(),
             CancelShortcut = settings.CancelShortcut.ToPersistedString(),
             ChangeModeShortcut = settings.ChangeModeShortcut.ToPersistedString(),
-            StreamingShortcut = settings.StreamingShortcut.ToPersistedString(),
-            StreamingEnabled = settings.StreamingEnabled,
-            StreamingProvider = settings.StreamingProvider,
-            StreamingLanguage = settings.StreamingLanguage,
-            StreamingDeepgramModel = settings.StreamingDeepgramModel,
-            StreamingFastFormatting = settings.StreamingFastFormatting,
             AutoIncreaseMicVolume = settings.AutoIncreaseMicVolume,
             AutocapitalizeInsert = settings.AutocapitalizeInsert,
             CustomEndpoints = settings.CustomEndpoints
@@ -623,12 +628,12 @@ public static class UniversalBackupMapper
     /// </para>
     /// <para>
     /// The VALUE rewrites stay native too, and stay in the setters where they
-    /// already were: <c>StreamingProvider</c> falls back to
-    /// <c>hyperwhisperCloud</c> for an unknown value, <c>StreamingDeepgramModel</c>
-    /// collapses to <c>nova-3-general</c>, <c>StreamingShortcut</c> is
-    /// re-canonicalised through <c>FromPersistedString</c>/<c>ToPersistedString</c>
-    /// and <c>ClipboardRestoreDelaySeconds</c> is clamped to [1, 60]. The core
-    /// renames and regroups; it never interprets.
+    /// already were: <c>ClipboardRestoreDelaySeconds</c> is clamped to [1, 60].
+    /// The core renames and regroups; it never interprets.
+    /// </para>
+    /// <para>
+    /// Streaming mode was removed: an old backup's <c>settings.streaming</c> block
+    /// still imports without error, and its keys are ignored.
     /// </para>
     /// </remarks>
     public static void ApplySettings(UniversalSettings universalSettings, SettingsService settings)
@@ -660,21 +665,6 @@ public static class UniversalBackupMapper
         if (TryBool(n, "StoreAsM4A", out var storeAsM4A)) settings.StoreAsM4A = storeAsM4A;
         if (TryBool(n, "KeepAudioFiles", out var keepAudioFiles)) settings.KeepAudioFiles = keepAudioFiles;
 
-        // streaming — the five string arms are whitespace-gated, the two bool arms are not
-        if (TryBool(n, "StreamingEnabled", out var streamingEnabled)) settings.StreamingEnabled = streamingEnabled;
-        if (TryNonBlankString(n, "StreamingProvider", out var streamingProvider)) settings.StreamingProvider = streamingProvider;
-        if (TryNonBlankString(n, "StreamingLanguage", out var streamingLanguage)) settings.StreamingLanguage = streamingLanguage;
-        if (TryNonBlankString(n, "StreamingDeepgramModel", out var deepgramModel)) settings.StreamingDeepgramModel = deepgramModel;
-        // An unknown or non-live tier is rejected back to deepgramNova3 by the
-        // setter, so a backup from a newer build cannot import a route we would
-        // 404 on. That rewrite is why the vector row exempts this key's VALUE.
-        if (TryNonBlankString(n, "StreamingCloudTier", out var streamingCloudTier)) settings.StreamingCloudTier = streamingCloudTier;
-        if (TryBool(n, "StreamingFastFormatting", out var fastFormatting)) settings.StreamingFastFormatting = fastFormatting;
-        // #2114: a bare typing key or a single bare modifier resets the role to its default.
-        if (TryNonBlankString(n, "StreamingShortcut", out var streamingShortcut))
-            settings.StreamingShortcut = SettingsService.SafeActionShortcut(
-                "Streaming", KeyboardShortcut.FromPersistedString(streamingShortcut), "backup");
-
         // advanced
         if (TryInt(n, "TypingSpeedWPM", out var typingSpeedWPM)) settings.TypingSpeedWPM = typingSpeedWPM;
         // The core has already dropped macOS's 300 / "no limit" sentinels and
@@ -698,10 +688,8 @@ public static class UniversalBackupMapper
     /// <remarks>
     /// The merge is currently INERT by construction: the core is present-only, so
     /// every key it omits is filled from the baseline, and a baseline value written
-    /// back through its own setter fails that setter's dirty-check and does nothing
-    /// (<c>SettingsService.ApplyDefaults</c> materialises the four streaming fields
-    /// whose setters compare the raw stored value, so even those are inert). It is
-    /// wired anyway because it is the defence the day the core returns a COMPLETE
+    /// back through its own setter fails that setter's dirty-check and does nothing.
+    /// It is wired anyway because it is the defence the day the core returns a COMPLETE
     /// native blob — at that point an absent backup key would otherwise arrive as a
     /// core default and clobber a live setting. <c>SmokeTests</c> asserts the
     /// no-op, so the wiring cannot rot unnoticed.
@@ -779,17 +767,6 @@ public static class UniversalBackupMapper
             && property.TryGetInt32(out value);
     }
 
-    private static bool TryNonBlankString(JsonElement element, string name, out string value)
-    {
-        value = "";
-        if (!element.TryGetProperty(name, out var property)) return false;
-        if (property.ValueKind != JsonValueKind.String) return false;
-        var raw = property.GetString();
-        if (string.IsNullOrWhiteSpace(raw)) return false;
-        value = raw;
-        return true;
-    }
-
     /// <summary>
     /// Applies Windows-specific settings from platformExtensions.windows.settings,
     /// and preserves every OTHER platform's top-level slice for re-export.
@@ -836,15 +813,8 @@ public static class UniversalBackupMapper
                 if (!string.IsNullOrEmpty(winSettings.ChangeModeShortcut))
                     settings.ChangeModeShortcut = SettingsService.SafeActionShortcut(
                         "ChangeMode", KeyboardShortcut.FromPersistedString(winSettings.ChangeModeShortcut), "backup");
-                if (!string.IsNullOrEmpty(winSettings.StreamingShortcut))
-                    settings.StreamingShortcut = SettingsService.SafeActionShortcut(
-                        "Streaming", KeyboardShortcut.FromPersistedString(winSettings.StreamingShortcut), "backup");
-
-                if (winSettings.StreamingEnabled.HasValue) settings.StreamingEnabled = winSettings.StreamingEnabled.Value;
-                if (!string.IsNullOrEmpty(winSettings.StreamingProvider)) settings.StreamingProvider = winSettings.StreamingProvider;
-                if (!string.IsNullOrEmpty(winSettings.StreamingLanguage)) settings.StreamingLanguage = winSettings.StreamingLanguage;
-                if (!string.IsNullOrEmpty(winSettings.StreamingDeepgramModel)) settings.StreamingDeepgramModel = winSettings.StreamingDeepgramModel;
-                if (winSettings.StreamingFastFormatting.HasValue) settings.StreamingFastFormatting = winSettings.StreamingFastFormatting.Value;
+                // The six Streaming* keys of an older backup are ignored: streaming
+                // mode was removed.
 
                 if (winSettings.AutoIncreaseMicVolume.HasValue) settings.AutoIncreaseMicVolume = winSettings.AutoIncreaseMicVolume.Value;
                 if (winSettings.AutocapitalizeInsert.HasValue) settings.AutocapitalizeInsert = winSettings.AutocapitalizeInsert.Value;

@@ -38,24 +38,6 @@
 "vocabulary.limit.title" = "Límit de paraules superat";
 "vocabulary.limit.message" = "Teniu %d paraules, però només les primeres %d s'utilitzaran per millorar la transcripció.";
 
-// MARK: - Streaming View
-"streaming.title" = "Transmissió en temps real (Beta)";
-"streaming.description" = "Transcripció en temps real mentre parleu. El text s'escriu directament a l'aplicació activa.";
-"streaming.enable.title" = "Activar la transmissió en temps real";
-"streaming.provider.picker.title" = "Proveïdor";
-"streaming.model.title" = "Model";
-"streaming.cloudTier.title" = "Motor en directe";
-"streaming.cloudTier.description" = "Quin motor de veu utilitza HyperWhisper Cloud per a la transcripció en directe";
-"streaming.fastFormatting.title" = "Format ràpid";
-"streaming.fastFormatting.description" = "Redueix el retard del format intel·ligent per escriure més ràpid";
-"streaming.warning.vocabAutoDetect" = "El vocabulari personalitzat està desactivat en mode de detecció automàtica";
-"streaming.warning.vocabUnsupported" = "El vocabulari personalitzat no és compatible amb la transmissió de %@";
-"streaming.warning.apiKeyRequired" = "Es requereix la clau API de %@";
-"streaming.warning.apiKeyRequired.action" = "Configurar";
-"streaming.warning.apiKeyInvalid" = "La clau API de %@ no funciona. Actualitzeu-la a Configuració > Claus API.";
-"streaming.warning.apiKeyInvalid.action" = "Actualitzar clau";
-"streaming.language.title" = "Idioma";
-"streaming.shortcut.title" = "Drecera";
 
 // MARK: - Home View
 "home.get.started" = "Comenceu";
@@ -85,7 +67,6 @@
 "sidebar.home" = "Inici";
 "sidebar.modes" = "Modes";
 "sidebar.vocabulary" = "Vocabulari";
-"sidebar.streaming" = "Transmissió en temps real";
 "sidebar.history" = "Historial";
 "sidebar.settings" = "Configuració";
 
@@ -166,7 +147,6 @@
 "sidebar.home.help" = "Comenceu amb HyperWhisper";
 "sidebar.modes.help" = "Gestioneu els modes de transcripció per a diferents contextos";
 "sidebar.vocabulary.help" = "Afegiu paraules i frases personalitzades per a un millor reconeixement";
-"sidebar.streaming.help" = "Configuració de la transmissió en temps real (requereix Internet)";
 "sidebar.history.help" = "Visualitzeu i cerqueu el vostre historial de transcripcions";
 "sidebar.settings.help" = "Configureu les preferències de l'aplicació";
 
@@ -197,7 +177,6 @@
 "menu.bar.state.processing" = "Processant";
 "menu.bar.state.idle" = "Inactiu";
 "menu.command.check.updates" = "Comprovar actualitzacions…";
-"menu.debug.title" = "Depuració";
 "menu.command.export.logs" = "Exportar registres d'actualització…";
 "menu.command.export.diagnostics" = "Exportar diagnòstics…";
 "menu.command.help.website" = "Lloc web d'ajuda";
@@ -326,7 +305,6 @@
 "settings.sound.mediaControl.title" = "Control de mitjans durant la gravació";
 "settings.sound.mediaControl.info" = "Trieu com HyperWhisper gestiona altres àudios mentre graveu. 'Desactivat' deixa l'àudio sense canvis, 'Silenciar àudio' silencia la sortida del sistema mentre graveu i la restaura posteriorment, i 'Esmorteir àudio' el manté sonant suaument, com si vingués de l'habitació del costat.";
 "settings.sound.microphone.title" = "Micròfon";
-"settings.sound.microphone.subtitle" = "Només l'utilitza HyperWhisper. Es recorda després de reiniciar.";
 "microphone.picker.default" = "Per defecte · %@";
 "microphone.picker.notConnected" = "%@ (no connectat)";
 "microphone.picker.fallback" = "S'utilitza %1$@ fins que es torni a connectar %2$@.";
@@ -340,7 +318,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "Carpeta de gravacions";
-"settings.storage.showFolder.title" = "Mostrar carpeta de gravacions";
 "settings.storage.showFolder.button" = "Mostrar al Finder";
 "settings.storage.notice" = "Canviar la carpeta de gravacions només afecta les noves gravacions. Les gravacions existents romanen a la seva ubicació original.";
 "settings.storage.choose.button" = "Triar...";
@@ -354,34 +331,24 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Enganxar el resultat automàticament";
-"settings.output.paste.subtitle" = "Enganxa automàticament el text transcrit a l'aplicació activa";
 "settings.output.paste.info" = "Si està activat, el text s'enganxa a l'aplicació en primer pla.";
 "settings.output.restoreClipboard.title" = "Restaurar el porta-retalls després d'enganxar";
-"settings.output.restoreClipboard.subtitle" = "Restaurar el contingut anterior del porta-retalls després d'enganxar";
 "settings.output.restoreClipboard.info" = "Restaura el contingut anterior del porta-retalls després que l'aplicació enganxi la transcripció.";
 "settings.output.restore.after" = "Restaurar després de";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "Retard de restauració del porta-retalls";
 "settings.output.hideClipboardHistory.title" = "Amagar de l'historial del porta-retalls";
-"settings.output.hideClipboardHistory.subtitle" = "Evitar que les transcripcions apareguin a les aplicacions d'historial del porta-retalls";
 "settings.output.hideClipboardHistory.info" = "Quan està activat, el text transcrit no serà desat pels gestors del porta-retalls com Paste, Maccy o Alfred.";
 "settings.output.clipboard.header" = "Porta-retalls";
-"settings.output.removeFillers.title" = "Elimina farciments";
-"settings.output.removeFillers.subtitle" = "Elimina 'uh', 'um' i 'er' de les transcripcions en brut.";
-"settings.output.removeFillers.info" = "Quan està activat, HyperWhisper elimina els farciments habituals de les transcripcions en brut abans de generar la sortida.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Commutar gravació";
-"settings.shortcuts.toggleRecording.subtitle" = "Inicia i atura les gravacions";
 "settings.shortcuts.cancelRecording.title" = "Cancel·lar gravació";
-"settings.shortcuts.cancelRecording.subtitle" = "Descarta la gravació activa";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "Prémer per parlar";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Manteniu una tecla premuda per gravar, deixeu-la anar quan hàgiu acabat";
-"settings.shortcuts.pushToTalk.enable.info" = "Activa el mode Prémer per parlar per a gravacions ràpides amb una sola tecla.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Mode de gravació";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Trieu quina tecla utilitzar";
+"settings.shortcuts.pushToTalk.mode.title" = "Tecla per prémer i parlar";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Desactivat";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN Key";
 "settings.shortcuts.pushToTalk.mode.control" = "Tecla Control";
@@ -391,7 +358,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "Premeu dues vegades ràpidament per continuar gravant sense mantenir";
 
 "settings.shortcuts.pushToTalk.custom.title" = "Drecera personalitzada";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "Premeu la combinació de tecles que voleu utilitzar";
 
 
 "settings.shortcuts.changeMode.title" = "Canviar mode";
@@ -460,7 +426,6 @@
 "license.error.invalidResponse" = "Format de resposta no vàlid";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "Crèdits de HyperWhisper Cloud";
 "settings.credits.refresh" = "Actualitzar";
 "settings.credits.timeRemaining" = "Temps de transcripció restant";
 "settings.credits.minutesApproximate" = "~%d";
@@ -613,26 +578,15 @@
 "vocabulary.action.replace" = "Substituir";
 "vocabulary.replacement.field.placeholder" = "Text de substitució…";
 "settings.output.autocapitalizeInsert.title" = "Majúscula automàtica en inserir";
-"settings.output.autocapitalizeInsert.subtitle" = "Adapta el context del cursor en inserir text";
 "settings.output.autocapitalizeInsert.info" = "Si s'activa, la primera paraula del text de transcripció inserit s'ajusta al context del cursor (inici o mig de frase). Desactiva-ho per a dictats sempre en minúscules.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper necessita permís d'accessibilitat per llegir el context del cursor necessari per a la majúscula automàtica.\n\nFes clic a \"Obre la configuració\", prem el commutador al costat de HyperWhisper i torna-ho a intentar.";
 "settings.output.removeFillerWords.title" = "Elimina paraules de farciment";
 "settings.output.removeFillerWords.subtitle" = "Elimina \"eh\", \"um\" i \"er\" de les transcripcions en brut quan el postprocessament d'IA és desactivat";
-"settings.output.removeFillerWords.info" = "S'aplica només quan un mode omet el postprocessament d'IA. Els modes millorats per IA gestionen la neteja de la parla en el missatge.";
 "sidebar.modelLibrary" = "Biblioteca de models";
 "sidebar.modelLibrary.help" = "Explora tots els models de veu i postprocessament en un sol lloc";
-"settings.shortcuts.quickCapture.enable.title" = "Captura ràpida";
-"settings.shortcuts.quickCapture.enable.subtitle" = "Enregistra i envia la transcripció a Notes — sense necessitat de centrar l'app primer.";
-"settings.shortcuts.quickCapture.shortcut.title" = "Drecera";
-"settings.shortcuts.quickCapture.shortcut.subtitle" = "Prem en qualsevol lloc per enregistrar i enviar a Notes.";
-"settings.shortcuts.quickCapture.mode.title" = "Mode";
-"settings.shortcuts.quickCapture.mode.subtitle" = "El mode de transcripció que s'utilitza — controla el model, el missatge i el postprocessament.";
-"settings.shortcuts.quickCapture.mode.current" = "Mode actual";
-"settings.shortcuts.quickCapture.permission.banner" = "HyperWhisper necessita permís per controlar Notes. Atorga'l a Configuració del sistema → Privadesa → Automatització.";
 "settings.section.vocabulary" = "Vocabulari";
 "settings.vocabulary.icloudSync.title" = "Sincronització amb iCloud";
-"settings.vocabulary.icloudSync.subtitle" = "Sincronitza el teu vocabulari personalitzat entre els Mac connectats al mateix compte d'iCloud.";
-"settings.vocabulary.icloudSync.info" = "Desactivat per defecte. Només es sincronitza el teu vocabulari personalitzat: les transcripcions i els enregistraments es queden en aquest Mac. Els canvis s'apliquen la propera vegada que obris HyperWhisper.";
+"settings.vocabulary.icloudSync.info" = "Només es sincronitza el teu vocabulari personalitzat: les transcripcions i els enregistraments es queden en aquest Mac. Els canvis s'apliquen la propera vegada que obris HyperWhisper.";
 "settings.vocabulary.autoLearn.title" = "Auto-learn Vocabulary (Experimental)";
 "settings.vocabulary.autoLearn.subtitle" = "Learn corrected names, places, and organizations after you edit pasted dictation.";
 "settings.vocabulary.autoLearn.info" = "When enabled, HyperWhisper briefly watches the text field where it pasted dictation. If you correct a name, place, or organization, that spelling is added to Vocabulary. Analysis stays on this Mac and is not sent anywhere.";
@@ -796,7 +750,6 @@ Edita aquests modes per seleccionar un model diferent abans de eliminar-lo.";
 "modes.gemini.customPrompt.helper" = "Opcional. P. ex. \"Formata com a punts\", \"Utilitza llenguatge formal\". La configuració d'idioma i vocabulari s'inclou automàticament.";
 "modes.cloud.apiKeyMissing" = "La clau API de %@ no està configurada. Afegiu-la a la Configuració per utilitzar la transcripció al núvol.";
 
-// Streaming transcription
 
 // Accuracy tier (HyperWhisper Cloud)
 "modes.cloudAccuracy.title" = "Precisió";
@@ -868,14 +821,9 @@ Edita aquests modes per seleccionar un model diferent abans de eliminar-lo.";
 "recording.success.pasted" = "Enganxat!";
 "recording.loading.retrying" = "Reintentant…";
 "recording.loading.postprocessing" = "Processant amb IA…";
-"recording.loading.starting" = "Iniciant transmissió…";
 "recording.loading.transcribing" = "Transcrivint…";
 "recording.loading.model" = "Carregant el model…";
 
-// Streaming connection states
-"streaming.status.connecting" = "Connectant...";
-"streaming.status.ready" = "Preparat - Comenceu a parlar";
-"streaming.status.warming" = "Escalfant...";
 "modes.badge.recommended" = "Recomanat";
 "modes.source.label" = "Font";
 "modes.source.onDevice" = "Al dispositiu";
@@ -891,16 +839,8 @@ Edita aquests modes per seleccionar un model diferent abans de eliminar-lo.";
 
 Actualitza aquests modes per utilitzar un model diferent abans d'eliminar-lo.";
 "models.postProcessing.gemma4.12b.description" = "Model dens de mida mitjana. Equilibra qualitat i velocitat en Macs de 16 GB.";
-"recording.success.savedToNotes" = "Desat a Notes!";
 "modes.provider.needsKey" = "El %@ necessita una clau vàlida.";
 "modes.provider.manageInLibrary" = "Gestiona a la biblioteca →";
-"streaming.loading.warming" = "Escalfant el model local...";
-"streaming.status.listening" = "Escoltant...";
-"streaming.status.disconnecting" = "Aturant...";
-"streaming.loading.connecting" = "Connectant al servidor...";
-"streaming.loading.ready" = "Inicialitzant àudio...";
-"streaming.loading.streaming" = "Esperant la parla...";
-"streaming.state.reconnecting" = "Reconnectant...";
 "recording.stop.help" = "Aturar gravació (%@)";
 "recording.warning.micSilent" = "No hi ha so de %@";
 "recording.retry" = "Reintentar";
@@ -1081,6 +1021,7 @@ Actualitza aquests modes per utilitzar un model diferent abans d'eliminar-lo.";
 
 // MARK: - Settings · Backup
 "settings.section.backup" = "Còpia de seguretat";
+"settings.section.localApi" = "API local";
 "settings.backup.export.title" = "Exportar configuració";
 "settings.backup.export.subtitle" = "Deseu la vostra configuració, modes i vocabulari a un fitxer";
 "settings.backup.export.button" = "Exportar...";
@@ -1094,7 +1035,6 @@ Actualitza aquests modes per utilitzar un model diferent abans d'eliminar-lo.";
 "settings.backup.includeAPIKeys.subtitle" = "Emmagatzemar les claus API al fitxer de còpia de seguretat (no recomanat per compartir)";
 "settings.backup.includeLicense.title" = "Incloure clau de llicència";
 "settings.backup.import.title" = "Importar configuració";
-"settings.backup.import.subtitle" = "Restaurar la configuració des d'un fitxer de còpia de seguretat";
 "settings.backup.import.button" = "Importar...";
 "settings.backup.import.panel.title" = "Importar configuració";
 "settings.backup.import.result" = "Importació completada: %@";
@@ -1130,7 +1070,6 @@ Actualitza aquests modes per utilitzar un model diferent abans d'eliminar-lo.";
 "settings.backup.result.success.title" = "Correcte";
 "settings.backup.result.error.title" = "Error";
 "settings.backup.result.incomplete.title" = "Importació incompleta";
-"settings.backup.export.choose.subtitle" = "Tria el que vols incloure al fitxer de còpia de seguretat";
 "settings.backup.export.section.settings" = "Configuració";
 "settings.backup.export.section.modes" = "Modes";
 "settings.backup.export.section.vocabulary" = "Vocabulari";
@@ -1185,11 +1124,32 @@ Actualitza aquests modes per utilitzar un model diferent abans d'eliminar-lo.";
 "history.autoDelete.cleanup.summary" = "S'han eliminat %d gravació(ns) i s'han alliberat %@";
 "history.status.interrupted" = "Transcripció interrompuda — l'aplicació s'ha tancat abans d'acabar";
 "recording.maxDuration.reachedToast" = "Gravació aturada — s'ha arribat al límit de %d minuts";
-"streaming.maxDuration.reachedToast" = "Transmissió aturada — s'ha arribat al límit de %d minuts";
 "settings.storage.maxRecordingDuration.title" = "Durada màxima de gravació";
 "settings.storage.maxRecordingDuration.subtitle" = "Atura i transcriu automàticament les gravacions que durin més d'aquest temps.";
 "settings.storage.maxRecordingDuration.minutes" = "%d minuts";
+"settings.storage.autoDelete.nextCheck" = "Propera comprovació: %@";
+"settings.storage.autoDelete.nextCheck.now" = "Propera comprovació: ara";
 "settings.storage.maxRecordingDuration.hour" = "1 hora";
 "settings.storage.maxRecordingDuration.hours" = "%d hores";
 "settings.storage.maxRecordingDuration.off" = "Desactivat";
 "settings.api_server.status.stopping" = "S'està aturant…";
+"settings.api_server.subtitle" = "Un servidor MCP i una API HTTP a 127.0.0.1 per a Claude Code, Cursor, scripts i Dreceres.";
+"settings.api_server.docs" = "Documentació";
+"settings.api_server.status.disabled" = "Servidor desactivat";
+"settings.api_server.status.noSockets" = "No hi ha cap sòcol de xarxa vinculat.";
+"settings.api_server.status.enabled" = "Servidor activat";
+"settings.api_server.status.starting" = "S'està iniciant…";
+"settings.api_server.status.listening" = "%1$@ · testimoni ••••%2$@";
+"settings.api_server.tab.connection" = "Connexió";
+"settings.api_server.tab.mcp" = "Configuració de l'MCP";
+"settings.api_server.port" = "Port";
+"settings.api_server.token" = "Testimoni Bearer";
+"settings.api_server.token.reveal" = "Mostrar";
+"settings.api_server.token.hide" = "Amagar";
+"settings.api_server.token.regenerate" = "Regenerar el testimoni (invalida l'actual immediatament)";
+"settings.api_server.token.none" = "Encara no hi ha cap testimoni";
+"settings.api_server.portFile" = "Fitxer del port";
+"settings.api_server.portFile.show" = "Mostrar";
+"settings.api_server.mcp.hint" = "Enganxa-ho al bloc `mcpServers` de Cursor, Claude Code o Claude Desktop. En iniciar-se, el wrapper llegeix automàticament el port i el testimoni del fitxer de descobriment — sense secrets a la configuració del client.";
+"settings.api_server.mcp.guide" = "Guia de configuració de l'MCP";
+"settings.api_server.curl.hint" = "Emplenat amb el teu port i el teu testimoni.";

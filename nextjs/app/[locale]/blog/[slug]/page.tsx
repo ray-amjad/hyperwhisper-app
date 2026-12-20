@@ -112,7 +112,7 @@ export default async function BlogPostPage({ params }: Props) {
     headline: post.frontMatter.title,
     description: post.frontMatter.description,
     datePublished: post.frontMatter.date,
-    dateModified: post.frontMatter.date,
+    dateModified: post.frontMatter.updated ?? post.frontMatter.date,
     author: {
       "@type": "Organization",
       name: "HyperWhisper",

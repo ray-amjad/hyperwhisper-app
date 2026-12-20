@@ -28,6 +28,13 @@ payloads, or window identifiers.
   XWayland reports false. It can restore a genuinely single-format snapshot
   through `wl-copy`, but rejects a multi-format snapshot with
   `clipboard_restore_partial` before changing the clipboard.
+- The synthetic `Ctrl+V` comes from a uinput virtual keyboard (KEY_LEFTCTRL and
+  KEY_V only; udev tags it `ID_INPUT_KEY`, which libinput treats as a keyboard).
+  It is created when a dictation session starts, off the calling thread, and kept
+  until the session ends, so the compositor has attached it by paste time. A
+  paste on a device younger than 300 ms waits the rest; the device is destroyed
+  200 ms after the session ends (or after an out-of-session paste), never right
+  after the write.
 - Every clipboard, X11 focus, and Python AT-SPI helper is bounded by a five-second
   deadline. Timeout terminates the helper process tree and degrades to the safe
   capability/fallback result.

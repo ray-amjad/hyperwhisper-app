@@ -14,8 +14,8 @@
 // So the flag moved to the ENTRY POINTS. This static is set once, by the window
 // that owns the modal, and is read by:
 //
-//   - MainViewModel.StartRecordingAsync and StartStreamingRecordingAsync, which
-//     is where the hotkey, push to talk and the tray all converge. A new hotkey
+//   - MainViewModel.StartRecordingAsync, which is where the hotkey, push to
+//     talk and the tray all converge. A new hotkey
 //     variant or a new tray item inherits the guard instead of having to
 //     remember it.
 //   - MainWindow's tray item enablement, so a disabled item also LOOKS disabled.
@@ -45,8 +45,8 @@
 // written twice. The gate stays the belt and braces backstop for anything
 // already in flight when the window opened.
 //
-// Backed by Interlocked for the same reason the gate is: the capture thread and
-// the streaming callbacks both read it off the UI thread.
+// Backed by Interlocked for the same reason the gate is: the capture thread
+// reads it off the UI thread.
 
 namespace HyperWhisper.Services;
 

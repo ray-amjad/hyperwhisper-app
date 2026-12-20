@@ -38,24 +38,6 @@
 "vocabulary.limit.title" = "關鍵詞限制已超過";
 "vocabulary.limit.message" = "您有 %d 個詞，但轉錄增強功能只會使用前 %d 個。";
 
-// MARK: - Streaming View
-"streaming.title" = "即時串流 (試驗版)";
-"streaming.description" = "當您說話時進行即時轉錄。文字會直接輸入到焦點應用程式中。";
-"streaming.enable.title" = "啟用串流";
-"streaming.provider.picker.title" = "提供商";
-"streaming.model.title" = "模型";
-"streaming.cloudTier.title" = "即時引擎";
-"streaming.cloudTier.description" = "HyperWhisper Cloud 用於即時轉錄的語音引擎";
-"streaming.fastFormatting.title" = "快速格式化";
-"streaming.fastFormatting.description" = "減少聰明格式化延遲以加快輸入速度";
-"streaming.warning.vocabAutoDetect" = "自動偵測模式中自訂詞彙已停用";
-"streaming.warning.vocabUnsupported" = "%@ 串流不支援自訂詞彙";
-"streaming.warning.apiKeyRequired" = "需要 %@ API 金鑰";
-"streaming.warning.apiKeyRequired.action" = "設定";
-"streaming.warning.apiKeyInvalid" = "%@ API 金鑰無法運作。請在設定 > API 金鑰中更新它。";
-"streaming.warning.apiKeyInvalid.action" = "更新金鑰";
-"streaming.language.title" = "語言";
-"streaming.shortcut.title" = "快捷鍵";
 
 // MARK: - Home View
 "home.get.started" = "開始使用";
@@ -85,7 +67,6 @@
 "sidebar.home" = "主頁";
 "sidebar.modes" = "模式";
 "sidebar.vocabulary" = "詞彙";
-"sidebar.streaming" = "串流";
 "sidebar.history" = "歷史記錄";
 "sidebar.settings" = "設定";
 
@@ -166,7 +147,6 @@
 "sidebar.home.help" = "開始使用 HyperWhisper";
 "sidebar.modes.help" = "管理不同內容的轉錄模式";
 "sidebar.vocabulary.help" = "新增自訂詞語和短語以提高識別率";
-"sidebar.streaming.help" = "即時串流轉錄設定（需要網際網路）";
 "sidebar.history.help" = "檢視和搜尋您的轉錄歷史記錄";
 "sidebar.settings.help" = "設定應用程式設定和偏好設定";
 
@@ -197,7 +177,6 @@
 "menu.bar.state.processing" = "處理中";
 "menu.bar.state.idle" = "閒置";
 "menu.command.check.updates" = "檢查更新…";
-"menu.debug.title" = "偵錯";
 "menu.command.export.logs" = "匯出更新日誌…";
 "menu.command.export.diagnostics" = "匯出診斷…";
 "menu.command.help.website" = "說明網站";
@@ -326,7 +305,6 @@
 "settings.sound.mediaControl.title" = "錄音時的媒體控制";
 "settings.sound.mediaControl.info" = "選擇 HyperWhisper 在您錄音時如何處理其他音頻。「關閉」保持音頻不變，「靜音」會在錄音期間將系統輸出靜音并在之後恢復，「柔化音頻」則讓音頻繼續輕聲播放，彷彿來自隔壁房間。";
 "settings.sound.microphone.title" = "麥克風";
-"settings.sound.microphone.subtitle" = "僅供 HyperWhisper 使用。重新啟動後仍會保留。";
 "microphone.picker.default" = "預設 · %@";
 "microphone.picker.notConnected" = "%@（未連線）";
 "microphone.picker.fallback" = "正在使用 %1$@，直到 %2$@ 重新連線。";
@@ -340,7 +318,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "錄音資料夾";
-"settings.storage.showFolder.title" = "顯示錄音資料夾";
 "settings.storage.showFolder.button" = "在 Finder 中顯示";
 "settings.storage.notice" = "變更錄音資料夾只會影響新錄音。現有錄音會保留在其原始位置。";
 "settings.storage.choose.button" = "選擇...";
@@ -354,34 +331,24 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "自動貼上結果";
-"settings.output.paste.subtitle" = "自動將轉錄的文字貼入活躍應用程式";
 "settings.output.paste.info" = "如果啟用，文字會貼入最前面的應用程式。";
 "settings.output.restoreClipboard.title" = "貼上後恢復剪貼板";
-"settings.output.restoreClipboard.subtitle" = "貼上後恢復先前的剪貼板內容";
 "settings.output.restoreClipboard.info" = "應用程式貼上轉錄後恢復您先前的剪貼板內容。";
 "settings.output.restore.after" = "恢復於";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "剪貼板恢復延遲";
 "settings.output.hideClipboardHistory.title" = "隱藏在剪貼板歷史記錄中";
-"settings.output.hideClipboardHistory.subtitle" = "防止轉錄出現在剪貼板歷史記錄應用程式中";
 "settings.output.hideClipboardHistory.info" = "啟用時，轉錄的文字不會由 Paste、Maccy 或 Alfred 等剪貼板管理員儲存。";
 "settings.output.clipboard.header" = "剪貼板";
-"settings.output.removeFillers.title" = "移除填充詞";
-"settings.output.removeFillers.subtitle" = "從原始轉寫中移除 'uh'、'um' 和 'er'。";
-"settings.output.removeFillers.info" = "啟用後，HyperWhisper 會在輸出前從原始轉寫中移除常見填充詞。";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "切換錄音";
-"settings.shortcuts.toggleRecording.subtitle" = "開始和停止錄音";
 "settings.shortcuts.cancelRecording.title" = "取消錄音";
-"settings.shortcuts.cancelRecording.subtitle" = "捨棄活躍錄音";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "按住說話";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "按住按鍵錄音，完成後釋放";
-"settings.shortcuts.pushToTalk.enable.info" = "啟用按住說話模式以單次按鍵快速錄音。";
 
-"settings.shortcuts.pushToTalk.mode.title" = "錄音模式";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "選擇要使用的按鍵";
+"settings.shortcuts.pushToTalk.mode.title" = "按住說話鍵";
 "settings.shortcuts.pushToTalk.mode.disabled" = "已停用";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN 按鍵";
 "settings.shortcuts.pushToTalk.mode.control" = "Control 按鍵";
@@ -391,7 +358,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "快速按兩次以在不按住的情況下保持錄音";
 
 "settings.shortcuts.pushToTalk.custom.title" = "自訂快捷鍵";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "按下要使用的按鍵組合";
 
 
 "settings.shortcuts.changeMode.title" = "變更模式";
@@ -460,7 +426,6 @@
 "license.error.invalidResponse" = "無效的回應格式";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "HyperWhisper 雲端額度";
 "settings.credits.refresh" = "重新整理";
 "settings.credits.timeRemaining" = "轉錄時間剩餘";
 "settings.credits.minutesApproximate" = "~%d";
@@ -613,26 +578,15 @@
 "vocabulary.action.replace" = "取代";
 "vocabulary.replacement.field.placeholder" = "取代文字…";
 "settings.output.autocapitalizeInsert.title" = "插入時自動大寫";
-"settings.output.autocapitalizeInsert.subtitle" = "插入文字時匹配游標上下文";
 "settings.output.autocapitalizeInsert.info" = "啟用後，插入的轉錄文字的第一個單字會根據游標上下文（句子開頭或中間）進行調整。若要始終小寫聽寫，請關閉此選項。";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper 需要輔助使用權限來讀取自動大寫所需的游標上下文。\n\n點選「打開設定」，按下 HyperWhisper 旁邊的開關，然後重試。";
 "settings.output.removeFillerWords.title" = "刪除填充詞";
 "settings.output.removeFillerWords.subtitle" = "當 AI 後處理關閉時，從原始轉錄中刪除「呃」、「嗯」等填充詞";
-"settings.output.removeFillerWords.info" = "僅在模式跳過 AI 後處理時適用。AI 增強模式會在提示中處理語音清理。";
 "sidebar.modelLibrary" = "模型庫";
 "sidebar.modelLibrary.help" = "在一個地方瀏覽所有語音和後處理模型";
-"settings.shortcuts.quickCapture.enable.title" = "快速擷取";
-"settings.shortcuts.quickCapture.enable.subtitle" = "錄音並將轉錄傳送至備忘錄，無需先聚焦應用程式。";
-"settings.shortcuts.quickCapture.shortcut.title" = "快速鍵";
-"settings.shortcuts.quickCapture.shortcut.subtitle" = "在任意位置按下即可錄音並傳送至備忘錄。";
-"settings.shortcuts.quickCapture.mode.title" = "模式";
-"settings.shortcuts.quickCapture.mode.subtitle" = "使用的轉錄模式，控制模型、提示詞和後處理。";
-"settings.shortcuts.quickCapture.mode.current" = "目前模式";
-"settings.shortcuts.quickCapture.permission.banner" = "HyperWhisper 需要控制備忘錄的權限。請至系統設定 → 隱私權與安全性 → 自動化中授權。";
 "settings.section.vocabulary" = "詞彙";
 "settings.vocabulary.icloudSync.title" = "iCloud 同步";
-"settings.vocabulary.icloudSync.subtitle" = "在登入相同 iCloud 帳號的所有 Mac 上同步您的自訂詞彙。";
-"settings.vocabulary.icloudSync.info" = "預設關閉。僅同步您的自訂詞彙——轉錄文字和錄音保留在此 Mac 上。變更將在下次開啟 HyperWhisper 時生效。";
+"settings.vocabulary.icloudSync.info" = "僅同步您的自訂詞彙——轉錄文字和錄音保留在此 Mac 上。變更將在下次開啟 HyperWhisper 時生效。";
 "settings.vocabulary.autoLearn.title" = "Auto-learn Vocabulary (Experimental)";
 "settings.vocabulary.autoLearn.subtitle" = "Learn corrected names, places, and organizations after you edit pasted dictation.";
 "settings.vocabulary.autoLearn.info" = "When enabled, HyperWhisper briefly watches the text field where it pasted dictation. If you correct a name, place, or organization, that spelling is added to Vocabulary. Analysis stays on this Mac and is not sent anywhere.";
@@ -796,7 +750,6 @@
 "modes.gemini.customPrompt.helper" = "選填。例如\"格式化為要點\"、\"使用正式語言\"。您的語言和詞彙設定會自動包含。";
 "modes.cloud.apiKeyMissing" = "%@ API 金鑰未設定。請在設定中新增它以使用雲端轉錄。";
 
-// Streaming transcription
 
 // Accuracy tier (HyperWhisper Cloud)
 "modes.cloudAccuracy.title" = "準確性";
@@ -868,14 +821,9 @@
 "recording.success.pasted" = "已貼上！";
 "recording.loading.retrying" = "重試中…";
 "recording.loading.postprocessing" = "使用 AI 進行處理中…";
-"recording.loading.starting" = "啟動串流中…";
 "recording.loading.transcribing" = "轉錄中…";
 "recording.loading.model" = "正在載入模型…";
 
-// Streaming connection states
-"streaming.status.connecting" = "連線中...";
-"streaming.status.ready" = "準備就緒 - 開始說話";
-"streaming.status.warming" = "正在預熱...";
 "modes.badge.recommended" = "推薦";
 "modes.source.label" = "來源";
 "modes.source.onDevice" = "本地";
@@ -891,16 +839,8 @@
 
 請先將這些模式更新為使用其他模型，然後再刪除。";
 "models.postProcessing.gemma4.12b.description" = "中等規模稠密模型。在 16 GB Mac 上兼顧品質與速度。";
-"recording.success.savedToNotes" = "已儲存至備忘錄！";
 "modes.provider.needsKey" = "%@ 需要一個有效的金鑰。";
 "modes.provider.manageInLibrary" = "在庫中管理 →";
-"streaming.loading.warming" = "正在預熱本機模型...";
-"streaming.status.listening" = "聆聽中...";
-"streaming.status.disconnecting" = "停止中...";
-"streaming.loading.connecting" = "連線到伺服器中...";
-"streaming.loading.ready" = "初始化音頻中...";
-"streaming.loading.streaming" = "等待語音中...";
-"streaming.state.reconnecting" = "重新連線中...";
 "recording.stop.help" = "停止錄音 (%@)";
 "recording.warning.micSilent" = "%@ 沒有聲音";
 "recording.retry" = "重試";
@@ -1081,6 +1021,7 @@
 
 // MARK: - Settings · Backup
 "settings.section.backup" = "備份";
+"settings.section.localApi" = "本機 API";
 "settings.backup.export.title" = "匯出設定";
 "settings.backup.export.subtitle" = "將您的設定、模式和詞彙儲存到檔案";
 "settings.backup.export.button" = "匯出...";
@@ -1094,7 +1035,6 @@
 "settings.backup.includeAPIKeys.subtitle" = "在備份檔案中儲存 API 金鑰（不建議分享）";
 "settings.backup.includeLicense.title" = "包含授權金鑰";
 "settings.backup.import.title" = "匯入設定";
-"settings.backup.import.subtitle" = "從備份檔案恢復設定";
 "settings.backup.import.button" = "匯入...";
 "settings.backup.import.panel.title" = "匯入設定";
 "settings.backup.import.result" = "匯入完成：%@";
@@ -1130,7 +1070,6 @@
 "settings.backup.result.success.title" = "成功";
 "settings.backup.result.error.title" = "錯誤";
 "settings.backup.result.incomplete.title" = "匯入未完成";
-"settings.backup.export.choose.subtitle" = "選擇要包含在備份檔案中的內容";
 "settings.backup.export.section.settings" = "設定";
 "settings.backup.export.section.modes" = "模式";
 "settings.backup.export.section.vocabulary" = "詞彙";
@@ -1185,11 +1124,32 @@
 "history.autoDelete.cleanup.summary" = "已刪除 %d 個錄音並釋放 %@";
 "history.status.interrupted" = "轉錄已中斷 — 應用程式在完成前結束了";
 "recording.maxDuration.reachedToast" = "錄音已停止 — 已達到 %d 分鐘上限";
-"streaming.maxDuration.reachedToast" = "串流已停止 — 已達到 %d 分鐘上限";
 "settings.storage.maxRecordingDuration.title" = "最長錄音時間";
 "settings.storage.maxRecordingDuration.subtitle" = "自動停止並轉錄超過此時間長度的錄音。";
 "settings.storage.maxRecordingDuration.minutes" = "%d 分鐘";
+"settings.storage.autoDelete.nextCheck" = "下次檢查：%@";
+"settings.storage.autoDelete.nextCheck.now" = "下次檢查：現在";
 "settings.storage.maxRecordingDuration.hour" = "1 小時";
 "settings.storage.maxRecordingDuration.hours" = "%d 小時";
 "settings.storage.maxRecordingDuration.off" = "關閉";
 "settings.api_server.status.stopping" = "正在停止…";
+"settings.api_server.subtitle" = "127.0.0.1 上的 MCP 伺服器與 HTTP API，供 Claude Code、Cursor、腳本與捷徑使用。";
+"settings.api_server.docs" = "說明文件";
+"settings.api_server.status.disabled" = "伺服器已停用";
+"settings.api_server.status.noSockets" = "未綁定任何網路通訊端。";
+"settings.api_server.status.enabled" = "伺服器已啟用";
+"settings.api_server.status.starting" = "正在啟動…";
+"settings.api_server.status.listening" = "%1$@ · 權杖 ••••%2$@";
+"settings.api_server.tab.connection" = "連線";
+"settings.api_server.tab.mcp" = "MCP 設定";
+"settings.api_server.port" = "連接埠";
+"settings.api_server.token" = "Bearer 權杖";
+"settings.api_server.token.reveal" = "顯示";
+"settings.api_server.token.hide" = "隱藏";
+"settings.api_server.token.regenerate" = "重新產生權杖（目前的權杖將立即失效）";
+"settings.api_server.token.none" = "尚無權杖";
+"settings.api_server.portFile" = "連接埠檔案";
+"settings.api_server.portFile.show" = "顯示";
+"settings.api_server.mcp.hint" = "放入 Cursor、Claude Code 或 Claude Desktop 的 `mcpServers` 區塊中。包裝程式會在啟動時自動從探索檔案讀取連接埠與權杖——用戶端設定中不含任何密鑰。";
+"settings.api_server.mcp.guide" = "MCP 設定指南";
+"settings.api_server.curl.hint" = "已預先填入您的連接埠與權杖。";

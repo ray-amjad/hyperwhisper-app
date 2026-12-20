@@ -81,9 +81,6 @@ extension RecordingTranscriptionFlow {
             currentRecordingAttemptId = nil
             currentRecordingTriggerSource = .unknown
             sessionStartedWithTextDeliverySuppressed = false
-            // Quick Capture context lives for one session — clear it now so the
-            // next non-QC recording doesn't accidentally re-route to Notes.
-            quickCaptureContext = nil
         }
 
         SentryService.addBreadcrumb(
@@ -96,66 +93,10 @@ extension RecordingTranscriptionFlow {
                 // `modeId` is the non-content replacement (see `reportedModeId`).
                 "modeId": reportedModeId,
                 "cancelled": cancelled,
-                "isStreamingActive": isStreamingActive,
                 "trigger": trigger,
                 "attemptId": attemptId
             ]
         )
-        // ═══════════════════════════════════════════════════════════════════════════
-        // STREAMING MODE CHECK: If streaming is active, use the streaming stop flow
-        // Streaming transcription types directly as you speak, so "stop" just ends
-        // the WebSocket session and saves the accumulated transcript.
-        // ═══════════════════════════════════════════════════════════════════════════
-        if isStreamingActive {
-            if cancelled {
-                // User cancelled - clean up without pasting/saving
-                AppLogger.audio.info("❌ Streaming cancelled by user")
-                recordingMaxDurationTimer?.invalidate()
-                recordingMaxDurationTimer = nil
-                streamingMaxDurationTimer?.invalidate()
-                streamingMaxDurationTimer = nil
-                streamingStartTime = nil
-                isStreamingActive = false
-                streamingAccumulatedText = ""
-                streamingPreviewTextSnapshot = ""
-                streamingDeliveryMode = .directInsert
-                streamingTargetBundleId = nil
-                recordingLifecycle.audioLevel = 0
-                recordingLifecycle.endSilentMicrophoneWatch()
-
-                if let service = streamingService {
-                    await service.cancel()
-                }
-                streamingService = nil
-
-                await MainActor.run {
-                    appState?.recordingState = .idle
-                    appState?.showRecordingDialog = false
-                    appState?.showStreamingPreview = false
-                    appState?.streamingText = ""
-                    appState?.lastTranscription = ""
-                    appState?.isStreamingShortcutTriggered = false  // Reset streaming shortcut flag
-                    KeyboardShortcuts.disable(.cancelRecording)
-                    StreamingPreviewWindowManager.shared.close()
-                }
-                clearActiveSessionMode()
-
-                powerActivityManager.endPowerActivity()
-                AccessibilityHelper.shared.endRecordingSession()
-            } else {
-                // Play stop sound effect before saving
-                if let settings = settingsManager, settings.enableSoundEffects {
-                    SoundEffectsManager.shared.playStopSound(volume: settings.soundEffectsVolume)
-                }
-                // Normal stop - save the transcript
-                await stopStreamingTranscription(mode: mode)
-            }
-            return
-        }
-
-        // ═══════════════════════════════════════════════════════════════════════════
-        // BATCH TRANSCRIPTION FLOW (Normal flow - non-streaming)
-        // ═══════════════════════════════════════════════════════════════════════════
 
         // Stop recording and get audio file.
         // Pass `cancelled` to skip file finalization when the user cancels — avoids
@@ -174,7 +115,6 @@ extension RecordingTranscriptionFlow {
                 await MainActor.run {
                     appState?.recordingState = .idle
                     appState?.showRecordingDialog = false
-                    appState?.isStreamingShortcutTriggered = false
                     KeyboardShortcuts.disable(.cancelRecording)
                     appState?.showError(AudioError.recorderStopTimedOut.localizedDescription)
                 }
@@ -194,8 +134,8 @@ extension RecordingTranscriptionFlow {
         // USER CANCEL: Clean up fully and return immediately.
         // Previously, cancelled recordings skipped transcription but left the audio file
         // on disk and the Core Data session in place — causing orphaned files to accumulate.
-        // Now we match the cleanup done by cancelRecordingWithError() and the streaming
-        // cancel path: delete the file, delete the session, reset all UI state.
+        // Now we match the cleanup done by cancelRecordingWithError(): delete the
+        // file, delete the session, reset all UI state.
         if cancelled {
             // stopRecording(cancelled:) already deleted this recording's session row
             // (#1359: the current session may belong to a recording started since).
@@ -206,7 +146,6 @@ extension RecordingTranscriptionFlow {
                 appState?.recordingState = .idle
                 appState?.showRecordingDialog = false
                 appState?.lastTranscription = ""
-                appState?.isStreamingShortcutTriggered = false
                 KeyboardShortcuts.disable(.cancelRecording)
             }
             clearActiveSessionMode()
@@ -268,7 +207,6 @@ extension RecordingTranscriptionFlow {
             await MainActor.run {
                 appState?.recordingState = .idle
                 appState?.showRecordingDialog = false
-                appState?.isStreamingShortcutTriggered = false  // Reset streaming shortcut flag
                 KeyboardShortcuts.disable(.cancelRecording)
             }
 
@@ -360,9 +298,6 @@ extension RecordingTranscriptionFlow {
                 // Retry button, so a Retry that ends before the row lands
                 // awaits it instead of saving a second row.
                 appState?.pendingRetryFailedRowWrite = failedRowWrite
-                // #1643: the Quick Capture context ends with this session, so
-                // the Retry keeps its routing here: Notes, not a paste.
-                appState?.pendingRetryIsQuickCapture = quickCaptureContext != nil
                 appState?.showRecordingDialog = true
                 KeyboardShortcuts.disable(.cancelRecording)
             }
@@ -532,11 +467,7 @@ extension RecordingTranscriptionFlow {
 
                 powerActivityManager.endPowerActivity()
 
-                // Quick Capture always routes to Notes, regardless of the
-                // `pasteResultText` setting. The user opted in by binding a
-                // dedicated shortcut and toggling the feature on.
-                //
-                // Delivery (onboarding suppression, paste or Notes, clipboard
+                // Delivery (onboarding suppression, paste, clipboard
                 // fallback, the "Pasted!" state) is shared with the pending-file
                 // Retry (#1636): see `deliverBatchTranscript`.
                 deliverBatchTranscript(
@@ -544,7 +475,6 @@ extension RecordingTranscriptionFlow {
                     transcriptionMode: transcriptionMode,
                     sessionStartedSuppressed: sessionStartedWithTextDeliverySuppressed,
                     trigger: RecordingTriggerSource(rawValue: trigger) ?? .unknown,
-                    isQuickCaptureRouting: quickCaptureContext != nil,
                     pasteStart: pasteStart
                 )
             }

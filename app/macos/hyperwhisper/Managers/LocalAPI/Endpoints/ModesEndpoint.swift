@@ -144,7 +144,8 @@ enum ModesEndpoint {
             postProcessingProvider: dto.postProcessingProvider,
             englishSpelling: dto.englishSpelling,
             userSystemPrompt: dto.userSystemPrompt,
-            useStreamingTranscription: dto.useStreamingTranscription ?? false,
+            // Accepted for older scripts and ignored: live streaming was removed.
+            useStreamingTranscription: false,
             cloudAccuracyTier: normalized.accuracyTier ?? dto.cloudAccuracyTier,
             removeTrailingPeriod: dto.removeTrailingPeriod ?? false,
             enableScreenOCR: dto.enableScreenOCR ?? false,
@@ -536,7 +537,7 @@ enum ModesEndpoint {
         if let postProcessingMode { mode.postProcessingMode = postProcessingMode }
         if case .value(let value) = patch.$postProcessingProvider { mode.postProcessingProvider = value }
         if case .value(let value) = patch.$englishSpelling { mode.englishSpelling = value }
-        if let v = patch.useStreamingTranscription { mode.useStreamingTranscription = v }
+        // `useStreamingTranscription` is still accepted and ignored: live streaming was removed.
         // Prefer an explicit patch over the migration's inferred tier so a
         // same-PATCH cloudProvider+cloudAccuracyTier pair lands as the caller
         // wrote it.
@@ -581,7 +582,7 @@ enum ModesEndpoint {
             postProcessingMode: Int(mode.postProcessingMode),
             postProcessingProvider: mode.postProcessingProvider,
             englishSpelling: mode.englishSpelling,
-            useStreamingTranscription: mode.useStreamingTranscription,
+            useStreamingTranscription: false,
             cloudAccuracyTier: mode.cloudAccuracyTier,
             removeTrailingPeriod: mode.removeTrailingPeriod,
             enableScreenOCR: mode.enableScreenOCR,

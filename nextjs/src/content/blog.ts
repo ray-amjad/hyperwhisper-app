@@ -34,6 +34,7 @@ import { hyperwhisperVsWisprFlow } from "@/src/content/code-posts/hyperwhisper-v
 import { macVoiceDictationSoftware } from "@/src/content/code-posts/mac-voice-dictation-software";
 import { medicalDictationSoftwareMac } from "@/src/content/code-posts/medical-dictation-software-mac";
 import { medicalDragonDictationSoftware } from "@/src/content/code-posts/medical-dragon-dictation-software";
+import { offlineSpeechToText } from "@/src/content/code-posts/offline-speech-to-text";
 
 const BLOG_LOCALE = "en";
 
@@ -41,6 +42,11 @@ export type BlogPostFrontMatter = {
   title: string;
   description: string;
   date: string;
+  /**
+   * When the body last changed. Sitemap lastmod and JSON-LD dateModified use
+   * this; `date` stays the published timestamp for listing order.
+   */
+  updated?: string;
   image?: string;
   imageAlt?: string;
   tags?: string[];
@@ -80,6 +86,7 @@ const SUMMARY_COLUMNS = {
   imageAlt: blogPosts.imageAlt,
   tags: blogPosts.tags,
   publishedAt: blogPosts.publishedAt,
+  updatedAt: blogPosts.updatedAt,
 };
 
 /** One post's page: the summary columns and the stored HTML, never the markdown. */
@@ -93,6 +100,7 @@ function rowToSummary(row: SummaryRow): BlogPostSummary {
     title: row.title,
     description: row.description ?? "",
     date: row.publishedAt.toISOString(),
+    updated: row.updatedAt.toISOString(),
     image: row.imageUrl ?? undefined,
     imageAlt: row.imageAlt ?? undefined,
     tags: row.tags ?? [],
@@ -195,6 +203,7 @@ const CODE_POSTS: BlogPost[] = [
   macVoiceDictationSoftware,
   medicalDictationSoftwareMac,
   medicalDragonDictationSoftware,
+  offlineSpeechToText,
 ];
 
 /**

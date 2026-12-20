@@ -38,24 +38,6 @@
 "vocabulary.limit.title" = "Presežena omejitev ključnih besed";
 "vocabulary.limit.message" = "Imate %d besed, vendar bodo za oblikovanje prepisa uporabljene samo prve %d.";
 
-// MARK: - Streaming View
-"streaming.title" = "Pretakanje (Beta)";
-"streaming.description" = "Prepis v realnem času, ko govorite. Besedilo se vnesa direktno v fokusirano aplikacijo.";
-"streaming.enable.title" = "Omogoči pretakanje";
-"streaming.provider.picker.title" = "Ponudnik";
-"streaming.model.title" = "Model";
-"streaming.cloudTier.title" = "Pogon v živo";
-"streaming.cloudTier.description" = "Kateri govorni pogon HyperWhisper Cloud uporablja za prepis v živo";
-"streaming.fastFormatting.title" = "Hitro oblikovanje";
-"streaming.fastFormatting.description" = "Zmanjšuje zakasnitev pametnega oblikovanja za hitrejši vnos";
-"streaming.warning.vocabAutoDetect" = "Prilagojeni besednjak je onemogočen v samodejnem načinu";
-"streaming.warning.vocabUnsupported" = "Prilagojeni besednjak ni podprt pri %@ pretakanju";
-"streaming.warning.apiKeyRequired" = "Potreben je %@ API ključ";
-"streaming.warning.apiKeyRequired.action" = "Nastavi";
-"streaming.warning.apiKeyInvalid" = "%@ API ključ ne deluje. Posodobi ga v Nastavitve > API ključi.";
-"streaming.warning.apiKeyInvalid.action" = "Posodobi ključ";
-"streaming.language.title" = "Jezik";
-"streaming.shortcut.title" = "Bližnjica";
 
 // MARK: - Home View
 "home.get.started" = "Začni";
@@ -85,7 +67,6 @@
 "sidebar.home" = "Domov";
 "sidebar.modes" = "Načini";
 "sidebar.vocabulary" = "Besednjak";
-"sidebar.streaming" = "Pretakanje";
 "sidebar.history" = "Zgodovina";
 "sidebar.settings" = "Nastavitve";
 
@@ -166,7 +147,6 @@
 "sidebar.home.help" = "Začni s HyperWhisper";
 "sidebar.modes.help" = "Upravljaj načine prepisa za različne kontekste";
 "sidebar.vocabulary.help" = "Dodaj prilagojene besede in fraze za boljše prepoznavanje";
-"sidebar.streaming.help" = "Nastavitve pretakanja v realnem času (zahteva internet)";
 "sidebar.history.help" = "Ogled in iskanje zgodovine prepisov";
 "sidebar.settings.help" = "Nastavi nastavitve in nastavitve aplikacije";
 
@@ -197,7 +177,6 @@
 "menu.bar.state.processing" = "Obdelava";
 "menu.bar.state.idle" = "Prost";
 "menu.command.check.updates" = "Preveri posodobitve…";
-"menu.debug.title" = "Razhroščevanje";
 "menu.command.export.logs" = "Izvozi dnevnike posodobitev…";
 "menu.command.export.diagnostics" = "Izvozi diagnostiko…";
 "menu.command.help.website" = "Spletna stran za pomoč";
@@ -326,7 +305,6 @@
 "settings.sound.mediaControl.title" = "Nadzor medijev med snemanjem";
 "settings.sound.mediaControl.info" = "Izberi, kako HyperWhisper rokuje s programom audio med snemanjem. 'Izključeno' pusti zvok nespremenjen, 'Izklopi zvok' izklopi sistemski izhod med snemanjem in ga po tem obnovi, 'Zamegli zvok' pa ga pusti tiho predvajati, kot iz sosednje sobe.";
 "settings.sound.microphone.title" = "Mikrofon";
-"settings.sound.microphone.subtitle" = "Uporablja ga samo HyperWhisper. Zapomni se tudi po ponovnem zagonu.";
 "microphone.picker.default" = "Privzeto · %@";
 "microphone.picker.notConnected" = "%@ (ni povezan)";
 "microphone.picker.fallback" = "Uporablja se %1$@, dokler %2$@ ni znova povezan.";
@@ -340,7 +318,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "Mapa posnetkov";
-"settings.storage.showFolder.title" = "Prikaži mapo posnetkov";
 "settings.storage.showFolder.button" = "Prikaži v Finderju";
 "settings.storage.notice" = "Sprememba mape posnetkov vpliva le na nove posnetke. Obstoječi posnetki ostanejo na prvotni lokaciji.";
 "settings.storage.choose.button" = "Izberi...";
@@ -354,34 +331,24 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Samodejno zlepi rezultat";
-"settings.output.paste.subtitle" = "Samodejno zlepi prepisan besedilo v aktivno aplikacijo";
 "settings.output.paste.info" = "Če je omogočeno, se besedilo zleti v prvo aplikacijo.";
 "settings.output.restoreClipboard.title" = "Obnovi odložišče po lepljenju";
-"settings.output.restoreClipboard.subtitle" = "Obnovi prejšnjo vsebino odložišča po lepljenju";
 "settings.output.restoreClipboard.info" = "Obnovi tvojo prejšnjo vsebino odložišča po lepljenju prepisa.";
 "settings.output.restore.after" = "Obnovi po";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "Zamik obnovitve odložišča";
 "settings.output.hideClipboardHistory.title" = "Skrij iz zgodovine odložišča";
-"settings.output.hideClipboardHistory.subtitle" = "Prepreči, da se prepis pojavi v aplikacijah za zgodovino odložišča";
 "settings.output.hideClipboardHistory.info" = "Če je omogočeno, prepisan besedilo ne bo shranjen v upraviteljih odložišča, kot sta Paste, Maccy ali Alfred.";
 "settings.output.clipboard.header" = "Odložišče";
-"settings.output.removeFillers.title" = "Odstrani mašila";
-"settings.output.removeFillers.subtitle" = "Iz surovih prepisov odstrani 'uh', 'um' in 'er'.";
-"settings.output.removeFillers.info" = "Ko je vklopljeno, HyperWhisper pred izhodom iz surovih prepisov odstrani pogosta mašila.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Preklopi snemanje";
-"settings.shortcuts.toggleRecording.subtitle" = "Začni in ustavi snemanja";
 "settings.shortcuts.cancelRecording.title" = "Prekliči snemanje";
-"settings.shortcuts.cancelRecording.subtitle" = "Zavrzi aktivno snemanje";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "Potisni in govori";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Drži tipko za snemanje, spusti, ko je končano";
-"settings.shortcuts.pushToTalk.enable.info" = "Omogoči način Potisni in govori za hitro snemanje s pritisnitvijo ene tipke.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Način snemanja";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Izberi, katero tipko uporabiti";
+"settings.shortcuts.pushToTalk.mode.title" = "Tipka »Potisni in govori«";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Onemogočeno";
 "settings.shortcuts.pushToTalk.mode.fn" = "Tipka FN";
 "settings.shortcuts.pushToTalk.mode.control" = "Tipka Control";
@@ -391,7 +358,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "Pritisni dvakrat hitro, da nadaljuješ snemanje brez držanja";
 
 "settings.shortcuts.pushToTalk.custom.title" = "Prilagojenska bližnjica";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "Pritisni kombinacijo tipk, ki jo želiš uporabiti";
 
 
 "settings.shortcuts.changeMode.title" = "Spremenj način";
@@ -460,7 +426,6 @@
 "license.error.invalidResponse" = "Neveljaven format odgovora";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "Krediti HyperWhisper Cloud";
 "settings.credits.refresh" = "Osveži";
 "settings.credits.timeRemaining" = "Čas prepisa, ki ostane";
 "settings.credits.minutesApproximate" = "~%d";
@@ -613,26 +578,15 @@
 "vocabulary.action.replace" = "Zamenjaj";
 "vocabulary.replacement.field.placeholder" = "Nadomestno besedilo…";
 "settings.output.autocapitalizeInsert.title" = "Samodejno z veliko začetnico pri vstavljanju";
-"settings.output.autocapitalizeInsert.subtitle" = "Uskladite kontekst kazalca pri vstavljanju besedila";
 "settings.output.autocapitalizeInsert.info" = "Če je omogočeno, se prva beseda vstavljenega besedila prepisa prilagodi kontekstu kazalca (začetek ali sredina stavka). Izklopite za narekovanje vedno z malimi črkami.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper potrebuje dovoljenje za dostopnost za branje konteksta kazalca, potrebnega za samodejno pisanje z veliko začetnico.\n\nKliknite \"Odpri nastavitve\", pritisnite stikalo poleg HyperWhisper in poskusite znova.";
 "settings.output.removeFillerWords.title" = "Odstrani zapolnilne besede";
 "settings.output.removeFillerWords.subtitle" = "Odstranite \"uh\", \"um\" in \"er\" iz surovih prepisov, ko je AI naknadna obdelava izklopljena";
-"settings.output.removeFillerWords.info" = "Velja le, ko način preskoči AI naknadno obdelavo. Načini, izboljšani z AI, obravnavajo čiščenje govora v pozivu.";
 "sidebar.modelLibrary" = "Knjižnica modelov";
 "sidebar.modelLibrary.help" = "Brskajte po vseh glasovnih modelih in modelih za naknadno obdelavo na enem mestu";
-"settings.shortcuts.quickCapture.enable.title" = "Hitro zajemanje";
-"settings.shortcuts.quickCapture.enable.subtitle" = "Posnemite in pošljite prepis v Beležke — brez potrebe po predhodnem fokusu na aplikacijo.";
-"settings.shortcuts.quickCapture.shortcut.title" = "Bližnjica";
-"settings.shortcuts.quickCapture.shortcut.subtitle" = "Pritisnite kjerkoli za snemanje in pošiljanje v Beležke.";
-"settings.shortcuts.quickCapture.mode.title" = "Način";
-"settings.shortcuts.quickCapture.mode.subtitle" = "Način prepisa, ki se uporablja — nadzoruje model, poziv in naknadno obdelavo.";
-"settings.shortcuts.quickCapture.mode.current" = "Trenutni način";
-"settings.shortcuts.quickCapture.permission.banner" = "HyperWhisper potrebuje dovoljenje za nadzor Beležk. Podelite ga v Sistemske nastavitve → Zasebnost → Avtomatizacija.";
 "settings.section.vocabulary" = "Besedišče";
 "settings.vocabulary.icloudSync.title" = "Sinhronizacija iCloud";
-"settings.vocabulary.icloudSync.subtitle" = "Sinhronizirajte svoje besedišče po meri na vseh Macih, prijavljenih v isti račun iCloud.";
-"settings.vocabulary.icloudSync.info" = "Privzeto izklopljeno. Sinhronizirano je samo vaše besedišče po meri — prepisi in posnetki ostanejo na tem Macu. Spremembe začnejo veljati ob naslednjem odprtju HyperWhisper.";
+"settings.vocabulary.icloudSync.info" = "Sinhronizirano je samo vaše besedišče po meri — prepisi in posnetki ostanejo na tem Macu. Spremembe začnejo veljati ob naslednjem odprtju HyperWhisper.";
 "settings.vocabulary.autoLearn.title" = "Auto-learn Vocabulary (Experimental)";
 "settings.vocabulary.autoLearn.subtitle" = "Learn corrected names, places, and organizations after you edit pasted dictation.";
 "settings.vocabulary.autoLearn.info" = "When enabled, HyperWhisper briefly watches the text field where it pasted dictation. If you correct a name, place, or organization, that spelling is added to Vocabulary. Analysis stays on this Mac and is not sent anywhere.";
@@ -796,7 +750,6 @@ Uredi te načine, da izbereš drug model pred odstranitvijo.";
 "modes.gemini.customPrompt.helper" = "Neobvezno. Npr. \"Oblikuj kot točke\", \"Uporabi formalni jezik\". Vaše nastavitve jezika in besedišča so samodejno vključene.";
 "modes.cloud.apiKeyMissing" = "%@ API ključ ni konfiguriran. Dodaj ga v Nastavitve za uporabo oblačnega prepisa.";
 
-// Streaming transcription
 
 // Accuracy tier (HyperWhisper Cloud)
 "modes.cloudAccuracy.title" = "Natančnost";
@@ -868,14 +821,9 @@ Uredi te načine, da izbereš drug model pred odstranitvijo.";
 "recording.success.pasted" = "Zlepljeno!";
 "recording.loading.retrying" = "Ponovno poskušam…";
 "recording.loading.postprocessing" = "Obdelava s pomočjo AI…";
-"recording.loading.starting" = "Začenjam pretakanje…";
 "recording.loading.transcribing" = "Prepis…";
 "recording.loading.model" = "Nalaganje modela…";
 
-// Streaming connection states
-"streaming.status.connecting" = "Povezujem...";
-"streaming.status.ready" = "Pripravljen - začni govoriti";
-"streaming.status.warming" = "Ogrevanje...";
 "modes.badge.recommended" = "Priporočeno";
 "modes.source.label" = "Vir";
 "modes.source.onDevice" = "Na napravi";
@@ -891,16 +839,8 @@ Uredi te načine, da izbereš drug model pred odstranitvijo.";
 
 Pred brisanjem posodobite te načine delovanja, da bodo uporabljali drug model.";
 "models.postProcessing.gemma4.12b.description" = "Srednje velik gost model. Uravnoteži kakovost in hitrost na Macih s 16 GB.";
-"recording.success.savedToNotes" = "Shranjeno v Zapiskih!";
 "modes.provider.needsKey" = "%@ potrebuje delujoč ključ.";
 "modes.provider.manageInLibrary" = "Upravljaj v knjižnici →";
-"streaming.loading.warming" = "Ogrevanje lokalnega modela...";
-"streaming.status.listening" = "Poslušam...";
-"streaming.status.disconnecting" = "Ustavljam...";
-"streaming.loading.connecting" = "Povezujem se s strežnikom...";
-"streaming.loading.ready" = "Inicializiram avdio...";
-"streaming.loading.streaming" = "Čakam na glas...";
-"streaming.state.reconnecting" = "Ponovno se povezujem...";
 "recording.stop.help" = "Ustavi snemanje (%@)";
 "recording.warning.micSilent" = "Ni zvoka iz naprave %@";
 "recording.retry" = "Poskusi znova";
@@ -1081,6 +1021,7 @@ Pred brisanjem posodobite te načine delovanja, da bodo uporabljali drug model."
 
 // MARK: - Settings · Backup
 "settings.section.backup" = "Varnostna kopija";
+"settings.section.localApi" = "Lokalni API";
 "settings.backup.export.title" = "Izvozi nastavitve";
 "settings.backup.export.subtitle" = "Shrani nastavitve, načine in besednjak v datoteko";
 "settings.backup.export.button" = "Izvozi...";
@@ -1094,7 +1035,6 @@ Pred brisanjem posodobite te načine delovanja, da bodo uporabljali drug model."
 "settings.backup.includeAPIKeys.subtitle" = "Shrani API ključe v varnostno kopijo datoteke (ni priporočeno za deljenje)";
 "settings.backup.includeLicense.title" = "Vključi ključ licence";
 "settings.backup.import.title" = "Uvezi nastavitve";
-"settings.backup.import.subtitle" = "Obnovi nastavitve iz varnostne kopije datoteke";
 "settings.backup.import.button" = "Uvezi...";
 "settings.backup.import.panel.title" = "Uvezi nastavitve";
 "settings.backup.import.result" = "Uvoz zaključen: %@";
@@ -1130,7 +1070,6 @@ Pred brisanjem posodobite te načine delovanja, da bodo uporabljali drug model."
 "settings.backup.result.success.title" = "Uspeh";
 "settings.backup.result.error.title" = "Napaka";
 "settings.backup.result.incomplete.title" = "Uvoz ni popoln";
-"settings.backup.export.choose.subtitle" = "Izberite, kaj vključiti v datoteko varnostne kopije";
 "settings.backup.export.section.settings" = "Nastavitve";
 "settings.backup.export.section.modes" = "Načini";
 "settings.backup.export.section.vocabulary" = "Besednjak";
@@ -1185,11 +1124,32 @@ Pred brisanjem posodobite te načine delovanja, da bodo uporabljali drug model."
 "history.autoDelete.cleanup.summary" = "Izbrisano %d posnetek(ov) in sprošćeno %@";
 "history.status.interrupted" = "Prepis je bil prekinjen — aplikacija se je zaprla, preden je končala";
 "recording.maxDuration.reachedToast" = "Snemanje ustavljeno — doseženo je %d-minutno omejitev";
-"streaming.maxDuration.reachedToast" = "Pretakanje ustavljeno — doseženo je %d-minutno omejitev";
 "settings.storage.maxRecordingDuration.title" = "Najdaljše trajanje snemanja";
 "settings.storage.maxRecordingDuration.subtitle" = "Samodejno ustavi in prepiši posnetke, ki trajajo dlje od tega časa.";
 "settings.storage.maxRecordingDuration.minutes" = "%d minut";
+"settings.storage.autoDelete.nextCheck" = "Naslednje preverjanje: %@";
+"settings.storage.autoDelete.nextCheck.now" = "Naslednje preverjanje: zdaj";
 "settings.storage.maxRecordingDuration.hour" = "1 ura";
 "settings.storage.maxRecordingDuration.hours" = "%d ur";
 "settings.storage.maxRecordingDuration.off" = "Izklopljeno";
 "settings.api_server.status.stopping" = "Ustavljanje…";
+"settings.api_server.subtitle" = "Strežnik MCP in HTTP API na 127.0.0.1 za Claude Code, Cursor, skripte in Bližnjice.";
+"settings.api_server.docs" = "Dokumentacija";
+"settings.api_server.status.disabled" = "Strežnik onemogočen";
+"settings.api_server.status.noSockets" = "Ni vezanih omrežnih vtičnic.";
+"settings.api_server.status.enabled" = "Strežnik omogočen";
+"settings.api_server.status.starting" = "Zaganjanje…";
+"settings.api_server.status.listening" = "%1$@ · žeton ••••%2$@";
+"settings.api_server.tab.connection" = "Povezava";
+"settings.api_server.tab.mcp" = "Nastavitev MCP";
+"settings.api_server.port" = "Vrata";
+"settings.api_server.token" = "Žeton Bearer";
+"settings.api_server.token.reveal" = "Prikaži";
+"settings.api_server.token.hide" = "Skrij";
+"settings.api_server.token.regenerate" = "Ustvari nov žeton (trenutni takoj postane neveljaven)";
+"settings.api_server.token.none" = "Žetona še ni";
+"settings.api_server.portFile" = "Datoteka vrat";
+"settings.api_server.portFile.show" = "Prikaži";
+"settings.api_server.mcp.hint" = "Vstavite v blok `mcpServers` v aplikaciji Cursor, Claude Code ali Claude Desktop. Ovoj ob zagonu samodejno prebere vrata in žeton iz datoteke za odkrivanje — brez skrivnosti v konfiguraciji odjemalca.";
+"settings.api_server.mcp.guide" = "Vodnik za nastavitev MCP";
+"settings.api_server.curl.hint" = "Vnaprej izpolnjeno z vašimi vrati in žetonom.";

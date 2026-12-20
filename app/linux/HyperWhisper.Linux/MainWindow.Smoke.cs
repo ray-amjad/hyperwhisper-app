@@ -391,16 +391,13 @@ public partial class MainWindow
                     "SettingsRestoreClipboard", "SettingsHideClipboardHistory"],
                 ["localapi"] = ["SettingsLocalApiEnabled", "SettingsLocalApiStatus"],
                 ["shortcuts"] = ["SettingsToggleKey", "SettingsCancelKey", "SettingsChangeModeKey",
-                    "SettingsStreamingShortcutKey", "SettingsPushToTalkMode", "SettingsResetShortcuts"],
+                    "SettingsPushToTalkMode", "SettingsResetShortcuts"],
                 ["appearance"] = ["SettingsThemeMode"],
                 // The local Whisper and LLM runtime pickers moved off Appearance, which Windows
                 // draws as one Theme card, onto the end of the Model Library page.
                 ["models"] = ["SettingsLocalWhisperBackend", "SettingsLocalWhisperCpuFallback",
                     "SettingsLocalWhisperRuntimeStatus", "SettingsLocalLlmBackend", "SettingsLocalLlmCpuFallback"],
-                ["streaming"] = ["StreamingEnabledToggle", "StreamingProviderChoice", "StreamingLanguageInput"]
             };
-            // The Streaming page hides its provider rows until streaming is on, as Windows does.
-            _viewModel.Settings.StreamingEnabled = true;
             foreach (var section in settingsSections)
             {
                 _viewModel.Navigate(section.Key);

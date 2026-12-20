@@ -38,24 +38,6 @@
 "vocabulary.limit.title" = "Leitarorðamörk náð";
 "vocabulary.limit.message" = "Þú ert með %d orð, en aðeins fyrstu %d verða notuð fyrir afritunaraukningu.";
 
-// MARK: - Streaming View
-"streaming.title" = "Streymi (Beta)";
-"streaming.description" = "Rauntímaafritun þegar þú talar. Texti er sleginn beint inn í forritið sem er í fókus.";
-"streaming.enable.title" = "Virkja streymi";
-"streaming.provider.picker.title" = "Veitandi";
-"streaming.model.title" = "Líkan";
-"streaming.cloudTier.title" = "Rauntímavél";
-"streaming.cloudTier.description" = "Hvaða talvél HyperWhisper Cloud notar fyrir rauntímaumritun";
-"streaming.fastFormatting.title" = "Hröð sniðsetning";
-"streaming.fastFormatting.description" = "Minnkar snjallsniðstöðvun fyrir hraðari innslátt";
-"streaming.warning.vocabAutoDetect" = "Sérsniðinn orðaforði er óvirkur í sjálfvirkri greiningu";
-"streaming.warning.vocabUnsupported" = "Sérsniðinn orðaforði er ekki studdur með %@ streymi";
-"streaming.warning.apiKeyRequired" = "%@ API lykill nauðsynlegur";
-"streaming.warning.apiKeyRequired.action" = "Stilla";
-"streaming.warning.apiKeyInvalid" = "%@ API lykillinn virkar ekki. Uppfærðu hann í Stillingar > API lyklar.";
-"streaming.warning.apiKeyInvalid.action" = "Uppfæra lykil";
-"streaming.language.title" = "Tungumál";
-"streaming.shortcut.title" = "Flýtileið";
 
 // MARK: - Home View
 "home.get.started" = "Byrja";
@@ -85,7 +67,6 @@
 "sidebar.home" = "Heim";
 "sidebar.modes" = "Hamar";
 "sidebar.vocabulary" = "Orðaforði";
-"sidebar.streaming" = "Streymi";
 "sidebar.history" = "Saga";
 "sidebar.settings" = "Stillingar";
 
@@ -166,7 +147,6 @@
 "sidebar.home.help" = "Byrjaðu með HyperWhisper";
 "sidebar.modes.help" = "Stjórna afritunarhamum fyrir mismunandi samhengi";
 "sidebar.vocabulary.help" = "Bæta við sérsniðnum orðum og orðasamböndum fyrir betri þekkingu";
-"sidebar.streaming.help" = "Rauntímastraumsafritun stillingar (krefst internets)";
 "sidebar.history.help" = "Skoða og leita í afritunarferli þínum";
 "sidebar.settings.help" = "Stilla forritsstillingar og kjörstillingar";
 
@@ -197,7 +177,6 @@
 "menu.bar.state.processing" = "Vinnur";
 "menu.bar.state.idle" = "Aðgerðalaus";
 "menu.command.check.updates" = "Athuga uppfærslur…";
-"menu.debug.title" = "Kemba";
 "menu.command.export.logs" = "Flytja út uppfærsluskrár…";
 "menu.command.export.diagnostics" = "Flytja út greiningarskrár…";
 "menu.command.help.website" = "Hjálparvefur";
@@ -326,7 +305,6 @@
 "settings.sound.mediaControl.title" = "Miðilstjórnun á meðan á upptöku stendur";
 "settings.sound.mediaControl.info" = "Veldu hvernig HyperWhisper meðhöndlar annað hljóð á meðan þu tekur upp. 'Af' lætur hljóð óbreytt, 'Þögga hljóð' þöggar niður kerfisúttaki meðan á upptokt stendur og endurheimtir þeð á eftir, og 'Deyfa hljóð' lætur það spila lágt, eins og úr næsta herbergi.";
 "settings.sound.microphone.title" = "Hljóðnemi";
-"settings.sound.microphone.subtitle" = "Aðeins notaður af HyperWhisper. Munað eftir endurræsingu.";
 "microphone.picker.default" = "Sjálfgefið · %@";
 "microphone.picker.notConnected" = "%@ (ekki tengdur)";
 "microphone.picker.fallback" = "Notar %1$@ þar til %2$@ er tengdur aftur.";
@@ -340,7 +318,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "Upptökumappa";
-"settings.storage.showFolder.title" = "Sýna upptökumöppu";
 "settings.storage.showFolder.button" = "Sýna í Finder";
 "settings.storage.notice" = "Að breyta upptökumöppu hefur aðeins áhrif á nýjar upptökur. Núverandi upptökur eru áfram á upprunalegri staðsetningu.";
 "settings.storage.choose.button" = "Velja...";
@@ -354,34 +331,24 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Líma niðurstöðu sjálfkrafa";
-"settings.output.paste.subtitle" = "Límdu sjálfkrafa afritaðan texta í virka forritið";
 "settings.output.paste.info" = "Ef virkt er textinn límtur inn í fremsta forritið.";
 "settings.output.restoreClipboard.title" = "Endurheimta klippispjald eftir límingu";
-"settings.output.restoreClipboard.subtitle" = "Endurheimtu fyrra klippispjaldsinnihald eftir límingu";
 "settings.output.restoreClipboard.info" = "Endurheimtir fyrra klippispjaldsinnihald þitt eftir að forritið límir afritunina.";
 "settings.output.restore.after" = "Endurheimta eftir";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "Töf klippispjaldsendurheimtu";
 "settings.output.hideClipboardHistory.title" = "Fela frá klippispjaldsögu";
-"settings.output.hideClipboardHistory.subtitle" = "Koma í veg fyrir að afritanir birtist í klippispjaldssöguforritum";
 "settings.output.hideClipboardHistory.info" = "Þegar virkt er afritaður texti ekki vistaður af klippispjaldsstjórnendum eins og Paste, Maccy eða Alfred.";
 "settings.output.clipboard.header" = "Klippiborð";
-"settings.output.removeFillers.title" = "Fjarlægja fylliorð";
-"settings.output.removeFillers.subtitle" = "Fjarlægir 'uh', 'um' og 'er' úr hráum afritum.";
-"settings.output.removeFillers.info" = "Þegar þetta er virkt fjarlægir HyperWhisper algeng fylliorð úr hráum afritum áður en úttak er búið til.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Skipta um upptöku";
-"settings.shortcuts.toggleRecording.subtitle" = "Byrjar og stöðvar upptökur";
 "settings.shortcuts.cancelRecording.title" = "Hætta við upptöku";
-"settings.shortcuts.cancelRecording.subtitle" = "Hendir virkri upptöku";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "Ýta til að tala";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Haltu niðri lykli til að taka upp, slepptu þegar þú ert búinn";
-"settings.shortcuts.pushToTalk.enable.info" = "Virkjar ýta-til-að-tala ham fyrir skjóta upptöku með einu lyklapressu.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Upptökuhamur";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Veldu hvaða lykil á að nota";
+"settings.shortcuts.pushToTalk.mode.title" = "Lykill fyrir Ýta til að tala";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Óvirkur";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN lykill";
 "settings.shortcuts.pushToTalk.mode.control" = "Control lykill";
@@ -391,7 +358,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "Ýttu tvisvar hratt til að halda upptöku áfram án þess að halda niðri";
 
 "settings.shortcuts.pushToTalk.custom.title" = "Sérsniðin flýtileið";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "Ýttu á lyklasamsetninguna til að nota";
 
 
 "settings.shortcuts.changeMode.title" = "Breyta ham";
@@ -460,7 +426,6 @@
 "license.error.invalidResponse" = "Ógilt svarform";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "HyperWhisper Cloud einingar";
 "settings.credits.refresh" = "Endurhlaða";
 "settings.credits.timeRemaining" = "Afritunatími eftir";
 "settings.credits.minutesApproximate" = "~%d";
@@ -613,26 +578,15 @@
 "vocabulary.action.replace" = "Skipta út";
 "vocabulary.replacement.field.placeholder" = "Staðgengill texti…";
 "settings.output.autocapitalizeInsert.title" = "Sjálfvirk hástafur við ísetningu";
-"settings.output.autocapitalizeInsert.subtitle" = "Passa bendilsamhengi við ísetningu texta";
 "settings.output.autocapitalizeInsert.info" = "Ef virkjað er, er fyrsta orð umrits texta sem er sett inn aðlagað að bendilsamhengi (upphafs eða miðja setningar). Slökktu á þessu til að nota alltaf lágstafi í mál.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper þarf aðgengisleyfi til að lesa bendilsamhengi sem krafist er fyrir sjálfvirka hástafi.\n\nSmelltu á \"Opna stillingar\", ýttu á víxlinn við hliðina á HyperWhisper og reyndu aftur.";
 "settings.output.removeFillerWords.title" = "Fjarlægja fyllingarorð";
 "settings.output.removeFillerWords.subtitle" = "Fjarlægja \"eð\", \"um\" og \"er\" úr hráum umritum þegar gervigreind eftirvinnsla er óvirk";
-"settings.output.removeFillerWords.info" = "Á aðeins við þegar stilling sleppir gervigreind eftirvinnslu. Stillingar sem gervigreind eykur um gæðin sjá um hreinlæti tals í fyrirmælum.";
 "sidebar.modelLibrary" = "Líkanaasafn";
 "sidebar.modelLibrary.help" = "Skoðaðu öll raddlíkön og eftirvinnsluíkön á einum stað";
-"settings.shortcuts.quickCapture.enable.title" = "Skyndiupptak";
-"settings.shortcuts.quickCapture.enable.subtitle" = "Taktu upp og sendu umritun í Glósubók — án þess að þurfa að nota forritið fyrst.";
-"settings.shortcuts.quickCapture.shortcut.title" = "Flýtilykill";
-"settings.shortcuts.quickCapture.shortcut.subtitle" = "Ýttu hvar sem er til að taka upp og senda í Glósubók.";
-"settings.shortcuts.quickCapture.mode.title" = "Stilling";
-"settings.shortcuts.quickCapture.mode.subtitle" = "Umritunarstiillingin sem notuð er — stjórnar líkani, vísbendingu og eftirvinnsl.";
-"settings.shortcuts.quickCapture.mode.current" = "Núverandi stilling";
-"settings.shortcuts.quickCapture.permission.banner" = "HyperWhisper þarf heimild til að stjórna Glósubók. Veittu hana í Kerfisstillingar → Friðhelgi → Sjálfvirkni.";
 "settings.section.vocabulary" = "Orðaforði";
 "settings.vocabulary.icloudSync.title" = "iCloud-samstilling";
-"settings.vocabulary.icloudSync.subtitle" = "Samstilltu sérsniðna orðaforða þinn á öllum Mac tækjum sem eru skráð inn á sama iCloud reikning.";
-"settings.vocabulary.icloudSync.info" = "Sjálfgefið óvirkt. Aðeins sérsniðinn orðaforði þinn samstillist — umritanir og hljóðupptökur eru áfram á þessum Mac. Breytingar taka gildi næst þegar þú opnar HyperWhisper.";
+"settings.vocabulary.icloudSync.info" = "Aðeins sérsniðinn orðaforði þinn samstillist — umritanir og hljóðupptökur eru áfram á þessum Mac. Breytingar taka gildi næst þegar þú opnar HyperWhisper.";
 "settings.vocabulary.autoLearn.title" = "Auto-learn Vocabulary (Experimental)";
 "settings.vocabulary.autoLearn.subtitle" = "Learn corrected names, places, and organizations after you edit pasted dictation.";
 "settings.vocabulary.autoLearn.info" = "When enabled, HyperWhisper briefly watches the text field where it pasted dictation. If you correct a name, place, or organization, that spelling is added to Vocabulary. Analysis stays on this Mac and is not sent anywhere.";
@@ -796,7 +750,6 @@ Breyttu þessum stillingum til að velja annað líkan áður en þú fjarlægir
 "modes.gemini.customPrompt.helper" = "Valfrjálst. T.d. \"Sníða sem punkta\", \"Nota formlegt tungumál\". Tungumáls- og orðaforðastillingar þínar eru sjálfkrafa innifaldar.";
 "modes.cloud.apiKeyMissing" = "%@ API lykill ekki stilltur. Bættu honum við í stillingum til að nota skýjaafritun.";
 
-// Streaming transcription
 
 // Accuracy tier (HyperWhisper Cloud)
 "modes.cloudAccuracy.title" = "Nákvæmni";
@@ -868,14 +821,9 @@ Breyttu þessum stillingum til að velja annað líkan áður en þú fjarlægir
 "recording.success.pasted" = "Límt!";
 "recording.loading.retrying" = "Reyni aftur…";
 "recording.loading.postprocessing" = "Vinnur með gervigreind…";
-"recording.loading.starting" = "Byrja straum…";
 "recording.loading.transcribing" = "Afritar…";
 "recording.loading.model" = "Hleður líkani…";
 
-// Streaming connection states
-"streaming.status.connecting" = "Tengist...";
-"streaming.status.ready" = "Tilbúið - byrjaðu að tala";
-"streaming.status.warming" = "Hlýjar upp...";
 "modes.badge.recommended" = "Mælt með";
 "modes.source.label" = "Uppspretta";
 "modes.source.onDevice" = "Á tækinu";
@@ -891,16 +839,8 @@ Breyttu þessum stillingum til að velja annað líkan áður en þú fjarlægir
 
 Upperfærðu þessar stillingar til að nota annað líkan áður en þú eyðir.";
 "models.postProcessing.gemma4.12b.description" = "Miðstætt þétt líkan. Jafnar gæði og hraða á 16 GB Macs.";
-"recording.success.savedToNotes" = "Vistað í Glósur!";
 "modes.provider.needsKey" = "%@ þarf virkan lykil.";
 "modes.provider.manageInLibrary" = "Stjórna í safninu →";
-"streaming.loading.warming" = "Hlýjar upp staðbundið líkan...";
-"streaming.status.listening" = "Hlusta...";
-"streaming.status.disconnecting" = "Stöðva...";
-"streaming.loading.connecting" = "Tengist netþjóni...";
-"streaming.loading.ready" = "Frumstilli hljóð...";
-"streaming.loading.streaming" = "Bíð eftir máli...";
-"streaming.state.reconnecting" = "Endurtengist...";
 "recording.stop.help" = "Stöðva upptöku (%@)";
 "recording.warning.micSilent" = "Ekkert hljóð frá %@";
 "recording.retry" = "Reyna aftur";
@@ -1081,6 +1021,7 @@ Upperfærðu þessar stillingar til að nota annað líkan áður en þú eyðir
 
 // MARK: - Settings · Backup
 "settings.section.backup" = "Öryggisafrit";
+"settings.section.localApi" = "Staðbundið API";
 "settings.backup.export.title" = "Flytja út stillingar";
 "settings.backup.export.subtitle" = "Vistaðu stillingarnar þínar, hama og orðaforða í skrá";
 "settings.backup.export.button" = "Flytja út...";
@@ -1094,7 +1035,6 @@ Upperfærðu þessar stillingar til að nota annað líkan áður en þú eyðir
 "settings.backup.includeAPIKeys.subtitle" = "Geyma API lykla í öryggisafritsskránni (ekki mælt með fyrir deilingu)";
 "settings.backup.includeLicense.title" = "Innihalda leyfislykil";
 "settings.backup.import.title" = "Flytja inn stillingar";
-"settings.backup.import.subtitle" = "Endurheimta stillingar úr öryggisafritsskrá";
 "settings.backup.import.button" = "Flytja inn...";
 "settings.backup.import.panel.title" = "Flytja inn stillingar";
 "settings.backup.import.result" = "Innflutningur lokið: %@";
@@ -1130,7 +1070,6 @@ Upperfærðu þessar stillingar til að nota annað líkan áður en þú eyðir
 "settings.backup.result.success.title" = "Árangur";
 "settings.backup.result.error.title" = "Villa";
 "settings.backup.result.incomplete.title" = "Innflutningur ófullgerður";
-"settings.backup.export.choose.subtitle" = "Veldu hvað á að hafa með í öryggisafritunarskránni";
 "settings.backup.export.section.settings" = "Stillingar";
 "settings.backup.export.section.modes" = "Stillingar";
 "settings.backup.export.section.vocabulary" = "Orðaforði";
@@ -1185,11 +1124,32 @@ Upperfærðu þessar stillingar til að nota annað líkan áður en þú eyðir
 "history.autoDelete.cleanup.summary" = "Eyddi %d upptöku(m) og losaði %@";
 "history.status.interrupted" = "Umritun rofnaði — forritið hætti áður en því lauk";
 "recording.maxDuration.reachedToast" = "Upptöku hætt — %d mínútna hámarki náð";
-"streaming.maxDuration.reachedToast" = "Streymi hætt — %d mínútna hámarki náð";
 "settings.storage.maxRecordingDuration.title" = "Hámarkslengd upptöku";
 "settings.storage.maxRecordingDuration.subtitle" = "Stöðva og umrita sjálfkrafa upptökur sem eru lengri en þetta.";
 "settings.storage.maxRecordingDuration.minutes" = "%d mínútur";
+"settings.storage.autoDelete.nextCheck" = "Næsta athugun: %@";
+"settings.storage.autoDelete.nextCheck.now" = "Næsta athugun: núna";
 "settings.storage.maxRecordingDuration.hour" = "1 klukkustund";
 "settings.storage.maxRecordingDuration.hours" = "%d klukkustundir";
 "settings.storage.maxRecordingDuration.off" = "Slökkt";
 "settings.api_server.status.stopping" = "Stöðvar…";
+"settings.api_server.subtitle" = "MCP-netþjónn og HTTP API á 127.0.0.1 fyrir Claude Code, Cursor, skriftur og Flýtileiðir.";
+"settings.api_server.docs" = "Skjölun";
+"settings.api_server.status.disabled" = "Netþjónn óvirkur";
+"settings.api_server.status.noSockets" = "Engir netsökklar bundnir.";
+"settings.api_server.status.enabled" = "Netþjónn virkur";
+"settings.api_server.status.starting" = "Ræsir…";
+"settings.api_server.status.listening" = "%1$@ · tóki ••••%2$@";
+"settings.api_server.tab.connection" = "Tenging";
+"settings.api_server.tab.mcp" = "MCP-uppsetning";
+"settings.api_server.port" = "Gátt";
+"settings.api_server.token" = "Bearer-tóki";
+"settings.api_server.token.reveal" = "Sýna";
+"settings.api_server.token.hide" = "Fela";
+"settings.api_server.token.regenerate" = "Búa til nýjan tóka (núverandi tóki ógildist strax)";
+"settings.api_server.token.none" = "Enginn tóki enn";
+"settings.api_server.portFile" = "Gáttarskrá";
+"settings.api_server.portFile.show" = "Sýna";
+"settings.api_server.mcp.hint" = "Settu þetta í `mcpServers`-blokkina í Cursor, Claude Code eða Claude Desktop. Umbúðaforritið les gáttina og tókann sjálfkrafa úr uppgötvunarskránni við ræsingu — engin leyndarmál í stillingum biðlarans.";
+"settings.api_server.mcp.guide" = "Leiðbeiningar um MCP-uppsetningu";
+"settings.api_server.curl.hint" = "Forútfyllt með gáttinni þinni og tókanum.";

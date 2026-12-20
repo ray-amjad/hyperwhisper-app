@@ -38,24 +38,6 @@
 "vocabulary.limit.title" = "Se superó el límite de palabras clave";
 "vocabulary.limit.message" = "Tienes %d palabras, pero solo se usarán las primeras %d para mejorar la transcripción.";
 
-// MARK: - Streaming View
-"streaming.title" = "Streaming (beta)";
-"streaming.description" = "Transcripción en tiempo real mientras hablas. El texto se escribe directamente en la aplicación enfocada. Requiere conexión a Internet y usa créditos de HyperWhisper Cloud.";
-"streaming.enable.title" = "Activar streaming";
-"streaming.provider.picker.title" = "Proveedor";
-"streaming.model.title" = "Modelo";
-"streaming.cloudTier.title" = "Motor en directo";
-"streaming.cloudTier.description" = "Qué motor de voz usa HyperWhisper Cloud para la transcripción en directo";
-"streaming.fastFormatting.title" = "Formato Rápido";
-"streaming.fastFormatting.description" = "Reduce el retraso de formato inteligente para una escritura más rápida";
-"streaming.warning.vocabAutoDetect" = "El vocabulario personalizado está deshabilitado en modo de detección automática";
-"streaming.warning.vocabUnsupported" = "El vocabulario personalizado no es compatible con streaming de %@";
-"streaming.warning.apiKeyRequired" = "Se requiere la clave API de %@";
-"streaming.warning.apiKeyRequired.action" = "Configurar";
-"streaming.warning.apiKeyInvalid" = "La clave API de %@ no funciona. Actualízala en Ajustes > Claves API.";
-"streaming.warning.apiKeyInvalid.action" = "Actualizar clave";
-"streaming.language.title" = "Idioma";
-"streaming.shortcut.title" = "Atajo";
 
 // MARK: - Home View
 "home.get.started" = "Comenzar";
@@ -85,7 +67,6 @@
 "sidebar.home" = "Inicio";
 "sidebar.modes" = "Modos";
 "sidebar.vocabulary" = "Vocabulario";
-"sidebar.streaming" = "Transmisión";
 "sidebar.history" = "Historial";
 "sidebar.settings" = "Ajustes";
 
@@ -166,7 +147,6 @@
 "sidebar.home.help" = "Empieza con HyperWhisper";
 "sidebar.modes.help" = "Gestionar modos de transcripción para distintos contextos";
 "sidebar.vocabulary.help" = "Añadir palabras y frases personalizadas para un mejor reconocimiento";
-"sidebar.streaming.help" = "Ajustes de transcripción en streaming (requiere Internet)";
 "sidebar.history.help" = "Ver y buscar tu historial de transcripciones";
 "sidebar.settings.help" = "Configurar ajustes y preferencias de la app";
 
@@ -197,7 +177,6 @@
 "menu.bar.state.processing" = "Procesando";
 "menu.bar.state.idle" = "Inactivo";
 "menu.command.check.updates" = "Buscar actualizaciones…";
-"menu.debug.title" = "Depuración";
 "menu.command.export.logs" = "Exportar registros de actualización…";
 "menu.command.export.diagnostics" = "Exportar diagnósticos…";
 "menu.command.help.website" = "Sitio web de ayuda";
@@ -326,7 +305,6 @@
 "settings.sound.mediaControl.title" = "Control de medios durante la grabación";
 "settings.sound.mediaControl.info" = "Elige cómo HyperWhisper gestiona otros audios mientras grabas. 'Desactivado' deja el audio sin cambios, 'Silenciar audio' silencia la salida del sistema mientras grabas y la restaura después, y 'Amortiguar audio' lo mantiene sonando suavemente, como si viniera de la habitación de al lado.";
 "settings.sound.microphone.title" = "Micrófono";
-"settings.sound.microphone.subtitle" = "Solo lo usa HyperWhisper. Se recuerda tras reiniciar.";
 "microphone.picker.default" = "Predeterminado · %@";
 "microphone.picker.notConnected" = "%@ (no conectado)";
 "microphone.picker.fallback" = "Usando %1$@ hasta que se vuelva a conectar %2$@.";
@@ -340,7 +318,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "Carpeta de grabaciones";
-"settings.storage.showFolder.title" = "Mostrar carpeta de grabaciones";
 "settings.storage.showFolder.button" = "Mostrar en Finder";
 "settings.storage.notice" = "Cambiar la carpeta de grabaciones solo afecta a las nuevas grabaciones. Las existentes permanecen en su ubicación original.";
 "settings.storage.choose.button" = "Elegir...";
@@ -354,34 +331,24 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Pegar resultado automáticamente";
-"settings.output.paste.subtitle" = "Pegar automáticamente el texto transcrito en la aplicación activa";
 "settings.output.paste.info" = "Si está activado, el texto se pega en la app en primer plano.";
 "settings.output.restoreClipboard.title" = "Restaurar portapapeles después de pegar";
-"settings.output.restoreClipboard.subtitle" = "Restaurar el contenido anterior del portapapeles tras pegar";
 "settings.output.restoreClipboard.info" = "Restaura el contenido anterior del portapapeles después de que la app pegue la transcripción.";
 "settings.output.restore.after" = "Restaurar después de";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "Retraso de restauración del portapapeles";
 "settings.output.hideClipboardHistory.title" = "Ocultar del historial del portapapeles";
-"settings.output.hideClipboardHistory.subtitle" = "Evita que las transcripciones aparezcan en aplicaciones de historial del portapapeles";
 "settings.output.hideClipboardHistory.info" = "Cuando está habilitado, los administradores del portapapeles como Paste, Maccy o Alfred no guardarán el texto transcrito.";
 "settings.output.clipboard.header" = "Portapapeles";
-"settings.output.removeFillers.title" = "Eliminar muletillas";
-"settings.output.removeFillers.subtitle" = "Elimina 'uh', 'um' y 'er' de las transcripciones en bruto.";
-"settings.output.removeFillers.info" = "Cuando está activado, HyperWhisper elimina las muletillas comunes de las transcripciones en bruto antes de generar la salida.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Iniciar/Detener grabación";
-"settings.shortcuts.toggleRecording.subtitle" = "Inicia y detiene grabaciones";
 "settings.shortcuts.cancelRecording.title" = "Cancelar grabación";
-"settings.shortcuts.cancelRecording.subtitle" = "Descarta la grabación activa";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "Pulsar para hablar";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Mantén pulsada una tecla para grabar y suéltala al terminar";
-"settings.shortcuts.pushToTalk.enable.info" = "Activa el modo Pulsar para hablar para grabar rápidamente con una sola tecla.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Modo de grabación";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Elige qué tecla usar";
+"settings.shortcuts.pushToTalk.mode.title" = "Tecla para pulsar y hablar";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Desactivado";
 "settings.shortcuts.pushToTalk.mode.fn" = "Tecla Fn";
 "settings.shortcuts.pushToTalk.mode.control" = "Tecla Control";
@@ -391,7 +358,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "Pulsa dos veces rápido para seguir grabando sin mantener pulsada la tecla";
 
 "settings.shortcuts.pushToTalk.custom.title" = "Atajo personalizado";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "Pulsa la combinación de teclas a usar";
 
 
 "settings.shortcuts.changeMode.title" = "Cambiar modo";
@@ -460,7 +426,6 @@
 "license.error.invalidResponse" = "Formato de respuesta no válido";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "Créditos de HyperWhisper Cloud";
 "settings.credits.refresh" = "Actualizar";
 "settings.credits.timeRemaining" = "Tiempo de transcripción restante";
 "settings.credits.minutesApproximate" = "~%d";
@@ -613,26 +578,15 @@
 "vocabulary.action.replace" = "Sustituir";
 "vocabulary.replacement.field.placeholder" = "Texto de sustitución…";
 "settings.output.autocapitalizeInsert.title" = "Mayúscula automática al insertar";
-"settings.output.autocapitalizeInsert.subtitle" = "Adaptar el contexto del cursor al insertar texto";
 "settings.output.autocapitalizeInsert.info" = "Si está activado, la primera palabra del texto de transcripción insertado se ajusta al contexto del cursor (inicio o mitad de frase). Desactívalo para dictado siempre en minúsculas.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper necesita permiso de accesibilidad para leer el contexto del cursor necesario para la mayúscula automática.\n\nHaz clic en \"Abrir configuración\", pulsa el interruptor junto a HyperWhisper y vuelve a intentarlo.";
 "settings.output.removeFillerWords.title" = "Eliminar muletillas";
 "settings.output.removeFillerWords.subtitle" = "Elimina \"eh\", \"um\" y \"er\" de las transcripciones en bruto cuando el posprocesamiento con IA está desactivado";
-"settings.output.removeFillerWords.info" = "Solo se aplica cuando un modo omite el posprocesamiento con IA. Los modos mejorados con IA gestionan la limpieza del habla en el prompt.";
 "sidebar.modelLibrary" = "Biblioteca de modelos";
 "sidebar.modelLibrary.help" = "Explora todos los modelos de voz y posprocesamiento en un solo lugar";
-"settings.shortcuts.quickCapture.enable.title" = "Captura rápida";
-"settings.shortcuts.quickCapture.enable.subtitle" = "Graba y envía la transcripción a Notas — sin necesidad de enfocar la app primero.";
-"settings.shortcuts.quickCapture.shortcut.title" = "Atajo";
-"settings.shortcuts.quickCapture.shortcut.subtitle" = "Pulsa en cualquier lugar para grabar y enviar a Notas.";
-"settings.shortcuts.quickCapture.mode.title" = "Modo";
-"settings.shortcuts.quickCapture.mode.subtitle" = "El modo de transcripción que se usa — controla el modelo, el prompt y el postprocesado.";
-"settings.shortcuts.quickCapture.mode.current" = "Modo actual";
-"settings.shortcuts.quickCapture.permission.banner" = "HyperWhisper necesita permiso para controlar Notas. Concédelo en Ajustes del sistema → Privacidad → Automatización.";
 "settings.section.vocabulary" = "Vocabulario";
 "settings.vocabulary.icloudSync.title" = "Sincronización con iCloud";
-"settings.vocabulary.icloudSync.subtitle" = "Sincroniza tu vocabulario personalizado en todos los Mac que usen la misma cuenta de iCloud.";
-"settings.vocabulary.icloudSync.info" = "Desactivado por defecto. Solo se sincroniza tu vocabulario personalizado: las transcripciones y grabaciones permanecen en este Mac. Los cambios surten efecto la próxima vez que abras HyperWhisper.";
+"settings.vocabulary.icloudSync.info" = "Solo se sincroniza tu vocabulario personalizado: las transcripciones y grabaciones permanecen en este Mac. Los cambios surten efecto la próxima vez que abras HyperWhisper.";
 "settings.vocabulary.autoLearn.title" = "Auto-learn Vocabulary (Experimental)";
 "settings.vocabulary.autoLearn.subtitle" = "Learn corrected names, places, and organizations after you edit pasted dictation.";
 "settings.vocabulary.autoLearn.info" = "When enabled, HyperWhisper briefly watches the text field where it pasted dictation. If you correct a name, place, or organization, that spelling is added to Vocabulary. Analysis stays on this Mac and is not sent anywhere.";
@@ -802,7 +756,6 @@ Edita esos modos para seleccionar un modelo diferente antes de eliminarlo.";
 "modes.gemini.customPrompt.helper" = "Opcional. Ej. \"Formatear como viñetas\", \"Usar lenguaje formal\". Tu configuración de idioma y vocabulario se incluye automáticamente.";
 "modes.cloud.apiKeyMissing" = "La clave de API de %@ no está configurada. Añádela en Ajustes para usar transcripción en la nube.";
 
-// Streaming transcription
 
 // Accuracy tier (HyperWhisper Cloud)
 "modes.cloudAccuracy.title" = "Precisión";
@@ -869,14 +822,9 @@ Edita esos modos para seleccionar un modelo diferente antes de eliminarlo.";
 "recording.success.pasted" = "¡Pegado!";
 "recording.loading.retrying" = "Reintentando…";
 "recording.loading.postprocessing" = "Procesando con IA…";
-"recording.loading.starting" = "Iniciando streaming…";
 "recording.loading.transcribing" = "Transcribiendo…";
 "recording.loading.model" = "Cargando modelo…";
 
-// Streaming connection states
-"streaming.status.connecting" = "Conectando...";
-"streaming.status.ready" = "Listo: empieza a hablar";
-"streaming.status.warming" = "Calentando...";
 "modes.badge.recommended" = "Recomendado";
 "modes.source.label" = "Fuente";
 "modes.source.onDevice" = "En el dispositivo";
@@ -892,16 +840,8 @@ Edita esos modos para seleccionar un modelo diferente antes de eliminarlo.";
 
 Actualiza estos modos para usar un modelo diferente antes de eliminarlo.";
 "models.postProcessing.gemma4.12b.description" = "Modelo denso de tamaño medio. Equilibra calidad y velocidad en Macs de 16 GB.";
-"recording.success.savedToNotes" = "¡Guardado en Notas!";
 "modes.provider.needsKey" = "%@ necesita una clave válida.";
 "modes.provider.manageInLibrary" = "Gestionar en la biblioteca →";
-"streaming.loading.warming" = "Calentando modelo local...";
-"streaming.status.listening" = "Escuchando...";
-"streaming.status.disconnecting" = "Deteniendo...";
-"streaming.loading.connecting" = "Conectando con el servidor...";
-"streaming.loading.ready" = "Inicializando audio...";
-"streaming.loading.streaming" = "Esperando voz...";
-"streaming.state.reconnecting" = "Reconectando...";
 "recording.stop.help" = "Detener grabación (%@)";
 "recording.warning.micSilent" = "No hay sonido de %@";
 "recording.retry" = "Reintentar";
@@ -1082,6 +1022,7 @@ Actualiza estos modos para usar un modelo diferente antes de eliminarlo.";
 
 // MARK: - Settings · Backup
 "settings.section.backup" = "Copia de seguridad";
+"settings.section.localApi" = "API local";
 "settings.backup.export.title" = "Exportar ajustes";
 "settings.backup.export.subtitle" = "Guarda tus ajustes, modos y vocabulario en un archivo";
 "settings.backup.export.button" = "Exportar...";
@@ -1095,7 +1036,6 @@ Actualiza estos modos para usar un modelo diferente antes de eliminarlo.";
 "settings.backup.includeAPIKeys.subtitle" = "Guardar claves de API en el archivo de copia (no recomendado para compartir)";
 "settings.backup.includeLicense.title" = "Incluir clave de licencia";
 "settings.backup.import.title" = "Importar ajustes";
-"settings.backup.import.subtitle" = "Restaurar ajustes desde un archivo de copia";
 "settings.backup.import.button" = "Importar...";
 "settings.backup.import.panel.title" = "Importar ajustes";
 "settings.backup.import.result" = "Importación completa: %@";
@@ -1131,7 +1071,6 @@ Actualiza estos modos para usar un modelo diferente antes de eliminarlo.";
 "settings.backup.result.success.title" = "Éxito";
 "settings.backup.result.error.title" = "Error";
 "settings.backup.result.incomplete.title" = "Importación incompleta";
-"settings.backup.export.choose.subtitle" = "Elige qué incluir en el archivo de copia de seguridad";
 "settings.backup.export.section.settings" = "Ajustes";
 "settings.backup.export.section.modes" = "Modos";
 "settings.backup.export.section.vocabulary" = "Vocabulario";
@@ -1186,11 +1125,32 @@ Actualiza estos modos para usar un modelo diferente antes de eliminarlo.";
 "history.autoDelete.cleanup.summary" = "Se eliminaron %d grabación(es) y se liberó %@";
 "history.status.interrupted" = "Transcripción interrumpida — la aplicación se cerró antes de terminar";
 "recording.maxDuration.reachedToast" = "Grabación detenida — se alcanzó el límite de %d minutos";
-"streaming.maxDuration.reachedToast" = "Transmisión detenida — se alcanzó el límite de %d minutos";
 "settings.storage.maxRecordingDuration.title" = "Duración máxima de grabación";
 "settings.storage.maxRecordingDuration.subtitle" = "Detener y transcribir automáticamente las grabaciones que duren más de este tiempo.";
 "settings.storage.maxRecordingDuration.minutes" = "%d minutos";
+"settings.storage.autoDelete.nextCheck" = "Próxima comprobación: %@";
+"settings.storage.autoDelete.nextCheck.now" = "Próxima comprobación: ahora";
 "settings.storage.maxRecordingDuration.hour" = "1 hora";
 "settings.storage.maxRecordingDuration.hours" = "%d horas";
 "settings.storage.maxRecordingDuration.off" = "Desactivado";
 "settings.api_server.status.stopping" = "Deteniendo…";
+"settings.api_server.subtitle" = "Un servidor MCP y una API HTTP en 127.0.0.1 para Claude Code, Cursor, scripts y Atajos.";
+"settings.api_server.docs" = "Documentación";
+"settings.api_server.status.disabled" = "Servidor desactivado";
+"settings.api_server.status.noSockets" = "No hay sockets de red vinculados.";
+"settings.api_server.status.enabled" = "Servidor activado";
+"settings.api_server.status.starting" = "Iniciando…";
+"settings.api_server.status.listening" = "%1$@ · token ••••%2$@";
+"settings.api_server.tab.connection" = "Conexión";
+"settings.api_server.tab.mcp" = "Configuración de MCP";
+"settings.api_server.port" = "Puerto";
+"settings.api_server.token" = "Token Bearer";
+"settings.api_server.token.reveal" = "Mostrar";
+"settings.api_server.token.hide" = "Ocultar";
+"settings.api_server.token.regenerate" = "Regenerar token (invalida el actual de inmediato)";
+"settings.api_server.token.none" = "Aún no hay token";
+"settings.api_server.portFile" = "Archivo de puerto";
+"settings.api_server.portFile.show" = "Mostrar";
+"settings.api_server.mcp.hint" = "Pégalo en el bloque `mcpServers` de Cursor, Claude Code o Claude Desktop. Al iniciarse, el wrapper lee automáticamente el puerto y el token del archivo de descubrimiento — sin secretos en la configuración del cliente.";
+"settings.api_server.mcp.guide" = "Guía de configuración de MCP";
+"settings.api_server.curl.hint" = "Rellenado con tu puerto y tu token.";
