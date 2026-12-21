@@ -37,6 +37,9 @@ pub mod ffi_cloud_attempt;
 // `tests/cloud_preflight_vectors.rs` drives these functions directly.
 pub mod ffi_cloud_preflight;
 mod ffi_completion;
+// The dictation coordinator (piece 13). Public so
+// `tests/dictation_flow_vectors.rs` drives these functions directly.
+pub mod ffi_dictation;
 // History auto-delete (retention) policy, shared by all three heads. Public
 // so `tests/history_retention_vectors.rs` can drive these functions directly.
 pub mod ffi_history_retention;

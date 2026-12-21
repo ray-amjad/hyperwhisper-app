@@ -67,6 +67,9 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
     public bool IsActive => _workflow.Snapshot.State is TranscriptionWorkflowState.Recording
         or TranscriptionWorkflowState.Stopping or TranscriptionWorkflowState.Transcribing
         or TranscriptionWorkflowState.Retrying;
+    /// <summary>A recording has stopped and its transcription, or a history retry, is still running.</summary>
+    public bool IsProcessing => _workflow.Snapshot.State is TranscriptionWorkflowState.Stopping
+        or TranscriptionWorkflowState.Transcribing or TranscriptionWorkflowState.Retrying;
     /// <summary>A session is held that only Stop or Cancel may end.</summary>
     public bool HasOpenSession => IsActive;
     /// <summary>A recording is live, or its StopAsync is still finishing it. The stop flag is only set
