@@ -97,6 +97,13 @@ const ACCURACY_SLUG = "speech-to-text-accuracy";
 const ACCURACY_URL = `https://www.hyperwhisper.com/en/blog/${ACCURACY_SLUG}`;
 const OFFLINE_SLUG = "offline-speech-to-text";
 const OFFLINE_URL = `https://www.hyperwhisper.com/en/blog/${OFFLINE_SLUG}`;
+const DICTATION_BROKEN_SLUG = "dictation-not-working-on-mac";
+const DICTATION_BROKEN_URL = `https://www.hyperwhisper.com/en/blog/${DICTATION_BROKEN_SLUG}`;
+const DICTATION_MAC_DUP_SLUG = "dictation-mac-not-working";
+const HOW_TO_DICTATION_SLUG = "how-to-use-dictation-on-a-mac";
+const HOW_TO_DICTATION_URL = `https://www.hyperwhisper.com/en/blog/${HOW_TO_DICTATION_SLUG}`;
+const LEGAL_SLUG = "legal-transcription-software";
+const LEGAL_URL = `https://www.hyperwhisper.com/en/blog/${LEGAL_SLUG}`;
 
 let blog: typeof import("../src/content/blog");
 let sitemap: typeof import("../app/sitemap").default;
@@ -128,6 +135,9 @@ test("the code comparisons are listed by date among stored posts", async () => {
   assert.deepEqual(
     (await blog.getBlogPosts()).map((post) => post.slug),
     [
+      DICTATION_BROKEN_SLUG,
+      HOW_TO_DICTATION_SLUG,
+      LEGAL_SLUG,
       OFFLINE_SLUG,
       FREE_SOFTWARE_SLUG,
       IDENTIFICATION_SLUG,
@@ -888,6 +898,145 @@ test("the speech-to-text accuracy post answers WER first and the GSC question he
   assert.doesNotMatch(post.html, /From Outrank/);
   const entries = await sitemap();
   assert.equal(entries.filter((entry) => entry.url === ACCURACY_URL).length, 1);
+});
+
+test("the Mac dictation-not-working post is a troubleshooting guide and stays in the sitemap", async () => {
+  rows = [stored(DICTATION_BROKEN_SLUG, "2026-01-01", "<p>From Outrank</p>")];
+  const post = await blog.getBlogPost(DICTATION_BROKEN_SLUG);
+  assert.ok(post);
+  assert.equal(
+    post.frontMatter.title,
+    "Dictation Not Working on Mac? Fixes (2026)",
+  );
+  assert.match(post.frontMatter.title, /Dictation Not Working on Mac/i);
+  assert.match(post.frontMatter.description, /dictation not working on Mac/i);
+  assert.match(post.frontMatter.description, /corespeechd/i);
+  assertSeoPost(post);
+  assert.match(post.html, /Quick checklist/);
+  assert.match(post.html, /Microphone input and permissions/);
+  assert.match(post.html, /Fn, Globe, and shortcut conflicts/);
+  assert.match(post.html, /Toggle Dictation and download language packs/);
+  assert.match(post.html, /Reset corespeechd \/ SpeechRecognitionCore/);
+  assert.match(post.html, /killall corespeechd/);
+  assert.match(post.html, /Voice Control/);
+  assert.match(post.html, /30 seconds of silence/);
+  assert.match(post.html, /Whisper/);
+  assert.match(post.html, /Parakeet/);
+  assert.match(post.html, /href="\/en\/download"/);
+  assert.match(post.html, /href="\/en\/blog\/how-to-use-dictation-on-a-mac"/);
+  assert.match(post.html, /href="\/en\/blog\/mac-voice-dictation-software"/);
+  assert.match(
+    post.html,
+    /href="https:\/\/support\.apple\.com\/guide\/mac-help\/use-dictation-mh40584\/mac"/,
+  );
+  assert.doesNotMatch(post.html, /From Outrank/);
+  const entries = await sitemap();
+  assert.equal(
+    entries.filter((entry) => entry.url === DICTATION_BROKEN_URL).length,
+    1,
+  );
+  assert.equal(
+    entries.filter((entry) => entry.url.includes(DICTATION_MAC_DUP_SLUG))
+      .length,
+    0,
+  );
+});
+
+test("dictation-mac-not-working is omitted from the list, sitemap, and getBlogPost", async () => {
+  rows = [stored(DICTATION_MAC_DUP_SLUG, "2026-06-24", "<p>From Outrank</p>")];
+  assert.equal(
+    (await blog.getBlogPosts()).filter(
+      (post) => post.slug === DICTATION_MAC_DUP_SLUG,
+    ).length,
+    0,
+  );
+  assert.equal(await blog.getBlogPost(DICTATION_MAC_DUP_SLUG), null);
+  const entries = await sitemap();
+  assert.equal(
+    entries.filter(
+      (entry) =>
+        entry.url ===
+        `https://www.hyperwhisper.com/en/blog/${DICTATION_MAC_DUP_SLUG}`,
+    ).length,
+    0,
+  );
+  assert.equal(
+    entries.filter((entry) => entry.url === DICTATION_BROKEN_URL).length,
+    1,
+  );
+});
+
+test("the how-to-use-dictation-on-a-mac post is a setup guide with Apple limits", async () => {
+  rows = [stored(HOW_TO_DICTATION_SLUG, "2026-01-01", "<p>From Outrank</p>")];
+  const post = await blog.getBlogPost(HOW_TO_DICTATION_SLUG);
+  assert.ok(post);
+  assert.equal(
+    post.frontMatter.title,
+    "How to Use Dictation on a Mac (2026)",
+  );
+  assert.match(post.frontMatter.title, /How to Use Dictation on a Mac/i);
+  assert.match(post.frontMatter.description, /How to use dictation on a Mac/i);
+  assert.match(post.frontMatter.description, /voice type/i);
+  assertSeoPost(post);
+  assert.match(post.html, /Turn on Apple Dictation/);
+  assert.match(post.html, /System Settings/);
+  assert.match(post.html, /Keyboard/);
+  assert.match(post.html, /Punctuation and formatting commands/);
+  assert.match(post.html, /new paragraph/);
+  assert.match(post.html, /Offline vs online dictation on Apple Silicon/);
+  assert.match(post.html, /Honest limits of built-in Apple Dictation/);
+  assert.match(post.html, /custom vocabulary/i);
+  assert.match(post.html, /Whisper or Parakeet/);
+  assert.match(post.html, /LLM cleanup/);
+  assert.match(post.html, /href="\/en\/download"/);
+  assert.match(post.html, /href="\/en\/blog\/mac-voice-dictation-software"/);
+  assert.match(post.html, /href="\/en\/blog\/dictation-not-working-on-mac"/);
+  assert.match(
+    post.html,
+    /href="https:\/\/support\.apple\.com\/guide\/mac-help\/use-dictation-mh40584\/mac"/,
+  );
+  assert.match(
+    post.html,
+    /href="https:\/\/support\.apple\.com\/guide\/mac-help\/commands-for-dictating-text-mh40695\/mac"/,
+  );
+  assert.doesNotMatch(post.html, /From Outrank/);
+  const entries = await sitemap();
+  assert.equal(
+    entries.filter((entry) => entry.url === HOW_TO_DICTATION_URL).length,
+    1,
+  );
+});
+
+test("the legal transcription post is a buyer comparison without HIPAA claims", async () => {
+  rows = [stored(LEGAL_SLUG, "2026-01-01", "<p>From Outrank</p>")];
+  const post = await blog.getBlogPost(LEGAL_SLUG);
+  assert.ok(post);
+  assert.equal(
+    post.frontMatter.title,
+    "Legal Transcription Software for Lawyers (2026)",
+  );
+  assert.match(post.frontMatter.title, /Legal Transcription Software/i);
+  assert.match(post.frontMatter.description, /legal transcription software/i);
+  assert.match(post.frontMatter.description, /Dragon Legal/);
+  assertSeoPost(post);
+  assert.match(post.html, /Client confidentiality and local \/ offline transcription/);
+  assert.match(post.html, /Legal terminology and custom vocabulary/);
+  assert.match(post.html, /Desktop dictation vs audio file transcription/);
+  assert.match(post.html, /HyperWhisper vs Dragon Legal vs Rev vs Otter vs Trint/);
+  assert.match(post.html, /not offered as HIPAA-compliant/i);
+  assert.match(post.html, /does not sign a BAA/);
+  assert.match(post.html, /400 million words/);
+  assert.match(post.html, /href="https:\/\/dragon\.nuance\.com\/en-us\/dragon-legal"/);
+  assert.match(post.html, /href="https:\/\/www\.rev\.com\/"/);
+  assert.match(post.html, /href="https:\/\/otter\.ai\/"/);
+  assert.match(post.html, /href="https:\/\/trint\.com\/"/);
+  assert.match(post.html, /href="\/en\/download"/);
+  assert.match(post.html, /href="\/en\/blog\/hipaa-compliant-transcription"/);
+  assert.match(post.html, /href="\/en\/blog\/how-to-transcribe-audio-to-text"/);
+  assert.doesNotMatch(post.html, /HIPAA-compliant dictation/i);
+  assert.doesNotMatch(post.html, /From Outrank/);
+  const entries = await sitemap();
+  assert.equal(entries.filter((entry) => entry.url === LEGAL_URL).length, 1);
 });
 
 test("the speaker identification post is distinct from diarization and does not claim HyperWhisper IDs speakers", async () => {
