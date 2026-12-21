@@ -236,6 +236,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("push-to-talk active interference cancels without key data", PushToTalkActiveInterference),
     ("interaction registers cancel and change-mode actions atomically", InteractionActionRegistration),
     ("interaction suppresses repeats and emits content-free mode changes", InteractionActionPrivacy),
+    ("interaction ignores toggle and push-to-talk while a result is in flight", InteractionIgnoresInputWhileProcessing),
     ("interaction accepts unassigned and multi-modifier shortcuts", InteractionFlexibleShortcutValidation),
     ("interaction conflicts and registration failures restore prior bindings", InteractionActionRollback),
     ("interaction restores live X11 grabs after registration failure", InteractionX11Rollback),
@@ -4285,6 +4286,55 @@ static Task InteractionActionPrivacy()
     return Task.CompletedTask;
 }
 
+// Rust-unification piece 13: the shared dictation coordinator sees an open session whose result is
+// in flight (stopping, transcribing, a history retry) as Transcribing. Only Cancel and Change mode act
+// there; a toggle, a push-to-talk release or an interference no longer queue a Stop or a Cancel.
+static Task InteractionIgnoresInputWhileProcessing()
+{
+    var shortcuts = new FakeInteractionShortcutService();
+    var pushToTalk = new FakeInteractionPushToTalk();
+    var recording = new FakeInteractionRecordingSession();
+    using var coordinator = new LinuxInteractionCoordinator(
+        shortcuts, pushToTalk, new FakeInteractionTextInjection(), recording, new ImmediateUiDispatcher());
+    Assert.Success(coordinator.ConfigureAndStart(InteractionConfiguration()));
+
+    // Idle: a push-to-talk press starts a batch recording; its release stops it.
+    pushToTalk.Press();
+    Assert.Equal(1, recording.StartCalls);
+    Assert.Equal(InteractionRecordingKind.Batch, recording.StartKinds.Single());
+    pushToTalk.Release();
+    Assert.Equal(1, recording.StopCalls);
+
+    // A result in flight: toggle, release and interference do nothing; a press only resets the monitor.
+    recording.Active = true;
+    recording.Processing = true;
+    shortcuts.Emit(LinuxInteractionCoordinator.ToggleActionName, true);
+    shortcuts.Emit(LinuxInteractionCoordinator.ToggleActionName, false);
+    pushToTalk.Release();
+    pushToTalk.Interfere();
+    var resets = pushToTalk.ResetToIdleCalls;
+    pushToTalk.Press();
+    Assert.Equal(resets + 1, pushToTalk.ResetToIdleCalls);
+    Assert.Equal(1, recording.StartCalls);
+    Assert.Equal(1, recording.StopCalls);
+    Assert.Equal(0, recording.CancelRequestCalls);
+
+    // Cancel still reaches the work in flight.
+    shortcuts.Emit(LinuxInteractionCoordinator.CancelActionName, true);
+    Assert.Equal(1, recording.CancelRequestCalls);
+    shortcuts.Emit(LinuxInteractionCoordinator.CancelActionName, false);
+
+    // Recording again: interference cancels it, and the toggle stops it.
+    recording.Processing = false;
+    recording.Active = true;
+    pushToTalk.Interfere();
+    Assert.Equal(2, recording.CancelRequestCalls);
+    recording.Active = true;
+    shortcuts.Emit(LinuxInteractionCoordinator.ToggleActionName, true);
+    Assert.Equal(2, recording.StopCalls);
+    return Task.CompletedTask;
+}
+
 static Task InteractionFlexibleShortcutValidation()
 {
     using var coordinator = new LinuxInteractionCoordinator(
@@ -4587,9 +4637,14 @@ static async Task InteractionDurationLimitStopsAndTranscribes()
     var limits = new List<InteractionDurationLimitReachedEventArgs>();
     var stopCallsWhenRaised = -1;
     coordinator.DurationLimitReached += (_, args) => { limits.Add(args); stopCallsWhenRaised = recording.StopCalls; };
+    // The shared core also emits RecordingDurationLimit ("20-minute safety limit"); the
+    // limit-aware warning replaces it, so no second failure toast may appear.
+    var failures = new List<PlatformError>();
+    coordinator.OperationFailed += (_, error) => failures.Add(error);
 
     await coordinator.StartRecordingAsync();
     scheduler.Advance(TimeSpan.FromMinutes(20));
+    Assert.Equal(0, failures.Count);
     Assert.Equal(1, recording.StopCalls);
     Assert.Equal(0, recording.CancelCalls);
     Assert.Equal(0, recording.CancelRequestCalls);
@@ -5537,13 +5592,17 @@ sealed class FakeInteractionPushToTalk : IPushToTalkMonitor
 {
     public int StartCalls { get; private set; }
     public PushToTalkConfiguration Configuration { get; private set; } = new(PushToTalkMode.Disabled);
-    public event EventHandler? Pressed { add { } remove { } }
-    public event EventHandler? Released { add { } remove { } }
-    public event EventHandler? Interfered { add { } remove { } }
+    public int ResetToIdleCalls { get; private set; }
+    public event EventHandler? Pressed;
+    public event EventHandler? Released;
+    public event EventHandler? Interfered;
+    public void Press() => Pressed?.Invoke(this, EventArgs.Empty);
+    public void Release() => Released?.Invoke(this, EventArgs.Empty);
+    public void Interfere() => Interfered?.Invoke(this, EventArgs.Empty);
     public void Configure(PushToTalkConfiguration configuration) => Configuration = configuration;
     public PlatformResult Start() { StartCalls++; return PlatformResult.Success(); }
     public void Reset() { }
-    public void ResetToIdle() { }
+    public void ResetToIdle() => ResetToIdleCalls++;
     public void Dispose() { }
 }
 
@@ -5551,6 +5610,8 @@ sealed class FakeInteractionRecordingSession : IInteractionRecordingSession
 {
     public bool Active { get; set; }
     public bool IsActive => Active;
+    public bool Processing { get; set; }
+    public bool IsProcessing => Active && Processing;
     public int StartCalls { get; private set; }
     public int StopCalls { get; private set; }
     public int CancelCalls { get; private set; }

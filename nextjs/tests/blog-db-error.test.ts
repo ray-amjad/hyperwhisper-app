@@ -102,6 +102,9 @@ const blogUrl = "https://www.hyperwhisper.com/en/blog/a-real-post";
 
 // The posts written in src/content/code-posts, newest first.
 const CODE_SLUGS = [
+  "dictation-not-working-on-mac",
+  "how-to-use-dictation-on-a-mac",
+  "legal-transcription-software",
   "offline-speech-to-text",
   "free-speech-to-text-software",
   "speaker-identification",

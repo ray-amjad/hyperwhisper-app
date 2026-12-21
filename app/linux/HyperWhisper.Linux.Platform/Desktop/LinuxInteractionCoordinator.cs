@@ -1,4 +1,5 @@
 using HyperWhisper.Platform.Abstractions;
+using HyperWhisper.SharedCore;
 
 namespace HyperWhisper.Linux.Platform.Desktop;
 
@@ -59,6 +60,9 @@ public interface IInteractionRecordingSession
     bool IsActive { get; }
     /// <summary>A session is held that only Stop or Cancel may end.</summary>
     bool HasOpenSession => IsActive;
+    /// <summary>A recording has stopped and its result is still in flight (transcription, or a
+    /// history retry). The dictation coordinator ignores a second press then, instead of queueing a Stop.</summary>
+    bool IsProcessing => false;
     ValueTask<PlatformResult> StartAsync(
         InteractionRecordingKind kind,
         CancellationToken cancellationToken = default);
@@ -360,21 +364,73 @@ public sealed class LinuxInteractionCoordinator : IDisposable
             _heldActions.Remove(args.Name);
             return;
         }
-        switch (args.Name)
+        DictationEvent? input = args.Name switch
         {
-            case ToggleActionName:
-                if (!_recording.HasOpenSession) Dispatch(token => StartCoreAsync(InteractionRecordingKind.Batch, token));
-                else Dispatch(StopCoreAsync);
-                break;
-            case CancelActionName when _recording.HasOpenSession:
-            case SessionCancelActionName when _recording.HasOpenSession:
-                Dispatch(CancelCoreAsync);
-                break;
-            case ChangeModeActionName:
-                Dispatch(ChangeModeCoreAsync);
-                break;
+            ToggleActionName => DictationEvent.ToggleDown,
+            CancelActionName or SessionCancelActionName => DictationEvent.CancelPressed,
+            ChangeModeActionName => DictationEvent.ChangeModePressed,
+            _ => null,
+        };
+        // The toggle key was just added to the held set; the press itself sees it as not held yet.
+        if (input is { } pressed)
+            Perform(Decide(pressed, toggleHeld: args.Name != ToggleActionName && _heldActions.Contains(ToggleActionName)));
+    }
+
+    /// <summary>
+    /// Asks the shared dictation coordinator (hw_input::dictation, Rust-unification piece 13) what
+    /// <paramref name="input"/> means right now. The state is rebuilt from the recording session on
+    /// every call rather than kept here, so the coordinator can never drift from what is really running.
+    /// Linux records batch only: it never sends a streaming event and never builds a streaming state.
+    /// </summary>
+    private DictationStepResult Decide(DictationEvent input, bool toggleHeld) =>
+        SharedCoreBridge.DictationStep(
+            CurrentDictationState(toggleHeld),
+            // The recording session plays the start and stop sounds itself, at the same moments.
+            new DictationConfig(StreamingEnabled: false, SoundEffects: false),
+            input,
+            (ulong)Environment.TickCount64);
+
+    private DictationState CurrentDictationState(bool toggleHeld)
+    {
+        if (!_recording.HasOpenSession) return new(ToggleHeld: toggleHeld);
+        return new(_recording.IsProcessing ? DictationPhase.Transcribing : DictationPhase.Recording, DictationKind.Batch, toggleHeld);
+    }
+
+    /// <summary>Performs the effects of an input decision. Sounds and the transcription pipeline are
+    /// the recording session's; this only starts, stops, cancels and reports.</summary>
+    private void Perform(DictationStepResult decision)
+    {
+        foreach (var effect in decision.Effects)
+        {
+            switch (effect.Action)
+            {
+                case DictationAction.StartBatch:
+                    Dispatch(token => StartCoreAsync(InteractionRecordingKind.Batch, token));
+                    break;
+                case DictationAction.StopRecording:
+                    Dispatch(StopCoreAsync);
+                    break;
+                case DictationAction.RequestCancel:
+                    Dispatch(CancelCoreAsync);
+                    break;
+                case DictationAction.ChangeMode:
+                    Dispatch(ChangeModeCoreAsync);
+                    break;
+                case DictationAction.ResetPushToTalk:
+                    _pushToTalk.ResetToIdle();
+                    break;
+                case DictationAction.ShowError when effect.Error is { } error:
+                    RaiseFailure(ErrorFor(error));
+                    break;
+            }
         }
     }
+
+    private static PlatformError ErrorFor(DictationError error) => error switch
+    {
+        DictationError.RecordingDurationLimit => new("interaction.recording_duration_limit_reached", "Recording stopped after reaching the 20-minute safety limit."),
+        _ => new("interaction.operation_failed", "The transcription interaction could not be completed."),
+    };
 
     private void OnShortcutReleased(object? sender, ShortcutTriggeredEventArgs args)
     {
@@ -386,21 +442,20 @@ public sealed class LinuxInteractionCoordinator : IDisposable
 
     private void OnPushToTalkPressed(object? sender, EventArgs args)
     {
-        if (_started && !_heldActions.Contains(ToggleActionName) && !_recording.HasOpenSession)
-            Dispatch(token => StartCoreAsync(InteractionRecordingKind.Batch, token));
-        else if (_recording.HasOpenSession) _pushToTalk.ResetToIdle();
+        var decision = Decide(DictationEvent.PttDown, _heldActions.Contains(ToggleActionName));
+        // Before the shortcuts are started a press may only reset the monitor.
+        if (!_started && decision.Has(DictationAction.StartBatch)) return;
+        Perform(decision);
     }
 
     private void OnPushToTalkReleased(object? sender, EventArgs args)
     {
-        if (_started && !_heldActions.Contains(ToggleActionName) && _recording.IsActive)
-            Dispatch(StopCoreAsync);
+        if (_started) Perform(Decide(DictationEvent.PttUp, _heldActions.Contains(ToggleActionName)));
     }
 
     private void OnPushToTalkInterfered(object? sender, EventArgs args)
     {
-        if (_started && !_heldActions.Contains(ToggleActionName) && _recording.IsActive)
-            Dispatch(CancelCoreAsync);
+        if (_started) Perform(Decide(DictationEvent.PttInterfered, _heldActions.Contains(ToggleActionName)));
     }
 
     private void Dispatch(Func<CancellationToken, ValueTask> operation)
@@ -681,14 +736,19 @@ public sealed class LinuxInteractionCoordinator : IDisposable
             {
                 if (_disposed || generation != _durationGeneration) return;
             }
-            if (!_recording.HasOpenSession)
+            var decision = Decide(DictationEvent.DurationLimitReached, toggleHeld: false);
+            if (!decision.Has(DictationAction.StopRecording))
             {
                 DisarmDurationLimit();
                 return;
             }
             // Stop, never Cancel: macOS auto-stops AND transcribes what was recorded.
+            // The core's own ShowError(RecordingDurationLimit) carries the old fixed "20-minute"
+            // sentence; the limit-aware warning below replaces it, so only one toast shows.
             if (_recording.IsActive)
                 RaiseDurationLimitReached(new(limit));
+            else if (decision.Error is { } error && error != DictationError.RecordingDurationLimit)
+                RaiseFailure(ErrorFor(error));
             await StopCoreAsync(CancellationToken.None);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
