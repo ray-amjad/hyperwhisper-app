@@ -20,9 +20,10 @@ namespace HyperWhisper.Linux;
 /// row. After the window opens, the window's _NET_FRAME_EXTENTS are read a few times
 /// (<see cref="ChromeProbeDelays"/>), and when a window manager sets none (twm), the frame it
 /// reparented the window into is measured instead; when <see cref="LinuxWindowChromePolicy"/>
-/// sees a title bar in either, the window switches to native decorations and the row drops its caption buttons and
-/// grips, so there is only ever one set of window controls. HYPERWHISPER_LINUX_WINDOW_CHROME
-/// =app|native forces either mode.
+/// sees a title bar in either, the window switches to native decorations, the grips hide and the
+/// row collapses with its caption buttons, so there is only ever one title bar and no empty strip.
+/// HYPERWHISPER_LINUX_WINDOW_CHROME=app|native forces either mode. While another window has the
+/// focus, the row shows an inactive look (the "inactive" class).
 /// </summary>
 public partial class MainWindow
 {
@@ -51,7 +52,29 @@ public partial class MainWindow
         if (_chromeDecision.IsFinal) LogWindowChromeDecision();
         Opened += OnOpenedForWindowChrome;
         PropertyChanged += OnWindowPropertyChangedForChrome;
+        Activated += OnWindowActivatedForChrome;
+        Deactivated += OnWindowDeactivatedForChrome;
         UpdateCaptionState();
+        UpdateActiveLook(IsActive);
+    }
+
+    private bool _windowActive;
+
+    /// <summary>The title row's inactive look follows the focus, as a window manager's own title bar
+    /// does: dimmed while another window is active, full strength again on activation.</summary>
+    private void OnWindowActivatedForChrome(object? sender, EventArgs e) => UpdateActiveLook(true);
+
+    private void OnWindowDeactivatedForChrome(object? sender, EventArgs e) => UpdateActiveLook(false);
+
+    /// <summary>True while the title row shows its inactive look.</summary>
+    internal bool ShowsInactiveLook => Classes.Contains("inactive");
+
+    /// <summary>App chrome only: under native chrome the window manager's title bar shows the focus,
+    /// and the app's row is collapsed.</summary>
+    private void UpdateActiveLook(bool active)
+    {
+        _windowActive = active;
+        Classes.Set("inactive", !active && _chromeDecision.Mode == LinuxWindowChromeMode.App);
     }
 
     private void OnOpenedForWindowChrome(object? sender, EventArgs e)
@@ -100,7 +123,12 @@ public partial class MainWindow
         var native = decision.Mode == LinuxWindowChromeMode.Native;
         WindowDecorations = native ? WindowDecorations.Full : WindowDecorations.None;
         if (WindowCaptionButtons is not null) WindowCaptionButtons.IsVisible = !native;
+        // Under the window manager's own title bar the row has nothing left to show (its only
+        // content is the caption buttons), so it collapses instead of leaving an empty 44 px strip.
+        if (TitleBar is not null) TitleBar.IsVisible = !native;
+        if (ShellGrid is not null) ShellGrid.RowDefinitions[0].Height = new GridLength(native ? 0 : TitleRowHeight);
         UpdateCaptionState();
+        UpdateActiveLook(_windowActive);
     }
 
     /// <summary>One stderr line per mode the window settles on: normally exactly one, two only when
@@ -112,6 +140,9 @@ public partial class MainWindow
         var mode = _chromeDecision.Mode == LinuxWindowChromeMode.Native ? "native" : "app";
         try { Console.Error.WriteLine($"HyperWhisper window chrome: {mode} ({_chromeDecision.Reason})"); } catch { }
     }
+
+    /// <summary>The app-drawn title row's height (MainWindow.axaml's first grid row).</summary>
+    internal const double TitleRowHeight = 44;
 
     private void OnWindowPropertyChangedForChrome(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
@@ -154,7 +185,7 @@ public partial class MainWindow
     /// travels <see cref="TitleBarDragThreshold"/> px with the button held. Starting it on the press
     /// itself hands the pointer to the window manager, which then swallows the second click, so a
     /// double-click never arrived (seen under openbox). The second press of a double-click toggles
-    /// maximise and starts no move. Under native chrome the row is plain header space: the window
+    /// maximise and starts no move. Under native chrome the row is collapsed: the window
     /// manager's own title bar moves and maximises the window.
     /// </summary>
     private void OnTitleBarPressed(object? sender, PointerPressedEventArgs e)

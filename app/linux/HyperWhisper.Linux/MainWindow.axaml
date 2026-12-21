@@ -46,6 +46,20 @@
     <Style Selector="Button#WindowMaximizeButton.restore Path#WindowRestoreGlyph">
       <Setter Property="IsVisible" Value="True"/>
     </Style>
+    <!-- The inactive look (#3236). MainWindow.Chrome.cs sets the "inactive" class while another
+         window has the focus (Activated/Deactivated), as native title bars do: the caption glyphs
+         and the app name dim. Opacity on the glyphs only, so the accent focus ring on the
+         button's presenter and every automation name stay exactly as they are, and hovering a
+         button brings its glyph back to full strength. -->
+    <Style Selector=":is(Window).inactive Button.caption Path">
+      <Setter Property="Opacity" Value="0.45"/>
+    </Style>
+    <Style Selector=":is(Window).inactive Button.caption:pointerover Path">
+      <Setter Property="Opacity" Value="1"/>
+    </Style>
+    <Style Selector=":is(Window).inactive TextBlock#SidebarAppTitle">
+      <Setter Property="Opacity" Value="0.55"/>
+    </Style>
     <!-- The invisible resize grips (#3236): hit-testable (a transparent fill), never focusable,
          and left out of the accessibility tree; the window manager's resize is pointer-only. -->
     <Style Selector="Border.resizeGrip">
@@ -2319,7 +2333,7 @@
       </StackPanel></ScrollViewer>
     </DataTemplate>
   </Window.DataTemplates>
-  <Grid ColumnDefinitions="232,*" RowDefinitions="44,*,Auto">
+  <Grid x:Name="ShellGrid" ColumnDefinitions="232,*" RowDefinitions="44,*,Auto">
     <!-- Custom title row. Windows owns its caption through WindowChrome and draws the buttons
          itself. Here the window asks the window manager for no frame at all
          (WindowDecorations="None", as the overlays do), so this row is the only title bar: a press and
@@ -2330,9 +2344,12 @@
          other window manager drew their own title bar above this row (#3185). On a Wayland
          session the app runs through XWayland, so the same applies.
 
-         A window manager that draws its frame anyway gets native decorations instead, and the
-         caption buttons and grips hide, so there is one title bar either way (#3236,
-         MainWindow.Chrome.cs). The row then stays as plain header space. -->
+         A window manager that draws its frame anyway gets native decorations instead, and this
+         row collapses to 0 px with its caption buttons, and the grips hide, so there is one title
+         bar either way and no empty strip under the window manager's (#3236, MainWindow.Chrome.cs).
+         The row holds nothing but window chrome: the app name is the sidebar's, which spans it.
+         While the window is not the active one, the row's glyphs and the sidebar's app name dim
+         (the "inactive" class, Window.Styles above). -->
     <Border x:Name="TitleBar" Grid.ColumnSpan="2" Background="Transparent"
             BorderBrush="{DynamicResource HwBorderBrush}" BorderThickness="0,0,0,1"
             PointerPressed="OnTitleBarPressed" PointerMoved="OnTitleBarMoved" PointerReleased="OnTitleBarReleased">
@@ -2369,7 +2386,7 @@
     <Border Grid.RowSpan="3" Background="{DynamicResource HwSidebarBackgroundBrush}" BorderBrush="{DynamicResource HwBorderBrush}" BorderThickness="0,0,1,0">
       <Grid RowDefinitions="Auto,*,Auto">
         <Border Height="54">
-          <TextBlock Margin="16,0,0,0" VerticalAlignment="Center" Text="{ReflectionBinding [app.title], Source={StaticResource Localization}}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource HwTextPrimaryBrush}"/>
+          <TextBlock x:Name="SidebarAppTitle" Margin="16,0,0,0" VerticalAlignment="Center" Text="{ReflectionBinding [app.title], Source={StaticResource Localization}}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource HwTextPrimaryBrush}"/>
         </Border>
         <ListBox x:Name="Navigation" Classes="nav" Grid.Row="1" Margin="10,0" Padding="6" SelectionChanged="OnNavigationChanged">
           <!-- No IsSelected on Home (#2226). A local IsSelected="True" outlived the first

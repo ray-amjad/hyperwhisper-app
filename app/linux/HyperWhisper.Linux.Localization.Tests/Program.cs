@@ -459,6 +459,17 @@ static void MainWindowHasNoWindowManagerFrame()
             "the main window's 1px edge (WindowEdge) is gone; a frameless window has no edge");
     Equal("1", (string?)edge.Attribute("BorderThickness"), "WindowEdge BorderThickness");
     Equal("False", (string?)edge.Attribute("IsHitTestVisible"), "WindowEdge IsHitTestVisible");
+
+    // Native fallback collapses the title row by name (MainWindow.Chrome.cs sets ShellGrid's first
+    // row to 0), so the grid and its 44 px first row must stay where the code-behind expects them.
+    var shell = Named("ShellGrid") ?? throw new InvalidOperationException("the main window's ShellGrid is gone");
+    Equal("44", ((string?)shell.Attribute("RowDefinitions"))?.Split(',')[0].Trim(),
+        "ShellGrid's first row (the title row, MainWindow.TitleRowHeight)");
+    // The inactive look: the caption glyphs and the app name dim while another window is active.
+    foreach (var selector in new[] { ":is(Window).inactive Button.caption Path", ":is(Window).inactive TextBlock#SidebarAppTitle" })
+        True(styles.Any(element => (string?)element.Attribute("Selector") == selector
+                && element.Elements().Any(setter => (string?)setter.Attribute("Property") == "Opacity")),
+            $"the inactive-look style {selector} is gone");
 }
 
 /// <summary>A XAML numeric attribute read as a number, so an equivalent spelling still passes.</summary>

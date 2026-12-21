@@ -20,6 +20,11 @@ using HyperWhisper.Linux.Platform.Desktop;
 // - fallback: once _NET_FRAME_EXTENTS shows a title bar (written here the way a window manager that
 //   ignores the no-frame hint would), the window takes native decorations and hides its own caption
 //   buttons and grips; the reader survives a window id that does not exist;
+// - the inactive look: a second X window taking the input focus (XSetInputFocus, as a window manager
+//   does on a click elsewhere) deactivates the window and dims its title row; focus coming back
+//   restores it, with the caption buttons' names and the focus ring untouched;
+// - native chrome collapses the title row to 0 px (no empty strip under the window manager's bar)
+//   and shows no inactive look of its own;
 // - HYPERWHISPER_LINUX_WINDOW_CHROME=native: native chrome from the first frame;
 // - a window manager without EWMH (twm): FakeX11WindowManager in framing mode reparents the window
 //   under a 23 px title strip and writes no _NET_FRAME_EXTENTS; the window's own timed probes
@@ -97,6 +102,10 @@ static class WindowChromeRenderTests
         var titleBar = Named<Border>(window, "TitleBar");
         var grips = Named<Grid>(window, "WindowResizeGrips");
         var edge = Named<Border>(window, "WindowEdge");
+
+        Check(titleBar.IsVisible && Math.Abs(titleBar.Bounds.Height - MainWindow.TitleRowHeight) < 0.5,
+            $"the app title row is {titleBar.Bounds.Height} px high, expected {MainWindow.TitleRowHeight}");
+        await CheckActiveLook(window, failures);
 
         foreach (var (button, name) in new[] { (minimize, "Minimize"), (maximize, "Maximize"), (close, "Close") })
         {
@@ -210,7 +219,13 @@ static class WindowChromeRenderTests
         Check(!minimize.IsEffectivelyVisible && !maximize.IsEffectivelyVisible && !close.IsEffectivelyVisible,
             "the app's caption buttons are still visible under the window manager's frame");
         Check(!grips.IsEffectivelyVisible, "the resize grips are still visible under the window manager's frame");
-        Check(titleBar.IsEffectivelyVisible, "the title row's header space is gone");
+        ExpectCollapsedTitleRow("under the fallback", window, failures);
+        using (var thief = FocusThief.Create())
+        {
+            thief?.Focus(thief.Window);
+            await Eventually(() => !window.IsActive);
+            Check(!window.ShowsInactiveLook, "a natively framed window drew the app's inactive look");
+        }
         PressTitle(window, titleBar, 1);
         PressTitle(window, titleBar, 2);
         await Settle();
@@ -253,8 +268,108 @@ static class WindowChromeRenderTests
         Check(!Named<StackPanel>(window, "WindowCaptionButtons").IsVisible, "the caption buttons are visible");
         Check(!Named<Grid>(window, "WindowResizeGrips").IsVisible, "the resize grips are visible");
         Check(!Named<Border>(window, "WindowEdge").IsVisible, "the 1px edge is drawn inside a native frame");
-        Check(Named<Border>(window, "TitleBar").IsVisible, "the title row's header space is gone");
+        ExpectCollapsedTitleRow(step, window, failures);
         Console.WriteLine($"{step}: native chrome, no app caption buttons or grips");
+    }
+
+    /// <summary>Under the window manager's frame the app's title row must leave no strip: hidden,
+    /// its grid row 0 px, and the page content starting at the top of the client area.</summary>
+    private static void ExpectCollapsedTitleRow(string step, MainWindow window, List<string> failures)
+    {
+        void Check(bool condition, string message) { if (!condition) failures.Add($"{step}: {message}"); }
+        var titleBar = Named<Border>(window, "TitleBar");
+        var shell = Named<Grid>(window, "ShellGrid");
+        Check(!titleBar.IsVisible, "the empty title row is still shown under the window manager's title bar");
+        Check(shell.RowDefinitions[0].Height.Value == 0, $"the title row is still {shell.RowDefinitions[0].Height} high");
+        if (!window.IsVisible) return; // before the first show there is no layout to measure yet
+        window.UpdateLayout();
+        Check(shell.RowDefinitions[0].ActualHeight == 0, $"the title row still takes {shell.RowDefinitions[0].ActualHeight} px");
+        var content = shell.Children.OfType<Grid>().First(child => Grid.GetColumn(child) == 1 && Grid.GetRow(child) == 1);
+        var top = content.TranslatePoint(new Point(0, 0), window)?.Y;
+        Check(top is { } y && Math.Abs(y) < 0.5, $"the page content starts {top} px below the top, expected 0");
+    }
+
+    /// <summary>Real X focus changes, so Avalonia's X11 backend raises Deactivated and Activated
+    /// itself: a second top-level window takes the input focus, then the main window gets it back.</summary>
+    private static async Task CheckActiveLook(MainWindow window, List<string> failures)
+    {
+        void Check(bool condition, string message) { if (!condition) failures.Add($"inactive look: {message}"); }
+        var xid = window.TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
+        using var thief = FocusThief.Create();
+        if (thief is null || xid == IntPtr.Zero) { Check(false, "could not open a second X window to take the focus"); return; }
+        var minimize = Named<Button>(window, "WindowMinimizeButton");
+        var glyph = minimize.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>().First();
+        var appTitle = Named<TextBlock>(window, "SidebarAppTitle");
+
+        thief.Focus(xid);
+        await Eventually(() => window.IsActive);
+        Check(window.IsActive, "the window did not activate when it took the X input focus");
+        Check(!window.ShowsInactiveLook, "the active window shows the inactive look");
+        Check(glyph.Opacity == 1 && appTitle.Opacity == 1, $"active: glyph opacity {glyph.Opacity}, app name {appTitle.Opacity}");
+
+        thief.Focus(thief.Window);
+        await Eventually(() => !window.IsActive);
+        Check(!window.IsActive, "the window stayed active after another window took the focus");
+        Check(window.ShowsInactiveLook, "Deactivated did not switch the title row to its inactive look");
+        Check(glyph.Opacity < 0.6, $"inactive: the caption glyph stayed at opacity {glyph.Opacity}");
+        Check(appTitle.Opacity < 0.7, $"inactive: the app name stayed at opacity {appTitle.Opacity}");
+        Check(AutomationProperties.GetName(minimize) == "Minimize" && minimize.IsEffectivelyVisible && minimize.Opacity == 1,
+            "the inactive look changed the minimise button's name, visibility or opacity");
+
+        thief.Focus(xid);
+        await Eventually(() => window.IsActive);
+        Check(window.IsActive, "the window did not activate again when the focus came back");
+        Check(!window.ShowsInactiveLook, "Activated did not restore the active title row");
+        Check(glyph.Opacity == 1 && appTitle.Opacity == 1, $"reactivated: glyph opacity {glyph.Opacity}, app name {appTitle.Opacity}");
+        Console.WriteLine("inactive look follows X focus out and back in");
+    }
+
+    /// <summary>A plain second top-level window on its own Display, used to move the X input focus.</summary>
+    private sealed class FocusThief : IDisposable
+    {
+        private readonly IntPtr _display;
+        public IntPtr Window { get; }
+
+        private FocusThief(IntPtr display, IntPtr window) { _display = display; Window = window; }
+
+        public static FocusThief? Create()
+        {
+            var display = XOpenDisplay(IntPtr.Zero);
+            if (display == IntPtr.Zero) return null;
+            var root = XDefaultRootWindow(display);
+            var window = XCreateSimpleWindow(display, root, 0, 0, 120, 80, 0, IntPtr.Zero, IntPtr.Zero);
+            _ = XMapWindow(display, window);
+            _ = XSync(display, false);
+            // The window manager maps it on its MapRequest; XSetInputFocus on an unviewable window
+            // is a BadMatch, so wait for IsViewable (map_state 2 at offset 92 of XWindowAttributes).
+            var attributes = Marshal.AllocHGlobal(256);
+            try
+            {
+                var clock = Stopwatch.StartNew();
+                while (clock.Elapsed < TimeSpan.FromSeconds(3))
+                {
+                    if (XGetWindowAttributes(display, window, attributes) != 0 && Marshal.ReadInt32(attributes, 92) == 2)
+                        return new FocusThief(display, window);
+                    Thread.Sleep(20);
+                }
+            }
+            finally { Marshal.FreeHGlobal(attributes); }
+            _ = XCloseDisplay(display);
+            return null;
+        }
+
+        public void Focus(IntPtr window)
+        {
+            const int revertToParent = 2;
+            _ = XSetInputFocus(_display, window, revertToParent, IntPtr.Zero);
+            _ = XSync(_display, false);
+        }
+
+        public void Dispose()
+        {
+            _ = XDestroyWindow(_display, Window);
+            _ = XCloseDisplay(_display);
+        }
     }
 
     private static T Named<T>(Window window, string name) where T : Control =>
@@ -334,6 +449,14 @@ static class WindowChromeRenderTests
 
     [DllImport("libX11.so.6")] private static extern IntPtr XOpenDisplay(IntPtr name);
     [DllImport("libX11.so.6")] private static extern int XCloseDisplay(IntPtr display);
+    [DllImport("libX11.so.6")] private static extern IntPtr XDefaultRootWindow(IntPtr display);
+    [DllImport("libX11.so.6")]
+    private static extern IntPtr XCreateSimpleWindow(IntPtr display, IntPtr parent, int x, int y, uint width, uint height,
+        uint borderWidth, IntPtr border, IntPtr background);
+    [DllImport("libX11.so.6")] private static extern int XMapWindow(IntPtr display, IntPtr window);
+    [DllImport("libX11.so.6")] private static extern int XDestroyWindow(IntPtr display, IntPtr window);
+    [DllImport("libX11.so.6")] private static extern int XGetWindowAttributes(IntPtr display, IntPtr window, IntPtr attributes);
+    [DllImport("libX11.so.6")] private static extern int XSetInputFocus(IntPtr display, IntPtr window, int revertTo, IntPtr time);
     [DllImport("libX11.so.6")] private static extern int XSync(IntPtr display, [MarshalAs(UnmanagedType.Bool)] bool discard);
     [DllImport("libX11.so.6", CharSet = CharSet.Ansi)]
     private static extern IntPtr XInternAtom(IntPtr display, string name, [MarshalAs(UnmanagedType.Bool)] bool onlyIfExists);
