@@ -50,17 +50,6 @@ public static class TranscriptionTextProcessing
     }
 
     /// <summary>
-    /// Final cleanup before saving a completed streaming session to history.
-    /// </summary>
-    public static string FinalizeStreamingText(string text)
-    {
-        if (string.IsNullOrWhiteSpace(text))
-            return string.Empty;
-
-        return HyperwhisperCoreMethods.FinalizeStreamingText(text);
-    }
-
-    /// <summary>
     /// Removes the filler words "uh", "um" and "er" (with an optional trailing
     /// comma) when they stand alone, and restores the capital on the next word
     /// when a sentence-opening filler was stripped.

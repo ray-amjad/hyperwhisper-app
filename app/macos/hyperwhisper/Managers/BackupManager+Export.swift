@@ -111,8 +111,6 @@ extension BackupManager {
             shortcuts: BackupShortcutSettings(
                 pushToTalkMode: settingsManager.pushToTalkMode.rawValue,
                 pushToTalkDoublePressEnabled: settingsManager.pushToTalkDoublePressEnabled,
-                quickCaptureEnabled: settingsManager.quickCaptureEnabled,
-                quickCaptureModeId: settingsManager.quickCaptureModeId,
                 // The key combos themselves (#1481) — without them a restore
                 // silently lost every custom shortcut.
                 keyboardShortcuts: BackupKeyboardShortcuts.liveSnapshot()
@@ -436,7 +434,9 @@ extension BackupManager {
             return nil
         }
         var settingsObj: [String: JSONValue] = [:]
-        for key in ["general", "textOutput", "storage", "streaming", "advanced"] {
+        // No `streaming` category: live streaming was removed from macOS, so a
+        // new export never writes that block (an import skips it).
+        for key in ["general", "textOutput", "storage", "advanced"] {
             if let v = recordObj[key] { settingsObj[key] = v }
         }
         let settingsValue = JSONValue.object(settingsObj)

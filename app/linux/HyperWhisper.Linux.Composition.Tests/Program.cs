@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
 using HyperWhisper.Linux.Platform.Desktop;
+using HyperWhisper.Linux.Platform.Input;
 using HyperWhisper.Platform.Abstractions;
 using HyperWhisper.Platform.Abstractions.Audio;
 using System.Runtime.InteropServices;
@@ -17,7 +18,6 @@ using HyperWhisper.LocalApi;
 using HyperWhisper.SpeechOutput;
 using HyperWhisper.SharedCore;
 using HyperWhisper.Diagnostics;
-using HyperWhisper.LiveStreaming;
 using HyperWhisper.ModelReadiness;
 using System.Diagnostics;
 
@@ -73,10 +73,6 @@ if (args is [RadioButtonLightThemeRenderTests.ProbeArgument])
 {
     Environment.Exit(RadioButtonLightThemeRenderTests.RunProbe());
 }
-if (args is [HomeLiveStateRenderTests.ProbeArgument])
-{
-    Environment.Exit(HomeLiveStateRenderTests.RunProbe());
-}
 if (args is [StatusHintRenderTests.ProbeArgument])
 {
     Environment.Exit(StatusHintRenderTests.RunProbe());
@@ -107,18 +103,11 @@ var tests = new (string Name, Func<Task> Run)[]
     ("context capture skips disabled OCR", ContextCaptureSkipsDisabledOcr),
     ("OCR survives unavailable context", OcrSurvivesUnavailableContext),
     ("context survives OCR failure", ContextSurvivesOcrFailure),
-    ("live post-processing failure persists raw transcript", LivePostProcessingFailurePersistsRaw),
-    ("live output processing matches batch semantics", LiveOutputProcessingMatchesBatch),
-    ("live auto-paste off copies and persists", LiveAutoPasteOffCopiesAndPersists),
-    ("live delivered final is not injected twice", LiveDeliveredFinalIsNotDuplicated),
-    ("production live sink forwards partial and final updates", LiveSinkForwardsUpdates),
     ("cloud provider storage values route deterministically", CloudProviderStorageRoutes),
     ("a cloud mode with a blank cloudProvider reads as HyperWhisper Cloud on its card", BlankCloudProviderReadsAsHyperWhisperCloud),
     ("audio restoration is never caller-cancelled", AudioRestorationIsNonCancelable),
-    ("recording refuses every kind when no input device is selected", RecordingRefusesWithoutInputDevice),
+    ("recording refuses when no input device is selected", RecordingRefusesWithoutInputDevice),
     ("a silent recording reads No speech detected, not Transcription failed", SilentRecordingReadsNoSpeech),
-    ("live models are provider-specific", LiveModelsAreProviderSpecific),
-    ("local and cloud live sessions select isolated engines", LiveEngineRoutingIsIsolated),
     ("production Whisper backend selection reaches inference", WhisperBackendSelectionReachesInference),
     ("local Whisper timestamps route through portable result", LocalWhisperTimestampsRoute),
     ("local Whisper turns off past-text carry-over without timestamps", LocalWhisperNoCarryOverWithoutTimestamps),
@@ -129,6 +118,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("Local API post-processing refuses a Cloud run with no account key", LocalApiPostProcessingCloudAccountRequired),
     ("Local API post-processing answers a deleted mode_id as MODE_NOT_FOUND", LocalApiPostProcessingDeletedModeNotFound),
     ("Local API /health key_present for hyperwhisper follows the account key", LocalApiHealthCloudKeyFollowsAccountKey),
+    ("Local API /models keeps the Cloud batch models without streaming mode", LocalApiModelsKeepCloudBatchModels),
     ("mode cycling is deterministic and wraps", ModeCyclingIsDeterministic),
     ("the Local API preferred port clamps, refuses and reads like the control", LocalApiPortEntryRules),
     ("typed tray actions route without unsafe overlap", TypedTrayActionsRouteSafely),
@@ -137,7 +127,9 @@ var tests = new (string Name, Func<Task> Run)[]
     ("the storage maintenance loop starts once and survives a failed tick", StorageMaintenanceLoopStartsOnce),
     ("a later window Opened retries only what has not yet succeeded", WindowStartupGateRetriesOnlyWhatFailed),
     ("shortcut recorder rules judge the key, not the role", ShortcutRecorderRulesJudgeTheKey),
+    ("shortcut recorder rules replay the shared vectors", ShortcutRecorderRulesReplayTheSharedVectors),
     ("shortcut recorder verdicts all carry a catalogued message", ShortcutRecorderVerdictsCarryMessages),
+    ("a keyboard-permission start failure shows its fix, other failures keep their text", ShortcutStartPermissionMessages),
     ("diagnostic capabilities fail closed from platform evidence", DiagnosticCapabilitiesFailClosed),
     ("lifecycle diagnostics expose only fixed fields", LifecycleDiagnosticsAreContentFree),
     ("M4A storage performs a real private FFmpeg encode", M4aStorageEncodes),
@@ -155,10 +147,9 @@ var tests = new (string Name, Func<Task> Run)[]
     ("a second launch hands off and exits 0, a second smoke run fails", SecondLaunchHandsOff),
     ("a failed instance acquire exits 1 from the main loop", AcquireFailureExitsOne),
     ("a shutdown signal runs the quit once, then the watchdog or the runtime default", ShutdownSignalsRouteToQuit),
-    ("streaming language picker offers the selected provider's catalog set", StreamingLanguagePickerFollowsProvider),
-    ("a real Avalonia ComboBox shows Automatic after a provider or tier change resets the language", StreamingLanguageComboShowsResetToAutomatic),
     ("a finished batch dictation leaves the status bar reading Ready (#958)", RecordingStatusAfterStopTests.BatchStopLeavesReady),
     ("a failed clipboard write shows Copy failed on the overlay and a paste-failed status line (#1703, #1402)", RecordingStatusAfterStopTests.FailedCopyShowsCopyFailed),
+    ("a Wayland paste without a focus check logs Clipboard/Unverified, not Succeeded", RecordingStatusAfterStopTests.UnverifiedPasteHasItsOwnDiagnostic),
     ("a silent recording warns No sound from the opened mic and hides on sound, stop and cancel (#2411)", MicSilenceWarningSessionTests.SilentBatchRecordingWarnsWithTheOpenedDevice),
     ("speech heard while the start is still finishing counts, so a pause after it does not warn No sound (#2411)", MicSilenceWarningSessionTests.PeakDuringStartCounts),
     ("the mode editor's local model combo shows the engine's model after an engine change (#1629)", ModeEditorEngineSwitchRenderTests.RunAsync),
@@ -173,16 +164,9 @@ var tests = new (string Name, Func<Task> Run)[]
     ("a failed provider-key save leaves no typed key in the shared credentials view model (#1388)", ProviderApiKeySaveFailureRenderTests.RunAsync),
     ("a Gemini key that does not start with AIza saves from the provider-key modal with no Invalid API Key notice", ProviderApiKeyNonAizaGeminiRenderTests.RunAsync),
     ("a RadioButton's disc reaches 3:1 on the light card and keeps Windows' #FFFFFF / #212121 in dark (#2514)", RadioButtonLightThemeRenderTests.RunAsync),
-    ("a live stream that fails after delivering text keeps that text in History, the error only in FailedReason (#2282)", LiveFailureHistoryTests.KeepsDeliveredText),
-    ("Home's state follows a live stream: Recording while it runs, Failed once it fails and is held (#2038)", HomeLiveStateRenderTests.MappingFollowsTheLiveStream),
-    ("the real Home caption reads Failed for a held live stream and Idle again after Stop (#2038)", HomeLiveStateRenderTests.RunAsync),
     ("the overlay's macOS-style waveform keeps its 25 2 px bars inside the pill, peaks in the middle, grows with the level and animates only while shown (#2711)", OverlayMeterRenderTests.RunAsync),
-    ("Home reads Recording from the moment a live start shows the overlay, Failed once it turns red, and the workflow state after a failed start (#2038)", HomeLiveStartTests.StartWindowFollowsTheOverlay),
-    ("Home keeps Failed through the stop of a live stream whose connection failed, then reads the workflow state (#2038)", HomeLiveStartTests.StopOfAFailedStreamKeepsFailed),
     ("the status bar drops the record hint while anything is in flight (recording, finishing, Busy) and on an error line (#2599)", RecordingStatusAfterStopTests.StatusHintDroppedWhileInFlightOrOnError),
     ("the record hint comes back after a stop that wrote its own line while still finishing (#2599)", RecordingStatusAfterStopTests.HintReturnsAfterAStopThatWroteItsOwnLine),
-    ("the status bar drops the record hint while a live start is still connecting and brings it back after (#2599)", RecordingStatusAfterStopTests.HintDroppedWhileALiveStartConnects),
-    ("a held live stream's stop keeps the record hint off while it finishes, and brings it back after (#2599)", RecordingStatusAfterStopTests.HeldStreamStopKeepsTheHintOffWhileFinishing),
     ("the real status bar drops the record hint while a stream is open, on a Busy line or an error line, and keeps History's hotkey line (#2599)", StatusHintRenderTests.RunAsync),
     ("an account page the browser could not open gets no Open Settings button; other account codes keep it (#2632)", AccountLinkToastRenderTests.ClassifierDropsTheButtonForAccountLinks),
     ("the real error toast shows the account-link failure with no button and a selectable URL (#2632)", AccountLinkToastRenderTests.RunAsync),
@@ -909,7 +893,7 @@ static Task TrayMicrophoneSelectionIsDeterministic()
 static Task ShortcutRecorderRulesJudgeTheKey()
 {
     // Evaluate takes no role and no session: the hazard is a property of the KEY, so every one of
-    // these verdicts holds for all five recorder boxes -- toggle, cancel, changeMode, streaming
+    // these verdicts holds for all four recorder boxes -- toggle, cancel, changeMode
     // and push-to-talk alike -- and on Xorg and Wayland alike. That is enforced by the signature,
     // which is why there is no role argument to pin.
 
@@ -956,6 +940,43 @@ static Task ShortcutRecorderRulesJudgeTheKey()
     return Task.CompletedTask;
 }
 
+static Task ShortcutStartPermissionMessages()
+{
+    using var strings = new AvaloniaLocalizationBridge(CultureInfo.GetCultureInfo("en"));
+    var join = LinuxShortcutStartMessages.Describe(
+        new PlatformError(EvdevErrorCodes.PermissionDenied, "platform text"), strings.GetRequired);
+    Assert(join.Contains("sudo usermod -aG hyperwhisper-input $USER", StringComparison.Ordinal),
+        $"the not-a-member banner does not give the exact usermod command: {join}");
+    Assert(join.Contains("log out and back in", StringComparison.Ordinal),
+        "the not-a-member banner does not say to log out and back in");
+
+    var relogin = LinuxShortcutStartMessages.Describe(
+        new PlatformError(EvdevErrorCodes.PermissionRelogin, "platform text"), strings.GetRequired);
+    Assert(relogin.Contains("Log out and back in", StringComparison.Ordinal),
+        $"the already-a-member banner does not say to log out and back in: {relogin}");
+    Assert(!relogin.Contains("usermod", StringComparison.Ordinal),
+        "the already-a-member banner tells the user to join a group they are already in");
+
+    var rules = LinuxShortcutStartMessages.Describe(
+        new PlatformError(EvdevErrorCodes.PermissionRules, "platform text"), strings.GetRequired);
+    Assert(rules.Contains("sudo udevadm control --reload-rules && sudo udevadm trigger --subsystem-match=input && sudo udevadm trigger --subsystem-match=misc --sysname-match=uinput", StringComparison.Ordinal),
+        $"the rule-not-applied banner does not give the exact udevadm commands: {rules}");
+    Assert(rules.Contains("restart HyperWhisper", StringComparison.Ordinal),
+        "the rule-not-applied banner does not say to restart HyperWhisper");
+    Assert(!rules.Contains("usermod", StringComparison.Ordinal) && !rules.Contains("log out", StringComparison.OrdinalIgnoreCase),
+        "the rule-not-applied banner tells a member to join or log in again, which cannot restore access");
+
+    // Every other failure keeps the platform text the banner shows today.
+    foreach (var code in new[] { "evdev_unavailable", "evdev_enumeration_failed", "x11_grab_failed" })
+    {
+        Assert(LinuxShortcutStartMessages.MessageKey(code) is null, $"{code} was given a permission message");
+        Assert(LinuxShortcutStartMessages.Describe(new PlatformError(code, "No readable keyboard event devices were found."),
+                strings.GetRequired) == "No readable keyboard event devices were found.",
+            $"{code} lost its platform message");
+    }
+    return Task.CompletedTask;
+}
+
 static Task ShortcutRecorderVerdictsCarryMessages()
 {
     // OnShortcutBoxKeyDown has no per-verdict arm any more: it refuses everything that is not
@@ -982,6 +1003,37 @@ static Task ShortcutRecorderVerdictsCarryMessages()
         Assert(!message.Contains("again", StringComparison.OrdinalIgnoreCase),
             $"{messageKey} asks for a second press; every KeyDown is judged on its own, so that instruction paints a contradictory refusal");
     }
+    return Task.CompletedTask;
+}
+
+static Task ShortcutRecorderRulesReplayTheSharedVectors()
+{
+    // shared-conformance/shortcut-rules-vectors.json: the core's verdicts, which Evaluate now asks
+    // for. Rust, macOS, shared-dotnet and the Windows smoke tests replay the same file.
+    var directory = new DirectoryInfo(AppContext.BaseDirectory);
+    while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "shared-conformance", "shortcut-rules-vectors.json")))
+        directory = directory.Parent;
+    Assert(directory is not null, "shared-conformance/shortcut-rules-vectors.json was not found above the test output");
+    using var document = System.Text.Json.JsonDocument.Parse(
+        File.ReadAllBytes(Path.Combine(directory!.FullName, "shared-conformance", "shortcut-rules-vectors.json")));
+    var rows = 0;
+    foreach (var row in document.RootElement.GetProperty("verdicts").EnumerateArray())
+    {
+        var count = row.GetProperty("modifierCount").GetInt32();
+        var key = row.GetProperty("key").GetString()!;
+        var expected = row.GetProperty("verdict").GetString() switch
+        {
+            "accept" => ShortcutRecorderVerdict.Accept,
+            "ignore" => ShortcutRecorderVerdict.Ignore,
+            "singleModifier" => ShortcutRecorderVerdict.SingleModifier,
+            "typingKey" => ShortcutRecorderVerdict.TypingKey,
+            var other => throw new InvalidOperationException($"unknown verdict {other}"),
+        };
+        var actual = LinuxShortcutRecorderRules.Evaluate(count, key);
+        Assert(actual == expected, $"Evaluate({count}, \"{key}\") gave {actual}, the vectors say {expected}");
+        rows++;
+    }
+    Assert(rows >= 15, $"only {rows} verdict rows were replayed");
     return Task.CompletedTask;
 }
 
@@ -1283,113 +1335,6 @@ static async Task ContextSurvivesOcrFailure()
     Assert(outcome.OcrFailure?.Code == "ocr.denied", "OCR failure was lost");
 }
 
-static async Task LivePostProcessingFailurePersistsRaw()
-{
-    var transcript = new Transcript { Status = TranscriptStatus.Processing, Text = "processing" };
-    var history = new FakeHistory(transcript);
-    var mode = new Mode { Name = "Local", PostProcessingMode = 2, PostProcessingProvider = "local_llm" };
-    var result = await LinuxLiveTranscriptionFinalizer.FinalizeAndPersistAsync(
-        "  Ray raw transcript  ", transcript, mode, null, new ThrowingPostProcessor(),
-        new FakeTextInjection(), history, new TranscriptionWorkflowRequest());
-    Assert(result.Result.IsSuccess, "post-processing exception failed live transcription");
-    Assert(history.Updated?.Status == TranscriptStatus.Completed, "history remained Processing");
-    Assert(history.Updated?.Text == "Ray raw transcript" && history.Updated.PostProcessedText is null,
-        "raw transcript fallback was not persisted");
-
-    var cloudTranscript = new Transcript { Status = TranscriptStatus.Processing, Text = "processing" };
-    var cloudHistory = new FakeHistory(cloudTranscript);
-    var cloudMode = new Mode { Name = "Cloud", PostProcessingMode = 1, PostProcessingProvider = "anthropic" };
-    var cloudResult = await LinuxLiveTranscriptionFinalizer.FinalizeAndPersistAsync(
-        "  Ray cloud raw transcript  ", cloudTranscript, cloudMode, null, new ThrowingPostProcessor(),
-        new FakeTextInjection(), cloudHistory, new TranscriptionWorkflowRequest());
-    Assert(cloudResult.Result.IsSuccess && cloudHistory.Updated?.Text == "Ray cloud raw transcript"
-        && cloudHistory.Updated.PostProcessedText is null,
-        "cloud post-processing failure did not preserve live raw transcript");
-}
-
-static async Task LiveOutputProcessingMatchesBatch()
-{
-    var transcript = new Transcript { Status = TranscriptStatus.Processing, Text = "processing" };
-    var history = new FakeHistory(transcript);
-    var injection = new FakeTextInjection();
-    var mode = new Mode { Name = "Output", PostProcessingMode = 0, RemoveTrailingPeriod = true };
-    var result = await LinuxLiveTranscriptionFinalizer.FinalizeAndPersistAsync(
-        "Um, I think API uses new line hyper whisper.", transcript, mode, null,
-        new ThrowingPostProcessor(), injection, history,
-        new TranscriptionWorkflowRequest(
-            Language: "en",
-            SelectedMode: mode,
-            VocabularyReplacements: [new("hyper whisper", "HyperWhisper")],
-            ModeVocabularyReplacements: [new("uses", "USES")],
-            OutputOptions: new SpeechOutputProcessingOptions(
-                RemoveFillerWords: true,
-                RemoveTrailingPeriod: true,
-                AutocapitalizeInsert: true),
-            CursorContext: PortableCursorContext.MidSentence));
-    Assert(result.Result.IsSuccess && history.Updated?.TranscribedText
-        == "Um, I think API uses new line hyper whisper.", "live raw transcript was not preserved");
-    Assert(history.Updated?.Text == "I think API USES \n\n HyperWhisper."
-        && injection.InjectedText == "I think API USES \n\n HyperWhisper ",
-        "live finalization diverged from batch ordered transcript/injection processing");
-}
-
-static async Task LiveAutoPasteOffCopiesAndPersists()
-{
-    var transcript = new Transcript { Status = TranscriptStatus.Processing, Text = "processing" };
-    var history = new FakeHistory(transcript);
-    var injection = new FakeTextInjection();
-    var mode = new Mode { Name = "Copy", PostProcessingMode = 0, RemoveTrailingPeriod = true };
-    var result = await LinuxLiveTranscriptionFinalizer.FinalizeAndPersistAsync(
-        "I’ll use API.", transcript, mode, null, new ThrowingPostProcessor(), injection, history,
-        new TranscriptionWorkflowRequest(
-            Language: "en",
-            SelectedMode: mode,
-            OutputOptions: new SpeechOutputProcessingOptions(
-                RemoveFillerWords: false,
-                RemoveTrailingPeriod: true,
-                AutocapitalizeInsert: true),
-            PasteResultText: false,
-            CursorContext: PortableCursorContext.MidSentence));
-    Assert(result.Result.IsSuccess && result.InjectionOutcome == TextInjectionOutcome.CopiedToClipboard,
-        "live auto-paste off did not return copied outcome");
-    Assert(injection.InjectedText is null && injection.CopiedText == "I’ll use API ",
-        "live auto-paste off injected or copied the wrong text");
-    Assert(history.Updated?.Text == "I’ll use API." && history.Updated.Status == TranscriptStatus.Completed,
-        "live auto-paste off did not persist transcript history");
-}
-
-static async Task LiveDeliveredFinalIsNotDuplicated()
-{
-    var transcript = new Transcript { Status = TranscriptStatus.Processing, Text = "processing" };
-    var history = new FakeHistory(transcript);
-    var injection = new FakeTextInjection();
-    var result = await LinuxLiveTranscriptionFinalizer.FinalizeAndPersistAsync(
-        "already pasted", transcript, new Mode { Name = "Live" }, null,
-        new ThrowingPostProcessor(), injection, history, new TranscriptionWorkflowRequest(),
-        deliveredOutcome: TextInjectionOutcome.Pasted);
-    Assert(result.Result.IsSuccess && result.InjectionOutcome == TextInjectionOutcome.Pasted,
-        "pre-delivered live outcome was lost");
-    Assert(injection.InjectedText is null && injection.CopiedText is null,
-        "live final text was injected a second time at stop");
-    Assert(history.Updated?.Text == "already pasted", "pre-delivered live transcript was not persisted");
-}
-
-static Task LiveSinkForwardsUpdates()
-{
-    var sink = new LinuxLiveTranscriptSink();
-    var updates = new List<LiveTranscriptUpdate>();
-    sink.TranscriptReceived += (_, _) => throw new InvalidOperationException("subscriber");
-    sink.TranscriptReceived += (_, update) => updates.Add(update);
-    sink.OnTranscript(new(" partial ", false));
-    sink.OnTranscript(new(" final ", true));
-    Assert(updates.SequenceEqual(new[]
-    {
-        new LiveTranscriptUpdate("partial", false),
-        new LiveTranscriptUpdate("final", true),
-    }), "production live sink lost or altered transcript update semantics");
-    return Task.CompletedTask;
-}
-
 static Task CloudProviderStorageRoutes()
 {
     var expected = new[]
@@ -1471,10 +1416,9 @@ static async Task AudioRestorationIsNonCancelable()
 // #627. `LinuxInteractionRecordingSession` used to substitute the id "default" for an absent selection,
 // which makes parec omit --device and bind the PulseAudio server default source — a sink monitor on a
 // box whose only sources are monitors. The batch path was saved by TranscriptionWorkflow's own
-// `workflow.no_audio_device` check; streaming had none and recorded desktop audio. The gate below is
-// what both kinds now consult, and the failure CODE is load-bearing twice over: the overlay mapper
+// `workflow.no_audio_device` check. The failure CODE is load-bearing twice over: the overlay mapper
 // routes it to MicrophoneUnavailable by matching the substring "audio_device", and the batch workflow
-// reports the same code, so a user sees one error however they started.
+// reports the same code, so a user sees one error.
 static Task RecordingRefusesWithoutInputDevice()
 {
     foreach (var absent in new string?[] { null, "", "   " })
@@ -1502,45 +1446,6 @@ static Task SilentRecordingReadsNoSpeech()
         Assert(LinuxInteractionRecordingSession.FailureCodeFor(other) == "workflow.transcription_failed",
             $"a workflow failure ({other ?? "null"}) changed its overlay code");
     return Task.CompletedTask;
-}
-
-static Task LiveModelsAreProviderSpecific()
-{
-    Assert(LinuxLiveStreamingSettingsMapper.ModelForProvider("deepgram", "nova-3-general") == "nova-3-general",
-        "Deepgram model was not routed");
-    foreach (var provider in new[] { "openai", "elevenlabs", "grok", "hyperwhisper" })
-        Assert(LinuxLiveStreamingSettingsMapper.ModelForProvider(provider, "nova-3-general") is null,
-            $"Deepgram model leaked to {provider}");
-    Assert(LinuxLiveStreamingSettingsMapper.ModelForProvider("parakeetLocal", null) == "parakeet-v3",
-        "local Parakeet did not receive its production default model");
-    Assert(LinuxLiveStreamingSettingsMapper.ModelForProvider("parakeet_local", "parakeet-v2") == "parakeet-v2",
-        "local Parakeet selection was not preserved");
-    Assert(LinuxLiveStreamingSettingsMapper.ModelForProvider("parakeetLocal", "nova-3-general") == "parakeet-v3",
-        "a stale cloud model leaked into local Parakeet");
-    Assert(LinuxLiveStreamingSettingsMapper.ModelForProvider("nemotronLocal", "wrong")
-        == "nemotron-3.5-ml-560ms", "local Nemotron did not enforce its streaming model");
-    return Task.CompletedTask;
-}
-
-static async Task LiveEngineRoutingIsIsolated()
-{
-    var cloud = new RecordingLiveTranscriber("cloud");
-    var local = new RecordingLiveTranscriber("local");
-    var router = new LinuxRoutingLiveTranscriber(cloud, local);
-    _ = await router.TranscribeAsync(new(LiveTranscriptionProvider.Deepgram), EmptyAudio());
-    _ = await router.TranscribeAsync(new(LiveTranscriptionProvider.ParakeetLocal), EmptyAudio());
-    _ = await router.TranscribeAsync(new(LiveTranscriptionProvider.NemotronLocal), EmptyAudio());
-    Assert(cloud.Providers.SequenceEqual([LiveTranscriptionProvider.Deepgram]),
-        "cloud live mode reached the local daemon");
-    Assert(local.Providers.SequenceEqual([
-        LiveTranscriptionProvider.ParakeetLocal, LiveTranscriptionProvider.NemotronLocal]),
-        "local live mode reached the network client");
-}
-
-static async IAsyncEnumerable<ReadOnlyMemory<byte>> EmptyAudio()
-{
-    await Task.CompletedTask;
-    yield break;
 }
 
 static async Task WhisperBackendSelectionReachesInference()
@@ -1893,6 +1798,8 @@ static async Task LocalApiHealthCloudKeyFollowsAccountKey()
                 .Where(model => model.Provider.Equals("hyperwhisper", StringComparison.OrdinalIgnoreCase))
                 .ToArray();
             Assert(cloudModels.Length > 0, $"{label}: /models lists no hyperwhisper Cloud model");
+            Assert(cloudModels.Any(model => model.Kind == "voice"),
+                $"{label}: /models lists no hyperwhisper Cloud voice model, though /transcribe runs the provider");
             foreach (var model in cloudModels)
                 Assert(model.Installed == present,
                     $"{label}: /models {model.Id} enabled={model.Installed}, /transcribe would {(present ? "run" : "refuse")}");
@@ -1910,6 +1817,52 @@ static async Task LocalApiHealthCloudKeyFollowsAccountKey()
     {
         Directory.Delete(root, recursive: true);
     }
+}
+
+// Streaming mode's removal took the catalog's live rows (cloud/streaming/*,
+// local/streaming/*) out of /models. Nothing else may go with them: every Cloud
+// batch model the catalog has stays listed, and HyperWhisper Cloud keeps a voice
+// row, because /transcribe still runs it and /health still lists it.
+static Task LocalApiModelsKeepCloudBatchModels()
+{
+    var root = Path.Combine(Path.GetTempPath(), $"hyperwhisper-models-cloud-{Guid.NewGuid():N}");
+    Directory.CreateDirectory(root);
+    try
+    {
+        using var http = new HttpClient();
+        var catalog = new LinuxLocalApiCapabilityCatalog(
+            new HyperWhisper.ModelManagement.PortableModelManager(new StaticPaths(root), http),
+            new NoLocalTranscriber(),
+            new MemoryCredentialStore(),
+            new FixedDeviceIdentity(),
+            new PortableSettingsService(new MissingPrivateFiles(), Path.Combine(root, "settings.json")));
+        var models = catalog.Models;
+        var ids = models.Select(model => model.Id).ToHashSet(StringComparer.Ordinal);
+
+        var batch = UnifiedModelCatalog.LoadBundled()
+            .Where(capability => capability.Key.StartsWith("cloud/stt/", StringComparison.Ordinal))
+            .Select(capability => capability.Key).ToArray();
+        Assert(batch.Length > 10, $"the catalog has only {batch.Length} Cloud batch models");
+        foreach (var key in batch)
+            Assert(ids.Contains(key), $"/models dropped the Cloud batch model {key}");
+
+        var cloudVoice = models.Where(model => model.Kind == "voice"
+            && model.Provider.Equals("hyperwhisper", StringComparison.OrdinalIgnoreCase)).ToArray();
+        Assert(cloudVoice.Length == 1 && cloudVoice[0].Id == "cloud/stt/hyperwhisper",
+            $"/models HyperWhisper Cloud voice rows: [{string.Join(", ", cloudVoice.Select(model => model.Id))}]");
+        Assert(catalog.TranscriptionProviders.Any(row => row.Id == "hyperwhisper"),
+            "/health lists no hyperwhisper transcription provider");
+
+        var streaming = models.Where(model => model.Id.StartsWith("cloud/streaming/", StringComparison.Ordinal)
+            || model.Id.StartsWith("local/streaming/", StringComparison.Ordinal)).Select(model => model.Id).ToArray();
+        Assert(streaming.Length == 0, $"/models still lists streaming-only models: {string.Join(", ", streaming)}");
+        Assert(ids.Count == models.Count, "/models lists a model id twice");
+    }
+    finally
+    {
+        Directory.Delete(root, recursive: true);
+    }
+    return Task.CompletedTask;
 }
 
 static async Task LocalApiPostProcessingTransientModes()
@@ -2232,165 +2185,6 @@ static Task WindowStartupGateRetriesOnlyWhatFailed()
     return Task.CompletedTask;
 }
 
-static Task StreamingLanguagePickerFollowsProvider()
-{
-    // #1346, the Linux sibling of #832 (PR #1345): the picker bound every language whatever the
-    // provider. Windows' half of this check is the SmokeTests "#832" case.
-    var root = Path.Combine(Path.GetTempPath(), $"hw-streaming-languages-{Guid.NewGuid():N}");
-    var settings = new SettingsViewModel(new PortableSettingsService(new MissingPrivateFiles(), Path.Combine(root, "settings.json")));
-    var streaming = new StreamingSettingsViewModel(settings);
-    string[] Codes() => streaming.Languages.Select(option => option.Code).ToArray();
-    var everyLanguage = SharedCoreBridge.AllLanguages().Count(language => language.Code != "auto") + 1;
-
-    var languagesNotified = 0;
-    streaming.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(StreamingSettingsViewModel.Languages)) languagesNotified++; };
-
-    settings.StreamingProvider = "elevenlabs";
-    var elevenLabs = Codes();
-    Assert(elevenLabs.Contains("am"), "ElevenLabs streaming must offer Amharic (am)");
-    Assert(elevenLabs.Contains("sw"), "ElevenLabs streaming must offer Swahili (sw)");
-    Assert(elevenLabs[0] == "auto", $"Automatic must be the first row, got {elevenLabs[0]}");
-    Assert(languagesNotified == 1, $"a provider change must re-notify Languages once, got {languagesNotified}");
-
-    settings.StreamingProvider = "deepgram";
-    var deepgram = Codes();
-    Assert(!deepgram.Contains("am"), "Deepgram streaming must not offer Amharic (am)");
-    Assert(!deepgram.Contains("sw"), "Deepgram streaming must not offer Swahili (sw)");
-    Assert(deepgram.Contains("en") && deepgram[0] == "auto", "Deepgram streaming must still offer Automatic and English");
-    Assert(deepgram.Length < everyLanguage, "Deepgram streaming must not bind the unfiltered list");
-
-    // The provider -> entry mapping, one row per cloud provider, on the Linux storage spellings.
-    Assert(StreamingSettingsViewModel.LanguageCatalogEntryId("deepgram", null) == "deepgramNova3", "deepgram entry");
-    Assert(StreamingSettingsViewModel.LanguageCatalogEntryId("elevenlabs", null) == "elevenLabsScribeV2", "elevenLabs entry");
-    Assert(StreamingSettingsViewModel.LanguageCatalogEntryId("openai", null) == "openaiWhisper", "openAI entry");
-    Assert(StreamingSettingsViewModel.LanguageCatalogEntryId("geminiTranscribe", null) == "geminiTranscribe", "gemini entry");
-    Assert(StreamingSettingsViewModel.LanguageCatalogEntryId("grok", null) == "grokStt", "xAI entry");
-    Assert(StreamingSettingsViewModel.LanguageCatalogEntryId("parakeetLocal", null) is null, "a local provider has no catalog entry");
-
-    // An unverified set (Gemini) and a local provider keep the full list.
-    settings.StreamingProvider = "geminiTranscribe";
-    Assert(Codes().Length == everyLanguage, "Gemini's unverified set must keep the full list");
-    settings.StreamingProvider = "parakeetLocal";
-    Assert(Codes().Length == everyLanguage, "a local provider must keep the full list");
-
-    // HyperWhisper Cloud follows the selected live tier, clamped like the route.
-    settings.StreamingProvider = "hyperwhisper";
-    foreach (var tier in settings.StreamingCloudTiers)
-    {
-        settings.StreamingCloudTier = tier;
-        Assert(StreamingSettingsViewModel.LanguageCatalogEntryId(settings.StreamingProvider, settings.StreamingCloudTier) == tier,
-            $"live tier {tier} must reach the picker unchanged");
-    }
-    // Only deepgramNova3 and geminiTranscribe are live tiers in the catalog (elevenLabsScribeV2
-    // has no streaming model and clamps to Deepgram). Gemini's unverified set keeps Swahili.
-    Assert(settings.StreamingCloudTiers.Contains("geminiTranscribe"), "geminiTranscribe must be a live tier");
-    settings.StreamingCloudTier = "geminiTranscribe";
-    Assert(Codes().Contains("sw"), "the Gemini live tier must offer Swahili");
-    settings.StreamingCloudTier = "notATier";
-    Assert(!Codes().Contains("sw"), "an unknown live tier clamps to Deepgram, which does not offer Swahili");
-
-    // Region rows survive by primary subtag.
-    settings.StreamingProvider = "elevenlabs";
-    foreach (var regional in new[] { "en-GB", "en-US", "pt-BR" })
-    {
-        if (SharedCoreBridge.AllLanguages().Any(language => language.Code == regional))
-            Assert(Codes().Contains(regional), $"{regional} must survive an entry that declares its base code");
-    }
-
-    // A saved language outside the new set resets to Automatic; one inside it is kept.
-    settings.StreamingLanguage = "sw";
-    Assert(settings.StreamingLanguage == "sw" && streaming.SelectedLanguage?.Code == "sw", "a Swahili pick must be kept on ElevenLabs");
-    settings.StreamingProvider = "deepgram";
-    Assert(settings.StreamingLanguage == "auto", $"a saved Swahili must reset when the provider becomes Deepgram, got {settings.StreamingLanguage}");
-    Assert(streaming.SelectedLanguage?.Code == "auto", "the picker must show Automatic after the reset");
-    settings.StreamingLanguage = "en";
-    settings.StreamingProvider = "elevenlabs";
-    Assert(settings.StreamingLanguage == "en", "a saved English must be kept across a provider change");
-
-    // A stale saved pair is caught on load too.
-    var loaded = new SettingsViewModel(new PortableSettingsService(
-        new FixedSettingsFile("""{"streaming.provider":"deepgram","streaming.language":"sw"}"""),
-        Path.Combine(root, "settings.json")));
-    var loadedStreaming = new StreamingSettingsViewModel(loaded);
-    loaded.Load();
-    Assert(loaded.StreamingLanguage == "auto", $"a saved Swahili on Deepgram must reset on load, got {loaded.StreamingLanguage}");
-    Assert(!loadedStreaming.Languages.Any(option => option.Code == "sw"), "the loaded Deepgram picker must not offer Swahili");
-
-    // A valid saved pair survives Load whatever order Load writes the three keys in: Swahili on
-    // the HyperWhisper Cloud Gemini live tier must not be checked against the default Deepgram tier.
-    var cloudLoaded = new SettingsViewModel(new PortableSettingsService(
-        new FixedSettingsFile("""{"streaming.provider":"hyperwhisper","streaming.cloudTier":"geminiTranscribe","streaming.language":"sw"}"""),
-        Path.Combine(root, "settings.json")));
-    var cloudStreaming = new StreamingSettingsViewModel(cloudLoaded);
-    cloudLoaded.Load();
-    Assert(cloudLoaded.StreamingCloudTier == "geminiTranscribe", $"the saved Gemini live tier must load, got {cloudLoaded.StreamingCloudTier}");
-    Assert(cloudLoaded.StreamingLanguage == "sw", $"a saved Swahili on the Gemini live tier must survive load, got {cloudLoaded.StreamingLanguage}");
-    Assert(cloudStreaming.SelectedLanguage?.Code == "sw", "the loaded picker must show Swahili");
-
-    // A stale saved Cloud pair (Swahili on the Deepgram live tier) still resets on load.
-    var staleCloud = new SettingsViewModel(new PortableSettingsService(
-        new FixedSettingsFile("""{"streaming.provider":"hyperwhisper","streaming.cloudTier":"deepgramNova3","streaming.language":"sw"}"""),
-        Path.Combine(root, "settings.json")));
-    _ = new StreamingSettingsViewModel(staleCloud);
-    staleCloud.Load();
-    Assert(staleCloud.StreamingLanguage == "auto", $"a saved Swahili on the Deepgram live tier must reset on load, got {staleCloud.StreamingLanguage}");
-    return Task.CompletedTask;
-}
-
-static Task StreamingLanguageComboShowsResetToAutomatic()
-{
-    // #1346 verify round: ElevenLabs + Swahili, then Deepgram, left the real picker BLANK. A
-    // plain view model check passed, because the fault is in the binding round trip: Avalonia
-    // clears a selection the new ItemsSource lacks, writes null back, re-reads the getter's
-    // "Automatic" fallback mid-swap without showing it, and then skips every later "Automatic"
-    // notification as unchanged. So this drives a real Avalonia ComboBox, bound the way
-    // MainWindow.axaml binds StreamingLanguageInput. No platform is needed for selection.
-    var root = Path.Combine(Path.GetTempPath(), $"hw-streaming-combo-{Guid.NewGuid():N}");
-    var settings = new SettingsViewModel(new PortableSettingsService(new MissingPrivateFiles(), Path.Combine(root, "settings.json")));
-    var streaming = new StreamingSettingsViewModel(settings);
-    var combo = new Avalonia.Controls.ComboBox { DataContext = streaming };
-    combo.Bind(Avalonia.Controls.ItemsControl.ItemsSourceProperty,
-        new Avalonia.Data.Binding(nameof(StreamingSettingsViewModel.Languages)));
-    combo.Bind(Avalonia.Controls.Primitives.SelectingItemsControl.SelectedItemProperty,
-        new Avalonia.Data.Binding(nameof(StreamingSettingsViewModel.SelectedLanguage)) { Mode = Avalonia.Data.BindingMode.TwoWay });
-    string Shown() => (combo.SelectedItem as StreamingLanguageOption)?.Code ?? "<blank>";
-    void Settle() => Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-
-    settings.StreamingProvider = "elevenlabs";
-    Settle();
-    combo.SelectedItem = streaming.Languages.First(option => option.Code == "sw");
-    Settle();
-    Assert(settings.StreamingLanguage == "sw" && Shown() == "sw", $"the user's Swahili pick must reach the settings, shown {Shown()}");
-
-    settings.StreamingProvider = "deepgram";
-    Settle();
-    Assert(settings.StreamingLanguage == "auto", $"Swahili must reset on Deepgram, got {settings.StreamingLanguage}");
-    Assert(Shown() == "auto", $"the picker must show Automatic after the provider reset, shown {Shown()}");
-
-    settings.StreamingProvider = "elevenlabs";
-    Settle();
-    Assert(Shown() == "auto", $"the picker must still show Automatic back on ElevenLabs, shown {Shown()}");
-
-    // The same reset through a HyperWhisper Cloud live-tier change.
-    settings.StreamingProvider = "hyperwhisper";
-    settings.StreamingCloudTier = "geminiTranscribe";
-    Settle();
-    combo.SelectedItem = streaming.Languages.First(option => option.Code == "sw");
-    Settle();
-    Assert(settings.StreamingLanguage == "sw" && Shown() == "sw", $"Swahili must be pickable on the Gemini live tier, shown {Shown()}");
-    settings.StreamingCloudTier = "deepgramNova3";
-    Settle();
-    Assert(settings.StreamingLanguage == "auto", $"Swahili must reset on the Deepgram live tier, got {settings.StreamingLanguage}");
-    Assert(Shown() == "auto", $"the picker must show Automatic after the tier reset, shown {Shown()}");
-
-    // A language both sets offer is kept and stays shown.
-    combo.SelectedItem = streaming.Languages.First(option => option.Code == "en");
-    settings.StreamingProvider = "elevenlabs";
-    Settle();
-    Assert(settings.StreamingLanguage == "en" && Shown() == "en", $"English must stay shown across a provider change, shown {Shown()}");
-    return Task.CompletedTask;
-}
-
 static void Assert(bool condition, string message)
 {
     if (!condition) throw new InvalidOperationException(message);
@@ -2563,16 +2357,6 @@ sealed class FixedGpu(GpuInfo? gpu) : IGpuInfoProvider
     public void ClearCache() { }
 }
 
-sealed class FixedSettingsFile(string json) : IPrivateFileService
-{
-    public PlatformResult WriteAllBytesAtomically(string path, ReadOnlySpan<byte> contents) => PlatformResult.Success();
-    public PlatformResult WriteAllTextAtomically(string path, string contents) => PlatformResult.Success();
-    public PlatformResult<byte[]?> ReadAllBytes(string path) => PlatformResult<byte[]?>.Success(null);
-    public PlatformResult<string?> ReadAllText(string path) => PlatformResult<string?>.Success(json);
-    public PlatformResult Delete(string path) => PlatformResult.Success();
-    public PlatformResult<bool> IsRestrictedToCurrentUser(string path) => PlatformResult<bool>.Success(true);
-}
-
 sealed class MemoryCredentialStore : ICredentialStore
 {
     public Dictionary<string, byte[]> Values { get; } = [];
@@ -2702,11 +2486,10 @@ sealed class FakeRecording : IInteractionRecordingSession
     public PlatformResult StartResult { get; set; } = PlatformResult.Success();
     public InteractionStopOutcome StopOutcome { get; set; } = new(PlatformResult.Success());
     public bool ThrowOnStop { get; set; }
-    public bool IsStreaming { get; private set; }
     public ValueTask<PlatformResult> StartAsync(
         InteractionRecordingKind kind,
         CancellationToken cancellationToken = default)
-    { StartCount++; IsStreaming = kind == InteractionRecordingKind.Streaming; IsActive = StartResult.IsSuccess; return ValueTask.FromResult(StartResult); }
+    { StartCount++; IsActive = StartResult.IsSuccess; return ValueTask.FromResult(StartResult); }
     public ValueTask<InteractionStopOutcome> StopAsync(CancellationToken cancellationToken = default)
     { StopCount++; IsActive = false; if (ThrowOnStop) throw new InvalidOperationException("expected"); return ValueTask.FromResult(StopOutcome); }
     public ValueTask CancelAsync(CancellationToken cancellationToken = default)
@@ -2737,12 +2520,6 @@ sealed class FakeOcr : IScreenOcrService
     public ValueTask<PlatformResult<string?>> CaptureAndRecognizeAsync(int maxCharacters = 2000,
         CancellationToken cancellationToken = default)
     { Calls++; return ValueTask.FromResult(Result); }
-}
-
-sealed class ThrowingPostProcessor : ITranscriptionPostProcessor
-{
-    public Task<PortablePostProcessingResult> ProcessAsync(string transcript, Mode mode,
-        CancellationToken cancellationToken = default) => throw new InvalidOperationException("expected");
 }
 
 sealed class FakeTrayTarget
@@ -2787,16 +2564,6 @@ sealed class FakeTrayTarget
         () => Events.Add("hide"),
         () => Events.Add("quit"),
         text => text);
-}
-
-sealed class FakeHistory(Transcript transcript) : ITranscriptionHistoryStore
-{
-    public Transcript? Updated { get; private set; }
-    public Task<Transcript?> GetAsync(Guid id, CancellationToken cancellationToken = default) => Task.FromResult<Transcript?>(transcript);
-    public Task AddAsync(Transcript value, CancellationToken cancellationToken = default) => Task.CompletedTask;
-    public Task<bool> UpdateAsync(Transcript value, CancellationToken cancellationToken = default)
-    { Updated = value; return Task.FromResult(true); }
-    public Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken = default) => Task.FromResult(true);
 }
 
 sealed class FakeMicrophoneVolume : IMicrophoneVolumeService
@@ -2940,61 +2707,3 @@ static class ProcessUmask
     public static uint Set(uint mask) => NativeUmask(mask);
 }
 
-// #2282: a live stream whose provider closed the socket (1011) after one final had been pasted or copied
-// saved the error as the History row's Text, so the user's words were only on the clipboard. The row
-// goes through the real HistoryRepository and is read back from SQLite.
-static class LiveFailureHistoryTests
-{
-    public static async Task KeepsDeliveredText()
-    {
-        var root = Path.Combine(Path.GetTempPath(), $"hw-2282-{Guid.NewGuid():N}");
-        Directory.CreateDirectory(root);
-        try
-        {
-            var paths = new StaticPaths(root);
-            var database = new ApplicationDb(paths);
-            await database.InitializeAsync();
-            var history = new HistoryRepository(database, paths);
-            const string failure = "The streaming provider closed the session unexpectedly.";
-
-            async Task<Transcript> SaveAsync(string? received)
-            {
-                var row = new Transcript
-                {
-                    Status = TranscriptStatus.Processing,
-                    Text = "Live transcription in progress",
-                    Date = DateTime.UtcNow,
-                    Mode = "Live",
-                };
-                await history.AddAsync(row);
-                LinuxInteractionRecordingSession.RecordLiveFailure(row, received, failure, 1.4);
-                _ = await history.UpdateAsync(row);
-                return await history.GetAsync(row.Id) ?? throw new InvalidOperationException("the live row was not saved");
-            }
-
-            var delivered = await SaveAsync("the quick brown fox");
-            Check(delivered.Status == TranscriptStatus.Failed, $"a failed stream saved as {delivered.Status}, not Failed");
-            Check(delivered.Text == "the quick brown fox" && delivered.TranscribedText == "the quick brown fox",
-                $"the delivered text was not kept in History: Text='{delivered.Text}', TranscribedText='{delivered.TranscribedText}'");
-            Check(delivered.FailedReason == failure, $"the failure reason was lost: '{delivered.FailedReason}'");
-            Check(Math.Abs(delivered.Duration - 1.4) < 0.001, $"duration was {delivered.Duration}");
-
-            foreach (var nothing in new[] { null, "", "  " })
-            {
-                var empty = await SaveAsync(nothing);
-                Check(empty.Status == TranscriptStatus.Failed && empty.Text == failure && empty.FailedReason == failure
-                        && string.IsNullOrEmpty(empty.TranscribedText),
-                    $"a stream that delivered nothing must still save the error as its text: Text='{empty.Text}'");
-            }
-        }
-        finally
-        {
-            try { Directory.Delete(root, recursive: true); } catch { }
-        }
-    }
-
-    private static void Check(bool condition, string message)
-    {
-        if (!condition) throw new InvalidOperationException(message);
-    }
-}

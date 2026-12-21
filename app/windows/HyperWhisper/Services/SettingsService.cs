@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using HyperWhisper.Data.Entities;
 using HyperWhisper.Models;
+using HyperWhisper.SharedCore;
 
 namespace HyperWhisper.Services;
 
@@ -43,6 +44,18 @@ namespace HyperWhisper.Services;
 /// - Save() writes atomically (temp file + rename) so a crash/force-kill mid-write
 ///   never leaves a truncated settings.json. Load() falls back to the .bak left by the
 ///   previous atomic save before resetting to defaults.
+///
+/// CANONICAL DOCUMENT (Rust-unification piece 5):
+/// - settings.json stays the SettingsData file it always was, written on every Save(),
+///   so rolling back to an older build finds every setting. After it, Save() writes
+///   settings.v2.json: the canonical document the shared core builds from that same
+///   text (canonical keys, every other key kept raw, a fingerprint of settings.json).
+/// - Load() hands the text of settings.v2.json, settings.json and settings.json.bak to
+///   the core, which decides what to read: the document while settings.json is still
+///   the one written with it; otherwise settings.json (first launch of this build, or
+///   an older build changed it since), then the .bak, then the readable members of a
+///   damaged settings.json. SettingsData is filled from the native JSON it returns.
+///   Neither file is ever deleted.
 /// </summary>
 public partial class SettingsService
 {
@@ -59,6 +72,13 @@ public partial class SettingsService
     // Previous-good copy written by File.Replace during an atomic Save(); Load() falls
     // back to this if the live settings.json is corrupt (e.g. torn by a crash mid-write).
     private static readonly string BackupFilePath = SettingsFilePath + ".bak";
+
+    // The canonical settings document written next to settings.json (piece 5).
+    private static readonly string CanonicalFilePath = SettingsDocumentSession.CanonicalPathFor(SettingsFilePath);
+
+    // SettingsData is typed: a key it has no property for is dropped when it is read,
+    // so the document carries such keys forward from the previous one.
+    private readonly SettingsDocumentSession _document = new(PortableSettingPlatform.Windows, carryUnknown: true);
 
     // =========================================================================
     // SINGLETON INSTANCE
@@ -104,7 +124,6 @@ public partial class SettingsService
         public string? ToggleShortcut { get; set; }
         public string? CancelShortcut { get; set; }
         public string? ChangeModeShortcut { get; set; }
-        public string? StreamingShortcut { get; set; }
         public PushToTalkSettings? PushToTalk { get; set; }
         public string? RecordingsFolder { get; set; }
         public bool? StoreAsM4A { get; set; }
@@ -153,13 +172,9 @@ public partial class SettingsService
         public bool? KeepMicrophoneWarm { get; set; }
         public string? MediaControlMode { get; set; }
 
-        // Streaming transcription settings
-        public bool? StreamingEnabled { get; set; }
-        public string? StreamingProvider { get; set; }
-        public string? StreamingLanguage { get; set; }
-        public string? StreamingDeepgramModel { get; set; }
-        public string? StreamingCloudTier { get; set; }
-        public bool? StreamingFastFormatting { get; set; }
+        // The streaming (live transcription) settings were removed with the
+        // feature. SettingsData has no property for them, so they are dropped on
+        // read; see RetiredStreamingKeys for how they leave the files.
 
         // Recording overlay position (screen ratios)
         public double? RecordingOverlayXRatio { get; set; }
@@ -385,11 +400,6 @@ public partial class SettingsService
     /// preserved JSON, not settings; each has its own merge point, and putting
     /// them through the pairs tables would re-emit them at the wrong path.
     /// </para>
-    /// <para>
-    /// <c>StreamingShortcut</c> is a <see cref="KeyboardShortcut"/>, not a scalar,
-    /// so it crosses as its persisted-string form; <c>FromPersistedString</c>
-    /// stays on the import side.
-    /// </para>
     /// </remarks>
     public string BuildBackupSettingsSnapshot()
     {
@@ -415,16 +425,8 @@ public partial class SettingsService
             ["StoreAsM4A"] = StoreAsM4A,
             ["KeepAudioFiles"] = KeepAudioFiles,
 
-            // streaming — seven separately-named native properties
-            ["StreamingEnabled"] = StreamingEnabled,
-            ["StreamingProvider"] = StreamingProvider,
-            ["StreamingLanguage"] = StreamingLanguage,
-            ["StreamingDeepgramModel"] = StreamingDeepgramModel,
-            // The clamping GETTER, not the raw SettingsData field: unset reads as
-            // deepgramNova3, so an export never carries a null tier.
-            ["StreamingCloudTier"] = StreamingCloudTier,
-            ["StreamingFastFormatting"] = StreamingFastFormatting,
-            ["StreamingShortcut"] = StreamingShortcut.ToPersistedString(),
+            // streaming — none. The feature was removed, so a new backup carries
+            // no streaming block and an old backup's block is ignored on import.
 
             // advanced
             ["TypingSpeedWPM"] = TypingSpeedWPM,
@@ -440,7 +442,9 @@ public partial class SettingsService
     // =========================================================================
 
     /// <summary>
-    /// Loads settings from disk. If file doesn't exist, uses defaults.
+    /// Loads settings from disk. If no file exists, uses defaults. The shared core
+    /// decides which of settings.v2.json, settings.json and settings.json.bak to read
+    /// (see the class remarks); this method does the I/O and fills SettingsData.
     /// </summary>
     private void Load()
     {
@@ -448,138 +452,281 @@ public partial class SettingsService
         {
             try
             {
-                _settingsFileExists = File.Exists(SettingsFilePath);
-                if (!_settingsFileExists)
-                {
-                    // The live file can also go missing (not just be truncated) if a
-                    // crash interrupts File.Replace after the original is moved aside —
-                    // ReplaceFileW documents a partial-failure state where the previous
-                    // good copy is left only under the .bak name. Recover from .bak
-                    // before falling back to defaults so we don't silently wipe an
-                    // existing user's preferences. TryLoadBackup() marks the file as
-                    // existing (skipping first-launch defaults) and restores the live
-                    // settings.json from the recovered backup.
-                    if (TryLoadBackup())
-                    {
-                        return;
-                    }
+                // Until the core answers, any settings file on disk means an existing
+                // install: a failure below must never bring first-launch defaults.
+                _settingsFileExists = File.Exists(SettingsFilePath) || File.Exists(BackupFilePath) || File.Exists(CanonicalFilePath);
 
-                    LoggingService.Debug("SettingsService: No settings file found, using defaults");
-                    return;
+                // An existing settings.json that cannot be read is passed as "" so it is
+                // treated as damaged, never as a fresh install.
+                var legacyText = ReadSettingsText(SettingsFilePath, unreadableAs: string.Empty);
+                var loaded = _document.Load(
+                    ReadSettingsText(CanonicalFilePath, unreadableAs: null),
+                    legacyText,
+                    ReadSettingsText(BackupFilePath, unreadableAs: null));
+
+                foreach (var issue in loaded.Issues)
+                {
+                    LoggingService.Warn($"SettingsService: {SentryService.RedactUserIdentifiers(issue.Key)} {SentryService.RedactUserIdentifiers(issue.Message)}");
                 }
 
-                string json = File.ReadAllText(SettingsFilePath);
-                var loaded = JsonSerializer.Deserialize<SettingsData>(json);
+                // A .bak, a damaged settings.json or a document all mean this is not a
+                // fresh install. ApplyDefaults() reads _settingsFileExists to pick
+                // existing-user defaults (legacy recordings folder, StoreAsM4A=false),
+                // which must never be replaced by first-launch ones.
+                _settingsFileExists = _settingsFileExists || loaded.Source != PortableSettingsLoadSource.Fresh;
+                _settings = loaded.NativeJson == null ? new SettingsData() : ReadSettingsData(loaded.NativeJson);
 
-                if (loaded == null)
-                {
-                    // settings.json holds the JSON literal null (a sync tool, a restore
-                    // tool or a hand edit). Deserialize returns null without throwing,
-                    // so the catch below never sees it. It is as corrupt as a torn
-                    // file: recover from .bak first, or the next Save() rotates this
-                    // file over the only good .bak (issue #2096).
-                    LoggingService.Warn($"SettingsService: {SentryService.RedactUserIdentifiers(SettingsFilePath)} holds null, trying the backup");
-                    if (TryLoadBackup())
-                    {
-                        return;
-                    }
-                }
-                else
-                {
-                    _settings = loaded;
-                    LoggingService.Info($"SettingsService: Loaded settings from {SentryService.RedactUserIdentifiers(SettingsFilePath)}");
-                    LoggingService.Debug($"SettingsService: LastSelectedModel = {_settings.LastSelectedModel}");
-                }
-
+                LoggingService.Info($"SettingsService: Loaded settings ({loaded.Source}) from {SentryService.RedactUserIdentifiers(SettingsFolder)}");
                 ApplyDefaults();
+                LogRetiredStreamingKeys(loaded.NativeJson);
+
+                // A damaged settings.json keeps its bytes next to it before anything
+                // (the restore below, or a later Save()) replaces it.
+                if (SettingsDocumentSession.ShouldKeepDamagedCopy(loaded, legacyText))
+                {
+                    KeepDamagedCopy(legacyText!);
+                }
+
+                if (loaded.RewriteLegacy)
+                {
+                    RestoreLegacyFile();
+                }
+                else if (loaded.CanonicalToWrite != null)
+                {
+                    WriteCanonical(loaded.CanonicalToWrite);
+                }
             }
             catch (Exception ex)
             {
+                // Nothing above should throw; if it does, keep whatever was read and the
+                // defaults. Nothing is written here, so no file is lost.
                 LoggingService.Warn($"SettingsService: Failed to load settings: {SentryService.RedactUserIdentifiers(ex.Message)}");
-
-                // settings.json is corrupt (e.g. truncated by a crash/force-kill
-                // mid-write). Try the previous-good .bak left by File.Replace before
-                // falling back to defaults — otherwise the next property setter would
-                // call Save() and silently overwrite a recoverable file with all
-                // defaults, wiping every user preference.
-                if (TryLoadBackup())
-                {
-                    return;
-                }
-
-                // No usable backup: continue with defaults.
             }
         }
     }
 
     /// <summary>
-    /// Attempts to recover settings from the .bak written during atomic saves.
-    /// Returns true if a valid backup was loaded into <see cref="_settings"/>.
+    /// The settings.json keys of the removed streaming mode (live transcription).
+    /// SettingsData has no property for them, so they are dropped the moment a file
+    /// is read and nothing registers the streaming hotkey (Ctrl+Shift+Space by
+    /// default) again. The next <see cref="Save"/> writes settings.json and
+    /// settings.v2.json without them. Load deliberately does not save on its own:
+    /// a first launch never rewrites settings.json (the rollback copy), as with
+    /// the Deepgram model migration in <c>ApplyDefaults</c>.
     /// </summary>
-    private bool TryLoadBackup()
+    internal static readonly string[] RetiredStreamingKeys =
+    [
+        "StreamingShortcut",
+        "StreamingEnabled",
+        "StreamingProvider",
+        "StreamingLanguage",
+        "StreamingDeepgramModel",
+        "StreamingCloudTier",
+        "StreamingFastFormatting",
+    ];
+
+    /// <summary>
+    /// The <see cref="RetiredStreamingKeys"/> present in <paramref name="nativeJson"/>
+    /// (the native settings the shared core loaded), in that order. Empty for null,
+    /// unreadable JSON or a file that holds none of them.
+    /// </summary>
+    internal static IReadOnlyList<string> RetiredStreamingKeysIn(string? nativeJson)
+    {
+        if (string.IsNullOrWhiteSpace(nativeJson))
+            return [];
+
+        try
+        {
+            return JsonNode.Parse(nativeJson) is JsonObject native
+                ? RetiredStreamingKeys.Where(native.ContainsKey).ToList()
+                : [];
+        }
+        catch (JsonException)
+        {
+            return [];
+        }
+    }
+
+    private static void LogRetiredStreamingKeys(string? nativeJson)
+    {
+        var retired = RetiredStreamingKeysIn(nativeJson);
+        if (retired.Count > 0)
+        {
+            LoggingService.Info(
+                $"SettingsService: Dropped the retired streaming settings ({string.Join(", ", retired)}); the next save removes them from disk");
+        }
+    }
+
+    /// <summary>The file's text, null when it does not exist, <paramref name="unreadableAs"/> when it cannot be read.</summary>
+    private static string? ReadSettingsText(string path, string? unreadableAs)
     {
         try
         {
-            if (!File.Exists(BackupFilePath))
-            {
-                return false;
-            }
-
-            string json = File.ReadAllText(BackupFilePath);
-            var recovered = JsonSerializer.Deserialize<SettingsData>(json);
-            if (recovered == null)
-            {
-                return false;
-            }
-
-            _settings = recovered;
-
-            // A .bak only exists after a prior successful save, so recovering from it
-            // means this is not a fresh install. Mark the file as existing BEFORE
-            // ApplyDefaults() runs — ApplyDefaults() reads _settingsFileExists to pick
-            // existing-user defaults (legacy recordings folder, StoreAsM4A=false). If
-            // it were still false here, a recovered settings file missing those newer
-            // nullable fields would be treated as a fresh install and get first-launch
-            // defaults baked in (Documents folder, M4A on), which can't be undone later.
-            _settingsFileExists = true;
-            ApplyDefaults();
-
-            // Restore the live settings.json from the recovered backup. The caller
-            // reached here because the live file was corrupt or missing; if we leave it
-            // in that state, the next Save() does File.Replace(tmp, settings.json,
-            // settings.json.bak), which moves the bad live file over our only good .bak
-            // and destroys it. Rewriting the live file now keeps a valid .bak available
-            // for the next interrupted save. A failure here is non-fatal: the recovery
-            // into memory already succeeded.
-            try
-            {
-                string restoredJson = JsonSerializer.Serialize(
-                    _settings,
-                    new JsonSerializerOptions { WriteIndented = true });
-
-                if (!Directory.Exists(SettingsFolder))
-                {
-                    Directory.CreateDirectory(SettingsFolder);
-                }
-
-                string tmpPath = SettingsFilePath + ".tmp";
-                File.WriteAllText(tmpPath, restoredJson);
-                AppPaths.PrepareForOverwrite(SettingsFilePath, "SettingsService.TryLoadBackup");
-                File.Move(tmpPath, SettingsFilePath, overwrite: true);
-            }
-            catch (Exception restoreEx)
-            {
-                LoggingService.Warn(
-                    $"SettingsService: Recovered settings into memory but failed to restore {SentryService.RedactUserIdentifiers(SettingsFilePath)}: {SentryService.RedactUserIdentifiers(restoreEx.Message)}");
-            }
-
-            LoggingService.Warn($"SettingsService: Recovered settings from {SentryService.RedactUserIdentifiers(BackupFilePath)} after corrupt settings.json");
-            return true;
+            return File.Exists(path) ? File.ReadAllText(path) : null;
         }
         catch (Exception ex)
         {
-            LoggingService.Warn($"SettingsService: Failed to recover settings from backup: {SentryService.RedactUserIdentifiers(ex.Message)}");
-            return false;
+            LoggingService.Warn($"SettingsService: Failed to read {SentryService.RedactUserIdentifiers(path)}: {SentryService.RedactUserIdentifiers(ex.Message)}");
+            return unreadableAs;
+        }
+    }
+
+    /// <summary>
+    /// SettingsData from the core's native JSON. A property whose value SettingsData
+    /// cannot read (a hand edit put text where a number belongs) is left at its default
+    /// and logged, instead of losing every other setting with it.
+    /// </summary>
+    private static SettingsData ReadSettingsData(string nativeJson)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<SettingsData>(nativeJson) ?? new SettingsData();
+        }
+        catch (JsonException)
+        {
+            var readable = new JsonObject();
+            if (JsonNode.Parse(nativeJson) is JsonObject all)
+            {
+                foreach (var (key, value) in all)
+                {
+                    if (Readable(new JsonObject { [key] = value?.DeepClone() }))
+                    {
+                        readable[key] = value?.DeepClone();
+                        continue;
+                    }
+
+                    // A nested object (PushToTalk) keeps the members it can read: one bad
+                    // member must not reset the push-to-talk mode with it.
+                    if (value is JsonObject members)
+                    {
+                        var kept = new JsonObject();
+                        foreach (var (member, memberValue) in members)
+                        {
+                            if (Readable(new JsonObject { [key] = new JsonObject { [member] = memberValue?.DeepClone() } }))
+                            {
+                                kept[member] = memberValue?.DeepClone();
+                            }
+                            else
+                            {
+                                LoggingService.Warn($"SettingsService: {key}.{member} holds a value this build cannot read; using its default");
+                            }
+                        }
+
+                        if (Readable(new JsonObject { [key] = kept.DeepClone() }))
+                        {
+                            readable[key] = kept;
+                            continue;
+                        }
+                    }
+
+                    LoggingService.Warn($"SettingsService: {key} holds a value this build cannot read; using its default");
+                }
+            }
+
+            return JsonSerializer.Deserialize<SettingsData>(readable.ToJsonString()) ?? new SettingsData();
+        }
+
+        static bool Readable(JsonObject probe)
+        {
+            try
+            {
+                JsonSerializer.Deserialize<SettingsData>(probe.ToJsonString());
+                return true;
+            }
+            catch (JsonException)
+            {
+                return false;
+            }
+        }
+    }
+
+    /// <summary>
+    /// settings.json is missing or damaged and the settings came from elsewhere (the
+    /// document, the .bak or the readable part of the damaged file). Rewrite it so an
+    /// older build finds them, then the document. Not through TrySave(): File.Replace
+    /// would move the damaged live file over the only good .bak (issue #2096). A
+    /// failure is non-fatal: the settings are already in memory.
+    /// </summary>
+    private void RestoreLegacyFile()
+    {
+        try
+        {
+            string restoredJson = JsonSerializer.Serialize(
+                _settings,
+                new JsonSerializerOptions { WriteIndented = true });
+
+            if (!Directory.Exists(SettingsFolder))
+            {
+                Directory.CreateDirectory(SettingsFolder);
+            }
+
+            string tmpPath = SettingsFilePath + ".tmp";
+            File.WriteAllText(tmpPath, restoredJson);
+            AppPaths.PrepareForOverwrite(SettingsFilePath, "SettingsService.RestoreLegacyFile");
+            File.Move(tmpPath, SettingsFilePath, overwrite: true);
+            LoggingService.Warn($"SettingsService: Restored {SentryService.RedactUserIdentifiers(SettingsFilePath)}");
+            WriteDocumentFor(restoredJson);
+        }
+        catch (Exception restoreEx)
+        {
+            LoggingService.Warn(
+                $"SettingsService: Recovered settings into memory but failed to restore {SentryService.RedactUserIdentifiers(SettingsFilePath)}: {SentryService.RedactUserIdentifiers(restoreEx.Message)}");
+        }
+    }
+
+    private static void KeepDamagedCopy(string damagedText)
+    {
+        var path = SettingsDocumentSession.DamagedCopyPathFor(SettingsFilePath);
+        try
+        {
+            string tmpPath = path + ".tmp";
+            File.WriteAllText(tmpPath, damagedText);
+            AppPaths.PrepareForOverwrite(path, "SettingsService.KeepDamagedCopy");
+            File.Move(tmpPath, path, overwrite: true);
+        }
+        catch (Exception ex)
+        {
+            LoggingService.Warn($"SettingsService: Failed to keep a copy of the damaged settings file: {SentryService.RedactUserIdentifiers(ex.Message)}");
+        }
+    }
+
+    /// <summary>Writes the canonical document for the settings.json text just written.</summary>
+    private void WriteDocumentFor(string legacyJson)
+    {
+        var document = _document.DocumentFor(legacyJson, out var issues);
+        foreach (var issue in issues)
+        {
+            LoggingService.Debug($"SettingsService: {SentryService.RedactUserIdentifiers(issue.Key)} {SentryService.RedactUserIdentifiers(issue.Message)}");
+        }
+
+        if (document != null)
+        {
+            WriteCanonical(document);
+        }
+    }
+
+    /// <summary>
+    /// Writes settings.v2.json atomically. Best effort: settings.json is already written
+    /// and stays the rollback copy, and the next Load() notices a stale document by its
+    /// fingerprint.
+    /// </summary>
+    private static void WriteCanonical(string document)
+    {
+        try
+        {
+            if (!Directory.Exists(SettingsFolder))
+            {
+                Directory.CreateDirectory(SettingsFolder);
+            }
+
+            string tmpPath = CanonicalFilePath + ".tmp";
+            File.WriteAllText(tmpPath, document);
+            AppPaths.PrepareForOverwrite(CanonicalFilePath, "SettingsService.WriteCanonical");
+            File.Move(tmpPath, CanonicalFilePath, overwrite: true);
+        }
+        catch (Exception ex)
+        {
+            LoggingService.Warn($"SettingsService: Failed to write {SentryService.RedactUserIdentifiers(CanonicalFilePath)}: {SentryService.RedactUserIdentifiers(ex.Message)}");
         }
     }
 
@@ -639,6 +786,9 @@ public partial class SettingsService
                 }
 
                 LoggingService.Debug($"SettingsService: Saved settings to {SentryService.RedactUserIdentifiers(SettingsFilePath)}");
+
+                // The canonical document, from the same text (piece 5).
+                WriteDocumentFor(json);
                 return true;
             }
             catch (Exception ex)

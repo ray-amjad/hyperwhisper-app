@@ -905,6 +905,18 @@
   <data name="status.model.keyInvalid" xml:space="preserve">
     <value>{0} (Clave no válida)</value>
   </data>
+  <data name="model.label.route.hyperwhisperCloud" xml:space="preserve">
+    <value>a través de HyperWhisper Cloud</value>
+  </data>
+  <data name="model.label.route.ownKey" xml:space="preserve">
+    <value>tu clave de {0}</value>
+  </data>
+  <data name="model.label.route.thisPc" xml:space="preserve">
+    <value>en este PC</value>
+  </data>
+  <data name="model.label.route.thisComputer" xml:space="preserve">
+    <value>en este equipo</value>
+  </data>
   <data name="status.model.loadFailed" xml:space="preserve">
     <value>La carga falló</value>
   </data>
@@ -969,9 +981,6 @@
   </data>
   <data name="errors.recordingDurationLimit" xml:space="preserve">
     <value>Grabación detenida: límite de seguridad de 20 minutos alcanzado.</value>
-  </data>
-  <data name="errors.streamingDurationLimit" xml:space="preserve">
-    <value>El streaming alcanzó el límite de seguridad de 20 minutos.</value>
   </data>
 
   <!-- Recording States -->
@@ -1217,14 +1226,8 @@ Debe tener al menos un modo.</value>
   <data name="settings.shortcuts.conflict.title" xml:space="preserve">
     <value>Conflicto de atajos</value>
   </data>
-  <data name="settings.streaming.conflict.title" xml:space="preserve">
-    <value>Conflicto del atajo de streaming</value>
-  </data>
   <data name="settings.shortcuts.conflict.openSettings" xml:space="preserve">
     <value>Abrir configuración de atajos</value>
-  </data>
-  <data name="settings.shortcuts.conflict.changeShortcut" xml:space="preserve">
-    <value>Cambiar atajo</value>
   </data>
   <!-- App Error Messages -->
   <data name="errors.database.initFailed" xml:space="preserve">
@@ -1683,7 +1686,7 @@ Puede volver a descargarlo más tarde.</value>
     <value>Pulsa dos veces rápidamente para grabar sin mantener pulsado</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.modifier.label" xml:space="preserve">
-    <value>Modificador</value>
+    <value>Tecla para pulsar y hablar</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.subtitle" xml:space="preserve">
     <value>Mantén una tecla para grabar, suéltala cuando termines</value>
@@ -1770,14 +1773,8 @@ Puede volver a descargarlo más tarde.</value>
   <data name="mode.editor.cloudModel.showAll" xml:space="preserve">
     <value>Mostrar todos los modelos</value>
   </data>
-  <data name="recording.state.streaming" xml:space="preserve">
-    <value>En directo</value>
-  </data>
   <data name="settings.api.provider.grok.post.description" xml:space="preserve">
     <value>Modelos Grok de SpaceXAI para mejorar el texto</value>
-  </data>
-  <data name="settings.nav.streaming" xml:space="preserve">
-    <value>Transcripción en directo</value>
   </data>
   <data name="settings.output.hideClipboardHistory.subtitle" xml:space="preserve">
     <value>Evitar que las transcripciones aparezcan en el historial del portapapeles de Windows</value>
@@ -1785,95 +1782,11 @@ Puede volver a descargarlo más tarde.</value>
   <data name="settings.output.hideClipboardHistory.title" xml:space="preserve">
     <value>Ocultar del historial del portapapeles</value>
   </data>
-  <data name="settings.shortcuts.streaming.label" xml:space="preserve">
-    <value>Transcripción en directo</value>
-  </data>
   <data name="settings.storage.storeAsM4A.subtitle" xml:space="preserve">
     <value>Convierte las grabaciones WAV en archivos más pequeños tras la transcripción. Desactívalo para conservar los archivos WAV originales.</value>
   </data>
   <data name="settings.storage.storeAsM4A.title" xml:space="preserve">
     <value>Comprimir las grabaciones a M4A</value>
-  </data>
-  <data name="settings.streaming.deepgram.model.title" xml:space="preserve">
-    <value>Modelo</value>
-  </data>
-  <data name="settings.streaming.enable.subtitle" xml:space="preserve">
-    <value>Usa un atajo independiente para transcribir de forma continua y pegar los segmentos finales en la app activa.</value>
-  </data>
-  <data name="settings.streaming.enable.title" xml:space="preserve">
-    <value>Activar transcripción en directo</value>
-  </data>
-  <data name="settings.streaming.fastFormatting.subtitle" xml:space="preserve">
-    <value>Devuelve texto formateado con menor latencia.</value>
-  </data>
-  <data name="settings.streaming.fastFormatting.title" xml:space="preserve">
-    <value>Formato rápido</value>
-  </data>
-  <data name="settings.streaming.language.title" xml:space="preserve">
-    <value>Idioma</value>
-  </data>
-  <data name="settings.streaming.provider.deepgram" xml:space="preserve">
-    <value>Deepgram</value>
-  </data>
-  <data name="settings.streaming.provider.elevenLabs" xml:space="preserve">
-    <value>ElevenLabs</value>
-  </data>
-  <data name="settings.streaming.provider.hyperwhisperCloud" xml:space="preserve">
-    <value>HyperWhisper Cloud</value>
-  </data>
-  <data name="settings.streaming.provider.title" xml:space="preserve">
-    <value>Proveedor</value>
-  </data>
-  <data name="settings.streaming.provider.xai" xml:space="preserve">
-    <value>SpaceXAI</value>
-  </data>
-  <data name="settings.streaming.provider.geminiTranscribe" xml:space="preserve">
-    <value>Gemini 3.5 Transcribe</value>
-  </data>
-  <data name="settings.streaming.providerStatus.deepgram.configured" xml:space="preserve">
-    <value>La clave de API de Deepgram está configurada.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.deepgram.missingKey" xml:space="preserve">
-    <value>La transmisión de Deepgram requiere una clave de API de Deepgram en el administrador de claves de API de Modelos.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.elevenLabs.configured" xml:space="preserve">
-    <value>La clave de API de ElevenLabs está configurada.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.elevenLabs.missingKey" xml:space="preserve">
-    <value>La transmisión de ElevenLabs requiere una clave de API de ElevenLabs en el administrador de claves de API de Modelos.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.hyperwhisperCloud" xml:space="preserve">
-    <value>Usa tus créditos de HyperWhisper Cloud. No se requiere una clave de API separada.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.xai.configured" xml:space="preserve">
-    <value>La clave de API de SpaceXAI está configurada.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.xai.missingKey" xml:space="preserve">
-    <value>La transmisión de SpaceXAI requiere una clave de API de Grok en el administrador de claves de API de Modelos.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.geminiTranscribe.configured" xml:space="preserve">
-    <value>La clave de API de Gemini está configurada.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.geminiTranscribe.missingKey" xml:space="preserve">
-    <value>El streaming de Gemini 3.5 Transcribe requiere una clave de API de Google Gemini en el gestor de claves de API de la biblioteca de modelos.</value>
-  </data>
-  <data name="settings.streaming.cloudTier.title" xml:space="preserve">
-    <value>Motor en directo</value>
-  </data>
-  <data name="settings.streaming.cloudTier.subtitle" xml:space="preserve">
-    <value>Qué motor de voz usa HyperWhisper Cloud para la transcripción en directo.</value>
-  </data>
-  <data name="settings.streaming.shortcut.title" xml:space="preserve">
-    <value>Atajo de transcripción en directo</value>
-  </data>
-  <data name="settings.streaming.title" xml:space="preserve">
-    <value>Transcripción en directo</value>
-  </data>
-  <data name="settings.streaming.warning.vocabularyAutoDetect" xml:space="preserve">
-    <value>El vocabulario personalizado se desactiva para la transmisión cuando el idioma está en automático. Elige un idioma específico para activar el refuerzo de vocabulario.</value>
-  </data>
-  <data name="settings.streaming.warning.vocabularyUnsupported" xml:space="preserve">
-    <value>El vocabulario personalizado no se usa con el proveedor de transmisión seleccionado.</value>
   </data>
 
   <!-- Synced fallback strings -->
@@ -2020,15 +1933,6 @@ Puede volver a descargarlo más tarde.</value>
   </data>
   <data name="mode.editor.postProcessing.appAwareHint" xml:space="preserve">
     <value>El posprocesamiento con IA puede adaptar el formato a la aplicación activa: correo, chat, documentos, código o ventanas de terminal. Quienes llamen a la API local pueden pasar applicationContext de forma explícita; no se captura automáticamente en las peticiones de la API.</value>
-  </data>
-  <data name="settings.streaming.provider.openAI" xml:space="preserve">
-    <value>OpenAI</value>
-  </data>
-  <data name="settings.streaming.providerStatus.openAI.configured" xml:space="preserve">
-    <value>La clave de API de OpenAI está configurada.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.openAI.missingKey" xml:space="preserve">
-    <value>La transmisión de OpenAI requiere una clave de API de OpenAI en el administrador de claves de API de Modelos.</value>
   </data>
   <data name="provider.none" xml:space="preserve">
     <value>Ninguno</value>

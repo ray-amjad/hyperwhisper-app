@@ -90,28 +90,6 @@
                                                       ShortcutCaptured="ShortcutBox_Captured"
                                                       ToolTip="{loc:Loc settings.shortcuts.tooltip}"/>
                     </Grid>
-
-                    <Border x:Name="StreamingShortcutSeparator" Height="1" Background="{DynamicResource BorderBrush}" Margin="0,14,0,14"/>
-
-                    <Grid x:Name="StreamingShortcutRow">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="240"/>
-                        </Grid.ColumnDefinitions>
-
-                        <StackPanel Margin="0,0,16,0">
-                            <TextBlock Text="{loc:Loc settings.shortcuts.streaming.label}" FontSize="14" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap"/>
-                            <TextBlock Text="{loc:Loc settings.shortcuts.tooltip}"
-                                       FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
-                                       Margin="0,2,0,0" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <controls:ShortcutRecorderBox x:Name="StreamingShortcutBox"
-                                                      Grid.Column="1"
-                                                      Role="Streaming"
-                                                      ShortcutCaptured="ShortcutBox_Captured"
-                                                      ToolTip="{loc:Loc settings.shortcuts.tooltip}"/>
-                    </Grid>
                 </StackPanel>
             </Border>
 

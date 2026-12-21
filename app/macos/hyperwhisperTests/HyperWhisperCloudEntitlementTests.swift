@@ -499,50 +499,6 @@ struct HyperWhisperCloudEntitlementTests {
         )
     }
 
-    // MARK: - Streaming path is gated too
-
-    @Test func streamingCloudSessionIsRefusedWhenUnlicensed() throws {
-        // `RecordingTranscriptionFlow+Streaming` applies the same guard before
-        // the WebSocket session starts, passing the picker's display name. The
-        // ws endpoint validates an account/licence key only, so an unlicensed
-        // session was a guaranteed 401 reported as "invalid API key".
-        let provider = StreamingTranscriptionProvider.hyperwhisperCloud.displayName
-        #expect(provider == "HyperWhisper Cloud")
-
-        // Resolved up front so the marker assertion below stays locale- and
-        // copy-independent.
-        let english = try #require(Self.baseLocalizedValue(forKey: Self.cloudAccountRequiredKey))
-        let markers = try Self.appStateSettingsActionableMarkers()
-
-        do {
-            try HyperWhisperCloudEntitlement.requireLicense(isLicensed: false, provider: provider)
-            Issue.record("Expected an unlicensed streaming session to be refused")
-        } catch let error as TranscriptionError {
-            guard case .cloudAccountRequired(let named) = error else {
-                Issue.record("Expected .cloudAccountRequired, got \(error)")
-                return
-            }
-            #expect(named == provider)
-
-            // The streaming path surfaces the refusal via
-            // `cancelRecordingWithError(error.localizedDescription)`, which routes
-            // into `AppState.showError` — so the message has to carry a marker
-            // there too, or the streaming refusal loses its button as well.
-            #expect(error.errorDescription == error.localizedDescription)
-            #expect(markers.contains(where: { english.localizedCaseInsensitiveContains($0) }))
-        } catch {
-            Issue.record("Expected a TranscriptionError, got \(error)")
-        }
-    }
-
-    @Test func streamingCloudSessionIsAllowedWhenLicensed() throws {
-        // Fail-closed only — a licensed session must not be refused client-side.
-        try HyperWhisperCloudEntitlement.requireLicense(
-            isLicensed: true,
-            provider: StreamingTranscriptionProvider.hyperwhisperCloud.displayName
-        )
-    }
-
     // MARK: - Local HTTP API does not leak a generic failure
 
     @Test func cloudUnauthorizedMessageDistinguishesForbiddenStatus() throws {

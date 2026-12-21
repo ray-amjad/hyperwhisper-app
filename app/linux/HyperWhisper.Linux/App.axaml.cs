@@ -31,7 +31,6 @@ public partial class App : Application
         Resources["CloudSttModelLabelConverter"] = new CloudSttModelLabelConverter();
         Resources["CloudVendorLabelConverter"] = new CloudVendorLabelConverter();
         Resources["CloudTierModelLabelConverter"] = new CloudTierModelLabelConverter();
-        Resources["CloudSttTierLabelConverter"] = new CloudSttTierLabelConverter();
         Resources["ModeProviderLineConverter"] = new ModeProviderLineConverter(
             (OptionLabelConverter)Resources["OptionLabelConverter"]!);
         Resources["ModePostProcessingConverter"] = new ModePostProcessingConverter();

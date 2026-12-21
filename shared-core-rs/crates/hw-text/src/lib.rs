@@ -16,6 +16,7 @@ pub mod prompt;
 mod smart_spacing;
 mod text_processing;
 mod vocab;
+pub mod vocab_transfer;
 mod whisper_markers;
 
 pub use agreement::{

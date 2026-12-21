@@ -1,3 +1,4 @@
+using uniffi.hyperwhisper_core;
 using System.Text.Json.Nodes;
 using HyperWhisper.Telemetry;
 using Sentry;
@@ -42,6 +43,7 @@ var tests = new (string Name, Action Run)[]
     ("a fatal AppDomain exception reaches the transport before the process dies, as a crash", FatalAppDomainExceptionIsFlushedAsACrash),
     ("a sanitized report carries no capture-site thread stack", SanitizedReportCarriesNoCaptureSiteStack),
     ("each frame splits into its type and its method, constructors and generated types included", FramesSplitIntoTypeAndMethod),
+    ("shared redaction vectors run through the shared core", RedactionVectorsMatch),
 };
 
 foreach (var test in tests)
@@ -399,6 +401,146 @@ static void ConfiguredBeforeSendKeepsAccountNameOutOfEnvelope()
         Assert.True(frames.Any(frame =>
             frame?["abs_path"]?.GetValue<string>() == LinuxSentryEventSanitizer.RedactUserIdentifiers(ThisSourceFile())));
     }
+}
+
+static void RedactionVectorsMatch()
+{
+    // shared-conformance/redaction-vectors.json: the contract Rust, Swift and the
+    // Windows smoke tests run too. The identifier rows go through the same bridge
+    // call LinuxSentryEventSanitizer makes; the content-key rows through
+    // SentryTelemetryBackend.IsSensitiveExtra itself.
+    var path = Path.Combine(AppContext.BaseDirectory, "redaction-vectors.json");
+    var root = JsonNode.Parse(File.ReadAllText(path))!;
+    var identifierRows = 0;
+    foreach (var row in root["identifiers"]!.AsArray())
+    {
+        var ids = row!["identifiers"]!;
+        var directories = ids["directories"]!.AsArray()
+            .Select(d => new HyperWhisper.SharedCore.PortableRedactionDirectory(
+                d!["path"]!.GetValue<string>(), d["token"]!.GetValue<string>()))
+            .ToList();
+        var identifiers = new HyperWhisper.SharedCore.PortableUserIdentifiers(
+            directories,
+            ids["userName"]?.GetValue<string>(),
+            ids["userToken"]!.GetValue<string>());
+        var input = row["input"]!.GetValue<string>();
+        var expected = row["expected"]!.GetValue<string>();
+        Assert.Equal(expected, HyperWhisper.SharedCore.SharedCoreBridge.RedactUserIdentifiers(input, identifiers));
+        Assert.Equal(expected, HyperWhisper.SharedCore.SharedCoreBridge.RedactUserIdentifiers([input], identifiers).Single());
+        identifierRows++;
+    }
+
+    Assert.True(identifierRows > 20);
+    foreach (var row in root["freeText"]!.AsArray())
+    {
+        Assert.Equal(
+            row!["expected"]!.GetValue<string>(),
+            HyperWhisper.SharedCore.SharedCoreBridge.RedactCredentials(row["input"]!.GetValue<string>()));
+    }
+
+    foreach (var row in root["logLine"]!.AsArray())
+    {
+        Assert.Equal(
+            row!["expected"]!.GetValue<string>(),
+            HyperWhisper.SharedCore.SharedCoreBridge.RedactLogLine(row["input"]!.GetValue<string>()));
+    }
+
+    foreach (var row in root["contentExtraKey"]!.AsArray())
+    {
+        Assert.Equal(
+            row!["expected"]!.GetValue<bool>(),
+            SentryTelemetryBackend.IsSensitiveExtra(row["key"]!.GetValue<string>()));
+    }
+
+    // The credential and data-key sections (macOS's rules) through the C# binding, so a
+    // marshalling fault on .NET cannot hide behind the Rust and Swift runs.
+    foreach (var row in root["url"]!.AsArray())
+    {
+        Assert.Equal(row!["expected"]!.GetValue<string>(), HyperwhisperCoreMethods.RedactUrl(row["input"]!.GetValue<string>()));
+    }
+
+    foreach (var row in root["queryString"]!.AsArray())
+    {
+        Assert.Equal(row!["expected"]!.GetValue<string>(), HyperwhisperCoreMethods.RedactQueryString(row["input"]!.GetValue<string>()));
+    }
+
+    foreach (var row in root["headerValue"]!.AsArray())
+    {
+        Assert.Equal(
+            row!["expected"]!.GetValue<string>(),
+            HyperwhisperCoreMethods.RedactHeaderValue(row["name"]!.GetValue<string>(), row["value"]!.GetValue<string>()));
+    }
+
+    foreach (var row in root["dataString"]!.AsArray())
+    {
+        Assert.Equal(
+            row!["expected"]!.GetValue<string>(),
+            HyperwhisperCoreMethods.RedactDataString(row["key"]!.GetValue<string>(), row["value"]!.GetValue<string>()));
+    }
+
+    foreach (var row in root["dataKeyPolicy"]!.AsArray())
+    {
+        Assert.Equal(
+            row!["policy"]!.GetValue<string>(),
+            HyperwhisperCoreMethods.RedactionDataKeyPolicy(row["key"]!.GetValue<string>()).ToString().ToLowerInvariant());
+    }
+
+    foreach (var row in root["sensitiveName"]!.AsArray())
+    {
+        Assert.Equal(
+            row!["expected"]!.GetValue<bool>(),
+            HyperwhisperCoreMethods.RedactionIsSensitiveName(row["name"]!.GetValue<string>()));
+    }
+
+    // The identifier rows again: through the Linux head's own seam (its $HOME, $XDG_*
+    // and $USER mapping) where the row is Linux-shaped, and through the managed fallback
+    // the bridge uses when the native core cannot load (every row but the Rust-only
+    // `new` Unicode case mappings).
+    var linuxRows = 0;
+    var fallbackRows = 0;
+    foreach (var row in root["identifiers"]!.AsArray())
+    {
+        var ids = row!["identifiers"]!;
+        var directories = ids["directories"]!.AsArray()
+            .Select(d => (Path: d!["path"]!.GetValue<string>(), Token: d["token"]!.GetValue<string>()))
+            .ToList();
+        var userName = ids["userName"]?.GetValue<string>();
+        var userToken = ids["userToken"]!.GetValue<string>();
+        var input = row["input"]!.GetValue<string>();
+        var expected = row["expected"]!.GetValue<string>();
+
+        if (row["decision"]!.GetValue<string>() != "new")
+        {
+            Assert.Equal(expected, HyperWhisper.SharedCore.ManagedIdentifierFallback.Redact(
+                input,
+                directories.Select(d => new KeyValuePair<string?, string>(d.Path, d.Token)),
+                userName,
+                userToken));
+            fallbackRows++;
+        }
+
+        var homeCount = directories.Count(d => d.Token == "$HOME");
+        var linuxShaped = userToken == "$USER"
+            && homeCount <= 1
+            && (homeCount == 0 || directories[0].Token == "$HOME")
+            && directories.Skip(homeCount).All(d => d.Token.Length > 1 && d.Token[0] == '$' && d.Token != "$HOME")
+            && directories.Skip(homeCount).Select(d => d.Token).Distinct().Count() == directories.Count - homeCount;
+        if (!linuxShaped)
+        {
+            continue;
+        }
+
+        var xdg = directories.Skip(homeCount).ToDictionary(d => d.Token[1..], d => (string?)d.Path, StringComparer.Ordinal);
+        Assert.Equal(expected, LinuxSentryEventSanitizer.RedactUserIdentifiers(
+            input,
+            homeCount == 1 ? directories[0].Path : null,
+            xdg,
+            userName));
+        linuxRows++;
+    }
+
+    Assert.True(linuxRows >= 5);
+    Assert.True(fallbackRows > 20);
 }
 
 static string ThisSourceFile([System.Runtime.CompilerServices.CallerFilePath] string path = "") => path;

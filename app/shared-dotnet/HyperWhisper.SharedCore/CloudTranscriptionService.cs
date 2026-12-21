@@ -12,7 +12,6 @@ namespace HyperWhisper.SharedCore;
 /// </summary>
 public sealed class CloudTranscriptionService : IDisposable
 {
-    private const int MaxTransportAttempts = 4;
     private const int MaxPollAttempts = 500;
     private static readonly TimeSpan PollDelay = TimeSpan.FromMilliseconds(300);
     // Mirrors the Windows file-import provider limits. This final transport
@@ -314,17 +313,17 @@ public sealed class CloudTranscriptionService : IDisposable
         CloudTranscriptionRequest request,
         CloudCredential? credential)
     {
-        var usesLicense = request.Provider is CloudTranscriptionProvider.AzureMai
-            or CloudTranscriptionProvider.GoogleChirp
-            or CloudTranscriptionProvider.HyperWhisperCloud;
         var apiKey = credential?.ApiKey?.Trim() ?? string.Empty;
         var licenseKey = credential?.LicenseKey?.Trim();
-        if (usesLicense ? string.IsNullOrWhiteSpace(licenseKey) : string.IsNullOrWhiteSpace(apiKey))
+        // The core decides which credential the provider needs (account for
+        // HyperWhisper Cloud and the two providers it proxies, a key of its own
+        // for every direct vendor) and which one is missing.
+        if (SharedCoreBridge.CloudPreflightPlan(
+                SharedCoreBridge.CoreProvider(request.Provider),
+                apiKeyPresent: !string.IsNullOrWhiteSpace(apiKey),
+                accountPresent: !string.IsNullOrWhiteSpace(licenseKey)) is HwCloudPreflight.Blocked blocked)
         {
-            throw new CloudFailureException(new CloudTranscriptionFailure(
-                usesLicense ? CloudTranscriptionErrorCode.CloudAccountRequired : CloudTranscriptionErrorCode.Unauthorized,
-                usesLicense ? "A HyperWhisper account key is required." : "A provider API key is required.",
-                request.Provider));
+            throw new CloudFailureException(PreflightFailure(blocked.@reason, request.Provider));
         }
 
         return new TranscribeParams(
@@ -531,9 +530,9 @@ public sealed class CloudTranscriptionService : IDisposable
     ///
     /// Backoff budget (issue #379): 8 attempts of raw exponential backoff is
     /// ~127s of sleep, so a hard-down provider used to take ~150s to fail. The
-    /// core owns the rule (<c>NextRetryWithinBudget</c>); this shell just carries
-    /// the running total of the delays the core handed it (<c>sleptMs</c>) back
-    /// into the next decision. The budget is per STAGE, matching the per-call
+    /// core owns the rule, and since piece 11 the whole step: this shell reports
+    /// each outcome to a <see cref="CloudAttemptSequence"/> and does what it
+    /// says (<c>shared-conformance/cloud-attempt-vectors.json</c>). The budget is per STAGE, matching the per-call
     /// semantics of the macOS/Windows <c>RustRetry</c> drivers — a multi-step
     /// provider's upload/poll/fetch legs each get their own.
     ///
@@ -553,77 +552,95 @@ public sealed class CloudTranscriptionService : IDisposable
         ExecutionState state,
         CancellationToken cancellationToken)
     {
-        uint attempt = 0;
-        var transportFailures = 0;
-        // Running total of the backoff this sequence actually sleeps. This batch
-        // driver adds no platform jitter, so it equals the core's returned delay.
-        // Accumulated across the whole loop and never reset, so the budget bounds
-        // the sequence rather than any single sleep.
-        var sleptMs = 0UL;
+        // The core decides every step (hw_net::attempt): retry or not, the
+        // backoff, the budget, and the connection / timeout caps. This batch
+        // driver adds no jitter (0.0), so the sleep equals the core's delay.
+        // It has no recovery hook, so a Retry's RunRecoveryHook is ignored.
+        // A genuine HttpClient timeout gives up on the FIRST one (cap 1, not
+        // the interactive 2): this driver never retried a timeout before piece
+        // 11, and a retry would re-upload audio the provider may already have.
+        var sequence = new CloudAttemptSequence(_retryBudgetMs, maxTimeoutFailures: 1);
         while (true)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            attempt++;
             state.Attempts++;
+            HwCloudAttemptAction action;
+            HttpResponse? response = null;
+            int? retryAfter = null;
             try
             {
-                var response = await RustHttpTransport.ExecuteAsync(build(), _client, cancellationToken).ConfigureAwait(false);
-                Observe(new CloudTranscriptionEvent(provider, checked((int)attempt), response.@status, stage));
-                if (response.@status is >= 200 and <= 299)
-                {
-                    return response;
-                }
-                var retryAfter = RetryAfter(response);
-                var decision = HyperwhisperCoreMethods.NextRetryWithinBudget(
-                    attempt,
+                response = await RustHttpTransport.ExecuteAsync(build(), _client, cancellationToken).ConfigureAwait(false);
+                Observe(new CloudTranscriptionEvent(provider, checked((int)sequence.Attempt + 1), response.@status, stage));
+                retryAfter = RetryAfter(response);
+                action = sequence.OnResponse(
                     response.@status,
-                    Encoding.UTF8.GetString(response.@body),
-                    retryAfter.HasValue ? (ulong)Math.Max(0, retryAfter.Value) : null,
-                    sleptMs,
-                    _retryBudgetMs);
-                if (decision is RetryDecision.Retry retry)
-                {
-                    sleptMs += retry.@delayMs;
-                    await _delay.DelayAsync(TimeSpan.FromMilliseconds(retry.@delayMs), cancellationToken).ConfigureAwait(false);
-                    continue;
-                }
-                try
-                {
-                    _ = parse(response);
-                }
-                catch (HwTranscriptionException exception)
-                {
-                    throw new CloudFailureException(MapFailure(exception, provider, response.@status, retryAfter));
-                }
-                throw new CloudFailureException(new CloudTranscriptionFailure(
-                    CloudTranscriptionErrorCode.Unknown,
-                    "The provider returned an unsuccessful response.",
-                    provider,
-                    response.@status));
+                    response.@status is >= 200 and <= 299 ? string.Empty : Encoding.UTF8.GetString(response.@body),
+                    retryAfter,
+                    0.0);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
                 throw;
             }
-            catch (HttpRequestException) when (++transportFailures < MaxTransportAttempts)
+            catch (ObjectDisposedException) when (_disposed)
             {
-                Observe(new CloudTranscriptionEvent(provider, checked((int)attempt), null, stage));
-                var decision = HyperwhisperCoreMethods.NextRetryWithinBudget(
-                    attempt,
-                    503,
-                    string.Empty,
-                    null,
-                    sleptMs,
-                    _retryBudgetMs);
-                if (decision is not RetryDecision.Retry retry)
-                {
-                    throw;
-                }
-                sleptMs += retry.@delayMs;
-                await _delay.DelayAsync(TimeSpan.FromMilliseconds(retry.@delayMs), cancellationToken).ConfigureAwait(false);
+                // Disposed while backing off: the next send hit the disposed
+                // client. Same outcome as a dispose mid-request: Cancelled.
+                throw new OperationCanceledException("The transcription service was disposed.");
+            }
+            catch (Exception exception) when (exception is HttpRequestException || IsHttpClientTimeout(exception))
+            {
+                // No response. Any other OperationCanceledException (e.g.
+                // Dispose() cancelling the in-flight send) is not caught here:
+                // it escapes to TranscribeAsync as Cancelled, as before piece 11.
+                Observe(new CloudTranscriptionEvent(provider, checked((int)sequence.Attempt + 1), null, stage));
+                action = sequence.OnTransportFailure(
+                    exception is HttpRequestException ? HwCloudTransportFailure.Connection : HwCloudTransportFailure.Timeout,
+                    0.0);
+            }
+
+            switch (action)
+            {
+                case HwCloudAttemptAction.Accept:
+                    return response!;
+                case HwCloudAttemptAction.Retry retry:
+                    await _delay.DelayAsync(TimeSpan.FromMilliseconds(retry.@delayMs), cancellationToken).ConfigureAwait(false);
+                    continue;
+                case HwCloudAttemptAction.GiveUp { @failure: HwCloudAttemptFailure.Http } when response is not null:
+                    try
+                    {
+                        _ = parse(response);
+                    }
+                    catch (HwTranscriptionException exception)
+                    {
+                        throw new CloudFailureException(MapFailure(exception, provider, response.@status, retryAfter));
+                    }
+                    throw new CloudFailureException(new CloudTranscriptionFailure(
+                        CloudTranscriptionErrorCode.Unknown,
+                        "The provider returned an unsuccessful response.",
+                        provider,
+                        response.@status));
+                case HwCloudAttemptAction.GiveUp { @failure: HwCloudAttemptFailure.Network { @timedOut: true } }:
+                    throw new CloudFailureException(new CloudTranscriptionFailure(
+                        CloudTranscriptionErrorCode.Network,
+                        "The transcription service timed out.",
+                        provider));
+                default:
+                    throw new CloudFailureException(new CloudTranscriptionFailure(
+                        CloudTranscriptionErrorCode.Network,
+                        "The transcription service could not be reached.",
+                        provider));
             }
         }
     }
+
+    /// <summary>
+    /// True only for HttpClient's own timeout: a <see cref="TaskCanceledException"/>
+    /// whose inner exception is a <see cref="TimeoutException"/>. A cancellation
+    /// without one (the caller's token, or <see cref="Dispose"/>) is not a timeout.
+    /// </summary>
+    private static bool IsHttpClientTimeout(Exception exception) =>
+        exception is TaskCanceledException { InnerException: TimeoutException };
 
     private async Task BestEffortAsync(Func<HttpRequest> build, CancellationToken cancellationToken)
     {
@@ -693,26 +710,50 @@ public sealed class CloudTranscriptionService : IDisposable
     private static CloudTranscript ToPublic(HwTranscript value) =>
         new(value.@text, value.@creditsRemaining, value.@cost, value.@rawProvider);
 
-    private static CloudTranscriptionFailure MapFailure(
+    /// <summary>
+    /// The failure for a preflight block. Only <c>ApiKeyMissing</c> and
+    /// <c>AccountRequired</c> can come back for the facts this service passes;
+    /// <c>UnknownProvider</c> is the router's "not supported" failure.
+    /// </summary>
+    internal static CloudTranscriptionFailure PreflightFailure(
+        HwCloudBlockReason reason,
+        CloudTranscriptionProvider provider) => reason switch
+    {
+        HwCloudBlockReason.AccountRequired => new(CloudTranscriptionErrorCode.CloudAccountRequired, "A HyperWhisper account key is required.", provider),
+        HwCloudBlockReason.ApiKeyMissing => new(CloudTranscriptionErrorCode.Unauthorized, "A provider API key is required.", provider),
+        HwCloudBlockReason.UnknownProvider => new(CloudTranscriptionErrorCode.InvalidRequest, "The selected cloud transcription provider is not supported.", provider),
+        _ => new(CloudTranscriptionErrorCode.ProviderUnavailable, "The provider is not available.", provider),
+    };
+
+    /// <summary>
+    /// The failure for a final provider error. The core picks the kind and the
+    /// status (<c>hw_net::preflight::map_error</c>); the wording stays here. A
+    /// Retry-After read from the response header wins over the error's own.
+    /// </summary>
+    internal static CloudTranscriptionFailure MapFailure(
         HwTranscriptionException exception,
         CloudTranscriptionProvider provider,
         int? status = null,
-        int? retryAfter = null) => exception switch
+        int? retryAfter = null)
     {
-        HwTranscriptionException.Unauthorized => new(CloudTranscriptionErrorCode.Unauthorized, "The provider rejected the supplied credential.", provider, status),
-        HwTranscriptionException.QuotaExceeded => new(CloudTranscriptionErrorCode.QuotaExceeded, "The provider quota is exhausted.", provider, status),
-        HwTranscriptionException.FileTooLarge => new(CloudTranscriptionErrorCode.FileTooLarge, "The audio file exceeds the provider limit.", provider, status ?? 413),
-        HwTranscriptionException.RateLimited rate => new(CloudTranscriptionErrorCode.RateLimited, "The provider rate limit was reached.", provider, status ?? 429, retryAfter ?? SaturatingInt(rate.@retryAfterSecs)),
-        HwTranscriptionException.ProviderUnavailable unavailable => new(CloudTranscriptionErrorCode.ProviderUnavailable, "The provider is temporarily unavailable.", provider, unavailable.@status),
-        HwTranscriptionException.NoSpeech => new(CloudTranscriptionErrorCode.NoSpeech, "No speech was detected.", provider, status),
-        HwTranscriptionException.BadRequest => new(CloudTranscriptionErrorCode.InvalidRequest, "The provider rejected the transcription request.", provider, status),
-        HwTranscriptionException.Parse => new(CloudTranscriptionErrorCode.InvalidRequest, "The provider returned an invalid response.", provider, status),
-        _ => new(CloudTranscriptionErrorCode.Unknown, "Cloud transcription failed.", provider, status),
-    };
-
-    private static int? SaturatingInt(ulong? value) => value.HasValue
-        ? (int)Math.Min(value.Value, int.MaxValue)
-        : null;
+        var mapping = SharedCoreBridge.CloudErrorMap(exception, status);
+        int? httpStatus = mapping.@status;
+        var (code, message) = mapping.@kind switch
+        {
+            HwCloudErrorKind.Unauthorized => (CloudTranscriptionErrorCode.Unauthorized, "The provider rejected the supplied credential."),
+            HwCloudErrorKind.QuotaExceeded or HwCloudErrorKind.InsufficientCredits => (CloudTranscriptionErrorCode.QuotaExceeded, "The provider quota is exhausted."),
+            HwCloudErrorKind.FileTooLarge => (CloudTranscriptionErrorCode.FileTooLarge, "The audio file exceeds the provider limit."),
+            HwCloudErrorKind.RateLimited => (CloudTranscriptionErrorCode.RateLimited, "The provider rate limit was reached."),
+            HwCloudErrorKind.ProviderUnavailable => (CloudTranscriptionErrorCode.ProviderUnavailable, "The provider is temporarily unavailable."),
+            HwCloudErrorKind.NoSpeech => (CloudTranscriptionErrorCode.NoSpeech, "No speech was detected."),
+            HwCloudErrorKind.InvalidRequest => (CloudTranscriptionErrorCode.InvalidRequest, "The provider rejected the transcription request."),
+            // The .NET heads have no invalid-response code (macOS does).
+            HwCloudErrorKind.InvalidResponse => (CloudTranscriptionErrorCode.InvalidRequest, "The provider returned an invalid response."),
+            _ => (CloudTranscriptionErrorCode.Unknown, "Cloud transcription failed."),
+        };
+        return new(code, message, provider, httpStatus,
+            mapping.@kind == HwCloudErrorKind.RateLimited ? retryAfter ?? (int?)mapping.@retryAfterSecs : null);
+    }
 
     private static int? RetryAfter(HttpResponse response)
     {

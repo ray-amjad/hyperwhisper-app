@@ -38,24 +38,6 @@
 "vocabulary.limit.title" = "Prekrocen limit klicovych slov";
 "vocabulary.limit.message" = "Mate %d slov, ale pouze prvnich %d bude pouzito pro vylepseni prepisu.";
 
-// MARK: - Streaming View
-"streaming.title" = "Streamovani (Beta)";
-"streaming.description" = "Prepis v realnem case behem mluveni. Text se zapisuje primo do aktivni aplikace.";
-"streaming.enable.title" = "Povolit streamovani";
-"streaming.provider.picker.title" = "Poskytovatel";
-"streaming.model.title" = "Model";
-"streaming.cloudTier.title" = "Živý engine";
-"streaming.cloudTier.description" = "Který hlasový engine používá HyperWhisper Cloud pro živý přepis";
-"streaming.fastFormatting.title" = "Rychle formatovani";
-"streaming.fastFormatting.description" = "Zkracuje prodlevu chytreho formatovani pro rychlejsi psani";
-"streaming.warning.vocabAutoDetect" = "Vlastni slovnik je v rezimu automaticke detekce vypnuty";
-"streaming.warning.vocabUnsupported" = "Vlastni slovnik neni podporovan pri streamovani %@";
-"streaming.warning.apiKeyRequired" = "Vyzadovan API klic %@";
-"streaming.warning.apiKeyRequired.action" = "Nastavit";
-"streaming.warning.apiKeyInvalid" = "API klic %@ nefunguje. Aktualizujte ho v Nastaveni > API klice.";
-"streaming.warning.apiKeyInvalid.action" = "Aktualizovat klic";
-"streaming.language.title" = "Jazyk";
-"streaming.shortcut.title" = "Zkratka";
 
 // MARK: - Home View
 "home.get.started" = "Zacit";
@@ -85,7 +67,6 @@
 "sidebar.home" = "Domov";
 "sidebar.modes" = "Rezimy";
 "sidebar.vocabulary" = "Slovnik";
-"sidebar.streaming" = "Streamovani";
 "sidebar.history" = "Historie";
 "sidebar.settings" = "Nastaveni";
 
@@ -166,7 +147,6 @@
 "sidebar.home.help" = "Zacnete s HyperWhisper";
 "sidebar.modes.help" = "Spravovat rezimy prepisu pro ruzne kontexty";
 "sidebar.vocabulary.help" = "Pridat vlastni slova a fraze pro lepsi rozpoznavani";
-"sidebar.streaming.help" = "Nastaveni streamovani prepisu v realnem case (vyzaduje internet)";
 "sidebar.history.help" = "Zobrazit a prohledavat historii prepisu";
 "sidebar.settings.help" = "Nastavit predvolby a preference aplikace";
 
@@ -197,7 +177,6 @@
 "menu.bar.state.processing" = "Zpracovani";
 "menu.bar.state.idle" = "Necinny";
 "menu.command.check.updates" = "Zkontrolovat aktualizace…";
-"menu.debug.title" = "Ladeni";
 "menu.command.export.logs" = "Exportovat logy aktualizaci…";
 "menu.command.export.diagnostics" = "Exportovat diagnostiku…";
 "menu.command.help.website" = "Web napovedy";
@@ -326,7 +305,6 @@
 "settings.sound.mediaControl.title" = "Ovladani medii behem nahravani";
 "settings.sound.mediaControl.info" = "Zvolte, jak HyperWhisper zachazí s jiným zvukem během nahrávání. 'Vyp' ponechá zvuk beze změny, 'Ztlumit zvuk' ztlumí systémový výstup během nahrávání a poté jej obnoví, a 'Zastřít zvuk' ho nechá znít tiše, jako z vedlejší místnosti.";
 "settings.sound.microphone.title" = "Mikrofon";
-"settings.sound.microphone.subtitle" = "Používá jen HyperWhisper. Zůstane uložen i po restartu.";
 "microphone.picker.default" = "Výchozí · %@";
 "microphone.picker.notConnected" = "%@ (nepřipojeno)";
 "microphone.picker.fallback" = "Používá se %1$@, dokud nebude znovu připojen %2$@.";
@@ -340,7 +318,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "Slozka nahravek";
-"settings.storage.showFolder.title" = "Zobrazit slozku nahravek";
 "settings.storage.showFolder.button" = "Zobrazit ve Finderu";
 "settings.storage.notice" = "Zmena slozky nahravek ovlivni pouze nove nahravky. Stavajici nahravky zustanou na svem puvodnim miste.";
 "settings.storage.choose.button" = "Vybrat...";
@@ -354,34 +331,24 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Automaticky vlozit vysledek";
-"settings.output.paste.subtitle" = "Automaticky vlozit prepsany text do aktivni aplikace";
 "settings.output.paste.info" = "Pokud je povoleno, text se vlozi do aplikace v popredi.";
 "settings.output.restoreClipboard.title" = "Obnovit schranku po vlozeni";
-"settings.output.restoreClipboard.subtitle" = "Obnovit predchozi obsah schranky po vlozeni";
 "settings.output.restoreClipboard.info" = "Obnovi predchozi obsah schranky po tom, co aplikace vlozi prepis.";
 "settings.output.restore.after" = "Obnovit po";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "Prodleva obnoveni schranky";
 "settings.output.hideClipboardHistory.title" = "Skryt z historie schranky";
-"settings.output.hideClipboardHistory.subtitle" = "Zabranit zobrazeni prepisu v aplikacich historie schranky";
 "settings.output.hideClipboardHistory.info" = "Pokud je povoleno, prepsany text nebude ulozen spravci schranky jako Paste, Maccy nebo Alfred.";
 "settings.output.clipboard.header" = "Schránka";
-"settings.output.removeFillers.title" = "Odstranit výplňová slova";
-"settings.output.removeFillers.subtitle" = "Odstraňuje 'uh', 'um' a 'er' z neupravených přepisů.";
-"settings.output.removeFillers.info" = "Když je tato volba zapnutá, HyperWhisper před výstupem odstraní z neupravených přepisů běžná výplňová slova.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Prepnout nahravani";
-"settings.shortcuts.toggleRecording.subtitle" = "Zahaji a zastavi nahravani";
 "settings.shortcuts.cancelRecording.title" = "Zrusit nahravani";
-"settings.shortcuts.cancelRecording.subtitle" = "Zahodi aktivni nahravku";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "Push to Talk";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Podrzte klavesu pro nahravani, uvolnete po dokonceni";
-"settings.shortcuts.pushToTalk.enable.info" = "Povoluje rezim Push to Talk pro rychle nahravani jednim stisknutim klavesy.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Rezim nahravani";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Zvolte, kterou klavesu pouzit";
+"settings.shortcuts.pushToTalk.mode.title" = "Klávesa Push to Talk";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Vypnuto";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN Key";
 "settings.shortcuts.pushToTalk.mode.control" = "Control Key";
@@ -391,7 +358,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "Rychle stisknete dvakrat pro nahravani bez drzeni";
 
 "settings.shortcuts.pushToTalk.custom.title" = "Vlastni zkratka";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "Stisknete kombinaci klaves, kterou chcete pouzit";
 
 
 "settings.shortcuts.changeMode.title" = "Zmenit rezim";
@@ -460,7 +426,6 @@
 "license.error.invalidResponse" = "Neplatny format odpovedi";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "Kredity HyperWhisper Cloud";
 "settings.credits.refresh" = "Obnovit";
 "settings.credits.timeRemaining" = "Zbyvajici cas prepisu";
 "settings.credits.minutesApproximate" = "~%d";
@@ -613,26 +578,15 @@
 "vocabulary.action.replace" = "Nahradit";
 "vocabulary.replacement.field.placeholder" = "Náhradní text…";
 "settings.output.autocapitalizeInsert.title" = "Automatická velká písmena při vkládání";
-"settings.output.autocapitalizeInsert.subtitle" = "Přizpůsobit kontext kurzoru při vkládání textu";
 "settings.output.autocapitalizeInsert.info" = "Je-li zapnuto, první slovo vloženého přepisu se přizpůsobí kontextu kurzoru (začátek nebo střed věty). Vypněte pro diktování vždy malými písmeny.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper potřebuje povolení přístupnosti ke čtení kontextu kurzoru potřebného pro automatická velká písmena.\n\nKlikněte na \"Otevřít nastavení\", stiskněte přepínač vedle HyperWhisper a zkuste to znovu.";
 "settings.output.removeFillerWords.title" = "Odstranit výplňová slova";
 "settings.output.removeFillerWords.subtitle" = "Odstraňujte \"uh\", \"um\" a \"er\" z hrubých přepisů, když je postprocessing AI vypnutý";
-"settings.output.removeFillerWords.info" = "Platí pouze tehdy, když režim přeskočí postprocessing AI. Režimy vylepšené AI zpracovávají čištění řeči v promptu.";
 "sidebar.modelLibrary" = "Knihovna modelů";
 "sidebar.modelLibrary.help" = "Procházejte všechny hlasové modely a modely pro postprocessing na jednom místě";
-"settings.shortcuts.quickCapture.enable.title" = "Rychlé zachycení";
-"settings.shortcuts.quickCapture.enable.subtitle" = "Nahrajte a odešlete přepis do Poznámek — bez nutnosti nejprve zaměřit aplikaci.";
-"settings.shortcuts.quickCapture.shortcut.title" = "Klávesová zkratka";
-"settings.shortcuts.quickCapture.shortcut.subtitle" = "Stiskněte kdekoli pro nahrávání a odeslání do Poznámek.";
-"settings.shortcuts.quickCapture.mode.title" = "Režim";
-"settings.shortcuts.quickCapture.mode.subtitle" = "Režim přepisu — řídí model, výzvu a následné zpracování.";
-"settings.shortcuts.quickCapture.mode.current" = "Aktuální režim";
-"settings.shortcuts.quickCapture.permission.banner" = "HyperWhisper potřebuje oprávnění k ovládání Poznámek. Udělte ho v Nastavení systému → Soukromí → Automatizace.";
 "settings.section.vocabulary" = "Slovník";
 "settings.vocabulary.icloudSync.title" = "Synchronizace s iCloud";
-"settings.vocabulary.icloudSync.subtitle" = "Synchronizujte svůj vlastní slovník na všech Macích přihlášených ke stejnému účtu iCloud.";
-"settings.vocabulary.icloudSync.info" = "Ve výchozím nastavení vypnuto. Synchronizuje se pouze váš vlastní slovník — přepisy a nahrávky zůstávají na tomto Macu. Změny se projeví příště, až otevřete HyperWhisper.";
+"settings.vocabulary.icloudSync.info" = "Synchronizuje se pouze váš vlastní slovník — přepisy a nahrávky zůstávají na tomto Macu. Změny se projeví příště, až otevřete HyperWhisper.";
 "settings.vocabulary.autoLearn.title" = "Auto-learn Vocabulary (Experimental)";
 "settings.vocabulary.autoLearn.subtitle" = "Learn corrected names, places, and organizations after you edit pasted dictation.";
 "settings.vocabulary.autoLearn.info" = "When enabled, HyperWhisper briefly watches the text field where it pasted dictation. If you correct a name, place, or organization, that spelling is added to Vocabulary. Analysis stays on this Mac and is not sent anywhere.";
@@ -796,7 +750,6 @@ Upravte tyto režimy a vyberte jiný model před jeho odebráním.";
 "modes.gemini.customPrompt.helper" = "Volitelné. Např. \"Formátovat jako odrážky\", \"Použít formální jazyk\". Nastavení jazyka a slovníku jsou automaticky zahrnuta.";
 "modes.cloud.apiKeyMissing" = "API klic %@ neni nastaven. Pridejte ho v Nastaveni pro pouziti cloudoveho prepisu.";
 
-// Streaming transcription
 
 // Accuracy tier (HyperWhisper Cloud)
 "modes.cloudAccuracy.title" = "Presnost";
@@ -868,17 +821,15 @@ Upravte tyto režimy a vyberte jiný model před jeho odebráním.";
 "recording.success.pasted" = "Vlozeno!";
 "recording.loading.retrying" = "Opakovani…";
 "recording.loading.postprocessing" = "Zpracovani pomoci AI…";
-"recording.loading.starting" = "Spousteni streamu…";
 "recording.loading.transcribing" = "Prepisovani…";
 "recording.loading.model" = "Načítání modelu…";
 
-// Streaming connection states
-"streaming.status.connecting" = "Pripojovani...";
-"streaming.status.ready" = "Pripraveno – Zacnete mluvit";
-"streaming.status.warming" = "Zahřívání...";
 "modes.badge.recommended" = "Doporučeno";
 "modes.source.label" = "Zdroj";
 "modes.source.onDevice" = "V zařízení";
+"model.label.route.hyperwhisperCloud" = "přes HyperWhisper Cloud";
+"model.label.route.ownKey" = "tvůj klíč %@";
+"model.label.route.thisMac" = "na tomto Macu";
 "modes.source.hyperwhisperCloud" = "HyperWhisper Cloud";
 "modes.source.yourProvider" = "API klíč";
 "modes.field.engine" = "Motor";
@@ -888,16 +839,8 @@ Upravte tyto režimy a vyberte jiný model před jeho odebráním.";
 
 Před smazáním aktualizujte tyto režimy, aby používaly jiný model.";
 "models.postProcessing.gemma4.12b.description" = "Středně velký hustý model. Vyvažuje kvalitu a rychlost na Macích s 16 GB.";
-"recording.success.savedToNotes" = "Uloženo do Poznámek!";
 "modes.provider.needsKey" = "%@ vyžaduje funkční klíč.";
 "modes.provider.manageInLibrary" = "Spravovat v knihovně →";
-"streaming.loading.warming" = "Zahřívání lokálního modelu...";
-"streaming.status.listening" = "Naslouchani...";
-"streaming.status.disconnecting" = "Zastavovani...";
-"streaming.loading.connecting" = "Pripojovani k serveru...";
-"streaming.loading.ready" = "Inicializace zvuku...";
-"streaming.loading.streaming" = "Cekani na rec...";
-"streaming.state.reconnecting" = "Znovu pripojovani...";
 "recording.stop.help" = "Zastavit nahravani (%@)";
 "recording.warning.micSilent" = "Žádný zvuk ze zařízení %@";
 "recording.retry" = "Zkusit znovu";
@@ -1078,6 +1021,7 @@ Před smazáním aktualizujte tyto režimy, aby používaly jiný model.";
 
 // MARK: - Settings · Backup
 "settings.section.backup" = "Zaloha";
+"settings.section.localApi" = "Místní API";
 "settings.backup.export.title" = "Exportovat nastaveni";
 "settings.backup.export.subtitle" = "Ulozte si nastaveni, rezimy a slovnik do souboru";
 "settings.backup.export.button" = "Exportovat...";
@@ -1091,7 +1035,6 @@ Před smazáním aktualizujte tyto režimy, aby používaly jiný model.";
 "settings.backup.includeAPIKeys.subtitle" = "Ulozit API klice do souboru zalohy (nedoporucuje se pro sdileni)";
 "settings.backup.includeLicense.title" = "Zahrnout licencni klic";
 "settings.backup.import.title" = "Importovat nastaveni";
-"settings.backup.import.subtitle" = "Obnovte nastaveni ze souboru zalohy";
 "settings.backup.import.button" = "Importovat...";
 "settings.backup.import.panel.title" = "Importovat nastaveni";
 "settings.backup.import.result" = "Import dokončen: %@";
@@ -1127,7 +1070,6 @@ Před smazáním aktualizujte tyto režimy, aby používaly jiný model.";
 "settings.backup.result.success.title" = "Uspech";
 "settings.backup.result.error.title" = "Chyba";
 "settings.backup.result.incomplete.title" = "Import není úplný";
-"settings.backup.export.choose.subtitle" = "Vyberte, co zahrnout do záložního souboru";
 "settings.backup.export.section.settings" = "Nastavení";
 "settings.backup.export.section.modes" = "Režimy";
 "settings.backup.export.section.vocabulary" = "Slovník";
@@ -1182,11 +1124,32 @@ Před smazáním aktualizujte tyto režimy, aby používaly jiný model.";
 "history.autoDelete.cleanup.summary" = "Smazano %d nahravek a uvolneno %@";
 "history.status.interrupted" = "Přepis byl přerušen — aplikace se ukončila dřív, než dokončila práci";
 "recording.maxDuration.reachedToast" = "Nahrávání zastaveno — dosažen limit %d minut";
-"streaming.maxDuration.reachedToast" = "Streamování zastaveno — dosažen limit %d minut";
 "settings.storage.maxRecordingDuration.title" = "Maximální délka nahrávání";
 "settings.storage.maxRecordingDuration.subtitle" = "Automaticky zastavit a přepsat nahrávky delší než tato doba.";
 "settings.storage.maxRecordingDuration.minutes" = "%d minut";
+"settings.storage.autoDelete.nextCheck" = "Další kontrola: %@";
+"settings.storage.autoDelete.nextCheck.now" = "Další kontrola: nyní";
 "settings.storage.maxRecordingDuration.hour" = "1 hodina";
 "settings.storage.maxRecordingDuration.hours" = "%d hodin";
 "settings.storage.maxRecordingDuration.off" = "Vypnuto";
 "settings.api_server.status.stopping" = "Zastavování…";
+"settings.api_server.subtitle" = "MCP server a HTTP API na 127.0.0.1 pro Claude Code, Cursor, skripty a Zkratky.";
+"settings.api_server.docs" = "Dokumentace";
+"settings.api_server.status.disabled" = "Server vypnut";
+"settings.api_server.status.noSockets" = "Nejsou navázány žádné síťové sokety.";
+"settings.api_server.status.enabled" = "Server zapnut";
+"settings.api_server.status.starting" = "Spouštění…";
+"settings.api_server.status.listening" = "%1$@ · token ••••%2$@";
+"settings.api_server.tab.connection" = "Připojení";
+"settings.api_server.tab.mcp" = "Nastavení MCP";
+"settings.api_server.port" = "Port";
+"settings.api_server.token" = "Bearer token";
+"settings.api_server.token.reveal" = "Zobrazit";
+"settings.api_server.token.hide" = "Skrýt";
+"settings.api_server.token.regenerate" = "Vygenerovat nový token (aktuální okamžitě přestane platit)";
+"settings.api_server.token.none" = "Zatím žádný token";
+"settings.api_server.portFile" = "Soubor portu";
+"settings.api_server.portFile.show" = "Zobrazit";
+"settings.api_server.mcp.hint" = "Vložte do bloku `mcpServers` v aplikaci Cursor, Claude Code nebo Claude Desktop. Wrapper při spuštění automaticky načte port a token ze souboru discovery — v konfiguraci klienta nejsou žádná tajemství.";
+"settings.api_server.mcp.guide" = "Průvodce nastavením MCP";
+"settings.api_server.curl.hint" = "Předvyplněno vaším portem a tokenem.";

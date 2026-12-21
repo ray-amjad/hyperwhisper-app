@@ -19,6 +19,8 @@ members = [
     "crates/hw-localapi",
     "crates/hw-modes",
     "crates/hw-stats",
+    "crates/hw-diag",
+    "crates/hw-settings",
 ]
 # The cargo-fuzz crate is a separate, nightly-only package: `libfuzzer-sys` and
 # `arbitrary` are network dependencies that must never enter this workspace's

@@ -18,8 +18,8 @@ final class RecordingWindowManager {
     private(set) var panel: NSPanel?
     private var obsTokens: [NSObjectProtocol] = []
 
-    /// The recording dialog's size. The toasts and the streaming preview that
-    /// sit above the dialog read it to place themselves when it is not visible.
+    /// The recording dialog's size. The toasts that sit above the dialog
+    /// read it to place themselves when it is not visible.
     static let dialogSize = NSSize(width: 200, height: 40)
 
     /// Gap between the bottom of the screen's visible frame and the dialog
@@ -124,7 +124,7 @@ final class RecordingWindowManager {
             .environmentObject(transcriptionPipeline)
             // High-frequency metrics isolated for performance (prevents main window invalidation at 30 FPS)
             .environmentObject(audioManager.liveMetrics)
-            // High-frequency streaming preview text isolated for the same reason (HYPERWHISPER-F7)
+            // High-frequency post-processing preview text isolated for the same reason (HYPERWHISPER-F7)
             .environmentObject(appState.liveStreamingText)
             .environment(\.managedObjectContext, PersistenceController.shared.container.viewContext)
 

@@ -61,7 +61,7 @@ struct OnboardingModelSelection: Identifiable, Equatable {
                 displayName: "Parakeet V2",
                 subtitleKey: "onboarding.model.parakeetV2.subtitle",
                 size: ParakeetModelManager.Constants.v2SizeDescription,
-                speed: 5, accuracy: 3, isRecommended: true
+                speed: 5, accuracy: 4, isRecommended: true
             ),
             OnboardingModelSelection(
                 id: ParakeetModelManager.Constants.v3ModelId,
@@ -69,7 +69,7 @@ struct OnboardingModelSelection: Identifiable, Equatable {
                 displayName: "Parakeet V3",
                 subtitleKey: "onboarding.model.parakeetV3.subtitle",
                 size: ParakeetModelManager.Constants.v3SizeDescription,
-                speed: 5, accuracy: 3, isRecommended: false
+                speed: 5, accuracy: 4, isRecommended: false
             ),
             OnboardingModelSelection(
                 id: "base",
@@ -77,7 +77,7 @@ struct OnboardingModelSelection: Identifiable, Equatable {
                 displayName: "Whisper Base",
                 subtitleKey: "onboarding.model.whisperBase.subtitle",
                 size: whisperSize("base"),
-                speed: 5, accuracy: 1, isRecommended: false
+                speed: 4, accuracy: 1, isRecommended: false
             ),
             OnboardingModelSelection(
                 id: "large-v3_turbo",
@@ -85,7 +85,7 @@ struct OnboardingModelSelection: Identifiable, Equatable {
                 displayName: "Whisper Large v3 Turbo",
                 subtitleKey: "onboarding.model.whisperTurbo.subtitle",
                 size: whisperSize("large-v3_turbo"),
-                speed: 4, accuracy: 3, isRecommended: false
+                speed: 2, accuracy: 3, isRecommended: false
             )
         ]
     }

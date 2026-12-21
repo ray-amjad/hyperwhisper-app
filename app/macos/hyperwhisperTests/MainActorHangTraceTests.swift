@@ -119,14 +119,14 @@ struct MainActorHangTraceTests {
         )
 
         trace.recordUIUpdateRequest(property: .selectedNavigationItem, state: .history)
-        trace.recordUIUpdateRequest(property: .showStreamingPreview, state: .booleanTrue)
+        trace.recordUIUpdateRequest(property: .showRecordingDialog, state: .booleanTrue)
 
         #expect(payloads.count == 2)
         #expect(payloads[0]["main_actor_ui_properties"] as? [String] == ["selected_navigation_item"])
         #expect(payloads[0]["main_actor_ui_states"] as? [String] == ["history"])
         #expect(payloads[0]["main_actor_ui_requested_at_ms"] as? [Int64] == [100])
         #expect(payloads[1]["main_actor_ui_properties"] as? [String] == [
-            "selected_navigation_item", "show_streaming_preview"
+            "selected_navigation_item", "show_recording_dialog"
         ])
         #expect(payloads[1]["main_actor_ui_states"] as? [String] == [
             "history", "true"
@@ -320,9 +320,7 @@ struct MainActorHangTraceTests {
             "recordingState": ".recordingState",
             "showRecordingDialog": ".showRecordingDialog",
             "showCancelConfirmation": ".showCancelConfirmation",
-            "showOnboarding": ".showOnboarding",
-            "streamingConnectionState": ".streamingConnectionState",
-            "showStreamingPreview": ".showStreamingPreview"
+            "showOnboarding": ".showOnboarding"
         ]
 
         for (property, propertySlug) in expectedProperties {
@@ -339,7 +337,6 @@ struct MainActorHangTraceTests {
             (.modes, .modes),
             (.vocabulary, .vocabulary),
             (.modelLibrary, .modelLibrary),
-            (.streaming, .streaming),
             (.history, .history),
             (.settings, .settings)
         ]
@@ -366,29 +363,11 @@ struct MainActorHangTraceTests {
         }
     }
 
-    @Test func everyStreamingCaseUsesTheSharedDiagnosticMapping() {
-        let mappings: [(StreamingConnectionState, MainActorUIState)] = [
-            (.idle, .idle),
-            (.warmingUp, .warmingUp),
-            (.connecting, .connecting),
-            (.ready, .ready),
-            (.streaming, .streaming),
-            (.reconnecting, .reconnecting),
-            (.disconnecting, .disconnecting),
-            (.error(""), .error)
-        ]
-
-        for (value, expected) in mappings {
-            #expect(value.mainActorUIState == expected)
-        }
-    }
-
     @Test func booleanPropertiesUseOneSharedStatePair() throws {
         let booleanProperties = [
             "showRecordingDialog",
             "showCancelConfirmation",
-            "showOnboarding",
-            "showStreamingPreview"
+            "showOnboarding"
         ]
 
         for property in booleanProperties {

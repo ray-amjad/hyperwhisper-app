@@ -98,6 +98,22 @@ public class Transcript
     public string? TranscriptionProvider { get; set; }
 
     /// <summary>
+    /// Where the transcription model ran: "hyperwhisperCloud", "ownKey" or "onDevice"
+    /// (TranscriptionLabels.Route*). Null on rows saved before December 2026; those keep their
+    /// <see cref="TranscriptionProvider"/> label and nothing is guessed for them.
+    /// </summary>
+    public string? TranscriptionRoute { get; set; }
+
+    /// <summary>The cloud STT catalog vendor key of the model's maker ("xai", "nvidia", "openai").</summary>
+    public string? TranscriptionVendor { get; set; }
+
+    /// <summary>The transcription model id ("grok-voice-transcribe-2.0", "parakeet-v2").</summary>
+    public string? TranscriptionModelId { get; set; }
+
+    /// <summary>The model's display name when the row was saved ("Grok Voice Transcribe 2").</summary>
+    public string? TranscriptionModelName { get; set; }
+
+    /// <summary>
     /// Post-processing provider used (e.g., "OpenAI GPT-4", "Groq").
     /// Null if no post-processing was used. Shown as a badge in the detail view.
     /// </summary>

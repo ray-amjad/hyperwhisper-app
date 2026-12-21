@@ -18,7 +18,6 @@ type CatalogFile = {
     sttProvider: string;
     displayName: string;
     access: { cloudTierEligible: boolean; byokEligible: boolean };
-    features?: { streaming?: boolean };
     languages?: { count?: number | string; codes?: string[] };
     models: {
       id: string;
@@ -27,8 +26,6 @@ type CatalogFile = {
       isDefault?: boolean;
       previewStatus?: boolean;
       supportsCustomVocabulary?: boolean;
-      /** "HyperWhisper Cloud routes this model live" — see LIVE_STREAMING_ROW_IDS. */
-      streaming?: boolean;
       /**
        * This model's own language table size, where a provider's models do not
        * share one. Absent means the row inherits `languages.count`.
@@ -161,16 +158,17 @@ function readMacosRegistry(): Record<string, RegistryEntry> {
 
   const entries: Record<string, RegistryEntry> = {};
 
-  // `"tiny": ("39 MB", 39_000_000),`
+  // `"tiny": "78 MB",` — the label is this app's; the exact byte size moved to
+  // the shared local model registry (shared-models/local-models.json).
   const sizes = blockAfter(
     whisperSource,
-    /let modelSizes: \[String: \(String, Int64\)\] = \[/,
-    "macOS Whisper modelSizes",
+    /let modelSizeLabels: \[String: String\] = \[/,
+    "macOS Whisper modelSizeLabels",
   );
   // Array.from rather than iterating the match iterator directly: this tsconfig
   // targets es5, where a for-of over one is a type error (TS2802).
   for (const match of Array.from(
-    sizes.matchAll(/"([^"]+)":\s*\(\s*"([^"]+)"/g),
+    sizes.matchAll(/"([^"]+)":\s*"([^"]+)"/g),
   )) {
     entries[match[1]] = { size: match[2] };
   }
@@ -245,7 +243,8 @@ function readMacosRegistry(): Record<string, RegistryEntry> {
 function readWindowsRegistry(): Record<string, RegistryEntry> {
   const entries: Record<string, RegistryEntry> = {};
 
-  // `new WhisperModelInfo("tiny", "Tiny", "78 MB", false, …)`
+  // `Registry("tiny", "Tiny", "78 MB", false, …)`: the file, URL and exact size
+  // come from the shared local model registry; the label is this head's.
   const whisper = blockAfter(
     readSource(`${WINDOWS}/Models/WhisperModelInfo.cs`),
     /AllModels = new\[\]\s*\{/,
@@ -253,20 +252,21 @@ function readWindowsRegistry(): Record<string, RegistryEntry> {
   );
   for (const match of Array.from(
     whisper.matchAll(
-      /new WhisperModelInfo\(\s*"([^"]+)",\s*"[^"]*",\s*"([^"]+)"/g,
+      /Registry\(\s*"([^"]+)",\s*"[^"]*",\s*"([^"]+)"/g,
     ),
   )) {
     entries[match[1]] = { size: match[2] };
   }
 
-  // Named arguments over several lines, so each `new ParakeetModelInfo(` opens
+  // Named arguments over several lines, so each `Registry(` (the row helper that
+  // takes the download data from the shared local model registry) opens
   // a chunk that is read for the three fields the page mirrors.
   const parakeet = blockAfter(
     readSource(`${WINDOWS}/Models/ParakeetModelInfo.cs`),
     /ParakeetModelInfo\[\] AllModels\s*=\s*\[/,
     "Windows ParakeetModelInfo.AllModels",
   );
-  for (const chunk of parakeet.split("new ParakeetModelInfo(").slice(1)) {
+  for (const chunk of parakeet.split(/new ParakeetModelInfo\(|Registry\(/).slice(1)) {
     const id = /id:\s*"([^"]+)"/.exec(chunk);
     const size = /size:\s*"([^"]+)"/.exec(chunk);
     const codes = /supportedLanguages:\s*\[([^\]]*)\]/.exec(chunk);
@@ -363,51 +363,6 @@ function shownSize(
     : model.size;
 }
 
-/**
- * The rows HyperWhisper can transcribe LIVE, and the route that proves each one.
- *
- * Held here rather than derived from the catalog, because the catalog cannot
- * answer this question. Its `features.streaming` is a vendor-level hint —
- * `CloudSTTCatalog.swift` calls it "true for six vendors we serve no WebSocket
- * route for" — and deriving the column from it published a live claim for
- * AssemblyAI, Mistral and Soniox, and for the pre-recorded
- * `gemini-3.5-transcribe`.
- *
- * Its per-model `streaming` flag cannot answer it either, and means something
- * narrower than it reads: "HyperWhisper Cloud routes this model live". The
- * assertion below holds this list to that flag in the one direction that is
- * true — a model the Cloud routes live must be a row this page calls live — so
- * a new live model landing in the catalog fails here. The reverse does not
- * hold: a row can be live without the Cloud flag, if a BYOK route reaches it.
- *
- * A hand-kept list is the cost of a fact that lives in Swift, C# and Rust
- * sources a test cannot usefully parse. Keep the citation on every entry: it is
- * what makes the next edit checkable.
- */
-const LIVE_STREAMING_ROW_IDS = new Set([
-  // The two ids the live Deepgram pickers offer: `StreamingView.swift` on
-  // macOS, and `SettingsService.StreamingDeepgramModel` on Windows, which
-  // rewrites anything else to `nova-3-general`. `ws-streaming-deepgram.ts`
-  // hard-codes `model: 'nova-3'` besides. The Nova 2 rows are batch-only, which
-  // is why a route that forwards a model id is not on its own a live claim.
-  "deepgramNova3:nova-3-general",
-  "deepgramNova3:nova-3-medical",
-  // `XAIStreamingStrategy` builds a wss://api.x.ai URL, and `live/xai.rs` pins
-  // the model on it as a query parameter through `grok::resolve_model`. The 1.0
-  // row left with xAI's 2026-10-02 retirement (#1908); that resolver now folds
-  // a stored 1.0 id onto 2.0.
-  "grokStt:grok-voice-transcribe-2.0",
-  // `LIVE_MODEL` in hw-net `providers/gemini_transcribe/mod.rs`, substituted by
-  // `live/gemini.rs` and `GeminiStreamingStrategy` and proxied by
-  // `ws-streaming-gemini-transcribe.ts`. The pre-recorded row is deliberately
-  // absent: it is the Interactions API model, and no caller sends its id live.
-  "geminiTranscribe:gemini-3.5-transcribe-live",
-  // No OpenAI or ElevenLabs row. Both have live routes, but they run
-  // `gpt-realtime-whisper` and `scribe_v2_realtime`, ids this page does not
-  // list. `gpt-live-transcribe` is `IsAvailable = false` in
-  // `CloudTranscriptionModel.cs` and runs on neither the batch nor the live path.
-]);
-
 test("the page's cloud mirror matches the catalog the apps read", async () => {
   const { CLOUD_MODELS } = await loadCatalog();
   const catalog = readCatalog();
@@ -420,8 +375,6 @@ test("the page's cloud mirror matches the catalog the apps read", async () => {
       sttProvider: provider.sttProvider,
       modelId: model.id,
       credits: model.creditsPerMinute,
-      // The one column the catalog does not decide. See LIVE_STREAMING_ROW_IDS.
-      streaming: LIVE_STREAMING_ROW_IDS.has(`${provider.id}:${model.id}`),
       customVocabulary: model.supportsCustomVocabulary === true,
       preview: model.previewStatus === true,
       isDefault: model.isDefault === true,
@@ -436,7 +389,6 @@ test("the page's cloud mirror matches the catalog the apps read", async () => {
     sttProvider: model.sttProvider,
     modelId: model.modelId,
     credits: model.credits,
-    streaming: model.streaming,
     customVocabulary: model.customVocabulary,
     preview: model.preview,
     isDefault: model.isDefault,
@@ -448,61 +400,6 @@ test("the page's cloud mirror matches the catalog the apps read", async () => {
     expected,
     "lib/choosing-a-model/catalog.ts has drifted from cloud-stt-catalog.json",
   );
-});
-
-test("every model the Cloud routes live is a row the page calls live", () => {
-  const catalog = readCatalog();
-
-  const cloudLive = catalog.providers.flatMap((provider) =>
-    provider.models
-      .filter((model) => model.streaming === true)
-      .map((model) => `${provider.id}:${model.id}`),
-  );
-
-  // Deliberately one-directional. A row can be live without the Cloud routing
-  // it: `grokStt:grok-voice-transcribe-2.0` streams BYOK-only and carries no
-  // catalog flag, so the page's
-  // list is a superset. Not an equality either way — a model the Cloud routes
-  // live must appear here, but appearing here does not require the flag.
-  assert.ok(cloudLive.length > 0, "no catalog model carries `streaming: true`");
-  for (const id of cloudLive) {
-    assert.ok(
-      LIVE_STREAMING_ROW_IDS.has(id),
-      `cloud-stt-catalog.json routes ${id} live, but LIVE_STREAMING_ROW_IDS at the top of this ` +
-        `file does not list it, so /choosing-a-model shows it as not live. Add it there with the ` +
-        `route that runs it, and set \`streaming: true\` on its row in lib/choosing-a-model/catalog.ts.`,
-    );
-  }
-});
-
-test("no row is live for a vendor whose live route runs none of its rows", async () => {
-  const { CLOUD_MODELS } = await loadCatalog();
-
-  /**
-   * Vendors where NO row on this page is reachable live, for either of the two
-   * reasons the vendor hint conflated. Named rather than derived: deriving the
-   * expectation from the same list the mirror uses would assert nothing.
-   *
-   *  - `assemblyai`, `mistral`, `soniox`, `meta` — no live route exists at all,
-   *    though `features.streaming` is true for all four.
-   *  - `openai`, `elevenlabs` — a live route exists, but it runs
-   *    `gpt-realtime-whisper` / `scribe_v2_realtime`, which are not rows here.
-   */
-  const noLiveRow = ["assemblyai", "mistral", "soniox", "meta", "openai", "elevenlabs"];
-  for (const model of CLOUD_MODELS as {
-    id: string;
-    sttProvider: string;
-    streaming: boolean;
-  }[]) {
-    if (!noLiveRow.includes(model.sttProvider)) continue;
-    assert.equal(
-      model.streaming,
-      false,
-      `${model.id} is marked live, but no live route in this app reaches it. If one shipped — a new ` +
-        `route, or a picker that can now select this model — add the row to LIVE_STREAMING_ROW_IDS ` +
-        `with that source, and drop its provider from this list.`,
-    );
-  }
 });
 
 test("documented language counts match the catalog", async () => {
@@ -592,7 +489,6 @@ test("Meta Muse keeps streaming benchmark values out of the batch ranking", asyn
   assert.ok(muse, "Muse should be listed in the model chooser");
   assert.equal(muse.wer, null);
   assert.equal(muse.speedFactor, null);
-  assert.equal(muse.streaming, false);
   assert.equal(muse.byok, true);
 });
 
@@ -751,53 +647,13 @@ test("on-device capability flags stay inside what the platform ships", async () 
     }
 
     // A capability cannot be claimed on a platform the model is not on.
-    for (const platform of [
-      ...model.streamingPlatforms,
-      ...model.customVocabularyPlatforms,
-    ]) {
+    for (const platform of model.customVocabularyPlatforms) {
       assert.ok(
         model.platforms.includes(platform),
         `${model.id} claims a capability on ${platform}, where it does not ship`,
       );
     }
   }
-
-  // Models/StreamingTranscriptionProvider.cs has five members and every one is
-  // a cloud vendor. Nothing on-device streams on Windows.
-  const windowsEnum = blockAfter(
-    readSource(`${WINDOWS}/Models/StreamingTranscriptionProvider.cs`),
-    /enum StreamingTranscriptionProvider\s*\{/,
-    "Windows StreamingTranscriptionProvider",
-  );
-  assert.ok(
-    !/local/i.test(windowsEnum),
-    "Windows gained a local streaming provider — the device mirror must follow",
-  );
-  for (const model of DEVICE_MODELS) {
-    assert.ok(
-      !model.streamingPlatforms.includes("windows"),
-      `${model.id} claims Windows streaming, which the app has no provider for`,
-    );
-  }
-
-  // macOS exposes exactly the two the Swift enum calls local.
-  const macosLocal = blockAfter(
-    readSource(
-      `${MACOS}/Managers/AudioRecording/Streaming/Protocols/StreamingProviderStrategy.swift`,
-    ),
-    /var isLocal: Bool \{/,
-    "macOS isLocal",
-  );
-  const localCases = Array.from(
-    macosLocal.matchAll(/case ([.\w, ]+): return true/g),
-  ).flatMap((match) =>
-    match[1].split(",").map((entry) => entry.trim().replace(/^\./, "")),
-  );
-  assert.deepEqual(
-    localCases.sort(),
-    ["nemotronLocal", "parakeetLocal"],
-    "the macOS local streaming providers changed",
-  );
 
   // Custom vocabulary on macOS is the shared catalog's per-provider wildcard.
   const vocabulary = (provider: string) =>
@@ -1021,12 +877,10 @@ test("requirements filter the pool rather than reordering it", async () => {
 
   const macos = modelsForPlatform("macos");
   const all = buildPool(macos, "macos", "english", {
-    streaming: false,
     customVocabulary: false,
     stableOnly: false,
   });
   const stable = buildPool(macos, "macos", "english", {
-    streaming: false,
     customVocabulary: false,
     stableOnly: true,
   });
@@ -1038,67 +892,6 @@ test("requirements filter the pool rather than reordering it", async () => {
         model.placement === "device" || model.preview === false,
     ),
     "a preview model survived the stable-only filter",
-  );
-});
-
-test("the live-streaming chip keeps only models the platform can stream", async () => {
-  const { modelsForPlatform, isDevice } = await loadCatalog();
-  const { buildPool, supportsStreaming, NO_REQUIREMENTS } = await loadScoring();
-
-  const streaming = { ...NO_REQUIREMENTS, streaming: true };
-
-  for (const platform of ["macos", "windows"] as const) {
-    const models = modelsForPlatform(platform);
-    const all = buildPool(models, platform, "english", NO_REQUIREMENTS);
-    const live = buildPool(models, platform, "english", streaming);
-
-    assert.ok(
-      live.length < all.length,
-      `${platform}: the streaming chip removed nothing`,
-    );
-    for (const model of live) {
-      assert.ok(
-        supportsStreaming(model, platform),
-        `${platform}: ${model.id} survived the streaming chip but cannot stream there`,
-      );
-    }
-  }
-
-  // Windows has no local streaming provider at all — the enum in
-  // Models/StreamingTranscriptionProvider.cs is five cloud vendors. Ticking
-  // "Live streaming" there must leave no on-device model standing, however
-  // hard the reader then weights privacy or cost.
-  const windowsLive = buildPool(
-    modelsForPlatform("windows"),
-    "windows",
-    "english",
-    streaming,
-  );
-  assert.equal(
-    windowsLive.filter(isDevice).length,
-    0,
-    "Windows kept an on-device model under a live-streaming requirement",
-  );
-
-  // macOS has exactly two: parakeetLocal and nemotronLocal.
-  const macosLive = buildPool(
-    modelsForPlatform("macos"),
-    "macos",
-    "english",
-    streaming,
-  );
-  assert.deepEqual(
-    macosLive
-      .filter(isDevice)
-      .map((model: { id: string }) => model.id)
-      .sort(),
-    [
-      "device:nemotron-latin",
-      "device:nemotron-multilingual",
-      "device:parakeet-v2",
-      "device:parakeet-v3",
-    ],
-    "the macOS local streaming set drifted from StreamingProviderStrategy.swift",
   );
 });
 

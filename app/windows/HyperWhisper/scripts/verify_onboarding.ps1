@@ -708,10 +708,10 @@ if (Test-Path -LiteralPath $MainWindowPath) {
 if (Test-Path -LiteralPath $MainViewModelPath) {
     $viewModelSource = Read-Text $MainViewModelPath
     $guards = ([regex]::Matches($viewModelSource, [regex]::Escape("if (OnboardingSession.IsActive)"))).Count
-    if ($guards -ge 2) {
-        Write-Pass "both recording entry points refuse to start while the onboarding window is open ($guards guards)"
+    if ($guards -ge 1) {
+        Write-Pass "the recording entry point refuses to start while the onboarding window is open ($guards guard(s))"
     } else {
-        Write-Fail "MainViewModel has $guards onboarding guard(s); StartRecordingAsync and StartStreamingRecordingAsync both need one"
+        Write-Fail "MainViewModel has no onboarding guard; StartRecordingAsync needs one"
     }
 
     # CopyToClipboard REFUSES under TextDeliveryGate and says so in its return

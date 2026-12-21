@@ -34,6 +34,9 @@ try
     MicrophoneSelectionTests.Run();
     await MicrophonePickerTests.RunAsync(Path.Combine(root, "microphone-picker"));
     MicSilenceWatcherTests.Run();
+    SmallPolicyVectorTests.Run();
+    await TranscriptionLabelTests.RunAsync(path => new ApplicationDb(new TestPaths(path)), Path.Combine(root, "transcription-label"));
+    ModelRatingsTests.Run();
     await RunHistoryRetryTestsAsync(root);
     await RunParakeetRetryConversionTestsAsync(root);
     await RunHistoryExperienceTestsAsync(root);
@@ -42,6 +45,7 @@ try
     RunCanonicalPcmWaveTests(Path.Combine(root, "pcm-wave"));
     await RunCrashAudioRecoveryTestsAsync(Path.Combine(root, "crash-recovery"));
     await RunVoiceActivityTrimTestsAsync(Path.Combine(root, "vad"));
+    RunRetiredStreamingSettingsTests(Path.Combine(root, "retired-streaming"));
 
     var freshDatabase = new ApplicationDb(new TestPaths(Path.Combine(root, "fresh-defaults")));
     await freshDatabase.InitializeAsync();
@@ -64,7 +68,7 @@ try
     await using (var context = database.CreateContext())
     {
         var applied = await context.Database.GetAppliedMigrationsAsync();
-        Assert(applied.Count() == 16, $"expected all 16 EF migrations, got {applied.Count()}");
+        Assert(applied.Count() == 17, $"expected all 17 EF migrations, got {applied.Count()}");
         Assert(await context.Database.CanConnectAsync(), "SQLite database is not connectable");
     }
 
@@ -237,8 +241,7 @@ try
     Assert(outputSettings.ToggleShortcutModifiers == "Control, Alt"
         && outputSettings.ToggleShortcutKey == string.Empty
         && outputSettings.CancelShortcutKey == "Escape"
-        && outputSettings.ChangeModeShortcutKey == "Period"
-        && outputSettings.StreamingShortcutKey == "Space",
+        && outputSettings.ChangeModeShortcutKey == "Period",
         "shortcut reset did not restore Linux parity defaults");
     outputSettings.Save();
     Assert(!outputSettings.Status.HasError
@@ -341,10 +344,14 @@ try
     var exportedLinuxSettings = JsonNode.Parse(exported)!["platformExtensions"]!["linux"]!["settings"]!;
     Assert(exportedLinuxSettings["cancelShortcutKey"]!.GetValue<string>() == "Escape"
         && exportedLinuxSettings["changeModeShortcutKey"]!.GetValue<string>() == "Period"
-        && exportedLinuxSettings["streamingShortcutKey"]!.GetValue<string>() == "Space"
         && exportedLinuxSettings["soundEffectsVolume"]!.GetValue<double>() == 0.375d
         && !exported.Contains("selectedModeId", StringComparison.Ordinal),
         "Linux backup did not map shortcut settings or exported device-local mode selection");
+    // Streaming mode was removed: a new export carries no streaming block and no streaming shortcut.
+    Assert(JsonNode.Parse(exported)!["settings"]!["streaming"] is null
+        && exportedLinuxSettings["streamingShortcutKey"] is null
+        && exportedLinuxSettings["streamingShortcutModifiers"] is null,
+        "a new Linux backup still exported the removed streaming settings");
     Assert(!exported.Contains("apiKeys", StringComparison.Ordinal), "backup exported an API-key container without explicit opt-in");
     // #2153: an export with plaintext API keys is owner-only (0600), new file or overwrite.
     if (!OperatingSystem.IsWindows())
@@ -1910,6 +1917,46 @@ static async Task RunVocabularyDuplicateTestsAsync(string root)
     page.TransferPath = import;
     await page.ImportAsync();
     Assert(await Rows() == "openai -> Z, Beta -> b, gamma, delta", $"import stopped merging a duplicate into its row (#633 non-goal, #2409): {await Rows()}");
+}
+
+// Streaming mode was removed. A profile that still stores its settings (the Ctrl+Shift+Space
+// hotkey, the provider, the language...) is cleaned once, on the first load, and saved, so the
+// hotkey is freed and the keys never reach an export. A profile without them is not rewritten.
+static void RunRetiredStreamingSettingsTests(string root)
+{
+    var files = new MemoryPrivateFileService();
+    var path = Path.Combine(root, "settings.json");
+    var seeded = new PortableSettingsService(files, path);
+    seeded.Set("language", "de");
+    seeded.Set("streamingShortcutModifiers", "Control, Shift");
+    seeded.Set("streamingShortcutKey", "Space");
+    seeded.Set("streaming.enabled", true);
+    seeded.Set("streaming.provider", "hyperwhisper");
+    seeded.Set("streaming.cloudTier", "deepgramNova3");
+    seeded.Set("streaming.language", "en");
+    seeded.Set("streaming.deepgramModel", "nova-3-general");
+    seeded.Set("streaming.fastFormatting", true);
+    seeded.Set("streaming.shortcut", "Ctrl+Shift+Space");
+    Assert(seeded.Save().IsSuccess, "the legacy streaming profile could not be seeded");
+
+    var settings = new SettingsViewModel(new PortableSettingsService(files, path));
+    settings.Load();
+    Assert(!settings.Status.HasError, $"loading a legacy streaming profile failed: {settings.Status.Message}");
+    var onDisk = new PortableSettingsService(files, path);
+    Assert(onDisk.Load().IsSuccess, "the cleaned profile did not load back");
+    var leftover = onDisk.Snapshot().Keys
+        .Where(key => key.StartsWith("streaming", StringComparison.Ordinal)).ToArray();
+    Assert(leftover.Length == 0, $"retired streaming settings survived the first load: {string.Join(", ", leftover)}");
+    Assert(onDisk.Get("language", "") == "de", "the cleanup dropped a setting that is still in use");
+
+    var cleanPath = Path.Combine(root, "clean-settings.json");
+    var clean = new PortableSettingsService(files, cleanPath);
+    clean.Set("language", "fr");
+    Assert(clean.Save().IsSuccess, "the clean profile could not be seeded");
+    var before = files.ReadAllBytes(cleanPath).Value!;
+    new SettingsViewModel(new PortableSettingsService(files, cleanPath)).Load();
+    Assert(files.ReadAllBytes(cleanPath).Value!.AsSpan().SequenceEqual(before),
+        "loading a profile with no streaming settings rewrote it");
 }
 
 // #1632: the status bar must not say Ready while the selected mode's local model is missing or
@@ -4126,6 +4173,35 @@ static async Task RunTranscriptionWorkflowTestsAsync(string root)
         Assert(fileResult.IsSuccess && fileResult.Timestamps is null && afterOptOut.Count == 2
             && afterOptOut.Single(item => item.Mode == "File test").WordTimestampsJson is null,
             "word-timestamp opt-out did not omit result and persisted timing data");
+    }
+
+    // PR #3198 review round 2: the mode is switched from cloud to on-device while its cloud
+    // request is in flight; the completed row keeps the cloud model that ran.
+    var editedStore = await CreateStoreAsync(root, "workflow-mode-edited-mid-request");
+    var editedAudio = Path.Combine(root, "edited.wav");
+    await File.WriteAllBytesAsync(editedAudio, [1]);
+    var editedMode = new Mode
+    {
+        Name = "Edited mid-request", ProviderType = "cloud", Model = "cloud",
+        CloudProvider = "hyperwhisper", CloudAccuracyTier = "grokStt", CloudTranscriptionModel = "grok-voice-transcribe-2.0",
+    };
+    using (var recorder = new FakeRecorder(editedAudio))
+    using (var devices = new FakeDevices())
+    using (var workflow = new TranscriptionWorkflow(
+        recorder,
+        devices,
+        new FakeTranscriber((_, _, _) =>
+        {
+            editedMode.ProviderType = "local";
+            editedMode.Model = "parakeet-v3";
+            return Task.FromResult(PortableTranscriptionResult.Success("cloud words", "HyperWhisper Cloud"));
+        }),
+        editedStore.History))
+    {
+        var result = await workflow.TranscribeFileAsync(editedAudio, new TranscriptionWorkflowRequest("en", SelectedMode: editedMode));
+        var row = (await editedStore.History.ListAsync()).Single();
+        Assert(result.IsSuccess && row.TranscriptionRoute == "hyperwhisperCloud" && row.TranscriptionModelId == "grok-voice-transcribe-2.0",
+            $"a mode edited mid-request relabelled the row: {row.TranscriptionRoute}/{row.TranscriptionModelId}");
     }
 
     var outputStore = await CreateStoreAsync(root, "workflow-speech-output");

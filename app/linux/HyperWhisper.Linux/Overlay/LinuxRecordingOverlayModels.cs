@@ -4,7 +4,6 @@ public enum LinuxRecordingOverlayState
 {
     Hidden,
     Recording,
-    Streaming,
     Transcribing,
     Pasted,
     Copied,
@@ -13,14 +12,6 @@ public enum LinuxRecordingOverlayState
     Error,
     ModeChanged,
     Cancelled,
-}
-
-public enum LinuxStreamingOverlayConnectionState
-{
-    Connecting,
-    Connected,
-    Reconnecting,
-    Error,
 }
 
 public enum LinuxRecordingOverlayCompletion
@@ -88,7 +79,6 @@ public sealed record LinuxRecordingOverlaySnapshot(
     string ModeText,
     string DurationText,
     double AudioLevel = 0,
-    LinuxStreamingOverlayConnectionState? StreamingConnection = null,
     bool MicSilent = false);
 
 internal interface ILinuxRecordingOverlaySurface : IDisposable

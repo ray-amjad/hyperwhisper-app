@@ -49,8 +49,7 @@ extension RecordingTranscriptionFlow {
         let attemptId = UUID().uuidString
         currentRecordingAttemptId = attemptId
 
-        let resolvedTrigger: RecordingTriggerSource = (appState?.isStreamingShortcutTriggered == true) ? .streamingShortcut : currentRecordingTriggerSource
-        currentRecordingTriggerSource = resolvedTrigger
+        let resolvedTrigger = currentRecordingTriggerSource
         sessionStartedWithTextDeliverySuppressed = RecordingTextDeliveryPolicy.shouldSuppress(
             sessionStartedSuppressed: false,
             currentlySuppressed: TextDeliveryGate.isSuppressed,
@@ -86,9 +85,7 @@ extension RecordingTranscriptionFlow {
                 // the recording hot path. So this breadcrumb carries `attemptId` only;
                 // the "Started recording" log line below reports `modeId` for the same
                 // attempt, and the stop-flow breadcrumbs carry it throughout.
-                "streamingShortcutTriggered": appState?.isStreamingShortcutTriggered ?? false,
                 "isRecording": recordingLifecycle.isRecording,
-                "isStreamingActive": isStreamingActive,
                 "trigger": resolvedTrigger.rawValue,
                 "attemptId": attemptId,
                 "permissionStatus": permissionManager.currentAuthorizationStatusString()
@@ -149,7 +146,6 @@ extension RecordingTranscriptionFlow {
             currentRecordingAttemptId = nil
             currentRecordingTriggerSource = .unknown
             sessionStartedWithTextDeliverySuppressed = false
-            quickCaptureContext = nil
             finishStartTransaction(.internalError, outcome: .cancelledByNewerToggle)
             return
         }
@@ -159,7 +155,6 @@ extension RecordingTranscriptionFlow {
             appState?.lastTranscription = ""
             appState?.pendingRetryAudioPath = nil
             appState?.transcriptionPasteFailed = false
-            appState?.lastDeliveryWasQuickCapture = false
             appState?.showCancelConfirmation = false
         }
 
@@ -167,117 +162,15 @@ extension RecordingTranscriptionFlow {
         // Must capture BEFORE any recording dialog is shown. Even though the
         // recording panel is .nonactivatingPanel, opening it can race with
         // NSWorkspace's frontmostApplication update.
-        // Critical for: AUTO-PASTE (need PID), STREAMING DELIVERY MODE (need bundle ID)
+        // Critical for: AUTO-PASTE (need PID)
         capturePasteTarget()
 
         // ═══════════════════════════════════════════════════════════════════════════
-        // STREAMING CHECK: Check if streaming shortcut was triggered
-        // Streaming is now a standalone feature (not mode-based) and is triggered
-        // via the dedicated streaming shortcut (Option+Shift+Space).
-        // ═══════════════════════════════════════════════════════════════════════════
-        if appState?.isStreamingShortcutTriggered == true {
-            AppLogger.audio.info("📡 Streaming shortcut detected - using real-time transcription")
-            logPreflightCheckpoint(.streamingShortcutDetected)
-            clearActiveSessionMode()
-
-            await MainActor.run {
-                appState?.showRecordingDialog = true
-            }
-            logPreflightCheckpoint(.streamingDialogShown)
-
-            // Frontmost app context already captured above (before dialog show).
-
-            // Request microphone permission (streaming needs it too)
-            enterPreflightStep(.microphonePermission)
-            let hasPermission = await SentryService.measureAsync(
-                operation: "audio.permission",
-                description: "request microphone permission (streaming)"
-            ) {
-                await permissionManager.requestMicrophonePermission()
-            }
-            // Mirrors the batch path below, so both mark the same boundary.
-            logPreflightCheckpoint(.microphonePermission)
-
-            if !hasPermission {
-                await MainActor.run {
-                    appState?.showRecordingDialog = false
-                    permissionManager.showPermissionDeniedAlert = true
-                }
-                finishStartTransaction(.internalError, outcome: .streamingPermissionDenied)
-                return
-            }
-
-            // Begin power activity for streaming session
-            powerActivityManager.beginPowerActivity("Streaming transcription")
-
-            // Enable cancel shortcut
-            if !Self.cancelShortcutHandlerRegistered {
-                KeyboardShortcuts.onKeyUp(for: .cancelRecording) { [weak self] in
-                    AppLogger.ui.debug("⌨️ Cancel recording shortcut pressed")
-                    Task { @MainActor in
-                        self?.handleCancelShortcut()
-                    }
-                }
-                Self.cancelShortcutHandlerRegistered = true
-            }
-            KeyboardShortcuts.enable(.cancelRecording)
-
-            // Get streaming settings from SettingsManager. The `model`
-            // field is provider-specific: Deepgram model id for cloud,
-            // Parakeet version id for on-device.
-            let streamingLanguage = settingsManager?.streamingLanguageEffective ?? LanguageData.automaticCode
-            let streamingProvider = settingsManager?.streamingProvider ?? "hyperwhisperCloud"
-            let streamingModel: String?
-            switch StreamingTranscriptionProvider.fromStorageValue(streamingProvider) {
-            case .parakeetLocal:
-                streamingModel = settingsManager?.streamingLocalParakeetVersion
-            case .nemotronLocal:
-                streamingModel = settingsManager?.streamingLocalNemotronVariant
-            case .gemini:
-                // MUST NOT fall through to the `default:` arm below. Only two
-                // strategies read `config.model` — Deepgram's and Gemini's — and
-                // Gemini prefixes whatever arrives with `models/`, so the shared
-                // Deepgram setting would reach Google as `models/nova-3-general`
-                // and the socket would close on the setup frame. nil selects the
-                // strategy's own `gemini-3.5-transcribe-live` default, which is
-                // the only live model this provider has.
-                streamingModel = nil
-            default:
-                streamingModel = settingsManager?.streamingDeepgramModel
-            }
-            let streamingFastFormatting = settingsManager?.streamingFastFormatting ?? true
-
-            // Play start sound effect before streaming begins
-            if let settings = settingsManager, settings.enableSoundEffects {
-                SoundEffectsManager.shared.playStartSound(volume: settings.soundEffectsVolume)
-            }
-
-            // Start streaming transcription with the selected provider and settings
-            enterPreflightStep(.streamingStarted)
-            await startStreamingTranscription(
-                language: streamingLanguage,
-                provider: streamingProvider,
-                model: streamingModel,
-                fastFormatting: streamingFastFormatting
-            )
-            logPreflightCheckpoint(.streamingStarted)
-            finishStartTransaction(isStreamingActive ? .ok : .internalError, outcome: isStreamingActive ? .streamingActive : .streamingFailed)
-            return
-        }
-
-        // ═══════════════════════════════════════════════════════════════════════════
-        // BATCH TRANSCRIPTION FLOW (Normal flow - non-streaming)
+        // RECORDING FLOW
         // ═══════════════════════════════════════════════════════════════════════════
 
         // Get the selected mode ID for later use.
-        // Quick Capture overrides AppState's selected mode when a specific Mode
-        // was pinned in settings; nil/"current mode" falls back to AppState.
-        let selectedModeId: String = {
-            if let pinnedId = quickCaptureContext?.modeId, !pinnedId.isEmpty {
-                return pinnedId
-            }
-            return appState?.selectedModeId ?? ""
-        }()
+        let selectedModeId: String = appState?.selectedModeId ?? ""
         setActiveSessionMode(id: selectedModeId, name: mode)
 
         // Frontmost app context already captured above (before dialog show).
@@ -298,7 +191,6 @@ extension RecordingTranscriptionFlow {
                 appState?.showRecordingDialog = false
                 permissionManager.showPermissionDeniedAlert = true
             }
-            quickCaptureContext = nil
             finishStartTransaction(.internalError, outcome: .microphonePermissionDenied)
             return
         }
@@ -354,7 +246,6 @@ extension RecordingTranscriptionFlow {
                 currentRecordingAttemptId = nil
                 currentRecordingTriggerSource = .unknown
                 sessionStartedWithTextDeliverySuppressed = false
-                quickCaptureContext = nil
                 powerActivityManager.endPowerActivity()
             }
 
@@ -621,7 +512,13 @@ extension RecordingTranscriptionFlow {
 
         recordingMaxDurationTimer?.invalidate()
         recordingMaxDurationTimer = nil
-        await resetStreamingSessionState(cancelService: true)
+        sessionStartedWithTextDeliverySuppressed = false
+        recordingLifecycle.audioLevel = 0
+        recordingLifecycle.endSilentMicrophoneWatch()
+        await MainActor.run {
+            appState?.streamingText = ""
+            KeyboardShortcuts.disable(.cancelRecording)
+        }
 
         // Stop the recording and capture result for cleanup.
         // Pass cancelled: true to skip file finalization — the raw file has no
@@ -643,7 +540,6 @@ extension RecordingTranscriptionFlow {
         await MainActor.run {
             appState?.recordingState = .idle
             appState?.showRecordingDialog = false
-            appState?.isStreamingShortcutTriggered = false  // Reset streaming shortcut flag
             appState?.showError(stopTimedOut ? AudioError.recorderStopTimedOut.localizedDescription : message)
         }
 
@@ -653,7 +549,6 @@ extension RecordingTranscriptionFlow {
         AccessibilityHelper.shared.endRecordingSession()
         currentRecordingAttemptId = nil
         currentRecordingTriggerSource = .unknown
-        quickCaptureContext = nil
     }
 
     /// The microphone went away mid-recording and neither it nor the macOS default
@@ -689,7 +584,6 @@ extension RecordingTranscriptionFlow {
             Task { @MainActor in
                 guard let self,
                       self.recordingLifecycle.isRecording,
-                      !self.isStreamingActive,
                       !self.isStopInProgress,
                       self.currentRecordingAttemptId == attemptId
                 else { return }

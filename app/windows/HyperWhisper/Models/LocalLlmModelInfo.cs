@@ -1,3 +1,5 @@
+using HyperWhisper.SharedCore;
+
 namespace HyperWhisper.Models;
 
 /// <summary>
@@ -17,7 +19,13 @@ public class LocalLlmModelInfo
     public string Description { get; }
     public bool IsRecommended { get; }
 
-    public string DownloadUrl => $"https://huggingface.co/{HuggingFaceRepo}/resolve/main/{HuggingFaceFile}";
+    /// <summary>
+    /// Where the GGUF is downloaded from: the shared local model registry's URL for a
+    /// catalog row, else the file at main in <see cref="HuggingFaceRepo"/>.
+    /// </summary>
+    public string DownloadUrl => _downloadUrl ?? $"https://huggingface.co/{HuggingFaceRepo}/resolve/main/{HuggingFaceFile}";
+
+    private readonly string? _downloadUrl;
 
     public double RecommendedVramGB => RecommendedVramBytes / (1024.0 * 1024.0 * 1024.0);
 
@@ -33,8 +41,10 @@ public class LocalLlmModelInfo
         long sizeInBytes,
         long recommendedVramBytes,
         string description,
-        bool isRecommended)
+        bool isRecommended,
+        string? downloadUrl = null)
     {
+        _downloadUrl = downloadUrl;
         Id = id;
         DisplayName = displayName;
         FileName = fileName;
@@ -49,65 +59,64 @@ public class LocalLlmModelInfo
 
     public override string ToString() => $"{DisplayName} ({Size})";
 
+    /// <summary>
+    /// A catalog row: the file, repo, download size and URL are the shared local model
+    /// registry's (shared-models/local-models.json); the name, label, VRAM hint and
+    /// description are this head's.
+    /// </summary>
+    private static LocalLlmModelInfo Registry(
+        string id,
+        string displayName,
+        string size,
+        long recommendedVramGb,
+        string description,
+        bool isRecommended)
+    {
+        var download = SharedCoreBridge.RequireLocalModelDownload(PortableLocalPlatform.Windows, id);
+        var file = download.Files.Single();
+        return new LocalLlmModelInfo(id, displayName, file.Path, download.Repo, file.Path, size,
+            download.TotalBytes, recommendedVramGb * 1024 * 1024 * 1024, description, isRecommended, file.Url);
+    }
+
     public static readonly LocalLlmModelInfo[] AllModels =
     [
-        new(
+        Registry(
             id: "gemma-4-E2B-it-Q4_K_M.gguf",
             displayName: "Gemma 4 E2B (Recommended)",
-            fileName: "gemma-4-E2B-it-Q4_K_M.gguf",
-            huggingFaceRepo: "unsloth/gemma-4-E2B-it-GGUF",
-            huggingFaceFile: "gemma-4-E2B-it-Q4_K_M.gguf",
             size: "3.1 GB",
-            sizeInBytes: 3_100_000_000,
-            recommendedVramBytes: 4L * 1024 * 1024 * 1024,
+            recommendedVramGb: 4,
             description: "Fast and accurate, good all-rounder for local text cleanup.",
             isRecommended: true),
 
-        new(
+        Registry(
             id: "gemma-4-E4B-it-Q4_K_M.gguf",
             displayName: "Gemma 4 E4B",
-            fileName: "gemma-4-E4B-it-Q4_K_M.gguf",
-            huggingFaceRepo: "unsloth/gemma-4-E4B-it-GGUF",
-            huggingFaceFile: "gemma-4-E4B-it-Q4_K_M.gguf",
             size: "5 GB",
-            sizeInBytes: 5_000_000_000,
-            recommendedVramBytes: 6L * 1024 * 1024 * 1024,
+            recommendedVramGb: 6,
             description: "Balanced local model with higher quality and more detail.",
             isRecommended: false),
 
-        new(
+        Registry(
             id: "gemma-4-12b-it-Q4_K_M.gguf",
             displayName: "Gemma 4 12B",
-            fileName: "gemma-4-12b-it-Q4_K_M.gguf",
-            huggingFaceRepo: "unsloth/gemma-4-12b-it-GGUF",
-            huggingFaceFile: "gemma-4-12b-it-Q4_K_M.gguf",
             size: "7.1 GB",
-            sizeInBytes: 7_120_000_000,
-            recommendedVramBytes: 10L * 1024 * 1024 * 1024,
+            recommendedVramGb: 10,
             description: "Mid-size dense model that balances quality and speed.",
             isRecommended: false),
 
-        new(
+        Registry(
             id: "gemma-4-26B-A4B-it-UD-Q4_K_M.gguf",
             displayName: "Gemma 4 26B MoE",
-            fileName: "gemma-4-26B-A4B-it-UD-Q4_K_M.gguf",
-            huggingFaceRepo: "unsloth/gemma-4-26B-A4B-it-GGUF",
-            huggingFaceFile: "gemma-4-26B-A4B-it-UD-Q4_K_M.gguf",
             size: "16.9 GB",
-            sizeInBytes: 16_900_000_000,
-            recommendedVramBytes: 18L * 1024 * 1024 * 1024,
+            recommendedVramGb: 18,
             description: "Higher quality mixture-of-experts model for capable systems.",
             isRecommended: false),
 
-        new(
+        Registry(
             id: "gemma-4-31B-it-Q4_K_M.gguf",
             displayName: "Gemma 4 31B Dense",
-            fileName: "gemma-4-31B-it-Q4_K_M.gguf",
-            huggingFaceRepo: "unsloth/gemma-4-31B-it-GGUF",
-            huggingFaceFile: "gemma-4-31B-it-Q4_K_M.gguf",
             size: "18.3 GB",
-            sizeInBytes: 18_300_000_000,
-            recommendedVramBytes: 20L * 1024 * 1024 * 1024,
+            recommendedVramGb: 20,
             description: "Highest quality dense local model, intended for high-memory machines.",
             isRecommended: false)
     ];

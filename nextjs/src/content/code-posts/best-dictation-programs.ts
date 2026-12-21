@@ -8,8 +8,8 @@ import type { BlogPost } from "@/src/content/blog";
 // accuracy percentages, user counts, competitor prices, or a paid HyperWhisper
 // app tier. Re-read those sources before editing a claim.
 const html = `
-<p><strong>Updated December 3, 2026.</strong> <strong>AI dictation programs</strong> that work in any app put text at the cursor in email, docs, chat, and a code editor — not only inside one suite. Local, private programs run a model on the computer so the recording does not have to leave the machine. Built-in Apple Dictation and Windows <kbd>Win</kbd>+<kbd>H</kbd> already cover short notes. For a dedicated desktop program with unlimited local transcription and no account, <a href="/en/download">HyperWhisper</a> is free and open source on Mac, Windows, and Linux.</p>
-<p>This page is the any-app / local-and-private angle. For the overall roundup of <a href="/en/blog/best-dictation-software">best dictation software</a>, including built-in tools vs dedicated apps vs meeting products, use that guide.</p>
+<p><strong>Looking for the <a href="/en/blog/best-dictation-software">best dictation software</a>?</strong> That guide is the overall roundup (built-in tools vs dedicated apps vs meeting products). This page is a narrower list: <strong>AI dictation programs</strong> that paste into Gmail, Word, Slack, or a code editor — not only inside one suite — including local, on-device options so the recording does not have to leave the machine.</p>
+<p><strong>Updated December 7, 2026.</strong> Built-in Apple Dictation and Windows <kbd>Win</kbd>+<kbd>H</kbd> already cover short notes in any text field. For a dedicated desktop program with unlimited local transcription and no account, <a href="/en/download">HyperWhisper</a> is free and open source on Mac, Windows, and Linux.</p>
 
 <h2>AI dictation programs compared (any app, local vs cloud)</h2>
 
@@ -96,7 +96,7 @@ const html = `
 
 <p><a href="/en/download">Download HyperWhisper</a> for Mac, Windows, or Linux.</p>
 
-<p>Platform details: <a href="/en/blog/mac-voice-dictation-software">best dictation app for Mac</a> and <a href="/en/blog/best-dictation-software-for-windows">Windows dictation vs Dragon</a>. Writers and authors: <a href="/en/blog/best-dictation-software-for-writers">dictation for writers and authors</a>.</p>
+<p>For the overall <a href="/en/blog/best-dictation-software">best dictation software</a> comparison, use that guide. Platform details: <a href="/en/blog/mac-voice-dictation-software">best dictation app for Mac</a> and <a href="/en/blog/best-dictation-software-for-windows">Windows dictation vs Dragon</a>. Writers and authors: <a href="/en/blog/best-dictation-software-for-writers">dictation for writers and authors</a>.</p>
 
 <h2>FAQ</h2>
 
@@ -114,10 +114,10 @@ export const bestDictationPrograms: BlogPost = {
   locale: "en",
   slug: "best-dictation-programs",
   frontMatter: {
-    title: "AI Dictation Programs for Any App (2026)",
+    title: "AI Dictation Programs for Gmail, Word & Code",
     description:
-      "AI dictation programs that work in any app. Compare local, private, on-device tools with built-in and cloud dictation on Mac, Windows, and Linux.",
-    date: "2026-12-03T16:00:00.000Z",
+      "Dictation programs that work in any app — Gmail, Word, Slack, or code. Compare local on-device tools with built-in Apple and Windows dictation.",
+    date: "2026-12-07T16:00:00.000Z",
     tags: ["Dictation", "AI", "Privacy"],
     slug: "best-dictation-programs",
   },

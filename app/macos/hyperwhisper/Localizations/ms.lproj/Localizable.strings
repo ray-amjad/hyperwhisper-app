@@ -38,24 +38,6 @@
 "vocabulary.limit.title" = "Had Kata Kunci Melebihi";
 "vocabulary.limit.message" = "Anda mempunyai %d perkataan, tetapi hanya %d yang pertama akan digunakan untuk peningkatan transkripsi.";
 
-// MARK: - Streaming View
-"streaming.title" = "Streaming (Beta)";
-"streaming.description" = "Transkripsi masa nyata semasa anda bercakap. Teks ditaip terus ke dalam aplikasi yang difokuskan.";
-"streaming.enable.title" = "Dayakan Streaming";
-"streaming.provider.picker.title" = "Pembekal";
-"streaming.model.title" = "Model";
-"streaming.cloudTier.title" = "Enjin Langsung";
-"streaming.cloudTier.description" = "Enjin pertuturan yang digunakan HyperWhisper Cloud untuk transkripsi langsung";
-"streaming.fastFormatting.title" = "Pemformatan Pantas";
-"streaming.fastFormatting.description" = "Mengurangkan kelewatan pemformatan pintar untuk penaipan yang lebih pantas";
-"streaming.warning.vocabAutoDetect" = "Perbendaharaan kata tersuai dilumpuhkan dalam mod auto-detect";
-"streaming.warning.vocabUnsupported" = "Perbendaharaan kata tersuai tidak disokong dengan streaming %@";
-"streaming.warning.apiKeyRequired" = "Kunci API %@ diperlukan";
-"streaming.warning.apiKeyRequired.action" = "Konfigurasi";
-"streaming.warning.apiKeyInvalid" = "Kunci API %@ tidak berfungsi. Kemaskini di Tetapan > Kunci API.";
-"streaming.warning.apiKeyInvalid.action" = "Kemaskini Kunci";
-"streaming.language.title" = "Bahasa";
-"streaming.shortcut.title" = "Pintasan";
 
 // MARK: - Home View
 "home.get.started" = "Mulakan";
@@ -85,7 +67,6 @@
 "sidebar.home" = "Utama";
 "sidebar.modes" = "Mod";
 "sidebar.vocabulary" = "Perbendaharaan Kata";
-"sidebar.streaming" = "Streaming";
 "sidebar.history" = "Sejarah";
 "sidebar.settings" = "Tetapan";
 
@@ -166,7 +147,6 @@
 "sidebar.home.help" = "Mulakan dengan HyperWhisper";
 "sidebar.modes.help" = "Urus mod transkripsi untuk konteks berbeza";
 "sidebar.vocabulary.help" = "Tambah perkataan dan frasa tersuai untuk pengiktirafan yang lebih baik";
-"sidebar.streaming.help" = "Tetapan transkripsi streaming masa nyata (memerlukan Internet)";
 "sidebar.history.help" = "Lihat dan cari sejarah transkripsi anda";
 "sidebar.settings.help" = "Konfigurasi tetapan dan keutamaan aplikasi";
 
@@ -197,7 +177,6 @@
 "menu.bar.state.processing" = "Memproses";
 "menu.bar.state.idle" = "Menganggur";
 "menu.command.check.updates" = "Semak Kemas Kini…";
-"menu.debug.title" = "Debug";
 "menu.command.export.logs" = "Eksport Log Kemas Kini…";
 "menu.command.export.diagnostics" = "Eksport Diagnostik…";
 "menu.command.help.website" = "Laman Web Bantuan";
@@ -326,7 +305,6 @@
 "settings.sound.mediaControl.title" = "Kawalan media semasa merakam";
 "settings.sound.mediaControl.info" = "Pilih cara HyperWhisper mengendalikan audio lain semasa anda merakam. 'Mati' meninggalkan audio tidak berubah, 'Bisukan Audio' membisukan output sistem semasa merakam dan memulihkannya selepas itu, dan 'Redamkan Audio' terus memainkannya dengan perlahan, seolah-olah dari bilik sebelah.";
 "settings.sound.microphone.title" = "Mikrofon";
-"settings.sound.microphone.subtitle" = "Digunakan oleh HyperWhisper sahaja. Diingati selepas dimulakan semula.";
 "microphone.picker.default" = "Lalai · %@";
 "microphone.picker.notConnected" = "%@ (tidak disambungkan)";
 "microphone.picker.fallback" = "Menggunakan %1$@ sehingga %2$@ disambungkan semula.";
@@ -340,7 +318,6 @@
 
 // MARK: - Settings · Storage
 "settings.storage.recordings.title" = "Folder Rakaman";
-"settings.storage.showFolder.title" = "Tunjuk folder rakaman";
 "settings.storage.showFolder.button" = "Tunjuk dalam Finder";
 "settings.storage.notice" = "Menukar folder rakaman hanya mempengaruhi rakaman baharu. Rakaman sedia ada kekal di lokasi asal mereka.";
 "settings.storage.choose.button" = "Pilih...";
@@ -354,34 +331,24 @@
 
 // MARK: - Settings · Output
 "settings.output.paste.title" = "Tampal hasil secara automatik";
-"settings.output.paste.subtitle" = "Tampal teks yang ditranskrip secara automatik ke aplikasi aktif";
 "settings.output.paste.info" = "Jika didayakan, teks ditampal ke dalam aplikasi paling depan.";
 "settings.output.restoreClipboard.title" = "Pulihkan papan klip selepas tampal";
-"settings.output.restoreClipboard.subtitle" = "Pulihkan kandungan papan klip sebelumnya selepas menampal";
 "settings.output.restoreClipboard.info" = "Memulihkan kandungan papan klip sebelumnya selepas aplikasi menampal transkripsi.";
 "settings.output.restore.after" = "Pulihkan selepas";
 "settings.output.restore.seconds" = "%ds";
 "settings.output.restore.accessibility" = "Kelewatan pemulihan papan klip";
 "settings.output.hideClipboardHistory.title" = "Sembunyikan daripada sejarah papan klip";
-"settings.output.hideClipboardHistory.subtitle" = "Elakkan transkripsi daripada muncul dalam aplikasi sejarah papan klip";
 "settings.output.hideClipboardHistory.info" = "Apabila didayakan, teks yang ditranskrip tidak akan disimpan oleh pengurus papan klip seperti Paste, Maccy, atau Alfred.";
 "settings.output.clipboard.header" = "Papan keratan";
-"settings.output.removeFillers.title" = "Buang kata pengisi";
-"settings.output.removeFillers.subtitle" = "Membuang 'uh', 'um' dan 'er' daripada transkrip mentah.";
-"settings.output.removeFillers.info" = "Apabila dihidupkan, HyperWhisper membuang kata pengisi lazim daripada transkrip mentah sebelum output.";
 
 // MARK: - Settings · Shortcuts
 "settings.shortcuts.toggleRecording.title" = "Togol Rakaman";
-"settings.shortcuts.toggleRecording.subtitle" = "Mulakan dan hentikan rakaman";
 "settings.shortcuts.cancelRecording.title" = "Batal Rakaman";
-"settings.shortcuts.cancelRecording.subtitle" = "Buang rakaman aktif";
 // MARK: - Push to Talk Mode Selection
 "settings.shortcuts.pushToTalk.enable.title" = "Push to Talk";
 "settings.shortcuts.pushToTalk.enable.subtitle" = "Tahan kekunci untuk rakam, lepaskan apabila selesai";
-"settings.shortcuts.pushToTalk.enable.info" = "Dayakan mod Push to Talk untuk rakaman pantas dengan satu tekanan kekunci.";
 
-"settings.shortcuts.pushToTalk.mode.title" = "Mod Rakaman";
-"settings.shortcuts.pushToTalk.mode.subtitle" = "Pilih kekunci mana untuk digunakan";
+"settings.shortcuts.pushToTalk.mode.title" = "Kekunci Push to Talk";
 "settings.shortcuts.pushToTalk.mode.disabled" = "Dilumpuhkan";
 "settings.shortcuts.pushToTalk.mode.fn" = "Kekunci FN";
 "settings.shortcuts.pushToTalk.mode.control" = "Kekunci Control";
@@ -391,7 +358,6 @@
 "settings.shortcuts.pushToTalk.doublePress.subtitle" = "Tekan dua kali dengan cepat untuk terus merakam tanpa menahan";
 
 "settings.shortcuts.pushToTalk.custom.title" = "Pintasan Tersuai";
-"settings.shortcuts.pushToTalk.custom.subtitle" = "Tekan kombinasi kekunci untuk digunakan";
 
 
 "settings.shortcuts.changeMode.title" = "Tukar Mod";
@@ -460,7 +426,6 @@
 "license.error.invalidResponse" = "Format respons tidak sah";
 
 // MARK: - Settings · Credits
-"settings.credits.title" = "Kredit HyperWhisper Cloud";
 "settings.credits.refresh" = "Muat Semula";
 "settings.credits.timeRemaining" = "Masa Transkripsi Berbaki";
 "settings.credits.minutesApproximate" = "~%d";
@@ -613,26 +578,15 @@
 "vocabulary.action.replace" = "Ganti";
 "vocabulary.replacement.field.placeholder" = "Teks gantian…";
 "settings.output.autocapitalizeInsert.title" = "Huruf Besar Automatik Semasa Sisipan";
-"settings.output.autocapitalizeInsert.subtitle" = "Padankan konteks kursor semasa menyisipkan teks";
 "settings.output.autocapitalizeInsert.info" = "Jika diaktifkan, perkataan pertama teks transkrip yang disisipkan disesuaikan untuk memadankan konteks kursor (awal atau pertengahan ayat). Matikan untuk diktasi sentiasa huruf kecil.";
 "settings.output.autocapitalizeInsert.permissionMessage" = "HyperWhisper memerlukan kebenaran Kebolehcapaian untuk membaca konteks kursor yang diperlukan untuk permodalan besar automatik.\n\nKlik \"Buka Tetapan\", tekan togol di sebelah HyperWhisper, kemudian cuba lagi.";
 "settings.output.removeFillerWords.title" = "Buang kata pengisi";
 "settings.output.removeFillerWords.subtitle" = "Buang \"eh\", \"um\", dan \"er\" daripada transkrip mentah apabila pasca-pemprosesan AI dimatikan";
-"settings.output.removeFillerWords.info" = "Hanya digunakan apabila mod melangkau pasca-pemprosesan AI. Mod yang dipertingkat dengan AI mengendalikan pembersihan pertuturan dalam gesaan.";
 "sidebar.modelLibrary" = "Pustaka Model";
 "sidebar.modelLibrary.help" = "Semak imbas setiap model suara dan pasca-pemprosesan dalam satu tempat";
-"settings.shortcuts.quickCapture.enable.title" = "Tangkap Pantas";
-"settings.shortcuts.quickCapture.enable.subtitle" = "Rakam dan hantar transkripsi ke Nota — tanpa perlu fokus ke aplikasi dahulu.";
-"settings.shortcuts.quickCapture.shortcut.title" = "Pintasan";
-"settings.shortcuts.quickCapture.shortcut.subtitle" = "Tekan di mana sahaja untuk merakam dan menghantar ke Nota.";
-"settings.shortcuts.quickCapture.mode.title" = "Mod";
-"settings.shortcuts.quickCapture.mode.subtitle" = "Mod transkripsi yang digunakan — mengawal model, gesaan dan pemprosesan selepas.";
-"settings.shortcuts.quickCapture.mode.current" = "Mod semasa";
-"settings.shortcuts.quickCapture.permission.banner" = "HyperWhisper memerlukan kebenaran untuk mengawal Nota. Berikannya di Tetapan Sistem → Privasi → Automasi.";
 "settings.section.vocabulary" = "Kosa Kata";
 "settings.vocabulary.icloudSync.title" = "Penyegerakan iCloud";
-"settings.vocabulary.icloudSync.subtitle" = "Selaraskan kosa kata tersuai anda merentas semua Mac yang log masuk ke akaun iCloud yang sama.";
-"settings.vocabulary.icloudSync.info" = "Dimatikan secara lalai. Hanya kosa kata tersuai anda yang diselaraskan — transkrip dan rakaman kekal pada Mac ini. Perubahan berkuat kuasa pada kali seterusnya anda membuka HyperWhisper.";
+"settings.vocabulary.icloudSync.info" = "Hanya kosa kata tersuai anda yang diselaraskan — transkrip dan rakaman kekal pada Mac ini. Perubahan berkuat kuasa pada kali seterusnya anda membuka HyperWhisper.";
 "settings.vocabulary.autoLearn.title" = "Auto-learn Vocabulary (Experimental)";
 "settings.vocabulary.autoLearn.subtitle" = "Learn corrected names, places, and organizations after you edit pasted dictation.";
 "settings.vocabulary.autoLearn.info" = "When enabled, HyperWhisper briefly watches the text field where it pasted dictation. If you correct a name, place, or organization, that spelling is added to Vocabulary. Analysis stays on this Mac and is not sent anywhere.";
@@ -796,7 +750,6 @@ Edit mod tersebut untuk memilih model yang berbeza sebelum mengalihkannya.";
 "modes.gemini.customPrompt.helper" = "Pilihan. Cth. \"Format sebagai poin\", \"Gunakan bahasa formal\". Tetapan bahasa dan perbendaharaan kata anda disertakan secara automatik.";
 "modes.cloud.apiKeyMissing" = "Kunci API %@ tidak dikonfigurasi. Tambahkan dalam Tetapan untuk menggunakan transkripsi awan.";
 
-// Streaming transcription
 
 // Accuracy tier (HyperWhisper Cloud)
 "modes.cloudAccuracy.title" = "Ketepatan";
@@ -868,17 +821,15 @@ Edit mod tersebut untuk memilih model yang berbeza sebelum mengalihkannya.";
 "recording.success.pasted" = "Ditampal!";
 "recording.loading.retrying" = "Mencuba semula…";
 "recording.loading.postprocessing" = "Memproses dengan AI…";
-"recording.loading.starting" = "Memulakan strim…";
 "recording.loading.transcribing" = "Mentranskrip…";
 "recording.loading.model" = "Memuatkan model…";
 
-// Streaming connection states
-"streaming.status.connecting" = "Menyambung...";
-"streaming.status.ready" = "Bersedia - Mula Bercakap";
-"streaming.status.warming" = "Memanaskan...";
 "modes.badge.recommended" = "Disyorkan";
 "modes.source.label" = "Sumber";
 "modes.source.onDevice" = "Pada peranti";
+"model.label.route.hyperwhisperCloud" = "melalui HyperWhisper Cloud";
+"model.label.route.ownKey" = "kunci %@ anda";
+"model.label.route.thisMac" = "pada Mac ini";
 "modes.source.hyperwhisperCloud" = "HyperWhisper Cloud";
 "modes.source.yourProvider" = "Kunci API";
 "modes.field.engine" = "Enjin";
@@ -888,16 +839,8 @@ Edit mod tersebut untuk memilih model yang berbeza sebelum mengalihkannya.";
 
 Kemas kini mod-mod ini untuk menggunakan model yang berbeza sebelum memadam.";
 "models.postProcessing.gemma4.12b.description" = "Model padat bersaiz sederhana. Mengimbangi kualiti dan kelajuan pada Mac 16 GB.";
-"recording.success.savedToNotes" = "Disimpan ke Nota!";
 "modes.provider.needsKey" = "%@ memerlukan kunci yang berfungsi.";
 "modes.provider.manageInLibrary" = "Urus dalam Pustaka →";
-"streaming.loading.warming" = "Memanaskan model tempatan...";
-"streaming.status.listening" = "Mendengar...";
-"streaming.status.disconnecting" = "Menghentikan...";
-"streaming.loading.connecting" = "Menyambung ke pelayan...";
-"streaming.loading.ready" = "Memulakan audio...";
-"streaming.loading.streaming" = "Menunggu pertuturan...";
-"streaming.state.reconnecting" = "Menyambung semula...";
 "recording.stop.help" = "Henti Rakaman (%@)";
 "recording.warning.micSilent" = "Tiada bunyi daripada %@";
 "recording.retry" = "Cuba Semula";
@@ -1078,6 +1021,7 @@ Kemas kini mod-mod ini untuk menggunakan model yang berbeza sebelum memadam.";
 
 // MARK: - Settings · Backup
 "settings.section.backup" = "Sandaran";
+"settings.section.localApi" = "API setempat";
 "settings.backup.export.title" = "Eksport Tetapan";
 "settings.backup.export.subtitle" = "Simpan tetapan, mod, dan perbendaharaan kata anda ke fail";
 "settings.backup.export.button" = "Eksport...";
@@ -1091,7 +1035,6 @@ Kemas kini mod-mod ini untuk menggunakan model yang berbeza sebelum memadam.";
 "settings.backup.includeAPIKeys.subtitle" = "Simpan kunci API dalam fail sandaran (tidak disyorkan untuk perkongsian)";
 "settings.backup.includeLicense.title" = "Sertakan Kunci Lesen";
 "settings.backup.import.title" = "Import Tetapan";
-"settings.backup.import.subtitle" = "Pulihkan tetapan dari fail sandaran";
 "settings.backup.import.button" = "Import...";
 "settings.backup.import.panel.title" = "Import Tetapan";
 "settings.backup.import.result" = "Import selesai: %@";
@@ -1127,7 +1070,6 @@ Kemas kini mod-mod ini untuk menggunakan model yang berbeza sebelum memadam.";
 "settings.backup.result.success.title" = "Berjaya";
 "settings.backup.result.error.title" = "Ralat";
 "settings.backup.result.incomplete.title" = "Import Tidak Lengkap";
-"settings.backup.export.choose.subtitle" = "Pilih apa yang hendak disertakan dalam fail sandaran";
 "settings.backup.export.section.settings" = "Tetapan";
 "settings.backup.export.section.modes" = "Mod";
 "settings.backup.export.section.vocabulary" = "Perbendaharaan kata";
@@ -1182,11 +1124,32 @@ Kemas kini mod-mod ini untuk menggunakan model yang berbeza sebelum memadam.";
 "history.autoDelete.cleanup.summary" = "Padam %d rakaman dan bebaskan %@";
 "history.status.interrupted" = "Transkripsi terganggu — apl keluar sebelum selesai";
 "recording.maxDuration.reachedToast" = "Rakaman dihentikan — had %d minit dicapai";
-"streaming.maxDuration.reachedToast" = "Penstriman dihentikan — had %d minit dicapai";
 "settings.storage.maxRecordingDuration.title" = "Tempoh rakaman maksimum";
 "settings.storage.maxRecordingDuration.subtitle" = "Hentikan dan transkripsikan secara automatik rakaman yang berlangsung lebih lama daripada ini.";
 "settings.storage.maxRecordingDuration.minutes" = "%d minit";
+"settings.storage.autoDelete.nextCheck" = "Semakan seterusnya: %@";
+"settings.storage.autoDelete.nextCheck.now" = "Semakan seterusnya: sekarang";
 "settings.storage.maxRecordingDuration.hour" = "1 jam";
 "settings.storage.maxRecordingDuration.hours" = "%d jam";
 "settings.storage.maxRecordingDuration.off" = "Mati";
 "settings.api_server.status.stopping" = "Menghentikan…";
+"settings.api_server.subtitle" = "Pelayan MCP dan HTTP API pada 127.0.0.1 untuk Claude Code, Cursor, skrip dan Pintasan.";
+"settings.api_server.docs" = "Dokumentasi";
+"settings.api_server.status.disabled" = "Pelayan dinyahdayakan";
+"settings.api_server.status.noSockets" = "Tiada soket rangkaian diikat.";
+"settings.api_server.status.enabled" = "Pelayan didayakan";
+"settings.api_server.status.starting" = "Memulakan…";
+"settings.api_server.status.listening" = "%1$@ · token ••••%2$@";
+"settings.api_server.tab.connection" = "Sambungan";
+"settings.api_server.tab.mcp" = "Persediaan MCP";
+"settings.api_server.port" = "Port";
+"settings.api_server.token" = "Token bearer";
+"settings.api_server.token.reveal" = "Tunjuk";
+"settings.api_server.token.hide" = "Sembunyikan";
+"settings.api_server.token.regenerate" = "Jana semula token (token semasa serta-merta tidak sah)";
+"settings.api_server.token.none" = "Belum ada token";
+"settings.api_server.portFile" = "Fail port";
+"settings.api_server.portFile.show" = "Tunjuk";
+"settings.api_server.mcp.hint" = "Masukkan ke dalam blok `mcpServers` dalam Cursor, Claude Code atau Claude Desktop. Pembalut membaca port dan token secara automatik daripada fail penemuan semasa permulaan — tiada rahsia dalam konfigurasi klien.";
+"settings.api_server.mcp.guide" = "Panduan persediaan MCP";
+"settings.api_server.curl.hint" = "Telah diisi dengan port dan token anda.";

@@ -355,7 +355,6 @@ public partial class RecordingOverlayWindow : Window
         // _micSilenceText is left alone: the watcher owns it (#2411). Hide() clears it when a
         // recording ends, and a re-show mid-recording keeps a warning that is still true.
         MainBorder.BorderBrush = new SolidColorBrush(WpfColor.FromArgb(26, 255, 255, 255));
-        StreamingDot.Visibility = Visibility.Collapsed;
         _smoothedLevel = 0;
         _targetLevel = 0;
         _phase = 0;
@@ -379,60 +378,6 @@ public partial class RecordingOverlayWindow : Window
         Show();
         RefreshMicSilenceWarning();
         LoggingService.Debug("RecordingOverlayWindow: Shown in recording state");
-    }
-
-    /// <summary>
-    /// Shows the overlay in streaming state.
-    /// </summary>
-    public void ShowStreaming(string providerName)
-    {
-        ShowRecording();
-        StreamingDot.Visibility = Visibility.Visible;
-        ModeBadge.Text = Loc.S("recording.state.streaming");
-        ToolTip = providerName;
-        UpdateStreamingConnectionState(StreamingConnectionState.Streaming);
-        LoggingService.Debug($"RecordingOverlayWindow: Shown in streaming state ({providerName})");
-    }
-
-    /// <summary>
-    /// Updates streaming connection indicator color and pulse state.
-    /// </summary>
-    public void UpdateStreamingConnectionState(StreamingConnectionState state)
-    {
-        if (StreamingDot.Visibility != Visibility.Visible)
-            return;
-
-        var (color, pulse) = state switch
-        {
-            StreamingConnectionState.Connecting or StreamingConnectionState.Ready =>
-                (WpfColor.FromRgb(255, 204, 0), true),
-            StreamingConnectionState.Reconnecting =>
-                (WpfColor.FromRgb(255, 149, 0), true),
-            StreamingConnectionState.Error =>
-                (WpfColor.FromRgb(255, 59, 48), false),
-            StreamingConnectionState.Disconnecting or StreamingConnectionState.Idle =>
-                (WpfColor.FromRgb(142, 142, 147), false),
-            _ =>
-                (WpfColor.FromRgb(52, 199, 89), false)
-        };
-
-        StreamingDot.Fill = new SolidColorBrush(color);
-        MainBorder.BorderBrush = new SolidColorBrush(WpfColor.FromArgb(153, color.R, color.G, color.B));
-
-        if (pulse)
-        {
-            var animation = new DoubleAnimation(0.35, 1.0, TimeSpan.FromMilliseconds(600))
-            {
-                AutoReverse = true,
-                RepeatBehavior = RepeatBehavior.Forever
-            };
-            StreamingDot.BeginAnimation(UIElement.OpacityProperty, animation);
-        }
-        else
-        {
-            StreamingDot.BeginAnimation(UIElement.OpacityProperty, null);
-            StreamingDot.Opacity = 1.0;
-        }
     }
 
     /// <summary>

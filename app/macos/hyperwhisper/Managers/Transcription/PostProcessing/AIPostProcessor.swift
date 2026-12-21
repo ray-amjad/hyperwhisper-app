@@ -864,47 +864,46 @@ class AIPostProcessor: ObservableObject {
                     throw TranscriptionError.invalidResponse(details: "HTTP \(httpResponse.statusCode)")
                 }
             }
-            for try await line in bytes.lines {
-                if line.hasPrefix(":") || line.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { continue }
-                guard line.hasPrefix("data:") else { continue }
-                let dataLine = String(line.dropFirst(5)).trimmingCharacters(in: .whitespaces)
-                if dataLine == "[DONE]" { sawTerminator = true; break }
-                guard let jsonData = dataLine.data(using: .utf8) else { continue }
-                guard let obj = try? JSONSerialization.jsonObject(with: jsonData) as? [String: Any] else { continue }
-
-                // OpenAI-compatible SSE: choices[0].delta.content. The local LLM
-                // (llama-server) is the only provider that reaches the streaming
-                // path; cloud providers — including Anthropic's native Messages
-                // SSE — were routed to the non-streaming path above.
-                guard let choices = obj["choices"] as? [[String: Any]],
-                      let first = choices.first else { continue }
-                // Append any content on THIS chunk BEFORE acting on finish_reason.
-                // Gemini's OpenAI-compat layer coalesces the final content delta
-                // and `finish_reason` into a single chunk; the previous order
-                // (check finish_reason → break) dropped that last — often largest —
-                // delta and truncated the result to a prefix. Standard OpenAI sends
-                // the terminal finish_reason in a separate content-less chunk, so
-                // reading content first is a no-op there. llama.cpp can coalesce
-                // like Gemini, so this ordering protects the local path too.
-                if !localLLMContentDone,
-                   let delta = first["delta"] as? [String: Any],
-                   let content = delta["content"] as? String, !content.isEmpty {
-                    receivedAnyChunk = true
-                    buffer += content
-                    let display = TranscriptionTextProcessing.sanitizeStreamingBuffer(buffer)
-                    emitStreamingUpdate(display)
-                }
-                if let finishReason = first["finish_reason"] as? String, !finishReason.isEmpty {
-                    localLLMFinishReason = finishReason
-                    sawTerminator = true
-                    // Don't break mid-stream — cancelling the URLSessionDataTask
-                    // before llama-server's trailing `data: [DONE]` write makes the
-                    // server crash with EPIPE/SIGPIPE on the next socket write.
-                    // Treat finish_reason as "content done"; keep iterating until
-                    // [DONE] arrives (handled above) or the server closes the socket
-                    // (EOF terminates `bytes.lines` naturally).
-                    localLLMContentDone = true
+            // The shared core parses each SSE line (`hw_net::llm_stream`, pinned by
+            // shared-conformance/llm-stream-vectors.json): comments, blank lines and
+            // anything that is not an OpenAI-compatible chat-completions chunk come
+            // back `.ignore`; `data: [DONE]` is `.done`. The local LLM (llama-server)
+            // is the only provider that reaches the streaming path; cloud providers
+            // — including Anthropic's native Messages SSE — were routed to the
+            // non-streaming path above.
+            streamLoop: for try await line in bytes.lines {
+                switch llmParseStreamLine(line: line) {
+                case .ignore:
                     continue
+                case .done:
+                    sawTerminator = true
+                    break streamLoop
+                case let .chunk(content, finishReason):
+                    // Append any content on THIS chunk BEFORE acting on finish_reason.
+                    // Gemini's OpenAI-compat layer coalesces the final content delta
+                    // and `finish_reason` into a single chunk; the previous order
+                    // (check finish_reason → break) dropped that last — often largest —
+                    // delta and truncated the result to a prefix. Standard OpenAI sends
+                    // the terminal finish_reason in a separate content-less chunk, so
+                    // reading content first is a no-op there. llama.cpp can coalesce
+                    // like Gemini, so this ordering protects the local path too.
+                    if !localLLMContentDone, let content {
+                        receivedAnyChunk = true
+                        buffer += content
+                        let display = TranscriptionTextProcessing.sanitizeStreamingBuffer(buffer)
+                        emitStreamingUpdate(display)
+                    }
+                    if let finishReason {
+                        localLLMFinishReason = finishReason
+                        sawTerminator = true
+                        // Don't break mid-stream — cancelling the URLSessionDataTask
+                        // before llama-server's trailing `data: [DONE]` write makes the
+                        // server crash with EPIPE/SIGPIPE on the next socket write.
+                        // Treat finish_reason as "content done"; keep iterating until
+                        // [DONE] arrives (handled above) or the server closes the socket
+                        // (EOF terminates `bytes.lines` naturally).
+                        localLLMContentDone = true
+                    }
                 }
             }
             onStreamingStateChange?(false)

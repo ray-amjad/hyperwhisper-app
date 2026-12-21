@@ -43,12 +43,10 @@ class TranscriptionPipeline: ObservableObject {
     /// Local Nemotron 3.5 ASR provider (FluidAudio).
     private var nemotronProvider: (any TranscriptionProvider)?
 
-    /// Concrete handle for the streaming client to share the provider's
-    /// per-variant `Runtime` cache (avoids 1–3 s repeat CoreML preload on each PTT).
-    @available(macOS 14.0, *)
-    var nemotronProviderForStreaming: NemotronProvider? {
-        nemotronProvider as? NemotronProvider
-    }
+    /// Cohere Transcribe 2 model manager (FluidAudio, Nano + 2B).
+    private var cohereModelManager: CohereTranscribeModelManager?
+    /// Local Cohere Transcribe 2 provider (FluidAudio).
+    private var cohereProvider: (any TranscriptionProvider)?
 
     /// Apple SpeechAnalyzer provider (stored as protocol type to avoid @available on stored properties).
     private var speechAnalyzerProvider: (any TranscriptionProvider)?
@@ -357,7 +355,9 @@ class TranscriptionPipeline: ObservableObject {
             qwen3AsrProvider: qwen3AsrProvider,
             qwen3AsrModelManager: qwen3AsrModelManager,
             nemotronProvider: nemotronProvider,
-            nemotronModelManager: nemotronModelManager
+            nemotronModelManager: nemotronModelManager,
+            cohereProvider: cohereProvider,
+            cohereModelManager: cohereModelManager
         )
 
         modelCoordinator.setDependencies(
@@ -369,7 +369,9 @@ class TranscriptionPipeline: ObservableObject {
             nemotronModelManager: nemotronModelManager,
             nemotronProvider: nemotronProvider,
             speechAnalyzerProvider: speechAnalyzerProvider,
-            appState: appState
+            appState: appState,
+            cohereModelManager: cohereModelManager,
+            cohereProvider: cohereProvider
         )
     }
 
@@ -383,6 +385,27 @@ class TranscriptionPipeline: ObservableObject {
             rewireCoordinators()
             AppLogger.transcription.info("✅ LibWhisperProvider created with injected model manager")
         }
+    }
+
+    /// The app's name for an on-device model id ("Parakeet V2 (English)"),
+    /// from the catalog the mode card and the menu use; nil until both model
+    /// managers are injected. Option A: the status bar and History name the
+    /// model exactly as the card does.
+    func localModelDisplayName(for modelId: String) -> String? {
+        guard let whisperModelManager, let parakeetModelManager else { return nil }
+        return TranscriptionModelCatalog(whisper: whisperModelManager, parakeet: parakeetModelManager)
+            .displayName(for: modelId)
+    }
+
+    /// The History label for `mode` as the selected provider will run it. An
+    /// on-device model takes the catalog name (`localModelDisplayName`), not
+    /// the provider's engine string ("Parakeet TDT"); `providerName` is only
+    /// the fallback before the managers are injected.
+    func historyLabel(for mode: Mode, providerName: String) -> TranscriptionLabel {
+        TranscriptionLabel.forMode(
+            mode,
+            localDisplayName: localModelDisplayName(for: mode.model ?? "") ?? providerName
+        )
     }
 
     /// Injects the Parakeet model manager for FluidAudio provider.
@@ -457,6 +480,22 @@ class TranscriptionPipeline: ObservableObject {
             }
         } else {
             nemotronProvider = nil
+        }
+        rewireCoordinators()
+    }
+
+    /// Injects the Cohere Transcribe 2 model manager and creates its FluidAudio provider.
+    func setCohereModelManager(_ modelManager: CohereTranscribeModelManager) {
+        cohereModelManager = modelManager
+        if cohereProvider == nil {
+            cohereProvider = CohereTranscribeProvider()
+            AppLogger.transcription.info("✅ CohereTranscribeProvider initialized")
+        }
+        // A delete or re-download drops the models loaded from that directory,
+        // so the next transcription re-reads from disk.
+        let provider = cohereProvider as? CohereTranscribeProvider
+        modelManager.onModelInvalidated = { [weak provider] modelId in
+            await provider?.invalidateRuntime(for: modelId)
         }
         rewireCoordinators()
     }

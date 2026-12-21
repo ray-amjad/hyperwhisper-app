@@ -4,15 +4,13 @@
     A read-only field that captures the next key chord pressed into it, rejects the
     ones this app cannot register, and reports what it captured. It writes nothing:
     the host decides where the shortcut goes, which is the only reason it can serve
-    all THREE hosts, SEVEN boxes between them:
+    both hosts, FIVE boxes between them:
 
-      - Settings > Shortcuts, five of them, straight into SettingsService;
-      - Settings > Streaming, one, editing the SAME setting as the Shortcuts page's
-        Streaming box - the second editor nobody had fixed, which is what #794 was;
+      - Settings > Shortcuts, four of them, straight into SettingsService;
       - the onboarding Permissions step, one, through the flow model's seam so the
         registration row refreshes and the flow-model suite stays WPF-free.
 
-    A change to this control's behaviour lands on all seven. Count them again before
+    A change to this control's behaviour lands on all five. Count them again before
     you write a number into a comment here; this block has been wrong once already.
 
     Extracted, not written. Every line of the capture and the validation came off

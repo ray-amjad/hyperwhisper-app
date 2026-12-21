@@ -24,7 +24,7 @@ internal sealed class LinuxLifecycleDiagnostics
         var severity = outcome switch
         {
             DiagnosticOutcome.Failed => DiagnosticSeverity.Error,
-            DiagnosticOutcome.Degraded or DiagnosticOutcome.Unavailable => DiagnosticSeverity.Warning,
+            DiagnosticOutcome.Degraded or DiagnosticOutcome.Unavailable or DiagnosticOutcome.Unverified => DiagnosticSeverity.Warning,
             _ => DiagnosticSeverity.Information,
         };
         try

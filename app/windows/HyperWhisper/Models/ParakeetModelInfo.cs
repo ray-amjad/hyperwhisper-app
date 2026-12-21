@@ -1,3 +1,5 @@
+using HyperWhisper.SharedCore;
+
 namespace HyperWhisper.Models;
 
 /// <summary>
@@ -193,69 +195,74 @@ public class ParakeetModelInfo
     public override string ToString() => $"{DisplayName} ({Size})";
 
     /// <summary>
+    /// A catalog row. The engine, repo, revision, flat file list and exact sizes come from
+    /// the shared local model registry. A tree download (Qwen3) has no file list there;
+    /// <paramref name="treeFileNames"/> are its representative top-level artifacts, for
+    /// documentation only (the tree download and verify are engine-aware).
+    /// </summary>
+    private static ParakeetModelInfo Registry(
+        string id,
+        string displayName,
+        string size,
+        bool isEnglishOnly,
+        string[] supportedLanguages,
+        string[]? treeFileNames = null)
+    {
+        var download = SharedCoreBridge.RequireLocalModelDownload(PortableLocalPlatform.Windows, id);
+        var engine = download.Engine switch
+        {
+            PortableLocalEngine.SherpaTransducer => ParakeetEngine.NemoTransducer,
+            PortableLocalEngine.SherpaQwen3 => ParakeetEngine.Qwen3,
+            PortableLocalEngine.SherpaNemotron => ParakeetEngine.NemotronMl,
+            _ => throw new InvalidOperationException($"'{id}' is not a sherpa-onnx model ({download.Engine})."),
+        };
+        var flat = download.Layout == PortableLocalLayout.FixedFiles;
+        return new ParakeetModelInfo(
+            id,
+            displayName,
+            size,
+            download.TotalBytes,
+            isEnglishOnly,
+            supportedLanguages,
+            flat ? download.Files.Select(f => f.Path).ToArray() : treeFileNames ?? [],
+            download.Repo,
+            engine,
+            flat ? download.Files.ToDictionary(f => f.Path, f => f.ExactBytes ?? 0) : null,
+            download.Revision);
+    }
+
+    /// <summary>
     /// All available Parakeet models for download.
     ///
     /// MODELS:
     /// - Parakeet v2 (English-only): ~320 MB, fast English transcription
     /// - Parakeet v3 (Multilingual): ~640 MB, 25 European languages
     ///
-    /// DOWNLOAD URLS:
-    /// Base URL: https://huggingface.co/{HuggingFaceRepo}/resolve/{Revision}/{filename}
+    /// DOWNLOAD DATA: repo, revision, file names and exact sizes are the shared local
+    /// model registry's (shared-models/local-models.json); a row here holds what the
+    /// head shows. URL: https://huggingface.co/{HuggingFaceRepo}/resolve/{Revision}/{filename}
     /// </summary>
     public static readonly ParakeetModelInfo[] AllModels =
     [
-        new ParakeetModelInfo(
+        Registry(
             id: "parakeet-v2",
             displayName: "Parakeet v2 (English)",
             size: "661 MB",
-            sizeInBytes: 661_190_513,
             isEnglishOnly: true,
-            supportedLanguages: ["en"],
-            onnxFileNames:
-            [
-                "encoder.int8.onnx",
-                "decoder.int8.onnx",
-                "joiner.int8.onnx",
-                "tokens.txt"
-            ],
-            huggingFaceRepo: "csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8",
-            revision: "1ab9323565ddb038682214b292f588070a538ce2",
-            fileSizes: new Dictionary<string, long>
-            {
-                ["encoder.int8.onnx"] = 652_184_296,
-                ["decoder.int8.onnx"] = 7_257_753,
-                ["joiner.int8.onnx"] = 1_739_080,
-                ["tokens.txt"] = 9_384,
-            }),
+            supportedLanguages:
+            ["en"]),
 
-        new ParakeetModelInfo(
+        Registry(
             id: "parakeet-v3",
             displayName: "Parakeet v3 (Multilingual)",
             size: "671 MB",
-            sizeInBytes: 670_478_772,
             isEnglishOnly: false,
             supportedLanguages:
             [
                 "en", "de", "es", "fr", "it", "pt", "nl", "pl", "ro", "sv",
                 "da", "fi", "no", "cs", "sk", "hu", "hr", "sl", "bg", "uk",
                 "el", "lt", "lv", "et", "ca", "eu"
-            ],
-            onnxFileNames:
-            [
-                "encoder.int8.onnx",
-                "decoder.int8.onnx",
-                "joiner.int8.onnx",
-                "tokens.txt"
-            ],
-            huggingFaceRepo: "csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8",
-            revision: "2bda32ec70b097a55adaa07d9a7173915b43cc78",
-            fileSizes: new Dictionary<string, long>
-            {
-                ["encoder.int8.onnx"] = 652_184_281,
-                ["decoder.int8.onnx"] = 11_845_275,
-                ["joiner.int8.onnx"] = 6_355_277,
-                ["tokens.txt"] = 93_939,
-            }),
+            ]),
 
         // Qwen3-ASR 0.6B (int8) — on-device multilingual ASR, CPU-only.
         // Unlike Parakeet (4 flat files), the Qwen3 model is a tree: conv_frontend
@@ -269,26 +276,23 @@ public class ParakeetModelInfo
         // garbage on x64 — do NOT switch the repo without re-running a Japanese
         // smoke test. Requires onnxruntime supporting ONNX IR v9 (>= ~1.17; sherpa's
         // DirectML build pins 1.14.1, which is too old — see build notes).
-        new ParakeetModelInfo(
+        Registry(
             id: "qwen3-asr-0.6b",
             displayName: "Qwen3 ASR 0.6B",
             size: "~985 MB",
-            sizeInBytes: 985_000_000,
             isEnglishOnly: false,
             supportedLanguages:
             [
                 "ja", "en", "zh", "ko", "es", "fr", "de", "it", "pt", "ru", "ar"
             ],
-            onnxFileNames:
+            treeFileNames:
             [
                 // Representative top-level artifacts; the tokenizer is a directory.
                 // Used for documentation — the tree download/verify is engine-aware.
                 "conv_frontend.onnx",
                 "encoder.int8.onnx",
                 "decoder.int8.onnx"
-            ],
-            huggingFaceRepo: "csukuangfj2/sherpa-onnx-qwen3-asr-0.6B-int8-2026-03-25",
-            engine: ParakeetEngine.Qwen3),
+            ]),
 
         // Nemotron-3.5 streaming 0.6B (int8, 560ms tier) — multilingual on-device
         // ASR (English + Japanese), online/streaming cache-aware FastConformer-RNNT.
@@ -314,32 +318,14 @@ public class ParakeetModelInfo
         // multi-output NeMo variant (encoder has prompt_index), tokens.txt is
         // 13088 lines, and a Japanese clip transcribes to Japanese. Re-run that
         // Japanese smoke test if the repo is ever re-exported or mirror-swapped.
-        new ParakeetModelInfo(
+        Registry(
             id: "nemotron-3.5-ml-560ms",
             displayName: "Nemotron 3.5 Streaming (Multilingual)",
             size: "~660 MB",
-            sizeInBytes: 682_215_356,
             isEnglishOnly: false,
             supportedLanguages:
             [
                 "en", "ja"
-            ],
-            onnxFileNames:
-            [
-                "encoder.int8.onnx",
-                "decoder.int8.onnx",
-                "joiner.int8.onnx",
-                "tokens.txt"
-            ],
-            huggingFaceRepo: "csukuangfj2/sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-560ms-int8-2026-06-11",
-            engine: ParakeetEngine.NemotronMl,
-            revision: "ab43d895f5985b1bbab8b6eac8607fcdc05343f3",
-            fileSizes: new Dictionary<string, long>
-            {
-                ["encoder.int8.onnx"] = 657_601_403,
-                ["decoder.int8.onnx"] = 14_978_075,
-                ["joiner.int8.onnx"] = 9_504_438,
-                ["tokens.txt"] = 131_440,
-            })
+            ])
     ];
 }

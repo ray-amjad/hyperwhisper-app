@@ -135,7 +135,6 @@ public partial class MainViewModel
                 _settingsService.ToggleShortcut,
                 _settingsService.CancelShortcut,
                 _settingsService.ChangeModeShortcut,
-                _settingsService.StreamingShortcut,
                 ptt.Mode);
             var hasUserMode = HasUserMode(Modes);
 
@@ -212,13 +211,11 @@ public partial class MainViewModel
         KeyboardShortcut toggle,
         KeyboardShortcut cancel,
         KeyboardShortcut changeMode,
-        KeyboardShortcut streaming,
         PushToTalkMode pushToTalk) =>
         pushToTalk != PushToTalkMode.Disabled
         || toggle != SettingsService.DefaultActionShortcut("Toggle")
         || cancel != SettingsService.DefaultActionShortcut("Cancel")
-        || changeMode != SettingsService.DefaultActionShortcut("ChangeMode")
-        || streaming != SettingsService.DefaultActionShortcut("Streaming");
+        || changeMode != SettingsService.DefaultActionShortcut("ChangeMode");
 
     /// <summary>
     /// True when at least one Mode is one the user made: not system-provided and
@@ -291,7 +288,7 @@ public partial class MainViewModel
     /// <summary>
     /// Starts a recording through <see cref="StartRecordingAsync"/>, the entry point
     /// the toggle hotkey and the tray use. Does nothing while a dictation is already
-    /// recording, stopping, transcribing, loading or streaming, or while a previous
+    /// recording, stopping, transcribing or loading, or while a previous
     /// row click's start is still running: StartRecordingAsync itself does not guard
     /// against a second start.
     /// </summary>
@@ -299,7 +296,7 @@ public partial class MainViewModel
     {
         if (_gettingStartedRecordingStartInFlight
             || IsRecording || IsTranscribing || IsModelLoading
-            || _isStoppingRecording || _hotkeyBlocked || IsStreamingActive())
+            || _isStoppingRecording || _hotkeyBlocked)
         {
             LoggingService.Info("MainViewModel: Getting Started Start Recording ignored - a dictation is already in flight");
             return;

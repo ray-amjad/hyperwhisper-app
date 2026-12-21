@@ -140,6 +140,16 @@ public static partial class SharedCoreBridge
             .Where(group => group.Models.Count > 0)
             .ToArray();
 
+    /// <summary>
+    /// The model a catalog entry serves LIVE: its <c>streaming: true</c> row (the default one
+    /// first), or null when the entry lists none.
+    /// </summary>
+    public static string? CloudSttLiveModel(string entryId)
+    {
+        var live = HyperwhisperCoreMethods.CloudSttModels(entryId).Where(model => model.@streaming == true).ToArray();
+        return (live.FirstOrDefault(model => model.@isDefault == true) ?? live.FirstOrDefault())?.@id;
+    }
+
     public static string? CloudSttDefaultModel(string tierId) =>
         HyperwhisperCoreMethods.CloudSttDefaultModelId(tierId);
 
@@ -193,37 +203,7 @@ public static partial class SharedCoreBridge
         HyperwhisperCoreMethods.CloudSttModels(tierId)
             .Any(model => string.Equals(model.id, modelId, StringComparison.Ordinal));
 
-    /// <summary>
-    /// Model ids HyperWhisper Cloud serves ONLY over its live WebSocket route.
-    /// A pre-recorded POST carrying one of these is an HTTP 400 from the
-    /// upstream vendor, on every dictation, for as long as the mode keeps it.
-    ///
-    /// NOT derivable from the per-model <c>streaming</c> flag, despite how that
-    /// reads. <c>streaming: true</c> means "HyperWhisper Cloud routes this model
-    /// live", and <c>deepgramNova3</c> carries it on BOTH <c>nova-3-general</c>
-    /// and <c>nova-3-medical</c> — the default pre-recorded models. Filtering on
-    /// that flag would delete Deepgram's default dictation model.
-    ///
-    /// The catalog has no live-only field, so this is the shared-.NET mirror of
-    /// the same literal the other heads keep:
-    /// <c>CloudSttCatalog.LiveOnlyModelIds</c> (Windows),
-    /// <c>CloudSTTCatalog.liveOnlyModelIds</c> (macOS). All three are pinned
-    /// against <c>shared-conformance/live-only-models.json</c> so they cannot
-    /// drift apart.
-    /// </summary>
-    public static IReadOnlySet<string> LiveOnlyCloudSttModelIds { get; } =
-        new HashSet<string>(
-            ["gemini-3.5-transcribe-live", "gpt-live-transcribe"],
-            StringComparer.OrdinalIgnoreCase);
-
-    /// <summary>
-    /// Whether <paramref name="modelId"/> is one of
-    /// <see cref="LiveOnlyCloudSttModelIds"/> (trimmed, case-insensitive).
-    /// False for null/blank — "no model chosen" resolves to the tier default,
-    /// which is never live-only.
-    /// </summary>
-    public static bool IsLiveOnlyCloudSttModel(string? modelId) =>
-        !string.IsNullOrWhiteSpace(modelId) && LiveOnlyCloudSttModelIds.Contains(modelId.Trim());
+    // LiveOnlyCloudSttModelIds / IsLiveOnlyCloudSttModel: SharedCoreBridge.ModelRedirect.cs.
 
     /// <summary>
     /// Tier membership for a PRE-RECORDED request: the model must be in the
@@ -293,4 +273,77 @@ public static partial class SharedCoreBridge
         return HyperwhisperCoreMethods.CloudSttModels(tierId)
             .Any(model => string.Equals(model.id, canonical, StringComparison.OrdinalIgnoreCase));
     }
+
+    /// <summary>
+    /// The company behind one cloud STT catalog entry: its <c>vendor</c> key and the
+    /// <c>vendorDisplayName</c> the catalog spells it with ("SpaceXAI" for Grok). This is the one
+    /// company name every model label draws, on every platform.
+    /// </summary>
+    public sealed record CloudSttVendorInfo(
+        string EntryId,
+        string VendorKey,
+        string VendorDisplayName,
+        string? SttProvider);
+
+    /// <summary>
+    /// The vendor of a HyperWhisper Cloud tier (a catalog entry id such as <c>grokStt</c>), or
+    /// null when the id is not a catalog entry.
+    /// </summary>
+    public static CloudSttVendorInfo? CloudSttVendorForEntry(string? entryId)
+    {
+        if (string.IsNullOrWhiteSpace(entryId)) return null;
+        var entry = HyperwhisperCoreMethods.CloudSttEntry(CanonicalCloudSttTier(entryId.Trim()));
+        return entry is null ? null : VendorInfo(entry);
+    }
+
+    /// <summary>
+    /// The vendor a mode's own-key <c>cloudProvider</c> (<c>grok</c>, <c>openai</c>, ...) points
+    /// at, matched against each entry's <c>sttProvider</c>, then its <c>vendor</c>, then its id.
+    /// A bring-your-own-key entry wins a tie. Null when nothing matches.
+    /// </summary>
+    public static CloudSttVendorInfo? CloudSttVendorForProvider(string? cloudProvider)
+    {
+        if (string.IsNullOrWhiteSpace(cloudProvider)) return null;
+        var key = cloudProvider.Trim();
+        var entries = HyperwhisperCoreMethods.CloudSttEntries();
+        bool Byok(SttEntry e) => e.@access?.@byokEligible == true;
+        SttEntry? Find(Func<SttEntry, string?> field) =>
+            entries.Where(e => string.Equals(field(e), key, StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(Byok)
+                .FirstOrDefault();
+        var match = Find(e => e.@sttProvider) ?? Find(e => e.@vendor) ?? Find(e => e.@id);
+        return match is null ? null : VendorInfo(match);
+    }
+
+    /// <summary>
+    /// A model's display name inside one catalog entry, resolving legacy aliases, or null when
+    /// the entry does not list it.
+    /// </summary>
+    public static string? CloudSttModelDisplayName(string entryId, string? modelId, string? providerIdentifier = null)
+    {
+        if (string.IsNullOrWhiteSpace(modelId)) return null;
+        var models = HyperwhisperCoreMethods.CloudSttModels(entryId);
+        var canonical = ResolveCloudSttModelAlias(modelId.Trim(), providerIdentifier);
+        var model = models.FirstOrDefault(m => string.Equals(m.@id, modelId.Trim(), StringComparison.Ordinal))
+            ?? models.FirstOrDefault(m => string.Equals(m.@id, canonical, StringComparison.OrdinalIgnoreCase));
+        return model is null || string.IsNullOrWhiteSpace(model.@displayName) ? null : model.@displayName;
+    }
+
+    /// <summary>
+    /// The catalog's display name for a <c>vendor</c> key (<c>xai</c> to "SpaceXAI"), or null when
+    /// no entry carries that vendor.
+    /// </summary>
+    public static string? CloudSttVendorDisplayName(string? vendorKey)
+    {
+        if (string.IsNullOrWhiteSpace(vendorKey)) return null;
+        var entry = HyperwhisperCoreMethods.CloudSttEntries()
+            .FirstOrDefault(e => string.Equals(e.@vendor, vendorKey.Trim(), StringComparison.OrdinalIgnoreCase));
+        return entry is null ? null : VendorInfo(entry).VendorDisplayName;
+    }
+
+    private static CloudSttVendorInfo VendorInfo(SttEntry entry) =>
+        new(entry.@id,
+            entry.@vendor,
+            string.IsNullOrWhiteSpace(entry.@vendorDisplayName) ? entry.@vendorLabel : entry.@vendorDisplayName!,
+            entry.@sttProvider);
 }

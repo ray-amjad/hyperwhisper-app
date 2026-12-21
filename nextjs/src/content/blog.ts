@@ -20,8 +20,12 @@ import { freeSpeechToTextApp } from "@/src/content/code-posts/free-speech-to-tex
 import { freeSpeechToTextSoftware } from "@/src/content/code-posts/free-speech-to-text-software";
 import { hipaaCompliantTranscription } from "@/src/content/code-posts/hipaa-compliant-transcription";
 import { howToTranscribeAudioToText } from "@/src/content/code-posts/how-to-transcribe-audio-to-text";
+import { speakerDiarization } from "@/src/content/code-posts/speaker-diarization";
+import { speakerIdentification } from "@/src/content/code-posts/speaker-identification";
+import { speechToTextAccuracy } from "@/src/content/code-posts/speech-to-text-accuracy";
 import { speechToTextInSpanish } from "@/src/content/code-posts/speech-to-text-in-spanish";
 import { voicemailToText } from "@/src/content/code-posts/voicemail-to-text";
+import { whisperTextToSpeech } from "@/src/content/code-posts/whisper-text-to-speech";
 import { hyperwhisperVsHandyVsFluidvoice } from "@/src/content/code-posts/hyperwhisper-vs-handy-vs-fluidvoice";
 import { hyperwhisperVsSpokenly } from "@/src/content/code-posts/hyperwhisper-vs-spokenly";
 import { hyperwhisperVsSuperwhisper } from "@/src/content/code-posts/hyperwhisper-vs-superwhisper";
@@ -30,6 +34,7 @@ import { hyperwhisperVsWisprFlow } from "@/src/content/code-posts/hyperwhisper-v
 import { macVoiceDictationSoftware } from "@/src/content/code-posts/mac-voice-dictation-software";
 import { medicalDictationSoftwareMac } from "@/src/content/code-posts/medical-dictation-software-mac";
 import { medicalDragonDictationSoftware } from "@/src/content/code-posts/medical-dragon-dictation-software";
+import { offlineSpeechToText } from "@/src/content/code-posts/offline-speech-to-text";
 
 const BLOG_LOCALE = "en";
 
@@ -37,6 +42,11 @@ export type BlogPostFrontMatter = {
   title: string;
   description: string;
   date: string;
+  /**
+   * When the body last changed. Sitemap lastmod and JSON-LD dateModified use
+   * this; `date` stays the published timestamp for listing order.
+   */
+  updated?: string;
   image?: string;
   imageAlt?: string;
   tags?: string[];
@@ -76,6 +86,7 @@ const SUMMARY_COLUMNS = {
   imageAlt: blogPosts.imageAlt,
   tags: blogPosts.tags,
   publishedAt: blogPosts.publishedAt,
+  updatedAt: blogPosts.updatedAt,
 };
 
 /** One post's page: the summary columns and the stored HTML, never the markdown. */
@@ -89,6 +100,7 @@ function rowToSummary(row: SummaryRow): BlogPostSummary {
     title: row.title,
     description: row.description ?? "",
     date: row.publishedAt.toISOString(),
+    updated: row.updatedAt.toISOString(),
     image: row.imageUrl ?? undefined,
     imageAlt: row.imageAlt ?? undefined,
     tags: row.tags ?? [],
@@ -177,8 +189,12 @@ const CODE_POSTS: BlogPost[] = [
   freeSpeechToTextSoftware,
   hipaaCompliantTranscription,
   howToTranscribeAudioToText,
+  speakerDiarization,
+  speakerIdentification,
+  speechToTextAccuracy,
   speechToTextInSpanish,
   voicemailToText,
+  whisperTextToSpeech,
   hyperwhisperVsSpokenly,
   hyperwhisperVsHandyVsFluidvoice,
   hyperwhisperVsSuperwhisper,
@@ -187,6 +203,7 @@ const CODE_POSTS: BlogPost[] = [
   macVoiceDictationSoftware,
   medicalDictationSoftwareMac,
   medicalDragonDictationSoftware,
+  offlineSpeechToText,
 ];
 
 /**
