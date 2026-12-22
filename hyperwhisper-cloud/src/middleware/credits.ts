@@ -76,6 +76,8 @@ export async function validateCredits(
  * The network arm also says when and how the request died (#3015): a reset a
  * few ms after the fetch went out points at a stale pooled socket, one near
  * `LICENSE_API_TIMEOUT_MS` at the far end giving up mid-request.
+ * After a retry these describe the second send; the first one's are on its
+ * `credits.charge_retry` line.
  * - `chargeElapsedMs`: ms from just before the fetch to the throw. Not
  *   `elapsedMs`, which `logEvent` already writes as the time since the
  *   cloud request itself started.
@@ -110,6 +112,12 @@ export function networkErrorCode(error: unknown): string {
 }
 
 export interface DeductCreditsOptions {
+  /**
+   * The request this charge belongs to. It makes the charge safe to send twice
+   * (see `chargeIdempotencyKey`), so a charge the network dropped is retried
+   * once. Every route passes it; without it the charge is sent once, unkeyed.
+   */
+  requestId?: string;
   /**
    * Called once, after the usage write, when the license API refused it or the
    * request failed, with the credits that write would have recorded. It does
@@ -168,10 +176,34 @@ function isLicenseRefusal(status: number, error: unknown): boolean {
   return error === 'License key not found' || error.startsWith('License is ');
 }
 
+/**
+ * The `idempotency_key` of one charge (#3086): the licence API applies a key
+ * once and answers a repeat with the first reply, so the retry below cannot
+ * charge twice.
+ *
+ * The request id, for tracing, plus a random part that never leaves this
+ * service. The request id alone is not enough: a live session tells it to the
+ * client at its start, and the charge endpoint is open to any holder of a
+ * licence key (#2021), so a client could claim the bare id for 0.01 credits
+ * and have the session's real charge refused.
+ */
+function chargeIdempotencyKey(requestId: string): string {
+  return `${requestId}:${crypto.randomUUID()}`;
+}
+
+/** The wait before a dropped charge is sent again: 250-500 ms, spread so charges cut together do not return together. */
+const CHARGE_RETRY_MIN_DELAY_MS = 250;
+const CHARGE_RETRY_MAX_DELAY_MS = 500;
+
+function chargeRetryDelayMs(): number {
+  return CHARGE_RETRY_MIN_DELAY_MS + Math.random() * (CHARGE_RETRY_MAX_DELAY_MS - CHARGE_RETRY_MIN_DELAY_MS);
+}
+
 async function recordLicenseUsage(
   licenseKey: string,
   creditsUsed: number,
-  metadata: Record<string, unknown>
+  metadata: Record<string, unknown>,
+  requestId: string | undefined
 ): Promise<DeductionFailure | undefined> {
   const apiBase = licenseApiBaseUrl();
   // Set once the license API accepts the write. A later throw (a 2xx with a
@@ -184,7 +216,8 @@ async function recordLicenseUsage(
   try {
     // Bounded well under the licence API's 16 KB limit, whatever the metadata
     // holds: an oversized body is refused and the charge never lands.
-    const charge = buildChargeBody(licenseKey, creditsUsed, metadata);
+    const idempotencyKey = requestId ? chargeIdempotencyKey(requestId) : undefined;
+    const charge = buildChargeBody(licenseKey, creditsUsed, metadata, idempotencyKey);
     if (charge.truncated) {
       // Never the metadata itself: the oversized part is caller-supplied.
       console.warn(JSON.stringify({
@@ -197,16 +230,43 @@ async function recordLicenseUsage(
     // when the site was asked, the pool balance (#2026, see
     // `WRITE_POOL_BALANCE_SCRIPT`) and the key's own entry (#1899, see
     // `WRITE_LICENSE_SCRIPT`) alike.
-    const issuedAtMs = Date.now();
-    sentAt = performance.now();
-    const response = await fetch(`${apiBase}/api/license/credits`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: charge.body,
-      signal: AbortSignal.timeout(LICENSE_API_TIMEOUT_MS),
-    });
+    let issuedAtMs = Date.now();
+    const send = (): Promise<Response> => {
+      sentAt = performance.now();
+      return fetch(`${apiBase}/api/license/credits`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: charge.body,
+        signal: AbortSignal.timeout(LICENSE_API_TIMEOUT_MS),
+      });
+    };
+
+    let response: Response;
+    try {
+      response = await send();
+    } catch (error) {
+      // No reply at all, so the charge may or may not have landed. Only the key
+      // makes sending it again safe. Any HTTP status is an answer and is never
+      // retried, and neither is a second drop.
+      if (!idempotencyKey) throw error;
+      console.warn(JSON.stringify({
+        event: 'credits.charge_retry',
+        requestId,
+        endpoint: metadata.endpoint,
+        errorCode: networkErrorCode(error),
+        chargeElapsedMs: Math.round(performance.now() - sentAt),
+        region: machineLabels().region,
+      }));
+      await Bun.sleep(chargeRetryDelayMs());
+      const retriedAtMs = Date.now();
+      response = await send();
+      // A replayed reply repeats the balance from when the FIRST send landed.
+      // Stamped with the retry's time it would replace a lower balance another
+      // charge has cached since, so it keeps the first send's stamp.
+      if (response.headers.get('Idempotency-Replayed') !== 'true') issuedAtMs = retriedAtMs;
+    }
 
     if (!response.ok) {
       const errorData: unknown = await response.json().catch(() => ({}));
@@ -370,7 +430,7 @@ async function performDeduction(
       return 0;
     }
 
-    const failure = await recordLicenseUsage(auth.identifier, creditsUsed, metadata);
+    const failure = await recordLicenseUsage(auth.identifier, creditsUsed, metadata, options.requestId);
     if (failure && options.onFailure) {
       try {
         options.onFailure(failure, creditsUsed);

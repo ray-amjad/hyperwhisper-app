@@ -39,6 +39,18 @@ describe('buildChargeBody', () => {
     expect(charge.body).toBe(JSON.stringify({ license_key: KEY, amount: 3.4, metadata }));
   });
 
+  test('carries an idempotency key, whole, however much metadata has to go (#3086)', () => {
+    const key = `${'r'.repeat(36)}:${'s'.repeat(36)}`;
+    const small = JSON.parse(buildChargeBody(KEY, 3.4, { endpoint: '/transcribe' }, key).body) as Record<string, unknown>;
+    expect(small).toEqual({ license_key: KEY, amount: 3.4, idempotency_key: key, metadata: { endpoint: '/transcribe' } });
+
+    const many = Object.fromEntries(Array.from({ length: 100 }, (_, i) => [`field${i}`, 'x'.repeat(100)]));
+    const big = buildChargeBody(KEY, 3.4, many, key);
+    expect(big.truncated).toBe(true);
+    expect(utf8ByteLength(big.body)).toBeLessThanOrEqual(CHARGE_BODY_MAX_BYTES);
+    expect((JSON.parse(big.body) as Record<string, unknown>).idempotency_key).toBe(key);
+  });
+
   // The CTF #1a/b body was 17,016 bytes, from a long `mode` / `language`.
   const HUGE_INPUTS: Array<[string, string]> = [
     ['ASCII', 'a'.repeat(20_000)],

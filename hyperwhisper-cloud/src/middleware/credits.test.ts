@@ -629,6 +629,197 @@ describe('deductCredits / drainPendingDeductions', () => {
   });
 });
 
+// #3086: the licence API applies an `idempotency_key` once and answers a repeat
+// with the first reply, so a charge the network dropped is sent once more.
+describe('a charge dropped by the network is retried once, under one key (#3086)', () => {
+  interface SentCharge {
+    atMs: number;
+    body: { license_key: string; amount: number; idempotency_key?: string };
+  }
+  /** What the network does to one send: before the site sees it, after it applied it, or nothing. */
+  type Fault = 'reset-before' | 'reset-after' | 'none' | Response;
+
+  function reset(): Error {
+    return Object.assign(new Error('The socket connection was closed unexpectedly'), { code: 'ECONNRESET' });
+  }
+
+  /** The licence API's contract, with one fault per send (none once `faults` runs out). */
+  function fakeSite(faults: Fault[]) {
+    const site = { balance: 100, deductions: 0, sent: [] as SentCharge[] };
+    const applied = new Map<string, number>();
+    globalThis.fetch = mock(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body)) as SentCharge['body'];
+      site.sent.push({ atMs: performance.now(), body });
+      const fault = faults[site.sent.length - 1] ?? 'none';
+      if (fault instanceof Response) return fault;
+      if (fault === 'reset-before') throw reset();
+      const key = body.idempotency_key;
+      const original = key === undefined ? undefined : applied.get(key);
+      if (original !== undefined) {
+        return Response.json({ credits_remaining: original }, { headers: { 'Idempotency-Replayed': 'true' } });
+      }
+      site.balance -= body.amount;
+      site.deductions += 1;
+      if (key !== undefined) applied.set(key, site.balance);
+      if (fault === 'reset-after') throw reset();
+      return Response.json({ credits_remaining: site.balance });
+    }) as unknown as typeof fetch;
+    return site;
+  }
+
+  async function charge(requestId: string | undefined = 'req-3086'): Promise<unknown[]> {
+    const failures: unknown[] = [];
+    await deductCredits(auth(100), 0.05, { endpoint: '/transcribe' }, {
+      requestId,
+      onFailure: (failure) => failures.push(failure),
+    }).recorded;
+    return failures;
+  }
+
+  const amount = creditsForCost(0.05);
+
+  for (const fault of ['reset-before', 'reset-after'] as const) {
+    test(`${fault} then success charges exactly once, with the same key and body`, async () => {
+      const warnings = captureWarnings();
+      const site = fakeSite([fault]);
+
+      expect(await charge()).toEqual([]);
+
+      expect(site.sent).toHaveLength(2);
+      expect(site.sent[1]!.body).toEqual(site.sent[0]!.body);
+      expect(site.sent[0]!.body.idempotency_key).toMatch(/^req-3086:[0-9a-f-]{36}$/);
+      expect(site.deductions).toBe(1);
+      expect(site.balance).toBe(100 - amount);
+      expect(cacheWrites.map((write) => write.license.credits)).toEqual([100 - amount]);
+
+      const waitedMs = site.sent[1]!.atMs - site.sent[0]!.atMs;
+      expect(waitedMs).toBeGreaterThanOrEqual(245);
+
+      // One line about the first send, and no key in it.
+      expect(warnings).toHaveLength(1);
+      const line = String(warnings[0]?.[0]);
+      expect(JSON.parse(line)).toEqual({
+        event: 'credits.charge_retry',
+        requestId: 'req-3086',
+        endpoint: '/transcribe',
+        errorCode: 'ECONNRESET',
+        chargeElapsedMs: expect.any(Number),
+        region: expect.any(String),
+      });
+      expect(line).not.toContain('lic_test');
+      expect(line).not.toContain(site.sent[0]!.body.idempotency_key!);
+    });
+  }
+
+  test('a second drop is not retried again, and is reported once', async () => {
+    captureWarnings();
+    const site = fakeSite(['reset-before', 'reset-before']);
+
+    expect(await charge()).toEqual([expect.objectContaining({ kind: 'network', errorCode: 'ECONNRESET' })]);
+
+    expect(site.sent).toHaveLength(2);
+    expect(site.deductions).toBe(0);
+    expect(cacheWrites).toHaveLength(0);
+  });
+
+  for (const status of [400, 401, 409, 413, 429, 500, 502, 503]) {
+    test(`HTTP ${status} is an answer and is never retried`, async () => {
+      captureWarnings();
+      const site = fakeSite([Response.json({ error: 'refused' }, { status })]);
+
+      expect(await charge()).toEqual([{ kind: 'http', status }]);
+
+      expect(site.sent).toHaveLength(1);
+    });
+  }
+
+  test('an HTTP error answering the retry is reported and ends it', async () => {
+    captureWarnings();
+    const site = fakeSite(['reset-before', Response.json({ error: 'refused' }, { status: 503 })]);
+
+    expect(await charge()).toEqual([{ kind: 'http', status: 503 }]);
+
+    expect(site.sent).toHaveLength(2);
+  });
+
+  test('a fault after the site answered is not a dropped charge: a bad 2xx body or a failed cache write', async () => {
+    captureWarnings();
+    const malformed = fakeSite([new Response('{malformed-json', { status: 200 })]);
+    expect(await charge()).toEqual([]);
+    expect(malformed.sent).toHaveLength(1);
+
+    cacheLicenseImplementation = async () => { throw new Error('redis is down'); };
+    const accepted = fakeSite([]);
+    await charge();
+    expect(accepted.sent).toHaveLength(1);
+
+    const refused = fakeSite([Response.json({ error: 'License is revoked' }, { status: 400 })]);
+    await charge();
+    expect(refused.sent).toHaveLength(1);
+  });
+
+  test('distinct requests send distinct keys, and so do two charges of one request id', async () => {
+    const site = fakeSite([]);
+
+    await Promise.all([charge('req-a'), charge('req-b'), charge('req-b')]);
+
+    const keys = site.sent.map((sent) => sent.body.idempotency_key);
+    expect(new Set(keys).size).toBe(3);
+    expect(site.deductions).toBe(3);
+  });
+
+  test('the bare request id is never the key: the client can know it before the charge', async () => {
+    const site = fakeSite([]);
+
+    await charge('req-known-to-client');
+
+    expect(site.sent[0]!.body.idempotency_key).not.toBe('req-known-to-client');
+  });
+
+  test('a charge with no request id sends no key and is not retried', async () => {
+    captureWarnings();
+    const site = fakeSite(['reset-after']);
+    const failures: unknown[] = [];
+
+    await deductCredits(auth(100), 0.05, {}, { onFailure: (failure) => failures.push(failure) }).recorded;
+
+    expect(site.sent).toHaveLength(1);
+    expect(site.sent[0]!.body).not.toHaveProperty('idempotency_key');
+    expect(failures).toHaveLength(1);
+  });
+
+  // The licence cache keeps the reply asked for LAST. A replayed balance is as
+  // old as the first send, so it must not pass for the newer one.
+  test('a replayed reply is cached stamped with the first send, a fresh one with the retry', async () => {
+    captureWarnings();
+    for (const { fault, stampedWith } of [
+      { fault: 'reset-after', stampedWith: 'first' },
+      { fault: 'reset-before', stampedWith: 'retry' },
+    ] as const) {
+      cacheWrites.length = 0;
+      const startedAt = Date.now();
+      fakeSite([fault]);
+      await charge();
+
+      const issuedAfterMs = cacheWrites[0]!.license.issuedAtMs! - startedAt;
+      if (stampedWith === 'first') expect(issuedAfterMs).toBeLessThan(200);
+      else expect(issuedAfterMs).toBeGreaterThanOrEqual(245);
+    }
+  });
+
+  test('a shutdown drain waits for the retry', async () => {
+    captureWarnings();
+    const site = fakeSite(['reset-before']);
+    const pending = charge();
+    await waitFor(() => site.sent.length === 1);
+
+    expect(await drainPendingDeductions(2000)).toBe(1);
+
+    expect(site.deductions).toBe(1);
+    await pending;
+  });
+});
+
 // #3015: a dropped charge's network line says when (ms after the fetch went
 // out), how (a short error code) and where (the Fly region) the request died,
 // so a stale pooled socket can be told from the far end giving up mid-request.

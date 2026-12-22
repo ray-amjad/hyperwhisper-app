@@ -585,7 +585,7 @@ describe('postProcessRoute billing when the output is unusable', () => {
   }, 15000);
 
   test('still charges the caller when the response carries no extractable text, then 500s', async () => {
-    let deduction: { license_key: string; amount: number; metadata: Record<string, unknown> } | null = null;
+    let deduction: { license_key: string; amount: number; idempotency_key?: string; metadata: Record<string, unknown> } | null = null;
     let onDeduction: () => void = () => {};
     const deducted = new Promise<void>((resolve) => { onDeduction = resolve; });
 
@@ -615,6 +615,7 @@ describe('postProcessRoute billing when the output is unusable', () => {
     await deducted;
     expect(deduction).not.toBeNull();
     expect(deduction!.amount).toBe(creditsForCost(computeLLMChatCost('cerebras', 'gpt-oss-120b', usage(120, 90))));
+    expect(deduction!.idempotency_key).toMatch(/^[0-9a-f-]{36}:[0-9a-f-]{36}$/);
     expect(deduction!.metadata.endpoint).toBe('/post-process');
     expect(deduction!.metadata.llm_provider).toBe('cerebras');
     expect(deduction!.metadata.input_length).toBe(TRANSCRIPT.length);

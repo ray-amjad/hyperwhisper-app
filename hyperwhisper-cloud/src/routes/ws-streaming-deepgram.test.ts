@@ -308,6 +308,7 @@ function openSession(options: { credits?: number; query?: string } = {}): Harnes
 interface LicenseCharge {
   license_key: string;
   amount: number;
+  idempotency_key?: string;
   metadata: Record<string, unknown>;
 }
 
@@ -737,6 +738,7 @@ describe('streaming socket lifecycle', () => {
       ]);
       expect(licenseCharges).toHaveLength(1);
       expect(licenseCharges[0]!.license_key).toBe('key-1234-abcd');
+      expect(licenseCharges[0]!.idempotency_key).toMatch(/^[0-9a-f-]{36}:[0-9a-f-]{36}$/);
       expect(licenseCharges[0]!.amount).toBe(creditsForCost(computeDeepgramTranscriptionCost(20)));
       expect(licenseCharges[0]!.metadata).toMatchObject({
         audio_duration_seconds: 20,

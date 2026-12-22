@@ -300,11 +300,14 @@ describe('a dropped session charge logs credits.deduction_failed (#820)', () => 
     {
       label: 'the licence API answers 500',
       answer: async (): Promise<Response> => Response.json({ error: 'boom' }, { status: 500 }),
+      sends: 1,
       expected: { reason: 'http_error', status: 500 },
     },
     {
       label: 'the licence API fetch rejects',
       answer: async (): Promise<Response> => { throw new TypeError('fetch failed'); },
+      // Sent again once, under one idempotency key (#3086).
+      sends: 2,
       expected: { reason: 'network_error', error: 'fetch failed' },
     },
   ];
@@ -334,7 +337,7 @@ describe('a dropped session charge logs credits.deduction_failed (#820)', () => 
   }
 
   for (const withHold of [true, false]) {
-    for (const { label, answer, expected } of failures) {
+    for (const { label, answer, sends, expected } of failures) {
       test(`${withHold ? 'with' : 'without'} a hold: ${label}`, async () => {
         licenceApiAnswers(answer);
         const errors: unknown[][] = [];
@@ -343,7 +346,7 @@ describe('a dropped session charge logs credits.deduction_failed (#820)', () => 
         try {
           const { sessionId, lines } = await streamTenSeconds(withHold);
 
-          expect(charges).toEqual([creditsForCost(computeDeepgramTranscriptionCost(10))]);
+          expect(charges).toEqual(Array(sends).fill(creditsForCost(computeDeepgramTranscriptionCost(10))));
           expect(errors).toEqual([]);
           expect(lines).toHaveLength(1);
           expect(sessionId).toBeDefined();
