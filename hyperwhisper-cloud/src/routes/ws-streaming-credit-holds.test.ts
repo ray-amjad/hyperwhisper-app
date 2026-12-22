@@ -12,6 +12,7 @@ import { computeDeepgramTranscriptionCost, creditsForCost } from '../lib/cost-ca
 import { createMemoryCreditHoldStore, type MemoryCreditHoldStore } from '../lib/credit-hold-store-memory';
 import type { AuthContext } from '../middleware/auth';
 import { FakeClientSocket, FakeStreamingTimers, FakeUpstreamSocketBase, fakeContext } from './ws-streaming-test-support';
+import { parseStreamingLogCall } from './ws-streaming-test-logs';
 import { stubEnv } from '../test-support/env';
 
 let cachedLicenseValue: { isValid: boolean; credits: number; cachedAt: string } | null = null;
@@ -118,8 +119,9 @@ beforeEach(() => {
     charges.push((JSON.parse(String(init?.body)) as { amount: number }).amount);
     return Response.json({ credits_remaining: 0 });
   }) as unknown as typeof fetch;
-  console.log = (event: unknown, details?: unknown) => {
-    if (typeof event === 'string') logLines.push({ event, details: (details ?? {}) as Record<string, unknown> });
+  console.log = (...args: unknown[]) => {
+    if (typeof args[0] !== 'string') return;
+    logLines.push(parseStreamingLogCall(args) ?? { event: args[0], details: {} });
   };
   console.warn = (...args: unknown[]) => {
     const first = args[0];

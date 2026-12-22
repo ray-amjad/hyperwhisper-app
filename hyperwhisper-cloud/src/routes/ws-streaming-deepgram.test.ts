@@ -961,6 +961,56 @@ describe('streaming socket lifecycle', () => {
     });
   });
 
+  // How many people still open live sessions, and from which build, decides when
+  // these routes can go. The two session lines are what that count reads.
+  describe('client platform and version on the session lines', () => {
+    async function sessionLines(headers: Record<string, string>): Promise<Array<Record<string, unknown>>> {
+      const auth: AuthContext = { identifier: 'key-1234-abcd', licenseKey: 'key-1234-abcd', credits: 1000 };
+      const events = createStreamingEvents(fakeContext(
+        auth,
+        `https://transcribe.example/ws/streaming-deepgram?account_key=${auth.licenseKey}`,
+        {},
+        headers,
+      ));
+      let closing: Promise<void> = Promise.resolve();
+      const { serialised } = captureStreamingLogs(() => {
+        events.onOpen(new Event('open'), new FakeClientSocket());
+        upstreamSockets[upstreamSockets.length - 1]!.handshake();
+        closing = events.onClose();
+      });
+      await closing;
+      await drainPendingDeductions(2000);
+      for (const line of serialised) expect(line).not.toContain('key-1234-abcd');
+      // Each must be ONE self-contained JSON line: a printed object is split
+      // over several log records, and the version then parts from its event.
+      return serialised.filter((line) => /ws_streaming\.session_(start|end)/.test(line)).map((line) => {
+        expect(line).not.toContain('\n');
+        return JSON.parse(line) as Record<string, unknown>;
+      });
+    }
+
+    test.each([
+      ['the headers current builds send',
+        { 'X-HyperWhisper-Platform': 'windows', 'X-HyperWhisper-Version': '1.16.0' },
+        { clientPlatform: 'windows', clientVersion: '1.16.0' }],
+      ['a User-Agent only (a build older than the headers)',
+        { 'User-Agent': 'HyperWhisper/2.41.0' },
+        { clientPlatform: 'macos', clientVersion: '2.41.0' }],
+      ['nothing (Linux sends neither)', {}, { clientPlatform: 'unknown', clientVersion: 'unknown' }],
+      ['a value outside the safe alphabet',
+        { 'X-HyperWhisper-Platform': 'macos', 'X-HyperWhisper-Version': '2.53.0" injected' },
+        { clientPlatform: 'macos', clientVersion: 'unknown' }],
+    ])('%s', async (_name, headers, expected) => {
+      const lines = await sessionLines(headers as Record<string, string>);
+
+      expect(lines.map((line) => line.event)).toEqual(['ws_streaming.session_start', 'ws_streaming.session_end']);
+      const common = { provider: 'deepgram', endpoint: '/ws/streaming-deepgram', ...expected };
+      expect(lines[0]).toMatchObject({ ...common, language: 'auto', hasVocabulary: false });
+      expect(lines[1]).toMatchObject({ ...common, durationSeconds: 0, creditsUsed: 0.1 });
+      expect(lines[1]!.requestId).toBe(lines[0]!.requestId);
+    });
+  });
+
   describe('machine shutdown (#1235)', () => {
     // A session opened by an earlier test and never closed is still registered.
     // Settle those first, so each test counts only the sessions it opens.

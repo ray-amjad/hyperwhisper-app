@@ -74,7 +74,7 @@ function openLiveSession(seconds: number): { closes: number[] } {
   const client = { readyState: 1, closes: [] as number[], send() {}, close(code?: number) { this.readyState = 3; this.closes.push(code ?? 0); } };
   const auth = { identifier: 'HW-ROUTINE-FIXTURE', credits: 1000, licenseKey: 'HW-ROUTINE-FIXTURE' };
   const vars: Record<string, unknown> = { wsAuth: auth, wsClientIP: '203.0.113.1' };
-  const context = { get: (key: string) => vars[key], req: { url: 'http://transcribe.test/ws/streaming-deepgram?account_key=x' } };
+  const context = { get: (key: string) => vars[key], req: { url: 'http://transcribe.test/ws/streaming-deepgram?account_key=x', header: () => undefined } };
   const originalWebSocket = globalThis.WebSocket;
   globalThis.WebSocket = OpenUpstreamSocket as unknown as typeof WebSocket;
   const restoreKey = stubEnv('DEEPGRAM_API_KEY', 'not-a-real-key');
