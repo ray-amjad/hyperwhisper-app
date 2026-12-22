@@ -105,6 +105,58 @@ The service runs on [Fly.io](https://fly.io) under three apps:
 
 VM size, region list, and HTTPS settings are in `fly.prod.toml`, `fly.staging.toml`, and `fly.dev.toml`. The container is defined in `Dockerfile` and runs Bun.
 
+### Machine memory
+
+Production and staging machines have 512 MB. An idle process uses about 62 MB. The rest is for uploads, which are buffered whole.
+
+Fly's concurrency limit counts requests, not bytes, so `src/lib/audio-memory.ts` bounds the memory uploads can hold. An upload waits for room before its body is read and before any credit is held. After 20 s it gets a `503` with `Retry-After`. Short clips, ordinary recordings and large files (16 MB and up) have separate budgets, so a large file does not block dictation.
+
+Change the budgets and the `[[vm]]` memory together. `src/fly-config.test.ts` checks that they fit.
+
+Measured with fake providers that answer after 800 ms, at a hard 512 MB limit:
+
+| Load | Before the upload budgets | With them |
+|---|---|---|
+| 25 concurrent 30 s clips | 181 MB | 137 MB |
+| 25 concurrent 5 min clips | out of memory | 289 MB |
+| One 128 MB multipart upload at a time | out of memory | 327 MB |
+| 25 concurrent 128 MB uploads | out of memory (at 1 GB too) | 365 MB, most get a `503` |
+| Clips, 128 MB uploads and `/post-process` mixed | out of memory | 417 MB |
+
+The budgets do not cover `/post-process` bodies, which have their own 2 MB cap and are normally a few KB.
+
+**Deploy.** Merge to `main`. `cloud-deploy-prod.yml` deploys staging, runs the smoke test, and only then deploys production. To try staging alone first, run the `cloud-deploy-staging` workflow on the branch. Then check the size with `fly scale show --app hyperwhisper-transcribe`.
+
+**Watch for 48 hours.** In Axiom, on the dataset that receives the Fly logs:
+
+```kusto
+// Memory per machine. Compare rssMb with the week before. Look closer if memAvailableMb drops under 60.
+['hyperwhisper-fly']
+| where ['fly.app.name'] == "hyperwhisper-transcribe" and message contains "transcribe.request_done"
+| extend j = parse_json(message)
+| summarize p50 = percentile(toreal(j.rssMb), 50), p99 = percentile(toreal(j.rssMb), 99), max(toreal(j.rssMb)), min(toreal(j.memAvailableMb)) by tostring(j.flyMachineId), bin(_time, 1h)
+
+// Out-of-memory kills and boots. Expect none outside a deploy.
+['hyperwhisper-fly']
+| where ['fly.app.name'] == "hyperwhisper-transcribe"
+| where message contains "Out of memory" or message contains "oom-kill" or message contains "machine.boot"
+| summarize count() by bin(_time, 1h), message
+
+// Uploads that waited for room, or were refused.
+['hyperwhisper-fly']
+| where ['fly.app.name'] == "hyperwhisper-transcribe"
+| where message contains "transcribe.audio_memory_waited" or message contains "audio_memory_busy"
+| summarize count() by bin(_time, 1h)
+```
+
+**Roll back** on any out-of-memory kill, any boot outside a deploy, or more than a few `audio_memory_busy` refusals a day:
+
+1. In `fly.prod.toml` and `fly.staging.toml`, set `memory = '1gb'` and `memory_mb = 1024`. Set the same values in `src/fly-config.test.ts`.
+2. Merge to `main`. The same workflow redeploys staging, then production.
+3. If the refusals are the problem, revert the whole pull request instead. That removes the upload budgets too.
+
+There is no data to migrate. For an immediate fix, `fly scale memory 1024 --app hyperwhisper-transcribe` restarts the machines with 1 GB; still do step 1, or the next deploy sets 512 MB again.
+
 ## Tech stack
 
 - **Runtime:** [Bun](https://bun.sh)
