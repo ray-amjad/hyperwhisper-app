@@ -28,6 +28,7 @@ import {
 } from './transcribe-request';
 import { clientOffersLatencyOptOut } from '../lib/latency-eligibility';
 import { flyMachineId, machineLabels } from '../lib/fly-machine';
+import { audioMemoryGate, type AudioMemoryLease } from '../lib/audio-memory';
 
 export interface PreparedTranscriptionRequest {
   requestId: string;
@@ -48,13 +49,21 @@ export interface PreparedTranscriptionRequest {
   latencyReportable: boolean;
 }
 
+/** Retry-After on the 503 for an upload the machine had no room for in time. */
+const AUDIO_MEMORY_RETRY_AFTER_SECONDS = 5;
+
 /**
  * Validate and prepare one transcription request before provider routing starts.
  * Early failures keep their existing response and stop before the audio buffer
  * reaches the fallback chain.
+ *
+ * `onAudioMemoryLease` receives the upload's memory lease as soon as it is
+ * granted. The caller releases it once the audio is no longer needed, on every
+ * exit, a throw in here included.
  */
 export async function prepareTranscriptionRequest(
   c: Context,
+  onAudioMemoryLease: (lease: AudioMemoryLease) => void,
 ): Promise<PreparedTranscriptionRequest | Response> {
   const requestId = generateRequestId();
   const startTime = performance.now();
@@ -213,6 +222,30 @@ export async function prepareTranscriptionRequest(
     return admission.response;
   }
   logEvent(requestId, startTime, 'transcribe.auth_done', authDiagnosticsForLog(admission.authDiagnostics));
+
+  // Room for the upload, before its body is read and before any credit is held,
+  // so a refusal here leaves nothing to undo (lib/audio-memory.ts).
+  const memoryLease = await audioMemoryGate.acquire(provider, contentLength, c.req.raw.signal);
+  if (!memoryLease) {
+    logEvent(requestId, startTime, 'transcribe.request_rejected', {
+      reason: 'audio_memory_busy',
+      flyRequestId,
+      status: 503,
+      contentLength,
+      clientAborted: c.req.raw.signal.aborted,
+    });
+    const response = errorResponse(503, 'Service unavailable',
+      'This server is busy with other large uploads. Please try again.', { requestId });
+    response.headers.set('Retry-After', String(AUDIO_MEMORY_RETRY_AFTER_SECONDS));
+    return response;
+  }
+  onAudioMemoryLease(memoryLease);
+  if (memoryLease.waitedMs > 0) {
+    logEvent(requestId, startTime, 'transcribe.audio_memory_waited', {
+      waitedMs: memoryLease.waitedMs,
+      contentLength,
+    });
+  }
 
   const audioPreparation = await prepareTranscriptionAudio({
     c,

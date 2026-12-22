@@ -7,6 +7,7 @@
 import { computeXaiTranscriptionCost } from '../lib/cost-calculator';
 import { getProviderDef } from '../lib/stt-models';
 import { XAI_API_KEY_ENV, readApiKey } from './vendor-api-keys';
+import { AudioForm } from './audio-form';
 import { ProviderUnavailableError } from './types';
 import type { ProviderRequestContext, TranscriptionResult } from './types';
 import {
@@ -100,7 +101,7 @@ export async function transcribeWithXaiGrok(
   // request would change model on xAI's schedule rather than on our deploy.
   const model = context.model || getProviderDef('grok').defaultModel;
   const ext = audioExtensionFromContentType(contentType, DEFAULT_AUDIO_EXTENSIONS) ?? 'mp3';
-  const formData = new FormData();
+  const formData = new AudioForm();
 
   formData.append('model', model);
 
@@ -118,7 +119,7 @@ export async function transcribeWithXaiGrok(
   }
 
   // xAI requires the file part after all other multipart fields.
-  formData.append('file', new Blob([audio], { type: contentType }), `audio.${ext}`);
+  formData.appendAudio('file', audio, contentType, `audio.${ext}`);
 
   logProviderEvent(provider, 'prepare', {
     audioBytes: audio.byteLength,
@@ -134,7 +135,7 @@ export async function transcribeWithXaiGrok(
     headers: {
       Authorization: `Bearer ${apiKey}`,
     },
-    body: formData,
+    body: formData.body(),
   }, context);
 
   if (!response.ok) {

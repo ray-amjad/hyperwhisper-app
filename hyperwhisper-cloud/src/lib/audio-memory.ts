@@ -1,0 +1,195 @@
+// UPLOAD MEMORY GUARD
+//
+// Fly's concurrency limit counts requests, not bytes: 25 requests can each
+// carry MAX_AUDIO_SIZE_BYTES (128 MB), and a handful of those exhausts any
+// machine size we run. This gate makes an upload wait until the machine has
+// room for it, BEFORE the body is read. Bun stops reading the socket until the
+// handler asks for the body, so a waiting upload costs almost no memory
+// (pinned by a real-socket test in audio-memory.test.ts).
+//
+// Costs are estimates of what a request holds at its peak, not of its size:
+// the audio itself, plus the copies an adapter and `fetch` make to send it.
+//
+// Two lanes, so ordinary dictation never queues behind a long file:
+//   - small: up to SMALL_UPLOAD_MAX_BYTES. Its budget admits 25 clips of
+//     960 KB (30 s of 16 kHz WAV) at once, the per-machine request limit.
+//   - large: everything else. One 128 MB upload fills it.
+// Their sum plus the idle process has to stay inside the [[vm]] memory in
+// fly.prod.toml. See "Machine memory" in README.md for the measurements.
+
+import type { SttProviderId } from './stt-models';
+
+const MIB = 1024 * 1024;
+
+export const SMALL_UPLOAD_MAX_BYTES = 2 * MIB;
+export const SMALL_LANE_BUDGET_BYTES = 72 * MIB;
+export const LARGE_LANE_BUDGET_BYTES = 256 * MIB;
+
+/**
+ * From this size up, adapters send multipart audio with one copy fewer
+ * (providers/audio-form.ts). Smaller uploads use the runtime's own FormData.
+ */
+export const LARGE_MULTIPART_MIN_BYTES = 16 * MIB;
+
+/**
+ * How long an upload may wait for room. Well under Fly's 60 s no-bytes proxy
+ * limit, which also has to cover the provider call that follows.
+ */
+export const AUDIO_MEMORY_MAX_WAIT_MS = 20_000;
+
+/**
+ * A finished attempt's or request's buffers stay referenced for a moment (the
+ * response still has to go out), and a collection in that moment frees nothing.
+ * So wait this long first. The large lane waits longer: one missed 128 MB
+ * buffer is a quarter of the machine.
+ */
+const SMALL_SETTLE_MS = 10;
+const LARGE_SETTLE_MS = 100;
+
+/** These send audio as base64 inside JSON: the text, the JSON and the sent bytes are each 4/3 of the audio. */
+const INLINE_BASE64_PROVIDERS: ReadonlySet<SttProviderId> = new Set(['gemini', 'gemini-transcribe', 'google-chirp']);
+
+/** Peak memory one upload is expected to hold, copies included. */
+export function audioMemoryCost(provider: SttProviderId, audioBytes: number): number {
+  if (audioBytes >= LARGE_MULTIPART_MIN_BYTES) return audioBytes * 2;
+  return audioBytes * (INLINE_BASE64_PROVIDERS.has(provider) ? 5 : 3);
+}
+
+/**
+ * Run before every provider attempt. For a large upload, frees what an earlier
+ * attempt or an earlier request left behind, so a stale copy never sits beside
+ * the copy this attempt is about to make.
+ */
+export async function freeStaleAudioCopies(audioBytes: number): Promise<void> {
+  if (audioBytes < LARGE_MULTIPART_MIN_BYTES) return;
+  for (let pass = 0; pass < 2; pass += 1) {
+    await new Promise((resolve) => setTimeout(resolve, LARGE_SETTLE_MS / 2));
+    Bun.gc(true);
+  }
+}
+
+/**
+ * Give a finished large upload's memory back now instead of at some later
+ * collection. Detaches the buffer: call it only once nothing will read it.
+ */
+export function discardAudio(audio: ArrayBuffer): void {
+  // ES2024 `transfer`, which Bun has and the ES2022 lib does not declare.
+  // Shrinking to 0 bytes frees the memory at once; a structuredClone transfer
+  // would only move it to a new buffer that waits for a collection.
+  if (audio.byteLength >= LARGE_MULTIPART_MIN_BYTES) (audio as TransferableBuffer).transfer(0);
+}
+
+type TransferableBuffer = ArrayBuffer & { transfer(newByteLength: number): ArrayBuffer };
+
+interface Waiter {
+  cost: number;
+  grant: () => void;
+}
+
+interface Lane {
+  budget: number;
+  /** Cost of the uploads in flight. */
+  reserved: number;
+  /** Cost of finished uploads the garbage collector may not have freed yet. */
+  uncollected: number;
+  waiters: Waiter[];
+}
+
+export interface AudioMemoryLease {
+  readonly waitedMs: number;
+  /** Safe to call more than once. */
+  release(): void;
+}
+
+export interface AudioMemoryGateOptions {
+  smallBudgetBytes?: number;
+  largeBudgetBytes?: number;
+  maxWaitMs?: number;
+  /** Frees finished uploads. Injected by tests. */
+  collect?: () => void;
+}
+
+export class AudioMemoryGate {
+  private readonly small: Lane;
+  private readonly large: Lane;
+  private readonly maxWaitMs: number;
+  private readonly collect: () => void;
+
+  constructor(options: AudioMemoryGateOptions = {}) {
+    const lane = (budget: number): Lane => ({ budget, reserved: 0, uncollected: 0, waiters: [] });
+    this.small = lane(options.smallBudgetBytes ?? SMALL_LANE_BUDGET_BYTES);
+    this.large = lane(options.largeBudgetBytes ?? LARGE_LANE_BUDGET_BYTES);
+    this.maxWaitMs = options.maxWaitMs ?? AUDIO_MEMORY_MAX_WAIT_MS;
+    this.collect = options.collect ?? (() => Bun.gc(true));
+  }
+
+  /**
+   * Wait for room for one upload, in arrival order within its lane. Resolves
+   * to a lease the caller must release, or to null when the wait ran out or
+   * `signal` aborted (the client went away).
+   */
+  async acquire(provider: SttProviderId, audioBytes: number, signal?: AbortSignal): Promise<AudioMemoryLease | null> {
+    const lane = audioBytes <= SMALL_UPLOAD_MAX_BYTES ? this.small : this.large;
+    const cost = audioMemoryCost(provider, audioBytes);
+    if (lane.waiters.length === 0 && this.tryReserve(lane, cost)) return this.lease(lane, cost, 0);
+    if (signal?.aborted) return null;
+
+    const startedAt = performance.now();
+    const granted = await new Promise<boolean>((resolve) => {
+      const settle = (value: boolean): void => {
+        clearTimeout(timer);
+        signal?.removeEventListener('abort', giveUp);
+        resolve(value);
+      };
+      const waiter: Waiter = { cost, grant: () => settle(true) };
+      const giveUp = (): void => {
+        lane.waiters.splice(lane.waiters.indexOf(waiter), 1);
+        settle(false);
+        // This one may have been the head that the rest were queued behind.
+        this.grantWaiters(lane);
+      };
+      const timer = setTimeout(giveUp, this.maxWaitMs);
+      signal?.addEventListener('abort', giveUp, { once: true });
+      lane.waiters.push(waiter);
+    });
+    return granted ? this.lease(lane, cost, Math.round(performance.now() - startedAt)) : null;
+  }
+
+  private tryReserve(lane: Lane, cost: number): boolean {
+    // An upload over the whole budget still runs, alone.
+    const fits = (held: number): boolean => held === 0 || held + cost <= lane.budget;
+    if (!fits(lane.reserved)) return false;
+    if (!fits(lane.reserved + lane.uncollected)) {
+      this.collect();
+      this.small.uncollected = 0;
+      this.large.uncollected = 0;
+    }
+    lane.reserved += cost;
+    return true;
+  }
+
+  private lease(lane: Lane, cost: number, waitedMs: number): AudioMemoryLease {
+    let released = false;
+    return {
+      waitedMs,
+      release: () => {
+        if (released) return;
+        released = true;
+        setTimeout(() => {
+          lane.reserved -= cost;
+          lane.uncollected += cost;
+          this.grantWaiters(lane);
+        }, lane === this.small ? SMALL_SETTLE_MS : LARGE_SETTLE_MS);
+      },
+    };
+  }
+
+  private grantWaiters(lane: Lane): void {
+    while (lane.waiters.length > 0 && this.tryReserve(lane, lane.waiters[0].cost)) {
+      lane.waiters.shift()!.grant();
+    }
+  }
+}
+
+/** The process-wide gate `/transcribe` uses. */
+export const audioMemoryGate = new AudioMemoryGate();

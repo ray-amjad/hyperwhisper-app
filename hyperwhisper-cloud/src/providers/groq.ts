@@ -3,6 +3,7 @@
 
 import { computeGroqTranscriptionCost } from '../lib/cost-calculator';
 import { getProviderDef } from '../lib/stt-models';
+import { AudioForm } from './audio-form';
 import { ProviderUnavailableError } from './types';
 import type { ProviderRequestContext, TranscriptionResult } from './types';
 import {
@@ -37,9 +38,9 @@ export async function transcribeWithGroq(
 
   const ext = audioExtensionFromContentType(contentType, DEFAULT_AUDIO_EXTENSIONS) ?? 'wav';
   const model = context.model || getProviderDef('groq').defaultModel;
-  const formData = new FormData();
+  const formData = new AudioForm();
 
-  formData.append('file', new Blob([audio], { type: contentType }), `audio.${ext}`);
+  formData.appendAudio('file', audio, contentType, `audio.${ext}`);
   formData.append('model', model);
   formData.append('response_format', 'verbose_json');
 
@@ -67,7 +68,7 @@ export async function transcribeWithGroq(
     headers: {
       'Authorization': `Bearer ${apiKey}`,
     },
-    body: formData,
+    body: formData.body(),
   }, context);
   const fetchMs = performance.now() - startTime;
 

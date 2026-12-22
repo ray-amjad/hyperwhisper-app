@@ -1,3 +1,4 @@
+import { freemem } from 'node:os';
 import type { Context } from 'hono';
 import { formatUsd } from '../lib/cost-calculator';
 import { logEvent, machineUptimeMs } from '../lib/logging';
@@ -227,6 +228,9 @@ export async function completeTranscription({
       : { latencySkipped: latencyOptOut ? 'opted_out' : 'client_too_old' }),
     machineUptimeMs: machineUptimeMs(),
     rssMb: memUsageMb,
+    // What the machine has left. rssMb misses large audio Blobs, which Bun keeps
+    // in shared memory outside the process's resident set.
+    memAvailableMb: Math.round(freemem() / 1024 / 1024),
   });
   return c.json(responseFor(creditsUsed));
 }
