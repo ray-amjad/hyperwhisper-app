@@ -2,11 +2,11 @@
 //
 // `new Blob([audio])` inside a FormData copies the audio, and `fetch` copies it
 // again when it serializes the form: with the original, three times the upload.
-// For a 128 MB file that alone is 384 MB. From LARGE_MULTIPART_MIN_BYTES up this
+// For a 128 MB file that alone is 384 MB. From LARGE_UPLOAD_MIN_BYTES up this
 // builds the serialized body once, as a single Blob `fetch` sends without
 // another copy. Below it, the runtime's own FormData is used unchanged.
 
-import { LARGE_MULTIPART_MIN_BYTES } from '../lib/audio-memory';
+import { LARGE_UPLOAD_MIN_BYTES } from '../lib/audio-memory';
 
 interface Part {
   name: string;
@@ -39,7 +39,7 @@ export class AudioForm {
    */
   body(): FormData | Blob {
     const large = this.parts.some(({ value }) =>
-      value instanceof ArrayBuffer && value.byteLength >= LARGE_MULTIPART_MIN_BYTES);
+      value instanceof ArrayBuffer && value.byteLength >= LARGE_UPLOAD_MIN_BYTES);
     return large ? this.serialized() : this.formData();
   }
 
@@ -57,7 +57,9 @@ export class AudioForm {
   }
 
   private serialized(): Blob {
-    const boundary = `----HyperWhisper${crypto.randomUUID().replaceAll('-', '')}`;
+    // Lowercase only: a Blob lowercases its `type`, so a capital here would make
+    // the Content-Type header name a boundary the body does not contain.
+    const boundary = `----hyperwhisper${crypto.randomUUID().replaceAll('-', '')}`;
     const chunks: BlobPart[] = [];
     for (const { name, value, type, filename } of this.parts) {
       let head = `--${boundary}\r\nContent-Disposition: form-data; name="${escapeName(name)}"`;

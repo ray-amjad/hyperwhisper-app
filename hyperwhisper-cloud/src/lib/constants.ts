@@ -15,8 +15,9 @@ export const CREDITS_PER_MINUTE = 1.67;
 export const LICENSE_CACHE_TTL_SECONDS = 60 * 60; // 1 hour for valid and invalid keys
 
 // Audio limits
-// The global upload cap. The route buffers the whole body (`arrayBuffer()`) on
-// a 1 GB Fly machine, so the cap has to fit that machine's memory (#2011).
+// The global upload cap. The route buffers the whole body (`arrayBuffer()`), so
+// one upload and its send copy have to fit the machine's memory (#2011); how
+// many may do so at once is lib/audio-memory.ts's to decide.
 // 128 MB was already the real ceiling: it is Bun's default body limit, and the
 // Bun export in index.ts sets `maxRequestBodySize` to this same constant, so the
 // declared cap and the enforced one cannot disagree.
@@ -82,7 +83,7 @@ export const AZURE_MAI_MAX_BYTES = 300 * 1024 * 1024;
 export const META_MUSE_MAX_BYTES = 32 * 1024 * 1024;
 // The first noncanonical request must reach the adapter so clients can receive
 // 415 and retry after normalization. Bound that source at twice the canonical
-// cap: 64 MiB is 6.25% of a 1 GiB Fly machine before request/form-data copies,
+// cap: 64 MiB is a quarter of the large-upload budget (lib/audio-memory.ts),
 // while leaving useful headroom for compressed and alternate WAV sources.
 export const META_MUSE_SOURCE_MAX_BYTES = META_MUSE_MAX_BYTES * 2;
 
