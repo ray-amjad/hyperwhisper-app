@@ -923,9 +923,9 @@ describe('Gemini 3.5 Transcribe routing (X-STT-Provider: gemini-transcribe)', ()
       'X-STT-Model': 'gemini-3.5-transcribe-live',
     }));
 
-    // Registered in the model registry (so the price is right) but served by the
-    // WebSocket route — /transcribe must say so rather than silently substituting
-    // the pre-recorded model.
+    // Registered in the model registry (so the price is right) but not
+    // served — /transcribe must say so rather than silently substituting the
+    // pre-recorded model.
     expect(response.status).toBe(400);
     expect(interactionsCalled).toBe(false);
   });

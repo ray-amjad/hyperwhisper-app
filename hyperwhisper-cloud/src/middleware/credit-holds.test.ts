@@ -22,7 +22,6 @@ const {
   CreditHold,
   drainPendingHoldReleases,
   requestHoldFor,
-  reserveSessionHold,
   setCreditHoldStoreForTests,
   withCreditHoldScope,
 } = await import('./credit-holds');
@@ -113,13 +112,6 @@ describe('withCreditHoldScope', () => {
     });
   });
 
-  test('a floor check (`hold: false`) takes no hold', async () => {
-    await withCreditHoldScope(async () => {
-      expect((await validateCredits(auth(10), 2, { hold: false })).ok).toBe(true);
-      expect(store.outstandingMilli(ACCOUNT)).toBe(0);
-    });
-  });
-
   test('outside a scope, validateCredits fails open, holds nothing, and logs credits_hold.no_scope once (#2043)', async () => {
     const lines = await captureErrors(async () => {
       expect((await validateCredits(auth(10), 4)).ok).toBe(true);
@@ -129,14 +121,6 @@ describe('withCreditHoldScope', () => {
     expect(noScope).toHaveLength(1);
     expect(JSON.parse(noScope[0]!)).toEqual({ event: 'credits_hold.no_scope', failOpen: true, estimatedCredits: 4 });
     expect(noScope[0]).not.toContain(ACCOUNT);
-  });
-
-  test('outside a scope, `hold: false` logs nothing', async () => {
-    const lines = await captureErrors(async () => {
-      expect((await validateCredits(auth(10), 4, { hold: false })).ok).toBe(true);
-    });
-    expect(store.calls).toEqual([]);
-    expect(lines).toEqual([]);
   });
 
   test('inside a scope, a holding call logs no credits_hold.no_scope', async () => {
@@ -373,17 +357,6 @@ describe('a reservation whose reply was lost (#2921)', () => {
     expect(store.outstandingMilli(ACCOUNT)).toBe(0);
   });
 
-  test('a lost reply on a live session hold is released by the session', async () => {
-    setCreditHoldStoreForTests(lossyStore(() => true));
-    await captureErrors(async () => {
-      const { hold, outcome } = await reserveSessionHold(auth(10), 1, 5);
-      expect(outcome.kind).toBe('unavailable');
-      expect(store.outstandingMilli(ACCOUNT)).toBe(5000);
-      await hold.release();
-    });
-    expect(store.outstandingMilli(ACCOUNT)).toBe(0);
-  });
-
   test('a refusal with a known reply wrote nothing and calls no release', async () => {
     // Another request holds 8 of the 10 credits, so the store refuses 5.
     await store.reserve({
@@ -438,7 +411,8 @@ describe('CreditHold ordering', () => {
   });
 
   test('release is idempotent and only calls the store once', async () => {
-    const { hold } = await reserveSessionHold(auth(10), 1, 5);
+    const hold = new CreditHold(auth(10), 60_000);
+    await hold.reserve(1, 5);
     await Promise.all([hold.release(), hold.release(), hold.release()]);
     expect(store.calls.filter((call) => call.op === 'release')).toHaveLength(1);
   });

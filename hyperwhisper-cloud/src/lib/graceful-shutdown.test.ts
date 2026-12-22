@@ -20,7 +20,7 @@
 // - `waitForResponseFlush` reads the REAL clock against the deadline the fake
 //   clock produced, so where the flush matters the fake clock is anchored to
 //   real time.
-// - The module latches (request refusal, streaming shutdown) are reset around
+// - The module latches (request refusal) are reset around
 //   every test: bun runs every test file in one process.
 
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
@@ -34,7 +34,6 @@ import {
   resetInFlightRequestsForTests,
   trackInFlightRequests,
 } from './in-flight-requests';
-import { endLiveSessions, resetLiveSessionsForTests } from './background-work';
 import { saveEnv } from '../test-support/env';
 
 const AUTH = { identifier: 'HW-ROUTINE-FIXTURE', credits: 1000, licenseKey: 'HW-ROUTINE-FIXTURE' };
@@ -113,13 +112,11 @@ function startStuckRequest(): () => void {
 
 /** Drop whatever another suite (or a mutant) left pending, so counts are this test's own. */
 async function settleLeftovers(): Promise<void> {
-  await endLiveSessions();
   await Promise.all([
     drainPendingDeductions(3_000),
     drainPendingLatencyReports(3_000),
     drainPendingHoldReleases(3_000),
   ]);
-  resetLiveSessionsForTests();
   resetInFlightRequestsForTests();
 }
 
@@ -148,7 +145,7 @@ afterEach(async () => {
 
 describe('runGracefulShutdown deadlines', () => {
   test('gives up on a stuck request at signal + 100 s, logs it as still in flight, and still drains', async () => {
-    // Ending the live sessions took 99.7 s of fake time, so 300 ms of the
+    // 99.7 s of fake time pass right after the signal is read, so 300 ms of the
     // 100 s request wait is left. A wait budgeted from "now" (100 s) or from
     // the drain budget (115 s) would still be waiting when the race below ends.
     const signalAt = Date.now();

@@ -480,7 +480,7 @@ const PROVIDER_SPECS: Record<SttProviderId, SttProviderSpec> = {
   //
   // `gemini-3.5-transcribe-live` is registered so a client naming it gets a
   // model-appropriate answer rather than the pre-recorded model's price, but it
-  // is served by the WebSocket route, NOT by /transcribe — the HTTP adapter
+  // is WebSocket-only and this service no longer serves it: the HTTP adapter
   // rejects it with a 400 naming the reason.
   'gemini-transcribe': {
     id: 'gemini-transcribe',
@@ -495,9 +495,7 @@ const PROVIDER_SPECS: Record<SttProviderId, SttProviderSpec> = {
     // output half tracks words, not seconds, so 250 wpm bills roughly 8.4
     // credits/min pre-recorded and 14.7 live against the 5.5 / 9.6 here. That
     // is what `estimatedUsdPerMinute` is for — a preflight sizing estimate, not
-    // a cap. The cap is enforced where the money moves: the live route prices
-    // its mid-session cutoff with the transcript seen so far and clamps the
-    // final deduction to the balance seen at auth (`ws-streaming-shared.ts`).
+    // a cap.
     //
     // One input price for every modality — audio and text bill the same here.
     // A DIFFERENT product from the `gemini` rates above; see the billing block

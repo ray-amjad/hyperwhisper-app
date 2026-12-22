@@ -26,7 +26,6 @@
 // describe block is LAST and its two tests are in the order they appear.
 
 import { afterAll, afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
-import { websocket as honoBunWebsocket } from 'hono/bun';
 import * as realRedis from './lib/redis';
 import { saveEnv, stubEnv } from './test-support/env';
 
@@ -55,41 +54,7 @@ const { INTERACTIONS_TIMEOUT_MS } = await import('./providers/gemini-transcribe'
 const { LLM_REQUEST_TIMEOUT_MS } = await import('./providers/llm-fetch');
 const { deductCredits, drainPendingDeductions } = await import('./middleware/credits');
 const { reportLatencySamples } = await import('./lib/latency-report');
-const { createStreamingEvents } = await import('./routes/ws-streaming-deepgram');
-const { endLiveSessions, resetLiveSessionsForTests } = await import('./lib/background-work');
 const { resetInFlightRequestsForTests } = await import('./lib/in-flight-requests');
-
-/** Just enough upstream socket for a Deepgram session that is already open. */
-class OpenUpstreamSocket {
-  static readonly OPEN = 1;
-  readyState = 1;
-  bufferedAmount = 0;
-  addEventListener(): void {}
-  send(): void {}
-  close(): void { this.readyState = 3; }
-}
-
-/** Open a live Deepgram session and stream `seconds` of 16 kHz mono PCM into it. */
-function openLiveSession(seconds: number): { closes: number[] } {
-  const client = { readyState: 1, closes: [] as number[], send() {}, close(code?: number) { this.readyState = 3; this.closes.push(code ?? 0); } };
-  const auth = { identifier: 'HW-ROUTINE-FIXTURE', credits: 1000, licenseKey: 'HW-ROUTINE-FIXTURE' };
-  const vars: Record<string, unknown> = { wsAuth: auth, wsClientIP: '203.0.113.1' };
-  const context = { get: (key: string) => vars[key], req: { url: 'http://transcribe.test/ws/streaming-deepgram?account_key=x' } };
-  const originalWebSocket = globalThis.WebSocket;
-  globalThis.WebSocket = OpenUpstreamSocket as unknown as typeof WebSocket;
-  const restoreKey = stubEnv('DEEPGRAM_API_KEY', 'not-a-real-key');
-  try {
-    const events = createStreamingEvents(context as never);
-    events.onOpen(new Event('open'), client);
-    for (let second = 0; second < seconds; second += 1) {
-      events.onMessage({ data: new ArrayBuffer(32_000) } as never);
-    }
-  } finally {
-    globalThis.WebSocket = originalWebSocket;
-    restoreKey();
-  }
-  return client;
-}
 
 const originalFetch = globalThis.fetch;
 const originalExit = process.exit;
@@ -135,9 +100,8 @@ afterEach(() => {
 
 afterAll(() => {
   process.exit = originalExit;
-  // The SIGTERM test latches the streaming shutdown and the request refusal;
-  // bun runs every file in one process.
-  resetLiveSessionsForTests();
+  // The SIGTERM test latches the request refusal; bun runs every file in one
+  // process.
   resetInFlightRequestsForTests();
   restorePort();
 });
@@ -308,6 +272,51 @@ describe('unmatched requests', () => {
 });
 
 // ---------------------------------------------------------------------------
+// Live streaming, retired. Installed desktop clients still ask for these two
+// paths, so they get a fixed 410 — before Redis, the licence API or a vendor is
+// touched — instead of the 405 an unknown path gets.
+// ---------------------------------------------------------------------------
+describe('retired live-streaming routes', () => {
+  const RETIRED = ['/ws/streaming-deepgram', '/ws/streaming-gemini-transcribe'];
+  const MESSAGE = 'Live streaming has been retired. Update HyperWhisper and use normal dictation.';
+
+  test.each(RETIRED)('GET %s answers 410 with or without an upgrade, and does no work', async (path) => {
+    const upgrade = { Connection: 'Upgrade', Upgrade: 'websocket' };
+    for (const init of [{}, { headers: upgrade }]) {
+      for (const query of ['', '?account_key=HW-ROUTINE-FIXTURE&language=en', '?license_key=HW-ROUTINE-FIXTURE']) {
+        const response = await send(`${path}${query}`, init);
+
+        expect(response.status).toBe(410);
+        expect(await response.text()).toBe(MESSAGE);
+        expect(response.headers.get('content-type')).toContain('text/plain');
+      }
+    }
+    // The stubbed fetch throws on any call, which would have been a 500 above.
+    expect(ipBlockChecks).toBe(0);
+  });
+
+  test.each(['/ws/streaming-gemini', '/ws/streaming-nope', '/ws'])('GET %s was never a route and stays a 405', async (path) => {
+    expect((await send(path)).status).toBe(405);
+  });
+
+  // What an installed client does: a real handshake against the served config.
+  test.each(RETIRED)('a real WebSocket to %s never opens', async (path) => {
+    const served = Bun.serve({ ...server, port: 0 });
+    try {
+      const events: string[] = [];
+      await new Promise<void>((resolve) => {
+        const socket = new WebSocket(`ws://127.0.0.1:${served.port}${path}?account_key=k`);
+        socket.onopen = () => { events.push('open'); socket.close(); };
+        socket.onclose = () => { events.push('close'); resolve(); };
+      });
+      expect(events).toEqual(['close']);
+    } finally {
+      served.stop(true);
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------
 // The error handler. An unhandled throw here carries env-var names, upstream
 // provider bodies and licence keys; the client gets an id to quote instead.
 // ---------------------------------------------------------------------------
@@ -370,17 +379,11 @@ describe('unhandled errors', () => {
 });
 
 // ---------------------------------------------------------------------------
-// The Bun server export. `websocket` missing from this object does not fail a
-// build — the two /ws/streaming-* routes just stop upgrading at runtime.
+// The Bun server export.
 // ---------------------------------------------------------------------------
 describe('the exported Bun server', () => {
   test('serves 8080 when Fly sets no PORT', () => {
     expect(server.port).toBe(8080);
-  });
-
-  test('exports hono/bun\'s websocket handler so the live routes can upgrade', () => {
-    expect(server.websocket).toBe(honoBunWebsocket);
-    expect(typeof server.fetch).toBe('function');
   });
 
   // #1252: Bun's 10 s default cut every silent request before a vendor bound
@@ -470,7 +473,6 @@ describe('graceful shutdown', () => {
     // has started is pending for a drain yet, so an exit that waits only for
     // the drains cuts it (#2031).
     let inFlightValidateDone = false;
-    const liveChargeSeconds: unknown[] = [];
     globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       if (url.includes('/api/license/validate')) {
@@ -481,9 +483,7 @@ describe('graceful shutdown', () => {
       await delay(1_000);
       if (url.includes('/api/license/credits')) {
         const body = JSON.parse(String(init?.body)) as { metadata: Record<string, unknown> };
-        if (body.metadata.endpoint === '/ws/streaming-deepgram') {
-          liveChargeSeconds.push(body.metadata.audio_duration_seconds);
-        } else if (body.metadata.requestId === 'late-charge') {
+        if (body.metadata.requestId === 'late-charge') {
           lateChargeReachedApi = true;
         } else {
           deductionReachedApi = true;
@@ -497,17 +497,10 @@ describe('graceful shutdown', () => {
       throw new Error(`Unexpected fetch: ${url}`);
     }) as unknown as typeof fetch;
 
-    // A live session another suite left open would be ended too; settle those
-    // first so the counts below are this test's alone.
-    await endLiveSessions();
-    resetLiveSessionsForTests();
+    // Settle what another suite left pending, so the counts below are this
+    // test's alone.
     await drainPendingDeductions(3_000);
     deductionReachedApi = false;
-    liveChargeSeconds.length = 0;
-    // A live session is billed only when it ends (#1235). Its charge must be in
-    // flight BEFORE the drain starts, or the 1 s write loses to the exit.
-    const liveClient = openLiveSession(60);
-
     void deductCredits(
       { identifier: 'HW-ROUTINE-FIXTURE', credits: 10, licenseKey: 'HW-ROUTINE-FIXTURE' },
       0.05,
@@ -560,23 +553,17 @@ describe('graceful shutdown', () => {
     expect(deductionReachedApi).toBe(true);
     expect(lateChargeReachedApi).toBe(true);
     expect(reportReachedApi).toBe(true);
-    expect(liveChargeSeconds).toEqual([60]);
-    expect(liveClient.closes).toEqual([1012]);
     expect(code).toBe(0);
 
     expect(logEvents).toContain('machine.shutdown');
     expect(logPayloads.find((entry) => entry.event === 'machine.shutdown')!.args[1])
       .toMatchObject({ signal: 'SIGTERM' });
-    expect(logPayloads.find((entry) => entry.event === 'machine.shutdown_ended_streaming_sessions')!.args[1])
-      .toEqual({ count: 1 });
     expect(logPayloads.find((entry) => entry.event === 'machine.shutdown_waited_requests')!.args[1])
       .toMatchObject({ count: 1, stillInFlight: 0 });
     expect(logEvents.indexOf('machine.shutdown_waited_requests'))
       .toBeLessThan(logEvents.indexOf('machine.shutdown_drained_deductions'));
-    expect(logEvents.indexOf('machine.shutdown_ended_streaming_sessions'))
-      .toBeLessThan(logEvents.indexOf('machine.shutdown_drained_deductions'));
     expect(logPayloads.find((entry) => entry.event === 'machine.shutdown_drained_deductions')!.args[1])
-      .toEqual({ count: 3 });
+      .toEqual({ count: 2 });
     expect(logPayloads.find((entry) => entry.event === 'machine.shutdown_drained_latency_reports')!.args[1])
       .toEqual({ count: 1 });
   });

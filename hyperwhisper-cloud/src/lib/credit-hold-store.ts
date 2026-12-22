@@ -1,9 +1,9 @@
 // CREDIT HOLDS — ATOMIC RESERVATION STORE (issue #2008)
 //
-// A hold is credits set aside for one in-flight request or live session, so N
-// concurrent requests on one key cannot each spend the whole balance. Holds
-// live in the cloud's own Upstash database next to the `license:<key>` cache
-// they are checked against:
+// A hold is credits set aside for one in-flight request, so N concurrent
+// requests on one key cannot each spend the whole balance. Holds live in the
+// cloud's own Upstash database next to the `license:<key>` cache they are
+// checked against:
 //
 //   credit_holds:<pool>         HASH  holdId -> held milli-credits
 //   credit_holds_expiry:<pool>  ZSET  holdId -> expiry (epoch ms)

@@ -508,7 +508,7 @@ describe('cloud STT registry ↔ cloud-stt-catalog.json parity', () => {
     'gemini/gemini-2.5-flash-lite': 'token-billed (input + output tokens); priced per usage, not per minute',
     'gemini/gemini-3.1-pro-preview': 'token-billed (input + output tokens); priced per usage, not per minute',
     'gemini-transcribe/gemini-3.5-transcribe': 'token-billed; 5.5 credits/min is pinned in cost-calculator.test.ts',
-    'gemini-transcribe/gemini-3.5-transcribe-live': 'token-billed and live-only (WebSocket route); estimate tracks words, not seconds',
+    'gemini-transcribe/gemini-3.5-transcribe-live': 'token-billed and live-only (WebSocket, not served); estimate tracks words, not seconds',
   };
 
   function flatUsdPerMinute(provider: SttProviderId, modelId: string): number | undefined {

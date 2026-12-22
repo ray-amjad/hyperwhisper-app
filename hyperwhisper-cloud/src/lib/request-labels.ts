@@ -1,10 +1,9 @@
 // REQUEST LABELS: `mode` AND `language`
 //
 // Two caller-supplied query values that ride along to the charge: the
-// `/transcribe` charge records both in its metadata, a live session's charge
-// records `language`. Unchecked, a long value made the charge body too big for
-// the licence API, the charge was refused, and the transcription went
-// unbilled. Every route that bills one of them checks it here first, and
+// `/transcribe` charge records both in its metadata. Unchecked, a long value
+// made the charge body too big for the licence API, the charge was refused, and
+// the transcription went unbilled. Every route that bills one of them checks it here first, and
 // answers a 400 before any vendor is called or any credit is held.
 //
 // `mode`: the id of the client's own dictation mode. The native clients send
