@@ -634,6 +634,8 @@ describe('deductCredits / drainPendingDeductions', () => {
 describe('a charge dropped by the network is retried once, under one key (#3086)', () => {
   interface SentCharge {
     atMs: number;
+    /** Wall clock, to compare with a cache write's `issuedAtMs`. */
+    epochMs: number;
     body: { license_key: string; amount: number; idempotency_key?: string };
   }
   /** What the network does to one send: before the site sees it, after it applied it, or nothing. */
@@ -649,7 +651,7 @@ describe('a charge dropped by the network is retried once, under one key (#3086)
     const applied = new Map<string, number>();
     globalThis.fetch = mock(async (_input: RequestInfo | URL, init?: RequestInit) => {
       const body = JSON.parse(String(init?.body)) as SentCharge['body'];
-      site.sent.push({ atMs: performance.now(), body });
+      site.sent.push({ atMs: performance.now(), epochMs: Date.now(), body });
       const fault = faults[site.sent.length - 1] ?? 'none';
       if (fault instanceof Response) return fault;
       if (fault === 'reset-before') throw reset();
@@ -797,13 +799,17 @@ describe('a charge dropped by the network is retried once, under one key (#3086)
       { fault: 'reset-before', stampedWith: 'retry' },
     ] as const) {
       cacheWrites.length = 0;
-      const startedAt = Date.now();
-      fakeSite([fault]);
+      const site = fakeSite([fault]);
       await charge();
 
-      const issuedAfterMs = cacheWrites[0]!.license.issuedAtMs! - startedAt;
-      if (stampedWith === 'first') expect(issuedAfterMs).toBeLessThan(200);
-      else expect(issuedAfterMs).toBeGreaterThanOrEqual(245);
+      const issuedAtMs = cacheWrites[0]!.license.issuedAtMs!;
+      const [first, retry] = site.sent;
+      if (stampedWith === 'first') {
+        expect(issuedAtMs).toBeLessThanOrEqual(first!.epochMs);
+      } else {
+        expect(issuedAtMs).toBeGreaterThan(first!.epochMs);
+        expect(issuedAtMs).toBeLessThanOrEqual(retry!.epochMs);
+      }
     }
   });
 
