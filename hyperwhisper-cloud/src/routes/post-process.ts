@@ -141,7 +141,10 @@ async function handlePostProcess(c: Context) {
   });
 
   // Auth, then the per-key rate limit before the credit hold (#2010).
-  const admission = await gate.admitKey(readAccountKey((field) => parsed[field]));
+  const admission = await gate.admitKey(
+    readAccountKey((field) => parsed[field]),
+    { credits: ESTIMATED_POST_PROCESS_CREDITS, provisional: false },
+  );
   if (!admission.ok) {
     logEvent(requestId, startTime, 'post_process.request_rejected', admission.reason === 'auth_failed'
       ? { reason: 'auth_failed', ...authDiagnosticsForLog(admission.authDiagnostics) }
