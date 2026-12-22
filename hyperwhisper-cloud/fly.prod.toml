@@ -8,6 +8,9 @@ primary_region = 'sjc'
 # Grace between the stop signal and SIGKILL. src/index.ts drains pending
 # credit writes for up to SHUTDOWN_DRAIN_MS (115 s) inside it (#2011).
 kill_timeout = '120s'
+# Absorbs a memory spike the upload budgets do not cover (many /post-process
+# bodies near their 2 MB cap at once) as slowness instead of a killed process.
+swap_size_mb = 512
 
 [build]
   dockerfile = 'Dockerfile'

@@ -139,7 +139,9 @@ export class AudioMemoryGate {
   /**
    * Wait for room for one upload, in arrival order within its lane. Resolves
    * to a lease the caller must release, or to null when the wait ran out or
-   * `signal` aborted (the client went away).
+   * `signal` aborted. Bun does not report a disconnect while a large body is
+   * still unread, so a client that left usually keeps its place until the wait
+   * runs out or its body read fails; either way nothing is leaked.
    */
   async acquire(provider: SttProviderId, audioBytes: number, signal?: AbortSignal): Promise<AudioMemoryLease | null> {
     const home = audioBytes <= SMALL_UPLOAD_MAX_BYTES ? this.small

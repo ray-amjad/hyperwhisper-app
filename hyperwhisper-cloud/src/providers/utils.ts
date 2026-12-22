@@ -478,6 +478,7 @@ export async function fetchWithTimeout(
   logProviderEvent(provider, 'request_start', { timeoutMs }, context);
 
   try {
+    // ast-grep-ignore: fetch-without-timeout -- requestInit carries the signal; it is a variable so its body can be let go below
     const response = await fetch(url, requestInit);
 
     logProviderEvent(provider, 'http_response', {

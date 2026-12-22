@@ -71,6 +71,20 @@ describe('AudioForm', () => {
     expect(small.parts.slice(0, 4)).toEqual(large.parts.slice(0, 4));
   });
 
+  test('sends the same bytes as FormData, apart from the boundary', async () => {
+    const wire = async (audioBytes: number) => {
+      const form = new AudioForm();
+      form.append('a\nb "c"', 'one\ntwo\rthree\r\nfour');
+      form.appendAudio('odd', new ArrayBuffer(3), 'audio/wäv', 'é"\n.wav');
+      form.appendAudio('params', new ArrayBuffer(3), 'audio/WebM;codecs=opus', 'a.webm');
+      form.appendAudio('file', new ArrayBuffer(audioBytes), 'audio/wav', 'audio.wav');
+      const request = new Request('http://localhost', { method: 'POST', body: form.body() });
+      const boundary = request.headers.get('content-type')!.split('boundary=')[1].replaceAll('"', '');
+      return (await request.text()).replaceAll(boundary, 'BOUNDARY').replace(/\0+/g, '');
+    };
+    expect(await wire(LARGE_UPLOAD_MIN_BYTES)).toBe(await wire(5));
+  });
+
   test('escapes quotes and line breaks in names, so a value cannot add a header', async () => {
     const form = new AudioForm();
     form.appendAudio('file', audioOf(LARGE_UPLOAD_MIN_BYTES), 'audio/wav', 'a"\r\nX: y.wav');

@@ -228,8 +228,8 @@ export async function completeTranscription({
       : { latencySkipped: latencyOptOut ? 'opted_out' : 'client_too_old' }),
     machineUptimeMs: machineUptimeMs(),
     rssMb: memUsageMb,
-    // What the machine has left. rssMb misses large audio Blobs, which Bun keeps
-    // in shared memory outside the process's resident set.
+    // What the whole machine has left: rssMb cannot show socket buffers, the
+    // kernel or shared memory.
     memAvailableMb: Math.round(freemem() / 1024 / 1024),
   });
   return c.json(responseFor(creditsUsed));

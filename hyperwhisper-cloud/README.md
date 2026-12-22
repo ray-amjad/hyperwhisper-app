@@ -111,6 +111,8 @@ Production and staging machines have 512 MB. An idle process uses about 62 MB. T
 
 Fly's concurrency limit counts requests, not bytes, so `src/lib/audio-memory.ts` bounds the memory uploads can hold. An upload waits for room before its body is read and before any credit is held. After 20 s it gets a `503` with `Retry-After`. Short clips, ordinary recordings and large files (16 MB and up) have separate budgets, so a large file does not block dictation.
 
+**The cost: a machine handles one very large file at a time.** Two files near 128 MB do not fit together. A real provider usually needs more than 20 s for such a file, so a second one that reaches the same machine meanwhile will usually get the `503`, and a retry a few seconds later can get it again. While it waits it also holds one of the machine's 25 request slots.
+
 Change the budgets and the `[[vm]]` memory together. `src/fly-config.test.ts` checks that they fit.
 
 Measured with fake providers that answer after 800 ms, at a hard 512 MB limit:
@@ -122,10 +124,19 @@ Measured with fake providers that answer after 800 ms, at a hard 512 MB limit:
 | One 128 MB multipart upload at a time | out of memory | 327 MB |
 | 25 concurrent 128 MB uploads | out of memory (at 1 GB too) | 365 MB, most get a `503` |
 | Clips, 128 MB uploads and `/post-process` mixed | out of memory | 417 MB |
+| The same mix beside 12 live streaming sessions | not measured | 403 MB |
+| 128 MB uploads beside 22 `/post-process` calls near their 2 MB cap | out of memory | 482 MB |
 
-The budgets do not cover `/post-process` bodies, which have their own 2 MB cap and are normally a few KB.
+The budgets do not cover two things. A live streaming session can buffer up to about 2 MB, so 25 of them hold at most 50 MB. A `/post-process` body is normally a few KB but may be 2 MB, which is the last row.
 
-**Deploy.** Merge to `main`. `cloud-deploy-prod.yml` deploys staging, runs the smoke test, and only then deploys production. To try staging alone first, run the `cloud-deploy-staging` workflow on the branch. Then check the size with `fly scale show --app hyperwhisper-transcribe`.
+The real margin is smaller than the table suggests, because a 512 MB machine's own kernel uses part of the 512 MB. With 450 MB instead, every row passed except the last, which was killed in 2 of 3 runs. `swap_size_mb = 512` in the Fly config is there for that case: with 512 MB of swap allowed, the same load at 450 MB passed 3 of 3 runs and used at most 61 MB of swap.
+
+**Before merging, try staging.** The numbers above come from a memory-limited process, not from a Fly machine. Run the `cloud-deploy-staging` workflow on the branch, then:
+
+1. Run `fly ssh console --app hyperwhisper-transcribe-staging -C "cat /proc/meminfo"`. `MemTotal` should be at least 450 MB and `SwapTotal` about 512 MB. Stop if either is lower.
+2. Send one real file over 16 MB through each multipart provider (Azure MAI, ElevenLabs, Groq, Meta, Mistral, OpenAI, xAI), where its size limit allows. Those bodies are built by `src/providers/audio-form.ts`, and only fake providers have received them so far.
+
+**Deploy.** Merge to `main`. `cloud-deploy-prod.yml` deploys staging, runs the smoke test, and only then deploys production. Check the size with `fly scale show --app hyperwhisper-transcribe`.
 
 **Watch for 48 hours.** In Axiom, on the dataset that receives the Fly logs:
 
@@ -142,11 +153,13 @@ The budgets do not cover `/post-process` bodies, which have their own 2 MB cap a
 | where message contains "Out of memory" or message contains "oom-kill" or message contains "machine.boot"
 | summarize count() by bin(_time, 1h), message
 
-// Uploads that waited for room, or were refused.
+// Uploads that waited for room, or were refused. A refusal with clientAborted true had no one left to see it.
 ['hyperwhisper-fly']
 | where ['fly.app.name'] == "hyperwhisper-transcribe"
 | where message contains "transcribe.audio_memory_waited" or message contains "audio_memory_busy"
-| summarize count() by bin(_time, 1h)
+| extend j = parse_json(message)
+| where tostring(j.clientAborted) != "true"
+| summarize count() by tostring(j.reason), bin(_time, 1h)
 ```
 
 **Roll back** on any out-of-memory kill, any boot outside a deploy, or more than a few `audio_memory_busy` refusals a day:
@@ -155,7 +168,7 @@ The budgets do not cover `/post-process` bodies, which have their own 2 MB cap a
 2. Merge to `main`. The same workflow redeploys staging, then production.
 3. If the refusals are the problem, revert the whole pull request instead. That removes the upload budgets too.
 
-There is no data to migrate. For an immediate fix, `fly scale memory 1024 --app hyperwhisper-transcribe` restarts the machines with 1 GB; still do step 1, or the next deploy sets 512 MB again.
+There is no data to migrate. For an immediate fix, `fly scale memory 1024 --app hyperwhisper-transcribe` restarts the production machines with 1 GB (use `--app hyperwhisper-transcribe-staging` for staging). Still do step 1, or the next deploy sets 512 MB again. The swap setting can stay.
 
 ## Tech stack
 

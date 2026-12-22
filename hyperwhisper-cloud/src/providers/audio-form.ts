@@ -15,9 +15,20 @@ interface Part {
   filename?: string;
 }
 
-/** Same escaping as the FormData serializer (WHATWG multipart/form-data). */
+// These three match what the FormData serializer does, so a provider gets the
+// same bytes above and below LARGE_UPLOAD_MIN_BYTES.
+
+function crlf(value: string): string {
+  return value.replace(/\r\n|\r|\n/g, '\r\n');
+}
+
 function escapeName(value: string): string {
   return value.replace(/\r/g, '%0D').replace(/\n/g, '%0A').replace(/"/g, '%22');
+}
+
+/** A type a Blob rejects (non-ASCII, say) becomes the generic one, never a broken header. */
+function partType(type: string | undefined): string {
+  return new Blob([], { type }).type || 'application/octet-stream';
 }
 
 export class AudioForm {
@@ -62,11 +73,11 @@ export class AudioForm {
     const boundary = `----hyperwhisper${crypto.randomUUID().replaceAll('-', '')}`;
     const chunks: BlobPart[] = [];
     for (const { name, value, type, filename } of this.parts) {
-      let head = `--${boundary}\r\nContent-Disposition: form-data; name="${escapeName(name)}"`;
+      let head = `--${boundary}\r\nContent-Disposition: form-data; name="${escapeName(crlf(name))}"`;
       if (typeof value !== 'string') {
-        head += `; filename="${escapeName(filename ?? 'blob')}"\r\nContent-Type: ${type || 'application/octet-stream'}`;
+        head += `; filename="${escapeName(filename ?? 'blob')}"\r\nContent-Type: ${partType(type)}`;
       }
-      chunks.push(`${head}\r\n\r\n`, value, '\r\n');
+      chunks.push(`${head}\r\n\r\n`, typeof value === 'string' ? crlf(value) : value, '\r\n');
     }
     chunks.push(`--${boundary}--\r\n`);
     return new Blob(chunks, { type: `multipart/form-data; boundary=${boundary}` });
