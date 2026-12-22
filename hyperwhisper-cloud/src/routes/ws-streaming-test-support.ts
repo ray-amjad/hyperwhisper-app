@@ -81,12 +81,21 @@ export class FakeClientSocket {
   }
 }
 
-/** `extraVars` adds context variables a route reads beyond auth and IP (e.g. `wsCreditHold`). */
-export function fakeContext(auth: AuthContext, url: string, extraVars: Record<string, unknown> = {}): Context {
+/**
+ * `extraVars` adds context variables a route reads beyond auth and IP (e.g.
+ * `wsCreditHold`); `headers` are the upgrade request's.
+ */
+export function fakeContext(
+  auth: AuthContext,
+  url: string,
+  extraVars: Record<string, unknown> = {},
+  headers: Record<string, string> = {},
+): Context {
+  const requestHeaders = new Headers(headers);
   const vars: Record<string, unknown> = { wsAuth: auth, wsClientIP: '203.0.113.7', ...extraVars };
   return {
     get: (key: string) => vars[key],
-    req: { url },
+    req: { url, header: (name: string) => requestHeaders.get(name) ?? undefined },
   } as unknown as Context;
 }
 
