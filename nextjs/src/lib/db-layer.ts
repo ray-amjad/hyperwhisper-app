@@ -804,6 +804,7 @@ export {
   refundCreditGrant,
   spendCreditGrantsByProvenance,
   deductCreditBalance,
+  deductCreditBalanceOnce,
   getCreditBalance,
   getCreditBalancesForUsers,
   getPaidCreditGrantsForUsers,
@@ -818,6 +819,8 @@ export type {
   CreditGrantRefundResult,
   CreditGrantHistoryRow,
   CreditGrantLedgerRow,
+  KeyedDeduction,
+  KeyedDeductionResult,
 } from "./credit-ledger";
 
 /**

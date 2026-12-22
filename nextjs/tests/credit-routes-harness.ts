@@ -26,7 +26,11 @@ import { NextRequest } from "next/server";
 
 import { consoleSilencer, moduleMock, moduleUrl } from "./module-mock";
 
-import type { AccountKeyRow } from "@/src/lib/db-layer";
+import type {
+  AccountKeyRow,
+  KeyedDeduction,
+  KeyedDeductionResult,
+} from "@/src/lib/db-layer";
 
 export interface UpdateAccountKeyCall {
   id: string;
@@ -49,6 +53,7 @@ export const calls = {
   updateAccountKey: [] as UpdateAccountKeyCall[],
   getCreditBalance: [] as string[],
   deductCreditBalance: [] as DeductCall[],
+  deductCreditBalanceOnce: [] as KeyedDeduction[],
   customerList: [] as CustomerListQuery[],
   customerCreate: [] as Record<string, unknown>[],
   customerRetrieve: [] as string[],
@@ -113,6 +118,7 @@ export function resetHarness(): void {
   calls.updateAccountKey.length = 0;
   calls.getCreditBalance.length = 0;
   calls.deductCreditBalance.length = 0;
+  calls.deductCreditBalanceOnce.length = 0;
   calls.customerList.length = 0;
   calls.customerCreate.length = 0;
   calls.customerRetrieve.length = 0;
@@ -179,6 +185,13 @@ moduleMock.module(moduleUrl("../src/lib/db-layer.ts"), {
       calls.deductCreditBalance.push({ userId, amount });
       if (behaviour.deductError) throw behaviour.deductError;
       return behaviour.balanceAfterDeduct;
+    },
+    deductCreditBalanceOnce: async (
+      data: KeyedDeduction,
+    ): Promise<KeyedDeductionResult> => {
+      calls.deductCreditBalanceOnce.push(data);
+      if (behaviour.deductError) throw behaviour.deductError;
+      return { status: "applied", balance: behaviour.balanceAfterDeduct };
     },
   },
 });

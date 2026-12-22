@@ -21,3 +21,16 @@ export function validateCreditDeductionAmount(amount: unknown): string | null {
 
   return null;
 }
+
+// A key is an opaque token the caller mints per charge. The bound and the
+// charset keep it a safe primary key (no NUL, no unbounded text).
+const IDEMPOTENCY_KEY_PATTERN = /^[A-Za-z0-9._:-]{16,200}$/;
+
+/** Null for a usable key, and for no key at all: the field is optional (#3086). */
+export function validateIdempotencyKey(key: unknown): string | null {
+  if (key === undefined) return null;
+
+  return typeof key === "string" && IDEMPOTENCY_KEY_PATTERN.test(key)
+    ? null
+    : "idempotency_key must be 16 to 200 characters of A-Z, a-z, 0-9, '.', '_', ':' or '-'";
+}

@@ -1,5 +1,6 @@
 /**
- * Mutation proof for tests/credit-ledger.test.ts.
+ * Mutation proof for tests/credit-ledger.test.ts (and, for the mutants that
+ * name it, tests/credit-deduction-idempotency.test.ts).
  *
  * Each entry below does ONE exact string replace in `src/lib/credit-ledger.ts`
  * (or the mutant's own `file`; the provisioning mutants live in
@@ -17,6 +18,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 
 const TEST = "tests/credit-ledger.test.ts";
+const IDEMPOTENCY_TEST = "tests/credit-deduction-idempotency.test.ts";
 const FILE = "src/lib/credit-ledger.ts";
 const DB_LAYER = "src/lib/db-layer.ts";
 
@@ -225,6 +227,30 @@ const MUTANTS = [
     from: "        userId: userResult.id,\n        status: \"granted\",",
     to: "        userId: userResult.id,\n        status: \"pending\",",
   },
+  {
+    name: "spend outside the transaction that claims the key",
+    test: IDEMPOTENCY_TEST,
+    from: "await spendCreditGrantsByProvenance(data.userId, data.amount, tx);",
+    to: "await spendCreditGrantsByProvenance(data.userId, data.amount);",
+  },
+  {
+    name: "apply a key that is already stored",
+    test: IDEMPOTENCY_TEST,
+    from: "      if (!claimed) {",
+    to: "      if (false) {",
+  },
+  {
+    name: "replay a key for another license",
+    test: IDEMPOTENCY_TEST,
+    from: "          original.accountKeyId !== data.accountKeyId ||\n",
+    to: "",
+  },
+  {
+    name: "replay a key for another amount",
+    test: IDEMPOTENCY_TEST,
+    from: "          Number(original.amount) !== data.amount\n",
+    to: "          false\n",
+  },
 ];
 
 const results = [];
@@ -245,7 +271,7 @@ for (const mutant of MUTANTS) {
   try {
     execFileSync(
       "node",
-      ["--import", "tsx", "--experimental-test-module-mocks", "--test", TEST],
+      ["--import", "tsx", "--experimental-test-module-mocks", "--test", mutant.test ?? TEST],
       { stdio: "pipe" },
     );
   } catch {
