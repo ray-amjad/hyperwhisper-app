@@ -188,8 +188,25 @@ describe("POST /api/license/credits with an idempotency_key", () => {
     assert.equal(await balance(), 90);
   });
 
+  test("a revoked license is refused as before, on a repeat too", async () => {
+    await charge({ idempotency_key: KEY });
+    await db
+      .update(schema.accountKeys)
+      .set({ status: "revoked" })
+      .where(eq(schema.accountKeys.key, LICENSE));
+
+    for (const idempotency_key of [KEY, OTHER_KEY]) {
+      const response = await charge({ idempotency_key });
+
+      assert.equal(response.status, 400);
+      assert.deepEqual(await response.json(), { error: "License is revoked" });
+    }
+    assert.equal(await balance(), 90);
+    assert.equal((await storedKeys()).length, 1);
+  });
+
   test("a malformed key is a 400 and deducts nothing", async () => {
-    for (const bad of ["", "short", "x".repeat(201), "has a space in the key", "nul\u0000nul\u0000nul\u0000nul", 42, null]) {
+    for (const bad of ["", "short", "x".repeat(101), "has a space in the key", "nul\u0000nul\u0000nul\u0000nul", 42, null]) {
       const response = await charge({ idempotency_key: bad });
 
       assert.equal(response.status, 400, String(bad));
