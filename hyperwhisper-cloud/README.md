@@ -129,7 +129,7 @@ Measured with fake providers that answer after 800 ms, at a hard 512 MB limit:
 
 The budgets do not cover two things. A live streaming session can buffer up to about 2 MB, so 25 of them hold at most 50 MB. A `/post-process` body is normally a few KB but may be 2 MB, which is the last row.
 
-The real margin is smaller than the table suggests, because a 512 MB machine's own kernel uses part of the 512 MB. With 450 MB instead, every row passed except the last, which was killed in 2 of 3 runs. `swap_size_mb = 512` in the Fly config is there for that case: with 512 MB of swap allowed, the same load at 450 MB passed 3 of 3 runs and used at most 61 MB of swap.
+The real margin is smaller than the table suggests, because a 512 MB machine's own kernel uses part of the 512 MB. With 450 MB instead, every row passed except the last, which was killed in 2 of 3 runs. `swap_size_mb = 512` in the Fly config is there for that case: with 512 MB of swap allowed, the same load at 450 MB passed 3 of 3 runs and used at most 61 MB of swap. Swap on a real machine is on disk and was not measured, so during the 48 hours also watch swap use and the `/health` check in the machine's Fly metrics.
 
 **Before merging, try staging.** The numbers above come from a memory-limited process, not from a Fly machine. Run the `cloud-deploy-staging` workflow on the branch, then:
 

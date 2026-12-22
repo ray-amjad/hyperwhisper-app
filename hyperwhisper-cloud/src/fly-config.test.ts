@@ -43,7 +43,8 @@ for (const name of ['fly.prod.toml', 'fly.staging.toml']) {
       expect(config.swap_size_mb).toBe(512);
     });
 
-    // The rest is the idle process (about 62 MB), sockets and the VM's own kernel.
+    // For the idle process (about 62 MB) and sockets. The budgets are high
+    // estimates; the VM's own kernel share is covered by that and by the swap.
     test('leaves at least 100 MB beside the full upload budgets', () => {
       const uploads = SMALL_LANE_BUDGET_BYTES + MEDIUM_LANE_BUDGET_BYTES + LARGE_LANE_BUDGET_BYTES;
       expect(config.vm[0].memory_mb - uploads / (1024 * 1024)).toBeGreaterThanOrEqual(100);
