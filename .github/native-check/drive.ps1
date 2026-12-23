@@ -111,63 +111,80 @@ Add-Type -AssemblyName System.Speech; $sp=New-Object Speech.Synthesis.SpeechSynt
 $sp.SetOutputToWaveFile("$BASE\speech.wav"); $sp.Speak('The quick brown fox jumps over the lazy dog.'); $sp.Dispose()
 if($arch -eq 'arm64'){ Tidy }; Key @(0x1B); Start-Sleep 2; Shot 'desktop'
 
+
+# ---- helpers for this round
+function Uninst($ans,$n){ Get-Process notepad -EA SilentlyContinue | Stop-Process -Force; $u=Unins | Select -First 1; Start-Process ($u.UninstallString -replace '"','') -ArgumentList '/VERYSILENT','/NORESTART'; Start-Sleep 8; Shot "$n-prompt"
+  $q=[N]::Wins() | ? { $_ -match 'Uninstall' }; if($q){ $uh=[IntPtr][int64](($q | Select -First 1) -split "`t")[0]; if(-not (Click $uh "^$ans$" 5)){ Rec 'FAIL' "$n answer" "could not click $ans" } } else { Rec 'FAIL' "$n prompt" 'no question shown' }; Start-Sleep 12
+  Check "$n removes the app" (-not (Test-Path "$app\HyperWhisper.exe") -and -not (Unins)) "left in app data: $((Get-ChildItem $data -EA SilentlyContinue | % Name) -join ', ')" }
+function Hashes($names){ $o=@{}; foreach($x in $names){ $p=if([IO.Path]::IsPathRooted($x)){$x}else{"$data\$x"}; $o[$x]=if(Test-Path $p){ (Get-FileHash $p).Hash } else { 'missing' } }; $o }
+function SameHashes($a,$b){ -not ($a.Keys | ? { $a[$_] -ne $b[$_] -or $a[$_] -eq 'missing' }) }
+function SetupShown{ [bool](Wins HyperWhisper | ? T -match 'Set up') }
+function Seed($h){ $j=Get-Content $set -Raw | ConvertFrom-Json; foreach($x in $h.Keys){ $j | Add-Member -NotePropertyName $x -NotePropertyValue $h[$x] -Force }; [IO.File]::WriteAllText($set,($j | ConvertTo-Json -Depth 20)) }
+function Cfg{ $f=if(Test-Path "$set"){ Get-Content $set -Raw | ConvertFrom-Json }; "cancel=$($f.CancelShortcut) wpm=$($f.TypingSpeedWPM)" }
+function Flip{ # a real settings change in the app, so it saves
+  $m=WaitWin HyperWhisper '^HyperWhisper$' 10; if($m -and (Click $m.H '^Settings$' 5 'RadioButton')){ Start-Sleep 2; $cb=@(Els $m.H | ? { $_.Current.ControlType.ProgrammaticName -match 'CheckBox' -and -not $_.Current.IsOffscreen })[1]; if($cb){ ClickEl $cb; Start-Sleep 2; ClickEl $cb; Start-Sleep 2 }; [void](Click $m.H '^Home$' 5 'RadioButton') } }
+function ToastText{ (Wins HyperWhisper | % { Els $_.H } | % { try{ $_.Current.Name }catch{} } | ? { $_ -match 'permission denied|Failed to start|sent no audio|Open Settings' } | Select -Unique) -join ' | ' }
+function Denied($n){ $w=Pad; $b=Rows; $l0=(LogTxt).Length; Toggle; Start-Sleep 2; $t=ToastText; Shot "$n-start"
+  if(-not $t){ Play; Toggle; for($i=0;$i -lt 20 -and -not $t;$i++){ Start-Sleep 1; $t=ToastText }; Shot "$n-stopped" }
+  $d=((LogTxt).Substring($l0) -split "`r?`n" | ? { $_ -match 'ERROR|WARN|Toast|completed|no audio|Audio captured|peak|silen' }) -join ' / '
+  Check "$n toast explains the block" ($t -match 'Microphone permission denied' -and $t -match 'Open Settings') "toast='$t' notepad='$(PadText $w)' log=$d"
+  $k0=@([N]::Wins()); $hit=$false; foreach($x in Wins HyperWhisper){ $e=Find $x.H '^Open Settings$'; if($e){ ClickEl $e; $hit=$true; break } }
+  if(-not $hit){ foreach($x in Wins HyperWhisper){ foreach($e in (Els $x.H)){ try{ if($e.Current.ControlType.ProgrammaticName -match 'Button' -and $x.T -notmatch '^HyperWhisper$'){ ClickEl $e; $hit=$true; break } }catch{} }; if($hit){break} } }
+  Start-Sleep 7; Shot "$n-settings-page"; $sw=[N]::Wins() | ? { $_ -match "`tSettings$" }; $txt=''; if($sw){ $txt=(Els ([IntPtr][int64](($sw | Select -First 1) -split "`t")[0]) | % { try{$_.Current.Name}catch{} } | ? { $_ -match 'icrophone' } | Select -Unique -First 6) -join ' | ' }
+  Check "$n button opens the Windows microphone page" ($txt -match 'icrophone') "clicked=$hit page='$txt'"; Get-Process SystemSettings -EA SilentlyContinue | Stop-Process -Force; Start-Sleep 1 }
+
 # ---- 1 clean install
 Install $new 'clean'
-Rec 'INFO' 'app exe machine type' "$(PE "$app\HyperWhisper.exe") core=$(PE "$app\hyperwhisper_core.dll") worker=$(PE "$app\whisper-worker\HyperWhisper.WhisperWorker.exe") engine=$(PE "$app\parakeet-engine\parakeet-engine.exe")"
-[void](Onboard 'clean'); SaveLogs 'clean-onboarding'
-$m=WaitWin HyperWhisper '^HyperWhisper$' 20; if(!$m){ $m=StartApp }
-if($m){ [void][N]::MoveWindow($m.H,20,5,1000,400,$true); Start-Sleep 2; Dump $m.H 'main'; Shot 'main'; Check 'no Streaming in the window' (-not (Find $m.H '^(Live )?Streaming$' 'RadioButton|ListItem|Text')) }
-$h=Get-Process HyperWhisper -EA SilentlyContinue; Check 'app running after first run' ([bool]$h)
-if($m -and (Click $m.H '^Settings$' 5 'RadioButton')){ Start-Sleep 2; Dump $m.H 'settings'; Shot 'settings'; Check 'no Streaming in Settings' (-not (Find $m.H '^(Live )?Streaming$' 'RadioButton|ListItem|Text')); if(Click $m.H '^(Keyboard )?Shortcuts$' 5){ Start-Sleep 2; Dump $m.H 'shortcuts'; Shot 'shortcuts'; Check 'no Streaming in Shortcuts' (-not (Find $m.H '^(Live )?Streaming$' 'RadioButton|ListItem|Text')) }; [void](Click $m.H '^Home$' 5 'RadioButton') }
-Dictate 'clean dictation'
-# cancel
-$b=Rows; [void](Pad); Toggle; Start-Sleep 2; Play; Key @(0x1B); Start-Sleep 2; Shot 'cancel-esc'; Start-Sleep 6; Shot 'cancel-after'; $a=Rows
-Rec 'INFO' 'cancel rows' "before=$b after=$a last=$((Sql 'select Status,Text,FailedReason from Transcripts order by Date desc limit 1') | ConvertTo-Json -Compress)"
-Check 'cancel with Esc pastes nothing' (-not (PadText (Wins notepad | Select -First 1)))
-Dictate 'dictation after cancel'
-# old streaming hotkey
-$b=Rows; $l0=(LogTxt).Length; Key @(0x11,0x10,0x20); Start-Sleep 5; Shot 'old-streaming-hotkey'; $d=(LogTxt).Substring($l0); Check 'old streaming hotkey does nothing' ((Rows) -eq $b -and $d -notmatch 'Recording') ($d -replace "`r?`n",' / ')
-# repeated starts
-$b=Rows; $w=Pad; 1..5 | % { $x=Rows; Toggle; Start-Sleep 1; Play; Start-Sleep 1; Toggle; [void](WaitIdle $x 45); Start-Sleep 3 }; $t=PadText $w; Shot 'five-in-a-row'; $c=[regex]::Matches($t,'quick brown fox').Count; Check 'five recordings in a row' ($c -eq 5 -and (Rows) -eq $b+5) "pasted=$c rows=+$((Rows)-$b)"
-# offline
-New-NetFirewallRule -DisplayName hw753 -Direction Outbound -Program "$app\HyperWhisper.exe" -Action Block | Out-Null; New-NetFirewallRule -DisplayName hw753b -Direction Outbound -Program "$app\whisper-worker\HyperWhisper.WhisperWorker.exe" -Action Block | Out-Null
-Quit; $m=StartApp; Start-Sleep 6; Dictate 'offline dictation'; Remove-NetFirewallRule -DisplayName hw753,hw753b
-# restart keeps things
-$r0=Rows; $s0=Get-Content $set -Raw; Quit; [void](StartApp); Start-Sleep 5; Check 'restart keeps history, no second onboarding' ((Rows) -eq $r0 -and -not (Wins HyperWhisper | ? T -match 'Set up')) "rows=$r0"; Shot 'restart'
-SaveLogs 'clean'
-# uninstall
-$u=Unins | Select -First 1; $ux=($u.UninstallString -replace '"',''); Start-Process $ux -ArgumentList '/VERYSILENT','/NORESTART'; Start-Sleep 8; Shot 'uninstall-prompt'
-$q=[N]::Wins() | ? { $_ -match 'Uninstall' }; Rec 'INFO' 'uninstall windows' ($q -join '; '); Copy-Item "$data\Models" "$BASE\models" -Recurse -EA SilentlyContinue; if($q){ $uh=[IntPtr][int64](($q | Select -First 1) -split "`t")[0]; if(-not (Click $uh '^Yes$' 5)){ Key @(0x12,0x59) } }; Start-Sleep 12
-Check 'uninstall removes the app' (-not (Test-Path "$app\HyperWhisper.exe") -and -not (Unins) -and -not (Get-Process HyperWhisper -EA SilentlyContinue)) "left in data: $((Get-ChildItem $data -EA SilentlyContinue | % Name) -join ', ')"
-Check 'uninstall removes start with Windows' (-not (Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Run -EA SilentlyContinue).HyperWhisper)
+Rec 'INFO' 'app exe machine type' "$(PE "$app\HyperWhisper.exe") core=$(PE "$app\hyperwhisper_core.dll")"
+[void](Onboard 'clean'); Dictate 'clean dictation'; Quit
+Seed @{CancelShortcut='F9';TypingSpeedWPM=57}; [void](StartApp); Start-Sleep 5; Flip; Rec 'INFO' 'my settings before' (Cfg); $rows0=Rows; $q1='select Id,Text from Transcripts order by Id'; $h1=Sql $q1 | ConvertTo-Json -Compress; Quit
+Copy-Item "$data\Models" "$BASE\models" -Recurse -EA SilentlyContinue
+$recs=@(Get-ChildItem "$env:USERPROFILE\Documents\HyperWhisper\recordings" -Recurse -File -EA SilentlyContinue | % FullName); Rec 'INFO' 'recordings on disk' "$($recs.Count)"
+$names='settings.json','settings.json.bak','settings.v2.json','kvstore.json','hyperwhisper.db'; $a=Hashes $names
 
-$left=@('settings.json','settings.json.bak','settings.v2.json','kvstore.json','hyperwhisper.db','Models' | ? { Test-Path "$data\$_" }); Check 'uninstall with Yes removes all settings' ($left.Count -eq 0) "still there: $($left -join ', ')"
-Install $new 'reinstall'; Start-Sleep 12; $o=[bool](Wins HyperWhisper | ? T -match 'Set up'); Shot 'reinstall'; Check 'reinstall after removing data starts fresh' $o "first-run screen shown=$o"; Quit
-$u=Unins | Select -First 1; Start-Process ($u.UninstallString -replace '"','') -ArgumentList '/VERYSILENT','/NORESTART'; Start-Sleep 8; $q=[N]::Wins() | ? { $_ -match 'Uninstall' }; if($q){ $uh=[IntPtr][int64](($q | Select -First 1) -split "`t")[0]; [void](Click $uh '^Yes$' 5) }; Start-Sleep 10
+# ---- 2 uninstall, keep my data
+Uninst 'No' 'keep data'; $b=Hashes $names; Check 'keep data: every settings file is byte for byte the same' (SameHashes $a $b) (($names | % { "$_=$($b[$_].Substring(0,7))" }) -join ' ')
+Install $new 'reinstall after keep'; [void](WaitWin HyperWhisper 'HyperWhisper' 40); Start-Sleep 6; Shot 'keep-reinstalled'; Check 'keep data: no first-run setup' (-not (SetupShown)); Check 'keep data: my settings are back' ((Cfg) -eq 'cancel=F9 wpm=57') (Cfg); Check 'keep data: history is back' ((Sql $q1 | ConvertTo-Json -Compress) -eq $h1) "$(Rows) of $rows0"
+Dictate 'dictation after keep'; Quit
 
-# ---- 2 upgrade from the public 1.16.0
-Quit; Remove-Item $data -Recurse -Force -EA SilentlyContinue; New-Item -ItemType Directory -Force $data | Out-Null; if(Test-Path "$BASE\models"){ Copy-Item "$BASE\models" "$data\Models" -Recurse }
-Install "$BASE\old.exe" 'old'; [void](Onboard 'old'); [void](WaitWin HyperWhisper '^HyperWhisper$' 20)
-Dictate 'dictation on 1.16.0'; SaveLogs 'old'; Quit
-$j=Get-Content $set -Raw | ConvertFrom-Json; $jset=@{StreamingEnabled=$true;StreamingShortcut='Ctrl+Shift+Space';StreamingProvider='deepgram';StreamingLanguage='en';StreamingDeepgramModel='nova-3';StreamingCloudTier='fast';StreamingFastFormatting=$true;CancelShortcut='F9';ToggleShortcut='Ctrl+Alt';RemoveFillerWords=$true;TypingSpeedWPM=57}
-foreach($x in $jset.Keys){ $j | Add-Member -NotePropertyName $x -NotePropertyValue $jset[$x] -Force }; [IO.File]::WriteAllText($set,($j | ConvertTo-Json -Depth 20))
-[void](StartApp); Start-Sleep 6; Shot 'old-running'; $om=WaitWin HyperWhisper '^HyperWhisper$' 10; Rec 'INFO' 'control: 1.16.0 shows Streaming in the sidebar' "$([bool](Find $om.H '^(Live )?Streaming$' 'RadioButton'))"; $l0=(LogTxt).Length; Key @(0x11,0x10,0x20); Start-Sleep 3; Shot 'old-streaming-hotkey-1.16.0'; Rec 'INFO' 'control: streaming hotkey on 1.16.0' (((LogTxt).Substring($l0) -split "`r?`n" | ? { $_ -match 'SHORTCUT|tream' } | Select -First 4) -join ' / '); Key @(0x11,0x10,0x20); Start-Sleep 5; Copy-Item $set "$OUT\settings-before-upgrade.json"; $before=Get-Content $set -Raw | ConvertFrom-Json
-$q1='select Id,Text from Transcripts order by Id'; $q2='select Id,Name,Language,Model,CloudProvider,LocalEngine from Modes order by Id'; $r1=Sql $q1 | ConvertTo-Json -Compress; $m1=Sql $q2 | ConvertTo-Json -Compress
-Install $new 'upgrade'; $m=WaitWin HyperWhisper 'HyperWhisper' 40; Check 'app reopens by itself after the upgrade' ([bool]$m); if(!$m){ $m=StartApp }; Start-Sleep 8; Shot 'upgraded'
-Check 'upgrade does not repeat onboarding' (-not (Wins HyperWhisper | ? T -match 'Set up'))
-$r2=Sql $q1 | ConvertTo-Json -Compress; $m2=Sql $q2 | ConvertTo-Json -Compress; Check 'upgrade keeps history' ($r1 -eq $r2 -and $r1) $r2; Check 'upgrade keeps modes' ($m1 -eq $m2 -and $m1) $m2
-if($m){ Dump $m.H 'upgraded'; Check 'no Streaming after upgrade' (-not (Find $m.H '^(Live )?Streaming$' 'RadioButton|ListItem|Text')) }
-$b=Rows; Key @(0x11,0x10,0x20); Start-Sleep 5; Shot 'upgraded-old-hotkey'; Check 'old streaming hotkey dead after upgrade' ((Rows) -eq $b)
-Dictate 'dictation after upgrade'
-$b=Rows; [void](Pad); Toggle; Start-Sleep 2; Play; Key @(0x78); Start-Sleep 7; Shot 'upgraded-cancel-f9'; Check 'custom cancel key (F9) kept and works' (-not (PadText (Wins notepad | Select -First 1))) "rows before=$b after=$(Rows)"
-$m=WaitWin HyperWhisper '^HyperWhisper$' 10; Get-Process notepad -EA SilentlyContinue | Stop-Process -Force
-if($m -and (Click $m.H '^Settings$' 5 'RadioButton')){ Start-Sleep 2; $cb=Find $m.H '^Launch minimized' 'CheckBox'; if(!$cb){ $cb=@(Els $m.H | ? { $_.Current.ControlType.ProgrammaticName -match 'CheckBox' -and -not $_.Current.IsOffscreen })[1] }; if($cb){ ClickEl $cb; Start-Sleep 2; ClickEl $cb; Start-Sleep 2 }; Shot 'upgraded-settings' }
-Quit; [void](StartApp); Start-Sleep 6; $after=Get-Content $set -Raw | ConvertFrom-Json; $diff=foreach($p in $before.PSObject.Properties){ $n=$after.($p.Name); if(($p.Value | ConvertTo-Json -Compress -Depth 9) -ne ($n | ConvertTo-Json -Compress -Depth 9)){ "$($p.Name): $($p.Value | ConvertTo-Json -Compress -Depth 9) -> $($n | ConvertTo-Json -Compress -Depth 9)" } }
-Rec 'INFO' 'settings changed by the upgrade' ($diff -join '; '); Check 'old streaming settings removed on first save' (-not ($after.PSObject.Properties.Name -match '^Streaming')) (($after.PSObject.Properties.Name -match '^Streaming') -join ','); Check 'my settings kept' ($after.CancelShortcut -eq 'F9' -and $after.TypingSpeedWPM -eq 57 -and $after.RemoveFillerWords -eq $true)
-Copy-Item $set "$OUT\settings-after-upgrade.json"
-# microphone switched off for the whole machine
-Quit; Set-ItemProperty "$k\NonPackaged" Value 'Deny'; Start-Sleep 2; [void](StartApp); Start-Sleep 5; [void](Pad); $l0=(LogTxt).Length; Toggle; Start-Sleep 3; Shot 'mic-off-in-windows'; $d=(LogTxt).Substring($l0); Rec 'INFO' 'microphone turned off in Windows privacy' (($d -split "`r?`n" | ? { $_ -match 'ERROR|Toast|privacy|denied' }) -join ' / '); Toggle; Start-Sleep 2; Set-ItemProperty "$k\NonPackaged" Value 'Allow'
-; SaveLogs 'upgraded'; Shot 'end'; Quit
+# ---- 3 uninstall, remove everything
+New-Item -ItemType Directory -Force "$data\Audio","$data\recordings","$data\Temp" | Out-Null
+$keep="$data\Audio\old-recording.wav","$data\recordings\old-recording.wav","$data\my-recording.wav","$data\my-notes.txt","$data\Temp\my-recording.wav"; foreach($x in $keep){ Copy-Item "$BASE\speech.wav" $x }
+foreach($x in 'settings.json.damaged','settings.json.tmp','settings.v2.json.tmp','kvstore.json.tmp','pending-history.json','pending-history.json.unreadable','local-api.json','local-api-token.bin','muffle-restore.json','local-llm-gpu-load.sentinel','local-llm-gpu-load-crashes.json','device_id','license.json','Temp\onboarding-sample-1.wav'){ if(-not (Test-Path "$data\$x")){ Set-Content "$data\$x" 'fixture' } }
+Set-ItemProperty "$data\settings.v2.json" IsReadOnly $true; Set-ItemProperty "$data\settings.json.damaged" IsReadOnly $true
+$recs=@(Get-ChildItem "$env:USERPROFILE\Documents\HyperWhisper\recordings" -Recurse -File -EA SilentlyContinue | % FullName); $k0=Hashes ($keep+$recs)
+Uninst 'Yes' 'remove data'; $left=@(Get-ChildItem $data -Recurse -File -EA SilentlyContinue | % FullName); $extra=@($left | ? { $keep -notcontains $_ })
+Check 'remove data: nothing of the app is left' ($extra.Count -eq 0) "extra: $($extra -join ', ')"; Check 'remove data: recordings and my own files are untouched' (SameHashes $k0 (Hashes ($keep+$recs))) "$($keep.Count) in app data, $($recs.Count) in Documents"
+if(Test-Path "$BASE\models"){ New-Item -ItemType Directory -Force "$data\Models" | Out-Null; Copy-Item "$BASE\models\*" "$data\Models" -Recurse }
+Install $new 'reinstall after remove'; [void](WaitWin HyperWhisper 'Set up' 30); Start-Sleep 2; Shot 'remove-reinstalled'; Check 'remove data: reinstall starts with first-run setup' (SetupShown)
+[void](Onboard 'fresh'); Check 'remove data: old settings are gone' ((Cfg) -ne 'cancel=F9 wpm=57') (Cfg); Check 'remove data: old history is gone' ((Rows) -eq 0) "rows=$(Rows)"
+Dictate 'dictation after remove'
+
+# ---- 4 microphone blocked in Windows
+Start-Process 'ms-settings:privacy-microphone'; Start-Sleep 8; $sw=[N]::Wins() | ? { $_ -match "`tSettings$" } | Select -First 1
+if($sw){ $sh=[IntPtr][int64]($sw -split "`t")[0]; Dump $sh 'privacy'; Shot 'privacy-before'; $tg=Find $sh 'desktop apps access' 'Button|CheckBox'; if($tg){ try{ $tp=$tg.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern); $tp.Toggle() }catch{ ClickEl $tg }; Start-Sleep 3; Shot 'privacy-off' } }
+$v=(Get-ItemProperty "$k\NonPackaged" -EA SilentlyContinue).Value; Rec 'INFO' 'desktop switch turned off in the Settings page' "found=$([bool]$tg) registry=$v"; if($v -ne 'Deny'){ Set-ItemProperty "$k\NonPackaged" Value 'Deny' }
+Get-Process SystemSettings -EA SilentlyContinue | Stop-Process -Force; Start-Sleep 2
+Denied 'desktop apps blocked'
+Quit; [void](StartApp); Start-Sleep 5; Denied 'desktop apps blocked, app restarted'
+Set-ItemProperty "$k\NonPackaged" Value 'Allow'; Start-Sleep 3; Dictate 'dictation after allowing again'
+Set-ItemProperty $k Value 'Deny'; Start-Sleep 3; Denied 'all apps blocked'; Set-ItemProperty $k Value 'Allow'
+Set-ItemProperty $k2 Value 'Deny'; Start-Sleep 3; Denied 'whole device blocked'; Set-ItemProperty $k2 Value 'Allow'; Start-Sleep 3
+Dictate 'dictation at the end of the microphone checks'; SaveLogs 'clean'; Quit; Uninst 'Yes' 'second remove'
+
+# ---- 5 control: the public 1.16.0 has the uninstall bug
+function Fresh{ Quit; Remove-Item $data -Recurse -Force -EA SilentlyContinue; New-Item -ItemType Directory -Force $data | Out-Null; if(Test-Path "$BASE\models"){ Copy-Item "$BASE\models" "$data\Models" -Recurse } }
+$mine=@{StreamingEnabled=$true;StreamingShortcut='Ctrl+Shift+Space';StreamingProvider='deepgram';CancelShortcut='F9';TypingSpeedWPM=57}
+Fresh; Install "$BASE\old.exe" 'old'; [void](Onboard 'old'); Quit; Seed $mine; [void](StartApp); Start-Sleep 5; Flip; Quit; Uninst 'Yes' 'control 1.16.0'
+Install "$BASE\old.exe" 'control reinstall'; Start-Sleep 12; Shot 'control-reinstalled'; Rec 'INFO' 'control: 1.16.0 after remove and reinstall' "setup shown=$(SetupShown) $(Cfg)"; Quit
+
+# ---- 6 upgrade from 1.16.0, then keep, then remove
+Fresh; Install "$BASE\old.exe" 'old again'; [void](Onboard 'old2'); Dictate 'dictation on 1.16.0'; Quit; Seed $mine; [void](StartApp); Start-Sleep 5; $h1=Sql $q1 | ConvertTo-Json -Compress
+Install $new 'upgrade'; [void](WaitWin HyperWhisper 'HyperWhisper' 40); Start-Sleep 8; Shot 'upgraded'; Check 'upgrade: no first-run setup' (-not (SetupShown)); Check 'upgrade: history kept' ($h1 -and (Sql $q1 | ConvertTo-Json -Compress) -eq $h1) $h1; Flip; Check 'upgrade: my settings kept' ((Cfg) -eq 'cancel=F9 wpm=57') (Cfg)
+Dictate 'dictation after upgrade'; $h1=Sql $q1 | ConvertTo-Json -Compress; Quit; $a=Hashes $names; Uninst 'No' 'upgraded, keep data'; Check 'upgraded, keep data: files unchanged' (SameHashes $a (Hashes $names))
+Install $new 'reinstall after upgrade and keep'; [void](WaitWin HyperWhisper 'HyperWhisper' 40); Start-Sleep 6; Check 'upgraded, keep data: settings and history back' ((Cfg) -eq 'cancel=F9 wpm=57' -and (Sql $q1 | ConvertTo-Json -Compress) -eq $h1 -and -not (SetupShown)) (Cfg); Quit
+Uninst 'Yes' 'upgraded, remove data'; Check 'upgraded, remove data: nothing left' (@(Get-ChildItem $data -Recurse -File -EA SilentlyContinue).Count -eq 0) "folder still there=$(Test-Path $data)"
+Install $new 'reinstall after upgrade and remove'; [void](WaitWin HyperWhisper 'Set up' 30); Start-Sleep 2; Shot 'upgraded-remove-reinstalled'; Check 'upgraded, remove data: reinstall starts with first-run setup' (SetupShown); SaveLogs 'upgraded'; Quit
 Get-WinEvent -FilterHashtable @{LogName='Application';ProviderName='Application Error','.NET Runtime'} -EA SilentlyContinue | ? Message -match 'HyperWhisper' | % { Rec 'INFO' 'crash event' ($_.Message.Substring(0,[Math]::Min(400,$_.Message.Length)) -replace "`r?`n",' / ') }
 Rec 'INFO' 'done'
 exit 0
