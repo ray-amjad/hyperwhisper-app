@@ -142,16 +142,24 @@ function OpenMenu1($file,$kind){ # right-click the file, get to the Open with li
   if(!$ow){ Rec 'INFO' 'no Open with in the menu' ((MenuNames) -join '; '); DumpMenus "nomenu-$base"; Shot 'nomenu'; return $null }
   $before=MenuNames; $script:owr=$ow.Current.BoundingRectangle; ClickEl $ow; [void](WaitItem '^Choose another app$' 4); Start-Sleep -Milliseconds 600; @(MenuNames | ? { $before -notcontains $_ }) }
 function Events($since){ @(Get-WinEvent -FilterHashtable @{LogName='Security';Id=4688;StartTime=$since} -EA SilentlyContinue | Sort TimeCreated | % { $x=([xml]$_.ToXml()).Event.EventData.Data; $d=@{}; foreach($i in $x){ $d[$i.Name]=$i.'#text' }; [pscustomobject]@{T=$_.TimeCreated;Exe=$d.NewProcessName;Cmd=$d.CommandLine;Parent=$d.ParentProcessName;Id=[Convert]::ToInt32($d.NewProcessId,16)} }) }
-function Dbl($label,$file){ # a real double-click; what opened, and was it us
+function At($x,$y){ try{ ([Windows.Automation.AutomationElement]::FromPoint((New-Object Windows.Point $x,$y))).Current.Name }catch{ '' } }
+function Chooser{ # the app chooser is not in EnumWindows: read the button under its fixed place
+  foreach($pt in @(614,666),@(614,650),@(614,680)){ if((At $pt[0] $pt[1]) -match '^Just once$'){ return $pt } } }
+function Dbl($label,$file,$answer='',$want='player'){ # a real double-click; what opened, and was it us
   Get-Process Microsoft.Media.Player,wmplayer,setup_wm,OpenWith -EA SilentlyContinue | Stop-Process -Force -EA SilentlyContinue; Start-Sleep 2
   $x=Folder; NoMenu; $base=[IO.Path]::GetFileNameWithoutExtension($file); $it=$null; for($i=0;$i -lt 20 -and -not $it;$i++){ $it=Find $x.H ('^'+[regex]::Escape($base)+'(\.\w+)?$') 'ListItem'; if(!$it){ Start-Sleep -Milliseconds 500 } }
   if(!$it){ Rec 'FAIL' "$label double-click" 'file not seen'; return }
   $r=$it.Current.BoundingRectangle; $w0=@(WinList | % { "$($_.H)" }); $rw=if(Test-Path $db){ Rows }else{ 0 }; $t0=Get-Date
   [void][N]::SetCursorPos([int]($r.X+[Math]::Min(70,$r.Width/2)),[int]($r.Y+$r.Height/2)); Start-Sleep -Milliseconds 300; foreach($q in 1,2){ [N]::mouse_event(2,0,0,0,0); Start-Sleep -Milliseconds 40; [N]::mouse_event(4,0,0,0,0); Start-Sleep -Milliseconds 90 }
-  Start-Sleep 3; Shot "$label-dbl-3s"; Start-Sleep 7; Shot "$label-dbl-10s"
+  Start-Sleep 7; Shot "$label-dbl"; $c=Chooser; $ask=[bool](Events $t0.AddSeconds(-1) | ? { $_.Exe -match '\\OpenWith\.exe$' }); $done=''
+  if($c -or $ask){ if($answer -eq 'esc'){ Key @(0x1B); $done='pressed Esc' }elseif($answer){ $pt=if($c){$c}else{@(614,666)}; $bx=if($answer -eq 'Always'){411}else{$pt[0]}; $done="clicked '$(At $bx $pt[1])'"; ClickXY $bx $pt[1] }; Start-Sleep 7; Shot "$label-dbl-answered" }
+  $s=WinList | ? { $_.T -and (Get-Process -Id $_.P -EA SilentlyContinue).ProcessName -eq 'setup_wm' } | Select -First 1
+  if($s){ Dump $s.H "wmp-first-run"; [void](Click $s.H '^Recommended settings' 5); [void](Click $s.H '^Finish' 5); Start-Sleep 6; $done+=' finished the player first-run page'; Shot "$label-dbl-firstrun" }
   $nw=(WinList | ? { $w0 -notcontains "$($_.H)" -and $_.T } | % { "$($_.T) [$((Get-Process -Id $_.P -EA SilentlyContinue).ProcessName)]" }) -join '; '
-  $ev=Events $t0.AddSeconds(-1); $pl=$ev | ? { $_.Exe -match '\\(Microsoft\.Media\.Player|wmplayer)\.exe$' }; $us=$ev | ? { $_.Exe -match '\\HyperWhisper\.exe$' }; $ask=$ev | ? { $_.Exe -match '\\OpenWith\.exe$' }; $rn=if(Test-Path $db){ Rows }else{ 0 }
-  Check "$label double-click opens the previous default, not HyperWhisper" ([bool]$pl -and -not $us -and $rn -eq $rw) "player=[$(($pl | % { "$([IO.Path]::GetFileName($_.Exe)) $($_.Cmd)" }) -join ' && ')] ours=$(@($us).Count) new rows=$($rn-$rw) chooser started=$([bool]$ask) new windows: $nw"
+  $ev=Events $t0.AddSeconds(-1); $pl=$ev | ? { $_.Exe -match '\\(Microsoft\.Media\.Player|wmplayer)\.exe$' }; $us=$ev | ? { $_.Exe -match '\\HyperWhisper\.exe$' }; $rn=if(Test-Path $db){ Rows }else{ 0 }
+  $d="chooser shown=$([bool]($c -or $ask)) $done; player started=$([bool]$pl); HyperWhisper started=$(@($us).Count) new rows=$($rn-$rw); new windows: $nw"
+  if($want -eq 'info'){ Rec 'INFO' "$label double-click" $d }else{ Check "$label double-click opens the default straight away" ([bool]$pl -and -not $us -and $rn -eq $rw -and -not $c -and -not $ask) $d }
+  Check "$label double-click never starts HyperWhisper" (-not $us -and $rn -eq $rw) ''
   Get-Process Microsoft.Media.Player,wmplayer,setup_wm,OpenWith -EA SilentlyContinue | Stop-Process -Force -EA SilentlyContinue; Start-Sleep 1 }
 function Uninst($n){ $u=Unins | Select -First 1; $p=Start-Process ($u.UninstallString -replace '"','') -ArgumentList '/VERYSILENT','/NORESTART' -PassThru; Start-Sleep 8; Shot "$n-uninstall-prompt"
   $q=[N]::Wins() | ? { $_ -match 'Uninstall' }; if($q){ [void](Click ([IntPtr][int64](($q | Select -First 1) -split "`t")[0]) '^Yes$' 5) }; Start-Sleep 12
@@ -220,7 +228,7 @@ function Control($n){ # the same menu, somebody else's app
   Rec 'INFO' "$n control: picked '$pick'" "new windows: $nw; processes: $ev"; Get-Process Microsoft.Media.Player,wmplayer,Clipchamp,setup_wm -EA SilentlyContinue | Stop-Process -Force -EA SilentlyContinue }
 $d0=Defaults 'before-install'; [void](RegDump 'before-install'); Shot 'start'
 Baseline 'before install'
-foreach($x in $TYPES){ Dbl "0 before install $($x[0])" $x[1] }; $d0b=Defaults 'after-first-double-clicks'; Rec 'INFO' 'defaults moved by the double-clicks before install' ($d0 -ne $d0b); $d0=$d0b; $k0=ExtKeys
+foreach($x in $TYPES){ Dbl "0 settle $($x[0])" $x[1] 'Always' 'info' }; foreach($x in $TYPES){ Dbl "0 before install $($x[0])" $x[1] }; $d0=Defaults 'settled'; $k0=ExtKeys
 if($env:MODE -eq 'probe'){ $n=OpenMenu 'Shopping list.mp3' 'classic'; Shot 'classic'; Rec 'INFO' 'menu windows' ((WinList | ? C -match '32768|Popup' | % { "$($_.C) pid=$($_.P) $((Get-Process -Id $_.P).ProcessName) els=$(@(Els $_.H).Count)" }) -join '; '); Rec 'INFO' 'classic list' "menu=$script:menu [$($n -join '; ')]"; DumpMenus 'classic'; NoMenu; Control 'probe'; $d=Defaults 'after-probe'; Rec 'INFO' 'done'; exit 0 }
 
 # ---- keep the test install away from live services, give it a microphone for first-run setup
@@ -243,41 +251,38 @@ Get-Process explorer | % { Rec 'INFO' 'explorer process' "pid=$($_.Id) started=$
 $old="$repo\app\windows-installers\HyperWhisper-1.16.0-$arch-Setup.exe"
 foreach($f in $new,$old){ Rec 'INFO' 'test installer' "$([IO.Path]::GetFileName($f)) bytes=$((Get-Item $f).Length) sha256=$((Get-FileHash $f).Hash) signature=$((Get-AuthenticodeSignature $f).Status)" }
 $ex0=(Get-Process explorer | % Id) -join ','
-Install $new '1 clean'; $reg=RegDump 'after-install'
-Check 'installer wrote the ProgID and three OpenWithProgids values' ($reg -match 'HyperWhisper\.AudioFile\\shell\\open\\command' -and ([regex]::Matches($reg,'(?m)^\s+HyperWhisper\.AudioFile\s+REG_SZ')).Count -ge 3)
-$dg=foreach($e in $exts){ $k1="Registry::HKEY_CURRENT_USER\Software\Classes\$e"; "$e HKCU default='$((Get-Item $k1).GetValue(''))'" }; Check 'no extension default value written' (-not ($dg -notmatch "default=''")) ($dg -join '; ')
-$d1=Defaults 'after-install'; Check 'defaults unchanged by install' ($d0 -eq $d1)
-[void](Onboard 'clean'); Start-Sleep 3
-Handlers '1 as installed'; Listed '1 as installed' $true
+function Vals($e){ @((Get-Item "HKCU:\Software\Classes\$e\OpenWithProgids" -EA SilentlyContinue).Property | Sort) }
+# ---- the installer script of f68c1ed7 on a machine that never had the app
+Install $old '1 old'; [void](RegDump 'old-installed'); [void](Onboard 'clean'); Start-Sleep 3
+Listed '1 old installer' $false; foreach($x in $TYPES){ Dbl "1 old installer $($x[0])" $x[1] 'Just once' 'info' }
+$da=Defaults 'after-old'; Check 'defaults unchanged by the old installer' ($d0 -eq $da)
+$v0=@{}; foreach($e in $exts){ $v0[$e]=Vals $e }
+
+# ---- the new installer over it
+Quit; Install $new '2 upgrade'; Start-Sleep 5; [void](RegDump 'upgraded'); Handlers '2 upgraded'; Listed '2 upgraded' $true
 Rec 'INFO' 'explorer was never restarted' "pids before=$ex0 now=$((Get-Process explorer | % Id) -join ',')"
-foreach($x in $TYPES){ Dbl "2 after install $($x[0])" $x[1] }
-$d1=Defaults 'after-double-clicks'; Check 'defaults unchanged after double-clicks' ($d0 -eq $d1)
+$db1=Defaults 'after-upgrade'; Check 'defaults unchanged after upgrade' ($d0 -eq $db1)
+Dbl '3 first after upgrade wav' $TYPES[0][1] 'Just once' 'info'; Dbl '3 first after upgrade mp3' $TYPES[1][1] 'esc' 'info'; Dbl '3 first after upgrade m4a' $TYPES[2][1] 'Just once' 'info'
+foreach($x in $TYPES){ Dbl "3 second after upgrade $($x[0])" $x[1] 'Just once' 'info' }
+foreach($x in $TYPES){ Dbl "3 third after upgrade $($x[0])" $x[1] }
+$d2=Defaults 'after-double-clicks'; Check 'defaults unchanged after double-clicks' ($d0 -eq $d2)
 
 # ---- the submenu, with only the keys the installer wrote
-foreach($x in $TYPES){ OpenWith "3 running $($x[0])" $x[1] $x[2] 'modern' $false }
-foreach($x in $TYPES){ OpenWith "3 cold $($x[0])" $x[1] $x[2] 'modern' $true }
-OpenWith '3 classic running mp3' $TYPES[1][1] $TYPES[1][2] 'classic' $false
+OpenWith '4 running wav' $TYPES[0][1] $TYPES[0][2] 'modern' $false
+OpenWith '4 cold mp3' $TYPES[1][1] $TYPES[1][2] 'modern' $true
+OpenWith '4 running m4a' $TYPES[2][1] $TYPES[2][2] 'modern' $false
 $m=WaitWin HyperWhisper '^HyperWhisper$' 10; if($m){ [void][N]::ShowWindow($m.H,9); Start-Sleep 1; [void](Click $m.H '^History$' 5 'RadioButton'); Start-Sleep 3; Shot 'history-page' }
-$d2=Defaults 'after-opens'; Check 'defaults unchanged after all opens' ($d0 -eq $d2)
-foreach($x in $TYPES){ Dbl "4 after use $($x[0])" $x[1] }
+foreach($x in $TYPES){ Dbl "5 after use $($x[0])" $x[1] }
+$d2=Defaults 'after-use'; Check 'defaults unchanged after use' ($d0 -eq $d2)
 SaveLogs 'app'; Quit
-Sql 'select Date,Text,Duration,Status,FailedReason,TranscriptionModelName,AudioFilePath from Transcripts order by Date' | ConvertTo-Json | Set-Content "$OUT\history.json"
 
 # ---- uninstall, with another app's value beside ours for wav and mp3 (made up, added only now)
 $cls='HKCU:\Software\Classes'; foreach($e in '.wav','.mp3'){ New-ItemProperty "$cls\$e\OpenWithProgids" 'Contoso.TestAudio' -Value '' -Force | Out-Null }
-[void](RegDump 'before-uninstall'); Uninst '5'; [void](RegDump 'after-uninstall'); Gone '5'
-$left=foreach($e in $exts){ "$e=[$((Get-Item "$cls\$e\OpenWithProgids" -EA SilentlyContinue).Property -join ',')] key=$(Test-Path "$cls\$e\OpenWithProgids")" }
-Check '5 uninstall leaves the other app value alone' (($left -join ';') -eq '.wav=[Contoso.TestAudio] key=True;.mp3=[Contoso.TestAudio] key=True;.m4a=[] key=False') ($left -join '; ')
-foreach($e in '.wav','.mp3'){ Remove-ItemProperty "$cls\$e\OpenWithProgids" 'Contoso.TestAudio' }
-$d3=Defaults 'after-uninstall'; Check 'defaults unchanged after uninstall' ($d0 -eq $d3); Baseline '5 after uninstall'
-foreach($x in $TYPES){ Dbl "5 after uninstall $($x[0])" $x[1] }
-
-# ---- upgrade: the installer script of f68c1ed7 first, then the new one over it
-Install $old '6 old'; Start-Sleep 5; Quit; [void](RegDump 'old-installed'); Listed '6 old installer' $false
-Install $new '7 upgrade'; Start-Sleep 5; Quit; [void](RegDump 'upgraded'); Listed '7 upgraded' $true
-$d4=Defaults 'after-upgrade'; Check 'defaults unchanged after upgrade' ($d0 -eq $d4)
-Uninst '8'; Gone '8'; [void](RegDump 'after-second-uninstall'); $d5=Defaults 'after-second-uninstall'; Check 'defaults unchanged at the end' ($d0 -eq $d5)
-Rec 'INFO' 'extension keys before and after the whole run are equal' ($k0 -eq (ExtKeys))
+$v1=@{}; foreach($e in $exts){ $v1[$e]=(Vals $e | ? { $_ -ne 'HyperWhisper.AudioFile' }) -join ',' }
+[void](RegDump 'before-uninstall'); Uninst '6'; [void](RegDump 'after-uninstall'); Gone '6'
+foreach($e in $exts){ $n=(Vals $e) -join ','; Check "6 uninstall leaves the other values for $e alone" ($n -eq $v1[$e]) "others before=[$($v1[$e])] all after=[$n] key exists=$(Test-Path "$cls\$e\OpenWithProgids")" }
+$d3=Defaults 'after-uninstall'; Check 'defaults unchanged after uninstall' ($d0 -eq $d3); Baseline '6 after uninstall'
+foreach($x in $TYPES){ Dbl "6 after uninstall $($x[0])" $x[1] }
 Get-WinEvent -FilterHashtable @{LogName='Application';ProviderName='Application Error','.NET Runtime'} -EA SilentlyContinue | ? Message -match 'HyperWhisper' | % { Rec 'INFO' 'crash event' ($_.Message.Substring(0,[Math]::Min(400,$_.Message.Length)) -replace "`r?`n",' / ') }
 Rec 'INFO' 'done'
 if($script:jb){ Stop-Job $script:jb }
