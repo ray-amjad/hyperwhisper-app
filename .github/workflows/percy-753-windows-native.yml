@@ -20,10 +20,16 @@ jobs:
           - { arch: arm64, os: windows-11-arm, target: aarch64-pc-windows-msvc }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
-    env: { ARCH: "${{ matrix.arch }}", MODE: "probe" }
+    env: { ARCH: "${{ matrix.arch }}", MODE: "full" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with: { persist-credentials: false, sparse-checkout: .github }
+      - name: Restore built installer
+        uses: actions/cache/restore@v4
+        with:
+          path: app/windows-installers
+          key: p753-${{ matrix.arch }}-${{ env.APPSHA }}-ow-1
+          fail-on-cache-miss: true
       - name: Drive Explorer
         shell: powershell
         timeout-minutes: 35
@@ -32,4 +38,4 @@ jobs:
           powershell -NoProfile -ExecutionPolicy Bypass -File .github\native-check\openwith.ps1
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
-        with: { name: "openwith-probe-${{ matrix.arch }}", path: 'C:\hw753\out', retention-days: 7 }
+        with: { name: "openwith-full-${{ matrix.arch }}", path: 'C:\hw753\out', retention-days: 7 }
