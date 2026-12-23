@@ -1,8 +1,8 @@
 /**
  * The env vars that hold one vendor's API key, in the order they are read: the
  * canonical name first, then the older one still set on some machines. Every
- * path to a vendor (its STT adapter, its live WebSocket, its `/post-process`
- * chat) reads that vendor's one list. A leaf module so any of them can import it.
+ * path to a vendor (its STT adapter, its `/post-process` chat) reads that
+ * vendor's one list. A leaf module so any of them can import it.
  */
 /** `GEMINI_API_KEY` is canonical; `GOOGLE_GEMINI_API_KEY` is the older name. */
 export const GEMINI_API_KEY_ENV = ['GEMINI_API_KEY', 'GOOGLE_GEMINI_API_KEY'] as const;

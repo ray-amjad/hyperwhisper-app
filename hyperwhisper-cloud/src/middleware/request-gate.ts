@@ -1,21 +1,20 @@
 // THE REQUEST GATE
-// The one place every key-accepting route (/transcribe, /post-process, /usage,
-// the live-streaming upgrades) runs IP block → auth → per-key rate limit, in
-// that order.
+// The one place every key-accepting route (/transcribe, /post-process, /usage)
+// runs IP block → auth → per-key rate limit, in that order.
 //
 // It is two calls, not one, because a route checks its own request shape
 // between the IP block and auth (/post-process parses the body the key is in,
 // /transcribe rejects a bad provider before any auth work). `openRequestGate`
 // runs the IP block and hands back `admitKey`, so auth and the rate limit can
-// only run after it, and always in the order the gate fixes. The route still
-// chooses its bucket(s) and does its own credit floor or hold afterwards.
+// only run after it, and always in the order the gate fixes. The route does its
+// own credit floor or hold afterwards.
 
 import type { Context } from 'hono';
 import { isIPBlocked } from '../lib/redis';
 import { getClientIP } from '../lib/request-id';
 import { errorResponse } from '../lib/responses';
 import { validateAuth, type AuthContext, type AuthDiagnostics } from './auth';
-import { keyRateLimitResponse, type RateLimitBucket } from './rate-limit';
+import { keyRateLimitResponse } from './rate-limit';
 
 export type GateRejection =
   | { ok: false; reason: 'ip_blocked' | 'rate_limited'; response: Response }
@@ -24,15 +23,11 @@ export type GateRejection =
     reason: 'auth_failed';
     response: Response;
     authDiagnostics: AuthDiagnostics;
-    /** The status `validateAuth` answered, even where `response` is the plain-text 401. */
-    authStatus: number;
   };
 
 export interface RequestGateOptions {
-  /** The endpoint the rate-limit refusal log names (`/transcribe`, `c.req.path`). */
+  /** The endpoint the rate-limit refusal log names (`/transcribe`). */
   endpoint: string;
-  /** The per-key buckets, checked as `keyRateLimitResponse` does. Default `['key']`. */
-  buckets?: readonly RateLimitBucket[];
   /**
    * `validate` (default): `validateAuth`, then the per-key rate limit on the
    * accepted key. `route`: the rate limit only, and the route does its own key
@@ -42,12 +37,6 @@ export interface RequestGateOptions {
    * key is hashed, so an unknown key getting a bucket costs nothing.
    */
   auth?: 'validate' | 'route';
-  /**
-   * The WebSocket upgrades answer the IP block and an auth failure as plain
-   * text (`Access denied` / `Unauthorized`), as their clients read them; every
-   * other route answers with the JSON error body.
-   */
-  plainText?: boolean;
 }
 
 export type KeyAdmission =
@@ -69,12 +58,6 @@ export interface OpenRouteAuthGate {
   admitKey(licenseKey: string): Promise<RouteKeyAdmission>;
 }
 
-function blockedResponse(c: Context, plainText: boolean): Response {
-  return plainText
-    ? c.text('Access denied', 403)
-    : errorResponse(403, 'Access denied', 'Your IP has been temporarily blocked due to abuse');
-}
-
 export async function openRequestGate(
   c: Context,
   options: RequestGateOptions & { auth: 'route' },
@@ -87,14 +70,17 @@ export async function openRequestGate(
   c: Context,
   options: RequestGateOptions,
 ): Promise<OpenRequestGate | OpenRouteAuthGate | GateRejection> {
-  const plainText = options.plainText ?? false;
   const clientIP = getClientIP(c);
   if (await isIPBlocked(clientIP)) {
-    return { ok: false, reason: 'ip_blocked', response: blockedResponse(c, plainText) };
+    return {
+      ok: false,
+      reason: 'ip_blocked',
+      response: errorResponse(403, 'Access denied', 'Your IP has been temporarily blocked due to abuse'),
+    };
   }
 
   const rateLimit = async (licenseKey: string): Promise<GateRejection | null> => {
-    const rateLimited = await keyRateLimitResponse(options.endpoint, licenseKey, options.buckets);
+    const rateLimited = await keyRateLimitResponse(options.endpoint, licenseKey);
     return rateLimited ? { ok: false, reason: 'rate_limited', response: rateLimited } : null;
   };
 
@@ -115,9 +101,8 @@ export async function openRequestGate(
         return {
           ok: false,
           reason: 'auth_failed',
-          response: plainText ? c.text('Unauthorized', 401) : authResult.response,
+          response: authResult.response,
           authDiagnostics: authResult.diagnostics,
-          authStatus: authResult.response.status,
         };
       }
       const limited = await rateLimit(authResult.value.licenseKey);

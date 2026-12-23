@@ -1,4 +1,4 @@
-// CREDIT HOLDS — PER-REQUEST AND PER-SESSION RESERVATIONS (issue #2008)
+// CREDIT HOLDS — PER-REQUEST RESERVATIONS (issue #2008)
 //
 // `validateCredits` used to compare the estimate with a balance cached for up to
 // an hour, and nothing was set aside, so N concurrent requests on one key each
@@ -14,7 +14,6 @@
 //   - a request that bills nothing or fails: `withCreditHoldScope`, the
 //     wrapper every billed HTTP route runs inside, when the handler returns or
 //     throws (a client abort ends the handler too);
-//   - a live session: `ws-streaming-shared.ts` at session end;
 //   - none of those ran (a crashed machine, a lost release call): the hold's
 //     TTL, swept by the next reservation on the key.
 //
@@ -39,8 +38,6 @@ import { roundToTenth } from '../lib/utils';
 
 /** Backstop for a one-shot request's hold: past the slowest request (Chirp batch, ~5 min). */
 export const REQUEST_HOLD_TTL_MS = 15 * 60_000;
-/** Backstop for a live session's hold. Renewed on every top-up and by the session's ping. */
-export const SESSION_HOLD_TTL_MS = 10 * 60_000;
 
 // Its own lazily built client: `lib/redis.ts` is replaced process-wide by a
 // dozen suites' `mock.module`, and its exports are the only surface those mocks
@@ -77,7 +74,7 @@ function logHoldUnavailable(operation: string, error: unknown, licenseKey: strin
 
 export interface CreditsShortfall {
   /** Where the overspend was caught. */
-  reason: 'settle_above_hold' | 'session_above_hold' | 'session_above_balance';
+  reason: 'settle_above_hold';
   endpoint?: unknown;
   /** What the request metered. */
   creditsUsed: number;
@@ -119,7 +116,7 @@ export function holdAccountFor(auth: AuthContext): string {
   return auth.creditPoolId ? `${CREDIT_POOL_ACCOUNT_PREFIX}${auth.creditPoolId}` : auth.identifier;
 }
 
-// The hold a request or session took, by the auth context it was taken for.
+// The hold a request took, by the auth context it was taken for.
 // `validateAuth` builds a fresh context per request, so this is per request.
 const holdsByAuth = new WeakMap<AuthContext, CreditHold>();
 
@@ -228,12 +225,6 @@ export class CreditHold {
     });
   }
 
-  /** Renew the TTL at the current total (a live session's keep-alive). */
-  renew(): Promise<HoldOutcome> {
-    if (this.heldCredits <= 0) return Promise.resolve({ kind: 'unavailable' });
-    return this.reserve(this.heldCredits, this.heldCredits);
-  }
-
   /**
    * How much of `credits` this hold can cover at settle time: grows the hold
    * to `credits` if the balance still has room, and otherwise answers the most
@@ -316,18 +307,4 @@ export function requestHoldFor(auth: AuthContext): CreditHold | undefined {
 export function takeHoldForSettle(auth: AuthContext): CreditHold | undefined {
   const hold = holdsByAuth.get(auth);
   return hold?.beginSettle() ? hold : undefined;
-}
-
-/**
- * A live session's hold: at least `minCredits`, up to `wantCredits`. The hold
- * is returned even when degraded, so the session can still release it.
- */
-export async function reserveSessionHold(
-  auth: AuthContext,
-  minCredits: number,
-  wantCredits: number,
-): Promise<{ hold: CreditHold; outcome: HoldOutcome }> {
-  const hold = new CreditHold(auth, SESSION_HOLD_TTL_MS);
-  const outcome = await hold.reserve(minCredits, wantCredits);
-  return { hold, outcome };
 }

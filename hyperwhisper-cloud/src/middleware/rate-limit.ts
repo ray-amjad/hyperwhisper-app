@@ -1,19 +1,16 @@
 // REQUEST RATE LIMITS (issue #2010)
 //
-// Upstash sliding windows on the cloud's own Upstash database, in three buckets
+// Upstash sliding windows on the cloud's own Upstash database, in two buckets
 // (Ray, 2026-10-19):
 //
 //   - `ip`         120 requests / 60 s per client IP, BEFORE auth. A Hono
 //                  middleware (`ipRateLimit`) that `index.ts` puts in front of
-//                  `/transcribe`, `/post-process`, `/usage` and every
-//                  `/ws/streaming-*` upgrade, so a flood costs no body parse
-//                  and no licence lookup.
+//                  `/transcribe`, `/post-process` and `/usage`, so a flood
+//                  costs no body parse and no licence lookup.
 //   - `key`        60 requests / 60 s per account key, AFTER auth. Each of the
-//                  four route families calls `keyRateLimitResponse` right after
+//                  three route families calls `keyRateLimitResponse` right after
 //                  `validateAuth` accepts the key and before any credit hold, so
 //                  a junk key never gets a bucket and a 429 holds no credits.
-//   - `ws_upgrade` 10 `/ws/streaming-*` upgrades / 60 s per account key, on top
-//                  of the `key` bucket (an upgrade counts against both).
 //
 // The IP comes from `getClientIP` — the same helper `isIPBlocked` uses — so an
 // off-edge caller lands in the shared `unknown` bucket rather than choosing its
@@ -44,7 +41,6 @@ export const RATE_LIMIT_WINDOW_SECONDS = 60;
 export const RATE_LIMITS = {
   ip: 120,
   key: 60,
-  ws_upgrade: 10,
 } as const;
 
 export type RateLimitBucket = keyof typeof RATE_LIMITS;
@@ -52,7 +48,7 @@ export type RateLimitBucket = keyof typeof RATE_LIMITS;
 /**
  * How long one Upstash check may take before the request is served anyway.
  * Upstash's own default is 5 s; a brownout should cost a dictation well under
- * that, and a request runs at most three checks (ip, ws_upgrade, key).
+ * that, and a request runs at most two checks (ip, key).
  */
 export const RATE_LIMIT_TIMEOUT_MS = 1_000;
 
@@ -64,21 +60,9 @@ export interface RateLimitVerdict {
   reason?: string;
 }
 
-/** What a bucket has left, read without counting a request. */
-export interface RateLimitPeek {
-  remaining: number;
-  reset: number;
-}
-
 /** The operations the limiter needs. Throwing means "unavailable": fail open. */
 export interface RateLimitStore {
   limit(bucket: RateLimitBucket, identifier: string): Promise<RateLimitVerdict>;
-  /**
-   * Read a bucket without spending a slot, so a request checked against two
-   * buckets is refused before either is counted. Optional: without it, the
-   * buckets are only counted in order.
-   */
-  peek?(bucket: RateLimitBucket, identifier: string): Promise<RateLimitPeek>;
 }
 
 /**
@@ -110,21 +94,6 @@ export function createUpstashRateLimitStore(
     async limit(bucket, identifier) {
       const { success, reset, reason } = await limiterFor(bucket).limit(identifier);
       return { success, reset, reason };
-    },
-    async peek(bucket, identifier) {
-      // getRemaining has no `timeout` of its own (only limit() does), so bound
-      // it here: a hung Upstash must not hold the upgrade. A timeout throws,
-      // and the caller treats that as "not full".
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      const timedOut = new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new Error('rate limit peek timed out')), timeoutMs);
-      });
-      try {
-        const { remaining, reset } = await Promise.race([limiterFor(bucket).getRemaining(identifier), timedOut]);
-        return { remaining, reset };
-      } finally {
-        clearTimeout(timer);
-      }
     },
   };
 }
@@ -235,51 +204,12 @@ export async function ipRateLimit(c: Context, next: Next): Promise<Response | vo
 }
 
 /**
- * A bucket that is already full, read without counting, or `null`. Any store
- * failure is "not full": the counted check that follows decides, and fails open.
+ * The per-key limit, for a route to call once `validateAuth` has accepted the
+ * key. Returns the 429 to send, or `null` to carry on.
  */
-async function firstFullBucket(
-  buckets: readonly RateLimitBucket[],
-  identifier: string,
-): Promise<{ bucket: RateLimitBucket; retryAfterSeconds: number } | null> {
-  const store = currentStore();
-  if (!store.peek) return null;
-  for (const bucket of buckets) {
-    try {
-      const { remaining, reset } = await store.peek(bucket, identifier);
-      if (remaining <= 0) return { bucket, retryAfterSeconds: retryAfterSeconds(reset, Date.now()) };
-    } catch {
-      return null;
-    }
-  }
-  return null;
-}
-
-/**
- * The per-key buckets, for a route to call once `validateAuth` has accepted the
- * key. Returns the 429 to send, or `null` to carry on. With more than one
- * bucket, every bucket is read first and a full one refuses the request before
- * any slot is counted, so a refusal from one bucket never spends the other's.
- */
-export async function keyRateLimitResponse(
-  endpoint: string,
-  licenseKey: string,
-  buckets: readonly RateLimitBucket[] = ['key'],
-): Promise<Response | null> {
-  const identifier = keyIdentifier(licenseKey);
-  if (buckets.length > 1) {
-    const full = await firstFullBucket(buckets, identifier);
-    if (full) {
-      logRejected(endpoint, full.bucket, full.retryAfterSeconds);
-      return rateLimitedResponse(full.retryAfterSeconds);
-    }
-  }
-  for (const bucket of buckets) {
-    const decision = await checkRateLimit(bucket, identifier);
-    if (decision.limited) {
-      logRejected(endpoint, bucket, decision.retryAfterSeconds);
-      return rateLimitedResponse(decision.retryAfterSeconds);
-    }
-  }
-  return null;
+export async function keyRateLimitResponse(endpoint: string, licenseKey: string): Promise<Response | null> {
+  const decision = await checkRateLimit('key', keyIdentifier(licenseKey));
+  if (!decision.limited) return null;
+  logRejected(endpoint, 'key', decision.retryAfterSeconds);
+  return rateLimitedResponse(decision.retryAfterSeconds);
 }

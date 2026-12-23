@@ -61,10 +61,6 @@ function createMemoryStore(clock: { now: number }) {
       hits.set(id, live);
       return { success, reset: (live[0] ?? clock.now) + WINDOW_MS };
     },
-    async peek(bucket, identifier) {
-      const live = (hits.get(`${bucket}:${identifier}`) ?? []).filter((at) => at > clock.now - WINDOW_MS);
-      return { remaining: RATE_LIMITS[bucket] - live.length, reset: (live[0] ?? clock.now) + WINDOW_MS };
-    },
   };
   return { store, calls };
 }
@@ -122,7 +118,7 @@ function freshKey(): string {
   return `HW-RATE-LIMIT-FIXTURE-${keyCounter}`;
 }
 
-type Family = 'transcribe' | 'post-process' | 'usage' | 'ws-deepgram' | 'ws-gemini';
+type Family = 'transcribe' | 'post-process' | 'usage';
 
 /** One request that clears auth (licensed key, valid shape) on each route family. */
 function licensedRequest(family: Family, key: string, ip: string): Request {
@@ -145,14 +141,6 @@ function licensedRequest(family: Family, key: string, ip: string): Request {
     }
     case 'usage':
       return new Request(`${base}/usage?account_key=${key}`, { headers: ipHeader });
-    case 'ws-deepgram':
-      return new Request(`${base}/ws/streaming-deepgram?account_key=${key}`, {
-        headers: { ...ipHeader, Upgrade: 'websocket' },
-      });
-    case 'ws-gemini':
-      return new Request(`${base}/ws/streaming-gemini-transcribe?account_key=${key}`, {
-        headers: { ...ipHeader, Upgrade: 'websocket' },
-      });
   }
 }
 
@@ -167,10 +155,6 @@ function anonymousRequest(family: Family, ip: string): Request {
       return new Request(`${base}/post-process`, { method: 'POST', headers: { ...headers, 'Content-Type': 'text/plain' }, body: 'x' });
     case 'usage':
       return new Request(`${base}/usage`, { headers });
-    case 'ws-deepgram':
-      return new Request(`${base}/ws/streaming-deepgram`, { headers });
-    case 'ws-gemini':
-      return new Request(`${base}/ws/streaming-gemini-transcribe`, { headers });
   }
 }
 
@@ -178,8 +162,6 @@ const PATHS: Record<Family, string> = {
   transcribe: '/transcribe',
   'post-process': '/post-process',
   usage: '/usage',
-  'ws-deepgram': '/ws/streaming-deepgram',
-  'ws-gemini': '/ws/streaming-gemini-transcribe',
 };
 
 async function send(request: Request): Promise<Response> {
@@ -200,12 +182,10 @@ async function expectRateLimited(response: Response, maxRetryAfter = RATE_LIMIT_
   return retryAfter;
 }
 
-const ALL_FAMILIES: Family[] = ['transcribe', 'post-process', 'usage', 'ws-deepgram', 'ws-gemini'];
-const HTTP_FAMILIES: Family[] = ['transcribe', 'post-process', 'usage'];
-const WS_FAMILIES: Family[] = ['ws-deepgram', 'ws-gemini'];
+const FAMILIES: Family[] = ['transcribe', 'post-process', 'usage'];
 
 describe('per-IP limit (120/min, before auth)', () => {
-  test.each(ALL_FAMILIES)('%s: request 121 inside the window is a 429 with Retry-After', async (family) => {
+  test.each(FAMILIES)('%s: request 121 inside the window is a 429 with Retry-After', async (family) => {
     const ip = freshIP();
     for (let i = 0; i < RATE_LIMITS.ip; i += 1) {
       const response = await send(anonymousRequest(family, ip));
@@ -249,7 +229,7 @@ describe('per-IP limit (120/min, before auth)', () => {
 });
 
 describe('per-key limit (60/min, after auth)', () => {
-  test.each(HTTP_FAMILIES)('%s: request 61 on one key is a 429 with Retry-After, before any credit work', async (family) => {
+  test.each(FAMILIES)('%s: request 61 on one key is a 429 with Retry-After, before any credit work', async (family) => {
     const key = freshKey();
     // Spread over many IPs so only the key bucket can be the one that fills.
     for (let i = 0; i < RATE_LIMITS.key; i += 1) {
@@ -298,60 +278,14 @@ describe('per-key limit (60/min, after auth)', () => {
   test('every route shares one key budget', async () => {
     const key = freshKey();
     for (let i = 0; i < RATE_LIMITS.key; i += 1) {
-      await send(licensedRequest(HTTP_FAMILIES[i % HTTP_FAMILIES.length], key, freshIP()));
+      await send(licensedRequest(FAMILIES[i % FAMILIES.length], key, freshIP()));
     }
-    await expectRateLimited(await send(licensedRequest('ws-deepgram', key, freshIP())));
-  });
-});
-
-describe('per-key /ws/streaming-* upgrade limit (10/min)', () => {
-  test.each(WS_FAMILIES)('%s: upgrade 11 on one key is a 429 with Retry-After', async (family) => {
-    const key = freshKey();
-    for (let i = 0; i < RATE_LIMITS.ws_upgrade; i += 1) {
-      const response = await send(licensedRequest(family, key, freshIP()));
-      expect(response.status).toBe(402);
-    }
-
-    await expectRateLimited(await send(licensedRequest(family, key, freshIP())));
-    // The refused upgrade was turned away by the read, before either bucket counted it.
-    expect(memory.calls.filter((call) => call.bucket === 'ws_upgrade')).toHaveLength(RATE_LIMITS.ws_upgrade);
-    const id = keyIdentifier(key);
-    expect((await memory.store.peek!('key', id)).remaining).toBe(RATE_LIMITS.key - RATE_LIMITS.ws_upgrade);
-  });
-
-  test('an upgrade the key bucket refuses does not spend an upgrade slot', async () => {
-    const key = freshKey();
-    for (let i = 0; i < RATE_LIMITS.key; i += 1) {
-      expect((await send(licensedRequest('usage', key, freshIP()))).status).toBe(200);
-    }
-    for (let i = 0; i < 3; i += 1) {
-      await expectRateLimited(await send(licensedRequest('ws-deepgram', key, freshIP())));
-    }
-    expect((await memory.store.peek!('ws_upgrade', keyIdentifier(key))).remaining).toBe(RATE_LIMITS.ws_upgrade);
-  });
-
-  test('a store with no peek still counts the buckets in order', async () => {
-    const counted = createMemoryStore(clock);
-    setRateLimitStoreForTests({ limit: counted.store.limit });
-    const key = freshKey();
-    for (let i = 0; i < RATE_LIMITS.ws_upgrade; i += 1) {
-      expect((await send(licensedRequest('ws-deepgram', key, freshIP()))).status).toBe(402);
-    }
-    await expectRateLimited(await send(licensedRequest('ws-deepgram', key, freshIP())));
-  });
-
-  test('both live routes share the upgrade budget, and HTTP requests on the key still pass', async () => {
-    const key = freshKey();
-    for (let i = 0; i < RATE_LIMITS.ws_upgrade; i += 1) {
-      await send(licensedRequest(WS_FAMILIES[i % 2], key, freshIP()));
-    }
-    await expectRateLimited(await send(licensedRequest('ws-gemini', key, freshIP())));
-    expect((await send(licensedRequest('usage', key, freshIP()))).status).toBe(200);
+    await expectRateLimited(await send(licensedRequest('usage', key, freshIP())));
   });
 });
 
 describe('fail open', () => {
-  test.each(ALL_FAMILIES)('%s: a store that throws serves the request and logs a warning', async (family) => {
+  test.each(FAMILIES)('%s: a store that throws serves the request and logs a warning', async (family) => {
     setRateLimitStoreForTests({
       async limit() { throw new Error('fetch failed: connect ECONNREFUSED'); },
     });
@@ -403,23 +337,8 @@ describe('the production store (real @upstash/ratelimit)', () => {
       get: () => () => new Promise(() => {}),
     }) as unknown as Redis;
     setRateLimitStoreForTests(createUpstashRateLimitStore(() => hanging, 20));
-    expect(await checkRateLimit('ws_upgrade', 'abc')).toEqual({ limited: false });
+    expect(await checkRateLimit('key', 'abc')).toEqual({ limited: false });
     expect(warnings.some((line) => line.includes('"reason":"timeout"'))).toBe(true);
-  });
-
-  test('Upstash hanging: the upgrade\'s read (getRemaining) is bounded too, and the upgrade goes on', async () => {
-    Date.now = realDateNow;
-    const hanging = new Proxy({}, {
-      get: () => () => new Promise(() => {}),
-    }) as unknown as Redis;
-    const store = createUpstashRateLimitStore(() => hanging, 20);
-    const started = performance.now();
-    await expect(store.peek!('ws_upgrade', 'abc')).rejects.toThrow('timed out');
-    expect(performance.now() - started).toBeLessThan(1_000);
-
-    setRateLimitStoreForTests(store);
-    const upgrade = await send(licensedRequest('ws-deepgram', freshKey(), freshIP()));
-    expect(upgrade.status).toBe(402);
   });
 });
 

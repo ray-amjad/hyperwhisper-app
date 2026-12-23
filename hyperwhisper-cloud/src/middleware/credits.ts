@@ -27,10 +27,9 @@ export type CreditsResult =
  * balance has left after the other holds — the credits this request could
  * actually have used. Redis unavailable fails open (see `credit-holds.ts`).
  *
- * Holding is the default. A caller that must not hold says so with
- * `{ hold: false }`. `{ provisional: true }` takes a provisional hold: one that
- * bounds how many requests a balance can have in flight before their cost is
- * known (#2483), but that no other request's firm hold counts, so concurrent
+ * `{ provisional: true }` takes a provisional hold: one that bounds how many
+ * requests a balance can have in flight before their cost is known (#2483), but
+ * that no other request's firm hold counts, so concurrent
  * floors cannot starve each other's real reservation. The request's next
  * (firm) call replaces it. A holding call made outside `withCreditHoldScope` (a route
  * that forgot the wrapper) still fails open on the cached balance, but logs
@@ -39,15 +38,12 @@ export type CreditsResult =
 export async function validateCredits(
   auth: AuthContext,
   estimatedCredits: number,
-  options: { hold?: boolean; provisional?: boolean } = {}
+  options: { provisional?: boolean } = {}
 ): Promise<CreditsResult> {
   const balance = roundToTenth(auth.credits);
   if (balance < estimatedCredits) {
     return { ok: false, response: insufficientCreditsResponse(balance, estimatedCredits) };
   }
-  // `hold: false` is a cheap floor check ahead of the real estimate. It must not
-  // hold: two requests each holding a floor can starve each other's full hold.
-  if (options.hold === false) return { ok: true };
   const hold = requestHoldFor(auth);
   if (!hold) {
     // One line, never the key: the wiring slip, not the request.
@@ -117,17 +113,6 @@ export interface DeductCreditsOptions {
    * ignored.
    */
   onFailure?: (failure: DeductionFailure, creditsUsed: number) => void;
-  /**
-   * Charge exactly these credits instead of `creditsForCost(costUsd)`: the
-   * caller metered its own amount (a live session at its end).
-   */
-  exactCredits?: number;
-  /**
-   * The caller already covered the amount against its hold (`hold.cover`), so
-   * the deduction charges it as given and does not try to cover it a second
-   * time.
-   */
-  coveredByHold?: boolean;
 }
 
 /**
@@ -281,9 +266,8 @@ export function drainPendingDeductions(timeoutMs: number): Promise<number> {
 
 /**
  * One charge, in two steps. `credits` is the number charged: priced once
- * (`creditsForCost(costUsd)`, or the caller's `exactCredits`) and capped at what
- * the hold covers. It settles before the licence write goes out, and every
- * response that reports credits used reads it, so a client is never told about
+ * (`creditsForCost(costUsd)`) and capped at what the hold covers. It settles
+ * before the licence write goes out, and every response that reports credits used reads it, so a client is never told about
  * credits that were not charged. The one exception is a stalled Redis: when
  * the cap is not known within SETTLE_REPORT_DEADLINE_MS, `credits` resolves to
  * the uncapped price instead (see `withReportDeadline`), which can be more than
@@ -304,11 +288,10 @@ export function deductCredits(
   // Taken synchronously, so the request scope that ends right after this call
   // finds the hold already handed over and leaves its release to the charge.
   const hold = takeHoldForSettle(auth);
-  const charged = settleAgainstHold(costUsd, metadata, options, hold);
+  const charged = settleAgainstHold(costUsd, metadata, hold);
   // Errors are logged inside performDeduction / by callers.
   const recorded = inFlightDeductions.track(performDeduction(auth, charged, metadata, options, hold));
-  const uncapped = options.exactCredits ?? creditsForCost(costUsd);
-  return { credits: withReportDeadline(charged, uncapped), recorded };
+  return { credits: withReportDeadline(charged, creditsForCost(costUsd)), recorded };
 }
 
 /**
@@ -335,11 +318,10 @@ function withReportDeadline(charged: Promise<number>, uncapped: number): Promise
 async function settleAgainstHold(
   costUsd: number,
   metadata: Record<string, unknown>,
-  options: DeductCreditsOptions,
   hold: CreditHold | undefined
 ): Promise<number> {
-  const creditsUsed = options.exactCredits ?? creditsForCost(costUsd);
-  if (!hold || options.coveredByHold) return creditsUsed;
+  const creditsUsed = creditsForCost(costUsd);
+  if (!hold) return creditsUsed;
 
   // A charge above the hold is charged as far as the balance (less every
   // other hold) still covers it; the rest is written off and logged, never

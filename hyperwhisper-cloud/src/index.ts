@@ -4,16 +4,10 @@
 
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
-import { websocket } from 'hono/bun';
 import { transcribeRoute } from './routes/transcribe';
 import { postProcessRoute } from './routes/post-process';
 import { usageRoute } from './routes/usage';
 import { licenseCacheInvalidateRoute } from './routes/internal-license-cache';
-import { wsStreamingPreflight, wsStreamingRoute } from './routes/ws-streaming-deepgram';
-import {
-  wsStreamingGeminiTranscribePreflight,
-  wsStreamingGeminiTranscribeRoute,
-} from './routes/ws-streaming-gemini-transcribe';
 import { CLIENT_PLATFORM_HEADER, CLIENT_VERSION_HEADER } from './lib/client-info';
 import { TRANSCRIBE_REQUEST_HEADERS } from './routes/transcribe-request';
 import { ipRateLimit } from './middleware/rate-limit';
@@ -79,16 +73,12 @@ app.post('/post-process', trackInFlightRequests, ipRateLimit, postProcessRoute);
 // Usage endpoint
 app.get('/usage', ipRateLimit, usageRoute);
 
-// WebSocket streaming endpoints. One route per live vendor, named
-// `/ws/streaming-{sttProvider}` after the `cloud-stt-catalog.json` entry so the
-// clients derive the path instead of carrying a table on three platforms.
-app.get('/ws/streaming-deepgram', ipRateLimit, wsStreamingPreflight, wsStreamingRoute);
-app.get(
-  '/ws/streaming-gemini-transcribe',
-  ipRateLimit,
-  wsStreamingGeminiTranscribePreflight,
-  wsStreamingGeminiTranscribeRoute,
-);
+// Live streaming is retired. App versions that still open one of these sockets
+// get a plain 410 instead of an upgrade: nothing is looked up, held or charged.
+const LIVE_STREAMING_GONE_MESSAGE = 'Live streaming has been retired. Update HyperWhisper and use normal dictation.';
+for (const path of ['/ws/streaming-deepgram', '/ws/streaming-gemini-transcribe']) {
+  app.get(path, (c) => c.text(LIVE_STREAMING_GONE_MESSAGE, 410));
+}
 
 // Site -> cloud: the site rotated an Account Key, so drop the old key's cached
 // "valid" verdict now instead of when its hour runs out. Gated by the shared
@@ -152,8 +142,7 @@ process.on('SIGINT', () => { onShutdownSignal('SIGINT'); });
 // requests stay silent for over 60 s (google-chirp batch polling up to
 // BATCH_POLL_DEADLINE_MS, callWithRetry chains on /post-process), so Bun must
 // never be a second, tighter cutter. On Fly the proxy's fixed 60 s no-bytes
-// limit (see the 30 s ping in routes/ws-streaming-shared.ts) is still the
-// binding cut for silent requests.
+// limit is still the binding cut for silent requests.
 export const SERVER_IDLE_TIMEOUT_SECONDS = 255;
 
 // Export for Bun
@@ -164,7 +153,6 @@ export default {
   // reads (#2011). Bun refuses a larger body itself, chunked uploads included.
   maxRequestBodySize: MAX_AUDIO_SIZE_BYTES,
   fetch: app.fetch,
-  websocket,
 };
 
 console.log('machine.boot', {

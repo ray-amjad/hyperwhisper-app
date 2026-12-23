@@ -33,7 +33,7 @@ All endpoints are served from `transcribe-prod-v2.hyperwhisper.com` (production)
 | `POST` | `/transcribe` | Audio → text via Deepgram / Groq / ElevenLabs / SpaceXAI Grok | `src/routes/transcribe.ts` |
 | `POST` | `/post-process` | Text cleanup via Cerebras / Groq / Anthropic / SpaceXAI | `src/routes/post-process.ts` |
 | `GET` | `/usage` | Query credit balance and daily quota | `src/routes/usage.ts` |
-| `GET` | `/ws/streaming-deepgram` | WebSocket streaming transcription (Deepgram passthrough) | `src/routes/ws-streaming-deepgram.ts` |
+| `GET` | `/ws/streaming-deepgram`, `/ws/streaming-gemini-transcribe` | Retired live streaming; always `410 Gone` | `src/index.ts` |
 
 ## Architecture
 
@@ -88,7 +88,7 @@ Provider selection is per-request via the `X-STT-Provider` / `X-LLM-Provider` he
 
 - **Licensed users.** Credits are read from the HyperWhisper licensing API and cached in Redis for up to 1 hour. After each request, actual cost is computed from the upstream provider's response (audio duration × per-minute price for STT; token counts × per-token price for LLMs) and deducted via `POST /api/license/credits` on the licensing server.
 - **Trial users.** Credits are tracked per device ID in Redis with a fixed allocation (`TRIAL_CREDIT_ALLOCATION` in `src/lib/constants.ts`).
-- **Request rate limits.** `/transcribe`, `/post-process`, `/usage` and the `/ws/streaming-*` upgrades allow 120 requests/min per IP (checked before auth) and 60 requests/min per license key (after auth), plus 10 `/ws/streaming-*` upgrades/min per key. Over a limit is a `429` with a `Retry-After` header. If Redis is unreachable the limits fail open (`src/middleware/rate-limit.ts`).
+- **Request rate limits.** `/transcribe`, `/post-process` and `/usage` allow 120 requests/min per IP (checked before auth) and 60 requests/min per license key (after auth). Over a limit is a `429` with a `Retry-After` header. If Redis is unreachable the limits fail open (`src/middleware/rate-limit.ts`).
 - **Abuse.** IPs added to the Redis block list (`isIPBlocked` in `src/lib/redis.ts`) get a `403` on every endpoint.
 
 Conversion constants — `CREDITS_PER_MINUTE`, `TRIAL_CREDIT_ALLOCATION`, `MAX_AUDIO_SIZE_BYTES`, cache TTLs — are all in `src/lib/constants.ts`.

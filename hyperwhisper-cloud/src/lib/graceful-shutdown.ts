@@ -3,11 +3,10 @@
 // Fly sends SIGINT/SIGTERM on deploy/scale-down with a grace period before
 // SIGKILL (`kill_timeout = '120s'` in fly.prod.toml and fly.staging.toml,
 // #2011). In order (Ray, #2031):
-//   1. end live streaming sessions at once, so they are billed;
-//   2. stop taking new `/transcribe` and `/post-process` requests and wait for
+//   1. stop taking new `/transcribe` and `/post-process` requests and wait for
 //      the in-flight ones, up to IN_FLIGHT_REQUEST_WAIT_MS (100 s) after the
 //      signal — otherwise a transcription still waiting on its provider is cut;
-//   3. drain the credit deductions, latency reports and hold releases those
+//   2. drain the credit deductions, latency reports and hold releases those
 //      left behind, until SHUTDOWN_DRAIN_MS (115 s) after the signal. Credit
 //      deductions are fired without awaiting after the response is built, so
 //      exiting without draining hands the user a transcript it never paid for.
@@ -18,10 +17,10 @@
 // parameters so the deadlines can be tested (#2914). The one-shot latch that
 // ignores a second signal lives in the signal handler in `index.ts`, not here.
 //
-// The live sessions and the background work are whatever registered in
-// `./background-work`; this module imports no route or middleware.
+// The background work is whatever registered in `./background-work`; this
+// module imports no route or middleware.
 
-import { drainBackgroundWork, endLiveSessions } from './background-work';
+import { drainBackgroundWork } from './background-work';
 import {
   beginRequestShutdown,
   IN_FLIGHT_REQUEST_WAIT_MS,
@@ -63,14 +62,6 @@ export async function runGracefulShutdown(
     machineId: machineLabels().machineId,
     shutdownAt: new Date(startedAt).toISOString(),
   });
-
-  // A live streaming session is billed only when it ends, and Bun runs no
-  // socket close handler on process.exit. End them first, so their charges
-  // are already in flight when the deduction drain below awaits them.
-  const endedSessions = await endLiveSessions();
-  if (endedSessions > 0) {
-    console.log('machine.shutdown_ended_streaming_sessions', { count: endedSessions });
-  }
 
   const waitedRequests = await waitForInFlightRequests(startedAt + IN_FLIGHT_REQUEST_WAIT_MS - now());
   if (waitedRequests > 0) {

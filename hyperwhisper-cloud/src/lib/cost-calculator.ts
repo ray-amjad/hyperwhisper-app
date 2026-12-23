@@ -397,10 +397,7 @@ export function countCjkChars(text: string): number {
  *
  * Script-aware, following the per-vendor precedent of
  * {@link estimateSonioxContextTokens}: the ~4 chars/token heuristic is a Latin
- * figure and is several times too generous for CJK. The LIVE path
- * ({@link computeGeminiTranscribeLiveCost}) cannot use this — it meters a
- * running character COUNT, never the text — so a CJK live session keeps the
- * Latin ratio. Fixing that means carrying the text into the streaming route.
+ * figure and is several times too generous for CJK.
  */
 export function estimateGeminiTranscribeOutputTokens(transcript: string): number {
   const cjkChars = countCjkChars(transcript);
@@ -458,40 +455,6 @@ export function computeGeminiTranscribeCost(model: string, usage: GeminiTranscri
 function geminiTranscribeSecondsCost(seconds: number, rate: SttTokenRates): number {
   return seconds * GEMINI_TRANSCRIBE_AUDIO_TOKENS_PER_SECOND * rate.audioInputPerToken
     + seconds * GEMINI_TRANSCRIBE_OUTPUT_TOKENS_PER_AUDIO_SECOND * rate.outputPerToken;
-}
-
-/**
- * Gemini 3.5 Transcribe Live (WebSocket). Billed from audio SECONDS rather than
- * a usage object: the live socket reports no token counts at all, and the
- * streaming route meters as the session runs. Audio tokens are the same 25/sec
- * as the pre-recorded model at the live model's higher rate.
- *
- * `transcriptChars` is optional. OMITTED means "no transcript figure exists yet"
- * — the reservation/minimum-balance estimate — and prices the output half from
- * the duration at ~150 wpm. SUPPLIED means "this is how much text the session
- * produced", and ZERO is a real answer: it prices the output half at zero.
- *
- * MONOTONICITY IS A REQUIREMENT, not an accident of the arithmetic. This
- * function must never charge more for a shorter transcript at the same
- * duration. Treating `0` as "unknown" broke that: at 60 s, 0 chars billed the
- * ~150 wpm estimate (9.2 credits) and 1 char billed 5.3, so every session under
- * 749 chars/min cost less than silence and a stuck push-to-talk minute
- * over-billed by 74%. A finals-less session now bills the audio it forwarded
- * and nothing more — an under-charge of the output half in a rare case, which
- * is the side to be wrong on when the alternative is charging a user more for
- * saying less.
- */
-export function computeGeminiTranscribeLiveCost(durationSeconds: number, transcriptChars?: number): number {
-  const rate = tokenBillingFor('gemini-transcribe', 'gemini-3.5-transcribe-live');
-  const seconds = Math.max(0, durationSeconds);
-  if (transcriptChars === undefined) {
-    return roundUsd(geminiTranscribeSecondsCost(seconds, rate));
-  }
-  const outputTokens = Math.ceil(Math.max(0, transcriptChars) / CHARS_PER_TOKEN_ESTIMATE);
-  return roundUsd(
-    seconds * GEMINI_TRANSCRIBE_AUDIO_TOKENS_PER_SECOND * rate.audioInputPerToken
-      + outputTokens * rate.outputPerToken,
-  );
 }
 
 /**
@@ -569,27 +532,13 @@ export function isGroqUsage(value: unknown): value is GroqUsage {
  */
 const MIN_CHARGE_CREDITS = 0.1;
 
-/** A USD amount in credits, unrounded; a non-positive or non-finite one is 0, as in {@link usdForCredits}. */
+/** A USD amount in credits, unrounded; a non-positive or non-finite one is 0. */
 export function usdToCredits(usd: number): number {
   if (!Number.isFinite(usd) || usd <= 0) {
     return 0;
   }
 
   return usd / USD_PER_CREDIT;
-}
-
-/**
- * Inverse of {@link usdToCredits} — what a credit balance is worth in USD.
- *
- * Used by the live-streaming shell to clamp an end-of-session charge to the
- * balance the mid-session cutoff was measured against, so a session can never
- * bill past the credits the user actually had when it opened.
- */
-export function usdForCredits(credits: number): number {
-  if (!Number.isFinite(credits) || credits <= 0) {
-    return 0;
-  }
-  return credits * USD_PER_CREDIT;
 }
 
 export function creditsForCost(costUsd: number): number {

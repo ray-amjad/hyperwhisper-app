@@ -11,7 +11,6 @@
 //   - Wait for the in-flight ones for up to 100 s.
 //   - Then run the drains in what is left of the 115 s budget.
 //   - A quiet machine still exits at once.
-//   (Live streaming sessions are still ended at once, as before.)
 //
 // `trackInFlightRequests` wraps the two routes in `index.ts`. It counts a
 // request from the moment it enters until its handler has returned the

@@ -68,7 +68,6 @@ const API_REVISION = '2026-05-20';
 // WebSocket-only (BidiGenerateContent). `/v1beta/interactions` answers a request
 // for it with a 404 "Model not found", so this adapter rejects it up front
 // rather than spending a round trip — and so the failure names the real reason.
-// The live model is served by `routes/ws-streaming-gemini-transcribe.ts`.
 export const GEMINI_TRANSCRIBE_LIVE_MODEL = 'gemini-3.5-transcribe-live';
 
 // Vocabulary caps, matching the Rust core's `sanitize_vocabulary_word` /

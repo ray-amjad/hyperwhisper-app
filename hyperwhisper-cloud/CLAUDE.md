@@ -5,7 +5,7 @@ HyperWhisper Cloud — Bun + Hono transcription service on Fly.io. Routes audio 
 ## Project map
 
 - `src/routes/transcribe.ts` — main `/transcribe` route, header gates, walks the chain the registry gives it
-- `src/routes/ws-streaming-shared.ts` — vendor-neutral live-transcription shell (upgrade preflight, client protocol, audio caps, backpressure, credit cutoff, billing); `ws-streaming-deepgram.ts` and `ws-streaming-gemini-transcribe.ts` are just vendor adapters over it
+- `/ws/streaming-deepgram` and `/ws/streaming-gemini-transcribe` — retired live streaming; `src/index.ts` answers both with a fixed 410 and does no auth, Redis or vendor work
 - `src/lib/stt-models.ts` — STT registry: routable (provider, model) pairs, preflight rates, each provider's `fallbackChain` (`selfOnly` is derived from it), and its public label (`servedName` → `servedNameFor()` / `formatProviderName()`)
 - `src/lib/llm-models.ts` — LLM registry for `/post-process`: one row per (provider, model) with wire id, served label, default flag, rates and output cap; the allowlist, served names, defaults and LLM cost (`computeLLMChatCost` / `computeAnthropicCost`) all read it. Rows must match `shared-app-classification/cloud-pp-catalog.json` (parity tests in `llm-dispatch.test.ts` and `cost-calculator.test.ts`)
 - `src/providers/` — per-upstream clients (`deepgram.ts`, `groq.ts`, `elevenlabs.ts`, `xai-stt.ts`, `azure-mai.ts`, `google-chirp.ts`, `gemini.ts`, `gemini-transcribe.ts`) plus shared `types.ts`, `utils.ts`, `audio-limits.ts` (the per-provider size caps and the pre-buffer gate), `gcs-storage.ts` (Chirp's GCS staging), `vendor-api-keys.ts` (each vendor's API-key env names), `model-variants.ts` (models on their own endpoint, e.g. AssemblyAI Dictation), `geo-availability.ts` (the blocked-region plan), `reservation.ts` (the preflight USD/min behind `maxReservationUsdPerMinute()`), `dispatch.ts` (the id → adapter map behind `transcribeWithProvider()`), `language-codes.ts` (per-provider language-code normalization), `wav-header.ts` (the PCM16 WAV header parser) and `llm-provider.ts` (the `/post-process` LLM chain, failover and retry over the LLM adapters)
@@ -63,11 +63,11 @@ Client entry points that terminate at `/transcribe`:
 
 Changes to query params (`account_key` / legacy `license_key`, `device_id`, `language`, `initial_prompt`, `mode`), `X-STT-Provider`, response shape, or error codes must land in clients in the same PR cycle.
 
-`mode` and `language` ride along to the charge, so `src/lib/request-labels.ts` bounds them before any hold or vendor call: `mode` must be absent or a mode id (UUID), `language` absent or any value of at most 35 UTF-8 bytes with no control characters — free text like `en US` is accepted and falls back to auto-detect downstream (`/transcribe` 400s either; the live preflight 400s `language`). A client that starts sending a new `mode` shape or a longer `language` needs that file changed first. The charge body itself is built by `src/lib/charge-body.ts`, which keeps it under 4 KB whatever the metadata holds (the licence API refuses a body over 16 KB, and a refused charge is a free transcription).
+`mode` and `language` ride along to the charge, so `src/lib/request-labels.ts` bounds them before any hold or vendor call: `mode` must be absent or a mode id (UUID), `language` absent or any value of at most 35 UTF-8 bytes with no control characters — free text like `en US` is accepted and falls back to auto-detect downstream (`/transcribe` 400s either). A client that starts sending a new `mode` shape or a longer `language` needs that file changed first. The charge body itself is built by `src/lib/charge-body.ts`, which keeps it under 4 KB whatever the metadata holds (the licence API refuses a body over 16 KB, and a refused charge is a free transcription).
 
 Every native request also carries `X-HyperWhisper-Platform` (`macos` / `windows`) and `X-HyperWhisper-Version` (app version). `src/lib/client-info.ts` reads them onto `transcribe.request_start`, `transcribe.request_done`, and `post_process.request_start` as `clientPlatform` / `clientVersion`, falling back to the `User-Agent` for builds shipped before the headers existed. They are caller-supplied labels for logs only — never gate auth, billing, or routing on them. Client side: `HyperWhisperClientInfo.swift` (macOS) and `ClientInfoHeaders.cs` (Windows).
 
-The auth credential is accepted under **two param names**: `account_key` (canonical, preferred) and `license_key` (legacy alias). Every entry point (`transcribe`, `post-process`, `usage`, and every `/ws/streaming-*` route via `makeStreamingPreflight`) reads `account_key` first, then falls back to `license_key` (one reader: `readAccountKey` in `src/lib/account-key.ts`), so installed native apps that still send `license_key` keep working. Both carry the same key string — they're aliases, not different credentials.
+The auth credential is accepted under **two param names**: `account_key` (canonical, preferred) and `license_key` (legacy alias). Every entry point (`transcribe`, `post-process`, `usage`) reads `account_key` first, then falls back to `license_key` (one reader: `readAccountKey` in `src/lib/account-key.ts`), so installed native apps that still send `license_key` keep working. Both carry the same key string — they're aliases, not different credentials.
 </important>
 
 <important if="you are touching rate limits, `src/middleware/rate-limit.ts`, or adding a key-accepting route">
@@ -78,9 +78,8 @@ The auth credential is accepted under **two param names**: `account_key` (canoni
 |---|---|---|---|
 | `ip` | 120 / min | `getClientIP` (the helper `isIPBlocked` uses) | `ipRateLimit` route middleware in `src/index.ts`, BEFORE the route parses a body or checks the key |
 | `key` | 60 / min | SHA-256 of the account key (never the raw key) | the request gate (`src/middleware/request-gate.ts`): `openRequestGate` runs the IP block, its `admitKey` runs `validateAuth` then `keyRateLimitResponse`, before any credit hold. `/usage` passes `auth: 'route'` (rate limit BEFORE its own lookup) |
-| `ws_upgrade` | 10 / min | same key hash | `makeStreamingPreflight`, on top of `key` — an upgrade counts against both |
 
-Limited: `/transcribe`, `/post-process`, `/usage` and every `/ws/streaming-*` upgrade. `/health`, `/warmup` and CORS preflights are not. `POST /internal/license-cache/invalidate` (site → cloud after an Account Key rotation, gated by `x-internal-secret` = `HYPERWHISPER_INTERNAL_SECRET`, `src/routes/internal-license-cache.ts`) runs `ipRateLimit` only; it accepts no key as a credential. A new key-accepting route needs `ipRateLimit` in `index.ts` and `openRequestGate` + `admitKey` (never its own `isIPBlocked` / `validateAuth` / `keyRateLimitResponse` sequence); a new `/ws/streaming-*` route gets the key buckets from `makeStreamingPreflight` but still needs `ipRateLimit` in `index.ts`.
+Limited: `/transcribe`, `/post-process` and `/usage`. `/health`, `/warmup` and CORS preflights are not. `POST /internal/license-cache/invalidate` (site → cloud after an Account Key rotation, gated by `x-internal-secret` = `HYPERWHISPER_INTERNAL_SECRET`, `src/routes/internal-license-cache.ts`) runs `ipRateLimit` only; it accepts no key as a credential. A new key-accepting route needs `ipRateLimit` in `index.ts` and `openRequestGate` + `admitKey` (never its own `isIPBlocked` / `validateAuth` / `keyRateLimitResponse` sequence).
 
 Over a limit: HTTP 429, a `Retry-After` header in whole seconds, and the usual `{ error: 'Too many requests', message, retry_after_seconds }` body; the log line is `rate_limit.rejected` (endpoint + bucket, never the IP or key). The native clients already treat 429 as rate limited.
 
@@ -120,7 +119,6 @@ There are **two** Gemini STT paths here and they are not interchangeable:
 |---|---|---|---|
 | `gemini` | `providers/gemini.ts` | `models/{model}:generateContent` | the multimodal LLMs (`gemini-3.8-flash`, …) |
 | `gemini-transcribe` | `providers/gemini-transcribe.ts` | `/v1beta/interactions` | `gemini-3.5-transcribe` |
-| `gemini-transcribe` (live) | `routes/ws-streaming-gemini-transcribe.ts` | `BidiGenerateContent` WebSocket | `gemini-3.5-transcribe-live` |
 
 Both read the same `GEMINI_API_KEY` (no new secret), and both inherit Google's
 paid-tier no-training posture — there is no per-request opt-out flag on either.
@@ -148,30 +146,10 @@ Billing quirks, both load-bearing:
   `estimateGeminiTranscribeOutputTokens`. That is a decision, not an oversight; if
   Google ever populates the field, prefer it and delete the estimate.
 
-**TRAP 3 — the live model is WebSocket-only, and its config sits somewhere else.**
-`gemini-3.5-transcribe-live` is not served by `/v1beta/interactions` at all (404
-"Model not found"; the HTTP adapter rejects it up front). On the live socket the
-transcription config goes at **`setup.input_audio_transcription`** — sending the
-pre-recorded position (`setup.generation_config.transcription_config`) closes the
-socket with **1007**. Verified live. `shared-conformance/live-frame-vectors.json`
-pins every client→server frame and is read directly by
-`ws-streaming-gemini-transcribe.test.ts`, by the Rust core's
-`live_frame_vectors.rs`, and by the native streaming strategies — change the shape
-there, not in one consumer.
-
-Live partial/final semantics, verified live over a two-utterance session:
-`serverContent.interimInputTranscription` repeats and is cumulative **within the
-current turn**, then restarts after that turn's final;
-`serverContent.inputTranscription` is that turn's committed text only. So they map
-straight onto the client protocol's `is_final:false` (replacement preview) and
-`is_final:true` (append-me delta) — **do not prefix-diff them**. (Grok's live
-frames are cumulative across the whole session and DO need diffing; the two look
-alike and are not.) Google never closes the socket after `audio_stream_end`, so
-the route sends it on `stop` and closes itself after a 5 s grace.
-
-Route naming: `/ws/streaming-{sttProvider}`, so this one is
-`/ws/streaming-gemini-transcribe` — **not** `/ws/streaming-gemini`, which would
-name the other provider. Clients derive the path from the catalog entry.
+**TRAP 3 — the live model is WebSocket-only and is not served here.**
+`gemini-3.5-transcribe-live` is not on `/v1beta/interactions` at all (404 "Model
+not found"), so the HTTP adapter rejects it up front with a 400. Its registry row
+stays so the id is recognised and priced.
 
 Other verified behaviour: an invalid API key comes back as **400**
 `API key not valid` (never 401) — the adapter folds that into an auth failure.
@@ -238,7 +216,7 @@ Add a row to `PREMIUM_ROUTES` in `src/providers/reservation.ts` as well **if** t
 
 The **public source of truth** for our retention/training posture is the docs site page `nextjs/src/content/docs/data-privacy.mdx` (in the app repo, ships at hyperwhisper.com/docs/data-privacy) — keep it accurate when this behaviour shifts.
 
-Controls applied in this backend: Deepgram `mip_opt_out=true` per request (also in `ws-streaming-deepgram.ts`); AssemblyAI `DELETE /v2/transcript/{id}` after fetch (`bestEffortDeleteTranscript`); Soniox async-artifact delete; Groq account-level ZDR; Gemini paid-tier (no training), which covers both `gemini` and `gemini-transcribe` — same key, same project, and neither endpoint offers a per-request opt-out flag, nor does the `gemini-transcribe` live WebSocket; OpenAI clean by default.
+Controls applied in this backend: Deepgram `mip_opt_out=true` per request; AssemblyAI `DELETE /v2/transcript/{id}` after fetch (`bestEffortDeleteTranscript`); Soniox async-artifact delete; Groq account-level ZDR; Gemini paid-tier (no training), which covers both `gemini` and `gemini-transcribe` — same key, same project, and neither endpoint offers a per-request opt-out flag; OpenAI clean by default.
 
 ElevenLabs zero-retention (`enable_logging=false`) is **enterprise-only** and gated behind `ELEVENLABS_ZERO_RETENTION` (default off) — we're on a standard plan, so it retains by default. Don't send the flag unconditionally; a standard account can have the request rejected. Grok and Mistral retain ~30 days with no self-serve opt-out (enterprise contract only).
 </important>

@@ -7,7 +7,6 @@ import {
   computeDeepgramTranscriptionCost,
   computeElevenLabsTranscriptionCost,
   computeGeminiTranscribeCost,
-  computeGeminiTranscribeLiveCost,
   computeGeminiTranscriptionCost,
   computeGoogleChirpTranscriptionCost,
   computeGroqTranscriptionCost,
@@ -25,7 +24,6 @@ import {
   formatUsd,
   isGroqUsage,
   roundUsd,
-  usdForCredits,
   usdToCredits,
   type GroqUsage,
 } from './cost-calculator';
@@ -338,59 +336,18 @@ describe('new STT provider cost functions', () => {
   });
 
   test('the live model is billed at its own higher rate (~1.75x)', () => {
-    const live = computeGeminiTranscribeLiveCost(60);
+    const live = computeGeminiTranscribeCost('gemini-3.5-transcribe-live', {
+      audioInputTokens: 1500, outputTokens: 188,
+    });
     const prerecorded = computeGeminiTranscribeCost('gemini-3.5-transcribe', {
       audioInputTokens: 1500, outputTokens: 188,
     });
     expect(live).toBeGreaterThan(prerecorded);
-    // 1,500 audio tokens at $3.50/1M + ~188 output tokens at $21.00/1M.
-    expect(live).toBeCloseTo(1500 * (3.50 / 1e6) + 187.5 * (21.00 / 1e6), 6);
+    // 1,500 audio tokens at $3.50/1M + 188 output tokens at $21.00/1M.
+    expect(live).toBeCloseTo(1500 * (3.50 / 1e6) + 188 * (21.00 / 1e6), 6);
     // Catalog figure for the live entry is 9.6 credits/min (≤10% drift rule).
     expect(live * 1000).toBeGreaterThan(9.6 * 0.9);
     expect(live * 1000).toBeLessThan(9.6 * 1.1);
-  });
-
-  test('the live cost prefers a real transcript length when the session provides one', () => {
-    const estimated = computeGeminiTranscribeLiveCost(60);
-    // A near-silent minute produced almost no text — billing the per-second
-    // output estimate anyway would over-charge.
-    expect(computeGeminiTranscribeLiveCost(60, 8)).toBeLessThan(estimated);
-    // A very talkative minute costs more than the estimate.
-    expect(computeGeminiTranscribeLiveCost(60, 2000)).toBeGreaterThan(estimated);
-  });
-
-  test('the live cost never decreases as the transcript grows, and silence is the floor', () => {
-    // Regression guard. Treating 0 chars as "unknown" and pricing it at the
-    // ~150 wpm per-second estimate made the curve fall off a cliff at 1
-    // character: 60 s billed 9.2 credits for silence and 5.3 for one letter, so
-    // every session below 150 wpm cost less than saying nothing, and a stuck
-    // push-to-talk minute over-billed by 74%.
-    const audioOnly = 60 * 25 * (3.50 / 1e6);
-    expect(computeGeminiTranscribeLiveCost(60, 0)).toBeCloseTo(audioOnly, 9);
-
-    let previous = computeGeminiTranscribeLiveCost(60, 0);
-    for (const chars of [1, 2, 3, 4, 5, 8, 40, 100, 748, 749, 750, 1000, 2000, 10_000]) {
-      const cost = computeGeminiTranscribeLiveCost(60, chars);
-      expect(cost).toBeGreaterThanOrEqual(previous);
-      previous = cost;
-    }
-
-    // Silence is the cheapest a 60 s session can be, and specifically cheaper
-    // than the same minute spoken at a normal 150 wpm.
-    const spokenMinute = computeGeminiTranscribeLiveCost(60, 749);
-    expect(computeGeminiTranscribeLiveCost(60, 0)).toBeLessThan(spokenMinute);
-    // The omitted-argument form is the reservation estimate, and is unchanged:
-    // it means "no transcript figure exists yet", not "zero characters".
-    expect(computeGeminiTranscribeLiveCost(60)).toBeGreaterThan(computeGeminiTranscribeLiveCost(60, 0));
-    expect(computeGeminiTranscribeLiveCost(60)).toBeCloseTo(spokenMinute, 4);
-  });
-
-  test('usdForCredits inverts usdToCredits, so a balance can clamp a charge', () => {
-    expect(usdForCredits(4.6)).toBeCloseTo(0.0046, 9);
-    expect(creditsForCost(usdForCredits(4.6))).toBe(4.6);
-    expect(usdForCredits(0)).toBe(0);
-    expect(usdForCredits(-5)).toBe(0);
-    expect(usdForCredits(Number.NaN)).toBe(0);
   });
 
   test('gemini-transcribe reserves vocabulary tokens at the input rate', () => {
@@ -496,7 +453,7 @@ describe('credit conversion', () => {
   test('a non-positive or non-finite cost converts to 0 credits but is charged the 0.1 floor', () => {
     // A $0 / NaN / Infinity cost must never convert to 0 credits, or a broken
     // upstream usage object becomes free transcription. The plain conversion
-    // agrees with usdForCredits (0 → 0); the floor is creditsForCost's alone.
+    // gives 0; the floor is creditsForCost's alone.
     expect(usdToCredits(0)).toBe(0);
     expect(usdToCredits(-1)).toBe(0);
     expect(usdToCredits(Number.NaN)).toBe(0);
