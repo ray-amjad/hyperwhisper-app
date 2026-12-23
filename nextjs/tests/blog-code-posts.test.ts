@@ -1131,6 +1131,20 @@ test("the medical dictation examples post leads with fictional templates", async
   assert.match(post.html, /Imaging \/ radiology summary/);
   assert.match(post.html, /Discharge summary/);
   assert.match(post.html, /Spoken punctuation and formatting tips/);
+  assert.match(post.html, /new line/);
+  assert.match(post.html, /new paragraph/);
+  assert.match(post.html, /post-processing off/);
+  assert.match(post.html, /href="\/docs\/voice-commands"/);
+  assert.match(post.html, /Apple Dictation \(Mac only\)/);
+  assert.match(post.html, /not deterministic HyperWhisper commands/);
+  assert.match(
+    post.html,
+    /href="https:\/\/support\.apple\.com\/guide\/mac-help\/commands-for-dictating-text-mh40695\/mac"/,
+  );
+  assert.doesNotMatch(
+    post.html,
+    /good speaking habit in any recognizer, including HyperWhisper/,
+  );
   assert.match(post.html, /not offered as HIPAA-compliant/i);
   assert.match(post.html, /does not sign a BAA/);
   assert.match(post.html, /href="\/en\/download"/);
