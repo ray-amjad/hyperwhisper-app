@@ -100,7 +100,7 @@ function Folder{ # one real Explorer window on the clip folder, in front
   if(-not $x){ Start-Process explorer.exe "`"$CLIPS`""; for($i=0;$i -lt 40 -and -not $x;$i++){ Start-Sleep -Milliseconds 500; $x=WinList | ? C -eq 'CabinetWClass' | Select -First 1 }; Start-Sleep 3 }
   if(-not $x){ Rec 'INFO' 'explorer window' 'none'; return }
   MinOthers; [void][N]::ShowWindow($x.H,9); [void][N]::MoveWindow($x.H,0,0,1000,620,$true); Start-Sleep 1; $x }
-function Shell{ $ids=@(Get-Process explorer | % Id); WinList | ? { $ids -contains $_.P -and $_.C -notmatch 'Progman|WorkerW|Shell_|CabinetWClass' } }
+function Shell{ $ids=@(Get-Process explorer | % Id); WinList | ? { $_.C -eq '#32768' -or $ids -contains $_.P -and $_.C -notmatch 'Progman|WorkerW|Shell_|CabinetWClass' } }
 function MenuItem($rx){ # menus only: popup windows, never the folder window
   foreach($w in Shell){ foreach($e in (Els $w.H)){ try{ $c=$e.Current; if($c.Name -match $rx -and -not $c.IsOffscreen -and $c.BoundingRectangle.Width -gt 5 -and $c.ControlType.ProgrammaticName -match 'MenuItem|ListItem|Button'){ return $e } }catch{} } } }
 function WaitItem($rx,$sec=8){ for($i=0;$i -lt $sec*2;$i++){ $e=MenuItem $rx; if($e){ return $e }; Start-Sleep -Milliseconds 500 } }
@@ -174,7 +174,7 @@ function Control($n){ # the same menu, somebody else's app
   Rec 'INFO' "$n control: picked '$pick'" "new windows: $nw; processes: $ev"; Get-Process Microsoft.Media.Player,wmplayer,Clipchamp,setup_wm -EA SilentlyContinue | Stop-Process -Force -EA SilentlyContinue }
 $d0=Defaults 'before-install'; [void](RegDump 'before-install'); Shot 'start'
 Baseline 'before install'
-if($env:MODE -eq 'probe'){ $n=OpenMenu 'Shopping list.mp3' 'classic'; Shot 'classic'; Rec 'INFO' 'classic list' "menu=$script:menu [$($n -join '; ')]"; DumpMenus 'classic'; NoMenu; Control 'probe'; $d=Defaults 'after-probe'; Rec 'INFO' 'done'; exit 0 }
+if($env:MODE -eq 'probe'){ $n=OpenMenu 'Shopping list.mp3' 'classic'; Shot 'classic'; Rec 'INFO' 'menu windows' ((WinList | ? C -match '32768|Popup' | % { "$($_.C) pid=$($_.P) $((Get-Process -Id $_.P).ProcessName) els=$(@(Els $_.H).Count)" }) -join '; '); Rec 'INFO' 'classic list' "menu=$script:menu [$($n -join '; ')]"; DumpMenus 'classic'; NoMenu; Control 'probe'; $d=Defaults 'after-probe'; Rec 'INFO' 'done'; exit 0 }
 
 # ---- keep the test install away from live services, give it a microphone for first-run setup
 [Environment]::SetEnvironmentVariable('SENTRY_DSN','http://none@127.0.0.1:9/1','User'); $env:SENTRY_DSN='http://none@127.0.0.1:9/1'
