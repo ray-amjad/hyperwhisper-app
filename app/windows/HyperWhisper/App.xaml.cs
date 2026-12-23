@@ -42,7 +42,7 @@ public partial class App : WpfApplication
 
     /// <summary>
     /// Files opened with Open With or a command line, by this process or handed over by
-    /// a second one. MainWindow starts it once it has loaded. UI thread only.
+    /// a second one. MainWindow starts it once it has loaded.
     /// </summary>
     internal static OpenedFileQueue OpenedFiles { get; } = new(busyPollInterval: TimeSpan.FromMilliseconds(250));
 
@@ -84,18 +84,35 @@ public partial class App : WpfApplication
         if (!SingleInstanceGuard.TryAcquire())
         {
             SingleInstanceGuard.SignalExistingInstance();
-            if (openedFiles.Count > 0)
+
+            // This process has no window, so waiting here blocks nothing the user sees.
+            // 20 s outlasts an orderly quit of the running instance (about 15 s at worst).
+            var delivery = openedFiles.Count == 0
+                ? OpenedFileDelivery.HandedOver
+                : OpenedFileHandoff.Deliver(
+                    SingleInstanceGuard.OpenedFilesPipeName,
+                    openedFiles,
+                    timeout: TimeSpan.FromSeconds(20),
+                    SingleInstanceGuard.IsUpdating,
+                    SingleInstanceGuard.TryTakeOver);
+
+            if (delivery == OpenedFileDelivery.Failed)
             {
-                // This process has no window, so waiting here blocks nothing the user
-                // sees. Off the UI thread, so the wait cannot deadlock; SendAsync
-                // bounds it.
-                var pipeName = SingleInstanceGuard.OpenedFilesPipeName;
-                Task.Run(() => OpenedFileHandoff.SendAsync(pipeName, openedFiles, TimeSpan.FromSeconds(10)))
-                    .GetAwaiter().GetResult();
+                // Before the message: an open message box must not keep HyperWhisper
+                // from starting.
+                SingleInstanceGuard.Release();
+                ReportFilesNotTranscribed(openedFiles);
+                AbortStartup(1);
+                return;
             }
 
-            AbortStartup(0);
-            return;
+            if (delivery == OpenedFileDelivery.HandedOver)
+            {
+                AbortStartup(0);
+                return;
+            }
+
+            LoggingService.Info("App: the previous instance closed; this process takes its place");
         }
 
         // The mutex is per profile, so a scratch profile boots beside the user's
@@ -195,7 +212,7 @@ public partial class App : WpfApplication
         // OPENED FILES
         // Listen before the slow part of startup: a second process started meanwhile
         // waits for this pipe. The files stay queued until MainWindow has loaded.
-        OpenedFiles.Open(openedFiles);
+        OpenedFiles.Add(openedFiles);
         ListenForOpenedFiles();
 
         // SENTRY INITIALIZATION
@@ -417,10 +434,13 @@ public partial class App : WpfApplication
             pipeName,
             receive: paths =>
             {
-                if (Dispatcher.HasShutdownStarted)
+                // Kept here, not on the UI thread: startup can block that for seconds,
+                // and a quit could come before it. Whatever is kept and never starts is
+                // reported in OnExit.
+                if (!OpenedFiles.Add(paths))
                     return false;
 
-                Dispatcher.BeginInvoke(() => OpenedFiles.Open(paths));
+                Dispatcher.BeginInvoke(OpenedFiles.Start);
                 return true;
             },
             clientTimeout: TimeSpan.FromSeconds(5),
@@ -435,6 +455,33 @@ public partial class App : WpfApplication
     {
         OpenedFilesListening.Cancel();
         OpenedFiles.Stop();
+    }
+
+    /// <summary>
+    /// Tells the user which opened files HyperWhisper did not transcribe. Needs nothing
+    /// from startup: the texts follow the Windows language.
+    /// </summary>
+    private static void ReportFilesNotTranscribed(IReadOnlyList<string> paths)
+    {
+        // A message box would hold up the shutdown. See IsSessionEnding.
+        if (paths.Count == 0 || IsSessionEnding)
+            return;
+
+        WpfMessageBox.Show(
+            BuildFilesNotTranscribedMessage(paths),
+            Loc.S("errors.unhandled.title"),
+            MessageBoxButton.OK,
+            MessageBoxImage.Warning);
+    }
+
+    /// <summary>The message, with the first ten file names.</summary>
+    internal static string BuildFilesNotTranscribedMessage(IReadOnlyList<string> paths)
+    {
+        var names = paths.Take(10).Select(path => System.IO.Path.GetFileName(path));
+        if (paths.Count > 10)
+            names = names.Append("...");
+
+        return $"{Loc.S("errors.openedFilesNotTranscribed")}\n\n{string.Join("\n", names)}";
     }
 
     /// <summary>
@@ -619,6 +666,10 @@ public partial class App : WpfApplication
         {
             LoggingService.Warn($"App: pending History flush at exit failed: {ex.Message}");
         }
+
+        // Opened files this instance had taken and never started. Everything is saved by
+        // now, and the mutex is still held, so no other instance starts beside the message.
+        ReportFilesNotTranscribed(OpenedFiles.Dropped);
 
         // Release single-instance mutex
         SingleInstanceGuard.Release();

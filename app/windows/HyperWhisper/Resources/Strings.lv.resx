@@ -1358,6 +1358,10 @@ You can re-download it later.</value>
     <value>Šis fails ir bojāts vai nav audio fails, ko HyperWhisper var nolasīt.</value>
   </data>
 
+  <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
+    <value>HyperWhisper netranskribēja tālāk norādītos failus. Atveriet tos vēlreiz. Ja tas nepalīdz, aizveriet HyperWhisper, palaidiet to bez administratora tiesībām un mēģiniet vēlreiz.</value>
+  </data>
+
   <!-- Mode Change Toast -->
   <data name="mode.change.toast" xml:space="preserve">
     <value>Režīms: {0}</value>

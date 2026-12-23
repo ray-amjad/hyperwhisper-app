@@ -1,9 +1,23 @@
 using System.Buffers.Binary;
+using System.Diagnostics;
 using System.IO;
 using System.IO.Pipes;
 using System.Runtime.InteropServices;
 
 namespace HyperWhisper.Services.OpenedFiles;
+
+/// <summary>What became of files a second process was started with.</summary>
+public enum OpenedFileDelivery
+{
+    /// <summary>The running instance has them; this process can exit.</summary>
+    HandedOver,
+
+    /// <summary>The running instance ended; this process is the instance now.</summary>
+    TookOver,
+
+    /// <summary>Nobody has them. The user has to be told.</summary>
+    Failed,
+}
 
 /// <summary>
 /// Passes opened files from a second process to the running instance, over a named
@@ -22,6 +36,19 @@ public static class OpenedFileHandoff
     internal const int MaxMessageBytes = 8 * 1024 * 1024;
 
     internal const byte Accepted = 1;
+
+    private static readonly TimeSpan ConnectTimeout = TimeSpan.FromMilliseconds(500);
+
+    internal enum SendResult
+    {
+        Accepted,
+
+        /// <summary>No instance listens, or it is closing. Worth another try.</summary>
+        NoAnswer,
+
+        /// <summary>Another try would end the same way.</summary>
+        Impossible,
+    }
 
     // =========================================================================
     // FRAMING
@@ -57,40 +84,99 @@ public static class OpenedFileHandoff
     // =========================================================================
 
     /// <summary>
-    /// Hands <paramref name="paths"/> to the running instance and returns whether it
-    /// took them. Never throws, and gives up after <paramref name="timeout"/>. It waits
-    /// that long for the pipe to exist too: the running instance may still be starting.
+    /// Hands <paramref name="paths"/> to the running instance or, when that instance is
+    /// closing, takes its place. Blocks for at most about <paramref name="timeout"/>;
+    /// the running instance may still be starting, or may need that long to close.
     /// </summary>
-    public static async Task<bool> SendAsync(string pipeName, IReadOnlyList<string> paths, TimeSpan timeout)
+    /// <param name="isUpdating">
+    /// Whether the running instance is closing for an update. Its place is not taken
+    /// then: the installer ends every HyperWhisper process.
+    /// </param>
+    /// <param name="tryTakeOver">
+    /// Waits up to the given time to become the instance. Called on this thread, because
+    /// the thread that acquires a mutex has to be the one that releases it.
+    /// </param>
+    public static OpenedFileDelivery Deliver(
+        string pipeName,
+        IReadOnlyList<string> paths,
+        TimeSpan timeout,
+        Func<bool> isUpdating,
+        Func<TimeSpan, bool> tryTakeOver)
+    {
+        var clock = Stopwatch.StartNew();
+        while (!isUpdating())
+        {
+            var remaining = timeout - clock.Elapsed;
+            if (remaining <= TimeSpan.Zero)
+            {
+                LoggingService.Warn($"OpenedFiles: the running instance neither took {paths.Count} file(s) nor closed");
+                return OpenedFileDelivery.Failed;
+            }
+
+            // On the thread pool, so blocking this thread cannot deadlock the send.
+            switch (Task.Run(() => SendAsync(pipeName, paths, remaining)).GetAwaiter().GetResult())
+            {
+                case SendResult.Accepted:
+                    return OpenedFileDelivery.HandedOver;
+                case SendResult.Impossible:
+                    return OpenedFileDelivery.Failed;
+            }
+
+            if (tryTakeOver(TimeSpan.FromMilliseconds(250)))
+            {
+                if (isUpdating())
+                    break;
+
+                return OpenedFileDelivery.TookOver;
+            }
+        }
+
+        LoggingService.Warn($"OpenedFiles: the running instance is closing for an update; {paths.Count} file(s) not handed over");
+        return OpenedFileDelivery.Failed;
+    }
+
+    /// <summary>
+    /// One attempt to hand <paramref name="paths"/> over. Never throws. Waits briefly for
+    /// the pipe, then up to <paramref name="timeout"/> for the answer.
+    /// </summary>
+    internal static async Task<SendResult> SendAsync(string pipeName, IReadOnlyList<string> paths, TimeSpan timeout)
     {
         try
         {
             if (Encode(paths) is not { } message)
             {
                 LoggingService.Warn($"OpenedFiles: {paths.Count} file(s) are too many to hand to the running instance");
-                return false;
+                return SendResult.Impossible;
             }
 
             using var cancellation = new CancellationTokenSource(timeout);
             await using var pipe = new NamedPipeClientStream(
                 ".", pipeName, PipeDirection.InOut,
                 PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
-            await pipe.ConnectAsync(cancellation.Token).ConfigureAwait(false);
+            await pipe.ConnectAsync(ConnectTimeout, cancellation.Token).ConfigureAwait(false);
             await pipe.WriteAsync(message, cancellation.Token).ConfigureAwait(false);
 
             var answer = new byte[1];
             await pipe.ReadExactlyAsync(answer, cancellation.Token).ConfigureAwait(false);
             if (answer[0] == Accepted)
-                return true;
-
-            LoggingService.Warn("OpenedFiles: the running instance refused the files");
+                return SendResult.Accepted;
+        }
+        catch (TimeoutException)
+        {
+            // Nobody listens, or other clients are being served. The caller tries again.
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            // One of the two processes runs as administrator and the other does not.
+            LoggingService.Warn($"OpenedFiles: Windows refused the hand-off to the running instance ({ex.Message})");
+            return SendResult.Impossible;
         }
         catch (Exception ex)
         {
             LoggingService.Warn($"OpenedFiles: could not hand {paths.Count} file(s) to the running instance ({ex.GetType().Name}: {ex.Message})");
         }
 
-        return false;
+        return SendResult.NoAnswer;
     }
 
     // =========================================================================
@@ -102,7 +188,8 @@ public static class OpenedFileHandoff
     /// served one after another; the rest wait in their own connect.
     /// </summary>
     /// <param name="receive">
-    /// Takes the paths, on a thread-pool thread, and returns whether it did.
+    /// Takes the paths, on a thread-pool thread, and returns whether it did. True is a
+    /// promise: the second process exits on it, so the paths must already be kept.
     /// </param>
     /// <param name="clientTimeout">How long one client may hold the pipe.</param>
     public static async Task ListenAsync(
@@ -184,11 +271,15 @@ public static class OpenedFileHandoff
             if (!receive(paths))
                 return;
 
-            await pipe.WriteAsync(new[] { Accepted }, cancellation.Token).ConfigureAwait(false);
+            // Not cancelled with the listener: once the files are taken, the client must
+            // hear so even when the app starts to close right now, or it would open them
+            // a second time.
+            using var answering = new CancellationTokenSource(clientTimeout);
+            await pipe.WriteAsync(new[] { Accepted }, answering.Token).ConfigureAwait(false);
 
             // Disconnecting discards an answer the client has not read yet, so wait for
             // it to hang up.
-            await pipe.ReadAsync(header, cancellation.Token).ConfigureAwait(false);
+            await pipe.ReadAsync(header, answering.Token).ConfigureAwait(false);
         }
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
         {

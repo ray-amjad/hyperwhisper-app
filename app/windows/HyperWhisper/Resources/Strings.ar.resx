@@ -1358,6 +1358,10 @@ You can re-download it later.</value>
     <value>هذا الملف تالف أو ليس ملفًا صوتيًا يستطيع HyperWhisper قراءته.</value>
   </data>
 
+  <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
+    <value>لم يفرّغ HyperWhisper الملفات أدناه. افتحها مرة أخرى. إذا لم ينجح ذلك، فأغلق HyperWhisper وشغّله دون صلاحيات المسؤول ثم أعد المحاولة.</value>
+  </data>
+
 
   <!-- Mode Change Toast -->
   <data name="mode.change.toast" xml:space="preserve">

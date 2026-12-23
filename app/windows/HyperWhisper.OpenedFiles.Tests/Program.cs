@@ -11,7 +11,7 @@ using HyperWhisper.Services.OpenedFiles;
 
 // "--send <pipe> <file>" makes this process the second one of a hand-off.
 if (args is ["--send", var targetPipe, var file])
-    return await OpenedFileHandoff.SendAsync(targetPipe, [file], TimeSpan.FromSeconds(30)) ? 0 : 1;
+    return Deliver(targetPipe, [file], TimeSpan.FromSeconds(30)) == OpenedFileDelivery.HandedOver ? 0 : 1;
 
 var failures = 0;
 var checks = 0;
@@ -84,7 +84,8 @@ await Check("files opened before the app is ready wait, then run in order; other
 {
     LoggingService.Lines.Clear();
     var queue = new OpenedFileQueue(poll);
-    queue.Open([InFolder("first.wav"), InFolder("readme.txt"), InFolder("second.m4a")]);
+    queue.Add([InFolder("first.wav"), InFolder("readme.txt"), InFolder("second.m4a")]);
+    queue.Start();
     Assert(queue.PendingCount == 2, $"{queue.PendingCount} files queued, expected 2");
 
     var done = new List<string>();
@@ -105,17 +106,20 @@ await Check("files run one at a time, including one opened during an import", as
         var name = Path.GetFileName(path);
         events.Add("start " + name);
         if (name == "a.wav")
-            queue.Open([InFolder("c.wav")]);
+            queue.Add([InFolder("c.wav")]);
+            queue.Start();
         await Task.Delay(10);
         events.Add("end " + name);
     });
-    queue.Open([InFolder("a.wav"), InFolder("b.wav")]);
+    queue.Add([InFolder("a.wav"), InFolder("b.wav")]);
+    queue.Start();
     await queue.DrainTask;
 
     Assert(events.SequenceEqual(["start a.wav", "end a.wav", "start b.wav", "end b.wav", "start c.wav", "end c.wav"]),
         string.Join(", ", events));
 
-    queue.Open([InFolder("d.wav")]);
+    queue.Add([InFolder("d.wav")]);
+    queue.Start();
     await queue.DrainTask;
     Assert(events[^1] == "end d.wav", "a file opened after the queue emptied did not run");
 });
@@ -126,7 +130,8 @@ await Check("a file opened while the app is busy waits for it and then runs", as
     var busy = true;
     var ran = 0;
     queue.Configure(() => !Volatile.Read(ref busy), _ => { Interlocked.Increment(ref ran); return Task.CompletedTask; });
-    queue.Open([InFolder("a.wav")]);
+    queue.Add([InFolder("a.wav")]);
+    queue.Start();
     await Task.Delay(100);
     Assert(ran == 0 && queue.PendingCount == 1, "the file did not wait");
     Volatile.Write(ref busy, false);
@@ -139,7 +144,8 @@ await Check("an import that throws does not strand the next file", async () =>
     var queue = new OpenedFileQueue(poll);
     var ran = 0;
     queue.Configure(() => true, _ => ++ran == 1 ? throw new IOException("gone") : Task.CompletedTask);
-    queue.Open([InFolder("a.wav"), InFolder("b.wav")]);
+    queue.Add([InFolder("a.wav"), InFolder("b.wav")]);
+    queue.Start();
     await queue.DrainTask;
     Assert(ran == 2, $"{ran} imports ran, expected 2");
 });
@@ -150,9 +156,11 @@ await Check("stopping drops the waiting files and takes no more", async () =>
     var running = new TaskCompletionSource();
     var ran = 0;
     queue.Configure(() => true, _ => { ran++; return running.Task; });
-    queue.Open([InFolder("a.wav"), InFolder("b.wav")]);
+    queue.Add([InFolder("a.wav"), InFolder("b.wav")]);
+    queue.Start();
     queue.Stop();
-    queue.Open([InFolder("c.wav")]);
+    queue.Add([InFolder("c.wav")]);
+    queue.Start();
     running.SetResult();
     await queue.DrainTask;
     Assert(ran == 1 && queue.PendingCount == 0, $"{ran} imports ran after the stop, expected only the running one");
@@ -183,10 +191,10 @@ await Check("malformed payloads and oversized messages are refused", () =>
 await Check("files sent before the running instance listens still arrive", async () =>
 {
     var pipe = NewPipeName();
-    var send = OpenedFileHandoff.SendAsync(pipe, [InFolder("early.wav")], TimeSpan.FromSeconds(10));
-    await Task.Delay(200);
+    var send = Task.Run(() => Deliver(pipe, [InFolder("early.wav")], TimeSpan.FromSeconds(10)));
+    await Task.Delay(1200);
     await using var listener = new Listener(pipe);
-    Assert(await send, "the hand-off failed");
+    Assert(await send == OpenedFileDelivery.HandedOver, "the hand-off failed");
     Assert(listener.Received.SequenceEqual([InFolder("early.wav")]), "the file did not arrive");
 });
 
@@ -227,7 +235,7 @@ await Check("a bad client is refused and the next one is served", async () =>
             await client.WriteAsync(bytes);
         }
 
-        Assert(await OpenedFileHandoff.SendAsync(listener.Pipe, [InFolder("good.wav")], TimeSpan.FromSeconds(10)),
+        Assert(Deliver(listener.Pipe, [InFolder("good.wav")], TimeSpan.FromSeconds(10)) == OpenedFileDelivery.HandedOver,
             $"the listener did not survive [{string.Join(' ', bytes)}]");
     }
 
@@ -239,31 +247,100 @@ await Check("a client that never speaks cannot hold the pipe", async () =>
 {
     await using var listener = new Listener(NewPipeName());
     await using var silent = await ConnectAsync(listener.Pipe);
-    Assert(await OpenedFileHandoff.SendAsync(listener.Pipe, [InFolder("a.wav")], TimeSpan.FromSeconds(10)),
+    Assert(Deliver(listener.Pipe, [InFolder("a.wav")], TimeSpan.FromSeconds(10)) == OpenedFileDelivery.HandedOver,
         "the silent client kept the pipe");
 });
 
 await Check("the second process gives up when nobody answers", async () =>
 {
     var watch = Stopwatch.StartNew();
-    Assert(!await OpenedFileHandoff.SendAsync(NewPipeName(), [InFolder("a.wav")], TimeSpan.FromMilliseconds(300)),
+    Assert(Deliver(NewPipeName(), [InFolder("a.wav")], TimeSpan.FromMilliseconds(300)) == OpenedFileDelivery.Failed,
         "a hand-off to nobody succeeded");
 
     // Someone holds the pipe and never answers.
     var pipe = NewPipeName();
     await using var mute = new NamedPipeServerStream(pipe, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
     var connected = mute.WaitForConnectionAsync();
-    Assert(!await OpenedFileHandoff.SendAsync(pipe, [InFolder("a.wav")], TimeSpan.FromMilliseconds(300)),
+    Assert(Deliver(pipe, [InFolder("a.wav")], TimeSpan.FromMilliseconds(300)) == OpenedFileDelivery.Failed,
         "a hand-off without an answer succeeded");
     await connected;
     Assert(watch.Elapsed < TimeSpan.FromSeconds(5), $"giving up took {watch.Elapsed}");
 });
 
-await Check("an instance that is closing refuses the files", async () =>
+// A quit between the hand-off and the UI thread's turn: the files the second process was
+// told about are still reported, and later ones are refused.
+await Check("every file is either refused or accounted for when the app quits", async () =>
 {
-    await using var listener = new Listener(NewPipeName(), accept: false);
-    Assert(!await OpenedFileHandoff.SendAsync(listener.Pipe, [InFolder("a.wav")], TimeSpan.FromSeconds(10)),
-        "the second process was told the files were taken");
+    var queue = new OpenedFileQueue(poll);
+    await using var listener = new Listener(NewPipeName(), queue.Add);
+    Assert(Deliver(listener.Pipe, [InFolder("a.wav")], TimeSpan.FromSeconds(10)) == OpenedFileDelivery.HandedOver,
+        "the hand-off waited for the UI thread");
+    queue.Stop();
+    queue.Stop();
+    Assert(queue.Dropped.SequenceEqual([InFolder("a.wav")]), "an accepted file vanished in the quit");
+
+    Assert(Deliver(listener.Pipe, [InFolder("b.wav")], TimeSpan.FromMilliseconds(600)) == OpenedFileDelivery.Failed,
+        "a closing instance said it took a file");
+    Assert(queue.Dropped.Count == 1, "a refused file was kept as well");
+});
+
+await Check("files taken just before the listener stops are still confirmed", async () =>
+{
+    using var stop = new CancellationTokenSource();
+    var pipe = NewPipeName();
+    var listening = OpenedFileHandoff.ListenAsync(pipe, _ => { stop.Cancel(); return true; }, TimeSpan.FromSeconds(5), stop.Token);
+    Assert(Deliver(pipe, [InFolder("a.wav")], TimeSpan.FromSeconds(3)) == OpenedFileDelivery.HandedOver,
+        "the second process was not told the files were taken");
+    await listening.WaitAsync(TimeSpan.FromSeconds(5));
+});
+
+await Check("the second process takes over once the closing instance is gone", async () =>
+{
+    await using var listener = new Listener(NewPipeName(), _ => false);
+    var tries = 0;
+    var thread = Environment.CurrentManagedThreadId;
+    var sameThread = true;
+    var delivery = OpenedFileHandoff.Deliver(listener.Pipe, [InFolder("a.wav")], TimeSpan.FromSeconds(10), () => false, _ =>
+    {
+        sameThread &= Environment.CurrentManagedThreadId == thread;
+        return ++tries == 3;
+    });
+    Assert(delivery == OpenedFileDelivery.TookOver && tries == 3, $"{delivery} after {tries} tries");
+    Assert(sameThread, "the mutex was tried on another thread");
+});
+
+await Check("of several waiting processes one takes over and the others hand their files to it", async () =>
+{
+    var pipe = NewPipeName();
+    var free = 1;
+    var next = new List<Listener>();
+    var deliveries = await Task.WhenAll(Enumerable.Range(0, 3).Select(i => Task.Factory.StartNew(() =>
+    {
+        var delivery = OpenedFileHandoff.Deliver(pipe, [InFolder($"{i}.wav")], TimeSpan.FromSeconds(20), () => false, wait =>
+        {
+            Thread.Sleep(wait);
+            return Interlocked.Exchange(ref free, 0) == 1;
+        });
+        if (delivery == OpenedFileDelivery.TookOver)
+            lock (next) next.Add(new Listener(pipe));
+        return delivery;
+    }, TaskCreationOptions.LongRunning)));
+
+    await using var instance = next.Single();
+    Assert(deliveries.Count(delivery => delivery == OpenedFileDelivery.HandedOver) == 2, string.Join(", ", deliveries));
+    Assert(instance.Received.Length == 2, $"{instance.Received.Length} files arrived, expected 2");
+});
+
+await Check("nobody takes over from an instance that closes for an update", () =>
+{
+    var tries = 0;
+    var updating = false;
+    OpenedFileDelivery Send() => OpenedFileHandoff.Deliver(NewPipeName(), [InFolder("a.wav")], TimeSpan.FromSeconds(10),
+        () => updating, _ => { tries++; return updating = true; });
+
+    Assert(Send() == OpenedFileDelivery.Failed && tries == 1, "an update that began while waiting was missed");
+    Assert(Send() == OpenedFileDelivery.Failed && tries == 1, "the mutex was taken during an update");
+    return Task.CompletedTask;
 });
 
 Console.WriteLine($"{checks - failures}/{checks} tests passed");
@@ -290,6 +367,10 @@ static void Assert(bool condition, string message)
         throw new InvalidOperationException(message);
 }
 
+// The running instance neither closes nor updates.
+static OpenedFileDelivery Deliver(string pipe, string[] files, TimeSpan timeout) =>
+    OpenedFileHandoff.Deliver(pipe, files, timeout, isUpdating: () => false, tryTakeOver: wait => { Thread.Sleep(wait); return false; });
+
 static string NewPipeName() => $"hw-test-{Guid.NewGuid():N}";
 
 static async Task<NamedPipeClientStream> ConnectAsync(string pipe)
@@ -306,13 +387,13 @@ internal sealed class Listener : IAsyncDisposable
     private readonly List<string> _received = [];
     private readonly Task _listening;
 
-    public Listener(string pipe, bool accept = true)
+    public Listener(string pipe, Func<IReadOnlyList<string>, bool>? receive = null)
     {
         Pipe = pipe;
         _listening = OpenedFileHandoff.ListenAsync(pipe, paths =>
         {
             lock (_received) _received.AddRange(paths);
-            return accept;
+            return receive?.Invoke(paths) ?? true;
         }, TimeSpan.FromSeconds(1), _stop.Token);
     }
 

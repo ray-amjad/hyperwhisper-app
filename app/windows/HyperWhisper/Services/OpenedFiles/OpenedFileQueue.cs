@@ -10,11 +10,16 @@ namespace HyperWhisper.Services.OpenedFiles;
 /// <see cref="Configure"/>, and again whenever the app is busy (a dictation, another
 /// file job), because the import path refuses to start then.
 ///
-/// Not thread-safe: use it from the UI thread only. Every await resumes there.
+/// <see cref="Add"/> is safe from any thread, so the hand-off can say truthfully that
+/// the files are kept while startup still blocks the UI thread. Use everything else from
+/// the UI thread only; every await resumes there.
 /// </summary>
 public sealed class OpenedFileQueue
 {
+    // Guards _pending, _dropped and _isStopped.
+    private readonly object _gate = new();
     private readonly Queue<string> _pending = new();
+    private readonly List<string> _dropped = new();
     private readonly TimeSpan _busyPollInterval;
     private Func<bool>? _canStart;
     private Func<string, Task>? _transcribe;
@@ -31,40 +36,54 @@ public sealed class OpenedFileQueue
         _busyPollInterval = busyPollInterval;
     }
 
-    internal int PendingCount => _pending.Count;
+    internal int PendingCount
+    {
+        get { lock (_gate) return _pending.Count; }
+    }
+
+    /// <summary>The files <see cref="Stop"/> dropped before they started.</summary>
+    public IReadOnlyList<string> Dropped
+    {
+        get { lock (_gate) return _dropped.ToArray(); }
+    }
 
     /// <summary>The latest drain, so tests can await it.</summary>
     internal Task DrainTask { get; private set; } = Task.CompletedTask;
 
     /// <summary>
-    /// Queues the supported files among <paramref name="paths"/> and starts them if
-    /// the app is ready. Anything else is logged, by name only, and dropped.
+    /// Keeps the supported files among <paramref name="paths"/> without starting them;
+    /// call <see cref="Start"/> on the UI thread for that. Anything else is logged, by
+    /// name only, and ignored. Returns false, keeping nothing, once the app is closing.
+    /// After true, every kept file is either started or in <see cref="Dropped"/>.
     /// </summary>
-    public void Open(IEnumerable<string> paths)
+    public bool Add(IEnumerable<string> paths)
     {
-        var accepted = 0;
-        foreach (var path in paths)
+        lock (_gate)
         {
             if (_isStopped)
             {
-                LoggingService.Warn($"OpenedFiles: the app is closing; dropped {Path.GetFileName(path)}");
+                LoggingService.Warn("OpenedFiles: the app is closing; took no more files");
+                return false;
             }
-            else if (!SupportedAudioFiles.IsSupported(path))
+
+            var accepted = 0;
+            foreach (var path in paths)
             {
-                LoggingService.Info($"OpenedFiles: ignored {Path.GetFileName(path)}, not a supported audio file");
-            }
-            else
-            {
+                if (!SupportedAudioFiles.IsSupported(path))
+                {
+                    LoggingService.Info($"OpenedFiles: ignored {Path.GetFileName(path)}, not a supported audio file");
+                    continue;
+                }
+
                 _pending.Enqueue(path);
                 accepted++;
             }
+
+            if (accepted > 0)
+                LoggingService.Info($"OpenedFiles: queued {accepted} file(s), pending={_pending.Count}, ready={_transcribe != null}");
         }
 
-        if (accepted == 0)
-            return;
-
-        LoggingService.Info($"OpenedFiles: queued {accepted} file(s), pending={_pending.Count}, ready={_transcribe != null}");
-        StartDraining();
+        return true;
     }
 
     /// <summary>
@@ -76,25 +95,31 @@ public sealed class OpenedFileQueue
     {
         _canStart = canStart;
         _transcribe = transcribe;
-        StartDraining();
+        Start();
     }
 
     /// <summary>
-    /// Drops the files that have not started, so that ending the running import during
-    /// shutdown does not start the next one.
+    /// Takes no more files and moves the ones that have not started to
+    /// <see cref="Dropped"/>, so that ending the running import during shutdown does not
+    /// start the next one.
     /// </summary>
     public void Stop()
     {
-        if (_pending.Count > 0)
-            LoggingService.Warn($"OpenedFiles: the app is closing; dropped {_pending.Count} file(s) that had not started");
+        lock (_gate)
+        {
+            if (_pending.Count > 0)
+                LoggingService.Warn($"OpenedFiles: the app is closing; dropped {_pending.Count} file(s) that had not started");
 
-        _isStopped = true;
-        _pending.Clear();
+            _isStopped = true;
+            _dropped.AddRange(_pending);
+            _pending.Clear();
+        }
     }
 
-    private void StartDraining()
+    /// <summary>Starts the kept files if the app is ready and none is running.</summary>
+    public void Start()
     {
-        if (_isDraining || _transcribe == null || _pending.Count == 0)
+        if (_isDraining || _transcribe == null || PendingCount == 0)
             return;
 
         _isDraining = true;
@@ -104,12 +129,12 @@ public sealed class OpenedFileQueue
     private async Task DrainAsync(Func<bool> canStart, Func<string, Task> transcribe)
     {
         var loggedWait = false;
-        while (_pending.Count > 0)
+        while (PendingCount > 0)
         {
             if (!canStart())
             {
                 if (!loggedWait)
-                    LoggingService.Info($"OpenedFiles: the app is busy; {_pending.Count} file(s) wait for it");
+                    LoggingService.Info($"OpenedFiles: the app is busy; {PendingCount} file(s) wait for it");
 
                 loggedWait = true;
                 await Task.Delay(_busyPollInterval);
@@ -119,7 +144,9 @@ public sealed class OpenedFileQueue
             loggedWait = false;
             try
             {
-                await transcribe(_pending.Dequeue());
+                string next;
+                lock (_gate) next = _pending.Dequeue();
+                await transcribe(next);
             }
             catch (Exception ex)
             {

@@ -1358,6 +1358,10 @@ You can re-download it later.</value>
     <value>Αυτό το αρχείο είναι κατεστραμμένο ή δεν είναι αρχείο ήχου που μπορεί να διαβάσει το HyperWhisper.</value>
   </data>
 
+  <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
+    <value>Το HyperWhisper δεν μετέγραψε τα παρακάτω αρχεία. Ανοίξτε τα ξανά. Αν αυτό δεν βοηθήσει, κλείστε το HyperWhisper, ξεκινήστε το χωρίς δικαιώματα διαχειριστή και δοκιμάστε πάλι.</value>
+  </data>
+
 
   <!-- Mode Change Toast -->
   <data name="mode.change.toast" xml:space="preserve">

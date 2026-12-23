@@ -1214,7 +1214,8 @@ internal static class Program
                 Task.Run(async () =>
                 {
                     queue.Configure(() => vm.CanStartOpenedFile, vm.TranscribeOpenedFileAsync);
-                    queue.Open(new[] { missing });
+                    queue.Add(new[] { missing });
+                    queue.Start();
                     await Task.Delay(100);
                     Assert(queue.PendingCount == 1 && toasts.Count == 0,
                         "a file opened during a dictation did not wait quietly");
@@ -20330,6 +20331,82 @@ internal static class Program
                     Environment.SetEnvironmentVariable(
                         AppPaths.AppDataRootOverrideEnvironmentVariable, original);
                 }
+            });
+
+            // Open With while the running instance closes: the waiting process takes the real
+            // mutex over, and only once its owner has let go or died.
+            Run("single instance: a waiting process takes over only when the mutex is free", () =>
+            {
+                var original = Environment.GetEnvironmentVariable(AppPaths.AppDataRootOverrideEnvironmentVariable);
+                Environment.SetEnvironmentVariable(AppPaths.AppDataRootOverrideEnvironmentVariable,
+                    Path.Combine(Path.GetTempPath(), $"hw-smoke-takeover-{Guid.NewGuid():N}"));
+                try
+                {
+                    foreach (var dies in new[] { false, true })
+                    {
+                        using var held = new ManualResetEventSlim();
+                        using var letGo = new ManualResetEventSlim();
+                        // Another thread stands in for the running instance: a mutex is
+                        // owned by a thread, not by a process.
+                        using var mutex = new Mutex(false, SingleInstanceGuard.MutexName);
+                        var instance = new Thread(() =>
+                        {
+                            mutex.WaitOne();
+                            held.Set();
+                            letGo.Wait();
+                            if (!dies)
+                                mutex.ReleaseMutex();
+                        });
+                        instance.Start();
+                        held.Wait();
+                        try
+                        {
+                            Assert(!SingleInstanceGuard.TryAcquire(), "a second process acquired a held mutex");
+                            Assert(!SingleInstanceGuard.TryTakeOver(TimeSpan.FromMilliseconds(50)),
+                                "a second process took over from a living instance");
+                        }
+                        finally
+                        {
+                            letGo.Set();
+                            instance.Join();
+                        }
+
+                        Assert(SingleInstanceGuard.TryTakeOver(TimeSpan.FromSeconds(5)),
+                            $"nobody took over after the instance ended (dies={dies})");
+
+                        var stolen = true;
+                        var third = new Thread(() =>
+                        {
+                            try { stolen = mutex.WaitOne(0); }
+                            catch (AbandonedMutexException) { stolen = true; }
+                        });
+                        third.Start();
+                        third.Join();
+                        Assert(!stolen, "two processes own the mutex after a take-over");
+                        SingleInstanceGuard.Release();
+                    }
+
+                    Assert(!SingleInstanceGuard.IsUpdating(), "an update is announced before there is one");
+                    using (new EventWaitHandle(false, EventResetMode.ManualReset, SingleInstanceGuard.UpdatingEventName))
+                        Assert(SingleInstanceGuard.IsUpdating(), "a waiting process does not see the update");
+                }
+                finally
+                {
+                    SingleInstanceGuard.Release();
+                    Environment.SetEnvironmentVariable(AppPaths.AppDataRootOverrideEnvironmentVariable, original);
+                }
+            });
+
+            Run("The message about opened files names them without their folders", () =>
+            {
+                var paths = Enumerable.Range(1, 12).Select(i => $@"C:\private folder\{i}.wav").ToArray();
+                var message = HyperWhisper.App.BuildFilesNotTranscribedMessage(paths);
+                Assert(message.StartsWith(HyperWhisper.Localization.Loc.S("errors.openedFilesNotTranscribed"), StringComparison.Ordinal)
+                        && !message.StartsWith("errors.", StringComparison.Ordinal),
+                    "the message has no text");
+                Assert(message.Contains("\n1.wav\n", StringComparison.Ordinal) && message.EndsWith("\n10.wav\n...", StringComparison.Ordinal),
+                    $"unexpected file list: {message}");
+                Assert(!message.Contains("private folder", StringComparison.Ordinal), "the message shows a folder");
             });
 
             //

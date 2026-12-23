@@ -1445,6 +1445,10 @@ Puede volver a descargarlo más tarde.</value>
     <value>Este archivo está dañado o no es un archivo de audio que HyperWhisper pueda leer.</value>
   </data>
 
+  <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
+    <value>HyperWhisper no ha transcrito los archivos siguientes. Ábrelos de nuevo. Si no funciona, cierra HyperWhisper, inícialo sin permisos de administrador e inténtalo otra vez.</value>
+  </data>
+
   <!-- Update UI -->
   <data name="update.available.title" xml:space="preserve">
     <value>Actualización disponible</value>

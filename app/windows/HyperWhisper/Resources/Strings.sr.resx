@@ -1358,6 +1358,10 @@ You can re-download it later.</value>
     <value>Ова датотека је оштећена или није аудио датотека коју HyperWhisper може да прочита.</value>
   </data>
 
+  <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
+    <value>HyperWhisper није транскрибовао датотеке наведене испод. Отворите их поново. Ако то не помогне, затворите HyperWhisper, покрените га без администраторских права и покушајте још једном.</value>
+  </data>
+
 
   <!-- Mode Change Toast -->
   <data name="mode.change.toast" xml:space="preserve">
