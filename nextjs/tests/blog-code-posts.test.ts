@@ -104,6 +104,13 @@ const HOW_TO_DICTATION_SLUG = "how-to-use-dictation-on-a-mac";
 const HOW_TO_DICTATION_URL = `https://www.hyperwhisper.com/en/blog/${HOW_TO_DICTATION_SLUG}`;
 const LEGAL_SLUG = "legal-transcription-software";
 const LEGAL_URL = `https://www.hyperwhisper.com/en/blog/${LEGAL_SLUG}`;
+const MEDICAL_VOICE_SLUG = "medical-voice-recognition";
+const MEDICAL_VOICE_URL = `https://www.hyperwhisper.com/en/blog/${MEDICAL_VOICE_SLUG}`;
+const MEDICAL_VOICE_DUP_SLUG = "medical-voice-recognition-software";
+const GMAIL_SLUG = "dictate-in-gmail";
+const GMAIL_URL = `https://www.hyperwhisper.com/en/blog/${GMAIL_SLUG}`;
+const MEDICAL_EXAMPLES_SLUG = "medical-dictation-examples";
+const MEDICAL_EXAMPLES_URL = `https://www.hyperwhisper.com/en/blog/${MEDICAL_EXAMPLES_SLUG}`;
 
 let blog: typeof import("../src/content/blog");
 let sitemap: typeof import("../app/sitemap").default;
@@ -135,6 +142,9 @@ test("the code comparisons are listed by date among stored posts", async () => {
   assert.deepEqual(
     (await blog.getBlogPosts()).map((post) => post.slug),
     [
+      MEDICAL_VOICE_SLUG,
+      MEDICAL_EXAMPLES_SLUG,
+      GMAIL_SLUG,
       DICTATION_BROKEN_SLUG,
       HOW_TO_DICTATION_SLUG,
       LEGAL_SLUG,
@@ -1003,6 +1013,147 @@ test("the how-to-use-dictation-on-a-mac post is a setup guide with Apple limits"
   const entries = await sitemap();
   assert.equal(
     entries.filter((entry) => entry.url === HOW_TO_DICTATION_URL).length,
+    1,
+  );
+});
+
+test("the medical voice recognition post is on-device vs cloud without HIPAA claims", async () => {
+  rows = [stored(MEDICAL_VOICE_SLUG, "2026-01-01", "<p>From Outrank</p>")];
+  const post = await blog.getBlogPost(MEDICAL_VOICE_SLUG);
+  assert.ok(post);
+  assert.equal(
+    post.frontMatter.title,
+    "Medical Voice Recognition: Private, Offline Options (2026)",
+  );
+  assert.match(post.frontMatter.title, /Medical Voice Recognition/i);
+  assert.match(post.frontMatter.description, /medical voice recognition/i);
+  assert.match(post.frontMatter.description, /not HIPAA-compliant/i);
+  assertSeoPost(post);
+  assert.match(post.html, /medical speech recognition/i);
+  assert.match(post.html, /voice recognition healthcare/i);
+  assert.match(post.html, /healthcare speech recognition/i);
+  assert.match(post.html, /on-device speech recognition for healthcare/i);
+  assert.match(post.html, /Local on-device vs cloud vs BYOK/);
+  assert.match(post.html, /not offered as HIPAA-compliant/i);
+  assert.match(post.html, /does not sign a BAA/);
+  assert.match(post.html, /href="\/en\/download"/);
+  assert.match(post.html, /href="\/en\/blog\/hipaa-compliant-transcription"/);
+  assert.match(post.html, /href="\/en\/blog\/medical-dictation-examples"/);
+  assert.match(post.html, /href="\/en\/blog\/medical-dragon-dictation-software"/);
+  assert.match(post.html, /href="\/docs\/data-privacy"/);
+  assert.doesNotMatch(post.html, /From Outrank/);
+  const entries = await sitemap();
+  assert.equal(
+    entries.filter((entry) => entry.url === MEDICAL_VOICE_URL).length,
+    1,
+  );
+  assert.equal(
+    entries.filter((entry) => entry.url.includes(MEDICAL_VOICE_DUP_SLUG))
+      .length,
+    0,
+  );
+});
+
+test("medical-voice-recognition-software is omitted from the list, sitemap, and getBlogPost", async () => {
+  rows = [stored(MEDICAL_VOICE_DUP_SLUG, "2026-06-24", "<p>From Outrank</p>")];
+  assert.equal(
+    (await blog.getBlogPosts()).filter(
+      (post) => post.slug === MEDICAL_VOICE_DUP_SLUG,
+    ).length,
+    0,
+  );
+  assert.equal(await blog.getBlogPost(MEDICAL_VOICE_DUP_SLUG), null);
+  const entries = await sitemap();
+  assert.equal(
+    entries.filter(
+      (entry) =>
+        entry.url ===
+        `https://www.hyperwhisper.com/en/blog/${MEDICAL_VOICE_DUP_SLUG}`,
+    ).length,
+    0,
+  );
+  assert.equal(
+    entries.filter((entry) => entry.url === MEDICAL_VOICE_URL).length,
+    1,
+  );
+});
+
+test("the dictate-in-gmail post is a how-to with OS vs extension vs local options", async () => {
+  rows = [stored(GMAIL_SLUG, "2026-01-01", "<p>From Outrank</p>")];
+  const post = await blog.getBlogPost(GMAIL_SLUG);
+  assert.ok(post);
+  assert.equal(
+    post.frontMatter.title,
+    "How to Dictate in Gmail on Mac, Windows & Linux (2026)",
+  );
+  assert.match(post.frontMatter.title, /Dictate in Gmail/i);
+  assert.match(post.frontMatter.description, /Dictate in Gmail/i);
+  assert.match(post.frontMatter.description, /Mac, Windows, and Linux/i);
+  assertSeoPost(post);
+  assert.match(post.html, /no native desktop dictation button/i);
+  assert.match(post.html, /Chrome extensions that request Gmail tab/);
+  assert.match(post.html, /mail\.google\.com/);
+  assert.match(post.html, /Talk to type/);
+  assert.match(post.html, /Win<\/kbd>\+<kbd>H/);
+  assert.match(post.html, /offline desktop dictation/i);
+  assert.match(post.html, /href="\/en\/download"/);
+  assert.match(post.html, /href="\/en\/blog\/how-to-use-dictation-on-a-mac"/);
+  assert.match(post.html, /href="\/en\/blog\/best-dictation-software-for-windows"/);
+  assert.match(post.html, /href="\/en\/blog\/offline-speech-to-text"/);
+  assert.match(
+    post.html,
+    /href="https:\/\/support\.google\.com\/docs\/answer\/4492226"/,
+  );
+  assert.match(
+    post.html,
+    /href="https:\/\/support\.google\.com\/chrome\/answer\/18479367"/,
+  );
+  assert.doesNotMatch(post.html, /From Outrank/);
+  const entries = await sitemap();
+  assert.equal(entries.filter((entry) => entry.url === GMAIL_URL).length, 1);
+});
+
+test("the medical dictation examples post leads with fictional templates", async () => {
+  rows = [stored(MEDICAL_EXAMPLES_SLUG, "2026-01-01", "<p>From Outrank</p>")];
+  const post = await blog.getBlogPost(MEDICAL_EXAMPLES_SLUG);
+  assert.ok(post);
+  assert.equal(
+    post.frontMatter.title,
+    "Medical Dictation Examples: SOAP Notes & Letters (2026)",
+  );
+  assert.match(post.frontMatter.title, /Medical Dictation Examples/i);
+  assert.match(post.frontMatter.description, /medical dictation examples/i);
+  assert.match(post.frontMatter.description, /SOAP/i);
+  assertSeoPost(post);
+  assert.match(post.html, /sample \/ fictional/i);
+  assert.match(post.html, /SOAP note/);
+  assert.match(post.html, /Consultation letter/);
+  assert.match(post.html, /Imaging \/ radiology summary/);
+  assert.match(post.html, /Discharge summary/);
+  assert.match(post.html, /Spoken punctuation and formatting tips/);
+  assert.match(post.html, /new line/);
+  assert.match(post.html, /new paragraph/);
+  assert.match(post.html, /post-processing off/);
+  assert.match(post.html, /href="\/docs\/voice-commands"/);
+  assert.match(post.html, /Apple Dictation \(Mac only\)/);
+  assert.match(post.html, /not deterministic HyperWhisper commands/);
+  assert.match(
+    post.html,
+    /href="https:\/\/support\.apple\.com\/guide\/mac-help\/commands-for-dictating-text-mh40695\/mac"/,
+  );
+  assert.doesNotMatch(
+    post.html,
+    /good speaking habit in any recognizer, including HyperWhisper/,
+  );
+  assert.match(post.html, /not offered as HIPAA-compliant/i);
+  assert.match(post.html, /does not sign a BAA/);
+  assert.match(post.html, /href="\/en\/download"/);
+  assert.match(post.html, /href="\/en\/blog\/medical-voice-recognition"/);
+  assert.match(post.html, /href="\/en\/blog\/hipaa-compliant-transcription"/);
+  assert.doesNotMatch(post.html, /From Outrank/);
+  const entries = await sitemap();
+  assert.equal(
+    entries.filter((entry) => entry.url === MEDICAL_EXAMPLES_URL).length,
     1,
   );
 });
