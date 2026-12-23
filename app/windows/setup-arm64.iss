@@ -45,6 +45,8 @@ UninstallDisplayName={#MyAppName}
 ; Privileges - per-user install by default, admin for Program Files
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
+; Explorer reads the [Registry] section below again after install and uninstall
+ChangesAssociations=yes
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
@@ -73,6 +75,20 @@ Source: "HyperWhisper\Resources\parakeet-engine\arm64\*"; DestDir: "{app}\parake
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
 Name: "{group}\{cm:UninstallProgram,{#MyAppName}}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
+
+[Registry]
+; Lists HyperWhisper under Explorer's "Open with" for the audio types it can
+; transcribe. Only the app's own Applications key: nothing is written under the
+; extensions, so it never becomes the default for one. HKA is HKCU for a per-user
+; install and HKLM for an all-users install.
+; Keep the types equal to SupportedAudioFiles.Extensions
+; (HyperWhisper\Services\SupportedAudioFiles.cs); HyperWhisper.OpenedFiles.Tests
+; checks both installers.
+Root: HKA; Subkey: "Software\Classes\Applications\{#MyAppExeName}"; ValueType: string; ValueName: "FriendlyAppName"; ValueData: "{#MyAppName}"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\Applications\{#MyAppExeName}\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""%1"""
+Root: HKA; Subkey: "Software\Classes\Applications\{#MyAppExeName}\SupportedTypes"; ValueType: string; ValueName: ".wav"; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\Applications\{#MyAppExeName}\SupportedTypes"; ValueType: string; ValueName: ".mp3"; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\Applications\{#MyAppExeName}\SupportedTypes"; ValueType: string; ValueName: ".m4a"; ValueData: ""
 
 [Run]
 ; Option to launch app after interactive install (user can uncheck)
