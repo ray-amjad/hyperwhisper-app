@@ -889,7 +889,7 @@ Tuto akci nelze vrátit zpět.</value>
     <value>Režim, který vytvořil tento záznam, byl smazán, a proto se pokus neopakoval. V Historii klikněte na záznam pravým tlačítkem a zvolte „Opakovat pomocí...“, abyste vybrali jiný režim.</value>
   </data>
   <data name="errors.recordingDurationLimit" xml:space="preserve">
-    <value>Nahrávání zastaveno — dosažen bezpečnostní limit 20 minut.</value>
+    <value>Nahrávání zastaveno — dosažen limit {0} minut</value>
   </data>
 
   <!-- Recording States -->
@@ -1801,6 +1801,18 @@ You can re-download it later.</value>
   </data>
   <data name="settings.storage.storeAsM4A.subtitle" xml:space="preserve">
     <value>Converts WAV recordings to smaller files after transcription. Turn off to keep original WAV files.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.title" xml:space="preserve">
+    <value>Maximální délka nahrávání</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.subtitle" xml:space="preserve">
+    <value>Automaticky zastavit a přepsat nahrávky delší než tato doba.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hour" xml:space="preserve">
+    <value>1 hodina</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.minutes" xml:space="preserve">
+    <value>{0} minut</value>
   </data>
   <data name="settings.about.checkUpdates.description" xml:space="preserve">
     <value>Look for the latest release.</value>

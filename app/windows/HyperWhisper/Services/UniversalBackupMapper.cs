@@ -668,7 +668,7 @@ public static class UniversalBackupMapper
         // advanced
         if (TryInt(n, "TypingSpeedWPM", out var typingSpeedWPM)) settings.TypingSpeedWPM = typingSpeedWPM;
         // The core has already dropped macOS's 300 / "no limit" sentinels and
-        // clamped anything above 20 minutes; the setter clamps again.
+        // clamped anything above 1 hour; the setter clamps again.
         if (TryInt(n, "MaxRecordingDuration", out var maxRecordingDuration))
             settings.MaxRecordingDurationSeconds = maxRecordingDuration;
 

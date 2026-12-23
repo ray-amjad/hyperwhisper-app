@@ -977,7 +977,7 @@
     <value>创建此录音的模式已被删除，因此未重试。在历史记录中右键单击该录音，然后选择“使用...重试”来选择其他模式。</value>
   </data>
   <data name="errors.recordingDurationLimit" xml:space="preserve">
-    <value>录音已停止 — 已达到 20 分钟的安全限制。</value>
+    <value>录音已停止 — 已达到 {0} 分钟上限</value>
   </data>
 
   <!-- Recording States -->
@@ -1785,6 +1785,18 @@
   </data>
   <data name="settings.storage.storeAsM4A.subtitle" xml:space="preserve">
     <value>转写完成后把 WAV 录音转换为更小的文件。关闭则保留原始 WAV 文件。</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.title" xml:space="preserve">
+    <value>最长录音时长</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.subtitle" xml:space="preserve">
+    <value>自动停止并转录超过此时长的录音。</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hour" xml:space="preserve">
+    <value>1 小时</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.minutes" xml:space="preserve">
+    <value>{0} 分钟</value>
   </data>
   <data name="settings.storage.storeAsM4A.title" xml:space="preserve">
     <value>将录音压缩为 M4A</value>

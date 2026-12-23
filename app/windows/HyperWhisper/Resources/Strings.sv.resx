@@ -889,7 +889,7 @@ Denna åtgärd kan inte ångras.</value>
     <value>Läget som gjorde den här inspelningen har tagits bort, så den försöktes inte igen. Högerklicka på inspelningen i Historik och välj ”Försök igen med...” för att välja ett annat läge.</value>
   </data>
   <data name="errors.recordingDurationLimit" xml:space="preserve">
-    <value>Inspelning stoppad — 20-minutersgränsen för säkerhet nådd.</value>
+    <value>Inspelningen stoppades — gränsen på {0} minuter uppnådd</value>
   </data>
 
   <!-- Recording States -->
@@ -1801,6 +1801,18 @@ You can re-download it later.</value>
   </data>
   <data name="settings.storage.storeAsM4A.subtitle" xml:space="preserve">
     <value>Converts WAV recordings to smaller files after transcription. Turn off to keep original WAV files.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.title" xml:space="preserve">
+    <value>Maximal inspelningslängd</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.subtitle" xml:space="preserve">
+    <value>Stoppa och transkribera automatiskt inspelningar som pågår längre än detta.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hour" xml:space="preserve">
+    <value>1 timme</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.minutes" xml:space="preserve">
+    <value>{0} minuter</value>
   </data>
   <data name="settings.about.checkUpdates.description" xml:space="preserve">
     <value>Look for the latest release.</value>

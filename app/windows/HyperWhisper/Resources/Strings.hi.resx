@@ -889,7 +889,7 @@
     <value>इस रिकॉर्डिंग को बनाने वाला मोड हटा दिया गया है, इसलिए इसे फिर से प्रयास नहीं किया गया। इतिहास में, रिकॉर्डिंग पर राइट-क्लिक करें और कोई दूसरा मोड चुनने के लिए "इसके साथ फिर से प्रयास करें..." चुनें।</value>
   </data>
   <data name="errors.recordingDurationLimit" xml:space="preserve">
-    <value>रिकॉर्डिंग रुक गई — 20 मिनट की सुरक्षा सीमा पहुँच गई।</value>
+    <value>रिकॉर्डिंग रोकी गई — {0}-मिनट की सीमा पूरी हुई</value>
   </data>
 
   <!-- Recording States -->
@@ -1801,6 +1801,18 @@ You can re-download it later.</value>
   </data>
   <data name="settings.storage.storeAsM4A.subtitle" xml:space="preserve">
     <value>Converts WAV recordings to smaller files after transcription. Turn off to keep original WAV files.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.title" xml:space="preserve">
+    <value>अधिकतम रिकॉर्डिंग अवधि</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.subtitle" xml:space="preserve">
+    <value>इस समय से लंबी चलने वाली रिकॉर्डिंग को अपने आप रोकें और ट्रांसक्राइब करें।</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hour" xml:space="preserve">
+    <value>1 घंटा</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.minutes" xml:space="preserve">
+    <value>{0} मिनट</value>
   </data>
   <data name="settings.about.checkUpdates.description" xml:space="preserve">
     <value>Look for the latest release.</value>

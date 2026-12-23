@@ -5571,8 +5571,8 @@ internal static class Program
             });
 
             // PHASE 3a — the mac -> Windows -> mac trip for the two settings Windows
-            // gained. Both must survive AND the safety ceiling must hold: a backup can
-            // tighten the recording cap and can never loosen it.
+            // gained. Both must survive AND the safety ceiling must hold: a backup can set
+            // the recording cap up to 1 hour and can never raise it further or switch it off.
             Run("backup mac->Windows->mac keeps keepAudioFiles and clamps maxRecordingDuration", () =>
             {
                 var settings = SettingsService.Instance;
@@ -5592,8 +5592,8 @@ internal static class Program
 
                 Assert(!settings.KeepAudioFiles,
                     "keepAudioFiles must survive the import; discarding it is the #288 bug");
-                Assert(settings.MaxRecordingDurationSeconds == 1200,
-                    "a 3600s cap must be clamped to the 20-minute ceiling, got "
+                Assert(settings.MaxRecordingDurationSeconds == 3600,
+                    "a Mac's 1-hour cap must stay 1 hour, got "
                     + settings.MaxRecordingDurationSeconds);
 
                 // And back out again, at the right universal paths.
@@ -5601,8 +5601,18 @@ internal static class Program
                     UniversalBackupMapper.MapSettings(settings), UniversalCaptureOptions)!;
                 Assert(exported["storage"]!["keepAudioFiles"]!.GetValue<bool>() == false,
                     "the restored keepAudioFiles must come back out under storage");
-                Assert(exported["advanced"]!["maxRecordingDuration"]!.GetValue<int>() == 1200,
-                    "the clamped cap must come back out under advanced");
+                Assert(exported["advanced"]!["maxRecordingDuration"]!.GetValue<int>() == 3600,
+                    "the restored cap must come back out under advanced");
+
+                // macOS's 2-hour preset is past the Windows ceiling.
+                settings.MaxRecordingDurationSeconds = 1200;
+                UniversalBackupMapper.ApplySettings(new UniversalSettings
+                {
+                    Advanced = new UniversalAdvancedSettings { MaxRecordingDuration = 7200 },
+                }, settings);
+                Assert(settings.MaxRecordingDurationSeconds == 3600,
+                    "a 7200s cap must be clamped to the 1-hour ceiling, got "
+                    + settings.MaxRecordingDurationSeconds);
 
                 // A shorter cap is a user choice and must be kept verbatim.
                 UniversalBackupMapper.ApplySettings(new UniversalSettings
@@ -27255,6 +27265,8 @@ internal static class Program
             TranscriptionRetryHandlerChecks.RunAll(Run);
             UpdateMessageWindowChecks.RunAll(Run);
             WindowIconDpiChecks.RunAll(Run, EnsureSmokeApplication);
+            RecordingDurationLimitChecks.RunAll(Run);
+            RecordingDurationSettingChecks.RunAll(Run, EnsureSmokeApplication);
 
             // Issue #738: LicenseNetworkService over a scripted HttpClient (its internal
             // seam), so the rules that ACT on a server reply run without the backend.

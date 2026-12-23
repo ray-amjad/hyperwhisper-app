@@ -889,7 +889,7 @@ Esta ação não pode ser desfeita.</value>
     <value>O modo que fez esta gravação foi excluído, então ela não foi tentada novamente. Em Histórico, clique com o botão direito na gravação e escolha "Tentar novamente com..." para escolher outro modo.</value>
   </data>
   <data name="errors.recordingDurationLimit" xml:space="preserve">
-    <value>Gravação parada — limite de segurança de 20 minutos atingido.</value>
+    <value>Gravação interrompida — limite de {0} minutos atingido</value>
   </data>
 
   <!-- Recording States -->
@@ -1801,6 +1801,18 @@ Pode voltar a descarregá-lo mais tarde.</value>
   </data>
   <data name="settings.storage.storeAsM4A.subtitle" xml:space="preserve">
     <value>Converte as gravações WAV em ficheiros mais pequenos depois da transcrição. Desligue para manter os ficheiros WAV originais.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.title" xml:space="preserve">
+    <value>Duração máxima da gravação</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.subtitle" xml:space="preserve">
+    <value>Interromper e transcrever automaticamente gravações que durem mais do que esse tempo.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hour" xml:space="preserve">
+    <value>1 hora</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.minutes" xml:space="preserve">
+    <value>{0} minutos</value>
   </data>
   <data name="settings.about.checkUpdates.description" xml:space="preserve">
     <value>Procurar a versão mais recente.</value>

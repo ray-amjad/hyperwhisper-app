@@ -889,7 +889,7 @@ Te akcije se ne da razveljaviti.</value>
     <value>Način, s katerim je bil narejen ta posnetek, je bil izbrisan, zato ponovni poskus ni bil izveden. V Zgodovini z desno tipko miške kliknite posnetek in izberite »Poskusi znova z ...«, da izberete drug način.</value>
   </data>
   <data name="errors.recordingDurationLimit" xml:space="preserve">
-    <value>Snemanje ustavljeno — dosežena varnostna omejitev 20 minut.</value>
+    <value>Snemanje ustavljeno — dosežena je {0}-minutna omejitev</value>
   </data>
 
   <!-- Recording States -->
@@ -1801,6 +1801,18 @@ You can re-download it later.</value>
   </data>
   <data name="settings.storage.storeAsM4A.subtitle" xml:space="preserve">
     <value>Converts WAV recordings to smaller files after transcription. Turn off to keep original WAV files.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.title" xml:space="preserve">
+    <value>Najdaljše trajanje snemanja</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.subtitle" xml:space="preserve">
+    <value>Samodejno ustavi in prepiši posnetke, ki trajajo dlje od tega časa.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hour" xml:space="preserve">
+    <value>1 ura</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.minutes" xml:space="preserve">
+    <value>{0} minut</value>
   </data>
   <data name="settings.about.checkUpdates.description" xml:space="preserve">
     <value>Look for the latest release.</value>

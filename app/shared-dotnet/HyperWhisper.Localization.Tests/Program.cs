@@ -193,7 +193,9 @@ static void AllCatalogsLoad()
     // `settings.shortcuts.conflict.changeShortcut`, which only the Streaming page's banner read.
     // 846 -> 847: `errors.openedFilesNotTranscribed` is new (Windows tells the user when files
     // opened with Open With or a command line were not transcribed).
-    Equal(847,PortableLocalizer.BaseKeyCount, "base key count");
+    // 847 -> 851: `settings.storage.maxRecordingDuration.title`, `.subtitle`, `.hour` and
+    // `.minutes` are new (the Windows recording limit picker, macOS's keys and translations).
+    Equal(851,PortableLocalizer.BaseKeyCount, "base key count");
     var english = new PortableLocalizer(CultureInfo.InvariantCulture);
     var key = english.Key("home.welcome.title");
     NotBlank(english.Get(key), "base value");
