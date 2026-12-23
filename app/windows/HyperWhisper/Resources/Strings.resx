@@ -1741,6 +1741,10 @@ You can re-download it later.</value>
     <value>This file is damaged or is not an audio file HyperWhisper can read.</value>
   </data>
 
+  <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
+    <value>HyperWhisper did not transcribe the files below. Open them again. If that does not work, quit HyperWhisper, start it without administrator rights, and try once more.</value>
+  </data>
+
   <!-- Update UI -->
   <data name="update.available.title" xml:space="preserve">
     <value>Update Available</value>

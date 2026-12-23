@@ -1358,6 +1358,10 @@ You can re-download it later.</value>
     <value>Tämä tiedosto on vioittunut tai se ei ole äänitiedosto, jota HyperWhisper pystyy lukemaan.</value>
   </data>
 
+  <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
+    <value>HyperWhisper ei litteroinut alla olevia tiedostoja. Avaa ne uudelleen. Jos se ei auta, sulje HyperWhisper, käynnistä se ilman järjestelmänvalvojan oikeuksia ja yritä vielä kerran.</value>
+  </data>
+
 
   <!-- Mode Change Toast -->
   <data name="mode.change.toast" xml:space="preserve">

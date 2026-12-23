@@ -1358,6 +1358,10 @@ You can re-download it later.</value>
     <value>Цей файл пошкоджений або не є аудіофайлом, який може прочитати HyperWhisper.</value>
   </data>
 
+  <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
+    <value>HyperWhisper не розшифрував наведені нижче файли. Відкрийте їх ще раз. Якщо це не допоможе, закрийте HyperWhisper, запустіть його без прав адміністратора й спробуйте знову.</value>
+  </data>
+
   <!-- Mode Change Toast -->
   <data name="mode.change.toast" xml:space="preserve">
     <value>Режим: {0}</value>

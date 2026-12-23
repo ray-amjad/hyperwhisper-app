@@ -1358,6 +1358,10 @@ You can re-download it later.</value>
     <value>Tệp này bị hỏng hoặc không phải là tệp âm thanh mà HyperWhisper có thể đọc.</value>
   </data>
 
+  <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
+    <value>HyperWhisper chưa phiên âm các tệp bên dưới. Hãy mở lại các tệp đó. Nếu vẫn không được, hãy thoát HyperWhisper, khởi động lại mà không dùng quyền quản trị viên rồi thử lần nữa.</value>
+  </data>
+
   <!-- Mode Change Toast -->
   <data name="mode.change.toast" xml:space="preserve">
     <value>Chế độ: {0}</value>

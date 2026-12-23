@@ -1358,6 +1358,10 @@ You can re-download it later.</value>
     <value>Denne filen er skadet eller er ikke en lydfil HyperWhisper kan lese.</value>
   </data>
 
+  <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
+    <value>HyperWhisper transkriberte ikke filene nedenfor. Åpne dem på nytt. Hvis det ikke hjelper, avslutter du HyperWhisper, starter det uten administratorrettigheter og prøver en gang til.</value>
+  </data>
+
   <!-- Mode Change Toast -->
   <data name="mode.change.toast" xml:space="preserve">
     <value>Modus: {0}</value>

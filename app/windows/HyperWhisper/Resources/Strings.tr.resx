@@ -1358,6 +1358,10 @@ Daha sonra yeniden indirebilirsiniz.</value>
     <value>Bu dosya bozuk veya HyperWhisper'ın okuyabileceği bir ses dosyası değil.</value>
   </data>
 
+  <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
+    <value>HyperWhisper aşağıdaki dosyaları yazıya dökmedi. Dosyaları yeniden açın. İşe yaramazsa HyperWhisper uygulamasını kapatın, yönetici hakları olmadan başlatın ve bir kez daha deneyin.</value>
+  </data>
+
 
   <!-- Mode Change Toast -->
   <data name="mode.change.toast" xml:space="preserve">

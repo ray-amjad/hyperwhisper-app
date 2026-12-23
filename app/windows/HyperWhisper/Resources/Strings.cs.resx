@@ -1358,6 +1358,10 @@ You can re-download it later.</value>
     <value>Tento soubor je poškozený nebo to není zvukový soubor, který HyperWhisper dokáže přečíst.</value>
   </data>
 
+  <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
+    <value>HyperWhisper nepřepsal níže uvedené soubory. Otevřete je znovu. Pokud to nepomůže, ukončete HyperWhisper, spusťte ho bez oprávnění správce a zkuste to ještě jednou.</value>
+  </data>
+
 
   <!-- Mode Change Toast -->
   <data name="mode.change.toast" xml:space="preserve">

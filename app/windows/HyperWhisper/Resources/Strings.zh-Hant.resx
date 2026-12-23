@@ -1358,6 +1358,10 @@
     <value>此檔案已損毀，或不是 HyperWhisper 能讀取的音訊檔案。</value>
   </data>
 
+  <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
+    <value>HyperWhisper 未轉錄以下檔案。請重新開啟這些檔案。如果仍然不行，請結束 HyperWhisper，以非系統管理員權限啟動，然後再試一次。</value>
+  </data>
+
   <!-- Mode Change Toast -->
   <data name="mode.change.toast" xml:space="preserve">
     <value>模式：{0}</value>

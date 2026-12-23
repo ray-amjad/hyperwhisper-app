@@ -1358,6 +1358,10 @@ Vous pourrez le télécharger à nouveau plus tard.</value>
     <value>Ce fichier est endommagé ou n'est pas un fichier audio que HyperWhisper peut lire.</value>
   </data>
 
+  <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
+    <value>HyperWhisper n'a pas transcrit les fichiers ci-dessous. Ouvrez-les à nouveau. Si cela ne fonctionne pas, quittez HyperWhisper, lancez-le sans droits d'administrateur et réessayez.</value>
+  </data>
+
 
   <!-- Mode Change Toast -->
   <data name="mode.change.toast" xml:space="preserve">
