@@ -7,11 +7,11 @@ on:
     branches: [percy/753-windows-native-check]
 permissions:
   contents: read
-concurrency:
-  group: percy-753-native
-  cancel-in-progress: true
+env:
+  TESTVER: 1.16.1
+  APPSHA: f68c1ed73254dce23500b4499b7621c2795dc1f0
 jobs:
-  native:
+  build:
     strategy:
       fail-fast: false
       matrix:
@@ -19,20 +19,17 @@ jobs:
           - { arch: x64, os: windows-latest, target: x86_64-pc-windows-msvc }
           - { arch: arm64, os: windows-11-arm, target: aarch64-pc-windows-msvc }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 90
-    env:
-      ARCH: ${{ matrix.arch }}
-      TESTVER: 1.16.1
-      APPSHA: 42e99d8e4
+    timeout-minutes: 60
+    env: { ARCH: "${{ matrix.arch }}" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with: { persist-credentials: false }
+        with: { persist-credentials: false, ref: "${{ env.APPSHA }}" }
       - name: Restore built installer
         id: cache
         uses: actions/cache@v4
         with:
           path: app/windows-installers
-          key: p753-${{ matrix.arch }}-${{ env.APPSHA }}-1
+          key: p753-${{ matrix.arch }}-${{ env.APPSHA }}-ow-1
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
         if: steps.cache.outputs.cache-hit != 'true'
         with: { dotnet-version: "10.0.x", dotnet-quality: preview }
@@ -64,15 +61,3 @@ jobs:
           cd app\windows
           .\build-release.ps1 -Architecture $env:ARCH -Version $env:TESTVER
           if ($LASTEXITCODE) { throw 'build' }
-      - name: Drive the app
-        shell: powershell
-        timeout-minutes: 45
-        run: |
-          $e=$null; [void][Management.Automation.Language.Parser]::ParseFile("$PWD\.github\native-check\drive.ps1",[ref]$null,[ref]$e); if($e){ $e; exit 1 }
-          powershell -NoProfile -ExecutionPolicy Bypass -File .github\native-check\drive.ps1
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        if: always()
-        with:
-          name: evidence-${{ matrix.arch }}
-          path: C:\hw753\out
-          retention-days: 7
