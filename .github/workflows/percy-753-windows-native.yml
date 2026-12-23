@@ -9,7 +9,7 @@ permissions:
   contents: read
 env:
   TESTVER: 1.16.1
-  APPSHA: be881194f4692d5f877827fc881ca3e3901f4a82
+  APPSHA: c97e858790890d9e70d18e45f25afbd377458147
   OLDSHA: f68c1ed73254dce23500b4499b7621c2795dc1f0
 jobs:
   check:
