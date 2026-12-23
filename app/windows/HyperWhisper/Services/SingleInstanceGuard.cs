@@ -12,6 +12,7 @@ public static class SingleInstanceGuard
 {
     private const string BaseMutexName = "HyperWhisper_SingleInstance_Mutex";
     private const string BaseMessageName = "HyperWhisper_ShowExistingInstance";
+    private const string BaseOpenedFilesPipeName = "HyperWhisper_OpenedFiles";
 
     /// <summary>
     /// The mutex this process competes for, and the window message a loser
@@ -37,6 +38,21 @@ public static class SingleInstanceGuard
     internal static string MutexName => Decorate(BaseMutexName);
 
     internal static string MessageName => Decorate(BaseMessageName);
+
+    /// <summary>
+    /// The pipe a second process hands its opened files to. Per profile like the two
+    /// names above, so a scratch profile never receives the real app's files. The
+    /// session id is there because pipe names are machine-wide, while the mutex is
+    /// already per logon session.
+    /// </summary>
+    internal static string OpenedFilesPipeName
+    {
+        get
+        {
+            using var process = System.Diagnostics.Process.GetCurrentProcess();
+            return Decorate($"{BaseOpenedFilesPipeName}.{process.SessionId}");
+        }
+    }
 
     private static string Decorate(string baseName) =>
         AppPaths.IsAppDataRootOverridden
@@ -167,6 +183,11 @@ public static class SingleInstanceGuard
     public static void SignalExistingInstance()
     {
         var wm = RegisterWindowMessage(MessageName);
+
+        // The user just started this process, so it may take the foreground and the
+        // running instance may not. Pass that right on, or its Activate() only
+        // flashes the taskbar button.
+        AllowSetForegroundWindow(ASFW_ANY);
         PostMessage(HWND_BROADCAST, wm, IntPtr.Zero, IntPtr.Zero);
     }
 
@@ -188,9 +209,14 @@ public static class SingleInstanceGuard
     }
 
     private static readonly IntPtr HWND_BROADCAST = new(0xFFFF);
+    private const uint ASFW_ANY = 0xFFFFFFFF;
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern uint RegisterWindowMessage(string lpString);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool AllowSetForegroundWindow(uint dwProcessId);
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]

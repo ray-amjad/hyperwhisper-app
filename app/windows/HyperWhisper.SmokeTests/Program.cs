@@ -1176,6 +1176,59 @@ internal static class Program
                 Assert(!vm.CanOfferTrayFileTranscription, "the tray offers Transcribe File during a dictation");
             });
 
+            // Open With and command-line files. The real queue over a bare view model: a
+            // file opened during a dictation waits without a toast, then runs through
+            // TranscribeFileAsync with the Mode selected when it STARTS.
+            Run("An opened file waits for a dictation, then runs with the Mode selected at that moment", () =>
+            {
+                var vm = (MainViewModel)System.Runtime.CompilerServices.RuntimeHelpers
+                    .GetUninitializedObject(typeof(MainViewModel));
+                Assert(vm.CanStartOpenedFile, "an idle view model refuses an opened file");
+
+                // Straight to the fields: the setters reach services this bare view model
+                // does not have.
+                void Set(string field, object value) => typeof(MainViewModel)
+                    .GetField(field, BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(vm, value);
+
+                vm.IsFileDialogOpen = true;
+                Assert(!vm.CanStartOpenedFile, "an opened file would start under the Transcribe File dialog");
+                vm.IsFileDialogOpen = false;
+
+                HyperWhisper.Services.OnboardingSession.SetActive(true);
+                try
+                {
+                    Assert(!vm.CanStartOpenedFile, "an opened file would start behind the setup window");
+                }
+                finally
+                {
+                    HyperWhisper.Services.OnboardingSession.SetActive(false);
+                }
+
+                var toasts = new List<string>();
+                vm.ShowErrorToastRequested += (_, e) => toasts.Add(e.Message);
+                Set("_isRecording", true);
+
+                var queue = new HyperWhisper.Services.OpenedFiles.OpenedFileQueue(TimeSpan.FromMilliseconds(5));
+                var missing = Path.Combine(Path.GetTempPath(), $"hw-opened-{Guid.NewGuid():N}.wav");
+                // On the thread pool, so the queue's awaits do not need this thread to pump.
+                Task.Run(async () =>
+                {
+                    queue.Configure(() => vm.CanStartOpenedFile, vm.TranscribeOpenedFileAsync);
+                    queue.Open(new[] { missing });
+                    await Task.Delay(100);
+                    Assert(queue.PendingCount == 1 && toasts.Count == 0,
+                        "a file opened during a dictation did not wait quietly");
+
+                    Set("_selectedMode", new Mode { Name = "Smoke", ProviderType = "cloud", CloudProvider = "openai" });
+                    Set("_isRecording", false);
+                    await queue.DrainTask.WaitAsync(TimeSpan.FromSeconds(10));
+                }).GetAwaiter().GetResult();
+
+                // The file does not exist, so the real import path answers with its toast.
+                Assert(toasts.SequenceEqual(new[] { HyperWhisper.Localization.Loc.S("errors.fileNotFound") }),
+                    $"the opened file toasted [{string.Join(" | ", toasts)}]");
+            });
+
             // #1452. A cloud Mode skips the WAV conversion and sent a 0-byte file to the
             // provider, so the toast showed the provider's error. The pick is turned away first.
             Run("Transcribe File turns away a 0-byte file before a cloud Mode uploads it (#1452)", () =>
@@ -20239,6 +20292,9 @@ internal static class Program
                         + "stops seeing the running instance it is replacing");
                     Assert(SingleInstanceGuard.MessageName == "HyperWhisper_ShowExistingInstance",
                         "and so must the activation message");
+                    var productionPipe = SingleInstanceGuard.OpenedFilesPipeName;
+                    Assert(!productionPipe.Contains(".Test.", StringComparison.Ordinal),
+                        $"unexpected production pipe name '{productionPipe}'");
                     Assert(AppPaths.CredentialResource == "HyperWhisper",
                         "precondition: the credential resource is undecorated too");
 
@@ -20266,6 +20322,8 @@ internal static class Program
                         "two different scratch profiles must not collide with each other either");
                     Assert(SingleInstanceGuard.MessageName != "HyperWhisper_ShowExistingInstance",
                         "the activation broadcast is scoped too, or a third launch raises the wrong profile");
+                    Assert(SingleInstanceGuard.OpenedFilesPipeName == $"{productionPipe}.Test.{AppPaths.AppDataRootHash}",
+                        "the opened-files pipe is scoped too, or a scratch profile receives the real app's files");
                 }
                 finally
                 {

@@ -6,6 +6,7 @@ using HyperWhisper.Localization;
 using HyperWhisper.Services;
 using HyperWhisper.Services.LocalApi;
 using HyperWhisper.Services.Onboarding;
+using HyperWhisper.Services.OpenedFiles;
 using HyperWhisper.Services.Transcription;
 
 namespace HyperWhisper;
@@ -39,6 +40,15 @@ public partial class App : WpfApplication
     /// </summary>
     public static bool IsSessionEnding { get; private set; }
 
+    /// <summary>
+    /// Files opened with Open With or a command line, by this process or handed over by
+    /// a second one. MainWindow starts it once it has loaded. UI thread only.
+    /// </summary>
+    internal static OpenedFileQueue OpenedFiles { get; } = new(busyPollInterval: TimeSpan.FromMilliseconds(250));
+
+    private static readonly CancellationTokenSource OpenedFilesListening = new();
+    private static Task? _openedFilesListener;
+
     public App()
     {
         // A WPF class handler, not per-window state, so it belongs here and not in
@@ -62,10 +72,28 @@ public partial class App : WpfApplication
             LoggingService.Info($"App: the OS is ending the session ({args.ReasonSessionEnding})");
         };
 
+        var openedFiles = OpenedFileArguments.Resolve(e.Args, Environment.CurrentDirectory);
+        if (openedFiles.Count > 0)
+        {
+            // Explorer starts the app in the opened file's folder. Staying there would
+            // keep that folder, or its USB drive, in use for as long as the app runs.
+            Environment.CurrentDirectory = AppContext.BaseDirectory;
+        }
+
         // SINGLE-INSTANCE CHECK: Prevent duplicate instances (e.g., installer + auto-restart)
         if (!SingleInstanceGuard.TryAcquire())
         {
             SingleInstanceGuard.SignalExistingInstance();
+            if (openedFiles.Count > 0)
+            {
+                // This process has no window, so waiting here blocks nothing the user
+                // sees. Off the UI thread, so the wait cannot deadlock; SendAsync
+                // bounds it.
+                var pipeName = SingleInstanceGuard.OpenedFilesPipeName;
+                Task.Run(() => OpenedFileHandoff.SendAsync(pipeName, openedFiles, TimeSpan.FromSeconds(10)))
+                    .GetAwaiter().GetResult();
+            }
+
             AbortStartup(0);
             return;
         }
@@ -163,6 +191,12 @@ public partial class App : WpfApplication
         LoggingService.Info("========== APPLICATION STARTING ==========");
         LoggingService.LogSystemInfo();
         LoggingService.LogHangHypotheses();
+
+        // OPENED FILES
+        // Listen before the slow part of startup: a second process started meanwhile
+        // waits for this pipe. The files stay queued until MainWindow has loaded.
+        OpenedFiles.Open(openedFiles);
+        ListenForOpenedFiles();
 
         // SENTRY INITIALIZATION
         // Initialize Sentry for error tracking if user has opted in (default: true).
@@ -376,6 +410,33 @@ public partial class App : WpfApplication
         }
     }
 
+    private void ListenForOpenedFiles()
+    {
+        var pipeName = SingleInstanceGuard.OpenedFilesPipeName;
+        _openedFilesListener = Task.Run(() => OpenedFileHandoff.ListenAsync(
+            pipeName,
+            receive: paths =>
+            {
+                if (Dispatcher.HasShutdownStarted)
+                    return false;
+
+                Dispatcher.BeginInvoke(() => OpenedFiles.Open(paths));
+                return true;
+            },
+            clientTimeout: TimeSpan.FromSeconds(5),
+            OpenedFilesListening.Token));
+    }
+
+    /// <summary>
+    /// Takes no more opened files and drops the ones that have not started. Every quit
+    /// path calls it before it ends the running job; calling it twice is harmless.
+    /// </summary>
+    internal static void StopOpenedFiles()
+    {
+        OpenedFilesListening.Cancel();
+        OpenedFiles.Stop();
+    }
+
     /// <summary>
     /// Ends the launch from inside OnStartup with <paramref name="exitCode"/>, and
     /// keeps WPF from building MainWindow on the way out (#1588).
@@ -519,6 +580,9 @@ public partial class App : WpfApplication
 
     protected override void OnExit(ExitEventArgs e)
     {
+        // For the quit paths that skip MainWindow.ShutdownAsync.
+        StopOpenedFiles();
+
         // Stop the loopback HTTP host so the discovery file gets removed and
         // the port frees up cleanly. The shared orchestrator + local provider
         // owned by TranscriptionRuntime are disposed implicitly by process exit.
