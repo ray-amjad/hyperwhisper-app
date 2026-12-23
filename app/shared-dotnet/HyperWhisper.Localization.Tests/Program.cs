@@ -191,7 +191,9 @@ static void AllCatalogsLoad()
     // (`settings.nav.streaming`, `recording.state.streaming`, `errors.streamingDurationLimit`,
     // `settings.shortcuts.streaming.label` and the 31 `settings.streaming.*` keys), and so is
     // `settings.shortcuts.conflict.changeShortcut`, which only the Streaming page's banner read.
-    Equal(846,PortableLocalizer.BaseKeyCount, "base key count");
+    // 846 -> 847 (macOS #3151 parity): `recording.state.loadingModel` (the Windows overlay says
+    // "Loading model…" while Parakeet cold-loads).
+    Equal(847,PortableLocalizer.BaseKeyCount, "base key count");
     var english = new PortableLocalizer(CultureInfo.InvariantCulture);
     var key = english.Key("home.welcome.title");
     NotBlank(english.Get(key), "base value");

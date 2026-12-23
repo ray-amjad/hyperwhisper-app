@@ -31,6 +31,33 @@ public partial class ParakeetTranscriptionService
         bool transcriptionLockHeld = false,
         CancellationToken idleReloadCancellation = default)
     {
+        // Tell the recording overlay a cold load is in flight, so a dictation that
+        // queues behind it reads "Loading model…" rather than "Transcribing…" (macOS
+        // #3151). Recorded before the first await; ended in finally, so every exit
+        // (ready, failure, cancellation) clears it.
+        var loadActivityToken = LocalModelLoadActivity.Shared.Begin(ParakeetLoadActivityId);
+        try
+        {
+            await InitializeCoreUntrackedAsync(
+                modelDirectory, language, advanceTeardownGeneration, transcriptionLockHeld, idleReloadCancellation)
+                .ConfigureAwait(false);
+        }
+        finally
+        {
+            LocalModelLoadActivity.Shared.End(loadActivityToken);
+        }
+    }
+
+    /// <summary>The model id this service records in <see cref="LocalModelLoadActivity"/>.</summary>
+    private const string ParakeetLoadActivityId = "parakeet";
+
+    private async Task InitializeCoreUntrackedAsync(
+        string modelDirectory,
+        string? language,
+        bool advanceTeardownGeneration,
+        bool transcriptionLockHeld,
+        CancellationToken idleReloadCancellation)
+    {
         LoggingService.Info("========== INITIALIZING PARAKEET TRANSCRIPTION SERVICE ==========");
         // The model id, not the directory. Models live under
         // %LOCALAPPDATA%\HyperWhisper\Models, so the directory carries the user's

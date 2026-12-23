@@ -148,6 +148,8 @@ public partial class RecordingOverlayWindow : Window
     {
         InitializeComponent();
 
+        LocalModelLoadActivity.Shared.Changed += OnModelLoadActivityChanged;
+
         // Initialize waveform arrays
         _bars = new WpfRectangle[BAR_COUNT];
         _barValues = new float[BAR_COUNT];
@@ -383,7 +385,8 @@ public partial class RecordingOverlayWindow : Window
     /// </summary>
     public void ShowTranscribing()
     {
-        StatusText.Text = Loc.S("recording.state.transcribing");
+        _showsTranscribingStatus = true;
+        StatusText.Text = TranscribingStatusText();
         ShowStatusState();
     }
 
@@ -392,9 +395,29 @@ public partial class RecordingOverlayWindow : Window
     /// </summary>
     public void ShowStatus(string message)
     {
+        _showsTranscribingStatus = false;
         StatusText.Text = message;
         ShowStatusState();
     }
+
+    // True while the spinner row shows the transcribing face (not a custom status
+    // such as "Enhancing…"), so a model-load change may rewrite it.
+    private bool _showsTranscribingStatus;
+
+    /// <summary>"Loading model…" while a local model cold-loads, else "Transcribing…" (macOS #3151).</summary>
+    private static string TranscribingStatusText() =>
+        Loc.S(RecordingOverlayLoadingStatusResolver.LocalizationKey(
+            RecordingOverlayLoadingStatusResolver.Resolve(LocalModelLoadActivity.Shared.IsLoading)));
+
+    // Raised on the loading thread: hop to the UI thread without blocking it.
+    private void OnModelLoadActivityChanged(object? sender, EventArgs e) =>
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (_showsTranscribingStatus && TranscribingState.Visibility == Visibility.Visible)
+            {
+                StatusText.Text = TranscribingStatusText();
+            }
+        });
 
     private void ShowStatusState()
     {
@@ -757,6 +780,7 @@ public partial class RecordingOverlayWindow : Window
 
         // Unsubscribe from mode events to prevent memory leaks
         ModeService.Instance.ModeSelected -= _modeSelectedHandler;
+        LocalModelLoadActivity.Shared.Changed -= OnModelLoadActivityChanged;
 
         _micSilenceWindow?.Close();
         _micSilenceWindow = null;

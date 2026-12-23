@@ -721,6 +721,9 @@
   <data name="recording.state.transcribing" xml:space="preserve">
     <value>מתמלל...</value>
   </data>
+  <data name="recording.state.loadingModel" xml:space="preserve">
+    <value>טוען מודל…</value>
+  </data>
   <data name="recording.success.pasted" xml:space="preserve">
     <value>הודבק!</value>
   </data>
