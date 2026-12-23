@@ -2333,7 +2333,9 @@
       </StackPanel></ScrollViewer>
     </DataTemplate>
   </Window.DataTemplates>
-  <Grid x:Name="ShellGrid" ColumnDefinitions="232,*" RowDefinitions="44,*,Auto">
+  <!-- The transparent background draws nothing visible; it gives the grid a full-window drawing, so
+       invalidating it repaints the whole window (MainWindow.SettledRepaint.cs). -->
+  <Grid x:Name="ShellGrid" Background="Transparent" ColumnDefinitions="232,*" RowDefinitions="44,*,Auto">
     <!-- Custom title row. Windows owns its caption through WindowChrome and draws the buttons
          itself. Here the window asks the window manager for no frame at all
          (WindowDecorations="None", as the overlays do), so this row is the only title bar: a press and

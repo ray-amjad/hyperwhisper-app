@@ -147,6 +147,7 @@ public partial class MainWindow
     private void OnWindowPropertyChangedForChrome(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
         if (e.Property == WindowStateProperty) UpdateCaptionState();
+        if (e.Property == ClientSizeProperty) ScheduleSettledRepaint();
     }
 
     /// <summary>

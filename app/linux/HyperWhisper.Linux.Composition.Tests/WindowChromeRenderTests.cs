@@ -17,6 +17,9 @@ using HyperWhisper.Linux.Platform.Desktop;
 //   screen-reader name and the grips; a double-click on the title row toggles maximise and a single
 //   press does not; minimise; eight grips that are neither tab stops nor in the accessibility tree;
 //   the window grows past its old fixed 1000x680;
+// - a settled resize repaints the whole window twice, so GNOME on X11 cannot keep the old picture:
+//   maximise and restore each schedule it, and it overwrites a colour drawn straight onto the X
+//   window over the app's own picture, corner to corner, which an idle window otherwise keeps;
 // - fallback: once _NET_FRAME_EXTENTS shows a title bar (written here the way a window manager that
 //   ignores the no-frame hint would), the window takes native decorations and hides its own caption
 //   buttons and grips; the reader survives a window id that does not exist;
@@ -141,6 +144,7 @@ static class WindowChromeRenderTests
         Check(edge.IsVisible, "the 1px edge is hidden on a normal window");
 
         // Maximise and restore through the button.
+        var repaints = window.SettledRepaints;
         Click(maximize);
         await Eventually(() => window.WindowState == WindowState.Maximized);
         Check(window.WindowState == WindowState.Maximized, $"the maximise button left the window {window.WindowState}");
@@ -153,12 +157,20 @@ static class WindowChromeRenderTests
             "a maximised window does not show the restore glyph");
         Check(!grips.IsVisible, "the resize grips stay on a maximised window");
         Check(!edge.IsVisible, "the 1px edge stays on a maximised window");
+        await Eventually(() => window.SettledRepaints >= repaints + 2);
+        Check(window.SettledRepaints == repaints + 2,
+            $"{window.SettledRepaints - repaints} settled repaints after maximise, expected 2");
+        await CheckWholeWindowRepaint(window, failures);
+        repaints = window.SettledRepaints;
         Click(maximize);
         await Eventually(() => window.WindowState == WindowState.Normal);
         Check(window.WindowState == WindowState.Normal, $"the restore button left the window {window.WindowState}");
         Check(AutomationProperties.GetName(maximize) == "Maximize",
             $"a restored window's button is named '{AutomationProperties.GetName(maximize)}'");
         Check(grips.IsVisible && edge.IsVisible, "the grips or the edge did not come back after restore");
+        await Eventually(() => window.SettledRepaints >= repaints + 2);
+        Check(window.SettledRepaints == repaints + 2,
+            $"{window.SettledRepaints - repaints} settled repaints after restore, expected 2");
 
         // A single press on the title row starts a move, not a maximise; a double-click toggles.
         PressTitle(window, titleBar, 1);
@@ -291,6 +303,50 @@ static class WindowChromeRenderTests
 
     /// <summary>Real X focus changes, so Avalonia's X11 backend raises Deactivated and Activated
     /// itself: a second top-level window takes the input focus, then the main window gets it back.</summary>
+    /// <summary>Draws magenta straight onto the X window, behind Avalonia's back, then asks for the
+    /// repaint a settled resize makes. An idle window leaves the magenta alone, so its disappearance
+    /// from every corner shows that the repaint really reached the X server and covered the window.</summary>
+    private static async Task CheckWholeWindowRepaint(MainWindow window, List<string> failures)
+    {
+        var xid = window.TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
+        var display = XOpenDisplay(IntPtr.Zero);
+        if (display == IntPtr.Zero || xid == IntPtr.Zero) { failures.Add("no X display or window for the repaint check"); return; }
+        try
+        {
+            const long magenta = 0xFFFF00FF;
+            int width = (int)window.Bounds.Width, height = (int)window.Bounds.Height;
+            (int X, int Y)[] points = [(3, 3), (width - 4, 3), (3, height - 4), (width - 4, height - 4), (width / 2, height / 2)];
+            int Magenta()
+            {
+                var count = 0;
+                foreach (var (x, y) in points)
+                {
+                    const int zPixmap = 2;
+                    var image = XGetImage(display, xid, x, y, 1, 1, nuint.MaxValue, zPixmap);
+                    if (image == IntPtr.Zero) continue;
+                    if (((long)XGetPixel(image, 0, 0) & 0xFFFFFF) == (magenta & 0xFFFFFF)) count++;
+                    _ = XDestroyImage(image);
+                }
+                return count;
+            }
+            var gc = XCreateGC(display, xid, UIntPtr.Zero, IntPtr.Zero);
+            _ = XSetForeground(display, gc, (nuint)magenta);
+            _ = XFillRectangle(display, xid, gc, 0, 0, (uint)width, (uint)height);
+            _ = XFreeGC(display, gc);
+            _ = XSync(display, false);
+            await Task.Delay(200);
+            if (Magenta() != points.Length)
+            {
+                failures.Add($"the idle window repainted on its own ({Magenta()} of {points.Length} points kept), so the repaint check proves nothing");
+                return;
+            }
+            window.RepaintWholeWindow();
+            await Eventually(() => Magenta() == 0);
+            if (Magenta() is var left and > 0) failures.Add($"the settled repaint left {left} of {points.Length} points of the window unpainted");
+        }
+        finally { _ = XCloseDisplay(display); }
+    }
+
     private static async Task CheckActiveLook(MainWindow window, List<string> failures)
     {
         void Check(bool condition, string message) { if (!condition) failures.Add($"inactive look: {message}"); }
@@ -453,6 +509,13 @@ static class WindowChromeRenderTests
     [DllImport("libX11.so.6")]
     private static extern IntPtr XCreateSimpleWindow(IntPtr display, IntPtr parent, int x, int y, uint width, uint height,
         uint borderWidth, IntPtr border, IntPtr background);
+    [DllImport("libX11.so.6")] private static extern IntPtr XCreateGC(IntPtr display, IntPtr drawable, UIntPtr valueMask, IntPtr values);
+    [DllImport("libX11.so.6")] private static extern int XFreeGC(IntPtr display, IntPtr gc);
+    [DllImport("libX11.so.6")] private static extern int XSetForeground(IntPtr display, IntPtr gc, nuint foreground);
+    [DllImport("libX11.so.6")] private static extern int XFillRectangle(IntPtr display, IntPtr drawable, IntPtr gc, int x, int y, uint width, uint height);
+    [DllImport("libX11.so.6")] private static extern IntPtr XGetImage(IntPtr display, IntPtr drawable, int x, int y, uint width, uint height, nuint planeMask, int format);
+    [DllImport("libX11.so.6")] private static extern nuint XGetPixel(IntPtr image, int x, int y);
+    [DllImport("libX11.so.6")] private static extern int XDestroyImage(IntPtr image);
     [DllImport("libX11.so.6")] private static extern int XMapWindow(IntPtr display, IntPtr window);
     [DllImport("libX11.so.6")] private static extern int XDestroyWindow(IntPtr display, IntPtr window);
     [DllImport("libX11.so.6")] private static extern int XGetWindowAttributes(IntPtr display, IntPtr window, IntPtr attributes);
