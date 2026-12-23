@@ -1358,6 +1358,10 @@ You can re-download it later.</value>
     <value>Fail ini rosak atau bukan fail audio yang boleh dibaca oleh HyperWhisper.</value>
   </data>
 
+  <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
+    <value>HyperWhisper tidak mentranskripsikan fail di bawah. Buka fail itu semula. Jika tidak berjaya, tutup HyperWhisper, mulakannya tanpa hak pentadbir dan cuba sekali lagi.</value>
+  </data>
+
   <!-- Mode Change Toast -->
   <data name="mode.change.toast" xml:space="preserve">
     <value>Mod: {0}</value>

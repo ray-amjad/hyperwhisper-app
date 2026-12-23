@@ -176,15 +176,15 @@ if ($bypassHits.Count -gt 0) {
 }
 
 # --- no command-line trigger -----------------------------------------------
-# SingleInstanceGuard.TryAcquire() runs as App.OnStartup's first statement and
-# kills the second instance before e.Args is ever inspected, so an --onboarding
-# switch would silently do nothing whenever the app was already running. The
+# A second instance hands its arguments to the running one as files to transcribe
+# and exits, so an --onboarding switch would be dropped as "not an audio file"
+# whenever the app was already running. The
 # supported levers are the tray entry, HYPERWHISPER_WINDOWS_APPDATA_ROOT, and
 # hand-editing settings.json with the app closed.
 $switchHits = @(Get-ChildItem -LiteralPath $ProjectRoot -Filter "*.cs" -File -Recurse |
     Select-String -Pattern '"--onboarding|--onboarding"|--run-onboarding|--show-onboarding')
 if ($switchHits.Count -gt 0) {
-    Write-Fail "an onboarding command-line switch was added; SingleInstanceGuard consumes e.Args before it can be read"
+    Write-Fail "an onboarding command-line switch was added; a second instance exits without acting on it"
     Show-Hits $switchHits 6
 } else {
     Write-Pass "onboarding has no command-line switch (the trigger is a settings flag plus one env var)"

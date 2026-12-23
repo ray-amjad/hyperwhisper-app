@@ -162,6 +162,35 @@ public partial class MainViewModel
         await TranscribeFileAsync(filePath, SelectedMode);
     }
 
+    /// <summary>
+    /// Whether a file opened with Open With or a command line may start now. Unlike a
+    /// pick, such a file waits its turn (<see cref="Services.OpenedFiles.OpenedFileQueue"/>),
+    /// so everything that would refuse it or run beside it counts as busy.
+    /// </summary>
+    internal bool CanStartOpenedFile =>
+        CanOfferTrayFileTranscription
+        && _activeTranscriptionCts == null
+        && !OnboardingSession.IsActive;
+
+    /// <summary>
+    /// Transcribes one opened file with the Mode selected when it starts.
+    /// </summary>
+    internal async Task TranscribeOpenedFileAsync(string filePath)
+    {
+        try
+        {
+            await TranscribeFileAsync(filePath);
+        }
+        catch (Exception ex)
+        {
+            // Thrown before the job's own error handling began, for example a file on a
+            // drive that went away. A tray pick reaches the app's unhandled-error dialog;
+            // that would hold up the files behind this one.
+            LoggingService.Error($"TranscribeOpenedFileAsync: {Path.GetFileName(filePath)} could not be started", ex);
+            ShowErrorToastRequested?.Invoke(this, TranscriptionFailureToast(ex));
+        }
+    }
+
     private async Task TranscribeFileAsync(string filePath, Mode mode)
     {
         if (!CanStartFileTranscription())
@@ -180,7 +209,7 @@ public partial class MainViewModel
         // so a cloud Mode does not upload it and show the provider's error (#1452).
         if (new FileInfo(filePath).Length == 0)
         {
-            LoggingService.Warn($"TranscribeFileAsync: File is empty - {filePath}");
+            LoggingService.Warn($"TranscribeFileAsync: File is empty - {Path.GetFileName(filePath)}");
             RejectFile(FileTranscriptionService.EmptyFileMessage);
             return;
         }
@@ -263,7 +292,7 @@ public partial class MainViewModel
 
         try
         {
-            LoggingService.Info($"TranscribeFileAsync: Starting file transcription - {filePath}");
+            LoggingService.Info($"TranscribeFileAsync: Starting file transcription - {fileName}");
 
             // STEP 4: Preparing stage (0-15%) - Convert format if needed
             UpdateFileProgressRequested?.Invoke(this, 0.05f);

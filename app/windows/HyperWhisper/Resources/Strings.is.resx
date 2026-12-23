@@ -1358,6 +1358,10 @@ You can re-download it later.</value>
     <value>Þessi skrá er skemmd eða er ekki hljóðskrá sem HyperWhisper getur lesið.</value>
   </data>
 
+  <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
+    <value>HyperWhisper umritaði ekki skrárnar hér að neðan. Opnaðu þær aftur. Ef það virkar ekki skaltu loka HyperWhisper, ræsa það án stjórnandaréttinda og reyna einu sinni enn.</value>
+  </data>
+
 
   <!-- Mode Change Toast -->
   <data name="mode.change.toast" xml:space="preserve">

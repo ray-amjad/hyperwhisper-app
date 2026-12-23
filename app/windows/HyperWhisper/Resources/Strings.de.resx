@@ -1358,6 +1358,10 @@ Sie können es später erneut herunterladen.</value>
     <value>Diese Datei ist beschädigt oder keine Audiodatei, die HyperWhisper lesen kann.</value>
   </data>
 
+  <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
+    <value>HyperWhisper hat die folgenden Dateien nicht transkribiert. Öffne sie erneut. Wenn das nicht hilft, beende HyperWhisper, starte es ohne Administratorrechte und versuche es noch einmal.</value>
+  </data>
+
 
   <!-- Mode Change Toast -->
   <data name="mode.change.toast" xml:space="preserve">

@@ -1358,6 +1358,10 @@ Anda dapat mengunduhnya lagi nanti.</value>
     <value>File ini rusak atau bukan file audio yang dapat dibaca HyperWhisper.</value>
   </data>
 
+  <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
+    <value>HyperWhisper tidak mentranskripsikan file di bawah ini. Buka lagi file tersebut. Jika tidak berhasil, tutup HyperWhisper, jalankan tanpa hak administrator, lalu coba sekali lagi.</value>
+  </data>
+
 
   <!-- Mode Change Toast -->
   <data name="mode.change.toast" xml:space="preserve">

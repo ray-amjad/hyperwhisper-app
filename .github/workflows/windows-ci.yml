@@ -191,6 +191,15 @@ jobs:
         run: dotnet run --project app/windows/HyperWhisper.KeepWarm.Tests -c Release
 
       # ----------------------------------------------------------------
+      # 6d. Opened-file tests (Open With, command line)
+      # ----------------------------------------------------------------
+      # The queue, the hand-off pipe between two processes, and that the types
+      # both installers register equal the Transcribe File picker's. Compiles the
+      # service files alone, so it needs nothing from the steps above.
+      - name: Run opened-file tests
+        run: dotnet run --project app/windows/HyperWhisper.OpenedFiles.Tests -c Release
+
+      # ----------------------------------------------------------------
       # 7. Catalog conformance vectors
       # ----------------------------------------------------------------
       # shared-conformance/catalog-vectors.json is one file run by all three
