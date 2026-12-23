@@ -54,4 +54,10 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>Gespeichert</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Entfernen Sie die Stille vor der Transkription</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Erkennt und entfernt automatisch vorangehende und nachgestellte Stille mithilfe der KI-Spracherkennung. Dies kann die Transkriptionsgenauigkeit verbessern und die Verarbeitungszeit verkürzen.</value>
+  </data>
 </root>

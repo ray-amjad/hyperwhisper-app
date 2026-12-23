@@ -54,4 +54,10 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>Spremljeno</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Ukloni tišinu prije transkripcije</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Automatski otkriva i uklanja početnu i završnu tišinu korištenjem AI detekcije glasa. To može poboljšati točnost transkripcije i smanjiti vrijeme obrade.</value>
+  </data>
 </root>

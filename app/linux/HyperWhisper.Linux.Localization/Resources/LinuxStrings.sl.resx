@@ -54,4 +54,10 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>Shranjeno</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Odstrani tišino pred prepisom</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Samodejno zaznaj in odstrani tišino na začetku in koncu z AI zaznavo glasu. To lahko izboljša natančnost prepisa in zmanjša čas obdelave.</value>
+  </data>
 </root>

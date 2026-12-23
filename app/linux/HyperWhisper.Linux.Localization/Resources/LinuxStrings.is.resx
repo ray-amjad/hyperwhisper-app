@@ -54,4 +54,10 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>Vistað</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Fjarlægja þögn fyrir afritun</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Greinir sjálfkrafa og fjarlægir fremsta og aftasta þögn með gervigreindar raddgreining. Þetta getur bætt afritunarárangur og minnkað vinnslutíma.</value>
+  </data>
 </root>

@@ -54,4 +54,10 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>Zapisano</value>
   </data>
+  <data name="settings.sound.vad.title" xml:space="preserve">
+    <value>Usuń ciszę przed transkrypcją</value>
+  </data>
+  <data name="settings.sound.vad.info" xml:space="preserve">
+    <value>Automatycznie wykrywa i usuwa wiodącą i końcową ciszę przy użyciu sztucznej inteligencji wykrywania głosu. Może to poprawić dokładność transkrypcji i zmniejszyć czas przetwarzania.</value>
+  </data>
 </root>
