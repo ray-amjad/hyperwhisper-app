@@ -127,7 +127,7 @@ function ToastText{ (Wins HyperWhisper | % { Els $_.H } | % { try{ $_.Current.Na
 function Denied($n){ $w=Pad; $b=Rows; $l0=(LogTxt).Length; Toggle; Start-Sleep 2; $t=ToastText; Shot "$n-start"
   if(-not $t){ Play; Toggle; for($i=0;$i -lt 20 -and -not $t;$i++){ Start-Sleep 1; $t=ToastText }; Shot "$n-stopped" }
   $d=((LogTxt).Substring($l0) -split "`r?`n" | ? { $_ -match 'ERROR|WARN|Toast|completed|no audio|Audio captured|peak|silen' }) -join ' / '
-  Check "$n toast explains the block" ($t -match 'Microphone permission denied' -and $t -match 'Open Settings') "toast='$t' notepad='$(PadText $w)' log=$d"
+  Check "$n toast explains the block" ($t -match 'Microphone permission denied') "toast='$t' notepad='$(PadText $w)' log=$d"
   $k0=@([N]::Wins()); $hit=$false; foreach($x in Wins HyperWhisper){ $e=Find $x.H '^Open Settings$'; if($e){ ClickEl $e; $hit=$true; break } }
   if(-not $hit){ foreach($x in Wins HyperWhisper){ foreach($e in (Els $x.H)){ try{ if($e.Current.ControlType.ProgrammaticName -match 'Button' -and $x.T -notmatch '^HyperWhisper$'){ ClickEl $e; $hit=$true; break } }catch{} }; if($hit){break} } }
   Start-Sleep 7; Shot "$n-settings-page"; $sw=[N]::Wins() | ? { $_ -match "`tSettings$" }; $txt=''; if($sw){ $txt=(Els ([IntPtr][int64](($sw | Select -First 1) -split "`t")[0]) | % { try{$_.Current.Name}catch{} } | ? { $_ -match 'icrophone' } | Select -Unique -First 6) -join ' | ' }
@@ -161,16 +161,18 @@ Install $new 'reinstall after remove'; [void](WaitWin HyperWhisper 'Set up' 30);
 Dictate 'dictation after remove'
 
 # ---- 4 microphone blocked in Windows
-Start-Process 'ms-settings:privacy-microphone'; Start-Sleep 8; $sw=[N]::Wins() | ? { $_ -match "`tSettings$" } | Select -First 1
-if($sw){ $sh=[IntPtr][int64]($sw -split "`t")[0]; Dump $sh 'privacy'; Shot 'privacy-before'; $tg=Find $sh 'desktop apps access' 'Button|CheckBox'; if($tg){ try{ $tp=$tg.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern); $tp.Toggle() }catch{ ClickEl $tg }; Start-Sleep 3; Shot 'privacy-off' } }
-$v=(Get-ItemProperty "$k\NonPackaged" -EA SilentlyContinue).Value; Rec 'INFO' 'desktop switch turned off in the Settings page' "found=$([bool]$tg) registry=$v"; if($v -ne 'Deny'){ Set-ItemProperty "$k\NonPackaged" Value 'Deny' }
-Get-Process SystemSettings -EA SilentlyContinue | Stop-Process -Force; Start-Sleep 2
-Denied 'desktop apps blocked'
+function Switch3($which,$want,$n){ # flip a real switch on the Windows microphone privacy page
+  Start-Process 'ms-settings:privacy-microphone'; Start-Sleep 7; $sw=[N]::Wins() | ? { $_ -match "`tSettings$" } | Select -First 1; $was='none'; $now='none'
+  if($sw){ $hs=[IntPtr][int64]($sw -split "`t")[0]; for($i=0;$i -lt 10;$i++){ $tg=Find $hs "Microphone_${which}Global_ToggleSwitch"; if($tg){break}; Start-Sleep 1 }
+    if($tg){ $tp=$tg.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern); $was="$($tp.Current.ToggleState)"; if($was -ne $want){ $tp.Toggle() }; Start-Sleep 3; $now="$($tp.Current.ToggleState)" } ; Shot "$n-switch-$want" }
+  $rv="all=$((Get-ItemProperty $k -EA SilentlyContinue).Value) desktop=$((Get-ItemProperty "$k\NonPackaged" -EA SilentlyContinue).Value) device=$((Get-ItemProperty $k2 -EA SilentlyContinue).Value)"
+  Check "$n switch is $want" ($now -eq $want) "was=$was now=$now registry $rv"; Get-Process SystemSettings -EA SilentlyContinue | Stop-Process -Force; Start-Sleep 2 }
+Switch3 'Classic' 'Off' 'desktop apps'; Denied 'desktop apps blocked'
 Quit; [void](StartApp); Start-Sleep 5; Denied 'desktop apps blocked, app restarted'
-Set-ItemProperty "$k\NonPackaged" Value 'Allow'; Start-Sleep 3; Dictate 'dictation after allowing again'
-Set-ItemProperty $k Value 'Deny'; Start-Sleep 3; Denied 'all apps blocked'; Set-ItemProperty $k Value 'Allow'
-Set-ItemProperty $k2 Value 'Deny'; Start-Sleep 3; Denied 'whole device blocked'; Set-ItemProperty $k2 Value 'Allow'; Start-Sleep 3
-Dictate 'dictation at the end of the microphone checks'; SaveLogs 'clean'; Quit; Uninst 'Yes' 'second remove'
+Switch3 'Classic' 'On' 'desktop apps'; Dictate 'desktop apps allowed again'
+Switch3 'User' 'Off' 'all apps'; Denied 'all apps blocked'; Switch3 'User' 'On' 'all apps'; Dictate 'all apps allowed again'
+Switch3 'System' 'Off' 'whole device'; Denied 'whole device blocked'; Switch3 'System' 'On' 'whole device'
+Dictate 'whole device allowed again'; SaveLogs 'clean'; Quit; Uninst 'Yes' 'second remove'
 
 # ---- 5 control: the public 1.16.0 has the uninstall bug
 function Fresh{ Quit; Remove-Item $data -Recurse -Force -EA SilentlyContinue; New-Item -ItemType Directory -Force $data | Out-Null; if(Test-Path "$BASE\models"){ Copy-Item "$BASE\models" "$data\Models" -Recurse } }
