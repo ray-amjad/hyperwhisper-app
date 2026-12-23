@@ -45,22 +45,43 @@ foreach (var installer in new[] { "setup-x64.iss", "setup-arm64.iss" })
         var script = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, installer));
         var entries = script.Split('\n').Select(line => line.Trim()).Where(line => line.StartsWith("Root:")).ToArray();
 
-        const string key = @"Software\Classes\Applications\{#MyAppExeName}";
-        string Subkey(string entry) => Regex.Match(entry, "Subkey: \"([^\"]*)\"").Groups[1].Value;
+        const string classes = @"Software\Classes\";
+        const string key = classes + @"Applications\{#MyAppExeName}";
+        const string progId = classes + "{#MyAppProgId}";
+        string Quoted(string entry, string name) => Regex.Match(entry, name + ": \"([^\"]*)\"").Groups[1].Value;
+        string Subkey(string entry) => Quoted(entry, "Subkey");
 
-        var types = entries.Where(entry => Subkey(entry) == key + @"\SupportedTypes")
-            .Select(entry => Regex.Match(entry, "ValueName: \"([^\"]*)\"").Groups[1].Value);
-        Assert(types.Order().SequenceEqual(SupportedAudioFiles.Extensions.Order()),
-            $"registered [{string.Join(", ", types)}], the app takes [{string.Join(", ", SupportedAudioFiles.Extensions)}]");
+        void AssertAppTypes(string list, IEnumerable<string> types) =>
+            Assert(types.Order().SequenceEqual(SupportedAudioFiles.Extensions.Order()),
+                $"{list} has [{string.Join(", ", types)}], the app takes [{string.Join(", ", SupportedAudioFiles.Extensions)}]");
 
-        // Anything under an extension's own key could change its default app.
-        Assert(entries.All(entry => entry.StartsWith("Root: HKA;") && (Subkey(entry) == key || Subkey(entry).StartsWith(key + @"\"))),
-            "an entry is outside the app's own Applications key, or not in the install's own hive");
-        Assert(entries.Any(entry => Subkey(entry) == key && entry.Contains("uninsdeletekey")),
-            "uninstall does not remove the key");
-        Assert(entries.Any(entry => Subkey(entry) == key + @"\shell\open\command"
-                && entry.EndsWith("ValueData: \"\"\"{app}\\{#MyAppExeName}\"\" \"\"%1\"\"\"")),
-            "the open command does not pass the quoted file");
+        AssertAppTypes("SupportedTypes", entries.Where(entry => Subkey(entry) == key + @"\SupportedTypes")
+            .Select(entry => Quoted(entry, "ValueName")));
+
+        // What Explorer's "Open with" submenu lists.
+        AssertAppTypes("OpenWithProgids", entries
+            .Select(entry => Regex.Match(Subkey(entry), @"^Software\\Classes\\(\.[^\\]+)\\OpenWithProgids$"))
+            .Where(match => match.Success).Select(match => match.Groups[1].Value));
+
+        // An extension's key is shared, and its default value is the default app: only
+        // our own named value may go there, and uninstall may only take that back.
+        bool IsOwn(string entry) => new[] { key, progId }.Any(own => Subkey(entry) == own || Subkey(entry).StartsWith(own + @"\"));
+        Assert(entries.All(entry => entry.StartsWith("Root: HKA;")), "an entry is not in the install's own hive");
+        Assert(entries.Where(entry => !IsOwn(entry)).All(entry =>
+                SupportedAudioFiles.Extensions.Any(extension => Subkey(entry) == classes + extension + @"\OpenWithProgids")
+                && entry.EndsWith("; ValueType: string; ValueName: \"{#MyAppProgId}\"; ValueData: \"\"; Flags: uninsdeletevalue uninsdeletekeyifempty")),
+            "an entry outside the app's own keys is not just its removable OpenWithProgids value");
+        Assert(Regex.IsMatch(script, "^#define MyAppProgId \"HyperWhisper\\.AudioFile\"\\r?$", RegexOptions.Multiline),
+            "the ProgID is not the app's own name");
+
+        foreach (var own in new[] { key, progId })
+        {
+            Assert(entries.Any(entry => Subkey(entry) == own && entry.EndsWith("Flags: uninsdeletekey")),
+                $"uninstall does not remove {own}");
+            Assert(entries.Any(entry => Subkey(entry) == own + @"\shell\open\command"
+                    && entry.EndsWith("ValueData: \"\"\"{app}\\{#MyAppExeName}\"\" \"\"%1\"\"\"")),
+                $"the open command of {own} does not pass the quoted file");
+        }
         return Task.CompletedTask;
     });
 }
