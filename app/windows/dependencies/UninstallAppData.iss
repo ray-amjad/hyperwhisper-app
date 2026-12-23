@@ -1,5 +1,5 @@
-; Shared by setup-x64.iss and setup-arm64.iss: what "remove all app data" deletes.
 [Code]
+// Shared by setup-x64.iss and setup-arm64.iss: what "remove all app data" deletes.
 procedure DeleteAppDataFiles(const Pattern: String);
 begin
   // Wildcards allowed. DelTree also deletes a read-only file, which DeleteFile
