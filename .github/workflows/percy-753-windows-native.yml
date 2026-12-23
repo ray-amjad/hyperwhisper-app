@@ -11,7 +11,7 @@ env:
   TESTVER: 1.16.1
   APPSHA: f68c1ed73254dce23500b4499b7621c2795dc1f0
 jobs:
-  build:
+  drive:
     strategy:
       fail-fast: false
       matrix:
@@ -19,45 +19,17 @@ jobs:
           - { arch: x64, os: windows-latest, target: x86_64-pc-windows-msvc }
           - { arch: arm64, os: windows-11-arm, target: aarch64-pc-windows-msvc }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
-    env: { ARCH: "${{ matrix.arch }}" }
+    timeout-minutes: 45
+    env: { ARCH: "${{ matrix.arch }}", MODE: "probe" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with: { persist-credentials: false, ref: "${{ env.APPSHA }}" }
-      - name: Restore built installer
-        id: cache
-        uses: actions/cache@v4
-        with:
-          path: app/windows-installers
-          key: p753-${{ matrix.arch }}-${{ env.APPSHA }}-ow-1
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
-        if: steps.cache.outputs.cache-hit != 'true'
-        with: { dotnet-version: "10.0.x", dotnet-quality: preview }
-      - name: Inno Setup (pinned)
-        if: steps.cache.outputs.cache-hit != 'true'
-        shell: pwsh
+        with: { persist-credentials: false, sparse-checkout: .github }
+      - name: Drive Explorer
+        shell: powershell
+        timeout-minutes: 35
         run: |
-          $ErrorActionPreference='Stop'
-          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
-          if (-not (Test-Path $iscc)) {
-            $exe = "$env:RUNNER_TEMP\inno.exe"
-            Invoke-WebRequest https://github.com/jrsoftware/issrc/releases/download/is-6_7_1/innosetup-6.7.1.exe -OutFile $exe
-            if ((Get-FileHash $exe).Hash -ne '4d11e8050b6185e0d49bd9e8cc661a7a59f44959a621d31d11033124c4e8a7b0') { throw 'hash' }
-            Start-Process $exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-','/ALLUSERS' -Wait
-          }
-      - name: Build Rust core and unsigned installer
-        if: steps.cache.outputs.cache-hit != 'true'
-        shell: pwsh
-        run: |
-          $ErrorActionPreference='Stop'
-          Push-Location shared-core-rs
-          rustup target add ${{ matrix.target }}
-          cargo build --release --target ${{ matrix.target }}
-          if ($LASTEXITCODE) { throw 'cargo' }
-          Pop-Location
-          $d="app\windows\HyperWhisper\Resources\rust-core\$env:ARCH"
-          New-Item -ItemType Directory -Force $d | Out-Null
-          Copy-Item "shared-core-rs\target\${{ matrix.target }}\release\hyperwhisper_core.dll" $d
-          cd app\windows
-          .\build-release.ps1 -Architecture $env:ARCH -Version $env:TESTVER
-          if ($LASTEXITCODE) { throw 'build' }
+          $e=$null; [void][Management.Automation.Language.Parser]::ParseFile("$PWD\.github\native-check\openwith.ps1",[ref]$null,[ref]$e); if($e){ $e; exit 1 }
+          powershell -NoProfile -ExecutionPolicy Bypass -File .github\native-check\openwith.ps1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with: { name: "openwith-probe-${{ matrix.arch }}", path: 'C:\hw753\out', retention-days: 7 }
