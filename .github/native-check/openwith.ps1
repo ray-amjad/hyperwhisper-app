@@ -114,7 +114,7 @@ function Defaults($n){ $o=foreach($e in $exts){ $u=Get-ItemProperty "HKCU:\Softw
   $o | Set-Content "$OUT\defaults-$n.txt"; $o | % { Rec 'INFO' "defaults $n" $_ }; $o -join "`n" }
 function RegQ($k){ if(Test-Path "Registry::$k"){ (& reg.exe query $k /s | Out-String).Trim() }else{ "$k absent" } }
 function RegDump($n){ $o=foreach($root in 'HKEY_CURRENT_USER','HKEY_LOCAL_MACHINE'){ RegQ "$root\Software\Classes\Applications\HyperWhisper.exe"; RegQ "$root\Software\Classes\HyperWhisper.AudioFile"; foreach($e in '.wav','.mp3','.m4a'){ RegQ "$root\Software\Classes\$e" } }; foreach($e in '.wav','.mp3','.m4a'){ RegQ "HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\$e" }; Set-Content "$OUT\registry-$n.txt" ($o -join "`r`n`r`n"); $o -join "`n" }
-function ExtKeys{ (foreach($r in 'HKEY_CURRENT_USER','HKEY_LOCAL_MACHINE'){ foreach($e in '.wav','.mp3','.m4a'){ RegQ "$r\Software\Classes\$e" } }) -join "`n" }
+function ExtKeys{ $(foreach($r in 'HKEY_CURRENT_USER','HKEY_LOCAL_MACHINE'){ foreach($e in '.wav','.mp3','.m4a'){ RegQ "$r\Software\Classes\$e" } }) -join "`n" }
 function MinOthers{ foreach($w in WinList){ if($w.T -and $w.C -notmatch 'CabinetWClass|Shell_|Progman|WorkerW|Windows.UI.Core|ApplicationFrame' -and $w.T -match 'hosted-compute|HyperWhisper|provisioner|cmd|powershell|agent|Media|Player|Clipchamp|Settings'){ [void][N]::ShowWindow($w.H,6) } }; Start-Sleep -Milliseconds 700 }
 function Folder{ # one real Explorer window on the clip folder, in front
   $x=WinList | ? C -eq 'CabinetWClass' | Select -First 1
