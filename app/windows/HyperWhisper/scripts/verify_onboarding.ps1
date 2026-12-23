@@ -176,9 +176,9 @@ if ($bypassHits.Count -gt 0) {
 }
 
 # --- no command-line trigger -----------------------------------------------
-# A second instance hands only audio files to the running one and exits, so an
-# --onboarding switch would silently do nothing whenever the app was already
-# running. The
+# A second instance hands its arguments to the running one as files to transcribe
+# and exits, so an --onboarding switch would be dropped as "not an audio file"
+# whenever the app was already running. The
 # supported levers are the tray entry, HYPERWHISPER_WINDOWS_APPDATA_ROOT, and
 # hand-editing settings.json with the app closed.
 $switchHits = @(Get-ChildItem -LiteralPath $ProjectRoot -Filter "*.cs" -File -Recurse |
