@@ -889,7 +889,7 @@
     <value>이 녹음을 만든 모드가 삭제되어 재시도하지 않았습니다. 기록에서 녹음을 마우스 오른쪽 버튼으로 클릭하고 "다음으로 재시도..."를 선택해 다른 모드를 고르세요.</value>
   </data>
   <data name="errors.recordingDurationLimit" xml:space="preserve">
-    <value>녹음이 중지되었습니다 — 20분 안전 한도에 도달했습니다.</value>
+    <value>녹음이 중지되었습니다 — {0}분 제한에 도달했습니다</value>
   </data>
 
   <!-- Recording States -->
@@ -1797,6 +1797,18 @@
   </data>
   <data name="settings.storage.storeAsM4A.subtitle" xml:space="preserve">
     <value>전사 후 WAV 녹음을 더 작은 파일로 변환합니다. 원본 WAV 파일을 유지하려면 끄세요.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.title" xml:space="preserve">
+    <value>최대 녹음 시간</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.subtitle" xml:space="preserve">
+    <value>이 시간보다 길게 실행되는 녹음을 자동으로 중지하고 전사합니다.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hour" xml:space="preserve">
+    <value>1시간</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.minutes" xml:space="preserve">
+    <value>{0}분</value>
   </data>
   <data name="settings.about.checkUpdates.description" xml:space="preserve">
     <value>최신 릴리스를 확인합니다.</value>

@@ -889,7 +889,7 @@ Denne handlingen kan ikke angres.</value>
     <value>Modusen som laget dette opptaket er slettet, så det ble ikke prøvd igjen. Høyreklikk på opptaket i Historikk, og velg «Prøv igjen med...» for å velge en annen modus.</value>
   </data>
   <data name="errors.recordingDurationLimit" xml:space="preserve">
-    <value>Opptak stoppet — 20-minutters sikkerhetsgrense nådd.</value>
+    <value>Opptak stoppet — {0}-minutters grense nådd</value>
   </data>
 
   <!-- Recording States -->
@@ -1797,6 +1797,18 @@ You can re-download it later.</value>
   </data>
   <data name="settings.storage.storeAsM4A.subtitle" xml:space="preserve">
     <value>Converts WAV recordings to smaller files after transcription. Turn off to keep original WAV files.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.title" xml:space="preserve">
+    <value>Maksimal opptaksvarighet</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.subtitle" xml:space="preserve">
+    <value>Stopp og transkriber automatisk opptak som varer lenger enn dette.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hour" xml:space="preserve">
+    <value>1 time</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.minutes" xml:space="preserve">
+    <value>{0} minutter</value>
   </data>
   <data name="settings.about.checkUpdates.description" xml:space="preserve">
     <value>Look for the latest release.</value>

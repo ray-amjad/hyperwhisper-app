@@ -889,7 +889,7 @@ Seda toimingut ei saa tagasi võtta.</value>
     <value>Režiim, millega see salvestis tehti, on kustutatud, seega uut katset ei tehtud. Paremklõpsa jaotises Ajalugu salvestisel ja vali „Proovi uuesti...“, et valida teine režiim.</value>
   </data>
   <data name="errors.recordingDurationLimit" xml:space="preserve">
-    <value>Salvestamine peatatud — 20-minutiline ohutuspiir saavutatud.</value>
+    <value>Salvestamine peatati — {0}-minutiline piirang saavutatud</value>
   </data>
 
   <!-- Recording States -->
@@ -1797,6 +1797,18 @@ You can re-download it later.</value>
   </data>
   <data name="settings.storage.storeAsM4A.subtitle" xml:space="preserve">
     <value>Converts WAV recordings to smaller files after transcription. Turn off to keep original WAV files.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.title" xml:space="preserve">
+    <value>Salvestuse maksimaalne kestus</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.subtitle" xml:space="preserve">
+    <value>Peata ja transkribeeri automaatselt salvestused, mis kestavad sellest kauem.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hour" xml:space="preserve">
+    <value>1 tund</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.minutes" xml:space="preserve">
+    <value>{0} minutit</value>
   </data>
   <data name="settings.about.checkUpdates.description" xml:space="preserve">
     <value>Look for the latest release.</value>

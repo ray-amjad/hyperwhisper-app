@@ -59,7 +59,6 @@ public partial class MainViewModel : ViewModelBase
     private bool _fileTranscriptionActive;
     private bool _toggleShortcutHeld;
     private bool _isStoppingRecording;
-    private bool _recordingDurationLimitReached;
     private bool _isCancellingRecording;
     private Services.ApplicationContext? _capturedApplicationContext;
     private Mode? _activeRecordingMode;
@@ -72,29 +71,6 @@ public partial class MainViewModel : ViewModelBase
     // (1 second is used because recordings shorter than that are unlikely to be useful)
     private DateTime? _lastToggleTime;
     private const int DebounceIntervalMs = 1000;
-    // HARD CEILING and default. Never raised — see EffectiveMaxRecordingDuration.
-    private static readonly TimeSpan MaxRecordingDuration = TimeSpan.FromMinutes(20);
-
-    /// <summary>
-    /// The cap actually enforced by <see cref="CheckRecordingDurationLimit"/>: the user's / restored
-    /// <c>advanced.maxRecordingDuration</c> setting, and never longer than
-    /// <see cref="MaxRecordingDuration"/>.
-    /// </summary>
-    /// <remarks>
-    /// A backup file may TIGHTEN the runaway guard and can never loosen or disable
-    /// it. Both clamps that guarantee that are elsewhere — the shared core's
-    /// <c>universal_to_windows_settings</c> on the import path and
-    /// <c>SettingsService.MaxRecordingDurationSeconds</c> on every write — so this
-    /// takes the minimum once more only to keep the invariant local and obvious.
-    /// </remarks>
-    private TimeSpan EffectiveMaxRecordingDuration
-    {
-        get
-        {
-            var configured = TimeSpan.FromSeconds(_settingsService.MaxRecordingDurationSeconds);
-            return configured < MaxRecordingDuration ? configured : MaxRecordingDuration;
-        }
-    }
 
     // Event handler delegates stored for proper unsubscription in Cleanup()
     private readonly Action<float> _audioLevelHandler;
@@ -2215,13 +2191,15 @@ public partial class MainViewModel : ViewModelBase
         _audioEnvironmentState = AudioEnvironmentService.Instance.PrepareForRecording(audioRestoreClaim!);
         ShowOverlayRequested?.Invoke(this, EventArgs.Empty);
         RecordingDuration = TimeSpan.Zero;
-        _recordingDurationLimitReached = false;
+        // The cap is read here, once: changing it in Settings during this recording
+        // applies from the next one, as on macOS.
+        var durationGuard = new RecordingDurationGuard(_settingsService.MaxRecordingDurationSeconds);
         _durationTimer?.Dispose();
         _durationTimer = new System.Timers.Timer(100);
         _durationTimer.Elapsed += (s, e) =>
         {
             RecordingDuration = DictationRecorder.Duration;
-            CheckRecordingDurationLimit();
+            CheckRecordingDurationLimit(durationGuard);
         };
         _durationTimer.Start();
     }
@@ -2244,25 +2222,22 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
-    private void CheckRecordingDurationLimit()
+    private void CheckRecordingDurationLimit(RecordingDurationGuard guard)
     {
-        if (!IsRecording ||
-            _recordingDurationLimitReached ||
-            RecordingDuration < EffectiveMaxRecordingDuration)
+        if (!IsRecording || !guard.TryTrip(RecordingDuration))
         {
             return;
         }
 
-        _recordingDurationLimitReached = true;
-        LoggingService.Warn("Recording duration limit reached; auto-stopping session");
+        LoggingService.Warn($"Recording duration limit reached ({guard.LimitSeconds}s); auto-stopping session");
         SentryService.AddBreadcrumb("recording_duration_limit_reached", "audio.recording");
 
         // The async helper re-checks recording state once on the UI thread —
         // the session may have stopped between this tick and the dispatch.
-        DispatchToUi(() => _ = AutoStopRecordingAfterDurationLimitAsync());
+        DispatchToUi(() => _ = AutoStopRecordingAfterDurationLimitAsync(guard.LimitSeconds));
     }
 
-    private async Task AutoStopRecordingAfterDurationLimitAsync()
+    private async Task AutoStopRecordingAfterDurationLimitAsync(int limitSeconds)
     {
         if (!IsRecording || IsTranscribing)
         {
@@ -2270,7 +2245,7 @@ public partial class MainViewModel : ViewModelBase
         }
 
         ShowErrorToastRequested?.Invoke(this, new ErrorToastEventArgs(
-            Loc.S("errors.recordingDurationLimit"),
+            Loc.S("errors.recordingDurationLimit", RecordingDurationLimit.WholeMinutes(limitSeconds)),
             showSettingsButton: false));
         await StopRecordingAndTranscribeAsync();
     }

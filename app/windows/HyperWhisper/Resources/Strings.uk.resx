@@ -889,7 +889,7 @@
     <value>Режим, яким зроблено цей запис, видалено, тому повторну спробу не виконано. В Історії клацніть запис правою кнопкою миші та виберіть «Повторити з...», щоб вибрати інший режим.</value>
   </data>
   <data name="errors.recordingDurationLimit" xml:space="preserve">
-    <value>Запис зупинено — досягнуто 20-хвилинний ліміт безпеки.</value>
+    <value>Запис зупинено — досягнуто ліміту {0} хв</value>
   </data>
 
   <!-- Recording States -->
@@ -1796,6 +1796,18 @@ You can re-download it later.</value>
   </data>
   <data name="settings.storage.storeAsM4A.subtitle" xml:space="preserve">
     <value>Converts WAV recordings to smaller files after transcription. Turn off to keep original WAV files.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.title" xml:space="preserve">
+    <value>Максимальна тривалість запису</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.subtitle" xml:space="preserve">
+    <value>Автоматично зупиняти та транскрибувати записи, довші за цей час.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hour" xml:space="preserve">
+    <value>1 година</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.minutes" xml:space="preserve">
+    <value>{0} хв</value>
   </data>
   <data name="settings.about.checkUpdates.description" xml:space="preserve">
     <value>Look for the latest release.</value>

@@ -889,7 +889,7 @@ Această acțiune nu poate fi anulată.</value>
     <value>Modul care a realizat această înregistrare a fost șters, așa că nu s-a reîncercat. În Istoric, faceți clic dreapta pe înregistrare și alegeți „Reîncercați cu...” pentru a selecta alt mod.</value>
   </data>
   <data name="errors.recordingDurationLimit" xml:space="preserve">
-    <value>Înregistrarea s-a oprit — limita de siguranță de 20 de minute a fost atinsă.</value>
+    <value>Înregistrarea s-a oprit — a fost atinsă limita de {0} minute</value>
   </data>
 
   <!-- Recording States -->
@@ -1797,6 +1797,18 @@ You can re-download it later.</value>
   </data>
   <data name="settings.storage.storeAsM4A.subtitle" xml:space="preserve">
     <value>Converts WAV recordings to smaller files after transcription. Turn off to keep original WAV files.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.title" xml:space="preserve">
+    <value>Durata maximă de înregistrare</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.subtitle" xml:space="preserve">
+    <value>Oprește și transcrie automat înregistrările mai lungi decât această durată.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hour" xml:space="preserve">
+    <value>1 oră</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.minutes" xml:space="preserve">
+    <value>{0} minute</value>
   </data>
   <data name="settings.about.checkUpdates.description" xml:space="preserve">
     <value>Look for the latest release.</value>

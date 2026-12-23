@@ -889,7 +889,7 @@
     <value>Режим којим је направљен овај снимак је обрисан, па поновни покушај није покренут. У Историји кликните десним тастером на снимак и изаберите „Покушај поново са...” да бисте изабрали други режим.</value>
   </data>
   <data name="errors.recordingDurationLimit" xml:space="preserve">
-    <value>Снимање заустављено — достигнуто је безбедносно ограничење од 20 минута.</value>
+    <value>Снимање заустављено — достигнуто ограничење од {0} минута</value>
   </data>
 
   <!-- Recording States -->
@@ -1797,6 +1797,18 @@ You can re-download it later.</value>
   </data>
   <data name="settings.storage.storeAsM4A.subtitle" xml:space="preserve">
     <value>Converts WAV recordings to smaller files after transcription. Turn off to keep original WAV files.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.title" xml:space="preserve">
+    <value>Максимално трајање снимања</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.subtitle" xml:space="preserve">
+    <value>Аутоматски заустави и транскрибуј снимке који трају дуже од овог времена.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hour" xml:space="preserve">
+    <value>1 сат</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.minutes" xml:space="preserve">
+    <value>{0} минута</value>
   </data>
   <data name="settings.about.checkUpdates.description" xml:space="preserve">
     <value>Look for the latest release.</value>

@@ -889,7 +889,7 @@ Aquesta acció no es pot desfer.</value>
     <value>El mode que va fer aquesta gravació s'ha eliminat, així que no s'ha tornat a intentar. A Historial, feu clic amb el botó dret a la gravació i trieu «Reintentar amb...» per triar un altre mode.</value>
   </data>
   <data name="errors.recordingDurationLimit" xml:space="preserve">
-    <value>S'ha aturat la gravació — s'ha assolit el límit de seguretat de 20 minuts.</value>
+    <value>Gravació aturada — s'ha arribat al límit de {0} minuts</value>
   </data>
 
   <!-- Recording States -->
@@ -1797,6 +1797,18 @@ You can re-download it later.</value>
   </data>
   <data name="settings.storage.storeAsM4A.subtitle" xml:space="preserve">
     <value>Converts WAV recordings to smaller files after transcription. Turn off to keep original WAV files.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.title" xml:space="preserve">
+    <value>Durada màxima de gravació</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.subtitle" xml:space="preserve">
+    <value>Atura i transcriu automàticament les gravacions que durin més d'aquest temps.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hour" xml:space="preserve">
+    <value>1 hora</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.minutes" xml:space="preserve">
+    <value>{0} minuts</value>
   </data>
   <data name="settings.about.checkUpdates.description" xml:space="preserve">
     <value>Look for the latest release.</value>

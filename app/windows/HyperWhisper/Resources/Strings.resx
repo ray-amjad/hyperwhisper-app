@@ -815,6 +815,18 @@ Do you want to restart now?</value>
   <data name="settings.storage.storeAsM4A.subtitle" xml:space="preserve">
     <value>Converts WAV recordings to smaller files after transcription. Turn off to keep original WAV files.</value>
   </data>
+  <data name="settings.storage.maxRecordingDuration.title" xml:space="preserve">
+    <value>Max recording duration</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.subtitle" xml:space="preserve">
+    <value>Automatically stop and transcribe recordings that run longer than this.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hour" xml:space="preserve">
+    <value>1 hour</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.minutes" xml:space="preserve">
+    <value>{0} minutes</value>
+  </data>
   <data name="settings.storage.notice" xml:space="preserve">
     <value>Changing the recordings folder only affects new recordings. Existing recordings remain in their original location.</value>
   </data>
@@ -1140,7 +1152,7 @@ Do you want to restart now?</value>
     <value>The mode that made this recording was deleted, so it was not retried. In History, right-click the recording and choose "Retry With..." to pick another mode.</value>
   </data>
   <data name="errors.recordingDurationLimit" xml:space="preserve">
-    <value>Recording stopped — 20-minute safety limit reached.</value>
+    <value>Recording stopped — {0}-minute limit reached</value>
   </data>
 
   <!-- Recording States -->

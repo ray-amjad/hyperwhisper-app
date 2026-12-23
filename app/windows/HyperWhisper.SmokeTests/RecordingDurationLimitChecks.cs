@@ -1,0 +1,78 @@
+// RECORDING DURATION LIMIT: THE RULES
+//
+// The boundaries of the live-recording cap (20 minutes or 1 hour), without a clock:
+// when the guard trips, that it trips once, what an unusable stored value becomes and
+// which rows the picker shows. Uses only RecordingDurationLimit.cs, which has no
+// dependencies, so this pair of files also compiles outside the WPF app.
+
+using HyperWhisper.Services;
+
+namespace HyperWhisper.SmokeTests;
+
+internal static class RecordingDurationLimitChecks
+{
+    public static void RunAll(Action<string, Action> run)
+    {
+        run("recording limit: the default is 20 minutes, the ceiling is 1 hour, and there is no off", () =>
+        {
+            Equal(1200, RecordingDurationLimit.DefaultSeconds, "default");
+            Equal(3600, RecordingDurationLimit.CeilingSeconds, "ceiling");
+            Assert(RecordingDurationLimit.Presets.SequenceEqual([1200, 3600]),
+                $"the presets are [{string.Join(", ", RecordingDurationLimit.Presets)}], not 20 minutes and 1 hour");
+
+            // Unusable is the DEFAULT, too long is the CEILING: one constant used to be both.
+            foreach (var (stored, expected) in new[]
+            {
+                (int.MinValue, 1200), (-1, 1200), (0, 1200),
+                (1, 1), (600, 600), (1199, 1199), (1200, 1200), (1201, 1201),
+                (3599, 3599), (3600, 3600), (3601, 3600), (7200, 3600), (int.MaxValue, 3600),
+            })
+            {
+                Equal(expected, RecordingDurationLimit.Clamp(stored), $"Clamp({stored})");
+                Equal(expected, new RecordingDurationGuard(stored).LimitSeconds, $"a guard built from {stored}");
+            }
+        });
+
+        run("recording limit: the guard trips at the limit, not before, and only once", () =>
+        {
+            foreach (var limit in new[] { 600, 1200, 3600 })
+            {
+                var guard = new RecordingDurationGuard(limit);
+                var at = TimeSpan.FromSeconds(limit);
+                var tick = TimeSpan.FromMilliseconds(100);
+                Assert(!guard.TryTrip(TimeSpan.Zero), $"{limit}s: tripped at the start");
+                Assert(!guard.TryTrip(at - tick), $"{limit}s: tripped 0.1 s early");
+                Assert(guard.TryTrip(at), $"{limit}s: did not trip exactly at the limit");
+                Assert(!guard.TryTrip(at + tick), $"{limit}s: tripped a second time");
+
+                Assert(new RecordingDurationGuard(limit).TryTrip(at + tick),
+                    $"{limit}s: a tick that lands just past the limit did not trip");
+            }
+
+            // A 1-hour recording runs straight through the 20-minute mark.
+            var hour = new RecordingDurationGuard(3600);
+            Assert(!hour.TryTrip(TimeSpan.FromMinutes(20)) && !hour.TryTrip(new TimeSpan(0, 20, 0).Add(TimeSpan.FromMilliseconds(100))),
+                "a 1-hour recording stopped at 20 minutes");
+        });
+
+        run("recording limit: the picker lists the presets, and a restored cap in front", () =>
+        {
+            Assert(RecordingDurationLimit.OptionsFor(1200).SequenceEqual([1200, 3600]), "20 minutes added a row");
+            Assert(RecordingDurationLimit.OptionsFor(3600).SequenceEqual([1200, 3600]), "1 hour added a row");
+            Assert(RecordingDurationLimit.OptionsFor(600).SequenceEqual([600, 1200, 3600]), "a 600 s cap has no row, so the picker is blank");
+
+            Equal(20, RecordingDurationLimit.WholeMinutes(1200), "minutes of 1200 s");
+            Equal(60, RecordingDurationLimit.WholeMinutes(3600), "minutes of 3600 s");
+            Equal(10, RecordingDurationLimit.WholeMinutes(600), "minutes of 600 s");
+            Equal(1, RecordingDurationLimit.WholeMinutes(30), "minutes of 30 s");
+        });
+    }
+
+    private static void Equal(int expected, int actual, string what) =>
+        Assert(expected == actual, $"{what}: expected {expected}, got {actual}");
+
+    private static void Assert(bool condition, string message)
+    {
+        if (!condition) throw new InvalidOperationException(message);
+    }
+}

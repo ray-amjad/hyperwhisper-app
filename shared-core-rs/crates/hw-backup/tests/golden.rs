@@ -219,9 +219,9 @@ fn windows_export_carries_the_three_restored_settings_keys() {
 
     // Was dropped because Windows had no native property at all.
     assert_eq!(value["storage"]["keepAudioFiles"], Value::Bool(false));
-    // Was dropped for the same reason; 1200s = the 20-minute ceiling, which is
-    // also the Windows default. It is deliberately NOT 300 — that value is
-    // macOS's never-exposed legacy default and both heads read it as "unset".
+    // Was dropped for the same reason; 1200s = 20 minutes, the Windows default.
+    // It is deliberately NOT 300 — that value is macOS's never-exposed legacy
+    // default and both heads read it as "unset".
     assert_eq!(value["advanced"]["maxRecordingDuration"], Value::from(1200));
     // Has no Windows property and is not gaining one: it survives through the
     // native unknown-key store and is re-emitted under `textOutput`, never at the

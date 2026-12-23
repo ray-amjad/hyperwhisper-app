@@ -889,7 +889,7 @@ Cette action est irréversible.</value>
     <value>Le mode qui a créé cet enregistrement a été supprimé, il n'a donc pas été relancé. Dans Historique, faites un clic droit sur l'enregistrement et choisissez « Relancer avec... » pour choisir un autre mode.</value>
   </data>
   <data name="errors.recordingDurationLimit" xml:space="preserve">
-    <value>Enregistrement arrêté — limite de sécurité de 20 minutes atteinte.</value>
+    <value>Enregistrement arrêté — limite de {0} minutes atteinte</value>
   </data>
 
   <!-- Recording States -->
@@ -1797,6 +1797,18 @@ Vous pourrez le télécharger à nouveau plus tard.</value>
   </data>
   <data name="settings.storage.storeAsM4A.subtitle" xml:space="preserve">
     <value>Convertit les enregistrements WAV en fichiers plus petits après la transcription. Désactivez pour conserver les fichiers WAV d'origine.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.title" xml:space="preserve">
+    <value>Durée maximale d'enregistrement</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.subtitle" xml:space="preserve">
+    <value>Arrêter et transcrire automatiquement les enregistrements qui dépassent cette durée.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hour" xml:space="preserve">
+    <value>1 heure</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.minutes" xml:space="preserve">
+    <value>{0} minutes</value>
   </data>
   <data name="settings.about.checkUpdates.description" xml:space="preserve">
     <value>Rechercher la dernière version.</value>
