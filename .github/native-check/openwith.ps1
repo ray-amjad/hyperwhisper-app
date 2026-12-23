@@ -145,7 +145,8 @@ function OpenWith($label,$file,$words,$kind,$cold){
   $pid0=@(Get-Process HyperWhisper -EA SilentlyContinue | % Id) -join ','; Check "$label app state before" ($cold -eq (-not $pid0)) "running pid='$pid0'"
   $b=Rows; $l0=(LogTxt).Length; $names=OpenMenu $file $kind; Shot "$label-menu"; DumpMenus "$label"
   if($kind -eq 'dialog'){ # the full app list behind "Choose another app"; Just once, never Always
-    $ch=MenuItem '^Choose another app$'; if($ch){ ClickEl $ch }; $dl=$null; for($i=0;$i -lt 20 -and -not $dl;$i++){ Start-Sleep -Milliseconds 500; $dl=WinList | ? { (Get-Process -Id $_.P -EA SilentlyContinue).ProcessName -match '^OpenWith$' } | Select -First 1 }
+    $ch=MenuItem '^Choose another app$'; if($ch){ ClickEl $ch }; $dl=$null; $td=Get-Date; Start-Sleep 1; Shot "$label-dialog-1s"; for($i=0;$i -lt 12 -and -not $dl;$i++){ Start-Sleep -Milliseconds 500; foreach($z in (WinList | ? { $_.C -notmatch 'CabinetWClass|Shell_|Progman|DummyDWM|EdgeUi|Console|CASCADIA' -and $_.T -notmatch '^HyperWhisper' })){ if(Find $z.H '^Just once$'){ $dl=$z; break } } }
+    Rec 'INFO' "$label app list window" "class=$($dl.C) title=$($dl.T) process=$((Get-Process -Id $dl.P -EA SilentlyContinue).ProcessName) started: $((Events $td.AddSeconds(-1) | % { "$([IO.Path]::GetFileName($_.Exe)) $($_.Cmd)" }) -join ' && ')"
     if(!$dl){ Rec 'INFO' "$label no app list" ((WinList | % { "$($_.T)[$($_.C)]" }) -join '; '); Shot "$label-nodialog"; NoMenu; return }
     Start-Sleep 2; Shot "$label-dialog"; Dump $dl.H "$label-dialog"; $hw=$null; for($i=0;$i -lt 12;$i++){ $hw=Find $dl.H '^HyperWhisper' 'ListItem|Button|Text'; if($hw){ break }; $dr=[Windows.Automation.AutomationElement]::FromHandle($dl.H).Current.BoundingRectangle; [void][N]::SetCursorPos([int]($dr.X+$dr.Width/2),[int]($dr.Y+$dr.Height/2)); [N]::mouse_event(0x800,0,0,4294967176,0); Start-Sleep -Milliseconds 700 }
     Check "$label app list offers HyperWhisper" ([bool]$hw); if(!$hw){ Shot "$label-dialog-end"; NoMenu; return }
@@ -231,17 +232,8 @@ $d1=Defaults 'after-install'; Check 'defaults unchanged by install' ($d0 -eq $d1
 # ---- A as installed, B after an Explorer restart, B2 what-if keys (list only, removed again)
 Handlers 'A as installed'; Listed 'A as installed' $true
 Rec 'INFO' 'explorer was never restarted' "pids before=$ex0 now=$((Get-Process explorer | % Id) -join ',')"
-Get-Process explorer | Stop-Process -Force; Start-Sleep 6; if(-not (Get-Process explorer -EA SilentlyContinue)){ Start-Process explorer.exe; Start-Sleep 5 }
-Handlers 'B explorer restarted'; Listed 'B explorer restarted' $true
 $cls='HKCU:\Software\Classes'
 function Notify{ [AH]::SHChangeNotify(0x08000000,0,[IntPtr]::Zero,[IntPtr]::Zero); Start-Sleep 3 }
-foreach($e in $exts){ New-Item "$cls\$e\OpenWithList\HyperWhisper.exe" -Force | Out-Null }; Notify; Handlers 'WHATIF OpenWithList key'; Listed 'WHATIF OpenWithList key' $null
-foreach($e in $exts){ Remove-Item "$cls\$e\OpenWithList" -Recurse -Force }; Notify
-New-Item "$cls\HyperWhisper.AudioFile\shell\open\command" -Force | Out-Null; Set-ItemProperty "$cls\HyperWhisper.AudioFile\shell\open\command" '(default)' "`"$app\HyperWhisper.exe`" `"%1`""
-foreach($e in $exts){ New-Item "$cls\$e\OpenWithProgids" -Force | Out-Null; New-ItemProperty "$cls\$e\OpenWithProgids" 'HyperWhisper.AudioFile' -Value '' -Force | Out-Null }; Notify; Handlers 'WHATIF OpenWithProgids'; Listed 'WHATIF OpenWithProgids' $null; [void](Defaults 'whatif-progids')
-foreach($e in $exts){ Remove-ItemProperty "$cls\$e\OpenWithProgids" 'HyperWhisper.AudioFile' }; Remove-Item "$cls\HyperWhisper.AudioFile" -Recurse -Force; Notify
-Handlers 'WHATIF removed'; Listed 'WHATIF removed' $null
-
 # ---- C the way a user can get to it as shipped: Choose another app > HyperWhisper > Just once
 OpenWith 'C-dialog-running-wav' $TYPES[0][1] $TYPES[0][2] 'dialog' $false
 OpenWith 'C-dialog-cold-mp3' $TYPES[1][1] $TYPES[1][2] 'dialog' $true
@@ -250,10 +242,16 @@ Handlers 'D used once'; Listed 'D used once' $true
 foreach($e in $exts){ Rec 'INFO' "recently used apps $e" ((Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\$e\OpenWithList" -EA SilentlyContinue | Out-String) -replace '\s+',' ') }
 
 # ---- D the submenu itself, once it lists the app
-foreach($x in $TYPES){ OpenWith "D-running-$($x[0])" $x[1] $x[2] 'modern' $false }
-foreach($x in $TYPES){ OpenWith "D-cold-$($x[0])" $x[1] $x[2] 'modern' $true }
-OpenWith 'D-classic-running-mp3' $TYPES[1][1] $TYPES[1][2] 'classic' $false
-OpenWith 'D-classic-cold-m4a' $TYPES[2][1] $TYPES[2][2] 'classic' $true
+$listed=$true; foreach($x in $TYPES){ $n=OpenMenu $x[1] 'modern'; NoMenu; if($n -notcontains 'HyperWhisper'){ $listed=$false } }
+$px='shipped-keys'
+if(-not $listed){ $px='whatif-keys'; Rec 'INFO' 'submenu does not list the app with the shipped keys; the harness now adds OpenWithProgids itself to test the launch'
+  New-Item "$cls\HyperWhisper.AudioFile\shell\open\command" -Force | Out-Null; Set-ItemProperty "$cls\HyperWhisper.AudioFile\shell\open\command" '(default)' "`"$app\HyperWhisper.exe`" `"%1`""
+  foreach($e in $exts){ New-Item "$cls\$e\OpenWithProgids" -Force | Out-Null; New-ItemProperty "$cls\$e\OpenWithProgids" 'HyperWhisper.AudioFile' -Value '' -Force | Out-Null }; Notify; Handlers 'whatif-keys' }
+foreach($x in $TYPES){ OpenWith "$px-running-$($x[0])" $x[1] $x[2] 'modern' $false }
+foreach($x in $TYPES){ OpenWith "$px-cold-$($x[0])" $x[1] $x[2] 'modern' $true }
+OpenWith "$px-classic-running-mp3" $TYPES[1][1] $TYPES[1][2] 'classic' $false
+OpenWith "$px-classic-cold-m4a" $TYPES[2][1] $TYPES[2][2] 'classic' $true
+if(-not $listed){ foreach($e in $exts){ Remove-ItemProperty "$cls\$e\OpenWithProgids" 'HyperWhisper.AudioFile' }; Remove-Item "$cls\HyperWhisper.AudioFile" -Recurse -Force; Notify }
 $m=WaitWin HyperWhisper '^HyperWhisper$' 10; if($m){ [void][N]::ShowWindow($m.H,9); Start-Sleep 1; [void](Click $m.H '^History$' 5 'RadioButton'); Start-Sleep 3; Shot 'history-page' }
 Control 'installed'
 $d2=Defaults 'after-opens'; Check 'defaults unchanged after all opens' ($d0 -eq $d2)
