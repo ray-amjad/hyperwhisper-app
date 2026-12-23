@@ -7,7 +7,7 @@ $data="$env:LOCALAPPDATA\HyperWhisper"; $app="$env:LOCALAPPDATA\Programs\HyperWh
 $db="$data\hyperwhisper.db"; $set="$data\settings.json"
 function Rec($s,$n,$d=''){ $l="{0:HH:mm:ss} {1,-4} {2} | {3}" -f (Get-Date),$s,$n,$d; Write-Host $l; Add-Content "$OUT\results.txt" $l }
 function Check($n,$ok,$d=''){ if($ok){Rec 'PASS' $n $d}else{Rec 'FAIL' $n $d} }
-Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes,System.Windows.Forms,System.Drawing
+Add-Type -AssemblyName WindowsBase,UIAutomationClient,UIAutomationTypes,System.Windows.Forms,System.Drawing
 Add-Type @"
 using System; using System.Text; using System.Collections.Generic; using System.Runtime.InteropServices;
 public static class N {
@@ -83,6 +83,12 @@ public static class Q {
  [DllImport("shlwapi.dll",CharSet=CharSet.Unicode)] public static extern int AssocQueryStringW(int f,int s,string a,string e,StringBuilder o,ref uint n);
  public static string A(int s,string a){uint n=1024;var b=new StringBuilder(1024);int r=AssocQueryStringW(0,s,a,"open",b,ref n);return r==0?b.ToString():"none(0x"+r.ToString("x")+")";}
  [DllImport("user32.dll",CharSet=CharSet.Unicode)] public static extern int GetClassNameW(IntPtr h,StringBuilder b,int n);
+ [DllImport("user32.dll")] public static extern IntPtr SendMessageW(IntPtr h,uint m,IntPtr w,IntPtr l);
+ [DllImport("user32.dll")] public static extern int GetMenuItemCount(IntPtr m);
+ [DllImport("user32.dll",CharSet=CharSet.Unicode)] public static extern int GetMenuStringW(IntPtr m,uint i,StringBuilder b,int n,uint f);
+ public struct R{public int L,T,Rt,B;}
+ [DllImport("user32.dll")] public static extern bool GetMenuItemRect(IntPtr h,IntPtr m,uint i,out R r);
+ public static string[] Menu(IntPtr h){var o=new System.Collections.Generic.List<string>();var m=SendMessageW(h,0x1E1,IntPtr.Zero,IntPtr.Zero);int c=GetMenuItemCount(m);for(uint i=0;i<c;i++){var b=new StringBuilder(512);GetMenuStringW(m,i,b,512,0x400);R r;if(!GetMenuItemRect(IntPtr.Zero,m,i,out r))GetMenuItemRect(h,m,i,out r);o.Add(b.ToString().Replace("&","").Split('\t')[0]+"\t"+r.L+"\t"+r.T+"\t"+(r.Rt-r.L)+"\t"+(r.B-r.T));}return o.ToArray();}
  public static string Cls(IntPtr h){var b=new StringBuilder(256);GetClassNameW(h,b,256);return b.ToString();}
 }
 "@
@@ -100,12 +106,13 @@ function Folder{ # one real Explorer window on the clip folder, in front
   if(-not $x){ Start-Process explorer.exe "`"$CLIPS`""; for($i=0;$i -lt 40 -and -not $x;$i++){ Start-Sleep -Milliseconds 500; $x=WinList | ? C -eq 'CabinetWClass' | Select -First 1 }; Start-Sleep 3 }
   if(-not $x){ Rec 'INFO' 'explorer window' 'none'; return }
   MinOthers; [void][N]::ShowWindow($x.H,9); [void][N]::MoveWindow($x.H,0,0,1000,620,$true); Start-Sleep 1; $x }
-function Shell{ $ids=@(Get-Process explorer | % Id); WinList | ? { $_.C -eq '#32768' -or $ids -contains $_.P -and $_.C -notmatch 'Progman|WorkerW|Shell_|CabinetWClass' } }
-function MenuItem($rx){ # menus only: popup windows, never the folder window
+function Shell{ $ids=@(Get-Process explorer | % Id); WinList | ? { $ids -contains $_.P -and $_.C -notmatch 'Progman|WorkerW|Shell_|CabinetWClass|32768' } }
+function Classic{ foreach($w in (WinList | ? C -eq '#32768')){ foreach($l in [Q]::Menu($w.H)){ $p=$l -split "`t"; if($p[0]){ [pscustomobject]@{Current=[pscustomobject]@{Name=$p[0];BoundingRectangle=(New-Object Windows.Rect ([double]$p[1]),([double]$p[2]),([double]$p[3]),([double]$p[4]))}} } } } }
+function MenuItem($rx){ $c=Classic | ? { $_.Current.Name -match $rx } | Select -First 1; if($c){ return $c }; # menus only: popup windows, never the folder window
   foreach($w in Shell){ foreach($e in (Els $w.H)){ try{ $c=$e.Current; if($c.Name -match $rx -and -not $c.IsOffscreen -and $c.BoundingRectangle.Width -gt 5 -and $c.ControlType.ProgrammaticName -match 'MenuItem|ListItem|Button'){ return $e } }catch{} } } }
 function WaitItem($rx,$sec=8){ for($i=0;$i -lt $sec*2;$i++){ $e=MenuItem $rx; if($e){ return $e }; Start-Sleep -Milliseconds 500 } }
-function MenuNames{ $n=foreach($w in Shell){ foreach($e in (Els $w.H)){ try{ $c=$e.Current; if($c.ControlType.ProgrammaticName -match 'MenuItem' -and $c.Name){ $c.Name } }catch{} } }; @($n | Select -Unique) }
-function DumpMenus($n){ $i=0; foreach($w in Shell){ $i++; Dump $w.H "$n-$i-$($w.C -replace '[^A-Za-z0-9]','')" } }
+function MenuNames{ $n=@(Classic | % { $_.Current.Name }); $n+=foreach($w in Shell){ foreach($e in (Els $w.H)){ try{ $c=$e.Current; if($c.ControlType.ProgrammaticName -match 'MenuItem' -and $c.Name){ $c.Name } }catch{} } }; @($n | Select -Unique) }
+function DumpMenus($n){ $i=0; $cl=Classic | % { "$($_.Current.Name)`t$($_.Current.BoundingRectangle)" }; if($cl){ Set-Content "$OUT\tree-$n-classic.txt" $cl }; foreach($w in Shell){ $i++; Dump $w.H "$n-$i-$($w.C -replace '[^A-Za-z0-9]','')" } }
 function NoMenu{ 1..3 | % { Key @(0x1B); Start-Sleep -Milliseconds 250 } }
 function OpenMenu($file,$kind){ # right-click the file, get to the Open with list; returns names listed
   $x=Folder; if(!$x){ return $null }; NoMenu; $base=[IO.Path]::GetFileNameWithoutExtension($file); $it=$null
