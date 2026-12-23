@@ -48,6 +48,9 @@ public partial class MainViewModel : ViewModelBase
     private readonly PushToTalkMonitor _pushToTalkMonitor;
     private SmartPasteService? _pasteService;
     private System.Timers.Timer? _durationTimer;
+
+    /// <summary>The live recording's cap; null once it is stopping. Set only on the UI thread.</summary>
+    private volatile RecordingDurationGuard? _durationGuard;
     private CancellationTokenSource? _activeTranscriptionCts;
 
     /// <summary>
@@ -2194,12 +2197,21 @@ public partial class MainViewModel : ViewModelBase
         // The cap is read here, once: changing it in Settings during this recording
         // applies from the next one, as on macOS.
         var durationGuard = new RecordingDurationGuard(_settingsService.MaxRecordingDurationSeconds);
+        _durationGuard = durationGuard;
         _durationTimer?.Dispose();
         _durationTimer = new System.Timers.Timer(100);
         _durationTimer.Elapsed += (s, e) =>
         {
-            RecordingDuration = DictationRecorder.Duration;
-            CheckRecordingDurationLimit(durationGuard);
+            // A queued tick can still run after its timer is stopped. Read the duration
+            // first: if the guard is current after that, the duration is this recording's.
+            var elapsed = DictationRecorder.Duration;
+            if (!durationGuard.IsCurrent(_durationGuard))
+            {
+                return;
+            }
+
+            RecordingDuration = elapsed;
+            CheckRecordingDurationLimit(durationGuard, elapsed);
         };
         _durationTimer.Start();
     }
@@ -2222,9 +2234,9 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
-    private void CheckRecordingDurationLimit(RecordingDurationGuard guard)
+    private void CheckRecordingDurationLimit(RecordingDurationGuard guard, TimeSpan elapsed)
     {
-        if (!IsRecording || !guard.TryTrip(RecordingDuration))
+        if (!IsRecording || !guard.TryTrip(elapsed, _durationGuard))
         {
             return;
         }
@@ -2233,19 +2245,19 @@ public partial class MainViewModel : ViewModelBase
         SentryService.AddBreadcrumb("recording_duration_limit_reached", "audio.recording");
 
         // The async helper re-checks recording state once on the UI thread —
-        // the session may have stopped between this tick and the dispatch.
-        DispatchToUi(() => _ = AutoStopRecordingAfterDurationLimitAsync(guard.LimitSeconds));
+        // the session may have stopped, or a new one started, between this tick and the dispatch.
+        DispatchToUi(() => _ = AutoStopRecordingAfterDurationLimitAsync(guard));
     }
 
-    private async Task AutoStopRecordingAfterDurationLimitAsync(int limitSeconds)
+    private async Task AutoStopRecordingAfterDurationLimitAsync(RecordingDurationGuard guard)
     {
-        if (!IsRecording || IsTranscribing)
+        if (!guard.IsCurrent(_durationGuard) || !IsRecording || IsTranscribing)
         {
             return;
         }
 
         ShowErrorToastRequested?.Invoke(this, new ErrorToastEventArgs(
-            Loc.S("errors.recordingDurationLimit", RecordingDurationLimit.WholeMinutes(limitSeconds)),
+            Loc.S("errors.recordingDurationLimit", RecordingDurationLimit.WholeMinutes(guard.LimitSeconds)),
             showSettingsButton: false));
         await StopRecordingAndTranscribeAsync();
     }
@@ -2496,6 +2508,7 @@ public partial class MainViewModel : ViewModelBase
 
         _isStoppingRecording = true;
 
+        _durationGuard = null;
         _durationTimer?.Stop();
         var hangWatch = Stopwatch.StartNew();
         var hangCts = new CancellationTokenSource();
@@ -3015,6 +3028,7 @@ public partial class MainViewModel : ViewModelBase
         {
             LoggingService.Debug($"Cancelling recording (duration: {RecordingDuration.TotalSeconds:F1}s)");
 
+            _durationGuard = null;
             _durationTimer?.Stop();
 
             // Stop recording and discard the audio file
@@ -3367,6 +3381,7 @@ public partial class MainViewModel : ViewModelBase
         // even if other Dispose calls throw exceptions
         try
         {
+            _durationGuard = null;
             _durationTimer?.Dispose();
             _recorderService.RestoreMicVolume();
             await RestoreAudioEnvironmentImmediatelyAsync();

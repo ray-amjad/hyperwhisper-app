@@ -40,19 +40,34 @@ internal static class RecordingDurationLimitChecks
                 var guard = new RecordingDurationGuard(limit);
                 var at = TimeSpan.FromSeconds(limit);
                 var tick = TimeSpan.FromMilliseconds(100);
-                Assert(!guard.TryTrip(TimeSpan.Zero), $"{limit}s: tripped at the start");
-                Assert(!guard.TryTrip(at - tick), $"{limit}s: tripped 0.1 s early");
-                Assert(guard.TryTrip(at), $"{limit}s: did not trip exactly at the limit");
-                Assert(!guard.TryTrip(at + tick), $"{limit}s: tripped a second time");
+                Assert(!guard.TryTrip(TimeSpan.Zero, guard), $"{limit}s: tripped at the start");
+                Assert(!guard.TryTrip(at - tick, guard), $"{limit}s: tripped 0.1 s early");
+                Assert(guard.TryTrip(at, guard), $"{limit}s: did not trip exactly at the limit");
+                Assert(!guard.TryTrip(at + tick, guard), $"{limit}s: tripped a second time");
 
-                Assert(new RecordingDurationGuard(limit).TryTrip(at + tick),
+                var late = new RecordingDurationGuard(limit);
+                Assert(late.TryTrip(at + tick, late),
                     $"{limit}s: a tick that lands just past the limit did not trip");
             }
 
             // A 1-hour recording runs straight through the 20-minute mark.
             var hour = new RecordingDurationGuard(3600);
-            Assert(!hour.TryTrip(TimeSpan.FromMinutes(20)) && !hour.TryTrip(new TimeSpan(0, 20, 0).Add(TimeSpan.FromMilliseconds(100))),
+            Assert(!hour.TryTrip(TimeSpan.FromMinutes(20), hour) && !hour.TryTrip(new TimeSpan(0, 20, 0).Add(TimeSpan.FromMilliseconds(100)), hour),
                 "a 1-hour recording stopped at 20 minutes");
+        });
+
+        run("recording limit: a finished recording's guard never stops the next one", () =>
+        {
+            var old = new RecordingDurationGuard(600);
+            var next = new RecordingDurationGuard(3600);
+            var pastOld = TimeSpan.FromSeconds(601);
+
+            Assert(!old.TryTrip(pastOld, null), "a late tick tripped after its recording stopped");
+            Assert(!old.TryTrip(pastOld, next), "the old 600 s cap stopped the next recording");
+            // Same cap, different recording: identity decides, not the number.
+            Assert(!old.TryTrip(pastOld, new RecordingDurationGuard(600)), "an equal cap passed for the same recording");
+            Assert(!next.TryTrip(pastOld, next), "the next recording stopped at the old cap");
+            Assert(next.TryTrip(TimeSpan.FromSeconds(3600), next), "the next recording lost its own cap");
         });
 
         run("recording limit: the picker lists the presets, and a restored cap in front", () =>

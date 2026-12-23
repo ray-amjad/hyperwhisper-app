@@ -60,9 +60,16 @@ public sealed class RecordingDurationGuard
     public int LimitSeconds { get; }
 
     /// <summary>
-    /// True exactly once: the first time <paramref name="elapsed"/> is at or past the
-    /// limit. Safe to call from overlapping timer ticks.
+    /// False once this guard's recording is over: <paramref name="current"/>, the live
+    /// recording's guard, is then null or a later recording's.
     /// </summary>
-    public bool TryTrip(TimeSpan elapsed) =>
-        elapsed >= TimeSpan.FromSeconds(LimitSeconds) && Interlocked.Exchange(ref _tripped, 1) == 0;
+    public bool IsCurrent(RecordingDurationGuard? current) => ReferenceEquals(this, current);
+
+    /// <summary>
+    /// True exactly once: the first time <paramref name="elapsed"/> is at or past the
+    /// limit while this is the <paramref name="current"/> guard. Safe to call from
+    /// overlapping timer ticks.
+    /// </summary>
+    public bool TryTrip(TimeSpan elapsed, RecordingDurationGuard? current) =>
+        IsCurrent(current) && elapsed >= TimeSpan.FromSeconds(LimitSeconds) && Interlocked.Exchange(ref _tripped, 1) == 0;
 }
