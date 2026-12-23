@@ -92,7 +92,20 @@ public static class Q {
  public static string Cls(IntPtr h){var b=new StringBuilder(256);GetClassNameW(h,b,256);return b.ToString();}
 }
 "@
+Add-Type @"
+using System; using System.Collections.Generic; using System.Runtime.InteropServices;
+[ComImport,Guid("F04061AC-1659-4a3f-A954-775AA57FC083"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] public interface IAH { [PreserveSig] int GetName([MarshalAs(UnmanagedType.LPWStr)] out string s); [PreserveSig] int GetUIName([MarshalAs(UnmanagedType.LPWStr)] out string s); [PreserveSig] int GetIconLocation([MarshalAs(UnmanagedType.LPWStr)] out string s,out int i); [PreserveSig] int IsRecommended(); }
+[ComImport,Guid("973810ae-9599-4b88-9e4d-6ee98c9552da"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] public interface IEAH { [PreserveSig] int Next(int n,out IAH h,out int f); }
+public static class AH {
+ [DllImport("shell32.dll",CharSet=CharSet.Unicode)] static extern int SHAssocEnumHandlers(string e,int f,out IEAH o);
+ [DllImport("shell32.dll")] public static extern void SHChangeNotify(int e,uint f,IntPtr a,IntPtr b);
+ public static string List(string e){var l=new List<string>();IEAH o;if(SHAssocEnumHandlers(e,0,out o)!=0)return "error";while(true){IAH h;int f;if(o.Next(1,out h,out f)!=0||f==0)break;string u;h.GetUIName(out u);l.Add(u+(h.IsRecommended()==0?" [recommended]":" [other]"));}return string.Join("; ",l.ToArray());}
+}
+"@
 $exts='.wav','.mp3','.m4a'
+function Handlers($n){ foreach($e in $exts){ Rec 'INFO' "$n Windows handler list $e" ([AH]::List($e)) } }
+$TYPES=@(@('wav','Team meeting note.wav',@('library','Tuesday')),@('mp3','Shopping list.mp3',@('oranges','bread')),@('m4a','River walk story.m4a',@('river','bridge')))
+function Listed($tag,$want){ foreach($x in $TYPES){ $n=OpenMenu $x[1] 'modern'; Shot "$tag-$($x[0])-submenu"; NoMenu; $l=[bool]($n -contains 'HyperWhisper'); $d="menu=$script:menu listed=$l [$($n -join '; ')]"; if($null -eq $want){ Rec 'INFO' "$tag $($x[0]) submenu" $d }else{ Check "$tag $($x[0]) submenu listed=$want" ($n -and $l -eq $want) $d } } }
 function WinList{ [N]::Wins() | % { $p=$_ -split "`t",3; $h=[IntPtr][int64]$p[0]; [pscustomobject]@{H=$h;P=[int]$p[1];T=$p[2];C=[Q]::Cls($h)} } }
 function RightXY($x,$y){ [void][N]::SetCursorPos([int]$x,[int]$y); Start-Sleep -Milliseconds 300; [N]::mouse_event(8,0,0,0,0); Start-Sleep -Milliseconds 80; [N]::mouse_event(16,0,0,0,0); Start-Sleep -Milliseconds 1500 }
 function Defaults($n){ $o=foreach($e in $exts){ $u=Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\$e\UserChoice" -EA SilentlyContinue
@@ -114,25 +127,33 @@ function WaitItem($rx,$sec=8){ for($i=0;$i -lt $sec*2;$i++){ $e=MenuItem $rx; if
 function MenuNames{ $n=@(Classic | % { $_.Current.Name }); $n+=foreach($w in Shell){ foreach($e in (Els $w.H)){ try{ $c=$e.Current; if($c.ControlType.ProgrammaticName -match 'MenuItem' -and $c.Name){ $c.Name } }catch{} } }; @($n | Select -Unique) }
 function DumpMenus($n){ $i=0; $cl=Classic | % { "$($_.Current.Name)`t$($_.Current.BoundingRectangle)" }; if($cl){ Set-Content "$OUT\tree-$n-classic.txt" $cl }; foreach($w in Shell){ $i++; Dump $w.H "$n-$i-$($w.C -replace '[^A-Za-z0-9]','')" } }
 function NoMenu{ 1..3 | % { Key @(0x1B); Start-Sleep -Milliseconds 250 } }
-function OpenMenu($file,$kind){ # right-click the file, get to the Open with list; returns names listed
+function OpenMenu($file,$kind){ for($try=0;$try -lt 4;$try++){ $n=OpenMenu1 $file $kind; if($n){ return ,@($n) }; NoMenu; Start-Sleep 1 } }
+function OpenMenu1($file,$kind){ # right-click the file, get to the Open with list; returns names listed
   $x=Folder; if(!$x){ return $null }; NoMenu; $base=[IO.Path]::GetFileNameWithoutExtension($file); $it=$null
   for($i=0;$i -lt 20 -and -not $it;$i++){ $it=Find $x.H ('^'+[regex]::Escape($base)+'(\.\w+)?$') 'ListItem'; if(!$it){ Start-Sleep -Milliseconds 500 } }
   if(!$it){ Rec 'INFO' 'file not seen in Explorer' $file; Dump $x.H "nofile-$base"; Shot 'nofile'; return $null }
   $r=$it.Current.BoundingRectangle; $cx=$r.X+[Math]::Min(70,$r.Width/2); $cy=$r.Y+$r.Height/2
-  ClickXY $cx $cy; RightXY $cx $cy
+  RightXY $cx $cy
   $script:menu='none'; $ow=WaitItem '^Open with(\.\.\.)?$' 6; $classic=[bool](WinList | ? C -eq '#32768')
   $script:menu=if($classic){'classic'}else{'modern'}
   if($kind -eq 'classic' -and -not $classic){ $m=WaitItem '^Show more options' 4; if($m){ ClickEl $m; Start-Sleep 2; $ow=WaitItem '^Open with(\.\.\.)?$' 6; if(WinList | ? C -eq '#32768'){ $script:menu='classic (Show more options)' } } }
   if(!$ow){ Rec 'INFO' 'no Open with in the menu' ((MenuNames) -join '; '); DumpMenus "nomenu-$base"; Shot 'nomenu'; return $null }
-  $before=MenuNames; $script:owr=$ow.Current.BoundingRectangle; ClickEl $ow; Start-Sleep -Milliseconds 1800; ,@(MenuNames | ? { $before -notcontains $_ }) }
+  $before=MenuNames; $script:owr=$ow.Current.BoundingRectangle; ClickEl $ow; [void](WaitItem '^Choose another app$' 4); Start-Sleep -Milliseconds 600; @(MenuNames | ? { $before -notcontains $_ }) }
 function Events($since){ @(Get-WinEvent -FilterHashtable @{LogName='Security';Id=4688;StartTime=$since} -EA SilentlyContinue | Sort TimeCreated | % { $x=([xml]$_.ToXml()).Event.EventData.Data; $d=@{}; foreach($i in $x){ $d[$i.Name]=$i.'#text' }; [pscustomobject]@{T=$_.TimeCreated;Exe=$d.NewProcessName;Cmd=$d.CommandLine;Parent=$d.ParentProcessName;Id=[Convert]::ToInt32($d.NewProcessId,16)} }) }
 function OpenWith($label,$file,$words,$kind,$cold){
   if($cold){ Quit } elseif(-not (Get-Process HyperWhisper -EA SilentlyContinue)){ [void](StartApp); Start-Sleep 8 }
   $pid0=@(Get-Process HyperWhisper -EA SilentlyContinue | % Id) -join ','; Check "$label app state before" ($cold -eq (-not $pid0)) "running pid='$pid0'"
   $b=Rows; $l0=(LogTxt).Length; $names=OpenMenu $file $kind; Shot "$label-menu"; DumpMenus "$label"
+  if($kind -eq 'dialog'){ # the full app list behind "Choose another app"; Just once, never Always
+    $ch=MenuItem '^Choose another app$'; if($ch){ ClickEl $ch }; $dl=$null; for($i=0;$i -lt 20 -and -not $dl;$i++){ Start-Sleep -Milliseconds 500; $dl=WinList | ? { (Get-Process -Id $_.P -EA SilentlyContinue).ProcessName -match '^OpenWith$' } | Select -First 1 }
+    if(!$dl){ Rec 'INFO' "$label no app list" ((WinList | % { "$($_.T)[$($_.C)]" }) -join '; '); Shot "$label-nodialog"; NoMenu; return }
+    Start-Sleep 2; Shot "$label-dialog"; Dump $dl.H "$label-dialog"; $hw=$null; for($i=0;$i -lt 12;$i++){ $hw=Find $dl.H '^HyperWhisper' 'ListItem|Button|Text'; if($hw){ break }; $dr=[Windows.Automation.AutomationElement]::FromHandle($dl.H).Current.BoundingRectangle; [void][N]::SetCursorPos([int]($dr.X+$dr.Width/2),[int]($dr.Y+$dr.Height/2)); [N]::mouse_event(0x800,0,0,4294967176,0); Start-Sleep -Milliseconds 700 }
+    Check "$label app list offers HyperWhisper" ([bool]$hw); if(!$hw){ Shot "$label-dialog-end"; NoMenu; return }
+    ClickEl $hw; Start-Sleep 1; Shot "$label-dialog-picked"; $hw=Find $dl.H '^Just once$' 'Button'; if(!$hw){ Rec 'FAIL' "$label Just once" 'button not found'; NoMenu; return }
+  } else {
   $hw=MenuItem '^HyperWhisper$'; Check "$label menu lists HyperWhisper" ([bool]$hw) "menu=$script:menu list=[$($names -join '; ')]"
   if(!$hw){ NoMenu; return }
-  [void][N]::SetCursorPos([int]($hw.Current.BoundingRectangle.X+30),[int]($hw.Current.BoundingRectangle.Y+10)); Start-Sleep -Milliseconds 500; Shot "$label-hover"
+  [void][N]::SetCursorPos([int]($hw.Current.BoundingRectangle.X+30),[int]($hw.Current.BoundingRectangle.Y+10)); Start-Sleep -Milliseconds 500; Shot "$label-hover" }
   $t0=Get-Date; ClickEl $hw; Start-Sleep 2; Shot "$label-after-2s"
   $row=$null; for($i=0;$i -lt 100;$i++){ $row=(Sql 'select * from Transcripts order by Date desc limit 1')[0]; if((Rows) -gt $b -and ($row.FailedReason -or ($row.Text -and $row.Text -notmatch '^Processing'))){ break }; Start-Sleep 1 }
   $secs=[int]((Get-Date)-$t0).TotalSeconds; Start-Sleep 2; Shot "$label-after"
@@ -207,13 +228,32 @@ Check 'registry entry written' ($reg -match 'shell\\open\\command' -and $reg -ma
 $d1=Defaults 'after-install'; Check 'defaults unchanged by install' ($d0 -eq $d1)
 [void](Onboard 'clean'); Start-Sleep 3
 
-# ---- the real thing
-$c=@(@('Team meeting note.wav',@('library','Tuesday')),@('Shopping list.mp3',@('oranges','bread')),@('River walk story.m4a',@('river','bridge')))
-foreach($x in $c){ OpenWith "running-$([IO.Path]::GetExtension($x[0]).Trim('.'))" $x[0] $x[1] 'modern' $false }
-foreach($x in $c){ OpenWith "cold-$([IO.Path]::GetExtension($x[0]).Trim('.'))" $x[0] $x[1] 'modern' $true }
-OpenWith 'classic-running-mp3' $c[1][0] $c[1][1] 'classic' $false
-OpenWith 'classic-cold-m4a' $c[2][0] $c[2][1] 'classic' $true
+# ---- A as installed, B after an Explorer restart, B2 what-if keys (list only, removed again)
+Handlers 'A as installed'; Listed 'A as installed' $true
 Rec 'INFO' 'explorer was never restarted' "pids before=$ex0 now=$((Get-Process explorer | % Id) -join ',')"
+Get-Process explorer | Stop-Process -Force; Start-Sleep 6; if(-not (Get-Process explorer -EA SilentlyContinue)){ Start-Process explorer.exe; Start-Sleep 5 }
+Handlers 'B explorer restarted'; Listed 'B explorer restarted' $true
+$cls='HKCU:\Software\Classes'
+function Notify{ [AH]::SHChangeNotify(0x08000000,0,[IntPtr]::Zero,[IntPtr]::Zero); Start-Sleep 3 }
+foreach($e in $exts){ New-Item "$cls\$e\OpenWithList\HyperWhisper.exe" -Force | Out-Null }; Notify; Handlers 'WHATIF OpenWithList key'; Listed 'WHATIF OpenWithList key' $null
+foreach($e in $exts){ Remove-Item "$cls\$e\OpenWithList" -Recurse -Force }; Notify
+New-Item "$cls\HyperWhisper.AudioFile\shell\open\command" -Force | Out-Null; Set-ItemProperty "$cls\HyperWhisper.AudioFile\shell\open\command" '(default)' "`"$app\HyperWhisper.exe`" `"%1`""
+foreach($e in $exts){ New-Item "$cls\$e\OpenWithProgids" -Force | Out-Null; New-ItemProperty "$cls\$e\OpenWithProgids" 'HyperWhisper.AudioFile' -Value '' -Force | Out-Null }; Notify; Handlers 'WHATIF OpenWithProgids'; Listed 'WHATIF OpenWithProgids' $null; [void](Defaults 'whatif-progids')
+foreach($e in $exts){ Remove-ItemProperty "$cls\$e\OpenWithProgids" 'HyperWhisper.AudioFile' }; Remove-Item "$cls\HyperWhisper.AudioFile" -Recurse -Force; Notify
+Handlers 'WHATIF removed'; Listed 'WHATIF removed' $null
+
+# ---- C the way a user can get to it as shipped: Choose another app > HyperWhisper > Just once
+OpenWith 'C-dialog-running-wav' $TYPES[0][1] $TYPES[0][2] 'dialog' $false
+OpenWith 'C-dialog-cold-mp3' $TYPES[1][1] $TYPES[1][2] 'dialog' $true
+OpenWith 'C-dialog-running-m4a' $TYPES[2][1] $TYPES[2][2] 'dialog' $false
+Handlers 'D used once'; Listed 'D used once' $true
+foreach($e in $exts){ Rec 'INFO' "recently used apps $e" ((Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\$e\OpenWithList" -EA SilentlyContinue | Out-String) -replace '\s+',' ') }
+
+# ---- D the submenu itself, once it lists the app
+foreach($x in $TYPES){ OpenWith "D-running-$($x[0])" $x[1] $x[2] 'modern' $false }
+foreach($x in $TYPES){ OpenWith "D-cold-$($x[0])" $x[1] $x[2] 'modern' $true }
+OpenWith 'D-classic-running-mp3' $TYPES[1][1] $TYPES[1][2] 'classic' $false
+OpenWith 'D-classic-cold-m4a' $TYPES[2][1] $TYPES[2][2] 'classic' $true
 $m=WaitWin HyperWhisper '^HyperWhisper$' 10; if($m){ [void][N]::ShowWindow($m.H,9); Start-Sleep 1; [void](Click $m.H '^History$' 5 'RadioButton'); Start-Sleep 3; Shot 'history-page' }
 Control 'installed'
 $d2=Defaults 'after-opens'; Check 'defaults unchanged after all opens' ($d0 -eq $d2)
