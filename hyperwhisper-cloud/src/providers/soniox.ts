@@ -10,7 +10,7 @@ import { getProviderDef } from '../lib/stt-models';
 import { PROVIDER_AUDIO_CAPS } from './audio-limits';
 import { AudioTooLargeError, ProviderInputError, ProviderUnavailableError } from './types';
 import type { ProviderRequestContext, TranscriptionResult } from './types';
-import { DEFAULT_AUDIO_EXTENSIONS, audioExtensionFromContentType, billableSeconds, classifyProviderHttpError, computeUploadTimeoutMs, explicitLanguageSubtag, fetchWithTimeout, logProviderEvent, providerHttpError, quotaExhaustedReason, readRequiredJsonString, sleep, splitVocabularyTerms, readPollJson, type ProviderHttpErrorPolicy } from './utils';
+import { DEFAULT_AUDIO_EXTENSIONS, audioExtensionFromContentType, billableSeconds, classifyProviderHttpError, computeUploadTimeoutMs, explicitLanguageSubtag, fetchWithTimeout, logProviderEvent, providerHttpError, quotaExhaustedReason, readRequiredJsonString, settleCleanup, sleep, splitVocabularyTerms, readPollJson, type ProviderHttpErrorPolicy } from './utils';
 import { readBodyText } from './response-body';
 import { readUpstreamError, safeErrorToken, upstreamErrorLogFields } from './upstream-error';
 
@@ -364,12 +364,13 @@ export async function transcribeWithSoniox(
     };
   } finally {
     // Mandatory cleanup — Soniox never auto-deletes. Best-effort; failures are
-    // logged but never mask the transcription result/error.
-    if (transcriptionId) {
-      await bestEffortDelete(apiKey, `/v1/transcriptions/${transcriptionId}`, context);
-    }
-    if (fileId) {
-      await bestEffortDelete(apiKey, `/v1/files/${fileId}`, context);
-    }
+    // logged but never mask the transcription result/error, or hold it back.
+    const paths = [
+      ...(transcriptionId ? [`/v1/transcriptions/${transcriptionId}`] : []),
+      ...(fileId ? [`/v1/files/${fileId}`] : []),
+    ];
+    await settleCleanup((async () => {
+      for (const path of paths) await bestEffortDelete(apiKey, path, context);
+    })());
   }
 }

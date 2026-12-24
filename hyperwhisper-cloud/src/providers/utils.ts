@@ -2,6 +2,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { EmptyTranscriptError, ProviderAuthError, ProviderInputError, ProviderUnavailableError } from './types';
 import type { ProviderUnavailableKind } from '../lib/errors';
 import type { ProviderRequestContext, TranscriptionResult } from './types';
+import { backgroundWork } from '../lib/background-work';
 import { BYTES_PER_MINUTE_ESTIMATE } from '../lib/constants';
 import { isBodyTimeout, limitBodyRead, readBodyText } from './response-body';
 import { readUpstreamError, upstreamErrorLogFields, upstreamErrorReason, type UpstreamErrorRead } from './upstream-error';
@@ -535,6 +536,24 @@ export async function fetchWithTimeout(
   } finally {
     clearTimeout(timeoutHandle);
   }
+}
+
+const vendorCleanup = backgroundWork('vendor_cleanup');
+
+/** Longest a finished request waits for its best-effort vendor DELETEs. */
+const CLEANUP_WAIT_MS = 1_500;
+
+/**
+ * Wait for best-effort cleanup, but not past `CLEANUP_WAIT_MS`: a vendor whose
+ * DELETE hangs must not hold back a transcript already in hand. The cleanup
+ * keeps running after that, and a shutdown waits for it (`background-work.ts`).
+ * `work` logs its own failures.
+ */
+export async function settleCleanup(work: Promise<void>): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const waitedLongEnough = new Promise<void>((resolve) => { timer = setTimeout(resolve, CLEANUP_WAIT_MS); });
+  await Promise.race([vendorCleanup.track(work), waitedLongEnough]);
+  clearTimeout(timer);
 }
 
 export function sleep(ms: number): Promise<void> {
