@@ -410,6 +410,8 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
     {
         _loadedFor = null;
         Items.Clear();
+        // Delete works on the selection, and no row is left on screen to say what it holds.
+        UpdateSelection([]);
     }
 
     /// <summary>How many times <see cref="GroupedItems"/> was rebuilt; the tests pin one per load.</summary>

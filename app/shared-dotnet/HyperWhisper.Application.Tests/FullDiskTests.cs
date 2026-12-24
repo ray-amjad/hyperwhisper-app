@@ -153,6 +153,9 @@ static class FullDiskTests
         await shell.History.ReopenAsync();
         Check(shell.History.SelectedItems.Count == 1 && shell.History.Selected?.Text == "newest",
             "rows the list no longer shows as selected could still be deleted");
+        await shell.History.RefreshAsync(new CancellationToken(canceled: true));
+        Check(shell.History.Items.Count == 0 && !shell.History.HasSelection, "a failed load left a row selected that is not shown");
+        await shell.History.RefreshAsync();
         await app.RetryToTheEndAsync(recording);
     }
 
