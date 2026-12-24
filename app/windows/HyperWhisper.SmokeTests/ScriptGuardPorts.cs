@@ -707,6 +707,7 @@ internal static class ScriptGuardPorts
         RunKeepWarm(run);
         RunDictationModePinning(run);
         RunRecordingDurationLimit(run);
+        RunCaptureLost(run);
     }
 
     /// <summary>
@@ -1167,6 +1168,102 @@ internal static class ScriptGuardPorts
     }
 
     /// <summary>
+    /// The microphone went away mid-recording and nothing could replace it (macOS #2284):
+    /// the dictation ends on its own, says so, and transcribes the audio so far.
+    /// AudioRecorderService's half is in MicrophoneRemovalChecks.
+    /// </summary>
+    private static void RunCaptureLost(Action<string, Action> run)
+    {
+        run("dictation: a lost microphone ends the recording with a message and transcribes the audio so far", () =>
+        {
+            DatabaseInitializer.InitializeAsync().GetAwaiter().GetResult();
+            var previousContext = SynchronizationContext.Current;
+            SynchronizationContext.SetSynchronizationContext(null);
+
+            var settings = SettingsService.Instance;
+            var saved = (settings.AutoPasteEnabled, settings.AutocapitalizeInsert, settings.AutoIncreaseMicVolume,
+                settings.StoreAsM4A, settings.MediaControlMode, settings.EnableSoundEffects);
+            var transcribed = new System.Collections.Concurrent.ConcurrentQueue<string>();
+            var pasted = new System.Collections.Concurrent.ConcurrentQueue<string>();
+            var toasts = new System.Collections.Concurrent.ConcurrentQueue<string>();
+            using var shortcuts = new KeyboardShortcutService();
+            using var pushToTalk = new PushToTalkMonitor();
+            MainViewModel? vm = null;
+            try
+            {
+                settings.AutoPasteEnabled = true;
+                settings.AutocapitalizeInsert = false;
+                settings.AutoIncreaseMicVolume = false;
+                settings.StoreAsM4A = false;
+                settings.MediaControlMode = "off";
+                settings.EnableSoundEffects = false;
+
+                var mode = ModeDefaults.GetDefaultModes().Single();
+                mode.Id = Guid.NewGuid();
+                mode.Name = "G-CaptureLost";
+                mode.PostProcessingMode = 0;
+                mode.EnableScreenOCR = false;
+
+                var recorder = new FakeDictationRecorder();
+                vm = NewDictationViewModel(shortcuts, pushToTalk, recorder, mode);
+                vm.TranscribeRecordingOverride = (audioPath, _) =>
+                {
+                    Assert(new FileInfo(audioPath).Length > 3200, "the audio before the loss is not in the file");
+                    transcribed.Enqueue(audioPath);
+                    return Task.FromResult(new TranscriptionResult("Hello.", "Hello.", "G-CaptureLost Provider"));
+                };
+                vm.DeliverAutoPasteOverride = text =>
+                {
+                    pasted.Enqueue(text);
+                    return Task.FromResult((SmartPasteResult.Pasted, false));
+                };
+                vm.ShowErrorToastRequested += (_, e) => toasts.Enqueue(e.Message);
+
+                // Twice: the second recording must not be ended, or handled twice, by
+                // the first one's subscription.
+                for (var round = 1; round <= 2; round++)
+                {
+                    vm.StartRecordingAsync().GetAwaiter().GetResult();
+                    Assert(vm.IsRecording, $"round {round}: the recording did not start");
+
+                    // An event from a recording that already ended.
+                    Task.Run(() => recorder.LoseCapture(lateEventOnly: true));
+                    PumpUntil(() => !vm.IsRecording, 200);
+                    Assert(vm.IsRecording && toasts.Count == round - 1, $"round {round}: a stale event ended the recording");
+
+                    Task.Run(() => recorder.LoseCapture());
+                    Assert(PumpUntil(() => pasted.Count == round && !vm.IsRecording && !vm.IsTranscribing, 10000),
+                        $"round {round}: the lost recording was not transcribed and pasted");
+                    Assert(!recorder.Recording && transcribed.Count == round, $"round {round}: {transcribed.Count} transcriptions ran");
+                    Assert(toasts.Count == round && toasts.Last() == Loc.S("errors.noMicrophone"),
+                        $"round {round}: {toasts.Count} toasts, the last '{toasts.LastOrDefault()}'");
+                }
+            }
+            finally
+            {
+                if (vm?.IsRecording == true)
+                {
+                    try { vm.ConfirmCancelRecordingAsync().GetAwaiter().GetResult(); }
+                    catch (Exception) { /* best effort */ }
+                }
+                using (var db = new HyperWhisperDbContext())
+                {
+                    var ids = db.Transcripts.AsNoTracking().Where(t => t.Mode == "G-CaptureLost").Select(t => t.Id).ToList();
+                    foreach (var id in ids) HistoryService.Instance.DeleteTranscript(id);
+                }
+                foreach (var audioPath in transcribed) TryDeleteFile(audioPath);
+                settings.AutoPasteEnabled = saved.AutoPasteEnabled;
+                settings.AutocapitalizeInsert = saved.AutocapitalizeInsert;
+                settings.AutoIncreaseMicVolume = saved.AutoIncreaseMicVolume;
+                settings.StoreAsM4A = saved.StoreAsM4A;
+                settings.MediaControlMode = saved.MediaControlMode;
+                settings.EnableSoundEffects = saved.EnableSoundEffects;
+                SynchronizationContext.SetSynchronizationContext(previousContext);
+            }
+        });
+    }
+
+    /// <summary>
     /// Runs this thread's Dispatcher until <paramref name="done"/> or the timeout. The
     /// limit's stop is posted to the UI dispatcher from the timer thread, and the harness
     /// has no message loop of its own.
@@ -1193,6 +1290,16 @@ internal static class ScriptGuardPorts
         public TimeSpan Duration { get; set; } = TimeSpan.FromSeconds(1);
         public long CapturedAudioBytes { get; private set; }
 
+        public event Action? CaptureLost;
+        public bool IsCaptureLost { get; private set; }
+
+        /// <summary>The microphone is gone and nothing replaced it; the audio stays.</summary>
+        public void LoseCapture(bool lateEventOnly = false)
+        {
+            IsCaptureLost = !lateEventOnly;
+            CaptureLost?.Invoke();
+        }
+
         public void StartRecording(int deviceNumber)
         {
             Recording = true;
@@ -1203,6 +1310,7 @@ internal static class ScriptGuardPorts
         {
             if (!Recording) return Result<string>.Failure("not recording");
             Recording = false;
+            IsCaptureLost = false;
             Directory.CreateDirectory(AppPaths.ProfileTempRecordingsDirectory);
             var path = Path.Combine(AppPaths.ProfileTempRecordingsDirectory, $"g2241-{Guid.NewGuid():N}.wav");
             using (var writer = new NAudio.Wave.WaveFileWriter(path, new NAudio.Wave.WaveFormat(16000, 16, 1)))

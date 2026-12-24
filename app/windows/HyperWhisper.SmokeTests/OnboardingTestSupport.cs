@@ -380,6 +380,7 @@ internal sealed class FakeOnboardingAudio : IOnboardingAudioGateway
     public event EventHandler? DevicesChanged;
     public event EventHandler<float>? InputLevelChanged;
     public event EventHandler? IsRecordingChanged;
+    public event EventHandler? CaptureLost;
     public event EventHandler? TranscriptChanged;
     public event EventHandler? TranscriptWarningChanged;
 
@@ -542,6 +543,9 @@ internal sealed class FakeOnboardingAudio : IOnboardingAudioGateway
         IsRecording = recording;
         IsRecordingChanged?.Invoke(this, EventArgs.Empty);
     }
+
+    /// <summary>The microphone was unplugged and nothing could replace it.</summary>
+    public void PublishCaptureLost() => CaptureLost?.Invoke(this, EventArgs.Empty);
 
     public void PublishLevel(float level)
     {

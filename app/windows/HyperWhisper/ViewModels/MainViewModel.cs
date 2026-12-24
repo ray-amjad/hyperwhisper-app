@@ -232,7 +232,10 @@ public partial class MainViewModel : ViewModelBase
     public MainViewModel()
     {
         _deviceService = new AudioDeviceService();
-        _recorderService = new AudioRecorderService();
+        _recorderService = new AudioRecorderService(_deviceService)
+        {
+            SavedMicrophoneName = () => _settingsService.LastSelectedMicrophone
+        };
         _modelService = new WhisperModelService();
         // Shared with LocalApiServer via TranscriptionRuntime so the API
         // server sees the same loaded model instance the GUI loads.
@@ -2175,6 +2178,8 @@ public partial class MainViewModel : ViewModelBase
 
             audioRestoreClaim = AudioEnvironmentService.Instance.ClaimRestoreOwnershipForRecording();
             _audioEnvironmentState = audioRestoreClaim.InheritedRestoreState;
+            DictationRecorder.CaptureLost -= OnCaptureLost;
+            DictationRecorder.CaptureLost += OnCaptureLost;
             DictationRecorder.StartRecording(SelectedAudioDevice.DeviceNumber);
         }
         catch (Exception ex)
@@ -2258,6 +2263,28 @@ public partial class MainViewModel : ViewModelBase
 
         ShowErrorToastRequested?.Invoke(this, new ErrorToastEventArgs(
             Loc.S("errors.recordingDurationLimit", RecordingDurationLimit.WholeMinutes(guard.LimitSeconds)),
+            showSettingsButton: false));
+        await StopRecordingAndTranscribeAsync();
+    }
+
+    private void OnCaptureLost() => DispatchToUi(() => _ = StopAfterCaptureLostAsync());
+
+    /// <summary>
+    /// The microphone went away mid-recording and no other input could be opened. As on
+    /// macOS (handleRecordingCaptureLost): say so, and transcribe the audio so far.
+    /// </summary>
+    private async Task StopAfterCaptureLostAsync()
+    {
+        // The recording may have ended, and a new one started, before this ran.
+        if (!IsRecording || _isStoppingRecording || !DictationRecorder.IsCaptureLost)
+        {
+            return;
+        }
+
+        LoggingService.Error("Microphone lost mid-recording and no input could be reopened; ending the recording");
+        SentryService.AddBreadcrumb("recording_capture_lost", "audio.recording");
+        ShowErrorToastRequested?.Invoke(this, new ErrorToastEventArgs(
+            Loc.S("errors.noMicrophone"),
             showSettingsButton: false));
         await StopRecordingAndTranscribeAsync();
     }
