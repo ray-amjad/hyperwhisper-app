@@ -24,6 +24,7 @@ import { getConfiguredBucket } from './gcs-config';
 import { getGoogleAccessToken } from '../lib/google-auth';
 import { ProviderUnavailableError } from './types';
 import type { ProviderRequestContext } from './types';
+import { readBodyText } from './response-body';
 import {
   ALL_AUDIO_EXTENSIONS,
   audioExtensionFromContentType,
@@ -180,7 +181,7 @@ async function readGcsError(
 ): Promise<{ reason: string; logFields: Record<string, string | number> }> {
   let body: string | undefined;
   try {
-    body = await response.text();
+    body = await readBodyText(response);
   } catch {
     body = undefined;
   }

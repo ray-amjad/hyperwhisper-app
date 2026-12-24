@@ -11,6 +11,7 @@ import { PROVIDER_AUDIO_CAPS } from './audio-limits';
 import { AudioTooLargeError, ProviderInputError, ProviderUnavailableError } from './types';
 import type { ProviderRequestContext, TranscriptionResult } from './types';
 import { DEFAULT_AUDIO_EXTENSIONS, audioExtensionFromContentType, billableSeconds, computeUploadTimeoutMs, explicitLanguageSubtag, fetchWithTimeout, logProviderEvent, providerHttpError, readRequiredJsonString, sleep, splitVocabularyTerms, readPollJson, type ProviderHttpErrorPolicy } from './utils';
+import { readBodyText } from './response-body';
 import { readUpstreamError, safeErrorToken, upstreamErrorLogFields } from './upstream-error';
 
 const SONIOX_BASE = 'https://api.soniox.com';
@@ -284,7 +285,7 @@ export async function transcribeWithSoniox(
 
     let transcriptData: { text?: string; tokens?: Array<{ language?: string }> };
     try {
-      transcriptData = await transcriptResp.json();
+      transcriptData = JSON.parse(await readBodyText(transcriptResp));
     } catch {
       throw new ProviderUnavailableError('Soniox', 'malformed transcript response');
     }
