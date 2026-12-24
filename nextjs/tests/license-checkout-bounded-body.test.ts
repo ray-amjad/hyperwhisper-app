@@ -47,6 +47,10 @@ moduleMock.module(moduleUrl("../src/lib/db-layer.ts"), {
       dbCalls.push("deductCreditBalance");
       return 4_200 - amount;
     },
+    deductCreditBalanceOnce: async (data: { amount: number }) => {
+      dbCalls.push("deductCreditBalanceOnce");
+      return { status: "applied", balance: 4_200 - data.amount };
+    },
     updateAccountKey: async () => {
       dbCalls.push("updateAccountKey");
     },

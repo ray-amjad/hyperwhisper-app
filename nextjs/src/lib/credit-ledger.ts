@@ -7,7 +7,12 @@
 
 import { eq, and, desc, inArray, sql, type SQL } from "drizzle-orm";
 import { db } from "@/src/db";
-import { creditBalances, creditGrants, stripeProcessedEvents } from "@/src/db/schema";
+import {
+  creditBalances,
+  creditDeductionKeys,
+  creditGrants,
+  stripeProcessedEvents,
+} from "@/src/db/schema";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -340,11 +345,23 @@ function storesAsZero(remaining: number): SQL {
   return sql`${remaining.toString()}::numeric(20,2) <= 0`;
 }
 
+export interface CreditSpend {
+  balance: number;
+  deductedAmount: number;
+}
+
+/**
+ * Spend `amount` from the user's grants in one transaction: a new one, or the
+ * caller's `within` when the spend must commit together with other writes.
+ */
 export async function spendCreditGrantsByProvenance(
   userId: string,
-  amount: number
-): Promise<{ balance: number; deductedAmount: number }> {
-  return db.transaction(async (tx) => {
+  amount: number,
+  within?: Parameters<Parameters<typeof db.transaction>[0]>[0]
+): Promise<CreditSpend> {
+  const spend = async (
+    tx: Parameters<Parameters<typeof db.transaction>[0]>[0]
+  ): Promise<CreditSpend> => {
     const result = await tx.execute<{ id: string; remaining_amount: string }>(sql`
       SELECT id, remaining_amount
       FROM credit_grants
@@ -400,7 +417,9 @@ export async function spendCreditGrantsByProvenance(
     const balance = await reconcileCreditBalance(tx, userId);
 
     return { balance, deductedAmount };
-  });
+  };
+
+  return within ? spend(within) : db.transaction(spend);
 }
 
 /**
@@ -417,6 +436,13 @@ export async function spendCreditGrantsByProvenance(
  */
 export async function deductCreditBalance(userId: string, amount: number): Promise<number> {
   const result = await spendCreditGrantsByProvenance(userId, amount);
+  logShortfall(amount, result);
+
+  return result.balance;
+}
+
+/** The `credits_shortfall` line described on {@link deductCreditBalance}. */
+function logShortfall(amount: number, result: CreditSpend): void {
   const shortfall = amount - result.deductedAmount;
 
   // Grant amounts are stored to the cent, so anything under one is float noise.
@@ -431,8 +457,87 @@ export async function deductCreditBalance(userId: string, amount: number): Promi
       }),
     );
   }
+}
 
-  return result.balance;
+export interface KeyedDeduction {
+  /** Names this one charge. Unique across every account. */
+  idempotencyKey: string;
+  /** The Account Key row being charged (`account_keys.id`). */
+  accountKeyId: string;
+  /** The user whose pooled credits pay. */
+  userId: string;
+  amount: number;
+}
+
+export type KeyedDeductionResult =
+  /** The key was new: the credits were deducted now. */
+  | { status: "applied"; balance: number }
+  /** The key was already applied: nothing deducted, `balance` is the original reply's. */
+  | { status: "replayed"; balance: number }
+  /** The key was applied to a different amount or Account Key: nothing deducted. */
+  | { status: "conflict" };
+
+/**
+ * {@link deductCreditBalance}, at most once per `idempotencyKey` (#3086).
+ *
+ * The key is claimed FIRST, in the same transaction as the spend. A concurrent
+ * call with the same key waits on that insert until this transaction ends: if
+ * it commits, the insert conflicts and the call replays the stored reply; if it
+ * rolls back, the key goes with it and the call applies the charge itself. So
+ * the key exists exactly when the charge was recorded.
+ */
+export async function deductCreditBalanceOnce(
+  data: KeyedDeduction
+): Promise<KeyedDeductionResult> {
+  const outcome = await db.transaction(
+    async (tx): Promise<{ spend: CreditSpend } | { result: KeyedDeductionResult }> => {
+      const [claimed] = await tx
+        .insert(creditDeductionKeys)
+        .values({
+          idempotencyKey: data.idempotencyKey,
+          accountKeyId: data.accountKeyId,
+          amount: data.amount.toString(),
+        })
+        .onConflictDoNothing({ target: creditDeductionKeys.idempotencyKey })
+        .returning({ idempotencyKey: creditDeductionKeys.idempotencyKey });
+
+      if (!claimed) {
+        const [original] = await tx
+          .select()
+          .from(creditDeductionKeys)
+          .where(eq(creditDeductionKeys.idempotencyKey, data.idempotencyKey));
+
+        // Only a retention delete between the two statements, or a row written
+        // by hand, gets here. Fail rather than guess whether it was charged.
+        if (!original || original.creditsRemaining === null) {
+          throw new Error("credit deduction key has no stored reply");
+        }
+        if (
+          original.accountKeyId !== data.accountKeyId ||
+          Number(original.amount) !== data.amount
+        ) {
+          return { result: { status: "conflict" } };
+        }
+        return {
+          result: { status: "replayed", balance: Number(original.creditsRemaining) },
+        };
+      }
+
+      const spend = await spendCreditGrantsByProvenance(data.userId, data.amount, tx);
+      await tx
+        .update(creditDeductionKeys)
+        .set({ creditsRemaining: spend.balance.toString() })
+        .where(eq(creditDeductionKeys.idempotencyKey, data.idempotencyKey));
+      return { spend };
+    }
+  );
+
+  if ("result" in outcome) return outcome.result;
+
+  // After the commit, and only for the charge itself, so a replay is not
+  // counted as a second shortfall.
+  logShortfall(data.amount, outcome.spend);
+  return { status: "applied", balance: outcome.spend.balance };
 }
 
 /**

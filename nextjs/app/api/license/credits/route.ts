@@ -1,9 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import { validateCreditDeductionAmount } from "./validation";
+import {
+  validateCreditDeductionAmount,
+  validateIdempotencyKey,
+} from "./validation";
 
 import {
   deductCreditBalance,
+  deductCreditBalanceOnce,
   findAccountByKey,
   getCreditBalance,
 } from "@/src/lib/db-layer";
@@ -120,6 +124,16 @@ const MAX_BODY_BYTES = 16 * 1024;
  * POST /api/license/credits
  *
  * Deduct credits from a license (record usage).
+ *
+ * `idempotency_key` (optional, #3086) makes the charge safe to send again: a
+ * repeated key deducts nothing and gets the first charge's numbers back, marked
+ * with an `Idempotency-Replayed: true` header, and a key reused with another
+ * amount or license is refused with 409. Without a key every request is a new
+ * charge.
+ *
+ * This route is open to any holder of the license key (#2021), so a key must be
+ * unguessable: whoever can predict it can claim it first, for a smaller amount,
+ * and the real charge then gets the 409.
  */
 export async function POST(req: NextRequest) {
   let body: unknown;
@@ -146,6 +160,7 @@ export async function POST(req: NextRequest) {
       license_key: rawLicenseKey,
       amount,
       metadata,
+      idempotency_key: idempotencyKey,
     } = isRecord(body) ? body : {};
     // Trimmed before the required check, so a blank key is never looked up (#2319).
     const license_key =
@@ -181,6 +196,12 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const idempotencyKeyError = validateIdempotencyKey(idempotencyKey);
+
+    if (idempotencyKeyError) {
+      return NextResponse.json({ error: idempotencyKeyError }, { status: 400 });
+    }
+
     // A NUL byte would make Postgres throw and land in the 500 below (#2079).
     // Answered as an unknown key, as the GET above explains.
     if (!isLookupableLicenseKey(license_key)) {
@@ -207,11 +228,36 @@ export async function POST(req: NextRequest) {
     }
 
     let newCredits: number;
+    let replayed = false;
 
     try {
       // Atomic SQL decrement (floored at 0) — concurrent POSTs cannot
       // double-spend via a read-then-write race.
-      newCredits = await deductCreditBalance(license.userId, amount);
+      if (typeof idempotencyKey === "string") {
+        const result = await deductCreditBalanceOnce({
+          idempotencyKey,
+          accountKeyId: license.id,
+          userId: license.userId,
+          amount,
+        });
+
+        if (result.status === "conflict") {
+          console.warn("Credits deduction: idempotency_key reused for a different charge", {
+            path: req.nextUrl.pathname,
+            amount,
+          });
+
+          return NextResponse.json(
+            { error: "idempotency_key was already used for a different charge" },
+            { status: 409 }
+          );
+        }
+
+        newCredits = result.balance;
+        replayed = result.status === "replayed";
+      } else {
+        newCredits = await deductCreditBalance(license.userId, amount);
+      }
     } catch (updateError) {
       console.error("Credit deduction failed:", describeDbError(updateError));
       return NextResponse.json(
@@ -220,7 +266,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    console.log(`Credits deducted: ${amount} from license ${license_key.substring(0, 7)}...`, {
+    console.log(`Credits ${replayed ? "deduction replayed" : "deducted"}: ${amount} from license ${license_key.substring(0, 7)}...`, {
       remaining: newCredits,
       metadata,
     });
@@ -231,11 +277,15 @@ export async function POST(req: NextRequest) {
     // (#2026). Omitted when unset.
     const creditPoolId = creditPoolIdFor(license.userId);
 
-    return NextResponse.json({
-      credits_remaining: newCredits,
-      credits_deducted: amount,
-      ...(creditPoolId ? { credit_pool_id: creditPoolId } : {}),
-    });
+    return NextResponse.json(
+      {
+        credits_remaining: newCredits,
+        credits_deducted: amount,
+        ...(creditPoolId ? { credit_pool_id: creditPoolId } : {}),
+      },
+      // A replayed balance is as old as the first charge. The header says so.
+      replayed ? { headers: { "Idempotency-Replayed": "true" } } : undefined,
+    );
   } catch (error) {
     console.error("Credits deduction error:", describeDbError(error));
 

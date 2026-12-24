@@ -1,6 +1,7 @@
 export * from "./auth";
 export * from "./account-keys";
 export * from "./credit-balances";
+export * from "./credit-deduction-keys";
 export * from "./credit-grants";
 export * from "./device-validations";
 export * from "./emails";
