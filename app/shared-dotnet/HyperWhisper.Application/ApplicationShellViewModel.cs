@@ -92,6 +92,8 @@ public sealed class ApplicationShellViewModel : ViewModelBase, IDisposable
         }, retryModes: Modes.Items, textInjection: historyTextInjection);
         Models = modelManager is null ? null : new ModelLibraryViewModel(
             modelManager, modelReadiness);
+        CustomEndpoints = credentials is null ? null : new CustomEndpointStore(settings, credentials);
+        if (CustomEndpoints is not null) CustomEndpoints.Changed += OnCustomEndpointsChanged;
         Backup = new BackupViewModel(new ApplicationBackupService(
             database, settings, credentials, about?.AppVersion ?? "unknown"));
         Credentials = credentials is null ? null : new CredentialManagementViewModel(credentials);
@@ -136,6 +138,7 @@ public sealed class ApplicationShellViewModel : ViewModelBase, IDisposable
     public ShortcutsSettingsViewModel Shortcuts { get; }
     public AppearanceSettingsViewModel Appearance { get; }
     public ModelLibraryViewModel? Models { get; }
+    public CustomEndpointStore? CustomEndpoints { get; }
     public BackupViewModel Backup { get; }
     public CredentialManagementViewModel? Credentials { get; }
     public CloudAccountViewModel? Account { get; }
@@ -170,6 +173,14 @@ public sealed class ApplicationShellViewModel : ViewModelBase, IDisposable
         if (args.PropertyName is not (nameof(ModesViewModel.Selected) or null)) return;
         UpdateLocalPostProcessingStatus();
         RefreshRestingStatus();
+    }
+
+    private void RefreshCustomEndpointRows() => Models?.SetCustomEndpoints(CustomEndpoints?.List() ?? []);
+
+    private void OnCustomEndpointsChanged(object? sender, EventArgs args)
+    {
+        RefreshCustomEndpointRows();
+        Modes.ReloadCustomEndpoint();
     }
 
     private void OnInstalledModelsChanged(object? sender, EventArgs args) => RefreshRestingStatus();
@@ -259,6 +270,7 @@ public sealed class ApplicationShellViewModel : ViewModelBase, IDisposable
             }, token);
             Settings.Load();
             Microphone?.Reload();
+            RefreshCustomEndpointRows();
             await Task.WhenAll(Home.RefreshAsync(_lifetime.Token), History.RefreshAsync(_lifetime.Token), Vocabulary.RefreshAsync(_lifetime.Token), Modes.RefreshAsync(_lifetime.Token));
             History.SetRetryModes(Modes.Items);
             if (Account is not null)
@@ -284,6 +296,8 @@ public sealed class ApplicationShellViewModel : ViewModelBase, IDisposable
 
     public void Navigate(string pageId)
     {
+        // The mode editor and a backup import write endpoints too, so the table re-reads them here.
+        if (pageId == "models") RefreshCustomEndpointRows();
         (string Title, object Page) selection = pageId switch
         {
             "home" => (Text("sidebar.home", "Home"), (object)Home),
@@ -347,6 +361,7 @@ public sealed class ApplicationShellViewModel : ViewModelBase, IDisposable
         Backup.Imported -= OnBackupImported;
         Modes.PropertyChanged -= OnModesPropertyChanged;
         if (Models is not null) Models.InstalledModelsChanged -= OnInstalledModelsChanged;
+        if (CustomEndpoints is not null) CustomEndpoints.Changed -= OnCustomEndpointsChanged;
         Models?.Dispose();
         Microphone?.Dispose();
         History.Dispose();
@@ -360,6 +375,7 @@ public sealed class ApplicationShellViewModel : ViewModelBase, IDisposable
         {
             Settings.Load();
             Microphone?.Reload();
+            RefreshCustomEndpointRows();
             await Task.WhenAll(Home.RefreshAsync(_lifetime.Token), History.RefreshAsync(_lifetime.Token), Vocabulary.RefreshAsync(_lifetime.Token), Modes.RefreshAsync(_lifetime.Token));
         }
         catch (Exception) { Status.Failure("backup.refresh_failed", "Backup imported, but the views could not be refreshed."); }

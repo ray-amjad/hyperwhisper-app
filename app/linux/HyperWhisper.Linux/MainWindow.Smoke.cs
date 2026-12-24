@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -10,6 +11,8 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Media;
 using Avalonia.Threading;
 using HyperWhisper.Data.Entities;
+using HyperWhisper.Platform.Abstractions;
+using HyperWhisper.PortableApplication.Persistence;
 using HyperWhisper.PortableApplication.ViewModels;
 using HyperWhisper.Linux.Overlay;
 using HyperWhisper.Linux.Localization;
@@ -434,6 +437,8 @@ public partial class MainWindow
                     }
             }
 
+            if (await EndpointRowActionsFailureAsync()) return 32;
+
             // The preferred port is the one field on this head whose value leaves the process: it
             // is what the Local API server binds and what local-api.json advertises to every MCP
             // client. #692 had it committing per keystroke and swallowing an out-of-range entry,
@@ -492,6 +497,79 @@ public partial class MainWindow
         {
             Console.Error.WriteLine($"Smoke failed: {exception}");
             return 1;
+        }
+    }
+
+    /// <summary>
+    /// The Model Library tells the user to edit, duplicate or delete an endpoint with "the row
+    /// actions". They must be on an endpoint's row, named for a screen reader and reachable by Tab,
+    /// and on no other row, and the window they open must be in edit mode with the key masked.
+    ///
+    /// The probe row lives only in the view model: nothing is written to the settings file or the
+    /// credential store, because this also runs against a developer's own profile.
+    /// </summary>
+    private async Task<bool> EndpointRowActionsFailureAsync()
+    {
+        bool Failed(string reason)
+        {
+            Console.Error.WriteLine($"Smoke: endpoint row actions: {reason}");
+            return true;
+        }
+
+        _viewModel.Navigate("models");
+        if (_viewModel.Models is not { } models) return Failed("there is no Model Library");
+        var probe = new PortableCustomPostProcessingEndpoint(
+            Guid.NewGuid(), "Smoke endpoint", "http://localhost:1234/v1/chat/completions", "smoke-model");
+        var search = models.SearchText;
+        try
+        {
+            models.SetCustomEndpoints([probe]);
+            string[] names = ["ModelRowEditEndpoint", "ModelRowDuplicateEndpoint", "ModelRowDeleteEndpoint"];
+            // The table draws only the rows in view, so each kind of row is searched for in turn.
+            foreach (var (query, isEndpoint) in new[] { ("Smoke endpoint", true), ("whisper", false) })
+            {
+                models.SearchText = query;
+                await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+                var rows = this.GetVisualDescendants().OfType<ListBoxItem>()
+                    .Where(row => row.IsEffectivelyVisible && row.DataContext is ManagedModelViewModel).ToList();
+                if (rows.Count == 0) return Failed($"no row was drawn for '{query}'");
+                foreach (var row in rows)
+                {
+                    if (((ManagedModelViewModel)row.DataContext!).IsCustomEndpoint != isEndpoint)
+                        return Failed($"'{query}' found the wrong kind of row");
+                    var actions = row.GetVisualDescendants().OfType<Button>()
+                        .Where(button => names.Contains(button.Name) && button.IsEffectivelyVisible).ToList();
+                    if (actions.Count != (isEndpoint ? names.Length : 0))
+                        return Failed($"a row for '{query}' shows {actions.Count} of them");
+                    if (actions.Any(button => !button.IsEffectivelyEnabled || !button.Focusable || !button.IsTabStop
+                        || string.IsNullOrWhiteSpace(AutomationProperties.GetName(button))
+                        || string.IsNullOrWhiteSpace(ToolTip.GetTip(button) as string)))
+                        return Failed("one has no name or tooltip, or cannot take the keyboard focus");
+                }
+            }
+
+            var editor = new CustomEndpointWindow(probe, PlatformResult<string?>.Success("smoke-key"),
+                (_, _, _, _) => Task.FromResult<string?>("not stored"));
+            editor.Show();
+            try
+            {
+                await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Render);
+                if (editor.Title != _localization.GetRequired("linux.endpoint.edit.title")
+                    || editor.FindControl<Button>("EndpointSaveButton")?.Content as string
+                        != _localization.GetRequired("modes.button.save")
+                    || editor.FindControl<TextBox>("EndpointNameInput")?.Text != probe.Name
+                    || editor.FindControl<TextBox>("EndpointUrlInput")?.Text != probe.EndpointUrl
+                    || editor.FindControl<TextBox>("EndpointModelInput")?.Text != probe.ModelName
+                    || editor.FindControl<TextBox>("EndpointApiKeyInput") is not { Text: "smoke-key", PasswordChar: not '\0' })
+                    return Failed("the window did not open prefilled in edit mode");
+            }
+            finally { editor.Close(); }
+            return false;
+        }
+        finally
+        {
+            models.SearchText = search;
+            models.SetCustomEndpoints(_viewModel.CustomEndpoints?.List() ?? []);
         }
     }
 

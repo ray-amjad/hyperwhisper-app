@@ -6,6 +6,7 @@ using Avalonia.Input;
 using Avalonia.Styling;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
+using Avalonia.VisualTree;
 using Avalonia.Controls.Primitives;
 using Avalonia.Media;
 using Avalonia.Threading;
@@ -3649,39 +3650,73 @@ public partial class MainWindow : Window
     private async void OnModelAddEndpoint(object? sender, RoutedEventArgs e)
     {
         if (Program.IsSmokeTest) return;
-        await new CustomEndpointWindow(SaveCustomEndpointAsync).ShowDialog(this);
+        if (_viewModel.CustomEndpoints is not { } store) return;
+        await new CustomEndpointWindow((name, url, model, apiKey) =>
+            Task.FromResult(EndpointSaveFailure(store.Add(name, url, model, apiKey).Error,
+                L("linux.endpoint.validation.saveFailed.keyLeft")))).ShowDialog(this);
+    }
+
+    /// <summary>What to tell the user, or null when there is no error. The store could not undo a partial failure.</summary>
+    private string? EndpointSaveFailure(PlatformError? error, string partial) => error is null ? null
+        : error.Code == CustomEndpointStore.PartialCode ? partial : L("linux.endpoint.validation.saveFailed");
+
+    private async void OnModelRowEditEndpoint(object? sender, RoutedEventArgs e)
+    {
+        if (SelectModelRow(sender)?.CustomEndpoint is not { } endpoint
+            || _viewModel.CustomEndpoints is not { } store) return;
+        await new CustomEndpointWindow(endpoint, store.ReadApiKey(endpoint.Id), (name, url, model, apiKey) =>
+            Task.FromResult(EndpointSaveFailure(store.Update(endpoint.Id, name, url, model, apiKey).Error,
+                L("linux.endpoint.validation.saveFailed.keyChanged")))).ShowDialog(this);
+        FocusEndpointRow(endpoint.Id, "ModelRowEditEndpoint");
+    }
+
+    private async void OnModelRowDuplicateEndpoint(object? sender, RoutedEventArgs e)
+    {
+        if (SelectModelRow(sender)?.CustomEndpoint is not { } endpoint
+            || _viewModel.CustomEndpoints is not { } store) return;
+        // macOS keeps a copy whose key could not be stored and only logs it. Here, as on Windows, the
+        // copy is refused and the user is told: without its key it looks identical and fails later.
+        if (EndpointSaveFailure(store.Duplicate(endpoint.Id).Error,
+                L("linux.endpoint.validation.saveFailed.keyLeft")) is { } failure)
+            await ConfirmWindow.ShowNoticeAsync(this, L("common.error"), failure);
+        FocusEndpointRow(endpoint.Id, "ModelRowDuplicateEndpoint");
     }
 
     /// <summary>
-    /// Stores an endpoint from the Add Endpoint modal, in the same shape the mode editor writes:
-    /// a PortableCustomPostProcessingEndpoint under "customEndpoints", with any API key going to
-    /// the credential store under CustomEndpoint_{id}.
+    /// macOS deletes on the first click and Windows asks first. This follows Windows: the stored key
+    /// goes with the endpoint and cannot be brought back, and every other delete on this head asks.
     /// </summary>
-    private Task<bool> SaveCustomEndpointAsync(string name, string url, string model, string apiKey)
+    private async void OnModelRowDeleteEndpoint(object? sender, RoutedEventArgs e)
     {
-        var id = Guid.NewGuid();
-        var endpoints = (_settings.Get<PortableCustomPostProcessingEndpoint[]>("customEndpoints", []) ?? []).ToList();
-        endpoints.Add(new PortableCustomPostProcessingEndpoint(id, name, url, model));
-        _settings.Set("customEndpoints", endpoints);
-        if (!string.IsNullOrWhiteSpace(apiKey))
+        if (SelectModelRow(sender)?.CustomEndpoint is not { } endpoint
+            || _viewModel.CustomEndpoints is not { } store) return;
+        var confirmed = await ConfirmWindow.ShowAsync(this,
+            L("linux.models.endpoints.delete.confirm.title"),
+            LF("linux.models.endpoints.delete.confirm.message", endpoint.Name));
+        if (confirmed && store.Delete(endpoint.Id).Error is { } error)
         {
-            var bytes = System.Text.Encoding.UTF8.GetBytes(apiKey);
-            try
-            {
-                var written = _platformServices.CredentialStore.Write("HyperWhisper", $"CustomEndpoint_{id:D}", bytes);
-                if (written.IsFailure) return Task.FromResult(false);
-            }
-            finally { System.Security.Cryptography.CryptographicOperations.ZeroMemory(bytes); }
+            if (error.Code == CustomEndpointStore.PartialCode)
+                await ConfirmWindow.ShowNoticeAsync(this, L("common.error"), L("linux.models.endpoints.delete.keyLeft"));
+            else
+                await ConfirmWindow.ShowNoticeAsync(this,
+                    L("settings.models.deleteFailed.title"), L("linux.models.endpoints.delete.failed"));
         }
-        // The settings write is what makes the endpoint real; a failure here must not leave the
-        // credential behind pointing at an endpoint that was never stored.
-        if (_settings.Save().IsFailure)
-        {
-            _ = _platformServices.CredentialStore.Delete("HyperWhisper", $"CustomEndpoint_{id:D}");
-            return Task.FromResult(false);
-        }
-        return Task.FromResult(true);
+        FocusEndpointRow(endpoint.Id, "ModelRowDeleteEndpoint");
     }
+
+    /// <summary>
+    /// A row action rebuilds the table, which drops the keyboard focus with the old row. Puts it back on
+    /// the button that was used, or on Add Endpoint once the row is gone.
+    /// </summary>
+    private void FocusEndpointRow(Guid id, string buttonName) => Dispatcher.UIThread.Post(() =>
+    {
+        var button = this.GetVisualDescendants().OfType<Button>().FirstOrDefault(candidate =>
+            candidate.Name == buttonName
+            && candidate.DataContext is ManagedModelViewModel { CustomEndpoint: { } endpoint } && endpoint.Id == id)
+            ?? this.GetVisualDescendants().OfType<Button>().FirstOrDefault(candidate =>
+                candidate.Name == "ModelAddEndpointButton");
+        button?.Focus();
+    }, DispatcherPriority.Background);
 
     private static MenuItem Checkable(string header, bool isChecked, Action<bool> apply)
     {

@@ -1749,7 +1749,15 @@
             </Grid>
             <Border Height="1" Background="{DynamicResource HwBorderBrush}"/>
 
-            <ListBox x:Name="ModelList" Classes="plain flush noselect" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}">
+            <!-- A ListBox lets Tab in once and then out again, so the buttons on its rows could not be
+                 reached from the keyboard. Here Tab stops on each row's buttons, not on the row. -->
+            <ListBox x:Name="ModelList" Classes="plain flush noselect" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}"
+                     KeyboardNavigation.TabNavigation="Continue">
+              <ListBox.Styles>
+                <Style Selector="ListBoxItem">
+                  <Setter Property="IsTabStop" Value="False"/>
+                </Style>
+              </ListBox.Styles>
               <ListBox.ItemTemplate>
                 <DataTemplate>
                   <Border BorderBrush="{DynamicResource HwBorderBrush}" BorderThickness="0,0,0,1">
@@ -1808,9 +1816,9 @@
                               <TextBlock Text="{Binding TagText}" FontSize="10" Foreground="{DynamicResource HwTextSecondaryBrush}"/>
                             </Border>
                           </Grid>
-                          <!-- Provider alone on the sub-line. Windows draws no runtime chip here;
+                          <!-- Provider alone on the sub-line (model and address on an endpoint's row). Windows draws no runtime chip here;
                                the runtime stays on the row tooltip. -->
-                          <TextBlock Text="{Binding ProviderName}" FontSize="11" Margin="0,1,0,0"
+                          <TextBlock Text="{Binding SubtitleText}" FontSize="11" Margin="0,1,0,0"
                                      TextTrimming="CharacterEllipsis" Foreground="{DynamicResource HwTextSecondaryBrush}"/>
                         </StackPanel>
                       </Grid>
@@ -1834,7 +1842,25 @@
                              model. The location itself is what the Cloud / Offline glyph column says. -->
                         <TextBlock Text="{Binding DownloadSizeText}" FontSize="11" VerticalAlignment="Center" Margin="0,0,10,0"
                                    TextAlignment="Right" Foreground="{DynamicResource HwTextSecondaryBrush}"/>
-                        <Button MinHeight="30" MinWidth="92" Padding="8,5" Click="OnModelRowPrimaryAction" Tag="{Binding}">
+                        <!-- An endpoint's row has no download or key to act on: it carries the three macOS
+                             actions, pencil, copy and trash, instead of the status button. -->
+                        <Button Name="ModelRowEditEndpoint" Classes="iconAction" Tag="{Binding}" IsVisible="{Binding IsCustomEndpoint}" Click="OnModelRowEditEndpoint"
+                                ToolTip.Tip="{ReflectionBinding [linux.models.endpoints.edit], Source={StaticResource Localization}}"
+                                AutomationProperties.Name="{ReflectionBinding [linux.models.endpoints.edit], Source={StaticResource Localization}}">
+                          <Path Data="{StaticResource HwIconEdit}" Fill="{DynamicResource HwTextSecondaryBrush}" Stretch="Uniform" Width="12" Height="12"/>
+                        </Button>
+                        <Button Name="ModelRowDuplicateEndpoint" Classes="iconAction" Tag="{Binding}" IsVisible="{Binding IsCustomEndpoint}" Click="OnModelRowDuplicateEndpoint"
+                                ToolTip.Tip="{ReflectionBinding [linux.models.endpoints.duplicate], Source={StaticResource Localization}}"
+                                AutomationProperties.Name="{ReflectionBinding [linux.models.endpoints.duplicate], Source={StaticResource Localization}}">
+                          <Path Data="{StaticResource HwIconCopy}" Fill="{DynamicResource HwTextSecondaryBrush}" Stretch="Uniform" Width="12" Height="12"/>
+                        </Button>
+                        <Button Name="ModelRowDeleteEndpoint" Classes="iconAction" Tag="{Binding}" IsVisible="{Binding IsCustomEndpoint}" Click="OnModelRowDeleteEndpoint"
+                                ToolTip.Tip="{ReflectionBinding [linux.models.endpoints.delete], Source={StaticResource Localization}}"
+                                AutomationProperties.Name="{ReflectionBinding [linux.models.endpoints.delete], Source={StaticResource Localization}}">
+                          <Path Data="{StaticResource HwIconTrash}" Fill="{DynamicResource HwTextSecondaryBrush}" Stretch="Uniform" Width="12" Height="12"/>
+                        </Button>
+                        <Button MinHeight="30" MinWidth="92" Padding="8,5" Click="OnModelRowPrimaryAction" Tag="{Binding}"
+                                IsVisible="{Binding !IsCustomEndpoint}">
                           <Grid ColumnDefinitions="14,Auto">
                             <Path Data="{Binding StatusGlyphKey, Converter={StaticResource IconKeyConverter}}"
                                   Fill="{DynamicResource HwTextSecondaryBrush}" Stretch="Uniform" Width="12" Height="12"
