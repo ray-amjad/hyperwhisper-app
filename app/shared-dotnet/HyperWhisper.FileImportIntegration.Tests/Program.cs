@@ -31,6 +31,22 @@ try
         ("shared core rechecks actual upload artifact", SharedCoreArtifactCap),
         ("failed file transcription keeps the picked path for a retry (#2911)",
             () => ImportedFilePathKeptTests.FailedTranscriptionKeepsPickedPath(root)),
+        ("an import that ends during a dictation waits and then transcribes",
+            () => ImportDuringOtherJobTests.WaitsForDictation(root)),
+        ("an import that ends during a History retry waits and then transcribes",
+            () => ImportDuringOtherJobTests.WaitsForHistoryRetry(root)),
+        ("cancelling a waiting import deletes only the app's copy",
+            () => ImportDuringOtherJobTests.CancelWhileWaitingDropsOnlyTheCopy(root)),
+        ("an import that loses the race to another dictation waits again",
+            () => ImportDuringOtherJobTests.LosingTheRaceWaitsAgain(root)),
+        ("closing the app while an import waits leaves nothing behind",
+            () => ImportDuringOtherJobTests.ClosingWhileWaitingEndsCleanly(root)),
+        ("an import waits for a cancelled job that still unwinds",
+            () => ImportDuringOtherJobTests.WaitsForCancelledJobToUnwind(root)),
+        ("an import refused for another reason shows that error",
+            () => ImportDuringOtherJobTests.OtherRefusalReachesTheUser(root)),
+        ("a busy refusal without an import copy is shown",
+            () => ImportDuringOtherJobTests.DirectFileBusyRefusalIsShown(root)),
     };
     foreach (var test in tests)
     {

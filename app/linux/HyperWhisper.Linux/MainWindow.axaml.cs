@@ -206,7 +206,8 @@ public partial class MainWindow : Window
             _platformServices.TextInjection, _recordingSession, new AvaloniaUiDispatcher());
         _trayActions = new LinuxTrayActionHandler(
             () => _recordingSession.HasOpenSession,
-            () => _viewModel.Recording?.IsImporting == true,
+            // A waiting import has nothing left to disturb, and the job it waits for must stay stoppable.
+            () => _viewModel.Recording is { IsImporting: true, IsImportWaiting: false },
             _interaction.StartRecordingAsync,
             _interaction.StopRecordingAsync,
             TranscribeFileFromTrayAsync,
@@ -365,6 +366,8 @@ public partial class MainWindow : Window
         _closing = true;
         CommitPendingSettingsEdits();
         _lifetime.Cancel();
+        // Before the open session is cancelled below: an import waiting for it would start then.
+        if (_viewModel.Recording is { IsImporting: true } import) _ = import.CancelAsync();
         if (!_recordingSession.HasOpenSession && !_recordingSession.HasAudioToRestore && _localApiHost is null
             && _storageLoop.Running is not { IsCompleted: false }) return;
         e.Cancel = true;
@@ -2958,7 +2961,8 @@ public partial class MainWindow : Window
         if (e.PropertyName is nameof(recording.ErrorCode) or nameof(recording.Message)
             && recording.HasError)
             QueueErrorToast(() => (recording.ErrorCode, recording.Message));
-        if (e.PropertyName is nameof(recording.IsImporting) or nameof(recording.ImportProgress))
+        if (e.PropertyName is nameof(recording.IsImporting) or nameof(recording.ImportProgress)
+            or nameof(recording.IsImportWaiting))
             UpdateFileTranscriptionProgressWindow();
         if (e.PropertyName is nameof(recording.CanStop)) Dispatcher.UIThread.Post(UpdateHomeRecordingActive);
         if (e.PropertyName is nameof(recording.State)) Dispatcher.UIThread.Post(UpdateHomeRecordingState);
@@ -2993,6 +2997,7 @@ public partial class MainWindow : Window
                     ? name
                     : recording.FilePath);
             _fileProgress.SetProgress(recording.ImportProgress);
+            if (recording.IsImportWaiting) _fileProgress.ShowWaiting(recording.Message);
         }
         catch { }
     }
@@ -3241,7 +3246,9 @@ public partial class MainWindow : Window
     {
         ShowFromTray();
         if (!await ChooseAudioFileAsync()) return;
-        if (_viewModel.Recording is { CanTranscribeFile: true } recording)
+        // A dictation can have started while the picker was open. The import then waits for it; it
+        // used to be dropped here without a word.
+        if (_viewModel.Recording is { } recording)
             await recording.TranscribeFileAsync(cancellationToken);
     }
 

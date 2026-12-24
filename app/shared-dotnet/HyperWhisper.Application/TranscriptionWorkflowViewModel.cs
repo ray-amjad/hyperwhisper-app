@@ -28,8 +28,12 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
     private bool _canTranscribeFile;
     private bool _isImporting;
     private bool _applyingSnapshot;
+    private bool _isImportWaiting;
     private double _importProgress;
     private CancellationTokenSource? _importCancellation;
+    // The converted copy while this view model, not the workflow, must delete it.
+    private string? _importedCopy;
+    private long _completedCount;
     private bool _disposed;
 
     public TranscriptionWorkflowViewModel(
@@ -134,12 +138,18 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
     public bool CanCancel { get => _canCancel; private set => Set(ref _canCancel, value); }
     public bool CanTranscribeFile { get => _canTranscribeFile; private set => Set(ref _canTranscribeFile, value); }
     public bool IsImporting { get => _isImporting; private set => Set(ref _isImporting, value); }
+    /// <summary>
+    /// The import has its audio ready and waits for a running recording, transcription or retry to
+    /// end. <see cref="IsImporting"/> stays true, and <see cref="Message"/> says so.
+    /// </summary>
+    public bool IsImportWaiting { get => _isImportWaiting; private set => Set(ref _isImportWaiting, value); }
     public double ImportProgress { get => _importProgress; private set => Set(ref _importProgress, value); }
     public ICommand StartCommand { get; }
     public ICommand StopCommand { get; }
     public ICommand CancelCommand { get; }
     public ICommand TranscribeFileCommand { get; }
     public ICommand RefreshDevicesCommand { get; }
+    /// <summary>Raised once for each transcription the workflow completes, during an import too.</summary>
     public event EventHandler? TranscriptionSaved;
 
     public void RefreshDevices() => _workflow.RefreshDevices();
@@ -163,19 +173,19 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
         }
         var request = _requestFactory().Snapshot();
         var path = FilePath;
-        var ownsImportedAudio = false;
         if (_audioImport is not null)
         {
             using var import = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             _importCancellation = import;
             BeginImport();
             PlatformResult<string>? imported = null;
+            Task<PortableTranscriptionResult>? transcription = null;
             var cancelled = false;
             try
             {
                 var progress = new Progress<AudioNormalizationProgress>(value =>
                 {
-                    if (!IsImporting) return;
+                    if (!IsImporting || IsImportWaiting) return;
                     ImportProgress = value.Fraction;
                     Message = value.Phase == "staging"
                         ? $"Preparing audio… {value.Fraction:P0}"
@@ -206,6 +216,7 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
                         ? await _audioImport.ImportOriginalAsync(
                             path, preflight?.Constraints?.MaximumBytes ?? long.MaxValue, progress, import.Token)
                         : await _audioImport.ImportAsync(path, progress, import.Token);
+                    _importedCopy = imported.Value;
                 }
                 if (imported?.IsSuccess == true && preflight?.RequiresNormalization == true
                     && _filePreflight is not null)
@@ -216,13 +227,18 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
                         : await _filePreflight.ValidateAsync(normalizedPath, target, import.Token);
                     if (normalized?.IsSuccess != true || normalized.RequiresNormalization)
                     {
-                        try { File.Delete(normalizedPath); }
-                        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
+                        DeleteImportedCopy();
                         imported = PlatformResult<string>.Failure(
                             normalized?.Failure?.Code ?? "audio_normalization.invalid_output",
                             normalized?.Failure?.Message ?? "The normalized audio file was invalid.");
                     }
                 }
+                // FilePath keeps the user's own file. The imported copy is the workflow's to delete
+                // on failure, so writing its path here made a retry fail with "no longer exists"
+                // (issue #2911).
+                if (imported is { IsSuccess: true })
+                    transcription = await StartWhenWorkflowIsFreeAsync(
+                        imported.Value!, request, import.Token, cancellationToken);
             }
             catch (OperationCanceledException) when (import.IsCancellationRequested)
             {
@@ -235,20 +251,59 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
             }
             if (cancelled)
             {
+                DeleteImportedCopy();
                 ReportInputFailure("audio_import.cancelled", "Audio import cancelled.");
                 return;
             }
-            if (imported is null) return;
-            if (imported.IsFailure) { ReportInputFailure(imported.Error!.Code, imported.Error.Message); return; }
-            // FilePath keeps the user's own file. The imported copy is the workflow's to delete
-            // on failure, so writing its path here made a retry fail with "no longer exists"
-            // (issue #2911).
-            path = imported.Value!;
-            ownsImportedAudio = true;
+            if (imported is { IsFailure: true })
+            {
+                ReportInputFailure(imported.Error!.Code, imported.Error.Message);
+                return;
+            }
+            // Every end from here on is the workflow's own state, which this view model shows.
+            if (transcription is not null) await transcription;
+            return;
         }
-        _ = ownsImportedAudio
-            ? await _workflow.TranscribeOwnedFileAsync(path, request, cancellationToken)
-            : await _workflow.TranscribeFileAsync(path, request, cancellationToken);
+        var result = await _workflow.TranscribeFileAsync(path, request, cancellationToken);
+        // Busy is the one refusal the workflow's state does not carry.
+        if (result.WorkflowErrorCode == TranscriptionWorkflow.BusyErrorCode)
+            ReportInputFailure(result.WorkflowErrorCode, result.Failure!.Message);
+    }
+
+    /// <summary>
+    /// Hands the converted copy to the workflow and returns the running transcription. While another
+    /// job runs it waits, however often one gets in first: giving up here would lose the import.
+    /// </summary>
+    private async Task<Task<PortableTranscriptionResult>> StartWhenWorkflowIsFreeAsync(
+        string importedPath,
+        TranscriptionWorkflowRequest request,
+        CancellationToken importToken,
+        CancellationToken cancellationToken)
+    {
+        while (true)
+        {
+            importToken.ThrowIfCancellationRequested();
+            var transcription = _workflow.TranscribeOwnedFileAsync(importedPath, request, cancellationToken);
+            // The workflow refuses before its first await, so a refusal is already complete here.
+            if (!transcription.IsCompletedSuccessfully
+                || transcription.Result.WorkflowErrorCode != TranscriptionWorkflow.BusyErrorCode)
+            {
+                _importedCopy = null;
+                return transcription;
+            }
+            Message = "Waiting for the current transcription…";
+            IsImportWaiting = true;
+            try { await _workflow.WaitUntilFreeAsync(importToken); }
+            finally { IsImportWaiting = false; }
+        }
+    }
+
+    private void DeleteImportedCopy()
+    {
+        if (_importedCopy is not { } path) return;
+        _importedCopy = null;
+        try { File.Delete(path); }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
     }
 
     private static FileTranscriptionTarget? CreateFileTarget(Mode? mode)
@@ -310,6 +365,8 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
         _disposed = true;
         _workflow.Changed -= OnWorkflowChanged;
         _importCancellation?.Cancel();
+        // Not left to the cancelled import: a closing app may never run its continuation.
+        DeleteImportedCopy();
         _workflow.Dispose();
     }
 
@@ -358,8 +415,12 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
 
     private void ApplySnapshot(TranscriptionWorkflowSnapshot snapshot)
     {
-        var completedNow = snapshot.State == TranscriptionWorkflowState.Completed
-            && !string.Equals(State, nameof(TranscriptionWorkflowState.Completed), StringComparison.Ordinal);
+        // Warning: do not decide this from State. An import holds State at "Importing", so every
+        // snapshot of a completed workflow looked new; TranscriptionSaved refreshes the devices, which
+        // raises the next snapshot, and the app recursed until its stack overflowed. The count is
+        // recorded before the event, so a snapshot raised from inside it is not new either.
+        var completedNow = snapshot.CompletedCount > _completedCount;
+        if (completedNow) _completedCount = snapshot.CompletedCount;
         // Warning: a bound picker writes null back when the collection it lists is emptied. The
         // null-while-not-empty guard on SelectedAudioDevice cannot catch that one, because the
         // list IS empty at that instant. Without the flag the workflow loses its device on every
@@ -384,13 +445,15 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
         }
         finally { _applyingSnapshot = false; }
         DevicesChanged?.Invoke(this, EventArgs.Empty);
+        // Also during an import: a dictation can run then, the import may be waiting for it, and it
+        // must stay stoppable.
+        CanStop = snapshot.CanStop;
         if (!_isImporting)
         {
             State = snapshot.State.ToString();
             Message = snapshot.Message;
             ErrorCode = snapshot.ErrorCode;
             CanStartRecording = snapshot.CanStartRecording;
-            CanStop = snapshot.CanStop;
             CanCancel = snapshot.CanCancel;
             CanTranscribeFile = snapshot.CanTranscribeFile;
         }
@@ -409,7 +472,6 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
         Message = "Preparing audio…";
         ErrorCode = null;
         CanStartRecording = false;
-        CanStop = false;
         CanCancel = true;
         CanTranscribeFile = false;
         RaiseWorkflowCommands();

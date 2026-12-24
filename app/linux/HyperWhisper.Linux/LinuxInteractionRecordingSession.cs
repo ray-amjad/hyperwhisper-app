@@ -202,7 +202,7 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
             if (_viewModel.Settings.EnableSoundEffects) _ = _services.SoundEffects.Play(SoundEffect.RecordingStopped);
             var result = await _workflow.StopAndTranscribeAsync(BuildRequest(), cancellationToken);
             var status = result.IsSuccess ? PlatformResult.Success()
-                : PlatformResult.Failure(FailureCodeFor(_workflow.Snapshot.ErrorCode), result.Failure?.Message ?? "Transcription failed.");
+                : PlatformResult.Failure(FailureCodeFor(result.WorkflowErrorCode), result.Failure?.Message ?? "Transcription failed.");
             var outcome = InteractionStopOutcome.FromInjection(
                 status, result.InjectionOutcome, _viewModel.Settings.RestoreClipboardAfterPaste);
             _lastInjectionOutcome = result.InjectionOutcome;

@@ -56,6 +56,13 @@ internal sealed partial class LinuxFileTranscriptionProgressWindow : Window
         catch { /* Progress feedback must never break the import it is reporting on. */ }
     }
 
+    /// <summary>Say why the bar stands still, in place of the file name, until the import ends.</summary>
+    public void ShowWaiting(string message)
+    {
+        try { if (_fileName is not null) _fileName.Text = message; }
+        catch { }
+    }
+
     /// <summary>Set progress as a 0..1 fraction, the shape Recording.ImportProgress already has.</summary>
     public void SetProgress(double fraction)
     {

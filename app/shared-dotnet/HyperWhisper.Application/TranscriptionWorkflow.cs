@@ -32,6 +32,10 @@ public sealed class TranscriptionWorkflow : IDisposable
     private TranscriptionWorkflowState _state = TranscriptionWorkflowState.Idle;
     private string _message = "Ready";
     private string? _errorCode;
+    private long _completedCount;
+
+    /// <summary>The code of a refusal because another job runs. Nothing was started or deleted.</summary>
+    public const string BusyErrorCode = "workflow.busy";
 
     public TranscriptionWorkflow(
         IAudioRecorder recorder,
@@ -75,7 +79,10 @@ public sealed class TranscriptionWorkflow : IDisposable
                     _errorCode,
                     _audioDevices,
                     _selectedDeviceId,
-                    _transcriber.Capability);
+                    _transcriber.Capability)
+                {
+                    CompletedCount = _completedCount,
+                };
             }
         }
     }
@@ -231,11 +238,52 @@ public sealed class TranscriptionWorkflow : IDisposable
         CancellationToken cancellationToken = default) =>
         TranscribeFileCoreAsync(audioPath, request, ownsAudio: false, cancellationToken);
 
+    /// <summary>
+    /// Transcribes a file the app itself made, and deletes it when that fails or is cancelled. A
+    /// refusal with <see cref="BusyErrorCode"/> leaves the file to the caller, who can wait with
+    /// <see cref="WaitUntilFreeAsync"/> and try again.
+    /// </summary>
     internal Task<PortableTranscriptionResult> TranscribeOwnedFileAsync(
         string audioPath,
         TranscriptionWorkflowRequest request,
-        CancellationToken cancellationToken = default) =>
-        TranscribeFileCoreAsync(audioPath, request, ownsAudio: true, cancellationToken);
+        CancellationToken cancellationToken = default)
+    {
+        // First, because any other refusal overwrites the running job's state.
+        lock (_sync)
+        {
+            if (IsOccupiedLocked()) return Task.FromResult(BusyLocked());
+        }
+        return TranscribeFileCoreAsync(audioPath, request, ownsAudio: true, cancellationToken);
+    }
+
+    /// <summary>
+    /// Completes when no recording, transcription or retry runs. It sleeps between state changes, and
+    /// reserves nothing: another job can still start before the caller's own.
+    /// </summary>
+    internal async Task WaitUntilFreeAsync(CancellationToken cancellationToken)
+    {
+        using var changed = new SemaphoreSlim(0);
+        void OnChanged(object? sender, EventArgs e) => changed.Release();
+        Changed += OnChanged;
+        try
+        {
+            while (true)
+            {
+                lock (_sync)
+                {
+                    if (!IsOccupiedLocked()) return;
+                }
+                await changed.WaitAsync(cancellationToken).ConfigureAwait(false);
+            }
+        }
+        finally { Changed -= OnChanged; }
+    }
+
+    /// <summary>
+    /// A cancelled job leaves the active states at once but unwinds later, and its end then marks
+    /// whatever runs as cancelled. An app-owned file, which can wait, waits for that end too.
+    /// </summary>
+    private bool IsOccupiedLocked() => IsActiveState(_state) || _activeOperation is not null;
 
     private async Task<PortableTranscriptionResult> TranscribeFileCoreAsync(
         string audioPath,
@@ -270,7 +318,8 @@ public sealed class TranscriptionWorkflow : IDisposable
         RaiseChanged();
         if (immediateFailure is not null)
         {
-            if (ownsAudio) DeleteRecording(fullAudioPath);
+            // Busy is not an end: the caller still owns the file and can wait.
+            if (ownsAudio && immediateFailure.WorkflowErrorCode != BusyErrorCode) DeleteRecording(fullAudioPath);
             return immediateFailure;
         }
         var duration = await ReadFileDurationAsync(fullAudioPath, operation.Token).ConfigureAwait(false);
@@ -721,6 +770,7 @@ public sealed class TranscriptionWorkflow : IDisposable
                     TranscriptionWorkflowState.Completed,
                     BuildCompletionMessage(injectionOutcome),
                     null);
+                _completedCount++;
             }
             RaiseChanged();
             return PortableTranscriptionResult.Success(finalText, result.Provider ?? _transcriber.Capability.DisplayName) with
@@ -1058,13 +1108,19 @@ public sealed class TranscriptionWorkflow : IDisposable
     private PortableTranscriptionResult FailLocked(string code, string message, PortableTranscriptionErrorCode resultCode)
     {
         SetStateLocked(TranscriptionWorkflowState.Failed, message, code);
-        return PortableTranscriptionResult.Failed(resultCode, message, _transcriber.Capability.DisplayName);
+        return PortableTranscriptionResult.Failed(resultCode, message, _transcriber.Capability.DisplayName) with
+        {
+            WorkflowErrorCode = code,
+        };
     }
 
     private PortableTranscriptionResult BusyLocked() => PortableTranscriptionResult.Failed(
         PortableTranscriptionErrorCode.InvalidRequest,
         "A recording or transcription is already active.",
-        _transcriber.Capability.DisplayName);
+        _transcriber.Capability.DisplayName) with
+    {
+        WorkflowErrorCode = BusyErrorCode,
+    };
 
     private void SetStateLocked(TranscriptionWorkflowState state, string message, string? errorCode)
     {
