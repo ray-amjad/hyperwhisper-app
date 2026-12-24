@@ -1749,7 +1749,15 @@
             </Grid>
             <Border Height="1" Background="{DynamicResource HwBorderBrush}"/>
 
-            <ListBox x:Name="ModelList" Classes="plain flush noselect" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}">
+            <!-- A ListBox lets Tab in once and then out again, so the buttons on its rows could not be
+                 reached from the keyboard. Here Tab stops on each row's buttons, not on the row. -->
+            <ListBox x:Name="ModelList" Classes="plain flush noselect" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}"
+                     KeyboardNavigation.TabNavigation="Continue">
+              <ListBox.Styles>
+                <Style Selector="ListBoxItem">
+                  <Setter Property="IsTabStop" Value="False"/>
+                </Style>
+              </ListBox.Styles>
               <ListBox.ItemTemplate>
                 <DataTemplate>
                   <Border BorderBrush="{DynamicResource HwBorderBrush}" BorderThickness="0,0,0,1">
