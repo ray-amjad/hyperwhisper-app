@@ -114,6 +114,7 @@ Filename: "{app}\{#MyAppExeName}"; Flags: nowait skipifnotsilent runasoriginalus
 
 ; Include dependency installer library
 #include "dependencies\CodeDependencies.iss"
+#include "dependencies\UninstallAppData.iss"
 
 // =============================================================================
 // RUNTIME PREREQUISITES
@@ -202,16 +203,7 @@ begin
                 'Click No to keep your data for future reinstallation.',
                 mbConfirmation, MB_YESNO) = IDYES then begin
 
-        // Delete specific files
-        DeleteFile(AppDataPath + '\hyperwhisper.db');
-        DeleteFile(AppDataPath + '\hyperwhisper.db-shm');
-        DeleteFile(AppDataPath + '\hyperwhisper.db-wal');
-        DeleteFile(AppDataPath + '\settings.json');
-        DeleteFile(AppDataPath + '\license.json');
-        DeleteFile(AppDataPath + '\device_id');
-        DeleteFile(AppDataPath + '\usage.json');
-        DeleteFile(AppDataPath + '\vocabulary.json');
-        DeleteFile(AppDataPath + '\history.json');
+        RemoveAppDataFiles(AppDataPath);
 
         // Delete folders (except Audio - keep recordings)
         if DirExists(AppDataPath + '\Logs') then
