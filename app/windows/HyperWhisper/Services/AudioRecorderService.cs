@@ -449,6 +449,7 @@ public class AudioRecorderService : IDisposable, IDictationRecorder
             session = _session;
         }
 
+        // ast-grep-ignore: no-discarded-task-run -- a restart opens devices, so it must not block the UI, timer or NAudio thread that reports the loss; RestartAsync catches and logs everything.
         _ = Task.Run(() => RestartAsync(session));
         return true;
     }
