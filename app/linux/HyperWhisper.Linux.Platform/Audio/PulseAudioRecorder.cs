@@ -39,6 +39,8 @@ public sealed class PulseAudioRecorder : IAudioRecorder, IAudioBlockPeakSource
         ? TimeSpan.Zero
         : TimeSpan.FromSeconds((double)Interlocked.Read(ref _dataBytes) / _format.BytesPerSecond);
 
+    public string? RecordingPath { get { lock (_gate) return _outputPath; } }
+
     public PulseAudioCapabilities GetCapabilities() => _api.GetCapabilities();
 
     public PlatformResult Start(AudioRecordingOptions options)
@@ -103,7 +105,10 @@ public sealed class PulseAudioRecorder : IAudioRecorder, IAudioBlockPeakSource
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
                 opened.Value!.Dispose();
+                var created = _output is not null;
                 SafeDispose(ref _output);
+                // On a full disk the file can be made but not written. Nothing was recorded in it.
+                if (created) try { File.Delete(_outputPath!); } catch { }
                 return PlatformResult.Failure("audio_output_failed", "The recording file could not be created securely.");
             }
         }

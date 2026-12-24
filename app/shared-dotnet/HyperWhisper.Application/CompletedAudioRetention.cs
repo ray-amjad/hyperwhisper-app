@@ -5,6 +5,10 @@ namespace HyperWhisper.PortableApplication.Transcription;
 
 public interface ICompletedAudioTransformer
 {
+    /// <summary>
+    /// Returns the path of the audio to keep. A new file leaves <paramref name="path"/> in place: the
+    /// workflow deletes it once the History row that names the new file is saved.
+    /// </summary>
     Task<PlatformResult<string>> TransformAsync(string path, CancellationToken cancellationToken = default);
 }
 

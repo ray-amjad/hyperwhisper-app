@@ -61,6 +61,8 @@ public partial class MainWindow : Window
     private readonly bool _isFreshProfile;
     private LinuxOnboardingViewModel? _onboarding;
     private readonly TranscriptionWorkflow _workflow;
+    // Every recording of this run is newer.
+    private readonly DateTime _createdUtc = DateTime.UtcNow;
     private readonly LinuxInteractionRecordingSession _recordingSession;
     /// <summary>Home's record row shows Stop + Cancel while the recorder can stop (#1187).</summary>
     public static readonly StyledProperty<bool> IsHomeRecordingActiveProperty =
@@ -294,7 +296,8 @@ public partial class MainWindow : Window
             var recovery = await new CrashAudioRecoveryService(
                 _platformServices.Paths,
                 new HistoryRepository(_database, _platformServices.Paths),
-                () => _platformServices.AudioRecorder.IsRecording ? "active" : null)
+                () => _platformServices.AudioRecorder.RecordingPath,
+                recordedBeforeUtc: _createdUtc)
                 .RecoverAsync(_lifetime.Token);
             // A crash while muffling leaves its null sink loaded: put those streams back on a real sink and remove it.
             if (_platformServices.AudioEnvironment is LinuxAudioEnvironmentService muffledAudio)
