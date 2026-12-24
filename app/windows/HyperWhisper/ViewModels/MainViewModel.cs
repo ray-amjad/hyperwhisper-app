@@ -2182,9 +2182,9 @@ public partial class MainViewModel : ViewModelBase
             LoggingService.Error($"StartRecordingAsync: Recording start failed - {ex.Message}");
             CleanupFailedRecordingStart();
 
-            ShowErrorToastRequested?.Invoke(this, new ErrorToastEventArgs(
+            ShowErrorToastRequested?.Invoke(this, MicrophoneFailureToast(
                 Loc.S("errors.recordingStartFailed"),
-                showSettingsButton: false));
+                MicrophonePrivacyService.IsBlocked()));
             return;
         }
 
@@ -3199,7 +3199,8 @@ public partial class MainViewModel : ViewModelBase
     /// </summary>
     private void FailEmptyCapture(Transcript transcript, string audioPath, Mode recordingMode)
     {
-        var message = EmptyCaptureMessage;
+        var toast = MicrophoneFailureToast(EmptyCaptureMessage, MicrophonePrivacyService.IsBlocked());
+        var message = toast.Message;
         LoggingService.Warn($"TranscriptionFlow: the input device delivered no audio ({RecordingDuration.TotalSeconds:F2}s); not transcribing");
 
         TryPersistTerminalFailure(transcript, t =>
@@ -3224,9 +3225,23 @@ public partial class MainViewModel : ViewModelBase
                 _audioDeviceSelectionReason));
 
         HideOverlayRequested?.Invoke(this, EventArgs.Empty);
-        ShowErrorToastRequested?.Invoke(this, new ErrorToastEventArgs(message, showSettingsButton: false));
+        ShowErrorToastRequested?.Invoke(this, toast);
         StatusText = Loc.S("status.failed", message);
     }
+
+    /// <summary>
+    /// The toast for a microphone that would not open or sent no audio. When the
+    /// Windows privacy page blocks it, say so and offer that page; otherwise the
+    /// failure is something else and <paramref name="otherwise"/> stands. Asked only
+    /// AFTER a failure: the consent store never stops a recording that would work.
+    /// </summary>
+    internal static ErrorToastEventArgs MicrophoneFailureToast(string otherwise, bool blockedByPrivacy) =>
+        blockedByPrivacy
+            ? new ErrorToastEventArgs(
+                Loc.S("onboarding.error.microphone.denied"),
+                showSettingsButton: true,
+                openMicrophonePrivacy: true)
+            : new ErrorToastEventArgs(otherwise, showSettingsButton: false);
 
     /// <summary>
     /// What the user is told when a recording captured no audio (#750). Never

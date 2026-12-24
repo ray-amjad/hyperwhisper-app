@@ -4,6 +4,7 @@
 import { LICENSE_API_TIMEOUT_MS, licenseApiBaseUrl } from '../lib/constants';
 import { canonicalAccountKey } from '../lib/account-key';
 import { cacheLicense, getCachedLicense } from '../lib/redis';
+import type { CachedLicense } from '../lib/redis-core';
 import { invalidLicenseResponse, licenseRequiredResponse } from '../lib/responses';
 import { isRecord } from '../lib/utils';
 
@@ -207,8 +208,20 @@ async function validateLicenseViaApi(licenseKey: string): Promise<ApiValidationR
 
 export { canonicalAccountKey };
 
-export async function validateAuth(input: AuthInput, forceRefresh = false): Promise<AuthResult> {
-  const startedAt = performance.now();
+/** The licence cache entry, when the key admission script already read it. */
+export interface LicenseCacheRead {
+  /** `null` is a cache miss. */
+  entry: CachedLicense | null;
+  /** `performance.now()` when that read went out, so `elapsedMs` includes it. */
+  startedAt: number;
+}
+
+export async function validateAuth(
+  input: AuthInput,
+  forceRefresh = false,
+  cacheRead?: LicenseCacheRead,
+): Promise<AuthResult> {
+  const startedAt = cacheRead?.startedAt ?? performance.now();
   const licenseKey = canonicalAccountKey(input.licenseKey);
 
   // HyperWhisper Cloud is licensed-only: a valid license key (which carries the
@@ -228,7 +241,7 @@ export async function validateAuth(input: AuthInput, forceRefresh = false): Prom
   }
 
   if (!forceRefresh) {
-    const cached = await getCachedLicense(licenseKey);
+    const cached = cacheRead ? cacheRead.entry : await getCachedLicense(licenseKey);
     if (cached) {
       if (!cached.isValid) {
         return {

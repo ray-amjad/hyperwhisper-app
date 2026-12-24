@@ -397,6 +397,13 @@ public partial class MainWindow : Window
         _errorToast = new ErrorToastWindow();
         _errorToast.SettingsRequested += (s, e) =>
         {
+            if (args.OpenMicrophonePrivacy)
+            {
+                // Before Show(): raising the main window would cover the Settings page.
+                MicrophonePrivacyService.OpenPrivacySettings();
+                return;
+            }
+
             Show();
             Activate();
 

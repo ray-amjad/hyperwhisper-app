@@ -18934,6 +18934,21 @@ internal static class Program
                     "the registry value's case must not decide whether the user is blocked");
                 Assert(MicrophonePrivacyService.Evaluate("Prompt", null) == MicrophoneConsent.Allowed,
                     "an unrecognised value must not be reported as a denial");
+                Assert(MicrophonePrivacyService.Evaluate("Allow", "Allow", "Deny") == MicrophoneConsent.Denied,
+                    "the device-wide switch blocks every account, whatever this one allows");
+            });
+
+            Run("a microphone failure names the Windows privacy switch only when it is off", () =>
+            {
+                var blocked = MainViewModel.MicrophoneFailureToast("other", blockedByPrivacy: true);
+                Assert(blocked.Message == HyperWhisper.Localization.Loc.S("onboarding.error.microphone.denied"),
+                    $"a blocked microphone read '{blocked.Message}'");
+                Assert(blocked.ShowSettingsButton && blocked.OpenMicrophonePrivacy,
+                    "the toast must offer the Windows privacy page");
+
+                var other = MainViewModel.MicrophoneFailureToast("other", blockedByPrivacy: false);
+                Assert(other.Message == "other" && !other.ShowSettingsButton && !other.OpenMicrophonePrivacy,
+                    "a failure that is not a privacy block must not send the user to the privacy page");
             });
 
             Run("onboarding: the text delivery gate suppresses and clears", () =>
@@ -27258,6 +27273,7 @@ internal static class Program
             CloudCreditsWarningChecks.RunAll(Run);
             TranscriptionLabelChecks.RunAll(Run);
             InsufficientCreditsMessageChecks.RunAll(Run);
+            UninstallAppDataChecks.RunAll(Run);
             PendingHistoryUnreadableChecks.RunAll(Run);
             MonoFoldMidFrameChecks.RunAll(Run);
             ParakeetGuiLoadReloadChecks.RunAll(Run);
