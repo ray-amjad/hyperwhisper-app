@@ -198,6 +198,33 @@ static class ImportDuringOtherJobTests
             $"a refused import showed '{rig.ViewModel.ErrorCode}: {rig.ViewModel.Message}'");
     });
 
+    public static Task LateStopLeavesTheRunningImport(string root) => RunAsync(root, async rig =>
+    {
+        var importRelease = NewSignal();
+        rig.Transcriber.Answer = async (path, token) =>
+        {
+            if (!Rig.IsDictation(path)) await importRelease.Task.WaitAsync(token);
+            return PortableTranscriptionResult.Success(Rig.IsDictation(path) ? "dictated words" : "imported words", "test");
+        };
+        var import = await rig.ImportConvertedWhileRecordingAsync();
+        await rig.ViewModelStopAsync();
+        await rig.UntilAsync(() => rig.Transcriber.Paths.Any(path => !Rig.IsDictation(path)), "the import never reached the engine");
+
+        var late = await rig.Workflow.StopAndTranscribeAsync(new TranscriptionWorkflowRequest());
+        Check(!late.IsSuccess && late.WorkflowErrorCode == "workflow.not_recording", $"a late stop answered '{late.WorkflowErrorCode}'");
+        Check(rig.Workflow.Snapshot is { State: TranscriptionWorkflowState.Transcribing, ErrorCode: null },
+            $"a late stop set the running import to {rig.Workflow.Snapshot.State}/{rig.Workflow.Snapshot.ErrorCode}");
+        Check((await rig.Workflow.StartRecordingAsync()).WorkflowErrorCode == TranscriptionWorkflow.BusyErrorCode,
+            "a recording started over the running import");
+
+        importRelease.TrySetResult();
+        await import.WaitAsync(Rig.Limit);
+        Check((await rig.History.ListAsync()).Count(row => row.Text == "imported words") == 1, "the import has not one row");
+        // With nothing running the refusal is still shown.
+        await rig.Workflow.StopAndTranscribeAsync(new TranscriptionWorkflowRequest());
+        Check(rig.Workflow.Snapshot.ErrorCode == "workflow.not_recording", "a stop with nothing running lost its message");
+    });
+
     public static Task DirectFileBusyRefusalIsShown(string root) => RunAsync(root, async rig =>
     {
         using var direct = new TranscriptionWorkflowViewModel(

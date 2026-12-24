@@ -47,6 +47,8 @@ try
             () => ImportDuringOtherJobTests.WaitsForCancelledJobToUnwind(root)),
         ("an import refused for another reason shows that error",
             () => ImportDuringOtherJobTests.OtherRefusalReachesTheUser(root)),
+        ("a late stop leaves the running import alone",
+            () => ImportDuringOtherJobTests.LateStopLeavesTheRunningImport(root)),
         ("a busy refusal without an import copy is shown",
             () => ImportDuringOtherJobTests.DirectFileBusyRefusalIsShown(root)),
         ("with Keep audio off a completed import leaves no app-owned audio",

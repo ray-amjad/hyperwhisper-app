@@ -37,6 +37,8 @@ public sealed class TranscriptionWorkflow : IDisposable
     /// <summary>The code of a refusal because another job runs. Nothing was started or deleted.</summary>
     public const string BusyErrorCode = "workflow.busy";
 
+    private const string NotRecordingErrorCode = "workflow.not_recording";
+
     public TranscriptionWorkflow(
         IAudioRecorder recorder,
         IAudioInputDeviceService devices,
@@ -192,7 +194,10 @@ public sealed class TranscriptionWorkflow : IDisposable
         {
             if (_state != TranscriptionWorkflowState.Recording)
             {
-                immediateFailure = FailLocked("workflow.not_recording", "No recording is active.", PortableTranscriptionErrorCode.InvalidRequest);
+                // Like a busy refusal, it leaves the state of a job that runs alone.
+                immediateFailure = FailedResult(NotRecordingErrorCode, "No recording is active.", PortableTranscriptionErrorCode.InvalidRequest);
+                if (!IsActiveState(_state))
+                    SetStateLocked(TranscriptionWorkflowState.Failed, "No recording is active.", NotRecordingErrorCode);
                 operation = null!;
             }
             else
@@ -1175,19 +1180,17 @@ public sealed class TranscriptionWorkflow : IDisposable
     private PortableTranscriptionResult FailLocked(string code, string message, PortableTranscriptionErrorCode resultCode)
     {
         SetStateLocked(TranscriptionWorkflowState.Failed, message, code);
-        return PortableTranscriptionResult.Failed(resultCode, message, _transcriber.Capability.DisplayName) with
+        return FailedResult(code, message, resultCode);
+    }
+
+    private PortableTranscriptionResult BusyLocked() => FailedResult(
+        BusyErrorCode, "A recording or transcription is already active.", PortableTranscriptionErrorCode.InvalidRequest);
+
+    private PortableTranscriptionResult FailedResult(string code, string message, PortableTranscriptionErrorCode resultCode) =>
+        PortableTranscriptionResult.Failed(resultCode, message, _transcriber.Capability.DisplayName) with
         {
             WorkflowErrorCode = code,
         };
-    }
-
-    private PortableTranscriptionResult BusyLocked() => PortableTranscriptionResult.Failed(
-        PortableTranscriptionErrorCode.InvalidRequest,
-        "A recording or transcription is already active.",
-        _transcriber.Capability.DisplayName) with
-    {
-        WorkflowErrorCode = BusyErrorCode,
-    };
 
     private void SetStateLocked(TranscriptionWorkflowState state, string message, string? errorCode)
     {
