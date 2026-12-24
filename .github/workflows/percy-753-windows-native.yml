@@ -1,14 +1,14 @@
 # TEMPORARY. Test only, never merge. Runs the Windows app on throwaway hosted
 # runners with made-up audio. No secrets, no environment, no signing, no upload
 # of any installer: the only artifact is logs and screenshots.
-name: Windows native check (temporary)
+name: Windows native check 3250 (temporary)
 on:
   push:
-    branches: [percy/753-windows-native-check]
+    branches: [percy/3250-windows-native-check]
 permissions:
   contents: read
 concurrency:
-  group: percy-753-native
+  group: percy-3250-native
   cancel-in-progress: true
 jobs:
   native:
@@ -32,7 +32,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: app/windows-installers
-          key: p753-${{ matrix.arch }}-${{ env.APPSHA }}-1
+          key: p3250-${{ matrix.arch }}-${{ env.APPSHA }}-1
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
         if: steps.cache.outputs.cache-hit != 'true'
         with: { dotnet-version: "10.0.x", dotnet-quality: preview }
