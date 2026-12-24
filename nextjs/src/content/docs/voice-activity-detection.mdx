@@ -81,10 +81,6 @@ HyperWhisper always keeps the original audio on disk. It stores the trimmed copy
     | Maximum duration | 2 hours | `vad.audio_too_long` |
 
     If the packaged Silero runtime is not available, Linux uses a simpler detector that measures loudness instead. Batch transcription still works.
-
-    <Note>
-      Linux trims a **batch** recording only. A streaming session sends audio to the provider as you speak, so there is no finished file to trim.
-    </Note>
   </Tab>
   <Tab title="iOS">
     iOS has no VAD toggle. A small silence trimmer that uses amplitude runs automatically on every recording. If the trimmer finds 0.5 seconds of silence or more, it removes the silence at the start and at the end before upload.

@@ -113,7 +113,6 @@ export const DOCS_NAV: DocGroup[] = [
     page("file-transcription", "Transcribe a File"),
     page("voice-commands", "Voice Commands"),
     page("voice-coding", "Voice Coding in AI IDEs"),
-    page("streaming-settings", "Streaming Transcription"),
     group("Audio Input", [
       page("audio-input", "Audio Input Volume"),
       page("microphone-selection", "Select a Microphone or Audio Input Device"),

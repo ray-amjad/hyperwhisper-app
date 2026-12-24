@@ -4,7 +4,7 @@ description: HTTP API that HyperWhisper.app serves on 127.0.0.1 after you turn i
 ---
 
 HyperWhisper contains an HTTP server. You can turn on this server from
-**Settings → API Server** on macOS, from **Settings → Local API** on Windows,
+**Settings → Local API** on macOS and Windows,
 and from the **Local API** section of **Settings** on Linux.
 The server listens on `127.0.0.1` only. It never
 listens on the LAN. The server writes the bound port and a bearer token to a
@@ -47,8 +47,7 @@ Windows, it keeps the token in a DPAPI-protected blob at
 in an owner-only file at
 `${XDG_DATA_HOME:-$HOME/.local/share}/hyperwhisper/local-api-token`. The Linux
 server refuses to start when that file is readable by another user. You can
-make a new token from **Settings → API Server** (macOS), **Settings → Local
-API** (Windows), or the **Regenerate** button in the **Local API** section of
+make a new token from **Settings → Local API** (macOS and Windows), or the **Regenerate** button in the **Local API** section of
 **Settings** (Linux). The previous token then becomes invalid immediately.
 
 ## Response envelope

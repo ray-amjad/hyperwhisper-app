@@ -16,7 +16,6 @@ HyperWhisper requires a small number of macOS permissions. macOS asks for each p
 | Microphone | First recording | Recording any audio | System Settings → Privacy & Security → Microphone |
 | Accessibility | First auto-paste / push-to-talk | Auto-paste, bare-modifier push-to-talk | System Settings → Privacy & Security → Accessibility |
 | Screen Recording | First use of Screen Text mode | Screen Text mode only | System Settings → Privacy & Security → Screen Recording |
-| Automation (Apple Events) | First Notes Quick Capture | Sending text to Notes | System Settings → Privacy & Security → Automation |
 | Speech Recognition | First use of Apple Speech Analyzer | Apple Speech Analyzer local transcription engine | System Settings → Privacy & Security → Speech Recognition |
 | Input Monitoring | — | Not required | — |
 
@@ -71,9 +70,7 @@ If you turn on Screen Text mode, macOS prompts you at the first screen capture. 
 
 ## Automation (Apple Events)
 
-HyperWhisper uses this permission to send your transcribed text to apps such as **Notes** (Quick Capture). macOS prompts you when HyperWhisper first controls one of these apps. Grant the permission at **System Settings → Privacy & Security → Automation**.
-
-**Without it:** Quick Capture to Notes does not work. Other transcription features continue to work.
+HyperWhisper does not control other apps, so it does not need the Automation permission. If an older version asked for access to **Notes**, you can turn that access off at **System Settings → Privacy & Security → Automation**. Transcription is not affected.
 
 <Note>
   HyperWhisper mutes the system audio during recording (see [Media Control](/docs/media-control)). It uses the direct system audio APIs, not Apple Events automation. This function does not require the Automation permission.

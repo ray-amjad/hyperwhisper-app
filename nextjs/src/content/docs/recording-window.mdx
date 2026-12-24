@@ -34,7 +34,6 @@ HyperWhisper shows a compact overlay on screen when you start a recording. The o
     - **Mode badge** — a capsule with the name of the current transcription mode
     - **Animated waveform** — 25 vertical bars that react to your microphone input in real time (see [Audio level visualization](#audio-level-visualization))
     - **Duration timer** — the elapsed time in MM:SS format, in a monospaced font
-    - **Streaming indicator** — a small colored dot that appears when you use a streaming transcription mode (see [States](#states))
   </Tab>
   <Tab title="Windows">
     During a recording, the window shows these elements:
@@ -42,7 +41,6 @@ HyperWhisper shows a compact overlay on screen when you start a recording. The o
     - **Stop button** — a red circle. Click it to stop the recording and start transcription
     - **Mode badge** — a capsule with the name of the current transcription mode
     - **Animated waveform** — 25 vertical bars that react to your microphone input in real time (see [Audio level visualization](#audio-level-visualization))
-    - **Streaming indicator** — a small colored dot that appears when you use a streaming transcription mode
   </Tab>
   <Tab title="iOS">
     The Live Activity shows:
@@ -66,33 +64,10 @@ The window moves through several states during a recording.
 | **Pending Retry** (macOS only) | A yellow clock icon with a **Retry** button. This state appears when the audio file of the recording fails a readability test immediately after you stop. If you deleted the mode of the recording, the window shows "Mode was deleted" and a **Retry with...** menu. Select a mode to retry. The app sends nothing until you select a mode, and it keeps the audio file |
 | **Transcribing** | A spinner with a status message. The waveform stops |
 | **Post-processing** | A spinner with a status message. This state appears when AI post-processing is on and runs after transcription |
-| **Success** | A checkmark icon with "Pasted!". On macOS, the text is "Saved to Notes!" if you used Quick Capture. Windows has no Quick Capture and always shows "Pasted!". The window closes automatically after a moment |
+| **Success** | A checkmark icon with "Pasted!". The window closes automatically after a moment |
 | **Copied** | On Windows, this state appears automatically when the app copies the text to the clipboard but does not paste it. For example, the app detects a password field. On macOS, a **Copy** button appears instead. Click it to copy the text and to show the "Copied!" confirmation with the checkmark |
 | **Error** | A toast appears. On macOS, the toast appears above the window. On Windows, the toast is a separate window. The recording window then closes automatically on both platforms |
 | **Cancel confirmation** | A "Cancel?" prompt with **No** and **Yes** buttons |
-
-<Note>
-  macOS also has a rare inline error state for silent streaming failures. This state stays open and gives you a close button. It does not use the toast-then-close pattern above.
-</Note>
-
-### Streaming indicator colors
-
-When you use a streaming transcription mode, a small dot appears next to the waveform. The colors are different on each platform:
-
-| Color | Meaning | Platform |
-|---|---|---|
-| Orange (pulsing) | Connecting, warming up, or ready | macOS |
-| Yellow (pulsing) | Reconnecting | macOS |
-| Yellow/gold (pulsing) | Connecting or ready | Windows |
-| Orange (pulsing) | Reconnecting | Windows |
-| Green | Streaming is active | macOS, Windows |
-| Red | Connection error | Windows only (macOS shows no dot in this state) |
-
-Windows has no separate "warming up" state. Windows changes directly from connecting to ready.
-
-### Mode badge during streaming
-
-The mode badge also changes when a streaming session starts. On macOS, the badge disappears, and the streaming dot above replaces it. On Windows, the badge stays visible, but the text changes to **Live**.
 
 ## Controls
 
@@ -150,10 +125,6 @@ If you press **Escape** during a long recording, a "Cancel?" prompt replaces the
 - **Yes**, or **Return** / **Enter** — cancels the recording and deletes the audio
 
 If your recording is shorter than this minimum length, **Escape** cancels it immediately, with no prompt.
-
-<Note>
-  During a streaming session, **Escape** always cancels immediately on all three desktop platforms. The prompt never appears, and the length of the session makes no difference.
-</Note>
 
 ## Audio level visualization
 
