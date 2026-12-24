@@ -19,6 +19,12 @@ public sealed class CompletedAudioRetention(
 
     public bool ShouldKeepAudio => _keepAudio();
 
+    /// <summary>
+    /// Whether a History row may stop pointing at this file so the app can delete it: the file is in
+    /// the app's recordings folder, or it is already gone. A file the user picked is neither.
+    /// </summary>
+    public bool CanRelease(string path) => !File.Exists(path) || _storage.IsAppOwnedRecording(path);
+
     public Task<StorageCleanupResult> DeleteAsync(string path, CancellationToken cancellationToken) =>
         _storage.EnforceKeepAudioAsync(path, keepAudio: false, cancellationToken);
 

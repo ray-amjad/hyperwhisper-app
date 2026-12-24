@@ -46,6 +46,7 @@ try
     RunCanonicalPcmWaveTests(Path.Combine(root, "pcm-wave"));
     await RunCrashAudioRecoveryTestsAsync(Path.Combine(root, "crash-recovery"));
     await RunVoiceActivityTrimTestsAsync(Path.Combine(root, "vad"));
+    await CompletedAudioRetentionTests.RunAsync(Path.Combine(root, "completed-audio"));
     RunRetiredStreamingSettingsTests(Path.Combine(root, "retired-streaming"));
 
     var freshDatabase = new ApplicationDb(new TestPaths(Path.Combine(root, "fresh-defaults")));

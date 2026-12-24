@@ -601,7 +601,7 @@ public sealed class TranscriptionWorkflow : IDisposable
         }
 
         var transcriptionPath = audioPath;
-        if (_audioPreprocessor is not null)
+        if (_audioPreprocessor is not null && await DiscardReplacedTrimmedAudioAsync(transcript).ConfigureAwait(false))
         {
             try
             {
@@ -620,7 +620,8 @@ public sealed class TranscriptionWorkflow : IDisposable
                     ? await CompleteRetryCancelledAsync(transcript, retryCancellation, operation).ConfigureAwait(false)
                     : await CompleteCancelledAsync(transcript, operation, audioPath, ownsAudio).ConfigureAwait(false);
             }
-            catch { transcriptionPath = audioPath; transcript.TrimmedAudioFilePath = null; }
+            // The row keeps the path of a trimmed copy it could not save, so later saves and cleanups still see the file.
+            catch { transcriptionPath = audioPath; }
         }
 
         // The model label, read as the request starts: a mode edited while it runs must not
@@ -752,17 +753,12 @@ public sealed class TranscriptionWorkflow : IDisposable
 
             PopulateCompletedTranscript(
                 transcript, request, result, finalText, rawText, postProcessedText, postProcessingProvider, modelLabel);
-            var deleteCompletedAudio = ownsAudio && _audioRetention is not null && !_audioRetention.ShouldKeepAudio;
             if (ownsAudio && _audioRetention is { ShouldKeepAudio: true })
             {
                 var transformed = await _audioRetention.TransformAsync(audioPath, operation.Token).ConfigureAwait(false);
                 if (transformed.IsSuccess) transcript.AudioFilePath = transformed.Value;
             }
-            if (deleteCompletedAudio) transcript.AudioFilePath = null;
-            if (!await _history.UpdateAsync(transcript, operation.Token).ConfigureAwait(false))
-                throw new InvalidOperationException("The processing transcript disappeared before completion.");
-            if (deleteCompletedAudio)
-                await DeleteCompletedAudioAsync(audioPath, operation.Token).ConfigureAwait(false);
+            await SaveCompletedTranscriptAsync(transcript, operation.Token).ConfigureAwait(false);
             lock (_sync)
             {
                 FinishOperationLocked(operation);
@@ -798,7 +794,8 @@ public sealed class TranscriptionWorkflow : IDisposable
                 operation,
                 result.Provider,
                 audioPath,
-                deleteOwnedAudioOnTerminalFailure).ConfigureAwait(false);
+                deleteOwnedAudioOnTerminalFailure,
+                keepAudioForRetry: true).ConfigureAwait(false);
         }
     }
 
@@ -929,17 +926,71 @@ public sealed class TranscriptionWorkflow : IDisposable
         }
     }
 
-    private async Task DeleteCompletedAudioAsync(string audioPath, CancellationToken cancellationToken)
+    /// <summary>
+    /// Saves a completed row. With Keep audio off, the row is saved without its app-owned audio paths
+    /// first and the files are deleted after; when the save fails, the paths and the files stay.
+    /// </summary>
+    private async Task SaveCompletedTranscriptAsync(Transcript transcript, CancellationToken cancellationToken)
     {
-        try
+        var (audio, trimmed) = (transcript.AudioFilePath, transcript.TrimmedAudioFilePath);
+        string? releasedAudio = null, releasedTrimmed = null;
+        if (_audioRetention is { ShouldKeepAudio: false })
         {
-            _ = await _audioRetention!.DeleteAsync(audioPath, cancellationToken).ConfigureAwait(false);
+            releasedTrimmed = ReleaseTrimmedAudio(transcript);
+            if (audio is not null && _audioRetention.CanRelease(audio))
+            {
+                releasedAudio = audio;
+                transcript.AudioFilePath = null;
+            }
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+
+        var saved = false;
+        try { saved = await _history.UpdateAsync(transcript, cancellationToken).ConfigureAwait(false); }
+        finally
         {
-            // The transcript is complete and no longer references the file.
-            // The recording-root inventory still reports the orphan.
+            if (!saved) (transcript.AudioFilePath, transcript.TrimmedAudioFilePath) = (audio, trimmed);
         }
+        if (!saved) throw new InvalidOperationException("The processing transcript disappeared before completion.");
+
+        await DeleteReleasedAudioAsync(releasedAudio).ConfigureAwait(false);
+        await DeleteReleasedAudioAsync(releasedTrimmed).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Deletes the silence-trimmed copy an earlier attempt left on a retried row, before this attempt
+    /// makes its own. False when the row could not be saved: it keeps that copy, and nothing is trimmed.
+    /// </summary>
+    private async Task<bool> DiscardReplacedTrimmedAudioAsync(Transcript transcript)
+    {
+        if (ReleaseTrimmedAudio(transcript) is not { } replaced) return true;
+        try { _ = await _history.UpdateAsync(transcript, CancellationToken.None).ConfigureAwait(false); }
+        catch (Exception)
+        {
+            transcript.TrimmedAudioFilePath = replaced;
+            return false;
+        }
+        await DeleteReleasedAudioAsync(replaced).ConfigureAwait(false);
+        return true;
+    }
+
+    /// <summary>
+    /// Takes the silence-trimmed copy off the row and returns its path, or null when there is none the
+    /// app may delete. The caller deletes the file once the row no longer points at it.
+    /// </summary>
+    private string? ReleaseTrimmedAudio(Transcript transcript)
+    {
+        if (transcript.TrimmedAudioFilePath is not { } trimmed || _audioRetention?.CanRelease(trimmed) != true) return null;
+        transcript.TrimmedAudioFilePath = null;
+        return trimmed;
+    }
+
+    /// <summary>Never cancelled: once the row is saved, stopping here would only leave a file nothing points at.</summary>
+    private async Task DeleteReleasedAudioAsync(string? path)
+    {
+        if (path is null || _audioRetention is null) return;
+        try { _ = await _audioRetention.DeleteAsync(path, CancellationToken.None).ConfigureAwait(false); }
+        // The recording-root inventory still reports the orphan.
+        catch (Exception) { }
     }
 
     private static bool ShouldPostProcess(Mode? mode) =>
@@ -972,18 +1023,27 @@ public sealed class TranscriptionWorkflow : IDisposable
         CancellationTokenSource operation,
         string? provider = null,
         string? audioPath = null,
-        bool ownsAudio = false)
+        bool ownsAudio = false,
+        bool keepAudioForRetry = false)
     {
-        if (ownsAudio && audioPath is not null)
+        string? trimmed = null;
+        if (ownsAudio && !keepAudioForRetry)
         {
             transcript.AudioFilePath = null;
-            DeleteRecording(audioPath);
+            trimmed = ReleaseTrimmedAudio(transcript);
         }
         transcript.Status = TranscriptStatus.Failed;
         transcript.FailedReason = message;
         transcript.Text = $"Transcription failed: {message}";
         if (!string.IsNullOrWhiteSpace(provider)) transcript.TranscriptionProvider = provider;
-        try { await _history.UpdateAsync(transcript, CancellationToken.None).ConfigureAwait(false); }
+        try
+        {
+            // Files go only after the save: a row that could not be updated still points at them.
+            var rowIsGone = !await _history.UpdateAsync(transcript, CancellationToken.None).ConfigureAwait(false);
+            if (rowIsGone) trimmed ??= ReleaseTrimmedAudio(transcript);
+            if (ownsAudio && audioPath is not null && (rowIsGone || !keepAudioForRetry)) DeleteRecording(audioPath);
+            await DeleteReleasedAudioAsync(trimmed).ConfigureAwait(false);
+        }
         catch (Exception) { }
 
         PortableTranscriptionResult result;
@@ -1018,7 +1078,9 @@ public sealed class TranscriptionWorkflow : IDisposable
         }
         catch (Exception) { }
 
-        if (!safeToDeleteOwnedAudio)
+        if (safeToDeleteOwnedAudio)
+            await DeleteReleasedAudioAsync(ReleaseTrimmedAudio(transcript)).ConfigureAwait(false);
+        else
             await MarkCancellationCleanupFailedAsync(transcript).ConfigureAwait(false);
 
         return CompleteCancelled(
@@ -1034,7 +1096,12 @@ public sealed class TranscriptionWorkflow : IDisposable
     {
         snapshot.Restore(transcript);
         transcript.Status = TranscriptStatus.Failed;
-        try { _ = await _history.UpdateAsync(transcript, CancellationToken.None).ConfigureAwait(false); }
+        var trimmed = ReleaseTrimmedAudio(transcript);
+        try
+        {
+            _ = await _history.UpdateAsync(transcript, CancellationToken.None).ConfigureAwait(false);
+            await DeleteReleasedAudioAsync(trimmed).ConfigureAwait(false);
+        }
         catch (Exception) { }
         return CompleteCancelled(operation);
     }

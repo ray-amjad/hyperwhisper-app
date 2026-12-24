@@ -47,6 +47,8 @@ try
             () => ImportDuringOtherJobTests.OtherRefusalReachesTheUser(root)),
         ("a busy refusal without an import copy is shown",
             () => ImportDuringOtherJobTests.DirectFileBusyRefusalIsShown(root)),
+        ("with Keep audio off a completed import leaves no app-owned audio",
+            () => ImportedAudioRetentionTests.CompletedImportLeavesNoAudio(root)),
     };
     foreach (var test in tests)
     {
