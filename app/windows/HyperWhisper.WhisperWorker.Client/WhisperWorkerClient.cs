@@ -65,6 +65,19 @@ public sealed record WhisperWorkerClientTimings
         TranscribeTimeoutFloor + TimeSpan.FromSeconds(Math.Max(0, audio.TotalSeconds) * TranscribeTimeoutPerAudioSecond);
 }
 
+/// <summary>What <see cref="WhisperWorkerClient.TryStopIfIdleAsync"/> did.</summary>
+public enum WhisperWorkerIdleStopResult
+{
+    /// <summary>A running, idle worker was stopped.</summary>
+    Stopped,
+
+    /// <summary>No worker was running (or the client is disposed); nothing to free.</summary>
+    NotRunning,
+
+    /// <summary>A request, a recording hold or another worker operation is in progress; left running.</summary>
+    Busy,
+}
+
 /// <summary>
 /// Drives the out-of-process Whisper worker (issue #1194).
 ///
@@ -228,6 +241,53 @@ public sealed class WhisperWorkerClient : IAsyncDisposable
             }
             return 0;
         }, cancellationToken);
+
+    /// <summary>
+    /// Stops the worker now if nothing is using it, keeping the selection, the way
+    /// the idle timer does (the next request starts it and loads again). Unlike
+    /// <see cref="StopAsync"/> it never waits: a request running or queued, a
+    /// recording hold, or another operation on the worker reads as
+    /// <see cref="WhisperWorkerIdleStopResult.Busy"/> and leaves it alone. The
+    /// app's low-memory handling calls this so it frees an idle model without
+    /// waiting out, or ending, a transcription.
+    /// </summary>
+    public async Task<WhisperWorkerIdleStopResult> TryStopIfIdleAsync()
+    {
+        lock (_sync)
+        {
+            if (_disposed) return WhisperWorkerIdleStopResult.NotRunning;
+            if (_holds > 0 || _active > 0) return WhisperWorkerIdleStopResult.Busy;
+        }
+
+        if (!_gate.Wait(0)) return WhisperWorkerIdleStopResult.Busy;
+        try
+        {
+            lock (_sync)
+            {
+                // A request counts itself in (_active) before it waits on the gate,
+                // so one that arrived since the check above is seen here. One that
+                // arrives after this waits for the gate and starts a fresh worker.
+                if (_disposed) return WhisperWorkerIdleStopResult.NotRunning;
+                if (_holds > 0 || _active > 0) return WhisperWorkerIdleStopResult.Busy;
+                CancelIdleLocked();
+            }
+
+            if (_session is not { } session) return WhisperWorkerIdleStopResult.NotRunning;
+            if (session.HasExited)
+            {
+                await ShutdownSessionAsync(session).ConfigureAwait(false);
+                return WhisperWorkerIdleStopResult.NotRunning;
+            }
+
+            _info($"WhisperWorkerClient: Stopping the idle worker (pid {session.ProcessId}) to free memory");
+            await ShutdownSessionAsync(session).ConfigureAwait(false);
+            return WhisperWorkerIdleStopResult.Stopped;
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
 
     /// <summary>
     /// Keeps the worker from idling out until the returned handle is disposed.
