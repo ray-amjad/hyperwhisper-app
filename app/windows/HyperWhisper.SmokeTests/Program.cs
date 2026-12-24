@@ -19943,6 +19943,22 @@ internal static class Program
                     "a transcription that lands after the window closed must not write flow state");
             });
 
+            Run("onboarding: a microphone lost during Try It ends the recording and transcribes the audio so far", () =>
+            {
+                var h = new OnboardingHarness();
+                h.StageInstalledOnDeviceModel();
+                h.AdvanceTo(OnboardingStep.TryIt);
+
+                h.Audio.PublishCaptureLost();
+                Assert(h.Audio.StartRecordingCalls == 0, "a loss with nothing recording must not start a capture");
+
+                h.Flow.ToggleTestRecording();
+                Assert(h.Flow.IsRecording, "precondition: recording");
+                h.Audio.PublishCaptureLost();
+                Assert(h.Audio.StopAndTranscribeCalls == 1 && !h.Flow.IsRecording,
+                    "the step still shows a recording whose microphone is gone");
+            });
+
             Run("onboarding: the level meter reports the OPEN, not the availability", () =>
             {
                 // A device can enumerate and still refuse to open: another app holds
@@ -27253,6 +27269,7 @@ internal static class Program
             });
             SynchronizationContext.SetSynchronizationContext(assemblyAiPreviousContext);
             ScriptGuardPorts.RunAll(Run);
+            MicrophoneRemovalChecks.RunAll(Run);
             OutputMuteOwnershipChecks.RunAll(Run);
             LoggingServiceFlushChecks.RunAll(Run);
             CloudCreditsWarningChecks.RunAll(Run);
@@ -27514,7 +27531,7 @@ internal static class Program
         var onData = type.GetMethod("OnDataAvailable", flags)
             ?? throw new InvalidOperationException("AudioRecorderService.OnDataAvailable not found");
 
-        var recorder = new AudioRecorderService();
+        var recorder = new AudioRecorderService(new AudioDeviceService());
         pathField.SetValue(recorder, path);
         writerField.SetValue(recorder, new NAudio.Wave.WaveFileWriter(path, new NAudio.Wave.WaveFormat(16000, 16, 1)));
         type.GetProperty(nameof(AudioRecorderService.IsRecording))!.SetValue(recorder, true);

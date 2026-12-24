@@ -52,6 +52,11 @@ public sealed partial class OnboardingFlowViewModel : ViewModelBase
 
     private void OnIsRecordingChanged(object? sender, EventArgs e) => IsRecording = _audio.IsRecording;
 
+    private void OnCaptureLost(object? sender, EventArgs e)
+    {
+        if (IsRecording) ToggleTestRecording();
+    }
+
     private void OnTranscriptChanged(object? sender, EventArgs e) => Transcript = _audio.Transcript;
 
     private void OnTranscriptWarningChanged(object? sender, EventArgs e) =>

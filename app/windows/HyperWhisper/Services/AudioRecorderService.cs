@@ -11,10 +11,30 @@ namespace HyperWhisper.Services;
 /// <summary>
 /// Service for recording audio from a microphone.
 /// Records in 16kHz mono WAV format as required by Whisper.
+///
+/// MICROPHONE REMOVED MID-RECORDING (macOS #2284, DeviceAudioRecorder.swift). When
+/// the device being recorded goes away, capture reopens into the same WAV: the
+/// chosen microphone if it is back, else the automatic pick. Two signals start
+/// that, because NAudio's WaveInEvent has no removal event of its own: its capture
+/// thread ends with an exception only if WinMM signals it and then refuses a
+/// buffer; otherwise it waits forever. So the recorder also checks the active
+/// endpoint on every device change. When <see cref="MaxRestartFailures"/> restarts
+/// in a row deliver no audio, the capture is lost: <see cref="CaptureLost"/> is
+/// raised once and <see cref="StopRecording"/> still returns the audio so far.
+///
+/// THREADS. <see cref="_writerLock"/> guards all recording state and is never held
+/// across a NAudio, COM or subscriber call. Every callback names its capture, so a
+/// late one from a replaced capture changes nothing.
 /// </summary>
 public class AudioRecorderService : IDisposable, IDictationRecorder
 {
-    private WaveInEvent? _waveIn;
+    /// <summary>Restarts in a row without audio before the capture is lost, as on macOS.</summary>
+    internal const int MaxRestartFailures = 3;
+
+    private readonly ICaptureHardware _hardware;
+    private readonly TimeSpan _restartRetryDelay;
+
+    private IWaveIn? _waveIn;
     private WaveFileWriter? _writer;
     private readonly object _writerLock = new();
     private string? _tempFilePath;
@@ -24,6 +44,15 @@ public class AudioRecorderService : IDisposable, IDictationRecorder
     // _writerLock, so a buffer counts only if it reached the file.
     private long _capturedBytes;
 
+    // Guarded by _writerLock. _session changes on every start and stop, so a restart
+    // that outlives its recording can tell.
+    private int _session;
+    private bool _restarting;
+    private int _restartFailures;
+    private bool _captureLost;
+    private (string? Name, string? EndpointId) _startedDevice;
+    private (string? Name, string? EndpointId) _activeDevice;
+
     /// <summary>
     /// Bytes per frame of the recording format below (16-bit mono).
     /// </summary>
@@ -32,16 +61,51 @@ public class AudioRecorderService : IDisposable, IDictationRecorder
     // Mic volume boost fields
     private const float MicVolumeBoostThreshold = 0.5f;
     private const float MicVolumeBoostTarget = 0.9f;
-    private const float MicVolumeTolerance = 0.02f;
     private const float MicVolumeRestoreTolerance = 0.08f;
-    private float? _originalMicVolume;
-    private MMDevice? _captureDevice;
+
+    // Endpoints boosted for this recording and the level each had. IDs, not MMDevice
+    // objects: a fallback boosts on a background thread, and the restore runs on the UI
+    // thread. _volumeLock may be taken before _writerLock, never after it.
+    private readonly object _volumeLock = new();
+    private readonly List<(string EndpointId, float Original)> _boosted = new();
+    private bool _boostRequested;
 
     // Envelope follower state for audio level visualization
     private float _displayedLevel;
 
+    public AudioRecorderService(AudioDeviceService devices)
+        : this(new WindowsCaptureHardware(devices), TimeSpan.FromMilliseconds(500)) { }
+
+    /// <summary>Test seam: a fake microphone set and a short retry delay.</summary>
+    internal AudioRecorderService(ICaptureHardware hardware, TimeSpan restartRetryDelay)
+    {
+        _hardware = hardware;
+        _restartRetryDelay = restartRetryDelay;
+        _hardware.DevicesChanged += OnDevicesChanged;
+    }
+
     /// <summary>
-    /// Whether recording is currently in progress.
+    /// The user's saved microphone, by name, or null when following the default. A
+    /// restart prefers it: it may have been unplugged when the recording started.
+    /// </summary>
+    internal Func<string?>? SavedMicrophoneName { get; set; }
+
+    /// <summary>
+    /// Capture stopped on its own and no input could be reopened. Raised once per
+    /// recording, on a background thread, never after <see cref="StopRecording"/>.
+    /// The owner must call <see cref="StopRecording"/> to end the recording.
+    /// </summary>
+    public event Action? CaptureLost;
+
+    /// <summary>True from the loss until <see cref="StopRecording"/>, so a late event can be told apart.</summary>
+    public bool IsCaptureLost
+    {
+        get { lock (_writerLock) return _captureLost; }
+    }
+
+    /// <summary>
+    /// Whether a recording is open: from <see cref="StartRecording"/> until
+    /// <see cref="StopRecording"/>, also while a lost device is being replaced.
     /// </summary>
     public bool IsRecording { get; private set; }
 
@@ -95,26 +159,25 @@ public class AudioRecorderService : IDisposable, IDictationRecorder
             // Create temp file for recording
             _tempFilePath = Path.Combine(Path.GetTempPath(), $"hyperwhisper_{Guid.NewGuid()}.wav");
 
-            // Configure recording: 16kHz mono 16-bit PCM (required by Whisper)
-            _waveIn = new WaveInEvent
-            {
-                DeviceNumber = deviceNumber,
-                WaveFormat = new WaveFormat(16000, 16, 1),
-                BufferMilliseconds = 100
-            };
+            var capture = OpenCapture(deviceNumber);
+            var device = _hardware.Identify(deviceNumber);
 
             lock (_writerLock)
             {
-                _writer = new WaveFileWriter(_tempFilePath, _waveIn.WaveFormat);
+                _writer = new WaveFileWriter(_tempFilePath, capture.WaveFormat);
                 _capturedBytes = 0;
+                _waveIn = capture;
+                _session++;
+                _restarting = false;
+                _restartFailures = 0;
+                _captureLost = false;
+                _startedDevice = _activeDevice = device;
+                // Before the capture runs: a device that dies at once is already a loss.
+                IsRecording = true;
             }
 
-            _waveIn.DataAvailable += OnDataAvailable;
-            _waveIn.RecordingStopped += OnRecordingStopped;
-
-            _waveIn.StartRecording();
             _stopwatch.Restart();
-            IsRecording = true;
+            capture.StartRecording();
         }
         catch
         {
@@ -171,8 +234,18 @@ public class AudioRecorderService : IDisposable, IDictationRecorder
             return Result<string>.Failure(Loc.S("audio.error.recordingPathNotSet"));
         }
 
+        IWaveIn? capture;
+        lock (_writerLock)
+        {
+            capture = _waveIn;
+            _waveIn = null;
+            _session++;
+            _restarting = false;
+            _captureLost = false;
+            IsRecording = false;
+            _displayedLevel = 0f;
+        }
         _stopwatch.Stop();
-        IsRecording = false;
         LoggingService.Info($"AudioRecorderService: StopRecording (duration={_stopwatch.Elapsed.TotalSeconds:F2}s, file={LoggingService.DescribePath(_tempFilePath)})");
 
         try
@@ -186,15 +259,7 @@ public class AudioRecorderService : IDisposable, IDictationRecorder
             // still fire until RecordingStopped. Without it, a late buffer can
             // hit the disposed writer (ObjectDisposedException) or interleave
             // with the WAV header finalization and corrupt the file.
-            lock (_writerLock)
-            {
-                _writer?.Dispose();
-                _writer = null;
-            }
-
-            // Stop the recording device - this will still fire OnRecordingStopped
-            // asynchronously, but the callback will just clean up _waveIn
-            _waveIn?.StopRecording();
+            CloseWriter();
 
             // SUCCESS: Return the path to the completed WAV file
             // The file is now fully written and the lock is released
@@ -203,9 +268,64 @@ public class AudioRecorderService : IDisposable, IDictationRecorder
         catch (Exception ex)
         {
             // FAILURE HANDLING: Log exception and return failure result
-            // Cleanup will still happen via OnRecordingStopped callback
             LoggingService.Error("AudioRecorderService: Error stopping recording", ex);
             return Result<string>.Failure(Loc.S("audio.error.stopRecordingFailed"), ex);
+        }
+        finally
+        {
+            // Its own failure (a microphone pulled a moment ago) must not cost the audio.
+            if (capture != null)
+                ReleaseCapture(capture);
+        }
+    }
+
+    private void CloseWriter()
+    {
+        lock (_writerLock)
+        {
+            var writer = _writer;
+            _writer = null;
+            writer?.Dispose();
+        }
+    }
+
+    private IWaveIn OpenCapture(int deviceNumber)
+    {
+        var capture = _hardware.Open(deviceNumber);
+        capture.DataAvailable += OnDataAvailable;
+        capture.RecordingStopped += OnRecordingStopped;
+        return capture;
+    }
+
+    /// <summary>
+    /// Stops a capture that is no longer <see cref="_waveIn"/>. NAudio then raises
+    /// RecordingStopped, whose handler disposes it.
+    /// </summary>
+    private void ReleaseCapture(IWaveIn capture)
+    {
+        try
+        {
+            capture.StopRecording();
+        }
+        catch (Exception ex)
+        {
+            // WinMM can refuse calls on a removed device. Dispose would make the same
+            // call and fail the same way, so only the callback can still clean up.
+            LoggingService.Debug($"AudioRecorderService: Stopping a capture failed - {ex.Message}");
+        }
+    }
+
+    private void DisposeCapture(IWaveIn capture)
+    {
+        capture.DataAvailable -= OnDataAvailable;
+        capture.RecordingStopped -= OnRecordingStopped;
+        try
+        {
+            capture.Dispose();
+        }
+        catch (Exception ex)
+        {
+            LoggingService.Debug($"AudioRecorderService: Disposing a capture failed - {ex.Message}");
         }
     }
 
@@ -213,13 +333,17 @@ public class AudioRecorderService : IDisposable, IDictationRecorder
     {
         // Write audio data to file
         // THREAD SAFETY: runs on the NAudio capture thread; _writerLock prevents
-        // racing StopRecording()/CleanupRecording() disposing the writer
+        // racing StopRecording() disposing the writer
         lock (_writerLock)
         {
+            if (!ReferenceEquals(sender, _waveIn))
+                return;
+
             if (_writer != null && e.BytesRecorded > 0)
             {
                 _writer.Write(e.Buffer, 0, e.BytesRecorded);
                 _capturedBytes += e.BytesRecorded;
+                _restartFailures = 0;
             }
         }
 
@@ -251,31 +375,277 @@ public class AudioRecorderService : IDisposable, IDictationRecorder
         }
     }
 
+    /// <summary>
+    /// NAudio's capture thread ended: the last act of a capture we stopped, or the
+    /// active one failing. Runs on that thread, or posted to the UI thread for a
+    /// capture that was created there.
+    /// </summary>
     private void OnRecordingStopped(object? sender, StoppedEventArgs e)
     {
-        CleanupRecording();
+        if (sender is not IWaveIn capture)
+            return;
+
+        if (DetachForRestart(capture))
+            LoggingService.Warn($"AudioRecorderService: Capture stopped mid-recording - {e.Exception?.Message ?? "no error given"}");
+        DisposeCapture(capture);
     }
 
-    private void CleanupRecording()
+    /// <summary>
+    /// Restarts capture when the device being recorded is gone. Another device coming
+    /// or going raises the same event and changes nothing.
+    /// </summary>
+    private void OnDevicesChanged(object? sender, EventArgs e)
     {
-        IsRecording = false;
-        _displayedLevel = 0f;
+        try
+        {
+            IWaveIn? capture;
+            (string? Name, string? EndpointId) device;
+            lock (_writerLock)
+            {
+                capture = _waveIn;
+                device = _activeDevice;
+            }
 
-        // Writer is now disposed in StopRecording() synchronously,
-        // but check anyway for safety
+            if (capture == null || !IsGone(device) || !DetachForRestart(capture))
+                return;
+
+            LoggingService.Warn("AudioRecorderService: The microphone being recorded was removed mid-recording");
+            ReleaseCapture(capture);
+        }
+        catch (Exception ex)
+        {
+            LoggingService.Error("AudioRecorderService: Handling a device change failed", ex);
+        }
+    }
+
+    private bool IsGone((string? Name, string? EndpointId) device)
+    {
+        if (device.EndpointId != null)
+            return _hardware.IsEndpointGone(device.EndpointId);
+
+        // Without an endpoint ID only the name is left. A failed list is no evidence.
+        return device.Name != null
+            && _hardware.GetDevices() is { IsSuccess: true } listed
+            && !listed.Value!.Any(d => MicrophoneSelection.NamesMatch(d.Name, device.Name));
+    }
+
+    /// <summary>
+    /// Takes <paramref name="capture"/> out of the recording and makes sure a restart
+    /// runs. False when it was already replaced or stopped, so nothing happened.
+    /// </summary>
+    private bool DetachForRestart(IWaveIn capture)
+    {
+        int session;
         lock (_writerLock)
         {
-            _writer?.Dispose();
-            _writer = null;
+            if (!ReferenceEquals(capture, _waveIn) || !IsRecording)
+                return false;
+
+            _waveIn = null;
+            if (_restarting)
+                return true; // it died while the restart was opening it; that loop goes on
+
+            _restarting = true;
+            session = _session;
         }
 
-        if (_waveIn != null)
+        _ = Task.Run(() => RestartAsync(session));
+        return true;
+    }
+
+    private async Task RestartAsync(int session)
+    {
+        try
         {
-            _waveIn.DataAvailable -= OnDataAvailable;
-            _waveIn.RecordingStopped -= OnRecordingStopped;
-            _waveIn.Dispose();
-            _waveIn = null;
+            while (true)
+            {
+                int failures;
+                lock (_writerLock)
+                {
+                    if (session != _session)
+                        return;
+
+                    failures = _restartFailures;
+                    if (failures >= MaxRestartFailures)
+                    {
+                        _captureLost = true;
+                        _restarting = false;
+                        _stopwatch.Stop();
+                    }
+                }
+
+                if (failures >= MaxRestartFailures)
+                {
+                    LoggingService.Error("AudioRecorderService: No input device could be reopened; the file keeps what was recorded");
+                    RaiseCaptureLost();
+                    return;
+                }
+
+                if (failures > 0)
+                    await Task.Delay(_restartRetryDelay).ConfigureAwait(false);
+
+                // Counted now and cleared by the first buffer, so a device that opens
+                // and dies without audio uses up the budget too.
+                lock (_writerLock)
+                {
+                    if (session != _session)
+                        return;
+                    _restartFailures++;
+                }
+
+                try
+                {
+                    if (TryReopen(session))
+                        return;
+                }
+                catch (Exception ex)
+                {
+                    // Listing the devices failed: one more failed attempt, not the end.
+                    LoggingService.Warn($"AudioRecorderService: Restart attempt failed - {ex.Message}");
+                }
+            }
         }
+        catch (Exception ex)
+        {
+            LoggingService.Error("AudioRecorderService: Restarting capture failed", ex);
+        }
+    }
+
+    /// <summary>One restart attempt. True when a new capture runs or the recording has ended.</summary>
+    private bool TryReopen(int session)
+    {
+        foreach (var candidate in RestartCandidates())
+        {
+            IWaveIn? capture = null;
+            try
+            {
+                capture = OpenCapture(candidate.Device.DeviceNumber);
+                lock (_writerLock)
+                {
+                    if (session == _session)
+                    {
+                        _waveIn = capture;
+                        _activeDevice = (candidate.Device.Name, candidate.EndpointId);
+                    }
+                }
+                if (!IsCurrent(capture))
+                {
+                    DisposeCapture(capture);
+                    return true;
+                }
+                capture.StartRecording();
+            }
+            catch (Exception ex)
+            {
+                LoggingService.Warn($"AudioRecorderService: Could not reopen capture on device #{candidate.Device.DeviceNumber} - {ex.Message}");
+                if (capture != null)
+                {
+                    lock (_writerLock)
+                    {
+                        if (ReferenceEquals(capture, _waveIn))
+                            _waveIn = null;
+                    }
+                    DisposeCapture(capture);
+                }
+                continue;
+            }
+
+            bool kept;
+            lock (_writerLock)
+            {
+                kept = ReferenceEquals(capture, _waveIn);
+                if (kept)
+                    _restarting = false;
+            }
+
+            if (!kept)
+            {
+                // Stopped, or the device died, while it was starting.
+                ReleaseCapture(capture);
+                return false;
+            }
+
+            LoggingService.Info($"AudioRecorderService: Recording continues on '{candidate.Device.Name}' (#{candidate.Device.DeviceNumber})");
+            BoostFallback(session, candidate.EndpointId);
+            // A removal between the listing and the open was reported to no capture.
+            OnDevicesChanged(this, EventArgs.Empty);
+            return true;
+        }
+
+        return false;
+    }
+
+    private bool IsCurrent(IWaveIn capture)
+    {
+        lock (_writerLock) return ReferenceEquals(capture, _waveIn);
+    }
+
+    /// <summary>
+    /// What a restart tries, in order: the saved microphone, the one the recording
+    /// started on, the automatic pick. Read fresh each time, because WaveIn numbers
+    /// shift, and without endpoints that are gone, which WinMM can still list.
+    /// </summary>
+    private List<(AudioDeviceService.AudioDevice Device, string? EndpointId)> RestartCandidates()
+    {
+        var listed = _hardware.GetDevices();
+        if (listed.IsFailure)
+            return [];
+
+        var live = listed.Value!
+            .Select(d => (Device: d, _hardware.Identify(d.DeviceNumber).EndpointId))
+            .Where(d => d.EndpointId == null || !_hardware.IsEndpointGone(d.EndpointId))
+            .ToList();
+        var devices = live.Select(d => d.Device).ToList();
+
+        (string? Name, string? EndpointId) started;
+        lock (_writerLock) started = _startedDevice;
+        var sameEndpoint = started.EndpointId == null
+            ? null
+            : live.FirstOrDefault(d => d.EndpointId == started.EndpointId).Device;
+
+        return new[]
+            {
+                MicrophoneSelection.FindByName(devices, SavedMicrophoneName?.Invoke(), sameEndpoint?.DeviceNumber),
+                sameEndpoint ?? MicrophoneSelection.FindByName(devices, started.Name),
+                MicrophoneSelection.AutomaticPick(devices, _hardware.GetDefault(devices)),
+            }
+            .OfType<AudioDeviceService.AudioDevice>()
+            .Distinct()
+            .Select(pick => live.First(d => d.Device == pick))
+            .ToList();
+    }
+
+    private void RaiseCaptureLost()
+    {
+        foreach (var handler in CaptureLost?.GetInvocationList() ?? [])
+        {
+            try
+            {
+                ((Action)handler)();
+            }
+            catch (Exception ex)
+            {
+                LoggingService.Warn($"{nameof(CaptureLost)} subscriber failed - {ex.Message}");
+            }
+        }
+    }
+
+    /// <summary>Drops a recording whose start failed.</summary>
+    private void CleanupRecording()
+    {
+        IWaveIn? capture;
+        lock (_writerLock)
+        {
+            capture = _waveIn;
+            _waveIn = null;
+            _session++;
+            IsRecording = false;
+            _displayedLevel = 0f;
+        }
+
+        CloseWriter();
+        if (capture != null)
+            DisposeCapture(capture);
     }
 
     /// <summary>
@@ -309,7 +679,7 @@ public class AudioRecorderService : IDisposable, IDictationRecorder
     /// sentinel; when both strategies fail we fall back to the default comms
     /// endpoint so the feature degrades gracefully instead of throwing.
     /// </summary>
-    private static MMDevice ResolveCaptureDevice(MMDeviceEnumerator enumerator, int deviceNumber)
+    internal static MMDevice ResolveCaptureDevice(MMDeviceEnumerator enumerator, int deviceNumber)
     {
         if (deviceNumber < 0 || deviceNumber >= WaveIn.DeviceCount)
             return enumerator.GetDefaultAudioEndpoint(DataFlow.Capture, Role.Communications);
@@ -469,38 +839,15 @@ public class AudioRecorderService : IDisposable, IDictationRecorder
         var timer = System.Diagnostics.Stopwatch.StartNew();
         try
         {
-            using var enumerator = new MMDeviceEnumerator();
-            _captureDevice = ResolveCaptureDevice(enumerator, deviceNumber);
-            var currentVolume = _captureDevice.AudioEndpointVolume.MasterVolumeLevelScalar;
-
-            if (currentVolume >= MicVolumeBoostThreshold)
+            lock (_volumeLock)
             {
-                LoggingService.Debug($"AudioRecorderService: Mic volume already healthy ({currentVolume:P0}); skipping boost to avoid Windows volume OSD (device: {GetFriendlyName(_captureDevice)})");
-                _captureDevice.Dispose();
-                _captureDevice = null;
-                _originalMicVolume = null;
-                return;
+                _boostRequested = true;
+                BoostEndpointLocked(_hardware.ResolveVolumeEndpoint(deviceNumber));
             }
-
-            if (Math.Abs(currentVolume - MicVolumeBoostTarget) <= MicVolumeTolerance)
-            {
-                LoggingService.Debug($"AudioRecorderService: Mic volume already near target ({currentVolume:P0}); skipping boost (device: {GetFriendlyName(_captureDevice)})");
-                _captureDevice.Dispose();
-                _captureDevice = null;
-                _originalMicVolume = null;
-                return;
-            }
-
-            _originalMicVolume = currentVolume;
-            LoggingService.Info($"AudioRecorderService: Boosting low mic volume from {_originalMicVolume:P0} to {MicVolumeBoostTarget:P0} (device: {GetFriendlyName(_captureDevice)})");
-            _captureDevice.AudioEndpointVolume.MasterVolumeLevelScalar = MicVolumeBoostTarget;
         }
         catch (Exception ex)
         {
             LoggingService.Warn($"AudioRecorderService: Failed to boost mic volume - {ex.Message}");
-            _originalMicVolume = null;
-            _captureDevice?.Dispose();
-            _captureDevice = null;
         }
         finally
         {
@@ -508,38 +855,79 @@ public class AudioRecorderService : IDisposable, IDictationRecorder
         }
     }
 
-    /// <summary>
-    /// Restores the mic volume to the level saved by BoostMicVolume() if it still
-    /// looks like HyperWhisper owns the temporary boost.
-    /// Safe to call even if BoostMicVolume() was never called or failed.
-    /// </summary>
-    public void RestoreMicVolume()
+    private void BoostEndpointLocked(string endpointId)
     {
+        if (_boosted.Any(b => b.EndpointId == endpointId))
+            return;
+
+        var currentVolume = _hardware.GetVolume(endpointId);
+        if (currentVolume >= MicVolumeBoostThreshold)
+        {
+            LoggingService.Debug($"AudioRecorderService: Mic volume already healthy ({currentVolume:P0}); skipping boost to avoid Windows volume OSD (endpoint: {endpointId})");
+            return;
+        }
+
+        LoggingService.Info($"AudioRecorderService: Boosting low mic volume from {currentVolume:P0} to {MicVolumeBoostTarget:P0} (endpoint: {endpointId})");
+        _hardware.SetVolume(endpointId, MicVolumeBoostTarget);
+        _boosted.Add((endpointId, currentVolume));
+    }
+
+    /// <summary>
+    /// The same boost for the device a restart moved to. Its owner restores after
+    /// <see cref="StopRecording"/>, so a boost for an ended recording is refused.
+    /// </summary>
+    private void BoostFallback(int session, string? endpointId)
+    {
+        if (endpointId == null)
+            return;
+
         try
         {
-            if (_originalMicVolume.HasValue && _captureDevice != null)
+            lock (_volumeLock)
             {
-                var currentVolume = _captureDevice.AudioEndpointVolume.MasterVolumeLevelScalar;
-                if (Math.Abs(currentVolume - MicVolumeBoostTarget) > MicVolumeRestoreTolerance)
-                {
-                    LoggingService.Info($"AudioRecorderService: Skipping mic volume restore because the current level changed to {currentVolume:P0} during recording");
-                    return;
-                }
-
-                LoggingService.Info($"AudioRecorderService: Restoring mic volume to {_originalMicVolume:P0}");
-                _captureDevice.AudioEndpointVolume.MasterVolumeLevelScalar = _originalMicVolume.Value;
+                bool ended;
+                lock (_writerLock) ended = session != _session;
+                if (_boostRequested && !ended)
+                    BoostEndpointLocked(endpointId);
             }
         }
         catch (Exception ex)
         {
-            // Device may have been disconnected during recording
-            LoggingService.Warn($"AudioRecorderService: Failed to restore mic volume - {ex.Message}");
+            LoggingService.Warn($"AudioRecorderService: Failed to boost the fallback mic volume - {ex.Message}");
         }
-        finally
+    }
+
+    /// <summary>
+    /// Restores every mic volume this recording boosted if it still looks like
+    /// HyperWhisper owns the temporary boost.
+    /// Safe to call even if BoostMicVolume() was never called or failed.
+    /// </summary>
+    public void RestoreMicVolume()
+    {
+        lock (_volumeLock)
         {
-            _captureDevice?.Dispose();
-            _captureDevice = null;
-            _originalMicVolume = null;
+            _boostRequested = false;
+            foreach (var (endpointId, original) in _boosted)
+            {
+                try
+                {
+                    var currentVolume = _hardware.GetVolume(endpointId);
+                    if (Math.Abs(currentVolume - MicVolumeBoostTarget) > MicVolumeRestoreTolerance)
+                    {
+                        LoggingService.Info($"AudioRecorderService: Skipping mic volume restore because the current level changed to {currentVolume:P0} during recording");
+                        continue;
+                    }
+
+                    LoggingService.Info($"AudioRecorderService: Restoring mic volume to {original:P0}");
+                    _hardware.SetVolume(endpointId, original);
+                }
+                catch (Exception ex)
+                {
+                    // Device may have been disconnected during recording
+                    LoggingService.Warn($"AudioRecorderService: Failed to restore mic volume - {ex.Message}");
+                }
+            }
+            _boosted.Clear();
         }
     }
 
@@ -565,9 +953,7 @@ public class AudioRecorderService : IDisposable, IDictationRecorder
 
     public void Dispose()
     {
+        _hardware.DevicesChanged -= OnDevicesChanged;
         StopRecording();
-        CleanupRecording();
-        _captureDevice?.Dispose();
-        _captureDevice = null;
     }
 }

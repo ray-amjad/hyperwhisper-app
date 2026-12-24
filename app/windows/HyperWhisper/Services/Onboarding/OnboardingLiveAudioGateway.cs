@@ -130,6 +130,7 @@ public sealed class LiveOnboardingAudioGateway : IOnboardingAudioGateway, IDispo
         _writeOpenDevice = writeOpenDevice ?? (value => _localOpenDevice = value);
 
         _devices.DevicesChanged += OnHardwareDevicesChanged;
+        _recorder.CaptureLost += OnRecorderCaptureLost;
 
         // MainViewModel deliberately drops this event for the Onboarding call site
         // (a toast behind a modal is unreachable). Onboarding is therefore the only
@@ -489,6 +490,16 @@ public sealed class LiveOnboardingAudioGateway : IOnboardingAudioGateway, IDispo
     public bool IsRecording => _isRecording;
 
     public event EventHandler? IsRecordingChanged;
+
+    public event EventHandler? CaptureLost;
+
+    // Marshalled like OnHardwareDevicesChanged. The flag drops an event that lands
+    // after its recording was stopped.
+    private void OnRecorderCaptureLost() => OnboardingUiDispatch.Post(() =>
+    {
+        if (_recorder.IsCaptureLost)
+            CaptureLost?.Invoke(this, EventArgs.Empty);
+    });
 
     public string Transcript => _transcript;
 
@@ -886,6 +897,7 @@ public sealed class LiveOnboardingAudioGateway : IOnboardingAudioGateway, IDispo
         _disposed = true;
 
         _devices.DevicesChanged -= OnHardwareDevicesChanged;
+        _recorder.CaptureLost -= OnRecorderCaptureLost;
         TranscriptionRuntime.Orchestrator.PostProcessingWarning -= _warningHandler;
 
         StopRecordingForExit();

@@ -476,6 +476,12 @@ public interface IOnboardingAudioGateway
     event EventHandler? IsRecordingChanged;
 
     /// <summary>
+    /// The microphone went away during the Try It recording and no input could be
+    /// reopened. The flow ends the recording, which transcribes the audio so far.
+    /// </summary>
+    event EventHandler? CaptureLost;
+
+    /// <summary>
     /// The transcript, or an error carried with the "Error:" sentinel so the view
     /// can render it differently.
     /// </summary>

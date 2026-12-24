@@ -200,6 +200,15 @@ jobs:
         run: dotnet run --project app/windows/HyperWhisper.OpenedFiles.Tests -c Release
 
       # ----------------------------------------------------------------
+      # 6e. Microphone removed mid-recording
+      # ----------------------------------------------------------------
+      # AudioRecorderService against fake microphones that get unplugged. The
+      # smoke suite runs the same checks; this project compiles the recorder's
+      # files alone, so it also builds and runs on Linux.
+      - name: Run audio recorder tests
+        run: dotnet run --project app/windows/HyperWhisper.AudioRecorder.Tests -c Release
+
+      # ----------------------------------------------------------------
       # 7. Catalog conformance vectors
       # ----------------------------------------------------------------
       # shared-conformance/catalog-vectors.json is one file run by all three

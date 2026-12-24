@@ -16,6 +16,15 @@ internal interface IDictationRecorder
     /// <summary>PCM bytes the last recording captured; final once <see cref="StopRecording"/> returned.</summary>
     long CapturedAudioBytes { get; }
 
+    /// <summary>
+    /// Capture stopped on its own and no input could be reopened (background thread).
+    /// The recording stays open, with its audio, until <see cref="StopRecording"/>.
+    /// </summary>
+    event Action? CaptureLost;
+
+    /// <summary>True from the loss until <see cref="StopRecording"/>.</summary>
+    bool IsCaptureLost { get; }
+
     void StartRecording(int deviceNumber);
 
     /// <summary>Stops the recording and returns the path of its WAV file.</summary>

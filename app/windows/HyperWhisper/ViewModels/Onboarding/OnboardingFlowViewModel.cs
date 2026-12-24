@@ -164,6 +164,7 @@ public sealed partial class OnboardingFlowViewModel : ViewModelBase
         _credits.CreditsChanged += OnCreditsChanged;
         _audio.DevicesChanged += OnDevicesChanged;
         _audio.IsRecordingChanged += OnIsRecordingChanged;
+        _audio.CaptureLost += OnCaptureLost;
         _audio.TranscriptChanged += OnTranscriptChanged;
         _audio.TranscriptWarningChanged += OnTranscriptWarningChanged;
         _audio.InputLevelChanged += OnInputLevelChanged;
@@ -190,6 +191,7 @@ public sealed partial class OnboardingFlowViewModel : ViewModelBase
         _credits.CreditsChanged -= OnCreditsChanged;
         _audio.DevicesChanged -= OnDevicesChanged;
         _audio.IsRecordingChanged -= OnIsRecordingChanged;
+        _audio.CaptureLost -= OnCaptureLost;
         _audio.TranscriptChanged -= OnTranscriptChanged;
         _audio.TranscriptWarningChanged -= OnTranscriptWarningChanged;
         _audio.InputLevelChanged -= OnInputLevelChanged;

@@ -52,10 +52,15 @@ public sealed class WindowsAudioInputDeviceService : PlatformContracts.IAudioInp
 
 public sealed class WindowsAudioRecorder : PlatformContracts.IAudioRecorder
 {
-    private readonly AudioRecorderService _inner = new();
+    private readonly AudioDeviceService _devices = new();
+    private readonly AudioRecorderService _inner;
     private bool _disposed;
 
-    public WindowsAudioRecorder() => _inner.AudioLevelChanged += OnAudioLevelChanged;
+    public WindowsAudioRecorder()
+    {
+        _inner = new AudioRecorderService(_devices);
+        _inner.AudioLevelChanged += OnAudioLevelChanged;
+    }
 
     public event EventHandler<float>? AudioLevelChanged;
     public bool IsRecording => _inner.IsRecording;
@@ -113,7 +118,11 @@ public sealed class WindowsAudioRecorder : PlatformContracts.IAudioRecorder
         if (_disposed) return;
         _disposed = true;
         try { _inner.AudioLevelChanged -= OnAudioLevelChanged; }
-        finally { _inner.Dispose(); }
+        finally
+        {
+            _inner.Dispose();
+            _devices.Dispose();
+        }
         AudioLevelChanged = null;
     }
 }
