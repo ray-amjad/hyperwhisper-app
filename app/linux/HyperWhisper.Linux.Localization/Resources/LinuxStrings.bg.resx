@@ -54,4 +54,13 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>Запазено</value>
   </data>
+  <data name="settings.storage.maxRecordingDuration.off" xml:space="preserve">
+    <value>Изключено</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hours" xml:space="preserve">
+    <value>{0} часа</value>
+  </data>
+  <data name="recording.maxDuration.reachedToast" xml:space="preserve">
+    <value>Записът спря — достигнат е лимит от {0} минути</value>
+  </data>
 </root>

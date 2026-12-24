@@ -1874,7 +1874,7 @@
         }
       ],
       "decision": "agreed",
-      "note": "The limit itself (macOS 1 h default, Windows 20 min default, Linux 20 min) stays a native setting; the head arms the timer."
+      "note": "The limit itself (macOS and Linux 1 h default, Windows 20 min default) stays a native setting; the head arms the timer."
     },
     {
       "name": "duration limit stops a live session with a notice",

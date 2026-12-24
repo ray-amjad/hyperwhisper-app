@@ -140,6 +140,14 @@ Max recording duration). The rules below are applied in the shared core
 | `1`–`3600` (Linux and macOS both default to `3600`) | applied verbatim; a value that is not a preset gets its own picker row |
 | `> 3600` | clamped to `3600` |
 
+**Linux** reads and writes the same key, `advanced.maxRecordingDuration`, in `PortableSettingsService`
+(seconds, `0` = Off, default `3600`), and enforces it like macOS: Settings → Storage → Max recording
+duration (`SettingsViewModel.MaxRecordingDurationSeconds`), auto-stop and transcribe at the cap. The
+core imports the value verbatim (the `linuxSettings` vectors pin that); the head then treats a stored
+`300`, macOS's legacy sentinel, as unset when it LOADS settings, so a legacy backup cannot cap Linux
+recordings at five minutes. Unlike macOS, which keeps the live value, Linux falls back to the `3600`
+default in that case.
+
 **The universal `streaming` block is deprecated.** Streaming mode was removed from Windows and
 Linux (macOS never exported the block). Windows and Linux no longer write it, and on import they
 skip it: none of its values is applied, and the import goes on. The schema keeps it as an optional,
