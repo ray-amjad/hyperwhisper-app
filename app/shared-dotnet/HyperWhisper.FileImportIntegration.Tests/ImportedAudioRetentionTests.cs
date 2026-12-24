@@ -51,12 +51,13 @@ static class ImportedAudioRetentionTests
     {
         if (!condition) throw new InvalidOperationException(message);
     }
+}
 
-    private sealed class EveryOtherWindow : IVoiceActivityDetector
-    {
-        private bool _speech;
-        public ValueTask<PlatformResult<bool>> ContainsSpeechAsync(
-            ReadOnlyMemory<float> mono16KhzPcm, CancellationToken cancellationToken = default) =>
-            ValueTask.FromResult(PlatformResult<bool>.Success(_speech = !_speech));
-    }
+/// <summary>Hears speech in every second window, so the real trimmer always writes a shorter copy.</summary>
+internal sealed class EveryOtherWindow : IVoiceActivityDetector
+{
+    private bool _speech;
+    public ValueTask<PlatformResult<bool>> ContainsSpeechAsync(
+        ReadOnlyMemory<float> mono16KhzPcm, CancellationToken cancellationToken = default) =>
+        ValueTask.FromResult(PlatformResult<bool>.Success(_speech = !_speech));
 }

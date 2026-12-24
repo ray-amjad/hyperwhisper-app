@@ -2,9 +2,11 @@ using HyperWhisper.AudioNormalization;
 using HyperWhisper.Data.Entities;
 using HyperWhisper.FileTranscription;
 using HyperWhisper.Platform.Abstractions;
+using HyperWhisper.PortableApplication.Audio;
 using HyperWhisper.PortableApplication.Persistence;
 using HyperWhisper.PortableApplication.Transcription;
 using HyperWhisper.PortableApplication.ViewModels;
+using HyperWhisper.Storage;
 
 /// <summary>
 /// A file import whose conversion ended while another job ran was refused as busy: the app deleted
@@ -41,6 +43,29 @@ static class ImportDuringOtherJobTests
             $"the finished import left state {rig.ViewModel.State}/{rig.ViewModel.ErrorCode}");
         Check(File.Exists(copy) && File.Exists(rig.Source), "the import lost its own copy or the user's file");
     });
+
+    public static Task WaitedImportWithKeepOffLeavesNoAudio(string root) => RunAsync(root, async rig =>
+    {
+        // Both jobs run on their trimmed copy, so the order tells them apart, not the file name.
+        rig.Transcriber.Answer = (_, _) => Task.FromResult(PortableTranscriptionResult.Success(
+            rig.Transcriber.Paths.Count == 1 ? "dictated words" : "imported words", "test"));
+        var import = await rig.ImportConvertedWhileRecordingAsync();
+        Check((await rig.Workflow.StopAndTranscribeAsync(new TranscriptionWorkflowRequest())).IsSuccess,
+            "the dictation failed");
+        await import.WaitAsync(Rig.Limit);
+
+        Check(rig.Transcriber.Paths.Count == 2
+            && rig.Transcriber.Paths.All(path => Path.GetFileName(path).StartsWith("vad-", StringComparison.Ordinal)),
+            $"the two jobs did not run on trimmed copies ({string.Join(", ", rig.Transcriber.Paths.Select(Path.GetFileName))})");
+        var rows = await rig.History.ListAsync();
+        Check(rows.Count == 2 && rows.Count(row => row.Text == "imported words") == 1
+            && rows.Count(row => row.Text == "dictated words") == 1
+            && rows.All(row => row is { Status: TranscriptStatus.Completed, AudioFilePath: null, TrimmedAudioFilePath: null }),
+            $"the dictation and the import are not one complete row each without audio ({rows.Count} rows)");
+        var left = Directory.GetFiles(rig.Paths.RecordingsDirectory).Select(Path.GetFileName).ToArray();
+        Check(left.Length == 0, $"an import that waited left [{string.Join(", ", left)}] in the recordings folder");
+        Check(File.Exists(rig.Source), "the import deleted the user's file");
+    }, keepAudio: false);
 
     public static Task WaitsForHistoryRetry(string root) => RunAsync(root, async rig =>
     {
@@ -192,11 +217,11 @@ static class ImportDuringOtherJobTests
         if (!condition) throw new InvalidOperationException(message);
     }
 
-    private static Task RunAsync(string root, Func<Rig, Task> body)
+    private static Task RunAsync(string root, Func<Rig, Task> body, bool keepAudio = true)
     {
         PumpedThread.Run(async () =>
         {
-            using var rig = await Rig.CreateAsync(Path.Combine(root, Guid.NewGuid().ToString("N")));
+            using var rig = await Rig.CreateAsync(Path.Combine(root, Guid.NewGuid().ToString("N")), keepAudio);
             await body(rig);
         });
         return Task.CompletedTask;
@@ -213,7 +238,7 @@ static class ImportDuringOtherJobTests
         public required GatedNormalizer Normalizer { get; init; }
         public required ScriptedTranscriber Transcriber { get; init; }
 
-        public static async Task<Rig> CreateAsync(string directory)
+        public static async Task<Rig> CreateAsync(string directory, bool keepAudio)
         {
             var paths = new TestPaths(directory);
             Directory.CreateDirectory(paths.RecordingsDirectory);
@@ -225,7 +250,11 @@ static class ImportDuringOtherJobTests
             var transcriber = new ScriptedTranscriber();
             var normalizer = new GatedNormalizer();
             var workflow = new TranscriptionWorkflow(
-                new WritingRecorder(paths.RecordingsDirectory), new OneMicrophone(), transcriber, history);
+                new WritingRecorder(paths.RecordingsDirectory), new OneMicrophone(), transcriber, history,
+                audioRetention: keepAudio ? null : new CompletedAudioRetention(
+                    () => false, new PortableStorageLifecycleService(paths, new UnixPrivateFiles())),
+                audioPreprocessor: keepAudio ? null : new PortableWaveVoiceActivityTrimmer(
+                    new EveryOtherWindow(), minimumDurationSeconds: 1));
             workflow.RefreshDevices();
             var viewModel = new TranscriptionWorkflowViewModel(
                 workflow, () => new TranscriptionWorkflowRequest(SelectedMode: Mode()),
@@ -329,7 +358,7 @@ static class ImportDuringOtherJobTests
         {
             Entered.TrySetResult();
             await Release.Task.WaitAsync(cancellationToken);
-            return await new FakeNormalizer().NormalizeAsync(sourcePath, destinationDirectory, progress, cancellationToken);
+            return await new FakeNormalizer { OutputDataBytes = 64_000 }.NormalizeAsync(sourcePath, destinationDirectory, progress, cancellationToken);
         }
     }
 
@@ -343,7 +372,7 @@ static class ImportDuringOtherJobTests
         {
             IsRecording = false;
             var path = Path.Combine(directory, $"recording-{Guid.NewGuid():N}.wav");
-            File.WriteAllBytes(path, WaveFixture.Canonical(16_000, 32));
+            File.WriteAllBytes(path, WaveFixture.Canonical(16_000, 64_000));
             return PlatformResult<string>.Success(path);
         }
         public void Dispose() { }

@@ -33,6 +33,8 @@ try
             () => ImportedFilePathKeptTests.FailedTranscriptionKeepsPickedPath(root)),
         ("an import that ends during a dictation waits and then transcribes",
             () => ImportDuringOtherJobTests.WaitsForDictation(root)),
+        ("with Keep audio off an import that waited for a dictation leaves no audio",
+            () => ImportDuringOtherJobTests.WaitedImportWithKeepOffLeavesNoAudio(root)),
         ("an import that ends during a History retry waits and then transcribes",
             () => ImportDuringOtherJobTests.WaitsForHistoryRetry(root)),
         ("cancelling a waiting import deletes only the app's copy",
