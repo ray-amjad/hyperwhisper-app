@@ -666,6 +666,7 @@ export function createStreamingEventsFor(
           stt_provider: vendor.billingProvider,
         },
         {
+          requestId,
           exactCredits: creditsUsed,
           // `hold.cover` above already settled it against the session's hold.
           coveredByHold: holdEnforced(),

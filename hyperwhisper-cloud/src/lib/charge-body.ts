@@ -11,8 +11,8 @@
 //   3. if the body is still over CHARGE_BODY_MAX_BYTES, metadata entries are
 //      dropped from the end until it fits.
 //
-// `license_key` and `amount` are never touched: what is charged, and to whom,
-// cannot change. The key has passed auth before any charge, so it is a real
+// `license_key`, `amount` and `idempotency_key` are never touched: what is
+// charged, to whom, and which charge it is, cannot change. The key has passed auth before any charge, so it is a real
 // key of a few dozen bytes; only an absurd key could push the body past the
 // bound on its own, and then the body is sent as is.
 //
@@ -67,6 +67,7 @@ export function buildChargeBody(
   licenseKey: string,
   amount: number,
   metadata: Record<string, unknown>,
+  idempotencyKey?: string,
 ): ChargeBody {
   const entries: Array<[string, string | number | boolean | null]> = [];
   let truncated = false;
@@ -86,7 +87,12 @@ export function buildChargeBody(
   for (;;) {
     const sent: Record<string, unknown> = Object.fromEntries(entries);
     if (truncated) sent.metadata_truncated = true;
-    const body = JSON.stringify({ license_key: licenseKey, amount, metadata: sent });
+    const body = JSON.stringify({
+      license_key: licenseKey,
+      amount,
+      ...(idempotencyKey ? { idempotency_key: idempotencyKey } : {}),
+      metadata: sent,
+    });
     if (utf8ByteLength(body) <= CHARGE_BODY_MAX_BYTES || entries.length === 0) {
       return { body, truncated };
     }

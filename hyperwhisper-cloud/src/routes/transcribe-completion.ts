@@ -188,7 +188,7 @@ export async function completeTranscription({
         stt_provider: providerName,
         stt_model: reportedModel || undefined,
       },
-      { onFailure: logDeductionFailure(requestId, startTime, '/transcribe') }
+      { requestId, onFailure: logDeductionFailure(requestId, startTime, '/transcribe') }
     );
     deduction.recorded.catch(console.error);
     creditsUsed = await deduction.credits;

@@ -290,6 +290,26 @@ describe('settling a hold through deductCredits', () => {
     await settle();
     expect(store.outstandingMilli(ACCOUNT)).toBe(0);
   });
+
+  // Released during the wait, the credits could be reserved a second time
+  // against a balance the retried charge is about to lower (#3086).
+  test('a dropped licence write keeps the hold until its retry is answered', async () => {
+    const heldAtSend: number[] = [];
+    globalThis.fetch = mock(async () => {
+      heldAtSend.push(store.outstandingMilli(ACCOUNT));
+      if (heldAtSend.length === 1) throw new TypeError('fetch failed');
+      return Response.json({ credits_remaining: 9 });
+    }) as unknown as typeof fetch;
+    await withCreditHoldScope(async () => {
+      const a = auth(10);
+      await validateCredits(a, 1);
+      void deductCredits(a, 0.001, { endpoint: '/transcribe' }, { requestId: 'req-hold' });
+    });
+    await settle();
+    expect(heldAtSend).toEqual([1000, 1000]);
+    expect(store.outstandingMilli(ACCOUNT)).toBe(0);
+    expect(cacheWrites).toEqual([9]);
+  });
 });
 
 describe('a reservation whose reply was lost (#2921)', () => {

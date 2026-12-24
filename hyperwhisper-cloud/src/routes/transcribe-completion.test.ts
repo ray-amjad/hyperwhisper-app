@@ -39,6 +39,7 @@ interface BillingPost {
   url: string;
   licenseKey: string;
   amount: number;
+  idempotencyKey: string | undefined;
   metadata: Record<string, unknown>;
 }
 
@@ -54,12 +55,14 @@ beforeEach(() => {
     const body = JSON.parse(String(init?.body)) as {
       license_key: string;
       amount: number;
+      idempotency_key?: string;
       metadata: Record<string, unknown>;
     };
     billingPosts.push({
       url: String(input),
       licenseKey: body.license_key,
       amount: body.amount,
+      idempotencyKey: body.idempotency_key,
       metadata: body.metadata,
     });
     // No `credits_remaining`, so the license cache is never written and no
@@ -176,6 +179,8 @@ describe('completeTranscription billing', () => {
     expect(post.url).toBe(`${LICENSE_API_BASE}/api/license/credits`);
     expect(post.licenseKey).toBe('acct-under-test');
     expect(post.amount).toBe(2);
+    // Keyed by the request, with a part the client never sees (#3086).
+    expect(post.idempotencyKey).toMatch(/^req-completion:[0-9a-f-]{36}$/);
     expect(post.metadata).toEqual({
       audio_duration_seconds: 12,
       transcription_cost_usd: 0.002,

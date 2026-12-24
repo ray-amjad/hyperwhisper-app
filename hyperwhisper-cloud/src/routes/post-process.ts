@@ -301,7 +301,7 @@ async function handlePostProcess(c: Context) {
         endpoint: '/post-process',
         llm_provider: providerUsed,
       },
-      { onFailure: logDeductionFailure(requestId, startTime, '/post-process') }
+      { requestId, onFailure: logDeductionFailure(requestId, startTime, '/post-process') }
     ).recorded.catch(console.error);
 
     logEvent(requestId, startTime, 'post_process.request_fail', {
@@ -323,7 +323,7 @@ async function handlePostProcess(c: Context) {
       endpoint: '/post-process',
       llm_provider: providerUsed,
     },
-    { onFailure: logDeductionFailure(requestId, startTime, '/post-process') }
+    { requestId, onFailure: logDeductionFailure(requestId, startTime, '/post-process') }
   );
   deduction.recorded.catch(console.error);
   // What was charged, capped at the hold, never this route's own pricing.
