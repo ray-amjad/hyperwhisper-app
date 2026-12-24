@@ -977,7 +977,7 @@
     <value>この録音を作成したモードは削除されたため、再試行されませんでした。履歴で録音を右クリックし、「再試行...」を選んで別のモードを選択してください。</value>
   </data>
   <data name="errors.recordingDurationLimit" xml:space="preserve">
-    <value>録音が停止しました — 20分の安全制限に達しました。</value>
+    <value>録音を停止しました — {0}分の上限に達しました</value>
   </data>
 
   <!-- Recording States -->
@@ -1445,6 +1445,10 @@
     <value>このファイルは破損しているか、HyperWhisper が読み込めるオーディオファイルではありません。</value>
   </data>
 
+  <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
+    <value>HyperWhisper は以下のファイルを文字起こししませんでした。もう一度開いてください。うまくいかない場合は、HyperWhisper を終了し、管理者権限なしで起動してから、もう一度お試しください。</value>
+  </data>
+
   <!-- Update UI -->
   <data name="update.available.title" xml:space="preserve">
     <value>アップデートあり</value>
@@ -1781,6 +1785,18 @@
   </data>
   <data name="settings.storage.storeAsM4A.subtitle" xml:space="preserve">
     <value>文字起こしの後、WAV の録音をより小さいファイルに変換します。元の WAV ファイルを残す場合はオフにしてください。</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.title" xml:space="preserve">
+    <value>最大録音時間</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.subtitle" xml:space="preserve">
+    <value>この時間を超える録音を自動的に停止して文字起こしします。</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hour" xml:space="preserve">
+    <value>1時間</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.minutes" xml:space="preserve">
+    <value>{0}分</value>
   </data>
   <data name="settings.storage.storeAsM4A.title" xml:space="preserve">
     <value>録音を M4A に圧縮</value>

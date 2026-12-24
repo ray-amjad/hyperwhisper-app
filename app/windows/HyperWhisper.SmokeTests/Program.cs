@@ -1176,6 +1176,60 @@ internal static class Program
                 Assert(!vm.CanOfferTrayFileTranscription, "the tray offers Transcribe File during a dictation");
             });
 
+            // Open With and command-line files. The real queue over a bare view model: a
+            // file opened during a dictation waits without a toast, then runs through
+            // TranscribeFileAsync with the Mode selected when it STARTS.
+            Run("An opened file waits for a dictation, then runs with the Mode selected at that moment", () =>
+            {
+                var vm = (MainViewModel)System.Runtime.CompilerServices.RuntimeHelpers
+                    .GetUninitializedObject(typeof(MainViewModel));
+                Assert(vm.CanStartOpenedFile, "an idle view model refuses an opened file");
+
+                // Straight to the fields: the setters reach services this bare view model
+                // does not have.
+                void Set(string field, object value) => typeof(MainViewModel)
+                    .GetField(field, BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(vm, value);
+
+                vm.IsFileDialogOpen = true;
+                Assert(!vm.CanStartOpenedFile, "an opened file would start under the Transcribe File dialog");
+                vm.IsFileDialogOpen = false;
+
+                HyperWhisper.Services.OnboardingSession.SetActive(true);
+                try
+                {
+                    Assert(!vm.CanStartOpenedFile, "an opened file would start behind the setup window");
+                }
+                finally
+                {
+                    HyperWhisper.Services.OnboardingSession.SetActive(false);
+                }
+
+                var toasts = new List<string>();
+                vm.ShowErrorToastRequested += (_, e) => toasts.Add(e.Message);
+                Set("_isRecording", true);
+
+                var queue = new HyperWhisper.Services.OpenedFiles.OpenedFileQueue(TimeSpan.FromMilliseconds(5));
+                var missing = Path.Combine(Path.GetTempPath(), $"hw-opened-{Guid.NewGuid():N}.wav");
+                // On the thread pool, so the queue's awaits do not need this thread to pump.
+                Task.Run(async () =>
+                {
+                    queue.Configure(() => vm.CanStartOpenedFile, vm.TranscribeOpenedFileAsync);
+                    queue.Add(new[] { missing });
+                    queue.Start();
+                    await Task.Delay(100);
+                    Assert(queue.PendingCount == 1 && toasts.Count == 0,
+                        "a file opened during a dictation did not wait quietly");
+
+                    Set("_selectedMode", new Mode { Name = "Smoke", ProviderType = "cloud", CloudProvider = "openai" });
+                    Set("_isRecording", false);
+                    await queue.DrainTask.WaitAsync(TimeSpan.FromSeconds(10));
+                }).GetAwaiter().GetResult();
+
+                // The file does not exist, so the real import path answers with its toast.
+                Assert(toasts.SequenceEqual(new[] { HyperWhisper.Localization.Loc.S("errors.fileNotFound") }),
+                    $"the opened file toasted [{string.Join(" | ", toasts)}]");
+            });
+
             // #1452. A cloud Mode skips the WAV conversion and sent a 0-byte file to the
             // provider, so the toast showed the provider's error. The pick is turned away first.
             Run("Transcribe File turns away a 0-byte file before a cloud Mode uploads it (#1452)", () =>
@@ -5517,8 +5571,8 @@ internal static class Program
             });
 
             // PHASE 3a — the mac -> Windows -> mac trip for the two settings Windows
-            // gained. Both must survive AND the safety ceiling must hold: a backup can
-            // tighten the recording cap and can never loosen it.
+            // gained. Both must survive AND the safety ceiling must hold: a backup can set
+            // the recording cap up to 1 hour and can never raise it further or switch it off.
             Run("backup mac->Windows->mac keeps keepAudioFiles and clamps maxRecordingDuration", () =>
             {
                 var settings = SettingsService.Instance;
@@ -5538,8 +5592,8 @@ internal static class Program
 
                 Assert(!settings.KeepAudioFiles,
                     "keepAudioFiles must survive the import; discarding it is the #288 bug");
-                Assert(settings.MaxRecordingDurationSeconds == 1200,
-                    "a 3600s cap must be clamped to the 20-minute ceiling, got "
+                Assert(settings.MaxRecordingDurationSeconds == 3600,
+                    "a Mac's 1-hour cap must stay 1 hour, got "
                     + settings.MaxRecordingDurationSeconds);
 
                 // And back out again, at the right universal paths.
@@ -5547,8 +5601,18 @@ internal static class Program
                     UniversalBackupMapper.MapSettings(settings), UniversalCaptureOptions)!;
                 Assert(exported["storage"]!["keepAudioFiles"]!.GetValue<bool>() == false,
                     "the restored keepAudioFiles must come back out under storage");
-                Assert(exported["advanced"]!["maxRecordingDuration"]!.GetValue<int>() == 1200,
-                    "the clamped cap must come back out under advanced");
+                Assert(exported["advanced"]!["maxRecordingDuration"]!.GetValue<int>() == 3600,
+                    "the restored cap must come back out under advanced");
+
+                // macOS's 2-hour preset is past the Windows ceiling.
+                settings.MaxRecordingDurationSeconds = 1200;
+                UniversalBackupMapper.ApplySettings(new UniversalSettings
+                {
+                    Advanced = new UniversalAdvancedSettings { MaxRecordingDuration = 7200 },
+                }, settings);
+                Assert(settings.MaxRecordingDurationSeconds == 3600,
+                    "a 7200s cap must be clamped to the 1-hour ceiling, got "
+                    + settings.MaxRecordingDurationSeconds);
 
                 // A shorter cap is a user choice and must be kept verbatim.
                 UniversalBackupMapper.ApplySettings(new UniversalSettings
@@ -20254,6 +20318,9 @@ internal static class Program
                         + "stops seeing the running instance it is replacing");
                     Assert(SingleInstanceGuard.MessageName == "HyperWhisper_ShowExistingInstance",
                         "and so must the activation message");
+                    var productionPipe = SingleInstanceGuard.OpenedFilesPipeName;
+                    Assert(!productionPipe.Contains(".Test.", StringComparison.Ordinal),
+                        $"unexpected production pipe name '{productionPipe}'");
                     Assert(AppPaths.CredentialResource == "HyperWhisper",
                         "precondition: the credential resource is undecorated too");
 
@@ -20281,12 +20348,90 @@ internal static class Program
                         "two different scratch profiles must not collide with each other either");
                     Assert(SingleInstanceGuard.MessageName != "HyperWhisper_ShowExistingInstance",
                         "the activation broadcast is scoped too, or a third launch raises the wrong profile");
+                    Assert(SingleInstanceGuard.OpenedFilesPipeName == $"{productionPipe}.Test.{AppPaths.AppDataRootHash}",
+                        "the opened-files pipe is scoped too, or a scratch profile receives the real app's files");
                 }
                 finally
                 {
                     Environment.SetEnvironmentVariable(
                         AppPaths.AppDataRootOverrideEnvironmentVariable, original);
                 }
+            });
+
+            // Open With while the running instance closes: the waiting process takes the real
+            // mutex over, and only once its owner has let go or died.
+            Run("single instance: a waiting process takes over only when the mutex is free", () =>
+            {
+                var original = Environment.GetEnvironmentVariable(AppPaths.AppDataRootOverrideEnvironmentVariable);
+                Environment.SetEnvironmentVariable(AppPaths.AppDataRootOverrideEnvironmentVariable,
+                    Path.Combine(Path.GetTempPath(), $"hw-smoke-takeover-{Guid.NewGuid():N}"));
+                try
+                {
+                    foreach (var dies in new[] { false, true })
+                    {
+                        using var held = new ManualResetEventSlim();
+                        using var letGo = new ManualResetEventSlim();
+                        // Another thread stands in for the running instance: a mutex is
+                        // owned by a thread, not by a process.
+                        using var mutex = new Mutex(false, SingleInstanceGuard.MutexName);
+                        var instance = new Thread(() =>
+                        {
+                            mutex.WaitOne();
+                            held.Set();
+                            letGo.Wait();
+                            if (!dies)
+                                mutex.ReleaseMutex();
+                        });
+                        instance.Start();
+                        held.Wait();
+                        try
+                        {
+                            Assert(!SingleInstanceGuard.TryAcquire(), "a second process acquired a held mutex");
+                            Assert(!SingleInstanceGuard.TryTakeOver(TimeSpan.FromMilliseconds(50)),
+                                "a second process took over from a living instance");
+                        }
+                        finally
+                        {
+                            letGo.Set();
+                            instance.Join();
+                        }
+
+                        Assert(SingleInstanceGuard.TryTakeOver(TimeSpan.FromSeconds(5)),
+                            $"nobody took over after the instance ended (dies={dies})");
+
+                        var stolen = true;
+                        var third = new Thread(() =>
+                        {
+                            try { stolen = mutex.WaitOne(0); }
+                            catch (AbandonedMutexException) { stolen = true; }
+                        });
+                        third.Start();
+                        third.Join();
+                        Assert(!stolen, "two processes own the mutex after a take-over");
+                        SingleInstanceGuard.Release();
+                    }
+
+                    Assert(!SingleInstanceGuard.IsUpdating(), "an update is announced before there is one");
+                    using (new EventWaitHandle(false, EventResetMode.ManualReset, SingleInstanceGuard.UpdatingEventName))
+                        Assert(SingleInstanceGuard.IsUpdating(), "a waiting process does not see the update");
+                }
+                finally
+                {
+                    SingleInstanceGuard.Release();
+                    Environment.SetEnvironmentVariable(AppPaths.AppDataRootOverrideEnvironmentVariable, original);
+                }
+            });
+
+            Run("The message about opened files names them without their folders", () =>
+            {
+                var paths = Enumerable.Range(1, 12).Select(i => $@"C:\private folder\{i}.wav").ToArray();
+                var message = HyperWhisper.App.BuildFilesNotTranscribedMessage(paths);
+                Assert(message.StartsWith(HyperWhisper.Localization.Loc.S("errors.openedFilesNotTranscribed"), StringComparison.Ordinal)
+                        && !message.StartsWith("errors.", StringComparison.Ordinal),
+                    "the message has no text");
+                Assert(message.Contains("\n1.wav\n", StringComparison.Ordinal) && message.EndsWith("\n10.wav\n...", StringComparison.Ordinal),
+                    $"unexpected file list: {message}");
+                Assert(!message.Contains("private folder", StringComparison.Ordinal), "the message shows a folder");
             });
 
             //
@@ -27136,6 +27281,8 @@ internal static class Program
             TranscriptionRetryHandlerChecks.RunAll(Run);
             UpdateMessageWindowChecks.RunAll(Run);
             WindowIconDpiChecks.RunAll(Run, EnsureSmokeApplication);
+            RecordingDurationLimitChecks.RunAll(Run);
+            RecordingDurationSettingChecks.RunAll(Run, EnsureSmokeApplication);
 
             // Issue #738: LicenseNetworkService over a scripted HttpClient (its internal
             // seam), so the rules that ACT on a server reply run without the backend.

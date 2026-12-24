@@ -198,7 +198,7 @@ public partial class SettingsService
         public int? TypingSpeedWPM { get; set; }
 
         // Recording safety cap, in SECONDS. Read through
-        // MaxRecordingDurationSeconds, which clamps it to (0, 20 min]. The name
+        // MaxRecordingDurationSeconds, which clamps it to (0, 1 hour]. The name
         // has no unit suffix because it is also the universal backup key
         // (advanced.maxRecordingDuration) and the WINDOWS_ADVANCED_PAIRS native
         // name; the property is where the unit is stated.
@@ -317,26 +317,24 @@ public partial class SettingsService
     // =========================================================================
 
     /// <summary>
-    /// Hard ceiling on a single recording or streaming session, in SECONDS.
-    /// Default and MAXIMUM: 1200 (20 minutes). Consumed by
-    /// <c>MainViewModel.EffectiveMaxRecordingDuration</c>.
+    /// How long one live recording may run, in SECONDS, before it is stopped and
+    /// transcribed. Default 20 minutes, never more than 1 hour, never off
+    /// (<see cref="RecordingDurationLimit"/>). Settings -> Storage -> "Max recording
+    /// duration"; read once per recording, by <c>MainViewModel.StartRecordingAsync</c>.
     /// </summary>
     /// <remarks>
-    /// The setter CLAMPS to [1, <see cref="MaxRecordingDurationCeilingSeconds"/>].
-    /// A restored backup — or a hand-edited settings.json — may only TIGHTEN the
-    /// runaway guard, never loosen or disable it. The shared core applies the same
-    /// ceiling on the import path (<c>universal_to_windows_settings</c>), where it
+    /// Both the getter and the setter CLAMP, so a restored backup or a hand-edited
+    /// settings.json cannot loosen or disable the runaway guard. The shared core applies
+    /// the same ceiling on the import path (<c>universal_to_windows_settings</c>), where it
     /// additionally reads macOS's <c>0</c> ("no limit") and <c>300</c> (its old
     /// never-exposed default) as "unset" so neither silently rewrites the cap.
-    /// This second clamp is what makes the ceiling hold for every writer, not just
-    /// the backup path.
     /// </remarks>
     public int MaxRecordingDurationSeconds
     {
-        get => Clamp(_settings.MaxRecordingDuration ?? MaxRecordingDurationCeilingSeconds);
+        get => RecordingDurationLimit.Clamp(_settings.MaxRecordingDuration ?? RecordingDurationLimit.DefaultSeconds);
         set
         {
-            var clamped = Clamp(value);
+            var clamped = RecordingDurationLimit.Clamp(value);
             if (MaxRecordingDurationSeconds != clamped)
             {
                 _settings.MaxRecordingDuration = clamped;
@@ -346,19 +344,6 @@ public partial class SettingsService
             }
         }
     }
-
-    /// <summary>
-    /// The 20-minute runaway-recording ceiling, in seconds. Mirrors
-    /// <c>MainViewModel.MaxRecordingDuration = TimeSpan.FromMinutes(20)</c> and the
-    /// shared core's <c>WINDOWS_MAX_RECORDING_DURATION_CEILING_SECS</c>.
-    /// </summary>
-    public const int MaxRecordingDurationCeilingSeconds = 20 * 60;
-
-    private static int Clamp(int seconds) =>
-        seconds < 1 ? MaxRecordingDurationCeilingSeconds
-        : seconds > MaxRecordingDurationCeilingSeconds ? MaxRecordingDurationCeilingSeconds
-        : seconds;
-
 
     // =========================================================================
     // BACKUP SNAPSHOT
@@ -430,7 +415,7 @@ public partial class SettingsService
 
             // advanced
             ["TypingSpeedWPM"] = TypingSpeedWPM,
-            // Seconds, already clamped to the 20-minute ceiling by the property.
+            // Seconds, already clamped to the 1-hour ceiling by the property.
             ["MaxRecordingDuration"] = MaxRecordingDurationSeconds,
         };
 

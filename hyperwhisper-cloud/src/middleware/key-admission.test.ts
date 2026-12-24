@@ -1,0 +1,455 @@
+// Admission end to end: the real app, the real limiter, hold and licence-cache
+// code, on one Redis client. The first half runs on a local redis-server
+// (skipped without one) and pins the round trips as well as the rules; the
+// second half fakes the client, for the failures a healthy Redis never gives.
+
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, test } from 'bun:test';
+import { errors, type Redis } from '@upstash/redis';
+import * as realRedis from '../lib/redis';
+import * as core from '../lib/redis-core';
+import { createUpstashCreditHoldStore } from '../lib/credit-hold-store';
+import { redisServerPath, startTestRedis, type TestRedis } from '../test-support/redis-server';
+import { pcm16Wav } from '../test-support/wav';
+import { stubEnv } from '../test-support/env';
+
+let client: Redis;
+mock.module('../lib/redis', () => ({
+  ...realRedis,
+  redis: { get: () => client },
+  isIPBlocked: (ip: string) => core.isIPBlocked(() => client, ip),
+  getCachedLicense: (key: string) => core.getCachedLicense(() => client, key),
+  cacheLicense: (key: string, license: core.CachedLicense) => core.cacheLicense(() => client, key, license),
+}));
+
+const { default: server } = await import('../index');
+const { RATE_LIMITS, createUpstashRateLimitStore, keyIdentifier, setRateLimitStoreForTests } = await import('./rate-limit');
+const { drainPendingHoldReleases, setCreditHoldStoreForTests } = await import('./credit-holds');
+const { drainPendingDeductions } = await import('./credits');
+const { forgetCreditPoolsForTests } = await import('./key-admission');
+
+const KEY = 'HW-KEY-ADMISSION-FIXTURE';
+const POOL = 'pool-id-0123456789abcdef';
+const IP = '203.0.113.7';
+const originalFetch = globalThis.fetch;
+const realLog = console.log;
+const realWarn = console.warn;
+const realError = console.error;
+
+let restoreEnv: Array<() => void> = [];
+let logs: string[] = [];
+/** Redis commands sent by the time the upstream was called. */
+let commandsBeforeUpstream: string[] | undefined;
+let sentCommands: () => string[] = () => [];
+let upstream: () => Promise<Response>;
+let siteLicense: { status: number; body: unknown };
+let siteCalls: string[] = [];
+
+function installStores(getClient: () => Redis, timeoutMs?: number): void {
+  setRateLimitStoreForTests(createUpstashRateLimitStore(getClient, timeoutMs));
+  setCreditHoldStoreForTests(createUpstashCreditHoldStore(getClient));
+}
+
+beforeEach(() => {
+  logs = [];
+  const capture = (...args: unknown[]) => { logs.push(args.map(String).join(' ')); };
+  console.log = capture;
+  console.warn = capture;
+  console.error = capture;
+  restoreEnv = [stubEnv('DEEPGRAM_API_KEY', 'test-deepgram'), stubEnv('CEREBRAS_API_KEY', 'test-cerebras')];
+  commandsBeforeUpstream = undefined;
+  siteCalls = [];
+  siteLicense = { status: 200, body: { valid: true, credits: 100 } };
+  upstream = async () => Response.json({
+    metadata: { request_id: 'r', duration: 1 },
+    results: { channels: [{ alternatives: [{ transcript: 'hello there', confidence: 1 }], detected_language: 'en' }] },
+  });
+  forgetCreditPoolsForTests();
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = String(input instanceof Request ? input.url : input);
+    if (url.includes('/api/license/validate')) {
+      siteCalls.push('validate');
+      return Response.json(siteLicense.body, { status: siteLicense.status });
+    }
+    if (url.includes('/api/license/credits')) {
+      siteCalls.push('credits');
+      return Response.json({ credits_remaining: 99 });
+    }
+    if (url.includes('api.deepgram.com')) {
+      commandsBeforeUpstream = [...sentCommands()];
+      return upstream();
+    }
+    if (url.includes('api.cerebras.ai')) {
+      commandsBeforeUpstream = [...sentCommands()];
+      return Response.json({
+        choices: [{ message: { role: 'assistant', content: 'Hello there.' }, finish_reason: 'stop' }],
+        usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 },
+      });
+    }
+    throw new Error('unexpected fetch');
+  }) as unknown as typeof fetch;
+});
+
+async function settle(): Promise<void> {
+  await drainPendingDeductions(2_000);
+  await drainPendingHoldReleases(2_000);
+}
+
+afterEach(async () => {
+  await settle();
+  setRateLimitStoreForTests(null);
+  setCreditHoldStoreForTests(null);
+  globalThis.fetch = originalFetch;
+  console.log = realLog;
+  console.warn = realWarn;
+  console.error = realError;
+  for (const restore of restoreEnv) restore();
+});
+
+function transcribe(key = KEY, ip = IP): Promise<Response> {
+  const audio = new Uint8Array(pcm16Wav(1));
+  return server.fetch(new Request(`http://t.test/transcribe?account_key=${key}&language=en`, {
+    method: 'POST',
+    headers: { 'Fly-Client-IP': ip, 'Content-Type': 'audio/wav', 'Content-Length': String(audio.byteLength) },
+    body: audio,
+  })) as Promise<Response>;
+}
+
+function postProcess(key = KEY): Promise<Response> {
+  const body = JSON.stringify({ text: 'hello there', prompt: 'fix it', account_key: key });
+  return server.fetch(new Request('http://t.test/post-process', {
+    method: 'POST',
+    headers: { 'Fly-Client-IP': IP, 'Content-Type': 'application/json', 'Content-Length': String(body.length) },
+    body,
+  })) as Promise<Response>;
+}
+
+const entryOf = (extra: Record<string, unknown> = {}) => ({ isValid: true, credits: 100, cachedAt: 'x', ...extra });
+
+describe.skipIf(!redisServerPath)('on a real Redis', () => {
+  let redis: TestRedis;
+  beforeAll(async () => { redis = await startTestRedis(); });
+  afterAll(() => { redis?.stop(); });
+
+  beforeEach(async () => {
+    await redis.send('FLUSHALL');
+    await redis.send('SCRIPT', 'FLUSH');
+    client = redis.client;
+    sentCommands = () => redis.commands;
+    installStores(() => client);
+    // Load every script once, as any earlier request on this database did.
+    await cache(entryOf(), 'HW-WARM-UP-FIXTURE');
+    await transcribe('HW-WARM-UP-FIXTURE', '203.0.113.99');
+    await settle();
+    redis.commands.length = 0;
+    commandsBeforeUpstream = undefined;
+    siteCalls = [];
+  });
+
+  async function cache(entry: unknown, key = KEY): Promise<void> {
+    await redis.send('SET', `license:${key}`, JSON.stringify(entry));
+  }
+  const holdFields = async (): Promise<string[]> => {
+    const fields: string[] = [];
+    for (const name of await redis.send('KEYS', 'credit_holds:*') as string[]) {
+      fields.push(...await redis.send('HKEYS', name) as string[]);
+    }
+    return fields;
+  };
+  const keyCount = async (key = KEY): Promise<number> => {
+    let sum = 0;
+    for (const name of await redis.send('KEYS', `ratelimit:key:${keyIdentifier(key)}:*`) as string[]) {
+      sum += Number(await redis.send('GET', name));
+    }
+    return sum;
+  };
+
+  test('/transcribe with a cached licence: three round trips before the provider, every hold released', async () => {
+    await cache(entryOf());
+    let duringCall: string[] = [];
+    upstream = async () => {
+      duringCall = await holdFields();
+      return Response.json({
+        metadata: { request_id: 'r', duration: 1 },
+        results: { channels: [{ alternatives: [{ transcript: 'hello', confidence: 1 }], detected_language: 'en' }] },
+      });
+    };
+    expect((await transcribe()).status).toBe(200);
+    expect(commandsBeforeUpstream).toEqual(['EVALSHA', 'EVALSHA', 'EVAL']);
+    // One firm hold: the exact reservation replaced the admission's provisional one.
+    expect(duringCall).toHaveLength(1);
+    expect(duringCall[0]!.startsWith('p:')).toBe(false);
+    expect(await keyCount()).toBe(1);
+    await settle();
+    expect(await holdFields()).toEqual([]);
+    expect(siteCalls).toEqual(['credits']);
+  });
+
+  test('/post-process with a cached licence: two round trips before the provider', async () => {
+    await cache(entryOf());
+    expect((await postProcess()).status).toBe(200);
+    expect(commandsBeforeUpstream).toEqual(['EVALSHA', 'EVALSHA']);
+    await settle();
+    expect(await holdFields()).toEqual([]);
+  });
+
+  test('a pooled key: one more trip on its first request, none after', async () => {
+    await cache(entryOf({ creditPoolId: POOL }));
+    let account: string[] = [];
+    const answer = upstream;
+    upstream = async () => {
+      account = await redis.send('KEYS', 'credit_holds:*') as string[];
+      return answer();
+    };
+    expect((await transcribe()).status).toBe(200);
+    expect(commandsBeforeUpstream).toHaveLength(4);
+    expect(account).toEqual([`credit_holds:pool:${POOL}`]);
+    await settle();
+
+    await cache(entryOf({ creditPoolId: POOL }));
+    redis.commands.length = 0;
+    expect((await transcribe()).status).toBe(200);
+    expect(commandsBeforeUpstream).toHaveLength(3);
+    expect(account).toEqual([`credit_holds:pool:${POOL}`]);
+    expect(await keyCount()).toBe(2);
+    await settle();
+    expect(await holdFields()).toEqual([]);
+  });
+
+  test('no cached licence: the site is asked once, and the key is counted and held after it', async () => {
+    siteLicense.body = { valid: true, credits: 100, credit_pool_id: POOL };
+    expect((await transcribe()).status).toBe(200);
+    expect(siteCalls[0]).toBe('validate');
+    // IP, admission (miss), the two cache writes together, count + hold, exact hold.
+    expect(commandsBeforeUpstream).toEqual(['EVALSHA', 'EVALSHA', 'EVAL', 'EVAL', 'EVALSHA', 'EVAL']);
+    expect(await keyCount()).toBe(1);
+    await settle();
+    expect(await holdFields()).toEqual([]);
+  });
+
+  test('a blocked IP is refused after the IP trip alone', async () => {
+    await cache(entryOf());
+    await redis.send('SET', `ip_blocked:${IP}`, 'true');
+    expect((await transcribe()).status).toBe(403);
+    expect(redis.commands).toEqual(['EVALSHA']);
+  });
+
+  test('a refused key gets a 401, no bucket and no hold', async () => {
+    await cache({ isValid: false, credits: 0, cachedAt: 'x' });
+    expect((await transcribe()).status).toBe(401);
+    expect(await keyCount()).toBe(0);
+    expect(await holdFields()).toEqual([]);
+    expect(siteCalls).toEqual([]);
+  });
+
+  test('a key the site refuses gets a 401, no bucket and no hold', async () => {
+    siteLicense = { status: 400, body: { valid: false } };
+    expect((await transcribe()).status).toBe(401);
+    expect(await keyCount()).toBe(0);
+    await settle();
+    expect(await holdFields()).toEqual([]);
+  });
+
+  test('request 61 on one key is a 429 that holds nothing, across routes', async () => {
+    await cache(entryOf());
+    await redis.send('SET', `ratelimit:key:${keyIdentifier(KEY)}:${Math.floor(Date.now() / 60_000)}`, String(RATE_LIMITS.key));
+    const limited = await transcribe();
+    expect(limited.status).toBe(429);
+    expect(Number(limited.headers.get('Retry-After'))).toBeGreaterThanOrEqual(1);
+    expect((await postProcess()).status).toBe(429);
+    expect(commandsBeforeUpstream).toBeUndefined();
+    await settle();
+    expect(await holdFields()).toEqual([]);
+    expect(logs.some((line) => line.includes('rate_limit.rejected') && line.includes('"bucket":"key"'))).toBe(true);
+  });
+
+  test('a balance under the floor is a 402 that holds nothing', async () => {
+    await cache(entryOf({ credits: 0 }));
+    expect((await transcribe()).status).toBe(402);
+    expect((await postProcess()).status).toBe(402);
+    await settle();
+    expect(await holdFields()).toEqual([]);
+  });
+
+  test('credits other requests hold are refused with what is left', async () => {
+    await cache(entryOf({ credits: 5 }));
+    await redis.send('HSET', `credit_holds:${KEY}`, 'other', '4500');
+    await redis.send('ZADD', `credit_holds_expiry:${KEY}`, String(Date.now() + 60_000), 'other');
+    redis.commands.length = 0;
+    const response = await postProcess();
+    expect(response.status).toBe(402);
+    expect((await response.json() as { credits_remaining: number }).credits_remaining).toBe(0.5);
+    // The admission script's refusal is the answer; it is not asked again.
+    expect(redis.commands).toEqual(['EVALSHA', 'EVALSHA']);
+    await settle();
+    expect(await holdFields()).toEqual(['other']);
+  });
+
+  test('two keys of one pool cannot hold its balance twice', async () => {
+    const keys = [`${KEY}-A`, `${KEY}-B`];
+    for (const key of keys) await cache(entryOf({ credits: 1.5, creditPoolId: POOL }), key);
+    // Learn the pool, so both holds are taken by the admission script.
+    for (const key of keys) await postProcess(key);
+    await settle();
+    for (const key of keys) await cache(entryOf({ credits: 1.5, creditPoolId: POOL }), key);
+    await redis.send('DEL', `credit_pool_balance:${POOL}`);
+    const statuses = (await Promise.all(keys.map((key) => postProcess(key)))).map((response) => response.status);
+    expect(statuses.sort()).toEqual([200, 402]);
+    await settle();
+    expect(await holdFields()).toEqual([]);
+  });
+
+  test('a provider failure releases the hold the admission took', async () => {
+    await cache(entryOf());
+    upstream = async () => new Response('no', { status: 400 });
+    expect((await transcribe()).status).toBeGreaterThanOrEqual(400);
+    await settle();
+    expect(await holdFields()).toEqual([]);
+  });
+
+  test('an entry the script skips but auth accepts is still counted and held', async () => {
+    // A JSON string holding the JSON: `getCachedLicense` parses it twice.
+    await redis.send('SET', `license:${KEY}`, JSON.stringify(JSON.stringify(entryOf())));
+    expect((await postProcess()).status).toBe(200);
+    expect(await keyCount()).toBe(1);
+    expect(siteCalls).toEqual(['credits']);
+  });
+
+  test('/usage and the live upgrades count in the same buckets', async () => {
+    await cache(entryOf({ credits: 0 }));
+    const usage = await server.fetch(new Request(`http://t.test/usage?account_key=${KEY}`, { headers: { 'Fly-Client-IP': IP } })) as Response;
+    expect(usage.status).toBe(200);
+    const upgrade = await server.fetch(new Request(`http://t.test/ws/streaming-deepgram?account_key=${KEY}`, {
+      headers: { 'Fly-Client-IP': IP, Upgrade: 'websocket' },
+    })) as Response;
+    expect(upgrade.status).toBe(402);
+    expect((await postProcess()).status).toBe(402);
+    expect(await keyCount()).toBe(3);
+    await redis.send('SET', `ip_blocked:${IP}`, 'true');
+    const blocked = await server.fetch(new Request(`http://t.test/ws/streaming-deepgram?account_key=${KEY}`, {
+      headers: { 'Fly-Client-IP': IP, Upgrade: 'websocket' },
+    })) as Response;
+    expect(blocked.status).toBe(403);
+    expect(await blocked.text()).toBe('Access denied');
+  });
+});
+
+describe('when Redis misbehaves', () => {
+  interface Call { command: string; script?: string; keys: string[]; args: string[] }
+  let calls: Call[];
+  /** The answer to the key admission script. */
+  let onAdmission: (call: Call) => Promise<unknown>;
+  let onGet: (key: string) => Promise<unknown>;
+  let onIp: () => Promise<unknown>;
+  /** What the library's own IP script answers: [remaining, limit]. */
+  let libraryIp: [number, number];
+
+  beforeEach(() => {
+    calls = [];
+    onIp = async () => [119, null];
+    libraryIp = [50, 120];
+    onGet = async () => null;
+    onAdmission = async () => [entryOf(), 59, null, null, null];
+    client = {
+      get: async (key: string) => {
+        calls.push({ command: 'get', keys: [key], args: [] });
+        return onGet(key);
+      },
+      evalsha: async (_sha: string, keys: string[], args: string[]) => {
+        const call = { command: 'evalsha', keys, args };
+        calls.push(call);
+        if (keys.some((key) => key.startsWith('ip_blocked:'))) return onIp();
+        if (keys.some((key) => key.startsWith('license:'))) return onAdmission(call);
+        // The library's own script.
+        return keys[0]?.startsWith('ratelimit:ip:') ? libraryIp : [50, 60];
+      },
+      eval: async (script: string, keys: string[], args: string[]) => {
+        calls.push({ command: 'eval', script, keys, args });
+        // A reservation has four keys; every other script here answers 1.
+        return keys.length === 4 ? [1, Number(args[2]), 100_000] : 1;
+      },
+    } as unknown as Redis;
+    sentCommands = () => calls.map((call) => call.command);
+    installStores(() => client, 40);
+  });
+
+  const releases = () => calls.filter((call) => call.command === 'eval' && call.keys.length === 2 && call.args.length === 1);
+
+  test('the IP check hanging past its deadline fails open, and the block entry is read by itself', async () => {
+    onIp = () => new Promise(() => {});
+    expect((await postProcess()).status).toBe(200);
+    expect(calls.some((call) => call.command === 'get' && call.keys[0] === `ip_blocked:${IP}`)).toBe(true);
+    expect(logs.some((line) => line.includes('rate_limit.unavailable') && line.includes('"reason":"timeout"'))).toBe(true);
+  });
+
+  test('the IP check failing fails open but a block still blocks', async () => {
+    onIp = async () => { throw new Error('connection reset'); };
+    onGet = async (key) => (key.startsWith('ip_blocked:') ? true : null);
+    expect((await postProcess()).status).toBe(403);
+    expect(logs.some((line) => line.includes('rate_limit.unavailable') && line.includes('"reason":"store_error"'))).toBe(true);
+  });
+
+  test('an IP script the database refuses leaves the limit on: the library counts instead', async () => {
+    onIp = async () => { throw new errors.UpstashError('ERR script not allowed'); };
+    expect((await postProcess()).status).toBe(200);
+    expect(calls.some((call) => call.command === 'get' && call.keys[0] === `ip_blocked:${IP}`)).toBe(true);
+    libraryIp = [-1, 120];
+    expect((await postProcess()).status).toBe(429);
+    expect(logs.some((line) => line.includes('ip_admission.unavailable'))).toBe(true);
+  });
+
+  test('a refusal slower than the limiter deadline is served, auth and hold still checked', async () => {
+    onAdmission = async () => {
+      await Bun.sleep(60);
+      return [entryOf(), -1, null, null, null];
+    };
+    expect((await postProcess()).status).toBe(200);
+    // The script held nothing for a key it refused, so the hold is its own call.
+    expect(calls.filter((call) => call.command === 'eval' && call.keys.length === 4)).toHaveLength(1);
+    expect(logs.some((line) => line.includes('"bucket":"key"') && line.includes('"reason":"timeout"'))).toBe(true);
+  });
+
+  test('a script the database refuses: the separate commands decide, and the licence cache still works', async () => {
+    onAdmission = async () => { throw new errors.UpstashError('ERR script not allowed'); };
+    onGet = async (key) => (key.startsWith('license:') ? entryOf() : null);
+    expect((await postProcess()).status).toBe(200);
+    expect(siteCalls).toEqual(['credits']);
+    expect(calls.some((call) => call.command === 'evalsha' && call.keys[0]?.startsWith('ratelimit:key:'))).toBe(true);
+    expect(calls.filter((call) => call.command === 'eval' && call.keys.length === 4)).toHaveLength(1);
+  });
+
+  test('a hold answer of the wrong shape: the licence cache still decides, and the possible hold is released', async () => {
+    onAdmission = async () => [entryOf(), 59, 'x', 'y', 'z'];
+    onGet = async (key) => (key.startsWith('license:') ? entryOf() : null);
+    expect((await postProcess()).status).toBe(200);
+    await settle();
+    expect(siteCalls).toEqual(['credits']);
+    const holdId = calls.find((call) => call.keys.some((key) => key.startsWith('license:')) && call.command === 'evalsha')!.args[5]!;
+    expect(releases().some((call) => call.args[0] === holdId)).toBe(true);
+  });
+
+  test('a dead connection: the licence API decides, once, and the possible hold is released', async () => {
+    let admissions = 0;
+    onAdmission = async () => { admissions += 1; throw new TypeError('fetch failed'); };
+    expect((await postProcess()).status).toBe(200);
+    await settle();
+    expect(admissions).toBe(1);
+    expect(siteCalls[0]).toBe('validate');
+    const holdId = calls.find((call) => call.keys.some((key) => key.startsWith('license:')) && call.command === 'evalsha')!.args[5]!;
+    expect(releases().some((call) => call.args[0] === holdId)).toBe(true);
+    expect(logs.join('\n')).not.toContain(KEY);
+  });
+
+  test('a dead connection and a dead licence API fail closed', async () => {
+    onAdmission = async () => { throw new TypeError('fetch failed'); };
+    siteLicense = { status: 503, body: {} };
+    expect((await postProcess()).status).toBe(401);
+  });
+
+  test('a hold granted for a key auth then refuses is released', async () => {
+    // Not an answer the script gives; auth is still the one that decides.
+    onAdmission = async (call) => [{ isValid: false, credits: 0, cachedAt: 'x' }, 59, 1, 1000, 1000, call.args[5]];
+    expect((await postProcess()).status).toBe(401);
+    await settle();
+    expect(releases()).toHaveLength(1);
+  });
+});

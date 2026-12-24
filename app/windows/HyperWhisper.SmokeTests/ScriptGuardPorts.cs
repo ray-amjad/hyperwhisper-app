@@ -706,6 +706,7 @@ internal static class ScriptGuardPorts
 
         RunKeepWarm(run);
         RunDictationModePinning(run);
+        RunRecordingDurationLimit(run);
     }
 
     /// <summary>
@@ -935,30 +936,7 @@ internal static class ScriptGuardPorts
                 const string betaText = "Hello world. ";
 
                 var recorder = new FakeDictationRecorder();
-                vm = (MainViewModel)RuntimeHelpers.GetUninitializedObject(typeof(MainViewModel));
-                foreach (var (name, value) in new (string, object?)[]
-                {
-                    ("_settingsService", settings),
-                    ("_modelService", new WhisperModelService()),
-                    ("_transcriptionService", new TranscriptionService()),
-                    ("_parakeetTranscriptionService", new ParakeetTranscriptionService()),
-                    ("_localLlmModelService", new LocalLlmModelService()),
-                    ("_vocabularyService", VocabularyService.Instance),
-                    ("_storageService", StorageService.Instance),
-                    ("_shortcutService", shortcuts),
-                    ("_pushToTalkMonitor", pushToTalk),
-                    ("_audioDevices", new List<AudioDeviceService.AudioDevice>()),
-                    ("_selectedAudioDevice", new AudioDeviceService.AudioDevice(3, "G2241 Microphone")),
-                    ("_modes", new List<Mode> { alpha, beta }),
-                    ("_selectedMode", alpha),
-                })
-                {
-                    SetField(vm, name, value);
-                }
-                // No BYOK key, and never the machine's Credential Manager.
-                vm.ApiKeyServiceOverride = new ApiKeyService(new Program.InMemoryCredentialBackend());
-                vm.CloudAccountKeyPresentOverride = () => false;
-                vm.DictationRecorderOverride = recorder;
+                vm = NewDictationViewModel(shortcuts, pushToTalk, recorder, alpha, beta);
                 vm.TranscribeRecordingOverride = (audioPath, mode) =>
                 {
                     transcribed.Add((audioPath, mode));
@@ -1051,13 +1029,168 @@ internal static class ScriptGuardPorts
     }
 
     /// <summary>
+    /// A MainViewModel that can only dictate: the first mode is selected, there is no
+    /// key or licence, and the caller sets the transcriber and the paste target.
+    /// </summary>
+    private static MainViewModel NewDictationViewModel(
+        KeyboardShortcutService shortcuts, PushToTalkMonitor pushToTalk, IDictationRecorder recorder, params Mode[] modes)
+    {
+        var vm = (MainViewModel)RuntimeHelpers.GetUninitializedObject(typeof(MainViewModel));
+        foreach (var (name, value) in new (string, object?)[]
+        {
+            ("_settingsService", SettingsService.Instance),
+            ("_modelService", new WhisperModelService()),
+            ("_transcriptionService", new TranscriptionService()),
+            ("_parakeetTranscriptionService", new ParakeetTranscriptionService()),
+            ("_localLlmModelService", new LocalLlmModelService()),
+            ("_vocabularyService", VocabularyService.Instance),
+            ("_storageService", StorageService.Instance),
+            ("_shortcutService", shortcuts),
+            ("_pushToTalkMonitor", pushToTalk),
+            ("_audioDevices", new List<AudioDeviceService.AudioDevice>()),
+            ("_selectedAudioDevice", new AudioDeviceService.AudioDevice(3, "G2241 Microphone")),
+            ("_modes", modes.ToList()),
+            ("_selectedMode", modes[0]),
+        })
+        {
+            SetField(vm, name, value);
+        }
+        // No BYOK key, and never the machine's Credential Manager.
+        vm.ApiKeyServiceOverride = new ApiKeyService(new Program.InMemoryCredentialBackend());
+        vm.CloudAccountKeyPresentOverride = () => false;
+        vm.DictationRecorderOverride = recorder;
+        return vm;
+    }
+
+    /// <summary>
+    /// Settings -> Storage -> Max recording duration, through the real start, timer and
+    /// stop path. The fake microphone says how long it has been recording; the 100 ms
+    /// timer is the app's own.
+    /// </summary>
+    private static void RunRecordingDurationLimit(Action<string, Action> run)
+    {
+        run("dictation: the recording limit read at the start stops and transcribes the recording", () =>
+        {
+            DatabaseInitializer.InitializeAsync().GetAwaiter().GetResult();
+            var previousContext = SynchronizationContext.Current;
+            SynchronizationContext.SetSynchronizationContext(null);
+
+            var settings = SettingsService.Instance;
+            var saved = (settings.AutoPasteEnabled, settings.AutocapitalizeInsert, settings.AutoIncreaseMicVolume,
+                settings.StoreAsM4A, settings.MediaControlMode, settings.EnableSoundEffects, settings.MaxRecordingDurationSeconds);
+            var transcribed = new System.Collections.Concurrent.ConcurrentQueue<string>();
+            var toasts = new System.Collections.Concurrent.ConcurrentQueue<string>();
+            using var shortcuts = new KeyboardShortcutService();
+            using var pushToTalk = new PushToTalkMonitor();
+            MainViewModel? vm = null;
+            try
+            {
+                settings.AutoPasteEnabled = true;
+                settings.AutocapitalizeInsert = false;
+                settings.AutoIncreaseMicVolume = false;
+                settings.StoreAsM4A = false;
+                settings.MediaControlMode = "off";
+                settings.EnableSoundEffects = false;
+
+                var mode = ModeDefaults.GetDefaultModes().Single();
+                mode.Id = Guid.NewGuid();
+                mode.Name = "G-Limit";
+                mode.PostProcessingMode = 0;
+                mode.EnableScreenOCR = false;
+
+                var recorder = new FakeDictationRecorder();
+                vm = NewDictationViewModel(shortcuts, pushToTalk, recorder, mode);
+                vm.TranscribeRecordingOverride = (audioPath, _) =>
+                {
+                    transcribed.Enqueue(audioPath);
+                    return Task.FromResult(new TranscriptionResult("Hello.", "Hello.", "G-Limit Provider"));
+                };
+                vm.DeliverAutoPasteOverride = _ => Task.FromResult((SmartPasteResult.Pasted, false));
+                vm.ShowErrorToastRequested += (_, e) => toasts.Enqueue(e.Message);
+
+                // atStart is the setting when the recording starts, during the one it is
+                // changed to while it runs.
+                void Record(int atStart, int during, params TimeSpan[] stillRecordingAt)
+                {
+                    var label = $"{atStart}s, changed to {during}s mid-recording";
+                    var (transcriptions, toastCount) = (transcribed.Count, toasts.Count);
+                    settings.MaxRecordingDurationSeconds = atStart;
+                    recorder.Duration = TimeSpan.Zero;
+                    vm.StartRecordingAsync().GetAwaiter().GetResult();
+                    Assert(vm.IsRecording, $"{label}: the recording did not start");
+                    settings.MaxRecordingDurationSeconds = during;
+
+                    foreach (var elapsed in stillRecordingAt)
+                    {
+                        recorder.Duration = elapsed;
+                        PumpUntil(() => vm.RecordingDuration == elapsed, 5000);
+                        PumpUntil(() => !vm.IsRecording, 350); // three more ticks
+                        Assert(vm.IsRecording && transcribed.Count == transcriptions, $"{label}: stopped at {elapsed}");
+                    }
+
+                    recorder.Duration = TimeSpan.FromSeconds(atStart);
+                    Assert(PumpUntil(() => transcribed.Count > transcriptions && !vm.IsRecording && !vm.IsTranscribing, 10000),
+                        $"{label}: the limit did not stop and transcribe the recording");
+                    PumpUntil(() => false, 350);
+                    Assert(transcribed.Count == transcriptions + 1, $"{label}: {transcribed.Count - transcriptions} transcriptions ran, expected 1");
+                    var expected = Loc.S("errors.recordingDurationLimit", atStart / 60);
+                    Assert(toasts.Count == toastCount + 1 && toasts.Last() == expected && expected.Contains((atStart / 60).ToString()),
+                        $"{label}: the toast is '{toasts.LastOrDefault()}', expected '{expected}'");
+                }
+
+                Record(1200, 3600, new TimeSpan(0, 0, 19, 59, 900));
+                Record(3600, 1200, new TimeSpan(0, 0, 20, 0, 100), new TimeSpan(0, 0, 59, 59, 900));
+            }
+            finally
+            {
+                if (vm?.IsRecording == true)
+                {
+                    try { vm.ConfirmCancelRecordingAsync().GetAwaiter().GetResult(); }
+                    catch (Exception) { /* best effort */ }
+                }
+                using (var db = new HyperWhisperDbContext())
+                {
+                    var ids = db.Transcripts.AsNoTracking().Where(t => t.Mode == "G-Limit").Select(t => t.Id).ToList();
+                    foreach (var id in ids) HistoryService.Instance.DeleteTranscript(id);
+                }
+                foreach (var audioPath in transcribed) TryDeleteFile(audioPath);
+                settings.AutoPasteEnabled = saved.AutoPasteEnabled;
+                settings.AutocapitalizeInsert = saved.AutocapitalizeInsert;
+                settings.AutoIncreaseMicVolume = saved.AutoIncreaseMicVolume;
+                settings.StoreAsM4A = saved.StoreAsM4A;
+                settings.MediaControlMode = saved.MediaControlMode;
+                settings.EnableSoundEffects = saved.EnableSoundEffects;
+                settings.MaxRecordingDurationSeconds = saved.MaxRecordingDurationSeconds;
+                SynchronizationContext.SetSynchronizationContext(previousContext);
+            }
+        });
+    }
+
+    /// <summary>
+    /// Runs this thread's Dispatcher until <paramref name="done"/> or the timeout. The
+    /// limit's stop is posted to the UI dispatcher from the timer thread, and the harness
+    /// has no message loop of its own.
+    /// </summary>
+    private static bool PumpUntil(Func<bool> done, int timeoutMs)
+    {
+        var clock = Stopwatch.StartNew();
+        var frame = new System.Windows.Threading.DispatcherFrame();
+        var poll = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(10) };
+        poll.Tick += (_, _) => frame.Continue = !done() && clock.ElapsedMilliseconds < timeoutMs;
+        poll.Start();
+        System.Windows.Threading.Dispatcher.PushFrame(frame);
+        poll.Stop();
+        return done();
+    }
+
+    /// <summary>
     /// A microphone for the dictation seam (#2241): each stop hands back a short
     /// WAV of silence, so the stop path saves and transcribes a real file.
     /// </summary>
     private sealed class FakeDictationRecorder : IDictationRecorder
     {
         public bool Recording { get; private set; }
-        public TimeSpan Duration => TimeSpan.FromSeconds(1);
+        public TimeSpan Duration { get; set; } = TimeSpan.FromSeconds(1);
         public long CapturedAudioBytes { get; private set; }
 
         public void StartRecording(int deviceNumber)

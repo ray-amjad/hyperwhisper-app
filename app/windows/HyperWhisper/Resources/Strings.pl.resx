@@ -889,7 +889,7 @@ Tej czynności nie można cofnąć.</value>
     <value>Tryb, którym wykonano to nagranie, został usunięty, więc nie ponowiono próby. W Historii kliknij nagranie prawym przyciskiem myszy i wybierz „Ponów z...”, aby wybrać inny tryb.</value>
   </data>
   <data name="errors.recordingDurationLimit" xml:space="preserve">
-    <value>Nagrywanie zatrzymane — osiągnięto 20-minutowy limit bezpieczeństwa.</value>
+    <value>Nagrywanie zatrzymane — osiągnięto limit {0} minut</value>
   </data>
 
   <!-- Recording States -->
@@ -1358,6 +1358,10 @@ Możesz pobrać go ponownie później.</value>
     <value>Ten plik jest uszkodzony lub nie jest plikiem audio, który HyperWhisper potrafi odczytać.</value>
   </data>
 
+  <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
+    <value>HyperWhisper nie wykonał transkrypcji poniższych plików. Otwórz je ponownie. Jeśli to nie pomoże, zamknij HyperWhisper, uruchom go bez uprawnień administratora i spróbuj jeszcze raz.</value>
+  </data>
+
   <!-- Mode Change Toast -->
   <data name="mode.change.toast" xml:space="preserve">
     <value>Tryb: {0}</value>
@@ -1797,6 +1801,18 @@ Możesz pobrać go ponownie później.</value>
   </data>
   <data name="settings.storage.storeAsM4A.subtitle" xml:space="preserve">
     <value>Konwertuje nagrania WAV na mniejsze pliki po transkrypcji. Wyłącz, aby zachować oryginalne pliki WAV.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.title" xml:space="preserve">
+    <value>Maksymalny czas nagrywania</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.subtitle" xml:space="preserve">
+    <value>Automatycznie zatrzymuj i transkrybuj nagrania trwające dłużej niż ten czas.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hour" xml:space="preserve">
+    <value>1 godzina</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.minutes" xml:space="preserve">
+    <value>{0} minut</value>
   </data>
   <data name="settings.about.checkUpdates.description" xml:space="preserve">
     <value>Wyszukaj najnowszą wersję.</value>

@@ -34,7 +34,49 @@ public partial class StorageSettingsPage : Page
     {
         RecordingsPathText.Text = _storageService.GetRecordingsFolder();
         StoreAsM4ACheckbox.IsChecked = _settingsService.StoreAsM4A;
+        LoadMaxRecordingDuration();
         UpdateStorageError(_storageService.ValidationError);
+    }
+
+    /// <summary>
+    /// Fills the recording-limit picker and selects the live value. Clearing and refilling
+    /// the rows moves the selection, so the handler is off meanwhile: opening the page must
+    /// never write the setting. Internal for the smoke test.
+    /// </summary>
+    internal void LoadMaxRecordingDuration()
+    {
+        var current = _settingsService.MaxRecordingDurationSeconds;
+
+        MaxRecordingDurationComboBox.SelectionChanged -= MaxRecordingDuration_SelectionChanged;
+        try
+        {
+            MaxRecordingDurationComboBox.Items.Clear();
+            foreach (var seconds in RecordingDurationLimit.OptionsFor(current))
+            {
+                var item = new ComboBoxItem { Tag = seconds, Content = MaxRecordingDurationLabel(seconds) };
+                MaxRecordingDurationComboBox.Items.Add(item);
+                if (seconds == current) MaxRecordingDurationComboBox.SelectedItem = item;
+            }
+        }
+        finally
+        {
+            MaxRecordingDurationComboBox.SelectionChanged += MaxRecordingDuration_SelectionChanged;
+        }
+    }
+
+    private static string MaxRecordingDurationLabel(int seconds) =>
+        seconds == 60 * 60
+            ? Loc.S("settings.storage.maxRecordingDuration.hour")
+            : Loc.S("settings.storage.maxRecordingDuration.minutes", RecordingDurationLimit.WholeMinutes(seconds));
+
+    // The rows are not rebuilt here: a restored cap's own row stays until the page is
+    // next opened, so picking a preset by mistake can be undone.
+    private void MaxRecordingDuration_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (MaxRecordingDurationComboBox.SelectedItem is ComboBoxItem { Tag: int seconds })
+        {
+            _settingsService.MaxRecordingDurationSeconds = seconds;
+        }
     }
 
     private void LoadAutoDeleteSettings()

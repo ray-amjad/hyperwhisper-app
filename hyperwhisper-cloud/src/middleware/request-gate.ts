@@ -9,13 +9,22 @@
 // runs the IP block and hands back `admitKey`, so auth and the rate limit can
 // only run after it, and always in the order the gate fixes. The route still
 // chooses its bucket(s) and does its own credit floor or hold afterwards.
+//
+// The order is fixed; the Redis round trips are shared. `ipRateLimit` reads the
+// IP block entry along with its bucket, and `admitKey` reads the cached licence,
+// counts the key and takes the route's first hold in one script
+// (`./key-admission`). Each step still decides here, and reads for itself
+// whatever was not read already.
 
 import type { Context } from 'hono';
+import { canonicalAccountKey } from '../lib/account-key';
 import { isIPBlocked } from '../lib/redis';
+import { isBlockEntry } from '../lib/redis-core';
 import { getClientIP } from '../lib/request-id';
 import { errorResponse } from '../lib/responses';
 import { validateAuth, type AuthContext, type AuthDiagnostics } from './auth';
-import { keyRateLimitResponse, type RateLimitBucket } from './rate-limit';
+import { KeyAdmission, type FirstHold } from './key-admission';
+import { ipBlockReadFor, keyRateLimitResponse, keyVerdictResponse, type RateLimitBucket } from './rate-limit';
 
 export type GateRejection =
   | { ok: false; reason: 'ip_blocked' | 'rate_limited'; response: Response }
@@ -50,7 +59,7 @@ export interface RequestGateOptions {
   plainText?: boolean;
 }
 
-export type KeyAdmission =
+export type KeyAdmissionResult =
   | { ok: true; auth: AuthContext; authDiagnostics: AuthDiagnostics }
   | GateRejection;
 
@@ -59,8 +68,11 @@ export type RouteKeyAdmission = { ok: true } | GateRejection;
 export interface OpenRequestGate {
   ok: true;
   clientIP: string;
-  /** Auth then rate limit (or the rate limit alone, with `auth: 'route'`). */
-  admitKey(licenseKey: string | undefined): Promise<KeyAdmission>;
+  /**
+   * Auth then rate limit. `firstHold` names the hold the route asks
+   * `validateCredits` for next, so it can be taken in the same round trip.
+   */
+  admitKey(licenseKey: string | undefined, firstHold?: FirstHold): Promise<KeyAdmissionResult>;
 }
 
 export interface OpenRouteAuthGate {
@@ -89,7 +101,8 @@ export async function openRequestGate(
 ): Promise<OpenRequestGate | OpenRouteAuthGate | GateRejection> {
   const plainText = options.plainText ?? false;
   const clientIP = getClientIP(c);
-  if (await isIPBlocked(clientIP)) {
+  const blockRead = ipBlockReadFor(c, clientIP);
+  if (blockRead ? isBlockEntry(blockRead.value) : await isIPBlocked(clientIP)) {
     return { ok: false, reason: 'ip_blocked', response: blockedResponse(c, plainText) };
   }
 
@@ -109,20 +122,36 @@ export async function openRequestGate(
   return {
     ok: true,
     clientIP,
-    admitKey: async (licenseKey: string | undefined): Promise<KeyAdmission> => {
-      const authResult = await validateAuth({ licenseKey });
-      if (!authResult.ok) {
-        return {
-          ok: false,
-          reason: 'auth_failed',
-          response: plainText ? c.text('Unauthorized', 401) : authResult.response,
-          authDiagnostics: authResult.diagnostics,
-          authStatus: authResult.response.status,
-        };
+    admitKey: async (licenseKey: string | undefined, firstHold?: FirstHold): Promise<KeyAdmissionResult> => {
+      const key = canonicalAccountKey(licenseKey);
+      // The script counts the `key` bucket alone; the live upgrades check two.
+      const admission = key && !options.buckets ? new KeyAdmission(key, firstHold) : undefined;
+      try {
+        await admission?.start();
+        const authResult = await validateAuth({ licenseKey }, false, admission?.licenseRead);
+        if (!authResult.ok) {
+          return {
+            ok: false,
+            reason: 'auth_failed',
+            response: plainText ? c.text('Unauthorized', 401) : authResult.response,
+            authDiagnostics: authResult.diagnostics,
+            authStatus: authResult.response.status,
+          };
+        }
+        const auth = authResult.value;
+        const verdict = await admission?.verdictFor(auth, authResult.diagnostics.source === 'api');
+        if (verdict) {
+          const refused = keyVerdictResponse(options.endpoint, verdict);
+          if (refused) return { ok: false, reason: 'rate_limited', response: refused };
+        } else {
+          const limited = await rateLimit(auth.licenseKey);
+          if (limited) return limited;
+        }
+        admission?.adoptHold(auth);
+        return { ok: true, auth, authDiagnostics: authResult.diagnostics };
+      } finally {
+        admission?.discard();
       }
-      const limited = await rateLimit(authResult.value.licenseKey);
-      if (limited) return limited;
-      return { ok: true, auth: authResult.value, authDiagnostics: authResult.diagnostics };
     },
   };
 }
