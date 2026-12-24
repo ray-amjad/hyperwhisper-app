@@ -100,6 +100,10 @@ public sealed class ModeAwareTranscriptionRouter :
         }
 
         var failure = result.Failure;
+        // No speech is an answer with no text, as the local engines report it: the workflow
+        // then says "No speech detected", not "Transcription failed" (#1742).
+        if (failure?.Code == CloudTranscriptionErrorCode.NoSpeech)
+            return PortableTranscriptionResult.Success(string.Empty, attribution);
         return PortableTranscriptionResult.Failed(
             MapCloudError(failure?.Code),
             failure?.Message ?? "The cloud provider returned no transcription.",

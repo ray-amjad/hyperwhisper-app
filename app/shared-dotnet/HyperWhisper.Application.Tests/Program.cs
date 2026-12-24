@@ -4519,6 +4519,30 @@ static async Task RunTranscriptionWorkflowTestsAsync(string root)
             "an empty transcript did not leave a no-speech history row");
     }
 
+    // The cloud client reports the same silence as a NoSpeech failure. Its row and its code must match.
+    var cloudSilentStore = await CreateStoreAsync(root, "workflow-cloud-no-speech");
+    var cloudSilentAudio = Path.Combine(root, "cloud-silent.wav");
+    await File.WriteAllBytesAsync(cloudSilentAudio, [1]);
+    {
+        var local = new FakeTranscriber((_, _, _) => throw new InvalidOperationException("a cloud mode ran on device"));
+        using var router = new ModeAwareTranscriptionRouter(local, local, new FixedCloud(new CloudTranscriptionResult(
+            null, new CloudTranscriptionFailure(CloudTranscriptionErrorCode.NoSpeech, "No speech was detected.",
+                CloudTranscriptionProvider.HyperWhisperCloud), 1)));
+        using var recorder = new FakeRecorder(cloudSilentAudio);
+        using var devices = new FakeDevices();
+        using var workflow = new TranscriptionWorkflow(recorder, devices, router, cloudSilentStore.History);
+        workflow.RefreshDevices();
+        await workflow.StartRecordingAsync();
+        var result = await workflow.StopAndTranscribeAsync(new TranscriptionWorkflowRequest(
+            SelectedMode: new Mode { Name = "Cloud", ProviderType = "cloud", CloudProvider = "hyperwhisper" }));
+        Assert(!result.IsSuccess && workflow.Snapshot.ErrorCode == "workflow.no_speech",
+            $"a silent cloud dictation was not reported as no speech: {workflow.Snapshot.ErrorCode}");
+        var failed = (await cloudSilentStore.History.ListAsync()).Single();
+        Assert(failed.Status == TranscriptStatus.Failed && failed.FailedReason == "No speech was detected."
+            && failed.TranscriptionProvider == "HyperWhisper Cloud" && File.Exists(cloudSilentAudio),
+            "a silent cloud dictation did not leave a retryable no-speech history row");
+    }
+
     var exceptionStore = await CreateStoreAsync(root, "workflow-exception");
     var exceptionAudio = Path.Combine(root, "exception.wav");
     await File.WriteAllBytesAsync(exceptionAudio, [1]);
