@@ -15,6 +15,7 @@
 // IMPORTANT: the `definition` part MUST be sent as application/json. The
 // service rejects text/plain JSON with HTTP 400.
 
+import { AudioForm } from './audio-form';
 import { PROVIDER_AUDIO_CAPS } from './audio-limits';
 import { computeAzureMaiTranscriptionCost } from '../lib/cost-calculator';
 import { resolveProviderLanguage } from './language-codes';
@@ -192,12 +193,12 @@ export async function transcribeWithAzureMai(
     definition.phraseList = { phrases };
   }
 
-  const form = new FormData();
+  const form = new AudioForm();
   // Azure Fast Transcription docs specify `application/octet-stream` for the
   // audio part; format is inferred from the filename extension. Some original
   // browser MIME types (e.g. `audio/webm; codecs=opus`) have tripped server-
   // side validation in the past — octet-stream + filename is the safe shape.
-  form.append('audio', new Blob([audio], { type: 'application/octet-stream' }), `audio.${ext}`);
+  form.appendAudio('audio', audio, 'application/octet-stream', `audio.${ext}`);
   // `definition` MUST land as application/json — Azure rejects text/plain.
   form.append(
     'definition',
@@ -223,7 +224,7 @@ export async function transcribeWithAzureMai(
     headers: {
       'Ocp-Apim-Subscription-Key': apiKey,
     },
-    body: form,
+    body: form.body(),
   }, context, computeUploadTimeoutMs(audio.byteLength));
 
   if (!response.ok) {

@@ -394,7 +394,7 @@ describe('the exported Bun server', () => {
     expect(server.idleTimeout).toBeGreaterThan(LLM_REQUEST_TIMEOUT_MS / 1000);
   });
 
-  // #2011: the route buffers the whole upload on a 1 GB machine. Bun's body
+  // #2011: the route buffers the whole upload in memory. Bun's body
   // limit and the route's Content-Length gate read one constant, 128 MB.
   test('Bun\'s body limit is the route\'s 128 MB upload cap', () => {
     expect(MAX_AUDIO_SIZE_BYTES).toBe(128 * 1024 * 1024);

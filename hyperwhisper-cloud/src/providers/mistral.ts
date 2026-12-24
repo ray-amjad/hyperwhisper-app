@@ -4,6 +4,7 @@
 
 import { computeMistralTranscriptionCost } from '../lib/cost-calculator';
 import { getProviderDef } from '../lib/stt-models';
+import { AudioForm } from './audio-form';
 import type { ProviderRequestContext, TranscriptionResult } from './types';
 import {
   DEFAULT_AUDIO_EXTENSIONS,
@@ -95,8 +96,8 @@ export async function transcribeWithMistral(
   }
 
   const ext = audioExtensionFromContentType(contentType, MISTRAL_AUDIO_EXTENSIONS) ?? 'wav';
-  const formData = new FormData();
-  formData.append('file', new Blob([audio], { type: contentType }), `audio.${ext}`);
+  const formData = new AudioForm();
+  formData.appendAudio('file', audio, contentType, `audio.${ext}`);
   formData.append('model', model);
 
   // Voxtral expects a bare ISO-639-1 code ("en"), not a hyphenated BCP-47
@@ -134,7 +135,7 @@ export async function transcribeWithMistral(
   const response = await fetchWithTimeout(provider, MISTRAL_URL, {
     method: 'POST',
     headers: { Authorization: `Bearer ${apiKey}` },
-    body: formData,
+    body: formData.body(),
   }, context);
 
   if (!response.ok) {

@@ -468,6 +468,7 @@ export async function fetchWithTimeout(
     : resolveProviderTimeoutMs();
   const startedAt = performance.now();
   const controller = new AbortController();
+  const requestInit: RequestInit = { ...init, signal: controller.signal };
   const timeoutHandle = setTimeout(() => controller.abort(), timeoutMs);
 
   // Before the fetch, not after: a timeout or a connection reset is a provider
@@ -477,10 +478,8 @@ export async function fetchWithTimeout(
   logProviderEvent(provider, 'request_start', { timeoutMs }, context);
 
   try {
-    const response = await fetch(url, {
-      ...init,
-      signal: controller.signal,
-    });
+    // ast-grep-ignore: fetch-without-timeout -- requestInit carries the signal; it is a variable so its body can be let go below
+    const response = await fetch(url, requestInit);
 
     logProviderEvent(provider, 'http_response', {
       elapsedMs: Math.round(performance.now() - startedAt),
@@ -515,6 +514,13 @@ export async function fetchWithTimeout(
     });
   } finally {
     clearTimeout(timeoutHandle);
+    // A Blob body is a serialized large upload (audio-form.ts), up to 128 MB.
+    // Bun can keep these two objects reachable well after the fetch, which held
+    // that copy in memory next to the one the next provider in the chain makes.
+    if (init.body instanceof Blob) {
+      init.body = undefined;
+      requestInit.body = undefined;
+    }
   }
 }
 

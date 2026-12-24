@@ -3,7 +3,7 @@
 // One table, one row per STT provider: the payload cap each adapter enforces,
 // and the cap the transcribe route checks against Content-Length so an
 // oversized upload gets a 413 without allocating the ArrayBuffer first (up to
-// MAX_AUDIO_SIZE_BYTES = 128 MB on a 1 GB Fly machine).
+// MAX_AUDIO_SIZE_BYTES = 128 MB).
 //
 // This module exists so the route does not have to know THREE provider
 // internals it previously carried inline:
@@ -95,9 +95,8 @@ export const PROVIDER_AUDIO_CAPS = {
   // number so raising the global cap cannot admit more than Azure takes.
   'azure-mai': { adapterMaxBytes: AZURE_MAI_MAX_BYTES },
   // A noncanonical source can be larger than the 32 MB canonical-WAV limit and
-  // still normalize below it, so retain one conversion-retry window. Twice the
-  // canonical cap is still only 6.25% of a 1 GiB Fly machine before the
-  // ArrayBuffer and multipart copies, avoiding the old 2 GiB allocation path.
+  // still normalize below it, so retain one conversion-retry window: twice the
+  // canonical cap.
   meta: {
     adapterMaxBytes: META_MUSE_MAX_BYTES,
     preBufferMaxBytes: () => META_MUSE_SOURCE_MAX_BYTES,

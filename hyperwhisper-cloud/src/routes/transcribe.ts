@@ -25,16 +25,23 @@ import { completeTranscription } from './transcribe-completion';
 import { AttemptLedger, classifyAttemptError } from './transcribe-attempts';
 import { createTranscriptionLatencyRecorder } from './transcribe-latency';
 import { withCreditHoldScope } from '../middleware/credit-holds';
+import { discardAudio, freeStaleAudioCopies, type AudioMemoryLease } from '../lib/audio-memory';
 
 export async function transcribeRoute(c: Context) {
   // Every exit below, an early refusal, a failed chain, a `no_speech`, a throw,
   // releases the credit hold the preparation took, unless the completion's
   // deduction took it over to settle (#2008).
-  return withCreditHoldScope(() => handleTranscribe(c));
+  // The same goes for the upload's share of the machine's memory.
+  let memoryLease: AudioMemoryLease | undefined;
+  try {
+    return await withCreditHoldScope(() => handleTranscribe(c, (lease) => { memoryLease = lease; }));
+  } finally {
+    memoryLease?.release();
+  }
 }
 
-async function handleTranscribe(c: Context) {
-  const preparation = await prepareTranscriptionRequest(c);
+async function handleTranscribe(c: Context, onAudioMemoryLease: (lease: AudioMemoryLease) => void) {
+  const preparation = await prepareTranscriptionRequest(c, onAudioMemoryLease);
   if (preparation instanceof Response) {
     return preparation;
   }
@@ -93,6 +100,7 @@ async function handleTranscribe(c: Context) {
       const attemptModel = current === provider ? model : getProviderDef(current).defaultModel;
       const attemptDomain = current === provider ? domain : undefined;
 
+      await freeStaleAudioCopies(audioBuffer.byteLength);
       logEvent(requestId, startTime, 'transcribe.provider_attempt_start', {
         provider: current,
         model: attemptModel || 'default',
@@ -181,6 +189,8 @@ async function handleTranscribe(c: Context) {
     // send is what makes that impossible to leak past — there is no second way
     // out of this loop.
     latency.report();
+    // No attempt will read the audio again, and nothing below needs it.
+    discardAudio(audioBuffer);
   }
 
   const { answer } = ledger;

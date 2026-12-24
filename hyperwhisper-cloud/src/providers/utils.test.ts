@@ -187,6 +187,25 @@ function fetchThatRejectsOnAbort(rejection: () => Error) {
 }
 
 describe('fetchWithTimeout', () => {
+  test.each([['answers', false], ['throws', true]])('lets go of a serialized upload once the fetch %s', async (_, fails) => {
+    const body = new Blob(['a large multipart body']);
+    const init: RequestInit = { method: 'POST', body };
+    let sentInit: RequestInit | undefined;
+    let sentBody: unknown;
+    globalThis.fetch = mock(async (_url: string, requestInit: RequestInit) => {
+      sentInit = requestInit;
+      sentBody = requestInit.body;
+      if (fails) throw new Error('reset');
+      return new Response('down', { status: 503 });
+    }) as unknown as typeof fetch;
+
+    await fetchWithTimeout('test-provider', 'https://example.com', init, {}, 5_000).catch(() => {});
+
+    expect(sentBody).toBe(body);
+    expect(sentInit?.body).toBeUndefined();
+    expect(init.body).toBeUndefined();
+  });
+
   test('resolves with the response and passes an AbortSignal through init', async () => {
     globalThis.fetch = mock(async (_url: string, init?: RequestInit) => {
       expect(init?.signal).toBeInstanceOf(AbortSignal);
