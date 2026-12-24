@@ -9,6 +9,7 @@ using Avalonia.LogicalTree;
 using Avalonia.Controls.Primitives;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using HyperWhisper.Data.Entities;
 using HyperWhisper.PortableApplication.Persistence;
 using HyperWhisper.PortableApplication.ViewModels;
@@ -240,6 +241,9 @@ public partial class MainWindow : Window
         UpdateShortcutHint();
         ShowPlatformStatus(LF("linux.platform.connected", _platformServices.Paths.DataDirectory), false);
         Opened += OnOpened;
+        // A user told to open History may find it open already, so no page change follows.
+        Opened += (_, _) => ReopenHistoryIfShown();
+        Navigation.AddHandler(PointerPressedEvent, OnNavigationPressed, RoutingStrategies.Tunnel);
         Closing += OnClosing;
         Closed += OnClosed;
         PropertyChanged += OnWindowPropertyChanged;
@@ -2626,6 +2630,21 @@ public partial class MainWindow : Window
     private void OnNavigationChanged(object? sender, SelectionChangedEventArgs e)
     {
         if (Navigation.SelectedItem is ListBoxItem { Tag: string pageId }) GoTo(pageId);
+    }
+
+    /// <summary>
+    /// A click on the page that is already open changes no selection, so <see cref="GoTo"/> never runs.
+    /// This runs before the list selects, so a click that does open History is left to the page.
+    /// </summary>
+    private void OnNavigationPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if ((e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true) is { Tag: "history" })
+            ReopenHistoryIfShown();
+    }
+
+    private void ReopenHistoryIfShown()
+    {
+        if (ReferenceEquals(_viewModel.CurrentPage, _viewModel.History)) _ = _viewModel.History.ReopenAsync();
     }
 
     private void OnSettingsNavigationChanged(object? sender, SelectionChangedEventArgs e)

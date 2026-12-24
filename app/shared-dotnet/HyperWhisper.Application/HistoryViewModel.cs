@@ -275,6 +275,20 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
     }
 
     /// <summary>
+    /// What opening History does, for a page that is already open: saves the rows the store refused
+    /// earlier, then loads again if anything was written since the rows shown were loaded. The selection
+    /// stays, so a retry whose end could not be saved offers Retry again. Does nothing otherwise.
+    /// </summary>
+    public async Task ReopenAsync()
+    {
+        await SaveUnsavedRowsAsync();
+        if (_loadedFor is { } loaded && loaded.Generation == Generation) return;
+        var selected = SelectedItems.Select(item => item.Id).ToHashSet();
+        await SearchAsync();
+        if (selected.Count > 0) UpdateSelection(Items.Where(item => selected.Contains(item.Id)).ToArray());
+    }
+
+    /// <summary>
     /// Sets the period the History page's combo picked, and returns whether the list still has to
     /// be queried for it; see <see cref="TryReuseLoadedRows"/>.
     /// </summary>

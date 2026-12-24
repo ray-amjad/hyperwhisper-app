@@ -22,6 +22,8 @@ static class FullDiskTests
             ("a dictation whose first save fails is kept, and the next start recovers it once", () => FirstSaveThenRestart(root)),
             ("a dictation whose first save fails returns with the next dictation", () => FirstSaveThenNextDictation(root)),
             ("a dictation whose first save fails returns when History opens", () => FirstSaveThenOpenHistory(root)),
+            ("a dictation whose first save fails shows on a History page that is already open", () => FirstSaveWithHistoryOpen(root)),
+            ("a retry whose end cannot be saved can be retried from the open History page", () => RetryEndWithHistoryOpen(root)),
             ("several dictations on a full disk each get one row", () => ManyDictations(root)),
             ("a cancel while the first save fails deletes the recording", () => CancelDuringFirstSave(root)),
             ("an import whose first save fails leaves no copy and says so", () => ImportFirstSave(root)),
@@ -104,8 +106,7 @@ static class FullDiskTests
     private static async Task FirstSaveThenOpenHistory(string root)
     {
         using var app = await App.CreateAsync(root);
-        using var shell = new ApplicationShellViewModel(
-            app.Database, new PortableSettingsService(new MicrophonePickerTests.DiskPrivateFiles(), app.Paths), app.Workflow, paths: app.Paths);
+        using var shell = Shell(app);
         await shell.History.RefreshAsync();
         app.Store.Full = true;
         var recording = app.NextRecording();
@@ -124,6 +125,60 @@ static class FullDiskTests
         Check(shell.History.Items.Count == 1 && shell.History.TryReuseLoadedRows(), "opening History again saved the recording again");
         await app.RetryToTheEndAsync(recording);
     }
+
+    private static async Task FirstSaveWithHistoryOpen(string root)
+    {
+        using var app = await App.CreateAsync(root);
+        using var shell = Shell(app);
+        var older = new Transcript { Text = "older", Status = TranscriptStatus.Completed, Date = DateTime.UtcNow.AddDays(-1) };
+        await app.History.AddAsync(older);
+        await shell.History.RefreshAsync();
+        var shown = shell.History.Items[0];
+        app.Store.Full = true;
+        var recording = app.NextRecording();
+        await app.DictateAsync();
+        await shell.History.ReopenAsync();
+        Check(shell.History.Items.Count == 1 && ReferenceEquals(shell.History.Selected, shown), "a disk still full changed the open page");
+
+        app.Store.Full = false;
+        await shell.History.ReopenAsync();
+        Check(shell.History.Items.Count == 2 && shell.History.Items[0].AudioFilePath == recording,
+            "the open History page did not show the kept recording");
+        Check(shell.History.Selected?.Id == older.Id, "the selection moved");
+        var loads = shell.History.GroupRebuildCount;
+        await shell.History.ReopenAsync();
+        Check(shell.History.GroupRebuildCount == loads, "the page loaded again with nothing written");
+        await app.RetryToTheEndAsync(recording);
+    }
+
+    private static async Task RetryEndWithHistoryOpen(string root)
+    {
+        using var app = await App.CreateAsync(root);
+        using var shell = Shell(app);
+        var recording = App.WriteAudio(app.NextRecording());
+        var row = new Transcript
+        {
+            Text = "earlier", FailedReason = "earlier", Status = TranscriptStatus.Failed, AudioFilePath = recording,
+            Date = DateTime.UtcNow.AddDays(-1),
+        };
+        await app.History.AddAsync(row);
+        await app.History.AddAsync(new Transcript { Text = "newer", Status = TranscriptStatus.Completed });
+        await shell.History.RefreshAsync();
+        shell.History.UpdateSelection(shell.History.Items.Where(item => item.Id == row.Id).ToArray());
+        app.Transcribe = _ => { app.Store.Full = true; return App.Ok(); };
+        shell.History.SelectedRetryMode = App.Request().SelectedMode;
+        await shell.History.RetryAsync();
+        Check(shell.History.IsSelectedRetrying && !shell.History.CanRetry, "the end of the retry was saved");
+
+        app.Store.Full = false;
+        app.Transcribe = _ => App.Ok();
+        await shell.History.ReopenAsync();
+        Check(shell.History.Selected?.Id == row.Id && shell.History.CanRetry, "the open History page did not offer Retry again");
+        await app.RetryToTheEndAsync(recording);
+    }
+
+    private static ApplicationShellViewModel Shell(App app) => new(
+        app.Database, new PortableSettingsService(new MicrophonePickerTests.DiskPrivateFiles(), app.Paths), app.Workflow, paths: app.Paths);
 
     private static async Task ManyDictations(string root)
     {
