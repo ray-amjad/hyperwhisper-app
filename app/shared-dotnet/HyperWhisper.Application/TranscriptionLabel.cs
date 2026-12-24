@@ -349,6 +349,15 @@ public static class TranscriptionLabels
         transcript.TranscriptionModelName = label.ModelName;
     }
 
+    /// <summary>Removes the label: History then shows the row's provider text.</summary>
+    public static void Clear(Transcript transcript)
+    {
+        transcript.TranscriptionRoute = null;
+        transcript.TranscriptionVendor = null;
+        transcript.TranscriptionModelId = null;
+        transcript.TranscriptionModelName = null;
+    }
+
     private static readonly Dictionary<string, string> LocalVendorNames = new(StringComparer.OrdinalIgnoreCase)
     {
         ["nvidia"] = "NVIDIA",

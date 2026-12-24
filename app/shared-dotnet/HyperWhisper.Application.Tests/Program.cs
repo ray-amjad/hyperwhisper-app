@@ -4204,6 +4204,36 @@ static async Task RunTranscriptionWorkflowTestsAsync(string root)
             $"a mode edited mid-request relabelled the row: {row.TranscriptionRoute}/{row.TranscriptionModelId}");
     }
 
+    // HyperWhisper Cloud failed over: the row must not name the model that failed. Its label is
+    // cleared, so History shows the provider text, which names who answered. A direct answer keeps it.
+    foreach (var (served, isFallback) in new[]
+    {
+        ("deepgram/nova-3-general (fallback from elevenlabs/scribe_v2)", true),
+        ("elevenlabs/scribe_v2", false),
+    })
+    {
+        var servedStore = await CreateStoreAsync(root, $"workflow-served-{isFallback}");
+        var servedAudio = Path.Combine(root, "served.wav");
+        await File.WriteAllBytesAsync(servedAudio, [1]);
+        var servedMode = new Mode
+        {
+            Name = "Served", ProviderType = "cloud", Model = "cloud", CloudProvider = "hyperwhisper",
+            CloudAccuracyTier = "elevenLabs", CloudTranscriptionModel = "scribe_v2", PostProcessingMode = 0,
+        };
+        var local = new FakeTranscriber((_, _, _) => throw new InvalidOperationException("a cloud mode ran on device"));
+        using var router = new ModeAwareTranscriptionRouter(local, local, new FixedCloud(new CloudTranscriptionResult(
+            new CloudTranscript("answered", null, null, served), null, 1)));
+        using var recorder = new FakeRecorder(servedAudio);
+        using var devices = new FakeDevices();
+        using var workflow = new TranscriptionWorkflow(recorder, devices, router, servedStore.History);
+        var result = await workflow.TranscribeFileAsync(servedAudio, new TranscriptionWorkflowRequest("en", SelectedMode: servedMode));
+        var row = (await servedStore.History.ListAsync()).Single();
+        Assert(result.IsSuccess && row.TranscriptionProvider == $"HyperWhisper Cloud · {served}",
+            $"the row lost the provider that answered: {row.TranscriptionProvider}");
+        Assert(HyperWhisper.PortableApplication.TranscriptionLabels.ForHistory(row)?.ModelId == (isFallback ? null : "scribe_v2"),
+            $"served by '{served}', History names '{HyperWhisper.PortableApplication.TranscriptionLabels.ForHistory(row)?.ModelName}'");
+    }
+
     var outputStore = await CreateStoreAsync(root, "workflow-speech-output");
     var outputAudio = Path.Combine(root, "speech-output.wav");
     await File.WriteAllBytesAsync(outputAudio, [1]);
@@ -5510,6 +5540,12 @@ file sealed class SwitchableDevices : IAudioInputDeviceService
     public PlatformResult<IReadOnlyList<AudioInputDevice>> GetAvailableDevices() =>
         PlatformResult<IReadOnlyList<AudioInputDevice>>.Success(Available);
     public void Dispose() { }
+}
+
+file sealed class FixedCloud(CloudTranscriptionResult answer) : IBatchCloudTranscriptionClient
+{
+    public Task<CloudTranscriptionResult> TranscribeAsync(
+        CloudTranscriptionRequest request, CancellationToken cancellationToken = default) => Task.FromResult(answer);
 }
 
 file sealed class LanguageRecordingCloud : IBatchCloudTranscriptionClient

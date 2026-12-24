@@ -92,7 +92,11 @@ public sealed class ModeAwareTranscriptionRouter :
             var raw = string.IsNullOrWhiteSpace(result.Transcript.RawProvider)
                 ? attribution
                 : $"{attribution} · {result.Transcript.RawProvider}";
-            return PortableTranscriptionResult.Success(result.Transcript.Text.Trim(), raw);
+            return PortableTranscriptionResult.Success(result.Transcript.Text.Trim(), raw) with
+            {
+                // HyperWhisper Cloud's own X-STT-Provider wording (transcribe-completion.ts).
+                ServedByFallback = result.Transcript.RawProvider?.Contains("(fallback from ", StringComparison.Ordinal) == true,
+            };
         }
 
         var failure = result.Failure;
