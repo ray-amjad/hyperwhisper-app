@@ -23,6 +23,7 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
     private readonly Func<Transcript, CancellationToken, Task<PortableTranscriptionResult>>? _retry;
     private readonly Func<Transcript, Mode?, CancellationToken, Task<PortableTranscriptionResult>>? _retryWithMode;
     private readonly ITextInjectionService? _textInjection;
+    private readonly TranscriptionWorkflow? _workflow;
     private readonly SynchronizationContext? _synchronizationContext = SynchronizationContext.Current;
     private Transcript? _selected;
     private string _searchText = string.Empty;
@@ -54,9 +55,11 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
         Func<Transcript, CancellationToken, Task<PortableTranscriptionResult>>? retry = null,
         Func<Transcript, Mode?, CancellationToken, Task<PortableTranscriptionResult>>? retryWithMode = null,
         IEnumerable<Mode>? retryModes = null,
-        ITextInjectionService? textInjection = null)
+        ITextInjectionService? textInjection = null,
+        TranscriptionWorkflow? workflow = null)
     {
         _repository = repository;
+        _workflow = workflow;
         _playback = playback;
         _retry = retry;
         _retryWithMode = retryWithMode;
@@ -222,6 +225,7 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
         try
         {
             _lastQueryWasFiltered = false;
+            await SaveUnsavedRowsAsync();
             // Read before the query, so a write that lands while it runs leaves the rows stale.
             var generation = Generation;
             ReplaceItems(await _repository.ListAsync(cancellationToken));
@@ -253,6 +257,7 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
         {
             _lastQueryWasFiltered = !string.IsNullOrWhiteSpace(SearchText)
                 || StartDate is not null || EndDate is not null;
+            await SaveUnsavedRowsAsync();
             var fromUtc = StartDate is { } from ? LocalDateStartUtc(from) : (DateTime?)null;
             var toUtcExclusive = EndDate is { } to ? LocalDateStartUtc(to, dayOffset: 1) : (DateTime?)null;
             var loading = (SearchText ?? string.Empty, StartDate, EndDate, Generation);
@@ -267,6 +272,21 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
             ClearAfterFailedLoad();
             Status.Failure("history.search_failed", "Could not search transcript history.");
         }
+    }
+
+    /// <summary>
+    /// What opening History does, for a page that is already open: saves the rows the store refused
+    /// earlier, then loads again if anything was written since the rows shown were loaded. One selected
+    /// row stays selected, so a retry whose end could not be saved offers Retry again. Several do not:
+    /// the list shows none of them selected after a load, and Delete would still remove them.
+    /// </summary>
+    public async Task ReopenAsync()
+    {
+        await SaveUnsavedRowsAsync();
+        if (_loadedFor is { } loaded && loaded.Generation == Generation) return;
+        var selected = Selected?.Id;
+        await SearchAsync();
+        if (selected is not null && Items.FirstOrDefault(item => item.Id == selected) is { } row) UpdateSelection([row]);
     }
 
     /// <summary>
@@ -292,7 +312,8 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
     /// </summary>
     public bool TryReuseLoadedRows()
     {
-        if (_loadedFor is not { } loaded || loaded.Generation != Generation
+        if (_workflow?.HasUnsavedRows == true
+            || _loadedFor is not { } loaded || loaded.Generation != Generation
             || !string.Equals(loaded.SearchText, SearchText ?? string.Empty, StringComparison.Ordinal)
             || loaded.StartDate != StartDate || loaded.EndDate != EndDate)
             return false;
@@ -308,6 +329,13 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
     /// queries again, as every visit did before #2099. Safe to call from any thread.
     /// </summary>
     public void MarkStale() => Interlocked.Increment(ref _staleMarks);
+
+    /// <summary>
+    /// A recording made while the disk was full has no row yet; opening History is where the user looks
+    /// for it. Off this thread, as a locked database can hold a write for seconds.
+    /// </summary>
+    private Task SaveUnsavedRowsAsync() =>
+        _workflow is { HasUnsavedRows: true } workflow ? Task.Run(workflow.SaveUnsavedRowsAsync) : Task.CompletedTask;
 
     private long Generation => HistoryRepository.WriteGeneration + Interlocked.Read(ref _staleMarks);
 
@@ -382,6 +410,8 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
     {
         _loadedFor = null;
         Items.Clear();
+        // Delete works on the selection, and no row is left on screen to say what it holds.
+        UpdateSelection([]);
     }
 
     /// <summary>How many times <see cref="GroupedItems"/> was rebuilt; the tests pin one per load.</summary>

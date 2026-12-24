@@ -54,7 +54,6 @@ internal sealed class FfmpegM4aAudioTransformer(
                 return Failure("storage.m4a_encode_failed", "FFmpeg could not encode the completed recording.");
             File.SetUnixFileMode(temporary, UnixFileMode.UserRead | UnixFileMode.UserWrite);
             File.Move(temporary, destination, overwrite: true);
-            File.Delete(path);
             return PlatformResult<string>.Success(destination);
         }
         catch (OperationCanceledException)

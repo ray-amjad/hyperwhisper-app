@@ -1,6 +1,7 @@
 using HyperWhisper.Data.Entities;
 using HyperWhisper.FileTranscription;
 using HyperWhisper.Platform.Abstractions;
+using HyperWhisper.PortableApplication.Audio;
 using HyperWhisper.PortableApplication.Persistence;
 using HyperWhisper.SharedCore;
 using HyperWhisper.SpeechOutput;
@@ -32,6 +33,16 @@ public sealed class TranscriptionWorkflow : IDisposable
     private TranscriptionWorkflowState _state = TranscriptionWorkflowState.Idle;
     private string _message = "Ready";
     private string? _errorCode;
+    private long _completedCount;
+    // What the store refused to save when its job ended, saved again by SaveUnsavedRowsAsync.
+    private readonly List<UnsavedRow> _unsavedRows = [];
+    private readonly SemaphoreSlim _savingUnsavedRows = new(1, 1);
+
+    /// <summary>The code of a refusal because another job runs. Nothing was started or deleted.</summary>
+    public const string BusyErrorCode = "workflow.busy";
+
+    private const string PersistenceErrorCode = "workflow.persistence_failed";
+    private const string NotRecordingErrorCode = "workflow.not_recording";
 
     public TranscriptionWorkflow(
         IAudioRecorder recorder,
@@ -75,7 +86,10 @@ public sealed class TranscriptionWorkflow : IDisposable
                     _errorCode,
                     _audioDevices,
                     _selectedDeviceId,
-                    _transcriber.Capability);
+                    _transcriber.Capability)
+                {
+                    CompletedCount = _completedCount,
+                };
             }
         }
     }
@@ -185,7 +199,10 @@ public sealed class TranscriptionWorkflow : IDisposable
         {
             if (_state != TranscriptionWorkflowState.Recording)
             {
-                immediateFailure = FailLocked("workflow.not_recording", "No recording is active.", PortableTranscriptionErrorCode.InvalidRequest);
+                // Like a busy refusal, it leaves the state of a job that runs alone.
+                immediateFailure = FailedResult(NotRecordingErrorCode, "No recording is active.", PortableTranscriptionErrorCode.InvalidRequest);
+                if (!IsActiveState(_state))
+                    SetStateLocked(TranscriptionWorkflowState.Failed, "No recording is active.", NotRecordingErrorCode);
                 operation = null!;
             }
             else
@@ -201,7 +218,7 @@ public sealed class TranscriptionWorkflow : IDisposable
         var duration = _recorder.Duration;
         var stopped = _recorder.Stop();
         if (stopped.IsFailure)
-            return CompleteFailure(stopped.Error!.Code, stopped.Error.Message, PortableTranscriptionErrorCode.TranscriptionFailed, operation);
+            return await CompleteStopFailureAsync(stopped.Error!, duration, request, operation).ConfigureAwait(false);
 
         var audioPath = stopped.Value!;
         var cancelledAfterStop = false;
@@ -231,11 +248,52 @@ public sealed class TranscriptionWorkflow : IDisposable
         CancellationToken cancellationToken = default) =>
         TranscribeFileCoreAsync(audioPath, request, ownsAudio: false, cancellationToken);
 
+    /// <summary>
+    /// Transcribes a file the app itself made, and deletes it when that fails or is cancelled. A
+    /// refusal with <see cref="BusyErrorCode"/> leaves the file to the caller, who can wait with
+    /// <see cref="WaitUntilFreeAsync"/> and try again.
+    /// </summary>
     internal Task<PortableTranscriptionResult> TranscribeOwnedFileAsync(
         string audioPath,
         TranscriptionWorkflowRequest request,
-        CancellationToken cancellationToken = default) =>
-        TranscribeFileCoreAsync(audioPath, request, ownsAudio: true, cancellationToken);
+        CancellationToken cancellationToken = default)
+    {
+        // First, because any other refusal overwrites the running job's state.
+        lock (_sync)
+        {
+            if (IsOccupiedLocked()) return Task.FromResult(BusyLocked());
+        }
+        return TranscribeFileCoreAsync(audioPath, request, ownsAudio: true, cancellationToken);
+    }
+
+    /// <summary>
+    /// Completes when no recording, transcription or retry runs. It sleeps between state changes, and
+    /// reserves nothing: another job can still start before the caller's own.
+    /// </summary>
+    internal async Task WaitUntilFreeAsync(CancellationToken cancellationToken)
+    {
+        using var changed = new SemaphoreSlim(0);
+        void OnChanged(object? sender, EventArgs e) => changed.Release();
+        Changed += OnChanged;
+        try
+        {
+            while (true)
+            {
+                lock (_sync)
+                {
+                    if (!IsOccupiedLocked()) return;
+                }
+                await changed.WaitAsync(cancellationToken).ConfigureAwait(false);
+            }
+        }
+        finally { Changed -= OnChanged; }
+    }
+
+    /// <summary>
+    /// A cancelled job leaves the active states at once but unwinds later, and its end then marks
+    /// whatever runs as cancelled. An app-owned file, which can wait, waits for that end too.
+    /// </summary>
+    private bool IsOccupiedLocked() => IsActiveState(_state) || _activeOperation is not null;
 
     private async Task<PortableTranscriptionResult> TranscribeFileCoreAsync(
         string audioPath,
@@ -270,7 +328,8 @@ public sealed class TranscriptionWorkflow : IDisposable
         RaiseChanged();
         if (immediateFailure is not null)
         {
-            if (ownsAudio) DeleteRecording(fullAudioPath);
+            // Busy is not an end: the caller still owns the file and can wait.
+            if (ownsAudio && immediateFailure.WorkflowErrorCode != BusyErrorCode) DeleteRecording(fullAudioPath);
             return immediateFailure;
         }
         var duration = await ReadFileDurationAsync(fullAudioPath, operation.Token).ConfigureAwait(false);
@@ -471,10 +530,11 @@ public sealed class TranscriptionWorkflow : IDisposable
             SetStateLocked(TranscriptionWorkflowState.Cancelled, "Cancelled", "workflow.cancelled");
         }
         string? cancelledPath = null;
-        if (shouldStopRecorder && _recorder.IsRecording)
+        if (shouldStopRecorder)
         {
-            var stopped = _recorder.Stop();
-            if (stopped.IsSuccess) cancelledPath = stopped.Value;
+            if (_recorder.IsRecording && _recorder.Stop() is { IsSuccess: true } stopped) cancelledPath = stopped.Value;
+            // A capture that failed, on a full disk for one, gives no path but has written a file.
+            cancelledPath ??= _recorder.RecordingPath;
         }
         if (cancelledPath is not null) DeleteRecording(cancelledPath);
         RaiseChanged();
@@ -518,23 +578,14 @@ public sealed class TranscriptionWorkflow : IDisposable
         Transcript? existingTranscript = null,
         RetryCancellationSnapshot? retryCancellation = null)
     {
-        var transcript = existingTranscript ?? new Transcript
-        {
-            Status = TranscriptStatus.Processing,
-            Duration = duration.TotalSeconds,
-            Date = DateTime.UtcNow,
-            AudioFilePath = audioPath,
-            TranscriptionProvider = _transcriber.Capability.DisplayName,
-            Mode = request.SelectedMode?.Name ?? request.ModeName,
-            ModeId = request.SelectedMode?.Id ?? request.ModeId,
-        };
-        if (existingTranscript is null) TranscriptionLabels.Stamp(transcript, ModelLabelFor(request.SelectedMode));
+        var transcript = existingTranscript ?? NewTranscript(audioPath, duration, request);
         try
         {
             if (existingTranscript is null)
                 await _history.AddAsync(transcript, operation.Token).ConfigureAwait(false);
         }
-        catch (OperationCanceledException) when (operation.IsCancellationRequested || callerToken.IsCancellationRequested)
+        // Whatever a store throws once the job is cancelled: a cancelled recording is never kept.
+        catch (Exception) when (operation.IsCancellationRequested || callerToken.IsCancellationRequested)
         {
             return retryCancellation is not null
                 ? await CompleteRetryCancelledAsync(transcript, retryCancellation, operation).ConfigureAwait(false)
@@ -542,18 +593,26 @@ public sealed class TranscriptionWorkflow : IDisposable
         }
         catch (Exception)
         {
+            // An import's copy can go, as the user still has the file. A recording exists only here.
+            var isRecording = ownsAudio && !deleteOwnedAudioOnTerminalFailure;
+            if (isRecording) KeepUnsavedRecording(transcript);
             return CompleteFailure(
-                "workflow.persistence_failed",
-                "The processing transcription could not be saved.",
+                PersistenceErrorCode,
+                isRecording
+                    ? "The recording could not be saved to History, so it was not transcribed. It was kept: free up disk space, then open History to retry it."
+                    : ownsAudio
+                        ? "The import could not be saved to History, so it was not transcribed. Your file was not changed: free up disk space, then import it again."
+                        : "The processing transcription could not be saved.",
                 PortableTranscriptionErrorCode.TranscriptionFailed,
                 operation,
                 audioPath,
-                ownsAudio);
+                deleteOwnedAudioOnTerminalFailure);
         }
 
         var transcriptionPath = audioPath;
-        if (_audioPreprocessor is not null)
+        if (_audioPreprocessor is not null && await DiscardReplacedTrimmedAudioAsync(transcript).ConfigureAwait(false))
         {
+            string? trimmedPath = null;
             try
             {
                 var preprocessed = await _audioPreprocessor.PreprocessAsync(audioPath, operation.Token).ConfigureAwait(false);
@@ -561,7 +620,7 @@ public sealed class TranscriptionWorkflow : IDisposable
                     && File.Exists(preprocessed.TranscriptionPath))
                 {
                     transcriptionPath = preprocessed.TranscriptionPath;
-                    transcript.TrimmedAudioFilePath = preprocessed.TrimmedAudioPath;
+                    transcript.TrimmedAudioFilePath = trimmedPath = preprocessed.TrimmedAudioPath;
                     _ = await _history.UpdateAsync(transcript, operation.Token).ConfigureAwait(false);
                 }
             }
@@ -571,7 +630,16 @@ public sealed class TranscriptionWorkflow : IDisposable
                     ? await CompleteRetryCancelledAsync(transcript, retryCancellation, operation).ConfigureAwait(false)
                     : await CompleteCancelledAsync(transcript, operation, audioPath, ownsAudio).ConfigureAwait(false);
             }
-            catch { transcriptionPath = audioPath; transcript.TrimmedAudioFilePath = null; }
+            // A trimmed copy the row cannot name goes at once: if later saves fail too, nothing would ever delete it.
+            catch
+            {
+                transcriptionPath = audioPath;
+                if (trimmedPath is not null)
+                {
+                    DeleteRecording(trimmedPath);
+                    transcript.TrimmedAudioFilePath = null;
+                }
+            }
         }
 
         // The model label, read as the request starts: a mode edited while it runs must not
@@ -703,17 +771,13 @@ public sealed class TranscriptionWorkflow : IDisposable
 
             PopulateCompletedTranscript(
                 transcript, request, result, finalText, rawText, postProcessedText, postProcessingProvider, modelLabel);
-            var deleteCompletedAudio = ownsAudio && _audioRetention is not null && !_audioRetention.ShouldKeepAudio;
-            if (ownsAudio && _audioRetention is { ShouldKeepAudio: true })
-            {
-                var transformed = await _audioRetention.TransformAsync(audioPath, operation.Token).ConfigureAwait(false);
-                if (transformed.IsSuccess) transcript.AudioFilePath = transformed.Value;
-            }
-            if (deleteCompletedAudio) transcript.AudioFilePath = null;
-            if (!await _history.UpdateAsync(transcript, operation.Token).ConfigureAwait(false))
-                throw new InvalidOperationException("The processing transcript disappeared before completion.");
-            if (deleteCompletedAudio)
-                await DeleteCompletedAudioAsync(audioPath, operation.Token).ConfigureAwait(false);
+            var replacement = ownsAudio && _audioRetention is { ShouldKeepAudio: true }
+                && await _audioRetention.TransformAsync(audioPath, operation.Token).ConfigureAwait(false) is { IsSuccess: true } transformed
+                && !string.Equals(transformed.Value, audioPath, StringComparison.Ordinal)
+                    ? transformed.Value
+                    : null;
+            await SaveCompletedTranscriptAsync(transcript, replacement, operation.Token).ConfigureAwait(false);
+            await SaveUnsavedRowsAsync().ConfigureAwait(false);
             lock (_sync)
             {
                 FinishOperationLocked(operation);
@@ -721,6 +785,7 @@ public sealed class TranscriptionWorkflow : IDisposable
                     TranscriptionWorkflowState.Completed,
                     BuildCompletionMessage(injectionOutcome),
                     null);
+                _completedCount++;
             }
             RaiseChanged();
             return PortableTranscriptionResult.Success(finalText, result.Provider ?? _transcriber.Capability.DisplayName) with
@@ -742,13 +807,15 @@ public sealed class TranscriptionWorkflow : IDisposable
         {
             return await CompleteTerminalFailureAsync(
                 transcript,
-                "workflow.persistence_failed",
+                PersistenceErrorCode,
                 "The completed transcription could not be saved.",
                 PortableTranscriptionErrorCode.TranscriptionFailed,
                 operation,
                 result.Provider,
                 audioPath,
-                deleteOwnedAudioOnTerminalFailure).ConfigureAwait(false);
+                deleteOwnedAudioOnTerminalFailure,
+                keepAudioForRetry: true,
+                advice: "The audio was kept: free up disk space, then open History to retry it.").ConfigureAwait(false);
         }
     }
 
@@ -879,17 +946,81 @@ public sealed class TranscriptionWorkflow : IDisposable
         }
     }
 
-    private async Task DeleteCompletedAudioAsync(string audioPath, CancellationToken cancellationToken)
+    /// <summary>
+    /// Saves a completed row. With Keep audio off, the row is saved without its app-owned audio paths
+    /// first and the files are deleted after; when the save fails, the paths and the files stay.
+    /// </summary>
+    /// <param name="replacement">A new file to keep in place of the row's audio, which is deleted only
+    /// after the save; a failed save deletes the new file instead.</param>
+    private async Task SaveCompletedTranscriptAsync(
+        Transcript transcript, string? replacement, CancellationToken cancellationToken)
     {
-        try
+        var (audio, trimmed) = (transcript.AudioFilePath, transcript.TrimmedAudioFilePath);
+        string? releasedAudio = null, releasedTrimmed = null;
+        if (_audioRetention is { ShouldKeepAudio: false })
         {
-            _ = await _audioRetention!.DeleteAsync(audioPath, cancellationToken).ConfigureAwait(false);
+            releasedTrimmed = ReleaseTrimmedAudio(transcript);
+            if (audio is not null && _audioRetention.CanRelease(audio))
+            {
+                releasedAudio = audio;
+                transcript.AudioFilePath = null;
+            }
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+
+        if (replacement is not null) transcript.AudioFilePath = replacement;
+
+        var saved = false;
+        try { saved = await _history.UpdateAsync(transcript, cancellationToken).ConfigureAwait(false); }
+        finally
         {
-            // The transcript is complete and no longer references the file.
-            // The recording-root inventory still reports the orphan.
+            if (!saved)
+            {
+                (transcript.AudioFilePath, transcript.TrimmedAudioFilePath) = (audio, trimmed);
+                if (replacement is not null) DeleteRecording(replacement);
+            }
         }
+        if (!saved) throw new InvalidOperationException("The processing transcript disappeared before completion.");
+
+        if (replacement is not null && audio is not null) DeleteRecording(audio);
+        await DeleteReleasedAudioAsync(releasedAudio).ConfigureAwait(false);
+        await DeleteReleasedAudioAsync(releasedTrimmed).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Deletes the silence-trimmed copy an earlier attempt left on a retried row, before this attempt
+    /// makes its own. False when the row could not be saved: it keeps that copy, and nothing is trimmed.
+    /// </summary>
+    private async Task<bool> DiscardReplacedTrimmedAudioAsync(Transcript transcript)
+    {
+        if (ReleaseTrimmedAudio(transcript) is not { } replaced) return true;
+        try { _ = await _history.UpdateAsync(transcript, CancellationToken.None).ConfigureAwait(false); }
+        catch (Exception)
+        {
+            transcript.TrimmedAudioFilePath = replaced;
+            return false;
+        }
+        await DeleteReleasedAudioAsync(replaced).ConfigureAwait(false);
+        return true;
+    }
+
+    /// <summary>
+    /// Takes the silence-trimmed copy off the row and returns its path, or null when there is none the
+    /// app may delete. The caller deletes the file once the row no longer points at it.
+    /// </summary>
+    private string? ReleaseTrimmedAudio(Transcript transcript)
+    {
+        if (transcript.TrimmedAudioFilePath is not { } trimmed || _audioRetention?.CanRelease(trimmed) != true) return null;
+        transcript.TrimmedAudioFilePath = null;
+        return trimmed;
+    }
+
+    /// <summary>Never cancelled: once the row is saved, stopping here would only leave a file nothing points at.</summary>
+    private async Task DeleteReleasedAudioAsync(string? path)
+    {
+        if (path is null || _audioRetention is null) return;
+        try { _ = await _audioRetention.DeleteAsync(path, CancellationToken.None).ConfigureAwait(false); }
+        // The recording-root inventory still reports the orphan.
+        catch (Exception) { }
     }
 
     private static bool ShouldPostProcess(Mode? mode) =>
@@ -922,25 +1053,47 @@ public sealed class TranscriptionWorkflow : IDisposable
         CancellationTokenSource operation,
         string? provider = null,
         string? audioPath = null,
-        bool ownsAudio = false)
+        bool ownsAudio = false,
+        bool keepAudioForRetry = false,
+        string? advice = null)
     {
-        if (ownsAudio && audioPath is not null)
+        string? trimmed = null;
+        var savedPaths = (transcript.AudioFilePath, transcript.TrimmedAudioFilePath);
+        if (ownsAudio && !keepAudioForRetry)
         {
             transcript.AudioFilePath = null;
-            DeleteRecording(audioPath);
+            trimmed = ReleaseTrimmedAudio(transcript);
         }
         transcript.Status = TranscriptStatus.Failed;
         transcript.FailedReason = message;
         transcript.Text = $"Transcription failed: {message}";
         if (!string.IsNullOrWhiteSpace(provider)) transcript.TranscriptionProvider = provider;
-        try { await _history.UpdateAsync(transcript, CancellationToken.None).ConfigureAwait(false); }
-        catch (Exception) { }
+        try
+        {
+            // Files go only after the save: a row that could not be updated still points at them.
+            var rowIsGone = !await _history.UpdateAsync(transcript, CancellationToken.None).ConfigureAwait(false);
+            if (rowIsGone)
+            {
+                trimmed ??= ReleaseTrimmedAudio(transcript);
+                advice = null;
+            }
+            if (ownsAudio && audioPath is not null && (rowIsGone || !keepAudioForRetry)) DeleteRecording(audioPath);
+            await DeleteReleasedAudioAsync(trimmed).ConfigureAwait(false);
+            await SaveUnsavedRowsAsync().ConfigureAwait(false);
+        }
+        catch (Exception)
+        {
+            // The files stay, so the row must keep naming them.
+            (transcript.AudioFilePath, transcript.TrimmedAudioFilePath) = savedPaths;
+            KeepUnsaved(new(transcript, UnsavedRowKind.Update));
+        }
 
         PortableTranscriptionResult result;
         lock (_sync)
         {
             FinishOperationLocked(operation);
-            result = FailLocked(code, message, resultCode);
+            // The advice is for now; the row keeps only the reason.
+            result = FailLocked(code, advice is null ? message : $"{message} {advice}", resultCode);
         }
         RaiseChanged();
         return result;
@@ -968,8 +1121,15 @@ public sealed class TranscriptionWorkflow : IDisposable
         }
         catch (Exception) { }
 
-        if (!safeToDeleteOwnedAudio)
-            await MarkCancellationCleanupFailedAsync(transcript).ConfigureAwait(false);
+        if (!safeToDeleteOwnedAudio && !await MarkCancellationCleanupFailedAsync(transcript).ConfigureAwait(false))
+        {
+            // The store refuses every write. Cancelling still deletes the app's own audio, and the row
+            // follows when the store works. Another caller's file keeps its row.
+            KeepUnsaved(new(transcript, ownsAudio ? UnsavedRowKind.Delete : UnsavedRowKind.Update));
+            safeToDeleteOwnedAudio = ownsAudio;
+        }
+        if (safeToDeleteOwnedAudio)
+            await DeleteReleasedAudioAsync(ReleaseTrimmedAudio(transcript)).ConfigureAwait(false);
 
         return CompleteCancelled(
             operation,
@@ -984,18 +1144,165 @@ public sealed class TranscriptionWorkflow : IDisposable
     {
         snapshot.Restore(transcript);
         transcript.Status = TranscriptStatus.Failed;
-        try { _ = await _history.UpdateAsync(transcript, CancellationToken.None).ConfigureAwait(false); }
-        catch (Exception) { }
+        var trimmed = ReleaseTrimmedAudio(transcript);
+        try
+        {
+            _ = await _history.UpdateAsync(transcript, CancellationToken.None).ConfigureAwait(false);
+            await DeleteReleasedAudioAsync(trimmed).ConfigureAwait(false);
+        }
+        catch (Exception)
+        {
+            transcript.TrimmedAudioFilePath ??= trimmed;
+            KeepUnsaved(new(transcript, UnsavedRowKind.Update));
+        }
         return CompleteCancelled(operation);
     }
 
-    private async Task MarkCancellationCleanupFailedAsync(Transcript transcript)
+    /// <summary>False when the store refused this too.</summary>
+    private async Task<bool> MarkCancellationCleanupFailedAsync(Transcript transcript)
     {
         transcript.Status = TranscriptStatus.Failed;
         transcript.FailedReason = "Cancellation cleanup did not finish";
         transcript.Text = transcript.FailedReason;
         try { await _history.UpdateAsync(transcript, CancellationToken.None).ConfigureAwait(false); }
+        catch (Exception) { return false; }
+        return true;
+    }
+
+    private enum UnsavedRowKind
+    {
+        /// <summary>A recording that has no row yet.</summary>
+        Add,
+        /// <summary>The end of a job, whose row still says Processing.</summary>
+        Update,
+        /// <summary>A cancelled job, whose row still says Processing and whose audio is gone.</summary>
+        Delete,
+    }
+
+    private sealed record UnsavedRow(Transcript Transcript, UnsavedRowKind Kind);
+
+    /// <summary>
+    /// Whether the end of an earlier job still has to be saved to History, because the disk was full or
+    /// the database refused the write.
+    /// </summary>
+    public bool HasUnsavedRows
+    {
+        get { lock (_sync) return _unsavedRows.Count > 0; }
+    }
+
+    /// <summary>
+    /// Saves what the store refused earlier. The workflow calls it after each save that works, and
+    /// History before it loads. It never throws, and what is refused again waits for the next call. A
+    /// quit before that loses nothing: the next start recovers a recording without a row
+    /// (<see cref="CrashAudioRecoveryService"/>) and fails a row left at Processing.
+    /// </summary>
+    public async Task SaveUnsavedRowsAsync()
+    {
+        if (!HasUnsavedRows) return;
+        await _savingUnsavedRows.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            while (true)
+            {
+                UnsavedRow next;
+                lock (_sync)
+                {
+                    if (_unsavedRows.Count == 0) return;
+                    next = _unsavedRows[0];
+                }
+                if (!await TrySaveUnsavedRowAsync(next).ConfigureAwait(false)) return;
+                lock (_sync) _unsavedRows.Remove(next);
+            }
+        }
+        // The store still refuses.
         catch (Exception) { }
+        finally { _savingUnsavedRows.Release(); }
+    }
+
+    /// <summary>True when nothing is left to do for this row; false, or an exception, to try again later.</summary>
+    private async Task<bool> TrySaveUnsavedRowAsync(UnsavedRow unsaved)
+    {
+        var (transcript, kind) = unsaved;
+        if (await _history.GetAsync(transcript.Id, CancellationToken.None).ConfigureAwait(false) is { } saved)
+        {
+            // Any other status was written after this job, and only a failed row can be retried.
+            if (saved.Status != TranscriptStatus.Processing) return true;
+            _ = kind == UnsavedRowKind.Delete
+                ? await _history.DeleteAsync(transcript.Id, CancellationToken.None).ConfigureAwait(false)
+                : await _history.UpdateAsync(transcript, CancellationToken.None).ConfigureAwait(false);
+            return true;
+        }
+        if (kind != UnsavedRowKind.Add || !File.Exists(transcript.AudioFilePath)) return true;
+        // A recording whose header could not be written plays and transcribes only once it is repaired.
+        if (CanonicalPcmWave.InspectAndRepair(transcript.AudioFilePath, repair: true).Error?.Code == CanonicalPcmWave.ReadFailedCode)
+            return false;
+        await _history.AddAsync(transcript, CancellationToken.None).ConfigureAwait(false);
+        return true;
+    }
+
+    private void KeepUnsaved(UnsavedRow row)
+    {
+        lock (_sync) _unsavedRows.Add(row);
+    }
+
+    private void KeepUnsavedRecording(Transcript transcript)
+    {
+        transcript.Status = TranscriptStatus.Failed;
+        transcript.Text = "Recovered recording — retry transcription when ready";
+        transcript.FailedReason ??= "History could not be saved when this recording ended.";
+        KeepUnsaved(new(transcript, UnsavedRowKind.Add));
+    }
+
+    private Transcript NewTranscript(string audioPath, TimeSpan duration, TranscriptionWorkflowRequest request)
+    {
+        var transcript = new Transcript
+        {
+            Status = TranscriptStatus.Processing,
+            Duration = duration.TotalSeconds,
+            Date = DateTime.UtcNow,
+            AudioFilePath = audioPath,
+            TranscriptionProvider = _transcriber.Capability.DisplayName,
+            Mode = request.SelectedMode?.Name ?? request.ModeName,
+            ModeId = request.SelectedMode?.Id ?? request.ModeId,
+        };
+        TranscriptionLabels.Stamp(transcript, ModelLabelFor(request.SelectedMode));
+        return transcript;
+    }
+
+    /// <summary>
+    /// A capture that broke off, as when the disk fills, still holds what was said before that. It goes
+    /// to History as a failed row to retry, unless it was cancelled or holds no audio.
+    /// </summary>
+    private async Task<PortableTranscriptionResult> CompleteStopFailureAsync(
+        PlatformError error, TimeSpan duration, TranscriptionWorkflowRequest request, CancellationTokenSource operation)
+    {
+        var path = _recorder.RecordingPath;
+        bool cancelled;
+        lock (_sync) cancelled = _cancelRequested || operation.IsCancellationRequested;
+        if (cancelled) return CompleteCancelled(operation, path, ownsAudio: true);
+
+        if (path is null || !File.Exists(path)
+            || CanonicalPcmWave.InspectAndRepair(path, repair: true) is { IsFailure: true } inspected
+                && inspected.Error!.Code != CanonicalPcmWave.ReadFailedCode)
+            return CompleteFailure(error.Code, error.Message, PortableTranscriptionErrorCode.TranscriptionFailed, operation);
+
+        var transcript = NewTranscript(path, duration, request);
+        transcript.Status = TranscriptStatus.Failed;
+        transcript.FailedReason = error.Message;
+        transcript.Text = $"Transcription failed: {error.Message}";
+        var kept = "What was recorded before that was kept: open History to retry it.";
+        try { await _history.AddAsync(transcript, operation.Token).ConfigureAwait(false); }
+        catch (Exception) when (operation.IsCancellationRequested)
+        {
+            return CompleteCancelled(operation, path, ownsAudio: true);
+        }
+        catch (Exception)
+        {
+            KeepUnsavedRecording(transcript);
+            kept = "What was recorded before that was kept: free up disk space, then open History to retry it.";
+        }
+        return CompleteFailure(
+            error.Code, $"{error.Message} {kept}", PortableTranscriptionErrorCode.TranscriptionFailed, operation);
     }
 
     private static string BuildCompletionMessage(TextInjectionOutcome? outcome) => outcome switch
@@ -1058,13 +1365,17 @@ public sealed class TranscriptionWorkflow : IDisposable
     private PortableTranscriptionResult FailLocked(string code, string message, PortableTranscriptionErrorCode resultCode)
     {
         SetStateLocked(TranscriptionWorkflowState.Failed, message, code);
-        return PortableTranscriptionResult.Failed(resultCode, message, _transcriber.Capability.DisplayName);
+        return FailedResult(code, message, resultCode);
     }
 
-    private PortableTranscriptionResult BusyLocked() => PortableTranscriptionResult.Failed(
-        PortableTranscriptionErrorCode.InvalidRequest,
-        "A recording or transcription is already active.",
-        _transcriber.Capability.DisplayName);
+    private PortableTranscriptionResult BusyLocked() => FailedResult(
+        BusyErrorCode, "A recording or transcription is already active.", PortableTranscriptionErrorCode.InvalidRequest);
+
+    private PortableTranscriptionResult FailedResult(string code, string message, PortableTranscriptionErrorCode resultCode) =>
+        PortableTranscriptionResult.Failed(resultCode, message, _transcriber.Capability.DisplayName) with
+        {
+            WorkflowErrorCode = code,
+        };
 
     private void SetStateLocked(TranscriptionWorkflowState state, string message, string? errorCode)
     {

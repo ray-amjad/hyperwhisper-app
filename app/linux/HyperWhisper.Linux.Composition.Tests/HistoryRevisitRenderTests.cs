@@ -2,11 +2,13 @@ using System.Collections.Specialized;
 using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using HyperWhisper.Data.Entities;
 using HyperWhisper.Linux;
 using HyperWhisper.Linux.Platform.Desktop;
+using HyperWhisper.PortableApplication.Audio;
 using HyperWhisper.PortableApplication.Persistence;
 using HyperWhisper.PortableApplication.ViewModels;
 
@@ -89,6 +91,32 @@ static class HistoryRevisitRenderTests
                 shell.History.MarkStale();
                 return Visit(shell);
             });
+
+            // History is the open page from here on, so a click on it changes no selection. A recording
+            // whose first save was refused is then only on disk, and the message says to open History.
+            await Expect("clicking the open History page, nothing changed", expectedLoads: 0, rows: 1, () => Click(window, "history"));
+            KeepUnsaved(shell, services);
+            await Expect("clicking the open History page with a recording to save", expectedLoads: 1, rows: 2, () => Click(window, "history"));
+            window.Hide();
+            KeepUnsaved(shell, services);
+            await Expect("showing the window again on History with a recording to save", expectedLoads: 1, rows: 3, () =>
+            {
+                window.Show();
+                return Task.CompletedTask;
+            });
+            KeepUnsaved(shell, services);
+            await Expect("the tray's History item on the open History page with a recording to save", expectedLoads: 1, rows: 4, () =>
+            {
+                typeof(MainWindow).GetMethod("NavigateFromTray", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(window, ["history"]);
+                return Task.CompletedTask;
+            });
+            window.Hide();
+            KeepUnsaved(shell, services);
+            await Expect("the tray's History item from a hidden window with a recording to save", expectedLoads: 1, rows: 5, () =>
+            {
+                typeof(MainWindow).GetMethod("NavigateFromTray", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(window, ["history"]);
+                return Task.CompletedTask;
+            });
         }
         finally { shell.History.Items.CollectionChanged -= count; }
 
@@ -119,6 +147,33 @@ static class HistoryRevisitRenderTests
             if (loads() == seen) return;
             seen = loads();
         }
+    }
+
+    /// <summary>A recording the workflow keeps because its first save was refused.</summary>
+    private static void KeepUnsaved(ApplicationShellViewModel shell, LinuxDesktopServices services)
+    {
+        const BindingFlags hidden = BindingFlags.Instance | BindingFlags.NonPublic;
+        Directory.CreateDirectory(services.Paths.RecordingsDirectory);
+        var path = Path.Combine(services.Paths.RecordingsDirectory, $"recording-{Guid.NewGuid():N}.wav");
+        using (var file = File.Create(path))
+        {
+            CanonicalPcmWave.WriteHeader(file, new(16_000, 1, 16, 32_000), 32_000);
+            file.Write(new byte[32_000]);
+        }
+        var workflow = typeof(HistoryViewModel).GetField("_workflow", hidden)!.GetValue(shell.History)!;
+        workflow.GetType().GetMethod("KeepUnsavedRecording", hidden)!
+            .Invoke(workflow, [new Transcript { AudioFilePath = path, Date = DateTime.UtcNow }]);
+    }
+
+    /// <summary>The press a mouse click sends to a sidebar item, on the text inside it.</summary>
+    private static Task Click(Window window, string page)
+    {
+        var item = Named<ListBox>(window, "Navigation").Items.OfType<ListBoxItem>().Single(entry => entry.Tag is string tag && tag == page);
+        var target = item.GetVisualDescendants().OfType<TextBlock>().First();
+        target.RaiseEvent(new PointerPressedEventArgs(
+            target, new Avalonia.Input.Pointer(1, PointerType.Mouse, isPrimary: true), window, default, 0,
+            new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.LeftButtonPressed), KeyModifiers.None));
+        return Task.CompletedTask;
     }
 
     private static async Task Visit(ApplicationShellViewModel shell)

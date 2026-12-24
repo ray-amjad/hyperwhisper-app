@@ -74,6 +74,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("StatusNotifierItem helper outlives a stdin that is not the app's pipe", StatusNotifierHelperIgnoresNonPipeStdinEnd),
     ("event dispatch isolates failing subscribers", IsolatesSubscribers),
     ("Pulse recorder writes private canonical WAV", PulseRecorderWritesWave),
+    ("Pulse recorder names the file of a capture that failed", PulseRecorderNamesFailedCapture),
     ("Pulse recorder reports unavailable capability", PulseRecorderUnavailable),
     ("Pulse record fragment is 20 ms of whole frames", PulseRecordFragmentSize),
     ("Pulse buffer attributes match the pa_buffer_attr layout", PulseBufferAttributesLayout),
@@ -242,6 +243,13 @@ var tests = new (string Name, Func<Task> Run)[]
     ("interaction restores live X11 grabs after registration failure", InteractionX11Rollback),
     ("bare Escape is armed only for an active recording", SessionCancelLifecycle),
     ("cancel confirmation preserves the active desktop session", SessionCancelConfirmationPreservesSession),
+    ("a late second Stop leaves the import that started after the dictation", LateInteractionTests.LateStopLeavesTheNextJob),
+    ("a second Escape leaves the import that started after the dictation", LateInteractionTests.SecondEscapeLeavesTheNextJob),
+    ("a second cancel shortcut leaves the import that started after the dictation", LateInteractionTests.SecondCancelShortcutLeavesTheNextJob),
+    ("a second Cancel click leaves the import that started after the dictation", LateInteractionTests.SecondCancelButtonLeavesTheNextJob),
+    ("a second overlay confirm leaves the import that started after the dictation", LateInteractionTests.SecondOverlayConfirmLeavesTheNextJob),
+    ("a cancel pressed after the next dictation was asked for reaches it", LateInteractionTests.CancelReachesTheNextDictation),
+    ("Escape never cancels a job that is not a recording", LateInteractionTests.EscapeNeverCancelsAJobThatIsNoRecording),
     ("session cancel registration failure restores idle bindings", SessionCancelRegistrationRollback),
     ("session cancel arm racing disposal restores idle bindings", SessionCancelDisposalRace),
     ("X11 session cancel failure restores existing grabs", SessionCancelX11Rollback),
@@ -1743,6 +1751,21 @@ static async Task PulseRecorderWritesWave()
         Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(stopped.Value!));
         Assert.Equal(1, levels);
         Assert.True(peaks.Count == 1 && Math.Abs(peaks[0] - 20 * Math.Log10(2 / 32768.0)) < 1e-9);
+    });
+}
+
+static async Task PulseRecorderNamesFailedCapture()
+{
+    await WithTemporaryDirectoryAsync(async directory =>
+    {
+        var session = new FakeRecordSession([1, 0, 2, 0]) { FailAfterFirstRead = true };
+        using var recorder = new PulseAudioRecorder(new FakePulseApi { RecordSession = session }, new FakeAppPaths(directory));
+        Assert.True(recorder.RecordingPath is null);
+        Assert.Success(recorder.Start(new AudioRecordingOptions("default")));
+        await session.Completed.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        Assert.True(recorder.Stop().IsFailure);
+        // What was captured before the failure is on disk, and the workflow keeps or deletes it by this path.
+        Assert.Equal(48L, new FileInfo(recorder.RecordingPath!).Length);
     });
 }
 
@@ -5113,13 +5136,16 @@ sealed class FakeRecordSession(byte[] bytes) : IPulseAudioRecordSession
     private bool _read;
     public TaskCompletionSource Completed { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public List<int> BufferLengths { get; } = [];
+    public bool FailAfterFirstRead { get; init; }
     public PlatformResult<int> Read(byte[] buffer)
     {
         BufferLengths.Add(buffer.Length);
         if (_read)
         {
             Completed.TrySetResult();
-            return PlatformResult<int>.Success(0);
+            return FailAfterFirstRead
+                ? PlatformResult<int>.Failure("pulse_read_failed", "expected")
+                : PlatformResult<int>.Success(0);
         }
         _read = true;
         bytes.CopyTo(buffer, 0);

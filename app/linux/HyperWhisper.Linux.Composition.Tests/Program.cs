@@ -534,7 +534,8 @@ static async Task M4aStorageEncodes()
         var result = await new FfmpegM4aAudioTransformer(() => true, ffmpeg).TransformAsync(source);
         Assert(result.IsSuccess && result.Value!.EndsWith(".m4a", StringComparison.Ordinal), "M4A transform failed");
         var destination = result.Value!;
-        Assert(!File.Exists(source) && File.Exists(destination), "successful transform did not atomically replace WAV");
+        // The workflow deletes the WAV after the History row that names the M4A is saved.
+        Assert(File.Exists(source) && File.Exists(destination), "the transform did not leave the WAV to the workflow");
         Assert((File.GetUnixFileMode(destination) & (UnixFileMode.GroupRead | UnixFileMode.OtherRead)) == 0,
             "M4A output was readable outside the current user");
     }

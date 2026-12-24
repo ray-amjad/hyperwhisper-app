@@ -33,6 +33,7 @@ try
     await RunTranscriptionWorkflowTestsAsync(root);
     MicrophoneSelectionTests.Run();
     await MicrophonePickerTests.RunAsync(Path.Combine(root, "microphone-picker"));
+    await CompletionSignalTests.RunAsync(Path.Combine(root, "completion-signal"));
     MicSilenceWatcherTests.Run();
     SmallPolicyVectorTests.Run();
     await TranscriptionLabelTests.RunAsync(path => new ApplicationDb(new TestPaths(path)), Path.Combine(root, "transcription-label"));
@@ -45,6 +46,8 @@ try
     RunCanonicalPcmWaveTests(Path.Combine(root, "pcm-wave"));
     await RunCrashAudioRecoveryTestsAsync(Path.Combine(root, "crash-recovery"));
     await RunVoiceActivityTrimTestsAsync(Path.Combine(root, "vad"));
+    await CompletedAudioRetentionTests.RunAsync(Path.Combine(root, "completed-audio"));
+    await FullDiskTests.RunAsync(Path.Combine(root, "full-disk"));
     RunRetiredStreamingSettingsTests(Path.Combine(root, "retired-streaming"));
 
     var freshDatabase = new ApplicationDb(new TestPaths(Path.Combine(root, "fresh-defaults")));
@@ -4482,8 +4485,10 @@ static async Task RunTranscriptionWorkflowTestsAsync(string root)
         await workflow.StartRecordingAsync();
         var result = await workflow.StopAndTranscribeAsync(new TranscriptionWorkflowRequest());
         Assert(!result.IsSuccess && result.InjectionOutcome is null
-            && workflow.Snapshot.ErrorCode == "workflow.no_speech",
-            $"an empty transcript was not reported as no speech: {workflow.Snapshot.ErrorCode}");
+            && workflow.Snapshot.ErrorCode == "workflow.no_speech"
+            // The result carries it too: a waiting import can replace the snapshot at once.
+            && result.WorkflowErrorCode == "workflow.no_speech",
+            $"an empty transcript was not reported as no speech: {workflow.Snapshot.ErrorCode}/{result.WorkflowErrorCode}");
         var failed = (await silentStore.History.ListAsync()).Single();
         Assert(failed.Status == TranscriptStatus.Failed && failed.FailedReason == "No speech was detected.",
             "an empty transcript did not leave a no-speech history row");

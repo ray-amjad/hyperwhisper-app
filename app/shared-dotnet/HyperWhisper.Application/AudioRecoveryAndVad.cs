@@ -22,6 +22,9 @@ public static class CanonicalPcmWave
 {
     public const int HeaderSize = PcmWaveHeader.HeaderSize;
 
+    /// <summary>The file could not be read, or not repaired as on a full disk. It says nothing about the audio.</summary>
+    internal const string ReadFailedCode = "audio_recovery.read_failed";
+
     public static PlatformResult<WavePcmInfo> InspectAndRepair(string path, bool repair)
     {
         try
@@ -63,7 +66,7 @@ public static class CanonicalPcmWave
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or OverflowException)
         {
-            return PlatformResult<WavePcmInfo>.Failure("audio_recovery.read_failed", "The recording could not be inspected safely.");
+            return PlatformResult<WavePcmInfo>.Failure(ReadFailedCode, "The recording could not be inspected safely.");
         }
     }
 
@@ -73,11 +76,17 @@ public static class CanonicalPcmWave
 
 public sealed record CrashAudioRecoverySummary(int Recovered, int Quarantined, int Skipped);
 
+/// <summary>
+/// Brings recordings an earlier run left without a History row back as failed rows to retry. Pass the
+/// app's start time as <c>recordedBeforeUtc</c>: a recording of this run is the workflow's, which may
+/// still be recording or transcribing it, and recovering it too would give it a second row.
+/// </summary>
 public sealed class CrashAudioRecoveryService(
     IAppPaths paths,
     ITranscriptionHistoryStore history,
     Func<string?> activeRecordingPath,
-    int maximumCandidates = 256)
+    int maximumCandidates = 256,
+    DateTime? recordedBeforeUtc = null)
 {
     private readonly string _root = Path.GetFullPath(paths.RecordingsDirectory).TrimEnd(Path.DirectorySeparatorChar);
     private readonly ITranscriptionHistoryStore _history = history ?? throw new ArgumentNullException(nameof(history));
@@ -95,29 +104,49 @@ public sealed class CrashAudioRecoveryService(
         var recovered = 0;
         var quarantined = 0;
         var skipped = 0;
+        var candidates = 0;
         foreach (var candidate in Directory.EnumerateFiles(_root, "recording-*.wav", SearchOption.TopDirectoryOnly)
-                     .OrderBy(path => path, StringComparer.Ordinal).Take(_maximum))
+                     .OrderBy(path => path, StringComparer.Ordinal))
         {
             cancellationToken.ThrowIfCancellationRequested();
             var full = NormalizeContained(candidate);
-            if (full is null || full == active || existing.Contains(full) || IsSymlink(full)) { skipped++; continue; }
+            // A row may name the M4A copy of a recording that could not be deleted after it.
+            if (full is null || full == active || existing.Contains(full)
+                || existing.Contains(Path.ChangeExtension(full, ".m4a")) || IsSymlink(full)) { skipped++; continue; }
+            var recordedAt = File.GetLastWriteTimeUtc(full);
+            if (recordedAt >= recordedBeforeUtc) { skipped++; continue; }
+            // Counts only recordings without a row, or many kept ones would hide the rest for good.
+            if (++candidates > _maximum) break;
             var inspected = CanonicalPcmWave.InspectAndRepair(full, repair: true);
             if (inspected.IsFailure)
             {
+                // It could not be read or repaired, as on a full disk. The next start tries again.
+                if (inspected.Error!.Code == CanonicalPcmWave.ReadFailedCode) { skipped++; continue; }
                 if (Quarantine(full)) quarantined++; else skipped++;
                 continue;
             }
+            // A repair writes the file. It keeps its date, so a refused row is not mistaken for a
+            // recording of this run, and age cleanup still counts from the recording.
+            try { File.SetLastWriteTimeUtc(full, recordedAt); }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
             var transcript = new Transcript
             {
                 Text = "Recovered recording — retry transcription when ready",
                 Status = TranscriptStatus.Failed,
                 FailedReason = "The application closed before this recording could be transcribed.",
-                Date = File.GetLastWriteTimeUtc(full),
+                Date = recordedAt,
                 Duration = inspected.Value!.DurationSeconds,
                 AudioFilePath = full,
                 TranscriptionProvider = "Recovered audio",
             };
-            await _history.AddAsync(transcript, cancellationToken);
+            try { await _history.AddAsync(transcript, cancellationToken); }
+            catch (Exception) when (!cancellationToken.IsCancellationRequested)
+            {
+                // The store refuses writes. The files stay as they are for the next start, and the
+                // rest of this start goes on.
+                skipped++;
+                break;
+            }
             existing.Add(full);
             recovered++;
         }

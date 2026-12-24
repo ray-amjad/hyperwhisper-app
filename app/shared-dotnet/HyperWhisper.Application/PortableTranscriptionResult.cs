@@ -28,6 +28,12 @@ public sealed record PortableTranscriptionResult(
 {
     public bool IsSuccess => Failure is null && !string.IsNullOrWhiteSpace(Text);
 
+    /// <summary>
+    /// The workflow's own code for a refusal or failure, such as <c>workflow.no_speech</c>. Read it
+    /// here rather than from the workflow's snapshot: another job may already have replaced that.
+    /// </summary>
+    public string? WorkflowErrorCode { get; init; }
+
     public static PortableTranscriptionResult Success(string text, string provider) =>
         new(text, provider, null);
 
