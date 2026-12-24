@@ -148,6 +148,11 @@ static class FullDiskTests
         var loads = shell.History.GroupRebuildCount;
         await shell.History.ReopenAsync();
         Check(shell.History.GroupRebuildCount == loads, "the page loaded again with nothing written");
+        shell.History.UpdateSelection(shell.History.Items.ToArray());
+        await app.History.AddAsync(new Transcript { Text = "newest", Status = TranscriptStatus.Completed, Date = DateTime.UtcNow.AddDays(1) });
+        await shell.History.ReopenAsync();
+        Check(shell.History.SelectedItems.Count == 1 && shell.History.Selected?.Text == "newest",
+            "rows the list no longer shows as selected could still be deleted");
         await app.RetryToTheEndAsync(recording);
     }
 

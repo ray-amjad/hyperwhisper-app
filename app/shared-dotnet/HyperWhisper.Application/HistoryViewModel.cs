@@ -276,16 +276,17 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
 
     /// <summary>
     /// What opening History does, for a page that is already open: saves the rows the store refused
-    /// earlier, then loads again if anything was written since the rows shown were loaded. The selection
-    /// stays, so a retry whose end could not be saved offers Retry again. Does nothing otherwise.
+    /// earlier, then loads again if anything was written since the rows shown were loaded. One selected
+    /// row stays selected, so a retry whose end could not be saved offers Retry again. Several do not:
+    /// the list shows none of them selected after a load, and Delete would still remove them.
     /// </summary>
     public async Task ReopenAsync()
     {
         await SaveUnsavedRowsAsync();
         if (_loadedFor is { } loaded && loaded.Generation == Generation) return;
-        var selected = SelectedItems.Select(item => item.Id).ToHashSet();
+        var selected = Selected?.Id;
         await SearchAsync();
-        if (selected.Count > 0) UpdateSelection(Items.Where(item => selected.Contains(item.Id)).ToArray());
+        if (selected is not null && Items.FirstOrDefault(item => item.Id == selected) is { } row) UpdateSelection([row]);
     }
 
     /// <summary>
