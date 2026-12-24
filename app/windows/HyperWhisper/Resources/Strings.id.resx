@@ -889,7 +889,7 @@ Tindakan ini tidak dapat dibatalkan.</value>
     <value>Mode yang membuat rekaman ini telah dihapus, jadi rekaman ini tidak dicoba lagi. Di Riwayat, klik kanan rekaman dan pilih "Coba lagi dengan..." untuk memilih mode lain.</value>
   </data>
   <data name="errors.recordingDurationLimit" xml:space="preserve">
-    <value>Perekaman dihentikan — batas keamanan 20 menit tercapai.</value>
+    <value>Perekaman dihentikan — batas {0} menit tercapai</value>
   </data>
 
   <!-- Recording States -->
@@ -1358,6 +1358,10 @@ Anda dapat mengunduhnya lagi nanti.</value>
     <value>File ini rusak atau bukan file audio yang dapat dibaca HyperWhisper.</value>
   </data>
 
+  <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
+    <value>HyperWhisper tidak mentranskripsikan file di bawah ini. Buka lagi file tersebut. Jika tidak berhasil, tutup HyperWhisper, jalankan tanpa hak administrator, lalu coba sekali lagi.</value>
+  </data>
+
 
   <!-- Mode Change Toast -->
   <data name="mode.change.toast" xml:space="preserve">
@@ -1797,6 +1801,18 @@ Anda dapat mengunduhnya lagi nanti.</value>
   </data>
   <data name="settings.storage.storeAsM4A.subtitle" xml:space="preserve">
     <value>Mengonversi rekaman WAV menjadi file yang lebih kecil setelah transkripsi. Nonaktifkan untuk menyimpan file WAV asli.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.title" xml:space="preserve">
+    <value>Durasi perekaman maksimum</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.subtitle" xml:space="preserve">
+    <value>Hentikan dan transkripsikan otomatis rekaman yang lebih lama dari durasi ini.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hour" xml:space="preserve">
+    <value>1 jam</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.minutes" xml:space="preserve">
+    <value>{0} menit</value>
   </data>
   <data name="settings.about.checkUpdates.description" xml:space="preserve">
     <value>Cari rilis terbaru.</value>

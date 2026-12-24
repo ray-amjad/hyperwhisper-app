@@ -65,6 +65,24 @@ export function estimateCreditsForProviderFallbacks({
   return creditsForCost(estimatedCostUsd);
 }
 
+/**
+ * The first credit check `prepareTranscriptionAudio` makes: the provisional floor
+ * when the exact reservation waits for the body, else the reservation itself.
+ * The request gate takes it as a hold in its own round trip, so it is priced
+ * here, once, for both.
+ */
+export function firstCreditCheck(
+  input: Omit<ReservationEstimateInput, 'exactAudioSeconds'>,
+): { credits: number; provisional: boolean } {
+  const reservation = providerAudioReservation(input.provider, input.sizeBytes, input.model);
+  return reservation.requiresBufferedBody
+    ? {
+      credits: estimateCreditsForProviderFallbacks({ ...input, exactAudioSeconds: reservation.preBufferAudioSeconds }),
+      provisional: true,
+    }
+    : { credits: estimateCreditsForProviderFallbacks(input), provisional: false };
+}
+
 interface PrepareTranscriptionAudioInput {
   c: Context;
   requestId: string;
@@ -120,9 +138,8 @@ export async function prepareTranscriptionAudio({
   // Some providers need the buffered audio to calculate an exact reservation.
   // Before that allocation, check the provider boundary's safe duration floor.
   if (audioReservation.requiresBufferedBody) {
-    const minimumEstimatedCredits = estimateCreditsForProviderFallbacks({
+    const { credits: minimumEstimatedCredits } = firstCreditCheck({
       sizeBytes: contentLength, provider, model, medical, initialPrompt, language,
-      exactAudioSeconds: audioReservation.preBufferAudioSeconds,
     });
     // The floor is held PROVISIONALLY while the body is read: it is counted
     // against every other hold on the balance, so a key cannot buffer more

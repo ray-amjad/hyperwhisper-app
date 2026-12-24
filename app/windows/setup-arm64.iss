@@ -14,6 +14,7 @@
 #define MyAppURL "https://www.hyperwhisper.com"
 #define MyAppExeName "HyperWhisper.exe"
 #define MyAppAssocName "HyperWhisper"
+#define MyAppProgId "HyperWhisper.AudioFile"
 #define MyArchitecture "arm64"
 
 [Setup]
@@ -45,6 +46,8 @@ UninstallDisplayName={#MyAppName}
 ; Privileges - per-user install by default, admin for Program Files
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
+; Explorer reads the [Registry] section below again after install and uninstall
+ChangesAssociations=yes
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
@@ -74,6 +77,35 @@ Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
 Name: "{group}\{cm:UninstallProgram,{#MyAppName}}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 
+[Registry]
+; Lists HyperWhisper under Explorer's "Open with" for the audio types it can
+; transcribe, as an alternative only. HKA is HKCU for a per-user install and HKLM
+; for an all-users install.
+;
+; The Applications key alone only puts the app behind "Choose another app". The
+; submenu itself lists the ProgIDs named under each extension's OpenWithProgids.
+;
+; The extension keys belong to Windows and other apps: add our one named value to
+; OpenWithProgids and nothing else. Never write an extension's default value (that
+; is the default app) and never delete its key. Uninstall takes back our value, and
+; OpenWithProgids only if that leaves it empty.
+;
+; Keep the types in both lists equal to SupportedAudioFiles.Extensions
+; (HyperWhisper\Services\SupportedAudioFiles.cs); HyperWhisper.OpenedFiles.Tests
+; checks both installers.
+Root: HKA; Subkey: "Software\Classes\Applications\{#MyAppExeName}"; ValueType: string; ValueName: "FriendlyAppName"; ValueData: "{#MyAppName}"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\Applications\{#MyAppExeName}\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""%1"""
+Root: HKA; Subkey: "Software\Classes\Applications\{#MyAppExeName}\SupportedTypes"; ValueType: string; ValueName: ".wav"; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\Applications\{#MyAppExeName}\SupportedTypes"; ValueType: string; ValueName: ".mp3"; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\Applications\{#MyAppExeName}\SupportedTypes"; ValueType: string; ValueName: ".m4a"; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\{#MyAppProgId}"; ValueType: string; ValueName: ""; ValueData: "{#MyAppName} audio file"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\{#MyAppProgId}\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#MyAppExeName},0"
+Root: HKA; Subkey: "Software\Classes\{#MyAppProgId}\shell\open"; ValueType: string; ValueName: "FriendlyAppName"; ValueData: "{#MyAppName}"
+Root: HKA; Subkey: "Software\Classes\{#MyAppProgId}\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""%1"""
+Root: HKA; Subkey: "Software\Classes\.wav\OpenWithProgids"; ValueType: string; ValueName: "{#MyAppProgId}"; ValueData: ""; Flags: uninsdeletevalue uninsdeletekeyifempty
+Root: HKA; Subkey: "Software\Classes\.mp3\OpenWithProgids"; ValueType: string; ValueName: "{#MyAppProgId}"; ValueData: ""; Flags: uninsdeletevalue uninsdeletekeyifempty
+Root: HKA; Subkey: "Software\Classes\.m4a\OpenWithProgids"; ValueType: string; ValueName: "{#MyAppProgId}"; ValueData: ""; Flags: uninsdeletevalue uninsdeletekeyifempty
+
 [Run]
 ; Option to launch app after interactive install (user can uncheck)
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
@@ -82,6 +114,7 @@ Filename: "{app}\{#MyAppExeName}"; Flags: nowait skipifnotsilent runasoriginalus
 
 ; Include ARM64 dependency installer library
 #include "dependencies\CodeDependencies-arm64.iss"
+#include "dependencies\UninstallAppData.iss"
 
 // =============================================================================
 // RUNTIME PREREQUISITES
@@ -180,16 +213,7 @@ begin
                 'Click No to keep your data for future reinstallation.',
                 mbConfirmation, MB_YESNO) = IDYES then begin
 
-        // Delete specific files
-        DeleteFile(AppDataPath + '\hyperwhisper.db');
-        DeleteFile(AppDataPath + '\hyperwhisper.db-shm');
-        DeleteFile(AppDataPath + '\hyperwhisper.db-wal');
-        DeleteFile(AppDataPath + '\settings.json');
-        DeleteFile(AppDataPath + '\license.json');
-        DeleteFile(AppDataPath + '\device_id');
-        DeleteFile(AppDataPath + '\usage.json');
-        DeleteFile(AppDataPath + '\vocabulary.json');
-        DeleteFile(AppDataPath + '\history.json');
+        RemoveAppDataFiles(AppDataPath);
 
         // Delete folders (except Audio - keep recordings)
         if DirExists(AppDataPath + '\Logs') then

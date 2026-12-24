@@ -889,7 +889,7 @@
     <value>Hamurinn sem gerði þessa upptöku var eytt, svo ekki var reynt aftur. Í Sögu skaltu hægrismella á upptökuna og velja „Reyna aftur með...“ til að velja annan ham.</value>
   </data>
   <data name="errors.recordingDurationLimit" xml:space="preserve">
-    <value>Hljóðritun stöðvuð — 20 mínútna öryggismörk náð.</value>
+    <value>Upptöku hætt — {0} mínútna hámarki náð</value>
   </data>
 
   <!-- Recording States -->
@@ -1358,6 +1358,10 @@ You can re-download it later.</value>
     <value>Þessi skrá er skemmd eða er ekki hljóðskrá sem HyperWhisper getur lesið.</value>
   </data>
 
+  <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
+    <value>HyperWhisper umritaði ekki skrárnar hér að neðan. Opnaðu þær aftur. Ef það virkar ekki skaltu loka HyperWhisper, ræsa það án stjórnandaréttinda og reyna einu sinni enn.</value>
+  </data>
+
 
   <!-- Mode Change Toast -->
   <data name="mode.change.toast" xml:space="preserve">
@@ -1797,6 +1801,18 @@ You can re-download it later.</value>
   </data>
   <data name="settings.storage.storeAsM4A.subtitle" xml:space="preserve">
     <value>Converts WAV recordings to smaller files after transcription. Turn off to keep original WAV files.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.title" xml:space="preserve">
+    <value>Hámarkslengd upptöku</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.subtitle" xml:space="preserve">
+    <value>Stöðva og umrita sjálfkrafa upptökur sem eru lengri en þetta.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hour" xml:space="preserve">
+    <value>1 klukkustund</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.minutes" xml:space="preserve">
+    <value>{0} mínútur</value>
   </data>
   <data name="settings.about.checkUpdates.description" xml:space="preserve">
     <value>Look for the latest release.</value>

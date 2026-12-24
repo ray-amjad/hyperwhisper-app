@@ -889,7 +889,7 @@
     <value>تم حذف الوضع الذي أنشأ هذا التسجيل، لذلك لم تتم إعادة المحاولة. في السجل، انقر بزر الماوس الأيمن على التسجيل واختر "إعادة محاولة مع..." لاختيار وضع آخر.</value>
   </data>
   <data name="errors.recordingDurationLimit" xml:space="preserve">
-    <value>توقف التسجيل — تم بلوغ حد الأمان البالغ 20 دقيقة.</value>
+    <value>تم إيقاف التسجيل — تم بلوغ الحد الأقصى {0} دقيقة</value>
   </data>
 
   <!-- Recording States -->
@@ -1358,6 +1358,10 @@ You can re-download it later.</value>
     <value>هذا الملف تالف أو ليس ملفًا صوتيًا يستطيع HyperWhisper قراءته.</value>
   </data>
 
+  <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
+    <value>لم يفرّغ HyperWhisper الملفات أدناه. افتحها مرة أخرى. إذا لم ينجح ذلك، فأغلق HyperWhisper وشغّله دون صلاحيات المسؤول ثم أعد المحاولة.</value>
+  </data>
+
 
   <!-- Mode Change Toast -->
   <data name="mode.change.toast" xml:space="preserve">
@@ -1797,6 +1801,18 @@ You can re-download it later.</value>
   </data>
   <data name="settings.storage.storeAsM4A.subtitle" xml:space="preserve">
     <value>Converts WAV recordings to smaller files after transcription. Turn off to keep original WAV files.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.title" xml:space="preserve">
+    <value>الحد الأقصى لمدة التسجيل</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.subtitle" xml:space="preserve">
+    <value>إيقاف التسجيلات الأطول من هذه المدة تلقائيًا ونسخها.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hour" xml:space="preserve">
+    <value>ساعة واحدة</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.minutes" xml:space="preserve">
+    <value>{0} دقيقة</value>
   </data>
   <data name="settings.about.checkUpdates.description" xml:space="preserve">
     <value>Look for the latest release.</value>

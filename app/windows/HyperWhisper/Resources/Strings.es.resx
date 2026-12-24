@@ -977,7 +977,7 @@
     <value>El modo que hizo esta grabación se eliminó, así que no se reintentó. En Historial, haz clic derecho en la grabación y elige "Reintentar Con..." para escoger otro modo.</value>
   </data>
   <data name="errors.recordingDurationLimit" xml:space="preserve">
-    <value>Grabación detenida: límite de seguridad de 20 minutos alcanzado.</value>
+    <value>Grabación detenida — se alcanzó el límite de {0} minutos</value>
   </data>
 
   <!-- Recording States -->
@@ -1445,6 +1445,10 @@ Puede volver a descargarlo más tarde.</value>
     <value>Este archivo está dañado o no es un archivo de audio que HyperWhisper pueda leer.</value>
   </data>
 
+  <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
+    <value>HyperWhisper no ha transcrito los archivos siguientes. Ábrelos de nuevo. Si no funciona, cierra HyperWhisper, inícialo sin permisos de administrador e inténtalo otra vez.</value>
+  </data>
+
   <!-- Update UI -->
   <data name="update.available.title" xml:space="preserve">
     <value>Actualización disponible</value>
@@ -1781,6 +1785,18 @@ Puede volver a descargarlo más tarde.</value>
   </data>
   <data name="settings.storage.storeAsM4A.subtitle" xml:space="preserve">
     <value>Convierte las grabaciones WAV en archivos más pequeños tras la transcripción. Desactívalo para conservar los archivos WAV originales.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.title" xml:space="preserve">
+    <value>Duración máxima de grabación</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.subtitle" xml:space="preserve">
+    <value>Detener y transcribir automáticamente las grabaciones que duren más de este tiempo.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hour" xml:space="preserve">
+    <value>1 hora</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.minutes" xml:space="preserve">
+    <value>{0} minutos</value>
   </data>
   <data name="settings.storage.storeAsM4A.title" xml:space="preserve">
     <value>Comprimir las grabaciones a M4A</value>

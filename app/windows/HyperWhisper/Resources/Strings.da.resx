@@ -889,7 +889,7 @@ Denne handling kan ikke fortrydes.</value>
     <value>Den tilstand, der lavede denne optagelse, er slettet, så den blev ikke prøvet igen. Højreklik på optagelsen i Historik, og vælg "Prøv igen med..." for at vælge en anden tilstand.</value>
   </data>
   <data name="errors.recordingDurationLimit" xml:space="preserve">
-    <value>Optagelse stoppet — 20-minutters sikkerhedsgrænsen nået.</value>
+    <value>Optagelse stoppet — {0}-minutters grænse nået</value>
   </data>
 
   <!-- Recording States -->
@@ -1358,6 +1358,10 @@ You can re-download it later.</value>
     <value>Denne fil er beskadiget eller er ikke en lydfil, som HyperWhisper kan læse.</value>
   </data>
 
+  <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
+    <value>HyperWhisper transskriberede ikke filerne nedenfor. Åbn dem igen. Hvis det ikke virker, skal du afslutte HyperWhisper, starte det uden administratorrettigheder og prøve igen.</value>
+  </data>
+
 
   <!-- Mode Change Toast -->
   <data name="mode.change.toast" xml:space="preserve">
@@ -1797,6 +1801,18 @@ You can re-download it later.</value>
   </data>
   <data name="settings.storage.storeAsM4A.subtitle" xml:space="preserve">
     <value>Converts WAV recordings to smaller files after transcription. Turn off to keep original WAV files.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.title" xml:space="preserve">
+    <value>Maksimal optagelsesvarighed</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.subtitle" xml:space="preserve">
+    <value>Stop og transskriber automatisk optagelser, der varer længere end dette.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hour" xml:space="preserve">
+    <value>1 time</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.minutes" xml:space="preserve">
+    <value>{0} minutter</value>
   </data>
   <data name="settings.about.checkUpdates.description" xml:space="preserve">
     <value>Look for the latest release.</value>

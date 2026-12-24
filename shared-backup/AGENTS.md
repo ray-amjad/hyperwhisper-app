@@ -121,12 +121,13 @@ matching table**, not editing a native mapper.
 | `textOutput.storeWordTimestamps` | `SettingsManager.storeWordTimestamps` | **No pairs row and no native property, by design.** Preserved, not interpreted: `SettingsData.BackupUnknownSettings["textOutput"]["storeWordTimestamps"]` (see the unknown-key block below). Linux maps `PortableSettingsService` `textOutput.storeWordTimestamps` (local Whisper word/segment timestamps) |
 | `storage.storeAsM4A` | `StorageSettingsManager.storeAsM4A` | `WINDOWS_STORAGE_PAIRS` → `SettingsData.StoreAsM4A` |
 | `storage.keepAudioFiles` | `SettingsManager.keepAudioFiles` (macOS `advanced` category) | `WINDOWS_STORAGE_PAIRS` → `SettingsData.KeepAudioFiles` (default `true`). Windows PERSISTS and round-trips the value but does not yet act on it — retention on Windows runs off `autoDeleteEnabled` / `autoDeleteDaysOld`, and there is no Storage-page toggle. Before it existed the value was discarded outright |
-| `advanced.maxRecordingDuration` | `SettingsManager.maxRecordingDurationSeconds` (seconds, 0 = no limit; macOS treats the value `300` — the old never-exposed default — as unset on import) | `WINDOWS_ADVANCED_PAIRS` → `SettingsData.MaxRecordingDuration`, in seconds. **A backup may TIGHTEN this cap and can never loosen it** — see the table below |
+| `advanced.maxRecordingDuration` | `SettingsManager.maxRecordingDurationSeconds` (seconds, 0 = no limit; macOS treats the value `300` — the old never-exposed default — as unset on import) | `WINDOWS_ADVANCED_PAIRS` → `SettingsData.MaxRecordingDuration`, in seconds. **A backup may set this cap up to 1 hour and can never switch it off** — see the table below |
 | `advanced.typingSpeedWPM` | — (HomeStatsBar `@AppStorage("homeStats.typingSpeedWPM")` — macOS keeps this device-local, not exported) | `WINDOWS_ADVANCED_PAIRS` → `SettingsData.TypingSpeedWPM` |
 
 **`advanced.maxRecordingDuration` is a SAFETY limit, so it is the one key an imported file cannot set
-freely.** Windows enforces a hard 20-minute ceiling (`MainViewModel.MaxRecordingDuration`), which is
-also its default. The rules below are applied in the shared core
+freely.** Windows defaults to 20 minutes and enforces a hard 1-hour ceiling
+(`RecordingDurationLimit.DefaultSeconds` / `.CeilingSeconds`, the two presets of Settings → Storage →
+Max recording duration). The rules below are applied in the shared core
 (`universal_to_windows_settings`, so all three bindings answer identically and
 `shared-conformance/backup-vectors.json` can pin them) and again in
 `SettingsService.MaxRecordingDurationSeconds`, so no writer — not even a hand-edited
@@ -136,8 +137,8 @@ also its default. The rules below are applied in the shared core
 |---|---|
 | `300` — macOS's never-exposed legacy default | ABSENT: keep the live value, exactly as macOS does |
 | `<= 0` — macOS's "no limit" | ABSENT: Windows has no "off"; an unbounded recording is the failure mode the guard exists for |
-| `1`–`1200` | applied verbatim — TIGHTENING the cap is always allowed |
-| `> 1200` (Linux and macOS both default to `3600`) | clamped to `1200` |
+| `1`–`3600` (Linux and macOS both default to `3600`) | applied verbatim; a value that is not a preset gets its own picker row |
+| `> 3600` | clamped to `3600` |
 
 **Linux** reads and writes the same key, `advanced.maxRecordingDuration`, in `PortableSettingsService`
 (seconds, `0` = Off, default `3600`), and enforces it like macOS: Settings → Storage → Max recording

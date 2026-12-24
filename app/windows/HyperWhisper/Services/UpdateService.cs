@@ -511,6 +511,7 @@ public static class UpdateService
 
         app.Exit += OnApplicationExitForUpdate;
         Interlocked.Exchange(ref _updateShutdownRequested, 1);
+        SingleInstanceGuard.MarkUpdating();
 
         if (dispatcher.HasShutdownStarted)
         {

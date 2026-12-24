@@ -889,7 +889,7 @@
     <value>Режимът, с който е направен този запис, е изтрит, затова не беше направен повторен опит. В История щракнете с десния бутон върху записа и изберете „Повтори с...“, за да изберете друг режим.</value>
   </data>
   <data name="errors.recordingDurationLimit" xml:space="preserve">
-    <value>Записът е спрян — достигнат е 20-минутният лимит за безопасност.</value>
+    <value>Записът спря — достигнат е лимит от {0} минути</value>
   </data>
 
   <!-- Recording States -->
@@ -1358,6 +1358,10 @@ You can re-download it later.</value>
     <value>Този файл е повреден или не е аудиофайл, който HyperWhisper може да прочете.</value>
   </data>
 
+  <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
+    <value>HyperWhisper не транскрибира файловете по-долу. Отворете ги отново. Ако това не помогне, затворете HyperWhisper, стартирайте го без администраторски права и опитайте пак.</value>
+  </data>
+
 
   <!-- Mode Change Toast -->
   <data name="mode.change.toast" xml:space="preserve">
@@ -1797,6 +1801,18 @@ You can re-download it later.</value>
   </data>
   <data name="settings.storage.storeAsM4A.subtitle" xml:space="preserve">
     <value>Converts WAV recordings to smaller files after transcription. Turn off to keep original WAV files.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.title" xml:space="preserve">
+    <value>Максимална продължителност на записа</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.subtitle" xml:space="preserve">
+    <value>Автоматично спиране и транскрибиране на записи, по-дълги от това време.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hour" xml:space="preserve">
+    <value>1 час</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.minutes" xml:space="preserve">
+    <value>{0} минути</value>
   </data>
   <data name="settings.about.checkUpdates.description" xml:space="preserve">
     <value>Look for the latest release.</value>

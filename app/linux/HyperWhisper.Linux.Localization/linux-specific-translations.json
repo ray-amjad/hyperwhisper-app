@@ -1,5 +1,5 @@
 {
-  "_note": "Linux-specific copy translated by hand for the mic picker (2026-10-19). Pending native-speaker review; generate-satellites.py merges these into the satellites. API key list captions (linux.credentials.*) added 2026-10-22 for #2484, same review status. Settings -> Storage max recording duration and its auto-stop toast (settings.storage.maxRecordingDuration.*, recording.maxDuration.reachedToast) added 2026-12-06: copied from the macOS catalogs of the same keys, %d rewritten to {0}.",
+  "_note": "Linux-specific copy translated by hand for the mic picker (2026-10-19). Pending native-speaker review; generate-satellites.py merges these into the satellites. API key list captions (linux.credentials.*) added 2026-10-22 for #2484, same review status. Settings -> Storage max recording duration and its auto-stop toast (settings.storage.maxRecordingDuration.off/.hours, recording.maxDuration.reachedToast) added 2026-12-06: copied from the macOS catalogs of the same keys, %d rewritten to {0}.",
   "translations": {
     "ar": {
       "linux.settings.sound.microphone.subtitle": "يستخدمه HyperWhisper فقط. يُحفظ بعد إعادة التشغيل.",
@@ -12,12 +12,8 @@
       "linux.settings.sound.microphone.testFailed": "تعذّر فتح الميكروفون.",
       "linux.credentials.stored": "محفوظ",
       "linux.credentials.not_stored": "غير مُعيَّن",
-      "settings.storage.maxRecordingDuration.title": "الحد الأقصى لمدة التسجيل",
-      "settings.storage.maxRecordingDuration.subtitle": "إيقاف التسجيلات الأطول من هذه المدة تلقائيًا ونسخها.",
       "settings.storage.maxRecordingDuration.off": "إيقاف",
-      "settings.storage.maxRecordingDuration.hour": "ساعة واحدة",
       "settings.storage.maxRecordingDuration.hours": "{0} ساعات",
-      "settings.storage.maxRecordingDuration.minutes": "{0} دقيقة",
       "recording.maxDuration.reachedToast": "تم إيقاف التسجيل — تم بلوغ الحد الأقصى {0} دقيقة"
     },
     "bg": {
@@ -31,12 +27,8 @@
       "linux.settings.sound.microphone.testFailed": "Микрофонът не можа да бъде отворен.",
       "linux.credentials.stored": "Запазено",
       "linux.credentials.not_stored": "Не е зададено",
-      "settings.storage.maxRecordingDuration.title": "Максимална продължителност на записа",
-      "settings.storage.maxRecordingDuration.subtitle": "Автоматично спиране и транскрибиране на записи, по-дълги от това време.",
       "settings.storage.maxRecordingDuration.off": "Изключено",
-      "settings.storage.maxRecordingDuration.hour": "1 час",
       "settings.storage.maxRecordingDuration.hours": "{0} часа",
-      "settings.storage.maxRecordingDuration.minutes": "{0} минути",
       "recording.maxDuration.reachedToast": "Записът спря — достигнат е лимит от {0} минути"
     },
     "ca": {
@@ -50,12 +42,8 @@
       "linux.settings.sound.microphone.testFailed": "No s'ha pogut obrir el micròfon.",
       "linux.credentials.stored": "Desat",
       "linux.credentials.not_stored": "No definit",
-      "settings.storage.maxRecordingDuration.title": "Durada màxima de gravació",
-      "settings.storage.maxRecordingDuration.subtitle": "Atura i transcriu automàticament les gravacions que durin més d'aquest temps.",
       "settings.storage.maxRecordingDuration.off": "Desactivat",
-      "settings.storage.maxRecordingDuration.hour": "1 hora",
       "settings.storage.maxRecordingDuration.hours": "{0} hores",
-      "settings.storage.maxRecordingDuration.minutes": "{0} minuts",
       "recording.maxDuration.reachedToast": "Gravació aturada — s'ha arribat al límit de {0} minuts"
     },
     "cs": {
@@ -69,12 +57,8 @@
       "linux.settings.sound.microphone.testFailed": "Mikrofon se nepodařilo otevřít.",
       "linux.credentials.stored": "Uloženo",
       "linux.credentials.not_stored": "Nenastaveno",
-      "settings.storage.maxRecordingDuration.title": "Maximální délka nahrávání",
-      "settings.storage.maxRecordingDuration.subtitle": "Automaticky zastavit a přepsat nahrávky delší než tato doba.",
       "settings.storage.maxRecordingDuration.off": "Vypnuto",
-      "settings.storage.maxRecordingDuration.hour": "1 hodina",
       "settings.storage.maxRecordingDuration.hours": "{0} hodin",
-      "settings.storage.maxRecordingDuration.minutes": "{0} minut",
       "recording.maxDuration.reachedToast": "Nahrávání zastaveno — dosažen limit {0} minut"
     },
     "da": {
@@ -88,12 +72,8 @@
       "linux.settings.sound.microphone.testFailed": "Mikrofonen kunne ikke åbnes.",
       "linux.credentials.stored": "Gemt",
       "linux.credentials.not_stored": "Ikke angivet",
-      "settings.storage.maxRecordingDuration.title": "Maksimal optagelsesvarighed",
-      "settings.storage.maxRecordingDuration.subtitle": "Stop og transskriber automatisk optagelser, der varer længere end dette.",
       "settings.storage.maxRecordingDuration.off": "Fra",
-      "settings.storage.maxRecordingDuration.hour": "1 time",
       "settings.storage.maxRecordingDuration.hours": "{0} timer",
-      "settings.storage.maxRecordingDuration.minutes": "{0} minutter",
       "recording.maxDuration.reachedToast": "Optagelse stoppet — {0}-minutters grænse nået"
     },
     "de": {
@@ -107,12 +87,8 @@
       "linux.settings.sound.microphone.testFailed": "Das Mikrofon konnte nicht geöffnet werden.",
       "linux.credentials.stored": "Gespeichert",
       "linux.credentials.not_stored": "Nicht festgelegt",
-      "settings.storage.maxRecordingDuration.title": "Maximale Aufnahmedauer",
-      "settings.storage.maxRecordingDuration.subtitle": "Aufnahmen, die länger als diese Zeit dauern, automatisch stoppen und transkribieren.",
       "settings.storage.maxRecordingDuration.off": "Aus",
-      "settings.storage.maxRecordingDuration.hour": "1 Stunde",
       "settings.storage.maxRecordingDuration.hours": "{0} Stunden",
-      "settings.storage.maxRecordingDuration.minutes": "{0} Minuten",
       "recording.maxDuration.reachedToast": "Aufnahme gestoppt — {0}-Minuten-Limit erreicht"
     },
     "el": {
@@ -126,12 +102,8 @@
       "linux.settings.sound.microphone.testFailed": "Δεν ήταν δυνατό το άνοιγμα του μικροφώνου.",
       "linux.credentials.stored": "Αποθηκεύτηκε",
       "linux.credentials.not_stored": "Δεν έχει οριστεί",
-      "settings.storage.maxRecordingDuration.title": "Μέγιστη διάρκεια εγγραφής",
-      "settings.storage.maxRecordingDuration.subtitle": "Αυτόματη διακοπή και μεταγραφή εγγραφών που διαρκούν περισσότερο από αυτό το χρονικό διάστημα.",
       "settings.storage.maxRecordingDuration.off": "Απενεργοποιημένο",
-      "settings.storage.maxRecordingDuration.hour": "1 ώρα",
       "settings.storage.maxRecordingDuration.hours": "{0} ώρες",
-      "settings.storage.maxRecordingDuration.minutes": "{0} λεπτά",
       "recording.maxDuration.reachedToast": "Η εγγραφή σταμάτησε — συμπληρώθηκε το όριο των {0} λεπτών"
     },
     "es": {
@@ -145,12 +117,8 @@
       "linux.settings.sound.microphone.testFailed": "No se pudo abrir el micrófono.",
       "linux.credentials.stored": "Guardada",
       "linux.credentials.not_stored": "Sin configurar",
-      "settings.storage.maxRecordingDuration.title": "Duración máxima de grabación",
-      "settings.storage.maxRecordingDuration.subtitle": "Detener y transcribir automáticamente las grabaciones que duren más de este tiempo.",
       "settings.storage.maxRecordingDuration.off": "Desactivado",
-      "settings.storage.maxRecordingDuration.hour": "1 hora",
       "settings.storage.maxRecordingDuration.hours": "{0} horas",
-      "settings.storage.maxRecordingDuration.minutes": "{0} minutos",
       "recording.maxDuration.reachedToast": "Grabación detenida — se alcanzó el límite de {0} minutos"
     },
     "et": {
@@ -164,12 +132,8 @@
       "linux.settings.sound.microphone.testFailed": "Mikrofoni ei õnnestunud avada.",
       "linux.credentials.stored": "Salvestatud",
       "linux.credentials.not_stored": "Määramata",
-      "settings.storage.maxRecordingDuration.title": "Salvestuse maksimaalne kestus",
-      "settings.storage.maxRecordingDuration.subtitle": "Peata ja transkribeeri automaatselt salvestused, mis kestavad sellest kauem.",
       "settings.storage.maxRecordingDuration.off": "Väljas",
-      "settings.storage.maxRecordingDuration.hour": "1 tund",
       "settings.storage.maxRecordingDuration.hours": "{0} tundi",
-      "settings.storage.maxRecordingDuration.minutes": "{0} minutit",
       "recording.maxDuration.reachedToast": "Salvestamine peatati — {0}-minutiline piirang saavutatud"
     },
     "fi": {
@@ -183,12 +147,8 @@
       "linux.settings.sound.microphone.testFailed": "Mikrofonia ei voitu avata.",
       "linux.credentials.stored": "Tallennettu",
       "linux.credentials.not_stored": "Ei asetettu",
-      "settings.storage.maxRecordingDuration.title": "Enimmäistallennuskesto",
-      "settings.storage.maxRecordingDuration.subtitle": "Pysäytä ja litteroi automaattisesti tätä pidemmät tallenteet.",
       "settings.storage.maxRecordingDuration.off": "Pois päältä",
-      "settings.storage.maxRecordingDuration.hour": "1 tunti",
       "settings.storage.maxRecordingDuration.hours": "{0} tuntia",
-      "settings.storage.maxRecordingDuration.minutes": "{0} minuuttia",
       "recording.maxDuration.reachedToast": "Nauhoitus pysäytetty — {0} minuutin raja saavutettu"
     },
     "fr": {
@@ -202,12 +162,8 @@
       "linux.settings.sound.microphone.testFailed": "Impossible d'ouvrir le microphone.",
       "linux.credentials.stored": "Enregistrée",
       "linux.credentials.not_stored": "Non définie",
-      "settings.storage.maxRecordingDuration.title": "Durée maximale d'enregistrement",
-      "settings.storage.maxRecordingDuration.subtitle": "Arrêter et transcrire automatiquement les enregistrements qui dépassent cette durée.",
       "settings.storage.maxRecordingDuration.off": "Désactivé",
-      "settings.storage.maxRecordingDuration.hour": "1 heure",
       "settings.storage.maxRecordingDuration.hours": "{0} heures",
-      "settings.storage.maxRecordingDuration.minutes": "{0} minutes",
       "recording.maxDuration.reachedToast": "Enregistrement arrêté — limite de {0} minutes atteinte"
     },
     "he": {
@@ -221,12 +177,8 @@
       "linux.settings.sound.microphone.testFailed": "לא ניתן לפתוח את המיקרופון.",
       "linux.credentials.stored": "נשמר",
       "linux.credentials.not_stored": "לא הוגדר",
-      "settings.storage.maxRecordingDuration.title": "משך הקלטה מרבי",
-      "settings.storage.maxRecordingDuration.subtitle": "עצירה ותמלול אוטומטיים של הקלטות שאורכן עולה על משך זה.",
       "settings.storage.maxRecordingDuration.off": "כבוי",
-      "settings.storage.maxRecordingDuration.hour": "שעה אחת",
       "settings.storage.maxRecordingDuration.hours": "{0} שעות",
-      "settings.storage.maxRecordingDuration.minutes": "{0} דקות",
       "recording.maxDuration.reachedToast": "ההקלטה נעצרה — הגעת למגבלת {0} דקות"
     },
     "hi": {
@@ -240,12 +192,8 @@
       "linux.settings.sound.microphone.testFailed": "माइक्रोफ़ोन नहीं खोला जा सका।",
       "linux.credentials.stored": "सहेजा गया",
       "linux.credentials.not_stored": "सेट नहीं है",
-      "settings.storage.maxRecordingDuration.title": "अधिकतम रिकॉर्डिंग अवधि",
-      "settings.storage.maxRecordingDuration.subtitle": "इस समय से लंबी चलने वाली रिकॉर्डिंग को अपने आप रोकें और ट्रांसक्राइब करें।",
       "settings.storage.maxRecordingDuration.off": "बंद",
-      "settings.storage.maxRecordingDuration.hour": "1 घंटा",
       "settings.storage.maxRecordingDuration.hours": "{0} घंटे",
-      "settings.storage.maxRecordingDuration.minutes": "{0} मिनट",
       "recording.maxDuration.reachedToast": "रिकॉर्डिंग रोकी गई — {0}-मिनट की सीमा पूरी हुई"
     },
     "hr": {
@@ -259,12 +207,8 @@
       "linux.settings.sound.microphone.testFailed": "Mikrofon nije moguće otvoriti.",
       "linux.credentials.stored": "Spremljeno",
       "linux.credentials.not_stored": "Nije postavljeno",
-      "settings.storage.maxRecordingDuration.title": "Maksimalno trajanje snimanja",
-      "settings.storage.maxRecordingDuration.subtitle": "Automatski zaustavi i transkribiraj snimke duže od ovog vremena.",
       "settings.storage.maxRecordingDuration.off": "Isključeno",
-      "settings.storage.maxRecordingDuration.hour": "1 sat",
       "settings.storage.maxRecordingDuration.hours": "{0} sati",
-      "settings.storage.maxRecordingDuration.minutes": "{0} minuta",
       "recording.maxDuration.reachedToast": "Snimanje zaustavljeno — dosegnuto ograničenje od {0} minuta"
     },
     "hu": {
@@ -278,12 +222,8 @@
       "linux.settings.sound.microphone.testFailed": "A mikrofont nem sikerült megnyitni.",
       "linux.credentials.stored": "Mentve",
       "linux.credentials.not_stored": "Nincs megadva",
-      "settings.storage.maxRecordingDuration.title": "Maximális felvételi időtartam",
-      "settings.storage.maxRecordingDuration.subtitle": "Az ennél hosszabb felvételek automatikus leállítása és átírása.",
       "settings.storage.maxRecordingDuration.off": "Kikapcsolva",
-      "settings.storage.maxRecordingDuration.hour": "1 óra",
       "settings.storage.maxRecordingDuration.hours": "{0} óra",
-      "settings.storage.maxRecordingDuration.minutes": "{0} perc",
       "recording.maxDuration.reachedToast": "A felvétel leállt — elérte a {0} perces korlátot"
     },
     "id": {
@@ -297,12 +237,8 @@
       "linux.settings.sound.microphone.testFailed": "Mikrofon tidak dapat dibuka.",
       "linux.credentials.stored": "Tersimpan",
       "linux.credentials.not_stored": "Belum diatur",
-      "settings.storage.maxRecordingDuration.title": "Durasi perekaman maksimum",
-      "settings.storage.maxRecordingDuration.subtitle": "Hentikan dan transkripsikan otomatis rekaman yang lebih lama dari durasi ini.",
       "settings.storage.maxRecordingDuration.off": "Nonaktif",
-      "settings.storage.maxRecordingDuration.hour": "1 jam",
       "settings.storage.maxRecordingDuration.hours": "{0} jam",
-      "settings.storage.maxRecordingDuration.minutes": "{0} menit",
       "recording.maxDuration.reachedToast": "Perekaman dihentikan — batas {0} menit tercapai"
     },
     "is": {
@@ -316,12 +252,8 @@
       "linux.settings.sound.microphone.testFailed": "Ekki tókst að opna hljóðnemann.",
       "linux.credentials.stored": "Vistað",
       "linux.credentials.not_stored": "Ekki stillt",
-      "settings.storage.maxRecordingDuration.title": "Hámarkslengd upptöku",
-      "settings.storage.maxRecordingDuration.subtitle": "Stöðva og umrita sjálfkrafa upptökur sem eru lengri en þetta.",
       "settings.storage.maxRecordingDuration.off": "Slökkt",
-      "settings.storage.maxRecordingDuration.hour": "1 klukkustund",
       "settings.storage.maxRecordingDuration.hours": "{0} klukkustundir",
-      "settings.storage.maxRecordingDuration.minutes": "{0} mínútur",
       "recording.maxDuration.reachedToast": "Upptöku hætt — {0} mínútna hámarki náð"
     },
     "it": {
@@ -335,12 +267,8 @@
       "linux.settings.sound.microphone.testFailed": "Impossibile aprire il microfono.",
       "linux.credentials.stored": "Salvata",
       "linux.credentials.not_stored": "Non impostata",
-      "settings.storage.maxRecordingDuration.title": "Durata massima registrazione",
-      "settings.storage.maxRecordingDuration.subtitle": "Interrompi e trascrivi automaticamente le registrazioni più lunghe di questo tempo.",
       "settings.storage.maxRecordingDuration.off": "Disattivato",
-      "settings.storage.maxRecordingDuration.hour": "1 ora",
       "settings.storage.maxRecordingDuration.hours": "{0} ore",
-      "settings.storage.maxRecordingDuration.minutes": "{0} minuti",
       "recording.maxDuration.reachedToast": "Registrazione interrotta — raggiunto il limite di {0} minuti"
     },
     "ja": {
@@ -354,12 +282,8 @@
       "linux.settings.sound.microphone.testFailed": "マイクを開けませんでした。",
       "linux.credentials.stored": "保存済み",
       "linux.credentials.not_stored": "未設定",
-      "settings.storage.maxRecordingDuration.title": "最大録音時間",
-      "settings.storage.maxRecordingDuration.subtitle": "この時間を超える録音を自動的に停止して文字起こしします。",
       "settings.storage.maxRecordingDuration.off": "オフ",
-      "settings.storage.maxRecordingDuration.hour": "1時間",
       "settings.storage.maxRecordingDuration.hours": "{0}時間",
-      "settings.storage.maxRecordingDuration.minutes": "{0}分",
       "recording.maxDuration.reachedToast": "録音を停止しました — {0}分の上限に達しました"
     },
     "ko": {
@@ -373,12 +297,8 @@
       "linux.settings.sound.microphone.testFailed": "마이크를 열 수 없습니다.",
       "linux.credentials.stored": "저장됨",
       "linux.credentials.not_stored": "설정 안 됨",
-      "settings.storage.maxRecordingDuration.title": "최대 녹음 시간",
-      "settings.storage.maxRecordingDuration.subtitle": "이 시간보다 길게 실행되는 녹음을 자동으로 중지하고 전사합니다.",
       "settings.storage.maxRecordingDuration.off": "끄기",
-      "settings.storage.maxRecordingDuration.hour": "1시간",
       "settings.storage.maxRecordingDuration.hours": "{0}시간",
-      "settings.storage.maxRecordingDuration.minutes": "{0}분",
       "recording.maxDuration.reachedToast": "녹음이 중지되었습니다 — {0}분 제한에 도달했습니다"
     },
     "lt": {
@@ -392,12 +312,8 @@
       "linux.settings.sound.microphone.testFailed": "Nepavyko atidaryti mikrofono.",
       "linux.credentials.stored": "Išsaugota",
       "linux.credentials.not_stored": "Nenustatyta",
-      "settings.storage.maxRecordingDuration.title": "Maksimali įrašymo trukmė",
-      "settings.storage.maxRecordingDuration.subtitle": "Automatiškai sustabdyti ir transkribuoti įrašus, trunkančius ilgiau nei šis laikas.",
       "settings.storage.maxRecordingDuration.off": "Išjungta",
-      "settings.storage.maxRecordingDuration.hour": "1 valanda",
       "settings.storage.maxRecordingDuration.hours": "{0} val.",
-      "settings.storage.maxRecordingDuration.minutes": "{0} min.",
       "recording.maxDuration.reachedToast": "Įrašymas sustabdytas — pasiekta {0} min. riba"
     },
     "lv": {
@@ -411,12 +327,8 @@
       "linux.settings.sound.microphone.testFailed": "Mikrofonu neizdevās atvērt.",
       "linux.credentials.stored": "Saglabāts",
       "linux.credentials.not_stored": "Nav iestatīts",
-      "settings.storage.maxRecordingDuration.title": "Maksimālais ieraksta ilgums",
-      "settings.storage.maxRecordingDuration.subtitle": "Automātiski apturēt un transkribēt ierakstus, kas ilgst vairāk par šo laiku.",
       "settings.storage.maxRecordingDuration.off": "Izslēgts",
-      "settings.storage.maxRecordingDuration.hour": "1 stunda",
       "settings.storage.maxRecordingDuration.hours": "{0} stundas",
-      "settings.storage.maxRecordingDuration.minutes": "{0} minūtes",
       "recording.maxDuration.reachedToast": "Ierakstīšana apturēta — sasniegts {0} minūšu ierobežojums"
     },
     "ms": {
@@ -430,12 +342,8 @@
       "linux.settings.sound.microphone.testFailed": "Mikrofon tidak dapat dibuka.",
       "linux.credentials.stored": "Disimpan",
       "linux.credentials.not_stored": "Belum ditetapkan",
-      "settings.storage.maxRecordingDuration.title": "Tempoh rakaman maksimum",
-      "settings.storage.maxRecordingDuration.subtitle": "Hentikan dan transkripsikan secara automatik rakaman yang berlangsung lebih lama daripada ini.",
       "settings.storage.maxRecordingDuration.off": "Mati",
-      "settings.storage.maxRecordingDuration.hour": "1 jam",
       "settings.storage.maxRecordingDuration.hours": "{0} jam",
-      "settings.storage.maxRecordingDuration.minutes": "{0} minit",
       "recording.maxDuration.reachedToast": "Rakaman dihentikan — had {0} minit dicapai"
     },
     "nb": {
@@ -449,12 +357,8 @@
       "linux.settings.sound.microphone.testFailed": "Kunne ikke åpne mikrofonen.",
       "linux.credentials.stored": "Lagret",
       "linux.credentials.not_stored": "Ikke angitt",
-      "settings.storage.maxRecordingDuration.title": "Maksimal opptaksvarighet",
-      "settings.storage.maxRecordingDuration.subtitle": "Stopp og transkriber automatisk opptak som varer lenger enn dette.",
       "settings.storage.maxRecordingDuration.off": "Av",
-      "settings.storage.maxRecordingDuration.hour": "1 time",
       "settings.storage.maxRecordingDuration.hours": "{0} timer",
-      "settings.storage.maxRecordingDuration.minutes": "{0} minutter",
       "recording.maxDuration.reachedToast": "Opptak stoppet — {0}-minutters grense nådd"
     },
     "nl": {
@@ -468,12 +372,8 @@
       "linux.settings.sound.microphone.testFailed": "De microfoon kon niet worden geopend.",
       "linux.credentials.stored": "Opgeslagen",
       "linux.credentials.not_stored": "Niet ingesteld",
-      "settings.storage.maxRecordingDuration.title": "Maximale opnameduur",
-      "settings.storage.maxRecordingDuration.subtitle": "Stop automatisch met opnemen en transcribeer opnames die langer duren dan dit.",
       "settings.storage.maxRecordingDuration.off": "Uit",
-      "settings.storage.maxRecordingDuration.hour": "1 uur",
       "settings.storage.maxRecordingDuration.hours": "{0} uur",
-      "settings.storage.maxRecordingDuration.minutes": "{0} minuten",
       "recording.maxDuration.reachedToast": "Opname gestopt — limiet van {0} minuten bereikt"
     },
     "pl": {
@@ -487,12 +387,8 @@
       "linux.settings.sound.microphone.testFailed": "Nie udało się otworzyć mikrofonu.",
       "linux.credentials.stored": "Zapisano",
       "linux.credentials.not_stored": "Nie ustawiono",
-      "settings.storage.maxRecordingDuration.title": "Maksymalny czas nagrywania",
-      "settings.storage.maxRecordingDuration.subtitle": "Automatycznie zatrzymuj i transkrybuj nagrania trwające dłużej niż ten czas.",
       "settings.storage.maxRecordingDuration.off": "Wyłączone",
-      "settings.storage.maxRecordingDuration.hour": "1 godzina",
       "settings.storage.maxRecordingDuration.hours": "{0} godzin",
-      "settings.storage.maxRecordingDuration.minutes": "{0} minut",
       "recording.maxDuration.reachedToast": "Nagrywanie zatrzymane — osiągnięto limit {0} minut"
     },
     "pt": {
@@ -506,12 +402,8 @@
       "linux.settings.sound.microphone.testFailed": "Não foi possível abrir o microfone.",
       "linux.credentials.stored": "Guardada",
       "linux.credentials.not_stored": "Não definida",
-      "settings.storage.maxRecordingDuration.title": "Duração máxima da gravação",
-      "settings.storage.maxRecordingDuration.subtitle": "Interromper e transcrever automaticamente gravações que durem mais do que esse tempo.",
       "settings.storage.maxRecordingDuration.off": "Desativado",
-      "settings.storage.maxRecordingDuration.hour": "1 hora",
       "settings.storage.maxRecordingDuration.hours": "{0} horas",
-      "settings.storage.maxRecordingDuration.minutes": "{0} minutos",
       "recording.maxDuration.reachedToast": "Gravação interrompida — limite de {0} minutos atingido"
     },
     "ro": {
@@ -525,12 +417,8 @@
       "linux.settings.sound.microphone.testFailed": "Microfonul nu a putut fi deschis.",
       "linux.credentials.stored": "Salvată",
       "linux.credentials.not_stored": "Nesetată",
-      "settings.storage.maxRecordingDuration.title": "Durata maximă de înregistrare",
-      "settings.storage.maxRecordingDuration.subtitle": "Oprește și transcrie automat înregistrările mai lungi decât această durată.",
       "settings.storage.maxRecordingDuration.off": "Dezactivat",
-      "settings.storage.maxRecordingDuration.hour": "1 oră",
       "settings.storage.maxRecordingDuration.hours": "{0} ore",
-      "settings.storage.maxRecordingDuration.minutes": "{0} minute",
       "recording.maxDuration.reachedToast": "Înregistrarea s-a oprit — a fost atinsă limita de {0} minute"
     },
     "ru": {
@@ -544,12 +432,8 @@
       "linux.settings.sound.microphone.testFailed": "Не удалось открыть микрофон.",
       "linux.credentials.stored": "Сохранён",
       "linux.credentials.not_stored": "Не задан",
-      "settings.storage.maxRecordingDuration.title": "Максимальная длительность записи",
-      "settings.storage.maxRecordingDuration.subtitle": "Автоматически останавливать и расшифровывать записи длиннее этого времени.",
       "settings.storage.maxRecordingDuration.off": "Выключено",
-      "settings.storage.maxRecordingDuration.hour": "1 час",
       "settings.storage.maxRecordingDuration.hours": "{0} часов",
-      "settings.storage.maxRecordingDuration.minutes": "{0} минут",
       "recording.maxDuration.reachedToast": "Запись остановлена — достигнут лимит {0} минут"
     },
     "sk": {
@@ -563,12 +447,8 @@
       "linux.settings.sound.microphone.testFailed": "Mikrofón sa nepodarilo otvoriť.",
       "linux.credentials.stored": "Uložené",
       "linux.credentials.not_stored": "Nenastavené",
-      "settings.storage.maxRecordingDuration.title": "Maximálna dĺžka nahrávania",
-      "settings.storage.maxRecordingDuration.subtitle": "Automaticky zastaviť a prepísať nahrávky dlhšie ako tento čas.",
       "settings.storage.maxRecordingDuration.off": "Vypnuté",
-      "settings.storage.maxRecordingDuration.hour": "1 hodina",
       "settings.storage.maxRecordingDuration.hours": "{0} hodín",
-      "settings.storage.maxRecordingDuration.minutes": "{0} minút",
       "recording.maxDuration.reachedToast": "Nahrávanie zastavené — dosiahnutý limit {0} minút"
     },
     "sl": {
@@ -582,12 +462,8 @@
       "linux.settings.sound.microphone.testFailed": "Mikrofona ni bilo mogoče odpreti.",
       "linux.credentials.stored": "Shranjeno",
       "linux.credentials.not_stored": "Ni nastavljeno",
-      "settings.storage.maxRecordingDuration.title": "Najdaljše trajanje snemanja",
-      "settings.storage.maxRecordingDuration.subtitle": "Samodejno ustavi in prepiši posnetke, ki trajajo dlje od tega časa.",
       "settings.storage.maxRecordingDuration.off": "Izklopljeno",
-      "settings.storage.maxRecordingDuration.hour": "1 ura",
       "settings.storage.maxRecordingDuration.hours": "{0} ur",
-      "settings.storage.maxRecordingDuration.minutes": "{0} minut",
       "recording.maxDuration.reachedToast": "Snemanje ustavljeno — doseženo je {0}-minutno omejitev"
     },
     "sr": {
@@ -601,12 +477,8 @@
       "linux.settings.sound.microphone.testFailed": "Микрофон није могуће отворити.",
       "linux.credentials.stored": "Сачувано",
       "linux.credentials.not_stored": "Није подешено",
-      "settings.storage.maxRecordingDuration.title": "Максимално трајање снимања",
-      "settings.storage.maxRecordingDuration.subtitle": "Аутоматски заустави и транскрибуј снимке који трају дуже од овог времена.",
       "settings.storage.maxRecordingDuration.off": "Искључено",
-      "settings.storage.maxRecordingDuration.hour": "1 сат",
       "settings.storage.maxRecordingDuration.hours": "{0} сати",
-      "settings.storage.maxRecordingDuration.minutes": "{0} минута",
       "recording.maxDuration.reachedToast": "Снимање заустављено — достигнуто ограничење од {0} минута"
     },
     "sv": {
@@ -620,12 +492,8 @@
       "linux.settings.sound.microphone.testFailed": "Det gick inte att öppna mikrofonen.",
       "linux.credentials.stored": "Sparad",
       "linux.credentials.not_stored": "Inte angiven",
-      "settings.storage.maxRecordingDuration.title": "Maximal inspelningslängd",
-      "settings.storage.maxRecordingDuration.subtitle": "Stoppa och transkribera automatiskt inspelningar som pågår längre än detta.",
       "settings.storage.maxRecordingDuration.off": "Av",
-      "settings.storage.maxRecordingDuration.hour": "1 timme",
       "settings.storage.maxRecordingDuration.hours": "{0} timmar",
-      "settings.storage.maxRecordingDuration.minutes": "{0} minuter",
       "recording.maxDuration.reachedToast": "Inspelningen stoppades — gränsen på {0} minuter uppnådd"
     },
     "th": {
@@ -639,12 +507,8 @@
       "linux.settings.sound.microphone.testFailed": "ไม่สามารถเปิดไมโครโฟนได้",
       "linux.credentials.stored": "บันทึกแล้ว",
       "linux.credentials.not_stored": "ยังไม่ได้ตั้งค่า",
-      "settings.storage.maxRecordingDuration.title": "ระยะเวลาบันทึกสูงสุด",
-      "settings.storage.maxRecordingDuration.subtitle": "หยุดและถอดเสียงการบันทึกที่นานเกินระยะเวลานี้โดยอัตโนมัติ",
       "settings.storage.maxRecordingDuration.off": "ปิด",
-      "settings.storage.maxRecordingDuration.hour": "1 ชั่วโมง",
       "settings.storage.maxRecordingDuration.hours": "{0} ชั่วโมง",
-      "settings.storage.maxRecordingDuration.minutes": "{0} นาที",
       "recording.maxDuration.reachedToast": "หยุดการบันทึกแล้ว — ถึงขีดจำกัด {0} นาที"
     },
     "tr": {
@@ -658,12 +522,8 @@
       "linux.settings.sound.microphone.testFailed": "Mikrofon açılamadı.",
       "linux.credentials.stored": "Kaydedildi",
       "linux.credentials.not_stored": "Ayarlanmadı",
-      "settings.storage.maxRecordingDuration.title": "Maksimum kayıt süresi",
-      "settings.storage.maxRecordingDuration.subtitle": "Bu süreden uzun kayıtları otomatik olarak durdurup transkript oluştur.",
       "settings.storage.maxRecordingDuration.off": "Kapalı",
-      "settings.storage.maxRecordingDuration.hour": "1 saat",
       "settings.storage.maxRecordingDuration.hours": "{0} saat",
-      "settings.storage.maxRecordingDuration.minutes": "{0} dakika",
       "recording.maxDuration.reachedToast": "Kayıt durduruldu — {0} dakikalık sınıra ulaşıldı"
     },
     "uk": {
@@ -677,12 +537,8 @@
       "linux.settings.sound.microphone.testFailed": "Не вдалося відкрити мікрофон.",
       "linux.credentials.stored": "Збережено",
       "linux.credentials.not_stored": "Не задано",
-      "settings.storage.maxRecordingDuration.title": "Максимальна тривалість запису",
-      "settings.storage.maxRecordingDuration.subtitle": "Автоматично зупиняти та транскрибувати записи, довші за цей час.",
       "settings.storage.maxRecordingDuration.off": "Вимкнено",
-      "settings.storage.maxRecordingDuration.hour": "1 година",
       "settings.storage.maxRecordingDuration.hours": "{0} годин",
-      "settings.storage.maxRecordingDuration.minutes": "{0} хв",
       "recording.maxDuration.reachedToast": "Запис зупинено — досягнуто ліміту {0} хв"
     },
     "vi": {
@@ -696,12 +552,8 @@
       "linux.settings.sound.microphone.testFailed": "Không thể mở micrô.",
       "linux.credentials.stored": "Đã lưu",
       "linux.credentials.not_stored": "Chưa đặt",
-      "settings.storage.maxRecordingDuration.title": "Thời lượng ghi âm tối đa",
-      "settings.storage.maxRecordingDuration.subtitle": "Tự động dừng và phiên âm các bản ghi dài hơn thời gian này.",
       "settings.storage.maxRecordingDuration.off": "Tắt",
-      "settings.storage.maxRecordingDuration.hour": "1 giờ",
       "settings.storage.maxRecordingDuration.hours": "{0} giờ",
-      "settings.storage.maxRecordingDuration.minutes": "{0} phút",
       "recording.maxDuration.reachedToast": "Đã dừng ghi âm — đạt giới hạn {0} phút"
     },
     "zh-Hans": {
@@ -715,12 +567,8 @@
       "linux.settings.sound.microphone.testFailed": "无法打开麦克风。",
       "linux.credentials.stored": "已保存",
       "linux.credentials.not_stored": "未设置",
-      "settings.storage.maxRecordingDuration.title": "最长录音时长",
-      "settings.storage.maxRecordingDuration.subtitle": "自动停止并转录超过此时长的录音。",
       "settings.storage.maxRecordingDuration.off": "关闭",
-      "settings.storage.maxRecordingDuration.hour": "1 小时",
       "settings.storage.maxRecordingDuration.hours": "{0} 小时",
-      "settings.storage.maxRecordingDuration.minutes": "{0} 分钟",
       "recording.maxDuration.reachedToast": "录音已停止 — 已达到 {0} 分钟上限"
     },
     "zh-Hant": {
@@ -734,12 +582,8 @@
       "linux.settings.sound.microphone.testFailed": "無法開啟麥克風。",
       "linux.credentials.stored": "已儲存",
       "linux.credentials.not_stored": "未設定",
-      "settings.storage.maxRecordingDuration.title": "最長錄音時間",
-      "settings.storage.maxRecordingDuration.subtitle": "自動停止並轉錄超過此時間長度的錄音。",
       "settings.storage.maxRecordingDuration.off": "關閉",
-      "settings.storage.maxRecordingDuration.hour": "1 小時",
       "settings.storage.maxRecordingDuration.hours": "{0} 小時",
-      "settings.storage.maxRecordingDuration.minutes": "{0} 分鐘",
       "recording.maxDuration.reachedToast": "錄音已停止 — 已達到 {0} 分鐘上限"
     }
   }

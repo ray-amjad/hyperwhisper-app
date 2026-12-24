@@ -889,7 +889,7 @@ Ova radnja se ne može poništiti.</value>
     <value>Način rada koji je napravio ovu snimku je izbrisan, pa ponovni pokušaj nije pokrenut. U Povijesti desnom tipkom miša kliknite snimku i odaberite „Pokušaj ponovno s...” da biste odabrali drugi način rada.</value>
   </data>
   <data name="errors.recordingDurationLimit" xml:space="preserve">
-    <value>Snimanje zaustavljeno — dostignut je sigurnosni limit od 20 minuta.</value>
+    <value>Snimanje zaustavljeno — dosegnuto ograničenje od {0} minuta</value>
   </data>
 
   <!-- Recording States -->
@@ -1358,6 +1358,10 @@ You can re-download it later.</value>
     <value>Ova je datoteka oštećena ili nije zvučna datoteka koju HyperWhisper može pročitati.</value>
   </data>
 
+  <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
+    <value>HyperWhisper nije transkribirao datoteke navedene u nastavku. Otvorite ih ponovno. Ako to ne pomogne, zatvorite HyperWhisper, pokrenite ga bez administratorskih prava i pokušajte još jednom.</value>
+  </data>
+
 
   <!-- Mode Change Toast -->
   <data name="mode.change.toast" xml:space="preserve">
@@ -1797,6 +1801,18 @@ You can re-download it later.</value>
   </data>
   <data name="settings.storage.storeAsM4A.subtitle" xml:space="preserve">
     <value>Converts WAV recordings to smaller files after transcription. Turn off to keep original WAV files.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.title" xml:space="preserve">
+    <value>Maksimalno trajanje snimanja</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.subtitle" xml:space="preserve">
+    <value>Automatski zaustavi i transkribiraj snimke duže od ovog vremena.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hour" xml:space="preserve">
+    <value>1 sat</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.minutes" xml:space="preserve">
+    <value>{0} minuta</value>
   </data>
   <data name="settings.about.checkUpdates.description" xml:space="preserve">
     <value>Look for the latest release.</value>

@@ -38,6 +38,9 @@ import { offlineSpeechToText } from "@/src/content/code-posts/offline-speech-to-
 import { dictationNotWorkingOnMac } from "@/src/content/code-posts/dictation-not-working-on-mac";
 import { howToUseDictationOnAMac } from "@/src/content/code-posts/how-to-use-dictation-on-a-mac";
 import { legalTranscriptionSoftware } from "@/src/content/code-posts/legal-transcription-software";
+import { medicalVoiceRecognition } from "@/src/content/code-posts/medical-voice-recognition";
+import { dictateInGmail } from "@/src/content/code-posts/dictate-in-gmail";
+import { medicalDictationExamples } from "@/src/content/code-posts/medical-dictation-examples";
 
 const BLOG_LOCALE = "en";
 
@@ -210,6 +213,9 @@ const CODE_POSTS: BlogPost[] = [
   dictationNotWorkingOnMac,
   howToUseDictationOnAMac,
   legalTranscriptionSoftware,
+  medicalVoiceRecognition,
+  dictateInGmail,
+  medicalDictationExamples,
 ];
 
 /**
@@ -221,6 +227,7 @@ const CODE_POSTS: BlogPost[] = [
 export const REDIRECTED_BLOG_SLUGS = new Set([
   "good-dictation-software",
   "dictation-mac-not-working",
+  "medical-voice-recognition-software",
 ]);
 
 function withCodePosts(stored: BlogPostSummary[]): BlogPostSummary[] {

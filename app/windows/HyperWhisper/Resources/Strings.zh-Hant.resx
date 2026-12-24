@@ -889,7 +889,7 @@
     <value>建立此錄音的模式已被刪除，因此未重試。在歷史記錄中以滑鼠右鍵按一下該錄音，然後選擇「重試...」以選取其他模式。</value>
   </data>
   <data name="errors.recordingDurationLimit" xml:space="preserve">
-    <value>錄音已停止 — 已達到 20 分鐘的安全限制。</value>
+    <value>錄音已停止 — 已達到 {0} 分鐘上限</value>
   </data>
 
   <!-- Recording States -->
@@ -1358,6 +1358,10 @@
     <value>此檔案已損毀，或不是 HyperWhisper 能讀取的音訊檔案。</value>
   </data>
 
+  <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
+    <value>HyperWhisper 未轉錄以下檔案。請重新開啟這些檔案。如果仍然不行，請結束 HyperWhisper，以非系統管理員權限啟動，然後再試一次。</value>
+  </data>
+
   <!-- Mode Change Toast -->
   <data name="mode.change.toast" xml:space="preserve">
     <value>模式：{0}</value>
@@ -1796,6 +1800,18 @@
   </data>
   <data name="settings.storage.storeAsM4A.subtitle" xml:space="preserve">
     <value>轉錄後將 WAV 錄音轉換為較小的檔案。關閉此選項可保留原始 WAV 檔案。</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.title" xml:space="preserve">
+    <value>最長錄音時間</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.subtitle" xml:space="preserve">
+    <value>自動停止並轉錄超過此時間長度的錄音。</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hour" xml:space="preserve">
+    <value>1 小時</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.minutes" xml:space="preserve">
+    <value>{0} 分鐘</value>
   </data>
   <data name="settings.about.checkUpdates.description" xml:space="preserve">
     <value>尋找最新版本。</value>
