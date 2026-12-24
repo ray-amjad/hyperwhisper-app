@@ -30,6 +30,7 @@ $ProjectRoot = Split-Path -Parent $PSScriptRoot
 $RepoRoot = Resolve-Path (Join-Path $ProjectRoot "..\..\..")
 
 $WindowsViewModel = Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot "ViewModels\MainViewModel.cs")
+$WindowsLimit = Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot "Services\RecordingDurationLimit.cs")
 $WindowsSettings = Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot "Services\SettingsService.cs")
 $WindowsStrings = Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot "Resources\Strings.resx")
 $RustMapping = Get-Content -Raw -LiteralPath (Join-Path $RepoRoot "shared-core-rs\crates\hw-backup\src\mapping\windows.rs")
@@ -62,38 +63,43 @@ Assert-Match `
 
 Assert-Match `
     -Content $WindowsViewModel `
-    -Pattern "MaxRecordingDuration = TimeSpan\.FromMinutes\(20\).*?_durationTimer\.Elapsed \+= \(s, e\) =>.*?RecordingDuration = _recorderService\.Duration;.*?CheckRecordingDurationLimit\(\)" `
-    -Message "Windows batch recording must use the shared 20-minute cap from the duration timer."
+    -Pattern "durationGuard = new RecordingDurationGuard\(_settingsService\.MaxRecordingDurationSeconds\);.*?_durationTimer\.Elapsed \+= \(s, e\) =>.*?RecordingDuration = DictationRecorder\.Duration;.*?CheckRecordingDurationLimit\(durationGuard\)" `
+    -Message "Windows batch recording must read the cap once at the start and check it from the duration timer."
 
 Assert-Match `
     -Content $WindowsViewModel `
-    -Pattern "private void CheckRecordingDurationLimit\(\).*?_recordingDurationLimitReached.*?RecordingDuration < EffectiveMaxRecordingDuration.*?recording_duration_limit_reached.*?AutoStopRecordingAfterDurationLimitAsync\(\)" `
+    -Pattern "private void CheckRecordingDurationLimit\(RecordingDurationGuard guard\).*?!guard\.TryTrip\(RecordingDuration\).*?recording_duration_limit_reached.*?AutoStopRecordingAfterDurationLimitAsync\(guard\.LimitSeconds\)" `
     -Message "Windows batch duration guard must be one-shot and dispatch normal auto-stop."
 
-# The cap became restorable from a backup in phase 3 (issue #288), so the
-# 20-minute value is now a CEILING as well as the default. These assertions are
-# what stop a shared .hwbackup.json from weakening the guard: the effective cap is
-# the minimum of the setting and the hardcoded ceiling, the setter clamps every
-# write, and the shared core clamps the import path for all three heads.
+# The cap is a setting: 20 minutes (the default) or 1 hour (the ceiling), and a
+# backup can restore any value up to the ceiling. These assertions are what stop a
+# shared .hwbackup.json from weakening the guard: the guard clamps what it is built
+# from, the setting clamps every read and write, and the shared core clamps the
+# import path for all three heads.
 Assert-Match `
-    -Content $WindowsViewModel `
-    -Pattern "EffectiveMaxRecordingDuration.*?MaxRecordingDurationSeconds.*?configured < MaxRecordingDuration \? configured : MaxRecordingDuration" `
-    -Message "Windows must enforce the MINIMUM of the restored setting and the 20-minute ceiling."
+    -Content $WindowsLimit `
+    -Pattern "DefaultSeconds = 20 \* 60;.*?CeilingSeconds = 60 \* 60;" `
+    -Message "Windows must keep the 20-minute default and the 1-hour ceiling."
+
+Assert-Match `
+    -Content $WindowsLimit `
+    -Pattern "public static int Clamp\(int seconds\) =>\s*seconds < 1 \? DefaultSeconds : Math\.Min\(seconds, CeilingSeconds\);" `
+    -Message "An unusable cap must become the 20-minute default and a too-long one the 1-hour ceiling."
+
+Assert-Match `
+    -Content $WindowsLimit `
+    -Pattern "public RecordingDurationGuard\(int configuredSeconds\).*?LimitSeconds = RecordingDurationLimit\.Clamp\(configuredSeconds\).*?Interlocked\.Exchange\(ref _tripped, 1\) == 0" `
+    -Message "The guard must clamp the cap it runs under and trip only once."
 
 Assert-Match `
     -Content $WindowsSettings `
-    -Pattern "MaxRecordingDurationCeilingSeconds = 20 \* 60" `
-    -Message "SettingsService must keep the 20-minute ceiling."
-
-Assert-Match `
-    -Content $WindowsSettings `
-    -Pattern "private static int Clamp\(int seconds\) =>.*?seconds > MaxRecordingDurationCeilingSeconds \? MaxRecordingDurationCeilingSeconds" `
-    -Message "SettingsService must clamp every MaxRecordingDurationSeconds write to the ceiling."
+    -Pattern "public int MaxRecordingDurationSeconds.*?RecordingDurationLimit\.Clamp\(_settings\.MaxRecordingDuration \?\? RecordingDurationLimit\.DefaultSeconds\).*?RecordingDurationLimit\.Clamp\(value\)" `
+    -Message "SettingsService must clamp every MaxRecordingDurationSeconds read and write, and default to 20 minutes."
 
 Assert-Match `
     -Content $RustMapping `
-    -Pattern "WINDOWS_MAX_RECORDING_DURATION_CEILING_SECS: i64 = 20 \* 60" `
-    -Message "The shared core must clamp an imported maxRecordingDuration to the same 20-minute ceiling."
+    -Pattern "WINDOWS_MAX_RECORDING_DURATION_CEILING_SECS: i64 = 60 \* 60" `
+    -Message "The shared core must clamp an imported maxRecordingDuration to the same 1-hour ceiling."
 
 Assert-Match `
     -Content $WindowsViewModel `
@@ -104,13 +110,13 @@ Assert-Match `
 # literal text is asserted where it now lives and the call site is asserted by key.
 Assert-Match `
     -Content $WindowsViewModel `
-    -Pattern "private async Task AutoStopRecordingAfterDurationLimitAsync\(\).*?ShowErrorToastRequested.*?errors\.recordingDurationLimit.*?await StopRecordingAndTranscribeAsync\(\)" `
+    -Pattern "private async Task AutoStopRecordingAfterDurationLimitAsync\(int limitSeconds\).*?ShowErrorToastRequested.*?errors\.recordingDurationLimit"", RecordingDurationLimit\.WholeMinutes\(limitSeconds\).*?await StopRecordingAndTranscribeAsync\(\)" `
     -Message "Windows batch auto-stop must preserve the recording by transcribing it."
 
 Assert-Match `
     -Content $WindowsStrings `
-    -Pattern "errors\.recordingDurationLimit.*?20-minute safety limit reached" `
-    -Message "The batch auto-stop toast must still name the 20-minute limit."
+    -Pattern "errors\.recordingDurationLimit.*?\{0\}-minute limit reached" `
+    -Message "The batch auto-stop toast must name the limit the recording ran under."
 
 
 

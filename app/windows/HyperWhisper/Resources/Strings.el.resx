@@ -889,7 +889,7 @@
     <value>Η λειτουργία που δημιούργησε αυτή την εγγραφή διαγράφηκε, οπότε δεν έγινε νέα προσπάθεια. Στο Ιστορικό, κάντε δεξί κλικ στην εγγραφή και επιλέξτε «Δοκιμάστε ξανά με...» για να διαλέξετε άλλη λειτουργία.</value>
   </data>
   <data name="errors.recordingDurationLimit" xml:space="preserve">
-    <value>Η εγγραφή σταμάτησε — συμπληρώθηκε το όριο ασφαλείας 20 λεπτών.</value>
+    <value>Η εγγραφή σταμάτησε — συμπληρώθηκε το όριο των {0} λεπτών</value>
   </data>
 
   <!-- Recording States -->
@@ -1358,6 +1358,10 @@ You can re-download it later.</value>
     <value>Αυτό το αρχείο είναι κατεστραμμένο ή δεν είναι αρχείο ήχου που μπορεί να διαβάσει το HyperWhisper.</value>
   </data>
 
+  <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
+    <value>Το HyperWhisper δεν μετέγραψε τα παρακάτω αρχεία. Ανοίξτε τα ξανά. Αν αυτό δεν βοηθήσει, κλείστε το HyperWhisper, ξεκινήστε το χωρίς δικαιώματα διαχειριστή και δοκιμάστε πάλι.</value>
+  </data>
+
 
   <!-- Mode Change Toast -->
   <data name="mode.change.toast" xml:space="preserve">
@@ -1797,6 +1801,18 @@ You can re-download it later.</value>
   </data>
   <data name="settings.storage.storeAsM4A.subtitle" xml:space="preserve">
     <value>Converts WAV recordings to smaller files after transcription. Turn off to keep original WAV files.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.title" xml:space="preserve">
+    <value>Μέγιστη διάρκεια εγγραφής</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.subtitle" xml:space="preserve">
+    <value>Αυτόματη διακοπή και μεταγραφή εγγραφών που διαρκούν περισσότερο από αυτό το χρονικό διάστημα.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hour" xml:space="preserve">
+    <value>1 ώρα</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.minutes" xml:space="preserve">
+    <value>{0} λεπτά</value>
   </data>
   <data name="settings.about.checkUpdates.description" xml:space="preserve">
     <value>Look for the latest release.</value>

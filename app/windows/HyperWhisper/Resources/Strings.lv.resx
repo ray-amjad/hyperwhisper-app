@@ -889,7 +889,7 @@
     <value>Režīms, ar kuru tika veikts šis ieraksts, ir izdzēsts, tāpēc atkārtots mēģinājums netika veikts. Sadaļā Vēsture ar peles labo pogu noklikšķiniet uz ieraksta un izvēlieties “Atkārtot ar...”, lai izvēlētos citu režīmu.</value>
   </data>
   <data name="errors.recordingDurationLimit" xml:space="preserve">
-    <value>Ierakstīšana apturēta — sasniegts 20 minūšu drošības limits.</value>
+    <value>Ierakstīšana apturēta — sasniegts {0} minūšu ierobežojums</value>
   </data>
 
   <!-- Recording States -->
@@ -1358,6 +1358,10 @@ You can re-download it later.</value>
     <value>Šis fails ir bojāts vai nav audio fails, ko HyperWhisper var nolasīt.</value>
   </data>
 
+  <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
+    <value>HyperWhisper netranskribēja tālāk norādītos failus. Atveriet tos vēlreiz. Ja tas nepalīdz, aizveriet HyperWhisper, palaidiet to bez administratora tiesībām un mēģiniet vēlreiz.</value>
+  </data>
+
   <!-- Mode Change Toast -->
   <data name="mode.change.toast" xml:space="preserve">
     <value>Režīms: {0}</value>
@@ -1797,6 +1801,18 @@ You can re-download it later.</value>
   </data>
   <data name="settings.storage.storeAsM4A.subtitle" xml:space="preserve">
     <value>Converts WAV recordings to smaller files after transcription. Turn off to keep original WAV files.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.title" xml:space="preserve">
+    <value>Maksimālais ieraksta ilgums</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.subtitle" xml:space="preserve">
+    <value>Automātiski apturēt un transkribēt ierakstus, kas ilgst vairāk par šo laiku.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hour" xml:space="preserve">
+    <value>1 stunda</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.minutes" xml:space="preserve">
+    <value>{0} minūtes</value>
   </data>
   <data name="settings.about.checkUpdates.description" xml:space="preserve">
     <value>Look for the latest release.</value>

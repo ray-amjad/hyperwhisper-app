@@ -32,8 +32,11 @@
 import { createHash } from 'node:crypto';
 import type { Context, Next } from 'hono';
 import { Ratelimit } from '@upstash/ratelimit';
-import type { Redis } from '@upstash/redis';
+import { errors, type Redis } from '@upstash/redis';
+import { IP_ADMISSION_SCRIPT, KEY_ADMISSION_SCRIPT, runScript, slidingWindowKeys } from '../lib/admission-scripts';
+import { holdKeys, parseReserveReply, type ReserveHoldResult } from '../lib/credit-hold-store';
 import { createRedisGetter, RedisNotConfiguredError } from '../lib/redis-client';
+import { ipBlockKey } from '../lib/redis-core';
 import { getClientIP } from '../lib/request-id';
 import { errorResponse } from '../lib/responses';
 import { toRedactedLogLine } from '../lib/log-redaction';
@@ -70,9 +73,54 @@ export interface RateLimitPeek {
   reset: number;
 }
 
+/** The `ip` bucket's verdict, with the IP block entry read in the same round trip. */
+export interface IpAdmission {
+  verdict: RateLimitVerdict;
+  /** Absent when it was not read (over the limit, or the check timed out). */
+  blockEntry?: { value: unknown };
+}
+
+export interface KeyAdmissionRequest {
+  licenseKey: string;
+  /** The `key` bucket's identifier (`keyIdentifier`). */
+  identifier: string;
+  /**
+   * The balance the licence API just reported, once it has accepted the key.
+   * Absent: the cached licence entry decides, and is returned.
+   */
+  authedBalanceMilli?: number;
+  /** The request's first credit hold, if it takes one. */
+  hold?: {
+    /** The credit pool the caller expects; another one in the entry holds nothing. */
+    poolId?: string;
+    account: string;
+    holdId: string;
+    milli: number;
+    ttlMs: number;
+    provisional: boolean;
+  };
+}
+
+export interface KeyAdmissionReply {
+  /** The licence entry as the client parsed it; `null` if absent or not read. */
+  licenseEntry: unknown;
+  /** `null`: the key was not counted. */
+  verdict: RateLimitVerdict | null;
+  /** `null`: no hold was tried. */
+  hold: ReserveHoldResult | null;
+}
+
 /** The operations the limiter needs. Throwing means "unavailable": fail open. */
 export interface RateLimitStore {
   limit(bucket: RateLimitBucket, identifier: string): Promise<RateLimitVerdict>;
+  /** `limit('ip', ip)` and the IP block read, in one round trip. Optional. */
+  admitIp?(ip: string): Promise<IpAdmission>;
+  /**
+   * Licence cache read, `key` bucket and first credit hold, in one round trip.
+   * Optional. `null` means nothing was sent (the bucket is known to be full):
+   * make the separate calls. `middleware/key-admission.ts` is its one caller.
+   */
+  admitKey?(request: KeyAdmissionRequest): Promise<KeyAdmissionReply | null>;
   /**
    * Read a bucket without spending a slot, so a request checked against two
    * buckets is refused before either is counted. Optional: without it, the
@@ -80,6 +128,18 @@ export interface RateLimitStore {
    */
   peek?(bucket: RateLimitBucket, identifier: string): Promise<RateLimitPeek>;
 }
+
+/** A reply of the wrong shape is still an answer, not a lost connection. */
+function admittedHold(reply: unknown[]): ReserveHoldResult {
+  try {
+    return parseReserveReply(reply);
+  } catch (error) {
+    throw new errors.UpstashError(error instanceof Error ? error.message : 'unexpected credit hold reply');
+  }
+}
+
+/** What @upstash/ratelimit answers when its timeout fires: served, and logged. */
+const TIMEOUT_VERDICT: RateLimitVerdict = { success: true, reset: 0, reason: 'timeout' };
 
 /**
  * The production store: one `Ratelimit` per bucket, built on first use so a
@@ -92,14 +152,38 @@ export function createUpstashRateLimitStore(
   timeoutMs: number = RATE_LIMIT_TIMEOUT_MS,
 ): RateLimitStore {
   const limiters = new Map<RateLimitBucket, Ratelimit>();
+  // The library's own memory of full buckets: until the window it was refused in
+  // ends, an identifier is refused again without a Redis call. Shared, so the
+  // combined checks below keep that rule and see the library's refusals.
+  const fullUntil: Record<RateLimitBucket, Map<string, number>> = { ip: new Map(), key: new Map(), ws_upgrade: new Map() };
+  const windowMs = RATE_LIMIT_WINDOW_SECONDS * 1000;
+  const prefixOf = (bucket: RateLimitBucket): string => `ratelimit:${bucket}`;
+  const knownFull = (bucket: RateLimitBucket, identifier: string): boolean => {
+    const entry = `${prefixOf(bucket)}:${identifier}`;
+    const reset = fullUntil[bucket].get(entry);
+    if (reset === undefined) return false;
+    if (reset >= Date.now()) return true;
+    // The library drops an expired entry when it next sees it; so does this.
+    fullUntil[bucket].delete(entry);
+    return false;
+  };
+  /** The library's verdict for what one of the combined scripts answered. */
+  const verdictOf = (bucket: RateLimitBucket, identifier: string, remaining: unknown, now: number): RateLimitVerdict => {
+    const left = Number(remaining);
+    if (!Number.isFinite(left)) throw new errors.UpstashError('unexpected rate limit reply');
+    const reset = (Math.floor(now / windowMs) + 1) * windowMs;
+    if (left < 0) fullUntil[bucket].set(`${prefixOf(bucket)}:${identifier}`, reset);
+    return { success: left >= 0, reset };
+  };
   const limiterFor = (bucket: RateLimitBucket): Ratelimit => {
     let limiter = limiters.get(bucket);
     if (!limiter) {
       limiter = new Ratelimit({
         redis: getRedis(),
         limiter: Ratelimit.slidingWindow(RATE_LIMITS[bucket], `${RATE_LIMIT_WINDOW_SECONDS} s`),
-        prefix: `ratelimit:${bucket}`,
+        prefix: prefixOf(bucket),
         timeout: timeoutMs,
+        ephemeralCache: fullUntil[bucket],
         analytics: false,
       });
       limiters.set(bucket, limiter);
@@ -110,6 +194,70 @@ export function createUpstashRateLimitStore(
     async limit(bucket, identifier) {
       const { success, reset, reason } = await limiterFor(bucket).limit(identifier);
       return { success, reset, reason };
+    },
+    async admitIp(ip) {
+      if (knownFull('ip', ip)) return { verdict: await this.limit('ip', ip) };
+      const now = Date.now();
+      const [current, previous] = slidingWindowKeys(prefixOf('ip'), ip, now, windowMs);
+      const check = (async (): Promise<IpAdmission> => {
+        try {
+          const reply = await runScript(getRedis(), IP_ADMISSION_SCRIPT, [current, previous, ipBlockKey(ip)], [
+            String(RATE_LIMITS.ip), String(now), String(windowMs),
+          ]);
+          if (!Array.isArray(reply)) throw new errors.UpstashError('unexpected ip admission reply');
+          const verdict = verdictOf('ip', ip, reply[0], now);
+          return verdict.success ? { verdict, blockEntry: { value: reply[1] ?? null } } : { verdict };
+        } catch (error) {
+          // The database answered, but not to this script: the library's own
+          // check may still work, and a broken script must not turn the limit off.
+          if (!(error instanceof errors.UpstashError)) throw error;
+          console.error(JSON.stringify({ event: 'ip_admission.unavailable', error: toRedactedLogLine(error) }));
+          return { verdict: await this.limit('ip', ip) };
+        }
+      })();
+      // Same deadline and same answer as the library's own `timeout`.
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const timedOut = new Promise<IpAdmission>((resolve) => {
+        timer = setTimeout(() => resolve({ verdict: TIMEOUT_VERDICT }), timeoutMs);
+      });
+      try {
+        return await Promise.race([check, timedOut]);
+      } finally {
+        clearTimeout(timer);
+      }
+    },
+    async admitKey({ licenseKey, identifier, authedBalanceMilli, hold }) {
+      if (knownFull('key', identifier)) return null;
+      const now = Date.now();
+      const startedAt = performance.now();
+      const [current, previous] = slidingWindowKeys(prefixOf('key'), identifier, now, windowMs);
+      const keys = holdKeys(hold?.account ?? licenseKey, licenseKey);
+      const reply = await runScript(
+        getRedis(),
+        KEY_ADMISSION_SCRIPT,
+        [keys.license, current, previous, keys.holds, keys.expiry, keys.poolBalance],
+        [
+          String(RATE_LIMITS.key),
+          String(now),
+          String(windowMs),
+          authedBalanceMilli === undefined ? '' : String(authedBalanceMilli),
+          hold?.poolId ?? '',
+          hold?.holdId ?? '',
+          String(hold?.milli ?? 0),
+          String(hold?.ttlMs ?? 0),
+          hold?.provisional ? '1' : '0',
+        ],
+      );
+      if (!Array.isArray(reply) || reply.length < 1) throw new errors.UpstashError('unexpected key admission reply');
+      const [licenseEntry = null, remaining = null, granted = null, holdMilli, availableMilli] = reply as unknown[];
+      const verdict = remaining === null ? null : verdictOf('key', identifier, remaining, now);
+      return {
+        licenseEntry,
+        // A limiter answer slower than the limiter's deadline never refuses. The
+        // call itself is not cut off there: auth needs the entry it carries.
+        verdict: verdict && performance.now() - startedAt >= timeoutMs ? TIMEOUT_VERDICT : verdict,
+        hold: granted === null ? null : admittedHold([granted, holdMilli, availableMilli]),
+      };
     },
     async peek(bucket, identifier) {
       // getRemaining has no `timeout` of its own (only limit() does), so bound
@@ -176,13 +324,19 @@ function retryAfterSeconds(reset: number, now: number): number {
 
 /** Count one request against `bucket`. Never throws: any store failure is "not limited". */
 export async function checkRateLimit(bucket: RateLimitBucket, identifier: string): Promise<RateLimitDecision> {
-  let verdict: RateLimitVerdict;
+  return decide(bucket, () => currentStore().limit(bucket, identifier));
+}
+
+async function decide(bucket: RateLimitBucket, check: () => Promise<RateLimitVerdict>): Promise<RateLimitDecision> {
   try {
-    verdict = await currentStore().limit(bucket, identifier);
+    return decisionFor(bucket, await check());
   } catch (error) {
     logUnavailable(bucket, 'store_error', error);
     return { limited: false };
   }
+}
+
+function decisionFor(bucket: RateLimitBucket, verdict: RateLimitVerdict): RateLimitDecision {
   if (verdict.reason === 'timeout') {
     logUnavailable(bucket, 'timeout');
   }
@@ -224,9 +378,28 @@ export function keyIdentifier(licenseKey: string): string {
   return createHash('sha256').update(licenseKey.trim().toUpperCase()).digest('hex');
 }
 
+// The block entry `ipRateLimit` read along with the bucket, for the request gate.
+const ipBlockReads = new WeakMap<Context, { ip: string; value: unknown }>();
+
+/**
+ * The IP block entry already read for this request, or `undefined` when the
+ * caller has to read it: no `ipRateLimit` ran, or its check failed or timed out.
+ */
+export function ipBlockReadFor(c: Context, ip: string): { value: unknown } | undefined {
+  const read = ipBlockReads.get(c);
+  return read?.ip === ip ? read : undefined;
+}
+
 /** Hono middleware: the per-IP bucket, before the route parses a body or looks up a key. */
 export async function ipRateLimit(c: Context, next: Next): Promise<Response | void> {
-  const decision = await checkRateLimit('ip', getClientIP(c));
+  const ip = getClientIP(c);
+  const store = currentStore();
+  const decision = await decide('ip', async () => {
+    if (!store.admitIp) return store.limit('ip', ip);
+    const { verdict, blockEntry } = await store.admitIp(ip);
+    if (blockEntry) ipBlockReads.set(c, { ip, value: blockEntry.value });
+    return verdict;
+  });
   if (decision.limited) {
     logRejected(c.req.path, 'ip', decision.retryAfterSeconds);
     return rateLimitedResponse(decision.retryAfterSeconds);
@@ -253,6 +426,20 @@ async function firstFullBucket(
     }
   }
   return null;
+}
+
+/** The current store's combined key check, if it has one. */
+export function keyAdmissionStore(): Pick<Required<RateLimitStore>, 'admitKey'> | null {
+  const store = currentStore();
+  return store.admitKey ? { admitKey: (request) => store.admitKey!(request) } : null;
+}
+
+/** The 429 for a `key` verdict the combined check returned, or `null` to carry on. */
+export function keyVerdictResponse(endpoint: string, verdict: RateLimitVerdict): Response | null {
+  const decision = decisionFor('key', verdict);
+  if (!decision.limited) return null;
+  logRejected(endpoint, 'key', decision.retryAfterSeconds);
+  return rateLimitedResponse(decision.retryAfterSeconds);
 }
 
 /**

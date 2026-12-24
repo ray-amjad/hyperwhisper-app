@@ -198,6 +198,13 @@ public partial class MainWindow : Window
                 _notifyIcon?.ShowBalloonTip(2000, "HyperWhisper", $"Running in background. Press {_viewModel.HotkeyText} to record.", System.Windows.Forms.ToolTipIcon.Info);
                 LoggingService.Info("MainWindow: Started minimized to system tray");
             }
+
+            // OPENED FILES (Open With, command line)
+            // Last: the selected Mode is restored, and first run onboarding, which is
+            // modal above, has closed.
+            App.OpenedFiles.Configure(
+                canStart: () => _viewModel.CanStartOpenedFile,
+                transcribe: _viewModel.TranscribeOpenedFileAsync);
         };
 
         // FOREGROUND KEEPALIVE
@@ -239,6 +246,9 @@ public partial class MainWindow : Window
             return;
 
         _shutdownStarted = true;
+
+        // Before CleanupAsync ends the running file job, or the next one would start.
+        App.StopOpenedFiles();
 
         try
         {
@@ -571,9 +581,9 @@ public partial class MainWindow : Window
             // macOS has no in-app re-run; Windows needs one because the only other
             // levers are a scratch HYPERWHISPER_WINDOWS_APPDATA_ROOT profile and
             // hand-editing settings.json with the app closed. A --onboarding switch
-            // is NOT the answer: SingleInstanceGuard.TryAcquire() kills the second
-            // instance before e.Args is ever inspected, so the flag would silently
-            // do nothing whenever the app was already running.
+            // is NOT the answer: a second instance hands its arguments to the
+            // running one as files to transcribe and exits, so the flag would be
+            // dropped as "not an audio file" whenever the app was already running.
             _runSetupAgainMenu = new System.Windows.Forms.ToolStripMenuItem(Loc.S("onboarding.menu.runAgain"));
             _runSetupAgainMenu.Click += (s, e) => Dispatcher.Invoke(RunSetupAgainFromTray);
             menu.Items.Add(_runSetupAgainMenu);

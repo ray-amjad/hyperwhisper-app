@@ -889,7 +889,7 @@ Túto akciu sa nedá vrátiť.</value>
     <value>Režim, ktorý vytvoril tento záznam, bol odstránený, preto sa pokus nezopakoval. V Histórii kliknite na záznam pravým tlačidlom a zvoľte „Skúsiť znova s...“, aby ste vybrali iný režim.</value>
   </data>
   <data name="errors.recordingDurationLimit" xml:space="preserve">
-    <value>Nahrávanie zastavené — dosiahnutý bezpečnostný limit 20 minút.</value>
+    <value>Nahrávanie zastavené — dosiahnutý limit {0} minút</value>
   </data>
 
   <!-- Recording States -->
@@ -1358,6 +1358,10 @@ You can re-download it later.</value>
     <value>Tento súbor je poškodený alebo nie je zvukovým súborom, ktorý HyperWhisper dokáže prečítať.</value>
   </data>
 
+  <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
+    <value>HyperWhisper neprepísal súbory uvedené nižšie. Otvorte ich znova. Ak to nepomôže, ukončite HyperWhisper, spustite ho bez oprávnení správcu a skúste to ešte raz.</value>
+  </data>
+
 
   <!-- Mode Change Toast -->
   <data name="mode.change.toast" xml:space="preserve">
@@ -1797,6 +1801,18 @@ You can re-download it later.</value>
   </data>
   <data name="settings.storage.storeAsM4A.subtitle" xml:space="preserve">
     <value>Converts WAV recordings to smaller files after transcription. Turn off to keep original WAV files.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.title" xml:space="preserve">
+    <value>Maximálna dĺžka nahrávania</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.subtitle" xml:space="preserve">
+    <value>Automaticky zastaviť a prepísať nahrávky dlhšie ako tento čas.</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hour" xml:space="preserve">
+    <value>1 hodina</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.minutes" xml:space="preserve">
+    <value>{0} minút</value>
   </data>
   <data name="settings.about.checkUpdates.description" xml:space="preserve">
     <value>Look for the latest release.</value>
