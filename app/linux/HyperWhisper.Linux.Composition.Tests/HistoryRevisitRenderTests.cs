@@ -104,6 +104,19 @@ static class HistoryRevisitRenderTests
                 window.Show();
                 return Task.CompletedTask;
             });
+            KeepUnsaved(shell, services);
+            await Expect("the tray's History item on the open History page with a recording to save", expectedLoads: 1, rows: 4, () =>
+            {
+                typeof(MainWindow).GetMethod("NavigateFromTray", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(window, ["history"]);
+                return Task.CompletedTask;
+            });
+            window.Hide();
+            KeepUnsaved(shell, services);
+            await Expect("the tray's History item from a hidden window with a recording to save", expectedLoads: 1, rows: 5, () =>
+            {
+                typeof(MainWindow).GetMethod("NavigateFromTray", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(window, ["history"]);
+                return Task.CompletedTask;
+            });
         }
         finally { shell.History.Items.CollectionChanged -= count; }
 

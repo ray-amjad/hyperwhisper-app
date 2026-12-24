@@ -1596,9 +1596,13 @@ public partial class MainWindow : Window
                 _viewModel.Status.Failure(result.Error!.Code, result.Error.Message);
         });
 
-    private void ShowFromTray()
+    /// <summary>The tray, and a second launch of the app, bring the window forward with this.</summary>
+    internal void ShowFromTray()
     {
+        var wasVisible = IsVisible;
         Show(); WindowState = WindowState.Normal; Activate();
+        // Showing a hidden window raises Opened, which does this already.
+        if (wasVisible) ReopenHistoryIfShown();
     }
 
     private void HideFromTray()
