@@ -10,7 +10,8 @@ namespace HyperWhisper.PortableApplication.Persistence;
 /// Add, edit, duplicate and delete for the custom OpenAI-compatible endpoints. The endpoints live in
 /// the settings file and each API key in the credential store, so every operation writes to two
 /// places. When either write fails, the other is put back, in memory and on disk, and the caller gets
-/// a failure to show. macOS is the reference (CustomPostProcessingManager.swift).
+/// a failure to show. Putting it back can fail too: that is <see cref="PartialCode"/>, never a plain
+/// failure. macOS is the reference (CustomPostProcessingManager.swift).
 /// </summary>
 public sealed class CustomEndpointStore(PortableSettingsService settings, ICredentialStore credentials)
 {
@@ -19,13 +20,23 @@ public sealed class CustomEndpointStore(PortableSettingsService settings, ICrede
     public const string SettingsFailedCode = "custom_endpoint.settings_failed";
     public const string CredentialFailedCode = "custom_endpoint.credential_failed";
 
+    /// <summary>
+    /// The operation failed and could not be undone completely. After a delete the endpoint is gone and
+    /// its key may remain; after an add or a duplicate there is no endpoint and its key may remain; after
+    /// an edit the endpoint is as it was, but its key may be the new one or missing.
+    /// </summary>
+    public const string PartialCode = "custom_endpoint.partial";
+
     private const string SettingsKey = "customEndpoints";
     private const string Resource = "HyperWhisper";
 
     private readonly PortableSettingsService _settings = settings ?? throw new ArgumentNullException(nameof(settings));
     private readonly ICredentialStore _credentials = credentials ?? throw new ArgumentNullException(nameof(credentials));
 
-    /// <summary>Raised after an endpoint was added, edited, duplicated or deleted.</summary>
+    /// <summary>
+    /// Raised after an endpoint was added, edited, duplicated or deleted, and after a
+    /// <see cref="PartialCode"/> failure, since that leaves a change behind as well.
+    /// </summary>
     public event EventHandler? Changed;
 
     /// <summary>The stored endpoints, or none when the stored value cannot be read.</summary>
@@ -79,16 +90,14 @@ public sealed class CustomEndpointStore(PortableSettingsService settings, ICrede
                     if (WriteKey(id, key) is { IsFailure: true } refused)
                     {
                         // A backend may have dropped the old key before the new one failed.
-                        RestoreKey(id, previous);
-                        return Failure(refused.Error!);
+                        return Failure(RestoreKey(id, previous) ? refused.Error! : Partial(KeyChanged));
                     }
                 }
             }
             endpoints[index] = endpoint;
             if (Commit(endpoints) is { IsFailure: true } unsaved)
             {
-                if (keyTouched) RestoreKey(id, previous);
-                return Failure(unsaved.Error!);
+                return Failure(!keyTouched || RestoreKey(id, previous) ? unsaved.Error! : Partial(KeyChanged));
             }
         }
         finally
@@ -118,7 +127,8 @@ public sealed class CustomEndpointStore(PortableSettingsService settings, ICrede
 
     /// <summary>
     /// Removes an endpoint and its key. The settings go first, so the key is only destroyed once the
-    /// endpoint is really gone; a key that cannot be removed puts the endpoint back. A Mode that used
+    /// endpoint is really gone; a key that cannot be removed puts the endpoint back. When that fails too
+    /// the endpoint stays deleted, and <see cref="PartialCode"/> says so. A Mode that used
     /// the endpoint keeps its <c>custom:&lt;id&gt;</c> provider, as on macOS, and gets the raw transcript.
     /// </summary>
     public PlatformResult Delete(Guid id)
@@ -131,8 +141,9 @@ public sealed class CustomEndpointStore(PortableSettingsService settings, ICrede
         if (Commit(remaining) is { IsFailure: true } unsaved) return unsaved;
         if (DeleteKey(id) is { IsFailure: true } kept)
         {
-            _ = Commit(endpoints);
-            return kept;
+            if (Commit(endpoints).IsSuccess) return kept;
+            var partial = Partial("The endpoint was deleted, but its API key may still be stored.");
+            return PlatformResult.Failure(partial.Code, partial.Message);
         }
         Changed?.Invoke(this, EventArgs.Empty);
         return PlatformResult.Success();
@@ -146,14 +157,13 @@ public sealed class CustomEndpointStore(PortableSettingsService settings, ICrede
         {
             if (key is { Length: > 0 } && WriteKey(endpoint.Id, key) is { IsFailure: true } refused)
             {
-                _ = DeleteKey(endpoint.Id);
-                return Failure(refused.Error!);
+                return Failure(DeleteKey(endpoint.Id).IsSuccess ? refused.Error! : Partial(KeyLeft));
             }
             endpoints.Add(endpoint);
             if (Commit(endpoints) is { IsFailure: true } unsaved)
             {
-                if (key is { Length: > 0 }) _ = DeleteKey(endpoint.Id);
-                return Failure(unsaved.Error!);
+                return Failure(key is not { Length: > 0 } || DeleteKey(endpoint.Id).IsSuccess
+                    ? unsaved.Error! : Partial(KeyLeft));
             }
         }
         finally { Zero(key); }
@@ -231,8 +241,26 @@ public sealed class CustomEndpointStore(PortableSettingsService settings, ICrede
         return PlatformResult.Failure(CredentialFailedCode, "The endpoint's API key could not be removed.");
     }
 
-    private void RestoreKey(Guid id, byte[]? previous)
-        => _ = previous is { Length: > 0 } ? WriteKey(id, previous) : DeleteKey(id);
+    /// <summary>Puts the old key, or its absence, back. False when that is not certain.</summary>
+    private bool RestoreKey(Guid id, byte[]? previous)
+    {
+        if (previous is not { Length: > 0 }) return DeleteKey(id).IsSuccess;
+        if (WriteKey(id, previous).IsSuccess) return true;
+        // Most refused writes never touched the old key, so there is nothing to put back.
+        var stored = ReadKey(id);
+        try { return stored.IsSuccess && stored.Value.AsSpan().SequenceEqual(previous); }
+        finally { Zero(stored.Value); }
+    }
+
+    private const string KeyChanged = "The changes were not saved, but the endpoint's API key may have changed.";
+    private const string KeyLeft = "The endpoint was not stored, but its API key may still be.";
+
+    /// <summary>The error for a failure that could not be undone. Announces the change it leaves behind.</summary>
+    private PlatformError Partial(string message)
+    {
+        Changed?.Invoke(this, EventArgs.Empty);
+        return new PlatformError(PartialCode, message);
+    }
 
     private static void Zero(byte[]? bytes)
     {

@@ -3652,15 +3652,21 @@ public partial class MainWindow : Window
         if (Program.IsSmokeTest) return;
         if (_viewModel.CustomEndpoints is not { } store) return;
         await new CustomEndpointWindow((name, url, model, apiKey) =>
-            Task.FromResult(store.Add(name, url, model, apiKey).IsSuccess)).ShowDialog(this);
+            Task.FromResult(EndpointSaveFailure(store.Add(name, url, model, apiKey).Error,
+                L("linux.endpoint.validation.saveFailed.keyLeft")))).ShowDialog(this);
     }
+
+    /// <summary>What to tell the user, or null when there is no error. The store could not undo a partial failure.</summary>
+    private string? EndpointSaveFailure(PlatformError? error, string partial) => error is null ? null
+        : error.Code == CustomEndpointStore.PartialCode ? partial : L("linux.endpoint.validation.saveFailed");
 
     private async void OnModelRowEditEndpoint(object? sender, RoutedEventArgs e)
     {
         if (SelectModelRow(sender)?.CustomEndpoint is not { } endpoint
             || _viewModel.CustomEndpoints is not { } store) return;
         await new CustomEndpointWindow(endpoint, store.ReadApiKey(endpoint.Id), (name, url, model, apiKey) =>
-            Task.FromResult(store.Update(endpoint.Id, name, url, model, apiKey).IsSuccess)).ShowDialog(this);
+            Task.FromResult(EndpointSaveFailure(store.Update(endpoint.Id, name, url, model, apiKey).Error,
+                L("linux.endpoint.validation.saveFailed.keyChanged")))).ShowDialog(this);
         FocusEndpointRow(endpoint.Id, "ModelRowEditEndpoint");
     }
 
@@ -3670,8 +3676,9 @@ public partial class MainWindow : Window
             || _viewModel.CustomEndpoints is not { } store) return;
         // macOS keeps a copy whose key could not be stored and only logs it. Here, as on Windows, the
         // copy is refused and the user is told: without its key it looks identical and fails later.
-        if (store.Duplicate(endpoint.Id).IsFailure)
-            await ConfirmWindow.ShowNoticeAsync(this, L("common.error"), L("linux.endpoint.validation.saveFailed"));
+        if (EndpointSaveFailure(store.Duplicate(endpoint.Id).Error,
+                L("linux.endpoint.validation.saveFailed.keyLeft")) is { } failure)
+            await ConfirmWindow.ShowNoticeAsync(this, L("common.error"), failure);
         FocusEndpointRow(endpoint.Id, "ModelRowDuplicateEndpoint");
     }
 
@@ -3686,9 +3693,14 @@ public partial class MainWindow : Window
         var confirmed = await ConfirmWindow.ShowAsync(this,
             L("linux.models.endpoints.delete.confirm.title"),
             LF("linux.models.endpoints.delete.confirm.message", endpoint.Name));
-        if (confirmed && store.Delete(endpoint.Id).IsFailure)
-            await ConfirmWindow.ShowNoticeAsync(this,
-                L("settings.models.deleteFailed.title"), L("linux.models.endpoints.delete.failed"));
+        if (confirmed && store.Delete(endpoint.Id).Error is { } error)
+        {
+            if (error.Code == CustomEndpointStore.PartialCode)
+                await ConfirmWindow.ShowNoticeAsync(this, L("common.error"), L("linux.models.endpoints.delete.keyLeft"));
+            else
+                await ConfirmWindow.ShowNoticeAsync(this,
+                    L("settings.models.deleteFailed.title"), L("linux.models.endpoints.delete.failed"));
+        }
         FocusEndpointRow(endpoint.Id, "ModelRowDeleteEndpoint");
     }
 

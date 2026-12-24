@@ -22,6 +22,7 @@ static class CustomEndpointStoreTests
         DuplicateFailuresLeaveNothing();
         DeleteRemovesTheKey();
         DeleteFailuresKeepTheEndpoint();
+        FailedUndoIsReportedAsPartial();
         DamagedSettingsAreNotOverwritten();
         ModeEditorFollowsEditsAndDeletes();
     }
@@ -195,6 +196,59 @@ static class CustomEndpointStoreTests
         }
     }
 
+    /// <summary>
+    /// The second store fails and so does putting the first one back. The answer must be the partial
+    /// code, the change must be announced, and memory and disk must agree on the endpoints that are left.
+    /// </summary>
+    private static void FailedUndoIsReportedAsPartial()
+    {
+        const string old = "sk-old", replacement = "sk-new";
+        PlatformError? Edit(Fixture f, Guid id) => f.Store.Update(id, "Other", Url, "m", replacement).Error;
+        void SettingsThenKeyWrite(Fixture f)
+        {
+            f.Files.FailWrites = true;
+            f.Files.OnFail = () => f.Keys.FailWrite = true;
+        }
+        void SettingsAndKeyDelete(Fixture f) => f.Files.FailWrites = f.Keys.FailDelete = true;
+        void KeyWriteStoresThenFails(Fixture f) => f.Keys.StoreThenFailNextWrite = f.Keys.FailDelete = true;
+
+        // Endpoint is whether the original endpoint is left; Key is its key afterwards; Keys counts all keys.
+        var cases = new (string Name, string? Before, Action<Fixture> Break, Func<Fixture, Guid, PlatformError?> Act,
+            bool Endpoint, string? Key, int Keys)[]
+        {
+            ("delete, endpoint not put back", old, f =>
+            {
+                f.Keys.FailDelete = true;
+                f.Keys.OnFail = () => f.Files.FailWrites = true;
+            }, (f, id) => f.Store.Delete(id).Error, false, old, 1),
+            ("edit, settings failed, old key refused", old, SettingsThenKeyWrite, Edit, true, replacement, 1),
+            ("edit, settings failed, added key not removed", null, SettingsAndKeyDelete, Edit, true, replacement, 1),
+            ("edit, key write dropped the old key, old key refused", old, f =>
+            {
+                f.Keys.DropOnNextWrite = true;
+                f.Keys.OnFail = () => f.Keys.FailWrite = true;
+            }, Edit, true, null, 0),
+            ("add, settings failed, key not removed", old, SettingsAndKeyDelete,
+                (f, _) => f.Store.Add("New", Url, "m", replacement).Error, true, old, 2),
+            ("add, key write failed late, key not removed", old, KeyWriteStoresThenFails,
+                (f, _) => f.Store.Add("New", Url, "m", replacement).Error, true, old, 2),
+            ("duplicate, settings failed, key not removed", old, SettingsAndKeyDelete,
+                (f, id) => f.Store.Duplicate(id).Error, true, old, 2),
+        };
+        foreach (var (name, before, damage, act, endpointLeft, key, keys) in cases)
+        {
+            var fixture = new Fixture();
+            var endpoint = fixture.Store.Add("Mine", Url, "m", before).Value!;
+            damage(fixture);
+            var error = act(fixture, endpoint.Id);
+            Check(error?.Code == CustomEndpointStore.PartialCode, $"{name}: reported as {error?.Code ?? "success"}");
+            Check(!error!.Message.Contains("sk-", StringComparison.Ordinal), $"{name}: the message carries a key");
+            fixture.Repair();
+            Check(fixture.Key(endpoint.Id) == key, $"{name}: the test did not leave the key it describes");
+            fixture.CheckUnchanged(endpointLeft ? [endpoint] : [], keys, name, changed: 2);
+        }
+    }
+
     private static void DamagedSettingsAreNotOverwritten()
     {
         var fixture = new Fixture();
@@ -251,7 +305,9 @@ static class CustomEndpointStoreTests
         public void Repair()
         {
             Files.FailWrites = false;
-            Keys.FailRead = Keys.FailWrite = Keys.FailDelete = Keys.DropOnNextWrite = false;
+            Files.OnFail = Keys.OnFail = null;
+            Keys.FailRead = Keys.FailWrite = Keys.FailDelete = false;
+            Keys.DropOnNextWrite = Keys.StoreThenFailNextWrite = false;
         }
 
         public string? Key(Guid id) => Keys.Peek($"CustomEndpoint_{id:D}");
@@ -277,8 +333,14 @@ static class CustomEndpointStoreTests
     {
         private readonly MemoryPrivateFiles _inner = new();
         public bool FailWrites { get; set; }
-        public PlatformResult WriteAllBytesAtomically(string path, ReadOnlySpan<byte> contents) => FailWrites
-            ? PlatformResult.Failure("test.write_failed", "simulated") : _inner.WriteAllBytesAtomically(path, contents);
+        /// <summary>Runs on a simulated failure, to break the other store before the undo.</summary>
+        public Action? OnFail { get; set; }
+        public PlatformResult WriteAllBytesAtomically(string path, ReadOnlySpan<byte> contents)
+        {
+            if (!FailWrites) return _inner.WriteAllBytesAtomically(path, contents);
+            OnFail?.Invoke();
+            return PlatformResult.Failure("test.write_failed", "simulated");
+        }
         public PlatformResult WriteAllTextAtomically(string path, string contents)
             => WriteAllBytesAtomically(path, Encoding.UTF8.GetBytes(contents));
         public PlatformResult<byte[]?> ReadAllBytes(string path) => _inner.ReadAllBytes(path);
@@ -296,12 +358,19 @@ static class CustomEndpointStoreTests
         public bool Throws { get; set; }
         /// <summary>The next write removes the old value and then fails, as a delete-then-add backend can.</summary>
         public bool DropOnNextWrite { get; set; }
+        /// <summary>The next write stores the value and then fails, as a timeout can.</summary>
+        public bool StoreThenFailNextWrite { get; set; }
+        /// <summary>As in <see cref="FaultyFiles.OnFail"/>.</summary>
+        public Action? OnFail { get; set; }
         public int Writes { get; private set; }
         public int Count => _values.Count;
         public string? Peek(string account) => _values.TryGetValue(account, out var value) ? Encoding.UTF8.GetString(value) : null;
 
         private PlatformResult Fail()
-            => Throws ? throw new InvalidOperationException("simulated") : PlatformResult.Failure("test.failed", "simulated");
+        {
+            OnFail?.Invoke();
+            return Throws ? throw new InvalidOperationException("simulated") : PlatformResult.Failure("test.failed", "simulated");
+        }
 
         public PlatformResult<byte[]?> Read(string resource, string account) => FailRead
             ? PlatformResult<byte[]?>.Failure("test.failed", "simulated")
@@ -318,6 +387,11 @@ static class CustomEndpointStoreTests
             }
             Writes++;
             _values[account] = value.ToArray();
+            if (StoreThenFailNextWrite)
+            {
+                StoreThenFailNextWrite = false;
+                return Fail();
+            }
             return PlatformResult.Success();
         }
 

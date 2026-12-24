@@ -24,13 +24,13 @@ public partial class CustomEndpointWindow : Window
     private const string OllamaName = "Ollama";
     private const string OllamaUrl = "http://localhost:11434";
 
-    private readonly Func<string, string, string, string, Task<bool>>? _save;
+    private readonly Func<string, string, string, string, Task<string?>>? _save;
     private bool _isLoading = true;
 
     public CustomEndpointWindow() => AvaloniaXamlLoader.Load(this);
 
-    /// <param name="save">name, url, model, apiKey → true when it was stored.</param>
-    public CustomEndpointWindow(Func<string, string, string, string, Task<bool>> save) : this()
+    /// <param name="save">name, url, model, apiKey → null when it was stored, or the message to show.</param>
+    public CustomEndpointWindow(Func<string, string, string, string, Task<string?>> save) : this()
     {
         _save = save ?? throw new ArgumentNullException(nameof(save));
         _isLoading = false;
@@ -43,11 +43,11 @@ public partial class CustomEndpointWindow : Window
     /// </summary>
     /// <param name="existing">The endpoint being edited.</param>
     /// <param name="storedKey">Its key, null when it has none, or a failure when it could not be read.</param>
-    /// <param name="save">name, url, model, apiKey → true when it was stored.</param>
+    /// <param name="save">name, url, model, apiKey → null when it was stored, or the message to show.</param>
     public CustomEndpointWindow(
         PortableCustomPostProcessingEndpoint existing,
         PlatformResult<string?> storedKey,
-        Func<string, string, string, string, Task<bool>> save) : this(save)
+        Func<string, string, string, string, Task<string?>> save) : this(save)
     {
         ArgumentNullException.ThrowIfNull(existing);
         ArgumentNullException.ThrowIfNull(storedKey);
@@ -203,9 +203,8 @@ public partial class CustomEndpointWindow : Window
             return;
         }
 
-        if (await _save(name, url, model, apiKey)) Close();
-        else await ConfirmWindow.ShowNoticeAsync(this, L("linux.endpoint.validation.title"),
-            L("linux.endpoint.validation.saveFailed"));
+        if (await _save(name, url, model, apiKey) is not { } refused) Close();
+        else await ConfirmWindow.ShowNoticeAsync(this, L("linux.endpoint.validation.title"), refused);
     }
 
     private void OnCancel(object? sender, RoutedEventArgs e) => Close();
