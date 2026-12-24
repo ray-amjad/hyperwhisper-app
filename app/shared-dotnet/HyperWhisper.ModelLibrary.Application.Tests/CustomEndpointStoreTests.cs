@@ -1,5 +1,6 @@
 using System.Text;
 using HyperWhisper.ModelManagement;
+using HyperWhisper.ModelReadiness;
 using HyperWhisper.Platform.Abstractions;
 using HyperWhisper.PortableApplication.Persistence;
 using HyperWhisper.PortableApplication.ViewModels;
@@ -40,12 +41,47 @@ static class CustomEndpointStoreTests
         Check(library.Items.Count == catalogRows + 2 && rows.Count == 2, "the endpoints did not become rows");
         Check(library.CustomEndpointsSummary.StartsWith("2 custom endpoints", StringComparison.Ordinal),
             "the endpoint summary was not recounted: " + library.CustomEndpointsSummary);
-        Check(rows[0].DisplayName == "Mine (English)" && rows[0].SubtitleText == "localhost:11434/v1/chat/completions • llama3.2",
+        Check(rows[0].DisplayName == "Mine (English)" && rows[0].SubtitleText == "llama3.2 • localhost:11434/v1/chat/completions",
             $"the row reads '{rows[0].DisplayName}' / '{rows[0].SubtitleText}'");
         Check(!rows[1].SubtitleText.Contains("hunter", StringComparison.Ordinal)
             && !rows[1].DetailToolTip.Contains("hunter", StringComparison.Ordinal), "a secret in the URL is on screen");
         Check(rows.All(row => !row.NeedsCredential && !row.CanDelete && !row.CanDownload),
             "an endpoint row still offers a model action");
+
+        // The row cuts a long address, the tooltip does not.
+        var longUrl = valid with { EndpointUrl = "https://a-long-host-name.example.com/openai/v1/chat/completions" };
+        library.SetCustomEndpoints([longUrl]);
+        var longRow = library.Items.Single(item => item.IsCustomEndpoint);
+        Check(longRow.SubtitleText == "llama3.2 • a-long-host-name.example.com/openai/v..."
+            && longRow.DetailToolTip == "llama3.2 • a-long-host-name.example.com/openai/v1/chat/completions",
+            $"a long address reads '{longRow.SubtitleText}' / '{longRow.DetailToolTip}'");
+
+        // Windows' rule: this machine and the private network are offline and installed.
+        library.SetCustomEndpoints([]);
+        var offlineRows = library.Items.Count(item => item.IsLocal);
+        var cloudRows = catalogRows - offlineRows;
+        foreach (var (host, local) in new[]
+        {
+            ("localhost:1234", true), ("127.0.0.1", true), ("[::1]:80", true), ("studio.local", true), ("10.1.2.3", true),
+            ("172.16.0.1", true), ("172.31.0.1", true), ("192.168.1.5", true), ("169.254.1.1", true), ("[fe80::1]", true),
+            ("172.15.0.1", false), ("172.32.0.1", false), ("192.169.1.5", false), ("8.8.8.8", false),
+            ("localhost.example.com", false), ("[2001:db8::1]", false),
+        })
+        {
+            library.SetCustomEndpoints([valid with { EndpointUrl = $"http://{host}/v1/chat/completions" }]);
+            Check(library.LibrarySummary.EndsWith(local
+                    ? $": {cloudRows} Cloud, {offlineRows + 1} Offline, 1 Installed"
+                    : $": {cloudRows + 1} Cloud, {offlineRows} Offline, 0 Installed", StringComparison.Ordinal),
+                $"{host} was counted wrongly: {library.LibrarySummary}");
+            library.DeploymentFilter = ModelDeployment.Local;
+            Check(library.Items.Any(item => item.IsCustomEndpoint) == local, $"the Offline filter is wrong for {host}");
+            library.DeploymentFilter = ModelDeployment.Cloud;
+            Check(library.Items.Any(item => item.IsCustomEndpoint) != local, $"the Cloud filter is wrong for {host}");
+            library.DeploymentFilter = null;
+            var row = library.Items.Single(item => item.IsCustomEndpoint);
+            Check(!row.CanDelete && !row.CanDownload && !row.HasRuntimeBadge && row.GaugeBrushKey == "HwAccentBrush",
+                $"the row for {host} offers a model action or is greyed");
+        }
 
         library.SetCustomEndpoints([valid with { Name = "Renamed" }]);
         Check(library.Items.Single(item => item.IsCustomEndpoint).DisplayName == "Renamed", "an edited endpoint kept its old row");

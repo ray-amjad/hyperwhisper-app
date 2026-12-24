@@ -1816,7 +1816,7 @@
                               <TextBlock Text="{Binding TagText}" FontSize="10" Foreground="{DynamicResource HwTextSecondaryBrush}"/>
                             </Border>
                           </Grid>
-                          <!-- Provider alone on the sub-line (address and model on an endpoint's row, as on macOS). Windows draws no runtime chip here;
+                          <!-- Provider alone on the sub-line (model and address on an endpoint's row). Windows draws no runtime chip here;
                                the runtime stays on the row tooltip. -->
                           <TextBlock Text="{Binding SubtitleText}" FontSize="11" Margin="0,1,0,0"
                                      TextTrimming="CharacterEllipsis" Foreground="{DynamicResource HwTextSecondaryBrush}"/>

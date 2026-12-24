@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using System.Net;
+using System.Net.Sockets;
 using System.Windows.Input;
 using HyperWhisper.ModelManagement;
 using HyperWhisper.ModelReadiness;
@@ -156,18 +158,28 @@ public sealed class ManagedModelViewModel : ViewModelBase
         : Capability.ProviderId;
 
     /// <summary>
-    /// The line under the name: the provider, or the address and model of a custom endpoint, as on
-    /// macOS (ModelLibraryView.customEndpointRow).
+    /// The line under the name: the provider, or the model and address of a custom endpoint. macOS
+    /// (ModelLibraryView.customEndpointRow) prints the address first, on a row as wide as the page.
+    /// This column is narrower and cuts the end off, so the model comes first and stays readable.
     /// </summary>
     public string SubtitleText => CustomEndpoint is { } endpoint
-        ? $"{DisplayUrl(endpoint.EndpointUrl)} • {endpoint.ModelName}"
+        ? $"{endpoint.ModelName} • {DisplayUrl(endpoint.EndpointUrl)}"
         : ProviderName;
 
     /// <summary>
-    /// macOS' CustomPostProcessingEndpoint.displayURL: no scheme, at most 40 characters. An imported
-    /// URL can carry a password or a key in its user info or query, so those are dropped as well.
+    /// macOS' CustomPostProcessingEndpoint.displayURL: no scheme, at most 40 characters.
     /// </summary>
     private static string DisplayUrl(string? url)
+    {
+        var display = FullDisplayUrl(url);
+        return display.Length > 40 ? display[..37] + "..." : display;
+    }
+
+    /// <summary>
+    /// The whole address without its scheme. An imported URL can carry a password or a key in its
+    /// user info or query, so those are dropped as well.
+    /// </summary>
+    private static string FullDisplayUrl(string? url)
     {
         var display = (url ?? string.Empty)
             .Replace("https://", "", StringComparison.OrdinalIgnoreCase)
@@ -177,7 +189,7 @@ public sealed class ManagedModelViewModel : ViewModelBase
         var slash = display.IndexOf('/');
         var at = (slash < 0 ? display : display[..slash]).LastIndexOf('@');
         if (at >= 0) display = display[(at + 1)..];
-        return display.Length > 40 ? display[..37] + "..." : display;
+        return display;
     }
 
     /// <summary>
@@ -281,7 +293,10 @@ public sealed class ManagedModelViewModel : ViewModelBase
     public string DownloadSizeText => IsLocal && Capability.ApproximateSizeBytes is { } bytes
         ? $"{bytes / 1_000_000d:F0} MB"
         : string.Empty;
-    public string DetailToolTip => string.Join(" · ", new[] { ProviderName, ModelId, Size, CapabilitySummary }
+    /// <summary>The row's tooltip. On an endpoint's row it is the whole line under the name, uncut.</summary>
+    public string DetailToolTip => CustomEndpoint is { } endpoint
+        ? $"{endpoint.ModelName} • {FullDisplayUrl(endpoint.EndpointUrl)}"
+        : string.Join(" · ", new[] { ProviderName, ModelId, Size, CapabilitySummary }
         .Where(part => !string.IsNullOrWhiteSpace(part)));
 
     /// <summary>
@@ -464,13 +479,35 @@ public sealed class ModelLibraryViewModel : ViewModelBase, IDisposable
             .SequenceEqual(endpoints)) return;
         _allItems.RemoveAll(item => item.IsCustomEndpoint);
         foreach (var endpoint in endpoints)
+        {
+            // Windows counts a server on this machine or network as offline and installed.
+            var isLocal = IsLocalEndpoint(endpoint.EndpointUrl);
             _allItems.Add(new ManagedModelViewModel(new ModelCapability(
                 $"custom/{endpoint.Id:D}", endpoint.Name ?? string.Empty, "custom", endpoint.ModelName ?? string.Empty,
-                ModelDeployment.Cloud, ModelWorkload.Text, ModelSurface.CustomEndpoint,
+                isLocal ? ModelDeployment.Local : ModelDeployment.Cloud, ModelWorkload.Text, ModelSurface.CustomEndpoint,
                 SupportsCustomVocabulary: false, SupportsAllLanguages: true, SupportedLanguages: [],
                 SupportsStreaming: false, ByokEligible: true, RequiresCredential: false),
-                model: null, installed: false, endpoint));
+                model: null, installed: isLocal, endpoint));
+        }
         ApplyView();
+    }
+
+    /// <summary>The same rule as Windows' ModelLibraryManager.IsLocalEndpoint.</summary>
+    private static bool IsLocalEndpoint(string? url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)) return false;
+        if (uri.IsLoopback) return true;
+        var host = uri.Host.TrimEnd('.');
+        if (host.EndsWith(".local", StringComparison.OrdinalIgnoreCase)) return true;
+        if (!IPAddress.TryParse(host, out var address)) return false;
+        if (IPAddress.IsLoopback(address)) return true;
+        return address.AddressFamily switch
+        {
+            AddressFamily.InterNetwork => address.GetAddressBytes() is
+                [10, ..] or [172, >= 16 and <= 31, ..] or [192, 168, ..] or [169, 254, ..],
+            AddressFamily.InterNetworkV6 => address.IsIPv6LinkLocal || address.IsIPv6SiteLocal,
+            _ => false,
+        };
     }
 
     public ManagedModelViewModel? Selected { get => _selected; set { if (Set(ref _selected, value)) RaiseCommands(); } }
