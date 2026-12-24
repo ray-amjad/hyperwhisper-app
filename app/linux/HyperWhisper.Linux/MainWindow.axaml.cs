@@ -226,6 +226,7 @@ public partial class MainWindow : Window
             Quit,
             L);
         InitializeComponent();
+        InitializeWindowChrome();
         ComboWheelGuard.Attach(this);
         AttachVocabularyKeyHandlers();
         AttachAutoDeleteDaysTextFilter();
@@ -2833,14 +2834,8 @@ public partial class MainWindow : Window
     }
 
     // The window owns its caption, so minimise, close and the drag are all handled here.
-    private void OnMinimizeWindow(object? sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
-
-    private void OnCloseWindow(object? sender, RoutedEventArgs e) => Close();
-
-    private void OnTitleBarPressed(object? sender, PointerPressedEventArgs e)
-    {
-        if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) BeginMoveDrag(e);
-    }
+    // The title row's handlers (minimise, maximise/restore, close, move, resize) live in
+    // MainWindow.Chrome.cs (#3236).
 
     private static void Select(ListBox list, string tag)
     {

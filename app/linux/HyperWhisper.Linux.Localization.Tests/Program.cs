@@ -24,7 +24,7 @@ var tests = new (string Name, Action Run)[]
     ("production code uses catalogued user feedback", ProductionCodeUsesCataloguedFeedback),
     ("settings pages carry no Windows-only control or copy", SettingsPagesMatchWindowsSurface),
     ("the Local API preferred port is wired to commit once, on every path", LocalApiPortCommitWiringIsIntact),
-    ("the main window asks the window manager for no frame", MainWindowHasNoWindowManagerFrame),
+    ("the main window asks for no frame and carries its own resize, maximise and caption controls", MainWindowHasNoWindowManagerFrame),
     ("tray labels are catalogued with RTL metadata", TrayLabelsAreCatalogued),
     ("startup culture selection is bounded", StartupCultureSelectionIsBounded),
 };
@@ -189,6 +189,9 @@ static void LinuxSatelliteCompleteness()
         True(keys.Count >= 7, $"{culture.Name} Linux satellite is incomplete");
         expected ??= keys;
         True(expected.SetEquals(keys), $"{culture.Name} reusable-key set differs");
+        // #3236: the window caption's Maximize/Restore pair is hand-translated in every locale.
+        foreach (var key in new[] { "linux.window.caption.maximize", "linux.window.caption.restore" })
+            True(keys.Contains(key), $"{culture.Name} has no translation for {key}");
     }
     foreach (var cultureName in new[] { "de", "ar", "zh-Hans" })
     {
@@ -377,12 +380,15 @@ static void LocalApiPortCommitWiringIsIntact()
 }
 
 /// <summary>
-/// #3185: the main window draws its own title row (minimise and close, as on Windows), so the
-/// window manager must draw none. ExtendClientAreaToDecorationsHint does not do that on Linux:
-/// Avalonia's X11 backend ignores it unless the experimental EnableDrawnDecorations flag is set,
-/// and GNOME and KDE then put their own title bar above the app's row. The window stays fixed-size,
-/// and the row must still start a drag and carry both buttons, or the window cannot be moved,
-/// minimised or closed.
+/// #3185: the main window draws its own title row, so the window manager must draw none.
+/// ExtendClientAreaToDecorationsHint does not do that on Linux: Avalonia's X11 backend ignores it
+/// unless the experimental EnableDrawnDecorations flag is set, and GNOME and KDE then put their own
+/// title bar above the app's row.
+///
+/// #3236: the window is resizable (minimum 1000x680, no maximum), the row carries minimise,
+/// maximise/restore and close with screen-reader names and Tab stops, and eight grips resize the
+/// frameless window. Without the drag handler, a button or a grip, a frameless window cannot be
+/// moved, maximised, minimised, closed or resized.
 /// </summary>
 static void MainWindowHasNoWindowManagerFrame()
 {
@@ -393,16 +399,57 @@ static void MainWindowHasNoWindowManagerFrame()
         "MainWindow WindowDecorations (anything else lets the window manager draw a second title bar)");
     True(window.Attribute("ExtendClientAreaToDecorationsHint") is null,
         "ExtendClientAreaToDecorationsHint is back on MainWindow; the X11 backend ignores it");
-    Equal("False", (string?)window.Attribute("CanResize"), "MainWindow CanResize (the window is fixed-size)");
+    True((string?)window.Attribute("CanResize") is null or "True",
+        "MainWindow CanResize must stay True: the window resizes from its edges and maximises (#3236)");
+    True(window.Attribute("MaxWidth") is null && window.Attribute("MaxHeight") is null,
+        "MainWindow has a MaxWidth/MaxHeight again; a maximised window must fill the screen (#3236)");
+    Equal(1000m, ParsedAttribute(window, "MinWidth"), "MainWindow MinWidth");
+    Equal(680m, ParsedAttribute(window, "MinHeight"), "MainWindow MinHeight");
 
     XElement? Named(string name) => document.Descendants().FirstOrDefault(element =>
         (string?)element.Attribute(xaml + "Name") == name);
     Equal("OnTitleBarPressed", (string?)Named("TitleBar")?.Attribute("PointerPressed"),
         "the title row's drag handler (without it a frameless window cannot be moved)");
-    Equal("OnMinimizeWindow", (string?)Named("WindowMinimizeButton")?.Attribute("Click"),
-        "the title row's minimise button");
-    Equal("OnCloseWindow", (string?)Named("WindowCloseButton")?.Attribute("Click"),
-        "the title row's close button");
+    Equal("OnTitleBarMoved", (string?)Named("TitleBar")?.Attribute("PointerMoved"),
+        "the title row's move handler (the move starts once the pointer travels, so a double-click still counts)");
+    foreach (var (name, handler, key) in new[]
+    {
+        ("WindowMinimizeButton", "OnMinimizeWindow", "window.caption.minimize"),
+        ("WindowMaximizeButton", "OnMaximizeWindow", (string?)null),
+        ("WindowCloseButton", "OnCloseWindow", "window.caption.close"),
+    })
+    {
+        var button = Named(name) ?? throw new InvalidOperationException($"the title row's {name} is gone");
+        Equal(handler, (string?)button.Attribute("Click"), $"{name} Click");
+        Equal("True", (string?)button.Attribute("IsTabStop"), $"{name} IsTabStop");
+        if (key is not null)
+            True(((string?)button.Attribute("AutomationProperties.Name"))?.Contains($"[{key}]", StringComparison.Ordinal) == true,
+                $"{name} has no localized AutomationProperties.Name");
+    }
+    // The maximise button's name swaps with WindowState, so it is set by two styles rather than an
+    // attribute (a local value would always win over the "restore" class).
+    var styles = document.Descendants().Where(element => element.Name.LocalName == "Style").ToList();
+    foreach (var (selector, key) in new[]
+    {
+        ("Button#WindowMaximizeButton", "linux.window.caption.maximize"),
+        ("Button#WindowMaximizeButton.restore", "linux.window.caption.restore"),
+    })
+    {
+        var style = styles.FirstOrDefault(element => (string?)element.Attribute("Selector") == selector)
+            ?? throw new InvalidOperationException($"the {selector} style is gone");
+        True(style.Elements().Any(setter => (string?)setter.Attribute("Property") == "AutomationProperties.Name"
+                && ((string?)setter.Attribute("Value"))?.Contains($"[{key}]", StringComparison.Ordinal) == true),
+            $"{selector} does not name the button with {key}");
+    }
+
+    // Eight grips, one per WindowEdge, every one wired to the resize handler.
+    var grips = Named("WindowResizeGrips") ?? throw new InvalidOperationException("the resize grips are gone");
+    Equal("LeftToRight", (string?)grips.Attribute("FlowDirection"),
+        "WindowResizeGrips FlowDirection (RTL would mirror West onto the right edge)");
+    var edges = grips.Elements().Where(element => (string?)element.Attribute("PointerPressed") == "OnResizeGripPressed")
+        .Select(element => (string?)element.Attribute("Tag")).OrderBy(tag => tag, StringComparer.Ordinal).ToArray();
+    Equal(string.Join(",", new[] { "East", "North", "NorthEast", "NorthWest", "South", "SouthEast", "SouthWest", "West" }),
+        string.Join(",", edges), "resize grip edges");
 
     // No frame means no window-manager border or shadow on most X11 desktops, so the window draws
     // its own 1px edge. It must not take input, or it would eat clicks on the outermost pixel.
@@ -412,6 +459,17 @@ static void MainWindowHasNoWindowManagerFrame()
             "the main window's 1px edge (WindowEdge) is gone; a frameless window has no edge");
     Equal("1", (string?)edge.Attribute("BorderThickness"), "WindowEdge BorderThickness");
     Equal("False", (string?)edge.Attribute("IsHitTestVisible"), "WindowEdge IsHitTestVisible");
+
+    // Native fallback collapses the title row by name (MainWindow.Chrome.cs sets ShellGrid's first
+    // row to 0), so the grid and its 44 px first row must stay where the code-behind expects them.
+    var shell = Named("ShellGrid") ?? throw new InvalidOperationException("the main window's ShellGrid is gone");
+    Equal("44", ((string?)shell.Attribute("RowDefinitions"))?.Split(',')[0].Trim(),
+        "ShellGrid's first row (the title row, MainWindow.TitleRowHeight)");
+    // The inactive look: the caption glyphs and the app name dim while another window is active.
+    foreach (var selector in new[] { ":is(Window).inactive Button.caption Path", ":is(Window).inactive TextBlock#SidebarAppTitle" })
+        True(styles.Any(element => (string?)element.Attribute("Selector") == selector
+                && element.Elements().Any(setter => (string?)setter.Attribute("Property") == "Opacity")),
+            $"the inactive-look style {selector} is gone");
 }
 
 /// <summary>A XAML numeric attribute read as a number, so an equivalent spelling still passes.</summary>

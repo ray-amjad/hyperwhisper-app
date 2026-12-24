@@ -642,4 +642,13 @@
   <data name="linux.section.linuxOnly" xml:space="preserve">
     <value>Linux options</value>
   </data>
+  <!-- The main window's middle caption button (#3236). Windows has one Maximize key and no
+       restore wording; Linux swaps the button's name with the window state, and carries both
+       here so every locale gets a translated pair (see linux-specific-translations.json). -->
+  <data name="linux.window.caption.maximize" xml:space="preserve">
+    <value>Maximize</value>
+  </data>
+  <data name="linux.window.caption.restore" xml:space="preserve">
+    <value>Restore</value>
+  </data>
 </root>

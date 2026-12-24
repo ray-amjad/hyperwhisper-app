@@ -54,4 +54,10 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>Gemt</value>
   </data>
+  <data name="linux.window.caption.maximize" xml:space="preserve">
+    <value>Maksimer</value>
+  </data>
+  <data name="linux.window.caption.restore" xml:space="preserve">
+    <value>Gendan</value>
+  </data>
 </root>

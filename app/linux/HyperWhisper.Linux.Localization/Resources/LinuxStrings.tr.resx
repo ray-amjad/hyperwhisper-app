@@ -54,4 +54,10 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>Kaydedildi</value>
   </data>
+  <data name="linux.window.caption.maximize" xml:space="preserve">
+    <value>Ekranı Kapla</value>
+  </data>
+  <data name="linux.window.caption.restore" xml:space="preserve">
+    <value>Önceki Boyut</value>
+  </data>
 </root>

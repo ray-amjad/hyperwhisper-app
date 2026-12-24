@@ -54,4 +54,10 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>Opgeslagen</value>
   </data>
+  <data name="linux.window.caption.maximize" xml:space="preserve">
+    <value>Maximaliseren</value>
+  </data>
+  <data name="linux.window.caption.restore" xml:space="preserve">
+    <value>Herstellen</value>
+  </data>
 </root>
