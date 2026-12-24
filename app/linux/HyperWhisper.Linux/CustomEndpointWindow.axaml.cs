@@ -2,13 +2,15 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
+using HyperWhisper.Platform.Abstractions;
+using HyperWhisper.PortableApplication.Persistence;
 using HyperWhisper.SharedCore;
 
 namespace HyperWhisper.Linux;
 
 /// <summary>
 /// The Linux port of Windows' CustomEndpointWindow (500x560, NoResize, CenterOwner). "+ Add
-/// Endpoint" in the Model Library opens this modal; it used to navigate to the Modes page and
+/// Endpoint" in the Model Library opens this modal, and so does Edit on an endpoint's row; it used to navigate to the Modes page and
 /// open the mode editor, which is a different screen answering a different question.
 ///
 /// The three tabs prefill the name and the base URL the way Windows does
@@ -31,6 +33,43 @@ public partial class CustomEndpointWindow : Window
     public CustomEndpointWindow(Func<string, string, string, string, Task<bool>> save) : this()
     {
         _save = save ?? throw new ArgumentNullException(nameof(save));
+        _isLoading = false;
+    }
+
+    /// <summary>
+    /// Edit mode: the same form, prefilled. The key fills the masked field, as on macOS and Windows.
+    /// </summary>
+    /// <param name="existing">The endpoint being edited.</param>
+    /// <param name="storedKey">Its key, null when it has none, or a failure when it could not be read.</param>
+    /// <param name="save">name, url, model, apiKey → true when it was stored.</param>
+    public CustomEndpointWindow(
+        PortableCustomPostProcessingEndpoint existing,
+        PlatformResult<string?> storedKey,
+        Func<string, string, string, string, Task<bool>> save) : this(save)
+    {
+        ArgumentNullException.ThrowIfNull(existing);
+        ArgumentNullException.ThrowIfNull(storedKey);
+        _isLoading = true;
+        Title = L("linux.endpoint.edit.title");
+        if (this.FindControl<TextBlock>("EndpointTitle") is { } title) title.Text = Title;
+        if (this.FindControl<Button>("EndpointSaveButton") is { } button) button.Content = L("modes.button.save");
+        // The tab macOS and Windows open on. The URL itself is shown exactly as stored, because this
+        // window also saves it exactly as typed.
+        var url = existing.EndpointUrl ?? string.Empty;
+        var tab = url.Contains("localhost:1234", StringComparison.Ordinal) ? "EndpointTabLmStudio"
+            : url.Contains("localhost:11434", StringComparison.Ordinal) ? "EndpointTabOllama"
+            : "EndpointTabCustom";
+        if (this.FindControl<RadioButton>(tab) is { } radio) radio.IsChecked = true;
+        if (Field("EndpointNameInput") is { } name) name.Text = existing.Name;
+        if (Field("EndpointUrlInput") is { } address) address.Text = url;
+        if (Field("EndpointModelInput") is { } model) model.Text = existing.ModelName;
+        if (Field("EndpointApiKeyInput") is { } key)
+        {
+            key.Text = storedKey.IsSuccess ? storedKey.Value : null;
+            // A blank field keeps the stored key, so the field says so instead of looking keyless.
+            if (storedKey.IsFailure || !string.IsNullOrEmpty(storedKey.Value))
+                key.PlaceholderText = L("linux.endpoint.field.apiKey.keep");
+        }
         _isLoading = false;
     }
 
@@ -169,7 +208,7 @@ public partial class CustomEndpointWindow : Window
 
     private void OnCancel(object? sender, RoutedEventArgs e) => Close();
 
-    /// <summary>Windows marks Add Endpoint IsDefault; Esc closes.</summary>
+    /// <summary>Windows marks Add Endpoint (Save Changes) IsDefault; Esc closes.</summary>
     private void OnWindowKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Key == Key.Escape) { e.Handled = true; Close(); }

@@ -9,14 +9,16 @@
         KeyDown="OnWindowKeyDown"
         Background="{DynamicResource HwContentBackgroundBrush}" Foreground="{DynamicResource HwTextPrimaryBrush}">
   <!-- A port of app/windows/HyperWhisper/Views/Windows/CustomEndpointWindow.xaml: 500x560,
-       NoResize, CenterOwner, opened ShowDialog from the Model Library's "+ Add Endpoint".
+       NoResize, CenterOwner, opened ShowDialog from the Model Library's "+ Add Endpoint" and, in
+       edit mode, from the pencil on an endpoint's row.
        Linux used to send the user to the Modes page and open the MODE EDITOR instead, where the
        endpoint was four bare text boxes with no tabs and no way to test it.
 
        Windows writes every string in this window as a hardcoded XAML literal — there are no
        catalog keys to reuse, so the Linux keys carry the same wording verbatim.
 
-       Rows: title, the three tab radios, the scrolling form, then Cancel | Add Endpoint. -->
+       Rows: title, the three tab radios, the scrolling form, then Cancel | Add Endpoint (Save
+       Changes in edit mode). -->
   <Grid Margin="24" RowDefinitions="Auto,Auto,*,Auto">
     <TextBlock x:Name="EndpointTitle" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,20"
                Foreground="{DynamicResource HwTextPrimaryBrush}"

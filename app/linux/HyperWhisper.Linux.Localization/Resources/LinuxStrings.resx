@@ -499,6 +499,14 @@
     <value>API Key (Optional)</value>
     <comment>Field label. CustomEndpointWindow.xaml:104.</comment>
   </data>
+  <data name="linux.endpoint.field.apiKey.keep" xml:space="preserve">
+    <value>Leave blank to keep the stored key</value>
+    <comment>Placeholder of the key field in edit mode when a key is stored. Linux-only: macOS keeps the key too but does not say so.</comment>
+  </data>
+  <data name="linux.endpoint.edit.title" xml:space="preserve">
+    <value>Edit Endpoint</value>
+    <comment>Window title and heading in edit mode. macOS CustomEndpointSheet.swift sheetTitle.</comment>
+  </data>
   <data name="linux.endpoint.test" xml:space="preserve">
     <value>Test Connection</value>
     <comment>Button. CustomEndpointWindow.xaml:116.</comment>
@@ -549,6 +557,30 @@
   </data>
   <data name="linux.models.endpoints.add" xml:space="preserve">
     <value>Add Endpoint</value>
+  </data>
+  <data name="linux.models.endpoints.edit" xml:space="preserve">
+    <value>Edit endpoint</value>
+    <comment>Tooltip and accessible name of the pencil on an endpoint row. macOS ModelLibraryView.swift customEndpointRow.</comment>
+  </data>
+  <data name="linux.models.endpoints.duplicate" xml:space="preserve">
+    <value>Duplicate endpoint</value>
+    <comment>Tooltip and accessible name of the copy button on an endpoint row. Same macOS view.</comment>
+  </data>
+  <data name="linux.models.endpoints.delete" xml:space="preserve">
+    <value>Delete endpoint</value>
+    <comment>Tooltip and accessible name of the trash button on an endpoint row. Same macOS view.</comment>
+  </data>
+  <data name="linux.models.endpoints.delete.confirm.title" xml:space="preserve">
+    <value>Delete Endpoint</value>
+    <comment>Verbatim from the Windows literal, ModelsSettingsPage.xaml.cs DeleteEndpoint. macOS does not ask.</comment>
+  </data>
+  <data name="linux.models.endpoints.delete.confirm.message" xml:space="preserve">
+    <value>Delete "{0}"? This cannot be undone.</value>
+    <comment>Verbatim from the same Windows literal. {0} is the endpoint name.</comment>
+  </data>
+  <data name="linux.models.endpoints.delete.failed" xml:space="preserve">
+    <value>The endpoint could not be deleted. Check that the settings file and the credential store are writable.</value>
+    <comment>Linux-only: macOS and Windows only log this.</comment>
   </data>
   <data name="linux.models.filter.title" xml:space="preserve">
     <value>Filter</value>
