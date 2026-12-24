@@ -34,7 +34,7 @@ public partial class CustomEndpointWindow : Window
     {
         _save = save ?? throw new ArgumentNullException(nameof(save));
         _isLoading = false;
-        // With nothing focused the window gets no key events, so neither Esc nor Enter worked.
+        // Lets the user type at once. (Esc and Enter do not need it: they work without a focused field.)
         Opened += (_, _) => Field("EndpointNameInput")?.Focus();
     }
 
