@@ -112,6 +112,25 @@ internal static class FileJobAskFirstChecks
                 $"the finished row became {saved.Status}, '{saved.Text}'");
         }));
 
+        run("file job: a replaced import leaves the queue for the model lock at once, without the lock", () => WithRig(rig =>
+        {
+            using var modelLoadLock = new SemaphoreSlim(0, 1);   // an unrelated model load holds it
+            SetField(rig.Vm, "_modelLoadLock", modelLoadLock);
+            var waitForLock = typeof(MainViewModel).GetMethod("WaitForModelLoadLockAsync", BindingFlags.Instance | BindingFlags.NonPublic)!;
+            using var replaced = new CancellationTokenSource();
+            var wait = (Task<bool>)waitForLock.Invoke(rig.Vm, new object[] { replaced.Token })!;
+            Assert(!wait.IsCompleted, "did not queue behind the running load");
+            replaced.Cancel();
+            Wait(wait, "the queued import");
+            Assert(!wait.Result, "went on to load its model after it was replaced");
+
+            // The load ends: the cancelled wait must not have taken the lock with it.
+            modelLoadLock.Release();
+            wait = (Task<bool>)waitForLock.Invoke(rig.Vm, new object[] { CancellationToken.None })!;
+            Wait(wait, "the next import");
+            Assert(wait.Result && modelLoadLock.CurrentCount == 0, "the next import did not get the lock");
+        }));
+
         run("history retry: a second retry reaches the question; the replaced row is untouched and shows no error", () => WithRig(rig =>
         {
             // No constructor: the page's timers, player and list are not part of a retry.

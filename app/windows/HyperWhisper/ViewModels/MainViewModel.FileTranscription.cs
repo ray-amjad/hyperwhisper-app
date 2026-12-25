@@ -805,7 +805,7 @@ public partial class MainViewModel
             // #1534: serialize with the other model loads. The Whisper unload can
             // wait out a running job with the UI thread free, so without the lock a
             // mode switch or dictation start could start a second daemon meanwhile.
-            await _modelLoadLock.WaitAsync();
+            if (!await WaitForModelLoadLockAsync(replaced)) return false;
             try
             {
                 // Re-check after acquiring the lock: a load queued ahead of this
@@ -873,7 +873,7 @@ public partial class MainViewModel
             return true;
         }
 
-        await _modelLoadLock.WaitAsync();
+        if (!await WaitForModelLoadLockAsync(replaced)) return false;
         try
         {
             if (_transcriptionService.IsLoadedAndStaying(modelPath))
@@ -915,6 +915,26 @@ public partial class MainViewModel
         {
             IsModelLoading = false;
             _modelLoadLock.Release();
+        }
+    }
+
+    /// <summary>
+    /// Takes <see cref="_modelLoadLock"/> for a file job's load. False, without the lock, when
+    /// another file job replaced this one while it queued behind an unrelated load: its
+    /// replacement must not wait for that load too. Nothing was loaded, so nothing to put back.
+    /// </summary>
+    private async Task<bool> WaitForModelLoadLockAsync(CancellationToken replaced)
+    {
+        try
+        {
+            await _modelLoadLock.WaitAsync(replaced);
+            return true;
+        }
+        catch (OperationCanceledException)
+        {
+            LoggingService.Info("EnsureLocalProviderReadyForFileAsync: Replaced by another file job while queued for a model load");
+            StatusText = CancelledStatusText(cancelledFileTranscription: true);
+            return false;
         }
     }
 
