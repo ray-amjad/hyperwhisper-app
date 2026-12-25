@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using HyperWhisper.Linux;
+using HyperWhisper.ModelReadiness;
 using HyperWhisper.PortableApplication.Persistence;
 using HyperWhisper.PortableApplication.ViewModels;
 using Microsoft.Data.Sqlite;
@@ -11,7 +12,8 @@ using Microsoft.Data.Sqlite;
 // does; the test's check drives the dialog and returns its failures. Exit 0 only if there are none.
 static class ModeEditorProbe
 {
-    public static async Task<int> RunAsync(string tag, Func<ModesViewModel, ModeEditorWindow, List<string>> check)
+    public static async Task<int> RunAsync(string tag, Func<ModesViewModel, ModeEditorWindow, List<string>> check,
+        ModelReadinessService? readiness = null)
     {
         var root = Path.Combine(Path.GetTempPath(), $"hw-{tag}-probe-{Guid.NewGuid():N}");
         try
@@ -22,7 +24,7 @@ static class ModeEditorProbe
             Directory.CreateDirectory(root);
             var database = new ApplicationDb(new StaticPaths(root));
             await database.MigrateAsync();
-            var modes = new ModesViewModel(new ModeRepository(database));
+            var modes = new ModesViewModel(new ModeRepository(database), readiness: readiness);
 
             AppBuilder.Configure<App>().UsePlatformDetect().WithInterFont().SetupWithoutStarting();
 

@@ -5,6 +5,7 @@ using HyperWhisper.PortableApplication.Persistence;
 using HyperWhisper.Data.Entities;
 using HyperWhisper.Platform.Abstractions;
 using HyperWhisper.ModelManagement;
+using HyperWhisper.ModelReadiness;
 using HyperWhisper.SharedCore;
 
 namespace HyperWhisper.PortableApplication.ViewModels;
@@ -18,11 +19,13 @@ public sealed partial class ModesViewModel : ViewModelBase
     public ModesViewModel(
         ModeRepository repository,
         PortableSettingsService? settings = null,
-        ICredentialStore? credentials = null)
+        ICredentialStore? credentials = null,
+        ModelReadinessService? readiness = null)
     {
         _repository = repository;
         _settings = settings;
         _credentials = credentials;
+        _readiness = readiness;
         SaveCommand = new AsyncCommand(_ => SaveAsync());
         NewCommand = new AsyncCommand(_ =>
         {
@@ -60,6 +63,8 @@ public sealed partial class ModesViewModel : ViewModelBase
         {
             if (!_loadingEditor && e.PropertyName is { } name && EditorFieldNames.Contains(name))
                 ClearStaleSuccessStatus();
+            if (!_loadingEditor && e.PropertyName is { } changed && KeyNoticeFieldNames.Contains(changed))
+                RefreshKeyNotices();
         };
     }
 
@@ -100,6 +105,8 @@ public sealed partial class ModesViewModel : ViewModelBase
     public void BeginEditorSession()
     {
         if (!Status.HasError) Status.Clear();
+        _keyNoticesActive = true;
+        RefreshKeyNotices();
     }
 
     /// <summary>

@@ -9,6 +9,28 @@
         WindowStartupLocation="CenterOwner"
         KeyDown="OnWindowKeyDown"
         Background="{DynamicResource HwContentBackgroundBrush}" Foreground="{DynamicResource HwTextPrimaryBrush}">
+  <Window.Resources>
+    <!-- macOS' yourProviderNeedsKeyNotice (ModeEditorView.swift), shown once per provider picker.
+         The content is the id of the provider whose key is missing or rejected. The colours come
+         from the notice class: a style beats a value set inside a template. -->
+    <DataTemplate x:Key="ProviderNeedsKeyNotice" x:DataType="x:String">
+      <Border Classes="notice">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+          <Path Data="{StaticResource HwIconWarning}" Fill="{DynamicResource HwWarningBrush}"
+                Stretch="Uniform" Width="12" Height="12" VerticalAlignment="Center"/>
+          <TextBlock Grid.Column="1" TextWrapping="Wrap" FontSize="12" VerticalAlignment="Center"
+                     AutomationProperties.LiveSetting="Polite"
+                     Text="{Binding Converter={StaticResource ProviderNeedsKeyConverter}}"/>
+          <Button Grid.Column="2" Classes="inlineLink" VerticalAlignment="Center" Click="OnManageKeys"
+                  AutomationProperties.Name="{ReflectionBinding [linux.modes.provider.manageInLibrary], Source={StaticResource Localization}}"
+                  AutomationProperties.HelpText="{Binding Converter={StaticResource ProviderNeedsKeyConverter}}">
+            <TextBlock TextDecorations="Underline"
+                       Text="{ReflectionBinding [linux.modes.provider.manageInLibrary], Source={StaticResource Localization}}"/>
+          </Button>
+        </Grid>
+      </Border>
+    </DataTemplate>
+  </Window.Resources>
   <!-- Windows opens the mode editor as a modal 550x700 NoResize dialog from the gear on a card
        and from Create Mode (ModeEditorWindow.xaml:6-8). Its whole body — the "Mode Settings"
        heading, four cards and the footer buttons — sits inside ONE ScrollViewer over a
@@ -175,6 +197,12 @@
                        Text="{ReflectionBinding [mode.editor.gemini.customPrompt.helper], Source={StaticResource Localization}}"/>
           </StackPanel>
 
+          <!-- macOS closes the "Your provider" block with this, after the Gemini instructions. -->
+          <ContentControl x:Name="ModeTranscriptionKeyNotice" Margin="0,0,0,16"
+                          IsVisible="{Binding TranscriptionProviderNeedingKey, Converter={x:Static ObjectConverters.IsNotNull}}"
+                          Content="{Binding TranscriptionProviderNeedingKey}"
+                          ContentTemplate="{StaticResource ProviderNeedsKeyNotice}"/>
+
           <!-- Windows' Nova3Warning (:286-298). -->
           <Border Classes="infoBanner" Margin="0,0,0,16" IsVisible="{Binding ShowNova3Warning}">
             <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource HwInfoForegroundBrush}"
@@ -272,6 +300,12 @@
                 <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Converter={StaticResource OptionLabelConverter}, ConverterParameter=provider.}"/></DataTemplate></ComboBox.ItemTemplate>
               </ComboBox>
             </StackPanel>
+
+            <!-- macOS puts it right under the provider picker (ModePostProcessingSettings.swift). -->
+            <ContentControl x:Name="ModePostProcessingKeyNotice" Margin="0,0,0,16"
+                            IsVisible="{Binding PostProcessingProviderNeedingKey, Converter={x:Static ObjectConverters.IsNotNull}}"
+                            Content="{Binding PostProcessingProviderNeedingKey}"
+                            ContentTemplate="{StaticResource ProviderNeedsKeyNotice}"/>
 
             <!-- HyperWhisper Cloud engine + model, for the HW Cloud source only (:437-453). -->
             <StackPanel Margin="0,0,0,16" IsVisible="{Binding ShowCloudPostProcessingPanel}">

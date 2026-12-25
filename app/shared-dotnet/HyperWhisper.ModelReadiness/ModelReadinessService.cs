@@ -1,3 +1,7 @@
+using System.Collections.Concurrent;
+using System.Security.Cryptography;
+using System.Text;
+
 namespace HyperWhisper.ModelReadiness;
 
 public sealed class ModelReadinessService
@@ -6,6 +10,11 @@ public sealed class ModelReadinessService
     private readonly IProviderHealthProbe _probe;
     private readonly ILocalModelReadinessSource _local;
     private readonly TimeSpan _timeout;
+    // Rejected keys, each as its account and keyed digest. The digest ties the verdict to that exact
+    // key, so a replaced key is never still called rejected, whichever path stored it, and a slow
+    // check of the old key cannot clear or overwrite the verdict on the new one.
+    private readonly ConcurrentDictionary<(string Account, string Digest), byte> _rejectedKeys = new();
+    private readonly byte[] _digestSecret = RandomNumberGenerator.GetBytes(32);
 
     public ModelReadinessService(
         IProviderCredentialSource credentials,
@@ -79,6 +88,7 @@ public sealed class ModelReadinessService
                 ProviderHealthOutcome.Unsupported => ReadinessState.Unsupported,
                 _ => ReadinessState.Unknown,
             };
+            RememberVerdict(capability, credential, state);
             return Publish(capability.Key, state, detail);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
@@ -90,6 +100,38 @@ public sealed class ModelReadinessService
             return Publish(capability.Key, ReadinessState.Unreachable, "Provider could not be reached.");
         }
     }
+
+    /// <summary>
+    /// What is already known about the key stored under <paramref name="account"/>, with no provider
+    /// request and no published event: <see cref="ReadinessState.MissingCredential"/> when none is
+    /// stored, <see cref="ReadinessState.Unauthorized"/> when the last verdict a
+    /// <see cref="CheckAsync"/> probe got on this same key was a rejection, and <see cref="ReadinessState.Unknown"/> otherwise. A
+    /// store that could not be read is Unknown too: that is no evidence of a missing key.
+    /// </summary>
+    public async ValueTask<ReadinessState> KnownKeyStateAsync(
+        string account,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(account);
+        var read = await _credentials.ReadCredentialAsync(account, cancellationToken).ConfigureAwait(false);
+        if (!read.Readable) return ReadinessState.Unknown;
+        if (read.Credential is not { IsPresent: true } credential) return ReadinessState.MissingCredential;
+        return _rejectedKeys.ContainsKey((account, Digest(credential)))
+            ? ReadinessState.Unauthorized
+            : ReadinessState.Unknown;
+    }
+
+    private void RememberVerdict(ModelCapability capability, ProviderCredential credential, ReadinessState state)
+    {
+        if (!capability.RequiresCredential) return;
+        if (state is not (ReadinessState.Unauthorized or ReadinessState.Healthy)) return;
+        var key = (capability.CredentialAccount!, Digest(credential));
+        if (state == ReadinessState.Unauthorized) _rejectedKeys[key] = 0;
+        else _rejectedKeys.TryRemove(key, out _);
+    }
+
+    private string Digest(ProviderCredential credential)
+        => Convert.ToHexString(HMACSHA256.HashData(_digestSecret, Encoding.UTF8.GetBytes(credential.Value)));
 
     /// <summary>Allows a credential store to invalidate only rows backed by the changed account.</summary>
     public void NotifyCredentialChanged(string account)

@@ -642,4 +642,11 @@
   <data name="linux.section.linuxOnly" xml:space="preserve">
     <value>Linux options</value>
   </data>
+  <!-- The mode editor's notice for a provider whose key is missing or rejected; macOS modes.provider.*. -->
+  <data name="linux.modes.provider.needsKey" xml:space="preserve">
+    <value>{0} needs a working key.</value>
+  </data>
+  <data name="linux.modes.provider.manageInLibrary" xml:space="preserve">
+    <value>Manage in Library →</value>
+  </data>
 </root>
