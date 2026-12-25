@@ -23,6 +23,8 @@ var tests = new (string Name, Func<Task> Run)[]
     ("credential lookup is provider scoped", TestCredentialScopeAsync),
     ("credential change hook is scoped", TestCredentialChangeAsync),
     ("known key state asks no provider and ties a rejection to the rejected key", TestKnownKeyStateAsync),
+    ("a late pass of a replaced key keeps the new key's rejection", () => TestLateVerdictAsync(ProviderHealthOutcome.Healthy)),
+    ("a late rejection of a replaced key keeps the new key's rejection", () => TestLateVerdictAsync(ProviderHealthOutcome.Unauthorized)),
     ("provider metadata probes use fixed content-free requests", TestMetadataProbeRequestsAsync),
     ("provider metadata outcomes are bounded and explicit", TestMetadataProbeOutcomesAsync),
     ("provider metadata folds a vendor 400 through the core grade", TestMetadataProbeRejectedKeyFoldsAsync),
@@ -531,6 +533,27 @@ static async Task TestKnownKeyStateAsync()
     Equal(ReadinessState.Unknown, await service.KnownKeyStateAsync(account));
 }
 
+static async Task TestLateVerdictAsync(ProviderHealthOutcome lateOutcome)
+{
+    const string account = "OpenAIApiKey";
+    var credentials = new FakeCredentials((account, "old"));
+    var release = new TaskCompletionSource();
+    var probe = new FakeProbe { Response = new(lateOutcome), Release = release.Task };
+    var service = Service(credentials, probe);
+    var late = service.CheckAsync(CloudRow()).AsTask();
+    Equal("old", probe.Requests.Single().Credential.Value);
+
+    credentials.Set(account, "new");
+    probe.Response = new(ProviderHealthOutcome.Unauthorized);
+    probe.Release = Task.CompletedTask;
+    await service.CheckAsync(CloudRow());
+    Equal(ReadinessState.Unauthorized, await service.KnownKeyStateAsync(account));
+
+    release.SetResult();
+    await late;
+    Equal(ReadinessState.Unauthorized, await service.KnownKeyStateAsync(account));
+}
+
 static async Task TestMetadataProbeRequestsAsync()
 {
     const string secret = "provider-secret";
@@ -708,13 +731,16 @@ sealed class FakeProbe : IProviderHealthProbe
     public ProviderHealthResponse Response { get; set; } = new(ProviderHealthOutcome.Healthy);
     public Exception? Error { get; set; }
     public bool WaitForCancellation { get; set; }
+    public Task Release { get; set; } = Task.CompletedTask;
     public List<ProviderHealthRequest> Requests { get; } = [];
     public async ValueTask<ProviderHealthResponse> CheckAsync(ProviderHealthRequest request, CancellationToken cancellationToken = default)
     {
         Requests.Add(request);
+        var response = Response;
         if (Error is not null) throw Error;
         if (WaitForCancellation) await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
-        return Response;
+        await Release;
+        return response;
     }
 }
 
