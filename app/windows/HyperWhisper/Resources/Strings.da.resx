@@ -2738,4 +2738,16 @@ You can re-download it later.</value>
   <data name="app.unknown.error" xml:space="preserve">
     <value>Der opstod en ukendt fejl</value>
   </data>
+  <data name="transcribe.file.busy.title" xml:space="preserve">
+    <value>En fil bliver allerede transskriberet.</value>
+  </data>
+  <data name="transcribe.file.busy.message" xml:space="preserve">
+    <value>Vil du annullere den og starte denne?</value>
+  </data>
+  <data name="transcribe.file.busy.keepRunning" xml:space="preserve">
+    <value>Fortsæt</value>
+  </data>
+  <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
+    <value>Annuller og start</value>
+  </data>
 </root>

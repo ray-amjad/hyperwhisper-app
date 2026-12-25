@@ -2738,4 +2738,16 @@ Je kunt het later opnieuw downloaden.</value>
   <data name="app.unknown.error" xml:space="preserve">
     <value>Er is een onbekende fout opgetreden</value>
   </data>
+  <data name="transcribe.file.busy.title" xml:space="preserve">
+    <value>Er wordt al een bestand getranscribeerd.</value>
+  </data>
+  <data name="transcribe.file.busy.message" xml:space="preserve">
+    <value>Annuleren en dit bestand starten?</value>
+  </data>
+  <data name="transcribe.file.busy.keepRunning" xml:space="preserve">
+    <value>Laten doorgaan</value>
+  </data>
+  <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
+    <value>Annuleren en starten</value>
+  </data>
 </root>

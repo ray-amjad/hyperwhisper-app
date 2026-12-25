@@ -6,6 +6,7 @@ using HyperWhisper.Data.Entities;
 using HyperWhisper.Localization;
 using HyperWhisper.Models;
 using HyperWhisper.Services;
+using HyperWhisper.Services.FileJobs;
 using HyperWhisper.Services.Onboarding;
 using HyperWhisper.Services.Platform;
 using HyperWhisper.Utilities;
@@ -148,6 +149,7 @@ public partial class MainWindow : Window
             // The window picks the duration: a slow ramp only while transcribing (#1911, #1924)
             _fileProgressWindow?.AnimateStep(progress);
         });
+        FileJobGate.Shared.ConfirmReplace = FileJobBusyWindow.AskAsync;
 
         InitializeSystemTray();
         LicenseManager.Instance.LicenseStatusChanged += OnLicenseStatusChanged;
@@ -249,6 +251,7 @@ public partial class MainWindow : Window
 
         // Before CleanupAsync ends the running file job, or the next one would start.
         App.StopOpenedFiles();
+        FileJobGate.Shared.Stop();
 
         try
         {

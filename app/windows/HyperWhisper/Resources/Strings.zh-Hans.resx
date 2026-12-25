@@ -2742,4 +2742,16 @@
   <data name="app.unknown.error" xml:space="preserve">
     <value>发生未知错误</value>
   </data>
+  <data name="transcribe.file.busy.title" xml:space="preserve">
+    <value>已有一个文件正在转写。</value>
+  </data>
+  <data name="transcribe.file.busy.message" xml:space="preserve">
+    <value>要取消它并开始这个文件吗？</value>
+  </data>
+  <data name="transcribe.file.busy.keepRunning" xml:space="preserve">
+    <value>继续运行</value>
+  </data>
+  <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
+    <value>取消并开始</value>
+  </data>
 </root>

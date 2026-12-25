@@ -1194,6 +1194,12 @@ internal static class Program
                 Assert(!vm.CanStartOpenedFile, "an opened file would start under the Transcribe File dialog");
                 vm.IsFileDialogOpen = false;
 
+                vm.FileJobs = new HyperWhisper.Services.FileJobs.FileJobGate();
+                var otherJob = vm.FileJobs.TryBegin()!;
+                Assert(!vm.CanStartOpenedFile, "an opened file would start beside a file job, or between one and its replacement");
+                vm.FileJobs.End(otherJob);
+                Assert(vm.CanStartOpenedFile, "an opened file still waits after the file job ended");
+
                 HyperWhisper.Services.OnboardingSession.SetActive(true);
                 try
                 {
@@ -2865,7 +2871,7 @@ internal static class Program
                 // which covers the Whisper load the job held out.
                 var restoreAfterJob = Vm("RestoreSelectedModeModelAfterFileJob");
                 var loadSelectedInBackground = Vm("LoadSelectedModeModelInBackground");
-                Assert(AsyncBodyCalls(Vm("TranscribeFileAsync", typeof(string), typeof(Mode)), restoreAfterJob)
+                Assert(AsyncBodyCalls(Vm("TranscribeFileAsync", typeof(string), typeof(Mode), typeof(HyperWhisper.Services.FileJobs.FileJobTicket)), restoreAfterJob)
                        && AsyncBodyCalls(restoreAfterJob, loadSelectedInBackground)
                        && AsyncBodyCalls(loadSelectedInBackground, Vm("LoadWhisperModelAsync")),
                     "TranscribeFileAsync no longer loads the Whisper model a Parakeet file job held out");
@@ -27279,6 +27285,7 @@ internal static class Program
             ParakeetGuiLoadReloadChecks.RunAll(Run);
             ParakeetQuietInputChecks.RunAll(Run);
             TranscriptionRetryHandlerChecks.RunAll(Run);
+            FileJobAskFirstChecks.RunAll(Run, EnsureSmokeApplication);
             UpdateMessageWindowChecks.RunAll(Run);
             WindowIconDpiChecks.RunAll(Run, EnsureSmokeApplication);
             RecordingDurationLimitChecks.RunAll(Run);

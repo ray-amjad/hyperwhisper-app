@@ -2737,4 +2737,16 @@ You can re-download it later.</value>
   <data name="app.unknown.error" xml:space="preserve">
     <value>Đã xảy ra lỗi không xác định</value>
   </data>
+  <data name="transcribe.file.busy.title" xml:space="preserve">
+    <value>Một tệp đang được chép lời.</value>
+  </data>
+  <data name="transcribe.file.busy.message" xml:space="preserve">
+    <value>Hủy tệp đó và bắt đầu tệp này?</value>
+  </data>
+  <data name="transcribe.file.busy.keepRunning" xml:space="preserve">
+    <value>Tiếp tục chạy</value>
+  </data>
+  <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
+    <value>Hủy và bắt đầu</value>
+  </data>
 </root>

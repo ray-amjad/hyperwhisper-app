@@ -2738,4 +2738,16 @@ Potrai scaricarlo di nuovo in seguito.</value>
   <data name="app.unknown.error" xml:space="preserve">
     <value>Si è verificato un errore sconosciuto</value>
   </data>
+  <data name="transcribe.file.busy.title" xml:space="preserve">
+    <value>È già in corso la trascrizione di un file.</value>
+  </data>
+  <data name="transcribe.file.busy.message" xml:space="preserve">
+    <value>Annullarla e avviare questo?</value>
+  </data>
+  <data name="transcribe.file.busy.keepRunning" xml:space="preserve">
+    <value>Continua</value>
+  </data>
+  <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
+    <value>Annulla e avvia</value>
+  </data>
 </root>

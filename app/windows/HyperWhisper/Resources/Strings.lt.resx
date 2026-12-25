@@ -2738,4 +2738,16 @@ You can re-download it later.</value>
   <data name="app.unknown.error" xml:space="preserve">
     <value>Įvyko nežinoma klaida</value>
   </data>
+  <data name="transcribe.file.busy.title" xml:space="preserve">
+    <value>Failas jau transkribuojamas.</value>
+  </data>
+  <data name="transcribe.file.busy.message" xml:space="preserve">
+    <value>Atšaukti jį ir pradėti šį?</value>
+  </data>
+  <data name="transcribe.file.busy.keepRunning" xml:space="preserve">
+    <value>Tęsti</value>
+  </data>
+  <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
+    <value>Atšaukti ir pradėti</value>
+  </data>
 </root>
