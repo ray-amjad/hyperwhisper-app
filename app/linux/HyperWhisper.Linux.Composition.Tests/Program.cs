@@ -33,6 +33,10 @@ if (args is [ModeEditorSourceSegmentRenderTests.ProbeArgument])
 {
     Environment.Exit(await ModeEditorSourceSegmentRenderTests.RunProbeAsync());
 }
+if (args is [ModeEditorKeyNoticeRenderTests.ProbeArgument])
+{
+    Environment.Exit(await ModeEditorKeyNoticeRenderTests.RunProbeAsync());
+}
 if (args is [MediaControlComboRenderTests.ProbeArgument])
 {
     Environment.Exit(await MediaControlComboRenderTests.RunProbeAsync());
@@ -154,6 +158,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("speech heard while the start is still finishing counts, so a pause after it does not warn No sound (#2411)", MicSilenceWarningSessionTests.PeakDuringStartCounts),
     ("the mode editor's local model combo shows the engine's model after an engine change (#1629)", ModeEditorEngineSwitchRenderTests.RunAsync),
     ("every Source segment in the mode editor shows its whole label (#635)", ModeEditorSourceSegmentRenderTests.RunAsync),
+    ("the mode editor names a BYOK provider with no key and its link closes the editor for the key manager", ModeEditorKeyNoticeRenderTests.RunAsync),
     ("the Sound page's media-control ComboBox shows its whole label in every long culture", MediaControlComboRenderTests.RunAsync),
     ("leaving Model Library keeps the Whisper and LLM backend picks in the view model and settings.json (#1967)", BackendPickerPageLeaveRenderTests.RunAsync),
     ("Settings → Sound shows the saved microphone (not connected) with the fallback line, an idle level bar, and Default clears it for Home too", MicrophonePickerRenderTests.RunAsync),

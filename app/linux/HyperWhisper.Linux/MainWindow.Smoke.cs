@@ -260,6 +260,7 @@ public partial class MainWindow
                 "ModeRemoveTrailingPeriod", "ModeEnglishSpelling", "ModeEnableScreenOcr",
                 "ModeSourceOnDevice", "ModeSourceHwCloud", "ModeSourceYourProvider",
                 "ModePpSourceOnDevice", "ModePpSourceHwCloud", "ModePpSourceYourProvider",
+                "ModeTranscriptionKeyNotice", "ModePostProcessingKeyNotice",
                 "ModeSaveButton", "ModeCancelButton", "ModeDeleteButton",
             ];
             foreach (var control in modeEditorControls)

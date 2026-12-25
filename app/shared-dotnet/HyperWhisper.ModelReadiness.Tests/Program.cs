@@ -22,6 +22,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("health request cannot carry user content", TestRequestSurfaceAsync),
     ("credential lookup is provider scoped", TestCredentialScopeAsync),
     ("credential change hook is scoped", TestCredentialChangeAsync),
+    ("known key state asks no provider and ties a rejection to the rejected key", TestKnownKeyStateAsync),
     ("provider metadata probes use fixed content-free requests", TestMetadataProbeRequestsAsync),
     ("provider metadata outcomes are bounded and explicit", TestMetadataProbeOutcomesAsync),
     ("provider metadata folds a vendor 400 through the core grade", TestMetadataProbeRejectedKeyFoldsAsync),
@@ -494,6 +495,42 @@ static Task TestCredentialChangeAsync()
     return Task.CompletedTask;
 }
 
+static async Task TestKnownKeyStateAsync()
+{
+    const string account = "OpenAIApiKey";
+    var credentials = new FakeCredentials();
+    var probe = new FakeProbe();
+    var service = Service(credentials, probe);
+    var published = 0;
+    service.ReadinessChanged += (_, _) => published++;
+    Equal(ReadinessState.MissingCredential, await service.KnownKeyStateAsync(account));
+    credentials.Set(account, "first");
+    Equal(ReadinessState.Unknown, await service.KnownKeyStateAsync(account));
+    credentials.Readable = false;
+    Equal(ReadinessState.Unknown, await service.KnownKeyStateAsync(account));
+    credentials.Readable = true;
+    Equal(0, probe.Requests.Count);
+    Equal(0, published);
+
+    // Only a rejection is a verdict on the key: an outage or a rate limit is not.
+    foreach (var outcome in new[] { ProviderHealthOutcome.Unreachable, ProviderHealthOutcome.RateLimited, ProviderHealthOutcome.Malformed })
+    {
+        probe.Response = new(outcome);
+        await service.CheckAsync(CloudRow());
+        Equal(ReadinessState.Unknown, await service.KnownKeyStateAsync(account));
+    }
+    probe.Response = new(ProviderHealthOutcome.Unauthorized);
+    await service.CheckAsync(CloudRow());
+    Equal(ReadinessState.Unauthorized, await service.KnownKeyStateAsync(account));
+    Equal(ReadinessState.MissingCredential, await service.KnownKeyStateAsync("GroqApiKey"));
+    credentials.Set(account, "second");
+    Equal(ReadinessState.Unknown, await service.KnownKeyStateAsync(account));
+    credentials.Set(account, "first");
+    probe.Response = new(ProviderHealthOutcome.Healthy);
+    await service.CheckAsync(CloudRow());
+    Equal(ReadinessState.Unknown, await service.KnownKeyStateAsync(account));
+}
+
 static async Task TestMetadataProbeRequestsAsync()
 {
     const string secret = "provider-secret";
@@ -655,6 +692,10 @@ sealed class FakeCredentials(params (string Account, string Value)[] values) : I
 {
     private readonly Dictionary<string, string> _values = values.ToDictionary(x => x.Account, x => x.Value, StringComparer.Ordinal);
     public List<string> Requested { get; } = [];
+    public bool Readable { get; set; } = true;
+    public void Set(string account, string value) => _values[account] = value;
+    public async ValueTask<ProviderCredentialRead> ReadCredentialAsync(string account, CancellationToken cancellationToken = default)
+        => Readable ? new(true, await GetCredentialAsync(account, cancellationToken)) : new(false, null);
     public ValueTask<ProviderCredential?> GetCredentialAsync(string account, CancellationToken cancellationToken = default)
     {
         Requested.Add(account);

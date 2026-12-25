@@ -54,4 +54,10 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>저장됨</value>
   </data>
+  <data name="linux.modes.provider.manageInLibrary" xml:space="preserve">
+    <value>라이브러리에서 관리 →</value>
+  </data>
+  <data name="linux.modes.provider.needsKey" xml:space="preserve">
+    <value>{0}에는 유효한 키가 필요합니다.</value>
+  </data>
 </root>

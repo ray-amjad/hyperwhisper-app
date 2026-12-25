@@ -3298,14 +3298,21 @@ public partial class MainWindow : Window
     /// NewCommand resets the fields, which is what lets Cancel put the previous mode's values —
     /// and, on the create path, the previously selected mode — back.
     /// </summary>
-    private void ShowModeEditor(bool isCreate)
+    private async void ShowModeEditor(bool isCreate)
     {
         if (Program.IsSmokeTest) return;
         var modes = _viewModel.Modes;
         var snapshot = modes.CaptureEditorState();
         if (isCreate && modes.NewCommand.CanExecute(null)) modes.NewCommand.Execute(null);
         var editor = new ModeEditorWindow(modes, isCreate, snapshot);
-        _ = editor.ShowDialog(this);
+        await editor.ShowDialog(this);
+        if (editor.ManageKeysProvider is not { } provider) return;
+        // macOS navigateToModelLibraryAPIKeys: the Model Library with its API keys manager open.
+        NavigateFromModel("models");
+        if (_viewModel.Credentials is not { } credentials) return;
+        // The manager edits one selected account, so it opens on the provider the notice named.
+        credentials.SelectAccount(UnifiedModelCatalog.CredentialAccountFor(provider));
+        await new CredentialsWindow(credentials).ShowDialog(this);
     }
 
     // ---- VOCABULARY -------------------------------------------------------------------------

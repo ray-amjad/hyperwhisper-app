@@ -54,4 +54,10 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>บันทึกแล้ว</value>
   </data>
+  <data name="linux.modes.provider.manageInLibrary" xml:space="preserve">
+    <value>จัดการในคลัง →</value>
+  </data>
+  <data name="linux.modes.provider.needsKey" xml:space="preserve">
+    <value>{0} ต้องการคีย์ที่ใช้งานได้</value>
+  </data>
 </root>

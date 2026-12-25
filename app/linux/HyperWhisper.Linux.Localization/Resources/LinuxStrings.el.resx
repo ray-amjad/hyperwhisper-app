@@ -54,4 +54,10 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>Αποθηκεύτηκε</value>
   </data>
+  <data name="linux.modes.provider.manageInLibrary" xml:space="preserve">
+    <value>Διαχείριση στη Βιβλιοθήκη →</value>
+  </data>
+  <data name="linux.modes.provider.needsKey" xml:space="preserve">
+    <value>Το {0} χρειάζεται ένα λειτουργικό κλειδί.</value>
+  </data>
 </root>

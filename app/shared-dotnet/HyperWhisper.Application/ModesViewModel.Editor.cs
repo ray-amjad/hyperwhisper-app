@@ -122,6 +122,7 @@ public sealed partial class ModesViewModel
             NotifyEditorReveals();
         }
         finally { _loadingEditor = false; }
+        RefreshKeyNotices();
     }
     public string Name { get => _name; set { if (Set(ref _name, value)) Notify(nameof(CanSave)); } }
     public string Language
