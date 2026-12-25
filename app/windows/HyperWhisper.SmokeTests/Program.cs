@@ -822,19 +822,25 @@ internal static class Program
             });
 
             // #1535. A tray file pick that finds a dictation already running gets
-            // a toast instead of only a WARN line; every catalog must carry it.
-            Run("Every catalog translates the busy file-pick toast (#1535)", () =>
+            // a toast instead of only a WARN line, and one that finds a file job running
+            // gets a question; every catalog must carry both.
+            Run("Every catalog translates the busy file-pick toast (#1535) and question", () =>
             {
-                const string busyKey = "errors.fileTranscriptionBusy";
-                var neutral = HyperWhisper.Resources.Strings.ResourceManager.GetString(
-                    busyKey, CultureInfo.InvariantCulture);
-                Assert(!string.IsNullOrWhiteSpace(neutral), $"{busyKey} is missing from Strings.resx");
-                var catalogs = ShippedSatelliteCultures();
-                foreach (var name in catalogs)
+                foreach (var busyKey in new[]
                 {
-                    var text = HyperWhisper.Resources.Strings.ResourceManager.GetString(busyKey, new CultureInfo(name));
-                    Assert(!string.IsNullOrWhiteSpace(text) && text != neutral,
-                        $"Strings.{name}.resx does not translate {busyKey}");
+                    "errors.fileTranscriptionBusy", "transcribe.file.busy.title", "transcribe.file.busy.message",
+                    "transcribe.file.busy.keepRunning", "transcribe.file.busy.cancelAndStart",
+                })
+                {
+                    var neutral = HyperWhisper.Resources.Strings.ResourceManager.GetString(
+                        busyKey, CultureInfo.InvariantCulture);
+                    Assert(!string.IsNullOrWhiteSpace(neutral), $"{busyKey} is missing from Strings.resx");
+                    foreach (var name in ShippedSatelliteCultures())
+                    {
+                        var text = HyperWhisper.Resources.Strings.ResourceManager.GetString(busyKey, new CultureInfo(name));
+                        Assert(!string.IsNullOrWhiteSpace(text) && text != neutral,
+                            $"Strings.{name}.resx does not translate {busyKey}");
+                    }
                 }
             });
 

@@ -112,63 +112,54 @@ internal static class FileJobAskFirstChecks
                 $"the finished row became {saved.Status}, '{saved.Text}'");
         }));
 
-        run("history retry: a second retry reaches the question; the replaced row is untouched and shows no error", () =>
+        run("history retry: a second retry reaches the question; the replaced row is untouched and shows no error", () => WithRig(rig =>
         {
-            ensureApplication();
-            WithRig(rig =>
+            // No constructor: the page's timers, player and list are not part of a retry.
+            var history = (HistoryViewModel)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(HistoryViewModel));
+            history.FileJobs = rig.Gate;
+            var errors = new List<string>();
+            var busyAtError = false;
+            history.ShowRetryFailedOverride = text => { errors.Add(text); busyAtError = rig.Gate.IsBusy; };
+            var starts = 0;
+            var release = new TaskCompletionSource<TranscriptionResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+            SetField(history, "_retryHandler", new TranscriptionRetryHandler(
+                (_, _, _, _, _, token) => { Interlocked.Increment(ref starts); return release.Task.WaitAsync(token); },
+                _ => { }));
+
+            var one = FailedRow(rig.WriteWav("one.wav"));
+            var two = FailedRow(rig.WriteWav("two.wav"));
+            // Straight to the field: selecting a row loads its audio into a player.
+            Task Retry(TranscriptViewModel row)
             {
-                var history = new HistoryViewModel { FileJobs = rig.Gate };
-                try
-                {
-                    var errors = new List<string>();
-                    var busyAtError = false;
-                    history.ShowRetryFailedOverride = text => { errors.Add(text); busyAtError = rig.Gate.IsBusy; };
-                    var starts = 0;
-                    var release = new TaskCompletionSource<TranscriptionResult>(TaskCreationOptions.RunContinuationsAsynchronously);
-                    SetField(history, "_retryHandler", new TranscriptionRetryHandler(
-                        (_, _, _, _, _, token) => { Interlocked.Increment(ref starts); return release.Task.WaitAsync(token); },
-                        _ => { }));
+                SetField(history, "_selectedTranscript", row);
+                Assert(history.RetryWithModeCommand.CanExecute(rig.Mode), "a running retry disables the command");
+                return history.RetryWithModeCommand.ExecuteAsync(rig.Mode);
+            }
 
-                    var one = FailedRow(rig.WriteWav("one.wav"));
-                    var two = FailedRow(rig.WriteWav("two.wav"));
-                    // Straight to the field: selecting a row loads its audio into a player.
-                    Task Retry(TranscriptViewModel row)
-                    {
-                        SetField(history, "_selectedTranscript", row);
-                        Assert(history.RetryWithModeCommand.CanExecute(rig.Mode), "a running retry disables the command");
-                        return history.RetryWithModeCommand.ExecuteAsync(rig.Mode);
-                    }
+            var first = Retry(one);
+            Assert(starts == 1 && one.IsRetrying && rig.Gate.IsBusy, "the retry did not start under the gate");
+            Wait(Retry(one), "the repeat on the same row");
+            Assert(rig.Asked == 0 && starts == 1, "retrying a row that is already retrying did something");
 
-                    var first = Retry(one);
-                    Assert(starts == 1 && one.IsRetrying && rig.Gate.IsBusy, "the retry did not start under the gate");
-                    Wait(Retry(one), "the repeat on the same row");
-                    Assert(rig.Asked == 0 && starts == 1, "retrying a row that is already retrying did something");
+            rig.Answer = false;
+            Wait(Retry(two), "the kept-running retry");
+            Assert(rig.Asked == 1 && starts == 1 && !two.IsRetrying && !first.IsCompleted, "Keep Running changed something");
 
-                    rig.Answer = false;
-                    Wait(Retry(two), "the kept-running retry");
-                    Assert(rig.Asked == 1 && starts == 1 && !two.IsRetrying && !first.IsCompleted, "Keep Running changed something");
+            rig.Answer = true;
+            var second = Retry(two);
+            Wait(first, "the replaced retry");
+            Assert(!one.IsRetrying && one.Status == TranscriptStatus.Failed && one.FailedReason == "old reason"
+                   && one.Text == "old text" && one.RetryCount == 2 && one.LastRetryDate == OldRetry,
+                $"the replaced row is now {one.Status}, '{one.FailedReason}', '{one.Text}', {one.RetryCount}");
+            Assert(errors.Count == 0, $"the replaced retry showed '{errors.FirstOrDefault()}'");
+            Assert(SpinWait.SpinUntil(() => Volatile.Read(ref starts) == 2, Limit), "the replacement did not start");
 
-                    rig.Answer = true;
-                    var second = Retry(two);
-                    Wait(first, "the replaced retry");
-                    Assert(!one.IsRetrying && one.Status == TranscriptStatus.Failed && one.FailedReason == "old reason"
-                           && one.Text == "old text" && one.RetryCount == 2 && one.LastRetryDate == OldRetry,
-                        $"the replaced row is now {one.Status}, '{one.FailedReason}', '{one.Text}', {one.RetryCount}");
-                    Assert(errors.Count == 0, $"the replaced retry showed '{errors.FirstOrDefault()}'");
-                    Assert(SpinWait.SpinUntil(() => Volatile.Read(ref starts) == 2, Limit), "the replacement did not start");
-
-                    // The box waits for the user, so the gate must be free before it shows.
-                    release.SetException(new InvalidOperationException("boom"));
-                    Wait(second, "the failing retry");
-                    Assert(errors.Count == 1 && !busyAtError, $"{errors.Count} error boxes, gate held under it: {busyAtError}");
-                    Assert(two.RetryCount == 3 && !rig.Gate.IsBusy, "the failed retry was not recorded or kept the gate");
-                }
-                finally
-                {
-                    history.Cleanup();
-                }
-            });
-        });
+            // The box waits for the user, so the gate must be free before it shows.
+            release.SetException(new InvalidOperationException("boom"));
+            Wait(second, "the failing retry");
+            Assert(errors.Count == 1 && !busyAtError, $"{errors.Count} error boxes, gate held under it: {busyAtError}");
+            Assert(two.RetryCount == 3 && !rig.Gate.IsBusy, "the failed retry was not recorded or kept the gate");
+        }));
 
         run("file job question: Keep Running is the default and Escape's answer, and only the other button says yes", () =>
         {
