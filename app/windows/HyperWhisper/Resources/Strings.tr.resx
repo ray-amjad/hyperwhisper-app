@@ -2738,4 +2738,16 @@ Daha sonra yeniden indirebilirsiniz.</value>
   <data name="app.unknown.error" xml:space="preserve">
     <value>Bilinmeyen bir hata oluştu</value>
   </data>
+  <data name="transcribe.file.busy.title" xml:space="preserve">
+    <value>Zaten bir dosya yazıya dökülüyor.</value>
+  </data>
+  <data name="transcribe.file.busy.message" xml:space="preserve">
+    <value>İptal edip bunu başlatmak ister misiniz?</value>
+  </data>
+  <data name="transcribe.file.busy.keepRunning" xml:space="preserve">
+    <value>Devam Et</value>
+  </data>
+  <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
+    <value>İptal Et ve Başlat</value>
+  </data>
 </root>

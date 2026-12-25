@@ -2738,4 +2738,16 @@ You can re-download it later.</value>
   <data name="app.unknown.error" xml:space="preserve">
     <value>Възникна неизвестна грешка</value>
   </data>
+  <data name="transcribe.file.busy.title" xml:space="preserve">
+    <value>Вече се транскрибира файл.</value>
+  </data>
+  <data name="transcribe.file.busy.message" xml:space="preserve">
+    <value>Да го отменя ли и да започна този?</value>
+  </data>
+  <data name="transcribe.file.busy.keepRunning" xml:space="preserve">
+    <value>Продължи</value>
+  </data>
+  <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
+    <value>Отмени и започни</value>
+  </data>
 </root>

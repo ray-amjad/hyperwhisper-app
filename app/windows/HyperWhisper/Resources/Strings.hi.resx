@@ -2738,4 +2738,16 @@ You can re-download it later.</value>
   <data name="app.unknown.error" xml:space="preserve">
     <value>एक अज्ञात त्रुटि हुई</value>
   </data>
+  <data name="transcribe.file.busy.title" xml:space="preserve">
+    <value>एक फ़ाइल पहले से ट्रांसक्राइब हो रही है।</value>
+  </data>
+  <data name="transcribe.file.busy.message" xml:space="preserve">
+    <value>क्या उसे रद्द करके यह शुरू करें?</value>
+  </data>
+  <data name="transcribe.file.busy.keepRunning" xml:space="preserve">
+    <value>चलने दें</value>
+  </data>
+  <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
+    <value>रद्द करें और शुरू करें</value>
+  </data>
 </root>

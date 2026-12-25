@@ -2758,4 +2758,16 @@ You can re-download it later.</value>
   <data name="app.unknown.error" xml:space="preserve">
     <value>An unknown error occurred</value>
   </data>
+  <data name="transcribe.file.busy.title" xml:space="preserve">
+    <value>A file is already being transcribed.</value>
+  </data>
+  <data name="transcribe.file.busy.message" xml:space="preserve">
+    <value>Cancel it and start this one?</value>
+  </data>
+  <data name="transcribe.file.busy.keepRunning" xml:space="preserve">
+    <value>Keep Running</value>
+  </data>
+  <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
+    <value>Cancel It and Start</value>
+  </data>
 </root>

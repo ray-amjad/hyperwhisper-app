@@ -2742,4 +2742,16 @@ Puede volver a descargarlo más tarde.</value>
   <data name="app.unknown.error" xml:space="preserve">
     <value>Ocurrió un error desconocido</value>
   </data>
+  <data name="transcribe.file.busy.title" xml:space="preserve">
+    <value>Ya se está transcribiendo un archivo.</value>
+  </data>
+  <data name="transcribe.file.busy.message" xml:space="preserve">
+    <value>¿Cancelarlo y empezar este?</value>
+  </data>
+  <data name="transcribe.file.busy.keepRunning" xml:space="preserve">
+    <value>Seguir</value>
+  </data>
+  <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
+    <value>Cancelar y empezar</value>
+  </data>
 </root>

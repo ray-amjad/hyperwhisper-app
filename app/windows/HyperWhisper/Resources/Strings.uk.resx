@@ -2737,4 +2737,16 @@ You can re-download it later.</value>
   <data name="app.unknown.error" xml:space="preserve">
     <value>Сталася невідома помилка</value>
   </data>
+  <data name="transcribe.file.busy.title" xml:space="preserve">
+    <value>Файл уже транскрибується.</value>
+  </data>
+  <data name="transcribe.file.busy.message" xml:space="preserve">
+    <value>Скасувати його й почати цей?</value>
+  </data>
+  <data name="transcribe.file.busy.keepRunning" xml:space="preserve">
+    <value>Продовжити</value>
+  </data>
+  <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
+    <value>Скасувати й почати</value>
+  </data>
 </root>

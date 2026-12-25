@@ -2738,4 +2738,16 @@ You can re-download it later.</value>
   <data name="app.unknown.error" xml:space="preserve">
     <value>S'ha produït un error desconegut</value>
   </data>
+  <data name="transcribe.file.busy.title" xml:space="preserve">
+    <value>Ja s'està transcrivint un fitxer.</value>
+  </data>
+  <data name="transcribe.file.busy.message" xml:space="preserve">
+    <value>Vols cancel·lar-lo i començar aquest?</value>
+  </data>
+  <data name="transcribe.file.busy.keepRunning" xml:space="preserve">
+    <value>Continua</value>
+  </data>
+  <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
+    <value>Cancel·la'l i comença</value>
+  </data>
 </root>

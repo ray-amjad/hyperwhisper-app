@@ -1,0 +1,50 @@
+<Window x:Class="HyperWhisper.Views.Windows.FileJobBusyWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:HyperWhisper.Localization"
+        Title="HyperWhisper"
+        Width="440"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="NoResize"
+        ShowInTaskbar="True"
+        Topmost="True"
+        FocusManager.FocusedElement="{Binding ElementName=KeepRunningButton}"
+        Background="{DynamicResource ContentBackgroundBrush}">
+
+    <StackPanel Margin="24,20">
+        <TextBlock Text="{loc:Loc transcribe.file.busy.title}"
+                   FontSize="16" FontWeight="SemiBold"
+                   Foreground="{DynamicResource TextPrimaryBrush}"
+                   TextWrapping="Wrap"
+                   Margin="0,0,0,8"/>
+
+        <TextBlock Text="{loc:Loc transcribe.file.busy.message}"
+                   FontSize="13"
+                   Foreground="{DynamicResource TextSecondaryBrush}"
+                   TextWrapping="Wrap"
+                   Margin="0,0,0,20"/>
+
+        <!-- A WrapPanel, so two long translated labels wrap instead of being cut off. -->
+        <WrapPanel HorizontalAlignment="Right">
+            <Button x:Name="CancelAndStartButton"
+                    Content="{loc:Loc transcribe.file.busy.cancelAndStart}"
+                    Background="Transparent"
+                    Foreground="{DynamicResource ErrorBrush}"
+                    BorderThickness="0"
+                    Padding="16,8"
+                    Margin="0,0,8,0"
+                    Cursor="Hand"
+                    Click="CancelAndStartButton_Click"/>
+
+            <!-- The default, for Enter and for Escape. -->
+            <Button x:Name="KeepRunningButton"
+                    Content="{loc:Loc transcribe.file.busy.keepRunning}"
+                    Style="{StaticResource PrimaryButtonStyle}"
+                    MinWidth="80"
+                    Click="KeepRunningButton_Click"
+                    IsDefault="True"
+                    IsCancel="True"/>
+        </WrapPanel>
+    </StackPanel>
+</Window>
