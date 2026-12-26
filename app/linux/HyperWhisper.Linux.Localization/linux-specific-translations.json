@@ -1,5 +1,5 @@
 {
-  "_note": "Linux-specific copy translated by hand for the mic picker (2026-10-19). Pending native-speaker review; generate-satellites.py merges these into the satellites. API key list captions (linux.credentials.*) added 2026-10-22 for #2484, same review status.",
+  "_note": "Linux-specific copy translated by hand for the mic picker (2026-10-19). Pending native-speaker review; generate-satellites.py merges these into the satellites. API key list captions (linux.credentials.*) added 2026-10-22 for #2484, same review status. The opened-files notice (linux.error.opened_files_not_transcribed) added 2026-12-26: the Windows text (errors.openedFilesNotTranscribed) without its administrator clause, same review status.",
   "translations": {
     "ar": {
       "linux.settings.sound.microphone.subtitle": "يستخدمه HyperWhisper فقط. يُحفظ بعد إعادة التشغيل.",
@@ -11,7 +11,8 @@
       "linux.settings.sound.microphone.stop": "إيقاف",
       "linux.settings.sound.microphone.testFailed": "تعذّر فتح الميكروفون.",
       "linux.credentials.stored": "محفوظ",
-      "linux.credentials.not_stored": "غير مُعيَّن"
+      "linux.credentials.not_stored": "غير مُعيَّن",
+      "linux.error.opened_files_not_transcribed": "لم يفرّغ HyperWhisper الملفات أدناه. افتحها مرة أخرى. إذا لم ينجح ذلك، فأغلق HyperWhisper وشغّله ثم أعد المحاولة."
     },
     "bg": {
       "linux.settings.sound.microphone.subtitle": "Използва се само от HyperWhisper. Запомня се след рестартиране.",
@@ -23,7 +24,8 @@
       "linux.settings.sound.microphone.stop": "Стоп",
       "linux.settings.sound.microphone.testFailed": "Микрофонът не можа да бъде отворен.",
       "linux.credentials.stored": "Запазено",
-      "linux.credentials.not_stored": "Не е зададено"
+      "linux.credentials.not_stored": "Не е зададено",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper не транскрибира файловете по-долу. Отворете ги отново. Ако това не помогне, затворете HyperWhisper, стартирайте го и опитайте пак."
     },
     "ca": {
       "linux.settings.sound.microphone.subtitle": "Només l'utilitza HyperWhisper. Es recorda entre reinicis.",
@@ -35,7 +37,8 @@
       "linux.settings.sound.microphone.stop": "Atura",
       "linux.settings.sound.microphone.testFailed": "No s'ha pogut obrir el micròfon.",
       "linux.credentials.stored": "Desat",
-      "linux.credentials.not_stored": "No definit"
+      "linux.credentials.not_stored": "No definit",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper no ha transcrit els fitxers següents. Torneu-los a obrir. Si no funciona, tanqueu HyperWhisper, inicieu-lo i torneu-ho a provar."
     },
     "cs": {
       "linux.settings.sound.microphone.subtitle": "Používá jen HyperWhisper. Zapamatuje se i po restartu.",
@@ -47,7 +50,8 @@
       "linux.settings.sound.microphone.stop": "Zastavit",
       "linux.settings.sound.microphone.testFailed": "Mikrofon se nepodařilo otevřít.",
       "linux.credentials.stored": "Uloženo",
-      "linux.credentials.not_stored": "Nenastaveno"
+      "linux.credentials.not_stored": "Nenastaveno",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper nepřepsal níže uvedené soubory. Otevřete je znovu. Pokud to nepomůže, ukončete HyperWhisper, spusťte ho a zkuste to ještě jednou."
     },
     "da": {
       "linux.settings.sound.microphone.subtitle": "Bruges kun af HyperWhisper. Huskes efter genstart.",
@@ -59,7 +63,8 @@
       "linux.settings.sound.microphone.stop": "Stop",
       "linux.settings.sound.microphone.testFailed": "Mikrofonen kunne ikke åbnes.",
       "linux.credentials.stored": "Gemt",
-      "linux.credentials.not_stored": "Ikke angivet"
+      "linux.credentials.not_stored": "Ikke angivet",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper transskriberede ikke filerne nedenfor. Åbn dem igen. Hvis det ikke virker, skal du afslutte HyperWhisper, starte det og prøve igen."
     },
     "de": {
       "linux.settings.sound.microphone.subtitle": "Wird nur von HyperWhisper verwendet. Bleibt nach Neustarts erhalten.",
@@ -71,7 +76,8 @@
       "linux.settings.sound.microphone.stop": "Stopp",
       "linux.settings.sound.microphone.testFailed": "Das Mikrofon konnte nicht geöffnet werden.",
       "linux.credentials.stored": "Gespeichert",
-      "linux.credentials.not_stored": "Nicht festgelegt"
+      "linux.credentials.not_stored": "Nicht festgelegt",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper hat die folgenden Dateien nicht transkribiert. Öffne sie erneut. Wenn das nicht hilft, beende HyperWhisper, starte es und versuche es noch einmal."
     },
     "el": {
       "linux.settings.sound.microphone.subtitle": "Χρησιμοποιείται μόνο από το HyperWhisper. Διατηρείται μετά από επανεκκινήσεις.",
@@ -83,7 +89,8 @@
       "linux.settings.sound.microphone.stop": "Διακοπή",
       "linux.settings.sound.microphone.testFailed": "Δεν ήταν δυνατό το άνοιγμα του μικροφώνου.",
       "linux.credentials.stored": "Αποθηκεύτηκε",
-      "linux.credentials.not_stored": "Δεν έχει οριστεί"
+      "linux.credentials.not_stored": "Δεν έχει οριστεί",
+      "linux.error.opened_files_not_transcribed": "Το HyperWhisper δεν μετέγραψε τα παρακάτω αρχεία. Ανοίξτε τα ξανά. Αν αυτό δεν βοηθήσει, κλείστε το HyperWhisper, ξεκινήστε το και δοκιμάστε πάλι."
     },
     "es": {
       "linux.settings.sound.microphone.subtitle": "Solo lo usa HyperWhisper. Se recuerda entre reinicios.",
@@ -95,7 +102,8 @@
       "linux.settings.sound.microphone.stop": "Detener",
       "linux.settings.sound.microphone.testFailed": "No se pudo abrir el micrófono.",
       "linux.credentials.stored": "Guardada",
-      "linux.credentials.not_stored": "Sin configurar"
+      "linux.credentials.not_stored": "Sin configurar",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper no ha transcrito los archivos siguientes. Ábrelos de nuevo. Si no funciona, cierra HyperWhisper, inícialo e inténtalo otra vez."
     },
     "et": {
       "linux.settings.sound.microphone.subtitle": "Kasutab ainult HyperWhisper. Jäetakse meelde ka pärast taaskäivitust.",
@@ -107,7 +115,8 @@
       "linux.settings.sound.microphone.stop": "Peata",
       "linux.settings.sound.microphone.testFailed": "Mikrofoni ei õnnestunud avada.",
       "linux.credentials.stored": "Salvestatud",
-      "linux.credentials.not_stored": "Määramata"
+      "linux.credentials.not_stored": "Määramata",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper ei transkribeerinud allolevaid faile. Avage need uuesti. Kui see ei aita, sulgege HyperWhisper, käivitage see ja proovige veel kord."
     },
     "fi": {
       "linux.settings.sound.microphone.subtitle": "Vain HyperWhisperin käytössä. Muistetaan uudelleenkäynnistysten yli.",
@@ -119,7 +128,8 @@
       "linux.settings.sound.microphone.stop": "Pysäytä",
       "linux.settings.sound.microphone.testFailed": "Mikrofonia ei voitu avata.",
       "linux.credentials.stored": "Tallennettu",
-      "linux.credentials.not_stored": "Ei asetettu"
+      "linux.credentials.not_stored": "Ei asetettu",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper ei litteroinut alla olevia tiedostoja. Avaa ne uudelleen. Jos se ei auta, sulje HyperWhisper, käynnistä se ja yritä vielä kerran."
     },
     "fr": {
       "linux.settings.sound.microphone.subtitle": "Utilisé uniquement par HyperWhisper. Conservé après redémarrage.",
@@ -131,7 +141,8 @@
       "linux.settings.sound.microphone.stop": "Arrêter",
       "linux.settings.sound.microphone.testFailed": "Impossible d'ouvrir le microphone.",
       "linux.credentials.stored": "Enregistrée",
-      "linux.credentials.not_stored": "Non définie"
+      "linux.credentials.not_stored": "Non définie",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper n'a pas transcrit les fichiers ci-dessous. Ouvrez-les à nouveau. Si cela ne fonctionne pas, quittez HyperWhisper, lancez-le et réessayez."
     },
     "he": {
       "linux.settings.sound.microphone.subtitle": "בשימוש HyperWhisper בלבד. נשמר גם לאחר הפעלה מחדש.",
@@ -143,7 +154,8 @@
       "linux.settings.sound.microphone.stop": "עצירה",
       "linux.settings.sound.microphone.testFailed": "לא ניתן לפתוח את המיקרופון.",
       "linux.credentials.stored": "נשמר",
-      "linux.credentials.not_stored": "לא הוגדר"
+      "linux.credentials.not_stored": "לא הוגדר",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper לא תמלל את הקבצים שלהלן. פתחו אותם שוב. אם זה לא עוזר, סגרו את HyperWhisper, הפעילו אותו ונסו פעם נוספת."
     },
     "hi": {
       "linux.settings.sound.microphone.subtitle": "केवल HyperWhisper द्वारा उपयोग किया जाता है। रीस्टार्ट के बाद भी याद रहता है।",
@@ -155,7 +167,8 @@
       "linux.settings.sound.microphone.stop": "रोकें",
       "linux.settings.sound.microphone.testFailed": "माइक्रोफ़ोन नहीं खोला जा सका।",
       "linux.credentials.stored": "सहेजा गया",
-      "linux.credentials.not_stored": "सेट नहीं है"
+      "linux.credentials.not_stored": "सेट नहीं है",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper ने नीचे दी गई फ़ाइलों को ट्रांसक्राइब नहीं किया। उन्हें फिर से खोलें। अगर इससे काम न बने, तो HyperWhisper बंद करें, उसे शुरू करें और एक बार फिर कोशिश करें।"
     },
     "hr": {
       "linux.settings.sound.microphone.subtitle": "Koristi ga samo HyperWhisper. Pamti se i nakon ponovnog pokretanja.",
@@ -167,7 +180,8 @@
       "linux.settings.sound.microphone.stop": "Zaustavi",
       "linux.settings.sound.microphone.testFailed": "Mikrofon nije moguće otvoriti.",
       "linux.credentials.stored": "Spremljeno",
-      "linux.credentials.not_stored": "Nije postavljeno"
+      "linux.credentials.not_stored": "Nije postavljeno",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper nije transkribirao datoteke navedene u nastavku. Otvorite ih ponovno. Ako to ne pomogne, zatvorite HyperWhisper, pokrenite ga i pokušajte još jednom."
     },
     "hu": {
       "linux.settings.sound.microphone.subtitle": "Csak a HyperWhisper használja. Újraindítás után is megmarad.",
@@ -179,7 +193,8 @@
       "linux.settings.sound.microphone.stop": "Leállítás",
       "linux.settings.sound.microphone.testFailed": "A mikrofont nem sikerült megnyitni.",
       "linux.credentials.stored": "Mentve",
-      "linux.credentials.not_stored": "Nincs megadva"
+      "linux.credentials.not_stored": "Nincs megadva",
+      "linux.error.opened_files_not_transcribed": "A HyperWhisper nem írta át az alábbi fájlokat. Nyissa meg őket újra. Ha ez nem segít, lépjen ki a HyperWhisperből, indítsa el, és próbálja meg még egyszer."
     },
     "id": {
       "linux.settings.sound.microphone.subtitle": "Hanya digunakan oleh HyperWhisper. Diingat setelah dimulai ulang.",
@@ -191,7 +206,8 @@
       "linux.settings.sound.microphone.stop": "Berhenti",
       "linux.settings.sound.microphone.testFailed": "Mikrofon tidak dapat dibuka.",
       "linux.credentials.stored": "Tersimpan",
-      "linux.credentials.not_stored": "Belum diatur"
+      "linux.credentials.not_stored": "Belum diatur",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper tidak mentranskripsikan file di bawah ini. Buka lagi file tersebut. Jika tidak berhasil, tutup HyperWhisper, jalankan kembali, lalu coba sekali lagi."
     },
     "is": {
       "linux.settings.sound.microphone.subtitle": "Aðeins notað af HyperWhisper. Munað eftir endurræsingu.",
@@ -203,7 +219,8 @@
       "linux.settings.sound.microphone.stop": "Stöðva",
       "linux.settings.sound.microphone.testFailed": "Ekki tókst að opna hljóðnemann.",
       "linux.credentials.stored": "Vistað",
-      "linux.credentials.not_stored": "Ekki stillt"
+      "linux.credentials.not_stored": "Ekki stillt",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper umritaði ekki skrárnar hér að neðan. Opnaðu þær aftur. Ef það virkar ekki skaltu loka HyperWhisper, ræsa það og reyna einu sinni enn."
     },
     "it": {
       "linux.settings.sound.microphone.subtitle": "Usato solo da HyperWhisper. Ricordato tra i riavvii.",
@@ -215,7 +232,8 @@
       "linux.settings.sound.microphone.stop": "Interrompi",
       "linux.settings.sound.microphone.testFailed": "Impossibile aprire il microfono.",
       "linux.credentials.stored": "Salvata",
-      "linux.credentials.not_stored": "Non impostata"
+      "linux.credentials.not_stored": "Non impostata",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper non ha trascritto i file seguenti. Aprili di nuovo. Se non funziona, chiudi HyperWhisper, avvialo e riprova."
     },
     "ja": {
       "linux.settings.sound.microphone.subtitle": "HyperWhisper のみで使用されます。再起動後も保持されます。",
@@ -227,7 +245,8 @@
       "linux.settings.sound.microphone.stop": "停止",
       "linux.settings.sound.microphone.testFailed": "マイクを開けませんでした。",
       "linux.credentials.stored": "保存済み",
-      "linux.credentials.not_stored": "未設定"
+      "linux.credentials.not_stored": "未設定",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper は以下のファイルを文字起こししませんでした。もう一度開いてください。うまくいかない場合は、HyperWhisper を終了し、起動してから、もう一度お試しください。"
     },
     "ko": {
       "linux.settings.sound.microphone.subtitle": "HyperWhisper에서만 사용됩니다. 다시 시작해도 유지됩니다.",
@@ -239,7 +258,8 @@
       "linux.settings.sound.microphone.stop": "중지",
       "linux.settings.sound.microphone.testFailed": "마이크를 열 수 없습니다.",
       "linux.credentials.stored": "저장됨",
-      "linux.credentials.not_stored": "설정 안 됨"
+      "linux.credentials.not_stored": "설정 안 됨",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper가 아래 파일을 전사하지 않았습니다. 파일을 다시 여세요. 그래도 안 되면 HyperWhisper를 종료하고 시작한 다음 다시 시도하세요."
     },
     "lt": {
       "linux.settings.sound.microphone.subtitle": "Naudoja tik HyperWhisper. Įsimenama ir po paleidimo iš naujo.",
@@ -251,7 +271,8 @@
       "linux.settings.sound.microphone.stop": "Stabdyti",
       "linux.settings.sound.microphone.testFailed": "Nepavyko atidaryti mikrofono.",
       "linux.credentials.stored": "Išsaugota",
-      "linux.credentials.not_stored": "Nenustatyta"
+      "linux.credentials.not_stored": "Nenustatyta",
+      "linux.error.opened_files_not_transcribed": "„HyperWhisper“ netranskribavo toliau nurodytų failų. Atidarykite juos dar kartą. Jei tai nepadeda, uždarykite „HyperWhisper“, paleiskite ir bandykite dar kartą."
     },
     "lv": {
       "linux.settings.sound.microphone.subtitle": "Izmanto tikai HyperWhisper. Tiek atcerēts pēc restartēšanas.",
@@ -263,7 +284,8 @@
       "linux.settings.sound.microphone.stop": "Apturēt",
       "linux.settings.sound.microphone.testFailed": "Mikrofonu neizdevās atvērt.",
       "linux.credentials.stored": "Saglabāts",
-      "linux.credentials.not_stored": "Nav iestatīts"
+      "linux.credentials.not_stored": "Nav iestatīts",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper netranskribēja tālāk norādītos failus. Atveriet tos vēlreiz. Ja tas nepalīdz, aizveriet HyperWhisper, palaidiet to un mēģiniet vēlreiz."
     },
     "ms": {
       "linux.settings.sound.microphone.subtitle": "Digunakan oleh HyperWhisper sahaja. Diingati selepas dimulakan semula.",
@@ -275,7 +297,8 @@
       "linux.settings.sound.microphone.stop": "Henti",
       "linux.settings.sound.microphone.testFailed": "Mikrofon tidak dapat dibuka.",
       "linux.credentials.stored": "Disimpan",
-      "linux.credentials.not_stored": "Belum ditetapkan"
+      "linux.credentials.not_stored": "Belum ditetapkan",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper tidak mentranskripsikan fail di bawah. Buka fail itu semula. Jika tidak berjaya, tutup HyperWhisper, mulakannya dan cuba sekali lagi."
     },
     "nb": {
       "linux.settings.sound.microphone.subtitle": "Brukes bare av HyperWhisper. Huskes etter omstart.",
@@ -287,7 +310,8 @@
       "linux.settings.sound.microphone.stop": "Stopp",
       "linux.settings.sound.microphone.testFailed": "Kunne ikke åpne mikrofonen.",
       "linux.credentials.stored": "Lagret",
-      "linux.credentials.not_stored": "Ikke angitt"
+      "linux.credentials.not_stored": "Ikke angitt",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper transkriberte ikke filene nedenfor. Åpne dem på nytt. Hvis det ikke hjelper, avslutter du HyperWhisper, starter det og prøver en gang til."
     },
     "nl": {
       "linux.settings.sound.microphone.subtitle": "Alleen gebruikt door HyperWhisper. Blijft bewaard na herstarten.",
@@ -299,7 +323,8 @@
       "linux.settings.sound.microphone.stop": "Stoppen",
       "linux.settings.sound.microphone.testFailed": "De microfoon kon niet worden geopend.",
       "linux.credentials.stored": "Opgeslagen",
-      "linux.credentials.not_stored": "Niet ingesteld"
+      "linux.credentials.not_stored": "Niet ingesteld",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper heeft de onderstaande bestanden niet getranscribeerd. Open ze opnieuw. Als dat niet helpt, sluit HyperWhisper dan af, start het en probeer het nog een keer."
     },
     "pl": {
       "linux.settings.sound.microphone.subtitle": "Używany tylko przez HyperWhisper. Zapamiętywany po ponownym uruchomieniu.",
@@ -311,7 +336,8 @@
       "linux.settings.sound.microphone.stop": "Zatrzymaj",
       "linux.settings.sound.microphone.testFailed": "Nie udało się otworzyć mikrofonu.",
       "linux.credentials.stored": "Zapisano",
-      "linux.credentials.not_stored": "Nie ustawiono"
+      "linux.credentials.not_stored": "Nie ustawiono",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper nie wykonał transkrypcji poniższych plików. Otwórz je ponownie. Jeśli to nie pomoże, zamknij HyperWhisper, uruchom go i spróbuj jeszcze raz."
     },
     "pt": {
       "linux.settings.sound.microphone.subtitle": "Usado apenas pelo HyperWhisper. Lembrado entre reinícios.",
@@ -323,7 +349,8 @@
       "linux.settings.sound.microphone.stop": "Parar",
       "linux.settings.sound.microphone.testFailed": "Não foi possível abrir o microfone.",
       "linux.credentials.stored": "Guardada",
-      "linux.credentials.not_stored": "Não definida"
+      "linux.credentials.not_stored": "Não definida",
+      "linux.error.opened_files_not_transcribed": "O HyperWhisper não transcreveu os ficheiros abaixo. Abra-os novamente. Se não resultar, feche o HyperWhisper, inicie-o e tente mais uma vez."
     },
     "ro": {
       "linux.settings.sound.microphone.subtitle": "Folosit doar de HyperWhisper. Reținut și după repornire.",
@@ -335,7 +362,8 @@
       "linux.settings.sound.microphone.stop": "Oprește",
       "linux.settings.sound.microphone.testFailed": "Microfonul nu a putut fi deschis.",
       "linux.credentials.stored": "Salvată",
-      "linux.credentials.not_stored": "Nesetată"
+      "linux.credentials.not_stored": "Nesetată",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper nu a transcris fișierele de mai jos. Deschideți-le din nou. Dacă nu funcționează, închideți HyperWhisper, porniți-l și încercați încă o dată."
     },
     "ru": {
       "linux.settings.sound.microphone.subtitle": "Используется только HyperWhisper. Сохраняется после перезапуска.",
@@ -347,7 +375,8 @@
       "linux.settings.sound.microphone.stop": "Стоп",
       "linux.settings.sound.microphone.testFailed": "Не удалось открыть микрофон.",
       "linux.credentials.stored": "Сохранён",
-      "linux.credentials.not_stored": "Не задан"
+      "linux.credentials.not_stored": "Не задан",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper не расшифровал перечисленные ниже файлы. Откройте их ещё раз. Если это не поможет, закройте HyperWhisper, запустите его и повторите попытку."
     },
     "sk": {
       "linux.settings.sound.microphone.subtitle": "Používa iba HyperWhisper. Zapamätá sa aj po reštarte.",
@@ -359,7 +388,8 @@
       "linux.settings.sound.microphone.stop": "Zastaviť",
       "linux.settings.sound.microphone.testFailed": "Mikrofón sa nepodarilo otvoriť.",
       "linux.credentials.stored": "Uložené",
-      "linux.credentials.not_stored": "Nenastavené"
+      "linux.credentials.not_stored": "Nenastavené",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper neprepísal súbory uvedené nižšie. Otvorte ich znova. Ak to nepomôže, ukončite HyperWhisper, spustite ho a skúste to ešte raz."
     },
     "sl": {
       "linux.settings.sound.microphone.subtitle": "Uporablja ga samo HyperWhisper. Ohrani se tudi po ponovnem zagonu.",
@@ -371,7 +401,8 @@
       "linux.settings.sound.microphone.stop": "Ustavi",
       "linux.settings.sound.microphone.testFailed": "Mikrofona ni bilo mogoče odpreti.",
       "linux.credentials.stored": "Shranjeno",
-      "linux.credentials.not_stored": "Ni nastavljeno"
+      "linux.credentials.not_stored": "Ni nastavljeno",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper ni prepisal spodnjih datotek. Odprite jih znova. Če to ne pomaga, zaprite HyperWhisper, zaženite ga in poskusite še enkrat."
     },
     "sr": {
       "linux.settings.sound.microphone.subtitle": "Користи га само HyperWhisper. Памти се и после поновног покретања.",
@@ -383,7 +414,8 @@
       "linux.settings.sound.microphone.stop": "Заустави",
       "linux.settings.sound.microphone.testFailed": "Микрофон није могуће отворити.",
       "linux.credentials.stored": "Сачувано",
-      "linux.credentials.not_stored": "Није подешено"
+      "linux.credentials.not_stored": "Није подешено",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper није транскрибовао датотеке наведене испод. Отворите их поново. Ако то не помогне, затворите HyperWhisper, покрените га и покушајте још једном."
     },
     "sv": {
       "linux.settings.sound.microphone.subtitle": "Används endast av HyperWhisper. Sparas mellan omstarter.",
@@ -395,7 +427,8 @@
       "linux.settings.sound.microphone.stop": "Stoppa",
       "linux.settings.sound.microphone.testFailed": "Det gick inte att öppna mikrofonen.",
       "linux.credentials.stored": "Sparad",
-      "linux.credentials.not_stored": "Inte angiven"
+      "linux.credentials.not_stored": "Inte angiven",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper transkriberade inte filerna nedan. Öppna dem igen. Om det inte hjälper avslutar du HyperWhisper, startar det och försöker en gång till."
     },
     "th": {
       "linux.settings.sound.microphone.subtitle": "ใช้โดย HyperWhisper เท่านั้น จดจำไว้แม้รีสตาร์ท",
@@ -407,7 +440,8 @@
       "linux.settings.sound.microphone.stop": "หยุด",
       "linux.settings.sound.microphone.testFailed": "ไม่สามารถเปิดไมโครโฟนได้",
       "linux.credentials.stored": "บันทึกแล้ว",
-      "linux.credentials.not_stored": "ยังไม่ได้ตั้งค่า"
+      "linux.credentials.not_stored": "ยังไม่ได้ตั้งค่า",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper ไม่ได้ถอดเสียงไฟล์ด้านล่าง โปรดเปิดไฟล์อีกครั้ง หากยังไม่ได้ผล ให้ปิด HyperWhisper เริ่มใหม่ แล้วลองอีกครั้ง"
     },
     "tr": {
       "linux.settings.sound.microphone.subtitle": "Yalnızca HyperWhisper tarafından kullanılır. Yeniden başlatmalarda hatırlanır.",
@@ -419,7 +453,8 @@
       "linux.settings.sound.microphone.stop": "Durdur",
       "linux.settings.sound.microphone.testFailed": "Mikrofon açılamadı.",
       "linux.credentials.stored": "Kaydedildi",
-      "linux.credentials.not_stored": "Ayarlanmadı"
+      "linux.credentials.not_stored": "Ayarlanmadı",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper aşağıdaki dosyaları yazıya dökmedi. Dosyaları yeniden açın. İşe yaramazsa HyperWhisper uygulamasını kapatın, başlatın ve bir kez daha deneyin."
     },
     "uk": {
       "linux.settings.sound.microphone.subtitle": "Використовується лише HyperWhisper. Зберігається після перезапуску.",
@@ -431,7 +466,8 @@
       "linux.settings.sound.microphone.stop": "Зупинити",
       "linux.settings.sound.microphone.testFailed": "Не вдалося відкрити мікрофон.",
       "linux.credentials.stored": "Збережено",
-      "linux.credentials.not_stored": "Не задано"
+      "linux.credentials.not_stored": "Не задано",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper не розшифрував наведені нижче файли. Відкрийте їх ще раз. Якщо це не допоможе, закрийте HyperWhisper, запустіть його й спробуйте знову."
     },
     "vi": {
       "linux.settings.sound.microphone.subtitle": "Chỉ HyperWhisper sử dụng. Được ghi nhớ sau khi khởi động lại.",
@@ -443,7 +479,8 @@
       "linux.settings.sound.microphone.stop": "Dừng",
       "linux.settings.sound.microphone.testFailed": "Không thể mở micrô.",
       "linux.credentials.stored": "Đã lưu",
-      "linux.credentials.not_stored": "Chưa đặt"
+      "linux.credentials.not_stored": "Chưa đặt",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper chưa phiên âm các tệp bên dưới. Hãy mở lại các tệp đó. Nếu vẫn không được, hãy thoát HyperWhisper, khởi động lại rồi thử lần nữa."
     },
     "zh-Hans": {
       "linux.settings.sound.microphone.subtitle": "仅供 HyperWhisper 使用。重启后仍会保留。",
@@ -455,7 +492,8 @@
       "linux.settings.sound.microphone.stop": "停止",
       "linux.settings.sound.microphone.testFailed": "无法打开麦克风。",
       "linux.credentials.stored": "已保存",
-      "linux.credentials.not_stored": "未设置"
+      "linux.credentials.not_stored": "未设置",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper 未转录以下文件。请重新打开这些文件。如果仍然不行，请退出 HyperWhisper，重新启动，然后再试一次。"
     },
     "zh-Hant": {
       "linux.settings.sound.microphone.subtitle": "僅供 HyperWhisper 使用。重新啟動後仍會保留。",
@@ -467,7 +505,8 @@
       "linux.settings.sound.microphone.stop": "停止",
       "linux.settings.sound.microphone.testFailed": "無法開啟麥克風。",
       "linux.credentials.stored": "已儲存",
-      "linux.credentials.not_stored": "未設定"
+      "linux.credentials.not_stored": "未設定",
+      "linux.error.opened_files_not_transcribed": "HyperWhisper 未轉錄以下檔案。請重新開啟這些檔案。如果仍然不行，請結束 HyperWhisper，重新啟動，然後再試一次。"
     }
   }
 }

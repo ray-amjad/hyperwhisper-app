@@ -9,6 +9,7 @@ using Avalonia.LogicalTree;
 using Avalonia.Controls.Primitives;
 using Avalonia.Media;
 using Avalonia.Threading;
+using HyperWhisper.AudioNormalization;
 using HyperWhisper.Data.Entities;
 using HyperWhisper.PortableApplication.Persistence;
 using HyperWhisper.PortableApplication.ViewModels;
@@ -209,7 +210,7 @@ public partial class MainWindow : Window
             () => _viewModel.Recording?.IsImporting == true,
             _interaction.StartRecordingAsync,
             _interaction.StopRecordingAsync,
-            TranscribeFileFromTrayAsync,
+            token => WhilePickingAudioFileAsync(() => TranscribeFileFromTrayAsync(token)),
             SelectDefaultMicrophone,
             () => SelectAdjacentMicrophone(-1),
             () => SelectAdjacentMicrophone(1),
@@ -363,6 +364,7 @@ public partial class MainWindow : Window
         // focused field is about to be lost with it (#692). Commit it and flush the debounced save
         // BEFORE the lifetime is cancelled, while the settings store is still usable.
         _closing = true;
+        StopOpenedFiles();
         CommitPendingSettingsEdits();
         _lifetime.Cancel();
         if (!_recordingSession.HasOpenSession && !_recordingSession.HasAudioToRestore && _localApiHost is null
@@ -3234,7 +3236,7 @@ public partial class MainWindow : Window
 
     private async void OnBrowseAudioFile(object? sender, RoutedEventArgs e)
     {
-        await ChooseAudioFileAsync();
+        await WhilePickingAudioFileAsync(ChooseAudioFileAsync);
     }
 
     private async Task TranscribeFileFromTrayAsync(CancellationToken cancellationToken)
@@ -3257,8 +3259,8 @@ public partial class MainWindow : Window
                 [
                     new FilePickerFileType(L("linux.picker.supported_audio"))
                     {
-                        Patterns = ["*.wav", "*.mp3", "*.m4a", "*.flac", "*.ogg", "*.webm"],
-                        MimeTypes = ["audio/wav", "audio/mpeg", "audio/mp4", "audio/x-m4a", "audio/flac", "audio/ogg", "audio/webm"]
+                        Patterns = SupportedAudioFiles.Patterns,
+                        MimeTypes = SupportedAudioFiles.MimeTypes
                     },
                     FilePickerFileTypes.All,
                 ],

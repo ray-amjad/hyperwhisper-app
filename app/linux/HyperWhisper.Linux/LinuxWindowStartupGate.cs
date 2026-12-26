@@ -9,6 +9,9 @@ internal sealed class LinuxWindowStartupGate
 {
     private bool _attempted, _running, _succeeded;
 
+    /// <summary>The start-up chain has run to its end once.</summary>
+    internal bool Succeeded => _succeeded;
+
     internal LinuxWindowOpenedWork Next(bool trayAvailable)
     {
         if (_running) return LinuxWindowOpenedWork.None;

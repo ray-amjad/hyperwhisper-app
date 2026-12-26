@@ -1,5 +1,8 @@
 <?xml version='1.0' encoding='utf-8'?>
 <root>
+  <data name="linux.error.opened_files_not_transcribed" xml:space="preserve">
+    <value>HyperWhisper no ha transcrito los archivos siguientes. Ábrelos de nuevo. Si no funciona, cierra HyperWhisper, inícialo e inténtalo otra vez.</value>
+  </data>
   <data name="linux.overlay.recording" xml:space="preserve">
     <value>Grabando</value>
   </data>

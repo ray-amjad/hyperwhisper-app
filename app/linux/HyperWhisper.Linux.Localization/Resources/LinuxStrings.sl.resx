@@ -1,5 +1,8 @@
 <?xml version='1.0' encoding='utf-8'?>
 <root>
+  <data name="linux.error.opened_files_not_transcribed" xml:space="preserve">
+    <value>HyperWhisper ni prepisal spodnjih datotek. Odprite jih znova. Če to ne pomaga, zaprite HyperWhisper, zaženite ga in poskusite še enkrat.</value>
+  </data>
   <data name="linux.overlay.recording" xml:space="preserve">
     <value>Snemam</value>
   </data>

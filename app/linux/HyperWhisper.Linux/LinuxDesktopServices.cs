@@ -74,7 +74,7 @@ internal sealed class LinuxDesktopServices : IDisposable
     public IScreenOcrService ScreenOcr { get; }
     public LinuxStatusNotifierItemService Tray { get; }
     public IAutostartService Autostart { get; }
-    public ISingleInstanceCoordinator SingleInstance { get; }
+    public LinuxSingleInstanceCoordinator SingleInstance { get; }
     public IDeviceIdentityProvider DeviceIdentity { get; }
     public IMicrophoneVolumeService MicrophoneVolume { get; }
     public IMicrophoneKeepWarmService MicrophoneKeepWarm { get; }

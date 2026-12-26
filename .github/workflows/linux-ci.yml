@@ -400,7 +400,7 @@ jobs:
             packaging/linux/scripts/test-apt-repository.sh \
             packaging/linux/debian/postinst \
             packaging/linux/debian/postrm
-          desktop-file-validate packaging/linux/debian/hyperwhisper.desktop
+          desktop-file-validate packaging/linux/debian/*.desktop
 
           # Build at the project's real version, not a fixed one, so the
           # package version and the Debian changelog never disagree after a

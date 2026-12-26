@@ -154,6 +154,34 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
         }
         return _workflow.CancelAsync();
     }
+    /// <summary>
+    /// <see cref="TranscribeFileAsync"/> for a file the app was asked to open: the path the user has
+    /// in the file box stays. False: another job got in first and the file was not taken.
+    /// </summary>
+    public async Task<bool> TranscribeOpenedFileAsync(string path, CancellationToken cancellationToken = default)
+    {
+        var busyAtHandover = false;
+        void OnChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            // The conversion is over and the workflow gets the file now.
+            if (e.PropertyName == nameof(IsImporting) && !IsImporting) busyAtHandover = _workflow.Snapshot.CanCancel;
+        }
+        PropertyChanged += OnChanged;
+        try
+        {
+            // The import reads FilePath, and the progress window its name, before the first await.
+            Task import;
+            var typed = _filePath;
+            _filePath = path;
+            try { import = TranscribeFileAsync(cancellationToken); }
+            finally { _filePath = typed; }
+            await import;
+        }
+        finally { PropertyChanged -= OnChanged; }
+        // A dictation started during the conversion makes the workflow refuse the file, and that is
+        // reported nowhere. Had it been this file's own job, it would be over by now.
+        return !(busyAtHandover && _workflow.Snapshot.CanCancel && !HasError);
+    }
     public async Task TranscribeFileAsync(CancellationToken cancellationToken = default)
     {
         if (_importCancellation is not null)

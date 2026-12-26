@@ -36,6 +36,7 @@ internal sealed class LinuxShutdownSignals : IDisposable
     }
 
     internal int RegistrationCount => _registrations.Count;
+    internal bool WasSignalled => Volatile.Read(ref _state) is Signalled or Fired;
     internal bool HasFired => Volatile.Read(ref _state) == Fired;
 
     public static LinuxShutdownSignals Register(Action requestQuit) =>

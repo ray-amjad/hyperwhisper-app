@@ -11,7 +11,7 @@ namespace HyperWhisper.Linux.Platform.Desktop;
 // One instance per database (#1334). The guard is an exclusive flock on a file beside
 // hyperwhisper.db: the kernel grants it to one process at a time and drops it when that process
 // dies, so there is no stale state to race over and no XDG_RUNTIME_DIR split. The socket only
-// carries the activation signal. Its name is per database, only the lock's holder replaces it,
+// carries the activation signal and opened files (OpenedFileHandoff). Its name is per database, only the lock's holder replaces it,
 // and the holder writes its path into the lock file so a launch with another runtime dir finds it.
 public sealed class LinuxSingleInstanceCoordinator : ISingleInstanceCoordinator
 {
@@ -35,7 +35,14 @@ public sealed class LinuxSingleInstanceCoordinator : ISingleInstanceCoordinator
     public LinuxSingleInstanceCoordinator() : this(new LinuxAppPaths()) { }
     internal string SocketPath { get; }
     private static readonly TimeSpan SignalTimeout = TimeSpan.FromSeconds(3);
+    // Outlasts an orderly quit, which LinuxShutdownSignals bounds at 20 s.
+    private static readonly TimeSpan QuitTimeout = TimeSpan.FromSeconds(22);
+    /// <summary>How long one client may take to send its files, or to wait for the answer.</summary>
+    internal TimeSpan ClientTimeout { get; init; } = TimeSpan.FromSeconds(5);
     public event EventHandler? ActivationRequested;
+    /// <summary>Takes files another launch was started with, on a pool thread, and says whether it
+    /// did. True is a promise: the other process exits on it. Set it before <see cref="TryAcquire"/>.</summary>
+    public Func<IReadOnlyList<string>, bool>? FilesReceived { get; set; }
     public PlatformResult<bool> TryAcquire()
     {
         if (_disposed) return PlatformResult<bool>.Failure("single_instance.disposed", "The coordinator is disposed.");
@@ -125,6 +132,36 @@ public sealed class LinuxSingleInstanceCoordinator : ISingleInstanceCoordinator
             Thread.Sleep(50);
         }
     }
+    /// <summary>
+    /// Hands <paramref name="files"/> to the running instance, or takes its place when it ends. Sent
+    /// once: a build that cannot take files shows its window for each message.
+    /// </summary>
+    public OpenedFileDelivery HandOver(IReadOnlyList<string> files)
+    {
+        if (_disposed || OpenedFileHandoff.Encode(files) is not { } message) return OpenedFileDelivery.Failed;
+        var deadline = DateTime.UtcNow + SignalTimeout;
+        var asked = false;
+        while (true)
+        {
+            string?[] candidates = asked ? [] : [ReadOwnerSocketPath(), SocketPath, _legacySocketPath];
+            foreach (var path in candidates.Distinct())
+            {
+                if (path is null) continue;
+                var answer = OpenedFileHandoff.Ask(path, message, ClientTimeout);
+                if (answer == OpenedFileHandoff.Answer.NobodyListens) continue;
+                if (answer == OpenedFileHandoff.Answer.Kept) return OpenedFileDelivery.HandedOver;
+                asked = true;
+                deadline = DateTime.UtcNow + (answer == OpenedFileHandoff.Answer.Closing ? QuitTimeout : SignalTimeout);
+                break;
+            }
+            // The lock is free as soon as that instance has quit or crashed.
+            var acquired = TryAcquire();
+            if (acquired.IsFailure) return OpenedFileDelivery.Failed;
+            if (acquired.Value) return OpenedFileDelivery.TookOver;
+            if (DateTime.UtcNow >= deadline) return OpenedFileDelivery.Failed;
+            Thread.Sleep(50);
+        }
+    }
     private static bool TrySignal(string path) => TryConnect(path, signal: true);
     private static bool CanConnect(string path) => TryConnect(path, signal: false);
     private static bool TryConnect(string path, bool signal)
@@ -138,13 +175,29 @@ public sealed class LinuxSingleInstanceCoordinator : ISingleInstanceCoordinator
         {
             try
             {
-                using var client = await _listener!.AcceptAsync(token).ConfigureAwait(false);
-                var byteValue = new byte[1];
-                if (await client.ReceiveAsync(byteValue, SocketFlags.None, token).ConfigureAwait(false) > 0) RaiseActivation();
+                // Not awaited: a client that sends its files slowly must not hold up the next one.
+                _ = ServeAsync(await _listener!.AcceptAsync(token).ConfigureAwait(false), token);
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested) { break; }
             catch { if (!token.IsCancellationRequested) continue; }
         }
+    }
+    private async Task ServeAsync(Socket client, CancellationToken token)
+    {
+        try
+        {
+            using (client)
+            using (var limit = CancellationTokenSource.CreateLinkedTokenSource(token))
+            {
+                limit.CancelAfter(ClientTimeout);
+                var first = new byte[1];
+                if (await client.ReceiveAsync(first, SocketFlags.None, limit.Token).ConfigureAwait(false) == 0) return;
+                if (first[0] != OpenedFileHandoff.FilesMessage) { RaiseActivation(); return; }
+                if (await OpenedFileHandoff.ReadAsync(client, limit.Token).ConfigureAwait(false) is not { } files) return;
+                client.Send([FilesReceived?.Invoke(files) == true ? OpenedFileHandoff.Kept : OpenedFileHandoff.Closing]);
+            }
+        }
+        catch { } // The sender sees the connection end without an answer.
     }
     private void RaiseActivation()
     { var handlers = ActivationRequested; if (handlers is null) return; foreach (EventHandler handler in handlers.GetInvocationList()) try { handler(this, EventArgs.Empty); } catch { } }

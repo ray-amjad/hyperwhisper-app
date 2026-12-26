@@ -1,0 +1,14 @@
+# "Open With" in file managers. Apart from hyperwhisper.desktop because of its name: with no default
+# app set, desktops take the first entry by file name, so HyperWhisper has to come after every player.
+[Desktop Entry]
+Type=Application
+Name=HyperWhisper
+Comment=Private, fast speech-to-text
+Exec=/usr/bin/hyperwhisper %F
+Icon=hyperwhisper
+Terminal=false
+NoDisplay=true
+Categories=AudioVideo;Audio;
+MimeType=audio/x-wav;audio/wav;audio/vnd.wave;audio/mpeg;audio/mp4;audio/x-m4a;audio/flac;audio/x-flac;audio/ogg;audio/x-vorbis+ogg;audio/x-flac+ogg;audio/x-speex+ogg;video/webm;audio/webm;
+StartupNotify=false
+DBusActivatable=false
