@@ -397,21 +397,131 @@ describe('postProcessRoute LLM provider chain', () => {
     expect(groqCalled).toBe(false);
   });
 
-  // #3254: named in the log and alerted on, but the outcome is any other 402's.
-  test('an out-of-credits 402 still does not fall back, and the log says why it failed', async () => {
-    withProviders({ 'api.cerebras.ai': () => new Response('', { status: 402 }) });
-    const logSpy = spyOn(console, 'log').mockImplementation(() => {});
+  // The vendors' own out-of-credits replies, on the statuses they really use.
+  // One call to the empty account, no same-provider retry, one charge at the
+  // fallback's price.
+  const OUT_OF_CREDITS = [
+    { provider: 'cerebras', host: 'api.cerebras.ai', status: 402, body: '', reason: 'payment_required', next: 'api.groq.com', servedBy: 'groq-gpt-oss-120b' },
+    { provider: 'cerebras', host: 'api.cerebras.ai', status: 402, body: '{"code":"insufficient_quota"}', reason: 'insufficient_quota', next: 'api.groq.com', servedBy: 'groq-gpt-oss-120b' },
+    { provider: 'gemini', host: 'generativelanguage.googleapis.com', status: 402, body: '', reason: 'payment_required', next: 'api.cerebras.ai', servedBy: 'cerebras-gpt-oss-120b' },
+    {
+      provider: 'anthropic', host: 'api.anthropic.com', status: 400, reason: 'credits_exhausted', next: 'api.cerebras.ai', servedBy: 'cerebras-gpt-oss-120b',
+      body: JSON.stringify({ type: 'error', error: { type: 'invalid_request_error', message: 'Your credit balance is too low to access the Anthropic API.' } }),
+    },
+  ] as const;
+
+  for (const { provider, host, status, body: upstreamBody, reason, next, servedBy } of OUT_OF_CREDITS) {
+    test(`${provider} out of credits (${status}) goes to the fallback at once and is charged once`, async () => {
+      const restoreEnvs = [stubEnv('GEMINI_API_KEY', 'test-gemini-key'), stubEnv('ANTHROPIC_API_KEY', 'test-anthropic-key')];
+      let emptyCalls = 0;
+      let fallbackCalls = 0;
+      const charges: number[] = [];
+      withProviders({
+        [host]: () => {
+          emptyCalls += 1;
+          return new Response(upstreamBody, { status });
+        },
+        [next]: () => {
+          fallbackCalls += 1;
+          return Response.json(chatCompletion('Hello from the fallback.'));
+        },
+        '/api/license/credits': (init) => {
+          charges.push((JSON.parse(String(init.body)) as { amount: number }).amount);
+          return Response.json({ credits_remaining: 999 });
+        },
+      });
+      const logSpy = spyOn(console, 'log').mockImplementation(() => {});
+      try {
+        const response = await buildApp().fetch(
+          postProcessRequest({ text: 'hello wrld', prompt: 'fix grammar', account_key: 'lk' }, { 'X-LLM-Provider': provider })
+        );
+        const body = await response.json() as { corrected: string; cost: { credits: number } };
+
+        expect(response.status).toBe(200);
+        expect(body.corrected).toBe('Hello from the fallback.');
+        expect(response.headers.get('X-LLM-Provider')).toBe(servedBy);
+        expect(emptyCalls).toBe(1);
+        expect(fallbackCalls).toBe(1);
+        await Bun.sleep(0);
+        expect(charges).toEqual([body.cost.credits]);
+        const line = logSpy.mock.calls
+          .map((call) => String(call[0]))
+          .find((raw) => raw.includes('"event":"post_process.llm_attempt_fail"'));
+        expect(JSON.parse(line!)).toMatchObject({ provider, quotaExhausted: reason });
+      } finally {
+        logSpy.mockRestore();
+        for (const restoreEnv of restoreEnvs) restoreEnv();
+      }
+    });
+  }
+
+  // The privacy policy names "run out of credits" only. A refused key, a bad
+  // request, a spend limit and a reply that may mean one must not send the text
+  // to a second provider.
+  for (const [name, status, upstreamBody, provider = 'cerebras', host = 'api.cerebras.ai', next = 'api.groq.com'] of [
+    ['a refused key', 401, '{"error":{"code":"invalid_api_key"}}'],
+    ['a forbidden call', 403, '{"error":{"message":"forbidden"}}'],
+    ['a bare 402 with no documented meaning', 402, '', 'groq', 'api.groq.com', 'api.cerebras.ai'],
+    ['a Grok reply that covers credits and a spend limit', 403, '{"error":"Your team abc has either used all available credits or reached its monthly spending limit."}', 'grok', 'api.x.ai', 'api.anthropic.com'],
+    ['a Grok refusal that quotes an out-of-credits text', 403, JSON.stringify({ error: 'refused: {"error":"Your team doesn\'t have any credits"}' }), 'grok', 'api.x.ai', 'api.anthropic.com'],
+    ['a refused key that quotes an out-of-credits text', 401, '{"error":{"message":"bad input: my team does not have any credits"}}'],
+    ['a 402 that names a spend limit', 402, '{"message":"Monthly spending limit reached"}'],
+    ['a bad request that echoes another vendor\'s out-of-credits text', 400, '{"error":{"message":"Your credit balance is too low to access the clinic"}}'],
+    ['a spend limit we set', 400, '{"error":{"code":"blocked_api_access"}}'],
+    ['a bad request that quotes an out-of-credits text', 400, JSON.stringify({ error: { message: 'bad input: {"message":"Your credit balance is too low to access"}' } })],
+  ] as const) {
+    test(`${name} (${status}) does not go to the fallback`, async () => {
+      const restoreEnvs = [stubEnv('XAI_API_KEY', 'test-xai-key'), stubEnv('ANTHROPIC_API_KEY', 'test-anthropic-key')];
+      let firstCalled = false;
+      let nextCalled = false;
+      withProviders({
+        [host]: () => {
+          firstCalled = true;
+          return new Response(upstreamBody, { status });
+        },
+        [next]: () => {
+          nextCalled = true;
+          return Response.json(chatCompletion('should not be reached'));
+        },
+      });
+      try {
+        const response = await buildApp().fetch(
+          postProcessRequest({ text: 'hello wrld', prompt: 'fix grammar', account_key: 'lk' }, { 'X-LLM-Provider': provider })
+        );
+        expect(response.status).toBe(500);
+        expect(firstCalled).toBe(true);
+        expect(nextCalled).toBe(false);
+      } finally {
+        for (const restoreEnv of restoreEnvs) restoreEnv();
+      }
+      // A refusal that is not surely "out of credits" keeps the provider's usual
+      // retries, with real backoff (Groq: 1s+2s+4s).
+    }, 10000);
+  }
+
+  test('both accounts out of credits: one call each, a 500 and no charge', async () => {
+    const restoreEnvs = [stubEnv('XAI_API_KEY', 'test-xai-key'), stubEnv('ANTHROPIC_API_KEY', 'test-anthropic-key')];
+    const calls: string[] = [];
+    withProviders({
+      'api.x.ai': () => {
+        calls.push('grok');
+        return new Response('{"error":"Your newly created team doesn\'t have any credits yet."}', { status: 403 });
+      },
+      'api.anthropic.com': () => {
+        calls.push('anthropic');
+        return new Response('{"error":{"message":"Your credit balance is too low to access the Anthropic API."}}', { status: 400 });
+      },
+      '/api/license/credits': () => { calls.push('charge'); return Response.json({ credits_remaining: 999 }); },
+    });
     try {
       const response = await buildApp().fetch(
-        postProcessRequest({ text: 'hello wrld', prompt: 'fix grammar', account_key: 'lk' })
+        postProcessRequest({ text: 'hello wrld', prompt: 'fix grammar', account_key: 'lk' }, { 'X-LLM-Provider': 'grok' })
       );
       expect(response.status).toBe(500);
-      const line = logSpy.mock.calls
-        .map((call) => String(call[0]))
-        .find((raw) => raw.includes('"event":"post_process.llm_attempt_fail"'));
-      expect(JSON.parse(line!)).toMatchObject({ provider: 'cerebras', quotaExhausted: 'payment_required' });
+      await Bun.sleep(0);
+      expect(calls).toEqual(['grok', 'anthropic']);
     } finally {
-      logSpy.mockRestore();
+      for (const restoreEnv of restoreEnvs) restoreEnv();
     }
   });
 
