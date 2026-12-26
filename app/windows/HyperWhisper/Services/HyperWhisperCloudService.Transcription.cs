@@ -85,7 +85,8 @@ public partial class HyperWhisperCloudService
         string? cloudAccuracyTier,
         string? cloudTranscriptionModel,
         string? cloudTranscriptionDomain,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Guid? recordingId = null)
     {
         var totalSw = Stopwatch.StartNew();
         LastDiagnostics = null;
@@ -100,7 +101,7 @@ public partial class HyperWhisperCloudService
         var domain = string.IsNullOrEmpty(cloudTranscriptionDomain) ? null : cloudTranscriptionDomain;
 
         // Get fresh credentials at request time (matches macOS behavior)
-        var (identifier, isLicensed) = LicenseManager.Instance.GetTranscriptionIdentifier();
+        var (identifier, isLicensed) = _identity();
 
         // Fail fast: the guest/device-credit path is dead server-side
         // (entitlement is enforced there), so an unlicensed request is doomed —
@@ -181,6 +182,7 @@ public partial class HyperWhisperCloudService
             routedProvider: accuracyTier.ToSttProvider(),
             routedModel: string.IsNullOrEmpty(resolvedModel) ? null : resolvedModel,
             routedDomain: domain,
+            recordingId: recordingId,
             // Opt-out only: the core adds X-Latency-Opt-Out: 1 when this is
             // false and nothing at all when it is true. The setting reads TRUE
             // for "share" (default true), so it passes straight through — no

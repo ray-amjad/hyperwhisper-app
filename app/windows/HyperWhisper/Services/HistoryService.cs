@@ -374,6 +374,7 @@ public class HistoryService
     private static Transcript NewProcessingTranscript(double duration, string? modeName, string? audioFilePath) => new()
     {
         Id = Guid.NewGuid(),
+        RecordingId = Guid.NewGuid(),
         Date = DateTime.UtcNow,
         Duration = duration,
         Mode = modeName,
@@ -653,6 +654,8 @@ public class HistoryService
                 if (keepLiveAudioPath)
                     KeepLiveAudioPath(transcript, pending.AudioFilePath);
 
+                if (transcript.Status == TranscriptStatus.Completed)
+                    transcript.RecordingId = null;
                 Pending.Upsert(transcript);
                 LoggingService.Info($"HistoryService: Updated pending transcript {transcript.Id} (Status: {transcript.Status})");
             }
@@ -673,7 +676,14 @@ public class HistoryService
                         KeepLiveAudioPath(transcript, existing.AudioFilePath);
 
                     context.Entry(existing).CurrentValues.SetValues(transcript);
+                    // The save that stores the final text also retires the recording ID.
+                    // The caller's copy keeps it until that save has worked.
+                    var completed = transcript.Status == TranscriptStatus.Completed;
+                    if (completed)
+                        existing.RecordingId = null;
                     context.SaveChanges();
+                    if (completed)
+                        transcript.RecordingId = null;
                     LoggingService.Info($"HistoryService: Updated transcript {transcript.Id} (Status: {transcript.Status})");
                     FlushPendingLocked();
                 }
@@ -760,6 +770,29 @@ public class HistoryService
         // Fire event outside lock to prevent deadlock
         TranscriptUpdated?.Invoke(this, updated);
         return true;
+    }
+
+    /// <summary>
+    /// Stores the recording ID a retry made for a row that had none, and nothing else.
+    /// </summary>
+    internal void SaveRecordingId(Guid id, Guid recordingId)
+    {
+        lock (_lock)
+        {
+            if (Pending.Get(id) is { } pending)
+            {
+                pending.RecordingId = recordingId;
+                Pending.Upsert(pending);
+                return;
+            }
+
+            using var context = NewRowWriteContext();
+            if (context.Transcripts.Find(id) is { } existing)
+            {
+                existing.RecordingId = recordingId;
+                context.SaveChanges();
+            }
+        }
     }
 
     // =========================================================================

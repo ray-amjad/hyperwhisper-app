@@ -1063,6 +1063,43 @@ internal static class ScriptGuardPorts
     }
 
     /// <summary>
+    /// One dictation of <paramref name="mode"/> through the real start and stop path, with
+    /// <paramref name="orchestrator"/> as the app's transcriber. For RecordingIdChecks.
+    /// </summary>
+    internal static void DictateOnce(TranscriptionOrchestrator orchestrator, Mode mode)
+    {
+        var settings = SettingsService.Instance;
+        var saved = (settings.AutoPasteEnabled, settings.AutocapitalizeInsert, settings.AutoIncreaseMicVolume,
+            settings.StoreAsM4A, settings.MediaControlMode, settings.EnableSoundEffects);
+        using var shortcuts = new KeyboardShortcutService();
+        using var pushToTalk = new PushToTalkMonitor();
+        try
+        {
+            settings.AutoPasteEnabled = true;
+            settings.AutocapitalizeInsert = false;
+            settings.AutoIncreaseMicVolume = false;
+            settings.StoreAsM4A = false;
+            settings.MediaControlMode = "off";
+            settings.EnableSoundEffects = false;
+            var vm = NewDictationViewModel(shortcuts, pushToTalk, new FakeDictationRecorder(), mode);
+            SetField(vm, "_transcriptionOrchestrator", orchestrator);
+            vm.CloudAccountKeyPresentOverride = () => true;
+            vm.DeliverAutoPasteOverride = _ => Task.FromResult((SmartPasteResult.Pasted, false));
+            vm.StartRecordingAsync().GetAwaiter().GetResult();
+            vm.StopRecordingAndTranscribeAsync().GetAwaiter().GetResult();
+        }
+        finally
+        {
+            settings.AutoPasteEnabled = saved.AutoPasteEnabled;
+            settings.AutocapitalizeInsert = saved.AutocapitalizeInsert;
+            settings.AutoIncreaseMicVolume = saved.AutoIncreaseMicVolume;
+            settings.StoreAsM4A = saved.StoreAsM4A;
+            settings.MediaControlMode = saved.MediaControlMode;
+            settings.EnableSoundEffects = saved.EnableSoundEffects;
+        }
+    }
+
+    /// <summary>
     /// Settings -> Storage -> Max recording duration, through the real start, timer and
     /// stop path. The fake microphone says how long it has been recording; the 100 ms
     /// timer is the app's own.

@@ -368,7 +368,8 @@ public partial class MainViewModel
                 // content (permanentPath is a byte-identical copy of
                 // pathForTranscription) — avoids AssemblyAIService re-reading
                 // the file a second time just for its sync-eligibility gate.
-                knownDurationSeconds: duration);
+                knownDurationSeconds: duration,
+                recordingId: transcript.RecordingId);
             transcriptionCts.Token.ThrowIfCancellationRequested();
 
             // STEP 9: Finishing stage (85-100%) - Update transcript with results
