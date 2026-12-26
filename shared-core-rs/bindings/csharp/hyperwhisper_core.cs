@@ -9919,6 +9919,10 @@ class FfiConverterTypeHwLiveReconnectPolicy: FfiConverterRustBuffer<HwLiveReconn
 /// [`crate::build_system_prompt`] / [`crate::build_system_info`]), so the caller
 /// never assembles a prompt by hand.
 /// </summary>
+/// <param name="recording_id">
+/// Random per-recording id (lower-case UUID v4), sent to HyperWhisper Cloud
+/// only. Any other value sends no header.
+/// </param>
 internal record HwLlmParams (
     HwLlmProvider @provider, 
     string @model, 
@@ -9933,7 +9937,12 @@ internal record HwLlmParams (
     string? @deviceId = null, 
     string? @llmProviderHeader = null, 
     string? @llmModelHeader = null, 
-    bool @stream = false
+    bool @stream = false, 
+    /// <summary>
+    /// Random per-recording id (lower-case UUID v4), sent to HyperWhisper Cloud
+    /// only. Any other value sends no header.
+    /// </summary>
+    string? @recordingId = null
 ) {
 }
 
@@ -9955,7 +9964,8 @@ class FfiConverterTypeHwLlmParams: FfiConverterRustBuffer<HwLlmParams> {
             @deviceId: FfiConverterOptionalString.INSTANCE.Read(stream),
             @llmProviderHeader: FfiConverterOptionalString.INSTANCE.Read(stream),
             @llmModelHeader: FfiConverterOptionalString.INSTANCE.Read(stream),
-            @stream: FfiConverterBoolean.INSTANCE.Read(stream)
+            @stream: FfiConverterBoolean.INSTANCE.Read(stream),
+            @recordingId: FfiConverterOptionalString.INSTANCE.Read(stream)
         );
     }
 
@@ -9974,7 +9984,8 @@ class FfiConverterTypeHwLlmParams: FfiConverterRustBuffer<HwLlmParams> {
             + FfiConverterOptionalString.INSTANCE.AllocationSize(value.@deviceId)
             + FfiConverterOptionalString.INSTANCE.AllocationSize(value.@llmProviderHeader)
             + FfiConverterOptionalString.INSTANCE.AllocationSize(value.@llmModelHeader)
-            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@stream);
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@stream)
+            + FfiConverterOptionalString.INSTANCE.AllocationSize(value.@recordingId);
     }
 
     public override void Write(HwLlmParams value, BigEndianStream stream) {
@@ -9992,6 +10003,7 @@ class FfiConverterTypeHwLlmParams: FfiConverterRustBuffer<HwLlmParams> {
             FfiConverterOptionalString.INSTANCE.Write(value.@llmProviderHeader, stream);
             FfiConverterOptionalString.INSTANCE.Write(value.@llmModelHeader, stream);
             FfiConverterBoolean.INSTANCE.Write(value.@stream, stream);
+            FfiConverterOptionalString.INSTANCE.Write(value.@recordingId, stream);
     }
 }
 
@@ -13577,6 +13589,10 @@ class FfiConverterTypeSttVendorGroup: FfiConverterRustBuffer<SttVendorGroup> {
 /// is sent. Deliberately **required** (no `#[uniffi(default)]`): a host that
 /// forgets it must fail to compile rather than silently keep sharing on.
 /// </param>
+/// <param name="recording_id">
+/// Random per-recording id (lower-case UUID v4), sent to HyperWhisper Cloud
+/// only. Any other value sends no header.
+/// </param>
 internal record TranscribeParams (
     string @apiKey, 
     string @model, 
@@ -13597,7 +13613,12 @@ internal record TranscribeParams (
     /// is sent. Deliberately **required** (no `#[uniffi(default)]`): a host that
     /// forgets it must fail to compile rather than silently keep sharing on.
     /// </summary>
-    bool @shareAnonymousSpeedData
+    bool @shareAnonymousSpeedData, 
+    /// <summary>
+    /// Random per-recording id (lower-case UUID v4), sent to HyperWhisper Cloud
+    /// only. Any other value sends no header.
+    /// </summary>
+    string? @recordingId = null
 ) {
 }
 
@@ -13620,7 +13641,8 @@ class FfiConverterTypeTranscribeParams: FfiConverterRustBuffer<TranscribeParams>
             @routedProvider: FfiConverterOptionalString.INSTANCE.Read(stream),
             @routedModel: FfiConverterOptionalString.INSTANCE.Read(stream),
             @routedDomain: FfiConverterOptionalString.INSTANCE.Read(stream),
-            @shareAnonymousSpeedData: FfiConverterBoolean.INSTANCE.Read(stream)
+            @shareAnonymousSpeedData: FfiConverterBoolean.INSTANCE.Read(stream),
+            @recordingId: FfiConverterOptionalString.INSTANCE.Read(stream)
         );
     }
 
@@ -13640,7 +13662,8 @@ class FfiConverterTypeTranscribeParams: FfiConverterRustBuffer<TranscribeParams>
             + FfiConverterOptionalString.INSTANCE.AllocationSize(value.@routedProvider)
             + FfiConverterOptionalString.INSTANCE.AllocationSize(value.@routedModel)
             + FfiConverterOptionalString.INSTANCE.AllocationSize(value.@routedDomain)
-            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@shareAnonymousSpeedData);
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@shareAnonymousSpeedData)
+            + FfiConverterOptionalString.INSTANCE.AllocationSize(value.@recordingId);
     }
 
     public override void Write(TranscribeParams value, BigEndianStream stream) {
@@ -13659,6 +13682,7 @@ class FfiConverterTypeTranscribeParams: FfiConverterRustBuffer<TranscribeParams>
             FfiConverterOptionalString.INSTANCE.Write(value.@routedModel, stream);
             FfiConverterOptionalString.INSTANCE.Write(value.@routedDomain, stream);
             FfiConverterBoolean.INSTANCE.Write(value.@shareAnonymousSpeedData, stream);
+            FfiConverterOptionalString.INSTANCE.Write(value.@recordingId, stream);
     }
 }
 
