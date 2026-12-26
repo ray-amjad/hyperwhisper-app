@@ -23,7 +23,7 @@ use crate::{replace_at_word_start, replace_checked, word_start_allowed, REDACTED
 /// Substrings that mark a header, query parameter or data key as holding a
 /// credential, matched case-insensitively. Over-matching (`author`, `monkey`)
 /// only costs a redacted value, so the list is broad on purpose.
-pub const SENSITIVE_NAME_FRAGMENTS: [&str; 11] = [
+pub const SENSITIVE_NAME_FRAGMENTS: [&str; 12] = [
     "key",
     "token",
     "secret",
@@ -35,6 +35,8 @@ pub const SENSITIVE_NAME_FRAGMENTS: [&str; 11] = [
     "credential",
     "session",
     "cookie",
+    // `X-HyperWhisper-Recording-Id`: not a credential, but it must never be reported.
+    "recordingid",
 ];
 
 /// Short names that are credentials on their own but too short to match as a

@@ -97,6 +97,7 @@
             // Spelled out, not `..Default::default()`, so the next field added
             // to this record breaks loudly right here.
             share_anonymous_speed_data: true,
+            recording_id: Some("3f2504e0-4f89-41d3-9a0c-0305e82c3301".to_string()),
         }
     }
 
@@ -454,6 +455,21 @@
             Some("1"),
             "share_anonymous_speed_data: false must send the opt-out header"
         );
+    }
+
+    #[test]
+    fn the_recording_id_crosses_the_ffi_boundary() {
+        for build in [
+            hyperwhisper_cloud_build_transcribe_request,
+            azure_mai_build_transcribe_request,
+            google_chirp_build_transcribe_request,
+        ] {
+            let request = build(params()).expect("request");
+            assert_eq!(
+                header(&request, "X-HyperWhisper-Recording-Id"),
+                params().recording_id
+            );
+        }
     }
 
     // -----------------------------------------------------------------------
