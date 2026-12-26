@@ -154,6 +154,24 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
         }
         return _workflow.CancelAsync();
     }
+    private enum OpenedFileStage { None, Importing, Transcribing }
+    private volatile OpenedFileStage _openedFile;
+
+    /// <summary>
+    /// The file <see cref="TranscribeOpenedFileAsync"/> runs still needs work, so ending the app now
+    /// loses it. False as soon as it is transcribed, has failed or was cancelled, although the call may
+    /// take longer to return. Read it on the UI thread.
+    /// </summary>
+    public bool IsOpenedFileUnfinished => _openedFile switch
+    {
+        // The import is over, without an error to show: another job kept the file out.
+        OpenedFileStage.Importing when _importCancellation is null => !HasError,
+        OpenedFileStage.Importing => !_importCancellation.IsCancellationRequested,
+        // The state changes before the stage does.
+        OpenedFileStage.Transcribing => _workflow.Snapshot.State == TranscriptionWorkflowState.Transcribing,
+        _ => false,
+    };
+
     /// <summary>
     /// <see cref="TranscribeFileAsync"/> for a file the app was asked to open: the path the user has
     /// in the file box stays. False: another job got in first and the file was not taken.
@@ -164,9 +182,23 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
         void OnChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
             // The conversion is over and the workflow gets the file now.
-            if (e.PropertyName == nameof(IsImporting) && !IsImporting) busyAtHandover = _workflow.Snapshot.CanCancel;
+            if (e.PropertyName != nameof(IsImporting) || IsImporting) return;
+            busyAtHandover = _workflow.Snapshot.CanCancel;
+            OnJobChanged(sender, e);
+        }
+        // Raised on any thread, by a cancel too, before the job has unwound. A dictation can run beside
+        // the import, so only what follows the import is this file's.
+        void OnJobChanged(object? sender, EventArgs e)
+        {
+            if (IsImporting) return;
+            var transcribing = _workflow.Snapshot.State == TranscriptionWorkflowState.Transcribing;
+            if (_openedFile == OpenedFileStage.Importing && transcribing) _openedFile = OpenedFileStage.Transcribing;
+            else if (_openedFile == OpenedFileStage.Transcribing && !transcribing) _openedFile = OpenedFileStage.None;
         }
         PropertyChanged += OnChanged;
+        _workflow.Changed += OnJobChanged;
+        _openedFile = OpenedFileStage.Importing;
+        var taken = true;
         try
         {
             // The import reads FilePath, and the progress window its name, before the first await.
@@ -176,11 +208,17 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
             try { import = TranscribeFileAsync(cancellationToken); }
             finally { _filePath = typed; }
             await import;
+            // A dictation started during the conversion makes the workflow refuse the file, and that is
+            // reported nowhere. Had it been this file's own job, it would be over by now.
+            taken = !(busyAtHandover && _workflow.Snapshot.CanCancel && !HasError);
         }
-        finally { PropertyChanged -= OnChanged; }
-        // A dictation started during the conversion makes the workflow refuse the file, and that is
-        // reported nowhere. Had it been this file's own job, it would be over by now.
-        return !(busyAtHandover && _workflow.Snapshot.CanCancel && !HasError);
+        finally
+        {
+            PropertyChanged -= OnChanged;
+            _workflow.Changed -= OnJobChanged;
+            if (taken) _openedFile = OpenedFileStage.None;
+        }
+        return taken;
     }
     public async Task TranscribeFileAsync(CancellationToken cancellationToken = default)
     {

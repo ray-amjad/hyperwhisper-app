@@ -2,8 +2,11 @@ using System.Diagnostics;
 using System.Reflection;
 using Avalonia;
 using Avalonia.Threading;
+using HyperWhisper.FileTranscription;
 using HyperWhisper.Linux;
+using HyperWhisper.ModelManagement;
 using HyperWhisper.PortableApplication.ViewModels;
+using HyperWhisper.SharedCore;
 
 /// <summary>Opened files against the real MainWindow (#656): they wait for the start-up, onboarding, an
 /// open file picker and a dictation, each failure is shown before the next file starts, and the file
@@ -77,12 +80,37 @@ static class OpenedFilesWindowTests
         await Until(() => imports == 2 && queue.PendingCount == 0, "the second file did not follow");
         Check(recording.FilePath == "/typed/by the user.wav", $"the file box reads '{recording.FilePath}'");
 
-        // Closing: what never started is told, and the app promises no more files.
+        // Closing: the file it cuts off is told, then what never started, and not the one whose error
+        // was shown. The app promises no more files.
         await Until(() => Toast() is { IsVisible: true }, "the second file's error was not shown");
-        queue.Add(["/nowhere/third.wav"]);
-        window.Quit();
-        Check(queue.PendingCount == 0 && !queue.Add(["/nowhere/fourth.wav"]), "the closing window still takes files");
-        Check(imports == 2, "a file started while the window closed");
+        var endless = new EndlessFile();
+        recording.GetType().GetField("_filePreflight", Hidden)!.SetValue(recording, new PortableFileTranscriptionPreflight(endless, endless, endless));
+        queue.Add(["/nowhere/third.wav", "/nowhere/fourth.wav"]);
+        Toast()!.Hide();
+        await Until(() => endless.Entered && queue.PendingCount == 1, "the third file did not start");
+        var (stderr, told) = (Console.Error, new StringWriter());
+        Console.SetError(told);
+        try { window.Quit(); }
+        finally { Console.SetError(stderr); }
+        Check(told.ToString().Contains("did not transcribe 2 opened file(s): third.wav, fourth.wav\n"), $"the quit told: {told}");
+        Check(queue.PendingCount == 0 && !queue.Add(["/nowhere/fifth.wav"]), "the closing window still takes files");
+        Check(imports == 3, "a file started while the window closed");
+    }
+
+    /// <summary>A file whose import goes on until it is cancelled.</summary>
+    private sealed class EndlessFile : IFileAudioMetadataSource, ILocalFileTranscriptionReadiness, ICloudCredentialSource
+    {
+        public bool Entered { get; private set; }
+        public async ValueTask<FileAudioMetadata?> ReadAsync(string path, CancellationToken cancellationToken = default)
+        {
+            Entered = true;
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+            return null;
+        }
+        public ValueTask<bool> IsBackendAvailableAsync(LocalTranscriptionEngine engine, CancellationToken cancellationToken = default) => new(true);
+        public ValueTask<bool> IsModelInstalledAsync(ManagedModel model, CancellationToken cancellationToken = default) => new(true);
+        public ValueTask<CloudCredential?> GetCredentialAsync(CloudTranscriptionProvider provider, CancellationToken cancellationToken) =>
+            new(new CloudCredential(ApiKey: "test", LicenseKey: "test", DeviceId: "test"));
     }
 
     private static object? Field(object target, string name) => target.GetType().GetField(name, Hidden)!.GetValue(target);

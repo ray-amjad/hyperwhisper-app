@@ -363,8 +363,8 @@ public partial class MainWindow : Window
         // focused field is about to be lost with it (#692). Commit it and flush the debounced save
         // BEFORE the lifetime is cancelled, while the settings store is still usable.
         _closing = true;
-        StopOpenedFiles();
         CommitPendingSettingsEdits();
+        StopOpenedFiles();
         _lifetime.Cancel();
         if (!_recordingSession.HasOpenSession && !_recordingSession.HasAudioToRestore && _localApiHost is null
             && _storageLoop.Running is not { IsCompleted: false }) return;

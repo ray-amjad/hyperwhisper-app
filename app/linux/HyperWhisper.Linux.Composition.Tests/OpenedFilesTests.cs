@@ -90,17 +90,36 @@ static class OpenedFilesTests
         Check(rig.Log.Single().Contains("bad.wav") && !rig.Log.Single().Contains("secret"), $"log: {string.Join('|', rig.Log)}");
     }
 
-    public static async Task StopReturnsWhatNeverStarted()
+    public static async Task StopReturnsWhatTheQuitCutsOff()
     {
         var rig = new Rig();
         rig.Configure();
         rig.Queue.Add(["1.wav", "2.wav", "3.wav"]);
         await rig.Until(() => rig.Started.Count == 1, "the first file did not start");
-        Equal(["2.wav", "3.wav"], rig.Queue.Stop(), "left over");
+        Equal(["1.wav", "2.wav", "3.wav"], rig.Queue.Stop(), "left over");
         Check(!rig.Queue.Add(["4.wav"]), "a closing app promised to keep a file");
         await rig.FinishAsync("1.wav");
         await Task.Delay(100);
         Check(rig.Started.Count == 1 && rig.Queue.Stop().Count == 0, "a file started after the stop");
+        Check(rig.Queue.PendingCount == 0, "the file that was cut off is queued again");
+    }
+
+    // Transcribed, failed or cancelled by the user, while the call that ran the file has yet to return.
+    public static async Task StopDoesNotNameAFinishedFile()
+    {
+        var rig = new Rig();
+        rig.Configure();
+        rig.Queue.Add(["1.wav", "2.wav"]);
+        await rig.Until(() => rig.Started.Count == 1, "the first file did not start");
+        rig.Unfinished = false;
+        Equal(["2.wav"], rig.Queue.Stop(), "left over");
+
+        rig = new Rig();
+        rig.Configure();
+        rig.Queue.Add(["1.wav"]);
+        await rig.FinishAsync("1.wav");
+        await rig.UiTurnAsync();
+        Check(rig.Queue.Stop().Count == 0, "a file whose call has returned was named");
     }
 
     // The entry is written by hand, because the package takes it as it is.
@@ -147,6 +166,7 @@ static class OpenedFilesTests
         public ConcurrentQueue<string> Started { get; } = new();
         public ConcurrentQueue<string> Log { get; } = new();
         public TaskCompletionSource<bool>? Running { get; private set; }
+        public volatile bool Unfinished = true;
         public bool Free { get => _free; set => _free = value; }
 
         public void Configure() => Post(() => Queue.Configure(() => _free, file =>
@@ -154,7 +174,14 @@ static class OpenedFilesTests
             Running = new(TaskCreationOptions.RunContinuationsAsynchronously);
             Started.Enqueue(file);
             return Running.Task;
-        }));
+        }, () => Unfinished));
+
+        /// <summary>Lets the queue take note of what finished.</summary>
+        public async Task UiTurnAsync()
+        {
+            await Task.Delay(100);
+            await Task.Factory.StartNew(() => { }, CancellationToken.None, TaskCreationOptions.None, _ui);
+        }
 
         public async Task FinishAsync(string file, bool taken = true)
         {

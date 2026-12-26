@@ -13,9 +13,11 @@ internal sealed class LinuxOpenedFileQueue(Action<Action> post, TimeSpan busyPol
 {
     private readonly object _gate = new();
     private readonly List<string> _pending = [];
+    private string? _running;
     private bool _stopped;
     private Func<bool>? _canStart;
     private Func<string, Task<bool>>? _transcribe;
+    private Func<bool>? _isUnfinished;
     private bool _draining;
 
     internal int PendingCount { get { lock (_gate) return _pending.Count; } }
@@ -34,18 +36,24 @@ internal sealed class LinuxOpenedFileQueue(Action<Action> post, TimeSpan busyPol
 
     /// <param name="transcribe">Completes when the import has ended. False: another job got in first,
     /// so the file was not taken and stays at the head of the queue.</param>
-    internal void Configure(Func<bool> canStart, Func<string, Task<bool>> transcribe)
+    /// <param name="isUnfinished">Whether the file that runs still needs work. False once it is
+    /// transcribed, failed or was cancelled, which is before <paramref name="transcribe"/> completes.</param>
+    internal void Configure(Func<bool> canStart, Func<string, Task<bool>> transcribe, Func<bool> isUnfinished)
     {
-        (_canStart, _transcribe) = (canStart, transcribe);
+        (_canStart, _transcribe, _isUnfinished) = (canStart, transcribe, isUnfinished);
         Start();
     }
 
-    /// <summary>Takes no more files, starts none, and returns the ones that had not started.</summary>
+    /// <summary>Takes no more files, starts none, and returns the ones the end of the app leaves without
+    /// a transcription, in order: the one that runs, if it is unfinished, and those that had not started.
+    /// Call it before the running one is cancelled, or that looks like the user's own cancel.</summary>
     internal IReadOnlyList<string> Stop()
     {
         lock (_gate)
         {
             _stopped = true;
+            if (_running is { } file && _isUnfinished!()) _pending.Insert(0, file);
+            _running = null;
             string[] left = [.. _pending];
             _pending.Clear();
             return left;
@@ -75,21 +83,23 @@ internal sealed class LinuxOpenedFileQueue(Action<Action> post, TimeSpan busyPol
             if (_pending.Count == 0) return true;
             file = _pending[0];
             _pending.RemoveAt(0);
+            _running = file;
         }
+        var taken = true;
         try
         {
-            if (await transcribe(file)) return true;
+            taken = await transcribe(file);
         }
         catch (Exception exception)
         {
             // One bad file must not strand the ones behind it.
             log($"HyperWhisper could not transcribe {LinuxOpenedFileArguments.DisplayName(file)}: {exception.GetType().Name}");
-            return true;
         }
         lock (_gate)
         {
-            if (!_stopped) _pending.Insert(0, file);
+            if (!taken && !_stopped) _pending.Insert(0, file);
+            _running = null;
         }
-        return false;
+        return taken;
     }
 }

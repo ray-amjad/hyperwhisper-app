@@ -17,7 +17,7 @@ public partial class MainWindow
     internal void TranscribeOpenedFiles(LinuxOpenedFileQueue files, Func<bool> endedBySignal)
     {
         (_openedFiles, _endedBySignal) = (files, endedBySignal);
-        files.Configure(CanStartOpenedFile, TranscribeOpenedFileAsync);
+        files.Configure(CanStartOpenedFile, TranscribeOpenedFileAsync, () => _viewModel.Recording?.IsOpenedFileUnfinished == true);
     }
 
     // An error toast counts as busy: the next import's progress window opens on top of it.
@@ -62,10 +62,13 @@ public partial class MainWindow
         finally { _audioFilePickers--; }
     }
 
-    /// <summary>The app is closing: the files that never started are not lost without a word.</summary>
+    /// <summary>The app is closing: the file this cuts off and those that never started are not lost
+    /// without a word.</summary>
     private void StopOpenedFiles()
     {
         if (_openedFiles?.Stop() is not { Count: > 0 } left) return;
+        // Before the toast, which takes time to open: a file it names must not be transcribed meanwhile.
+        _lifetime.Cancel();
         LinuxOpenedFilesNotice.Show(left, _localization, _endedBySignal() ? null : () => { });
         // The notice outlives this window. A launch in that time must become the instance.
         Closed += (_, _) => _platformServices.SingleInstance.Release();
