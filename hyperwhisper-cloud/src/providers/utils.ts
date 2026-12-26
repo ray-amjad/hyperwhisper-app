@@ -3,7 +3,9 @@ import { EmptyTranscriptError, ProviderAuthError, ProviderInputError, ProviderUn
 import type { OutOfCreditsReason, ProviderUnavailableKind } from '../lib/errors';
 import { captureOutOfCredits, type ProviderSurface } from '../lib/error-tracking';
 import type { ProviderRequestContext, TranscriptionResult } from './types';
+import { backgroundWork } from '../lib/background-work';
 import { BYTES_PER_MINUTE_ESTIMATE } from '../lib/constants';
+import { isBodyTimeout, limitBodyRead, readBodyText } from './response-body';
 import { readUpstreamError, upstreamErrorLogFields, upstreamErrorReason, type UpstreamErrorRead } from './upstream-error';
 
 const DEFAULT_PROVIDER_TIMEOUT_MS = 15_000;
@@ -380,7 +382,7 @@ export async function readPollJson<T>(
   // a read failure from a parse failure.
   let raw: string | undefined;
   try {
-    raw = await resp.text();
+    raw = await readBodyText(resp);
     return JSON.parse(raw) as T;
   } catch (err) {
     logProviderEvent(provider, 'parse_error', {
@@ -399,7 +401,8 @@ export async function readPollJson<T>(
 
 /**
  * Read a 200 body that must be a JSON object, or throw the retryable
- * `ProviderUnavailableError` (`kind: 'bad_response'`) so the route fails over
+ * `ProviderUnavailableError` (`kind: 'bad_response'`, or `'timeout'` when the
+ * body goes silent) so the route fails over
  * instead of answering a 500. A speech vendor's 200 body IS the transcript, so
  * like `readPollJson` this never logs body content or a read error's message
  * (#1069): a read failure logs only the error's name; an empty, non-JSON or
@@ -420,10 +423,14 @@ export async function readJson200<T extends object>(
     contentType: response.headers.get('content-type') ?? 'unknown',
     contentEncoding: response.headers.get('content-encoding') ?? 'none',
   };
-  const badResponse = (event: string, details: Record<string, unknown>) => {
+  const badResponse = (
+    event: string,
+    details: Record<string, unknown>,
+    kind: ProviderUnavailableKind = 'bad_response',
+  ) => {
     logProviderEvent(provider, event, { elapsedMs: elapsedMs(), ...shape, ...details }, context);
-    return new ProviderUnavailableError(label, 'malformed 200 response body', {
-      kind: 'bad_response',
+    return new ProviderUnavailableError(label, kind === 'timeout' ? 'response body timeout' : 'malformed 200 response body', {
+      kind,
       status: response.status,
       elapsedMs: elapsedMs(),
     });
@@ -431,13 +438,13 @@ export async function readJson200<T extends object>(
 
   let raw: string;
   try {
-    raw = await response.text();
+    raw = await readBodyText(response);
   } catch (readError) {
-    // A reset connection or a cut chunked transfer. Only the name: the
-    // message can quote what was read so far.
+    // A reset connection, a cut chunked transfer, or a body that went
+    // silent. Only the name: the message can quote what was read so far.
     throw badResponse('body_read_error', {
       errorName: readError instanceof Error ? readError.name : typeof readError,
-    });
+    }, isBodyTimeout(readError) ? 'timeout' : 'bad_response');
   }
   if (!raw) {
     throw badResponse('empty_body', {});
@@ -457,10 +464,20 @@ export async function readJson200<T extends object>(
   return parsed as Partial<T>;
 }
 
+/**
+ * The runtime's own list without zstd. Its zstd decoder gives nothing until a
+ * whole block is in, so a slow reply that keeps arriving looked silent to the
+ * body timer and was cut. gzip, deflate and br decode as the bytes arrive.
+ */
+const ACCEPT_ENCODING = 'gzip, deflate, br';
+
+/** `headers` must be a plain object: a `Headers` would spread to nothing. */
+type ProviderRequestInit = Omit<RequestInit, 'headers'> & { headers?: Record<string, string> };
+
 export async function fetchWithTimeout(
   provider: string,
   url: string,
-  init: RequestInit,
+  init: ProviderRequestInit,
   context: ProviderRequestContext = {},
   timeoutMsOverride?: number,
 ): Promise<Response> {
@@ -480,6 +497,7 @@ export async function fetchWithTimeout(
   try {
     const response = await fetch(url, {
       ...init,
+      headers: { 'Accept-Encoding': ACCEPT_ENCODING, ...init.headers },
       signal: controller.signal,
     });
 
@@ -489,6 +507,8 @@ export async function fetchWithTimeout(
       ok: response.ok,
     }, context);
 
+    // The timer below covers the headers only; the body gets its own bound.
+    limitBodyRead(response, { timeoutMs, abort: () => controller.abort() });
     return response;
   } catch (error) {
     const elapsedMs = Math.round(performance.now() - startedAt);
@@ -517,6 +537,24 @@ export async function fetchWithTimeout(
   } finally {
     clearTimeout(timeoutHandle);
   }
+}
+
+const vendorCleanup = backgroundWork('vendor_cleanup');
+
+/** Longest a finished request waits for its best-effort vendor DELETEs. */
+const CLEANUP_WAIT_MS = 1_500;
+
+/**
+ * Wait for best-effort cleanup, but not past `CLEANUP_WAIT_MS`: a vendor whose
+ * DELETE hangs must not hold back a transcript already in hand. The cleanup
+ * keeps running after that, and a shutdown waits for it (`background-work.ts`).
+ * `work` logs its own failures.
+ */
+export async function settleCleanup(work: Promise<void>): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const waitedLongEnough = new Promise<void>((resolve) => { timer = setTimeout(resolve, CLEANUP_WAIT_MS); });
+  await Promise.race([vendorCleanup.track(work), waitedLongEnough]);
+  clearTimeout(timer);
 }
 
 export function sleep(ms: number): Promise<void> {
@@ -951,7 +989,7 @@ export async function readRequiredJsonString(
 ): Promise<string> {
   let value: string;
   try {
-    value = ((await response.json()) as Record<string, string | undefined>)[options.field] || '';
+    value = (JSON.parse(await readBodyText(response)) as Record<string, string | undefined>)[options.field] || '';
   } catch {
     throw new ProviderUnavailableError(options.provider, options.malformedMessage);
   }

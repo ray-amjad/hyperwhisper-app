@@ -499,7 +499,9 @@
                   <local:TranscriptionLabelView Transcript="{Binding Selected}"/>
                 </Border>
                 <Border Classes="hBadge success" Margin="0,0,8,6" IsVisible="{Binding Selected, Converter={x:Static local:HistoryHasModelLabelConverter.Inverse}}">
-                  <TextBlock Text="{Binding Selected.TranscriptionProvider}" FontSize="11"/>
+                  <!-- Wraps: after a HyperWhisper Cloud fallback this names both providers, which is
+                       wider than the pane, and the end is the part that says who failed. -->
+                  <TextBlock x:Name="HistoryDetailProviderText" Text="{Binding Selected.TranscriptionProvider}" FontSize="11" TextWrapping="Wrap"/>
                 </Border>
                 <Border Classes="hBadge info" Margin="0,0,8,6" IsVisible="{Binding Selected.PostProcessingProvider, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}">
                   <TextBlock Text="{Binding Selected.PostProcessingProvider, Converter={x:Static local:PostProcessingProviderLabelConverter.Instance}}" FontSize="11"/>

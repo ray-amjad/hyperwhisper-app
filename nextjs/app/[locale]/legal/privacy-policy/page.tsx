@@ -51,7 +51,7 @@ export default async function PrivacyPolicyPage({
 
 
   return (
-    <LegalDocument title="Privacy Policy" updated="Last Updated: November 24, 2026">
+    <LegalDocument title="Privacy Policy" updated="Last Updated: December 26, 2026">
 
       <p>
         HyperWhisper is built to keep your data on your device. You can
@@ -820,13 +820,15 @@ export default async function PrivacyPolicyPage({
         correct and format it. This post-processing request carries no audio.
         Grok and Mistral store request data for approximately 30 days for
         abuse monitoring, and do not use it to train their models. A request
-        goes to the fallback named above in only four cases: the request to
+        goes to the fallback named above in only five cases: the request to
         the provider still fails with a server error after any automatic
         retries (this includes a reply we cannot read), the provider does not
         answer within
         our time limit, the provider rejects the request because of its rate
-        limit (in these last two cases the request goes to the fallback at
-        once, with no retry on the first provider), or its reply repeats our
+        limit, the provider rejects the request because our own account with
+        it has run out of credits (in these last three cases the request goes
+        to the fallback at once, with no retry on the first provider), or its
+        reply repeats our
         instructions instead of your corrected text. So one
         request can reach at most three providers in this list — for example
         Grok, then Anthropic after a server error, then Cerebras if
