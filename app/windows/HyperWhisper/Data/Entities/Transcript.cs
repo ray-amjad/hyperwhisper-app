@@ -144,6 +144,12 @@ public class Transcript
 
     /// <summary>When the last retry attempt occurred. Null if never retried.</summary>
     public DateTime? LastRetryDate { get; set; }
+
+    /// <summary>
+    /// Random id sent with every HyperWhisper Cloud request for this recording, retries included.
+    /// Null once the final text is saved, and on rows saved before the column existed.
+    /// </summary>
+    public Guid? RecordingId { get; set; }
 }
 
 /// <summary>
