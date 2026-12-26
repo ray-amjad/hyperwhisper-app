@@ -17,7 +17,8 @@ public sealed record TranscriptionWorkflowRequest(
     SpeechOutputProcessingOptions? OutputOptions = null,
     bool PasteResultText = true,
     PortableCursorContext CursorContext = PortableCursorContext.Unknown,
-    bool StoreWordTimestamps = true)
+    bool StoreWordTimestamps = true,
+    Guid? RecordingId = null)
 {
     /// <summary>Freezes mutable mode and list state for one transcription operation.</summary>
     public TranscriptionWorkflowRequest Snapshot() => this with

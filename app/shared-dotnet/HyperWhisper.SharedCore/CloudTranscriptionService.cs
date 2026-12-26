@@ -341,7 +341,9 @@ public sealed class CloudTranscriptionService : IDisposable
             @routedProvider: NormalizeOptional(request.RoutedProvider),
             @routedModel: NormalizeOptional(request.RoutedModel),
             @routedDomain: NormalizeOptional(request.RoutedDomain),
-            @shareAnonymousSpeedData: _shareAnonymousSpeedData());
+            @shareAnonymousSpeedData: _shareAnonymousSpeedData(),
+            // The core sends it to HyperWhisper Cloud only.
+            @recordingId: request.RecordingId?.ToString("D"));
     }
 
     private async Task<HwTranscript> TranscribeSingleShotAsync(
