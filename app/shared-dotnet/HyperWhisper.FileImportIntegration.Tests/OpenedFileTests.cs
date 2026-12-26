@@ -78,6 +78,12 @@ static class OpenedFileTests
         using (viewModel)
         {
             viewModel.RefreshDevices();
+            async Task Transcribes()
+            {
+                await transcriber.Entered.WaitAsync(TimeSpan.FromSeconds(5));
+                for (var i = 0; i < 500 && viewModel.IsImporting; i++) await Task.Delay(10);
+                Check(!viewModel.IsImporting, "the import did not end");
+            }
             Check(!viewModel.IsOpenedFileUnfinished, "unfinished without a file");
             var import = viewModel.TranscribeOpenedFileAsync(Source(root));
             await metadata.Entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
@@ -88,19 +94,22 @@ static class OpenedFileTests
 
             metadata.Release.SetResult();
             import = viewModel.TranscribeOpenedFileAsync(Source(root));
-            await transcriber.Entered.WaitAsync(TimeSpan.FromSeconds(5));
+            await Transcribes();
             Check(viewModel.IsOpenedFileUnfinished, "a file that is transcribed counts as finished");
             await viewModel.CancelAsync();
             Check(!import.IsCompleted && !viewModel.IsOpenedFileUnfinished, "a file cancelled during the transcription counts as unfinished");
             var finishCancelled = transcriber.Finish;
             viewModel.FilePath = Source(root);
             var another = viewModel.TranscribeFileAsync();
-            await transcriber.Entered.WaitAsync(TimeSpan.FromSeconds(5));
+            // It may start now, or wait until the cancelled one has unwound.
+            var anotherRuns = transcriber.Entered;
+            await Task.WhenAny(anotherRuns, Task.Delay(500));
             Check(!import.IsCompleted && !viewModel.IsOpenedFileUnfinished, "the user's next job made the cancelled file unfinished again");
-            transcriber.Finish(PortableTranscriptionResult.Success("text", "test"));
-            await another;
             finishCancelled(PortableTranscriptionResult.Success("text", "test"));
             await import;
+            await anotherRuns.WaitAsync(TimeSpan.FromSeconds(5));
+            transcriber.Finish(PortableTranscriptionResult.Success("text", "test"));
+            await another;
 
             foreach (var (result, end) in new[]
             {
@@ -108,13 +117,14 @@ static class OpenedFileTests
                 (PortableTranscriptionResult.Failed(PortableTranscriptionErrorCode.TranscriptionFailed, "no"), "Failed"),
             })
             {
+                // The last one counts: when an import ends, the state of the job before it shows for a moment.
                 bool? atTheEnd = null;
                 viewModel.PropertyChanged += (_, e) =>
                 {
-                    if (e.PropertyName == nameof(viewModel.State) && viewModel.State == end) atTheEnd ??= viewModel.IsOpenedFileUnfinished;
+                    if (e.PropertyName == nameof(viewModel.State) && viewModel.State == end) atTheEnd = viewModel.IsOpenedFileUnfinished;
                 };
                 import = viewModel.TranscribeOpenedFileAsync(Source(root));
-                await transcriber.Entered.WaitAsync(TimeSpan.FromSeconds(5));
+                await Transcribes();
                 Check(viewModel.IsOpenedFileUnfinished, "the next file counts as finished");
                 transcriber.Finish(result);
                 await import;
