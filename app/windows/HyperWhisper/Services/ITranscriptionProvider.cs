@@ -29,12 +29,14 @@ namespace HyperWhisper.Services;
 /// default"; each API-key provider applies its own alias resolution to it.
 /// </param>
 /// <param name="CustomPrompt">Extra prompt text. Only Gemini reads it.</param>
+/// <param name="RecordingId">Only the HW-Cloud-routed providers send it. Never log it.</param>
 public sealed record TranscriptionRequest(
     string AudioPath,
     string? Language,
     IReadOnlyList<string>? Vocabulary,
     string ModelId,
-    string? CustomPrompt);
+    string? CustomPrompt,
+    Guid? RecordingId = null);
 
 /// <summary>
 /// Common interface for transcription providers.

@@ -143,7 +143,8 @@ internal static class RustCoreMapping
         string? deviceId = null,
         string? routedProvider = null,
         string? routedModel = null,
-        string? routedDomain = null)
+        string? routedDomain = null,
+        Guid? recordingId = null)
     {
         return new TranscribeParams(
             @apiKey: apiKey,
@@ -160,7 +161,8 @@ internal static class RustCoreMapping
             @routedProvider: routedProvider,
             @routedModel: routedModel,
             @routedDomain: routedDomain,
-            @shareAnonymousSpeedData: shareAnonymousSpeedData);
+            @shareAnonymousSpeedData: shareAnonymousSpeedData,
+            @recordingId: recordingId?.ToString("D"));
     }
 
     /// <summary>

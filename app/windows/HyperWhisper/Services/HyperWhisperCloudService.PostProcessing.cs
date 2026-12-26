@@ -29,13 +29,14 @@ public partial class HyperWhisperCloudService
         string prompt,
         string? llmProviderHeader = null,
         string? llmModelHeader = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        Guid? recordingId = null)
     {
         if (string.IsNullOrEmpty(text))
             return text;
 
         // Get fresh credentials at request time (matches macOS behavior)
-        var (identifier, isLicensed) = LicenseManager.Instance.GetTranscriptionIdentifier();
+        var (identifier, isLicensed) = _identity();
 
         // Fail fast, as transcription does: the backend answers 401 "License
         // required" to a device-id request, so an unlicensed call is doomed.
@@ -84,6 +85,10 @@ public partial class HyperWhisperCloudService
                 if (!string.IsNullOrEmpty(llmModelHeader))
                 {
                     request.Headers.TryAddWithoutValidation("X-LLM-Model", llmModelHeader);
+                }
+                if (recordingId is { } id)
+                {
+                    request.Headers.TryAddWithoutValidation("X-HyperWhisper-Recording-Id", id.ToString("D"));
                 }
 
                 // Snapshot the current client so a concurrent rebuild can't dispose it mid-flight.
