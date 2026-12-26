@@ -126,6 +126,9 @@ const UNTOUCHED = [
   "/en/blog/best-voice-to-text-app",
   "/en/blog/dictation-not-working-on-mac",
   "/en/blog/medical-voice-recognition",
+  "/en/blog/most-accurate-dictation-software",
+  "/en/blog/deposition-transcription",
+  "/en/blog/coding-by-voice",
 ];
 
 test("the 3 rules are exactly the ones the issue proposes, all permanent", () => {
@@ -267,6 +270,27 @@ test("medical-voice-recognition-software 308s onto the medical voice recognition
     [],
     "canonical medical voice recognition post must not redirect again",
   );
+});
+
+test("batch 16 slugs are live URLs, not 308s", async () => {
+  const redirects = await loadRedirects();
+  for (const slug of [
+    "most-accurate-dictation-software",
+    "deposition-transcription",
+    "coding-by-voice",
+  ]) {
+    const path = `/en/blog/${slug}`;
+    assert.equal(
+      resolve(redirects, path),
+      null,
+      `${path} must not 308 onto another post`,
+    );
+    const hops = follow(redirects, `${path}/`);
+    assert.ok(
+      hops.length === 0 || hops.at(-1)?.to === path,
+      `${path} trailing slash may strip, but must not hop onto another post`,
+    );
+  }
 });
 
 test("best-voice-to-text-app is a live URL, not a 308", async () => {

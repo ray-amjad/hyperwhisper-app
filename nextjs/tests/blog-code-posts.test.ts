@@ -111,6 +111,12 @@ const GMAIL_SLUG = "dictate-in-gmail";
 const GMAIL_URL = `https://www.hyperwhisper.com/en/blog/${GMAIL_SLUG}`;
 const MEDICAL_EXAMPLES_SLUG = "medical-dictation-examples";
 const MEDICAL_EXAMPLES_URL = `https://www.hyperwhisper.com/en/blog/${MEDICAL_EXAMPLES_SLUG}`;
+const MOST_ACCURATE_SLUG = "most-accurate-dictation-software";
+const MOST_ACCURATE_URL = `https://www.hyperwhisper.com/en/blog/${MOST_ACCURATE_SLUG}`;
+const DEPOSITION_SLUG = "deposition-transcription";
+const DEPOSITION_URL = `https://www.hyperwhisper.com/en/blog/${DEPOSITION_SLUG}`;
+const CODING_VOICE_SLUG = "coding-by-voice";
+const CODING_VOICE_URL = `https://www.hyperwhisper.com/en/blog/${CODING_VOICE_SLUG}`;
 
 let blog: typeof import("../src/content/blog");
 let sitemap: typeof import("../app/sitemap").default;
@@ -142,6 +148,9 @@ test("the code comparisons are listed by date among stored posts", async () => {
   assert.deepEqual(
     (await blog.getBlogPosts()).map((post) => post.slug),
     [
+      MOST_ACCURATE_SLUG,
+      DEPOSITION_SLUG,
+      CODING_VOICE_SLUG,
       MEDICAL_VOICE_SLUG,
       MEDICAL_EXAMPLES_SLUG,
       GMAIL_SLUG,
@@ -1154,6 +1163,114 @@ test("the medical dictation examples post leads with fictional templates", async
   const entries = await sitemap();
   assert.equal(
     entries.filter((entry) => entry.url === MEDICAL_EXAMPLES_URL).length,
+    1,
+  );
+});
+
+test("the most accurate dictation software post is a 2026 accuracy guide without fake WER", async () => {
+  rows = [stored(MOST_ACCURATE_SLUG, "2026-01-01", "<p>From Outrank</p>")];
+  const post = await blog.getBlogPost(MOST_ACCURATE_SLUG);
+  assert.ok(post);
+  assert.equal(
+    post.frontMatter.title,
+    "Most Accurate Dictation Software (2026)",
+  );
+  assert.match(post.frontMatter.title, /Most Accurate Dictation Software/i);
+  assert.match(post.frontMatter.description, /most accurate dictation software/i);
+  assert.match(post.frontMatter.description, /custom vocabulary/i);
+  assertSeoPost(post);
+  assert.match(post.html, /accurate dictation software/i);
+  assert.match(post.html, /technical vocabulary/i);
+  assert.match(post.html, /custom vocabulary and names/i);
+  assert.match(post.html, /What actually determines dictation accuracy/);
+  assert.match(post.html, /Model selection: on-device local vs cloud/);
+  assert.match(post.html, /ElevenLabs Scribe v2/);
+  assert.match(post.html, /Whisper Large v3/);
+  assert.match(post.html, /Parakeet/);
+  assert.match(post.html, /Nemotron 3\.5/);
+  assert.match(post.html, /Text replacements/);
+  assert.match(post.html, /Post-processing modes/);
+  assert.match(post.html, /Microphone and VAD/);
+  assert.match(post.html, /6–12 inches/);
+  assert.match(post.html, /does not publish a product Word Error Rate/);
+  assert.match(post.html, /Dragon Professional v16/);
+  assert.match(post.html, /href="\/en\/download"/);
+  assert.match(post.html, /href="\/docs\/models"/);
+  assert.match(post.html, /href="\/docs\/vocabulary"/);
+  assert.match(post.html, /href="\/en\/blog\/best-dictation-software"/);
+  assert.match(post.html, /href="\/en\/choosing-a-model"/);
+  assert.doesNotMatch(post.html, /From Outrank/);
+  const entries = await sitemap();
+  assert.equal(
+    entries.filter((entry) => entry.url === MOST_ACCURATE_URL).length,
+    1,
+  );
+});
+
+test("the deposition transcription post distinguishes certified transcripts from private drafts", async () => {
+  rows = [stored(DEPOSITION_SLUG, "2026-01-01", "<p>From Outrank</p>")];
+  const post = await blog.getBlogPost(DEPOSITION_SLUG);
+  assert.ok(post);
+  assert.equal(
+    post.frontMatter.title,
+    "Deposition Transcription: Private Drafts (2026)",
+  );
+  assert.match(post.frontMatter.title, /Deposition Transcription/i);
+  assert.match(post.frontMatter.description, /deposition transcription/i);
+  assert.match(post.frontMatter.description, /on-device/i);
+  assertSeoPost(post);
+  assert.match(post.html, /speech to text for legal deposition/i);
+  assert.match(post.html, /secure way to transcribe sensitive legal depositions/i);
+  assert.match(post.html, /transcript of video for legal deposition review/i);
+  assert.match(post.html, /Certified court-reporter transcripts vs on-device drafts/);
+  assert.match(post.html, /not a court reporter/i);
+  assert.match(post.html, /not a certified transcript/i);
+  assert.match(post.html, /Keep privileged audio off third-party clouds/);
+  assert.match(post.html, /Local audio and video file transcription/);
+  assert.match(post.html, /Not yet\. Extract the audio track first/);
+  assert.match(post.html, /does <strong>not<\/strong> label speakers/);
+  assert.match(post.html, /Custom legal vocabulary/);
+  assert.match(post.html, /Proofreading workflow/);
+  assert.match(post.html, /not offered as HIPAA-compliant/i);
+  assert.match(post.html, /does not sign a BAA/);
+  assert.match(post.html, /href="\/en\/download"/);
+  assert.match(post.html, /href="\/en\/blog\/legal-transcription-software"/);
+  assert.match(post.html, /href="\/en\/blog\/offline-speech-to-text"/);
+  assert.match(post.html, /href="\/docs\/file-transcription"/);
+  assert.doesNotMatch(post.html, /From Outrank/);
+  const entries = await sitemap();
+  assert.equal(entries.filter((entry) => entry.url === DEPOSITION_URL).length, 1);
+});
+
+test("the coding by voice post is a 2026 prompt-dictation guide", async () => {
+  rows = [stored(CODING_VOICE_SLUG, "2026-01-01", "<p>From Outrank</p>")];
+  const post = await blog.getBlogPost(CODING_VOICE_SLUG);
+  assert.ok(post);
+  assert.equal(post.frontMatter.title, "Coding by Voice: Dictate Prompts (2026)");
+  assert.match(post.frontMatter.title, /Coding by Voice/i);
+  assert.match(post.frontMatter.description, /coding by voice/i);
+  assert.match(post.frontMatter.description, /Cursor/i);
+  assertSeoPost(post);
+  assert.match(post.html, /voice coding/i);
+  assert.match(post.html, /speech to code/i);
+  assert.match(post.html, /voice to code/i);
+  assert.match(post.html, /how developers work by voice/i);
+  assert.match(post.html, /Claude Code/);
+  assert.match(post.html, /VS Code/);
+  assert.match(post.html, /Natural-language prompts/);
+  assert.match(post.html, /Global push-to-talk/);
+  assert.match(post.html, /custom vocabulary for repo/i);
+  assert.match(post.html, /Code<\/strong> preset/);
+  assert.match(post.html, /Local offline models/);
+  assert.match(post.html, /proprietary code and prompts stay on the device/);
+  assert.match(post.html, /href="\/en\/download"/);
+  assert.match(post.html, /href="\/en\/linux"/);
+  assert.match(post.html, /href="\/docs\/models"/);
+  assert.match(post.html, /href="\/docs\/vocabulary"/);
+  assert.doesNotMatch(post.html, /From Outrank/);
+  const entries = await sitemap();
+  assert.equal(
+    entries.filter((entry) => entry.url === CODING_VOICE_URL).length,
     1,
   );
 });

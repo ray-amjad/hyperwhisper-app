@@ -41,6 +41,9 @@ import { legalTranscriptionSoftware } from "@/src/content/code-posts/legal-trans
 import { medicalVoiceRecognition } from "@/src/content/code-posts/medical-voice-recognition";
 import { dictateInGmail } from "@/src/content/code-posts/dictate-in-gmail";
 import { medicalDictationExamples } from "@/src/content/code-posts/medical-dictation-examples";
+import { mostAccurateDictationSoftware } from "@/src/content/code-posts/most-accurate-dictation-software";
+import { depositionTranscription } from "@/src/content/code-posts/deposition-transcription";
+import { codingByVoice } from "@/src/content/code-posts/coding-by-voice";
 
 const BLOG_LOCALE = "en";
 
@@ -216,6 +219,9 @@ const CODE_POSTS: BlogPost[] = [
   medicalVoiceRecognition,
   dictateInGmail,
   medicalDictationExamples,
+  mostAccurateDictationSoftware,
+  depositionTranscription,
+  codingByVoice,
 ];
 
 /**
