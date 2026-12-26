@@ -31,10 +31,11 @@ static class OpenedFileTests
         }
     }
 
-    // The workflow refuses a file while it records, and says so nowhere.
-    public static async Task ReportsAFileADictationKeptOut(string root)
+    // The dictation starts while the file converts. Taken or not, the file must come out in the end.
+    // (FakeRecorder has no audio to give, so the one history row is the file.)
+    public static async Task ADictationDoesNotLoseTheFile(string root)
     {
-        var (viewModel, metadata, transcriber, _) = Create(root);
+        var (viewModel, metadata, transcriber, history) = Create(root);
         using (viewModel)
         {
             viewModel.RefreshDevices();
@@ -43,12 +44,13 @@ static class OpenedFileTests
             await metadata.Entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
             await viewModel.StartAsync();
             metadata.Release.SetResult();
-            Check(!await import, "a file the workflow refused was reported as taken");
+            await Task.WhenAny(import, Task.Delay(500));
             Check(transcriber.Path is null && viewModel.CanStop, "the dictation did not go on undisturbed");
 
-            await viewModel.CancelAsync();
-            Check(await viewModel.TranscribeOpenedFileAsync(opened) && transcriber.Path is not null,
-                "the file could not be transcribed after the dictation");
+            await viewModel.StopAsync();
+            if (!await import.WaitAsync(TimeSpan.FromSeconds(10)))
+                Check(await viewModel.TranscribeOpenedFileAsync(opened), "the file could not be transcribed after the dictation");
+            Check(history.Count == 1, $"the file was lost or doubled: {history.Count} history rows");
         }
     }
 
