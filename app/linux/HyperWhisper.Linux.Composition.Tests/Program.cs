@@ -81,9 +81,17 @@ if (args is [OverlayMeterRenderTests.ProbeArgument])
 {
     Environment.Exit(OverlayMeterRenderTests.RunProbe());
 }
+if (args is [OpenedFilesWindowTests.ProbeArgument])
+{
+    Environment.Exit(OpenedFilesWindowTests.RunProbe());
+}
 if (args is [AccountLinkToastRenderTests.ProbeArgument])
 {
     Environment.Exit(AccountLinkToastRenderTests.RunProbe());
+}
+if (args is [ErrorToastPlacementTests.ProbeArgument])
+{
+    Environment.Exit(ErrorToastPlacementTests.RunProbe());
 }
 
 var tests = new (string Name, Func<Task> Run)[]
@@ -145,6 +153,8 @@ var tests = new (string Name, Func<Task> Run)[]
     ("first-run onboarding persists decisions and gates real readiness", OnboardingStateMachine),
     ("onboarding checks secure credentials and installed local models", OnboardingModeReadiness),
     ("a second launch hands off and exits 0, a second smoke run fails", SecondLaunchHandsOff),
+    ("a second launch with files hands over full paths and exits 0, or says so and exits 1 (#656)", SecondLaunchHandsOverFiles),
+    ("the real app keeps files opened cold and handed over, and names them when it quits first (#656)", RunningAppKeepsOpenedFiles),
     ("a failed instance acquire exits 1 from the main loop", AcquireFailureExitsOne),
     ("a shutdown signal runs the quit once, then the watchdog or the runtime default", ShutdownSignalsRouteToQuit),
     ("a finished batch dictation leaves the status bar reading Ready (#958)", RecordingStatusAfterStopTests.BatchStopLeavesReady),
@@ -170,6 +180,16 @@ var tests = new (string Name, Func<Task> Run)[]
     ("the real status bar drops the record hint while a stream is open, on a Busy line or an error line, and keeps History's hotkey line (#2599)", StatusHintRenderTests.RunAsync),
     ("an account page the browser could not open gets no Open Settings button; other account codes keep it (#2632)", AccountLinkToastRenderTests.ClassifierDropsTheButtonForAccountLinks),
     ("the real error toast shows the account-link failure with no button and a selectable URL (#2632)", AccountLinkToastRenderTests.RunAsync),
+    ("command-line arguments become full paths; options and unsupported items do not (#656)", OpenedFilesTests.ArgumentsBecomeFullPaths),
+    ("opened files run one at a time in order, once the app is ready (#656)", OpenedFilesTests.OneAtATimeInOrder),
+    ("opened files wait while the app is busy (#656)", OpenedFilesTests.WaitsWhileBusy),
+    ("an opened file another job kept out keeps its place (#656)", OpenedFilesTests.AFileThatWasNotTakenKeepsItsPlace),
+    ("an opened file that throws does not stop the rest (#656)", OpenedFilesTests.ABadFileDoesNotStopTheRest),
+    ("closing returns the opened file it cuts off, then those that never started, and takes no more (#656)", OpenedFilesTests.StopReturnsWhatTheQuitCutsOff),
+    ("closing does not name an opened file that is already finished (#656)", OpenedFilesTests.StopDoesNotNameAFinishedFile),
+    ("the Open With desktop entry declares only types that leave the default to a player (#656)", OpenedFilesTests.DesktopEntryDeclaresTheSupportedTypes),
+    ("the real window keeps opened files waiting, shows each failure and leaves the file box alone (#656)", OpenedFilesWindowTests.RunAsync),
+    ("an error toast that opens together with the recording overlay sits above it, fully on screen (#656)", ErrorToastPlacementTests.RunAsync),
     ("post-processing stores and emits the provider id (openai, local_llm), and the History badge maps it to a label (#1158)", PostProcessProviderIdTests.RunAsync),
 };
 
@@ -1993,6 +2013,77 @@ static async Task SecondLaunchHandsOff()
         Assert(smoke.Code == 1 && smoke.Output.Contains("another instance is already running", StringComparison.Ordinal),
             $"second smoke run exited {smoke.Code}: {smoke.Output}");
         Assert(!Signalled(), "a smoke run signalled the running instance");
+    }
+    finally { DeleteLaunchRoot(root); }
+}
+
+// #656: the running instance is a raw socket here, so the test sees the bytes a released build would.
+static async Task SecondLaunchHandsOverFiles()
+{
+    foreach (var takesFiles in (bool[])[true, false])
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"hyperwhisper-opened-launch-{Guid.NewGuid():N}");
+        var socketPath = Path.Combine(root, "run", "hyperwhisper", "instance.sock");
+        Directory.CreateDirectory(Path.GetDirectoryName(socketPath)!);
+        using var holder = new System.Net.Sockets.Socket(System.Net.Sockets.AddressFamily.Unix, System.Net.Sockets.SocketType.Stream, System.Net.Sockets.ProtocolType.Unspecified);
+        holder.Bind(new System.Net.Sockets.UnixDomainSocketEndPoint(socketPath));
+        holder.Listen(4);
+        var received = new List<string>();
+        var serving = Task.Run(async () =>
+        {
+            while (true)
+            {
+                using var client = await holder.AcceptAsync();
+                var buffer = new byte[takesFiles ? 4096 : 1];
+                var read = await client.ReceiveAsync(buffer);
+                if (read == 0) continue;
+                lock (received) received.Add(takesFiles ? System.Text.Encoding.UTF8.GetString(buffer, 5, read - 5) : $"{buffer[0]}");
+                if (takesFiles) await client.SendAsync(new byte[] { 1 });
+            }
+        });
+        try
+        {
+            var launch = await LaunchLinuxHead(root, "a b.mp3", "notes.txt", "file:///m/%C3%BC.wav");
+            string[] messages;
+            lock (received) messages = [.. received];
+            Assert(launch.Output.Contains("ignored notes.txt", StringComparison.Ordinal), $"no line for the ignored file: {launch.Output}");
+            if (takesFiles)
+            {
+                Assert(launch.Code == 0, $"the hand-off exited {launch.Code}: {launch.Output}");
+                Assert(messages is [var files] && files == Path.Combine(Environment.CurrentDirectory, "a b.mp3") + "\0/m/ü.wav",
+                    $"handed over: {string.Join('|', messages)}");
+            }
+            else
+            {
+                Assert(launch.Code == 1, $"files nobody took exited {launch.Code}: {launch.Output}");
+                Assert(messages.Length == 1, $"the older build was activated {messages.Length} times");
+                Assert(launch.Output.Contains("did not transcribe 2 opened file(s): a b.mp3, ü.wav", StringComparison.Ordinal)
+                    && !launch.Output.Contains(Environment.CurrentDirectory + "/a b", StringComparison.Ordinal), $"output: {launch.Output}");
+            }
+        }
+        finally { DeleteLaunchRoot(root); }
+    }
+}
+
+// #656: two real processes. On a new profile the setup screen is open, so the files wait; the quit then
+// names them, which it can only do if the cold start and the hand-off both reached the window's queue.
+static async Task RunningAppKeepsOpenedFiles()
+{
+    var root = Path.Combine(Path.GetTempPath(), $"hyperwhisper-opened-app-{Guid.NewGuid():N}");
+    Directory.CreateDirectory(Path.Combine(root, "run"));
+    try
+    {
+        var app = LaunchLinuxHead(root, Path.Combine(root, "cold.wav"));
+        // The database is made once the window is open, after the signal handler is in place.
+        using (var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(30)))
+            while (!app.IsCompleted && !Directory.EnumerateFiles(root, "hyperwhisper.db", SearchOption.AllDirectories).Any())
+                await Task.Delay(50, deadline.Token);
+        var second = await LaunchLinuxHead(root, Path.Combine(root, "warm.mp3"));
+        Assert(second.Code == 0, $"the hand-off exited {second.Code}: {second.Output}");
+        using (var quit = Process.Start("pkill", ["-TERM", "-f", $"^{AppContext.BaseDirectory}HyperWhisper {root}/cold.wav"])!)
+            await quit.WaitForExitAsync();
+        var (_, output) = await app;
+        Assert(output.Contains("did not transcribe 2 opened file(s): cold.wav, warm.mp3", StringComparison.Ordinal), $"the app quit with: {output}");
     }
     finally { DeleteLaunchRoot(root); }
 }

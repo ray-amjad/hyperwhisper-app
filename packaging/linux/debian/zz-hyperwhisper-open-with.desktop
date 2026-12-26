@@ -1,0 +1,16 @@
+# "Open With" in file managers. HyperWhisper must not become the default app where a player is installed.
+# With no default set, GIO, KDE and xdg-mime pick by file name, so this entry has a name that sorts last.
+# GIO first goes through the aliases of a type in alphabetical order, so only names that no player comes
+# after are declared. Do not add aliases such as audio/vnd.wave or audio/flac: see SupportedAudioFiles.cs.
+[Desktop Entry]
+Type=Application
+Name=HyperWhisper
+Comment=Private, fast speech-to-text
+Exec=/usr/bin/hyperwhisper %F
+Icon=hyperwhisper
+Terminal=false
+NoDisplay=true
+Categories=AudioVideo;Audio;
+MimeType=audio/x-wav;audio/mpeg;audio/x-m4a;audio/x-flac;application/x-ogg;video/webm;
+StartupNotify=false
+DBusActivatable=false

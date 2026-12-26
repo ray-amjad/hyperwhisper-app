@@ -395,7 +395,7 @@ jobs:
             packaging/linux/debian/postinst \
             packaging/linux/debian/postrm
           packaging/linux/scripts/test-release-evidence.py
-          desktop-file-validate packaging/linux/debian/hyperwhisper.desktop
+          desktop-file-validate packaging/linux/debian/*.desktop
 
           package_path="$(
             packaging/linux/scripts/build-deb.sh \

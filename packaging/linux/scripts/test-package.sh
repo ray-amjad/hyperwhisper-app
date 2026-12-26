@@ -42,6 +42,22 @@ assert_file "$ROOTFS/usr/lib/hyperwhisper/parakeet-engine/libsherpa-onnx-c-api.s
 # than the app root — it needs its own copy of the core.
 assert_file "$ROOTFS/usr/lib/hyperwhisper/parakeet-engine/libhyperwhisper_core.so"
 assert_file "$ROOTFS/usr/share/applications/hyperwhisper.desktop"
+# "Open With" (issue #656). The types are declared only on the entry that sorts last: on the main one
+# they would make HyperWhisper the default player wherever no default is set.
+open_with_entry="$ROOTFS/usr/share/applications/zz-hyperwhisper-open-with.desktop"
+assert_file "$open_with_entry"
+grep -qxF 'Exec=/usr/bin/hyperwhisper %F' "$open_with_entry"
+# Exactly these names. One more alias, such as audio/vnd.wave or audio/flac, makes HyperWhisper the default
+# app although a player is installed (see SupportedAudioFiles.cs).
+open_with_types='audio/x-wav;audio/mpeg;audio/x-m4a;audio/x-flac;application/x-ogg;video/webm;'
+if ! grep -qxF "MimeType=$open_with_types" "$open_with_entry"; then
+    echo "The Open With entry must declare exactly: $open_with_types" >&2
+    exit 1
+fi
+if grep -q '^MimeType=' "$ROOTFS/usr/share/applications/hyperwhisper.desktop"; then
+    echo "hyperwhisper.desktop must not declare MIME types." >&2
+    exit 1
+fi
 assert_file "$ROOTFS/usr/share/pixmaps/hyperwhisper.png"
 assert_file "$ROOTFS/usr/share/hyperwhisper/packaging/70-hyperwhisper-input.rules"
 assert_file "$ROOTFS/usr/share/hyperwhisper/companions/status-notifier.py"

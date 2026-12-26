@@ -32,11 +32,6 @@ public interface IAudioNormalizationService
 /// </summary>
 public sealed class FfmpegAudioNormalizationService : IAudioNormalizationService
 {
-    private static readonly HashSet<string> SupportedExtensions = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ".wav", ".mp3", ".m4a", ".flac", ".ogg", ".webm"
-    };
-
     private readonly FfmpegAudioNormalizationOptions _options;
 
     public FfmpegAudioNormalizationService(FfmpegAudioNormalizationOptions? options = null)
@@ -59,7 +54,7 @@ public sealed class FfmpegAudioNormalizationService : IAudioNormalizationService
         if (string.IsNullOrWhiteSpace(destinationDirectory) || !Path.IsPathFullyQualified(destinationDirectory))
             return Failure("audio_normalization.invalid_destination", "The audio destination is invalid.");
         var extension = Path.GetExtension(sourcePath);
-        if (!SupportedExtensions.Contains(extension))
+        if (!SupportedAudioFiles.IsSupported(sourcePath))
             return Failure("audio_normalization.unsupported_format", "Use a WAV, MP3, M4A, FLAC, OGG, or WebM audio file.");
 
         string? stagedPath = null;
