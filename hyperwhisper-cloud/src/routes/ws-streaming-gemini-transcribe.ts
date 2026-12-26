@@ -48,6 +48,7 @@ import {
   buildTranscriptionConfig,
   toVocabularyTerms,
 } from '../providers/gemini-transcribe';
+import { captureOutOfCredits } from '../lib/error-tracking';
 import { isRecord } from '../lib/utils';
 import { GEMINI_API_KEY_ENV, readApiKey } from '../providers/vendor-api-keys';
 import {
@@ -258,6 +259,9 @@ export function parseGeminiLiveFrame(raw: string): UpstreamEvent[] {
 /** Close reasons that mean the credential, not the frame, is the problem. */
 const KEY_REJECTED = /api key not valid|api[_ ]key[_ ]invalid|unauthenticated|permission denied/i;
 
+/** The close reason that means OUR Google account is out of prepaid credit. */
+const PREPAYMENT_DEPLETED = /^Your prepayment credits are depleted/;
+
 /**
  * Map the upstream CLOSE frame.
  *
@@ -272,6 +276,11 @@ const KEY_REJECTED = /api key not valid|api[_ ]key[_ ]invalid|unauthenticated|pe
 export function parseGeminiLiveClose(code: number, reason: string): UpstreamEvent[] {
   // 1000 = normal, 1005 = no status (what a clean end-of-session looks like).
   if (code === 1000 || code === 1005) return [];
+
+  // Google closes with 1011 and this reason when our prepaid balance is spent
+  // (https://discuss.ai.google.dev/t/195912). The alert only: what the client
+  // gets is decided below, as for any other close.
+  if (PREPAYMENT_DEPLETED.test(reason)) captureOutOfCredits('stt', 'gemini-transcribe', 'credits_exhausted');
 
   if (KEY_REJECTED.test(reason)) {
     // Wording chosen so `StreamingProviderErrorPolicy` on macOS matches its

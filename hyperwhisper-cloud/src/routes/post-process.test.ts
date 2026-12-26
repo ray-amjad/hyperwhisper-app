@@ -397,6 +397,24 @@ describe('postProcessRoute LLM provider chain', () => {
     expect(groqCalled).toBe(false);
   });
 
+  // #3254: named in the log and alerted on, but the outcome is any other 402's.
+  test('an out-of-credits 402 still does not fall back, and the log says why it failed', async () => {
+    withProviders({ 'api.cerebras.ai': () => new Response('', { status: 402 }) });
+    const logSpy = spyOn(console, 'log').mockImplementation(() => {});
+    try {
+      const response = await buildApp().fetch(
+        postProcessRequest({ text: 'hello wrld', prompt: 'fix grammar', account_key: 'lk' })
+      );
+      expect(response.status).toBe(500);
+      const line = logSpy.mock.calls
+        .map((call) => String(call[0]))
+        .find((raw) => raw.includes('"event":"post_process.llm_attempt_fail"'));
+      expect(JSON.parse(line!)).toMatchObject({ provider: 'cerebras', quotaExhausted: 'payment_required' });
+    } finally {
+      logSpy.mockRestore();
+    }
+  });
+
   test('returns 500 when both the primary and fallback providers fail', async () => {
     withProviders({
       'api.cerebras.ai': () => new Response('server error', { status: 500 }),

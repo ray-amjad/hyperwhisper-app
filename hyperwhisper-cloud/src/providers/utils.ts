@@ -1,6 +1,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { EmptyTranscriptError, ProviderAuthError, ProviderInputError, ProviderUnavailableError } from './types';
-import type { ProviderUnavailableKind } from '../lib/errors';
+import type { OutOfCreditsReason, ProviderUnavailableKind } from '../lib/errors';
+import { captureOutOfCredits, type ProviderSurface } from '../lib/error-tracking';
 import type { ProviderRequestContext, TranscriptionResult } from './types';
 import { backgroundWork } from '../lib/background-work';
 import { BYTES_PER_MINUTE_ESTIMATE } from '../lib/constants';
@@ -629,7 +630,7 @@ interface ProviderHttpErrorPolicyBase {
  * preview may be truncated. Each marker is specific enough that no
  * bad-key or bad-input body carries it.
  */
-const QUOTA_EXHAUSTED_MARKERS: ReadonlyArray<{ pattern: RegExp; reason: string }> = [
+const QUOTA_EXHAUSTED_MARKERS: ReadonlyArray<{ pattern: RegExp; reason: OutOfCreditsReason }> = [
   // ElevenLabs sends 401 (not 402) when the plan runs out of credits:
   // `{"detail":{"code":"quota_exceeded","status":"quota_exceeded",…}}`.
   // 641 requests 500'd on it, 2026-10-02 to 10-05. (issue #1228)
@@ -648,9 +649,56 @@ const QUOTA_EXHAUSTED_STATUSES: ReadonlySet<number> = new Set([401, 402, 403, 42
  * The greppable reason when `body` says the upstream account is out of
  * credits, or `null` when it does not.
  */
-export function quotaExhaustedReason(status: number, body: string): string | null {
+export function quotaExhaustedReason(status: number, body: string): OutOfCreditsReason | null {
   if (!QUOTA_EXHAUSTED_STATUSES.has(status)) return null;
   return QUOTA_EXHAUSTED_MARKERS.find(({ pattern }) => pattern.test(body))?.reason ?? null;
+}
+
+/**
+ * More ways a vendor says the same thing, for the log and the alert ONLY. They
+ * are not in {@link quotaExhaustedReason} because that one picks the failover:
+ * a new marker there would change what the route does with the response.
+ *
+ * A 400 can quote the user's text, so each pattern is tied to the JSON key that
+ * holds it. A quoted copy has its quotes escaped and does not match.
+ */
+const REPORT_ONLY_MARKERS: ReadonlyArray<{ status: number; pattern: RegExp; reason: OutOfCreditsReason }> = [
+  // Anthropic sends a 400 `invalid_request_error`, not its documented 402.
+  // https://github.com/anthropics/anthropic-sdk-typescript/issues/618
+  { status: 400, pattern: /"message"\s*:\s*"Your credit balance is too low to access/, reason: 'credits_exhausted' },
+  // Anthropic: a limit we set (400), and the tier's monthly cap (429).
+  // https://platform.claude.com/docs/en/api/rate-limits#spend-limits
+  { status: 400, pattern: /"message"\s*:\s*"You have reached your specified (?:workspace )?API usage limits/, reason: 'spend_limit_reached' },
+  { status: 429, pattern: /"error_code"\s*:\s*"enforced_spend_limit_reached"/, reason: 'spend_limit_reached' },
+  // Groq: https://console.groq.com/docs/spend-limits
+  { status: 400, pattern: /"code"\s*:\s*"blocked_api_access"/, reason: 'spend_limit_reached' },
+  // AssemblyAI: https://www.assemblyai.com/docs/pre-recorded-audio/guides/common_errors_and_solutions
+  { status: 400, pattern: /"error"\s*:\s*"Your current account balance is negative/, reason: 'credits_exhausted' },
+  // OpenAI: https://developers.openai.com/api/docs/guides/error-codes
+  { status: 429, pattern: /"code"\s*:\s*"credit_balance_exhausted"/, reason: 'credits_exhausted' },
+  { status: 429, pattern: /"code"\s*:\s*"(?:(?:organization|project|api_key)_spend|organization_usage)_limit_exceeded"/, reason: 'spend_limit_reached' },
+  // Gemini, on 402 (documented) and 429 (as users report it). Its ordinary
+  // rate limit says "exceeded your current quota", which is not this.
+  // https://discuss.ai.google.dev/t/169541
+  { status: 429, pattern: /"message"\s*:\s*"Your prepayment credits are depleted/, reason: 'credits_exhausted' },
+];
+
+/**
+ * The reason when a non-2xx reply means OUR account with the upstream cannot
+ * pay, or `null`. Sends the alert as a side effect (at most one an hour per
+ * provider, see `captureOutOfCredits`). Never use the answer to route: that is
+ * {@link quotaExhaustedReason}.
+ */
+export function reportIfOutOfCredits(
+  surface: ProviderSurface,
+  provider: string,
+  { fields: { status }, classifierText }: UpstreamErrorRead,
+): OutOfCreditsReason | null {
+  const reason = quotaExhaustedReason(status, classifierText)
+    ?? REPORT_ONLY_MARKERS.find((marker) => marker.status === status && marker.pattern.test(classifierText))?.reason
+    ?? (status === 402 ? 'payment_required' : null);
+  if (reason) captureOutOfCredits(surface, provider, reason);
+  return reason;
 }
 
 /**
@@ -701,19 +749,26 @@ export function classifyProviderHttpError(
   const elapsedMs = Math.round(performance.now() - startedAt);
   const kind = status >= 500 ? 'upstream_5xx' : status === 429 ? 'rate_limit' : 'http_error';
   const quotaReason = quotaExhaustedReason(status, errorText);
+  // Wider than `quotaReason`, and before every branch, so a terminal status or a
+  // plain 402 is reported too. It changes the log line and the alert only.
+  const outOfCredits = reportIfOutOfCredits('stt', provider, upstreamError);
 
   logProviderEvent(provider, 'http_error', {
     ...policy.logDetails,
     elapsedMs,
     ...upstreamErrorLogFields(fields),
     kind,
-    ...(quotaReason ? { quotaExhausted: quotaReason } : {}),
+    ...(outOfCredits ? { quotaExhausted: outOfCredits } : {}),
   }, context);
 
   // Only the failover branches below carry details, and each knows its own
   // kind — `http_error` is a log label, not a ProviderUnavailableKind.
-  const details = (unavailableKind: ProviderUnavailableKind) =>
-    policy.attachUnavailableDetails ? { kind: unavailableKind, status, elapsedMs } : undefined;
+  // Out of credits is named even without the opt-in: it needs no `status`.
+  const details = (unavailableKind: ProviderUnavailableKind) => {
+    const kind = outOfCredits ? 'quota_exhausted' : unavailableKind;
+    if (policy.attachUnavailableDetails) return { kind, status, elapsedMs };
+    return outOfCredits ? { kind } : undefined;
+  };
 
   const terminalMessage = policy.terminalStatuses?.[status];
   if (terminalMessage !== undefined) {
@@ -724,7 +779,7 @@ export function classifyProviderHttpError(
   // account can still serve the request — even when the upstream sends it as a
   // 401 or 403. (issue #1228)
   if (quotaReason) {
-    return new ProviderUnavailableError(label, `insufficient funds (${quotaReason})`, details(status === 429 ? 'rate_limit' : 'unknown'));
+    return new ProviderUnavailableError(label, `insufficient funds (${quotaReason})`, details('quota_exhausted'));
   }
   if (policy.authMessage !== undefined && (policy.authStatuses ?? [401]).includes(status)) {
     return new ProviderAuthError(policy.authMessage, status);
@@ -733,7 +788,7 @@ export function classifyProviderHttpError(
     return new ProviderUnavailableError(label, 'rate limit exceeded', details('rate_limit'));
   }
   if (status === 402 && policy.failoverOn402) {
-    return new ProviderUnavailableError(label, 'insufficient funds', details('unknown'));
+    return new ProviderUnavailableError(label, 'insufficient funds', details('quota_exhausted'));
   }
   if (status >= 500) {
     return new ProviderUnavailableError(label, `upstream 5xx: ${status}`, details('upstream_5xx'));

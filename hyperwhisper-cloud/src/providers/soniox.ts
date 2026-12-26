@@ -6,6 +6,8 @@
 // error_type slug + error_message; the poll loop classifies by error_type.
 
 import { computeSonioxTranscriptionCost, estimateSonioxContextTokens } from '../lib/cost-calculator';
+import { captureOutOfCredits } from '../lib/error-tracking';
+import type { OutOfCreditsReason } from '../lib/errors';
 import { getProviderDef } from '../lib/stt-models';
 import { PROVIDER_AUDIO_CAPS } from './audio-limits';
 import { AudioTooLargeError, ProviderInputError, ProviderUnavailableError } from './types';
@@ -39,6 +41,15 @@ const SONIOX_INPUT_ERROR_TYPES = new Set([
   'invalid_request',
   'invalid_audio_file',
   'model_not_available',
+]);
+
+// The `error_type` slugs of a job that failed because OUR account cannot pay.
+// The job is accepted first and fails on a 200 poll, so no HTTP status says it.
+// Same page as above.
+const SONIOX_OUT_OF_CREDITS: ReadonlyMap<string, OutOfCreditsReason> = new Map([
+  ['organization_balance_exhausted', 'credits_exhausted'],
+  ['organization_monthly_budget_exhausted', 'spend_limit_reached'],
+  ['project_monthly_budget_exhausted', 'spend_limit_reached'],
 ]);
 
 function authHeader(apiKey: string): Record<string, string> {
@@ -301,7 +312,10 @@ export async function transcribeWithSoniox(
           model, polls, errorType: safeType ?? null, errorMessageLength: job.error_message?.length ?? 0,
         }, context);
         if (errorType && !SONIOX_INPUT_ERROR_TYPES.has(errorType)) {
-          throw new ProviderUnavailableError('Soniox', `async job failed: ${safeType ?? 'unknown'}`);
+          const outOfCredits = SONIOX_OUT_OF_CREDITS.get(errorType);
+          if (outOfCredits) captureOutOfCredits('stt', provider, outOfCredits);
+          throw new ProviderUnavailableError('Soniox', `async job failed: ${safeType ?? 'unknown'}`,
+            outOfCredits ? { kind: 'quota_exhausted' } : {});
         }
         throw new ProviderInputError(
           'Soniox', 422, safeType ?? 'transcription failed', job.error_message || 'transcription failed',

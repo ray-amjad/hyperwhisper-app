@@ -6,6 +6,7 @@ import { computeAnthropicCost, defaultModelFor, llmModelRow } from '../lib/llm-m
 import type { CorrectionRequestPayload } from './llm-contract';
 import { LLMRequestError, requireLLMApiKey } from './llm-errors';
 import { readUpstreamError } from './upstream-error';
+import { reportIfOutOfCredits } from './utils';
 import { computeLLMRequestTimeoutMs, estimateMissingLLMUsage, fetchLLMWithTimeout, readLLMJson, transcriptCharCount } from './llm-fetch';
 
 const ANTHROPIC_API_URL = 'https://api.anthropic.com/v1/messages';
@@ -119,11 +120,15 @@ export async function requestAnthropicChat(
         // The message is logged by post-process.ts and llm-provider.ts, so it
         // names the status and Anthropic's error type, never the body: an
         // Anthropic 400 can quote the transcript it rejected (#2163).
-        const { fields } = await readUpstreamError(response);
+        const upstreamError = await readUpstreamError(response);
+        const outOfCredits = reportIfOutOfCredits('llm', 'anthropic', upstreamError);
+        const { fields } = upstreamError;
         const errorType = fields.errorType ?? fields.errorCode;
         throw new LLMRequestError(
           `Anthropic API error: ${response.status}${errorType ? ` ${errorType}` : ''}`,
           response.status,
+          undefined,
+          outOfCredits ?? undefined,
         );
       }
 

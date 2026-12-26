@@ -1,9 +1,10 @@
 // SERVER ERROR TRACKING (#2013)
 //
 // Sends unhandled errors to Sentry, so they are grouped and alerted on rather
-// than lost in the log stream. Inert unless `SENTRY_DSN` is set: with no DSN
-// `initErrorTracking` does nothing, registers no process listener, and every
-// `captureServerError` call is a no-op.
+// than lost in the log stream. Also sends one event when an upstream provider
+// says our account there is out of credits (#3254). Inert unless `SENTRY_DSN`
+// is set: with no DSN `initErrorTracking` does nothing, registers no process
+// listener, and every capture call is a no-op.
 //
 // What leaves the machine is an ALLOW-LIST, built fresh in `scrubEvent`: the
 // exception's type, its message (redacted, below), its stack frames as code
@@ -18,9 +19,17 @@ import * as Sentry from '@sentry/bun';
 import type { ErrorEvent, Exception, StackFrame } from '@sentry/bun';
 import { toRedactedLogLine } from './log-redaction';
 import { machineLabels } from './fly-machine';
+import type { OutOfCreditsReason } from './errors';
+import { LLM_PROVIDERS } from './llm-models';
+import { ALL_STT_PROVIDER_IDS } from './stt-models';
 
-/** Tags an event may carry. Anything else set on a scope is dropped. */
-export const ALLOWED_TAGS = ['region', 'machineId', 'errorId', 'route', 'method'] as const;
+/**
+ * Tags an event may carry. Anything else set on a scope is dropped. `surface`,
+ * `provider` and `reason` hold fixed values only (see `captureOutOfCredits`).
+ */
+export const ALLOWED_TAGS = [
+  'region', 'machineId', 'errorId', 'route', 'method', 'surface', 'provider', 'reason',
+] as const;
 
 /** Stack frames kept per exception: code locations, not data. */
 const MAX_FRAMES = 50;
@@ -173,6 +182,51 @@ export function captureServerError(
     });
   } catch {
     // Reporting must never turn a 500 into a crash.
+  }
+}
+
+/** What the provider was asked for: `/transcribe` and live speech, or the `/post-process` clean-up. */
+export type ProviderSurface = 'stt' | 'llm';
+
+const PROVIDER_IDS: Record<ProviderSurface, readonly string[]> = {
+  stt: ALL_STT_PROVIDER_IDS,
+  llm: LLM_PROVIDERS,
+};
+
+/** One out-of-credits event per surface and provider per process in this window. */
+const OUT_OF_CREDITS_INTERVAL_MS = 60 * 60 * 1000;
+
+/** `surface:provider` → when its last event was sent. Bounded by the two registries. */
+const lastOutOfCreditsAt = new Map<string, number>();
+
+/**
+ * Reports that OUR account with an upstream provider is out of credits (#3254).
+ * A failover hides it from users, so nothing else tells anybody. The event is
+ * built from fixed values only: never pass it any part of the upstream's reply.
+ *
+ * Returns at once and never throws. A no-op when Sentry was not started, and
+ * then the hourly limit is not spent either.
+ */
+export function captureOutOfCredits(
+  surface: ProviderSurface,
+  provider: string,
+  reason: OutOfCreditsReason,
+): void {
+  if (!initialized) return;
+  try {
+    const id = PROVIDER_IDS[surface].includes(provider) ? provider : 'other';
+    const key = `${surface}:${id}`;
+    const now = Date.now();
+    const last = lastOutOfCreditsAt.get(key);
+    if (last !== undefined && now - last < OUT_OF_CREDITS_INTERVAL_MS) return;
+    lastOutOfCreditsAt.set(key, now);
+    Sentry.captureMessage(`${surface.toUpperCase()} provider out of credits: ${id} (${reason})`, {
+      level: 'error',
+      fingerprint: ['provider-out-of-credits', surface, id, reason],
+      tags: { surface, provider: id, reason },
+    });
+  } catch {
+    // Reporting must never fail the request that found it.
   }
 }
 

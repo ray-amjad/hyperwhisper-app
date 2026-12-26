@@ -3,6 +3,7 @@
 
 import type { Context } from 'hono';
 import { buildCorrectionRequest, defaultModelFor, extractLLMProvider, fallbackProviderFor, servedLLMName, callWithRetry, resolveLLMModel, shouldFallback, type LLMProvider } from '../providers/llm-provider';
+import { LLMRequestError } from '../providers/llm-errors';
 import { readClientInfo } from '../lib/client-info';
 import { generateRequestId } from '../lib/request-id';
 import { buildTranscriptUserContent, extractCorrectedText, stripCleanMarkers } from '../lib/text-processing';
@@ -26,6 +27,11 @@ const ESTIMATED_POST_PROCESS_CREDITS = 1.0;
 // upstream provider's error body or a server env-var name (#2066), so it goes
 // to the logs only; the client keeps the requestId to find that log line.
 const LLM_FAILURE_MESSAGE = 'The language model request failed. Please try again.';
+
+/** For a failure's log line: why the provider's account cannot pay, when that was the cause. */
+function quotaExhaustedField(error: unknown): { quotaExhausted?: string } {
+  return error instanceof LLMRequestError && error.quotaExhausted ? { quotaExhausted: error.quotaExhausted } : {};
+}
 
 interface PostProcessBody {
   text?: string;
@@ -181,6 +187,7 @@ async function handlePostProcess(c: Context) {
       provider,
       attempt: 1,
       error: error instanceof Error ? error.message : String(error),
+      ...quotaExhaustedField(error),
     });
 
     if (shouldFallback(error)) {
@@ -196,6 +203,7 @@ async function handlePostProcess(c: Context) {
           reason: 'llm_fallback_failed',
           provider: providerUsed,
           error: fallbackError instanceof Error ? fallbackError.message : String(fallbackError),
+          ...quotaExhaustedField(fallbackError),
         });
         return errorResponse(500, 'Post-processing failed', LLM_FAILURE_MESSAGE, { requestId });
       }
@@ -273,6 +281,7 @@ async function handlePostProcess(c: Context) {
         logEvent(requestId, startTime, 'post_process.llm_leakage_retry_fail', {
           provider: alternateProvider,
           error: retryError instanceof Error ? retryError.message : String(retryError),
+          ...quotaExhaustedField(retryError),
           fallbackToRaw: true,
         });
         correctedText = text;

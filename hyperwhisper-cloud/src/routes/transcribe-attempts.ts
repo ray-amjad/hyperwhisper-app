@@ -133,7 +133,13 @@ export function classifyAttemptError(error: unknown, ctx: AttemptContext): Attem
 
 /** The public /latency page's failure taxonomy. */
 function latencyFailureKind(outcome: AttemptOutcome): LatencyFailureKind {
-  if (outcome.kind === 'empty_transcript' || outcome.kind === 'unavailable') return outcome.error.kind;
+  if (outcome.kind === 'empty_transcript' || outcome.kind === 'unavailable') {
+    const { kind, status } = outcome.error;
+    // Log-only kind: the website's ingest would drop the row. These are the
+    // kinds the same failure was posted under before it had its own.
+    if (kind === 'quota_exhausted') return status === 429 ? 'rate_limit' : 'unknown';
+    return kind;
+  }
   if (outcome.kind === 'input_rejected') return 'input_rejected';
   // A revoked key or a bug in an adapter. Without a sample the page would
   // report a 0% error rate for a provider that fails every call.
@@ -239,7 +245,8 @@ function failureRecord(outcome: AttemptOutcome, nextProvider: SttProviderId | un
       // HTML / empty body) — instead of the old catch-all `provider_unavailable`.
       //
       // `unavailableKind`: `timeout` (we gave up; upstream may have been fine) vs
-      // `upstream_5xx` / `rate_limit` vs `bad_response` (geo-block HTML / empty body).
+      // `upstream_5xx` / `rate_limit` vs `bad_response` (geo-block HTML / empty body)
+      // vs `quota_exhausted` (our account there is out of credits).
       const e = outcome.error;
       return {
         log: {
