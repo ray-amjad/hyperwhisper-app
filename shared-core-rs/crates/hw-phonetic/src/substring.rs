@@ -56,22 +56,37 @@
 use crate::fold::{fold, fold_text};
 use crate::matcher::VocabularyEntry;
 
+/// Sequential expanding replacements (`a` → `aa` repeated across many rows)
+/// grow exponentially and can OOM the process mid-transcription. A cargo-fuzz
+/// run on 2026-12-19 hit a 336 MB allocation from a 148-byte input of that
+/// shape. Cap how far any one call may grow past the original transcript.
+const MAX_GROWTH_BYTES: usize = 1_048_576;
+
+fn growth_cap(original_len: usize) -> usize {
+    original_len.saturating_add(MAX_GROWTH_BYTES)
+}
+
 /// Apply every entry to `text` with the local-provider substring rules, in list
 /// order.
 pub fn apply_substring_vocabulary(text: &str, entries: &[VocabularyEntry]) -> String {
     let mut result = text.to_string();
+    let cap = growth_cap(text.len());
     for entry in entries {
         let Some(replacement) = entry.replacement.as_deref() else {
             continue;
         };
-        result = apply_substring_replacement(&result, &entry.word, replacement);
+        let next = apply_substring_replacement(&result, &entry.word, replacement, cap);
+        if next.len() > cap {
+            break;
+        }
+        result = next;
     }
     result
 }
 
 /// One diacritic-insensitive, case-insensitive, unanchored substring
 /// replacement.
-fn apply_substring_replacement(text: &str, word: &str, replacement: &str) -> String {
+fn apply_substring_replacement(text: &str, word: &str, replacement: &str, cap: usize) -> String {
     let trimmed_word = word.trim();
     if trimmed_word.is_empty() {
         return text.to_string();
@@ -114,6 +129,11 @@ fn apply_substring_replacement(text: &str, word: &str, replacement: &str) -> Str
                     out.push_str(prefix);
                 }
                 out.push_str(trimmed_replacement);
+                if out.len() > cap {
+                    // One expanding entry is enough to blow the budget;
+                    // leave this row unapplied rather than keep splicing.
+                    return text.to_string();
+                }
                 copied = original_end;
                 matched = true;
                 cursor = end;
@@ -147,7 +167,7 @@ mod tests {
     use super::*;
 
     fn replace(text: &str, word: &str, replacement: &str) -> String {
-        apply_substring_replacement(text, word, replacement)
+        apply_substring_replacement(text, word, replacement, growth_cap(text.len()))
     }
 
     #[test]
@@ -290,5 +310,68 @@ mod tests {
         // "aaa" contains "aa" at offsets 0 and 1; only the first is taken and
         // the search resumes after it, which is Foundation's behaviour.
         assert_eq!(replace("aaa", "aa", "X"), "Xa");
+    }
+
+    #[test]
+    fn sequential_expanding_replacements_stay_bounded() {
+        // Forty doublings of "a" would be a tebibyte. The cap must fire and
+        // the call must return (fuzz OOM, 2026-12-19).
+        let entries: Vec<VocabularyEntry> = (0..40)
+            .map(|_| VocabularyEntry::replacing("a", "aa"))
+            .collect();
+        let out = apply_substring_vocabulary("aaaaaaaa", &entries);
+        assert!(
+            out.len() <= 8 + MAX_GROWTH_BYTES,
+            "expanded to {} bytes",
+            out.len()
+        );
+    }
+
+    #[test]
+    fn one_expanding_entry_does_not_splice_past_the_budget() {
+        let haystack = "a".repeat(8);
+        let replacement = "a".repeat(1024);
+        let out = replace(&haystack, "a", &replacement);
+        assert!(
+            out.len() <= haystack.len() + MAX_GROWTH_BYTES,
+            "single-entry splice grew to {} bytes",
+            out.len()
+        );
+    }
+
+    #[test]
+    fn fuzz_oom_input_does_not_blow_up() {
+        // Exact 148-byte cargo-fuzz artifact that realloc'd 336 MB applying
+        // `a` → `aa…` rows in list order.
+        let data: &[u8] = &[
+            97, 97, 97, 97, 97, 97, 97, 0, 97, 0, 97, 97, 253, 97, 97, 97, 97, 97, 97, 97, 97, 97,
+            97, 0, 97, 0, 97, 97, 253, 97, 97, 97, 97, 97, 97, 0, 97, 0, 97, 97, 253, 97, 97, 97,
+            97, 97, 105, 97, 97, 0, 97, 0, 97, 97, 253, 97, 97, 97, 97, 97, 105, 0, 0, 0, 97, 0,
+            115, 97, 97, 97, 97, 97, 97, 0, 97, 0, 97, 97, 253, 97, 97, 97, 97, 97, 97, 97, 97, 97,
+            97, 0, 97, 0, 97, 97, 253, 97, 97, 97, 97, 97, 97, 0, 97, 0, 97, 97, 253, 97, 97, 97,
+            97, 97, 105, 97, 97, 0, 97, 0, 97, 97, 253, 97, 97, 97, 97, 97, 105, 0, 0, 0, 97, 0,
+            115, 97, 253, 97, 253, 97, 97, 97, 97, 97, 209, 112, 37, 101, 114, 119,
+        ];
+        let decoded = String::from_utf8_lossy(data);
+        let mut fields = decoded.split('\u{0}');
+        let text = fields.next().unwrap_or("");
+        let rest: Vec<&str> = fields.collect();
+        let mut entries = Vec::new();
+        let mut index = 0;
+        while index < rest.len() {
+            let word = rest.get(index).copied().unwrap_or("");
+            let replacement = rest.get(index + 1).copied();
+            entries.push(VocabularyEntry {
+                word: word.to_string(),
+                replacement: replacement.map(str::to_string),
+            });
+            index += 2;
+        }
+        let out = apply_substring_vocabulary(text, &entries);
+        assert!(
+            out.len() <= text.len() + MAX_GROWTH_BYTES,
+            "fuzz OOM input expanded to {} bytes",
+            out.len()
+        );
     }
 }

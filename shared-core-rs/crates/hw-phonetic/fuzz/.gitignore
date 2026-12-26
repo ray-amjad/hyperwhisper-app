@@ -7,6 +7,39 @@ artifacts
 # the decision table in `shared-conformance/phonetic-vectors.json` and from the
 # fold/substring boundary cases in `src/`. CI never runs the fuzzer, so an
 # uncommitted corpus would mean every local run starts from nothing.
-# Machine-found additions are not committed.
+# Machine-found additions (SHA-1-named files) are not committed: only the
+# allowlisted seeds below are.
 corpus/*
 !corpus/vocab/
+corpus/vocab/*
+!corpus/vocab/empty
+!corpus/vocab/matcher-astral-gate
+!corpus/vocab/matcher-basic
+!corpus/vocab/matcher-blank-rows
+!corpus/vocab/matcher-dollar
+!corpus/vocab/matcher-exact-first
+!corpus/vocab/matcher-exact-later
+!corpus/vocab/matcher-newline
+!corpus/vocab/matcher-nfc
+!corpus/vocab/matcher-punctuation
+!corpus/vocab/matcher-repeat
+!corpus/vocab/matcher-short-word
+!corpus/vocab/matcher-turkish
+!corpus/vocab/mixed-both-passes
+!corpus/vocab/replacement-char
+!corpus/vocab/substring-accented-needle
+!corpus/vocab/substring-blank-repl
+!corpus/vocab/substring-chain
+!corpus/vocab/substring-decomposed
+!corpus/vocab/substring-diacritic
+!corpus/vocab/substring-expanding
+!corpus/vocab/substring-expanding-oom
+!corpus/vocab/substring-folds-away
+!corpus/vocab/substring-hangul
+!corpus/vocab/substring-hangul-full
+!corpus/vocab/substring-overlap
+!corpus/vocab/substring-plain
+!corpus/vocab/substring-rescan
+!corpus/vocab/substring-tail-match
+!corpus/vocab/substring-unanchored
+!corpus/vocab/text-only
