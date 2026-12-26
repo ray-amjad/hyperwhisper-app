@@ -179,6 +179,7 @@ describe('transcribeRoute provider fallback', () => {
     const attemptFail = logged.find((line) => line.includes('transcribe.provider_attempt_fail'));
     expect(attemptFail).toContain('insufficient funds (quota_exceeded)');
     expect(attemptFail).toContain('"upstreamStatus":401');
+    expect(attemptFail).toContain('"unavailableKind":"quota_exhausted"');
   });
 
   test('a rejected key on one provider is served by the next, which has its own key', async () => {
@@ -984,6 +985,37 @@ describe('what a latency row measures', () => {
     expect(samples[0].ok).toBe(false);
     expect(samples[0].failureKind).toBe('network_error');
     expect(samples[0].latencyMs).toBeGreaterThanOrEqual(200);
+  });
+
+  // The website's ingest drops a row whose kind it does not know, so the log's
+  // own `quota_exhausted` must never be posted. (#3254)
+  test.each([
+    [401, 'quota_exceeded', 'unknown'],
+    [429, 'insufficient_quota', 'rate_limit'],
+  ])('an out-of-credits %i %s is posted as %s', async (status, code, failureKind) => {
+    process.env.ELEVENLABS_API_KEY = 'test-elevenlabs-key';
+    process.env.DEEPGRAM_API_KEY = 'test-deepgram-key';
+    const batches: unknown[] = [];
+    globalThis.fetch = mock(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes('/api/internal/latency')) {
+        batches.push(JSON.parse(String(init?.body)));
+        return new Response('{"inserted":2}', { status: 200 });
+      }
+      if (url.includes('/api/license/credits')) return Response.json({ success: true });
+      if (url.includes('api.elevenlabs.io')) return Response.json({ detail: { code } }, { status });
+      return Response.json({
+        results: { channels: [{ alternatives: [{ transcript: 'hello' }] }] },
+        metadata: { duration: 1 },
+      });
+    }) as unknown as typeof fetch;
+
+    expect((await buildApp().fetch(request('elevenlabs'))).status).toBe(200);
+    await drainPendingLatencyReports(2_000);
+    expect(samplesOf(batches[0]).map((sample) => [sample.provider, sample.failureKind])).toEqual([
+      ['elevenlabs', failureKind],
+      ['deepgram', undefined],
+    ]);
   });
 
   /**

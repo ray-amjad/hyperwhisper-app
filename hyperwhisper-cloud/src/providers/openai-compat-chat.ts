@@ -8,6 +8,7 @@ import { GEMINI_API_KEY_ENV, XAI_API_KEY_ENV } from './vendor-api-keys';
 import type { CorrectionRequestPayload } from './llm-contract';
 import { LLMRequestError, requireLLMApiKey } from './llm-errors';
 import { readUpstreamError, upstreamErrorLogFields } from './upstream-error';
+import { reportIfOutOfCredits } from './utils';
 import { computeLLMRequestTimeoutMs, estimateMissingLLMUsage, fetchLLMWithTimeout, promptCharCount, readLLMJson, transcriptCharCount } from './llm-fetch';
 
 export type OpenAICompatChatResult = { raw: unknown; usage?: GroqUsage; costUsd: number };
@@ -181,15 +182,18 @@ export async function requestOpenAICompatibleChat(
       if (!response.ok) {
         // Never the body: an LLM 400 can quote the transcript or prompt it
         // rejected (#2163). Status, error code/type and request id only.
-        const { fields } = await readUpstreamError(response);
+        const upstreamError = await readUpstreamError(response);
+        const outOfCredits = reportIfOutOfCredits('llm', provider, upstreamError);
         console.error(`${config.errorLogLabel} returned error`, {
           requestId,
-          ...upstreamErrorLogFields(fields),
+          ...upstreamErrorLogFields(upstreamError.fields),
+          ...(outOfCredits ? { quotaExhausted: outOfCredits } : {}),
         });
         throw new LLMRequestError(
           `${config.errorChatLabel} failed with status ${response.status}`,
           response.status,
           provider,
+          outOfCredits ?? undefined,
         );
       }
 

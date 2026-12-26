@@ -275,6 +275,7 @@ describe('transcribeWithElevenLabs — upstream error mapping', () => {
       expect(error).toBeInstanceOf(ProviderUnavailableError);
       expect((error as ProviderUnavailableError).message).toBe('ElevenLabs unavailable: insufficient funds (quota_exceeded)');
       expect((error as ProviderUnavailableError).status).toBe(401);
+      expect((error as ProviderUnavailableError).kind).toBe('quota_exhausted');
     }
   });
 

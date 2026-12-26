@@ -17,4 +17,16 @@ export type ProviderUnavailableKind =
   | 'rate_limit'     // upstream 429
   | 'upstream_5xx'   // upstream 5xx server error
   | 'bad_response'   // 2xx with an unusable body (geo-block HTML, empty, non-JSON)
+  | 'quota_exhausted' // OUR account with the upstream is out of credits (log only, never posted to /latency)
   | 'unknown';
+
+/**
+ * Why an upstream says OUR account cannot pay for the call. Fixed values only:
+ * they are logged and sent to Sentry as a tag, so never build one from a body.
+ */
+export type OutOfCreditsReason =
+  | 'quota_exceeded'
+  | 'insufficient_quota'
+  | 'credits_exhausted'
+  | 'spend_limit_reached'  // a monthly cap, the vendor's or one we set there
+  | 'payment_required';    // a 402 whose body names nothing more specific

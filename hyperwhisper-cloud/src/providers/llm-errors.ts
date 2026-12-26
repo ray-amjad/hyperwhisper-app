@@ -1,20 +1,27 @@
+import type { OutOfCreditsReason } from '../lib/errors';
+
 /**
  * Provider-neutral failure from an LLM request.
  *
  * Callers use this normalized boundary instead of inspecting vendor response
  * types or parsing error messages. `provider` is optional because some existing
- * producers expose only an upstream status.
+ * producers expose only an upstream status. `quotaExhausted` is for the log
+ * only: it never decides a retry or a fallback.
  */
 export class LLMRequestError extends Error {
   readonly status: number;
   declare readonly provider?: string;
+  declare readonly quotaExhausted?: OutOfCreditsReason;
 
-  constructor(message: string, status: number, provider?: string) {
+  constructor(message: string, status: number, provider?: string, quotaExhausted?: OutOfCreditsReason) {
     super(message);
     this.name = 'LLMRequestError';
     this.status = status;
     if (provider !== undefined) {
       this.provider = provider;
+    }
+    if (quotaExhausted !== undefined) {
+      this.quotaExhausted = quotaExhausted;
     }
   }
 }
