@@ -110,7 +110,12 @@ export interface RepeatIdentity {
   accountKey: string;
   recordingId: string;
   operation: RepeatOperation;
-  /** SHA-256 of the audio bytes, or of the text to clean up. */
+  /**
+   * SHA-256 of the audio bytes, or of the text to clean up. The clean-up prompt
+   * is left out: the apps put the screen and the active app in it, so a real
+   * repeat sent later would look new. The cost: the same text sent again with
+   * another prompt counts as a repeat.
+   */
   contentSha256: string;
   /** What the caller chose, not the fallback that answered. */
   requestedProvider: string;
