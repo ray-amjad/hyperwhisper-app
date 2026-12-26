@@ -617,9 +617,11 @@ export function quotaExhaustedReason(status: number, body: string): OutOfCredits
 }
 
 /**
- * More ways a vendor says the same thing, for the log and the alert ONLY. They
- * are not in {@link quotaExhaustedReason} because that one picks the failover:
- * a new marker there would change what the route does with the response.
+ * More ways a vendor says the same thing. For speech they feed the log and the
+ * alert ONLY: they are not in {@link quotaExhaustedReason} because that one
+ * picks the speech failover, and a new marker there would change what the route
+ * does with the response. For text clean-up a `credits_exhausted` here also
+ * picks the fallback, see {@link saysOutOfCredits}.
  *
  * A 400 can quote the user's text, so each pattern is tied to the JSON key that
  * holds it. A quoted copy has its quotes escaped and does not match.
@@ -648,8 +650,8 @@ const REPORT_ONLY_MARKERS: ReadonlyArray<{ status: number; pattern: RegExp; reas
 /**
  * The reason when a non-2xx reply means OUR account with the upstream cannot
  * pay, or `null`. Sends the alert as a side effect (at most one an hour per
- * provider, see `captureOutOfCredits`). Never use the answer to route: that is
- * {@link quotaExhaustedReason}.
+ * provider, see `captureOutOfCredits`). Never use the answer alone to route: speech
+ * uses {@link quotaExhaustedReason}, text clean-up {@link saysOutOfCredits}.
  */
 export function reportIfOutOfCredits(
   surface: ProviderSurface,
@@ -661,6 +663,43 @@ export function reportIfOutOfCredits(
     ?? (status === 402 ? 'payment_required' : null);
   if (reason) captureOutOfCredits(surface, provider, reason);
   return reason;
+}
+
+/**
+ * xAI's "Your newly created team doesn't have any credits yet", tied to its JSON
+ * key so a quoted copy of the user's text does not match. Its other sentence,
+ * "either used all available credits or reached its monthly spending limit",
+ * covers a limit too and is left out on purpose.
+ */
+const XAI_NO_CREDITS = /"error"\s*:\s*"Your [^"\\]*team[^"\\]*(?:doesn't|does not) have any credits/;
+
+/**
+ * Text clean-up only: whether `reason`, from {@link reportIfOutOfCredits},
+ * surely means our account has no credits left. The privacy policy names only
+ * "run out of credits" as a billing reason to send the text to a second
+ * provider, so a reply that may mean anything else is a no. Widen this only
+ * together with that sentence
+ * (`nextjs/app/[locale]/legal/privacy-policy/page.tsx`).
+ */
+export function saysOutOfCredits(
+  provider: string,
+  reason: OutOfCreditsReason | null,
+  { fields: { status }, classifierText }: UpstreamErrorRead,
+): boolean {
+  // Two vendors document what their 402 means: Cerebras, no active subscription
+  // "or available credit balance"; Gemini, the Prepay credits ran out. From any
+  // other vendor a bare 402 can be a failed card or a limit.
+  // https://support.cerebras.net/articles/5041581099-cerebras-self-serve-paygo-faq
+  // https://aistudio.google.com/docs/billing
+  if (status === 402 && (provider === 'cerebras' || provider === 'gemini')) {
+    return !/spend(?:ing)?[ _-](?:limit|cap)/i.test(classifierText);
+  }
+  if (reason !== 'credits_exhausted') return false;
+  // Not QUOTA_EXHAUSTED_MARKERS: those match anywhere in the body.
+  // A 429 needs no answer here: it goes to the fallback as a rate limit.
+  if (provider === 'grok') return XAI_NO_CREDITS.test(classifierText);
+  return provider === 'anthropic' && REPORT_ONLY_MARKERS.some((marker) =>
+    marker.reason === 'credits_exhausted' && marker.status === status && marker.pattern.test(classifierText));
 }
 
 /**

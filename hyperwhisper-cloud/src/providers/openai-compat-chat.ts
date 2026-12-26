@@ -8,7 +8,7 @@ import { GEMINI_API_KEY_ENV, XAI_API_KEY_ENV } from './vendor-api-keys';
 import type { CorrectionRequestPayload } from './llm-contract';
 import { LLMRequestError, requireLLMApiKey } from './llm-errors';
 import { readUpstreamError, upstreamErrorLogFields } from './upstream-error';
-import { reportIfOutOfCredits } from './utils';
+import { reportIfOutOfCredits, saysOutOfCredits } from './utils';
 import { computeLLMRequestTimeoutMs, estimateMissingLLMUsage, fetchLLMWithTimeout, promptCharCount, readLLMJson, transcriptCharCount } from './llm-fetch';
 
 export type OpenAICompatChatResult = { raw: unknown; usage?: GroqUsage; costUsd: number };
@@ -194,6 +194,7 @@ export async function requestOpenAICompatibleChat(
           response.status,
           provider,
           outOfCredits ?? undefined,
+          saysOutOfCredits(provider, outOfCredits, upstreamError),
         );
       }
 

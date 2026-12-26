@@ -6,14 +6,16 @@ import type { OutOfCreditsReason } from '../lib/errors';
  * Callers use this normalized boundary instead of inspecting vendor response
  * types or parsing error messages. `provider` is optional because some existing
  * producers expose only an upstream status. `quotaExhausted` is for the log
- * only: it never decides a retry or a fallback.
+ * only: it never decides a retry or a fallback. `outOfCredits` does, see
+ * {@link isOutOfCreditsError}.
  */
 export class LLMRequestError extends Error {
   readonly status: number;
   declare readonly provider?: string;
   declare readonly quotaExhausted?: OutOfCreditsReason;
+  declare readonly outOfCredits?: true;
 
-  constructor(message: string, status: number, provider?: string, quotaExhausted?: OutOfCreditsReason) {
+  constructor(message: string, status: number, provider?: string, quotaExhausted?: OutOfCreditsReason, outOfCredits = false) {
     super(message);
     this.name = 'LLMRequestError';
     this.status = status;
@@ -23,7 +25,19 @@ export class LLMRequestError extends Error {
     if (quotaExhausted !== undefined) {
       this.quotaExhausted = quotaExhausted;
     }
+    if (outOfCredits) {
+      this.outOfCredits = true;
+    }
   }
+}
+
+/**
+ * Whether the provider refused the call because our account with it has run out
+ * of credits (`saysOutOfCredits` in utils.ts decides). Only this refusal goes
+ * to the fallback: the privacy policy names no other billing reason.
+ */
+export function isOutOfCreditsError(error: unknown): boolean {
+  return error instanceof LLMRequestError && error.outOfCredits === true;
 }
 
 /**

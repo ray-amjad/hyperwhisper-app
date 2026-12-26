@@ -6,7 +6,7 @@ import { computeAnthropicCost, defaultModelFor, llmModelRow } from '../lib/llm-m
 import type { CorrectionRequestPayload } from './llm-contract';
 import { LLMRequestError, requireLLMApiKey } from './llm-errors';
 import { readUpstreamError } from './upstream-error';
-import { reportIfOutOfCredits } from './utils';
+import { reportIfOutOfCredits, saysOutOfCredits } from './utils';
 import { computeLLMRequestTimeoutMs, estimateMissingLLMUsage, fetchLLMWithTimeout, readLLMJson, transcriptCharCount } from './llm-fetch';
 
 const ANTHROPIC_API_URL = 'https://api.anthropic.com/v1/messages';
@@ -129,6 +129,7 @@ export async function requestAnthropicChat(
           response.status,
           undefined,
           outOfCredits ?? undefined,
+          saysOutOfCredits('anthropic', outOfCredits, upstreamError),
         );
       }
 
