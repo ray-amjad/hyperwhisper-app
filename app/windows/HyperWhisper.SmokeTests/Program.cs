@@ -27283,6 +27283,7 @@ internal static class Program
             WindowIconDpiChecks.RunAll(Run, EnsureSmokeApplication);
             RecordingDurationLimitChecks.RunAll(Run);
             RecordingDurationSettingChecks.RunAll(Run, EnsureSmokeApplication);
+            VideoAndLosslessImportChecks.RunAll(Run);
 
             // Issue #738: LicenseNetworkService over a scripted HttpClient (its internal
             // seam), so the rules that ACT on a server reply run without the backend.

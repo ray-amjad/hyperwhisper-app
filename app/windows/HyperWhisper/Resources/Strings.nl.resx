@@ -1357,6 +1357,9 @@ Je kunt het later opnieuw downloaden.</value>
   <data name="errors.fileUnreadable" xml:space="preserve">
     <value>Dit bestand is beschadigd of is geen audiobestand dat HyperWhisper kan lezen.</value>
   </data>
+  <data name="errors.videoNoAudio" xml:space="preserve">
+    <value>Dit videobestand bevat geen audiopunt. Selecteer een video met audio of een audiobestand.</value>
+  </data>
 
   <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
     <value>HyperWhisper heeft de onderstaande bestanden niet getranscribeerd. Open ze opnieuw. Als dat niet helpt, sluit HyperWhisper dan af, start het zonder beheerdersrechten en probeer het nog een keer.</value>

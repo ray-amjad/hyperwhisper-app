@@ -128,7 +128,8 @@ public partial class MainViewModel
     /// 1. Validate file and mode selection
     /// 2. Check file size limits per provider
     /// 3. Show transcribing overlay
-    /// 4. Convert file to 16kHz mono WAV (Whisper format)
+    /// 4. Convert file to 16kHz mono WAV (Whisper format), or for a cloud mode a video,
+    ///    FLAC or AIFF to an MP3
     /// 5. Get audio duration
     /// 6. Save to permanent storage
     /// 7. Create processing transcript in History
@@ -214,18 +215,13 @@ public partial class MainViewModel
             return;
         }
 
-        var requiresMuseNormalization = mode.ProviderType?.Equals("cloud", StringComparison.OrdinalIgnoreCase) == true
-            // A blank CloudProvider is HyperWhisper Cloud (issue #1521).
-            && ((CloudTranscriptionProviderExtensions.FromModeCloudProvider(mode.CloudProvider)
-                    == CloudTranscriptionProvider.HyperWhisperCloud
-                 && string.Equals(mode.CloudAccuracyTier, "metaMuse", StringComparison.OrdinalIgnoreCase))
-                || string.Equals(mode.CloudProvider, "meta", StringComparison.OrdinalIgnoreCase));
+        var requiresMuseNormalization = FileTranscriptionService.RequiresMuseNormalization(mode);
 
         // STEP 2: Check file size per provider. Muse validates the normalized
         // artifact, because a larger compressed source can become a <=32 MB WAV.
         var fileInfo = new FileInfo(filePath);
         var maxSize = GetMaxFileSizeForProvider(mode);
-        if (!requiresMuseNormalization && fileInfo.Length > maxSize)
+        if (!requiresMuseNormalization && fileInfo.Length > FileTranscriptionService.MaxSourceBytes(filePath, maxSize))
         {
             RejectFile(Loc.S("errors.fileTooLarge", ByteSizeFormatter.FormatDecimal(maxSize)));
             return;
@@ -233,7 +229,9 @@ public partial class MainViewModel
 
         if (requiresMuseNormalization)
         {
-            if (ExceedsMuseSourceLimit(fileInfo.Length))
+            // A converted type (a video, FLAC, AIFF) is held to the 10 minutes below instead:
+            // its size says little about its audio, and the WAV made from it is checked too.
+            if (!SupportedAudioFiles.IsConvertedForUpload(filePath) && ExceedsMuseSourceLimit(fileInfo.Length))
             {
                 RejectFile(Loc.S("errors.fileTooLarge", ByteSizeFormatter.FormatDecimal(MetaMuseAudioContract.MaximumSourceBytes)));
                 return;
@@ -298,7 +296,22 @@ public partial class MainViewModel
             UpdateFileProgressRequested?.Invoke(this, 0.05f);
             string pathForTranscription;
 
-            if (mode.ProviderType == "cloud" && !requiresMuseNormalization)
+            if (mode.ProviderType == "cloud" && !requiresMuseNormalization
+                && SupportedAudioFiles.IsConvertedForUpload(filePath))
+            {
+                // Not every provider takes these types, and all take MP3. This file is
+                // measured, saved to History and uploaded; the source is only read.
+                var mp3Result = await FileTranscriptionService.ConvertToUploadMp3Async(
+                    filePath, maxSize, transcriptionCts.Token);
+                if (mp3Result.IsFailure)
+                {
+                    throw new Exception(mp3Result.Error);
+                }
+                convertedTempPath = pathForTranscription = mp3Result.Value!;
+                ownsPathForTranscription = true;
+                LoggingService.Info("TranscribeFileAsync: Cloud mode - uploading an MP3 made from the file");
+            }
+            else if (mode.ProviderType == "cloud" && !requiresMuseNormalization)
             {
                 // Cloud providers accept mp3/m4a/wav natively — send original file as-is
                 pathForTranscription = filePath;
@@ -420,7 +433,7 @@ public partial class MainViewModel
             await Task.Delay(500); // Brief pause to show 100%
             HideFileProgressRequested?.Invoke(this, EventArgs.Empty);
 
-            // Clean up temp file if conversion created one (local mode only)
+            // Clean up temp file if conversion created one
             if (convertedTempPath != null && convertedTempPath != permanentPath && File.Exists(convertedTempPath))
             {
                 try

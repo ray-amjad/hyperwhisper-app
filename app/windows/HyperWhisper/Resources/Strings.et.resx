@@ -1357,6 +1357,9 @@ You can re-download it later.</value>
   <data name="errors.fileUnreadable" xml:space="preserve">
     <value>See fail on kahjustatud või ei ole helifail, mida HyperWhisper suudab lugeda.</value>
   </data>
+  <data name="errors.videoNoAudio" xml:space="preserve">
+    <value>See videofail ei sisalda heliriba. Palun valige video heliga või helifail.</value>
+  </data>
 
   <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
     <value>HyperWhisper ei transkribeerinud allolevaid faile. Avage need uuesti. Kui see ei aita, sulgege HyperWhisper, käivitage see ilma administraatoriõigusteta ja proovige veel kord.</value>

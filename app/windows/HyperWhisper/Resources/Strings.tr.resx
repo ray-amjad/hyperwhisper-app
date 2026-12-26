@@ -1357,6 +1357,9 @@ Daha sonra yeniden indirebilirsiniz.</value>
   <data name="errors.fileUnreadable" xml:space="preserve">
     <value>Bu dosya bozuk veya HyperWhisper'ın okuyabileceği bir ses dosyası değil.</value>
   </data>
+  <data name="errors.videoNoAudio" xml:space="preserve">
+    <value>Bu video dosyasında ses parçası yok. Lütfen ses içeren bir video veya ses dosyası seçin.</value>
+  </data>
 
   <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
     <value>HyperWhisper aşağıdaki dosyaları yazıya dökmedi. Dosyaları yeniden açın. İşe yaramazsa HyperWhisper uygulamasını kapatın, yönetici hakları olmadan başlatın ve bir kez daha deneyin.</value>

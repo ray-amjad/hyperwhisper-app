@@ -1013,7 +1013,7 @@ public class HistoryService
             LoggingService.Warn($"HistoryService: Using fallback recordings folder due to: {_storageService.ValidationError}");
         }
 
-        var fileName = $"{Guid.NewGuid()}.wav";
+        var fileName = $"{Guid.NewGuid()}{SavedAudioExtension(tempPath, ownsSource)}";
         var permanentPath = Path.Combine(audioFolder, fileName);
 
         // Retry with delay in case file is still locked
@@ -1064,6 +1064,15 @@ public class HistoryService
         LoggingService.Warn($"HistoryService: Using temp path as fallback: {tempPath}");
         return tempPath;
     }
+
+    /// <summary>
+    /// A file the app made keeps its own type: the MP3 taken from a video plays and uploads
+    /// by its extension. A copy of the user's own file is saved as .wav, as before.
+    /// </summary>
+    internal static string SavedAudioExtension(string sourcePath, bool ownsSource) =>
+        ownsSource && string.Equals(Path.GetExtension(sourcePath), ".mp3", StringComparison.OrdinalIgnoreCase)
+            ? ".mp3"
+            : ".wav";
 
     internal static void PersistAudioFile(string sourcePath, string destinationPath, bool ownsSource)
     {
@@ -1162,8 +1171,11 @@ public class HistoryService
         var extension = Path.GetExtension(fullPath);
 
         return string.Equals(Path.GetDirectoryName(fullPath), Path.TrimEndingDirectorySeparator(tempRoot), StringComparison.OrdinalIgnoreCase)
-            && fileName.StartsWith("hyperwhisper_", StringComparison.OrdinalIgnoreCase)
-            && string.Equals(extension, ".wav", StringComparison.OrdinalIgnoreCase);
+            && ((fileName.StartsWith("hyperwhisper_", StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(extension, ".wav", StringComparison.OrdinalIgnoreCase))
+                // The MP3 FileTranscriptionService makes for an upload.
+                || (fileName.StartsWith("hyperwhisper_converted_", StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(extension, ".mp3", StringComparison.OrdinalIgnoreCase)));
     }
 
     private static bool IsPathUnderDirectory(string fullPath, string directory)

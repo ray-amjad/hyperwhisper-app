@@ -1357,6 +1357,9 @@ You can re-download it later.</value>
   <data name="errors.fileUnreadable" xml:space="preserve">
     <value>Tento súbor je poškodený alebo nie je zvukovým súborom, ktorý HyperWhisper dokáže prečítať.</value>
   </data>
+  <data name="errors.videoNoAudio" xml:space="preserve">
+    <value>Tento videosúbor neobsahuje zvukovú stopu. Vyberte si video so zvukom alebo zvukový súbor.</value>
+  </data>
 
   <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
     <value>HyperWhisper neprepísal súbory uvedené nižšie. Otvorte ich znova. Ak to nepomôže, ukončite HyperWhisper, spustite ho bez oprávnení správcu a skúste to ešte raz.</value>

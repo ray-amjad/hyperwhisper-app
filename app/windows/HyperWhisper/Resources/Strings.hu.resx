@@ -1357,6 +1357,9 @@ You can re-download it later.</value>
   <data name="errors.fileUnreadable" xml:space="preserve">
     <value>Ez a fájl sérült, vagy nem olyan hangfájl, amelyet a HyperWhisper be tud olvasni.</value>
   </data>
+  <data name="errors.videoNoAudio" xml:space="preserve">
+    <value>Ez a videó fájl nem tartalmaz audio sávot. Kérlek válassz audio sávval rendelkező videót vagy audio fájlt.</value>
+  </data>
 
   <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
     <value>A HyperWhisper nem írta át az alábbi fájlokat. Nyissa meg őket újra. Ha ez nem segít, lépjen ki a HyperWhisperből, indítsa el rendszergazdai jogok nélkül, és próbálja meg még egyszer.</value>

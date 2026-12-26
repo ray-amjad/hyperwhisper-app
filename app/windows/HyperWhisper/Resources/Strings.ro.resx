@@ -1357,6 +1357,9 @@ You can re-download it later.</value>
   <data name="errors.fileUnreadable" xml:space="preserve">
     <value>Acest fișier este deteriorat sau nu este un fișier audio pe care HyperWhisper îl poate citi.</value>
   </data>
+  <data name="errors.videoNoAudio" xml:space="preserve">
+    <value>Acest fișier video nu conține o pistă audio. Vă rugăm selectați un video cu audio sau un fișier audio.</value>
+  </data>
 
   <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
     <value>HyperWhisper nu a transcris fișierele de mai jos. Deschideți-le din nou. Dacă nu funcționează, închideți HyperWhisper, porniți-l fără drepturi de administrator și încercați încă o dată.</value>

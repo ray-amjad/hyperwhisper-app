@@ -1357,6 +1357,9 @@ You can re-download it later.</value>
   <data name="errors.fileUnreadable" xml:space="preserve">
     <value>Aquest fitxer està malmès o no és un fitxer d'àudio que HyperWhisper pugui llegir.</value>
   </data>
+  <data name="errors.videoNoAudio" xml:space="preserve">
+    <value>Aquest fitxer de vídeo no conté una pista d'àudio. Seleccioneu un vídeo amb àudio o un fitxer d'àudio.</value>
+  </data>
 
   <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
     <value>HyperWhisper no ha transcrit els fitxers següents. Torneu-los a obrir. Si no funciona, tanqueu HyperWhisper, inicieu-lo sense drets d'administrador i torneu-ho a provar.</value>
