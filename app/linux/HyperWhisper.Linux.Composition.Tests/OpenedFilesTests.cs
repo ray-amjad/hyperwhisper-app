@@ -126,10 +126,14 @@ static class OpenedFilesTests
     public static Task DesktopEntryDeclaresTheSupportedTypes()
     {
         var entry = Entry("zz-hyperwhisper-open-with.desktop");
-        Equal([.. SupportedAudioFiles.MimeTypes.Order()], [.. entry["MimeType"].TrimEnd(';').Split(';').Order()], "MimeType");
+        Equal(SupportedAudioFiles.OpenWithTypes, entry["MimeType"].TrimEnd(';').Split(';'), "MimeType");
+        // Spelled out: one more alias (audio/vnd.wave, audio/flac, audio/ogg) takes the default from an
+        // installed player, see SupportedAudioFiles. Measure with `gio mime` before changing this line.
+        Equal(["audio/x-wav", "audio/mpeg", "audio/x-m4a", "audio/x-flac", "application/x-ogg", "video/webm"],
+            SupportedAudioFiles.OpenWithTypes, "types that never take the default from a player");
         Check(entry["Exec"] == "/usr/bin/hyperwhisper %F", $"Exec={entry["Exec"]}");
         Check(entry["NoDisplay"] == "true", "the app menu would show HyperWhisper twice");
-        // With no default set, desktops use the first entry by file name (mimeinfo.cache is sorted).
+        // Between entries that declare the same name, the first by file name is the default.
         foreach (var player in (string[])["mpv", "org.gnome.Totem", "vlc", "xine-ui", "xmms2"])
             Check(string.CompareOrdinal("zz-hyperwhisper-open-with", player) > 0, $"HyperWhisper would be the default before {player}");
         var main = Entry("hyperwhisper.desktop");

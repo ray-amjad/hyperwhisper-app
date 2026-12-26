@@ -6,22 +6,27 @@ namespace HyperWhisper.AudioNormalization;
 /// </summary>
 public static class SupportedAudioFiles
 {
-    // The MIME types file managers report for each extension. shared-mime-info has renamed some over
-    // the years, and a desktop is only offered the exact name, so every spelling is listed.
-    // audio/x-opus+ogg is left out on purpose: it is mostly .opus files, which the app does not import.
-    private static readonly (string Extension, string[] MimeTypes)[] Formats =
+    // OpenWithType is the one name in the MimeType line of the Linux desktop entry. GIO, the library
+    // behind most file managers, reads all aliases of a type in alphabetical order and makes the first
+    // app it meets the default. So only the LAST alias is declared: any earlier one (audio/vnd.wave,
+    // audio/flac, audio/mp4) puts HyperWhisper before a player that declares a later one.
+    // .ogg goes by the parent type, because some players declare nothing closer than application/ogg.
+    // audio/mpeg is not the last alias, but each of the 36 player entries measured has it if it has MP3 at all.
+    // MimeTypes is for the file picker, where the order does not matter.
+    private static readonly (string Extension, string OpenWithType, string[] MimeTypes)[] Formats =
     [
-        (".wav", ["audio/x-wav", "audio/wav", "audio/vnd.wave"]),
-        (".mp3", ["audio/mpeg"]),
-        (".m4a", ["audio/mp4", "audio/x-m4a"]),
-        (".flac", ["audio/flac", "audio/x-flac"]),
-        (".ogg", ["audio/ogg", "audio/x-vorbis+ogg", "audio/x-flac+ogg", "audio/x-speex+ogg"]),
-        (".webm", ["video/webm", "audio/webm"]),
+        (".wav", "audio/x-wav", ["audio/x-wav", "audio/wav", "audio/vnd.wave"]),
+        (".mp3", "audio/mpeg", ["audio/mpeg"]),
+        (".m4a", "audio/x-m4a", ["audio/mp4", "audio/x-m4a"]),
+        (".flac", "audio/x-flac", ["audio/flac", "audio/x-flac"]),
+        (".ogg", "application/x-ogg", ["audio/ogg", "audio/x-vorbis+ogg", "audio/x-flac+ogg", "audio/x-speex+ogg"]),
+        (".webm", "video/webm", ["video/webm", "audio/webm"]),
     ];
 
     public static IReadOnlyList<string> Extensions { get; } = [.. Formats.Select(format => format.Extension)];
     public static IReadOnlyList<string> Patterns { get; } = [.. Formats.Select(format => "*" + format.Extension)];
     public static IReadOnlyList<string> MimeTypes { get; } = [.. Formats.SelectMany(format => format.MimeTypes)];
+    public static IReadOnlyList<string> OpenWithTypes { get; } = [.. Formats.Select(format => format.OpenWithType)];
 
     /// <summary>By extension, as the normalizer decides. The file itself is not read.</summary>
     public static bool IsSupported(string path) =>

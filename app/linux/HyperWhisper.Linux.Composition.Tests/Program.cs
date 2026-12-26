@@ -183,7 +183,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("an opened file that throws does not stop the rest (#656)", OpenedFilesTests.ABadFileDoesNotStopTheRest),
     ("closing returns the opened file it cuts off, then those that never started, and takes no more (#656)", OpenedFilesTests.StopReturnsWhatTheQuitCutsOff),
     ("closing does not name an opened file that is already finished (#656)", OpenedFilesTests.StopDoesNotNameAFinishedFile),
-    ("the Open With desktop entry declares exactly the supported types and never sorts first (#656)", OpenedFilesTests.DesktopEntryDeclaresTheSupportedTypes),
+    ("the Open With desktop entry declares only types that leave the default to a player (#656)", OpenedFilesTests.DesktopEntryDeclaresTheSupportedTypes),
     ("the real window keeps opened files waiting, shows each failure and leaves the file box alone (#656)", OpenedFilesWindowTests.RunAsync),
     ("post-processing stores and emits the provider id (openai, local_llm), and the History badge maps it to a label (#1158)", PostProcessProviderIdTests.RunAsync),
 };
