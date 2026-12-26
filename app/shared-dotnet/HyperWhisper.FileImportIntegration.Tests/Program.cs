@@ -27,13 +27,13 @@ try
         ("readiness failure prevents expensive import", EarlyReadinessFailure),
         ("provider cap rejects before copy", CapRejectsBeforeCopy),
         ("malformed cloud source returns a stable failure", MalformedSourceIsStable),
+        ("an opened file leaves the typed path alone (#656)", () => OpenedFileTests.KeepsTheTypedPath(root)),
+        ("an opened file a dictation kept out is reported as not taken (#656)", () => OpenedFileTests.ReportsAFileADictationKeptOut(root)),
+        ("a failed or cancelled opened file is not started again (#656)", () => OpenedFileTests.FailedAndCancelledFilesAreTaken(root)),
         ("terminal failure deletes owned copy only", OwnedFailureCleanup),
         ("shared core rechecks actual upload artifact", SharedCoreArtifactCap),
         ("failed file transcription keeps the picked path for a retry (#2911)",
             () => ImportedFilePathKeptTests.FailedTranscriptionKeepsPickedPath(root)),
-        ("an opened file leaves the typed path alone (#656)", () => OpenedFileTests.KeepsTheTypedPath(root)),
-        ("an opened file a dictation kept out is reported as not taken (#656)", () => OpenedFileTests.ReportsAFileADictationKeptOut(root)),
-        ("a failed or cancelled opened file is not started again (#656)", () => OpenedFileTests.FailedAndCancelledFilesAreTaken(root)),
     };
     foreach (var test in tests)
     {

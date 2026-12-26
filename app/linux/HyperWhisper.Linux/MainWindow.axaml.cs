@@ -9,7 +9,6 @@ using Avalonia.LogicalTree;
 using Avalonia.Controls.Primitives;
 using Avalonia.Media;
 using Avalonia.Threading;
-using HyperWhisper.AudioNormalization;
 using HyperWhisper.Data.Entities;
 using HyperWhisper.PortableApplication.Persistence;
 using HyperWhisper.PortableApplication.ViewModels;
@@ -3259,8 +3258,8 @@ public partial class MainWindow : Window
                 [
                     new FilePickerFileType(L("linux.picker.supported_audio"))
                     {
-                        Patterns = SupportedAudioFiles.Patterns,
-                        MimeTypes = SupportedAudioFiles.MimeTypes
+                        Patterns = AudioNormalization.SupportedAudioFiles.Patterns,
+                        MimeTypes = AudioNormalization.SupportedAudioFiles.MimeTypes
                     },
                     FilePickerFileTypes.All,
                 ],

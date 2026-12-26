@@ -164,9 +164,11 @@ static class OpenedFileHandoffTests
     {
         using var instance = new Instance(directory);
         // Dies after it read the files and before it answered.
-        instance.OnAsked = () => { _ = Task.Run(instance.Coordinator.Release); Thread.Sleep(200); throw new InvalidOperationException(); };
+        var died = Task.CompletedTask;
+        instance.OnAsked = () => { died = Task.Run(instance.Coordinator.Release); Thread.Sleep(200); throw new InvalidOperationException(); };
         using var second = Coordinator(directory);
         Assert.Equal(OpenedFileDelivery.TookOver, await Task.Run(() => second.HandOver(Files)).WaitAsync(TimeSpan.FromSeconds(10)));
+        await died;
     }
 
     private static LinuxSingleInstanceCoordinator Coordinator(string directory, TimeSpan? clientTimeout = null) =>
