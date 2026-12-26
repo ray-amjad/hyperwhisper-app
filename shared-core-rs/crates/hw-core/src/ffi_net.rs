@@ -372,6 +372,10 @@ pub struct TranscribeParams {
     /// is sent. Deliberately **required** (no `#[uniffi(default)]`): a host that
     /// forgets it must fail to compile rather than silently keep sharing on.
     pub share_anonymous_speed_data: bool,
+    /// Random per-recording id (lower-case UUID v4), sent to HyperWhisper Cloud
+    /// only. Any other value sends no header.
+    #[uniffi(default = None)]
+    pub recording_id: Option<String>,
 }
 
 impl From<TranscribeParams> for c::TranscribeParams {
@@ -392,6 +396,7 @@ impl From<TranscribeParams> for c::TranscribeParams {
             routed_model: p.routed_model,
             routed_domain: p.routed_domain,
             share_anonymous_speed_data: p.share_anonymous_speed_data,
+            recording_id: p.recording_id,
         }
     }
 }
