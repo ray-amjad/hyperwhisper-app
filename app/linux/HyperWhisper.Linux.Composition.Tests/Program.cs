@@ -150,6 +150,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("onboarding checks secure credentials and installed local models", OnboardingModeReadiness),
     ("a second launch hands off and exits 0, a second smoke run fails", SecondLaunchHandsOff),
     ("a second launch with files hands over full paths and exits 0, or says so and exits 1 (#656)", SecondLaunchHandsOverFiles),
+    ("the real app keeps files opened cold and handed over, and names them when it quits first (#656)", RunningAppKeepsOpenedFiles),
     ("a failed instance acquire exits 1 from the main loop", AcquireFailureExitsOne),
     ("a shutdown signal runs the quit once, then the watchdog or the runtime default", ShutdownSignalsRouteToQuit),
     ("a finished batch dictation leaves the status bar reading Ready (#958)", RecordingStatusAfterStopTests.BatchStopLeavesReady),
@@ -2056,6 +2057,29 @@ static async Task SecondLaunchHandsOverFiles()
         }
         finally { DeleteLaunchRoot(root); }
     }
+}
+
+// #656: two real processes. On a new profile the setup screen is open, so the files wait; the quit then
+// names them, which it can only do if the cold start and the hand-off both reached the window's queue.
+static async Task RunningAppKeepsOpenedFiles()
+{
+    var root = Path.Combine(Path.GetTempPath(), $"hyperwhisper-opened-app-{Guid.NewGuid():N}");
+    Directory.CreateDirectory(Path.Combine(root, "run"));
+    try
+    {
+        var app = LaunchLinuxHead(root, Path.Combine(root, "cold.wav"));
+        // The database is made once the window is open, after the signal handler is in place.
+        using (var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(30)))
+            while (!app.IsCompleted && !Directory.EnumerateFiles(root, "hyperwhisper.db", SearchOption.AllDirectories).Any())
+                await Task.Delay(50, deadline.Token);
+        var second = await LaunchLinuxHead(root, Path.Combine(root, "warm.mp3"));
+        Assert(second.Code == 0, $"the hand-off exited {second.Code}: {second.Output}");
+        using (var quit = Process.Start("pkill", ["-TERM", "-f", $"^{AppContext.BaseDirectory}HyperWhisper {root}/cold.wav"])!)
+            await quit.WaitForExitAsync();
+        var (_, output) = await app;
+        Assert(output.Contains("did not transcribe 2 opened file(s): cold.wav, warm.mp3", StringComparison.Ordinal), $"the app quit with: {output}");
+    }
+    finally { DeleteLaunchRoot(root); }
 }
 
 // #956: a regular file where the instance directory must go makes TryAcquire fail; that early exit
