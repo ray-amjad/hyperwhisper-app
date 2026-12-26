@@ -158,7 +158,7 @@ export interface RedactByValue {
  *    does not fire — and the password sits at the FRONT, so the cap would not
  *    help. The host is deliberately kept, or an operator cannot see WHICH url
  *    is wrong.
- * 4. Redact `ip_blocked:` and `license:` values wherever else they appear, for
+ * 4. Redact `ip_blocked:`, `license:` and `recording_repeat:` values wherever else they appear, for
  *    a message that names a key outside the command payload. Then the value
  *    after the `google_oauth_token` key (`GOOGLE_TOKEN_KEY_VALUE`) — this is
  *    what bounds a Google token in a co-batched write echoed as PLAIN TEXT
@@ -255,6 +255,7 @@ export function toRedactedLogLine(error: unknown, byValue: RedactByValue = {}): 
     line = line
       .replace(/ip_blocked:[^"'\s\]]*/g, 'ip_blocked:<redacted>')
       .replace(/license:[^"'\s\]]*/g, 'license:<redacted>')
+      .replace(/recording_repeat:[^"'\s\]]*/g, 'recording_repeat:<redacted>')
       .replace(GOOGLE_TOKEN_KEY_VALUE, '$1<redacted>')
       .replace(GOOGLE_ACCESS_TOKEN, 'ya29.<redacted>');
     const { ip, licenseKey, secrets = [] } = byValue;
