@@ -89,6 +89,10 @@ if (args is [AccountLinkToastRenderTests.ProbeArgument])
 {
     Environment.Exit(AccountLinkToastRenderTests.RunProbe());
 }
+if (args is [ErrorToastPlacementTests.ProbeArgument])
+{
+    Environment.Exit(ErrorToastPlacementTests.RunProbe());
+}
 
 var tests = new (string Name, Func<Task> Run)[]
 {
@@ -185,6 +189,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("closing does not name an opened file that is already finished (#656)", OpenedFilesTests.StopDoesNotNameAFinishedFile),
     ("the Open With desktop entry declares only types that leave the default to a player (#656)", OpenedFilesTests.DesktopEntryDeclaresTheSupportedTypes),
     ("the real window keeps opened files waiting, shows each failure and leaves the file box alone (#656)", OpenedFilesWindowTests.RunAsync),
+    ("an error toast that opens together with the recording overlay sits above it, fully on screen (#656)", ErrorToastPlacementTests.RunAsync),
     ("post-processing stores and emits the provider id (openai, local_llm), and the History badge maps it to a label (#1158)", PostProcessProviderIdTests.RunAsync),
 };
 
