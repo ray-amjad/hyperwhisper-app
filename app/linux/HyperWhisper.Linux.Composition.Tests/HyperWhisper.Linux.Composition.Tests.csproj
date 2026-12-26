@@ -30,6 +30,8 @@
       <Link>libhyperwhisper_core.so</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+    <Content Include="../../../packaging/linux/debian/*.desktop" Link="desktop-entries/%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <Target Name="EnsureSharedCoreNativeLibrary" BeforeTargets="Build">

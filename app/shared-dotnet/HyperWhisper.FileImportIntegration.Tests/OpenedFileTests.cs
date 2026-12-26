@@ -1,0 +1,125 @@
+using HyperWhisper.Data.Entities;
+using HyperWhisper.FileTranscription;
+using HyperWhisper.Platform.Abstractions;
+using HyperWhisper.PortableApplication.Persistence;
+using HyperWhisper.PortableApplication.Transcription;
+using HyperWhisper.PortableApplication.ViewModels;
+
+/// <summary>TranscribeOpenedFileAsync, the import a file opened with Open With runs (#656).</summary>
+static class OpenedFileTests
+{
+    public static async Task KeepsTheTypedPath(string root)
+    {
+        var (viewModel, metadata, transcriber, history) = Create(root);
+        using (viewModel)
+        {
+            viewModel.FilePath = "/typed/by the user.wav";
+            string? nameWhenShown = null;
+            viewModel.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(viewModel.IsImporting) && viewModel.IsImporting) nameWhenShown = viewModel.FilePath;
+            };
+            var opened = Source(root);
+            var import = viewModel.TranscribeOpenedFileAsync(opened);
+            await metadata.Entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Check(viewModel.FilePath == "/typed/by the user.wav", "the opened file replaced the typed path");
+            Check(nameWhenShown == opened, $"the progress window would name '{nameWhenShown}'");
+            metadata.Release.SetResult();
+            Check(await import, "a transcribed file was reported as not taken");
+            Check(transcriber.Path is not null && history.Count == 1 && viewModel.State == "Completed",
+                $"the opened file was not transcribed ({viewModel.ErrorCode}: {viewModel.Message})");
+        }
+    }
+
+    // The workflow refuses a file while it records, and says so nowhere.
+    public static async Task ReportsAFileADictationKeptOut(string root)
+    {
+        var (viewModel, metadata, transcriber, _) = Create(root);
+        using (viewModel)
+        {
+            viewModel.RefreshDevices();
+            var opened = Source(root);
+            var import = viewModel.TranscribeOpenedFileAsync(opened);
+            await metadata.Entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            await viewModel.StartAsync();
+            metadata.Release.SetResult();
+            Check(!await import, "a file the workflow refused was reported as taken");
+            Check(transcriber.Path is null && viewModel.CanStop, "the dictation did not go on undisturbed");
+
+            await viewModel.CancelAsync();
+            Check(await viewModel.TranscribeOpenedFileAsync(opened) && transcriber.Path is not null,
+                "the file could not be transcribed after the dictation");
+        }
+    }
+
+    public static async Task FailedAndCancelledFilesAreTaken(string root)
+    {
+        var (viewModel, metadata, _, _) = Create(root);
+        using (viewModel)
+        {
+            Check(await viewModel.TranscribeOpenedFileAsync(Path.Combine(root, "gone.wav")) && viewModel.HasError,
+                "a missing file was not reported as a failed import");
+            var import = viewModel.TranscribeOpenedFileAsync(Source(root));
+            await metadata.Entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            await viewModel.CancelAsync();
+            var taken = await import;
+            Check(taken && viewModel.ErrorCode?.EndsWith(".cancelled") == true, $"a cancelled file would be started again (taken {taken}, {viewModel.ErrorCode})");
+        }
+    }
+
+    private static string Source(string root)
+    {
+        var path = Path.Combine(root, $"{Guid.NewGuid():N}-opened.ogg");
+        File.WriteAllBytes(path, [9, 8, 7, 6]);
+        return path;
+    }
+
+    private static (TranscriptionWorkflowViewModel, BlockingMetadata, CapturingTranscriber, CountingHistory) Create(string root)
+    {
+        var paths = new TestPaths(Path.Combine(root, Guid.NewGuid().ToString("N")));
+        Directory.CreateDirectory(paths.RecordingsDirectory);
+        var transcriber = new CapturingTranscriber(PortableTranscriptionResult.Success("text", "test"));
+        var history = new CountingHistory();
+        var metadata = new BlockingMetadata(4);
+        var workflow = new TranscriptionWorkflow(new FakeRecorder(), new OneMicrophone(), transcriber, history);
+        var mode = new Mode
+        {
+            Name = "Cloud", ProviderType = "cloud", CloudProvider = "openai",
+            CloudTranscriptionModel = "whisper-1", Language = "en",
+        };
+        return (new TranscriptionWorkflowViewModel(
+            workflow, () => new TranscriptionWorkflowRequest(SelectedMode: mode),
+            new DurableAudioImportService(new UnixPrivateFiles(), paths, normalizer: new FakeNormalizer()),
+            new PortableFileTranscriptionPreflight(new MissingFileAware(metadata), new FakeReadiness(), new FakeCredentials())),
+            metadata, transcriber, history);
+    }
+
+    private static void Check(bool condition, string message)
+    {
+        if (!condition) throw new InvalidOperationException(message);
+    }
+
+    private sealed class MissingFileAware(IFileAudioMetadataSource inner) : IFileAudioMetadataSource
+    {
+        public ValueTask<FileAudioMetadata?> ReadAsync(string path, CancellationToken cancellationToken = default) =>
+            File.Exists(path) ? inner.ReadAsync(path, cancellationToken) : ValueTask.FromResult<FileAudioMetadata?>(null);
+    }
+
+    private sealed class OneMicrophone : IAudioInputDeviceService
+    {
+        public event EventHandler? DevicesChanged { add { } remove { } }
+        public PlatformResult<IReadOnlyList<AudioInputDevice>> GetAvailableDevices() =>
+            PlatformResult<IReadOnlyList<AudioInputDevice>>.Success([new("mic", "Microphone", true)]);
+        public void Dispose() { }
+    }
+
+    private sealed class CountingHistory : ITranscriptionHistoryStore
+    {
+        private readonly MemoryHistory _inner = new();
+        public int Count { get; private set; }
+        public Task<Transcript?> GetAsync(Guid id, CancellationToken token = default) => _inner.GetAsync(id, token);
+        public Task AddAsync(Transcript transcript, CancellationToken token = default) { Count++; return _inner.AddAsync(transcript, token); }
+        public Task<bool> UpdateAsync(Transcript transcript, CancellationToken token = default) => _inner.UpdateAsync(transcript, token);
+        public Task<bool> DeleteAsync(Guid id, CancellationToken token = default) => _inner.DeleteAsync(id, token);
+    }
+}
