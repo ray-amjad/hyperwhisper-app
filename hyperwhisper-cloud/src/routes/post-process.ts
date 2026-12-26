@@ -19,6 +19,7 @@ import { isRecord } from '../lib/utils';
 import { readAccountKey } from '../lib/account-key';
 import { evaluateCompletionResponse } from '../lib/llm-completion';
 import { machineLabels } from '../lib/fly-machine';
+import { countRepeat, readRecordingId, watchCharge } from '../lib/recording-repeat';
 
 const MAX_TEXT_LENGTH = 100000;
 const ESTIMATED_POST_PROCESS_CREDITS = 1.0;
@@ -215,6 +216,24 @@ async function handlePostProcess(c: Context) {
     costUsd: llmResponse.costUsd,
   });
 
+  const charge = watchCharge(logDeductionFailure(requestId, startTime, '/post-process'));
+  // Counts a repeated charge after it lands; changes nothing about it.
+  const countCharge = (recorded: Promise<number>) => countRepeat({ recorded, failed: charge.failed }, {
+    requestId,
+    startTime,
+    accountKey: admission.auth.identifier,
+    recordingId: readRecordingId(c),
+    operation: 'post_process',
+    content: { text },
+    requestedProvider: provider,
+    requestedModel: model,
+    answeringProvider: providerUsed,
+    answeringModel: modelUsed,
+    costUsd,
+    clientPlatform,
+    clientVersion,
+  });
+
   let correctedText: string;
   let costUsd = llmResponse.costUsd;
   let hadLeakage = false;
@@ -291,7 +310,7 @@ async function handlePostProcess(c: Context) {
   } catch (extractError) {
     // The LLM call already succeeded (and cost us money) — bill the user
     // even though we can't return usable text.
-    deductCredits(
+    const failedDeduction = deductCredits(
       admission.auth,
       costUsd,
       {
@@ -301,8 +320,10 @@ async function handlePostProcess(c: Context) {
         endpoint: '/post-process',
         llm_provider: providerUsed,
       },
-      { onFailure: logDeductionFailure(requestId, startTime, '/post-process') }
-    ).recorded.catch(console.error);
+      { onFailure: charge.onFailure }
+    );
+    failedDeduction.recorded.catch(console.error);
+    countCharge(failedDeduction.recorded);
 
     logEvent(requestId, startTime, 'post_process.request_fail', {
       reason: 'extract_failed',
@@ -323,9 +344,10 @@ async function handlePostProcess(c: Context) {
       endpoint: '/post-process',
       llm_provider: providerUsed,
     },
-    { onFailure: logDeductionFailure(requestId, startTime, '/post-process') }
+    { onFailure: charge.onFailure }
   );
   deduction.recorded.catch(console.error);
+  countCharge(deduction.recorded);
   // What was charged, capped at the hold, never this route's own pricing.
   const creditsUsed = await deduction.credits;
 
