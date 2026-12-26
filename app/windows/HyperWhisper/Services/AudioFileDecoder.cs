@@ -6,7 +6,7 @@ namespace HyperWhisper.Services;
 /// <summary>
 /// Opens an audio file for decoding the way NAudio's <see cref="AudioFileReader"/> does,
 /// except that a WAVE_FORMAT_EXTENSIBLE WAV whose SubFormat is PCM or IEEE float is read
-/// directly instead of through ACM.
+/// directly instead of through ACM, and an AIFF goes through <see cref="AiffWaveStream"/>.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -65,6 +65,12 @@ internal static class AudioFileDecoder
             {
                 wave?.Dispose();
             }
+        }
+
+        if (Path.GetExtension(path).ToLowerInvariant() is ".aiff" or ".aif")
+        {
+            var aiff = new AiffWaveStream(path);
+            return new DecodedAudioFile(aiff, aiff.ToSampleProvider());
         }
 
         var reader = new AudioFileReader(path);
@@ -153,6 +159,79 @@ internal static class AudioFileDecoder
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// NAudio 2.2.1's <see cref="AiffFileReader"/> without its faults: it counts the pad byte
+    /// of an odd-sized sound chunk as audio and throws IndexOutOfRangeException at the end of
+    /// a 24-bit mono file, reads AIFF's signed 8-bit samples as unsigned, turns the length of
+    /// a file over 2 GB negative, and keeps a file it refuses open.
+    /// </summary>
+    private sealed class AiffWaveStream : WaveStream
+    {
+        private readonly FileStream _file;
+        private readonly AiffFileReader _aiff;
+
+        public AiffWaveStream(string path)
+        {
+            _file = File.OpenRead(path);
+            try
+            {
+                _aiff = new AiffFileReader(_file);
+                if (_aiff.Length < 0)
+                {
+                    throw new NotSupportedException("AIFF files over 2 GB are not supported.");
+                }
+            }
+            catch
+            {
+                _file.Dispose();
+                throw;
+            }
+
+            Length = _aiff.Length - (_aiff.Length % _aiff.BlockAlign);
+        }
+
+        public override WaveFormat WaveFormat => _aiff.WaveFormat;
+
+        public override long Length { get; }
+
+        public override long Position
+        {
+            get => _aiff.Position;
+            set => _aiff.Position = value;
+        }
+
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            count = (int)Math.Min(count, Length - Position);
+            if (count <= 0)
+            {
+                return 0;
+            }
+
+            var read = _aiff.Read(buffer, offset, count);
+            if (WaveFormat.BitsPerSample == 8)
+            {
+                for (var i = offset; i < offset + read; i++)
+                {
+                    buffer[i] ^= 0x80;
+                }
+            }
+
+            return read;
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                _aiff.Dispose();
+                _file.Dispose();
+            }
+
+            base.Dispose(disposing);
+        }
     }
 
     /// <summary>
