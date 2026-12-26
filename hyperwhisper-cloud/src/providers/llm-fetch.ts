@@ -10,7 +10,7 @@
 // Here one timer covers the request AND the body read done in `read`.
 //
 // Error mapping. shouldFallback() only accepts an LLMRequestError with a 5xx
-// or 429 status, so the mapping is what lets a silent upstream reach the
+// or 429 status (or an out-of-credits refusal), so the mapping is what lets a silent upstream reach the
 // FALLBACK:
 //   - our timer fired           -> LLMTimeoutError (an LLMRequestError, 504,
 //                                  provider). callWithRetry does NOT retry it on
