@@ -133,6 +133,11 @@ extension RecordingTranscriptionFlow {
             return
         }
 
+        let recordingID = await PersistenceController.shared.recordingIDForSend(
+            of: await appState.pendingRetryFailedRowWrite?.value,
+            fallback: appState.pendingRetryRecordingID
+        )
+
         // #1636: the clipboard snapshot the paste's restore writes back, taken
         // now, as a recording start takes it. The failed recording's snapshot
         // is as old as that recording: restoring it would overwrite anything
@@ -158,7 +163,8 @@ extension RecordingTranscriptionFlow {
                 audioURL: audioURL,
                 mode: transcriptionMode,
                 recordingSession: nil,
-                applicationContext: capturedApplicationContext
+                applicationContext: capturedApplicationContext,
+                recordingID: recordingID
             )
 
             // A newer flow owns the dialog, the state and the session mode now.
@@ -201,7 +207,8 @@ extension RecordingTranscriptionFlow {
                 transcriptionResult,
                 failedRowWrite: failedRowWrite,
                 audioURL: audioURL,
-                modeName: transcriptionMode.name
+                modeName: transcriptionMode.name,
+                recordingID: recordingID
             )
 
             // Same storage step as a dictation's success: the row now holds a
@@ -240,7 +247,8 @@ extension RecordingTranscriptionFlow {
                     transcriptionProvider: FileTranscriptionFlow.failedRowProvider(
                         for: error,
                         modelId: transcriptionMode.model
-                    )
+                    ),
+                    recordingID: recordingID
                 )
 
                 // The save suspends; a newer flow may own the dialog now.

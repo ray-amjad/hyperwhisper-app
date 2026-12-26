@@ -459,7 +459,9 @@ enum RustCoreMapping {
             routedProvider: routedProvider,
             routedModel: routedModel,
             routedDomain: routedDomain,
-            shareAnonymousSpeedData: shareAnonymousSpeedData
+            shareAnonymousSpeedData: shareAnonymousSpeedData,
+            // The core drops it for every direct vendor.
+            recordingId: RecordingID.current
         )
     }
 

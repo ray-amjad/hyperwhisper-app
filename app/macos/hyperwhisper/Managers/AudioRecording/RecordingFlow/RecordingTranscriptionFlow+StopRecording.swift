@@ -280,13 +280,15 @@ extension RecordingTranscriptionFlow {
                 )
             }
             // Persist failed attempt to history so user can retry later — one write.
+            let recordingID = RecordingID.make()
             let failedRowWrite = Task {
                 await PersistenceController.shared.createFailedTranscriptInBackground(
                     duration: recordingDuration,
                     mode: sessionModeName,
                     audioFilePath: audioURL.path,
                     failedReason: "Audio file could not be read",
-                    errorText: "Error: Audio file could not be read"
+                    errorText: "Error: Audio file could not be read",
+                    recordingID: recordingID
                 )
             }
             await MainActor.run {
@@ -298,6 +300,7 @@ extension RecordingTranscriptionFlow {
                 // Retry button, so a Retry that ends before the row lands
                 // awaits it instead of saving a second row.
                 appState?.pendingRetryFailedRowWrite = failedRowWrite
+                appState?.pendingRetryRecordingID = recordingID
                 appState?.showRecordingDialog = true
                 KeyboardShortcuts.disable(.cancelRecording)
             }
@@ -340,6 +343,7 @@ extension RecordingTranscriptionFlow {
         } else {
             AppLogger.audio.info("💾 Created processing transcript: duration=\(recordingDuration)s")
         }
+        let recordingID = await PersistenceController.shared.recordingIDForSend(of: processingTranscriptID)
 
         // Step 2: Update state to show transcription in progress
         await MainActor.run {
@@ -445,7 +449,8 @@ extension RecordingTranscriptionFlow {
                 mode: transcriptionMode,
                 recordingSession: nil, // Will be set by RecordingLifecycle
                 applicationContext: capturedApplicationContext,
-                audioDurationSeconds: effectiveAudioDurationSeconds
+                audioDurationSeconds: effectiveAudioDurationSeconds,
+                recordingID: recordingID
             )
             transcribeMs = transcribeStart.map { Int(Date().timeIntervalSince($0) * 1000) } ?? -1
 

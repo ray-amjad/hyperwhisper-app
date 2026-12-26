@@ -124,7 +124,8 @@ enum TranscribeEndpoint {
                         audioURL: fileURL,
                         language: language,
                         mode: resolution.mode,
-                        vocabulary: resolution.vocabulary
+                        vocabulary: resolution.vocabulary,
+                        recordingID: RecordingID.make()
                     )
                 } catch let failure as TranscriptionAttemptFailure {
                     // The Local API reports no attempt diagnostics. Unwrap here
