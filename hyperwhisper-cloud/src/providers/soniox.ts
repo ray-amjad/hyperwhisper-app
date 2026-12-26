@@ -10,13 +10,18 @@ import { getProviderDef } from '../lib/stt-models';
 import { PROVIDER_AUDIO_CAPS } from './audio-limits';
 import { AudioTooLargeError, ProviderInputError, ProviderUnavailableError } from './types';
 import type { ProviderRequestContext, TranscriptionResult } from './types';
-import { DEFAULT_AUDIO_EXTENSIONS, audioExtensionFromContentType, billableSeconds, computeUploadTimeoutMs, explicitLanguageSubtag, fetchWithTimeout, logProviderEvent, providerHttpError, readRequiredJsonString, sleep, splitVocabularyTerms, readPollJson, type ProviderHttpErrorPolicy } from './utils';
+import { DEFAULT_AUDIO_EXTENSIONS, audioExtensionFromContentType, billableSeconds, classifyProviderHttpError, computeUploadTimeoutMs, explicitLanguageSubtag, fetchWithTimeout, logProviderEvent, providerHttpError, quotaExhaustedReason, readRequiredJsonString, settleCleanup, sleep, splitVocabularyTerms, readPollJson, type ProviderHttpErrorPolicy } from './utils';
+import { readBodyText } from './response-body';
 import { readUpstreamError, safeErrorToken, upstreamErrorLogFields } from './upstream-error';
 
 const SONIOX_BASE = 'https://api.soniox.com';
 // v5 is canonical; v4 remains accepted only as an old-caller compatibility alias.
 const POLL_INTERVAL_MS = 1_000;
 const POLL_DEADLINE_MS = 240_000;
+const TRANSCRIPT_FETCH_ATTEMPTS = 3;
+// No new try after this long: Fly's proxy drops a request idle for 60 s, and one
+// try can take two provider timeouts (silent before, then after, the headers).
+const TRANSCRIPT_RETRY_WINDOW_MS = 20_000;
 const MAX_CONTEXT_TERMS = 200;
 const MAX_CONTEXT_TERM_CHARS = 80;
 // The cap (and why Soniox needs one) is SONIOX_MAX_BYTES in lib/constants.ts;
@@ -85,6 +90,51 @@ async function bestEffortDelete(
     logProviderEvent('soniox', 'cleanup_failed', {
       path, message: error instanceof Error ? error.message : String(error),
     }, context);
+  }
+}
+
+type SonioxTranscript = { text?: string; tokens?: Array<{ language?: string }> };
+
+/**
+ * Read a completed job's transcript. The job is finished, so a failed read is
+ * retried like a failed poll (#2923): giving up would delete the transcript and
+ * make the client's resend start a second job. Only a failure another try can
+ * fix: 429, 5xx, a lost connection or an unreadable body. A bad key, an account
+ * out of credits and any other 4xx end at once.
+ */
+async function readFinishedTranscript(
+  jobUrl: string,
+  apiKey: string,
+  startedAt: number,
+  deadline: number,
+  context: ProviderRequestContext,
+): Promise<SonioxTranscript> {
+  const retryUntil = Math.min(deadline, performance.now() + TRANSCRIPT_RETRY_WINDOW_MS);
+  for (let attempt = 1; ; attempt += 1) {
+    let failure: Error;
+    let retryable = true;
+    try {
+      const response = await fetchWithTimeout('soniox', `${jobUrl}/transcript`, {
+        method: 'GET',
+        headers: authHeader(apiKey),
+      }, context);
+      if (response.ok) return JSON.parse(await readBodyText(response));
+
+      const upstreamError = await readUpstreamError(response);
+      failure = classifyProviderHttpError('soniox', upstreamError, startedAt, context, {
+        ...HTTP_ERROR_POLICY,
+        logDetails: { phase: 'transcript' },
+      });
+      retryable = (response.status === 429 || response.status >= 500)
+        && !quotaExhaustedReason(response.status, upstreamError.classifierText);
+    } catch (error) {
+      failure = error instanceof ProviderUnavailableError
+        ? error
+        : new ProviderUnavailableError('Soniox', 'malformed transcript response');
+    }
+    if (!retryable || attempt >= TRANSCRIPT_FETCH_ATTEMPTS || performance.now() >= retryUntil) throw failure;
+    logProviderEvent('soniox', 'transcript_fetch_retry', { attempt }, context);
+    await sleep(POLL_INTERVAL_MS);
   }
 }
 
@@ -270,24 +320,7 @@ export async function transcribeWithSoniox(
     }
 
     // ── 4. Fetch the transcript text ──
-    const transcriptResp = await fetchWithTimeout(provider, `${jobUrl}/transcript`, {
-      method: 'GET',
-      headers: authHeader(apiKey),
-    }, context);
-
-    if (!transcriptResp.ok) {
-      throw await providerHttpError(provider, transcriptResp, startedAt, context, {
-        ...HTTP_ERROR_POLICY,
-        logDetails: { phase: 'transcript' },
-      });
-    }
-
-    let transcriptData: { text?: string; tokens?: Array<{ language?: string }> };
-    try {
-      transcriptData = await transcriptResp.json();
-    } catch {
-      throw new ProviderUnavailableError('Soniox', 'malformed transcript response');
-    }
+    const transcriptData = await readFinishedTranscript(jobUrl, apiKey, startedAt, deadline, context);
 
     const transcript = (transcriptData.text || '').trim();
     const language_ = transcriptData.tokens?.find((t) => t.language)?.language;
@@ -331,12 +364,13 @@ export async function transcribeWithSoniox(
     };
   } finally {
     // Mandatory cleanup — Soniox never auto-deletes. Best-effort; failures are
-    // logged but never mask the transcription result/error.
-    if (transcriptionId) {
-      await bestEffortDelete(apiKey, `/v1/transcriptions/${transcriptionId}`, context);
-    }
-    if (fileId) {
-      await bestEffortDelete(apiKey, `/v1/files/${fileId}`, context);
-    }
+    // logged but never mask the transcription result/error, or hold it back.
+    const paths = [
+      ...(transcriptionId ? [`/v1/transcriptions/${transcriptionId}`] : []),
+      ...(fileId ? [`/v1/files/${fileId}`] : []),
+    ];
+    await settleCleanup((async () => {
+      for (const path of paths) await bestEffortDelete(apiKey, path, context);
+    })());
   }
 }

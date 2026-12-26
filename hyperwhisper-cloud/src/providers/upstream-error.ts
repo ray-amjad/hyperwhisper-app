@@ -15,7 +15,9 @@
 // Chirp adaptation retry) but must never log or put in an Error message that
 // is logged.
 //
-// Pure apart from reading the response body once. No imports.
+// Pure apart from reading the response body once.
+
+import { readBodyText } from './response-body';
 
 /** The 500-character truncation the old error-body preview used, so classifiers see the same text. */
 const CLASSIFIER_TEXT_LIMIT = 500;
@@ -156,7 +158,7 @@ export function summarizeUpstreamError(
 export async function readUpstreamError(response: Response): Promise<UpstreamErrorRead> {
   let body: string | undefined;
   try {
-    body = await response.text();
+    body = await readBodyText(response);
   } catch {
     body = undefined;
   }
