@@ -176,6 +176,7 @@ extension RecordingTranscriptionFlow {
         failedRowWrite: Task<NSManagedObjectID?, Never>?,
         audioURL: URL,
         modeName: String?,
+        recordingID: String? = nil,
         persistence: PersistenceController = .shared
     ) async -> NSManagedObjectID? {
         let failedTranscriptID = await failedRowWrite?.value
@@ -195,7 +196,8 @@ extension RecordingTranscriptionFlow {
             duration: duration,
             mode: modeName,
             audioFilePath: audioURL.path,
-            trimmedAudioPath: nil
+            trimmedAudioPath: nil,
+            recordingID: recordingID
         ) else {
             AppLogger.audio.error("Pending-file retry: could not save the transcript to History")
             return nil
@@ -232,6 +234,7 @@ extension RecordingTranscriptionFlow {
         audioURL: URL,
         modeName: String?,
         transcriptionProvider: String? = nil,
+        recordingID: String? = nil,
         persistence: PersistenceController = .shared
     ) async -> NSManagedObjectID? {
         // Only a too-short file's wording reads the length, so only it opens
@@ -264,7 +267,8 @@ extension RecordingTranscriptionFlow {
             mode: modeName,
             audioFilePath: audioURL.path,
             failedReason: failure.failedReason,
-            errorText: failure.text
+            errorText: failure.text,
+            recordingID: recordingID
         )
         // The create writer takes no engine, so the new row gets it from the
         // failed-row writer, with the same reason and text (#1518).

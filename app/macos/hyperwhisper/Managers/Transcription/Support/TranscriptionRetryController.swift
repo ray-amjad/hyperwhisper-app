@@ -189,6 +189,10 @@ class TranscriptionRetryController {
         // can put the row back exactly as it was (#1425).
         let rowBeforeRetry = RowBeforeRetry(of: transcript)
 
+        // The id its failed send carried, or a new one for an older row.
+        // Saved with the changes below, before anything is sent.
+        let recordingID = transcript.claimRecordingID()
+
         // UPDATE STEP 1: Mark transcript as processing
         // This immediately shows the user that we're retrying the transcription
         transcript.setValue("processing", forKey: "status")
@@ -246,7 +250,8 @@ class TranscriptionRetryController {
                     mode: mode,
                     recordingSession: transcript.recordingSession,
                     refuseDeletedMode: true,
-                    jobKind: .fileJob
+                    jobKind: .fileJob,
+                    recordingID: recordingID
                 ))
             } catch {
                 engineOutcome = .failure(error)

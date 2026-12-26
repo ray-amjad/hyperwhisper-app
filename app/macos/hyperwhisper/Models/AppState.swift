@@ -586,6 +586,7 @@ class AppState: ObservableObject {
             if pendingRetryAudioPath != oldValue {
                 pendingRetryNeedsModePick = false
                 pendingRetryFailedRowWrite = nil
+                pendingRetryRecordingID = nil
             }
         }
     }
@@ -601,6 +602,10 @@ class AppState: ObservableObject {
     /// pending file changes or is cleared (see its `didSet`).
     /// Not `@Published`: no view reads it.
     var pendingRetryFailedRowWrite: Task<NSManagedObjectID?, Never>?
+
+    /// The pending file's recording id (`RecordingID`), for a retry whose
+    /// History row could not be saved.
+    var pendingRetryRecordingID: String?
 
     /// Set when a pending-file retry found that the mode which made the
     /// recording was deleted (#1617). No request was sent; the recording dialog

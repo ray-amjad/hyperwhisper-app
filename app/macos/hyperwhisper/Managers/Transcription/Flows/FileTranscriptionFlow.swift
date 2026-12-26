@@ -648,7 +648,8 @@ class FileTranscriptionFlow {
                 recordingSession: nil,
                 applicationContext: nil,
                 audioDurationSeconds: uploadDuration,
-                jobKind: .fileJob
+                jobKind: .fileJob,
+                recordingID: processingTranscript.recordingID
             )
 
             // Check for cancellation after transcription. `cancelTranscription()`
