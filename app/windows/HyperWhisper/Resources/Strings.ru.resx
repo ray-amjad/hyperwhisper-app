@@ -1357,6 +1357,9 @@
   <data name="errors.fileUnreadable" xml:space="preserve">
     <value>Этот файл повреждён или не является аудиофайлом, который может прочитать HyperWhisper.</value>
   </data>
+  <data name="errors.videoNoAudio" xml:space="preserve">
+    <value>Этот видеофайл не содержит аудиодорожку. Пожалуйста, выберите видео со звуком или аудиофайл.</value>
+  </data>
 
   <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
     <value>HyperWhisper не расшифровал перечисленные ниже файлы. Откройте их ещё раз. Если это не поможет, закройте HyperWhisper, запустите его без прав администратора и повторите попытку.</value>

@@ -1357,6 +1357,9 @@ You can re-download it later.</value>
   <data name="errors.fileUnreadable" xml:space="preserve">
     <value>Šis failas sugadintas arba tai nėra garso failas, kurį HyperWhisper gali perskaityti.</value>
   </data>
+  <data name="errors.videoNoAudio" xml:space="preserve">
+    <value>Šiame vaizdo faile nėra audio takelio. Pasirinkite video su audio arba audio failą.</value>
+  </data>
 
   <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
     <value>„HyperWhisper“ netranskribavo toliau nurodytų failų. Atidarykite juos dar kartą. Jei tai nepadeda, uždarykite „HyperWhisper“, paleiskite be administratoriaus teisių ir bandykite dar kartą.</value>

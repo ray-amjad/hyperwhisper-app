@@ -1357,6 +1357,9 @@ Możesz pobrać go ponownie później.</value>
   <data name="errors.fileUnreadable" xml:space="preserve">
     <value>Ten plik jest uszkodzony lub nie jest plikiem audio, który HyperWhisper potrafi odczytać.</value>
   </data>
+  <data name="errors.videoNoAudio" xml:space="preserve">
+    <value>Ten plik wideo nie zawiera ścieżki audio. Wybierz wideo z audio lub plik audio.</value>
+  </data>
 
   <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
     <value>HyperWhisper nie wykonał transkrypcji poniższych plików. Otwórz je ponownie. Jeśli to nie pomoże, zamknij HyperWhisper, uruchom go bez uprawnień administratora i spróbuj jeszcze raz.</value>

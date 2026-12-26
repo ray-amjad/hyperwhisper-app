@@ -1357,6 +1357,9 @@ You can re-download it later.</value>
   <data name="errors.fileUnreadable" xml:space="preserve">
     <value>Den här filen är skadad eller är inte en ljudfil som HyperWhisper kan läsa.</value>
   </data>
+  <data name="errors.videoNoAudio" xml:space="preserve">
+    <value>Denna videofil innehåller inget ljudspår. Välj en video med ljud eller en ljudfil.</value>
+  </data>
 
   <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
     <value>HyperWhisper transkriberade inte filerna nedan. Öppna dem igen. Om det inte hjälper avslutar du HyperWhisper, startar det utan administratörsrättigheter och försöker en gång till.</value>

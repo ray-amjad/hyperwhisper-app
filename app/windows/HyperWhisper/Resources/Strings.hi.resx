@@ -1357,6 +1357,9 @@ You can re-download it later.</value>
   <data name="errors.fileUnreadable" xml:space="preserve">
     <value>यह फ़ाइल क्षतिग्रस्त है या ऐसी ऑडियो फ़ाइल नहीं है जिसे HyperWhisper पढ़ सके।</value>
   </data>
+  <data name="errors.videoNoAudio" xml:space="preserve">
+    <value>इस वीडियो फ़ाइल में ऑडियो ट्रैक नहीं है। कृपया ऑडियो या एक ऑडियो फ़ाइल के साथ एक वीडियो चुनें।</value>
+  </data>
 
   <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
     <value>HyperWhisper ने नीचे दी गई फ़ाइलों को ट्रांसक्राइब नहीं किया। उन्हें फिर से खोलें। अगर इससे काम न बने, तो HyperWhisper बंद करें, उसे एडमिनिस्ट्रेटर अधिकारों के बिना शुरू करें और एक बार फिर कोशिश करें।</value>

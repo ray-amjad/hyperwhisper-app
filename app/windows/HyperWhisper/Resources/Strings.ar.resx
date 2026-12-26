@@ -1357,6 +1357,9 @@ You can re-download it later.</value>
   <data name="errors.fileUnreadable" xml:space="preserve">
     <value>هذا الملف تالف أو ليس ملفًا صوتيًا يستطيع HyperWhisper قراءته.</value>
   </data>
+  <data name="errors.videoNoAudio" xml:space="preserve">
+    <value>لا يحتوي ملف الفيديو هذا على مسار صوتي. يرجى تحديد فيديو مع صوت أو ملف صوتي.</value>
+  </data>
 
   <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
     <value>لم يفرّغ HyperWhisper الملفات أدناه. افتحها مرة أخرى. إذا لم ينجح ذلك، فأغلق HyperWhisper وشغّله دون صلاحيات المسؤول ثم أعد المحاولة.</value>

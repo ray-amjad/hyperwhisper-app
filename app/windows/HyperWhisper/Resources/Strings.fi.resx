@@ -1357,6 +1357,9 @@ You can re-download it later.</value>
   <data name="errors.fileUnreadable" xml:space="preserve">
     <value>Tämä tiedosto on vioittunut tai se ei ole äänitiedosto, jota HyperWhisper pystyy lukemaan.</value>
   </data>
+  <data name="errors.videoNoAudio" xml:space="preserve">
+    <value>Tämä videotiedosto ei sisällä äänitä. Valitse video, jossa on ääni tai äänitiedosto.</value>
+  </data>
 
   <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
     <value>HyperWhisper ei litteroinut alla olevia tiedostoja. Avaa ne uudelleen. Jos se ei auta, sulje HyperWhisper, käynnistä se ilman järjestelmänvalvojan oikeuksia ja yritä vielä kerran.</value>
