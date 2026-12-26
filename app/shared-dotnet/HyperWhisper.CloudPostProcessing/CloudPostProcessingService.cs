@@ -242,7 +242,8 @@ public sealed class CloudPostProcessingService : IDisposable
             LicenseKey: credential!.LicenseKey,
             DeviceId: credential.DeviceId,
             LlmProviderHeader: route.Value.ProviderHeader,
-            LlmModelHeader: route.Value.ModelHeader));
+            LlmModelHeader: route.Value.ModelHeader,
+            RecordingId: request.RecordingId));
 
         var responseJson = await SendAsync(message, cancellationToken);
         string corrected;

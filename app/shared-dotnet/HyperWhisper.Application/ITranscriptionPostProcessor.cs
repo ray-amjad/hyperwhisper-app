@@ -64,6 +64,17 @@ public sealed record PortablePostProcessingResult(
 
 public interface ITranscriptionPostProcessor
 {
+    /// <param name="recordingId">
+    /// The recording the text came from, for HyperWhisper Cloud; null for text with no recording.
+    /// </param>
+    Task<PortablePostProcessingResult> ProcessAsync(
+        string transcript,
+        Mode mode,
+        ApplicationContextSnapshot? applicationContext,
+        Guid? recordingId,
+        CancellationToken cancellationToken = default) =>
+        ProcessAsync(transcript, mode, applicationContext, cancellationToken);
+
     Task<PortablePostProcessingResult> ProcessAsync(
         string transcript,
         Mode mode,

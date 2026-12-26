@@ -206,7 +206,8 @@ public sealed class ModeAwareTranscriptionRouter :
                 // build_routed_request`). Leaving it null let the backend pick its
                 // own default, so a mode pinned to `mai-transcribe-1.5` ran — and
                 // billed — as `mai-transcribe-2`. See RoutedModelFor.
-                RoutedModel: RoutedModelFor(provider, mode.CloudTranscriptionModel));
+                RoutedModel: RoutedModelFor(provider, mode.CloudTranscriptionModel),
+                RecordingId: request.RecordingId);
 
         var tier = SharedCoreBridge.CanonicalCloudSttTier(mode.CloudAccuracyTier);
         var routedModel = RoutedHyperWhisperCloudModel(mode.CloudAccuracyTier, mode.CloudTranscriptionModel);
@@ -225,7 +226,8 @@ public sealed class ModeAwareTranscriptionRouter :
             BaseUrl: HyperWhisper.SharedCore.LlmPostProcessing.DefaultHyperWhisperCloudBaseUrl,
             RoutedProvider: SharedCoreBridge.CloudSttProvider(tier) ?? "deepgram",
             RoutedModel: routedModel,
-            RoutedDomain: NormalizeDomain(mode.CloudTranscriptionDomain));
+            RoutedDomain: NormalizeDomain(mode.CloudTranscriptionDomain),
+            RecordingId: request.RecordingId);
     }
 
     public static bool TryMapProvider(string? value, out CloudTranscriptionProvider provider)

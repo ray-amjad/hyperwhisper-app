@@ -72,7 +72,8 @@ public static class LlmPostProcessing
             request.DeviceId,
             request.LlmProviderHeader,
             request.LlmModelHeader,
-            request.Stream);
+            request.Stream,
+            request.RecordingId?.ToString("D"));
         return Materialize(() => HyperwhisperCoreMethods.LlmBuildRequest(native));
     }
 
@@ -315,6 +316,7 @@ public sealed record PortableEndpointVerdict(
 /// <param name="LlmModelHeader"><c>X-LLM-Model</c>, from the cloud-PP catalog.</param>
 /// <param name="Stream">Ask for an SSE stream. The caller still owns the line reader.</param>
 /// <param name="LocalLlamaPort">llama-server port; null uses the default.</param>
+/// <param name="RecordingId">The recording the text came from. The core sends it to HyperWhisper Cloud only.</param>
 public sealed record PortableLlmRequest(
     PortableLlmProvider Provider,
     string Model,
@@ -329,7 +331,8 @@ public sealed record PortableLlmRequest(
     string? LlmProviderHeader = null,
     string? LlmModelHeader = null,
     bool Stream = false,
-    ushort? LocalLlamaPort = null);
+    ushort? LocalLlamaPort = null,
+    Guid? RecordingId = null);
 
 /// <summary>
 /// The inputs could not produce a post-processing request, or a hosted response

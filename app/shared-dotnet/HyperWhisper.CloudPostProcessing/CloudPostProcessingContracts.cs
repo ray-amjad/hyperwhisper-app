@@ -36,7 +36,8 @@ public sealed record CloudPostProcessingRequest(
     CloudPostProcessingProvider Provider,
     string? Model = null,
     string? HyperWhisperCloudModel = null,
-    CustomPostProcessingEndpoint? CustomEndpoint = null);
+    CustomPostProcessingEndpoint? CustomEndpoint = null,
+    Guid? RecordingId = null);
 
 public sealed record CloudPostProcessingFailure(
     CloudPostProcessingFailureCode Code,

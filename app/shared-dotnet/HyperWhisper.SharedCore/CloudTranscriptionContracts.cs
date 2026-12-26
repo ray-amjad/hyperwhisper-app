@@ -73,7 +73,8 @@ public sealed record CloudTranscriptionRequest(
     string? BaseUrl = null,
     string? RoutedProvider = null,
     string? RoutedModel = null,
-    string? RoutedDomain = null);
+    string? RoutedDomain = null,
+    Guid? RecordingId = null);
 
 public enum CloudTranscriptionErrorCode
 {

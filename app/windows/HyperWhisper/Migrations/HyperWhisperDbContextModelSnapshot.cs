@@ -221,6 +221,9 @@ namespace HyperWhisper.Migrations
                     b.Property<string>("PostProcessingProvider")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("RecordingId")
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid?>("RecordingSessionId")
                         .HasColumnType("TEXT");
 
