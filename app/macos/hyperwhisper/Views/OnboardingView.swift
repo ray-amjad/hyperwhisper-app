@@ -86,6 +86,9 @@ struct OnboardingFlowContainer: View {
                 ScrollView {
                     ZStack {
                         stage
+                            // UI tests find the current step by this id.
+                            .accessibilityElement(children: .contain)
+                            .accessibilityIdentifier("onboarding.step.\(flow.step)")
                             .id(flow.step)
                             .transition(
                                 .asymmetric(
