@@ -14,6 +14,7 @@
 // - Uses the shared TranscriptionRuntime orchestrator and local providers;
 //   tests pass the transcription and History save as delegates (#1037)
 
+using System.Collections.Concurrent;
 using System.IO;
 using HyperWhisper.Data.Entities;
 using HyperWhisper.Models;
@@ -43,6 +44,12 @@ public class TranscriptionRetryHandler : IDisposable
         ITranscriptionProvider? localTranscriptionProvider,
         ApplicationContext? applicationContext,
         CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The rows being retried now (#3019). Process-wide: reopening History makes a new
+    /// handler and new view models while the old page's retry still runs.
+    /// </summary>
+    private static readonly ConcurrentDictionary<Guid, byte> RetriesInFlight = new();
 
     private readonly TranscribeAudio _transcribe;
     private readonly TranscriptionService _localTranscriptionService;
@@ -101,7 +108,7 @@ public class TranscriptionRetryHandler : IDisposable
 
     /// <summary>
     /// Checks if a transcript can be retried.
-    /// Requirements: failed status, audio file exists.
+    /// Requirements: failed status, audio file exists, no retry of it running.
     /// </summary>
     public bool CanRetry(TranscriptViewModel? transcript)
     {
@@ -109,7 +116,7 @@ public class TranscriptionRetryHandler : IDisposable
         if (transcript.Status != TranscriptStatus.Failed) return false;
         if (string.IsNullOrEmpty(transcript.AudioFilePath)) return false;
         if (!File.Exists(transcript.AudioFilePath)) return false;
-        return true;
+        return !RetriesInFlight.ContainsKey(transcript.Id);
     }
 
     /// <summary>
@@ -144,6 +151,11 @@ public class TranscriptionRetryHandler : IDisposable
         // Mode in place, and the local model load below awaits, so reading the live mode
         // again after it could run a cloud retry under an on-device label.
         mode = WindowsOnboardingRestorePoint.Clone(mode);
+
+        if (!RetriesInFlight.TryAdd(transcript.Id, 0))
+        {
+            throw new InvalidOperationException("Transcript is already being retried");
+        }
 
         // Update UI state
         transcript.IsRetrying = true;
@@ -198,6 +210,7 @@ public class TranscriptionRetryHandler : IDisposable
         }
         finally
         {
+            RetriesInFlight.TryRemove(transcript.Id, out _);
             transcript.IsRetrying = false;
         }
     }

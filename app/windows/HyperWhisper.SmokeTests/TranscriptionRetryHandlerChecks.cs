@@ -187,6 +187,41 @@ internal static class TranscriptionRetryHandlerChecks
                 Assert(rig.Saved.Count == 0, $"{rig.Saved.Count} refused rows were saved");
                 Assert(rig.Handler.CanRetry(FailedTranscript(audio)), "the control row (Failed, file present) was refused");
             }));
+
+        run("history retry: a row that is being retried is refused until that retry ends, also from a reopened History page (#3019)", () =>
+            WithAudio(audio =>
+            {
+                var answer = new TaskCompletionSource<TranscriptionResult>();
+                var rig = new Rig((_, _, _, _, _, _) => answer.Task);
+                // Leaving History and coming back builds a new view model and a new handler.
+                var reopened = new Rig((_, _, _, _, _, _) => Task.FromResult(new TranscriptionResult("raw", "second", "Provider 3019")));
+                var vm = FailedTranscript(audio);
+                var sameRow = new TranscriptViewModel(new Transcript
+                {
+                    Id = vm.Id,
+                    Text = vm.Text,
+                    AudioFilePath = audio,
+                    Status = TranscriptStatus.Failed,
+                });
+
+                var first = rig.Handler.RetryTranscriptionAsync(vm, CloudMode());
+                Assert(!first.IsCompleted, "precondition: the first retry is still running");
+                foreach (var (label, second, row) in new[] { ("same row", rig, vm), ("reopened page", reopened, sameRow) })
+                {
+                    Assert(!second.Handler.CanRetry(row), $"{label}: CanRetry was true during a retry");
+                    var thrown = Catch(() => second.Handler.RetryTranscriptionAsync(row, CloudMode()));
+                    Assert(thrown is InvalidOperationException, $"{label}: a second retry threw {thrown?.GetType().Name ?? "nothing"}");
+                }
+                Assert(vm.IsRetrying, "the refused retry cleared the running one's IsRetrying");
+                Assert(rig.Handler.CanRetry(FailedTranscript(audio)), "another failed row was refused too");
+                Assert(rig.Calls.Count == 1 && reopened.Calls.Count == 0,
+                    $"{rig.Calls.Count + reopened.Calls.Count} requests were sent for one row");
+
+                answer.SetException(new TranscriptionException(TranscriptionErrorCode.Unknown, "test3019"));
+                Catch(() => first);
+                Assert(rig.Saved.Count == 1 && reopened.Saved.Count == 0, "the row was not saved exactly once");
+                Assert(rig.Handler.CanRetry(vm) && reopened.Handler.CanRetry(sameRow), "a failed retry cannot be tried again");
+            }));
     }
 
     // =========================================================================
