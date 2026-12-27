@@ -240,6 +240,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("interaction accepts unassigned and multi-modifier shortcuts", InteractionFlexibleShortcutValidation),
     ("interaction conflicts and registration failures restore prior bindings", InteractionActionRollback),
     ("a refused shortcut set still takes the restore delay and double-press lock (#2934)", InteractionKeepShortcuts),
+    ("a refused shortcut set does not strand a held push-to-talk press (#2934)", InteractionKeepShortcutsWhileHeld),
     ("interaction restores live X11 grabs after registration failure", InteractionX11Rollback),
     ("bare Escape is armed only for an active recording", SessionCancelLifecycle),
     ("cancel confirmation preserves the active desktop session", SessionCancelConfirmationPreservesSession),
@@ -4430,6 +4431,33 @@ static async Task InteractionKeepShortcuts()
     Assert.Equal(TimeSpan.FromSeconds(3), injection.LastRestoreDelay);
 }
 
+static Task InteractionKeepShortcutsWhileHeld()
+{
+    var keys = new FakeGlobalShortcutService(); var scheduler = new FakePushToTalkScheduler();
+    using var monitor = new LinuxPushToTalkMonitor(keys, scheduler);
+    var pressed = 0; var released = 0;
+    monitor.Pressed += (_, _) => pressed++; monitor.Released += (_, _) => released++;
+    using var coordinator = new LinuxInteractionCoordinator(
+        new FakeInteractionShortcutService(), monitor, new FakeInteractionTextInjection(),
+        new FakeInteractionRecordingSession(), new ImmediateUiDispatcher());
+    Assert.Success(coordinator.ConfigureAndStart(InteractionConfiguration() with
+    {
+        PushToTalk = new(PushToTalkMode.Modifier, ModifierSide.LeftAlt),
+    }));
+    keys.Emit("push-to-talk", true); scheduler.Advance(TimeSpan.FromMilliseconds(250));
+    Assert.Equal(1, pressed);
+
+    coordinator.KeepShortcuts(TimeSpan.FromSeconds(3), doublePressLock: true);
+    keys.Emit("push-to-talk", false); scheduler.Advance(TimeSpan.FromMilliseconds(100));
+    Assert.Equal(1, released);
+
+    // The new lock value counts from the next press: a quick double tap now stays on.
+    keys.Emit("push-to-talk", true); keys.Emit("push-to-talk", false); scheduler.Advance(TimeSpan.FromMilliseconds(100));
+    keys.Emit("push-to-talk", true); keys.Emit("push-to-talk", false); scheduler.Advance(TimeSpan.FromMilliseconds(1500));
+    Assert.Equal(2, pressed); Assert.Equal(1, released);
+    return Task.CompletedTask;
+}
+
 static LinuxInteractionConfiguration InteractionConfiguration() => new(
     new GlobalShortcut(ShortcutModifiers.Control | ShortcutModifiers.Shift, new("Space")),
     new PushToTalkConfiguration(PushToTalkMode.Disabled),
@@ -5466,6 +5494,7 @@ sealed class FakeInteractionPushToTalk : IPushToTalkMonitor
     public void Release() => Released?.Invoke(this, EventArgs.Empty);
     public void Interfere() => Interfered?.Invoke(this, EventArgs.Empty);
     public void Configure(PushToTalkConfiguration configuration) => Configuration = configuration;
+    public void SetDoublePressLock(bool enabled) => Configuration = Configuration with { DoublePressLock = enabled };
     public PlatformResult Start() { StartCalls++; return PlatformResult.Success(); }
     public void Reset() { }
     public void ResetToIdle() => ResetToIdleCalls++;

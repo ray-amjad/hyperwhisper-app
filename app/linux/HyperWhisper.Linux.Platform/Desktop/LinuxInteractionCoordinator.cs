@@ -211,14 +211,13 @@ public sealed class LinuxInteractionCoordinator : IDisposable
     public void KeepShortcuts(TimeSpan clipboardRestoreDelay, bool doublePressLock)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        var lockChanged = _configuration.PushToTalk.DoublePressLock != doublePressLock;
         _configuration = _configuration with
         {
             ClipboardRestoreDelay = clipboardRestoreDelay,
             PushToTalk = _configuration.PushToTalk with { DoublePressLock = doublePressLock },
         };
-        // Configure drops a press in progress, so it runs only when there is something to change.
-        if (lockChanged) _pushToTalk.Configure(_configuration.PushToTalk);
+        // Not Configure: that drops a press in progress, and its recording would never get a release.
+        _pushToTalk.SetDoublePressLock(doublePressLock);
     }
 
     private static PlatformResult Validate(LinuxInteractionConfiguration configuration)

@@ -2487,6 +2487,7 @@ sealed class FakePushToTalk : IPushToTalkMonitor
     public event EventHandler? Released;
     public event EventHandler? Interfered;
     public void Configure(PushToTalkConfiguration configuration) { }
+    public void SetDoublePressLock(bool enabled) { }
     public PlatformResult Start() => PlatformResult.Success();
     public void RaisePressed() => Pressed?.Invoke(this, EventArgs.Empty);
     public void RaiseReleased() => Released?.Invoke(this, EventArgs.Empty);
