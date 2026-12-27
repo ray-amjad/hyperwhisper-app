@@ -40,9 +40,13 @@ jobs:
           # The file can be ahead of the site when a deploy failed: ask Cloudflare
           # what the live Worker runs, then let its last requests finish.
           script=$(grep -oE '^ *"name": "[^"]+"' wrangler.jsonc | head -1 | cut -d'"' -f4)
-          live=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/$script/settings" \
-            | jq -r '.result.bindings[] | select(.name == "DATABASE_MODE") | .text')
+          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/$script"
+          get() { curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api/$1"; }
+          version=$(get deployments | jq -r '.result.deployments[0].versions
+            | if length == 1 and .[0].percentage == 100 then .[0].version_id else "" end')
+          [ -n "$version" ] || { echo "::error::One version must serve all traffic."; exit 1; }
+          live=$(get "versions/$version" \
+            | jq -r '.result.resources.bindings[] | select(.name == "DATABASE_MODE") | .text')
           [ "$live" = "d1-readonly" ] || { echo "::error::The live site is not on d1-readonly."; exit 1; }
           sleep 60
           D1_DATABASE_ID=$(grep -oE '"database_id": "[0-9a-f-]+"' wrangler.jsonc | cut -d'"' -f4)
