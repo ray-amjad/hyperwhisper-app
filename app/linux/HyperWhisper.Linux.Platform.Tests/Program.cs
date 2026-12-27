@@ -239,6 +239,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("interaction ignores toggle and push-to-talk while a result is in flight", InteractionIgnoresInputWhileProcessing),
     ("interaction accepts unassigned and multi-modifier shortcuts", InteractionFlexibleShortcutValidation),
     ("interaction conflicts and registration failures restore prior bindings", InteractionActionRollback),
+    ("a refused shortcut set still takes the restore delay and double-press lock (#2934)", InteractionKeepShortcuts),
     ("interaction restores live X11 grabs after registration failure", InteractionX11Rollback),
     ("bare Escape is armed only for an active recording", SessionCancelLifecycle),
     ("cancel confirmation preserves the active desktop session", SessionCancelConfirmationPreservesSession),
@@ -4406,6 +4407,29 @@ static Task InteractionActionRollback()
     return Task.CompletedTask;
 }
 
+static async Task InteractionKeepShortcuts()
+{
+    var shortcuts = new FakeInteractionShortcutService();
+    var pushToTalk = new FakeInteractionPushToTalk();
+    var injection = new FakeInteractionTextInjection();
+    using var coordinator = new LinuxInteractionCoordinator(
+        shortcuts, pushToTalk, injection, new FakeInteractionRecordingSession { Active = true }, new ImmediateUiDispatcher());
+    var original = InteractionConfiguration() with
+    {
+        PushToTalk = new(PushToTalkMode.CustomShortcut, CustomShortcut: new(ShortcutModifiers.Control, new("F9"))),
+    };
+    Assert.Success(coordinator.ConfigureAndStart(original));
+    var bindings = string.Join(',', shortcuts.Current);
+    Assert.True(coordinator.ConfigureAndStart(original with { ChangeModeShortcut = original.ToggleShortcut }).IsFailure);
+
+    coordinator.KeepShortcuts(TimeSpan.FromSeconds(3), doublePressLock: true);
+    Assert.Equal(original.PushToTalk with { DoublePressLock = true }, pushToTalk.Configuration);
+    Assert.Equal(1, shortcuts.RegistrationHistory.Count);
+    Assert.Equal(bindings, string.Join(',', shortcuts.Current));
+    await coordinator.StopRecordingAsync();
+    Assert.Equal(TimeSpan.FromSeconds(3), injection.LastRestoreDelay);
+}
+
 static LinuxInteractionConfiguration InteractionConfiguration() => new(
     new GlobalShortcut(ShortcutModifiers.Control | ShortcutModifiers.Shift, new("Space")),
     new PushToTalkConfiguration(PushToTalkMode.Disabled),
@@ -5516,12 +5540,13 @@ sealed class FakeInteractionTextInjection : ITextInjectionService
 {
     public int EndSessionCalls { get; private set; }
     public int RestoreClipboardImmediatelyCalls { get; private set; }
+    public TimeSpan? LastRestoreDelay { get; private set; }
     public bool IsCapturedTargetAvailable => true;
     public void CaptureTarget() { }
     public void StartSession() { }
     public void EndSession() => EndSessionCalls++;
     public void CancelPendingClipboardRestore() { }
-    public void ScheduleClipboardRestore(TimeSpan delay) { }
+    public void ScheduleClipboardRestore(TimeSpan delay) => LastRestoreDelay = delay;
     public ValueTask<PlatformResult> RestoreClipboardImmediatelyAsync(CancellationToken cancellationToken = default)
     { cancellationToken.ThrowIfCancellationRequested(); RestoreClipboardImmediatelyCalls++; return ValueTask.FromResult(PlatformResult.Success()); }
     public ValueTask<PlatformResult> CopyToClipboardAsync(string text, CancellationToken cancellationToken = default)

@@ -204,6 +204,23 @@ public sealed class LinuxInteractionCoordinator : IDisposable
         return PlatformResult.Success();
     }
 
+    /// <summary>
+    /// For a refused shortcut set: the working shortcuts stay as they are, and the two settings that
+    /// travel in the same configuration but are not shortcuts still take their new value (#2934).
+    /// </summary>
+    public void KeepShortcuts(TimeSpan clipboardRestoreDelay, bool doublePressLock)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        var lockChanged = _configuration.PushToTalk.DoublePressLock != doublePressLock;
+        _configuration = _configuration with
+        {
+            ClipboardRestoreDelay = clipboardRestoreDelay,
+            PushToTalk = _configuration.PushToTalk with { DoublePressLock = doublePressLock },
+        };
+        // Configure drops a press in progress, so it runs only when there is something to change.
+        if (lockChanged) _pushToTalk.Configure(_configuration.PushToTalk);
+    }
+
     private static PlatformResult Validate(LinuxInteractionConfiguration configuration)
     {
         if (configuration.ClipboardRestoreDelay < TimeSpan.Zero)

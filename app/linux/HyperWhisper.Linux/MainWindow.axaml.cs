@@ -1244,16 +1244,6 @@ public partial class MainWindow : Window
         var cancel = ParseShortcut(settings.CancelShortcutModifiers, settings.CancelShortcutKey);
         var changeMode = ParseShortcut(settings.ChangeModeShortcutModifiers, settings.ChangeModeShortcutKey);
         var shortcutFailure = new[] { toggle, cancel, changeMode }.FirstOrDefault(item => item.IsFailure);
-        if (shortcutFailure?.Error is { } shortcutError)
-        {
-            ShowPlatformStatus(LF("linux.platform.warning", shortcutError.Message), true);
-            settings.Status.Failure(shortcutError.Code, shortcutError.Message);
-            // Windows carries the same fault as an inline banner at the top of Home, not only
-            // as a settings error, so the user sees it where recording is explained.
-            ReportShortcutConflict(shortcutError.Message);
-            return;
-        }
-        _viewModel.Home.ClearShortcutConflict();
         var pttMode = Enum.TryParse<PushToTalkMode>(settings.PushToTalkMode, true, out var parsedMode)
             ? parsedMode : PushToTalkMode.Disabled;
         var modifier = Enum.TryParse<ModifierSide>(settings.PushToTalkModifier, true, out var parsedModifier)
@@ -1262,19 +1252,28 @@ public partial class MainWindow : Window
             ? parsedCustomModifiers : ShortcutModifiers.None;
         GlobalShortcut? custom = string.IsNullOrWhiteSpace(settings.PushToTalkShortcutKey) ? null
             : new GlobalShortcut(customModifiers, new ShortcutKeyCode(settings.PushToTalkShortcutKey.Trim()));
-        var result = _interaction.ConfigureAndStart(new LinuxInteractionConfiguration(
-            toggle.Value,
-            new PushToTalkConfiguration(pttMode, modifier, custom, settings.PushToTalkDoublePressLock),
-            TimeSpan.FromSeconds(settings.ClipboardRestoreDelaySeconds),
-            ChangeModeShortcut: changeMode.Value)
-        {
-            SessionCancelShortcut = cancel.Value,
-        });
+        var restoreDelay = TimeSpan.FromSeconds(settings.ClipboardRestoreDelaySeconds);
+        var result = shortcutFailure?.Error is { } shortcutError
+            ? PlatformResult.Failure(shortcutError.Code, shortcutError.Message)
+            : _interaction.ConfigureAndStart(new LinuxInteractionConfiguration(
+                toggle.Value,
+                new PushToTalkConfiguration(pttMode, modifier, custom, settings.PushToTalkDoublePressLock),
+                restoreDelay,
+                ChangeModeShortcut: changeMode.Value)
+            {
+                SessionCancelShortcut = cancel.Value,
+            });
         if (result.IsFailure)
         {
+            // Only the shortcuts are held back: the last working set stays live, and everything
+            // saved next to it still applies, here and below (#2934).
+            _interaction.KeepShortcuts(restoreDelay, settings.PushToTalkDoublePressLock);
+            if (shortcutFailure is not null) settings.Status.Failure(result.Error!.Code, result.Error.Message);
             // A keyboard-permission failure names its fix (usermod, or log out and back in).
             var message = LinuxShortcutStartMessages.Describe(result.Error!, L);
             ShowPlatformStatus(LF("linux.platform.warning", message), true);
+            // Windows carries the same fault as an inline banner at the top of Home, not only
+            // as a settings error, so the user sees it where recording is explained.
             ReportShortcutConflict(message);
         }
         else
