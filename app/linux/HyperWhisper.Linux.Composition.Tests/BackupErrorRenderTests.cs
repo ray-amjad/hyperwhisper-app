@@ -67,6 +67,7 @@ static class BackupErrorRenderTests
         await Settle();
         Expect("after a good export", window, shown: null, failures);
         ExpectDone("after a good export", window, "Backup exported successfully. good.hwbackup", failures);
+        ExpectInView("after a good export", window, "BackupSuccessText", failures);
         var json = JsonNode.Parse(File.ReadAllText(good))!;
         var modes = json["modes"] as JsonArray;
         if (modes is not { Count: > 0 }) { failures.Add("the exported backup holds no modes to break"); return; }
@@ -99,6 +100,7 @@ static class BackupErrorRenderTests
         await Settle();
         Expect("after an import", window, shown: null, failures);
         ExpectDone("after an import", window, "Backup imported successfully. Modes: 1, vocabulary added: 0, conflicts: 0.", failures);
+        ExpectInView("after an import", window, "BackupSuccessText", failures);
 
         shell.Backup.ImportSettings = true;
         shell.Backup.ImportModes = false;
@@ -109,6 +111,14 @@ static class BackupErrorRenderTests
         await shell.Backup.ImportAsync();
         await Settle();
         ExpectDone("after a settings import", window, "Backup imported successfully. Settings restored. The backup holds no API keys.", failures);
+
+        // Scrolled back to the top, a second result is brought into view again.
+        PageScroll(window).Offset = default;
+        await Settle();
+        shell.Backup.ImportConfirmed = false;
+        await shell.Backup.ImportAsync();
+        await Settle();
+        ExpectInView("after an unconfirmed import", window, "BackupErrorBanner", failures);
 
         shell.Backup.Path = "relative";
         await shell.Backup.ExportAsync();
@@ -124,6 +134,20 @@ static class BackupErrorRenderTests
         var shown = line is { IsEffectivelyVisible: true } ? line.Text : null;
         Console.WriteLine($"{step}: success line \"{shown}\"");
         if (shown != expected) failures.Add($"{step}: the success line reads \"{shown}\", expected \"{expected}\"");
+    }
+
+    private static ScrollViewer PageScroll(Window window) =>
+        Named<StackPanel>(window, "BackupScreen").FindAncestorOfType<ScrollViewer>()!;
+
+    // At the default window size the open Import card is taller than the page, and the result is below it.
+    private static void ExpectInView(string step, Window window, string name, List<string> failures)
+    {
+        var scroll = PageScroll(window);
+        var line = Named<Control>(window, name);
+        var top = line.TranslatePoint(default, scroll)?.Y ?? double.NaN;
+        Console.WriteLine($"{step}: {name} at {top:0}..{top + line.Bounds.Height:0} of {scroll.Bounds.Height:0}, content {scroll.Extent.Height:0}");
+        if (!(line.IsEffectivelyVisible && top >= 0 && top + line.Bounds.Height <= scroll.Bounds.Height))
+            failures.Add($"{step}: {name} is outside the visible page");
     }
 
     // shown null: the banner must be hidden. Otherwise it must be visible and its text contain shown.

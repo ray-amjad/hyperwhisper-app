@@ -253,6 +253,12 @@ public partial class MainWindow : Window
         _viewModel.Settings.TelemetrySettingsChanged += OnTelemetrySettingsChanged;
         _viewModel.Settings.StorageSettingsChanged += OnStorageSettingsChanged;
         _viewModel.Status.FailureWritten += OnShellFailure;
+        _viewModel.Backup.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(BackupViewModel.HasSuccessMessage) && _viewModel.Backup.HasSuccessMessage)
+                BringIntoViewOnceDrawn("BackupSuccessText");
+        };
+        _viewModel.Backup.Status.FailureWritten += (_, _) => BringIntoViewOnceDrawn("BackupErrorBanner");
         if (Avalonia.Application.Current?.PlatformSettings is { } platform) platform.ColorValuesChanged += OnPlatformColorsChanged;
         _statusBarWatch = WatchStatusBarInputs(_viewModel.Status, _viewModel.Recording, _recordingSession, () =>
         {
@@ -608,6 +614,11 @@ public partial class MainWindow : Window
         // that page. Linux used to leave the user to press a Linux-only Inspect button.
         await _viewModel.Backup.InspectAsync(_lifetime.Token);
     }
+
+    // The result of an export or import is drawn under both cards, and an open Import card is taller
+    // than the default window (#2507). Posted below layout, because the line has no size before it.
+    private void BringIntoViewOnceDrawn(string name) =>
+        Dispatcher.UIThread.Post(() => FindNamed<Control>(name)?.BringIntoView(), DispatcherPriority.Background);
 
     private async void OnExportBackup(object? sender, RoutedEventArgs e)
     {
