@@ -109,6 +109,10 @@ if (args is [GettingStartedRenderTests.ProbeArgument])
 {
     Environment.Exit(GettingStartedRenderTests.RunProbe());
 }
+if (args is [ShortcutRecorderPauseRenderTests.ProbeArgument])
+{
+    Environment.Exit(ShortcutRecorderPauseRenderTests.RunProbe());
+}
 
 var tests = new (string Name, Func<Task> Run)[]
 {
@@ -201,6 +205,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("a repeated shell failure and a failed Copy account key click toast every time (#1272, #1260)", ShellToastRepeatRenderTests.RunAsync),
     ("the History page shows a failed action, and a failed row that never had audio shows why it failed (#3064, #2040)", HistoryStatusRenderTests.RunAsync),
     ("Getting Started ticks follow the work, not the clicks (#638)", GettingStartedRenderTests.RunAsync),
+    ("a focused shortcut recorder takes the app's shortcuts off and records whole chords (#3297)", ShortcutRecorderPauseRenderTests.RunAsync),
     ("post-processing stores and emits the provider id (openai, local_llm), and the History badge maps it to a label (#1158)", PostProcessProviderIdTests.RunAsync),
 };
 
@@ -1028,11 +1033,10 @@ static Task ShortcutRecorderVerdictsCarryMessages()
             $"the {verdict} verdict refuses a chord with no message, so the recorder would refuse silently; add a key to LinuxShortcutRecorderRules.ErrorMessageKey");
         var message = strings.GetRequired(messageKey!);
         Assert(!string.IsNullOrWhiteSpace(message), $"{verdict} maps to blank catalogue entry {messageKey}");
-        // The user is told what to press, not told to press a modifier on its own: Evaluate judges
-        // every KeyDown alone, so "hold Ctrl and press the key again" walks the user into the
-        // singleModifier refusal on the very next press.
+        // The user is told what to press, not told to press a modifier on its own: a Ctrl pressed and
+        // let go is itself a refused chord, so "press Ctrl, then the key again" walks into singleModifier.
         Assert(!message.Contains("again", StringComparison.OrdinalIgnoreCase),
-            $"{messageKey} asks for a second press; every KeyDown is judged on its own, so that instruction paints a contradictory refusal");
+            $"{messageKey} asks for a second press; each press-and-release is judged on its own, so that instruction paints a contradictory refusal");
     }
     return Task.CompletedTask;
 }

@@ -1504,7 +1504,7 @@
             </StackPanel>
             <StackPanel Grid.Column="1" VerticalAlignment="Center">
               <TextBox x:Name="SettingsToggleKey" Classes="shortcutBox" Tag="toggle" IsReadOnly="True"
-                       KeyDown="OnShortcutBoxKeyDown" KeyUp="OnShortcutBoxKeyUp" GotFocus="OnShortcutBoxGotFocus"
+                       KeyDown="OnShortcutBoxKeyDown" KeyUp="OnShortcutBoxKeyUp" GotFocus="OnShortcutBoxGotFocus" LostFocus="OnShortcutBoxLostFocus"
                        ToolTip.Tip="{ReflectionBinding [settings.shortcuts.tooltip], Source={StaticResource Localization}}"/>
               <TextBlock x:Name="SettingsToggleKeyError" Classes="shortcutError"/>
             </StackPanel>
@@ -1517,7 +1517,7 @@
             </StackPanel>
             <StackPanel Grid.Column="1" VerticalAlignment="Center">
               <TextBox x:Name="SettingsCancelKey" Classes="shortcutBox" Tag="cancel" IsReadOnly="True"
-                       KeyDown="OnShortcutBoxKeyDown" KeyUp="OnShortcutBoxKeyUp" GotFocus="OnShortcutBoxGotFocus"
+                       KeyDown="OnShortcutBoxKeyDown" KeyUp="OnShortcutBoxKeyUp" GotFocus="OnShortcutBoxGotFocus" LostFocus="OnShortcutBoxLostFocus"
                        ToolTip.Tip="{ReflectionBinding [settings.shortcuts.tooltip], Source={StaticResource Localization}}"/>
               <TextBlock x:Name="SettingsCancelKeyError" Classes="shortcutError"/>
             </StackPanel>
@@ -1530,7 +1530,7 @@
             </StackPanel>
             <StackPanel Grid.Column="1" VerticalAlignment="Center">
               <TextBox x:Name="SettingsChangeModeKey" Classes="shortcutBox" Tag="changeMode" IsReadOnly="True"
-                       KeyDown="OnShortcutBoxKeyDown" KeyUp="OnShortcutBoxKeyUp" GotFocus="OnShortcutBoxGotFocus"
+                       KeyDown="OnShortcutBoxKeyDown" KeyUp="OnShortcutBoxKeyUp" GotFocus="OnShortcutBoxGotFocus" LostFocus="OnShortcutBoxLostFocus"
                        ToolTip.Tip="{ReflectionBinding [settings.shortcuts.tooltip], Source={StaticResource Localization}}"/>
               <TextBlock x:Name="SettingsChangeModeKeyError" Classes="shortcutError"/>
             </StackPanel>
@@ -1569,7 +1569,7 @@
             </StackPanel>
             <StackPanel Grid.Column="1" VerticalAlignment="Center">
               <TextBox x:Name="SettingsPushToTalkCustomKey" Classes="shortcutBox" Tag="pushToTalk" IsReadOnly="True"
-                       KeyDown="OnShortcutBoxKeyDown" KeyUp="OnShortcutBoxKeyUp" GotFocus="OnShortcutBoxGotFocus"
+                       KeyDown="OnShortcutBoxKeyDown" KeyUp="OnShortcutBoxKeyUp" GotFocus="OnShortcutBoxGotFocus" LostFocus="OnShortcutBoxLostFocus"
                        ToolTip.Tip="{ReflectionBinding [settings.shortcuts.pushToTalk.custom.tooltip], Source={StaticResource Localization}}"/>
               <TextBlock x:Name="SettingsPushToTalkCustomKeyError" Classes="shortcutError"/>
             </StackPanel>

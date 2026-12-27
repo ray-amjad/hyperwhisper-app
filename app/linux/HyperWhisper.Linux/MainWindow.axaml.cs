@@ -239,6 +239,8 @@ public partial class MainWindow : Window
         ShowPlatformStatus(LF("linux.platform.connected", _platformServices.Paths.DataDirectory), false);
         Opened += OnOpened;
         Closing += OnClosing;
+        Activated += OnWindowActivated;
+        Deactivated += OnWindowDeactivated;
         Closed += OnClosed;
         PropertyChanged += OnWindowPropertyChanged;
         // The Model Library's Whisper line names a missing hyperwhisper-cuda package and the
@@ -398,6 +400,8 @@ public partial class MainWindow : Window
     {
         Opened -= OnOpened;
         Closing -= OnClosing;
+        Activated -= OnWindowActivated;
+        Deactivated -= OnWindowDeactivated;
         Closed -= OnClosed;
         PropertyChanged -= OnWindowPropertyChanged;
         _shuttingDown = true;
@@ -1830,8 +1834,6 @@ public partial class MainWindow : Window
         // Every key press belongs to the recorder while it has focus, including Tab and Escape.
         e.Handled = true;
         if (sender is not TextBox box) return;
-        var role = ShortcutRoles.FirstOrDefault(item => item.Tag == (box.Tag?.ToString() ?? string.Empty));
-        if (role.Box is null) return;
 
         // Windows reads the LIVE modifier state and folds in the pressed key when that key is
         // itself a modifier (ShortcutRecorderBox.BuildShortcutFromKeyEvent). That is the whole
@@ -1844,25 +1846,38 @@ public partial class MainWindow : Window
         if (e.KeyModifiers.HasFlag(KeyModifiers.Shift) || e.Key is Key.LeftShift or Key.RightShift) modifiers.Add("Shift");
         if (e.KeyModifiers.HasFlag(KeyModifiers.Meta) || e.Key is Key.LWin or Key.RWin) modifiers.Add("Meta");
 
-        string key;
         if (IsModifierKey(e.Key))
         {
-            // A modifier-only chord is a complete chord, not an unfinished one: Windows leaves
-            // KeyboardShortcut.Key null and commits the modifier set as it stands.
-            key = string.Empty;
-        }
-        else if (MapShortcutKey(e.Key) is { } mapped)
-        {
-            key = mapped;
-        }
-        else
-        {
-            // Neither X11GlobalShortcutService nor EvdevShortcutFilter can grab an unmapped key,
-            // so it is discarded rather than stored as something that would never fire.
+            // Maybe the start of a longer chord: Ctrl+Shift on the way to Ctrl+Shift+F9. Like Windows,
+            // a modifier-only chord counts once its last key comes up (#3297).
+            _recorderHeldKeys.Add(RecorderKey(e));
+            _recorderModifiers = [.. _recorderModifiers.Union(modifiers)];
             return;
         }
+        ForgetRecorderKeys();
+        // Neither X11GlobalShortcutService nor EvdevShortcutFilter can grab an unmapped key,
+        // so it is discarded rather than stored as something that would never fire.
+        if (MapShortcutKey(e.Key) is { } key) CommitShortcut(box, modifiers, key);
+    }
 
-        var modifierText = modifiers.Count == 0 ? string.Empty : string.Join(", ", modifiers);
+    // The modifiers of a chord still being pressed; the same key reports a new Key on release when
+    // another modifier changed its meaning (Shift+Alt is Meta), so keys are matched by position.
+    private readonly HashSet<object> _recorderHeldKeys = [];
+    private string[] _recorderModifiers = [];
+
+    private static object RecorderKey(KeyEventArgs e) => e.PhysicalKey == PhysicalKey.None ? e.Key : e.PhysicalKey;
+
+    private void ForgetRecorderKeys()
+    {
+        _recorderHeldKeys.Clear();
+        _recorderModifiers = [];
+    }
+
+    private void CommitShortcut(TextBox box, IReadOnlyCollection<string> modifiers, string key)
+    {
+        var role = ShortcutRoles.First(item => item.Tag == box.Tag?.ToString());
+        // One spelling per chord, whatever order the keys went down in.
+        var modifierText = string.Join(", ", new[] { "Control", "Alt", "Shift", "Meta" }.Where(modifiers.Contains));
 
         // Fails CLOSED, and deliberately has no per-verdict arm to forget: anything that is not an
         // explicit Accept stops here, before WriteSetting, so a verdict added to the enum later
@@ -1924,12 +1939,41 @@ public partial class MainWindow : Window
     // Windows clears on GotKeyboardFocus for exactly this reason.
     private void OnShortcutBoxGotFocus(object? sender, RoutedEventArgs e)
     {
+        ForgetRecorderKeys();
+        // Our own shortcuts must reach the box as keys, not fire (#3297).
+        _interaction.SetPaused(true);
         if (sender is TextBox box) ClearShortcutError(box);
     }
 
+    // Posted, so that moving straight to the next recorder box does not put the shortcuts on between.
+    private void OnShortcutBoxLostFocus(object? sender, RoutedEventArgs e)
+    {
+        ForgetRecorderKeys();
+        Dispatcher.UIThread.Post(PauseShortcutsForRecorder);
+    }
+
+    private void PauseShortcutsForRecorder() => _interaction.SetPaused(
+        FocusManager?.GetFocusedElement() is TextBox box && box.Classes.Contains("shortcutBox"));
+
+    // Avalonia keeps the box focused while another window has the keyboard, and raises no LostFocus.
+    private void OnWindowDeactivated(object? sender, EventArgs e)
+    {
+        ForgetRecorderKeys();
+        _interaction.SetPaused(false);
+    }
+
+    private void OnWindowActivated(object? sender, EventArgs e) => PauseShortcutsForRecorder();
+
     // A Meta release must never reach text input while the global hook is live, so the box
     // swallows KeyUp as well, exactly as the Windows recorder does.
-    private void OnShortcutBoxKeyUp(object? sender, KeyEventArgs e) => e.Handled = true;
+    private void OnShortcutBoxKeyUp(object? sender, KeyEventArgs e)
+    {
+        e.Handled = true;
+        if (sender is not TextBox box || !_recorderHeldKeys.Remove(RecorderKey(e)) || _recorderHeldKeys.Count > 0) return;
+        var modifiers = _recorderModifiers;
+        ForgetRecorderKeys();
+        CommitShortcut(box, modifiers, string.Empty);
+    }
 
     /// <summary>
     /// Avalonia key names are not the names the shortcut services grab by: those follow the web
