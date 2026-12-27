@@ -57,6 +57,9 @@ static class HistoryStatusRenderTests
         probe.Expect("audio file is gone: load line", Shows(loadFailed), true);
         probe.Expect("audio file is gone: page error", probe.Window.GetVisualDescendants().OfType<TextBlock>()
             .Any(text => text.Name == "HistoryStatusError" && text.IsEffectivelyVisible), false);
+        await probe.Shell.History.RetryAsync();
+        await MainWindowProbeContext.Settle();
+        probe.Expect("audio file is gone, Retry: page error", probe.Named<TextBlock>("HistoryStatusError").Text, noAudio);
 
         async Task Select(Transcript row)
         {

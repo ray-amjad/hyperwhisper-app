@@ -80,6 +80,8 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
         }
         Items.CollectionChanged += (_, _) => { if (!_suspendGroupRebuild) RebuildGroups(); };
     }
+    /// <summary>The head's resource lookup; without one, English.</summary>
+    public Func<string, string?>? Localize { get; init; }
     public ObservableCollection<Transcript> Items { get; } = new();
     /// <summary>
     /// <see cref="Items"/> with a <see cref="HistoryDateGroup"/> inserted before each new day, so
@@ -550,6 +552,12 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
             var refreshedSelection = Items.FirstOrDefault(item => item.Id == selectedId) ?? Items.FirstOrDefault();
             UpdateSelection(refreshedSelection is null ? [] : [refreshedSelection]);
             Status.Failure("history.retry_cancelled", "Transcription retry cancelled");
+        }
+        catch (FileNotFoundException)
+        {
+            // The row's recording is gone (#3064). The same words as the detail pane's audio line.
+            Status.Failure("history.retry_failed", LocalizedText.Format(
+                Localize, "history.audio.notAvailable", "Audio file not available"));
         }
         catch (Exception) { Status.Failure("history.retry_failed", "The transcription retry failed."); }
         finally { IsRetrying = false; }

@@ -89,7 +89,8 @@ public sealed class ApplicationShellViewModel : ViewModelBase, IDisposable
                 OutputOptions: BuildOutputOptions(retryMode),
                 PasteResultText: Settings.PasteResultText,
                 StoreWordTimestamps: Settings.StoreWordTimestamps), token);
-        }, retryModes: Modes.Items, textInjection: historyTextInjection);
+        }, retryModes: Modes.Items, textInjection: historyTextInjection)
+        { Localize = localize is null ? null : key => localize(key) };
         Models = modelManager is null ? null : new ModelLibraryViewModel(
             modelManager, modelReadiness);
         Backup = new BackupViewModel(new ApplicationBackupService(
