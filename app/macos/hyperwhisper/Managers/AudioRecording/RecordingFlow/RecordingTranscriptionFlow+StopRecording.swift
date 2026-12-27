@@ -44,6 +44,7 @@ extension RecordingTranscriptionFlow {
         }
 
         isStopInProgress = true
+        isStopCancelled = false
         defer { isStopInProgress = false }
         let flowStart = Date()
         // WS4: lightweight per-stage timings (ms). -1 = stage not reached.
@@ -343,7 +344,7 @@ extension RecordingTranscriptionFlow {
 
         // Step 2: Update state to show transcription in progress
         await MainActor.run {
-            appState?.recordingState = .transcribing
+            if !isStopCancelled { appState?.recordingState = .transcribing }
         }
         transcribingUIStart = Date()
 
@@ -439,6 +440,7 @@ extension RecordingTranscriptionFlow {
                 durationAllowanceMs: uiDurationAllowanceMs,
                 effectiveUIThresholdMs: -1
             ))
+            try throwIfStopCancelled()
             transcribeStart = Date()
             let transcriptionResult = try await transcriptionMgr.transcribeWithDetails(
                 audioURL: finalAudioURL,
@@ -450,6 +452,8 @@ extension RecordingTranscriptionFlow {
             transcribeMs = transcribeStart.map { Int(Date().timeIntervalSince($0) * 1000) } ?? -1
 
             // No local usage recording — local transcription is unlimited (open source).
+
+            try throwIfStopCancelled()
 
             // Step 5: paste FIRST (latency independent of the DB write), then persist
             // the completed transcript on the serial background writer. The order swap

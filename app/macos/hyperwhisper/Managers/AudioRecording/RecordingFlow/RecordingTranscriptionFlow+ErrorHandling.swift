@@ -163,6 +163,7 @@ extension RecordingTranscriptionFlow {
 
             // A newer flow owns the dialog, the state and the session mode now.
             guard !isPendingRetrySuperseded(identity) else { return }
+            try Task.checkCancellation()
 
             // #1636: the write of the History row saved for THIS file when it
             // could not be read. Taken before the path is cleared below (which

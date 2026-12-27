@@ -200,9 +200,12 @@ extension RecordingTranscriptionFlow {
             return
         }
 
-        // If actively transcribing or post-processing, cancel immediately
-        if appState.recordingState == .transcribing || appState.recordingState == .postProcessing {
+        // If actively transcribing or post-processing, cancel immediately. A
+        // stop still finalizing its audio counts: a toggle is ignored then, so
+        // the cancel would be lost and the transcript pasted (#3115).
+        if appState.recordingState == .transcribing || appState.recordingState == .postProcessing || isStopInProgress {
             AppLogger.ui.debug("❌ Cancelled transcription/processing via shortcut")
+            isStopCancelled = true
             transcriptionPipeline?.cancelTranscription(.dictation)
             toggleTask?.cancel() // Ensure the coordinator task is also cancelled
 

@@ -638,6 +638,9 @@ extension TranscriptionPipeline {
 
         do {
             let result = try await Self.value(of: task)
+            // A step that ignores the cancel still returns text. Nobody may
+            // paste or save it (#3115).
+            if task.isCancelled { throw CancellationError() }
             // As in the cancel branch below: a superseded run that still
             // finishes must not idle the pipeline under the newer run (#1743).
             if runningTasks[jobKind] == task {
@@ -716,6 +719,7 @@ extension TranscriptionPipeline {
                     runningTasks[jobKind] = nil
                     setJobState(.idle, for: jobKind)
                 }
+                throw CancellationError()
             } else {
                 // The phase the run was in when it failed, read before the
                 // `.error` overwrite below. Read after it, the Sentry extra

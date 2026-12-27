@@ -167,6 +167,15 @@ class RecordingTranscriptionFlow {
     /// the stop flow mid-flight (which causes CancellationError + "Audio file missing").
     var isStopInProgress = false
 
+    /// Set when the user cancels while a stop is in progress. Task
+    /// cancellation alone misses it: an auto-stop does not run in `toggleTask`,
+    /// and the pipeline's task may already be done (#3115).
+    var isStopCancelled = false
+
+    /// The stop flow's last look before it transcribes, and before it pastes.
+    func throwIfStopCancelled() throws {
+        if isStopCancelled || Task.isCancelled { throw CancellationError() }
+    }
 
     // MARK: - Initialization
 

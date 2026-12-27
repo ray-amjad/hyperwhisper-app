@@ -777,9 +777,9 @@ struct RecordingDialog: View {
         appState.lastTranscription = ""
         appState.transcriptionPasteFailed = false
 
-        if isLoading {
-            // Cancel during transcription - actively cancel the task to avoid late updates
-            audioManager.transcriptionPipeline?.cancelTranscription(.dictation)
+        if isLoading || isPostProcessing {
+            // Cancel during transcription - same path as the cancel shortcut
+            audioManager.handleCancelShortcut()
             closeDialog()
         } else {
             // Cancel during recording
