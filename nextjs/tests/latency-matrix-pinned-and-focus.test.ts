@@ -1,10 +1,15 @@
 /**
  * #2850: the provider button pins its row, but said so by colour only. It now
  * carries `aria-pressed`, like the other toggles of the matrix.
+ * #3053: a region header partly under the sticky Provider column stayed there
+ * when it took keyboard focus. The header now scrolls itself clear.
  *
  * Renders the REAL component. The pinned state needs a click, so `react` is
  * mocked with the real module plus a `useState` that forces the component's
  * sixth call (`pinnedVendor`), and throws if that slot does not start null.
+ *
+ * WHAT IT DOES NOT PROVE: that the header ends up clear of the column. The
+ * PR's browser measurement does that.
  */
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -92,4 +97,26 @@ test("only the pinned provider's button is pressed", async () => {
     Groq: "true",
     Deepgram: "false",
   });
+});
+
+test("a header scrolls clear on keyboard focus, and never under a mouse press", async () => {
+  const { scrollHeaderClear } = (await import(MATRIX_PATH)) as {
+    scrollHeaderClear?: (event: object) => void;
+  };
+
+  assert.ok(scrollHeaderClear, "no scrollHeaderClear export");
+  const calls: unknown[] = [];
+  const focus = (focusVisible: boolean) =>
+    scrollHeaderClear({
+      currentTarget: {
+        matches: (selector: string) =>
+          selector === ":focus-visible" && focusVisible,
+        scrollIntoView: (options: unknown) => calls.push(options),
+      },
+    });
+
+  focus(false);
+  assert.deepEqual(calls, []);
+  focus(true);
+  assert.deepEqual(calls, [{ block: "nearest", inline: "nearest" }]);
 });
