@@ -134,12 +134,12 @@ class RecordingLifecycle {
     /// the saved volume to the wrong device (issue #235).
     private var originalMicVolumeDeviceID: AudioDeviceID?
 
-    /// Whether a start that boosts is still to be ended by `restoreMicVolume()`.
-    /// The boost runs on its own and can finish after that call (#3117).
+    /// Whether `restoreMicVolume()` is still to come for a boosted recording. The
+    /// boost runs on its own and can finish after a quick stop.
     private var micBoostAwaitsRestore = false
 
     /// HYPERWHISPER-EX: set when the fire-and-forget mic auto-boost task
-    /// (STEP 4.5 in `startRecording`) fails via `setInputVolumeScalar`. The
+    /// (`startMicBoost`) fails via `setInputVolumeScalar`. The
     /// recording proceeds at unboosted (possibly too-quiet) gain in that case,
     /// which downstream can get misclassified as `TranscriptionError.noSpeechDetected`
     /// instead of a capture-quality issue. Callers check this right after a
@@ -444,130 +444,6 @@ class RecordingLifecycle {
         // Cancelled during the waits above (#3117): stop before anything is changed.
         guard !Task.isCancelled else { return .superseded }
 
-        // STEP 4.5: Auto-increase microphone volume if enabled
-        // Raises the volume of the device THIS recording opens — the chosen microphone
-        // when it is pinned, else the macOS default — and restores it after recording
-        // stops. A device with no settable volume is skipped silently.
-        //
-        // FIRE-AND-FORGET FIX FOR MAIN THREAD BLOCKING
-        // ---------------------------------------------------------------------------------
-        // Problem: CoreAudio API calls (AudioObjectGetPropertyData/AudioObjectSetPropertyData)
-        // can hang for 10+ seconds with Bluetooth, USB, or driver-problematic audio devices.
-        // This was causing 12-second UI freezes during recording startup.
-        //
-        // Solution: Move CoreAudio operations to a detached background task.
-        // Recording starts immediately; volume adjustment happens asynchronously.
-        // If the task completes before recording stops, the original volume will be restored.
-        // If recording stops first, the volume may not be restored (acceptable trade-off
-        // since the feature is "nice to have" and shouldn't block the core recording function).
-        //
-        // `originalMicVolume` IS WRITE-ONCE, AND THAT IS LOAD-BEARING
-        // ---------------------------------------------------------------------------------
-        // Each start launches its own independent task, so two overlapping starts run two
-        // read-boost-store sequences with nothing between them. The read and the write
-        // straddle a blocking CoreAudio call, so the second task can read the volume the
-        // first task has *already boosted* and store 0.9 as "the original". That corruption
-        // is sticky and escapes the app entirely: on stop, `restoreInputVolume` writes 0.9
-        // back, the next recording reads 0.9, stores 0.9, restores 0.9 — and the user's
-        // input device stays pinned at 90% for every application on the machine until they
-        // reset it by hand in System Settings.
-        //
-        // An attempt-ownership guard does not fix this, which is why there isn't one: the
-        // task that reads the already-boosted 0.9 is the *newer* attempt, so it is exactly
-        // the one an attempt guard would let through. What fixes it is claiming the single
-        // saved-volume slot atomically on the main actor and refusing to overwrite a claim
-        // that is already held. A task that cannot claim the slot does not simply give up —
-        // it undoes its own boost, so no device is ever left raised with nobody holding its
-        // true original.
-        if settingsManager?.autoIncreaseMicVolume == true {
-            // The device the recorder opens in STEP 6 (nil = the macOS default input).
-            let boostDeviceID = captureRoute.primaryDeviceID
-            beginMicBoost()
-
-            Task.detached(priority: .userInitiated) { [weak self] in
-                AppLogger.audio.info("🎚️ [ASYNC] Auto-increase mic volume task STARTED on background thread")
-
-                guard self != nil else {
-                    AppLogger.audio.warning("🎚️ [ASYNC] Task cancelled - self was deallocated")
-                    return
-                }
-
-                // The pinned device the recorder opens, or the system default
-                guard let deviceID = boostDeviceID ?? CoreAudioDeviceHelper.getSystemDefaultInputDeviceID() else {
-                    AppLogger.audio.warning("🎚️ [ASYNC] Failed - unable to get system default device ID")
-                    return
-                }
-
-                // Log device info for debugging
-                let deviceName = CoreAudioDeviceHelper.copyDeviceName(for: deviceID) ?? "unknown"
-                let deviceType = boostDeviceID != nil ? "pinned" : "system default"
-                AppLogger.audio.info("🎚️ [ASYNC] Target device (\(deviceType, privacy: .public)): \(deviceName, privacy: .public) (ID: \(deviceID))")
-
-                // Save original volume for restoration
-                let originalVolume = CoreAudioDeviceHelper.readInputVolumeScalar(for: deviceID)
-                let originalStr = originalVolume.map { String(format: "%.0f%%", $0 * 100) } ?? "nil (unsupported)"
-                AppLogger.audio.info("🎚️ [ASYNC] Current volume: \(originalStr, privacy: .public)")
-
-                // GUARD: if we can't read the current volume, we can't restore it later.
-                // setInputVolumeScalar is an independent CoreAudio write that can still
-                // succeed (e.g. via the channel-1 fallback) even when the read failed,
-                // which would pin the device at 90% for every other app with no way back.
-                // Refuse the irreversible write instead.
-                guard let originalVolume = originalVolume else {
-                    AppLogger.audio.warning("🎚️ [ASYNC] SKIPPED - device does not report a readable volume; not raising volume (would be unrestorable)")
-                    AppLogger.audio.info("🎚️ [ASYNC] Auto-increase mic volume task COMPLETED")
-                    return
-                }
-
-                // Set to 90% (0.9) to avoid potential clipping at max volume
-                AppLogger.audio.info("🎚️ [ASYNC] Attempting to set volume to 90%...")
-                let success = CoreAudioDeviceHelper.setInputVolumeScalar(for: deviceID, volume: 0.9)
-
-                if success {
-                    // Verify the change actually took effect
-                    let newVolume = CoreAudioDeviceHelper.readInputVolumeScalar(for: deviceID)
-                    let newStr = newVolume.map { String(format: "%.0f%%", $0 * 100) } ?? "nil"
-                    AppLogger.audio.info("🎚️ [ASYNC] SUCCESS - Volume changed from \(originalStr, privacy: .public) → \(newStr, privacy: .public)")
-
-                    // Claim the single saved-volume slot on the main actor. Write-once:
-                    // see the note above STEP 4.5 for why an overwrite here pins the
-                    // user's microphone at 90% system-wide.
-                    let claimed = await MainActor.run { [weak self] () -> Bool in
-                        guard let self, self.claimMicVolumeSlot(originalVolume, deviceID: deviceID) else { return false }
-                        AppLogger.audio.info("🎚️ [ASYNC] Stored original volume for restoration")
-                        return true
-                    }
-
-                    if !claimed {
-                        // Another attempt (or another device) owns the slot, or the
-                        // recording this boost was for has already ended, so nothing
-                        // will ever restore OUR boost. Undo it here, off the main actor,
-                        // while we still hold this device's true pre-boost volume.
-                        //
-                        // Same-device case: we read after the owner's boost, so
-                        // `originalVolume` is already 0.9 and this write is a no-op.
-                        // Different-device case: our device goes back to where we found
-                        // it and the recording simply runs unboosted, which is the safe
-                        // side of a "nice to have".
-                        AppLogger.audio.notice("🎚️ [ASYNC] Saved-volume slot already claimed, or the recording is over - reverting this task's own boost instead of overwriting it")
-                        _ = CoreAudioDeviceHelper.setInputVolumeScalar(for: deviceID, volume: originalVolume)
-                    }
-                } else {
-                    AppLogger.audio.warning("🎚️ [ASYNC] FAILED - CoreAudio setInputVolumeScalar returned false (device may not support software volume control)")
-                    SentryService.addBreadcrumb(
-                        message: "Mic auto-boost failed (setInputVolumeScalar)",
-                        category: "audio.recording",
-                        data: ["deviceName": deviceName, "deviceType": deviceType]
-                    )
-                    await MainActor.run { [weak self] in
-                        self?.lastMicBoostFailed = true
-                    }
-                }
-
-                AppLogger.audio.info("🎚️ [ASYNC] Auto-increase mic volume task COMPLETED")
-            }
-        }
-
         // DEFENSIVE: Ensure recordings directory exists before creating audio file
         // Resolve the directory on the main actor (it reads `settingsManager`), then
         // do the blocking filesystem work off it — see `ensureDirectoryExists(at:)`.
@@ -657,6 +533,7 @@ class RecordingLifecycle {
         recordingStartTime = Date()
         startDurationTimer()
         beginSilentMicrophoneWatch()
+        startMicBoost(boostDeviceID: captureRoute.primaryDeviceID)
 
         AppLogger.audio.info("Started recording to file: \(wavURL.lastPathComponent, privacy: .public)")
 
@@ -724,6 +601,134 @@ class RecordingLifecycle {
         )
     }
 
+    /// Raises the input volume for the recording that just went live, when the
+    /// setting is on. Only a live recording does this: every one of them ends in
+    /// `stopRecording()`, which puts the volume back. A start that is abandoned or
+    /// fails never touches the volume (#3117).
+    ///
+    /// - Parameter boostDeviceID: the device the recorder opened (nil = the macOS default input).
+    private func startMicBoost(boostDeviceID: AudioDeviceID?) {
+        // Raises the volume of the device THIS recording opens — the chosen microphone
+        // when it is pinned, else the macOS default — and restores it after recording
+        // stops. A device with no settable volume is skipped silently.
+        //
+        // FIRE-AND-FORGET FIX FOR MAIN THREAD BLOCKING
+        // ---------------------------------------------------------------------------------
+        // Problem: CoreAudio API calls (AudioObjectGetPropertyData/AudioObjectSetPropertyData)
+        // can hang for 10+ seconds with Bluetooth, USB, or driver-problematic audio devices.
+        // This was causing 12-second UI freezes during recording startup.
+        //
+        // Solution: Move CoreAudio operations to a detached background task.
+        // Recording starts immediately; volume adjustment happens asynchronously.
+        // If the task completes before recording stops, the original volume will be restored.
+        // If recording stops first, the task undoes its own boost (`claimMicVolumeSlot`).
+        //
+        // `originalMicVolume` IS WRITE-ONCE, AND THAT IS LOAD-BEARING
+        // ---------------------------------------------------------------------------------
+        // Each start launches its own independent task, so two recordings close together run two
+        // read-boost-store sequences with nothing between them. The read and the write
+        // straddle a blocking CoreAudio call, so the second task can read the volume the
+        // first task has *already boosted* and store 0.9 as "the original". That corruption
+        // is sticky and escapes the app entirely: on stop, `restoreInputVolume` writes 0.9
+        // back, the next recording reads 0.9, stores 0.9, restores 0.9 — and the user's
+        // input device stays pinned at 90% for every application on the machine until they
+        // reset it by hand in System Settings.
+        //
+        // An attempt-ownership guard does not fix this, which is why there isn't one: the
+        // task that reads the already-boosted 0.9 is the *newer* attempt, so it is exactly
+        // the one an attempt guard would let through. What fixes it is claiming the single
+        // saved-volume slot atomically on the main actor and refusing to overwrite a claim
+        // that is already held. A task that cannot claim the slot does not simply give up —
+        // it undoes its own boost, so no device is ever left raised with nobody holding its
+        // true original.
+        if settingsManager?.autoIncreaseMicVolume == true {
+            beginMicBoost()
+
+            Task.detached(priority: .userInitiated) { [weak self] in
+                AppLogger.audio.info("🎚️ [ASYNC] Auto-increase mic volume task STARTED on background thread")
+
+                guard self != nil else {
+                    AppLogger.audio.warning("🎚️ [ASYNC] Task cancelled - self was deallocated")
+                    return
+                }
+
+                // The pinned device the recorder opens, or the system default
+                guard let deviceID = boostDeviceID ?? CoreAudioDeviceHelper.getSystemDefaultInputDeviceID() else {
+                    AppLogger.audio.warning("🎚️ [ASYNC] Failed - unable to get system default device ID")
+                    return
+                }
+
+                // Log device info for debugging
+                let deviceName = CoreAudioDeviceHelper.copyDeviceName(for: deviceID) ?? "unknown"
+                let deviceType = boostDeviceID != nil ? "pinned" : "system default"
+                AppLogger.audio.info("🎚️ [ASYNC] Target device (\(deviceType, privacy: .public)): \(deviceName, privacy: .public) (ID: \(deviceID))")
+
+                // Save original volume for restoration
+                let originalVolume = CoreAudioDeviceHelper.readInputVolumeScalar(for: deviceID)
+                let originalStr = originalVolume.map { String(format: "%.0f%%", $0 * 100) } ?? "nil (unsupported)"
+                AppLogger.audio.info("🎚️ [ASYNC] Current volume: \(originalStr, privacy: .public)")
+
+                // GUARD: if we can't read the current volume, we can't restore it later.
+                // setInputVolumeScalar is an independent CoreAudio write that can still
+                // succeed (e.g. via the channel-1 fallback) even when the read failed,
+                // which would pin the device at 90% for every other app with no way back.
+                // Refuse the irreversible write instead.
+                guard let originalVolume = originalVolume else {
+                    AppLogger.audio.warning("🎚️ [ASYNC] SKIPPED - device does not report a readable volume; not raising volume (would be unrestorable)")
+                    AppLogger.audio.info("🎚️ [ASYNC] Auto-increase mic volume task COMPLETED")
+                    return
+                }
+
+                // Set to 90% (0.9) to avoid potential clipping at max volume
+                AppLogger.audio.info("🎚️ [ASYNC] Attempting to set volume to 90%...")
+                let success = CoreAudioDeviceHelper.setInputVolumeScalar(for: deviceID, volume: 0.9)
+
+                if success {
+                    // Verify the change actually took effect
+                    let newVolume = CoreAudioDeviceHelper.readInputVolumeScalar(for: deviceID)
+                    let newStr = newVolume.map { String(format: "%.0f%%", $0 * 100) } ?? "nil"
+                    AppLogger.audio.info("🎚️ [ASYNC] SUCCESS - Volume changed from \(originalStr, privacy: .public) → \(newStr, privacy: .public)")
+
+                    // Claim the single saved-volume slot on the main actor. Write-once:
+                    // see the note at the top of `startMicBoost` for why an overwrite here pins the
+                    // user's microphone at 90% system-wide.
+                    let claimed = await MainActor.run { [weak self] () -> Bool in
+                        guard let self, self.claimMicVolumeSlot(originalVolume, deviceID: deviceID) else { return false }
+                        AppLogger.audio.info("🎚️ [ASYNC] Stored original volume for restoration")
+                        return true
+                    }
+
+                    if !claimed {
+                        // Another attempt (or another device) owns the slot, or the
+                        // recording this boost was for has already ended, so nothing
+                        // will ever restore OUR boost. Undo it here, off the main actor,
+                        // while we still hold this device's true pre-boost volume.
+                        //
+                        // Same-device case: we read after the owner's boost, so
+                        // `originalVolume` is already 0.9 and this write is a no-op.
+                        // Different-device case: our device goes back to where we found
+                        // it and the recording simply runs unboosted, which is the safe
+                        // side of a "nice to have".
+                        AppLogger.audio.notice("🎚️ [ASYNC] Saved-volume slot already claimed, or the recording is over - reverting this task's own boost instead of overwriting it")
+                        _ = CoreAudioDeviceHelper.setInputVolumeScalar(for: deviceID, volume: originalVolume)
+                    }
+                } else {
+                    AppLogger.audio.warning("🎚️ [ASYNC] FAILED - CoreAudio setInputVolumeScalar returned false (device may not support software volume control)")
+                    SentryService.addBreadcrumb(
+                        message: "Mic auto-boost failed (setInputVolumeScalar)",
+                        category: "audio.recording",
+                        data: ["deviceName": deviceName, "deviceType": deviceType]
+                    )
+                    await MainActor.run { [weak self] in
+                        self?.lastMicBoostFailed = true
+                    }
+                }
+
+                AppLogger.audio.info("🎚️ [ASYNC] Auto-increase mic volume task COMPLETED")
+            }
+        }
+    }
+
     /// Makes a start that is opening the recorder discard it (`.superseded`).
     func cancelPendingStart() { simpleRecorder.cancelPendingStart() }
 
@@ -738,21 +743,13 @@ class RecordingLifecycle {
         return true
     }
 
-    /// Undoes the microphone boost of a start. Every stop does it, and so must a
-    /// start that was abandoned with no newer one behind it: no stop follows (#3117).
+    /// Undoes the microphone boost. Every stop does it.
     func restoreMicVolume() {
         micBoostAwaitsRestore = false
         guard let volume = originalMicVolume else { return }
         deviceManager.restoreInputVolume(volume, deviceID: originalMicVolumeDeviceID)
         originalMicVolume = nil
         originalMicVolumeDeviceID = nil
-    }
-
-    /// For a start that ended with no newer one behind it. A recording that is
-    /// live belongs to an older start: it keeps its boost until its own stop.
-    func restoreMicVolumeAfterEndedStart() {
-        guard !isRecording else { return }
-        restoreMicVolume()
     }
 
     /// Remove raw files created before a deferred RecordingSession exists.

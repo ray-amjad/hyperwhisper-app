@@ -136,8 +136,8 @@ struct PushToTalkReleaseDuringStartTests {
         #expect(setup.components(separatedBy: "abandonPendingPushToTalkStart()").count - 1 == 4)
     }
 
-    /// The boost runs on its own: when it ends after the abandoned start put the
-    /// volume back, nothing else will, so it must undo itself.
+    /// The boost runs on its own: when it ends after a quick stop put the volume
+    /// back, nothing else will, so it must undo itself.
     @Test func aMicrophoneBoostThatEndsAfterTheRestoreIsNotKept() {
         let devices = RestoreRecorder()
         let lifecycle = RecordingLifecycle(
@@ -152,7 +152,7 @@ struct PushToTalkReleaseDuringStartTests {
         #expect(!lifecycle.claimMicVolumeSlot(0.4, deviceID: 7))
         #expect(devices.restored.isEmpty)
 
-        // A newer start is on its way to its own stop, which restores the volume.
+        // A newer recording is on its way to its own stop, which restores the volume.
         lifecycle.beginMicBoost()
         #expect(lifecycle.claimMicVolumeSlot(0.4, deviceID: 7))
         #expect(!lifecycle.claimMicVolumeSlot(0.9, deviceID: 7))
