@@ -39,6 +39,16 @@ export const SEG_OFF = "text-[var(--dusk-mute)] hover:text-white";
 export const INPUT =
   "w-full rounded-xl border border-[#2a2e4a] bg-[#090b18] px-4 py-[13px] text-[15px] text-white placeholder:text-[var(--dusk-dim)] transition-colors focus-visible:border-[var(--dusk-lav)] focus-visible:outline-none";
 
+/**
+ * INPUT for a HeroUI `<Input>`, as its `classNames` slots. The focus edge is
+ * `!` so it also shows while the pointer is still over the field (a click).
+ */
+export const INPUT_CLASS_NAMES = {
+  inputWrapper:
+    "rounded-xl border bg-[#090b18] border-[#2a2e4a] shadow-none data-[hover=true]:border-[#3a3f63] group-data-[focus=true]:!border-[var(--dusk-lav)]",
+  input: "text-white placeholder:text-[var(--dusk-dim)]",
+};
+
 /** The lavender icon tile used in feature lists. */
 export const ICON_TILE =
   "grid size-[34px] shrink-0 place-items-center rounded-[10px] bg-[rgba(196,181,253,.12)] text-[var(--dusk-lav)] [&_svg]:size-[17px]";

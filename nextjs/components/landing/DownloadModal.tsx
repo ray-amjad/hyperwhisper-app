@@ -18,6 +18,7 @@ import { useDownloadModal } from "@/contexts/DownloadModalContext";
 import { api } from "@/lib/trpc/client";
 import { isInputValidationError } from "@/lib/trpc/input-error";
 import { ErrorReveal, shake } from "@/components/ErrorReveal";
+import { INPUT_CLASS_NAMES } from "@/components/landing/dusk-pages";
 
 export default function DownloadModal() {
   const { isOpen, platform, closeModal } = useDownloadModal();
@@ -116,12 +117,7 @@ export default function DownloadModal() {
               aria-describedby={error ? errorId : descriptionId}
               aria-label={t("emailPlaceholder")}
               autoComplete="email"
-              classNames={{
-                base: "w-full",
-                inputWrapper:
-                  "bg-[var(--dusk-night)] border-2 border-[#c4b5fd]/40 hover:border-[#c4b5fd]/70 focus-within:!border-[#c4b5fd]",
-                input: "text-white placeholder:text-[var(--dusk-dim)]",
-              }}
+              classNames={{ base: "w-full", ...INPUT_CLASS_NAMES }}
               placeholder={t("emailPlaceholder")}
               size="lg"
               type="email"
