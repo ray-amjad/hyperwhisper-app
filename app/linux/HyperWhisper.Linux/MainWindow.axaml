@@ -313,7 +313,7 @@
           <KeyBinding Gesture="Ctrl+C" Command="{Binding CopyCommand}"/>
           <KeyBinding Gesture="Ctrl+R" Command="{Binding RetryCommand}"/>
         </Grid.KeyBindings>
-        <Grid RowDefinitions="Auto,*" Background="{DynamicResource HwSidebarBackgroundBrush}">
+        <Grid RowDefinitions="Auto,Auto,*" Background="{DynamicResource HwSidebarBackgroundBrush}">
           <!-- Windows pads this band 16,8 and gives the filter combo a fixed 90px column at
                Margin 12,0,0,0. The search field is a bordered 8px pill with a 12px icon; it
                carries no placeholder, because the band already reads as a search bar. -->
@@ -344,7 +344,10 @@
               </ComboBox>
             </Grid>
           </Border>
-          <Grid Grid.Row="1">
+          <!-- One error line for a failed load, search, copy, retry or delete, as on Vocabulary (#3064). -->
+          <TextBlock x:Name="HistoryStatusError" Grid.Row="1" Text="{Binding Status.Message}" IsVisible="{Binding Status.HasError}"
+                     FontSize="12" Margin="16,8" TextWrapping="Wrap" Foreground="{DynamicResource HwErrorForegroundBrush}"/>
+          <Grid Grid.Row="2">
             <!-- GroupedItems is Items with a day header inserted before each new date, which is
                  how one Avalonia ListBox draws the groups the WPF ICollectionView owns. A header
                  container takes the .groupHeader class in code behind, so it cannot be selected.

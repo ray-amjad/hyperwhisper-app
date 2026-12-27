@@ -95,6 +95,8 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
         set
         {
             if (!Set(ref _selected, value)) return;
+            // The error line is about the last action; it goes when the user moves to another row (#3064).
+            if (Status.HasError) Status.Clear();
             ResetCopyFeedback();
             LoadSelectedPlayback();
             if (!HasRawTranscript) _showRawTranscript = false;
@@ -561,11 +563,8 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
         Notify(nameof(FormattedPlayback));
         if (_playback is null || Selected?.AudioFilePath is not { } path) { RefreshPlaybackCommands(); return; }
         var loaded = _playback.Load(path);
-        if (loaded.IsFailure)
-        {
-            PlaybackLoadFailed = true;
-            Status.Failure(loaded.Error!.Code, loaded.Error.Message);
-        }
+        // The detail pane's audio line reports this, so it stays out of Status, the page's error line.
+        if (loaded.IsFailure) PlaybackLoadFailed = true;
         else
         {
             PlaybackDurationSeconds = _playback.TotalDuration.TotalSeconds;
@@ -612,7 +611,6 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
         IsPlaying = false;
         PlaybackLoadFailed = true;
         SetPlaybackPosition(0);
-        Status.Failure(error.Code, error.Message);
         RefreshPlaybackCommands();
     });
     private void Dispatch(Action action)

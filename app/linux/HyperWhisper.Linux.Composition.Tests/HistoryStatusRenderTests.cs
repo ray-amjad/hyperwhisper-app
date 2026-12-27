@@ -1,0 +1,62 @@
+using Avalonia.Controls;
+using Avalonia.VisualTree;
+using HyperWhisper.Data.Entities;
+using HyperWhisper.PortableApplication.Persistence;
+
+// Issue #3064, on the real History page: a failed action showed nothing at all.
+static class HistoryStatusRenderTests
+{
+    public const string ProbeArgument = "--probe-history-status";
+
+    public static Task RunAsync() =>
+        XvfbProbe.RunAsync(ProbeArgument, "the #3064 History status probe", "en", "1440x900");
+
+    public static int RunProbe() => MainWindowProbe.Run(async probe =>
+    {
+        const string notFound = "The transcript no longer exists.";
+        const string reason = "The provider did not answer.";
+        const string noAudio = "Audio file not available";
+        const string loadFailed = "Audio file could not be loaded";
+        var writer = new HistoryRepository(new ApplicationDb(probe.Services.Paths), probe.Services.Paths);
+        var now = DateTime.UtcNow;
+        var gone = new Transcript { Text = "deleted elsewhere", Status = TranscriptStatus.Completed, Date = now };
+        var kept = new Transcript { Text = "kept", Status = TranscriptStatus.Completed, Date = now.AddMinutes(-1) };
+        var missing = new Transcript { Text = "its file is gone", FailedReason = reason, Status = TranscriptStatus.Failed, Date = now.AddMinutes(-2),
+            AudioFilePath = Path.Combine(probe.Services.Paths.RecordingsDirectory, "missing.wav") };
+        foreach (var row in new[] { gone, kept, missing }) await writer.AddAsync(row);
+
+        probe.Shell.Navigate("history");
+        await probe.Shell.History.RefreshAsync();
+        await MainWindowProbeContext.Settle();
+        probe.Expect("on opening the page: error shown", Shows(notFound), false);
+
+        // Another writer removes the row, then the user deletes it here.
+        await writer.DeleteAsync(gone.Id);
+        await probe.Shell.History.DeleteAsync(probe.Shell.History.Items.Single(item => item.Id == gone.Id));
+        await MainWindowProbeContext.Settle();
+        probe.Expect("after deleting a row that is gone: error shown", Shows(notFound), true);
+
+        await Select(kept);
+        probe.Expect("another row selected: old error shown", Shows(notFound), false);
+        probe.Expect("a completed row without audio: audio line", Shows(noAudio), true);
+
+        // A row whose file existed keeps today's line, and says it once.
+        await Select(missing);
+        probe.Expect("audio file is gone: load line", Shows(loadFailed), true);
+        probe.Expect("audio file is gone: page error", probe.Window.GetVisualDescendants().OfType<TextBlock>()
+            .Any(text => text.Name == "HistoryStatusError" && text.IsEffectivelyVisible), false);
+
+        async Task Select(Transcript row)
+        {
+            probe.Shell.History.UpdateSelection([probe.Shell.History.Items.Single(item => item.Id == row.Id)]);
+            await MainWindowProbeContext.Settle();
+        }
+
+        // The list shows every row's text too, so only the detail pane and the error line count.
+        int Count(string text) => probe.Window.GetVisualDescendants().Count(control => control.IsEffectivelyVisible
+            && !control.GetVisualAncestors().Any(parent => parent is ListBox { Name: "HistoryList" })
+            && (control is TextBlock block && !block.GetVisualAncestors().Any(parent => parent is TextBox) && block.Text?.Contains(text, StringComparison.Ordinal) == true
+                || control is TextBox box && box.Text?.Contains(text, StringComparison.Ordinal) == true));
+        bool Shows(string text) => Count(text) > 0;
+    });
+}
