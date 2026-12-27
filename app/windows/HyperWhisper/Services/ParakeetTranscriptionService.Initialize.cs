@@ -203,7 +203,7 @@ public partial class ParakeetTranscriptionService
         // stopped the daemon, so the stderr tail is complete.
         IReadOnlyList<KeyValuePair<string, object>> StartFailureFields(string failure, int? exitCode, long elapsedMilliseconds)
         {
-            var (lineCount, tail) = stderrCapture.TailSnapshot();
+            var (stage, lineCount, tail) = stderrCapture.TailSnapshot();
             return BuildStartFailureFields(
                 failure,
                 exitCode,
@@ -212,6 +212,7 @@ public partial class ParakeetTranscriptionService
                 launch.SupportsLanguageHint ? launch.DaemonLanguage : null,
                 readySeconds,
                 elapsedMilliseconds,
+                stage,
                 lineCount,
                 tail,
                 SentryService.RedactUserIdentifiers);

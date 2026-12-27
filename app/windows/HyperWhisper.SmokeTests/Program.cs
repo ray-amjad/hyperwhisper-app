@@ -8846,6 +8846,7 @@ internal static class Program
                     null,
                     30,
                     1234,
+                    "directml_attempt",
                     2,
                     new[] { @"[INFO] Model directory: C:\Users\percy.tester\Models\parakeet-tdt-0.6b-v2", "[ERROR] boom" },
                     Redact);
@@ -8854,7 +8855,7 @@ internal static class Program
                 {
                     "parakeet_failure", "parakeet_exit_code", "parakeet_engine", "parakeet_model_id",
                     "parakeet_language_hint", "parakeet_ready_timeout_s", "parakeet_elapsed_ms",
-                    "parakeet_stderr_line_count", "parakeet_stderr_tail",
+                    "parakeet_start_stage", "parakeet_stderr_line_count", "parakeet_stderr_tail",
                 };
                 Assert(fields.Select(f => f.Key).SequenceEqual(expectedKeys),
                     $"the field names must be the issue's, got {string.Join(",", fields.Select(f => f.Key))}");
@@ -8874,13 +8875,14 @@ internal static class Program
                 Assert(byKey["parakeet_language_hint"] is "none", "no language hint reads as none");
                 Assert(byKey["parakeet_ready_timeout_s"] is 30, "the ready timeout");
                 Assert(byKey["parakeet_elapsed_ms"] is 1234L, "elapsed ms");
+                Assert(byKey["parakeet_start_stage"] is "directml_attempt", "the start stage");
                 Assert(byKey["parakeet_stderr_line_count"] is 2, "the stderr line count");
                 Assert(byKey["parakeet_stderr_tail"] is string t && !t.Contains("percy.tester", StringComparison.OrdinalIgnoreCase)
                         && t.Contains("%USERPROFILE%", StringComparison.Ordinal),
                     "the tail field must already be scrubbed");
 
                 var stillRunning = ParakeetTranscriptionService.BuildStartFailureFields(
-                    ParakeetTranscriptionService.StartFailureReadyTimeout, null, "qwen3", "qwen3-asr", "en", 90, 90500, 0,
+                    ParakeetTranscriptionService.StartFailureReadyTimeout, null, "qwen3", "qwen3-asr", "en", 90, 90500, ParakeetTranscriptionService.StartStageNoOutput, 0,
                     Array.Empty<string>(), Redact).ToDictionary(f => f.Key, f => f.Value);
                 Assert(stillRunning["parakeet_exit_code"] is -1, "a daemon that had not exited reports -1");
                 Assert(stillRunning["parakeet_language_hint"] is "en", "a language hint is kept");
@@ -27278,6 +27280,7 @@ internal static class Program
             MonoFoldMidFrameChecks.RunAll(Run);
             ParakeetGuiLoadReloadChecks.RunAll(Run);
             RecordingModelLoadChecks.RunAll(Run);
+            ParakeetStartStageChecks.RunAll(Run);
             ImportedAudioTypeChecks.RunAll(Run);
             ParakeetQuietInputChecks.RunAll(Run);
             TranscriptionRetryHandlerChecks.RunAll(Run);
