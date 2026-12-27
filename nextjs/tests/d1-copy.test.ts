@@ -166,3 +166,9 @@ test("a way back that fails leaves Postgres as it was", async () => {
   );
   assert.deepEqual(await snapshot(), before);
 });
+
+test("an amount a JavaScript number cannot hold exactly stops the copy", async () => {
+  await pg.exec("BEGIN; UPDATE credit_grants SET original_amount = 90071992547409.93");
+  await assert.rejects(run("copy", ["credit_grants"]));
+  await pg.exec("ROLLBACK");
+});

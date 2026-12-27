@@ -24,6 +24,10 @@ Cloudflare settings API did not take effect in the rehearsal, so do not rely on 
 - Money is stored as integer hundredths, times as epoch milliseconds, JSON as text.
 - 100 bound parameters a statement, 50 bytes a `LIKE` pattern: use `inList` and
   `containsText` (`src/db/dialect.ts`).
+- A row holds 2 MB. A blog article whose Markdown and HTML together pass that
+  cannot be stored (the largest today copies without trouble).
+- Case-insensitive search (admin customer list) folds A to Z only, so `É` does not
+  find `é`.
 - One primary, no standby replicas of ours to fail over to.
 - `npm run test:d1` runs the database suites on a local D1; `test:d1:all` runs
   every test in that mode.
@@ -58,7 +62,8 @@ key changes fail; Stripe webhooks fail and Stripe sends them again.
 ## The way back
 
 - Before step 4: deploy `postgres`. Nothing is lost.
-- After step 4: deploy `d1-readonly`, run the `d1-copy-back` workflow (it replaces
+- After step 4: deploy `d1-readonly`, run the `d1-copy-back` workflow (it checks that
+  the live site refuses writes, then replaces
   the Postgres rows with D1's in one transaction, so a failure leaves Postgres as
   it was), then deploy `postgres`.
 

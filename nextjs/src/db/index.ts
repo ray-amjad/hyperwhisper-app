@@ -59,7 +59,7 @@ function makeD1Db(binding: D1Binding | undefined): Db {
       throw new Error(D1_NOT_BOUND);
     },
   };
-  const client = (binding ?? missing) as Parameters<typeof drizzleD1>[0];
+  const client = (binding ?? missing) as never;
 
   return drizzleD1(client, { schema }) as unknown as Db;
 }

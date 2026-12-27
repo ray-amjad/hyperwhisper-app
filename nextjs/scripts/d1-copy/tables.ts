@@ -32,7 +32,10 @@ function conversion(column: {
       };
     case "SQLiteCustomColumn":
       return {
-        source: `(${name} * 100)::bigint`,
+        // Past 2^53 a JavaScript number is no longer exact: fail, not round.
+        source: `CASE WHEN abs(${name} * 100) > 9007199254740991
+          THEN (1 / (${name} - ${name}))::bigint
+          ELSE (${name} * 100)::bigint END`,
         back: (value) => `${value}::numeric / 100`,
       };
     case "SQLiteBoolean":
