@@ -67,6 +67,37 @@ internal static class CustomEndpointKeyImportChecks
                     });
                 }
             });
+
+            run($"backup: a {kind} import whose endpoint list cannot be saved keeps the old address and its key — issue #2480", () =>
+            {
+                foreach (var failWrite in new[] { false, true })
+                {
+                    WithEndpoint((settings, vault) =>
+                    {
+                        vault.FailWrite = failWrite;
+                        // A folder in the place of the temporary file makes every save fail.
+                        var blocker = Path.Combine(AppPaths.AppDataRoot, "settings.json.tmp");
+                        Directory.CreateDirectory(blocker);
+                        try
+                        {
+                            var outcome = Apply(settings, vault, replace, Endpoint(Id, OtherUrl), Endpoint(SecondId, OtherUrl));
+                            Assert(outcome == (failWrite ? 1 : 0, 2), $"the outcome is {outcome}, expected both endpoints left out");
+                        }
+                        finally
+                        {
+                            Directory.Delete(blocker);
+                        }
+
+                        Assert(UrlOf(settings, Id) == Url && UrlOf(settings, SecondId) is null, "the old list is not back in use");
+                        var onDisk = File.ReadAllText(Path.Combine(AppPaths.AppDataRoot, "settings.json"));
+                        Assert(onDisk.Contains(Url, StringComparison.Ordinal) && !onDisk.Contains(OtherUrl, StringComparison.Ordinal),
+                            "settings.json does not hold the old address");
+                        Assert(vault.UrlAtDelete == Url, "the key was not removed before the save");
+                        Assert(vault.KeyOf(Id) == (failWrite ? null : Key), "the key of the address that stayed was not put back");
+                        Assert(failWrite || vault.UrlAtWrite == Url, $"the key was put back while the address was '{vault.UrlAtWrite}'");
+                    });
+                }
+            });
         }
 
         run("backup: an endpoint dropped by a replace import does not get its old key back — issue #2480", () => WithEndpoint((settings, vault) =>
@@ -223,7 +254,9 @@ internal static class CustomEndpointKeyImportChecks
 
         public bool FailRead { get; set; }
         public bool FailDelete { get; set; }
+        public bool FailWrite { get; set; }
         public string? UrlAtDelete { get; private set; }
+        public string? UrlAtWrite { get; private set; }
 
         public string? KeyOf(Guid id) => _values.GetValueOrDefault($"CustomEndpoint_{id}");
 
@@ -233,7 +266,12 @@ internal static class CustomEndpointKeyImportChecks
             return _values.TryGetValue(account, out value);
         }
 
-        public void Write(string resource, string account, string value) => _values[account] = value;
+        public void Write(string resource, string account, string value)
+        {
+            if (FailWrite) throw new InvalidOperationException("expected backend failure");
+            UrlAtWrite = UrlOf(settings, Id);
+            _values[account] = value;
+        }
 
         public void Delete(string resource, string account)
         {

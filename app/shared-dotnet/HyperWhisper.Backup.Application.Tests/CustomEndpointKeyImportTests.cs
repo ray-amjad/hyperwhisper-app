@@ -82,13 +82,47 @@ internal static class CustomEndpointKeyImportTests
             Check(host.UrlOf(Id) == Url && host.Store.Text(Id) == Key, "a failed import changed an endpoint or its key");
         });
 
-        // The endpoint write itself fails: the old address stays, never the new one with the old key.
+        // The endpoint write itself fails: the old address stays, and its key is put back
+        // once the old address is seen on disk.
         await WithHostAsync(async host =>
         {
             host.Store.OnDelete = () => host.Files.FailWrites = true;
-            var result = await host.ImportAsync("linux", (Id, OtherUrl));
-            Check(result.Value is { CustomEndpointKeysRemoved: 1, CustomEndpointsNotApplied: 1 } && host.UrlOf(Id) == Url,
+            host.Store.OnWrite = () => Check(host.UrlOf(Id) == Url, "the key was put back while another address was in place");
+            var result = await host.ImportAsync("linux", (Id, OtherUrl), (SecondId, OtherUrl));
+            Check(result.Value is { CustomEndpointKeysRemoved: 0, CustomEndpointsNotApplied: 2 } && host.UrlOf(Id) == Url,
                 $"an endpoint that was not saved was reported as applied: {result.Value}");
+            Check(host.Store.Text(Id) == Key, "a failed endpoint save lost the key of the address that stayed");
+        });
+
+        // The write fails and the key cannot be put back: the user is told.
+        await WithHostAsync(async host =>
+        {
+            host.Store.OnDelete = () => { host.Files.FailWrites = true; host.Store.FailWrites = true; };
+            var result = await host.ImportThroughViewModelAsync((Id, OtherUrl));
+            Check(host.UrlOf(Id) == Url && host.Store.Text(Id) is null, "the failed put-back was not simulated");
+            Check(result.Status.ErrorCode == "backup.custom_endpoints_not_applied"
+                && result.Status.Message.Contains("Enter them again", StringComparison.Ordinal),
+                $"a key that was not put back was not reported: {result.Status.Message}");
+        });
+
+        // The write reports a failure although the file was replaced: the file decides, and
+        // the old key does not come back next to the new address.
+        await WithHostAsync(async host =>
+        {
+            host.Store.OnDelete = () => host.Files.FailAfterWrite = true;
+            var result = await host.ImportAsync("linux", (Id, OtherUrl));
+            Check(host.UrlOf(Id) == OtherUrl && host.Store.Text(Id) is null, "a key was put back next to a different address");
+            Check(result.Value is { CustomEndpointKeysRemoved: 1, CustomEndpointsNotApplied: 0 },
+                $"an endpoint that is on disk was reported as left out: {result.Value}");
+        });
+
+        // The write fails and the file cannot be read back: the key stays removed.
+        await WithHostAsync(async host =>
+        {
+            host.Store.OnDelete = () => { host.Files.FailWrites = true; host.Files.FailReads = true; };
+            var result = await host.ImportAsync("linux", (Id, OtherUrl));
+            Check(host.Store.Text(Id) is null && result.Value is { CustomEndpointKeysRemoved: 1, CustomEndpointsNotApplied: 1 },
+                $"a key was put back without knowing the address on disk: {result.Value}");
         });
 
         await WithHostAsync(async host =>
@@ -235,6 +269,8 @@ internal sealed class KeyImportCredentialStore(PortableSettingsService settings,
     private string? _failRead;
 
     public Action? OnDelete { get; set; }
+    public Action? OnWrite { get; set; }
+    public bool FailWrites { get; set; }
     /// <summary>The address in use each time the watched endpoint's key was deleted.</summary>
     public List<string?> UrlsAtDelete { get; } = [];
 
@@ -248,6 +284,8 @@ internal sealed class KeyImportCredentialStore(PortableSettingsService settings,
 
     public PlatformResult Write(string resource, string account, ReadOnlySpan<byte> value)
     {
+        if (FailWrites) return PlatformResult.Failure("test.write_failed", "Simulated secure-store failure.");
+        OnWrite?.Invoke();
         _values[account] = value.ToArray();
         return PlatformResult.Success();
     }
@@ -281,18 +319,25 @@ internal sealed class KeyImportPrivateFileService : IPrivateFileService
 {
     private readonly Dictionary<string, byte[]> _files = new(StringComparer.Ordinal);
     public bool FailWrites { get; set; }
+    /// <summary>The file is replaced, and the write still answers with a failure.</summary>
+    public bool FailAfterWrite { get; set; }
+    public bool FailReads { get; set; }
     public PlatformResult WriteAllBytesAtomically(string path, ReadOnlySpan<byte> contents)
     {
         if (FailWrites) return PlatformResult.Failure("test.write_failed", "Simulated write failure.");
         _files[path] = contents.ToArray();
-        return PlatformResult.Success();
+        return FailAfterWrite
+            ? PlatformResult.Failure("test.write_failed", "Simulated failure after the file was replaced.")
+            : PlatformResult.Success();
     }
     public PlatformResult WriteAllTextAtomically(string path, string contents)
         => WriteAllBytesAtomically(path, Encoding.UTF8.GetBytes(contents));
     public PlatformResult<byte[]?> ReadAllBytes(string path)
         => PlatformResult<byte[]?>.Success(_files.TryGetValue(path, out var bytes) ? bytes.ToArray() : null);
     public PlatformResult<string?> ReadAllText(string path)
-        => PlatformResult<string?>.Success(_files.TryGetValue(path, out var bytes) ? Encoding.UTF8.GetString(bytes) : null);
+        => FailReads
+            ? PlatformResult<string?>.Failure("test.read_failed", "Simulated read failure.")
+            : PlatformResult<string?>.Success(_files.TryGetValue(path, out var bytes) ? Encoding.UTF8.GetString(bytes) : null);
     public PlatformResult Delete(string path) { _files.Remove(path); return PlatformResult.Success(); }
     public PlatformResult<bool> IsRestrictedToCurrentUser(string path) => PlatformResult<bool>.Success(true);
 }

@@ -226,7 +226,10 @@ address (`LlmPostProcessing.IsSameCustomEndpointAddress`; any doubt counts as di
 other imported `id`, one that is not present locally included, the importer removes the stored key
 FIRST and writes the endpoint after it. If the key cannot be removed, that endpoint is not applied
 and the local one, if any, stays. Endpoints are applied last, after the database step, so a failed
-import removes no key. macOS neither exports nor imports custom endpoints.
+import removes no key. If the endpoint list itself cannot be saved, the removed keys are put back,
+but only after settings.json is read and seen to hold the old list; otherwise they stay removed, and
+the import says that endpoints were left out. A key is never on disk next to an address it was not
+saved for, not even after a crash between these steps. macOS neither exports nor imports custom endpoints.
 
 The Linux `selectedModeId` setting is intentionally device-local and is not exported: a
 mode selection is transient UI state, and importing it could silently change the active

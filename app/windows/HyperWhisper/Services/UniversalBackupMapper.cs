@@ -840,7 +840,9 @@ public static class UniversalBackupMapper
     /// the endpoint is already here with that same address. Any other imported id, a new
     /// one included, has its stored key removed BEFORE the endpoint is written; when the
     /// key cannot be removed, the imported endpoint is not applied and the local one, if
-    /// any, stays.
+    /// any, stays. When the list cannot be saved, the removed keys are put back, but only
+    /// once settings.json is seen to hold the old list: a key is never on disk next to an
+    /// address it was not saved for.
     /// </summary>
     internal static (int KeysRemoved, int NotApplied) ApplyCustomEndpoints(
         List<CustomPostProcessingEndpoint>? importedEndpoints,
@@ -853,7 +855,7 @@ public static class UniversalBackupMapper
 
         var existing = settings.CustomEndpoints;
         var imported = importedEndpoints.Where(e => e != null).ToList();
-        var keysRemoved = 0;
+        var removedKeys = new Dictionary<Guid, string>();
         var refused = new HashSet<Guid>();
 
         foreach (var sameId in imported.GroupBy(e => e.Id))
@@ -865,17 +867,23 @@ public static class UniversalBackupMapper
 
             var removed = apiKeys.RemoveCustomEndpointApiKey(sameId.Key);
             if (removed.IsFailure) refused.Add(sameId.Key);
-            else if (removed.Value) keysRemoved++;
+            else if (removed.Value is { } key) removedKeys[sameId.Key] = key;
         }
 
         if (refused.Count > 0)
             LoggingService.Warn($"UniversalBackupMapper: {refused.Count} custom endpoint(s) not imported: the stored key could not be removed");
 
         var accepted = imported.Where(e => !refused.Contains(e.Id)).ToList();
-        settings.CustomEndpoints = replaceExisting
+        var saved = settings.SaveImportedCustomEndpoints(replaceExisting
             ? accepted.Concat(existing.Where(e => refused.Contains(e.Id))).ToList()
-            : MergeCustomEndpoints(existing, accepted);
-        return (keysRemoved, refused.Count);
+            : MergeCustomEndpoints(existing, accepted));
+        if (saved == true) return (removedKeys.Count, refused.Count);
+
+        var keysLost = saved == false
+            ? removedKeys.Count(item => apiKeys.SetCustomEndpointApiKey(item.Key, item.Value).IsFailure)
+            : removedKeys.Count;
+        LoggingService.Warn($"UniversalBackupMapper: the custom endpoints were not imported: settings.json could not be written; {keysLost} removed key(s) not put back");
+        return (keysLost, imported.Select(e => e.Id).Distinct().Count());
     }
 
     private static List<CustomPostProcessingEndpoint> MergeCustomEndpoints(

@@ -1195,7 +1195,7 @@ public sealed class ImportSummary
     public int ApiKeysInBackup { get; set; }
     /// <summary>Stored custom-endpoint keys removed because the endpoint's address changed.</summary>
     public int CustomEndpointKeysRemoved { get; set; }
-    /// <summary>Custom endpoints left out because their stored key could not be removed.</summary>
+    /// <summary>Custom endpoints left out because their stored key could not be removed or the list not saved.</summary>
     public int CustomEndpointsNotApplied { get; set; }
     public string SourcePlatform { get; set; } = "";
 

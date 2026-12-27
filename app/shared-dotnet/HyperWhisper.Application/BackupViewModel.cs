@@ -275,7 +275,8 @@ public sealed class BackupViewModel : ViewModelBase
             InvalidatePreview();
             if (summary.CustomEndpointsNotApplied > 0)
                 Status.Failure("backup.custom_endpoints_not_applied",
-                    "The backup was imported, but some custom endpoints were not, because their saved API keys or settings could not be updated.");
+                    "The backup was imported, but some custom endpoints were not, because their saved API keys or settings could not be updated."
+                    + (summary.CustomEndpointKeysRemoved > 0 ? " Some saved API keys were removed. Enter them again." : ""));
             else
                 Status.Success("Universal backup imported");
             Imported?.Invoke(this, EventArgs.Empty);
