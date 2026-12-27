@@ -148,3 +148,8 @@ test("the second mount renders the whole list first, with no skeleton and no fet
 test("the skeleton layer keeps its own height when the list arrives", async () => {
   assert.match(layerClass(await mount(), "t-skel-skeleton"), /\bself-start\b/);
 });
+
+/** #2836 sibling: "macOS 14.6+" read "+macOS 14.6" on /ar and /he. */
+test("the system requirement keeps its + after the number on an RTL page", async () => {
+  assert.match(await mount(), /<span class="text-sm" dir="ltr">macOS /);
+});

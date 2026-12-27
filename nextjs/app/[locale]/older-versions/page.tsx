@@ -429,7 +429,8 @@ export default function DownloadsPage() {
                           className="size-4 text-[var(--dusk-lav)]"
                           strokeWidth={1.5}
                         />
-                        <span className="text-sm">
+                        {/* ltr: on an RTL page the "+" landed before the name (#2836). */}
+                        <span className="text-sm" dir="ltr">
                           {platformLabel} {version.minimumSystemVersion}+
                         </span>
                       </div>
