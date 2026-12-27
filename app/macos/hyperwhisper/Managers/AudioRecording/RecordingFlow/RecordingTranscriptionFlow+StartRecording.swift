@@ -229,6 +229,8 @@ extension RecordingTranscriptionFlow {
             startOutcome = .superseded
         } catch {
             SentryService.finishSpan(startSpan, status: .internalError)
+            // A newer start owns the boost, if there is one: its stop restores it.
+            if currentRecordingAttemptId == attemptId { recordingLifecycle.restoreMicVolume() }
             await handleRecordingStartFailure(error)
             finishStartTransaction(.internalError, outcome: .recorderStartFailed)
             return

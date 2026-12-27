@@ -277,7 +277,6 @@ extension RecordingTranscriptionFlow {
             AppLogger.logAudioError("Failed to start recording", error: error, metadata: metadata)
         }
 
-        if !recordingLifecycle.isRecording { recordingLifecycle.restoreMicVolume() }
         powerActivityManager.endPowerActivity()
         AccessibilityHelper.shared.endRecordingSession()
         await cleanupFailedRecordingAttempt()
