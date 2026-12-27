@@ -136,6 +136,15 @@ struct PushToTalkReleaseDuringStartTests {
         #expect(setup.components(separatedBy: "abandonPendingPushToTalkStart()").count - 1 == 4)
     }
 
+    /// "Automatically increase microphone volume" never lowers it (#3306).
+    @Test func aMicrophoneBoostOnlyRaisesTheVolume() {
+        #expect(RecordingLifecycle.boostedMicVolume(from: 0) == 0.9)
+        #expect(RecordingLifecycle.boostedMicVolume(from: 0.5) == 0.9)
+        #expect(RecordingLifecycle.boostedMicVolume(from: 0.9) == nil)
+        #expect(RecordingLifecycle.boostedMicVolume(from: 0.95) == nil)
+        #expect(RecordingLifecycle.boostedMicVolume(from: 1) == nil)
+    }
+
     /// The boost runs on its own: when it ends after a quick stop put the volume
     /// back, nothing else will, so it must undo itself.
     @Test func aMicrophoneBoostThatEndsAfterTheRestoreIsNotKept() {
