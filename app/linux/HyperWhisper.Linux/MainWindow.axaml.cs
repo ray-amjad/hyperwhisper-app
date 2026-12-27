@@ -210,9 +210,7 @@ public partial class MainWindow : Window
             _interaction.StartRecordingAsync,
             _interaction.StopRecordingAsync,
             TranscribeFileFromTrayAsync,
-            SelectDefaultMicrophone,
-            () => SelectAdjacentMicrophone(-1),
-            () => SelectAdjacentMicrophone(1),
+            row => _viewModel.Microphone is { } microphone && LinuxTrayMicrophones.TryPick(microphone, row),
             SelectModeFromTray,
             () => _onboarding?.IsVisible == true,
             () => NavigateFromTray("modes"),
@@ -264,6 +262,8 @@ public partial class MainWindow : Window
         _viewModel.Modes.Items.CollectionChanged += OnModeItemsChangedForParakeetPrewarm;
         _viewModel.Modes.PropertyChanged += OnModesChangedForTray;
         _viewModel.Modes.Items.CollectionChanged += OnModeItemsChangedForTray;
+        if (_viewModel.Microphone is { } trayMicrophone) trayMicrophone.PropertyChanged += OnMicrophoneChangedForTray;
+        if (_viewModel.Recording is { } trayRecording) trayRecording.DevicesChanged += OnDevicesEnumeratedForTray;
         if (_viewModel.Recording is not null)
         {
             _viewModel.Recording.TranscriptionSaved += OnOnboardingTranscriptionSaved;
@@ -332,6 +332,7 @@ public partial class MainWindow : Window
     private async Task StartTrayAsync(bool launching)
     {
         PublishTrayModeMenu();
+        PublishTrayMicrophoneMenu();
         var tray = await _platformServices.Tray.StartAsync(_lifetime.Token);
         if (!launching)
         {
@@ -418,6 +419,8 @@ public partial class MainWindow : Window
         _viewModel.Modes.Items.CollectionChanged -= OnModeItemsChangedForParakeetPrewarm;
         _viewModel.Modes.PropertyChanged -= OnModesChangedForTray;
         _viewModel.Modes.Items.CollectionChanged -= OnModeItemsChangedForTray;
+        if (_viewModel.Microphone is { } trayMicrophone) trayMicrophone.PropertyChanged -= OnMicrophoneChangedForTray;
+        if (_viewModel.Recording is { } trayRecording) trayRecording.DevicesChanged -= OnDevicesEnumeratedForTray;
         if (_onboarding is not null) _onboarding.PropertyChanged -= OnOnboardingChangedForTray;
         if (_viewModel.Recording is not null)
         {
@@ -1512,7 +1515,9 @@ public partial class MainWindow : Window
 
     private void OnOnboardingChangedForTray(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(LinuxOnboardingViewModel.IsVisible)) ScheduleTrayModeMenu();
+        if (e.PropertyName != nameof(LinuxOnboardingViewModel.IsVisible)) return;
+        ScheduleTrayModeMenu();
+        ScheduleTrayMicrophoneMenu();
     }
 
     /// <summary>A mode list reload raises one change per row; publish once, after the burst.</summary>
@@ -1543,6 +1548,49 @@ public partial class MainWindow : Window
                 modes.Items.Select(mode => new TrayModeEntry(mode.Id, TrayModeName(mode))).ToList(),
                 modes.Selected?.Id,
                 enabled: _onboarding?.IsVisible != true));
+        }
+        catch { /* The tray mirrors state; it must never break the window. */ }
+    }
+
+    private bool _trayMicrophoneMenuQueued;
+    private bool _trayDevicesEnumerated;
+
+    // The picker notifies SelectedChoice whenever a row, a label or the check changed: a pick in
+    // Home, Settings or onboarding, a plug or unplug, a new OS default, a settings reload.
+    private void OnMicrophoneChangedForTray(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MicrophonePickerViewModel.SelectedChoice)) ScheduleTrayMicrophoneMenu();
+    }
+
+    private void OnDevicesEnumeratedForTray(object? sender, EventArgs e)
+    {
+        if (_trayDevicesEnumerated) return;
+        _trayDevicesEnumerated = true;
+        ScheduleTrayMicrophoneMenu();
+    }
+
+    private void ScheduleTrayMicrophoneMenu()
+    {
+        if (_shuttingDown || _trayMicrophoneMenuQueued) return;
+        _trayMicrophoneMenuQueued = true;
+        Dispatcher.UIThread.Post(() =>
+        {
+            _trayMicrophoneMenuQueued = false;
+            PublishTrayMicrophoneMenu();
+        }, DispatcherPriority.Background);
+    }
+
+    /// <summary>The picker's rows, disabled while onboarding's own microphone step owns the choice.</summary>
+    private void PublishTrayMicrophoneMenu()
+    {
+        if (_shuttingDown || _viewModel.Microphone is not { } microphone) return;
+        // Before the first enumeration the picker has no devices, so a saved one would read
+        // "(not connected)". The helper hides the submenu until the first list.
+        if (!_trayDevicesEnumerated && _viewModel.Recording?.HasAudioDevices != true) return;
+        try
+        {
+            if (LinuxTrayMicrophones.CreateMenu(microphone, enabled: _onboarding?.IsVisible != true) is { } menu)
+                _platformServices.Tray.PublishMicrophoneMenu(menu);
         }
         catch { /* The tray mirrors state; it must never break the window. */ }
     }
@@ -1646,27 +1694,6 @@ public partial class MainWindow : Window
     {
         ShowFromTray();
         GoTo(page);
-    }
-
-    private void SelectDefaultMicrophone()
-    {
-        var recording = _viewModel.Recording;
-        if (recording is null) return;
-        recording.RefreshDevices();
-        // The ONE saved choice (spec: mic picker in Settings): the tray's Default follows the OS.
-        if (_viewModel.Microphone is { } microphone) microphone.ChooseSystemDefault();
-        else recording.SelectedAudioDevice = LinuxTrayMicrophoneSelector.SelectDefault(recording.AudioDevices);
-    }
-
-    private void SelectAdjacentMicrophone(int direction)
-    {
-        var recording = _viewModel.Recording;
-        if (recording is null) return;
-        recording.RefreshDevices();
-        var next = LinuxTrayMicrophoneSelector.SelectAdjacent(
-            recording.AudioDevices, recording.SelectedAudioDevice?.Id, direction);
-        if (_viewModel.Microphone is { } microphone) { if (next is not null) microphone.ChooseDevice(next); }
-        else recording.SelectedAudioDevice = next;
     }
 
     private static readonly Uri TrayHelpUri = new("https://hyperwhisper.com/docs");

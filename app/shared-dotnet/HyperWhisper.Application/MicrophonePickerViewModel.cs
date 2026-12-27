@@ -149,7 +149,7 @@ public sealed class MicrophonePickerViewModel : ViewModelBase, IDisposable
     /// <summary>Raised on the UI context when the device the next recording opens changes.</summary>
     public event EventHandler? ResolvedDeviceChanged;
 
-    /// <summary>The onboarding and tray path: a null device follows the OS default.</summary>
+    /// <summary>The onboarding path: a null device follows the OS default.</summary>
     public void ChooseDevice(AudioInputDevice? device)
     {
         _pickedDeviceId = device?.Id;

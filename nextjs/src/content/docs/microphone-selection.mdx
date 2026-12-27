@@ -59,7 +59,7 @@ You can select any audio input device on your system in **Settings → Sound →
 
     The first option, **Default · &lt;device&gt;**, follows the default source of your audio service.
 
-    You can also use the **Audio input** picker in the **Record and transcribe** section of the **Home** page, or the **Microphone** submenu of the tray icon (**Use system default**, **Previous microphone**, **Next microphone**). All of them share the same choice.
+    You can also use the **Audio input** picker in the **Record and transcribe** section of the **Home** page, or the **Microphone** submenu of the tray icon. The submenu lists the default and every connected device, and a mark shows the active one. All of them share the same choice.
 
     The list comes from the active PipeWire or PulseAudio service, which HyperWhisper reads with `pactl`. The **Audio input** row shows only when the list has at least one device. If `pactl` is not on your `PATH`, the row does not show and HyperWhisper reports `pulse_devices_unavailable`.
   </Tab>
