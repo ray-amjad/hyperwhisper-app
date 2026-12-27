@@ -62,6 +62,13 @@ extension RecordingTranscriptionFlow {
             // floating recording dialog open behind the onboarding sheet.
             appState?.transcriptionPasteFailed = false
             appState?.showRecordingDialog = false
+        } else if transcriptionResult.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            // Nothing to paste or copy. The dialog has already closed on the
+            // empty text; a paste failure would reopen it on the recording face,
+            // red stop button and all (#3152).
+            appState?.transcriptionPasteFailed = false
+            appState?.showRecordingDialog = false
+            AccessibilityHelper.shared.endRecordingSession()
         } else if shouldDeliverText, let settings = settingsManager {
             var processedText = transcriptionResult.text
 
