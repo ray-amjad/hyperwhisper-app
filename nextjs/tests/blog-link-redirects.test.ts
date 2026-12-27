@@ -129,6 +129,8 @@ const UNTOUCHED = [
   "/en/blog/most-accurate-dictation-software",
   "/en/blog/deposition-transcription",
   "/en/blog/coding-by-voice",
+  "/en/blog/video-transcription-software",
+  "/en/blog/video-audio-transcription",
 ];
 
 test("the 3 rules are exactly the ones the issue proposes, all permanent", () => {
@@ -278,6 +280,27 @@ test("batch 16 slugs are live URLs, not 308s", async () => {
     "most-accurate-dictation-software",
     "deposition-transcription",
     "coding-by-voice",
+  ]) {
+    const path = `/en/blog/${slug}`;
+    assert.equal(
+      resolve(redirects, path),
+      null,
+      `${path} must not 308 onto another post`,
+    );
+    const hops = follow(redirects, `${path}/`);
+    assert.ok(
+      hops.length === 0 || hops.at(-1)?.to === path,
+      `${path} trailing slash may strip, but must not hop onto another post`,
+    );
+  }
+});
+
+test("batch 17 slugs are live URLs, not 308s", async () => {
+  const redirects = await loadRedirects();
+  for (const slug of [
+    "video-transcription-software",
+    "video-audio-transcription",
+    "dictation-not-working-on-mac",
   ]) {
     const path = `/en/blog/${slug}`;
     assert.equal(
