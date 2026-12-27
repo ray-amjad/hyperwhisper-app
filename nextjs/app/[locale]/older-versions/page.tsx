@@ -322,7 +322,7 @@ export default function DownloadsPage() {
             <div className="t-skel grid">
               <div
                 aria-hidden
-                className={`t-skel-skeleton [grid-area:1/1] pointer-events-none grid grid-cols-1 md:grid-cols-2 gap-4 transition-[opacity,filter] duration-[400ms] ease-in-out motion-reduce:transition-none ${
+                className={`t-skel-skeleton [grid-area:1/1] self-start pointer-events-none grid grid-cols-1 md:grid-cols-2 gap-4 transition-[opacity,filter] duration-[400ms] ease-in-out motion-reduce:transition-none ${
                   loading && versions.length === 0
                     ? "opacity-100 blur-[0px]"
                     : "opacity-0 blur-[2px]"

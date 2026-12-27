@@ -139,3 +139,12 @@ test("the second mount renders the whole list first, with no skeleton and no fet
   assert.match(layerClass(back, "t-skel-content"), /\bopacity-100\b/);
   assert.equal(fetches, 1, "the kept list needs no second request");
 });
+
+/**
+ * #2964: skeleton and list share one grid cell. Without `self-start` the
+ * skeleton stretched to the ~100-card list's height as it faded out, which
+ * scored as a layout shift on every load.
+ */
+test("the skeleton layer keeps its own height when the list arrives", async () => {
+  assert.match(layerClass(await mount(), "t-skel-skeleton"), /\bself-start\b/);
+});
