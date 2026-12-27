@@ -26,14 +26,17 @@ public sealed class X11KeyboardFocusWatcher : IDisposable
     private volatile bool _hasFocus;
     private volatile bool _stopping;
 
-    /// <summary>Without an X display <see cref="HasFocus"/> stays false and nothing is raised.</summary>
+    /// <summary>
+    /// When the server cannot be watched <see cref="HasFocus"/> stays true and nothing is raised: a
+    /// focused recorder box then counts as having the keyboard until the user leaves it.
+    /// </summary>
     public X11KeyboardFocusWatcher(IntPtr window)
     {
         _window = window;
         _display = XOpenDisplay(IntPtr.Zero);
-        if (_display == IntPtr.Zero) return;
+        if (_display == IntPtr.Zero) { _hasFocus = true; return; }
         _wakeFd = eventfd(0, EfdNonBlock | EfdCloexec);
-        if (_wakeFd < 0) { _ = XCloseDisplay(_display); _display = IntPtr.Zero; return; }
+        if (_wakeFd < 0) { _ = XCloseDisplay(_display); _display = IntPtr.Zero; _hasFocus = true; return; }
         // Selected before the first question, so no change can fall between the two.
         _ = XSelectInput(_display, window, FocusChangeMask);
         _hasFocus = Ask();
