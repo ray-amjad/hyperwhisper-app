@@ -41,3 +41,8 @@ test("the sign-in page renders one <main> as its root", () => {
 test("the authenticated /user layout keeps its own single <main>", () => {
   assert.equal(mainTags("app/[locale]/user/(authenticated)/layout.tsx"), 1);
 });
+
+// #2703: it replaces the root layout, so no other <main> can be around it.
+test("the global error page renders its own <main>", () => {
+  assert.equal(mainTags("app/global-error.tsx"), 1);
+});

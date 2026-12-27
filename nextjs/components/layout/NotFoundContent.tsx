@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 
 import { BTN_GLASS, BTN_LG, BTN_WHITE } from "@/components/landing/dusk";
 import { DuskPage, PageHero } from "@/components/landing/DuskPage";
+import { isPortalPath } from "@/lib/is-portal-path";
 import { captureDownloadClicked } from "@/src/lib/capture-seo-event";
 import { isSupportedLocale } from "@/src/i18n/locales";
 
@@ -30,12 +31,13 @@ export default function NotFoundContent({
   copyByLocale,
   fallbackLocale,
 }: Props) {
-  const segment = usePathname()?.split("/")[1] ?? "";
+  const pathname = usePathname() ?? "";
+  const segment = pathname.split("/")[1] ?? "";
   const locale = isSupportedLocale(segment) ? segment : fallbackLocale;
   const t = copyByLocale[locale] ?? copyByLocale[fallbackLocale];
 
   return (
-    <DuskPage>
+    <DuskPage as={isPortalPath(pathname) ? "main" : "div"}>
       <PageHero
         eyebrow="404"
         lead={t.description}
