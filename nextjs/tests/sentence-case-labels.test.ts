@@ -1,5 +1,5 @@
 /**
- * #1078: the site writes its action labels in
+ * #1078, #1101: the site writes its action labels and section headings in
  * sentence case. These were the ones in Title Case.
  */
 import assert from "node:assert/strict";
@@ -18,12 +18,14 @@ test("the English catalogue's labels are sentence case", () => {
       en.downloadPage.downloadAgain,
       en.cloudSection.enterprise.cta,
       en.support.defaultClient,
+      en.support.getInTouch,
     ],
     [
       "Download now",
       "Download again",
       "Contact sales",
       "Default email client",
+      "Get in touch",
     ],
   );
 });
@@ -33,4 +35,8 @@ test("the hard-coded labels are sentence case", () => {
 
   assert.doesNotMatch(signIn, /"Sign In"|Back to Home/);
   assert.equal(signIn.match(/^\s+Back to home$/gm)?.length, 2);
+  assert.match(
+    read("components/landing/EnterpriseContactModal.tsx"),
+    /<h3[^>]*>Contact sales<\/h3>/,
+  );
 });
