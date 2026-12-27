@@ -97,6 +97,10 @@ if (args is [ThemeSystemDefaultRenderTests.ProbeArgument])
 {
     Environment.Exit(ThemeSystemDefaultRenderTests.RunProbe());
 }
+if (args is [ShellToastRepeatRenderTests.ProbeArgument])
+{
+    Environment.Exit(ShellToastRepeatRenderTests.RunProbe());
+}
 
 var tests = new (string Name, Func<Task> Run)[]
 {
@@ -186,6 +190,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("an account page the browser could not open gets no Open Settings button; other account codes keep it (#2632)", AccountLinkToastRenderTests.ClassifierDropsTheButtonForAccountLinks),
     ("the real error toast shows the account-link failure with no button and a selectable URL (#2632)", AccountLinkToastRenderTests.RunAsync),
     ("System default after Dark repaints in the desktop's theme and follows it (#2517)", ThemeSystemDefaultRenderTests.RunAsync),
+    ("a repeated shell failure toasts every time (#1272)", ShellToastRepeatRenderTests.RunAsync),
     ("post-processing stores and emits the provider id (openai, local_llm), and the History badge maps it to a label (#1158)", PostProcessProviderIdTests.RunAsync),
 };
 

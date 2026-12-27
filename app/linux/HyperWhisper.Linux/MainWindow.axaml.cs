@@ -250,7 +250,7 @@ public partial class MainWindow : Window
         _viewModel.Settings.DesktopSettingsChanged += OnDesktopSettingsChanged;
         _viewModel.Settings.TelemetrySettingsChanged += OnTelemetrySettingsChanged;
         _viewModel.Settings.StorageSettingsChanged += OnStorageSettingsChanged;
-        _viewModel.Status.PropertyChanged += OnShellStatusChanged;
+        _viewModel.Status.FailureWritten += OnShellFailure;
         if (Avalonia.Application.Current?.PlatformSettings is { } platform) platform.ColorValuesChanged += OnPlatformColorsChanged;
         _statusBarWatch = WatchStatusBarInputs(_viewModel.Status, _viewModel.Recording, _recordingSession, () =>
         {
@@ -940,10 +940,7 @@ public partial class MainWindow : Window
         _settings.Set("onboarding.skipped", skipped);
         var saved = _settings.Save();
         if (saved.IsSuccess) return true;
-        var (code, message) = (saved.Error!.Code, L("linux.onboarding.save_failed"));
-        _viewModel.Status.Failure(code, message);
-        // UiStatus drops an equal write, so a repeated failure must raise its own toast (#1266).
-        QueueErrorToast(() => (code, message));
+        _viewModel.Status.Failure(saved.Error!.Code, L("linux.onboarding.save_failed"));
         return false;
     }
 
@@ -1349,8 +1346,6 @@ public partial class MainWindow : Window
     private void OnInteractionFailed(object? sender, PlatformError error)
     {
         _viewModel.Status.Failure(error.Code, error.Message);
-        // A repeat is an equal write that UiStatus drops, so toast per failure (#1266).
-        QueueErrorToast(() => (error.Code, error.Message));
     }
 
     // =====================================================================================
@@ -1371,7 +1366,7 @@ public partial class MainWindow : Window
     private bool _shuttingDown;
 
     /// <summary>
-    /// UiStatus.Failure writes ErrorCode and THEN Message, so the first notification arrives with a
+    /// The recording workflow writes ErrorCode and THEN Message, so the first notification arrives with a
     /// stale message. Coalescing both notifications into one dispatcher turn means the toast always
     /// reads the settled pair, and a single failure never raises two toasts.
     /// </summary>
@@ -1692,10 +1687,7 @@ public partial class MainWindow : Window
     {
         if (uri != TrayHelpUri && uri != TraySupportUri && uri != TrayFeedbackUri) return;
         if (TryOpenInBrowser(uri)) return;
-        var message = L("linux.error.tray_link_failed");
-        _viewModel.Status.Failure("tray.link_failed", message);
-        // The second failed click is an equal write that UiStatus drops, so toast per click (#1266).
-        QueueErrorToast(() => ("tray.link_failed", message));
+        _viewModel.Status.Failure("tray.link_failed", L("linux.error.tray_link_failed"));
     }
     private void OnTrayUnavailable(object? sender, EventArgs e) => Dispatcher.UIThread.Post(() =>
     {
@@ -2913,13 +2905,9 @@ public partial class MainWindow : Window
         session is { IsRecordingOrFinishing: true }
         || recording is { CanCancel: true } or { IsImporting: true };
 
-    private void OnShellStatusChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-    {
-        // The status bar line itself is re-composed by the status-bar watch (WatchStatusBarInputs).
-        if (e.PropertyName is nameof(UiStatus.ErrorCode) or nameof(UiStatus.Message)
-            && _viewModel.Status.HasError)
-            QueueErrorToast(() => (_viewModel.Status.ErrorCode, _viewModel.Status.Message));
-    }
+    // Raised for a repeat of the same failure too, so every shell failure toasts each time (#1272).
+    private void OnShellFailure(object? sender, EventArgs e) =>
+        QueueErrorToast(() => (_viewModel.Status.ErrorCode, _viewModel.Status.Message));
 
     /// <summary>
     /// The transcription workflow carries its own error pair rather than writing to the shell

@@ -96,6 +96,7 @@ try
     await RunLocalEngineVocabularyOnceTestsAsync(Path.Combine(root, "local-vocabulary-once"));
     await RunFileTranscriptionDurationTestsAsync(Path.Combine(root, "file-duration"));
     await RunVocabularyDuplicateTestsAsync(Path.Combine(root, "vocabulary-duplicate"));
+    RunUiStatusFailureEventTests();
     await RunVocabularyDeleteEditedRowTestsAsync(Path.Combine(root, "vocabulary-delete-edited"));
     await VocabularyTransferTests.RunAsync(Path.Combine(root, "vocabulary-transfer"));
 
@@ -1932,6 +1933,22 @@ static async Task RunVocabularyDuplicateTestsAsync(string root)
     page.TransferPath = import;
     await page.ImportAsync();
     Assert(await Rows() == "openai -> Z, Beta -> b, gamma, delta", $"import stopped merging a duplicate into its row (#633 non-goal, #2409): {await Rows()}");
+}
+
+// #1272: an equal failure changes no property, so a toast that must show per failure needs its own event.
+static void RunUiStatusFailureEventTests()
+{
+    var status = new HyperWhisper.PortableApplication.ViewModels.UiStatus();
+    var seen = new List<string>();
+    var changes = 0;
+    status.FailureWritten += (_, _) => seen.Add($"{status.ErrorCode}: {status.Message}");
+    status.Failure("a", "one");
+    status.PropertyChanged += (_, _) => changes++;
+    status.Failure("a", "one");
+    Assert(changes == 0 && seen.SequenceEqual(["a: one", "a: one"]),
+        $"a repeated failure did not raise FailureWritten each time (#1272): {string.Join(", ", seen)}");
+    status.Busy("busy"); status.Success("done"); status.Clear();
+    Assert(seen.Count == 2, "a write that is not a failure raised FailureWritten (#1272)");
 }
 
 // #3066: deleting the row being edited left it selected, so the next save wrote its id back.
