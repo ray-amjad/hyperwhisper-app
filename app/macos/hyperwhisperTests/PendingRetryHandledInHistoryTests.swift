@@ -125,6 +125,21 @@ struct PendingRetryHandledInHistoryTests {
         expectPillGone(appState)
     }
 
+    @Test func aRowDeletedDuringThePillRetrysLookupLeavesNoPicker() async throws {
+        let (row, audio) = try makeFailedRow()
+        let appState = makeAppState(pending: audio)
+        let flow = RecordingFlowRig.flow(appState: appState)
+        flow.retryPendingFile(with: PendingRetryModeChoice(id: UUID().uuidString, name: "W1923"))
+        await Task.yield()  // the retry runs up to its mode lookup, which is off the main actor
+        #expect(appState.pendingRetriesRunning == 1)
+        #expect(!appState.pendingRetryNeedsModePick)
+        persistence.deleteTranscript(row)
+        #expect(!FileManager.default.fileExists(atPath: audio.path))
+        await flow.toggleTask?.value
+        #expect(!appState.pendingRetryNeedsModePick)
+        #expect(appState.pendingRetryAudioPath == nil)
+    }
+
     /// "Retry with..." needs a live pipeline and a file-job answer, so its call
     /// is read from source.
     @Test func retryWithClearsThePillOfTheRowItStartedFrom() throws {
