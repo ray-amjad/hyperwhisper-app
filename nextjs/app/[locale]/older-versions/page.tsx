@@ -67,7 +67,8 @@ interface Version {
  * it renders: with an empty first render the document is only as tall as the
  * skeleton, and the position lands thousands of pixels too high (#2993). Only
  * the fetch effect writes here, so the server never fills it and the first
- * load still hydrates from the skeleton. A reload starts it empty.
+ * load still hydrates from the skeleton. A kept list is shown at once and
+ * refreshed behind it, so a new release appears without a reload.
  */
 const feedCache = new Map<Platform, Version[]>();
 
@@ -113,8 +114,6 @@ export default function DownloadsPage() {
       setListPlatform(selectedPlatform);
       setError(null);
       setLoading(false);
-
-      return;
     }
 
     // Guard against out-of-order resolution when the platform changes while a
@@ -126,8 +125,10 @@ export default function DownloadsPage() {
 
     async function fetchVersions() {
       try {
-        setLoading(true);
-        setError(null);
+        if (!cached) {
+          setLoading(true);
+          setError(null);
+        }
         // Fetch the appcast.xml file from the public directory
         const feedPath =
           selectedPlatform === "windows"
@@ -198,8 +199,10 @@ export default function DownloadsPage() {
         if (ignore) return;
         const list = Array.from(versionMap.values());
 
-        // An empty parse is not worth keeping: the next visit tries again.
+        // An empty parse never replaces a kept list, and is not worth keeping:
+        // the next visit tries again.
         if (list.length > 0) feedCache.set(selectedPlatform, list);
+        else if (cached) return;
         setVersions(list);
         setListPlatform(selectedPlatform);
         setLoading(false);
@@ -214,6 +217,8 @@ export default function DownloadsPage() {
         void reportClientError("older_versions.fetch", err, {
           platform: selectedPlatform,
         });
+        // A failed refresh leaves the kept list on screen.
+        if (cached) return;
         // "" = no message to show; the render puts the translated fallback in.
         setError(err instanceof Error ? err.message : "");
         setLoading(false);

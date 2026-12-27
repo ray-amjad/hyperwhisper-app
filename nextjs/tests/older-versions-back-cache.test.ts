@@ -3,13 +3,16 @@
  * used to start empty on every mount, so the browser restored the scroll
  * position against the short loading skeleton and landed thousands of pixels
  * too high. The parsed feed is now kept for the tab, so a second mount renders
- * the full list, with no skeleton, on its FIRST render.
+ * the full list, with no skeleton, on its FIRST render, and the feed is fetched
+ * again behind it so a new release appears without a reload.
  *
  * HOW. The REAL page renders through `renderToStaticMarkup`, which runs no
- * effect, so `react` is mocked with the real module plus a `useEffect` that
- * records the page's effects; the test then runs the fetch effect by hand, with
- * a stub `fetch` and a stub `DOMParser` that reads the few tags the page asks
- * for. A second render is the second mount: only module state survives.
+ * effect and drops later state updates, so `react` is mocked with the real
+ * module plus a `useEffect` that records the page's effects and a `useState`
+ * that keeps its values between renders of one mount. The test runs the fetch
+ * effect by hand, with a stub `fetch` and a stub `DOMParser` that reads the few
+ * tags the page asks for. `mount()` drops the state, so only module state
+ * survives it; `rerender()` shows the same mount after its updates.
  *
  * WHAT IT DOES NOT PROVE: where the browser lands. The PR's browser
  * measurement does that.
@@ -26,6 +29,9 @@ const realReact = require("react") as typeof import("react");
 type Effect = () => void | (() => void);
 
 let effects: Effect[] = [];
+/** The mount's `useState` values, in call order, and the next one to read. */
+let state: unknown[] = [];
+let slot = 0;
 
 moduleMock.module("react", {
   defaultExport: realReact,
@@ -33,6 +39,21 @@ moduleMock.module("react", {
     ...realReact,
     useEffect: (effect: Effect) => {
       effects.push(effect);
+    },
+    useState: (initial: unknown) => {
+      const own = state;
+      const index = slot++;
+
+      if (!(index in own)) {
+        own[index] = typeof initial === "function" ? initial() : initial;
+      }
+
+      return [
+        own[index],
+        (next: unknown) => {
+          own[index] = typeof next === "function" ? next(own[index]) : next;
+        },
+      ];
     },
   },
 });
@@ -77,6 +98,7 @@ class StubDOMParser {
 }
 
 let body = "";
+let status = 200;
 let fetches = 0;
 
 Object.assign(globalThis, {
@@ -84,14 +106,13 @@ Object.assign(globalThis, {
   fetch: async () => {
     fetches += 1;
 
-    return new Response(body);
+    return new Response(body, { status });
   },
 });
 
 const PAGE_PATH = "../app/[locale]/older-versions/page.tsx";
 
-/** One mount: the first render's HTML, then the effects (as after a commit). */
-async function mount(): Promise<string> {
+async function render(): Promise<string> {
   const { createElement } = await import("react");
   const { renderToStaticMarkup } = await import("react-dom/server");
   const { default: Page } = (await import(PAGE_PATH)) as {
@@ -99,7 +120,15 @@ async function mount(): Promise<string> {
   };
 
   effects = [];
-  const html = renderToStaticMarkup(createElement(Page));
+  slot = 0;
+
+  return renderToStaticMarkup(createElement(Page));
+}
+
+/** One mount: the first render's HTML, then the effects (as after a commit). */
+async function mount(): Promise<string> {
+  state = [];
+  const html = await render();
 
   assert.ok(effects.length > 0, "the useEffect mock never bound");
   // The reveal hook's effect needs a requestAnimationFrame; only the page's
@@ -109,6 +138,9 @@ async function mount(): Promise<string> {
 
   return html;
 }
+
+/** The same mount's HTML, after the state updates its fetch made. */
+const rerender = render;
 
 const titles = (html: string): string[] =>
   Array.from(html.matchAll(/<h3[^>]*>v([^<]*)<\/h3>/g)).map((m) => m[1]);
@@ -122,7 +154,7 @@ test("a feed with no versions is not kept, so the next mount asks again", async 
   assert.equal(fetches, 2);
 });
 
-test("the second mount renders the whole list first, with no skeleton and no fetch", async () => {
+test("the second mount renders the whole list first, with no skeleton", async () => {
   body = feed(["30", "20", "10"]);
   fetches = 0;
 
@@ -137,7 +169,43 @@ test("the second mount renders the whole list first, with no skeleton and no fet
   assert.deepEqual(titles(back), ["30", "20", "10"]);
   assert.match(layerClass(back, "t-skel-skeleton"), /\bopacity-0\b/);
   assert.match(layerClass(back, "t-skel-content"), /\bopacity-100\b/);
-  assert.equal(fetches, 1, "the kept list needs no second request");
+  assert.equal(await rerender(), back, "an unchanged feed changes nothing");
+});
+
+test("coming back after a release shows the kept list, then the new release", async () => {
+  body = feed(["30", "20", "10"]);
+  await mount();
+  body = feed(["40", "30", "20", "10"]);
+
+  assert.deepEqual(titles(await mount()), ["30", "20", "10"]);
+
+  const refreshed = await rerender();
+
+  assert.deepEqual(titles(refreshed), ["40", "30", "20", "10"]);
+  assert.match(layerClass(refreshed, "t-skel-content"), /\bopacity-100\b/);
+});
+
+test("a failed or empty refresh keeps the kept list and shows no error", async (t) => {
+  t.after(() => {
+    status = 200;
+  });
+  body = feed(["30", "20", "10"]);
+  await mount();
+
+  for (const [nextStatus, nextBody] of [
+    [500, "down"],
+    [200, ""],
+  ] as const) {
+    status = nextStatus;
+    body = nextBody;
+    fetches = 0;
+
+    const back = await mount();
+
+    assert.ok(fetches > 0, "the refresh never ran");
+    assert.deepEqual(titles(back), ["30", "20", "10"]);
+    assert.equal(await rerender(), back);
+  }
 });
 
 /**
