@@ -65,6 +65,21 @@ public partial class MainViewModel : ViewModelBase
     private bool _isCancellingRecording;
     private Services.ApplicationContext? _capturedApplicationContext;
     private Mode? _activeRecordingMode;
+
+    /// <summary>
+    /// A recording start that has not opened the microphone yet: it is still capturing
+    /// the application context or loading a model (#3018). Null while none is. UI thread only.
+    /// </summary>
+    private PendingRecordingStart? _pendingRecordingStart;
+
+    private sealed class PendingRecordingStart(bool fromPushToTalk)
+    {
+        /// <summary>Held by the push-to-talk key, so letting go of the key ends it.</summary>
+        public bool FromPushToTalk { get; } = fromPushToTalk;
+
+        /// <summary>The user stopped or cancelled before the microphone opened; it must stay closed.</summary>
+        public bool Abandoned { get; set; }
+    }
     private AudioEnvironmentService.AudioEnvironmentState? _audioEnvironmentState;
 
     // DEBOUNCE MECHANISM: Track last toggle time to prevent rapid shortcut presses
@@ -1994,10 +2009,12 @@ public partial class MainViewModel : ViewModelBase
                 _lastToggleTime = DateTime.Now;
 
                 if (IsRecording) await StopRecordingAndTranscribeAsync();
+                else if (_pendingRecordingStart is { Abandoned: false }) AbandonPendingRecordingStart("toggle shortcut");
                 else await StartRecordingAsync();
                 break;
             case "cancel":
                 if (IsRecording || IsTranscribing) await HandleCancelRequest();
+                else AbandonPendingRecordingStart("cancel shortcut");
                 break;
             case "changeMode":
                 // CycleMode goes through TrySelectMode, which refuses while the
@@ -2037,11 +2054,13 @@ public partial class MainViewModel : ViewModelBase
             if (_hotkeyBlocked || IsToggleShortcutHeld) return;
             if (!IsRecording)
             {
-                await StartRecordingAsync();
+                await StartRecordingAsync(fromPushToTalk: true);
 
                 // If recording failed to start (early return in StartRecordingAsync),
                 // reset the monitor so it doesn't carry stale PttActive/LatchActive state.
-                if (!IsRecording) _pushToTalkMonitor.ResetToIdle();
+                // Not while a newer press's start is pending: the monitor is tracking that
+                // key now, and a reset would lose its release (#3018).
+                if (!IsRecording && _pendingRecordingStart?.FromPushToTalk != true) _pushToTalkMonitor.ResetToIdle();
             }
             else
             {
@@ -2065,6 +2084,7 @@ public partial class MainViewModel : ViewModelBase
         {
             if (_hotkeyBlocked || IsToggleShortcutHeld) return;
             if (IsRecording) await StopRecordingAndTranscribeAsync();
+            else if (_pendingRecordingStart?.FromPushToTalk == true) AbandonPendingRecordingStart("push-to-talk release");
         }
         catch (Exception ex)
         {
@@ -2081,6 +2101,7 @@ public partial class MainViewModel : ViewModelBase
         {
             if (_hotkeyBlocked || IsToggleShortcutHeld) return;
             if (IsRecording) await CancelRecordingAsync();
+            else if (_pendingRecordingStart?.FromPushToTalk == true) AbandonPendingRecordingStart("push-to-talk interference");
         }
         catch (Exception ex)
         {
@@ -2089,7 +2110,20 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
-    public async Task StartRecordingAsync()
+    /// <summary>
+    /// Ends a start that is still waiting for its model (#3018): it finishes the load, so
+    /// the model is warm for the next dictation, and then leaves the microphone closed.
+    /// </summary>
+    private void AbandonPendingRecordingStart(string reason)
+    {
+        if (_pendingRecordingStart is not { Abandoned: false } start) return;
+
+        start.Abandoned = true;
+        LoggingService.Info($"MainViewModel: Recording start abandoned before the microphone opened ({reason})");
+    }
+
+    /// <param name="fromPushToTalk">The push-to-talk key is held for this start, so its release abandons it.</param>
+    public async Task StartRecordingAsync(bool fromPushToTalk = false)
     {
         // ONBOARDING EXCLUSIVITY. The global toggle shortcut is a process-wide
         // WH_KEYBOARD_LL hook, so WPF modality cannot reach it: without this guard
@@ -2123,6 +2157,18 @@ public partial class MainViewModel : ViewModelBase
             return;
         }
 
+        // One start at a time (#3018): a second one would open the microphone twice.
+        // An abandoned start does not count: a quick tap and then a real press must
+        // record, so the new start replaces it and the old one only unwinds.
+        if (_pendingRecordingStart is { Abandoned: false })
+        {
+            LoggingService.Info("StartRecordingAsync: Ignored while another recording start is pending");
+            return;
+        }
+
+        var start = new PendingRecordingStart(fromPushToTalk);
+        _pendingRecordingStart = start;
+
         // No local trial gate — local transcription is unlimited (open source).
 
         var recordingMode = SelectedMode;
@@ -2135,28 +2181,44 @@ public partial class MainViewModel : ViewModelBase
         // do not cancel pending clipboard restoration from the previous recording.
         _pasteService?.CaptureForegroundWindow();
 
-        // Capture application context BEFORE showing overlay (overlay steals focus).
-        // Guarded: see CaptureApplicationContextAsync (HYPERWHISPER-Y5).
-        await TryCaptureApplicationContextAsync(recordingMode);
-
-        // CLOUD VS LOCAL MODEL LOADING
-        // Cloud modes don't need a local model loaded - they use the API
-        // Local modes need the Whisper model loaded into GPU memory
-        if (recordingMode.ProviderType != "cloud" && !IsLocalProviderReady(recordingMode))
+        Mode? readyMode = recordingMode;
+        var prepared = false;
+        bool superseded;
+        try
         {
-            var readyMode = await LoadModelForRecordingAsync(recordingMode);
-            if (readyMode == null)
+            // Capture application context BEFORE showing overlay (overlay steals focus).
+            // Guarded: see CaptureApplicationContextAsync (HYPERWHISPER-Y5).
+            await TryCaptureApplicationContextAsync(recordingMode);
+
+            // CLOUD VS LOCAL MODEL LOADING
+            // Cloud modes don't need a local model loaded - they use the API
+            // Local modes need the Whisper model loaded into GPU memory
+            if (!start.Abandoned && recordingMode.ProviderType != "cloud" && !IsLocalProviderReady(recordingMode))
             {
-                CleanupFailedRecordingStart();
-                return;
+                readyMode = await LoadModelForRecordingAsync(recordingMode, start);
             }
 
-            if (!ReferenceEquals(readyMode, recordingMode))
-            {
-                DropScreenOcrTheModeDoesNotWant(readyMode);
-            }
+            prepared = readyMode != null && !start.Abandoned;
+        }
+        finally
+        {
+            // Nothing below awaits, so from here a release finds either no start or a
+            // running recording.
+            superseded = !ReferenceEquals(_pendingRecordingStart, start);
+            if (!superseded) _pendingRecordingStart = null;
+        }
 
-            recordingMode = readyMode;
+        if (!prepared)
+        {
+            // A newer start owns the shared recording state by now.
+            if (!superseded) CleanupFailedRecordingStart();
+            return;
+        }
+
+        if (!ReferenceEquals(readyMode, recordingMode))
+        {
+            DropScreenOcrTheModeDoesNotWant(readyMode!);
+            recordingMode = readyMode!;
             _activeRecordingMode = readyMode;
         }
 
@@ -2267,7 +2329,8 @@ public partial class MainViewModel : ViewModelBase
 
     /// <summary>
     /// Loads the local model a dictation start needs, and returns the mode the
-    /// recording is for once that mode's engine is ready; null after a toast.
+    /// recording is for once that mode's engine is ready; null after a toast, or when
+    /// the start was abandoned during the load.
     ///
     /// The load can wait out a whole Whisper file job (#1534), and the user can
     /// switch mode during it. <see cref="LoadModelAsync"/> loads for the mode
@@ -2278,7 +2341,7 @@ public partial class MainViewModel : ViewModelBase
     /// back mid-load can leave the engine down again, so it loads again, a few
     /// times at most.
     /// </summary>
-    private async Task<Mode?> LoadModelForRecordingAsync(Mode recordingMode)
+    private async Task<Mode?> LoadModelForRecordingAsync(Mode recordingMode, PendingRecordingStart start)
     {
         for (var attempt = 1; ; attempt++)
         {
@@ -2304,6 +2367,9 @@ public partial class MainViewModel : ViewModelBase
                     showSettingsButton: false));
                 return null;
             }
+
+            // The user stopped during the load: no further load, no toast (#3018).
+            if (start.Abandoned) return null;
 
             var selected = SelectedMode;
             if (selected != null && !ReferenceEquals(selected, recordingMode))

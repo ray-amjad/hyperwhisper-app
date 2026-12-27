@@ -1,0 +1,278 @@
+// DICTATION AND ITS LOCAL MODEL (issues #3018, #3184, #2839)
+//
+// These checks drive the real push-to-talk handlers and the real start, stop and
+// cancel path of MainViewModel on a Parakeet-family mode. The microphone, the
+// transcriber and the paste target are fakes; the engine is ParakeetTranscriptionService
+// with a stand-in daemon (cmd.exe) that sends READY only when the check says so, which
+// is the slow model load.
+
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using HyperWhisper.Data;
+using HyperWhisper.Data.Entities;
+using HyperWhisper.Models;
+using HyperWhisper.Services;
+using HyperWhisper.Services.Transcription;
+using HyperWhisper.ViewModels;
+using Microsoft.EntityFrameworkCore;
+
+namespace HyperWhisper.SmokeTests;
+
+internal static class RecordingModelLoadChecks
+{
+    private const string ModelId = "qwen3-asr-0.6b";
+    private const string OtherModelId = "parakeet-v2";
+    private const string ModeNamePrefix = "G3018 ";
+
+    /// <summary>How long a check gives the app to act wrongly before it asserts it did not.</summary>
+    private static readonly TimeSpan Settle = TimeSpan.FromMilliseconds(600);
+
+    public static void RunAll(Action<string, Action> run)
+    {
+        run("dictation: letting go of push-to-talk while the model loads leaves the microphone closed (#3018)", () =>
+            WithRig(async rig =>
+            {
+                rig.PressPushToTalk();
+                await rig.Daemon.WaitStartedAsync();
+                rig.ReleasePushToTalk();
+                rig.Daemon.SendReady();
+
+                await rig.UntilLoadedAsync();
+                await Task.Delay(Settle);
+                Assert(rig.Recorder.Starts == 0 && !rig.Vm.IsRecording,
+                    $"the microphone opened after the key was released (starts={rig.Recorder.Starts}, recording={rig.Vm.IsRecording})");
+                Assert(ParakeetGuiLoadReloadChecks.PendingRequests(rig.Service) == 0, "the abandoned start still holds the model");
+
+                // The next press, on the model that load left warm, records and its release stops it.
+                rig.PressPushToTalk();
+                await Until(() => rig.Vm.IsRecording, "the press after an abandoned start did not record");
+                rig.ReleasePushToTalk();
+                await Until(() => rig.Transcribed.Count == 1 && !rig.Vm.IsTranscribing, "the release did not stop and transcribe");
+            }));
+
+        run("dictation: another key pressed with push-to-talk while the model loads leaves the microphone closed (#3018)", () =>
+            WithRig(async rig =>
+            {
+                rig.PressPushToTalk();
+                await rig.Daemon.WaitStartedAsync();
+                rig.Raise("OnPushToTalkInterfered");
+                rig.Daemon.SendReady();
+
+                await rig.UntilLoadedAsync();
+                await Task.Delay(Settle);
+                Assert(rig.Recorder.Starts == 0 && !rig.Vm.IsRecording, "the microphone opened after the start was interfered with");
+            }));
+
+        run("dictation: a push-to-talk tap and then a real press during one load records once, until its own release (#3018)", () =>
+            WithRig(async rig =>
+            {
+                rig.PressPushToTalk();
+                await rig.Daemon.WaitStartedAsync();
+                rig.ReleasePushToTalk();
+                rig.PressPushToTalk();
+                rig.Daemon.SendReady();
+
+                await Until(() => rig.Vm.IsRecording, "the second press did not record");
+                await Task.Delay(Settle);
+                Assert(rig.Recorder.Starts == 1 && rig.Vm.IsRecording, $"the microphone was opened {rig.Recorder.Starts} times");
+                Assert(ParakeetGuiLoadReloadChecks.PendingRequests(rig.Service) <= 1, "both starts hold the model");
+                rig.ReleasePushToTalk();
+                await Until(() => rig.Transcribed.Count == 1 && !rig.Vm.IsTranscribing, "the release did not stop and transcribe");
+            }));
+
+        run("dictation: a second toggle or the cancel shortcut while the model loads ends the start; a push-to-talk release does not (#3018)", () =>
+        {
+            foreach (var shortcut in new[] { "toggle", "cancel" })
+            {
+                WithRig(async rig =>
+                {
+                    var start = rig.PressShortcutAsync("toggle");
+                    await rig.Daemon.WaitStartedAsync();
+                    rig.ForgetToggleDebounce();
+                    var second = rig.PressShortcutAsync(shortcut);
+                    rig.Daemon.SendReady();
+                    await Task.WhenAll(start, second).WaitAsync(TimeSpan.FromSeconds(20));
+                    await Task.Delay(Settle);
+                    Assert(rig.Recorder.Starts == 0 && !rig.Vm.IsRecording, $"{shortcut}: the microphone opened (starts={rig.Recorder.Starts})");
+                });
+            }
+
+            WithRig(async rig =>
+            {
+                var start = rig.PressShortcutAsync("toggle");
+                await rig.Daemon.WaitStartedAsync();
+                rig.ReleaseToggle();
+                rig.PressPushToTalk();
+                rig.ReleasePushToTalk();
+                rig.Daemon.SendReady();
+                await start.WaitAsync(TimeSpan.FromSeconds(20));
+                Assert(rig.Vm.IsRecording && rig.Recorder.Starts == 1,
+                    $"a push-to-talk tap changed the toggle's start (starts={rig.Recorder.Starts}, recording={rig.Vm.IsRecording})");
+            });
+        });
+    }
+
+    private sealed class Rig
+    {
+        private const BindingFlags Instance = BindingFlags.Instance | BindingFlags.NonPublic;
+
+        public required MainViewModel Vm { get; init; }
+        public required CountingRecorder Recorder { get; init; }
+        public required ParakeetTranscriptionService Service { get; init; }
+        public required ParakeetGuiLoadReloadChecks.StandInDaemon Daemon { get; init; }
+        public required Mode Local { get; init; }
+        public required Mode Cloud { get; init; }
+        public System.Collections.Concurrent.ConcurrentQueue<string> Transcribed { get; } = new();
+        public Func<Task>? OnTranscribe { get; set; }
+
+        public void PressPushToTalk() => Raise("OnPushToTalkPressed");
+
+        public void ReleasePushToTalk() => Raise("OnPushToTalkReleased");
+
+        public void Raise(string handler) =>
+            Method(handler).Invoke(Vm, [null, EventArgs.Empty]);
+
+        public Task PressShortcutAsync(string name) =>
+            (Task)Method("HandleShortcutPressedAsync").Invoke(Vm, [new KeyboardShortcutService.ShortcutEventArgs(name, new KeyboardShortcut())])!;
+
+        public void ReleaseToggle() => ScriptGuardPorts.SetField(Vm, "_toggleShortcutHeld", false);
+
+        public void ForgetToggleDebounce() => ScriptGuardPorts.SetField(Vm, "_lastToggleTime", null);
+
+        public Task UntilLoadedAsync() =>
+            Until(() => Service.IsAvailable && Service.LoadedModelId == ModelId && !Vm.IsModelLoading, "the model never loaded");
+
+        private static MethodInfo Method(string name) =>
+            typeof(MainViewModel).GetMethod(name, Instance) ?? throw new MissingMethodException(nameof(MainViewModel), name);
+    }
+
+    private static void WithRig(Func<Rig, Task> check)
+    {
+        DatabaseInitializer.InitializeAsync().GetAwaiter().GetResult();
+        var settings = SettingsService.Instance;
+        var saved = (settings.AutoPasteEnabled, settings.AutocapitalizeInsert, settings.AutoIncreaseMicVolume,
+            settings.StoreAsM4A, settings.MediaControlMode, settings.EnableSoundEffects);
+
+        var models = new ParakeetModelService();
+        var modelDirectory = models.GetModelDirectory(ParakeetModelInfo.AllModels.Single(m => m.Id == ModelId));
+        Assert(!Directory.Exists(modelDirectory), "precondition: the scratch profile already has the model");
+
+        using var daemon = new ParakeetGuiLoadReloadChecks.StandInDaemon("dictation");
+        var service = daemon.CreateService();
+        using var shortcuts = new KeyboardShortcutService();
+        using var pushToTalk = new PushToTalkMonitor();
+        Rig? rig = null;
+        try
+        {
+            settings.AutoPasteEnabled = true;
+            settings.AutocapitalizeInsert = false;
+            settings.AutoIncreaseMicVolume = false;
+            settings.StoreAsM4A = false;
+            settings.MediaControlMode = "off";
+            settings.EnableSoundEffects = false;
+
+            // Qwen3 has no pinned file sizes, so empty files count as installed.
+            Directory.CreateDirectory(Path.Combine(modelDirectory, "tokenizer"));
+            foreach (var file in new[] { "conv_frontend.onnx", "encoder.onnx", "decoder.onnx", @"tokenizer\vocab.json" })
+            {
+                File.WriteAllText(Path.Combine(modelDirectory, file), "");
+            }
+
+            Mode NewMode(string name)
+            {
+                var mode = ModeDefaults.GetDefaultModes().Single();
+                mode.Id = Guid.NewGuid();
+                mode.Name = ModeNamePrefix + name;
+                mode.PostProcessingMode = 0;
+                mode.EnableScreenOCR = false;
+                return mode;
+            }
+            var local = NewMode("Local");
+            local.ProviderType = "local";
+            local.LocalEngine = "parakeet";
+            local.LocalParakeetModel = ModelId;
+            local.Language = "auto";
+            var cloud = NewMode("Cloud");
+
+            var recorder = new CountingRecorder();
+            var vm = ScriptGuardPorts.NewDictationViewModel(shortcuts, pushToTalk, recorder, local, cloud);
+            ScriptGuardPorts.SetField(vm, "_parakeetTranscriptionService", service);
+            ScriptGuardPorts.SetField(vm, "_parakeetModelService", models);
+            ScriptGuardPorts.SetField(vm, "_transcriptionOrchestrator", TranscriptionRuntime.Orchestrator);
+            ScriptGuardPorts.SetField(vm, "_modelLoadLock", new SemaphoreSlim(1, 1));
+            var built = rig = new Rig { Vm = vm, Recorder = recorder, Service = service, Daemon = daemon, Local = local, Cloud = cloud };
+            vm.TranscribeRecordingOverride = async (audioPath, _) =>
+            {
+                if (built.OnTranscribe is { } during) await during();
+                built.Transcribed.Enqueue(audioPath);
+                return new TranscriptionResult("Hello.", "Hello.", "G3018 Provider");
+            };
+            vm.DeliverAutoPasteOverride = _ => Task.FromResult((SmartPasteResult.Pasted, false));
+
+            // On the thread pool: an earlier WPF case can leave a context nothing pumps.
+            Task.Run(() => check(built)).GetAwaiter().GetResult();
+        }
+        finally
+        {
+            // A failed check can leave a start waiting for READY: end its daemon first.
+            service.DisposeModel();
+            if (rig?.Vm.IsRecording == true)
+            {
+                try { rig.Vm.ConfirmCancelRecordingAsync().GetAwaiter().GetResult(); }
+                catch (Exception) { /* best effort */ }
+            }
+            try { Directory.Delete(modelDirectory, recursive: true); } catch { /* best effort */ }
+            using (var db = new HyperWhisperDbContext())
+            {
+                var ids = db.Transcripts.AsNoTracking()
+                    .Where(t => t.Mode != null && t.Mode.StartsWith(ModeNamePrefix))
+                    .Select(t => t.Id)
+                    .ToList();
+                foreach (var id in ids) HistoryService.Instance.DeleteTranscript(id);
+            }
+            settings.AutoPasteEnabled = saved.AutoPasteEnabled;
+            settings.AutocapitalizeInsert = saved.AutocapitalizeInsert;
+            settings.AutoIncreaseMicVolume = saved.AutoIncreaseMicVolume;
+            settings.StoreAsM4A = saved.StoreAsM4A;
+            settings.MediaControlMode = saved.MediaControlMode;
+            settings.EnableSoundEffects = saved.EnableSoundEffects;
+        }
+    }
+
+    /// <summary>The suite's fake microphone, counting how often it was opened.</summary>
+    private sealed class CountingRecorder : IDictationRecorder
+    {
+        private readonly ScriptGuardPorts.FakeDictationRecorder _inner = new();
+        private int _starts;
+
+        public int Starts => Volatile.Read(ref _starts);
+        public TimeSpan Duration => _inner.Duration;
+        public long CapturedAudioBytes => _inner.CapturedAudioBytes;
+
+        public void StartRecording(int deviceNumber)
+        {
+            Interlocked.Increment(ref _starts);
+            _inner.StartRecording(deviceNumber);
+        }
+
+        public Result<string> StopRecording() => _inner.StopRecording();
+        public void BoostMicVolume(int deviceNumber) { }
+        public void RestoreMicVolume() { }
+    }
+
+    private static async Task Until(Func<bool> done, string otherwise)
+    {
+        var clock = Stopwatch.StartNew();
+        while (!done())
+        {
+            Assert(clock.Elapsed < TimeSpan.FromSeconds(15), otherwise);
+            await Task.Delay(20);
+        }
+    }
+
+    private static void Assert(bool condition, string message)
+    {
+        if (!condition) throw new InvalidOperationException(message);
+    }
+}
