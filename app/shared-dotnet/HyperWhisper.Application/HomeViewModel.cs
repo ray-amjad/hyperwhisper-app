@@ -72,7 +72,7 @@ public sealed class HomeViewModel : ViewModelBase
                     !mode.IsSystemProvided && mode.Id != PortableModeDefaults.HyperModeId),
                 (await _vocabulary.ListAsync(cancellationToken)).Any(item => item.Word.Length > 0)), cancellationToken);
         }
-        catch (Exception) { steps = _gettingStarted ?? default; }
+        catch (Exception) { return; }
         if (read != _gettingStartedReads) return; // a newer read is on its way
 
         _gettingStarted = steps;

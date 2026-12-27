@@ -20,6 +20,14 @@ static class ShellToastRepeatRenderTests
                      ("interaction.close_cancel_failed", "The recording could not be cancelled.") })
             await Twice(code, message, () => probe.Shell.Status.Failure(code, message));
 
+        // A page change right after the failure clears the status, not the toast.
+        probe.Shell.Status.Failure("tray.action_failed", "Cleared at once.");
+        probe.Shell.Status.Clear();
+        await MainWindowProbeContext.Settle(600);
+        var cleared = probe.Private<LinuxErrorToastWindow?>("_errorToast");
+        probe.Expect("cleared at once: toast", cleared is { IsVisible: true } ? Message(cleared) : null, "Cleared at once.");
+        cleared?.DismissImmediately();
+
         // An account key in memory and no clipboard tool on the PATH, then the real click handler.
         var account = probe.Shell.Account!;
         account.GetType().GetProperty("StoredAccountKey")!.SetValue(account, "placeholder");

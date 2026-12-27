@@ -1366,7 +1366,7 @@ public partial class MainWindow : Window
     // =====================================================================================
 
     private LinuxErrorToastWindow? _errorToast;
-    private bool _errorToastQueued;
+    private Func<(string? Code, string Message)>? _queuedErrorToast;
     private bool _shuttingDown;
 
     /// <summary>
@@ -1376,14 +1376,16 @@ public partial class MainWindow : Window
     /// </summary>
     private void QueueErrorToast(Func<(string? Code, string Message)> read)
     {
-        if (_errorToastQueued) return;
-        _errorToastQueued = true;
+        var queued = _queuedErrorToast is not null;
+        _queuedErrorToast = read; // the newest failure is the one shown
+        if (queued) return;
         Dispatcher.UIThread.Post(() =>
         {
-            _errorToastQueued = false;
+            var newest = _queuedErrorToast!;
+            _queuedErrorToast = null;
             try
             {
-                var (code, message) = read();
+                var (code, message) = newest();
                 if (code is null || string.IsNullOrWhiteSpace(message)) return;
                 ShowErrorToast(message, ClassifyErrorToastAction(code));
             }
@@ -2955,8 +2957,12 @@ public partial class MainWindow : Window
         || recording is { CanCancel: true } or { IsImporting: true };
 
     // Raised for a repeat of the same failure too, so every shell failure toasts each time (#1272).
-    private void OnShellFailure(object? sender, EventArgs e) =>
-        QueueErrorToast(() => (_viewModel.Status.ErrorCode, _viewModel.Status.Message));
+    // The pair is taken now: a page change clears the status before the queued toast is shown.
+    private void OnShellFailure(object? sender, EventArgs e)
+    {
+        var failure = (_viewModel.Status.ErrorCode, _viewModel.Status.Message);
+        QueueErrorToast(() => failure);
+    }
 
     /// <summary>
     /// The transcription workflow carries its own error pair rather than writing to the shell

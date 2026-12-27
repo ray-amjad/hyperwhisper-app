@@ -1596,6 +1596,8 @@ try
         settings);
     await failingHome.RefreshAsync();
     Assert(failingHome.Status.ErrorCode == "home.refresh_failed", "repository failure was reported as success");
+    await failingHome.RefreshGettingStartedAsync();
+    Assert(!failingHome.ShowGettingStarted, "a failed first read showed every Getting Started step as undone (#638)");
 
     var statisticsRoot = Path.Combine(root, "home-statistics");
     var statisticsPaths = new TestPaths(statisticsRoot);
