@@ -8,6 +8,7 @@ using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Controls.Primitives;
 using Avalonia.Media;
+using Avalonia.Platform;
 using Avalonia.Threading;
 using HyperWhisper.Data.Entities;
 using HyperWhisper.PortableApplication.Persistence;
@@ -250,6 +251,7 @@ public partial class MainWindow : Window
         _viewModel.Settings.TelemetrySettingsChanged += OnTelemetrySettingsChanged;
         _viewModel.Settings.StorageSettingsChanged += OnStorageSettingsChanged;
         _viewModel.Status.PropertyChanged += OnShellStatusChanged;
+        if (Avalonia.Application.Current?.PlatformSettings is { } platform) platform.ColorValuesChanged += OnPlatformColorsChanged;
         _statusBarWatch = WatchStatusBarInputs(_viewModel.Status, _viewModel.Recording, _recordingSession, () =>
         {
             if (Dispatcher.UIThread.CheckAccess()) UpdateShortcutHint();
@@ -410,6 +412,7 @@ public partial class MainWindow : Window
         _viewModel.Settings.StorageSettingsChanged -= OnStorageSettingsChanged;
         _interaction.OperationFailed -= OnInteractionFailed;
         _recordingSession.ActivityChanged -= OnRecordingActivityChanged;
+        if (Avalonia.Application.Current?.PlatformSettings is { } platform) platform.ColorValuesChanged -= OnPlatformColorsChanged;
         _statusBarWatch?.Dispose();
         _interaction.ChangeModeRequested -= OnChangeModeRequested;
         _platformServices.Tray.ActionRequested -= OnTrayActionRequested;
@@ -1205,13 +1208,7 @@ public partial class MainWindow : Window
     {
         UpdateShortcutHint();
         var settings = _viewModel.Settings;
-        if (Avalonia.Application.Current is { } application)
-            application.RequestedThemeVariant = settings.ThemeMode switch
-            {
-                "light" => ThemeVariant.Light,
-                "dark" => ThemeVariant.Dark,
-                _ => ThemeVariant.Default,
-            };
+        ApplyTheme();
         _overlay.ApplyPreference();
         var soundVolume = _platformServices.SoundEffects.ConfigureVolume(settings.SoundEffectsVolume);
         if (soundVolume.IsFailure)
@@ -1302,6 +1299,25 @@ public partial class MainWindow : Window
         _platformServices.MicrophoneKeepWarm.Configure(
             settings.KeepMicrophoneWarm, _viewModel.Recording?.SelectedAudioDevice?.Id);
     }
+
+    /// <summary>
+    /// "system" names the desktop's variant instead of asking for Default: going back to Default from
+    /// Light or Dark, Avalonia leaves ActualThemeVariant null, so no theme brush resolves and the
+    /// window goes blank (#2517). <see cref="OnPlatformColorsChanged"/> keeps it following the desktop.
+    /// </summary>
+    private void ApplyTheme(PlatformColorValues? desktop = null)
+    {
+        if (Avalonia.Application.Current is not { } application) return;
+        application.RequestedThemeVariant = _viewModel.Settings.ThemeMode switch
+        {
+            "light" => ThemeVariant.Light,
+            "dark" => ThemeVariant.Dark,
+            _ => (desktop ?? application.PlatformSettings?.GetColorValues())?.ThemeVariant == PlatformThemeVariant.Dark
+                ? ThemeVariant.Dark : ThemeVariant.Light,
+        };
+    }
+
+    private void OnPlatformColorsChanged(object? sender, PlatformColorValues values) => ApplyTheme(values);
 
     private PlatformResult<GlobalShortcut?> ParseShortcut(string? modifiersText, string? keyText)
     {
