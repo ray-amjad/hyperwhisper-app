@@ -1273,16 +1273,28 @@ public partial class MainViewModel : ViewModelBase
             }
 
             // Eagerly load local model in background so it's ready when the user starts recording
-            if (value.ProviderType != "cloud" && PlatformHelper.SupportsLocalTranscription)
+            if (value.ProviderType != "cloud"
+                && PlatformHelper.SupportsLocalTranscription
+                && IsLocalModelDownloaded(value)
+                && !(value.LocalEngine == "parakeet" && ParakeetPreloadWouldEndAJob()))
             {
-                var model = WhisperModelInfo.AllModels.FirstOrDefault(m => m.Type == value.ModelType);
-                if (model != null && _modelService.IsModelDownloaded(model))
-                {
-                    LoadModelInBackground(value);
-                }
+                LoadModelInBackground(value);
             }
         }
     }
+
+    /// <summary>
+    /// A Parakeet-family load replaces the one shared daemon and ends what runs on it, and
+    /// every mode write re-selects the current mode (#3184). So the preload is left out
+    /// while a dictation, a file job, the Local API or a History retry needs the daemon;
+    /// the next recording start loads the model (<see cref="IsLocalProviderReady(Mode)"/>).
+    /// The GUI's own load also counts as use, but a preload only queues behind that one.
+    /// </summary>
+    private bool ParakeetPreloadWouldEndAJob() =>
+        IsRecording
+        || IsTranscribing
+        || _parakeetFileJobOwnsDaemon
+        || (_parakeetTranscriptionService.IsInUse && !IsModelLoading);
 
     partial void OnIsRecordingChanged(bool value)
     {
@@ -3180,8 +3192,11 @@ public partial class MainViewModel : ViewModelBase
         // StartRecordingAsync then reports it as not downloaded instead of
         // recording into a load failure.
         if (!IsLocalModelDownloaded(mode)) return false;
+        // The daemon can hold another Parakeet-family model, or this one started for a
+        // language it must be restarted to change (#3184).
         if (mode.LocalEngine == "parakeet")
-            return _parakeetTranscriptionService.IsAvailable;
+            return _parakeetTranscriptionService.IsAvailable
+                && !_parakeetTranscriptionService.NeedsReload(mode.LocalParakeetModel!, mode.Language);
         // A model a pending unload is about to dispose is not ready (#1609), and
         // neither is another mode's model (#1809): a load for mode A that ends
         // after a switch to mode B must not let B record with A's model.

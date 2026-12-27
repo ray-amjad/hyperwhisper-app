@@ -177,6 +177,18 @@ public partial class ParakeetTranscriptionService
         return new ModelLease(this, reloaded: false);
     }
 
+    /// <summary>A load, a transcription or a lease is counted in on the daemon now.</summary>
+    public bool IsInUse
+    {
+        get
+        {
+            lock (_drainSync)
+            {
+                return _pendingRequests > 0;
+            }
+        }
+    }
+
     /// <summary>
     /// A lease without the lock when the warm daemon fits and no idle reload is running.
     /// Checked and counted in one step under <see cref="_drainSync"/>, where an idle reload

@@ -111,6 +111,54 @@ internal static class RecordingModelLoadChecks
                     $"a push-to-talk tap changed the toggle's start (starts={rig.Recorder.Starts}, recording={rig.Vm.IsRecording})");
             });
         });
+
+        run("dictation: a mode on another Parakeet-family model loads that model before it records (#3184)", () =>
+            WithRig(async rig =>
+            {
+                ParakeetGuiLoadReloadChecks.AttachFakeWarmDaemon(rig.Service, OtherModelId);
+                var start = rig.Vm.StartRecordingAsync();
+                await Until(() => rig.Vm.IsRecording || rig.Daemon.Started, "the start neither recorded nor loaded");
+                Assert(!rig.Vm.IsRecording, $"it records on the old model '{rig.Service.LoadedModelId}'");
+                rig.Daemon.SendReady();
+                await start.WaitAsync(TimeSpan.FromSeconds(20));
+                Assert(rig.Vm.IsRecording && rig.Service.LoadedModelId == ModelId,
+                    $"recording={rig.Vm.IsRecording} on '{rig.Service.LoadedModelId}'");
+            }));
+
+        run("mode switch: a Parakeet-family mode preloads its own model, but not under a running dictation or a Local API job (#3184)", () =>
+        {
+            WithRig(async rig =>
+            {
+                Assert(rig.Vm.TrySelectMode(rig.Cloud), "TrySelectMode refused the switch");
+                Assert(rig.Vm.TrySelectMode(rig.Local), "TrySelectMode refused the switch back");
+                await rig.Daemon.WaitStartedAsync();
+                rig.Daemon.SendReady();
+                await rig.UntilLoadedAsync();
+            });
+
+            WithRig(async rig =>
+            {
+                Assert(rig.Vm.TrySelectMode(rig.Cloud), "TrySelectMode refused the switch");
+                await rig.Vm.StartRecordingAsync();
+                Assert(rig.Vm.IsRecording, "the cloud dictation did not start");
+                Assert(rig.Vm.TrySelectMode(rig.Local), "TrySelectMode refused the switch");
+                await Task.Delay(Settle);
+                Assert(!rig.Daemon.Started, "the switch replaced the engine under a running dictation");
+            });
+
+            WithRig(async rig =>
+            {
+                // A Local API job holds another model while some mode is saved.
+                var daemon = ParakeetGuiLoadReloadChecks.AttachFakeWarmDaemon(rig.Service, OtherModelId);
+                var pid = daemon.Id;
+                using var job = await rig.Service.ReloadWhenIdleAsync(
+                    OtherModelId, rig.Daemon.MissingModelDirectory, null, CancellationToken.None);
+                Assert(rig.Vm.TrySelectMode(rig.Cloud) && rig.Vm.TrySelectMode(rig.Local), "TrySelectMode refused the switch");
+                await Task.Delay(Settle);
+                Assert(!rig.Daemon.Started && ParakeetGuiLoadReloadChecks.IsRunning(pid),
+                    "the preload ended a Local API job's model");
+            });
+        });
     }
 
     private sealed class Rig
