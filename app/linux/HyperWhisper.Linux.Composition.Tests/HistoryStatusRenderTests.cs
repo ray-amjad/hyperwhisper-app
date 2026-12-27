@@ -3,13 +3,14 @@ using Avalonia.VisualTree;
 using HyperWhisper.Data.Entities;
 using HyperWhisper.PortableApplication.Persistence;
 
-// Issue #3064, on the real History page: a failed action showed nothing at all.
+// Issues #3064 and #2040, on the real History page. A failed action showed nothing at all, and a
+// failed row that never had audio said "Audio file not available" instead of why it failed.
 static class HistoryStatusRenderTests
 {
     public const string ProbeArgument = "--probe-history-status";
 
     public static Task RunAsync() =>
-        XvfbProbe.RunAsync(ProbeArgument, "the #3064 History status probe", "en", "1440x900");
+        XvfbProbe.RunAsync(ProbeArgument, "the #3064 and #2040 History status probe", "en", "1440x900");
 
     public static int RunProbe() => MainWindowProbe.Run(async probe =>
     {
@@ -21,9 +22,12 @@ static class HistoryStatusRenderTests
         var now = DateTime.UtcNow;
         var gone = new Transcript { Text = "deleted elsewhere", Status = TranscriptStatus.Completed, Date = now };
         var kept = new Transcript { Text = "kept", Status = TranscriptStatus.Completed, Date = now.AddMinutes(-1) };
-        var missing = new Transcript { Text = "its file is gone", FailedReason = reason, Status = TranscriptStatus.Failed, Date = now.AddMinutes(-2),
+        // A failed live stream saved no text and no audio; a failed batch repeats the reason in its text.
+        var stream = new Transcript { Text = "", FailedReason = reason, Status = TranscriptStatus.Failed, Date = now.AddMinutes(-2) };
+        var batch = new Transcript { Text = $"Transcription failed: {reason}", FailedReason = reason, Status = TranscriptStatus.Failed, Date = now.AddMinutes(-3) };
+        var missing = new Transcript { Text = "its file is gone", FailedReason = reason, Status = TranscriptStatus.Failed, Date = now.AddMinutes(-4),
             AudioFilePath = Path.Combine(probe.Services.Paths.RecordingsDirectory, "missing.wav") };
-        foreach (var row in new[] { gone, kept, missing }) await writer.AddAsync(row);
+        foreach (var row in new[] { gone, kept, stream, batch, missing }) await writer.AddAsync(row);
 
         probe.Shell.Navigate("history");
         await probe.Shell.History.RefreshAsync();
@@ -39,6 +43,14 @@ static class HistoryStatusRenderTests
         await Select(kept);
         probe.Expect("another row selected: old error shown", Shows(notFound), false);
         probe.Expect("a completed row without audio: audio line", Shows(noAudio), true);
+
+        await Select(stream);
+        probe.Expect("failed, never had audio: times the reason is shown", Count(reason), 1);
+        probe.Expect("failed, never had audio: audio line", Shows(noAudio), false);
+        probe.Expect("failed, never had audio: player", PlayerShown(), false);
+        await Select(batch);
+        probe.Expect("failed batch without audio: times the reason is shown", Count(reason), 1);
+        probe.Expect("failed batch without audio: audio line", Shows(noAudio), false);
 
         // A row whose file existed keeps today's line, and says it once.
         await Select(missing);
@@ -58,5 +70,6 @@ static class HistoryStatusRenderTests
             && (control is TextBlock block && !block.GetVisualAncestors().Any(parent => parent is TextBox) && block.Text?.Contains(text, StringComparison.Ordinal) == true
                 || control is TextBox box && box.Text?.Contains(text, StringComparison.Ordinal) == true));
         bool Shows(string text) => Count(text) > 0;
+        bool PlayerShown() => probe.Named<Button>("HistoryPlayButton").IsEffectivelyVisible;
     });
 }

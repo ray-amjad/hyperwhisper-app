@@ -195,7 +195,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("the real error toast shows the account-link failure with no button and a selectable URL (#2632)", AccountLinkToastRenderTests.RunAsync),
     ("System default after Dark repaints in the desktop's theme and follows it (#2517)", ThemeSystemDefaultRenderTests.RunAsync),
     ("a repeated shell failure and a failed Copy account key click toast every time (#1272, #1260)", ShellToastRepeatRenderTests.RunAsync),
-    ("the History page shows a failed action until another row is selected (#3064)", HistoryStatusRenderTests.RunAsync),
+    ("the History page shows a failed action, and a failed row that never had audio shows why it failed (#3064, #2040)", HistoryStatusRenderTests.RunAsync),
     ("post-processing stores and emits the provider id (openai, local_llm), and the History badge maps it to a label (#1158)", PostProcessProviderIdTests.RunAsync),
 };
 

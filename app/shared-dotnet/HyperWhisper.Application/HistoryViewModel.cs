@@ -110,6 +110,7 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
             Notify(nameof(HasRetryInfo));
             Notify(nameof(SelectedFormattedDate));
             Notify(nameof(ShowAudioUnavailableMessage));
+            Notify(nameof(ShowFailureReason));
             ((AsyncCommand)RetryCommand).RaiseCanExecuteChanged();
         }
     }
@@ -160,7 +161,14 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
     /// A transcript is selected but its audio will not play — it was never kept, or the file has
     /// gone. Windows swaps the whole playback band for a one-line warning in that case.
     /// </summary>
-    public bool ShowAudioUnavailableMessage => Selected is not null && !IsPlaybackAvailable;
+    public bool ShowAudioUnavailableMessage => Selected is not null && !IsPlaybackAvailable && !IsSelectedFailedWithoutAudio;
+    /// <summary>
+    /// A failed row that never had audio takes the reason it failed in that band instead (#2040).
+    /// Blank text aside, the workflow already writes the reason into the transcript, so it is not repeated.
+    /// </summary>
+    public bool ShowFailureReason => IsSelectedFailedWithoutAudio
+        && !DetailText.Contains(SelectedFailureReason, StringComparison.Ordinal);
+    private bool IsSelectedFailedWithoutAudio => IsSelectedFailed && string.IsNullOrWhiteSpace(Selected?.AudioFilePath);
     /// <summary>The full date at the top of the detail pane, at 20px SemiBold on Windows.</summary>
     public string SelectedFormattedDate => Selected is null
         ? string.Empty
@@ -195,7 +203,8 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
     /// (TranscriptViewModel.cs:331, HistoryPage.xaml:492).
     /// </summary>
     public bool HasRetryInfo => Selected is { RetryCount: > 0 };
-    public string SelectedFailureReason => IsSelectedFailed ? Selected?.FailedReason ?? "Transcription failed" : string.Empty;
+    public string SelectedFailureReason => !IsSelectedFailed ? string.Empty
+        : string.IsNullOrWhiteSpace(Selected?.FailedReason) ? "Transcription failed" : Selected.FailedReason;
     public bool IsRetrying
     {
         get => _isRetrying;
