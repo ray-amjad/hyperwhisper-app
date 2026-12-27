@@ -133,6 +133,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("shortcut recorder rules judge the key, not the role", ShortcutRecorderRulesJudgeTheKey),
     ("shortcut recorder rules replay the shared vectors", ShortcutRecorderRulesReplayTheSharedVectors),
     ("shortcut recorder verdicts all carry a catalogued message", ShortcutRecorderVerdictsCarryMessages),
+    ("shortcut recorder refuses a chord another active role has", ShortcutRecorderRefusesDuplicates),
     ("a keyboard-permission start failure shows its fix, other failures keep their text", ShortcutStartPermissionMessages),
     ("diagnostic capabilities fail closed from platform evidence", DiagnosticCapabilitiesFailClosed),
     ("lifecycle diagnostics expose only fixed fields", LifecycleDiagnosticsAreContentFree),
@@ -1007,6 +1008,40 @@ static Task ShortcutRecorderVerdictsCarryMessages()
         // singleModifier refusal on the very next press.
         Assert(!message.Contains("again", StringComparison.OrdinalIgnoreCase),
             $"{messageKey} asks for a second press; every KeyDown is judged on its own, so that instruction paints a contradictory refusal");
+    }
+    return Task.CompletedTask;
+}
+
+static Task ShortcutRecorderRefusesDuplicates()
+{
+    using var strings = new AvaloniaLocalizationBridge(CultureInfo.GetCultureInfo("en"));
+    // The shipped defaults: toggle Ctrl+Alt, cancel Escape, change mode Ctrl+Shift+Period.
+    var settings = new SettingsViewModel(new PortableSettingsService(new MissingPrivateFiles(), "/unused/settings.json"));
+    settings.ResetShortcuts();
+    string? Label(string role, string modifiers, string key) =>
+        LinuxShortcutRecorderRules.FindDuplicate(settings, role, modifiers, key) is { } duplicate
+            ? strings.GetRequired(duplicate.LabelKey) : null;
+
+    Assert(Label("pushToTalk", "Alt, Control", "") == "Toggle Recording", "push-to-talk was accepted on the toggle chord");
+    Assert(Label("toggle", "", "Escape") == "Cancel Recording", "toggle was accepted on the cancel chord");
+    Assert(Label("cancel", "Control, Shift", "Period") == "Change Mode", "cancel was accepted on the change-mode chord");
+    Assert(Label("toggle", "Control, Alt", "") is null, "a role was compared with itself");
+
+    // #2934: Save and the interaction coordinator refuse a chord shared with push-to-talk, so the
+    // recorder must refuse it too, but only while push-to-talk uses that chord.
+    settings.PushToTalkShortcutModifiers = "Control";
+    settings.PushToTalkShortcutKey = "F9";
+    settings.PushToTalkMode = "CustomShortcut";
+    foreach (var role in new[] { "toggle", "cancel", "changeMode" })
+    {
+        Assert(Label(role, "Control", "F9") == "Push to Talk", $"{role} was accepted on the push-to-talk chord");
+        Assert(Label(role, "Control", "F10") is null, $"{role} was refused on a free chord");
+    }
+    Assert(Label("pushToTalk", "Control", "F9") is null, "push-to-talk was compared with itself");
+    foreach (var mode in new[] { "Disabled", "Modifier" })
+    {
+        settings.PushToTalkMode = mode;
+        Assert(Label("toggle", "Control", "F9") is null, $"the stored push-to-talk chord blocked toggle in {mode} mode");
     }
     return Task.CompletedTask;
 }

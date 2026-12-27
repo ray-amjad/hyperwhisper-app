@@ -1871,9 +1871,9 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (FindShortcutDuplicate(role.Tag, modifierText, key) is { } duplicate)
+        if (LinuxShortcutRecorderRules.FindDuplicate(_viewModel.Settings, role.Tag, modifierText, key) is { } duplicate)
         {
-            ShowShortcutError(box, duplicate);
+            ShowShortcutError(box, LF("linux.shortcuts.error.duplicate", L(duplicate.LabelKey), duplicate.Chord));
             return;
         }
 
@@ -1888,47 +1888,6 @@ public partial class MainWindow : Window
     private static bool IsModifierKey(Key key) =>
         key is Key.LeftCtrl or Key.RightCtrl or Key.LeftAlt or Key.RightAlt
             or Key.LeftShift or Key.RightShift or Key.LWin or Key.RWin;
-
-    /// <summary>
-    /// The three global roles may not claim the same chord. Windows checks Toggle, Cancel and
-    /// ChangeMode in <c>ShortcutValidationService.ValidateDuplicate</c>, excluding
-    /// the role being edited, and names the clashing role in the message. Push-to-talk is not in
-    /// that set on Windows either, so it is not checked here.
-    /// </summary>
-    private string? FindShortcutDuplicate(string editingTag, string modifiers, string key)
-    {
-        if (modifiers.Length == 0 && key.Length == 0) return null;
-
-        (string Tag, string Label)[] guarded =
-        [
-            ("toggle", "settings.shortcuts.toggle.label"),
-            ("cancel", "settings.shortcuts.cancel.label"),
-            ("changeMode", "settings.shortcuts.changeMode.label"),
-        ];
-
-        foreach (var (tag, labelKey) in guarded)
-        {
-            if (tag == editingTag) continue;
-            var other = ShortcutRoles.FirstOrDefault(item => item.Tag == tag);
-            if (other.Box is null) continue;
-
-            var otherModifiers = ReadSetting(_viewModel.Settings, other.Modifiers);
-            var otherKey = ReadSetting(_viewModel.Settings, other.Key);
-            // Compare the display spelling: it normalises modifier order and naming, so
-            // "Alt, Control" and "Control, Alt" are correctly seen as the same chord.
-            if (!string.Equals(FormatChord(otherModifiers, otherKey), FormatChord(modifiers, key),
-                    StringComparison.Ordinal))
-                continue;
-
-            return string.Format(
-                System.Globalization.CultureInfo.CurrentCulture,
-                L("linux.shortcuts.error.duplicate"),
-                L(labelKey),
-                FormatChord(otherModifiers, otherKey));
-        }
-
-        return null;
-    }
 
     /// <summary>
     /// Windows draws the reason and the red 2px border as ONE thing; splitting them once left a
