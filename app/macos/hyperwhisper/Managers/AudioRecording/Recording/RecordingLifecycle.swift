@@ -7,7 +7,30 @@
 
 import Foundation
 import AVFoundation
+import Combine
 import CoreData
+
+/// The kind of input a recording uses (#3131): enums and numbers for a Sentry
+/// event, never the device's name.
+struct RecordingInputRoute: Equatable, Sendable {
+    /// `CoreAudioDeviceHelper.transportTypeString(for:)`: "built_in", "usb", …
+    let transport: String
+    let sampleRate: Int?
+    let channels: Int?
+
+    /// Blocking CoreAudio reads: call it off the main actor.
+    ///
+    /// - Parameter deviceID: nil = the macOS default input.
+    static func read(deviceID: AudioDeviceID?) -> RecordingInputRoute? {
+        guard let deviceID = deviceID ?? CoreAudioDeviceHelper.getSystemDefaultInputDeviceID() else { return nil }
+        let format = CoreAudioDeviceHelper.copyInputStreamFormat(for: deviceID)
+        return RecordingInputRoute(
+            transport: CoreAudioDeviceHelper.transportTypeString(for: deviceID) ?? "unknown",
+            sampleRate: format.map { Int($0.sampleRate) },
+            channels: format.map { Int($0.channels) }
+        )
+    }
+}
 
 /// Manages core recording start/stop lifecycle
 ///
@@ -153,6 +176,15 @@ class RecordingLifecycle {
     /// transcribe. The WAV and its session row are left for `CrashRecoveryManager`.
     /// Reset at the start of every `stopRecording()`.
     private(set) var lastStopTimedOut = false
+
+    /// The input route of the live recording, for the stop-timeout event (#3131).
+    /// Nil until `readInputRoute(deviceID:)` has answered.
+    private var inputRoute: RecordingInputRoute?
+
+    /// Whether the macOS default input changed since the live recording started
+    /// (#3131), and the subscription that watches for it.
+    private var defaultInputChanged = false
+    private var defaultInputObserver: AnyCancellable?
 
     /// Called on the main actor when the live recorder lost its input device and
     /// could not continue on any other (see `SimpleRecorder.onCaptureLost`).
@@ -534,10 +566,52 @@ class RecordingLifecycle {
         startDurationTimer()
         beginSilentMicrophoneWatch()
         startMicBoost(boostDeviceID: captureRoute.primaryDeviceID)
+        readInputRoute(deviceID: captureRoute.primaryDeviceID)
 
         AppLogger.audio.info("Started recording to file: \(wavURL.lastPathComponent, privacy: .public)")
 
         return .started
+    }
+
+    /// Reads what kind of input the recording that just went live uses, off the
+    /// main actor (#3131). Read now, not when a stop times out: CoreAudio may be
+    /// stuck by then.
+    ///
+    /// - Parameter deviceID: the device the recorder opened (nil = the macOS default input).
+    private func readInputRoute(deviceID: AudioDeviceID?) {
+        inputRoute = nil
+        defaultInputChanged = false
+        defaultInputObserver = deviceManager.$systemDefaultDeviceUID
+            .compactMap { $0 }
+            .removeDuplicates()
+            .dropFirst()
+            .sink { [weak self] _ in self?.defaultInputChanged = true }
+        let generation = recordingGeneration
+        Task { [weak self] in
+            let route = await offMainActor { RecordingInputRoute.read(deviceID: deviceID) }
+            guard let self, self.recordingGeneration == generation else { return }
+            self.inputRoute = route
+        }
+    }
+
+    /// The fields of the `recorder_stop_timed_out` event (#3131). Numbers,
+    /// booleans and enums only: a device name can hold a person's name.
+    nonisolated static func stopTimeoutMetadata(
+        recordingDuration: TimeInterval,
+        recorder: RecorderStopTimeoutDiagnostics?,
+        inputRoute: RecordingInputRoute?,
+        defaultInputChanged: Bool
+    ) -> [String: Any] {
+        var fields: [String: Any] = [
+            "phase": "recorder_stop_timed_out",
+            "recordingDurationMs": Int(recordingDuration * 1000),
+            "input_transport": inputRoute?.transport ?? "unknown",
+            "default_input_changed": defaultInputChanged
+        ]
+        fields["input_sample_rate"] = inputRoute?.sampleRate
+        fields["input_channels"] = inputRoute?.channels
+        fields.merge(recorder?.metadata ?? [:]) { current, _ in current }
+        return fields
     }
 
     /// Create `directory` (and any missing parents) off the main actor.
@@ -839,6 +913,11 @@ class RecordingLifecycle {
         // Capture the duration before resetting
         let duration = recordingDuration
 
+        // This recording's route, before a new one can replace it (#3131)
+        let stoppedInputRoute = inputRoute
+        let defaultInputChanged = defaultInputChanged
+        defaultInputObserver = nil
+
         // Track any conversion warning to surface to the user
         var conversionWarning: String?
 
@@ -917,10 +996,12 @@ class RecordingLifecycle {
             AppLogger.logAudioError(
                 "Recording stop timed out",
                 error: AudioError.recorderStopTimedOut,
-                metadata: [
-                    "phase": "recorder_stop_timed_out",
-                    "recordingDurationMs": Int(duration * 1000)
-                ]
+                metadata: Self.stopTimeoutMetadata(
+                    recordingDuration: duration,
+                    recorder: simpleRecorder.lastStopTimeoutDiagnostics,
+                    inputRoute: stoppedInputRoute,
+                    defaultInputChanged: defaultInputChanged
+                )
             )
 
             lastStopTimedOut = true

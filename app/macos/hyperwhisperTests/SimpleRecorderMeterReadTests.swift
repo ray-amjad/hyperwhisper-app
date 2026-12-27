@@ -384,6 +384,100 @@ struct SimpleRecorderMeterReadTests {
         #expect(stopper.stopCount == 0)
     }
 
+    // MARK: - #3131: what a stop timeout reports
+
+    /// One stuck meter read, two stops behind it: the second timeout says that
+    /// the first stop is still pending, and both late returns are reported.
+    @Test func aStopTimeoutReportsTheStopsAndTheReadItWaitsBehind() async throws {
+        let reader = BlockingMeterReader()
+        defer { reader.release() }
+        let stopper = RecordingStopper(watching: reader)
+        let recorder = Self.makeRecorder(reader: reader)
+        recorder.recorderStopper = { stopper.stop($0) }
+        recorder.stopDeadline = ManualDeadline.immediately
+        let lateStops = OSAllocatedUnfairLock<[Int]>(initialState: [])
+        recorder.lateStopReporter = { ms in lateStops.withLock { $0.append(ms) } }
+
+        // A read that returned earlier gives the age something to count from.
+        reader.release()
+        let first = try Self.makeAVRecorder()
+        recorder.installRecorderForTesting(first)
+        recorder.requestMeterRead(from: first)
+        #expect(await reader.waitUntilEntered())
+        #expect(await Self.waitUntilReadSettles(recorder))
+
+        recorder.requestMeterRead(from: first)
+        #expect(await reader.waitUntilEntered())
+        #expect(await recorder.stopRecording() == .timedOut)
+        let one = try #require(recorder.lastStopTimeoutDiagnostics)
+        #expect(!one.priorStopStillPending)
+        #expect(one.pendingStops == 1)
+        #expect(one.stopTimeoutsThisLaunch == 1)
+        #expect(one.msSinceLastStopTimeout == nil)
+        #expect(one.meterReadInFlight)
+        #expect((one.lastMeterReadAgeMs ?? -1) >= 0)
+
+        recorder.installRecorderForTesting(try Self.makeAVRecorder())
+        #expect(await recorder.stopRecording() == .timedOut)
+        let two = try #require(recorder.lastStopTimeoutDiagnostics)
+        #expect(two.priorStopStillPending)
+        #expect(two.pendingStops == 2)
+        #expect(two.stopTimeoutsThisLaunch == 2)
+        #expect((two.msSinceLastStopTimeout ?? -1) >= 0)
+        #expect(lateStops.withLock { $0 }.isEmpty)
+
+        reader.release()
+        #expect(await stopper.waitUntilStopped())
+        #expect(await stopper.waitUntilStopped())
+        #expect(await Self.waitUntilReadSettles(recorder))
+        // A third stop runs behind both late ones, so their reports are in.
+        recorder.stopDeadline = ManualDeadline().deadline
+        recorder.installRecorderForTesting(try Self.makeAVRecorder())
+        #expect(await recorder.stopRecording() == .stopped)
+        let reported = lateStops.withLock { $0 }
+        #expect(reported.count == 2)
+        #expect(reported.allSatisfy { $0 >= 0 })
+
+        // The queue is clear again: a new timeout has nothing ahead of it.
+        recorder.requestMeterRead(from: first)
+        #expect(await reader.waitUntilEntered())
+        recorder.stopDeadline = ManualDeadline.immediately
+        recorder.installRecorderForTesting(first)
+        #expect(await recorder.stopRecording() == .timedOut)
+        let three = try #require(recorder.lastStopTimeoutDiagnostics)
+        #expect(!three.priorStopStillPending)
+        #expect(three.pendingStops == 1)
+        #expect(three.stopTimeoutsThisLaunch == 3)
+    }
+
+    /// The event's fields: the issue's names, and nothing but numbers, booleans
+    /// and the two enum strings.
+    @Test func theStopTimeoutEventCarriesTheIssuesFields() {
+        let fields = RecordingLifecycle.stopTimeoutMetadata(
+            recordingDuration: 1.911,
+            recorder: RecorderStopTimeoutDiagnostics(
+                priorStopStillPending: true, pendingStops: 2, stopTimeoutsThisLaunch: 3,
+                msSinceLastStopTimeout: 16_000, meterReadInFlight: true, lastMeterReadAgeMs: 5_100
+            ),
+            inputRoute: RecordingInputRoute(transport: "bluetooth", sampleRate: 24_000, channels: 1),
+            defaultInputChanged: true
+        )
+        #expect(fields["phase"] as? String == "recorder_stop_timed_out")
+        #expect(fields["recordingDurationMs"] as? Int == 1911)
+        #expect(fields["prior_stop_still_pending"] as? Bool == true)
+        #expect(fields["pending_stops"] as? Int == 2)
+        #expect(fields["stop_timeouts_this_launch"] as? Int == 3)
+        #expect(fields["ms_since_last_stop_timeout"] as? Int == 16_000)
+        #expect(fields["meter_read_in_flight"] as? Bool == true)
+        #expect(fields["last_meter_read_age_ms"] as? Int == 5_100)
+        #expect(fields["input_transport"] as? String == "bluetooth")
+        #expect(fields["input_sample_rate"] as? Int == 24_000)
+        #expect(fields["input_channels"] as? Int == 1)
+        #expect(fields["default_input_changed"] as? Bool == true)
+        #expect(Set(fields.filter { $0.value is String }.keys) == ["phase", "input_transport"])
+        #expect(fields.count == 12)
+    }
+
     /// PR #1767 (Ray, 2026-10-13): a CANCELLED stop that times out keeps its WAV
     /// for `CrashRecoveryManager` and shows the error, like any other timeout. The
     /// cancelled branch deletes the raw file, so the timeout check must run first.
