@@ -111,7 +111,11 @@ if (args is [GettingStartedRenderTests.ProbeArgument])
 }
 if (args is [ShortcutRecorderPauseRenderTests.ProbeArgument])
 {
-    Environment.Exit(ShortcutRecorderPauseRenderTests.RunProbe());
+    Environment.Exit(ShortcutRecorderPauseRenderTests.RunProbe(missedActivation: false));
+}
+if (args is [ShortcutRecorderPauseRenderTests.MissedActivationArgument])
+{
+    Environment.Exit(ShortcutRecorderPauseRenderTests.RunProbe(missedActivation: true));
 }
 
 var tests = new (string Name, Func<Task> Run)[]

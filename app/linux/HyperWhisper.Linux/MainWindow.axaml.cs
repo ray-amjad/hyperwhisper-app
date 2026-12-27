@@ -239,8 +239,6 @@ public partial class MainWindow : Window
         ShowPlatformStatus(LF("linux.platform.connected", _platformServices.Paths.DataDirectory), false);
         Opened += OnOpened;
         Closing += OnClosing;
-        Activated += OnWindowActivated;
-        Deactivated += OnWindowDeactivated;
         Closed += OnClosed;
         PropertyChanged += OnWindowPropertyChanged;
         // The Model Library's Whisper line names a missing hyperwhisper-cuda package and the
@@ -406,8 +404,7 @@ public partial class MainWindow : Window
     {
         Opened -= OnOpened;
         Closing -= OnClosing;
-        Activated -= OnWindowActivated;
-        Deactivated -= OnWindowDeactivated;
+        _keyboardFocus?.Dispose();
         Closed -= OnClosed;
         PropertyChanged -= OnWindowPropertyChanged;
         _shuttingDown = true;
@@ -1953,8 +1950,12 @@ public partial class MainWindow : Window
     private void OnShortcutBoxGotFocus(object? sender, RoutedEventArgs e)
     {
         ForgetRecorderKeys();
-        // Our own shortcuts must reach the box as keys, not fire (#3297).
-        _interaction.SetPaused(true);
+        if (_keyboardFocus is null && TryGetPlatformHandle() is { } handle)
+        {
+            _keyboardFocus = new X11KeyboardFocusWatcher(handle.Handle);
+            _keyboardFocus.Changed += (_, _) => Dispatcher.UIThread.Post(OnKeyboardFocusChanged);
+        }
+        PauseShortcutsForRecorder();
         if (sender is TextBox box) ClearShortcutError(box);
     }
 
@@ -1965,17 +1966,21 @@ public partial class MainWindow : Window
         Dispatcher.UIThread.Post(PauseShortcutsForRecorder);
     }
 
+    // Our own shortcuts must reach a recorder box as keys, not fire (#3297), but only while it really
+    // has the keyboard: Avalonia keeps the box focused while another window has it.
     private void PauseShortcutsForRecorder() => _interaction.SetPaused(
-        FocusManager?.GetFocusedElement() is TextBox box && box.Classes.Contains("shortcutBox"));
+        _keyboardFocus is { HasFocus: true }
+        && FocusManager?.GetFocusedElement() is TextBox box && box.Classes.Contains("shortcutBox"));
 
-    // Avalonia keeps the box focused while another window has the keyboard, and raises no LostFocus.
-    private void OnWindowDeactivated(object? sender, EventArgs e)
+    // Not the window's Activated and Deactivated: Avalonia can miss the first of each.
+    private X11KeyboardFocusWatcher? _keyboardFocus;
+
+    private void OnKeyboardFocusChanged()
     {
+        if (_shuttingDown) return;
         ForgetRecorderKeys();
-        _interaction.SetPaused(false);
+        PauseShortcutsForRecorder();
     }
-
-    private void OnWindowActivated(object? sender, EventArgs e) => PauseShortcutsForRecorder();
 
     // A Meta release must never reach text input while the global hook is live, so the box
     // swallows KeyUp as well, exactly as the Windows recorder does.
