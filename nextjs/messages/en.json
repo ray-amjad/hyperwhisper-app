@@ -287,7 +287,7 @@
     "description": "For technical support, Account Key issues, or any questions about HyperWhisper, our team is here to help.",
     "emailUsAt": "Email us at:",
     "openInClient": "Open in your email client:",
-    "defaultClient": "Default Email Client",
+    "defaultClient": "Default email client",
     "gmail": "Gmail",
     "outlook": "Outlook",
     "responseTime": "We typically respond within 24 hours during business days.",
@@ -316,8 +316,8 @@
     "countdownText": "Starting in {seconds}...",
     "downloadStarted": "Check your Downloads folder",
     "mobileNote": "HyperWhisper is a desktop app. Download it on your Mac, Windows or Linux computer.",
-    "downloadNow": "Download Now",
-    "downloadAgain": "Download Again",
+    "downloadNow": "Download now",
+    "downloadAgain": "Download again",
     "selectArchitecture": "Select your architecture",
     "downloadX64": "Download for x64",
     "downloadArm64": "Download for ARM64",
@@ -433,7 +433,7 @@
     "enterprise": {
       "title": "Enterprise",
       "description": "SSO, priority support, in-house hosting, and custom integrations",
-      "cta": "Contact Sales"
+      "cta": "Contact sales"
     }
   },
   "buyCredits": {

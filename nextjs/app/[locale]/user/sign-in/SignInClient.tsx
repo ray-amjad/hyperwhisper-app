@@ -43,7 +43,7 @@ const PRIMARY_CTA_CLASS_NAME = `${BTN_WHITE} ${BTN_LG} w-full disabled:cursor-no
 // "Use a Different Email": the dark glass pill.
 const SECONDARY_CTA_CLASS_NAME = `${BTN_GLASS} ${BTN_LG} w-full`;
 
-// "Back to Home": a quiet text button under the card's actions.
+// "Back to home": a quiet text button under the card's actions.
 const BACK_CLASS_NAME =
   "mx-auto block rounded px-2 py-1 text-sm text-[var(--dusk-mute)] transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--dusk-lav)]";
 
@@ -484,7 +484,7 @@ export default function SignInClient() {
                           Signing in...
                         </span>
                       ) : (
-                        "Sign In"
+                        "Sign in"
                       )}
                     </button>
 
@@ -493,7 +493,7 @@ export default function SignInClient() {
                       type="button"
                       onClick={() => router.push(`/${locale}`)}
                     >
-                      Back to Home
+                      Back to home
                     </button>
                   </div>
                 </form>
@@ -559,7 +559,7 @@ export default function SignInClient() {
                           type="button"
                           onClick={() => router.push(`/${locale}`)}
                         >
-                          Back to Home
+                          Back to home
                         </button>
                       </div>
                     </form>
