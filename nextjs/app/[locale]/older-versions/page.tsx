@@ -62,6 +62,16 @@ interface Version {
 }
 
 /**
+ * The lists already fetched in this tab, one per platform. A client-side Back
+ * remounts the page, and the browser restores the scroll position as soon as
+ * it renders: with an empty first render the document is only as tall as the
+ * skeleton, and the position lands thousands of pixels too high (#2993). Only
+ * the fetch effect writes here, so the server never fills it and the first
+ * load still hydrates from the skeleton. A reload starts it empty.
+ */
+const feedCache = new Map<Platform, Version[]>();
+
+/**
  * Downloads Page Component
  *
  * This page fetches and displays all available HyperWhisper versions from the appcast.xml feed.
@@ -77,8 +87,10 @@ interface Version {
 export default function DownloadsPage() {
   const t = useTranslations("olderVersions");
   const locale = useLocale();
-  const [versions, setVersions] = useState<Version[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [versions, setVersions] = useState<Version[]>(
+    feedCache.get("mac") ?? [],
+  );
+  const [loading, setLoading] = useState(!feedCache.has("mac"));
   const [error, setError] = useState<string | null>(null);
   const [selectedPlatform, setSelectedPlatform] = useState<Platform>("mac");
   // The platform `versions` was fetched for; a switch keeps the old list on
@@ -94,6 +106,17 @@ export default function DownloadsPage() {
    * Extracts version information from Sparkle-formatted XML entries
    */
   useEffect(() => {
+    const cached = feedCache.get(selectedPlatform);
+
+    if (cached) {
+      setVersions(cached);
+      setListPlatform(selectedPlatform);
+      setError(null);
+      setLoading(false);
+
+      return;
+    }
+
     // Guard against out-of-order resolution when the platform changes while a
     // fetch is still in flight. Without this, a slow request for the previously
     // selected platform can resolve last and overwrite the current platform's
@@ -173,7 +196,11 @@ export default function DownloadsPage() {
         });
 
         if (ignore) return;
-        setVersions(Array.from(versionMap.values()));
+        const list = Array.from(versionMap.values());
+
+        // An empty parse is not worth keeping: the next visit tries again.
+        if (list.length > 0) feedCache.set(selectedPlatform, list);
+        setVersions(list);
         setListPlatform(selectedPlatform);
         setLoading(false);
       } catch (err) {
