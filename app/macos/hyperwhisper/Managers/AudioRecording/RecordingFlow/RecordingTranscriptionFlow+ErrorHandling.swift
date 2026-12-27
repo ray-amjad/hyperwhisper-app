@@ -38,7 +38,9 @@ extension RecordingTranscriptionFlow {
         // The pill is a non-activating panel, so the click leaves that app
         // frontmost.
         capturePasteTarget()
+        appState.pendingRetriesRunning += 1
         toggleTask = Task {
+            defer { appState.pendingRetriesRunning -= 1 }
             await retryTranscriptionFromPendingPath(identity: identity, pickedMode: pickedMode)
         }
     }

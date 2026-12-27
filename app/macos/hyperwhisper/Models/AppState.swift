@@ -615,14 +615,18 @@ class AppState: ObservableObject {
     /// The pending file is kept either way.
     @Published var pendingRetryNeedsModePick = false
 
+    /// Pill Retries that have not ended. `recordingState` says so only once the
+    /// mode is looked up. A count, because a second click supersedes the first.
+    var pendingRetriesRunning = 0
+
     /// History retried or deleted the rows of these audio files (#1923). When
     /// one is the pending file, the "Ready to retry" pill has nothing left to
     /// offer: clear it and close the dialog.
     ///
-    /// Only while idle. A pill Retry that is running owns the pending file and
-    /// saves its own result, also when its row was deleted meanwhile.
+    /// Only while no pill Retry runs, counted from its click: it owns the pending
+    /// file and saves its own result, also when its row was deleted meanwhile.
     func clearPendingRetry(handledInHistory audioPaths: [String]) {
-        guard recordingState == .idle,
+        guard recordingState == .idle, pendingRetriesRunning == 0,
               let path = pendingRetryAudioPath, audioPaths.contains(path) else { return }
         pendingRetryAudioPath = nil
         showRecordingDialog = false

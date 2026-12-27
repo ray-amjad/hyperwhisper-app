@@ -108,6 +108,23 @@ struct PendingRetryHandledInHistoryTests {
         expectPillKept(appState, audio)
     }
 
+    /// The click starts the pill's Retry; its mode lookup is still to come.
+    @Test func aPillRetryOwnsItsFileFromTheClick() async throws {
+        let (row, audio) = try makeFailedRow()
+        let appState = makeAppState(pending: audio)
+        let flow = RecordingFlowRig.flow(appState: appState)
+        flow.retryPendingFile()
+        #expect(appState.recordingState == .idle)
+        PersistenceController.announceHandledInHistory(audioPaths: [audio.path])
+        expectPillKept(appState, audio)
+
+        // No session mode, so the retry ends at the mode picker and the pill is free again.
+        await flow.toggleTask?.value
+        #expect(appState.pendingRetriesRunning == 0)
+        persistence.deleteTranscript(row)
+        expectPillGone(appState)
+    }
+
     /// "Retry with..." needs a live pipeline and a file-job answer, so its call
     /// is read from source.
     @Test func retryWithClearsThePillOfTheRowItStartedFrom() throws {
