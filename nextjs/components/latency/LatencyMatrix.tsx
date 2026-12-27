@@ -782,6 +782,7 @@ export default function LatencyMatrix({ matrices, defaultBucket }: Props) {
                           </span>
                         ) : (
                           <button
+                            aria-pressed={pinned}
                             className="flex items-center gap-2 rounded transition-colors hover:text-[var(--dusk-lav)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--dusk-lav)]"
                             title="Pin this provider"
                             type="button"
