@@ -185,16 +185,8 @@ public sealed class VocabularyViewModel : ViewModelBase
     /// <summary>What the last successful import did; null before one.</summary>
     public VocabularyImportResult? LastImport { get; private set; }
 
-    private string Text(string key, string english, params object?[] arguments)
-    {
-        string? template;
-        // A head's localizer may throw on a key it lacks (Linux GetRequired); English then.
-        try { template = Localize?.Invoke(key); }
-        catch (Exception) { template = null; }
-        if (string.IsNullOrEmpty(template)) template = english;
-        try { return arguments.Length == 0 ? template : string.Format(System.Globalization.CultureInfo.CurrentCulture, template, arguments); }
-        catch (FormatException) { return string.Format(System.Globalization.CultureInfo.InvariantCulture, english, arguments); }
-    }
+    private string Text(string key, string english, params object?[] arguments) =>
+        LocalizedText.Format(Localize, key, english, arguments);
 
     /// <summary>
     /// Imports a CSV or TXT file (#2409; the extension picks the format) and merges it into the

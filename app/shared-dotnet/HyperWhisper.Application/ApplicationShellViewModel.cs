@@ -93,7 +93,8 @@ public sealed class ApplicationShellViewModel : ViewModelBase, IDisposable
         Models = modelManager is null ? null : new ModelLibraryViewModel(
             modelManager, modelReadiness);
         Backup = new BackupViewModel(new ApplicationBackupService(
-            database, settings, credentials, about?.AppVersion ?? "unknown"));
+            database, settings, credentials, about?.AppVersion ?? "unknown"))
+        { Localize = localize is null ? null : key => localize(key) };
         Credentials = credentials is null ? null : new CredentialManagementViewModel(credentials);
         Account = cloudAccount is not null && deviceIdentity is not null && openAccountUri is not null
             ? new CloudAccountViewModel(cloudAccount, deviceIdentity, deviceName, openAccountUri)
