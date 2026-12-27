@@ -46,6 +46,7 @@ try
     await RunCrashAudioRecoveryTestsAsync(Path.Combine(root, "crash-recovery"));
     await RunVoiceActivityTrimTestsAsync(Path.Combine(root, "vad"));
     RunRetiredStreamingSettingsTests(Path.Combine(root, "retired-streaming"));
+    RunInvalidShortcutSaveTests(Path.Combine(root, "invalid-shortcut-save"));
 
     var freshDatabase = new ApplicationDb(new TestPaths(Path.Combine(root, "fresh-defaults")));
     await freshDatabase.InitializeAsync();
@@ -1957,6 +1958,44 @@ static void RunRetiredStreamingSettingsTests(string root)
     new SettingsViewModel(new PortableSettingsService(files, cleanPath)).Load();
     Assert(files.ReadAllBytes(cleanPath).Value!.AsSpan().SequenceEqual(before),
         "loading a profile with no streaming settings rewrote it");
+}
+
+// #2934: every settings change is autosaved through one Save(). A shortcut set it refuses must not
+// take the rest of the page down with it.
+static void RunInvalidShortcutSaveTests(string root)
+{
+    var invalidSets = new (string Name, string Code, Action<SettingsViewModel> Apply)[]
+    {
+        ("push-to-talk on the toggle chord", "settings.shortcut_conflict", settings =>
+        {
+            settings.PushToTalkMode = "CustomShortcut";
+            settings.PushToTalkShortcutModifiers = "Control, Alt";
+        }),
+        ("custom push-to-talk with no chord recorded yet", "settings.shortcut_invalid",
+            settings => settings.PushToTalkMode = "CustomShortcut"),
+        ("cancel on the toggle chord", "settings.shortcut_conflict", settings =>
+        {
+            settings.CancelShortcutModifiers = "Control, Alt";
+            settings.CancelShortcutKey = string.Empty;
+        }),
+    };
+    foreach (var (name, code, apply) in invalidSets)
+    {
+        var files = new MemoryPrivateFileService();
+        var path = Path.Combine(root, "settings.json");
+        var settings = new SettingsViewModel(new PortableSettingsService(files, path));
+        settings.Load();
+        apply(settings);
+        settings.Save();
+        settings.ThemeMode = "dark";
+        settings.Save();
+        Assert(settings.Status.ErrorCode == code, $"{name}: the refused shortcut was not reported ({settings.Status.ErrorCode})");
+        var restarted = new SettingsViewModel(new PortableSettingsService(files, path));
+        restarted.Load();
+        Assert(restarted.ThemeMode == "dark", $"{name}: the theme change was lost on restart (actual {restarted.ThemeMode})");
+        restarted.Save();
+        Assert(!restarted.Status.HasError, $"{name}: a refused shortcut set reached the disk ({restarted.Status.ErrorCode})");
+    }
 }
 
 // #1632: the status bar must not say Ready while the selected mode's local model is missing or
