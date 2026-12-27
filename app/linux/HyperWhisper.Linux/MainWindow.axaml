@@ -117,8 +117,8 @@
           </WrapPanel>
         </Border>
 
-        <!-- Windows hides the whole section once every card is ticked, and brings it back the
-             moment one is un-ticked. It is a checklist, not a permanent menu. -->
+        <!-- The ticks read real state, never clicks (#638); as on Windows the section goes once all
+             four steps are done. -->
         <StackPanel Margin="0,0,0,16" IsVisible="{Binding ShowGettingStarted}">
           <TextBlock Text="{ReflectionBinding [home.gettingStarted.title], Source={StaticResource Localization}}" Classes="sectionTitle" Margin="0,0,0,16"/>
           <!-- Windows draws the icon as a 44px circle filled with the row colour at 10%. The
@@ -154,7 +154,7 @@
               </Panel>
             </Grid>
           </Button>
-          <Button Classes="stepRow" Click="OnGettingStartedShortcuts">
+          <Button Classes="stepRow" Click="OnGoToShortcuts">
             <Grid ColumnDefinitions="Auto,*,Auto,Auto">
               <Border Width="44" Height="44" CornerRadius="22" Margin="0,0,16,0" VerticalAlignment="Center" Background="{StaticResource HwStepPurpleTintBrush}">
                 <Path Data="{StaticResource HwIconKeyboardDetailed}" Fill="{StaticResource HwStepGlyphBrush}" Stretch="Uniform" Width="20" Height="20" Margin="0,8,0,0"/>
@@ -177,7 +177,7 @@
               </Panel>
             </Grid>
           </Button>
-          <Button Classes="stepRow" Click="OnGettingStartedModes">
+          <Button Classes="stepRow" Click="OnGoToModes">
             <Grid ColumnDefinitions="Auto,*,Auto,Auto">
               <Border Width="44" Height="44" CornerRadius="22" Margin="0,0,16,0" VerticalAlignment="Center" Background="{StaticResource HwStepGreenTintBrush}">
                 <Path Data="{StaticResource HwIconTarget}" Fill="{StaticResource HwStepGlyphBrush}" Stretch="Uniform" Width="20" Height="20" Margin="0,2,0,0"/>
@@ -201,7 +201,7 @@
               </Panel>
             </Grid>
           </Button>
-          <Button Classes="stepRow" Click="OnGettingStartedVocabulary">
+          <Button Classes="stepRow" Click="OnGoToVocabulary">
             <Grid ColumnDefinitions="Auto,*,Auto,Auto">
               <Border Width="44" Height="44" CornerRadius="22" Margin="0,0,16,0" VerticalAlignment="Center" Background="{StaticResource HwStepOrangeTintBrush}">
                 <Path Data="{StaticResource HwIconStackedPages}" Fill="{StaticResource HwStepGlyphBrush}" Stretch="Uniform" Width="20" Height="20" Margin="0,4,0,0"/>

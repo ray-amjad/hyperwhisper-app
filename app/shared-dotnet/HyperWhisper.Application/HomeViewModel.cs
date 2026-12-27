@@ -11,6 +11,7 @@ public sealed class HomeViewModel : ViewModelBase
     private readonly ModeRepository _modes;
     private readonly HomeStatisticsService _statistics;
     private readonly PortableSettingsService _settings;
+    private readonly Func<bool>? _hasCustomShortcut;
     private int _historyCount;
     private int _vocabularyCount;
     private int _modeCount;
@@ -29,87 +30,52 @@ public sealed class HomeViewModel : ViewModelBase
         ModeRepository modes,
         HomeStatisticsService statistics,
         PortableSettingsService settings,
-        TranscriptionWorkflowViewModel? recording = null)
+        TranscriptionWorkflowViewModel? recording = null,
+        Func<bool>? hasCustomShortcut = null)
     {
         _history = history; _vocabulary = vocabulary; _modes = modes;
         _statistics = statistics ?? throw new ArgumentNullException(nameof(statistics));
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         _typingSpeedWordsPerMinute = NormalizeTypingSpeed(_settings.Get("advanced.typingSpeedWPM", 40));
         Recording = recording;
+        _hasCustomShortcut = hasCustomShortcut;
         RefreshCommand = new AsyncCommand(_ => RefreshAsync());
-        LoadGettingStarted();
     }
 
-    // =====================================================================================
-    // GETTING STARTED
-    //
-    // Windows stores the completed steps as ONE comma-separated setting and treats each card as
-    // a toggle, not a one-way "done". Clicking a card that is not yet complete marks it AND
-    // navigates; clicking a complete card only un-marks it, and the section comes back. The whole
-    // section disappears once all four are complete.
-    //
-    // Linux had none of this: the four rows only navigated, so the list never shrank and never
-    // showed progress.
-    // =====================================================================================
+    // GETTING STARTED (#638): as on Windows, each tick is a fact about the user's real data, never a
+    // record of a click. The old GettingStartedCompletedSteps setting recorded clicks and is not read.
+    private readonly record struct GettingStartedSteps(bool Recording, bool Shortcuts, bool Mode, bool Vocabulary);
 
-    /// <summary>The Windows setting name, so an imported backup carries the state across.</summary>
-    private const string GettingStartedSettingKey = "GettingStartedCompletedSteps";
+    /// <summary>Null until the first read, so the section does not flash up for a user who is done.</summary>
+    private GettingStartedSteps? _gettingStarted;
+    private int _gettingStartedReads;
 
-    /// <summary>The four ids Windows uses, in the order the cards are drawn.</summary>
-    public static IReadOnlyList<string> GettingStartedStepIds { get; } =
-        ["recording", "shortcuts", "mode", "vocabulary"];
+    public bool ShowGettingStarted => _gettingStarted is { } steps && steps != new GettingStartedSteps(true, true, true, true);
+    public bool IsRecordingStepComplete => _gettingStarted is { Recording: true };
+    public bool IsShortcutsStepComplete => _gettingStarted is { Shortcuts: true };
+    public bool IsModeStepComplete => _gettingStarted is { Mode: true };
+    public bool IsVocabularyStepComplete => _gettingStarted is { Vocabulary: true };
 
-    private readonly HashSet<string> _gettingStartedCompleted = new(StringComparer.Ordinal);
-
-    public bool ShowGettingStarted => _gettingStartedCompleted.Count < GettingStartedStepIds.Count;
-    public bool IsRecordingStepComplete => _gettingStartedCompleted.Contains("recording");
-    public bool IsShortcutsStepComplete => _gettingStartedCompleted.Contains("shortcuts");
-    public bool IsModeStepComplete => _gettingStartedCompleted.Contains("mode");
-    public bool IsVocabularyStepComplete => _gettingStartedCompleted.Contains("vocabulary");
-
-    private void LoadGettingStarted()
+    /// <summary>Reads the four ticks again. Never throws: a failed read leaves them as they were.</summary>
+    public async Task RefreshGettingStartedAsync(CancellationToken cancellationToken = default)
     {
-        var stored = _settings.Get(GettingStartedSettingKey, string.Empty) ?? string.Empty;
-        foreach (var id in stored.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-            if (GettingStartedStepIds.Contains(id, StringComparer.Ordinal))
-                _gettingStartedCompleted.Add(id);
-    }
+        var read = ++_gettingStartedReads;
+        GettingStartedSteps steps;
+        try
+        {
+            var hasCustomShortcut = _hasCustomShortcut?.Invoke() ?? false;
+            // SQLite answers on the calling thread, and this runs on every visit to Home.
+            steps = await Task.Run(async () => new GettingStartedSteps(
+                await _history.AnyCompletedAsync(cancellationToken),
+                hasCustomShortcut,
+                (await _modes.ListAsync(cancellationToken)).Any(mode =>
+                    !mode.IsSystemProvided && mode.Id != PortableModeDefaults.HyperModeId),
+                (await _vocabulary.ListAsync(cancellationToken)).Any(item => item.Word.Length > 0)), cancellationToken);
+        }
+        catch (Exception) { steps = _gettingStarted ?? default; }
+        if (read != _gettingStartedReads) return; // a newer read is on its way
 
-    /// <summary>
-    /// Toggle one card. Returns true when the card just became COMPLETE, which is the only case
-    /// in which Windows also navigates -- un-ticking a card leaves you where you are.
-    /// </summary>
-    public bool ToggleGettingStartedStep(string stepId)
-    {
-        if (!GettingStartedStepIds.Contains(stepId, StringComparer.Ordinal)) return false;
-
-        var completed = _gettingStartedCompleted.Add(stepId);
-        if (!completed) _gettingStartedCompleted.Remove(stepId);
-
-        SaveGettingStarted();
-        return completed;
-    }
-
-    /// <summary>
-    /// Mark one card complete, never un-complete it. The Linux Start Recording card calls this after
-    /// every successful start (#2546): a toggle there un-ticked the step on every other recording.
-    /// Saves and notifies only when the step was not already complete.
-    /// </summary>
-    public void CompleteGettingStartedStep(string stepId)
-    {
-        if (!GettingStartedStepIds.Contains(stepId, StringComparer.Ordinal)) return;
-        if (!_gettingStartedCompleted.Add(stepId)) return;
-        SaveGettingStarted();
-    }
-
-    private void SaveGettingStarted()
-    {
-        // Windows writes the ids sorted, so the setting has one canonical spelling per set.
-        _settings.Set(GettingStartedSettingKey,
-            string.Join(",", _gettingStartedCompleted.OrderBy(id => id, StringComparer.Ordinal)));
-        var saved = _settings.Save();
-        if (saved.IsFailure) Status.Failure(saved.Error!.Code, saved.Error.Message);
-
+        _gettingStarted = steps;
         Notify(nameof(ShowGettingStarted));
         Notify(nameof(IsRecordingStepComplete));
         Notify(nameof(IsShortcutsStepComplete));
@@ -220,6 +186,7 @@ public sealed class HomeViewModel : ViewModelBase
         Status.Busy("Refreshing library…");
         try
         {
+            await RefreshGettingStartedAsync(cancellationToken);
             var persistedTypingSpeed = NormalizeTypingSpeed(_settings.Get("advanced.typingSpeedWPM", 40));
             Set(ref _typingSpeedWordsPerMinute, persistedTypingSpeed, nameof(TypingSpeedWordsPerMinute));
             HistoryCount = await _history.CountAsync(cancellationToken);

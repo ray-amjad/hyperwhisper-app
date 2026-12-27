@@ -114,7 +114,8 @@ public sealed class ApplicationShellViewModel : ViewModelBase, IDisposable
             modeRepository,
             new HomeStatisticsService(new StatisticsTranscriptProvider(database)),
             settings,
-            Recording);
+            Recording,
+            () => Settings.HasCustomShortcut);
         if (Recording is not null) Recording.TranscriptionSaved += OnTranscriptionSaved;
         Backup.Imported += OnBackupImported;
         if (Models is not null) Models.InstalledModelsChanged += OnInstalledModelsChanged;

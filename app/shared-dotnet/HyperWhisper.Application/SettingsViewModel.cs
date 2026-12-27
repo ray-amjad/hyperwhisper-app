@@ -127,6 +127,17 @@ public sealed class SettingsViewModel : ViewModelBase
     /// "Create a Mode" row, next to the record shortcut on the row above it.
     /// </summary>
     public string ChangeModeShortcutDisplay => FormatShortcut(_changeModeShortcutModifiers, _changeModeShortcutKey);
+
+    /// <summary>
+    /// True when a shortcut differs from its default (<see cref="ResetShortcuts"/>) or push-to-talk is
+    /// on: Windows' rule for the Getting Started shortcuts step (#638). Compared as shown, so two
+    /// spellings of one chord are equal.
+    /// </summary>
+    public bool HasCustomShortcut =>
+        PushToTalkMode != "Disabled"
+        || ToggleShortcutDisplay != FormatShortcut("Control, Alt", string.Empty)
+        || FormatShortcut(CancelShortcutModifiers, CancelShortcutKey) != FormatShortcut("None", "Escape")
+        || ChangeModeShortcutDisplay != FormatShortcut("Control, Shift", "Period");
     public string PushToTalkMode
     {
         get => _pushToTalkMode;

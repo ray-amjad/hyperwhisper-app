@@ -1639,16 +1639,60 @@ try
         && reloadedStatisticsSettings.Get("advanced.typingSpeedWPM", 0) == 80,
         "home typing speed did not persist");
 
-    // #2546: the Linux Start Recording card marks its step complete after every successful start.
-    // A second start must leave it ticked (it used to toggle it off) and keep the saved setting.
-    statisticsHome.CompleteGettingStartedStep("recording");
-    statisticsHome.CompleteGettingStartedStep("recording");
-    var reloadedGettingStartedSettings = new PortableSettingsService(
-        statisticsFiles, Path.Combine(statisticsRoot, "settings.json"));
-    Assert(statisticsHome.IsRecordingStepComplete
-        && reloadedGettingStartedSettings.Load().IsSuccess
-        && reloadedGettingStartedSettings.Get("GettingStartedCompletedSteps", string.Empty) == "recording",
-        "completing the recording step twice un-ticked it or did not persist it as 'recording'");
+    // #638: every Getting Started tick follows real state, and the section goes once all four are done.
+    // The settings click record of an older version says "all done" and must count for nothing.
+    var stepsPaths = new TestPaths(Path.Combine(root, "getting-started"));
+    var stepsDatabase = new ApplicationDb(stepsPaths);
+    await stepsDatabase.InitializeAsync();
+    var stepsSettings = new PortableSettingsService(new MemoryPrivateFileService(), Path.Combine(root, "getting-started", "settings.json"));
+    stepsSettings.Set("GettingStartedCompletedSteps", "mode,recording,shortcuts,vocabulary");
+    var stepsHistory = new HistoryRepository(stepsDatabase);
+    var stepsVocabulary = new VocabularyRepository(stepsDatabase);
+    var stepsModes = new ModeRepository(stepsDatabase);
+    var customShortcut = false;
+    var stepsHome = new HyperWhisper.PortableApplication.ViewModels.HomeViewModel(
+        stepsHistory, stepsVocabulary, stepsModes,
+        new HomeStatisticsService(new StatisticsTranscriptProvider(stepsDatabase)), stepsSettings,
+        hasCustomShortcut: () => customShortcut);
+    async Task ExpectSteps(string when, bool recording, bool shortcuts, bool mode, bool vocabulary)
+    {
+        await stepsHome.RefreshGettingStartedAsync();
+        var actual = (stepsHome.IsRecordingStepComplete, stepsHome.IsShortcutsStepComplete, stepsHome.IsModeStepComplete,
+            stepsHome.IsVocabularyStepComplete, stepsHome.ShowGettingStarted);
+        var expected = (recording, shortcuts, mode, vocabulary, !(recording && shortcuts && mode && vocabulary));
+        Assert(actual == expected, $"getting started, {when}: {actual}, expected {expected}");
+    }
+    Assert((await stepsModes.ListAsync()).Any(mode => mode.Id == PortableModeDefaults.HyperModeId), "the new profile has no seeded mode");
+    var failedTranscript = new Transcript { Text = "failed", Status = TranscriptStatus.Failed, Date = DateTime.UtcNow };
+    await stepsHistory.AddAsync(failedTranscript);
+    await ExpectSteps("only the seeded mode and a failed recording", false, false, false, false);
+    await stepsHistory.AddAsync(new Transcript { Text = "one", Status = TranscriptStatus.Completed, Date = DateTime.UtcNow });
+    await ExpectSteps("a finished recording", true, false, false, false);
+    customShortcut = true;
+    await ExpectSteps("a changed shortcut", true, true, false, false);
+    await stepsModes.CreateSafelyAsync(new Mode { Name = "Mine" });
+    await ExpectSteps("a mode of the user's own", true, true, true, false);
+    var stepsWord = new VocabularyItem { Word = "HyperWhisper" };
+    await stepsVocabulary.AddAsync(stepsWord);
+    await ExpectSteps("a word", true, true, true, true);
+    await stepsVocabulary.DeleteAsync(stepsWord.Id);
+    await ExpectSteps("the word deleted", true, true, true, false);
+
+    var shortcutSettings = new SettingsViewModel(new PortableSettingsService(new MemoryPrivateFileService(), Path.Combine(root, "getting-started", "shortcuts.json")));
+    Assert(!shortcutSettings.HasCustomShortcut, "the default shortcuts counted as the user's own");
+    foreach (var change in new Action[]
+    {
+        () => shortcutSettings.ToggleShortcutKey = "F9",
+        () => shortcutSettings.CancelShortcutKey = "F10",
+        () => shortcutSettings.ChangeModeShortcutModifiers = "Control, Alt",
+        () => shortcutSettings.PushToTalkMode = "Hold",
+    })
+    {
+        change();
+        Assert(shortcutSettings.HasCustomShortcut, "a changed shortcut did not count as the user's own");
+        shortcutSettings.ResetShortcuts();
+        Assert(!shortcutSettings.HasCustomShortcut, "reset shortcuts still counted as the user's own");
+    }
 
     var diagnosticsDirectory = Path.Combine(root, "about-diagnostics");
     var about = new AboutViewModel(

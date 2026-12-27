@@ -2609,6 +2609,9 @@ public partial class MainWindow : Window
             // showed "Add word" again, so the next add silently overwrote that row (#2323).
             if (_currentPageId == "vocabulary" && pageId != "vocabulary" && _vocabularyEditingItem is not null)
                 OnVocabularyCancelEdit(this, new RoutedEventArgs());
+            // Back on Home: a mode, a word or a shortcut may have been made meanwhile (#638).
+            if (pageId == "home" && _currentPageId != "home")
+                _ = _viewModel.Home.RefreshGettingStartedAsync(_lifetime.Token);
             _currentPageId = pageId;
             UpdatePlatformNotice();
             var inSettings = Array.IndexOf(SettingsFamily, pageId) >= 0;
@@ -3137,48 +3140,13 @@ public partial class MainWindow : Window
         if (account.DeactivateCommand.CanExecute(null)) account.DeactivateCommand.Execute(null);
     }
 
-    // =====================================================================================
-    // GETTING STARTED CARDS
-    //
-    // Windows makes the whole card a toggle: the click marks the step complete (or un-marks it)
-    // and ONLY navigates on the press that completes it. These are separate handlers from the
-    // plain OnGoTo* ones because those are also wired to the shortcut-conflict banner and the
-    // sidebar, where a click must navigate without ticking a checklist item.
-    // =====================================================================================
-
-    private void OnGettingStartedShortcuts(object? sender, RoutedEventArgs e)
-        => ToggleGettingStartedStep("shortcuts", "shortcuts");
-
-    private void OnGettingStartedModes(object? sender, RoutedEventArgs e)
-        => ToggleGettingStartedStep("mode", "modes");
-
-    private void OnGettingStartedVocabulary(object? sender, RoutedEventArgs e)
-        => ToggleGettingStartedStep("vocabulary", "vocabulary");
-
-    private void ToggleGettingStartedStep(string stepId, string? navigateTo)
-    {
-        // Windows navigates only when the click COMPLETED the step; un-ticking leaves you here.
-        if (_viewModel.Home.ToggleGettingStartedStep(stepId) && navigateTo is not null)
-            GoTo(navigateTo);
-    }
-
     /// <summary>
-    /// The "Start Recording" card. Windows leaves this one as a checklist item only -- it never
-    /// navigates and never records, because on Windows you start a recording with the global
-    /// hotkey. On Linux the global hotkey frequently cannot register at all (which is what the
-    /// shortcut-conflict banner above this card is about), and this button is the ONLY way to
-    /// start a recording from the UI. So it keeps its action and marks the step complete (never
-    /// un-ticks it, #2546): the step is "Try your first transcription", and pressing it does exactly that.
+    /// The "Start Recording" card. The global hotkey frequently cannot register on Linux (which is
+    /// what the shortcut-conflict banner above this card is about), and this button is the ONLY way
+    /// to start a recording from the UI. It never ticks its step: a saved transcript does (#638).
     /// </summary>
-    private async void OnStartRecording(object? sender, RoutedEventArgs e)
-    {
-        // The step used to be ticked before the recording was even attempted, so a machine with no
-        // working microphone showed "Try your first transcription" as done while the status line
-        // below it reported the failure. Tick it only once a recording is actually running.
+    private async void OnStartRecording(object? sender, RoutedEventArgs e) =>
         await _interaction.StartRecordingAsync();
-        if (_viewModel.Recording is { HasError: false, State: "Recording" })
-            _viewModel.Home.CompleteGettingStartedStep("recording");
-    }
 
     private void UpdateHomeRecordingActive() =>
         IsHomeRecordingActive = _viewModel.Recording?.CanStop == true;

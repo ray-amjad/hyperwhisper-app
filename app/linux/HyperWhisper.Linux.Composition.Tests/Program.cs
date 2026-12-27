@@ -105,6 +105,10 @@ if (args is [HistoryStatusRenderTests.ProbeArgument])
 {
     Environment.Exit(HistoryStatusRenderTests.RunProbe());
 }
+if (args is [GettingStartedRenderTests.ProbeArgument])
+{
+    Environment.Exit(GettingStartedRenderTests.RunProbe());
+}
 
 var tests = new (string Name, Func<Task> Run)[]
 {
@@ -196,6 +200,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("System default after Dark repaints in the desktop's theme and follows it (#2517)", ThemeSystemDefaultRenderTests.RunAsync),
     ("a repeated shell failure and a failed Copy account key click toast every time (#1272, #1260)", ShellToastRepeatRenderTests.RunAsync),
     ("the History page shows a failed action, and a failed row that never had audio shows why it failed (#3064, #2040)", HistoryStatusRenderTests.RunAsync),
+    ("Getting Started ticks follow the work, not the clicks (#638)", GettingStartedRenderTests.RunAsync),
     ("post-processing stores and emits the provider id (openai, local_llm), and the History badge maps it to a label (#1158)", PostProcessProviderIdTests.RunAsync),
 };
 
