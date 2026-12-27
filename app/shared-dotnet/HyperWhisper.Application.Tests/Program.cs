@@ -431,6 +431,19 @@ try
         Assert(reloadedSettings.Get<int>("advanced.typingSpeedWPM") == 61,
             $"typingSpeedWPM {outOfRange} replaced the live value 61 instead of being dropped");
     }
+    // #2945: the integers of the Linux slice are read by value too; a fraction is still refused.
+    foreach (var (key, raw, whole) in new[] { ("autoDeleteDaysOld", "14.0", 14), ("localApiPort", "51672.0", 51672) })
+    {
+        var wholeFloatSlice = JsonNode.Parse(exported)!.AsObject();
+        wholeFloatSlice["platformExtensions"]!["linux"]!["settings"]![key] = JsonNode.Parse(raw);
+        var wholeFloatSliceImport = await backupService.ImportAsync(wholeFloatSlice.ToJsonString());
+        Assert(wholeFloatSliceImport.IsSuccess,
+            $"a backup with Linux {key} {raw} was refused: {wholeFloatSliceImport.Error?.Code} {wholeFloatSliceImport.Error?.Message}");
+        Assert(reloadedSettings.Get<int>(key) == whole, $"Linux {key} {raw} was not stored as the integer {whole}");
+        wholeFloatSlice["platformExtensions"]!["linux"]!["settings"]![key] = JsonNode.Parse("14.5");
+        Assert((await backupService.ImportAsync(wholeFloatSlice.ToJsonString())).Error?.Code == "backup.invalid_settings",
+            $"a fractional Linux {key} 14.5 was accepted");
+    }
     var fractionalSortOrder = JsonNode.Parse(exported)!.AsObject();
     fractionalSortOrder["vocabulary"]!.AsArray()[0]!["sortOrder"] = JsonNode.Parse("1.5");
     Assert(backupService.Inspect(fractionalSortOrder.ToJsonString()).IsFailure, "a fractional vocabulary sortOrder 1.5 was accepted");

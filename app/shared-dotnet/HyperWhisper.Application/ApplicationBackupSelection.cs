@@ -170,7 +170,7 @@ public sealed partial class ApplicationBackupService
                 CopySetting<string>(linuxSettings, "localLlmBackend");
                 CopySetting<bool>(linuxSettings, "allowLocalLlmCpuFallback");
                 CopySetting<bool>(linuxSettings, "localApiEnabled");
-                CopySetting<int>(linuxSettings, "localApiPort");
+                CopyIntegerSetting(linuxSettings, "localApiPort");
                 CopySetting<bool>(linuxSettings, "autostartEnabled");
                 CopySetting<string>(linuxSettings, "toggleShortcutModifiers");
                 CopySetting<string>(linuxSettings, "toggleShortcutKey");
@@ -187,7 +187,7 @@ public sealed partial class ApplicationBackupService
                 CopySetting<bool>(linuxSettings, "keepMicrophoneWarm");
                 CopySetting<string>(linuxSettings, "audioEnvironmentPolicy");
                 CopySetting<bool>(linuxSettings, "autoDeleteEnabled");
-                CopySetting<int>(linuxSettings, "autoDeleteDaysOld");
+                CopyIntegerSetting(linuxSettings, "autoDeleteDaysOld");
                 if (linuxSettings["enableVoiceActivityTrimming"] is { } vad)
                     _settings.Set("audio.enableVoiceActivityTrimming", vad.GetValue<bool>());
                 CopySetting<string>(linuxSettings, "themeMode");
