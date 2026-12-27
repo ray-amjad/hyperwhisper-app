@@ -15,7 +15,13 @@ struct EmptyTranscriptDeliveryTests {
 
     /// With no settings the paste is off, so the text goes the "not pasted"
     /// way without the test pasting into anything.
+    ///
+    /// The app hosting the tests shows onboarding on a Mac it never ran on (CI),
+    /// and onboarding withholds every delivery, so the gate is opened here.
     private func deliver(_ text: String) -> AppState {
+        let wasSuppressed = TextDeliveryGate.isSuppressed
+        TextDeliveryGate.setSuppressed(false)
+        defer { TextDeliveryGate.setSuppressed(wasSuppressed) }
         let appState = AppState()
         appState.showRecordingDialog = true
         RecordingFlowRig.flow(appState: appState).deliverBatchTranscript(
