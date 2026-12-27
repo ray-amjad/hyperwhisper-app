@@ -582,11 +582,25 @@ public partial class MainViewModel
     /// A file refused before the job starts: the toast, and the status bar says it
     /// failed rather than keeping what the last job left (#1519).
     /// </summary>
-    private void RejectFile(string message)
+    private void RejectFile(string message) =>
+        RejectFile(new ErrorToastEventArgs(message, showSettingsButton: false));
+
+    private void RejectFile(ErrorToastEventArgs toast)
     {
-        ShowErrorToastRequested?.Invoke(this, new ErrorToastEventArgs(message, showSettingsButton: false));
-        StatusText = Loc.S("status.failed", message);
+        ShowErrorToastRequested?.Invoke(this, toast);
+        StatusText = Loc.S("status.failed", toast.Message);
     }
+
+    /// <summary>
+    /// Turns a file away because the mode's local model is not downloaded. The toast offers
+    /// "Open Model Library", as the macOS alert does (#2035); no other rejection has a button.
+    /// </summary>
+    private void RejectFileForMissingModel(string? model) =>
+        RejectFile(new ErrorToastEventArgs(
+            Loc.S("errors.modelNotDownloaded", model ?? "Unknown"),
+            showSettingsButton: true,
+            settingsSection: "Models",
+            settingsButtonText: Loc.S("mode.editor.localLlm.openModelsSettings")));
 
     private bool CanStartFileTranscription()
     {
@@ -637,7 +651,7 @@ public partial class MainViewModel
             var model = ParakeetModelInfo.AllModels.FirstOrDefault(m => m.Id == mode.LocalParakeetModel);
             if (model == null || !_parakeetModelService.IsModelDownloaded(model))
             {
-                RejectFile(Loc.S("errors.modelNotDownloaded", mode.LocalParakeetModel ?? "Unknown"));
+                RejectFileForMissingModel(mode.LocalParakeetModel);
                 return false;
             }
 
@@ -706,7 +720,7 @@ public partial class MainViewModel
         var whisperModel = WhisperModelInfo.AllModels.FirstOrDefault(m => m.Type == mode.ModelType);
         if (whisperModel == null || !_modelService.IsModelDownloaded(whisperModel))
         {
-            RejectFile(Loc.S("errors.modelNotDownloaded", mode.ModelType ?? "Unknown"));
+            RejectFileForMissingModel(mode.ModelType);
             return false;
         }
 

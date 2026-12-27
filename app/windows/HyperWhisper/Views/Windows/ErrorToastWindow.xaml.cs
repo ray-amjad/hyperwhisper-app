@@ -14,6 +14,7 @@
 using System;
 using System.Windows;
 using System.Windows.Threading;
+using HyperWhisper.Localization;
 using HyperWhisper.Services;
 using HyperWhisper.Utilities;
 
@@ -50,13 +51,13 @@ public partial class ErrorToastWindow : Window
     /// Shows the error toast with the specified message.
     /// </summary>
     /// <param name="message">The error message to display</param>
-    /// <param name="showSettingsButton">Whether to show the "Open Settings" button</param>
+    /// <param name="showSettingsButton">Whether to show the action button</param>
     /// <param name="countdownSeconds">Auto-dismiss countdown in seconds (default 8)</param>
     /// <param name="guidanceText">Optional guidance text shown below the error message</param>
-    public void ShowError(string message, bool showSettingsButton = false, int countdownSeconds = DefaultCountdownSeconds, string? guidanceText = null)
+    /// <param name="settingsButtonText">The action button's label (default "Open Settings")</param>
+    public void ShowError(string message, bool showSettingsButton = false, int countdownSeconds = DefaultCountdownSeconds, string? guidanceText = null, string? settingsButtonText = null)
     {
-        ErrorMessage.Text = message;
-        SettingsButton.Visibility = showSettingsButton ? Visibility.Visible : Visibility.Collapsed;
+        SetContent(message, showSettingsButton, settingsButtonText);
 
         if (!string.IsNullOrEmpty(guidanceText))
         {
@@ -80,6 +81,14 @@ public partial class ErrorToastWindow : Window
         _countdownTimer.Start();
 
         LoggingService.Debug($"ErrorToast: Showing '{message}' (showSettings={showSettingsButton}, countdown={countdownSeconds}s, hasGuidance={!string.IsNullOrEmpty(guidanceText)})");
+    }
+
+    /// <summary>The message and the button, split out so a test can lay them out without Show().</summary>
+    internal void SetContent(string message, bool showSettingsButton, string? settingsButtonText)
+    {
+        ErrorMessage.Text = message;
+        SettingsButton.Content = settingsButtonText ?? Loc.S("common.open.settings");
+        SettingsButton.Visibility = showSettingsButton ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void OnCountdownTick(object? sender, EventArgs e)

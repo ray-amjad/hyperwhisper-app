@@ -20,6 +20,11 @@ public class ErrorToastEventArgs : EventArgs
     public bool ShowSettingsButton { get; }
 
     /// <summary>
+    /// The button's label. Null keeps the default "Open Settings".
+    /// </summary>
+    public string? SettingsButtonText { get; }
+
+    /// <summary>
     /// Optional section to navigate to when Settings button is clicked.
     /// Examples: "General", "Shortcuts", "Output", "License"
     /// </summary>
@@ -44,7 +49,7 @@ public class ErrorToastEventArgs : EventArgs
     /// </summary>
     public bool OpenMicrophonePrivacy { get; }
 
-    public ErrorToastEventArgs(string message, bool showSettingsButton = false, string? settingsSection = null, string? guidanceText = null, bool openApiKeysManager = false, bool openMicrophonePrivacy = false)
+    public ErrorToastEventArgs(string message, bool showSettingsButton = false, string? settingsSection = null, string? guidanceText = null, bool openApiKeysManager = false, bool openMicrophonePrivacy = false, string? settingsButtonText = null)
     {
         Message = message;
         ShowSettingsButton = showSettingsButton;
@@ -52,5 +57,6 @@ public class ErrorToastEventArgs : EventArgs
         GuidanceText = guidanceText;
         OpenApiKeysManager = openApiKeysManager;
         OpenMicrophonePrivacy = openMicrophonePrivacy;
+        SettingsButtonText = settingsButtonText;
     }
 }

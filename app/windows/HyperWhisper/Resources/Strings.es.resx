@@ -1758,7 +1758,7 @@ Puede volver a descargarlo más tarde.</value>
     <value>El archivo descargado no es un modelo GGUF válido.</value>
   </data>
   <data name="mode.editor.localLlm.openModelsSettings" xml:space="preserve">
-    <value>Abrir configuración de modelos</value>
+    <value>Abrir Biblioteca de modelos</value>
   </data>
   <data name="mode.editor.localLlm.readyDescription" xml:space="preserve">
     <value>{0} Listo para posprocesamiento sin conexión.</value>
