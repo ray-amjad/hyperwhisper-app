@@ -43,6 +43,16 @@ public class BackupService
         }
     }
 
+    // Null in the app, which uses the shared key store. The smoke suite passes one
+    // over a fake Credential Manager backend. Only custom-endpoint keys go through it.
+    private readonly ApiKeyService? _apiKeysOverride;
+
+    private BackupService()
+    {
+    }
+
+    internal BackupService(ApiKeyService customEndpointKeys) => _apiKeysOverride = customEndpointKeys;
+
     // =========================================================================
     // CONSTANTS
     // =========================================================================
@@ -242,6 +252,7 @@ public class BackupService
             // What settings.json held before step 1, put back if the DB step fails
             // (issue #1614). Null until the batch below actually starts.
             SettingsService.ImportSnapshot? settingsBefore = null;
+            List<CustomPostProcessingEndpoint>? customEndpoints = null;
             {
                 var universalSettings = backup.Settings;
                 var platformExtensions = backup.PlatformExtensions;
@@ -265,8 +276,8 @@ public class BackupService
 
                     // Apply Windows-specific platform settings (only from Windows
                     // backups); ALSO preserves the macOS / Linux top-level slices.
-                    UniversalBackupMapper.ApplyWindowsPlatformSettings(
-                        platformExtensions, settings, replaceExisting);
+                    customEndpoints = UniversalBackupMapper.ApplyWindowsPlatformSettings(
+                        platformExtensions, settings);
 
                     // Preserve unknown top-level keys. Deliberately here and NOT in
                     // LoadValidatedBackup — that helper also serves Inspect, and
@@ -306,6 +317,8 @@ public class BackupService
                 throw;
             }
 
+            var (endpointKeysRemoved, endpointsNotApplied) = ApplyCustomEndpoints(customEndpoints, replaceExisting);
+
             // A backup carries whatever `isDefault` its own machine held, so a
             // restore is the realistic way a database ends up with two default
             // modes or none (issue #536). Both branches above write straight
@@ -334,7 +347,7 @@ public class BackupService
             var platformNote = backup.Platform != "windows"
                 ? $" (from {backup.Platform} backup)"
                 : "";
-            var summary = $"Settings: {(settingsImported ? "yes" : "no")}, Modes: {modesImported}, Vocabulary: {vocabImported}, API Keys: {(apiKeysImported ? "yes" : "no")}{platformNote}";
+            var summary = $"Settings: {(settingsImported ? "yes" : "no")}, Modes: {modesImported}, Vocabulary: {vocabImported}, API Keys: {(apiKeysImported ? "yes" : "no")}, Endpoint keys removed: {endpointKeysRemoved}, Endpoints not imported: {endpointsNotApplied}{platformNote}";
             LoggingService.Info($"BackupService: Import completed — {summary}");
             return Result<string>.Success(summary);
         }
@@ -382,6 +395,7 @@ public class BackupService
             // What settings.json held before step 1, put back if a DB step fails
             // (issue #1614). Null when step 1 did not run.
             SettingsService.ImportSnapshot? settingsBefore = null;
+            List<CustomPostProcessingEndpoint>? customEndpoints = null;
 
             // 1. Settings (cross-platform + Windows platform settings) — merge.
             if (selection.IncludeSettings && backup.Settings != null)
@@ -402,7 +416,7 @@ public class BackupService
                     {
                         settingsBefore = settings.CaptureImportSnapshot();
                         UniversalBackupMapper.ApplySettings(universalSettings, settings);
-                        UniversalBackupMapper.ApplyWindowsPlatformSettings(
+                        customEndpoints = UniversalBackupMapper.ApplyWindowsPlatformSettings(
                             platformExtensions, settings);
                         UniversalBackupMapper.CaptureUnknownRootKeys(importedBackup, settings);
                     });
@@ -459,6 +473,9 @@ public class BackupService
                     throw;
                 }
             }
+
+            (summary.CustomEndpointKeysRemoved, summary.CustomEndpointsNotApplied) =
+                ApplyCustomEndpoints(customEndpoints, replaceExisting: false);
 
             if (importModes)
             {
@@ -731,6 +748,32 @@ public class BackupService
         catch (Exception ex)
         {
             LoggingService.Warn($"BackupService: Failed to raise ModeChanged after {operation}: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// The last settings write of an import: the backup's custom endpoints. It runs after
+    /// the database step because it can remove a stored key, and a failed import must leave
+    /// the endpoints and their keys as they were. Never throws: the rest is committed.
+    /// Returns (stored keys removed, endpoints not applied).
+    /// </summary>
+    private (int KeysRemoved, int NotApplied) ApplyCustomEndpoints(
+        List<CustomPostProcessingEndpoint>? endpoints, bool replaceExisting)
+    {
+        if (endpoints == null) return (0, 0);
+
+        try
+        {
+            var outcome = (KeysRemoved: 0, NotApplied: 0);
+            var settings = SettingsService.Instance;
+            settings.ApplyImport(() => outcome = UniversalBackupMapper.ApplyCustomEndpoints(
+                endpoints, settings, replaceExisting, _apiKeysOverride ?? ApiKeyService.Instance));
+            return outcome;
+        }
+        catch (Exception ex)
+        {
+            LoggingService.Error("BackupService: Failed to apply custom endpoints", ex);
+            return (0, endpoints.Count);
         }
     }
 
@@ -1150,10 +1193,15 @@ public sealed class ImportSummary
     public bool ApiKeysImported { get; set; }
     /// <summary>Non-empty keys the backup's apiKeys section carried (0 when it held none).</summary>
     public int ApiKeysInBackup { get; set; }
+    /// <summary>Stored custom-endpoint keys removed because the endpoint's address changed.</summary>
+    public int CustomEndpointKeysRemoved { get; set; }
+    /// <summary>Custom endpoints left out because their stored key could not be removed.</summary>
+    public int CustomEndpointsNotApplied { get; set; }
     public string SourcePlatform { get; set; } = "";
 
     public string ToLogString() =>
         $"settings={(SettingsImported ? "yes" : "no")}, modes={ModesImported}, " +
         $"vocabAdded={VocabularyAdded}, vocabConflicts={VocabularyConflicts}, " +
-        $"apiKeys={(ApiKeysImported ? "yes" : "no")}, apiKeysInBackup={ApiKeysInBackup}, source={SourcePlatform}";
+        $"apiKeys={(ApiKeysImported ? "yes" : "no")}, apiKeysInBackup={ApiKeysInBackup}, " +
+        $"endpointKeysRemoved={CustomEndpointKeysRemoved}, endpointsNotApplied={CustomEndpointsNotApplied}, source={SourcePlatform}";
 }
