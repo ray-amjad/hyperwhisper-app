@@ -2735,6 +2735,8 @@ public partial class MainWindow : Window
         if (copied.IsFailure)
         {
             _viewModel.Account.Status.Failure(copied.Error!.Code, copied.Error.Message);
+            // The Cloud page binds no Account.Status, so toast per click, as OpenCloudAccountUri does (#1260).
+            QueueErrorToast(() => (copied.Error.Code, copied.Error.Message));
             return;
         }
         ShowCopiedGlyph("AccountKeyCopyGlyph");

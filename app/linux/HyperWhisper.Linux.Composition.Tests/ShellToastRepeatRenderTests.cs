@@ -3,13 +3,14 @@ using Avalonia.VisualTree;
 using HyperWhisper.Linux.Overlay;
 
 // Issue #1272: a shell failure written twice toasted once, because UiStatus raises nothing for an
-// equal write. Each step dismisses the toast and fails the same way again.
+// equal write. Issue #1260: a failed Copy account key click toasted never. Each step dismisses the
+// toast and fails the same way again.
 static class ShellToastRepeatRenderTests
 {
     public const string ProbeArgument = "--probe-shell-toast-repeat";
 
     public static Task RunAsync() =>
-        XvfbProbe.RunAsync(ProbeArgument, "the #1272 repeated toast probe", "en", "1440x900");
+        XvfbProbe.RunAsync(ProbeArgument, "the #1272 and #1260 repeated toast probe", "en", "1440x900");
 
     public static int RunProbe() => MainWindowProbe.Run(async probe =>
     {
@@ -18,6 +19,14 @@ static class ShellToastRepeatRenderTests
                  { ("tray.action_failed", "The tray action failed."), ("models.navigation_unavailable", "That page is not available."),
                      ("interaction.close_cancel_failed", "The recording could not be cancelled.") })
             await Twice(code, message, () => probe.Shell.Status.Failure(code, message));
+
+        // An account key in memory and no clipboard tool on the PATH, then the real click handler.
+        var account = probe.Shell.Account!;
+        account.GetType().GetProperty("StoredAccountKey")!.SetValue(account, "placeholder");
+        Environment.SetEnvironmentVariable("PATH", probe.Services.Paths.ConfigDirectory);
+        var copied = await probe.Services.TextInjection.CopyToClipboardAsync("x");
+        if (copied.IsSuccess) throw new InvalidOperationException("the copy worked without a clipboard tool");
+        await Twice("Copy account key", copied.Error!.Message, () => probe.Click("OnCopyAccountKey"));
 
         async Task Twice(string step, string message, Action fail)
         {
