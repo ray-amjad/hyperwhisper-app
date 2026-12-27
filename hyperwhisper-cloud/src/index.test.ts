@@ -171,6 +171,7 @@ describe('CORS preflight', () => {
     'x-latency-opt-out',
     'x-hyperwhisper-platform',
     'x-hyperwhisper-version',
+    'x-hyperwhisper-recording-id',
   ];
 
   test('allows every custom header the clients send on /transcribe', async () => {

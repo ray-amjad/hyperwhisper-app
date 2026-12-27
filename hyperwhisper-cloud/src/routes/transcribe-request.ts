@@ -1,6 +1,7 @@
 import type { Context } from 'hono';
 import { MAX_AUDIO_SIZE_BYTES } from '../lib/constants';
 import { rawQuery } from '../lib/query';
+import { RECORDING_ID_HEADER } from '../lib/recording-repeat';
 import {
   errorResponse,
   fileTooLargeResponse,
@@ -25,6 +26,8 @@ export const TRANSCRIBE_REQUEST_HEADERS = [
   STT_MODEL_HEADER,
   STT_DOMAIN_HEADER,
   LATENCY_OPT_OUT_HEADER,
+  // /post-process reads this one too.
+  RECORDING_ID_HEADER,
 ] as const;
 
 type ProviderSelection =
