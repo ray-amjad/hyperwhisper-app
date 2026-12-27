@@ -96,6 +96,7 @@ try
     await RunLocalEngineVocabularyOnceTestsAsync(Path.Combine(root, "local-vocabulary-once"));
     await RunFileTranscriptionDurationTestsAsync(Path.Combine(root, "file-duration"));
     await RunVocabularyDuplicateTestsAsync(Path.Combine(root, "vocabulary-duplicate"));
+    await RunVocabularyDeleteEditedRowTestsAsync(Path.Combine(root, "vocabulary-delete-edited"));
     await VocabularyTransferTests.RunAsync(Path.Combine(root, "vocabulary-transfer"));
 
     var history = new HistoryRepository(database);
@@ -1931,6 +1932,35 @@ static async Task RunVocabularyDuplicateTestsAsync(string root)
     page.TransferPath = import;
     await page.ImportAsync();
     Assert(await Rows() == "openai -> Z, Beta -> b, gamma, delta", $"import stopped merging a duplicate into its row (#633 non-goal, #2409): {await Rows()}");
+}
+
+// #3066: deleting the row being edited left it selected, so the next save wrote its id back.
+static async Task RunVocabularyDeleteEditedRowTestsAsync(string root)
+{
+    Directory.CreateDirectory(root);
+    var database = new ApplicationDb(new TestPaths(root));
+    await database.InitializeAsync();
+    var repository = new VocabularyRepository(database);
+    var page = new HyperWhisper.PortableApplication.ViewModels.VocabularyViewModel(repository);
+    await repository.AddAsync(new VocabularyItem { Word = "Alpha", SortOrder = 0 });
+    await repository.AddAsync(new VocabularyItem { Word = "Beta", SortOrder = 1 });
+    await page.RefreshAsync();
+    var edited = page.Items.Single(item => item.Word == "Alpha");
+    var other = page.Items.Single(item => item.Word == "Beta");
+
+    page.Selected = edited;
+    page.Word = "Gamma";
+    await page.DeleteAsync(edited);
+    Assert(page.Selected is null && page.Word == "Gamma", $"deleting the edited row kept it selected or dropped the typed word (#3066): '{page.Word}'");
+    await page.SaveAsync();
+    var saved = await repository.ListAsync();
+    Assert(saved.Select(item => item.Word).Order().SequenceEqual(["Beta", "Gamma"]) && saved.All(item => item.Id != edited.Id),
+        $"the save after deleting the edited row brought its id back (#3066): {string.Join(", ", saved.Select(item => item.Word))}");
+
+    // Deleting another row leaves the edit alone.
+    page.Selected = page.Items.Single(item => item.Word == "Gamma");
+    await page.DeleteAsync(page.Items.Single(item => item.Id == other.Id));
+    Assert(page.Selected?.Word == "Gamma", "deleting another row ended the edit (#3066)");
 }
 
 // Streaming mode was removed. A profile that still stores its settings (the Ctrl+Shift+Space

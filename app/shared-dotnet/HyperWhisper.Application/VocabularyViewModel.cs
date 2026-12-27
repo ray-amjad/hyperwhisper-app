@@ -124,7 +124,14 @@ public sealed class VocabularyViewModel : ViewModelBase
         if (item == null) { Status.Failure("vocabulary.no_selection", "Select a vocabulary item to delete."); return; }
         try
         {
-            if (await _repository.DeleteAsync(item.Id, cancellationToken)) { Items.Remove(item); Status.Success("Vocabulary deleted"); }
+            if (await _repository.DeleteAsync(item.Id, cancellationToken))
+            {
+                Items.Remove(item);
+                // The row being edited is gone: let it go the way a not-found delete does below, or the
+                // next save writes its id back (#3066).
+                if (_selected?.Id == item.Id) { _selected = null; Notify(nameof(Selected)); }
+                Status.Success("Vocabulary deleted");
+            }
             else
             {
                 // Issue #2749: another writer removed the row, so Items no longer matches the
