@@ -44,6 +44,8 @@ import { medicalDictationExamples } from "@/src/content/code-posts/medical-dicta
 import { mostAccurateDictationSoftware } from "@/src/content/code-posts/most-accurate-dictation-software";
 import { depositionTranscription } from "@/src/content/code-posts/deposition-transcription";
 import { codingByVoice } from "@/src/content/code-posts/coding-by-voice";
+import { videoTranscriptionSoftware } from "@/src/content/code-posts/video-transcription-software";
+import { videoAudioTranscription } from "@/src/content/code-posts/video-audio-transcription";
 
 const BLOG_LOCALE = "en";
 
@@ -222,6 +224,8 @@ const CODE_POSTS: BlogPost[] = [
   mostAccurateDictationSoftware,
   depositionTranscription,
   codingByVoice,
+  videoTranscriptionSoftware,
+  videoAudioTranscription,
 ];
 
 /**
