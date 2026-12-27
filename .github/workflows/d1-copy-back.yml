@@ -45,10 +45,13 @@ jobs:
           version=$(get deployments | jq -r '.result.deployments[0].versions
             | if length == 1 and .[0].percentage == 100 then .[0].version_id else "" end')
           [ -n "$version" ] || { echo "::error::One version must serve all traffic."; exit 1; }
-          live=$(get "versions/$version" \
-            | jq -r '.result.resources.bindings[] | select(.name == "DATABASE_MODE") | .text')
+          bindings=$(get "versions/$version" | jq -c '.result.resources.bindings')
+          live=$(jq -r '.[] | select(.name == "DATABASE_MODE") | .text' <<< "$bindings")
           [ "$live" = "d1-readonly" ] || { echo "::error::The live site is not on d1-readonly."; exit 1; }
           sleep 60
-          D1_DATABASE_ID=$(grep -oE '"database_id": "[0-9a-f-]+"' wrangler.jsonc | cut -d'"' -f4)
+          # The database the live site writes to, not the one the file names.
+          D1_DATABASE_ID=$(jq -r '.[] | select(.type == "d1" and .name == "DB")
+            | .database_id // .id // empty' <<< "$bindings")
+          [ -n "$D1_DATABASE_ID" ] || { echo "::error::The live site has no D1 binding."; exit 1; }
           export D1_DATABASE_ID
           npx tsx scripts/d1-copy/back.ts --yes-replace-postgres
