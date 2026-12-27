@@ -134,6 +134,10 @@ class RecordingLifecycle {
     /// the saved volume to the wrong device (issue #235).
     private var originalMicVolumeDeviceID: AudioDeviceID?
 
+    /// Whether a start that boosts is still to be ended by `restoreMicVolume()`.
+    /// The boost runs on its own and can finish after that call (#3117).
+    private var micBoostAwaitsRestore = false
+
     /// HYPERWHISPER-EX: set when the fire-and-forget mic auto-boost task
     /// (STEP 4.5 in `startRecording`) fails via `setInputVolumeScalar`. The
     /// recording proceeds at unboosted (possibly too-quiet) gain in that case,
@@ -478,6 +482,7 @@ class RecordingLifecycle {
         if settingsManager?.autoIncreaseMicVolume == true {
             // The device the recorder opens in STEP 6 (nil = the macOS default input).
             let boostDeviceID = captureRoute.primaryDeviceID
+            beginMicBoost()
 
             Task.detached(priority: .userInitiated) { [weak self] in
                 AppLogger.audio.info("🎚️ [ASYNC] Auto-increase mic volume task STARTED on background thread")
@@ -528,16 +533,14 @@ class RecordingLifecycle {
                     // see the note above STEP 4.5 for why an overwrite here pins the
                     // user's microphone at 90% system-wide.
                     let claimed = await MainActor.run { [weak self] () -> Bool in
-                        guard let self else { return false }
-                        guard self.originalMicVolume == nil else { return false }
-                        self.originalMicVolume = originalVolume
-                        self.originalMicVolumeDeviceID = deviceID
+                        guard let self, self.claimMicVolumeSlot(originalVolume, deviceID: deviceID) else { return false }
                         AppLogger.audio.info("🎚️ [ASYNC] Stored original volume for restoration")
                         return true
                     }
 
                     if !claimed {
-                        // Another attempt (or another device) owns the slot, so nothing
+                        // Another attempt (or another device) owns the slot, or the
+                        // recording this boost was for has already ended, so nothing
                         // will ever restore OUR boost. Undo it here, off the main actor,
                         // while we still hold this device's true pre-boost volume.
                         //
@@ -546,7 +549,7 @@ class RecordingLifecycle {
                         // Different-device case: our device goes back to where we found
                         // it and the recording simply runs unboosted, which is the safe
                         // side of a "nice to have".
-                        AppLogger.audio.notice("🎚️ [ASYNC] Saved-volume slot already claimed - reverting this task's own boost instead of overwriting it")
+                        AppLogger.audio.notice("🎚️ [ASYNC] Saved-volume slot already claimed, or the recording is over - reverting this task's own boost instead of overwriting it")
                         _ = CoreAudioDeviceHelper.setInputVolumeScalar(for: deviceID, volume: originalVolume)
                     }
                 } else {
@@ -724,9 +727,21 @@ class RecordingLifecycle {
     /// Makes a start that is opening the recorder discard it (`.superseded`).
     func cancelPendingStart() { simpleRecorder.cancelPendingStart() }
 
+    func beginMicBoost() { micBoostAwaitsRestore = true }
+
+    /// Saves the volume a boost found, for `restoreMicVolume()`. False when another
+    /// boost holds the slot or no restore will come: the boost must undo itself.
+    func claimMicVolumeSlot(_ volume: Float, deviceID: AudioDeviceID) -> Bool {
+        guard micBoostAwaitsRestore, originalMicVolume == nil else { return false }
+        originalMicVolume = volume
+        originalMicVolumeDeviceID = deviceID
+        return true
+    }
+
     /// Undoes the microphone boost of a start. Every stop does it, and so must a
     /// start that was abandoned with no newer one behind it: no stop follows (#3117).
     func restoreMicVolume() {
+        micBoostAwaitsRestore = false
         guard let volume = originalMicVolume else { return }
         deviceManager.restoreInputVolume(volume, deviceID: originalMicVolumeDeviceID)
         originalMicVolume = nil

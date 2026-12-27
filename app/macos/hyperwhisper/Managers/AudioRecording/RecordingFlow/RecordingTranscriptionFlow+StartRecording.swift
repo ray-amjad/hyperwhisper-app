@@ -203,6 +203,7 @@ extension RecordingTranscriptionFlow {
                 currentRecordingTriggerSource = .unknown
                 sessionStartedWithTextDeliverySuppressed = false
                 clearActiveSessionMode()
+                recordingLifecycle.restoreMicVolume()  // an older start may have left it to this one
             }
             finishStartTransaction(.cancelled, outcome: .cancelledByNewerToggle)
             return

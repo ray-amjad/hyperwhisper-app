@@ -518,6 +518,10 @@ class AudioRecordingManager: NSObject, ObservableObject {
             return
         }
 
+        // A start still waiting to record goes: its key's release can no longer
+        // arrive once the key is reconfigured below (#3117).
+        recordingTranscriptionFlow.abandonPendingPushToTalkStart()
+
         let pushToTalkMode = settingsManager.pushToTalkMode
         AppLogger.audio.debug("Configuring Push to Talk for mode: \(pushToTalkMode.rawValue)")
 

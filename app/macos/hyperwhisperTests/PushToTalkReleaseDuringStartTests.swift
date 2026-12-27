@@ -12,6 +12,7 @@
 //  start must be abandoned before the recorder opens.
 //
 
+import CoreAudio
 import Foundation
 import Testing
 @testable import HyperWhisper
@@ -32,6 +33,12 @@ private final class HeldPermissionManager: MicrophonePermissionManager {
         answer?.resume(returning: true)
         answer = nil
     }
+}
+
+/// Records the volume writes instead of making them.
+private final class RestoreRecorder: AudioDeviceManager {
+    private(set) var restored: [Float] = []
+    override func restoreInputVolume(_ volume: Float, deviceID: AudioDeviceID?) { restored.append(volume) }
 }
 
 @MainActor
@@ -125,7 +132,31 @@ struct PushToTalkReleaseDuringStartTests {
             from: "public func setupPushToTalk()",
             to: "private func waitForAccessibilityPermissionIfNeeded()"
         )
-        // Bare-modifier release, another key pressed, custom-shortcut release.
-        #expect(setup.components(separatedBy: "abandonPendingPushToTalkStart()").count - 1 == 3)
+        // The key is reconfigured, bare-modifier release, another key pressed, custom-shortcut release.
+        #expect(setup.components(separatedBy: "abandonPendingPushToTalkStart()").count - 1 == 4)
+    }
+
+    /// The boost runs on its own: when it ends after the abandoned start put the
+    /// volume back, nothing else will, so it must undo itself.
+    @Test func aMicrophoneBoostThatEndsAfterTheRestoreIsNotKept() {
+        let devices = RestoreRecorder()
+        let lifecycle = RecordingLifecycle(
+            simpleRecorder: SimpleRecorder(),
+            audioFileConverter: AudioFileConverter(),
+            deviceManager: devices,
+            sessionManager: RecordingSessionManager(),
+            audioSessionManager: .shared
+        )
+        lifecycle.beginMicBoost()
+        lifecycle.restoreMicVolume()
+        #expect(!lifecycle.claimMicVolumeSlot(0.4, deviceID: 7))
+        #expect(devices.restored.isEmpty)
+
+        // A newer start is on its way to its own stop, which restores the volume.
+        lifecycle.beginMicBoost()
+        #expect(lifecycle.claimMicVolumeSlot(0.4, deviceID: 7))
+        #expect(!lifecycle.claimMicVolumeSlot(0.9, deviceID: 7))
+        lifecycle.restoreMicVolume()
+        #expect(devices.restored == [0.4])
     }
 }
