@@ -1,0 +1,7 @@
+{
+  "name": "d1-tests",
+  "compatibility_date": "2026-10-15",
+  "d1_databases": [
+    { "binding": "DB", "database_name": "test", "database_id": "test" }
+  ]
+}

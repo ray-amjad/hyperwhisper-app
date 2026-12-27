@@ -6,6 +6,7 @@ import { createAuthMiddleware, isAPIError } from "better-auth/api";
 import { magicLink } from "better-auth/plugins";
 import { nextCookies } from "better-auth/next-js";
 import { db } from "@/src/db";
+import { USE_D1 } from "@/src/db/backend";
 import { env } from "@/src/env/server.mjs";
 import { DEFAULT_FROM_EMAIL, sendEmail } from "@/lib/clients/email";
 import { sha256Hex } from "@/lib/shared/sha256";
@@ -139,7 +140,7 @@ function logMagicLinkVerify(ctx: {
 
 export const auth = betterAuth({
   baseURL: env.BETTER_AUTH_URL,
-  database: drizzleAdapter(db, { provider: "pg" }),
+  database: drizzleAdapter(db, { provider: USE_D1 ? "sqlite" : "pg" }),
   // Unmount built-in user/session routes the portal does not call. A
   // license-key session is an ordinary cookie, so leaving them mounted would
   // let that cookie list, revoke or rewrite sessions and the user record.

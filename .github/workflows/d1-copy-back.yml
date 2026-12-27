@@ -1,0 +1,42 @@
+# The way back from D1 once the site has written to it: replaces the Postgres
+# rows with D1's, in one transaction. By hand only. Runbook: nextjs/docs/d1-cutover.md.
+name: d1-copy-back
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type REPLACE POSTGRES. The site must be on d1-readonly.'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nextjs-deploy-production
+  cancel-in-progress: false
+
+jobs:
+  copy-back:
+    if: github.ref == 'refs/heads/main' && inputs.confirm == 'REPLACE POSTGRES'
+    runs-on: ubuntu-latest
+    environment: Production
+    defaults:
+      run:
+        working-directory: nextjs
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - name: Copy D1 back to Postgres
+        env:
+          PLANETSCALE_DATABASE_URL: ${{ secrets.PLANETSCALE_DATABASE_URL }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          grep -qE '"DATABASE_MODE": "d1-readonly"' wrangler.jsonc || { echo "::error::Pause writes first (d1-readonly)."; exit 1; }
+          D1_DATABASE_ID=$(grep -oE '"database_id": "[0-9a-f-]+"' wrangler.jsonc | cut -d'"' -f4)
+          export D1_DATABASE_ID
+          npx tsx scripts/d1-copy/back.ts --yes-replace-postgres
