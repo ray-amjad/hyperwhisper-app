@@ -72,6 +72,19 @@ public partial class MainViewModel : ViewModelBase
     /// </summary>
     private PendingRecordingStart? _pendingRecordingStart;
 
+    /// <summary>
+    /// A dictation's hold on the shared Parakeet daemon (#2839), from the start's model
+    /// check to the end of its transcription: a Local API or History Retry reload for
+    /// another model waits for it. Null when no Parakeet dictation runs.
+    /// </summary>
+    private IDisposable? _parakeetRecordingLease;
+
+    private void ReleaseParakeetRecordingLease()
+    {
+        _parakeetRecordingLease?.Dispose();
+        _parakeetRecordingLease = null;
+    }
+
     private sealed class PendingRecordingStart(bool fromPushToTalk)
     {
         /// <summary>Held by the push-to-talk key, so letting go of the key ends it.</summary>
@@ -2193,6 +2206,12 @@ public partial class MainViewModel : ViewModelBase
         // do not cancel pending clipboard restoration from the previous recording.
         _pasteService?.CaptureForegroundWindow();
 
+        // Taken before the readiness check, so a reload cannot replace the model between
+        // that check and the recording (#2839). Any local mode takes it, because the user
+        // can switch to a Parakeet one while the model loads.
+        IDisposable? parakeetLease = recordingMode.ProviderType != "cloud"
+            ? _parakeetTranscriptionService.ReserveForJob()
+            : null;
         Mode? readyMode = recordingMode;
         var prepared = false;
         bool superseded;
@@ -2218,6 +2237,7 @@ public partial class MainViewModel : ViewModelBase
             // running recording.
             superseded = !ReferenceEquals(_pendingRecordingStart, start);
             if (!superseded) _pendingRecordingStart = null;
+            if (!prepared) parakeetLease?.Dispose();
         }
 
         if (!prepared)
@@ -2233,6 +2253,9 @@ public partial class MainViewModel : ViewModelBase
             recordingMode = readyMode!;
             _activeRecordingMode = readyMode;
         }
+
+        if (UsesLocalParakeet(recordingMode)) _parakeetRecordingLease = parakeetLease;
+        else parakeetLease?.Dispose();
 
         AudioEnvironmentService.AudioEnvironmentRestoreClaim? audioRestoreClaim = null;
 
@@ -2525,6 +2548,7 @@ public partial class MainViewModel : ViewModelBase
         _pasteService?.EndRecordingSession();
         _capturedApplicationContext = null;
         _activeRecordingMode = null;
+        ReleaseParakeetRecordingLease();
     }
 
 
@@ -2916,6 +2940,8 @@ public partial class MainViewModel : ViewModelBase
             _hotkeyBlocked = false;
             LoggingService.LogPerformanceMarker("TranscriptionFlow", "Hotkey unblocked");
             EndJobStatus();
+            // Before IsTranscribing: its idle housekeeping may dispose the daemon now.
+            ReleaseParakeetRecordingLease();
             IsTranscribing = false;
             LoggingService.LogPerformanceMarker("TranscriptionFlow", $"Exit transcribing state after {hangWatch.ElapsedMilliseconds}ms");
             hangCts.Cancel();
@@ -3115,6 +3141,7 @@ public partial class MainViewModel : ViewModelBase
             DictationRecorder.RestoreMicVolume();
             RestoreAudioEnvironment(immediate: true);
             ResumeMicrophoneKeepWarm();
+            ReleaseParakeetRecordingLease();
             IsRecording = false;
 
             // RESULT HANDLING: Process the result whether success or failure
@@ -3483,6 +3510,8 @@ public partial class MainViewModel : ViewModelBase
             await RestoreAudioEnvironmentImmediatelyAsync();
             ResumeMicrophoneKeepWarm();
             _activeRecordingMode = null;
+            // The daemon outlives this window, so the hold on it must not.
+            ReleaseParakeetRecordingLease();
             var shouldFlushPendingClipboardRestore = _pasteService?.HasPendingClipboardRestore == true;
             _pasteService?.EndRecordingSession();
             if (shouldFlushPendingClipboardRestore)

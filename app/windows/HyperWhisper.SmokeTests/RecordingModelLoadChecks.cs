@@ -159,6 +159,43 @@ internal static class RecordingModelLoadChecks
                     "the preload ended a Local API job's model");
             });
         });
+
+        run("dictation: the model stays put from the start of a recording to the end of its transcription (#2839)", () =>
+        {
+            foreach (var cancel in new[] { false, true })
+            {
+                WithRig(async rig =>
+                {
+                    var daemon = ParakeetGuiLoadReloadChecks.AttachFakeWarmDaemon(rig.Service, ModelId);
+                    var pid = daemon.Id;
+                    await rig.Vm.StartRecordingAsync();
+                    Assert(rig.Vm.IsRecording, "the dictation did not start");
+
+                    // The Local API asks for another model while the user speaks.
+                    var reload = rig.Service.ReloadWhenIdleAsync(
+                        OtherModelId, rig.Daemon.MissingModelDirectory, null, CancellationToken.None);
+                    await Task.Delay(Settle);
+                    Assert(!reload.IsCompleted && ParakeetGuiLoadReloadChecks.IsRunning(pid),
+                        "the reload replaced the model while the user was recording");
+
+                    var reloadedDuringTranscription = false;
+                    rig.OnTranscribe = async () =>
+                    {
+                        await Task.Delay(Settle);
+                        reloadedDuringTranscription = reload.IsCompleted || !ParakeetGuiLoadReloadChecks.IsRunning(pid);
+                    };
+                    if (cancel) await rig.Vm.ConfirmCancelRecordingAsync();
+                    else await rig.Vm.StopRecordingAndTranscribeAsync();
+                    Assert(!reloadedDuringTranscription, "the reload replaced the model before the dictation was transcribed");
+                    Assert(rig.Transcribed.Count == (cancel ? 0 : 1), $"{rig.Transcribed.Count} transcriptions ran");
+
+                    // The dictation is over: the reload goes ahead (and fails, that model is not installed).
+                    await Until(() => reload.IsCompleted, "the reload still waits after the dictation ended");
+                    Assert(reload.Exception?.GetBaseException() is TranscriptionException, $"the reload ended {reload.Status}");
+                    Assert(ParakeetGuiLoadReloadChecks.PendingRequests(rig.Service) == 0, "the dictation still holds the model");
+                });
+            }
+        });
     }
 
     private sealed class Rig
