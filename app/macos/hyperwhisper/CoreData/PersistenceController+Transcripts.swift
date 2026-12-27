@@ -100,6 +100,12 @@ extension PersistenceController {
         }
     }
 
+    /// Tells `AppState` that History retried or deleted the rows of these audio
+    /// files, so its "Ready to retry" pill does not outlive them (#1923).
+    static func announceHandledInHistory(audioPaths: [String]) {
+        NotificationCenter.default.post(name: .transcriptAudioHandledInHistory, object: audioPaths)
+    }
+
     /// Stops every running retry (plain Retry or "Retry with") of rows being
     /// deleted, whichever path deletes them (#1743): History, auto-delete, a
     /// duplicate collapse. Otherwise the engine runs on for a row that is gone.
@@ -210,4 +216,10 @@ extension PersistenceController {
             return Set(lookupPaths)
         }
     }
+}
+
+extension Notification.Name {
+    /// `object` is the `[String]` of audio paths. See
+    /// `PersistenceController.announceHandledInHistory(audioPaths:)`.
+    static let transcriptAudioHandledInHistory = Notification.Name("transcriptAudioHandledInHistory")
 }

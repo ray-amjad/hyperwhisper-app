@@ -615,6 +615,19 @@ class AppState: ObservableObject {
     /// The pending file is kept either way.
     @Published var pendingRetryNeedsModePick = false
 
+    /// History retried or deleted the rows of these audio files (#1923). When
+    /// one is the pending file, the "Ready to retry" pill has nothing left to
+    /// offer: clear it and close the dialog.
+    ///
+    /// Only while idle. A pill Retry that is running owns the pending file and
+    /// saves its own result, also when its row was deleted meanwhile.
+    func clearPendingRetry(handledInHistory audioPaths: [String]) {
+        guard recordingState == .idle,
+              let path = pendingRetryAudioPath, audioPaths.contains(path) else { return }
+        pendingRetryAudioPath = nil
+        showRecordingDialog = false
+    }
+
     /// Bumped by every flow that takes over `recordingState` and the recording
     /// dialog: a dictation start or stop, a pending-file retry, a file
     /// transcription. A pending-file retry that finds it moved on since it began
@@ -1436,6 +1449,14 @@ class AppState: ObservableObject {
                 if self.saveTouchesAnyMode(note) {
                     self.refreshCachedSortedModes()
                 }
+            }
+            .store(in: &cancellables)
+
+        // Posted on the main thread by History's retry and delete paths.
+        NotificationCenter.default
+            .publisher(for: .transcriptAudioHandledInHistory)
+            .sink { [weak self] note in
+                self?.clearPendingRetry(handledInHistory: note.object as? [String] ?? [])
             }
             .store(in: &cancellables)
 

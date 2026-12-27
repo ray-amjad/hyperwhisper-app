@@ -207,6 +207,7 @@ class TranscriptionRetryController {
         // Save changes to Core Data before starting transcription
         // This ensures UI updates immediately even if transcription takes time
         persistence.save()
+        PersistenceController.announceHandledInHistory(audioPaths: [audioPath])
 
         // VAD SILENCE TRIMMING (Optional)
         // Uses VADProcessingService to analyze audio and trim leading/trailing silence.

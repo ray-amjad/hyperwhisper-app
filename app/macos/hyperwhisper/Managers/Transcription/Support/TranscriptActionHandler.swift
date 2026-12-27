@@ -289,6 +289,8 @@ class TranscriptActionHandler: ObservableObject {
             audioFilePath: newAudioURL.path
         )
         
+        PersistenceController.announceHandledInHistory(audioPaths: [originalAudioPath])
+
         // EXECUTION:
         // Run transcription with the new mode
         let newTranscriptId = newTranscript.id
