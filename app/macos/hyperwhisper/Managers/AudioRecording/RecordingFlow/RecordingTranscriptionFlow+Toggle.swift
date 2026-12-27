@@ -63,6 +63,8 @@ extension RecordingTranscriptionFlow {
         }
         currentRecordingTriggerSource = trigger
         toggleTask?.cancel()
+        // Task cancellation does not reach a recorder that is opening.
+        if stopOnly, !recordingLifecycle.isRecording { recordingLifecycle.cancelPendingStart() }
 
         // A toggle that starts or stops a session is a newer flow: an in-flight
         // pending-file retry must not write its outcome over it (#1276).
@@ -117,6 +119,18 @@ extension RecordingTranscriptionFlow {
                 releaseStateNoSessionTookOver(takeOverGeneration)
             }
         }
+    }
+
+    /// The push-to-talk key is up while nothing records yet: abandon the start
+    /// it began, or the microphone opens with no key held (#3117).
+    ///
+    /// A stop-only toggle does it: it cancels the start's task, which
+    /// `handleStartRecording` and `RecordingLifecycle.startRecording` check
+    /// after their waits, and it discards a recording that went live meanwhile.
+    /// A start by anything else (toggle shortcut, button) is left alone.
+    func abandonPendingPushToTalkStart() {
+        guard currentRecordingTriggerSource == .pushToTalk, !recordingLifecycle.isRecording else { return }
+        toggleRecordingWithTranscription(stopOnly: true, trigger: .pushToTalk)
     }
 
     /// Sets `recordingState` back to idle when this toggle began a session

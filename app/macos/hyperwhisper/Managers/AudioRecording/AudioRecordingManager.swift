@@ -568,7 +568,8 @@ class AudioRecordingManager: NSObject, ObservableObject {
                         }
                         // Only stop if we're actually recording
                         guard self.isRecording else {
-                            AppLogger.ui.debug("🚫 Bare modifier stop signal but not recording - ignoring")
+                            AppLogger.ui.debug("🚫 Bare modifier stop signal but not recording - abandoning any pending start")
+                            self.recordingTranscriptionFlow.abandonPendingPushToTalkStart()
                             return
                         }
 
@@ -598,6 +599,8 @@ class AudioRecordingManager: NSObject, ObservableObject {
                         AppLogger.ui.debug("⚠️ Other key pressed while modifier held - cancelling recording")
                         if self.isRecording {
                             self.stopPushToTalkRecordingWithoutTranscription()
+                        } else {
+                            self.recordingTranscriptionFlow.abandonPendingPushToTalkStart()
                         }
                     }
                 }
@@ -657,7 +660,8 @@ class AudioRecordingManager: NSObject, ObservableObject {
                     guard let self = self else { return }
                     
                     if !self.isRecording {
-                        AppLogger.ui.debug("🚫 Push to Talk released but not recording - ignoring")
+                        AppLogger.ui.debug("🚫 Push to Talk released but not recording - abandoning any pending start")
+                        self.recordingTranscriptionFlow.abandonPendingPushToTalkStart()
                         return
                     }
 

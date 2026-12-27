@@ -437,6 +437,9 @@ class RecordingLifecycle {
         }
         SentryService.finishSpan(deviceApplySpan, status: .ok)
 
+        // Cancelled during the waits above (#3117): stop before anything is changed.
+        guard !Task.isCancelled else { return .superseded }
+
         // STEP 4.5: Auto-increase microphone volume if enabled
         // Raises the volume of the device THIS recording opens — the chosen microphone
         // when it is pinned, else the macOS default — and restores it after recording
@@ -573,6 +576,9 @@ class RecordingLifecycle {
         // the recorder start put an `await` in the middle of the region that decides who
         // owns the recording state.
         await RecordingLifecycle.ensureDirectoryExists(at: self.recordingsDirectory)
+
+        // The last wait before the microphone opens (#3117).
+        guard !Task.isCancelled else { return .superseded }
 
         // STEP 5: Generate file paths
         // Record directly to WAV at 16kHz mono (Whisper-optimized format)
@@ -715,6 +721,18 @@ class RecordingLifecycle {
         )
     }
 
+    /// Makes a start that is opening the recorder discard it (`.superseded`).
+    func cancelPendingStart() { simpleRecorder.cancelPendingStart() }
+
+    /// Undoes the microphone boost of a start. Every stop does it, and so must a
+    /// start that was abandoned with no newer one behind it: no stop follows (#3117).
+    func restoreMicVolume() {
+        guard let volume = originalMicVolume else { return }
+        deviceManager.restoreInputVolume(volume, deviceID: originalMicVolumeDeviceID)
+        originalMicVolume = nil
+        originalMicVolumeDeviceID = nil
+    }
+
     /// Remove raw files created before a deferred RecordingSession exists.
     /// This covers recorder-start failures where AVAudioRecorder created the
     /// `.incomplete_*.wav` file but `record()` did not successfully start.
@@ -838,11 +856,7 @@ class RecordingLifecycle {
         // STEP 3.6: Restore microphone input volume if we increased it
         // This restores the original volume level that was saved in startRecording()
         // when "Automatically increase microphone volume" was enabled.
-        if let volume = originalMicVolume {
-            deviceManager.restoreInputVolume(volume, deviceID: originalMicVolumeDeviceID)
-            originalMicVolume = nil
-            originalMicVolumeDeviceID = nil
-        }
+        restoreMicVolume()
 
         // Update UI state immediately. Synchronous (this class is @MainActor), so no
         // suspension point sits between `isRecording = false` and the recorder stop
