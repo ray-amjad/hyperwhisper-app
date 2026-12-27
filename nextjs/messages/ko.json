@@ -256,7 +256,7 @@
     "linuxInstallCommandLabel": "Debian 설치 명령어",
     "linuxInputGroupNote": "X11에서는 전역 단축키가 그룹 없이도 작동합니다. GNOME 및 KDE Plasma Wayland에서는 전역 단축키에 input 그룹이 필요하며, 자동 붙여넣기는 모든 데스크톱에서 이 그룹이 필요합니다. 그룹에 가입한 후에는 로그아웃했다가 다시 로그인하세요.",
     "aptTitle": "APT 저장소 직접 호스팅",
-    "aptBody": "Linux 릴리스에는 정적 APT 저장소 아카이브도 포함되어 있습니다. HyperWhisper는 현재 공개 APT 엔드포인트를 운영하지 않습니다. 서명된 자체 호스팅 설정, 데스크톱 연동 구성 요소, 개인정보 세부 사항, 제거 방법은 Linux 설치 가이드를 참고하세요.",
+    "aptBody": "HyperWhisper는 현재 공개 APT 엔드포인트를 운영하지 않습니다. 서명된 자체 호스팅 설정, 데스크톱 연동 구성 요소, 개인정보 세부 사항, 제거 방법은 Linux 설치 가이드를 참고하세요.",
     "linuxGuideCta": "Linux 설치 가이드 읽기",
     "learnMoreLinux": "Linux용 HyperWhisper 자세히 알아보기",
     "heroLead": "무료이며 오픈 소스입니다. 플랫폼을 선택하세요.",

@@ -336,7 +336,7 @@
     "linuxInstallCommandLabel": "Debian install command",
     "linuxInputGroupNote": "Global shortcuts work without it on X11. On GNOME and KDE Plasma Wayland, global shortcuts need the input group, and automatic paste needs it on every desktop. Log out and back in after joining it.",
     "aptTitle": "Self-host an APT repository",
-    "aptBody": "Linux releases also include a static APT repository archive. HyperWhisper does not currently operate a public APT endpoint; see the Linux installation guide for signed, self-hosted setup, desktop companions, privacy details, and removal.",
+    "aptBody": "HyperWhisper does not currently operate a public APT endpoint; see the Linux installation guide for signed, self-hosted setup, desktop companions, privacy details, and removal.",
     "linuxGuideCta": "Read the Linux installation guide",
     "learnMoreLinux": "Learn more about HyperWhisper on Linux",
     "heroLead": "Free and open source. Pick your platform.",

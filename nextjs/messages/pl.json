@@ -256,7 +256,7 @@
     "linuxInstallCommandLabel": "Polecenie instalacji dla Debiana",
     "linuxInputGroupNote": "Na X11 globalne skróty działają bez niej. Na GNOME i KDE Plasma z Waylandem globalne skróty wymagają grupy input, a automatyczne wklejanie wymaga jej w każdym środowisku graficznym. Po dołączeniu do grupy wyloguj się i zaloguj ponownie.",
     "aptTitle": "Własne repozytorium APT",
-    "aptBody": "Wydania dla Linuxa zawierają też archiwum statycznego repozytorium APT. HyperWhisper nie prowadzi obecnie publicznego serwera APT; informacje o konfiguracji podpisanego, własnego repozytorium, komponentach desktopowych, prywatności i odinstalowaniu znajdziesz w przewodniku instalacji dla Linuxa.",
+    "aptBody": "HyperWhisper nie prowadzi obecnie publicznego serwera APT; informacje o konfiguracji podpisanego, własnego repozytorium, komponentach desktopowych, prywatności i odinstalowaniu znajdziesz w przewodniku instalacji dla Linuxa.",
     "linuxGuideCta": "Przeczytaj przewodnik instalacji dla Linuxa",
     "learnMoreLinux": "Dowiedz się więcej o HyperWhisper na Linuksie",
     "heroLead": "Darmowy i open source. Wybierz swoją platformę.",

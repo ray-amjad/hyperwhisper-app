@@ -256,7 +256,7 @@
     "linuxInstallCommandLabel": "Debianインストールコマンド",
     "linuxInputGroupNote": "X11では、グローバルショートカットはinputグループなしで動作します。GNOMEおよびKDE PlasmaのWaylandでは、グローバルショートカットにinputグループが必要です。自動貼り付けはすべてのデスクトップで必要です。参加した後は、一度ログアウトして再度ログインしてください。",
     "aptTitle": "APTリポジトリをセルフホスト",
-    "aptBody": "Linuxのリリースには、静的なAPTリポジトリのアーカイブも含まれています。HyperWhisperは現在、公開APTエンドポイントを運用していません。署名付きのセルフホスト設定、デスクトップ連携機能、プライバシーの詳細、アンインストール方法については、Linuxインストールガイドをご覧ください。",
+    "aptBody": "HyperWhisperは現在、公開APTエンドポイントを運用していません。署名付きのセルフホスト設定、デスクトップ連携機能、プライバシーの詳細、アンインストール方法については、Linuxインストールガイドをご覧ください。",
     "linuxGuideCta": "Linuxインストールガイドを読む",
     "learnMoreLinux": "Linux版HyperWhisperについて詳しく見る",
     "heroLead": "無料でオープンソース。お使いのプラットフォームを選んでください。",

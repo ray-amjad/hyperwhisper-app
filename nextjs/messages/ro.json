@@ -256,7 +256,7 @@
     "linuxInstallCommandLabel": "Comanda de instalare Debian",
     "linuxInputGroupNote": "Pe X11, scurtăturile globale funcționează fără el. Pe GNOME și KDE Plasma cu Wayland, scurtăturile globale au nevoie de grupul input, iar lipirea automată are nevoie de el pe orice desktop. Deconectează-te și reconectează-te după ce te alături grupului.",
     "aptTitle": "Găzduiește singur un repository APT",
-    "aptBody": "Versiunile Linux includ și o arhivă statică de repository APT. În prezent, HyperWhisper nu operează un endpoint APT public; consultă ghidul de instalare Linux pentru configurarea semnată și auto-găzduită, componentele desktop complementare, detaliile de confidențialitate și dezinstalare.",
+    "aptBody": "În prezent, HyperWhisper nu operează un endpoint APT public; consultă ghidul de instalare Linux pentru configurarea semnată și auto-găzduită, componentele desktop complementare, detaliile de confidențialitate și dezinstalare.",
     "linuxGuideCta": "Citește ghidul de instalare Linux",
     "learnMoreLinux": "Află mai multe despre HyperWhisper pe Linux",
     "heroLead": "Gratuit și open source. Alegeți platforma.",

@@ -256,7 +256,7 @@
     "linuxInstallCommandLabel": "Uppsetningarskipun fyrir Debian",
     "linuxInputGroupNote": "Á X11 virka altækar flýtileiðir án hans. Á GNOME og KDE Plasma með Wayland þurfa altækar flýtileiðir input-hópinn, og sjálfvirk innsetning þarf hann á öllum skjáborðum. Skráðu þig út og aftur inn eftir að þú gengur í hann.",
     "aptTitle": "Hýstu þína eigin APT-geymslu",
-    "aptBody": "Linux-útgáfur innihalda einnig kyrrstætt APT-geymslusafn. HyperWhisper rekur sem stendur engan opinberan APT-endapunkt; sjáðu uppsetningarleiðbeiningarnar fyrir Linux varðandi undirritaða, sjálfhýsta uppsetningu, skjáborðssamþættingu, persónuverndarupplýsingar og fjarlægingu.",
+    "aptBody": "HyperWhisper rekur sem stendur engan opinberan APT-endapunkt; sjáðu uppsetningarleiðbeiningarnar fyrir Linux varðandi undirritaða, sjálfhýsta uppsetningu, skjáborðssamþættingu, persónuverndarupplýsingar og fjarlægingu.",
     "linuxGuideCta": "Lesa uppsetningarleiðbeiningar fyrir Linux",
     "learnMoreLinux": "Nánar um HyperWhisper á Linux",
     "heroLead": "Ókeypis og opinn hugbúnaður. Veldu þitt stýrikerfi.",

@@ -256,7 +256,7 @@
     "linuxInstallCommandLabel": "Debianin asennuskomento",
     "linuxInputGroupNote": "X11:ssä yleiset pikanäppäimet toimivat ilman sitä. GNOMEn ja KDE Plasman Wayland-istunnoissa yleiset pikanäppäimet edellyttävät input-ryhmää, ja automaattinen liittäminen edellyttää sitä kaikissa työpöytäympäristöissä. Kirjaudu ulos ja takaisin sisään, kun olet liittynyt siihen.",
     "aptTitle": "Isännöi omaa APT-repositoriota",
-    "aptBody": "Linux-julkaisuihin sisältyy myös staattinen APT-repositorioarkisto. HyperWhisper ei tällä hetkellä ylläpidä julkista APT-päätepistettä; katso Linux-asennusoppaasta ohjeet allekirjoitettuun, itse isännöityyn käyttöönottoon, työpöytäintegraatioon, tietosuojaan ja poistamiseen.",
+    "aptBody": "HyperWhisper ei tällä hetkellä ylläpidä julkista APT-päätepistettä; katso Linux-asennusoppaasta ohjeet allekirjoitettuun, itse isännöityyn käyttöönottoon, työpöytäintegraatioon, tietosuojaan ja poistamiseen.",
     "linuxGuideCta": "Lue Linux-asennusopas",
     "learnMoreLinux": "Lue lisää HyperWhisperistä Linuxissa",
     "heroLead": "Ilmainen ja avointa lähdekoodia. Valitse alustasi.",

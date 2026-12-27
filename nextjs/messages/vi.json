@@ -256,7 +256,7 @@
     "linuxInstallCommandLabel": "Lệnh cài đặt Debian",
     "linuxInputGroupNote": "Trên X11, phím tắt toàn cục hoạt động mà không cần nhóm này. Trên GNOME và KDE Plasma Wayland, phím tắt toàn cục cần nhóm input, và tự động dán cần nhóm này trên mọi môi trường desktop. Đăng xuất rồi đăng nhập lại sau khi tham gia nhóm.",
     "aptTitle": "Tự lưu trữ kho APT",
-    "aptBody": "Các bản phát hành Linux cũng kèm theo một tệp lưu trữ kho APT tĩnh. HyperWhisper hiện không vận hành endpoint APT công khai; hãy xem hướng dẫn cài đặt Linux để biết cách thiết lập tự lưu trữ có ký số, các thành phần đi kèm cho máy tính, chi tiết quyền riêng tư và cách gỡ cài đặt.",
+    "aptBody": "HyperWhisper hiện không vận hành endpoint APT công khai; hãy xem hướng dẫn cài đặt Linux để biết cách thiết lập tự lưu trữ có ký số, các thành phần đi kèm cho máy tính, chi tiết quyền riêng tư và cách gỡ cài đặt.",
     "linuxGuideCta": "Đọc hướng dẫn cài đặt Linux",
     "learnMoreLinux": "Tìm hiểu thêm về HyperWhisper trên Linux",
     "heroLead": "Miễn phí và mã nguồn mở. Chọn nền tảng của bạn.",

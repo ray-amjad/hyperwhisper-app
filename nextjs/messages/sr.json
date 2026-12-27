@@ -256,7 +256,7 @@
     "linuxInstallCommandLabel": "Komanda za instalaciju na Debianu",
     "linuxInputGroupNote": "Na X11 globalne prečice rade i bez nje. Na GNOME-u i KDE Plasmi sa Waylandom globalne prečice zahtevaju grupu input, a automatsko lepljenje je zahteva na svakom radnom okruženju. Nakon pridruživanja grupi odjavite se i ponovo prijavite.",
     "aptTitle": "Sopstveni APT repozitorijum",
-    "aptBody": "Linux izdanja uključuju i arhivu statičkog APT repozitorijuma. HyperWhisper trenutno ne održava javni APT server; za potpisano, samostalno hostovano podešavanje, desktop dodatke, detalje o privatnosti i uklanjanje pogledajte vodič za instalaciju na Linuxu.",
+    "aptBody": "HyperWhisper trenutno ne održava javni APT server; za potpisano, samostalno hostovano podešavanje, desktop dodatke, detalje o privatnosti i uklanjanje pogledajte vodič za instalaciju na Linuxu.",
     "linuxGuideCta": "Pročitajte vodič za instalaciju na Linuxu",
     "learnMoreLinux": "Saznajte više o HyperWhisper na Linuxu",
     "heroLead": "Besplatno i otvorenog koda. Izaberite svoju platformu.",
