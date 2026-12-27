@@ -436,7 +436,10 @@
     "issueErrorGeneric": "キーを追加できませんでした。もう一度お試しください。",
     "manageErrorRateLimited": "キーの変更回数が多すぎます。1分ほどしてからもう一度お試しください。",
     "cloudPurgePending": "古いキーは、最長 1 時間 HyperWhisper Cloud で引き続き使える場合があります。",
-    "deleteCloudPurgePending": "このキーは、最長 1 時間 HyperWhisper Cloud で引き続き使える場合があります。"
+    "deleteCloudPurgePending": "このキーは、最長 1 時間 HyperWhisper Cloud で引き続き使える場合があります。",
+    "maskedNote": "一部のキーは部分的に非表示になっています。全体を表示するには、サインアウトしてから、メールに送信されるリンクでサインインしてください。",
+    "topUpNeedsEmail": "ここでクレジットを購入するには、サインアウトしてから、メールに送信されるリンクでサインインしてください。",
+    "billingNeedsEmail": "Stripe の請求ポータルを開くには、サインアウトしてから、メールに送信されるリンクでサインインしてください。"
   },
   "openSource": {
     "heading": "オープンソース。隠すものは何もありません。",

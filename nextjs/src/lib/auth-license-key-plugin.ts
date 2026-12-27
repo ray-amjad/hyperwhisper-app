@@ -140,8 +140,11 @@ export const licenseKeyPlugin = () => ({
           );
         }
 
+        // The row id, not the key: it says which key this session may read.
         const session = await ctx.context.internalAdapter.createSession(
           foundUser.id,
+          undefined,
+          { signInLicenseId: license.id },
         );
 
         if (!session) {

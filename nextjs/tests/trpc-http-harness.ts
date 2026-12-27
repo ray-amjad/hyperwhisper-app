@@ -57,7 +57,10 @@ export const calls = {
 
 /** What the collaborators answer. Each test sets only what it cares about. */
 export const behaviour = {
-  session: null as { user: Record<string, unknown> } | null,
+  session: null as {
+    user: Record<string, unknown>;
+    session: { signInMethod: string };
+  } | null,
   deviceCounts: [] as DeviceCountRow[],
   devices: [] as DeviceRow[],
   /** The total `getDevicesForLicense` reports; null means `devices.length`. */
@@ -290,7 +293,10 @@ export async function httpQuery(
   input?: unknown,
   user: Record<string, unknown> | null = adminUser(),
 ): Promise<TRPCHttpResult> {
-  behaviour.session = user ? { user } : null;
+  // Admin rights need a session proven by email.
+  behaviour.session = user
+    ? { user, session: { signInMethod: "email" } }
+    : null;
   const url = new URL(`/api/trpc/${path}`, ORIGIN);
   if (input !== undefined) {
     url.searchParams.set("input", JSON.stringify(superjson.serialize(input)));
@@ -307,7 +313,10 @@ export async function httpMutation(
   input: unknown,
   user: Record<string, unknown> | null = adminUser(),
 ): Promise<TRPCHttpResult> {
-  behaviour.session = user ? { user } : null;
+  // Admin rights need a session proven by email.
+  behaviour.session = user
+    ? { user, session: { signInMethod: "email" } }
+    : null;
   const { POST } = await loadRoute();
   return readResult(
     await POST(

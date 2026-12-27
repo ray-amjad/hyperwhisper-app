@@ -21,7 +21,7 @@ import {
   DISABLED_AUTH_PATHS,
 } from "./auth-enabled-paths";
 import { licenseKeyPlugin } from "./auth-license-key-plugin";
-import { signInMethodForPath } from "./session-sign-in-method";
+import { sessionProof } from "./session-sign-in-method";
 import { authRateLimitOptions } from "./auth-rate-limit-storage";
 
 const MAGIC_LINK_VERIFY_PATH = "/magic-link/verify";
@@ -201,8 +201,14 @@ export const auth = betterAuth({
     // How the session was proven (`./session-sign-in-method.ts`). Server-set
     // only (`input: false`) and with no default, so the hook below is the one
     // writer. An Account Key rotation needs an "email" session.
+    // `signInLicenseId` is the key row that opened an "account_key" session.
     additionalFields: {
       signInMethod: {
+        type: "string",
+        required: false,
+        input: false,
+      },
+      signInLicenseId: {
         type: "string",
         required: false,
         input: false,
@@ -214,8 +220,12 @@ export const auth = betterAuth({
       create: {
         // Stamp the method from the endpoint creating the session: the magic
         // link verify or the license-key sign-in. Anything else stays null.
+        // The key's row id comes from that sign-in's `createSession` call.
         before: async (session, ctx) => ({
-          data: { ...session, signInMethod: signInMethodForPath(ctx?.path) },
+          data: {
+            ...session,
+            ...sessionProof(ctx?.path, session.signInLicenseId),
+          },
         }),
       },
     },
