@@ -748,6 +748,13 @@ class RecordingLifecycle {
         originalMicVolumeDeviceID = nil
     }
 
+    /// For a start that ended with no newer one behind it. A recording that is
+    /// live belongs to an older start: it keeps its boost until its own stop.
+    func restoreMicVolumeAfterEndedStart() {
+        guard !isRecording else { return }
+        restoreMicVolume()
+    }
+
     /// Remove raw files created before a deferred RecordingSession exists.
     /// This covers recorder-start failures where AVAudioRecorder created the
     /// `.incomplete_*.wav` file but `record()` did not successfully start.

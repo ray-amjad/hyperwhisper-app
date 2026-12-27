@@ -203,7 +203,7 @@ extension RecordingTranscriptionFlow {
                 currentRecordingTriggerSource = .unknown
                 sessionStartedWithTextDeliverySuppressed = false
                 clearActiveSessionMode()
-                recordingLifecycle.restoreMicVolume()  // an older start may have left it to this one
+                recordingLifecycle.restoreMicVolumeAfterEndedStart()  // an older start may have left it to this one
             }
             finishStartTransaction(.cancelled, outcome: .cancelledByNewerToggle)
             return
@@ -230,7 +230,7 @@ extension RecordingTranscriptionFlow {
         } catch {
             SentryService.finishSpan(startSpan, status: .internalError)
             // A newer start owns the boost, if there is one: its stop restores it.
-            if currentRecordingAttemptId == attemptId { recordingLifecycle.restoreMicVolume() }
+            if currentRecordingAttemptId == attemptId { recordingLifecycle.restoreMicVolumeAfterEndedStart() }
             await handleRecordingStartFailure(error)
             finishStartTransaction(.internalError, outcome: .recorderStartFailed)
             return
@@ -266,7 +266,7 @@ extension RecordingTranscriptionFlow {
                 currentRecordingTriggerSource = .unknown
                 sessionStartedWithTextDeliverySuppressed = false
                 clearActiveSessionMode()
-                recordingLifecycle.restoreMicVolume()
+                recordingLifecycle.restoreMicVolumeAfterEndedStart()
                 powerActivityManager.endPowerActivity()
             }
 
