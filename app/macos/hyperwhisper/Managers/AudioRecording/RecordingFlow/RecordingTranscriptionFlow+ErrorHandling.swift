@@ -107,6 +107,7 @@ extension RecordingTranscriptionFlow {
                 appState.pendingRetryAudioPath = nil
                 appState.recordingState = .idle
                 appState.lastTranscription = "Error: \("recording.retry.failed.missing".localized)"
+                appState.lastTranscriptionIsError = true
                 appState.showRecordingDialog = true
             }
             return
@@ -257,6 +258,7 @@ extension RecordingTranscriptionFlow {
             await MainActor.run {
                 appState.recordingState = .idle
                 appState.lastTranscription = "Error: \(failure.localizedDescription)"
+                appState.lastTranscriptionIsError = true
                 appState.showRecordingDialog = true
             }
         }
@@ -604,6 +606,7 @@ extension RecordingTranscriptionFlow {
                     }
                     appState?.recordingState = .idle
                     appState?.lastTranscription = "Error: \(failure.localizedDescription)"
+                    appState?.lastTranscriptionIsError = true
 
                     // CRITICAL: Disable cancel shortcut on error
                     KeyboardShortcuts.disable(.cancelRecording)

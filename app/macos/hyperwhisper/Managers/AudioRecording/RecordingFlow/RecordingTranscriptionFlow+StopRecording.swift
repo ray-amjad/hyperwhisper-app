@@ -293,6 +293,7 @@ extension RecordingTranscriptionFlow {
             await MainActor.run {
                 appState?.recordingState = .idle
                 appState?.lastTranscription = "Error: \("audio.error.readFile".localized)"
+                appState?.lastTranscriptionIsError = true
                 appState?.pendingRetryAudioPath = audioURL.path
                 // #1636: the pill's Retry completes THIS row. The write itself
                 // is handed over, in the same turn as the path that shows the
