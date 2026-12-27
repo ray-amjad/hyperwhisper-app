@@ -41,6 +41,20 @@ export function invalidLicenseResponse(): Response {
   return errorResponse(401, 'Invalid license', 'The provided license key is invalid or expired');
 }
 
+/** How long a client waits before it asks again. The apps cap one wait at 10 s. */
+const LICENSE_CHECK_RETRY_SECONDS = 10;
+
+/**
+ * The site was too busy to check the key. Not a verdict on the key, so not a
+ * 401. The body holds strings only: the macOS balance reader decodes an error
+ * body as string values and drops the message of any other shape.
+ */
+export function licenseCheckBusyResponse(): Response {
+  const response = errorResponse(503, 'License check unavailable', 'We could not check your account key right now. Please try again in a moment.');
+  response.headers.set('Retry-After', String(LICENSE_CHECK_RETRY_SECONDS));
+  return response;
+}
+
 export function insufficientCreditsResponse(balance: number, estimated: number): Response {
   const minutesRemaining = Math.floor(balance / CREDITS_PER_MINUTE);
   const minutesRequired = Math.ceil(estimated / CREDITS_PER_MINUTE);

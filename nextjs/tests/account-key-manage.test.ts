@@ -85,6 +85,7 @@ moduleMock.module(moduleUrl("../lib/rate-limit.ts"), {
   namedExports: {
     downloadEmailRateLimiter: allow,
     licenseValidateRateLimiter: allow,
+    licenseValidateCloudRateLimiter: allow,
     licenseCreditsRateLimiter: allow,
     latencyIngestRateLimiter: allow,
     checkoutRateLimiter: allow,
