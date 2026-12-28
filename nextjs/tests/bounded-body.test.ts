@@ -429,6 +429,7 @@ describe("POST /api/license/deactivate body bounds", () => {
       success: false,
       error: "Invalid request body",
       code: "invalid_json",
+      docs: "https://hyperwhisper.com/docs/cloud-errors#invalid_json",
     });
   });
 });

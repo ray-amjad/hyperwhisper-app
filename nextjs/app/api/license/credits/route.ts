@@ -8,7 +8,7 @@ import {
   getCreditBalance,
 } from "@/src/lib/db-layer";
 import { isLookupableLicenseKey } from "@/src/lib/license-key-input";
-import { licenseErrorCode } from "@/src/lib/license-error-code";
+import { licenseErrorCode, licenseErrorDocs } from "@/src/lib/license-error-code";
 import { isRecord } from "@/src/lib/type-guards";
 import { readBoundedText } from "@/src/lib/bounded-body";
 import { unparseableRequestFields } from "@/src/lib/unparseable-request-fields";
@@ -48,7 +48,12 @@ function bearerLicenseKey(req: NextRequest): string | undefined {
 
 /** The words are fixed (installed apps and the cloud read them); `code` is for programs. */
 function creditsError(error: string, status: number): NextResponse {
-  return NextResponse.json({ error, code: licenseErrorCode(error) }, { status });
+  const code = licenseErrorCode(error);
+
+  return NextResponse.json(
+    { error, code, docs: licenseErrorDocs(code) },
+    { status },
+  );
 }
 
 /**

@@ -996,7 +996,7 @@ describe("POST /api/license/credits", () => {
     const body = await readJson(response);
 
     assert.equal(response.status, 400);
-    assert.deepEqual(body, { error: "Invalid request body", code: "invalid_json" });
+    assert.deepEqual(body, { error: "Invalid request body", code: "invalid_json", docs: "https://hyperwhisper.com/docs/cloud-errors#invalid_json" });
     assert.deepEqual(calls.deductCreditBalance, []);
   });
 
@@ -1032,7 +1032,7 @@ describe("/api/license/credits — a DrizzleQueryError stays out of the log and 
     const text = await response.text();
 
     assert.equal(response.status, 500);
-    assert.deepEqual(JSON.parse(text), { error: "Failed to get credit balance", code: "balance_check_failed" });
+    assert.deepEqual(JSON.parse(text), { error: "Failed to get credit balance", code: "balance_check_failed", docs: "https://hyperwhisper.com/docs/cloud-errors#balance_check_failed" });
     assertRedacted(text);
   });
 
@@ -1048,7 +1048,7 @@ describe("/api/license/credits — a DrizzleQueryError stays out of the log and 
     const text = await response.text();
 
     assert.equal(response.status, 409);
-    assert.deepEqual(JSON.parse(text), { error: "Failed to deduct credits. Please retry.", code: "charge_failed" });
+    assert.deepEqual(JSON.parse(text), { error: "Failed to deduct credits. Please retry.", code: "charge_failed", docs: "https://hyperwhisper.com/docs/cloud-errors#charge_failed" });
     assertRedacted(text);
   });
 
@@ -1063,7 +1063,7 @@ describe("/api/license/credits — a DrizzleQueryError stays out of the log and 
     const text = await response.text();
 
     assert.equal(response.status, 500);
-    assert.deepEqual(JSON.parse(text), { error: "Failed to deduct credits", code: "charge_failed" });
+    assert.deepEqual(JSON.parse(text), { error: "Failed to deduct credits", code: "charge_failed", docs: "https://hyperwhisper.com/docs/cloud-errors#charge_failed" });
     assert.deepEqual(calls.deductCreditBalance, []);
     assertRedacted(text);
   });
@@ -1150,7 +1150,7 @@ describe("an unparseable credits request is logged without its contents (#1207)"
       assert.deepEqual(JSON.parse(text), {
         error: "Invalid request body",
         // The checkout route carries no code.
-        ...(path === CHECKOUT_PATH ? {} : { code: "invalid_json" }),
+        ...(path === CHECKOUT_PATH ? {} : { code: "invalid_json", docs: "https://hyperwhisper.com/docs/cloud-errors#invalid_json" }),
       });
       assertNoFragment(text);
       assert.deepEqual(calls.findAccountByKey, []);
@@ -1185,7 +1185,7 @@ describe("a licence key containing a NUL byte is a 400, not a 500 (#2079)", () =
     const response = await GET(getRequest(`${CREDITS_PATH}?license_key=hw-%00abc`));
 
     assert.equal(response.status, 400);
-    assert.deepEqual(await readJson(response), { error: "License key not found", code: "license_key_not_found" });
+    assert.deepEqual(await readJson(response), { error: "License key not found", code: "license_key_not_found", docs: "https://hyperwhisper.com/docs/cloud-errors#license_key_not_found" });
     assert.deepEqual(calls.findAccountByKey, []);
   });
 
@@ -1198,7 +1198,7 @@ describe("a licence key containing a NUL byte is a 400, not a 500 (#2079)", () =
     );
 
     assert.equal(response.status, 400);
-    assert.deepEqual(await readJson(response), { error: "License key not found", code: "license_key_not_found" });
+    assert.deepEqual(await readJson(response), { error: "License key not found", code: "license_key_not_found", docs: "https://hyperwhisper.com/docs/cloud-errors#license_key_not_found" });
     assert.deepEqual(calls.findAccountByKey, []);
     assert.deepEqual(calls.deductCreditBalance, []);
   });
