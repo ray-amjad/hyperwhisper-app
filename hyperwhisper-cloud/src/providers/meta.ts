@@ -5,6 +5,7 @@ import { computeMetaMuseTranscriptionCost } from '../lib/cost-calculator';
 import { resolveProviderLanguage } from './language-codes';
 import { getProviderDef } from '../lib/stt-models';
 import { parsePcm16Wav } from './wav-header';
+import { AudioForm } from './audio-form';
 import { PROVIDER_AUDIO_CAPS } from './audio-limits';
 import { AudioTooLargeError, ProviderUnavailableError } from './types';
 import type { ProviderRequestContext, TranscriptionResult } from './types';
@@ -81,9 +82,9 @@ export async function transcribeWithMeta(
   if (keywords.length > 0) request.keywords = keywords;
   if (bias) request.languageBias = bias;
 
-  const form = new FormData();
+  const form = new AudioForm();
   form.append('request', new Blob([JSON.stringify(request)], { type: 'application/json' }), 'request.json');
-  form.append('audio', new Blob([audio], { type: 'audio/wav' }), 'audio.wav');
+  form.appendAudio('audio', audio, 'audio/wav', 'audio.wav');
 
   logProviderEvent(provider, 'prepare', {
     model,
@@ -101,7 +102,7 @@ export async function transcribeWithMeta(
       Authorization: `Bearer ${apiKey}`,
       Accept: 'application/json',
     },
-    body: form,
+    body: form.body(),
   }, context, computeUploadTimeoutMs(audio.byteLength));
 
   if (!response.ok) {

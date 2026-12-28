@@ -3,10 +3,11 @@
 // (skipped without one) and pins the round trips as well as the rules; the
 // second half fakes the client, for the failures a healthy Redis never gives.
 
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, test } from 'bun:test';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import { errors, type Redis } from '@upstash/redis';
 import * as realRedis from '../lib/redis';
 import * as core from '../lib/redis-core';
+import { SMALL_UPLOAD_MAX_BYTES, audioMemoryGate, type AudioMemoryLease } from '../lib/audio-memory';
 import { createUpstashCreditHoldStore } from '../lib/credit-hold-store';
 import { redisServerPath, startTestRedis, type TestRedis } from '../test-support/redis-server';
 import { pcm16Wav } from '../test-support/wav';
@@ -180,6 +181,40 @@ describe.skipIf(!redisServerPath)('on a real Redis', () => {
     expect(duringCall).toHaveLength(1);
     expect(duringCall[0]!.startsWith('p:')).toBe(false);
     expect(await keyCount()).toBe(1);
+    await settle();
+    expect(await holdFields()).toEqual([]);
+    expect(siteCalls).toEqual(['credits']);
+  });
+
+  // The gate reads whether there is room before it sends the admission script,
+  // and the room can go to another request while that script runs.
+  test.each([
+    ['no room before the key check: its script takes no hold', false],
+    ['the room is gone after the key check: the hold it took is given back', true],
+  ])('/transcribe waiting for upload memory holds no credits: %s', async (_, roomBefore) => {
+    await cache(entryOf());
+    await Bun.sleep(20); // the warm-up's own room comes back a moment after its answer
+    const others: AudioMemoryLease[] = [];
+    for (let lease; (lease = audioMemoryGate.tryAcquire('deepgram', SMALL_UPLOAD_MAX_BYTES));) others.push(lease);
+    const hasRoom = spyOn(audioMemoryGate, 'hasRoom').mockReturnValueOnce(roomBefore);
+    try {
+      let answered = false;
+      const pending = transcribe().then((response) => { answered = true; return response; });
+      const releases = () => redis.commands.filter((command) => command === 'EVAL').length;
+      for (let i = 0; i < 100 && (await keyCount() === 0 || (roomBefore && releases() === 0)); i += 1) await Bun.sleep(5);
+      await Bun.sleep(30);
+      expect(await keyCount()).toBe(1);
+      expect(await holdFields()).toEqual([]);
+      expect(releases()).toBe(roomBefore ? 1 : 0);
+      expect(answered).toBe(false);
+      expect(commandsBeforeUpstream).toBeUndefined();
+
+      others.pop()!.release();
+      expect((await pending).status).toBe(200);
+    } finally {
+      hasRoom.mockRestore();
+      for (const lease of others) lease.release();
+    }
     await settle();
     expect(await holdFields()).toEqual([]);
     expect(siteCalls).toEqual(['credits']);

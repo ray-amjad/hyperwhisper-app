@@ -106,6 +106,12 @@ The service runs on [Fly.io](https://fly.io) under three apps:
 
 VM size, region list, and HTTPS settings are in `fly.prod.toml`, `fly.staging.toml`, and `fly.dev.toml`. The container is defined in `Dockerfile` and runs Bun.
 
+## Upload memory
+
+`/transcribe` holds each upload in memory. Fly's concurrency limit counts requests, not bytes, so `src/lib/audio-memory.ts` bounds the bytes: after auth, and before the body is read or a credit is held, an upload waits for room. After 20 s it gets a `503` with `Retry-After: 5`. Clips up to 2 MB, recordings under 16 MB and larger files have separate budgets, so a large file does not hold up dictation. Two 128 MB files run at once on a 1 GB machine.
+
+The logs show `transcribe.audio_memory_waited` for an upload that waited and `transcribe.request_rejected` with `reason: audio_memory_busy` for one that was refused. Change the budgets and the `[[vm]]` memory together; `src/fly-config.test.ts` checks that they fit.
+
 ## Tech stack
 
 - **Runtime:** [Bun](https://bun.sh)
