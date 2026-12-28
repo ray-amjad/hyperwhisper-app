@@ -54,4 +54,37 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>已儲存</value>
   </data>
+  <data name="linux.file.error.copy" xml:space="preserve">
+    <value>無法將檔案複製到錄音資料夾。</value>
+  </data>
+  <data name="linux.file.error.empty" xml:space="preserve">
+    <value>檔案「{0}」是空的，沒有可轉錄的音訊。</value>
+  </data>
+  <data name="linux.file.error.folderPermission" xml:space="preserve">
+    <value>HyperWhisper 無法打開包含檔案「{0}」的檔案夾。請檢查該檔案夾的權限。</value>
+  </data>
+  <data name="linux.file.error.format.message" xml:space="preserve">
+    <value>.{0} 檔案不被 {1} 支援。支援的格式：{2}</value>
+  </data>
+  <data name="linux.file.error.format.title" xml:space="preserve">
+    <value>不支援的格式</value>
+  </data>
+  <data name="linux.file.error.notAudio" xml:space="preserve">
+    <value>檔案「{0}」不是有效的音訊。檔案可能已損毀，或是 HyperWhisper 無法解碼的格式。</value>
+  </data>
+  <data name="linux.file.error.permission" xml:space="preserve">
+    <value>HyperWhisper 無法讀取檔案「{0}」。請檢查該檔案的權限。</value>
+  </data>
+  <data name="linux.file.error.read" xml:space="preserve">
+    <value>無法讀取選定的檔案。</value>
+  </data>
+  <data name="linux.file.error.size.message" xml:space="preserve">
+    <value>選定的檔案 ({0}) 超過 {1} 對 {2} 的限制。</value>
+  </data>
+  <data name="linux.file.error.size.title" xml:space="preserve">
+    <value>檔案過大</value>
+  </data>
+  <data name="linux.file.error.title" xml:space="preserve">
+    <value>轉錄錯誤</value>
+  </data>
 </root>

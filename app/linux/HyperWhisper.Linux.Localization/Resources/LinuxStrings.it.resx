@@ -54,4 +54,37 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>Salvata</value>
   </data>
+  <data name="linux.file.error.copy" xml:space="preserve">
+    <value>Impossibile copiare il file nella cartella delle registrazioni.</value>
+  </data>
+  <data name="linux.file.error.empty" xml:space="preserve">
+    <value>Il file “{0}” è vuoto. Non contiene audio da trascrivere.</value>
+  </data>
+  <data name="linux.file.error.folderPermission" xml:space="preserve">
+    <value>HyperWhisper non può aprire una cartella che contiene il file “{0}”. Controlla i permessi di quella cartella.</value>
+  </data>
+  <data name="linux.file.error.format.message" xml:space="preserve">
+    <value>I file .{0} non sono supportati da {1}. Formati supportati: {2}</value>
+  </data>
+  <data name="linux.file.error.format.title" xml:space="preserve">
+    <value>Formato Non Supportato</value>
+  </data>
+  <data name="linux.file.error.notAudio" xml:space="preserve">
+    <value>Il file “{0}” non è un audio valido. Potrebbe essere danneggiato o in un formato che HyperWhisper non sa decodificare.</value>
+  </data>
+  <data name="linux.file.error.permission" xml:space="preserve">
+    <value>HyperWhisper non può leggere il file “{0}”. Controlla i permessi del file.</value>
+  </data>
+  <data name="linux.file.error.read" xml:space="preserve">
+    <value>Impossibile leggere il file selezionato.</value>
+  </data>
+  <data name="linux.file.error.size.message" xml:space="preserve">
+    <value>Il file selezionato ({0}) supera il limite di {1} per {2}.</value>
+  </data>
+  <data name="linux.file.error.size.title" xml:space="preserve">
+    <value>File Troppo Grande</value>
+  </data>
+  <data name="linux.file.error.title" xml:space="preserve">
+    <value>Errore di Trascrizione</value>
+  </data>
 </root>

@@ -54,4 +54,37 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>Запазено</value>
   </data>
+  <data name="linux.file.error.copy" xml:space="preserve">
+    <value>Неуспешно копиране на файла в папката за записи.</value>
+  </data>
+  <data name="linux.file.error.empty" xml:space="preserve">
+    <value>Файлът „{0}“ е празен. В него няма аудио за транскрибиране.</value>
+  </data>
+  <data name="linux.file.error.folderPermission" xml:space="preserve">
+    <value>HyperWhisper не може да отвори папка, която съдържа файла „{0}“. Проверете правата за достъп до тази папка.</value>
+  </data>
+  <data name="linux.file.error.format.message" xml:space="preserve">
+    <value>.{0} файлове не се поддържат от {1}. Поддържани формати: {2}</value>
+  </data>
+  <data name="linux.file.error.format.title" xml:space="preserve">
+    <value>Неподдържан формат</value>
+  </data>
+  <data name="linux.file.error.notAudio" xml:space="preserve">
+    <value>Файлът „{0}“ не е валидно аудио. Възможно е да е повреден или във формат, който HyperWhisper не може да декодира.</value>
+  </data>
+  <data name="linux.file.error.permission" xml:space="preserve">
+    <value>HyperWhisper не може да прочете файла „{0}“. Проверете правата за достъп до файла.</value>
+  </data>
+  <data name="linux.file.error.read" xml:space="preserve">
+    <value>Избраният файл не може да бъде прочетен.</value>
+  </data>
+  <data name="linux.file.error.size.message" xml:space="preserve">
+    <value>Избраният файл ({0}) надвишава лимита от {1} за {2}.</value>
+  </data>
+  <data name="linux.file.error.size.title" xml:space="preserve">
+    <value>Файлът е твърде голям</value>
+  </data>
+  <data name="linux.file.error.title" xml:space="preserve">
+    <value>Грешка при транскрипция</value>
+  </data>
 </root>

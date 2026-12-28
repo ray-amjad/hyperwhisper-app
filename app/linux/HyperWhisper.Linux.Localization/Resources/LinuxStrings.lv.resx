@@ -54,4 +54,37 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>Saglabāts</value>
   </data>
+  <data name="linux.file.error.copy" xml:space="preserve">
+    <value>Neizdevās kopēt failu ierakstu mapē.</value>
+  </data>
+  <data name="linux.file.error.empty" xml:space="preserve">
+    <value>Fails “{0}” ir tukšs. Tajā nav audio, ko transkribēt.</value>
+  </data>
+  <data name="linux.file.error.folderPermission" xml:space="preserve">
+    <value>HyperWhisper nevar atvērt mapi, kurā ir fails “{0}”. Pārbaudiet šīs mapes atļaujas.</value>
+  </data>
+  <data name="linux.file.error.format.message" xml:space="preserve">
+    <value>.{0} faili netiek atbalstīti {1}. Atbalstītie formāti: {2}</value>
+  </data>
+  <data name="linux.file.error.format.title" xml:space="preserve">
+    <value>Neatbalstīts formāts</value>
+  </data>
+  <data name="linux.file.error.notAudio" xml:space="preserve">
+    <value>Fails “{0}” nav derīgs audio. Tas var būt bojāts vai formātā, ko HyperWhisper nevar dekodēt.</value>
+  </data>
+  <data name="linux.file.error.permission" xml:space="preserve">
+    <value>HyperWhisper nevar nolasīt failu “{0}”. Pārbaudiet faila atļaujas.</value>
+  </data>
+  <data name="linux.file.error.read" xml:space="preserve">
+    <value>Nevar nolasīt atlasīto failu.</value>
+  </data>
+  <data name="linux.file.error.size.message" xml:space="preserve">
+    <value>Atlasītais fails ({0}) pārsniedz {1} limitu {2}.</value>
+  </data>
+  <data name="linux.file.error.size.title" xml:space="preserve">
+    <value>Fails pārāk liels</value>
+  </data>
+  <data name="linux.file.error.title" xml:space="preserve">
+    <value>Transkripciijas kļūda</value>
+  </data>
 </root>

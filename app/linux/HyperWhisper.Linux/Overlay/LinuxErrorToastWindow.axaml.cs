@@ -62,6 +62,7 @@ internal sealed partial class LinuxErrorToastWindow : Window
     private readonly SelectableTextBlock? _message;
     private readonly TextBlock? _countdownText;
     private readonly TextBlock? _guidance;
+    private readonly TextBlock? _title;
     private readonly Button? _settingsButton;
 
     private readonly DispatcherTimer _countdown;
@@ -127,6 +128,7 @@ internal sealed partial class LinuxErrorToastWindow : Window
         _message = this.FindControl<SelectableTextBlock>("ToastMessage");
         _countdownText = this.FindControl<TextBlock>("ToastCountdown");
         _guidance = this.FindControl<TextBlock>("ToastGuidance");
+        _title = this.FindControl<TextBlock>("ToastTitle");
         _settingsButton = this.FindControl<Button>("ToastSettingsButton");
 
         _countdown = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
@@ -156,7 +158,8 @@ internal sealed partial class LinuxErrorToastWindow : Window
     /// guidanceText)</c>, including the rule that guidance text lengthens the countdown.
     /// </summary>
     public void ShowError(string message, LinuxErrorToastAction action = LinuxErrorToastAction.None,
-        string? guidanceText = null, int countdownSeconds = DefaultCountdownSeconds)
+        string? guidanceText = null, int countdownSeconds = DefaultCountdownSeconds,
+        string? title = null, string? actionLabel = null)
     {
         try
         {
@@ -167,6 +170,12 @@ internal sealed partial class LinuxErrorToastWindow : Window
                 _message.ClearSelection();
                 _message.Text = message;
             }
+            if (_title is not null)
+            {
+                _title.Text = title;
+                _title.IsVisible = !string.IsNullOrEmpty(title);
+            }
+            if (_settingsButton is not null && actionLabel is not null) _settingsButton.Content = actionLabel;
             if (_settingsButton is not null) _settingsButton.IsVisible = action != LinuxErrorToastAction.None;
 
             if (!string.IsNullOrEmpty(guidanceText))

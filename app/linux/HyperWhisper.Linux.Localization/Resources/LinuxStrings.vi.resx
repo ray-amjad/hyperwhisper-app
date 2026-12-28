@@ -54,4 +54,37 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>Đã lưu</value>
   </data>
+  <data name="linux.file.error.copy" xml:space="preserve">
+    <value>Không thể sao chép tệp vào thư mục bản ghi âm.</value>
+  </data>
+  <data name="linux.file.error.empty" xml:space="preserve">
+    <value>Tệp “{0}” trống. Không có âm thanh để chép lời.</value>
+  </data>
+  <data name="linux.file.error.folderPermission" xml:space="preserve">
+    <value>HyperWhisper không thể mở một thư mục chứa tệp “{0}”. Hãy kiểm tra quyền của thư mục đó.</value>
+  </data>
+  <data name="linux.file.error.format.message" xml:space="preserve">
+    <value>Tệp .{0} không được {1} hỗ trợ. Định dạng được hỗ trợ: {2}</value>
+  </data>
+  <data name="linux.file.error.format.title" xml:space="preserve">
+    <value>Định dạng Không được hỗ trợ</value>
+  </data>
+  <data name="linux.file.error.notAudio" xml:space="preserve">
+    <value>Tệp “{0}” không phải là âm thanh hợp lệ. Tệp có thể bị hỏng hoặc ở định dạng mà HyperWhisper không giải mã được.</value>
+  </data>
+  <data name="linux.file.error.permission" xml:space="preserve">
+    <value>HyperWhisper không thể đọc tệp “{0}”. Hãy kiểm tra quyền của tệp.</value>
+  </data>
+  <data name="linux.file.error.read" xml:space="preserve">
+    <value>Không thể đọc tệp được chọn.</value>
+  </data>
+  <data name="linux.file.error.size.message" xml:space="preserve">
+    <value>Tệp được chọn ({0}) vượt quá giới hạn {1} cho {2}.</value>
+  </data>
+  <data name="linux.file.error.size.title" xml:space="preserve">
+    <value>Tệp Quá Lớn</value>
+  </data>
+  <data name="linux.file.error.title" xml:space="preserve">
+    <value>Lỗi Chuyển đổi</value>
+  </data>
 </root>

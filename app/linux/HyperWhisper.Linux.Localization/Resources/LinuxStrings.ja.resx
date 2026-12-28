@@ -54,4 +54,37 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>保存済み</value>
   </data>
+  <data name="linux.file.error.copy" xml:space="preserve">
+    <value>録音フォルダへのファイルコピーに失敗しました。</value>
+  </data>
+  <data name="linux.file.error.empty" xml:space="preserve">
+    <value>「{0}」は空のファイルです。文字起こしする音声が含まれていません。</value>
+  </data>
+  <data name="linux.file.error.folderPermission" xml:space="preserve">
+    <value>HyperWhisper はファイル「{0}」を含むフォルダを開けません。そのフォルダのアクセス権を確認してください。</value>
+  </data>
+  <data name="linux.file.error.format.message" xml:space="preserve">
+    <value>.{0}ファイルは{1}でサポートされていません。対応形式: {2}</value>
+  </data>
+  <data name="linux.file.error.format.title" xml:space="preserve">
+    <value>サポートされていない形式</value>
+  </data>
+  <data name="linux.file.error.notAudio" xml:space="preserve">
+    <value>「{0}」は有効な音声ファイルではありません。ファイルが破損しているか、HyperWhisper がデコードできない形式の可能性があります。</value>
+  </data>
+  <data name="linux.file.error.permission" xml:space="preserve">
+    <value>HyperWhisper はファイル「{0}」を読み込めません。ファイルのアクセス権を確認してください。</value>
+  </data>
+  <data name="linux.file.error.read" xml:space="preserve">
+    <value>選択したファイルを読み込めません。</value>
+  </data>
+  <data name="linux.file.error.size.message" xml:space="preserve">
+    <value>選択したファイル（{0}）は{2}の{1}制限を超えています。</value>
+  </data>
+  <data name="linux.file.error.size.title" xml:space="preserve">
+    <value>ファイルサイズが大きすぎます</value>
+  </data>
+  <data name="linux.file.error.title" xml:space="preserve">
+    <value>文字起こしエラー</value>
+  </data>
 </root>

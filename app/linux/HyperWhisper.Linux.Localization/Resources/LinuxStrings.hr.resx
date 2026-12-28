@@ -54,4 +54,37 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>Spremljeno</value>
   </data>
+  <data name="linux.file.error.copy" xml:space="preserve">
+    <value>Nije uspjelo kopiranje datoteke u mapu snimki.</value>
+  </data>
+  <data name="linux.file.error.empty" xml:space="preserve">
+    <value>Datoteka „{0}” je prazna. Ne sadrži zvuk za transkripciju.</value>
+  </data>
+  <data name="linux.file.error.folderPermission" xml:space="preserve">
+    <value>HyperWhisper ne može otvoriti mapu koja sadrži datoteku „{0}”. Provjerite dopuštenja te mape.</value>
+  </data>
+  <data name="linux.file.error.format.message" xml:space="preserve">
+    <value>.{0} datoteke nisu podržane od strane {1}. Podržani formati: {2}</value>
+  </data>
+  <data name="linux.file.error.format.title" xml:space="preserve">
+    <value>Nepodržani format</value>
+  </data>
+  <data name="linux.file.error.notAudio" xml:space="preserve">
+    <value>Datoteka „{0}” nije valjan zvuk. Možda je oštećena ili u formatu koji HyperWhisper ne može dekodirati.</value>
+  </data>
+  <data name="linux.file.error.permission" xml:space="preserve">
+    <value>HyperWhisper ne može pročitati datoteku „{0}”. Provjerite dopuštenja datoteke.</value>
+  </data>
+  <data name="linux.file.error.read" xml:space="preserve">
+    <value>Nije moguće pročitati odabranu datoteku.</value>
+  </data>
+  <data name="linux.file.error.size.message" xml:space="preserve">
+    <value>Odabrana datoteka ({0}) premašuje ograničenje od {1} za {2}.</value>
+  </data>
+  <data name="linux.file.error.size.title" xml:space="preserve">
+    <value>Datoteka prevelika</value>
+  </data>
+  <data name="linux.file.error.title" xml:space="preserve">
+    <value>Greška transkripcije</value>
+  </data>
 </root>

@@ -27,6 +27,7 @@ try
         ("readiness failure prevents expensive import", EarlyReadinessFailure),
         ("provider cap rejects before copy", CapRejectsBeforeCopy),
         ("malformed cloud source returns a stable failure", MalformedSourceIsStable),
+        ("the host words a file failure from its facts", HostWordsFileFailures),
         ("terminal failure deletes owned copy only", OwnedFailureCleanup),
         ("shared core rechecks actual upload artifact", SharedCoreArtifactCap),
         ("failed file transcription keeps the picked path for a retry (#2911)",
@@ -198,6 +199,36 @@ async Task CapRejectsBeforeCopy()
         "provider cap rejection created an owned artifact");
 }
 
+async Task HostWordsFileFailures()
+{
+    // The host gets the user's own path and the numbers, and its title goes away with the failure.
+    var source = Source("worded.mp3", [1, 2, 3]);
+    const long limit = 25L * 1024 * 1024;
+    FileInputFailure? seen = null;
+    using var fixture = Fixture(source, CloudMode(), new CapturingTranscriber(PortableTranscriptionResult.Success("ok", "OpenAI")),
+        new FakeNormalizer(), metadata: new StaticMetadata(limit + 1),
+        describe: failure => { seen = failure; return new("Title", failure.Code.Contains("too_large") ? "Worded" : null); });
+    var titles = new List<string?>();
+    fixture.ViewModel.PropertyChanged += (_, e) =>
+    {
+        if (e.PropertyName == nameof(fixture.ViewModel.ErrorCode) && fixture.ViewModel.HasError) titles.Add(fixture.ViewModel.ErrorTitle);
+    };
+    await fixture.ViewModel.TranscribeFileAsync();
+    Assert(seen is { Code: "file_preflight.file_too_large", Facts: { LengthBytes: limit + 1, MaximumBytes: limit } } && seen.Path == source,
+        $"the host was told {seen}");
+    Assert(fixture.ViewModel is { ErrorCode: "file_preflight.file_too_large", Message: "Worded", ErrorTitle: "Title" }
+        && titles is ["Title"], "the host's words were not shown, or came after the code");
+
+    // No message from the host keeps the default one.
+    fixture.ViewModel.FilePath = Source("worded.txt", [1]);
+    await fixture.ViewModel.TranscribeFileAsync();
+    Assert(seen is { Code: "file_preflight.format_unsupported", Facts.SupportedExtensions.Count: 6 }
+        && fixture.ViewModel is { ErrorTitle: "Title", Message: "The selected transcription provider does not accept this audio format." },
+        "a null message replaced the default one");
+    fixture.ViewModel.ReportInputFailure("workflow.file_picker_failed", "Other");
+    Assert(fixture.ViewModel.ErrorTitle is null, "the title outlived its failure");
+}
+
 async Task OwnedFailureCleanup()
 {
     var source = Source("failure.ogg", [9, 8, 7, 6]);
@@ -241,7 +272,8 @@ TestFixture Fixture(
     CapturingTranscriber transcriber,
     FakeNormalizer normalizer,
     IFileAudioMetadataSource? metadata = null,
-    FakeReadiness? readiness = null)
+    FakeReadiness? readiness = null,
+    Func<FileInputFailure, FileInputFailureText?>? describe = null)
 {
     var paths = new TestPaths(Path.Combine(root, Guid.NewGuid().ToString("N")));
     Directory.CreateDirectory(paths.RecordingsDirectory);
@@ -252,7 +284,7 @@ TestFixture Fixture(
         metadata ?? new StreamingFileAudioMetadataSource(),
         readiness ?? new FakeReadiness(), new FakeCredentials());
     var viewModel = new TranscriptionWorkflowViewModel(
-        workflow, () => new TranscriptionWorkflowRequest(SelectedMode: mode), importer, preflight)
+        workflow, () => new TranscriptionWorkflowRequest(SelectedMode: mode), importer, preflight, describe)
     { FilePath = source };
     return new(viewModel, paths);
 }

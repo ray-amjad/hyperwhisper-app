@@ -54,4 +54,37 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>Opgeslagen</value>
   </data>
+  <data name="linux.file.error.copy" xml:space="preserve">
+    <value>Kan bestand niet naar opnamemap kopiëren.</value>
+  </data>
+  <data name="linux.file.error.empty" xml:space="preserve">
+    <value>Het bestand ‘{0}’ is leeg. Er staat geen audio in om te transcriberen.</value>
+  </data>
+  <data name="linux.file.error.folderPermission" xml:space="preserve">
+    <value>HyperWhisper kan een map met het bestand ‘{0}’ niet openen. Controleer de rechten van die map.</value>
+  </data>
+  <data name="linux.file.error.format.message" xml:space="preserve">
+    <value>.{0} bestanden worden niet ondersteund door {1}. Ondersteunde formaten: {2}</value>
+  </data>
+  <data name="linux.file.error.format.title" xml:space="preserve">
+    <value>Niet-ondersteund formaat</value>
+  </data>
+  <data name="linux.file.error.notAudio" xml:space="preserve">
+    <value>Het bestand ‘{0}’ is geen geldige audio. Het is mogelijk beschadigd of heeft een indeling die HyperWhisper niet kan decoderen.</value>
+  </data>
+  <data name="linux.file.error.permission" xml:space="preserve">
+    <value>HyperWhisper kan het bestand ‘{0}’ niet lezen. Controleer de rechten van het bestand.</value>
+  </data>
+  <data name="linux.file.error.read" xml:space="preserve">
+    <value>Kan het geselecteerde bestand niet lezen.</value>
+  </data>
+  <data name="linux.file.error.size.message" xml:space="preserve">
+    <value>Het geselecteerde bestand ({0}) overschrijdt de limiet van {1} voor {2}.</value>
+  </data>
+  <data name="linux.file.error.size.title" xml:space="preserve">
+    <value>Bestand te groot</value>
+  </data>
+  <data name="linux.file.error.title" xml:space="preserve">
+    <value>Transcriptiefout</value>
+  </data>
 </root>

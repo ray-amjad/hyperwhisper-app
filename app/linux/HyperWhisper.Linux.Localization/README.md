@@ -13,7 +13,8 @@ Shared keys continue to use the existing 40 translated satellite catalogs.
 
 The exception is `linux-specific-translations.json`: hand-written translations of
 Linux-only keys a feature spec required in every locale (the Settings → Sound
-microphone picker, `linux.settings.sound.microphone.*`). The generator merges them
+microphone picker, `linux.settings.sound.microphone.*`), and the file failure texts
+(`linux.file.error.*`), taken from the macOS translations. The generator merges them
 into every satellite as written. They still await native-speaker review.
 
 Do not treat catalog presence as human translation approval. A release claiming full

@@ -642,4 +642,42 @@
   <data name="linux.section.linuxOnly" xml:space="preserve">
     <value>Linux options</value>
   </data>
+  <!-- Transcribe File failures, worded as the macOS alerts (transcribe.file.error.*). The Mac says
+       "a format macOS cannot decode"; the duration line is a hard-coded English sentence there. -->
+  <data name="linux.file.error.title" xml:space="preserve">
+    <value>Transcription Error</value>
+  </data>
+  <data name="linux.file.error.size.title" xml:space="preserve">
+    <value>File Too Large</value>
+  </data>
+  <data name="linux.file.error.size.message" xml:space="preserve">
+    <value>The selected file ({0}) exceeds the {1} limit for {2}.</value>
+  </data>
+  <data name="linux.file.error.format.title" xml:space="preserve">
+    <value>Unsupported Format</value>
+  </data>
+  <data name="linux.file.error.format.message" xml:space="preserve">
+    <value>.{0} files are not supported by {1}. Supported formats: {2}</value>
+  </data>
+  <data name="linux.file.error.read" xml:space="preserve">
+    <value>Cannot read the selected file.</value>
+  </data>
+  <data name="linux.file.error.notAudio" xml:space="preserve">
+    <value>The file “{0}” is not valid audio. It may be damaged, or in a format HyperWhisper cannot decode.</value>
+  </data>
+  <data name="linux.file.error.empty" xml:space="preserve">
+    <value>The file “{0}” is empty. It has no audio to transcribe.</value>
+  </data>
+  <data name="linux.file.error.permission" xml:space="preserve">
+    <value>HyperWhisper can't read the file “{0}”. Check the file's permissions.</value>
+  </data>
+  <data name="linux.file.error.folderPermission" xml:space="preserve">
+    <value>HyperWhisper can't open a folder that holds the file “{0}”. Check that folder's permissions.</value>
+  </data>
+  <data name="linux.file.error.copy" xml:space="preserve">
+    <value>Failed to copy file to recordings folder.</value>
+  </data>
+  <data name="linux.file.error.duration" xml:space="preserve">
+    <value>{0} supports audio up to {1} minutes.</value>
+  </data>
 </root>

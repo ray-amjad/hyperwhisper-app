@@ -54,4 +54,37 @@
   <data name="linux.credentials.stored" xml:space="preserve">
     <value>Tersimpan</value>
   </data>
+  <data name="linux.file.error.copy" xml:space="preserve">
+    <value>Gagal menyalin file ke folder rekaman.</value>
+  </data>
+  <data name="linux.file.error.empty" xml:space="preserve">
+    <value>File “{0}” kosong. Tidak ada audio untuk ditranskripsi.</value>
+  </data>
+  <data name="linux.file.error.folderPermission" xml:space="preserve">
+    <value>HyperWhisper tidak dapat membuka folder yang berisi file “{0}”. Periksa izin folder tersebut.</value>
+  </data>
+  <data name="linux.file.error.format.message" xml:space="preserve">
+    <value>File .{0} tidak didukung oleh {1}. Format yang didukung: {2}</value>
+  </data>
+  <data name="linux.file.error.format.title" xml:space="preserve">
+    <value>Format Tidak Didukung</value>
+  </data>
+  <data name="linux.file.error.notAudio" xml:space="preserve">
+    <value>File “{0}” bukan audio yang valid. File mungkin rusak, atau dalam format yang tidak dapat didekode HyperWhisper.</value>
+  </data>
+  <data name="linux.file.error.permission" xml:space="preserve">
+    <value>HyperWhisper tidak dapat membaca file “{0}”. Periksa izin file tersebut.</value>
+  </data>
+  <data name="linux.file.error.read" xml:space="preserve">
+    <value>Tidak dapat membaca file yang dipilih.</value>
+  </data>
+  <data name="linux.file.error.size.message" xml:space="preserve">
+    <value>File yang dipilih ({0}) melebihi batas {1} untuk {2}.</value>
+  </data>
+  <data name="linux.file.error.size.title" xml:space="preserve">
+    <value>File Terlalu Besar</value>
+  </data>
+  <data name="linux.file.error.title" xml:space="preserve">
+    <value>Kesalahan Transkripsi</value>
+  </data>
 </root>
