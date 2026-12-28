@@ -254,7 +254,7 @@ export function toRedactedLogLine(error: unknown, byValue: RedactByValue = {}): 
     );
     line = line
       .replace(/ip_blocked:[^"'\s\]]*/g, 'ip_blocked:<redacted>')
-      .replace(/license:[^"'\s\]]*/g, 'license:<redacted>')
+      .replace(/license(_sha256)?:[^"'\s\]]*/g, 'license$1:<redacted>')
       .replace(/recording_repeat:[^"'\s\]]*/g, 'recording_repeat:<redacted>')
       .replace(GOOGLE_TOKEN_KEY_VALUE, '$1<redacted>')
       .replace(GOOGLE_ACCESS_TOKEN, 'ya29.<redacted>');

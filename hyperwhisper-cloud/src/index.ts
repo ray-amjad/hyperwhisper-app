@@ -39,6 +39,7 @@ app.use('*', cors({
   origin: '*',
   allowHeaders: [
     'Content-Type',
+    'Authorization',
     ...TRANSCRIBE_REQUEST_HEADERS,
     CLIENT_PLATFORM_HEADER,
     CLIENT_VERSION_HEADER,

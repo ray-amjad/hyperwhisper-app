@@ -124,21 +124,23 @@ describe('lib/redis against an Upstash REST server', () => {
     expect(await redis.isIPBlocked('203.0.113.7')).toBe(true);
   });
 
-  test('cacheLicense writes license:<key> for one hour, and getCachedLicense reads it back', async () => {
+  test('cacheLicense writes the entry under its hashed name for one hour, and getCachedLicense reads it back', async () => {
     const license = { isValid: true, credits: 42, cachedAt: '2026-10-12T01:02:03.000Z' };
 
     await redis.cacheLicense('cache-key-a', license);
 
     expect(commands).toHaveLength(1);
     const [name, key, value, ex, ttl] = commands[0];
-    expect([name, key, ex, ttl]).toEqual(['set', 'license:cache-key-a', 'ex', 3600]);
+    expect([name, key, ex, ttl]).toEqual(['set', 'license_sha256:24ac6b4880462640d985628afeb42016ec56de927d956012a3f013a77f2f2837', 'ex', 3600]);
     expect(JSON.parse(String(value))).toEqual(license);
 
     expect(await redis.getCachedLicense('cache-key-a')).toEqual(license);
     // A different key is a miss, not the entry above.
     expect(await redis.getCachedLicense('cache-key-b')).toBeNull();
     expect(commands.slice(1)).toEqual([
+      ['get', 'license_sha256:24ac6b4880462640d985628afeb42016ec56de927d956012a3f013a77f2f2837'],
       ['get', 'license:cache-key-a'],
+      ['get', 'license_sha256:fd457d293d2e518b1c1c97299fa40e5e462a8445e6fae0a1e7737cb2d5cc4cea'],
       ['get', 'license:cache-key-b'],
     ]);
   });

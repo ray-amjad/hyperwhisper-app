@@ -1,7 +1,7 @@
 // POST /internal/license-cache/invalidate — the site's "this key is dead" call.
 //
-// The cloud caches each key's licence verdict for an hour (`license:<key>`,
-// `lib/redis-core.ts`) in its OWN Upstash database, which the site cannot
+// The cloud caches each key's licence verdict for an hour (under the key's
+// SHA-256, `lib/redis-core.ts`) in its OWN Upstash database, which the site cannot
 // reach. When the owner rotates an Account Key on the dashboard, the site
 // already refuses the old string, but a cached "valid" here would keep it
 // transcribing for up to an hour. The site calls this right after the rotation

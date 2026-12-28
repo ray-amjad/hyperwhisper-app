@@ -17,6 +17,7 @@
 
 import { LICENSE_CACHE_TTL_SECONDS } from './constants';
 import { WRITE_POOL_BALANCE_SCRIPT, creditPoolBalanceKey, type CreditPoolBalanceEntry } from './credit-hold-store';
+import { SYNC_LEGACY_LICENSE_LUA, legacyLicenseCacheKey, licenseCacheKey, newerLicense } from './license-cache-key';
 import { toRedactedLogLine } from './log-redaction';
 import { isRecord } from './utils';
 
@@ -121,14 +122,19 @@ export async function getCachedLicense(
   licenseKey: string
 ): Promise<CachedLicense | null> {
   try {
-    return parseCachedLicense(await store().get<unknown>(`license:${licenseKey}`));
+    const redis = store();
+    const [current, legacy] = await Promise.all([
+      redis.get<unknown>(licenseCacheKey(licenseKey)),
+      redis.get<unknown>(legacyLicenseCacheKey(licenseKey)),
+    ]);
+    return newerLicense(parseCachedLicense(current), parseCachedLicense(legacy));
   } catch (error) {
     console.error('Failed to get cached license:', toRedactedLogLine(error, { licenseKey }));
     return null;
   }
 }
 
-// KEYS: license:<key>. ARGV: entry JSON, ttl seconds, issuedAtMs. Returns 1 if
+// KEYS: the entry, its legacy name (`license-cache-key.ts`). ARGV: entry JSON, ttl seconds, issuedAtMs. Returns 1 if
 // written.
 //
 // The entry from whichever licence API call was ASKED last wins, not whichever
@@ -142,7 +148,8 @@ export async function getCachedLicense(
 // side, as a revoke beats a charge sent the same instant. Any other tie is
 // written. A stored entry with no stamp, or one that does not parse, is
 // replaced. One script, so no reply can land between the read and the write.
-export const WRITE_LICENSE_SCRIPT = `
+export const WRITE_LICENSE_SCRIPT = `${SYNC_LEGACY_LICENSE_LUA}
+syncLegacyLicense(KEYS[1], KEYS[2])
 local incomingIssued = tonumber(ARGV[3])
 local raw = redis.call('GET', KEYS[1])
 if raw and incomingIssued then
@@ -153,6 +160,7 @@ if raw and incomingIssued then
   end
 end
 redis.call('SET', KEYS[1], ARGV[1], 'EX', ARGV[2])
+redis.call('SET', KEYS[2], ARGV[1], 'EX', ARGV[2])
 return 1
 `;
 
@@ -170,10 +178,10 @@ export async function cacheLicense(
       license.issuedAtMs !== undefined
         ? redis.eval(
           WRITE_LICENSE_SCRIPT,
-          [`license:${licenseKey}`],
+          [licenseCacheKey(licenseKey), legacyLicenseCacheKey(licenseKey)],
           [JSON.stringify(license), String(LICENSE_CACHE_TTL_SECONDS), String(license.issuedAtMs)],
         )
-        : redis.set(`license:${licenseKey}`, license, { ex: LICENSE_CACHE_TTL_SECONDS }),
+        : redis.set(licenseCacheKey(licenseKey), license, { ex: LICENSE_CACHE_TTL_SECONDS }),
     ];
     // A pooled key's balance is the USER's (#2026), so it is also the latest
     // word on every other key of that user. The credit-hold script caps a
@@ -235,7 +243,7 @@ export async function invalidateCachedLicense(
   try {
     await store().eval(
       WRITE_LICENSE_SCRIPT,
-      [`license:${licenseKey}`],
+      [licenseCacheKey(licenseKey), legacyLicenseCacheKey(licenseKey)],
       [JSON.stringify(entry), String(LICENSE_CACHE_TTL_SECONDS), String(nowMs)],
     );
     return true;
