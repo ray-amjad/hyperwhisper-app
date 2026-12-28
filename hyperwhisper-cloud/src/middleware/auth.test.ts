@@ -6,7 +6,7 @@ const originalFetch = globalThis.fetch;
 const restoreLicenseApiUrl = saveEnv('NEXTJS_LICENSE_API_URL');
 const restoreInternalSecret = saveEnv('HYPERWHISPER_INTERNAL_SECRET');
 
-type CachedLicense = { isValid: boolean; credits: number; cachedAt: string; creditPoolId?: string; issuedAtMs?: number };
+type CachedLicense = { isValid: boolean; credits: number; cachedAt: string; creditPoolId?: string; expiresAtMs?: number; issuedAtMs?: number };
 
 const cacheWrites: Array<{ licenseKey: string; license: CachedLicense }> = [];
 let cachedLicenseValue: CachedLicense | null = null;

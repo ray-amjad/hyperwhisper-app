@@ -12,7 +12,7 @@ const originalFetch = globalThis.fetch;
 const originalConsoleWarn = console.warn;
 let restoreLicenseApiUrl: () => void;
 
-type CachedLicense = { isValid: boolean; credits: number; cachedAt: string; issuedAtMs?: number };
+type CachedLicense = { isValid: boolean; credits: number; cachedAt: string; expiresAtMs?: number; issuedAtMs?: number };
 const cacheWrites: Array<{ licenseKey: string; license: CachedLicense }> = [];
 // What `getCachedLicense` reads back, so a charge's cache write can be followed
 // through to the next request's `validateAuth`.
