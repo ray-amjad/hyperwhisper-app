@@ -183,6 +183,8 @@ describe('a clip the provider refuses for its size or its length', () => {
       provider: 'google-chirp',
       max_seconds: 55,
       actual_seconds: 56,
+      max_size_mb: 9,
+      actual_size_mb: 1.68,
     });
   });
 });
