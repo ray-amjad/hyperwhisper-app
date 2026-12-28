@@ -34,7 +34,7 @@
     "DEPLOY_ENV": "production",
     // Which database the site uses: postgres | postgres-readonly |
     // d1 | d1-readonly (src/db/backend.ts). Change it only as docs/d1-cutover.md says.
-    "DATABASE_MODE": "postgres-readonly"
+    "DATABASE_MODE": "d1"
   },
   // PlanetScale Postgres through Hyperdrive, caching disabled (see
   // DEPLOY-CLOUDFLARE.md).
