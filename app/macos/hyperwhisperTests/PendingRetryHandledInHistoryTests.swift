@@ -113,12 +113,14 @@ struct PendingRetryHandledInHistoryTests {
         let (row, audio) = try makeFailedRow()
         let appState = makeAppState(pending: audio)
         let flow = RecordingFlowRig.flow(appState: appState)
-        flow.retryPendingFile()
+        // A mode that does not exist: the lookup reads the app's own store, and a real
+        // mode there would run the retry and save a row in it.
+        flow.retryPendingFile(with: PendingRetryModeChoice(id: UUID().uuidString, name: "W1923"))
         #expect(appState.recordingState == .idle)
         PersistenceController.announceHandledInHistory(audioPaths: [audio.path])
         expectPillKept(appState, audio)
 
-        // No session mode, so the retry ends at the mode picker and the pill is free again.
+        // The retry ends at the mode picker and the pill is free again.
         await flow.toggleTask?.value
         #expect(appState.pendingRetriesRunning == 0)
         persistence.deleteTranscript(row)
