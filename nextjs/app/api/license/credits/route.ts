@@ -8,6 +8,7 @@ import {
   getCreditBalance,
 } from "@/src/lib/db-layer";
 import { isLookupableLicenseKey } from "@/src/lib/license-key-input";
+import { licenseErrorCode } from "@/src/lib/license-error-code";
 import { isRecord } from "@/src/lib/type-guards";
 import { readBoundedText } from "@/src/lib/bounded-body";
 import { unparseableRequestFields } from "@/src/lib/unparseable-request-fields";
@@ -36,10 +37,26 @@ import { getClientIPFromHeaders } from "@/server/api/routers/download-ip";
  *   making it cloud-only is #2021.
  */
 
+/** The key in `Authorization: Bearer <key>`; any other scheme, or none, is no key. */
+function bearerLicenseKey(req: NextRequest): string | undefined {
+  const match = /^Bearer\s+(.*)$/i.exec(
+    req.headers.get("authorization")?.trim() ?? "",
+  );
+
+  return match?.[1].trim() || undefined;
+}
+
+/** The words are fixed (installed apps and the cloud read them); `code` is for programs. */
+function creditsError(error: string, status: number): NextResponse {
+  return NextResponse.json({ error, code: licenseErrorCode(error) }, { status });
+}
+
 /**
  * GET /api/license/credits
  *
- * Get credit balance for a license key.
+ * Get credit balance for a license key, sent as `Authorization: Bearer <key>`
+ * or, by older callers, as `?license_key=` (#2012: a URL ends up in access
+ * logs). The header wins when both are sent.
  */
 export async function GET(req: NextRequest) {
   const limited = await rateLimitGate(
@@ -51,47 +68,44 @@ export async function GET(req: NextRequest) {
   if (limited) return limited;
 
   const { searchParams } = new URL(req.url);
+  const headerKey = bearerLicenseKey(req);
   // Trimmed before the required check, so a blank key is never looked up (#2319).
-  const licenseKey = searchParams.get("license_key")?.trim();
+  const licenseKey = headerKey ?? searchParams.get("license_key")?.trim();
 
-  if (!licenseKey) {
+  if (licenseKey) {
+    // Shows when `?license_key=` can be removed. Never the key itself.
+    console.log(
+      JSON.stringify({
+        event: "license_credits.key_source",
+        accountKeySource: headerKey ? "header" : "query",
+      }),
+    );
+  } else {
     // Same wire-format event as activate (#1299): pathname and type only.
     console.warn("Credits balance: license_key missing", {
       path: req.nextUrl.pathname,
       licenseKeyType: searchParams.has("license_key") ? "string" : "undefined",
     });
 
-    return NextResponse.json(
-      { error: "license_key is required" },
-      { status: 400 }
-    );
+    return creditsError("license_key is required", 400);
   }
 
   // A NUL byte would make Postgres throw and land in the 500 below (#2079).
   // No stored key has one, so it is answered exactly as an unknown key: the
   // cloud's `isLicenseRefusal` reads this text as "a key we will not charge".
   if (!isLookupableLicenseKey(licenseKey)) {
-    return NextResponse.json(
-      { error: "License key not found" },
-      { status: 400 }
-    );
+    return creditsError("License key not found", 400);
   }
 
   try {
     const license = await findAccountByKey(licenseKey);
 
     if (!license) {
-      return NextResponse.json(
-        { error: "License key not found" },
-        { status: 400 }
-      );
+      return creditsError("License key not found", 400);
     }
 
     if (license.status !== "granted") {
-      return NextResponse.json(
-        { error: `License is ${license.status}` },
-        { status: 400 }
-      );
+      return creditsError(`License is ${license.status}`, 400);
     }
 
     const credits = await getCreditBalance(license.userId);
@@ -106,10 +120,7 @@ export async function GET(req: NextRequest) {
   } catch (error) {
     console.error("Credits balance error:", describeDbError(error));
 
-    return NextResponse.json(
-      { error: "Failed to get credit balance" },
-      { status: 500 }
-    );
+    return creditsError("Failed to get credit balance", 500);
   }
 }
 
@@ -135,10 +146,7 @@ export async function POST(req: NextRequest) {
       unparseableRequestFields(req, err),
     );
 
-    return NextResponse.json(
-      { error: "Invalid request body" },
-      { status: 400 },
-    );
+    return creditsError("Invalid request body", 400);
   }
 
   try {
@@ -160,50 +168,35 @@ export async function POST(req: NextRequest) {
           : "no-body-object",
       });
 
-      return NextResponse.json(
-        { error: "license_key is required" },
-        { status: 400 }
-      );
+      return creditsError("license_key is required", 400);
     }
 
     const amountError = validateCreditDeductionAmount(amount);
 
     if (amountError) {
-      return NextResponse.json({ error: amountError }, { status: 400 });
+      return creditsError(amountError, 400);
     }
 
     // The validator proves this branch. Keep the local check so TypeScript also
     // narrows the untrusted JSON value.
     if (typeof amount !== "number") {
-      return NextResponse.json(
-        { error: "amount must be a finite positive number" },
-        { status: 400 }
-      );
+      return creditsError("amount must be a finite positive number", 400);
     }
 
     // A NUL byte would make Postgres throw and land in the 500 below (#2079).
     // Answered as an unknown key, as the GET above explains.
     if (!isLookupableLicenseKey(license_key)) {
-      return NextResponse.json(
-        { error: "License key not found" },
-        { status: 400 }
-      );
+      return creditsError("License key not found", 400);
     }
 
     const license = await findAccountByKey(license_key);
 
     if (!license) {
-      return NextResponse.json(
-        { error: "License key not found" },
-        { status: 400 }
-      );
+      return creditsError("License key not found", 400);
     }
 
     if (license.status !== "granted") {
-      return NextResponse.json(
-        { error: `License is ${license.status}` },
-        { status: 400 }
-      );
+      return creditsError(`License is ${license.status}`, 400);
     }
 
     let newCredits: number;
@@ -214,10 +207,7 @@ export async function POST(req: NextRequest) {
       newCredits = await deductCreditBalance(license.userId, amount);
     } catch (updateError) {
       console.error("Credit deduction failed:", describeDbError(updateError));
-      return NextResponse.json(
-        { error: "Failed to deduct credits. Please retry." },
-        { status: 409 }
-      );
+      return creditsError("Failed to deduct credits. Please retry.", 409);
     }
 
     console.log(`Credits deducted: ${amount} from license ${license_key.substring(0, 7)}...`, {
@@ -239,9 +229,6 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     console.error("Credits deduction error:", describeDbError(error));
 
-    return NextResponse.json(
-      { error: "Failed to deduct credits" },
-      { status: 500 }
-    );
+    return creditsError("Failed to deduct credits", 500);
   }
 }

@@ -205,6 +205,21 @@ describe('wsStreamingPreflight', () => {
     expect((await res.json() as { licenseKey: string }).licenseKey).toBe('canonical-credential');
   });
 
+  test('takes the key from the Authorization header, which wins over the query, and logs only which (#2012)', async () => {
+    for (const query of ['', '?account_key=query-credential']) {
+      const res = await buildApp().request(`/ws/streaming-deepgram${query}`, {
+        headers: { ...UPGRADE_HEADERS, Authorization: 'Bearer key-1234-abcd' },
+      });
+      expect(res.status).toBe(200);
+      expect((await res.json() as { licenseKey: string }).licenseKey).toBe('key-1234-abcd');
+    }
+    await buildApp().request('/ws/streaming-deepgram?license_key=key-1234-abcd', { headers: UPGRADE_HEADERS });
+
+    const accepted = loggedLines().filter((line) => line.includes('ws_streaming.auth_done'));
+    expect(accepted.map((line) => JSON.parse(line).accountKeySource)).toEqual(['header', 'header', 'query']);
+    for (const line of loggedLines()) expect(line).not.toContain('key-1234-abcd');
+  });
+
   test('rejects a revoked license without reaching the socket handler', async () => {
     cachedLicenseValue = { isValid: false, credits: 500, cachedAt: 'cached' };
 

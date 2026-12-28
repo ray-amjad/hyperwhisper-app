@@ -566,14 +566,18 @@ describe('isIPBlocked', () => {
   });
 });
 
+/** The entry of `KEY-123`: sha256 of the key, spelled out so a changed name fails here. */
+const ENTRY = 'license_sha256:1e5d895e622eca495685f4255abb9022dce0e0ea5e1d2be3cfc407dbd0cf90bf';
+
 describe('getCachedLicense', () => {
   const { consoleError, loggedLine } = silenceConsoleError('Failed to get cached license:');
 
-  test('reads the license: key and returns a well-formed entry unchanged', async () => {
+  test('reads the hashed license entry and returns a well-formed entry unchanged', async () => {
     const store = recordingStore(validLicense);
 
     expect(await getCachedLicense(() => store, 'KEY-123')).toEqual(validLicense);
-    expect(store.gets).toEqual(['license:KEY-123']);
+    // The old name too, until every machine writes the new one (`license-cache-key.ts`).
+    expect(store.gets).toEqual([ENTRY, 'license:KEY-123']);
     // A hit is the normal case; a line here would bury the failures below.
     expect(consoleError()).not.toHaveBeenCalled();
   });
@@ -745,13 +749,13 @@ describe('getCachedLicense', () => {
 describe('cacheLicense', () => {
   const { consoleError, loggedLine } = silenceConsoleError('Failed to cache license:');
 
-  test('writes the license under license:<key> with the 1 hour TTL', async () => {
+  test('writes the license under its hashed name with the 1 hour TTL', async () => {
     const store = recordingStore();
 
     await cacheLicense(() => store, 'KEY-123', validLicense);
 
     expect(store.sets).toEqual([
-      { key: 'license:KEY-123', value: validLicense, opts: { ex: LICENSE_CACHE_TTL_SECONDS } },
+      { key: ENTRY, value: validLicense, opts: { ex: LICENSE_CACHE_TTL_SECONDS } },
     ]);
     expect(LICENSE_CACHE_TTL_SECONDS).toBe(3600);
   });
@@ -767,7 +771,7 @@ describe('cacheLicense', () => {
     expect(store.evals).toEqual([
       {
         script: WRITE_LICENSE_SCRIPT,
-        keys: ['license:KEY-123'],
+        keys: [ENTRY, 'license:KEY-123'],
         args: [JSON.stringify(pooled), String(LICENSE_CACHE_TTL_SECONDS), '1000'],
       },
       {
@@ -790,7 +794,7 @@ describe('cacheLicense', () => {
 
     await cacheLicense(() => store, 'KEY-123', pooled, 1_250);
 
-    expect(store.sets.map((write) => write.key)).toEqual(['license:KEY-123']);
+    expect(store.sets.map((write) => write.key)).toEqual([ENTRY]);
     expect(store.evals[0]?.args).toEqual([
       JSON.stringify({ credits: pooled.credits, cachedAt: pooled.cachedAt }),
       String(LICENSE_CACHE_TTL_SECONDS),
@@ -809,7 +813,7 @@ describe('cacheLicense', () => {
     expect(loggedLine()).toBe('Error: upstash script failed');
   });
 
-  test('a stamped licence writes license:<key> through the ordered compare-and-set, never a plain set (#1899)', async () => {
+  test('a stamped licence writes the hashed entry through the ordered compare-and-set, never a plain set (#1899)', async () => {
     const store = recordingStore();
     const stamped: CachedLicense = { isValid: false, credits: 0, cachedAt: '2026-09-01T00:00:00Z', issuedAtMs: 1_000 };
 
@@ -819,7 +823,7 @@ describe('cacheLicense', () => {
     expect(store.evals).toEqual([
       {
         script: WRITE_LICENSE_SCRIPT,
-        keys: ['license:KEY-123'],
+        keys: [ENTRY, 'license:KEY-123'],
         args: [JSON.stringify(stamped), String(LICENSE_CACHE_TTL_SECONDS), '1000'],
       },
     ]);
@@ -834,12 +838,12 @@ describe('cacheLicense', () => {
     expect(loggedLine()).toBe('Error: upstash script failed');
   });
 
-  test('an unpooled licence writes only license:<key>', async () => {
+  test('an unpooled licence writes only the hashed entry', async () => {
     const store = recordingStore();
 
     await cacheLicense(() => store, 'KEY-123', validLicense);
 
-    expect(store.sets.map((write) => write.key)).toEqual(['license:KEY-123']);
+    expect(store.sets.map((write) => write.key)).toEqual([ENTRY]);
     expect(store.evals).toEqual([]);
   });
 
@@ -1123,21 +1127,21 @@ describe.skipIf(!redisServerPath)('the licence entry on redis-server (#1899)', (
   });
 
   test('replaces a stored entry with no stamp, or one that is not JSON', async () => {
-    await client!.send('SET', ['license:KEY-123', JSON.stringify(validLicense)]);
+    await client!.send('SET', [ENTRY, JSON.stringify(validLicense)]);
     await write(refusalAt(1));
     expect(await read()).toEqual(refusalAt(1));
-    await client!.send('SET', ['license:KEY-123', 'not json']);
+    await client!.send('SET', [ENTRY, 'not json']);
     await write(refusalAt(1));
     expect(await read()).toEqual(refusalAt(1));
   });
 
   test('a written entry carries the 1 hour TTL; a dropped one does not refresh it', async () => {
     await write(refusalAt(2_000));
-    await client!.send('EXPIRE', ['license:KEY-123', '10']);
+    await client!.send('EXPIRE', [ENTRY, '10']);
     await write(validAt(1_000));
-    expect(Number(await client!.send('TTL', ['license:KEY-123']))).toBeLessThanOrEqual(10);
+    expect(Number(await client!.send('TTL', [ENTRY]))).toBeLessThanOrEqual(10);
     await write(refusalAt(3_000));
-    expect(Number(await client!.send('TTL', ['license:KEY-123']))).toBeGreaterThan(LICENSE_CACHE_TTL_SECONDS - 5);
+    expect(Number(await client!.send('TTL', [ENTRY]))).toBeGreaterThan(LICENSE_CACHE_TTL_SECONDS - 5);
   });
 
   test('of many replies landing at once, the one asked last is what stays', async () => {
@@ -1155,7 +1159,7 @@ describe.skipIf(!redisServerPath)('the licence entry on redis-server (#1899)', (
     const after = await read();
     expect(after?.isValid).toBe(false);
     expect(after?.issuedAtMs).toBe(5_000);
-    expect(Number(await client!.send('TTL', ['license:KEY-123']))).toBeGreaterThan(LICENSE_CACHE_TTL_SECONDS - 5);
+    expect(Number(await client!.send('TTL', [ENTRY]))).toBeGreaterThan(LICENSE_CACHE_TTL_SECONDS - 5);
   });
 
   test('a slow "valid" reply asked BEFORE the rotation cannot undo the invalidation', async () => {
@@ -1186,7 +1190,7 @@ describe('invalidateCachedLicense', () => {
     await invalidateCachedLicense(() => store, 'KEY-123', 7_000);
     expect(store.evals).toHaveLength(1);
     expect(store.evals[0]?.script).toBe(WRITE_LICENSE_SCRIPT);
-    expect(store.evals[0]?.keys).toEqual(['license:KEY-123']);
+    expect(store.evals[0]?.keys).toEqual([ENTRY, 'license:KEY-123']);
     expect(store.evals[0]?.args.slice(1)).toEqual([String(LICENSE_CACHE_TTL_SECONDS), '7000']);
     expect(JSON.parse(String(store.evals[0]?.args[0]))).toEqual({
       isValid: false,

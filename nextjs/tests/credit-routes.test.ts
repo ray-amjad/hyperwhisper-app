@@ -648,6 +648,48 @@ describe("GET /api/license/credits", () => {
     assert.deepEqual(calls.getCreditBalance, ["user_42"]);
   });
 
+  test("takes the key from the Authorization header, which wins over the query (#2012)", async () => {
+    storeRow(accountKeyRow({ key: GRANTED_KEY, userId: "user_42" }));
+    behaviour.creditBalance = 7;
+    const { GET } = await loadLicenseCreditsRoute();
+
+    for (const query of ["", `?license_key=${SECOND_KEY}`]) {
+      logLines.length = 0;
+      calls.findAccountByKey.length = 0;
+      const response = await GET(
+        getRequest(`${CREDITS_PATH}${query}`, {
+          authorization: `bearer ${GRANTED_KEY}`,
+        }),
+      );
+
+      assert.equal(response.status, 200);
+      assert.equal((await readJson(response)).credits, 7);
+      assert.deepEqual(calls.findAccountByKey, [GRANTED_KEY]);
+      const logged = logLines.join("\n");
+
+      assert.match(logged, /"accountKeySource":"header"/);
+      assert.ok(!logged.includes(GRANTED_KEY), logged);
+    }
+  });
+
+  test("an Authorization header that is not a bearer key leaves the query in charge (#2012)", async () => {
+    storeRow(accountKeyRow({ key: GRANTED_KEY }));
+    const { GET } = await loadLicenseCreditsRoute();
+
+    for (const authorization of ["Basic dXNlcjpwYXNz", "Bearer ", GRANTED_KEY]) {
+      logLines.length = 0;
+      const response = await GET(
+        getRequest(`${CREDITS_PATH}?license_key=${GRANTED_KEY}`, { authorization }),
+      );
+
+      assert.equal(response.status, 200);
+      const logged = logLines.join("\n");
+
+      assert.match(logged, /"accountKeySource":"query"/);
+      assert.ok(!logged.includes(GRANTED_KEY), logged);
+    }
+  });
+
   test("reports one opaque credit_pool_id for every key a user owns (#2026)", async () => {
     process.env.CREDIT_POOL_ID_SECRET = POOL_SECRET;
     storeRow(accountKeyRow({ id: "key_a", key: GRANTED_KEY, userId: "user_42" }));
@@ -939,7 +981,7 @@ describe("POST /api/license/credits", () => {
     const body = await readJson(response);
 
     assert.equal(response.status, 400);
-    assert.deepEqual(body, { error: "Invalid request body" });
+    assert.deepEqual(body, { error: "Invalid request body", code: "invalid_json" });
     assert.deepEqual(calls.deductCreditBalance, []);
   });
 
@@ -975,7 +1017,7 @@ describe("/api/license/credits — a DrizzleQueryError stays out of the log and 
     const text = await response.text();
 
     assert.equal(response.status, 500);
-    assert.deepEqual(JSON.parse(text), { error: "Failed to get credit balance" });
+    assert.deepEqual(JSON.parse(text), { error: "Failed to get credit balance", code: "balance_check_failed" });
     assertRedacted(text);
   });
 
@@ -991,7 +1033,7 @@ describe("/api/license/credits — a DrizzleQueryError stays out of the log and 
     const text = await response.text();
 
     assert.equal(response.status, 409);
-    assert.deepEqual(JSON.parse(text), { error: "Failed to deduct credits. Please retry." });
+    assert.deepEqual(JSON.parse(text), { error: "Failed to deduct credits. Please retry.", code: "charge_failed" });
     assertRedacted(text);
   });
 
@@ -1006,7 +1048,7 @@ describe("/api/license/credits — a DrizzleQueryError stays out of the log and 
     const text = await response.text();
 
     assert.equal(response.status, 500);
-    assert.deepEqual(JSON.parse(text), { error: "Failed to deduct credits" });
+    assert.deepEqual(JSON.parse(text), { error: "Failed to deduct credits", code: "charge_failed" });
     assert.deepEqual(calls.deductCreditBalance, []);
     assertRedacted(text);
   });
@@ -1090,7 +1132,11 @@ describe("an unparseable credits request is logged without its contents (#1207)"
       const text = await response.text();
 
       assert.equal(response.status, 400);
-      assert.deepEqual(JSON.parse(text), { error: "Invalid request body" });
+      assert.deepEqual(JSON.parse(text), {
+        error: "Invalid request body",
+        // The checkout route carries no code.
+        ...(path === CHECKOUT_PATH ? {} : { code: "invalid_json" }),
+      });
       assertNoFragment(text);
       assert.deepEqual(calls.findAccountByKey, []);
       assert.deepEqual(calls.deductCreditBalance, []);
@@ -1124,7 +1170,7 @@ describe("a licence key containing a NUL byte is a 400, not a 500 (#2079)", () =
     const response = await GET(getRequest(`${CREDITS_PATH}?license_key=hw-%00abc`));
 
     assert.equal(response.status, 400);
-    assert.deepEqual(await readJson(response), { error: "License key not found" });
+    assert.deepEqual(await readJson(response), { error: "License key not found", code: "license_key_not_found" });
     assert.deepEqual(calls.findAccountByKey, []);
   });
 
@@ -1137,7 +1183,7 @@ describe("a licence key containing a NUL byte is a 400, not a 500 (#2079)", () =
     );
 
     assert.equal(response.status, 400);
-    assert.deepEqual(await readJson(response), { error: "License key not found" });
+    assert.deepEqual(await readJson(response), { error: "License key not found", code: "license_key_not_found" });
     assert.deepEqual(calls.findAccountByKey, []);
     assert.deepEqual(calls.deductCreditBalance, []);
   });

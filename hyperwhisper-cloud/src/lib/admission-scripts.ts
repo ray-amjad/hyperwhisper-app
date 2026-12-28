@@ -20,6 +20,7 @@
 
 import { createHash } from 'node:crypto';
 import { RESERVE_HOLD_LUA } from './credit-hold-store';
+import { SYNC_LEGACY_LICENSE_LUA } from './license-cache-key';
 
 /** The Upstash commands a script run uses. */
 export interface ScriptClient {
@@ -80,7 +81,7 @@ return {remaining, redis.call('GET', KEYS[3])}
 `);
 
 // KEYS: license cache, current window, previous window, holds hash, expiry zset,
-//       pool balance cache
+//       pool balance cache, legacy license cache
 // ARGV: limit, nowMs, windowMs,
 //       authedBalanceMilli ('' to authenticate by the cached entry),
 //       expectedPoolId ('' for none), holdId ('' to hold nothing), holdMilli,
@@ -95,7 +96,8 @@ return {remaining, redis.call('GET', KEYS[3])}
 //
 // The hold's Redis keys come from the caller, which has to name the credit pool
 // before it has read it. When the entry names another pool, nothing is held.
-export const KEY_ADMISSION_SCRIPT = luaScript(`${SLIDING_WINDOW_LUA}${RESERVE_HOLD_LUA}
+export const KEY_ADMISSION_SCRIPT = luaScript(`${SLIDING_WINDOW_LUA}${SYNC_LEGACY_LICENSE_LUA}${RESERVE_HOLD_LUA}
+syncLegacyLicense(KEYS[1], KEYS[7])
 local now = tonumber(ARGV[2])
 local raw = false
 local balance = tonumber(ARGV[4])

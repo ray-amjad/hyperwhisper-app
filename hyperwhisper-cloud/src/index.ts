@@ -15,6 +15,7 @@ import {
   wsStreamingGeminiTranscribeRoute,
 } from './routes/ws-streaming-gemini-transcribe';
 import { MAX_WS_FRAME_BYTES } from './routes/ws-streaming-shared';
+import { errorResponse } from './lib/responses';
 import { CLIENT_PLATFORM_HEADER, CLIENT_VERSION_HEADER } from './lib/client-info';
 import { TRANSCRIBE_REQUEST_HEADERS } from './routes/transcribe-request';
 import { ipRateLimit } from './middleware/rate-limit';
@@ -38,6 +39,7 @@ app.use('*', cors({
   origin: '*',
   allowHeaders: [
     'Content-Type',
+    'Authorization',
     ...TRANSCRIBE_REQUEST_HEADERS,
     CLIENT_PLATFORM_HEADER,
     CLIENT_VERSION_HEADER,
@@ -96,9 +98,13 @@ app.get(
 // internal secret inside the route; the per-IP limit still runs first.
 app.post('/internal/license-cache/invalidate', ipRateLimit, licenseCacheInvalidateRoute);
 
-// Fallback - match Cloudflare (405, plain text)
+// Fallback. A real address with the wrong method keeps the plain-text 405; an
+// address nothing serves is a 404 that says so.
 app.notFound((c) => {
-  return c.text('Method not allowed', 405);
+  if (app.routes.some((route) => route.method !== 'ALL' && route.path === c.req.path)) {
+    return c.text('Method not allowed', 405);
+  }
+  return errorResponse(404, 'Not found', 'No endpoint has this address');
 });
 
 // Error handler — never echo raw err.message to the client (it can contain
@@ -127,6 +133,7 @@ app.onError((err, c) => {
   return c.json({
     error: 'Internal server error',
     message: 'An unexpected error occurred. Please try again.',
+    code: 'internal_server_error',
     error_id: errorId,
   }, 500);
 });
