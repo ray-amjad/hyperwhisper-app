@@ -5,7 +5,7 @@ import { rejectRequestOptions } from '../providers/request-options';
 import { flyProxyOverheadMs, logEvent } from '../lib/logging';
 import { rawQuery } from '../lib/query';
 import { checkRequestLabels } from '../lib/request-labels';
-import { readAccountKey } from '../lib/account-key';
+import { readRequestAccountKey } from '../lib/account-key';
 import { generateRequestId, getFlyRequestId } from '../lib/request-id';
 import { errorResponse } from '../lib/responses';
 import {
@@ -192,6 +192,7 @@ export async function prepareTranscriptionRequest(
 
   const proxyOverheadMs = flyProxyOverheadMs(c.req.header('Fly-Request-Start'));
   const { clientPlatform, clientVersion } = readClientInfo(c);
+  const { licenseKey, accountKeySource } = readRequestAccountKey(c);
   logEvent(requestId, startTime, 'transcribe.request_start', {
     flyRequestId,
     clientPlatform,
@@ -207,15 +208,16 @@ export async function prepareTranscriptionRequest(
     language: language || 'auto',
     hasInitialPrompt: Boolean(initialPrompt),
     mode: mode || 'default',
+    accountKeySource,
   });
 
-  // Auth (query params only) — Cloud is licensed-only; a valid account key is required.
+  // Auth (header or query param) — Cloud is licensed-only; a valid account key is required.
   // Per-key rate limit after auth, before the audio is buffered or any
   // credits are held (middleware/rate-limit.ts, #2010).
   // The first hold rides along only while the upload would not have to wait for
   // memory: a waiting upload holds no credits.
   const admission = await gate.admitKey(
-    readAccountKey((field) => rawQuery(c.req.url, field)),
+    licenseKey,
     audioMemoryGate.hasRoom(provider, contentLength)
       ? firstCreditCheck({ sizeBytes: contentLength, provider, model, medical, initialPrompt, language })
       : undefined,

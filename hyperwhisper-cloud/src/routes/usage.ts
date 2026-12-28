@@ -13,7 +13,7 @@ import { errorResponse, jsonResponse } from '../lib/responses';
 import { openRequestGate } from '../middleware/request-gate';
 import { roundToTenth } from '../lib/utils';
 import { rawQuery } from '../lib/query';
-import { ACCOUNT_KEY_FIELDS, readAccountKey } from '../lib/account-key';
+import { ACCOUNT_KEY_FIELDS, readRequestAccountKey } from '../lib/account-key';
 
 export function readFiniteCredits(data: unknown): number | null {
   if (
@@ -36,7 +36,7 @@ export type PoolBalanceReader = () => { get<TData = unknown>(key: string): Promi
  * A pooled key's balance as the credit-hold script sees it (#2922): the LOWER
  * of the key's own cached credits and the pool entry `cacheLicense` writes for
  * every key of the user (`credit_pool_balance:<poolId>`). A spend on sibling
- * key A rewrites only `license:A` and the pool entry, so key B's own entry
+ * key A rewrites only A's entry and the pool entry, so key B's own entry
  * keeps the balance from before A spent; `RESERVE_HOLD_SCRIPT` already caps
  * B's holds by the pool entry, and /usage must not report credits those holds
  * would refuse. A pool entry HIGHER than the key's never raises it (same
@@ -80,6 +80,8 @@ async function getCreditsBalance(
     const issuedAtMs = Date.now();
     const response = await fetch(`${apiBase}/api/license/credits?license_key=${encodeURIComponent(licenseKey)}`, {
       method: 'GET',
+      // Moves to the header in step 2 (#2012), once the site that reads it is live:
+      // an older site answers 400, and the fallback spends the per-IP lookup limit.
       signal: AbortSignal.timeout(LICENSE_API_TIMEOUT_MS),
     });
 
@@ -129,18 +131,17 @@ export async function usageRoute(c: Context) {
     return gate.response;
   }
 
-  // `/usage` alone also takes `identifier`: the macOS and Windows clients
+  // In the query, `/usage` alone also takes `identifier`: the macOS and Windows clients
   // (`NetworkConfig` / `CloudManager`) send the key under that name here.
   // Trimmed (#2461): the cache and the balance lookup below key on it directly.
-  const licenseKey =
-    readAccountKey((field) => rawQuery(c.req.url, field), [...ACCOUNT_KEY_FIELDS, 'identifier']) ?? null;
+  const { licenseKey, accountKeySource } = readRequestAccountKey(c, [...ACCOUNT_KEY_FIELDS, 'identifier']);
   const forceRefresh = rawQuery(c.req.url, 'force_refresh') === 'true';
 
   if (licenseKey) {
     // Per-key rate limit, BEFORE any lookup (see `auth` in RequestGateOptions).
     const admission = await gate.admitKey(licenseKey);
     if (!admission.ok) {
-      logEvent(requestId, startTime, 'usage.request_rejected', { reason: admission.reason, status: admission.response.status });
+      logEvent(requestId, startTime, 'usage.request_rejected', { reason: admission.reason, status: admission.response.status, accountKeySource });
       return admission.response;
     }
 
@@ -199,6 +200,7 @@ export async function usageRoute(c: Context) {
     if (!isValid) {
       logEvent(requestId, startTime, 'usage.request_rejected', {
         reason: uncheckedResponse ? 'license_unchecked' : 'invalid_license',
+        accountKeySource,
         ...(uncheckedResponse ? { status: uncheckedResponse.status } : {}),
         ...(authDiagnostics ? authDiagnosticsForLog(authDiagnostics) : {}),
       });
@@ -218,7 +220,7 @@ export async function usageRoute(c: Context) {
       is_anonymous: false,
     };
 
-    logEvent(requestId, startTime, 'usage.request_ok', { credits_remaining: normalizedCredits });
+    logEvent(requestId, startTime, 'usage.request_ok', { credits_remaining: normalizedCredits, accountKeySource });
     return jsonResponse(response);
   }
 
