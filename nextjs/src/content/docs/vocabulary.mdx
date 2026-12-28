@@ -75,15 +75,11 @@ The app sends entries without a replacement as keyword hints to the cloud provid
 - **ElevenLabs** — the app sends the terms as repeated `keyterms` multipart form fields. Scribe v2 and Scribe v2 Medical accept the terms. Scribe v2 Medical works with your own ElevenLabs key only. The limit is 100 terms, and the app drops terms longer than 50 characters. If you reach ElevenLabs through HyperWhisper Cloud, the server applies the same two limits. The app also drops terms of more than 5 words. The same three limits apply with your own ElevenLabs key and through HyperWhisper Cloud.
 - **AssemblyAI** — the app sends the terms as key-term context, up to 200 terms for most models. The limit is 1000 terms for the Universal-3.5 Pro model. The app drops phrases longer than 6 words.
 - **AssemblyAI Dictation** — the Dictation model has its own limits. The app sends the terms in the `keyterms_prompt` field. It keeps the first 100 terms, it cuts each term to 80 characters, and it stops when the terms together reach 8000 characters. The same limits apply with your own AssemblyAI key and through HyperWhisper Cloud. Custom vocabulary adds no credits on this model.
-- **Grok STT** — the app sends the terms as repeated `keyterm` fields. The limit is 100 terms, and the app drops terms longer than 50 characters. The same limits apply with your own SpaceXAI key, through HyperWhisper Cloud, and in streaming mode.
+- **Grok STT** — the app sends the terms as repeated `keyterm` fields. The limit is 100 terms, and the app drops terms longer than 50 characters. The same limits apply with your own SpaceXAI key and through HyperWhisper Cloud.
 - **Mistral** — the app sends the terms as a `context_bias` list, up to 100 terms. The same limit applies with your own Mistral key and through HyperWhisper Cloud. Voxtral refuses a term that contains a space, and it then refuses the complete request. Thus the app joins the words of a multi-word term with an underscore first: `Claude Code` goes out as `Claude_Code`. This is the format that Mistral gives for a multi-word bias phrase. An underscore that you type stays as it is. Through HyperWhisper Cloud, the server also drops terms of more than 80 characters.
 
 <Note>
   If the language of the mode is **Auto**, Deepgram vocabulary boosting behavior depends on the model. Nova-3 ignores keyword boosting parameters when language auto-detection is on — boosting applies only when the mode has an explicit language. Nova-2, Nova-1, and the Enhanced models keep sending keyword boosting even under Auto.
-</Note>
-
-<Note>
-  Custom vocabulary applies to file and batch transcription. [Streaming mode](/docs/streaming-settings) does not support it for every provider — for example, OpenAI and ElevenLabs Scribe v2 drop vocabulary hints when you use them as a streaming provider, even though they support it for regular transcription.
 </Note>
 
 **Local models run on both platforms**: Parakeet on macOS and Windows, and Nemotron on macOS and Windows. For these models, the shared Rust core matches entries without a replacement by sound, with the Beider-Morse algorithm. The core ignores words of two characters or fewer, to prevent false matches.

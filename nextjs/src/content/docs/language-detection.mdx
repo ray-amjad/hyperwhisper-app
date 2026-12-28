@@ -153,24 +153,3 @@ If the provider has no code for your language, HyperWhisper Cloud sends no langu
 </Note>
 
 Muse can recognize code switching inside one recording. A selected language is still a bias, not a restriction. HyperWhisper does not claim support for a language only because Muse was trained on it. The catalog records 25 evaluated languages until Meta publishes a stable code list.
-
----
-
-## Streaming Language
-
-Streaming transcription has its **own language setting**. This setting is not the language of a mode.
-
-<Tabs>
-  <Tab title="macOS">
-    The **Streaming** section of the sidebar contains the streaming language. The default is **English**. You can change it to a supported language or to **Automatic**. The picker shows only the languages of the streaming provider and model that you selected. For example, Parakeet V3 streaming limits the picker to its 25 languages.
-  </Tab>
-  <Tab title="Windows">
-    Open the **Streaming** page in the main sidebar. The **Language** picker shows all supported languages for the selected streaming provider. The default is **English**.
-  </Tab>
-</Tabs>
-
-The auto-detect limits also apply to streaming. If the streaming language is **Automatic**, short inputs and single sentences can give inconsistent results.
-
-<Note>
-  The Deepgram vocabulary boosting limit also applies to streaming. If the streaming language is **Automatic**, Deepgram Nova-3 receives no vocabulary hints.
-</Note>

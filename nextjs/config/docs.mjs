@@ -59,6 +59,8 @@ export const docsRedirects = [
   { source: "/docs/api-reference", destination: "/docs/api-reference/local-api/overview", statusCode: 301 },
   { source: "/docs/api-reference/local-api", destination: "/docs/api-reference/local-api/overview", statusCode: 301 },
   { source: "/docs/windows", destination: "/docs/windows/faq", statusCode: 301 },
+  // Streaming mode left all three desktop apps in December 2026 (#3223, #3227).
+  { source: "/docs/streaming-settings", destination: "/docs/transcription-modes", statusCode: 301 },
 ];
 
 /**

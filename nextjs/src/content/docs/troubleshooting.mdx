@@ -286,50 +286,13 @@ Grant the permission at **System Settings → Privacy & Security → Screen Reco
 
 ---
 
-## Streaming issues
+## Removed features
 
-### Streaming does not work or words do not appear
+### Streaming mode or Quick Capture is missing
 
-<AccordionGroup>
-  <Accordion title="Streaming is not enabled">
-    Streaming is off by default. You must enable it before a streaming shortcut or setting becomes active.
+HyperWhisper no longer has a streaming mode (live transcription while you speak) on macOS, Windows or Linux. The **Streaming** page, its shortcut (`⌥⇧Space` on macOS, `Ctrl+Shift+Space` on Windows and Linux) and the live preview are gone, and the shortcut is free for other apps. Use the toggle shortcut or [push-to-talk](/docs/keyboard-shortcuts#push-to-talk) instead.
 
-    <Tabs>
-      <Tab title="macOS">
-        Open the **Streaming** section in the sidebar. Then enable the **Enable Streaming** toggle. The shortcut field and the provider options appear when the toggle is on.
-      </Tab>
-      <Tab title="Windows">
-        Click **Streaming** in the main sidebar. Then select the **Enable Streaming** checkbox.
-      </Tab>
-    </Tabs>
-  </Accordion>
-
-  <Accordion title="On-device streaming model not downloaded">
-    You must download the on-device streaming providers before the first use. These providers are Parakeet and Nemotron 3.5, on macOS only.
-
-    **Fix:** In **Settings → Streaming → Engine**, find the model and click **Install**. Wait until the download is complete. Then start streaming.
-  </Accordion>
-
-  <Accordion title="Streaming interrupted or cut off mid-sentence">
-    Three conditions can interrupt streaming: a network dropout with a cloud provider, a provider timeout, or an audio input that disconnects during the session.
-
-    **Fix:** Make sure that your internet connection and your microphone work. Then press your shortcut again to start streaming. If the microphone is disconnected, connect it again.
-  </Accordion>
-
-  <Accordion title="Vocabulary not boosting in streaming">
-    Only **HyperWhisper Cloud**, **Deepgram** and **SpaceXAI** support vocabulary boosting during streaming. HyperWhisper Cloud and Deepgram support it only with an explicit language, not Auto. SpaceXAI accepts the terms with any language. ElevenLabs and OpenAI do not support vocabulary boosting in the streaming API.
-
-    If you have vocabulary entries and change to a provider without this support, the streaming settings show a warning.
-
-    **Fix:** Change to HyperWhisper Cloud, Deepgram or SpaceXAI. For HyperWhisper Cloud and Deepgram, also set an explicit language, not Auto. See [Streaming Transcription](/docs/streaming-settings).
-  </Accordion>
-
-  <Accordion title="Deepgram Fast Formatting not behaving as expected">
-    **Fast Formatting** is on by default. With this option on, Deepgram returns each result immediately and does not wait for more context. The words appear faster, but the punctuation and the number formatting can be less accurate. With this option off, Deepgram waits for more context before it makes a result final. The formatting is a little more accurate, but the latency is higher.
-
-    **Fix:** Set the **Fast Formatting** toggle in the **Streaming** section. For lower latency, turn it on. For more accurate formatting, turn it off.
-  </Accordion>
-</AccordionGroup>
+Quick Capture, the macOS shortcut that saved a transcription to a new Apple Notes note, is also gone. Your modes, models and history are not affected.
 
 ---
 

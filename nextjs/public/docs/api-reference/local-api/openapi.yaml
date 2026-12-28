@@ -510,7 +510,14 @@ components:
             Australia → australian, UK/IE/IN/SG/ZA/NZ and other British-English
             regions → british, everything else and an unknown region →
             american).
-        useStreamingTranscription: { type: boolean, nullable: true }
+        useStreamingTranscription:
+          type: boolean
+          nullable: true
+          deprecated: true
+          description: >-
+            Deprecated and ignored. Streaming mode was removed from the apps, so
+            this field is still accepted for older scripts but has no effect, and
+            responses always report `false`.
         cloudAccuracyTier:
           type: string
           nullable: true
@@ -607,7 +614,14 @@ components:
           description: "0 = off, 1 = cloud, 2 = local. Every platform rejects all other values."
         postProcessingProvider: { type: string, nullable: true }
         englishSpelling: { type: string, nullable: true, description: "american | british | australian | canadian" }
-        useStreamingTranscription: { type: boolean, nullable: true }
+        useStreamingTranscription:
+          type: boolean
+          nullable: true
+          deprecated: true
+          description: >-
+            Deprecated and ignored. Streaming mode was removed from the apps, so
+            this field is still accepted for older scripts but has no effect, and
+            responses always report `false`.
         cloudAccuracyTier: { type: string, nullable: true }
         removeTrailingPeriod: { type: boolean, nullable: true }
         enableScreenOCR: { type: boolean, nullable: true }

@@ -77,7 +77,7 @@ Three more controls make the list smaller:
 
 - **Your platform** — macOS or Windows. The on-device models are different on each platform.
 - **Language** — English only, European, or Wide multilingual. A model with no published language count stays in the English list, but the page removes it from the two multilingual lists.
-- **Must have** — Live streaming, Custom vocabulary, or No preview models.
+- **Must have** — Custom vocabulary, or No preview models.
 
 The page gives the best match first, then the full ranked list. For a Cloud model, the list gives the cost in credits for each minute, the word error rate, and an estimate for each audio minute. For an on-device model, it gives the download size and no cost.
 
@@ -107,7 +107,7 @@ The shared catalog decodes this capability record for Muse:
 
 These values describe the upstream model. HyperWhisper currently uses Meta's pre-recorded push-to-talk API. HyperWhisper returns the transcript text, but it does not expose all turn metadata in the app.
 
-Meta also provides a real-time Muse API. HyperWhisper does not have a Meta WebSocket relay, so Muse is not available in **HyperWhisper Live**. The **Live streaming** filter correctly removes this model. Do not use Meta's streaming benchmark as a batch WER or speed result.
+Meta also provides a real-time Muse API. HyperWhisper does not use it. Do not use Meta's streaming benchmark as a batch WER or speed result.
 
 For the primary sources, read Meta's [Muse launch article](https://research.meta.ai/blog/introducing-muse-voice-transcribe) and [speech-to-text API reference](https://dev.meta.ai/docs/speech-to-text/).
 

@@ -55,10 +55,8 @@ Each HyperWhisper Cloud provider has a different cost per minute. The backend se
 
 The rates follow the current prices of the backend and can change.
 
-[Streaming transcription](/docs/streaming-settings) has its own rate. With HyperWhisper Cloud as the streaming provider, the live engine is Deepgram Nova 3 at approximately 5.5 credits for each minute, or Google Gemini 3.5 Transcribe Live at approximately 9.6 credits for each minute.
-
 <Note>
-  Meta Muse Voice Transcribe supports real-time audio in Meta's API, but HyperWhisper does not expose it as a live engine. The 3-credit rate applies to regular mode and file transcription only.
+  Meta Muse Voice Transcribe supports real-time audio in Meta's API, but HyperWhisper uses only its pre-recorded path. The 3-credit rate applies to mode and file transcription.
 </Note>
 
 ### What changes your rate
@@ -81,7 +79,7 @@ Every other provider charges the same rate with vocabulary and without it.
 **The Medical control.** The **Medical** control in the mode editor applies to AssemblyAI only. It adds approximately 2.5 credits per minute. The Deepgram medical models are models and not a domain, so they cost the standard Deepgram rate.
 
 <Note>
-  Three providers bill on **tokens** and not on minutes: **Google Gemini** (all models), **Google Gemini 3.5 Transcribe** (both the pre-recorded model and the live model), and **OpenAI GPT-4o Transcribe** and **GPT-4o Mini Transcribe**. For these models, the rate in the table is an estimate for one minute of speech. The true cost follows the length of your transcript, so speech that is fast or dense costs more than the estimate, and a quiet minute costs less. The other providers bill on the length of the audio, and the rate is exact.
+  Three providers bill on **tokens** and not on minutes: **Google Gemini** (all models), **Google Gemini 3.5 Transcribe**, and **OpenAI GPT-4o Transcribe** and **GPT-4o Mini Transcribe**. For these models, the rate in the table is an estimate for one minute of speech. The true cost follows the length of your transcript, so speech that is fast or dense costs more than the estimate, and a quiet minute costs less. The other providers bill on the length of the audio, and the rate is exact.
 </Note>
 
 ## See your balance

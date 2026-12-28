@@ -138,19 +138,6 @@ On **Windows**, the report does not hold the mode name or the audio file path. I
 
 The app sends one report for each recording. To send none, turn the error-report setting off.
 
-### Streaming error diagnostics (macOS)
-
-When a streaming session fails on macOS, the error report includes the state of that session. The metadata can include:
-
-- The provider, model, and stage of the session
-- The elapsed time for the session, the current connection, and microphone audio
-- The number of final and partial results delivered
-- The reconnect count and audio-send failure count
-- The WebSocket close code, whether the session-complete message arrived, and whether the app started the close
-- The streaming session ID and, when available, the network error domain and code
-
-These fields contain counts, durations, fixed identifiers, and connection state. They contain no audio, transcript, prompt, or pasted text. HyperWhisper removes URL details from a macOS network error before it sends the error. This prevents the account key in the streaming WebSocket query from entering the report.
-
 ## Your own API keys (BYOK)
 
 If you configure your own API key in **Model Library → API Keys**, your device sends the audio **directly to that provider**. The request uses your account with that provider, under the terms of that provider.

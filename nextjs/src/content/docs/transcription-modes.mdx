@@ -92,11 +92,11 @@ The Provider row shows **(Recommended)** on the ElevenLabs row only. ElevenLabs 
 </Note>
 
 <Note>
-  The Model row does not show **Gemini 3.5 Transcribe Live** or **GPT Live Transcribe**. These two models are live-only, and the batch transcription endpoint of HyperWhisper Cloud refuses them. HyperWhisper Cloud serves Gemini 3.5 Transcribe Live on a WebSocket for [streaming transcription](/docs/streaming-settings). HyperWhisper Cloud has no streaming route for GPT Live Transcribe, and you cannot select it anywhere in the app.
+  The Model row does not show **Gemini 3.5 Transcribe Live** or **GPT Live Transcribe**. These two models are live-only, and the batch transcription endpoint of HyperWhisper Cloud refuses them. HyperWhisper has no live transcription mode, so you cannot select either model anywhere in the app.
 </Note>
 
 <Note>
-  Meta's Muse model supports real-time streaming upstream. HyperWhisper currently supports only its pre-recorded push-to-talk path. Muse therefore appears in a mode's Model row, but it does not appear in the HyperWhisper Live engine picker. The Cloud route costs 3 credits per audio minute. A direct Meta mode uses your own key and no HyperWhisper credits.
+  Meta's Muse model supports real-time streaming upstream. HyperWhisper uses only its pre-recorded path, so Muse transcribes after you stop recording, like every other model in a mode. The Cloud route costs 3 credits per audio minute. A direct Meta mode uses your own key and no HyperWhisper credits.
 </Note>
 
 <Note>
@@ -172,22 +172,7 @@ HyperWhisper stores the variant for each mode. Thus a mode for UK client emails 
 
 ## Streaming Transcription
 
-Streaming transcription shows the words while you speak. It does not wait until you stop the recording. It uses its own shortcut, not the standard toggle.
-
-<Tabs>
-  <Tab title="macOS">
-    Default shortcut: `⌥⇧Space` (Option+Shift+Space). To change it, go to **Settings → Keyboard Shortcuts**.
-
-    To turn streaming on or off, and to set its language, go to **Settings → Streaming**.
-  </Tab>
-  <Tab title="Windows">
-    Default shortcut: `Ctrl+Shift+Space`. To change it, go to **Settings → Shortcuts**.
-
-    You configure streaming for the whole app in **Settings → Streaming**.
-  </Tab>
-</Tabs>
-
-The streaming settings are global on both platforms. Every streaming session uses them, and you cannot set them for each mode. For the full provider, language, and shortcut options, see [Streaming Transcription](/docs/streaming-settings).
+HyperWhisper no longer has a streaming mode on macOS, Windows or Linux. Every recording uses a mode: press the toggle shortcut or hold [push-to-talk](/docs/keyboard-shortcuts#push-to-talk), and HyperWhisper transcribes when you stop. The former streaming shortcut (`⌥⇧Space` on macOS, `Ctrl+Shift+Space` on Windows and Linux) does nothing in HyperWhisper now.
 
 ## Screen OCR
 

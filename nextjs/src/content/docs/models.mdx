@@ -25,7 +25,7 @@ Sizes, languages, and platform notes below are the ones this documentation alrea
 | **Whisper Small** | 488 MB | 101 languages, or English-only `.en` | Best balance for most users | macOS · Windows (x64) · Linux |
 | **Whisper Large v3 Turbo** | 1.6 GB (macOS) · 1.5 GB (Windows · Linux) | 101 languages | Accuracy near Large, much faster | macOS · Windows (x64) · Linux |
 | **Whisper Large v2 / Large v3** | 3.1 GB | 101 languages | Highest Whisper accuracy. Large v3 is the latest on-device Whisper checkpoint | macOS · Windows (x64) · Linux |
-| **Nemotron 3.5** | ~610–665 MB (macOS) · ~660 MB (Windows). Linux: shown in Model Library | Latin 6, or ~30 including Chinese, Japanese, Korean, Arabic on macOS. Streaming variant on Windows and Linux | Best on-device accuracy and broadest offline language coverage on macOS | macOS · Windows · Linux |
+| **Nemotron 3.5** | ~610–665 MB (macOS) · ~660 MB (Windows). Linux: shown in Model Library | Latin 6, or ~30 including Chinese, Japanese, Korean, Arabic on macOS. Nemotron 3.5 Streaming variant on Windows and Linux | Best on-device accuracy and broadest offline language coverage on macOS | macOS · Windows · Linux |
 | **Qwen3 ASR** | Shown in Model Library | Multilingual. Windows and Linux ship the 0.6B variant (Japanese, English, Chinese, Korean, Spanish, French, German, Italian, Portuguese, Russian, Arabic) | Additional multilingual on-device option | macOS · Windows · Linux |
 
 The Whisper, Parakeet, and Nemotron sections below give the full size lists, the Parakeet V3 language split, and GPU vs CPU backends (including **DirectML** for Parakeet on Windows).
@@ -62,7 +62,7 @@ These models run on your machine and make no network calls. After you download a
 | --- | --- | --- | --- |
 | **Apple Speech** | macOS (built-in) | Auto-detect | No download, immediate, private. The fastest way to start dictation on a Mac, with nothing to install. |
 | **NVIDIA Parakeet** | macOS · Windows · Linux | English (V2) · 25 European on macOS, 26 European on Windows and Linux (V3) | Fastest accurate on-device transcription for English and European languages. |
-| **NVIDIA Nemotron 3.5** | macOS · Windows · Linux | 6 Latin · ~30 including Chinese, Japanese, Korean, Arabic (macOS). Smaller streaming variant on Windows and Linux | Best on-device accuracy and the **broadest offline language coverage** on macOS. The only local option that goes beyond European languages. |
+| **NVIDIA Nemotron 3.5** | macOS · Windows · Linux | 6 Latin · ~30 including Chinese, Japanese, Korean, Arabic (macOS). Smaller Nemotron 3.5 Streaming variant on Windows and Linux | Best on-device accuracy and the **broadest offline language coverage** on macOS. The only local option that goes beyond European languages. |
 | **Whisper** | macOS · Windows · Linux | 101 languages | The general-purpose model from OpenAI, in many sizes (Tiny to Large). The universal fallback. It runs on almost all hardware, including CPU-only and older machines. |
 | **Qwen3 ASR** | macOS · Windows · Linux | Multilingual | An additional multilingual on-device option for users who want the ASR model from Alibaba. Windows and Linux ship a smaller 0.6B variant with the sherpa-onnx daemon. |
 
@@ -120,21 +120,21 @@ NVIDIA Parakeet models are faster than Whisper models of an equivalent size. The
 
 ### NVIDIA Nemotron 3.5 models
 
-Nemotron 3.5 ASR from NVIDIA is the newest on-device option. macOS gets a broader variant, and Windows gets a smaller streaming variant. On macOS, Nemotron 3.5 is more accurate than the other local models, and it goes far beyond European languages. The macOS multilingual variant is the only local model that supports Chinese, Japanese, Korean, and Arabic.
+Nemotron 3.5 ASR from NVIDIA is the newest on-device option. macOS gets a broader variant, and Windows and Linux get a smaller variant named Nemotron 3.5 Streaming. Despite its name, HyperWhisper uses it like the other local models: it transcribes after you stop recording. On macOS, Nemotron 3.5 is more accurate than the other local models, and it goes far beyond European languages. The macOS multilingual variant is the only local model that supports Chinese, Japanese, Korean, and Arabic.
 
 | Model | Platform | Size | Languages | Best for |
 | --- | --- | --- | --- | --- |
 | Nemotron 3.5 (Latin) | macOS | ~610 MB | English, Spanish, French, Italian, Portuguese, German | Smaller, faster Latin-script transcription |
 | Nemotron 3.5 (Multilingual) | macOS | ~665 MB | ~30 languages including Chinese, Japanese, Korean, Arabic | Broadest offline language coverage |
-| Nemotron 3.5 Streaming (Multilingual) | Windows | ~660 MB | English, Japanese | On-device streaming with the sherpa-onnx daemon |
-| Nemotron 3.5 Streaming (Multilingual) | Linux | Shown in the Model Library | Approximately 32 languages, including Chinese, Japanese, Korean, Arabic, and Hindi | On-device streaming with the sherpa-onnx daemon |
+| Nemotron 3.5 Streaming (Multilingual) | Windows | ~660 MB | English, Japanese | On-device transcription with the sherpa-onnx daemon |
+| Nemotron 3.5 Streaming (Multilingual) | Linux | Shown in the Model Library | Approximately 32 languages, including Chinese, Japanese, Korean, Arabic, and Hindi | On-device transcription with the sherpa-onnx daemon |
 
 <Tip>
-  For non-European languages **offline** on macOS, **Nemotron 3.5 (Multilingual)** is the correct choice. The **Latin** variant is smaller and faster, and it is enough if you speak only English, Spanish, French, Italian, Portuguese, or German. The Windows and Linux Nemotron variant is a different streaming model. It is not a substitute for the macOS multilingual model.
+  For non-European languages **offline** on macOS, **Nemotron 3.5 (Multilingual)** is the correct choice. The **Latin** variant is smaller and faster, and it is enough if you speak only English, Spanish, French, Italian, Portuguese, or German. The Windows and Linux Nemotron variant is a different model. It is not a substitute for the macOS multilingual model.
 </Tip>
 
 <Note>
-  Windows and Linux download the same Nemotron 3.5 streaming model, but the two apps publish a different language list for it. Read the language picker in the model library of your platform, and not the list of the other platform.
+  Windows and Linux download the same Nemotron 3.5 Streaming model, but the two apps publish a different language list for it. Read the language picker in the model library of your platform, and not the list of the other platform.
 </Note>
 
 ### Apple Speech & Qwen3 ASR
@@ -208,7 +208,7 @@ Both models accept WAV, MP3, and FLAC files only, to the 128 MB upload limit of 
 
 Muse is available through HyperWhisper Cloud credits or with your own Meta Model API key. The Cloud route costs 3 credits per audio minute. The Model Library marks code switching, endpointing, context bias, language bias, turn-level timestamps, and speaker diarization as supported. It marks word-level timestamps as not supported.
 
-This capability record describes the model. HyperWhisper's current batch path returns transcript text and does not show all turn metadata. Meta offers real-time streaming upstream, but HyperWhisper does not expose Muse in HyperWhisper Live. Read [Providers](/docs/choosing-a-provider#meta-muse-voice-transcribe) for the complete record and the official Meta references.
+This capability record describes the model. HyperWhisper's current batch path returns transcript text and does not show all turn metadata. Meta offers real-time streaming upstream, but HyperWhisper uses only the pre-recorded path. Read [Providers](/docs/choosing-a-provider#meta-muse-voice-transcribe) for the complete record and the official Meta references.
 
 ## Bring your own key
 

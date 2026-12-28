@@ -41,7 +41,7 @@ When **Paste result automatically** is on, HyperWhisper copies the transcript to
   <Tab title="Windows">
     Auto Paste sends a **Ctrl+V** keystroke to the focused application. It does not use UI Automation for the paste. HyperWhisper uses UI Automation only before the paste, to find password fields. If the field is a password field, HyperWhisper skips the paste. Auto Paste needs no extra permission.
 
-    For a regular (not streaming) recording: if the **Ctrl+V** keystroke fails, the transcript stays on the clipboard. Paste it yourself with **Ctrl+V**. If HyperWhisper cannot write the transcript to the clipboard, for example because another app holds the clipboard open, it shows this error: "HyperWhisper could not deliver the transcript: it was neither pasted nor copied to the clipboard. It is saved in History." Copy the transcript from [History](/docs/history).
+    If the **Ctrl+V** keystroke fails, the transcript stays on the clipboard. Paste it yourself with **Ctrl+V**. If HyperWhisper cannot write the transcript to the clipboard, for example because another app holds the clipboard open, it shows this error: "HyperWhisper could not deliver the transcript: it was neither pasted nor copied to the clipboard. It is saved in History." Copy the transcript from [History](/docs/history).
   </Tab>
   <Tab title="Linux">
     Auto Paste sends the paste keystroke through `/dev/uinput`, which needs the `hyperwhisper-input` group. Add the group, then log out completely and log back in. See [Install HyperWhisper on Linux](/docs/linux-installation#enable-global-shortcuts-and-automatic-paste).
@@ -65,7 +65,7 @@ Turn on **Remove filler words** to remove the speech fillers "uh", "um", and "er
 </Note>
 
 <Note>
-  HyperWhisper removes filler words from English transcripts only. This is true on macOS and on Windows, for both regular (mode-based) transcription and [streaming](/docs/streaming-settings#how-streaming-differs-from-modes). A mode whose language is `auto` does not remove filler words, because "er" and "um" are words in other languages. Set the language of the mode to English to use this step.
+  HyperWhisper removes filler words from English transcripts only. This is true on macOS and on Windows. A mode whose language is `auto` does not remove filler words, because "er" and "um" are words in other languages. Set the language of the mode to English to use this step.
 </Note>
 
 ## Autocapitalize Insert
@@ -112,13 +112,6 @@ HyperWhisper does not add the space in these three cases:
 The languages that write no spaces are Japanese (`ja`), Chinese (`zh`, and the `zh-TW`, `zh-Hans`, and `zh-Hant` variants), Cantonese (`yue`), Korean (`ko`), and Thai (`th`). A regional variant such as `zh-CN` counts as Chinese.
 
 When the language of the mode is **Automatic**, HyperWhisper reads the transcript instead. If more than 30% of the characters are CJK or Thai characters — the punctuation and the spaces are not counted — HyperWhisper adds no space.
-
-### During streaming
-
-[Streaming](/docs/streaming-settings) delivers the transcript in parts, so the rule applies to each part.
-
-- On **macOS** and **Windows**, HyperWhisper adds the trailing space to each part, with the rule above. The streaming language decides, and not the mode language.
-- On **Linux**, HyperWhisper puts a separator between the parts instead. The separator is empty for a no-space language, and one space for the other languages. When the streaming language is **Automatic**, Linux examines the text before the boundary and the next part. If one of them is written in a continuous script — the CJK scripts or Thai — the separator is empty.
 
 ## Clipboard Settings
 
