@@ -40,6 +40,7 @@ moduleMock.module(moduleUrl("../src/lib/auth.ts"), {
             email: "portal-error@example.test",
             role: "user",
           },
+          session: { id: "session_1", signInMethod: "email" },
         }),
       },
     },

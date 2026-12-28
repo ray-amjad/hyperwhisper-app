@@ -62,7 +62,7 @@ const MUTANTS = [
     source: PLUGIN,
     test: PLUGIN_TEST,
     name: "mint the session for the key row instead of the user",
-    from: "await ctx.context.internalAdapter.createSession(\n          foundUser.id,\n        );",
+    from: "await ctx.context.internalAdapter.createSession(\n          foundUser.id,\n          undefined,\n          { signInLicenseId: license.id },\n        );",
     to: "await ctx.context.internalAdapter.createSession(\n          license.id,\n        );",
   },
   {
@@ -106,8 +106,8 @@ const MUTANTS = [
     source: PLUGIN,
     test: PLUGIN_TEST,
     name: "re-read BEFORE the session exists, reopening the race",
-    from: "const session = await ctx.context.internalAdapter.createSession(\n          foundUser.id,\n        );",
-    to: "await findAccountByKey(licenseKey);\n        const session = await ctx.context.internalAdapter.createSession(\n          foundUser.id,\n        );",
+    from: "const session = await ctx.context.internalAdapter.createSession(\n          foundUser.id,\n          undefined,\n          { signInLicenseId: license.id },\n        );",
+    to: "await findAccountByKey(licenseKey);\n        const session = await ctx.context.internalAdapter.createSession(\n          foundUser.id,\n          undefined,\n          { signInLicenseId: license.id },\n        );",
   },
   {
     source: PLUGIN,

@@ -2,6 +2,7 @@ import { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { getPortalSession } from "@/src/lib/auth";
+import { isAdminSession } from "@/src/lib/session-sign-in-method";
 import DevicesClient from "./DevicesClient";
 
 export const metadata: Metadata = {
@@ -28,7 +29,7 @@ export default async function DevicesPage({
     redirect(`/${locale}/user/sign-in`);
   }
 
-  if (session.user.role !== "admin") {
+  if (!isAdminSession(session)) {
     redirect(`/${locale}/user/dashboard`);
   }
 

@@ -436,7 +436,10 @@
     "issueErrorGeneric": "Kan geen sleutel toevoegen. Probeer het opnieuw.",
     "manageErrorRateLimited": "Te veel sleutelwijzigingen. Probeer het over een minuut opnieuw.",
     "cloudPurgePending": "De oude sleutel kan nog maximaal een uur werken in HyperWhisper Cloud.",
-    "deleteCloudPurgePending": "Deze sleutel kan nog maximaal een uur werken in HyperWhisper Cloud."
+    "deleteCloudPurgePending": "Deze sleutel kan nog maximaal een uur werken in HyperWhisper Cloud.",
+    "maskedNote": "Sommige sleutels zijn deels verborgen. Log uit en log daarna in met een link die naar je e-mail is gestuurd om ze volledig te zien.",
+    "topUpNeedsEmail": "Log uit en log daarna in met een link die naar je e-mail is gestuurd om hier credits te kopen.",
+    "billingNeedsEmail": "Log uit en log daarna in met een link die naar je e-mail is gestuurd om het factureringsportaal van Stripe te openen."
   },
   "openSource": {
     "heading": "Open source. Niets te verbergen.",

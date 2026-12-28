@@ -84,9 +84,14 @@ moduleMock.module(moduleUrl("../lib/clients/stripe.ts"), {
 
 const allowAll = { limit: async () => ({ success: true, reset: Date.now() }) };
 
+moduleMock.module(moduleUrl("../src/env/server.mjs"), {
+  namedExports: { env: {} },
+});
+
 moduleMock.module(moduleUrl("../lib/rate-limit.ts"), {
   namedExports: {
     licenseValidateRateLimiter: allowAll,
+    licenseValidateCloudRateLimiter: allowAll,
     licenseCreditsRateLimiter: allowAll,
     checkoutRateLimiter: allowAll,
   },

@@ -67,6 +67,7 @@ describe("wrangler.jsonc ratelimits", () => {
   const SITE_LIMITS: Array<[string, number]> = [
     ["RATE_LIMIT_DOWNLOAD_EMAIL", 2],
     ["RATE_LIMIT_LICENSE_VALIDATE", 30],
+    ["RATE_LIMIT_LICENSE_VALIDATE_CLOUD", 1200],
     ["RATE_LIMIT_LICENSE_CREDITS", 300],
     ["RATE_LIMIT_LATENCY_INGEST", 6000],
     ["RATE_LIMIT_CHECKOUT", 10],

@@ -436,7 +436,10 @@
     "issueErrorGeneric": "Impossibile aggiungere la chiave. Riprova.",
     "manageErrorRateLimited": "Troppe modifiche alle chiavi. Riprova tra un minuto.",
     "cloudPurgePending": "La vecchia chiave potrebbe continuare a funzionare in HyperWhisper Cloud fino a un'ora.",
-    "deleteCloudPurgePending": "Questa chiave potrebbe continuare a funzionare in HyperWhisper Cloud fino a un'ora."
+    "deleteCloudPurgePending": "Questa chiave potrebbe continuare a funzionare in HyperWhisper Cloud fino a un'ora.",
+    "maskedNote": "Alcune chiavi sono parzialmente nascoste. Per vederle per intero, esci e poi accedi con un link inviato alla tua email.",
+    "topUpNeedsEmail": "Per acquistare crediti qui, esci e poi accedi con un link inviato alla tua email.",
+    "billingNeedsEmail": "Per aprire il portale di fatturazione Stripe, esci e poi accedi con un link inviato alla tua email."
   },
   "openSource": {
     "heading": "Open source. Niente da nascondere.",
