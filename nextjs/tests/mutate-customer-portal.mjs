@@ -43,7 +43,7 @@ const MUTANTS = [
   {
     file: SESSION,
     name: "show a session every key",
-    from: "key: readable ? license.key : maskAccountKey(license.key),",
+    from: "key: maskAccountKey(license.key),",
     to: "key: license.key,",
   },
   {

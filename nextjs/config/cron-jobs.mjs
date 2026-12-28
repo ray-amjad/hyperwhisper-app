@@ -14,4 +14,5 @@
 export const CRON_JOBS = Object.freeze({
   "17 4 * * *": "/api/internal/latency/prune",
   "37 4 * * *": "/api/internal/sessions/prune",
+  "57 4 * * *": "/api/internal/account-keys/fingerprints",
 });

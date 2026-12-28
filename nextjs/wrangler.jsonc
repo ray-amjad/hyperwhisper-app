@@ -102,7 +102,7 @@
   ],
   // UTC. Keep in step with config/cron-jobs.mjs (tests/cron-jobs.test.ts).
   "triggers": {
-    "crons": ["17 4 * * *", "37 4 * * *"]
+    "crons": ["17 4 * * *", "37 4 * * *", "57 4 * * *"]
   },
   "observability": {
     "enabled": true,

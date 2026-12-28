@@ -27,6 +27,10 @@ import {
   MAX_LIVE_ACCOUNT_KEYS,
 } from "@/lib/account-key-limits";
 import { db } from "@/src/db";
+import {
+  accountKeyColumns,
+  showsAccountKey,
+} from "@/src/lib/account-key-fingerprint";
 import { accountKeys } from "@/src/db/schema";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -65,28 +69,31 @@ interface OwnedKey {
   id: string;
   userId: string;
   email: string;
+  /** The key as the page showed it. */
   expectedKey: string;
   keepSessionId?: string;
 }
 
-/** The caller's own live key, still holding the string the caller saw. */
-function ownedLiveKey(input: OwnedKey): SQL {
+/**
+ * The caller's own live key, still holding `key`: the string its row held when
+ * this call looked it up from what the page showed. A rotation in between
+ * changes the string, and the write finds nothing.
+ */
+function ownedLiveKey(input: OwnedKey, key: string): SQL {
   return sql`id = ${input.id} AND user_id = ${input.userId}
     AND email = ${input.email} AND status = 'granted'
-    AND "key" = ${input.expectedKey.trim()}`;
+    AND "key" = ${key}`;
 }
 
-/** Why a key matching `ownedLiveKey` was not there. Null: it is there now. */
-async function refusal(
-  input: OwnedKey,
-): Promise<{ status: "not_found" | "not_granted" | "stale" } | null> {
-  const row = await findKey(eq(accountKeys.id, input.id));
+type Refusal = { status: "not_found" | "not_granted" | "stale" };
 
+/** Why the caller may not change this key as `row` stands. Null: they may. */
+function refusal(input: OwnedKey, row: AccountKeyRow | null): Refusal | null {
   if (!row || row.userId !== input.userId || row.email !== input.email) {
     return { status: "not_found" };
   }
   if (row.status !== "granted") return { status: "not_granted" };
-  if (row.key !== input.expectedKey.trim()) return { status: "stale" };
+  if (!showsAccountKey(input.expectedKey, row.key)) return { status: "stale" };
 
   return null;
 }
@@ -96,22 +103,32 @@ export async function rotateAccountKey(
   input: OwnedKey,
   newKey: string,
 ): Promise<RotateAccountKeyResult> {
+  const row = await findKey(eq(accountKeys.id, input.id));
+  const refused = refusal(input, row);
+
+  if (!row || refused) return refused ?? { status: "not_found" };
+  const next = accountKeyColumns(newKey);
   // True only after this call's UPDATE: nobody else holds `newKey`.
   const rotated = sql`EXISTS (SELECT 1 FROM account_keys
     WHERE id = ${input.id} AND "key" = ${newKey})`;
   const [updated, devices] = await runBatch([
-    sql`UPDATE account_keys SET "key" = ${newKey}
-      WHERE ${ownedLiveKey(input)} RETURNING id`,
+    sql`UPDATE account_keys SET "key" = ${newKey},
+        key_hash = ${next.keyHash}, key_hint = ${next.keyHint}
+      WHERE ${ownedLiveKey(input, row.key)} RETURNING id`,
     clearDevices(input.id, rotated),
     sweepSessions(input.userId, input.keepSessionId, rotated),
   ]);
 
-  if (updated.length === 0) return (await refusal(input)) ?? { status: "stale" };
+  if (updated.length === 0) {
+    const now = await findKey(eq(accountKeys.id, input.id));
+
+    return refusal(input, now) ?? { status: "stale" };
+  }
 
   return {
     status: "rotated",
     license: { ...(await readKey(input.id)), key: newKey },
-    previousKey: input.expectedKey.trim(),
+    previousKey: row.key,
     devicesCleared: devices.length,
   };
 }
@@ -123,6 +140,7 @@ export async function issueAccountKey(
 ): Promise<IssueAccountKeyResult> {
   const id = crypto.randomUUID();
   const now = Date.now();
+  const next = accountKeyColumns(newKey);
   const live = sql`user_id = ${input.userId} AND email = ${input.email}
     AND status = 'granted'`;
   const liveCount = sql`(SELECT count(*) FROM account_keys WHERE ${live})`;
@@ -131,8 +149,10 @@ export async function issueAccountKey(
   const [counts, inserted] = await runBatch([
     sql`SELECT ${liveCount} AS live, ${recentCount} AS recent`,
     sql`INSERT INTO account_keys
-        (id, user_id, "key", email, status, stripe_customer_id, created_at)
-      SELECT ${id}, ${input.userId}, ${newKey}, ${input.email}, 'granted',
+        (id, user_id, "key", key_hash, key_hint, email, status,
+          stripe_customer_id, created_at)
+      SELECT ${id}, ${input.userId}, ${newKey}, ${next.keyHash},
+        ${next.keyHint}, ${input.email}, 'granted',
         (SELECT stripe_customer_id FROM account_keys
           WHERE ${live} AND stripe_customer_id IS NOT NULL
           ORDER BY created_at DESC, id LIMIT 1),
@@ -160,8 +180,12 @@ export async function issueAccountKey(
 export async function deleteAccountKey(
   input: OwnedKey,
 ): Promise<DeleteAccountKeyResult> {
+  const row = await findKey(eq(accountKeys.id, input.id));
+  const refused = refusal(input, row);
+
+  if (!row || refused) return refused ?? { status: "not_found" };
   const deletable = sql`EXISTS (SELECT 1 FROM account_keys
-      WHERE ${ownedLiveKey(input)})
+      WHERE ${ownedLiveKey(input, row.key)})
     AND EXISTS (SELECT 1 FROM account_keys
       WHERE user_id = ${input.userId} AND email = ${input.email}
         AND status = 'granted' AND id <> ${input.id})`;
@@ -173,7 +197,9 @@ export async function deleteAccountKey(
   ]);
 
   if (updated.length === 0) {
-    return (await refusal(input)) ?? { status: "last_key" };
+    const now = await findKey(eq(accountKeys.id, input.id));
+
+    return refusal(input, now) ?? { status: "last_key" };
   }
 
   return {
@@ -215,6 +241,7 @@ export async function provisionAccountKey(
   const now = Date.now();
   const userId = crypto.randomUUID();
   const keyId = crypto.randomUUID();
+  const next = accountKeyColumns(newKey);
   const noKeyYet = sql`NOT EXISTS (SELECT 1 FROM account_keys
     WHERE email = ${email} AND status = 'granted')`;
 
@@ -229,8 +256,10 @@ export async function provisionAccountKey(
         (id, account_id, provider_id, user_id, created_at, updated_at)
       SELECT ${`magic-link-${userId}`}, id, 'magic-link', id, ${now}, ${now}
       FROM user WHERE id = ${userId}`,
-    sql`INSERT INTO account_keys (id, user_id, "key", email, status, created_at)
-      SELECT ${keyId}, id, ${newKey}, ${email}, 'granted', ${now}
+    sql`INSERT INTO account_keys
+        (id, user_id, "key", key_hash, key_hint, email, status, created_at)
+      SELECT ${keyId}, id, ${newKey}, ${next.keyHash}, ${next.keyHint},
+        ${email}, 'granted', ${now}
       FROM user WHERE email = ${email} AND ${noKeyYet}`,
     ...grantStatements(
       sql`SELECT user_id FROM account_keys WHERE id = ${keyId}`,
@@ -252,11 +281,11 @@ export async function provisionAccountKey(
 }
 
 export async function grantCreditLotToGrantedKey(
-  key: string,
+  id: string,
   grant: Omit<CreditGrantInsert, "userId">,
 ): Promise<GrantToGrantedKeyResult> {
   const now = Date.now();
-  const thisKey = sql`"key" = ${key.trim()}`;
+  const thisKey = sql`id = ${id}`;
   // The key's row as the batch saw it, so the reason matches what happened.
   const [seen, granted, balance] = await runBatch([
     sql`SELECT id, status FROM account_keys WHERE ${thisKey}`,

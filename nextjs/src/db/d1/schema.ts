@@ -115,6 +115,8 @@ export const accountKeys = sqliteTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     key: text("key").notNull(),
+    keyHash: text("key_hash"),
+    keyHint: text("key_hint"),
     email: text("email").notNull(),
     status: text("status").notNull().default("granted"),
     polarLicenseKeyId: text("polar_license_key_id"),
@@ -130,6 +132,7 @@ export const accountKeys = sqliteTable(
     ),
     index("idx_account_keys_email").on(t.email),
     uniqueIndex("idx_account_keys_key").on(t.key),
+    uniqueIndex("idx_account_keys_key_hash").on(t.keyHash),
     index("idx_account_keys_user_id").on(t.userId),
     index("idx_account_keys_polar_customer").on(t.polarCustomerId),
     index("idx_account_keys_stripe_customer").on(t.stripeCustomerId),

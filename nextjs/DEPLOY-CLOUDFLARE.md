@@ -152,6 +152,7 @@ the route in `config/cron-jobs.mjs` through the Next handler with
 | --- | --- |
 | `17 4 * * *` | `/api/internal/latency/prune` |
 | `37 4 * * *` | `/api/internal/sessions/prune` |
+| `57 4 * * *` | `/api/internal/account-keys/fingerprints` |
 
 A failed run throws, so it shows as an error in Workers Logs. Test locally with
 `npx wrangler dev --test-scheduled` and
@@ -203,7 +204,7 @@ this cutover; the site is served on the custom domains in step 2.
    - Stripe: send a test event to the webhook endpoint from the Stripe
      dashboard and check it answers 2xx.
    - Auth: magic-link sign-in and licence-key sign-in end to end.
-   - Cron: the next 04:17 / 04:37 UTC runs succeed in Workers Logs.
+   - Cron: the next 04:17 / 04:37 / 04:57 UTC runs succeed in Workers Logs.
    - Sentry: an error reaches Sentry (if `SENTRY_DSN` is set). On workerd the
      SDK logs `[Sentry] Failed to register diagnostics-channel injection hooks`
      at startup; the Worker keeps serving and delivery works (2026-10-29: a

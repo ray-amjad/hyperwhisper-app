@@ -14,6 +14,7 @@ import assert from "node:assert/strict";
 import { sql } from "drizzle-orm";
 
 import { insertInPieces, refuseSessionDeletes, db, loadDbLayer, resetDatabase, seedUser } from "./credit-ledger-harness";
+import { accountKeyColumns } from "../src/lib/account-key-fingerprint";
 import * as schema from "../src/db/schema";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -52,7 +53,7 @@ async function seedKey(
   const [row] = await db
     .insert(schema.accountKeys)
     .values({
-      key,
+      ...accountKeyColumns(key),
       userId,
       email: extra.email ?? `${userId}@example.test`,
       status: extra.status ?? "granted",
@@ -587,8 +588,8 @@ describe("getDeviceCountsPerLicense", () => {
 
     assert.equal(total, 2);
     assert.deepEqual(rows, [
-      { licenseKeyId: three, email: "three@example.test", licenseKey: "HW-C3", deviceCount: 3 },
-      { licenseKeyId: one, email: "one@example.test", licenseKey: "HW-C1", deviceCount: 1 },
+      { licenseKeyId: three, email: "three@example.test", licenseKey: "H…", deviceCount: 3 },
+      { licenseKeyId: one, email: "one@example.test", licenseKey: "H…", deviceCount: 1 },
     ]);
     assert.equal(typeof rows[0].deviceCount, "number");
   });
@@ -606,10 +607,10 @@ describe("getDeviceCountsPerLicense", () => {
     const { rows, total } = await L.getDeviceCountsPerLicense(30);
 
     assert.deepEqual(
-      rows.map((r) => [r.licenseKey, r.deviceCount]),
+      rows.map((r) => [r.licenseKeyId, r.deviceCount]),
       [
-        ["HW-W1", 2],
-        ["HW-W2", 1],
+        [a, 2],
+        [b, 1],
       ],
     );
     assert.equal(total, 2);
@@ -624,7 +625,7 @@ describe("getDeviceCountsPerLicense", () => {
 
     const { rows, total } = await L.getDeviceCountsPerLicense(30);
 
-    assert.deepEqual(rows.map((r) => r.licenseKey), ["HW-T1"]);
+    assert.deepEqual(rows.map((r) => r.licenseKeyId), [a]);
     assert.equal(total, 1);
   });
 });
@@ -691,25 +692,40 @@ describe("getDeviceCountsPerLicense paging and search (#1948)", () => {
     assert.deepEqual(seen, expected);
   });
 
-  test("search matches the email or the key, case-insensitive", async () => {
+  test("search matches the email, the hint or the whole key", async () => {
     await seedUser("u1");
-    const ray = await seedKey("HW-ALPHA-1", "u1", { email: "Ray@Example.test" });
-    const key = await seedKey("HW-BRAVO-2", "u1", { email: "other@example.test" });
-    const none = await seedKey("HW-CHARLIE-3", "u1", { email: "third@example.test" });
+    const ray = await seedKey("HW-ALPHA-0000-0000-0001", "u1", { email: "Ray@Example.test" });
+    const key = await seedKey("HW-BRAVO-0000-0000-0002", "u1", { email: "other@example.test" });
+    const none = await seedKey("HW-CHARL-0000-0000-0003", "u1", { email: "third@example.test" });
     for (const k of [ray, key, none]) await seedDevice(k, "d1", daysAgo(1));
 
     const byEmail = await L.getDeviceCountsPerLicense(30, { search: "ray@EX" });
     assert.deepEqual(byEmail.rows.map((r) => r.licenseKeyId), [ray]);
     assert.equal(byEmail.total, 1);
 
-    const byKey = await L.getDeviceCountsPerLicense(30, { search: " hw-bravo " });
-    assert.deepEqual(byKey.rows.map((r) => r.licenseKeyId), [key]);
-    assert.equal(byKey.total, 1);
+    // The hint in any case, as the list shows it, and the whole key.
+    for (const search of [" hw-brav ", "HW-BRAV…", "HW-BRAVO-0000-0000-0002"]) {
+      const byKey = await L.getDeviceCountsPerLicense(30, { search });
+      assert.deepEqual(byKey.rows.map((r) => r.licenseKeyId), [key], search);
+      assert.equal(byKey.rows[0].licenseKey, "HW-BRAV…");
+      assert.equal(byKey.total, 1);
+    }
+
+    // Past the hint a part of a key finds nothing: matching it would let a
+    // reader of the list spell out the rest.
+    for (const search of ["HW-BRAVO", "0000-0002"]) {
+      assert.equal((await L.getDeviceCountsPerLicense(30, { search })).total, 0, search);
+    }
+
+    // A row with no fingerprint yet is still found by its whole key.
+    await db.update(schema.accountKeys).set({ keyHash: null, keyHint: null });
+    const old = await L.getDeviceCountsPerLicense(30, { search: "HW-BRAVO-0000-0000-0002" });
+    assert.deepEqual(old.rows.map((r) => r.licenseKeyId), [key]);
   });
 
   test("% and _ in the search match themselves, not any text", async () => {
     await seedUser("u1");
-    const pct = await seedKey("HW-100%-OFF", "u1", { email: "pct@example.test" });
+    const pct = await seedKey("H%-100-0000-0000-0000", "u1", { email: "pct@example.test" });
     const under = await seedKey("HW-K1", "u1", { email: "first_last@example.test" });
     const plain = await seedKey("HW-K2", "u1", { email: "firstxlast@example.test" });
     for (const k of [pct, under, plain]) await seedDevice(k, "d1", daysAgo(1));
