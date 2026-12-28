@@ -436,7 +436,10 @@
     "issueErrorGeneric": "Nøglen kunne ikke tilføjes. Prøv igen.",
     "manageErrorRateLimited": "For mange nøgleændringer. Prøv igen om et minut.",
     "cloudPurgePending": "Den gamle nøgle kan blive ved med at virke i HyperWhisper Cloud i op til en time.",
-    "deleteCloudPurgePending": "Denne nøgle kan blive ved med at virke i HyperWhisper Cloud i op til en time."
+    "deleteCloudPurgePending": "Denne nøgle kan blive ved med at virke i HyperWhisper Cloud i op til en time.",
+    "maskedNote": "Nogle nøgler er delvist skjult. Log ud, og log derefter ind med et link sendt til din e-mail for at se dem i deres helhed.",
+    "topUpNeedsEmail": "Log ud, og log derefter ind med et link sendt til din e-mail for at købe kreditter her.",
+    "billingNeedsEmail": "Log ud, og log derefter ind med et link sendt til din e-mail for at åbne Stripes faktureringsportal."
   },
   "openSource": {
     "heading": "Åben kildekode. Intet at skjule.",

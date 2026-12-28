@@ -124,6 +124,8 @@ type Handler = (request: Request) => Promise<Response>;
 let authPOST: Handler;
 let authGET: Handler;
 let trpcPOST: Handler;
+let trpcGET: Handler;
+let profileGET: Handler;
 let validatePOST: Handler;
 let accountValidatePOST: Handler;
 let L: Awaited<ReturnType<typeof loadDbLayer>>;
@@ -131,6 +133,7 @@ let L: Awaited<ReturnType<typeof loadDbLayer>>;
 // Variable specifiers, loaded after the mocks above (see auth-catch-all-route).
 const AUTH_ROUTE = "../app/api/auth/[...all]/route.ts";
 const TRPC_ROUTE = "../app/api/trpc/[trpc]/route.ts";
+const PROFILE_ROUTE = "../app/api/customer/profile/route.ts";
 const VALIDATE_ROUTE = "../app/api/license/validate/route.ts";
 const ACCOUNT_VALIDATE_ROUTE = "../app/api/account/validate/route.ts";
 
@@ -139,6 +142,8 @@ before(async () => {
   authPOST = (await import(AUTH_ROUTE)).POST;
   authGET = (await import(AUTH_ROUTE)).GET;
   trpcPOST = (await import(TRPC_ROUTE)).POST;
+  trpcGET = (await import(TRPC_ROUTE)).GET;
+  profileGET = (await import(PROFILE_ROUTE)).GET;
   validatePOST = (await import(VALIDATE_ROUTE)).POST;
   accountValidatePOST = (await import(ACCOUNT_VALIDATE_ROUTE)).POST;
 
@@ -339,6 +344,100 @@ const KEY_FORMAT = /^HW-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
 // ---------------------------------------------------------------------------
 // Cases
 // ---------------------------------------------------------------------------
+
+describe("what a session may read, end to end", () => {
+  /** The raw bodies of both reads that list the account's keys. */
+  async function keyLists(cookie: string): Promise<string[]> {
+    const list = await trpcGET(
+      new Request(`${ORIGIN}/api/trpc/customer.licensesWithCredits`, { headers: { cookie } }),
+    );
+    const profile = await profileGET(
+      new Request(`${ORIGIN}/api/customer/profile`, { headers: { cookie } }),
+    );
+    assert.equal(list.status, 200);
+    assert.equal(profile.status, 200);
+    return [await list.text(), await profile.text()];
+  }
+
+  async function seedSecondKey(userId: string, id: string) {
+    const { generateLicenseKey } = await import("../lib/services/license-key");
+    const key = generateLicenseKey();
+    const [row] = await db
+      .insert(schema.accountKeys)
+      .values({ key, userId, email: `${id}@example.test`, status: "granted" })
+      .returning({ id: schema.accountKeys.id });
+    return { keyId: row.id, key };
+  }
+
+  test("a key session reads its own key only; an email session reads them all", async () => {
+    const owner = await seedOwner("owner");
+    const second = await seedSecondKey(owner.userId, "owner");
+
+    // The body cannot name the key: the column comes from the key it signed in with.
+    const response = await authPOST(
+      new Request(`${ORIGIN}/api/auth/sign-in/license-key`, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: ORIGIN },
+        body: JSON.stringify({
+          licenseKey: owner.key,
+          signInLicenseId: second.keyId,
+          signInMethod: "email",
+        }),
+      }),
+    );
+    const cookie = response.headers
+      .getSetCookie()
+      .find((c) => c.includes("session_token="))
+      ?.split(";")[0];
+    assert.ok(cookie);
+    const [stored] = await db.select().from(schema.session);
+    assert.equal(stored.signInMethod, "account_key");
+    assert.equal(stored.signInLicenseId, owner.keyId);
+
+    for (const raw of await keyLists(cookie)) {
+      assert.ok(raw.includes(owner.key), "its own key is shown in full");
+      assert.ok(!raw.includes(second.key), "the other key is not");
+      assert.ok(raw.includes(`${second.key.slice(0, 7)}…`), "the other key is listed masked");
+      assert.ok(!raw.includes("cus_owner"), "no payment customer id");
+    }
+
+    // A session older than the column reads masks only.
+    await db.update(schema.session).set({ signInLicenseId: null });
+    for (const raw of await keyLists(cookie)) {
+      assert.ok(!raw.includes(owner.key) && !raw.includes(second.key));
+    }
+
+    const emailCookie = await signInByEmail("owner@example.test");
+    const rows = await db.select().from(schema.session);
+    assert.equal(rows.find((r) => r.signInMethod === "email")?.signInLicenseId, null);
+    for (const raw of await keyLists(emailCookie)) {
+      assert.ok(raw.includes(owner.key) && raw.includes(second.key));
+      assert.ok(raw.includes("cus_owner"));
+    }
+  });
+
+  test("the billing portal and the admin list refuse a key session", async () => {
+    const owner = await seedOwner("owner");
+    await db.update(schema.user).set({ role: "admin" });
+    const { cookie } = await signIn(owner.key);
+    assert.ok(cookie);
+
+    const portal = await trpcPOST(
+      new Request(`${ORIGIN}/api/trpc/customer.stripePortalUrl`, {
+        method: "POST",
+        headers: { "content-type": "application/json", cookie },
+        body: JSON.stringify({ json: null }),
+      }),
+    );
+    assert.equal(portal.status, 403);
+
+    const adminList = (c: string) =>
+      trpcGET(new Request(`${ORIGIN}/api/trpc/admin.devices.list`, { headers: { cookie: c } }));
+    assert.equal((await adminList(cookie)).status, 403);
+    const asEmail = await adminList(await signInByEmail("owner@example.test"));
+    assert.equal(asEmail.status, 200, await asEmail.text());
+  });
+});
 
 describe("customer.rotateAccountKey, end to end", () => {
   test("the owner rotates: old key dead everywhere, new key works, credits and plan stay", async () => {

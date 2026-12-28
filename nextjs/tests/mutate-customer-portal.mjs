@@ -18,20 +18,39 @@ const TEST = "tests/customer-portal.test.ts";
 const TRPC = "server/api/trpc.ts";
 const CUSTOMER = "server/api/routers/customer.ts";
 const RATE = "lib/credits-per-minute.ts";
+const SESSION = "src/lib/session-sign-in-method.ts";
 
 const MUTANTS = [
   // --- server/api/trpc.ts ---------------------------------------------------
   {
     file: TRPC,
     name: "make every signed-in user an admin",
-    from: 'const isAdmin = user?.role === "admin";',
+    from: "const isAdmin = isAdminSession(session);",
     to: "const isAdmin = !!user;",
   },
   {
-    file: TRPC,
+    file: SESSION,
     name: "treat any role containing admin as admin",
-    from: 'const isAdmin = user?.role === "admin";',
-    to: 'const isAdmin = !!user?.role?.includes("admin");',
+    from: 'session?.user?.role === "admin" &&',
+    to: '!!session?.user?.role?.includes("admin") &&',
+  },
+  {
+    file: SESSION,
+    name: "let a key session keep admin rights",
+    from: "isEmailProven(session.session?.signInMethod)",
+    to: "true",
+  },
+  {
+    file: SESSION,
+    name: "show a session every key",
+    from: "key: readable ? license.key : maskAccountKey(license.key),",
+    to: "key: license.key,",
+  },
+  {
+    file: CUSTOMER,
+    name: "open the billing portal for a key session",
+    from: "    if (!isEmailProven(ctx.signInMethod)) {",
+    to: "    if (false) {",
   },
   {
     file: TRPC,
@@ -126,10 +145,10 @@ const MUTANTS = [
     to: "      const credits = 0;",
   },
   {
-    file: CUSTOMER,
+    file: SESSION,
     name: "hide the Stripe customer id from the dashboard",
-    from: "        stripeCustomerId: license.stripeCustomerId,",
-    to: "        stripeCustomerId: null,",
+    from: "stripeCustomerId: emailProven ? license.stripeCustomerId : null,",
+    to: "stripeCustomerId: null,",
   },
   {
     file: CUSTOMER,

@@ -436,7 +436,10 @@
     "issueErrorGeneric": "Der Schlüssel konnte nicht hinzugefügt werden. Bitte versuchen Sie es erneut.",
     "manageErrorRateLimited": "Zu viele Schlüsseländerungen. Bitte versuchen Sie es in einer Minute erneut.",
     "cloudPurgePending": "Der alte Schlüssel kann in HyperWhisper Cloud noch bis zu einer Stunde funktionieren.",
-    "deleteCloudPurgePending": "Dieser Schlüssel kann in HyperWhisper Cloud noch bis zu einer Stunde funktionieren."
+    "deleteCloudPurgePending": "Dieser Schlüssel kann in HyperWhisper Cloud noch bis zu einer Stunde funktionieren.",
+    "maskedNote": "Einige Schlüssel sind teilweise ausgeblendet. Um sie vollständig zu sehen, melden Sie sich ab und dann über einen Link an, den wir an Ihre E-Mail-Adresse senden.",
+    "topUpNeedsEmail": "Um hier Credits zu kaufen, melden Sie sich ab und dann über einen Link an, den wir an Ihre E-Mail-Adresse senden.",
+    "billingNeedsEmail": "Um das Stripe-Abrechnungsportal zu öffnen, melden Sie sich ab und dann über einen Link an, den wir an Ihre E-Mail-Adresse senden."
   },
   "openSource": {
     "heading": "Open Source. Nichts zu verbergen.",
