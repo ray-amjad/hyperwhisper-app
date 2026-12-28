@@ -49,7 +49,19 @@ Your credits could not be read. Try again in a minute.
 
 There are not enough credits for this recording (HTTP 402). [Add credits](/docs/cloud-credits), or use your own provider key.
 
+### invalid_amount
+
+The number of credits to charge is not a valid number. The message gives the rule.
+
+### charge_failed
+
+The credits could not be charged. Read the balance, then try again.
+
 ## The Request
+
+### invalid_request
+
+The call is not correct, and the message says why. Correct it, then try again.
 
 ### missing_content_length
 
@@ -86,6 +98,14 @@ The transcription provider is not known (HTTP 400). Use a provider from [Provide
 ### invalid_stt_model
 
 The provider does not have this model, or cannot use it for this call (HTTP 400). The message gives the reason.
+
+### invalid_mode
+
+The mode name in the call is not allowed (HTTP 400). The message says why.
+
+### invalid_language
+
+The language in the call is not allowed (HTTP 400). The message says why.
 
 ### invalid_dictation_options
 
