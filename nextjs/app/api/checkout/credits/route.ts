@@ -178,6 +178,14 @@ export async function POST(req: NextRequest) {
         );
       }
 
+      // A temporary test key ends within the hour, and bought credits with it.
+      if (license.expiresAt) {
+        return NextResponse.json(
+          { error: "This is a temporary test key; it cannot be topped up." },
+          { status: 400 }
+        );
+      }
+
       const email = license.email;
       if (!email) {
         return NextResponse.json(

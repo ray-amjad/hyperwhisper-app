@@ -107,7 +107,8 @@ function isCachedLicense(value: unknown): value is CachedLicense {
   return typeof value.isValid === 'boolean'
     && typeof value.credits === 'number'
     && typeof value.cachedAt === 'string'
-    && (value.creditPoolId === undefined || typeof value.creditPoolId === 'string');
+    && (value.creditPoolId === undefined || typeof value.creditPoolId === 'string')
+    && (value.expiresAtMs === undefined || typeof value.expiresAtMs === 'number');
 }
 
 /**
@@ -118,12 +119,15 @@ function isCachedLicense(value: unknown): value is CachedLicense {
  * schema (or a truncated string) used to come back with `isValid` undefined,
  * which auth.ts reads as "license invalid" and locks a paying user out for the
  * full TTL. Anything unrecognised is a cache MISS, so the next request
- * revalidates against the license API.
+ * revalidates against the license API. So is the entry of a temporary key that
+ * has ended: the store keeps an entry for whole seconds, so it can outlive the
+ * key by a moment.
  */
-export function parseCachedLicense(cached: unknown): CachedLicense | null {
+export function parseCachedLicense(cached: unknown, nowMs = Date.now()): CachedLicense | null {
   if (!cached) return null;
   const parsed: unknown = typeof cached === 'string' ? JSON.parse(cached) : cached;
-  return isCachedLicense(parsed) ? parsed : null;
+  if (!isCachedLicense(parsed)) return null;
+  return parsed.expiresAtMs !== undefined && parsed.expiresAtMs <= nowMs ? null : parsed;
 }
 
 export async function getCachedLicense(

@@ -27,6 +27,7 @@ import { WRITE_POOL_BALANCE_SCRIPT } from './credit-hold-store';
 import {
   WRITE_LICENSE_SCRIPT,
   cacheLicense,
+  parseCachedLicense,
   getCachedLicense,
   invalidateCachedLicense,
   isIPBlocked,
@@ -769,6 +770,15 @@ describe('cacheLicense', () => {
 
       expect(store.evals[0]?.args).toEqual([JSON.stringify(license), String(ttl), String(now)]);
     }
+  });
+
+  test('an entry read after its temporary key ended is a miss, even while the store still holds it', () => {
+    const entry = JSON.stringify({ ...validLicense, expiresAtMs: 1_000_400 });
+
+    expect(parseCachedLicense(entry, 1_000_399)?.isValid).toBe(true);
+    expect(parseCachedLicense(entry, 1_000_400)).toBeNull();
+    expect(parseCachedLicense(JSON.stringify({ ...validLicense, expiresAtMs: 'soon' }), 0)).toBeNull();
+    expect(parseCachedLicense(JSON.stringify(validLicense), 1_000_400)?.isValid).toBe(true);
   });
 
   test('a pooled licence also writes the pool balance through the ordered compare-and-set, same TTL (#2026)', async () => {
