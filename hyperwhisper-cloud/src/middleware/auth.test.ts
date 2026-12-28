@@ -166,6 +166,18 @@ describe('validateAuth', () => {
     }
   });
 
+  test('caches the end of a temporary key, and nothing when there is none or it is not a time', async () => {
+    const end = '2026-12-28T15:00:00.000Z';
+    for (const [expires_at, expiresAtMs] of [[end, Date.parse(end)], [undefined, undefined], ['soon', undefined], [42, undefined]]) {
+      cacheWrites.length = 0;
+      globalThis.fetch = mock(async () => Response.json({ valid: true, credits: 7, expires_at })) as unknown as typeof fetch;
+
+      await validateAuth({ licenseKey: 'temporary-key' }, true);
+
+      expect(cacheWrites[0]?.license.expiresAtMs).toBe(expiresAtMs as number | undefined);
+    }
+  });
+
   test('never caches a credit_pool_id for a refused key', async () => {
     globalThis.fetch = mock(async () => Response.json({ valid: false, credit_pool_id: 'd'.repeat(64) }, { status: 400 })) as unknown as typeof fetch;
 

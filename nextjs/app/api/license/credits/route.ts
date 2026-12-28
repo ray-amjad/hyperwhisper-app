@@ -116,6 +116,7 @@ export async function GET(req: NextRequest) {
       credits,
       stripe_customer_id: license.stripeCustomerId,
       ...(creditPoolId ? { credit_pool_id: creditPoolId } : {}),
+      ...(license.expiresAt ? { expires_at: license.expiresAt.toISOString() } : {}),
     });
   } catch (error) {
     console.error("Credits balance error:", describeDbError(error));
@@ -225,6 +226,7 @@ export async function POST(req: NextRequest) {
       credits_remaining: newCredits,
       credits_deducted: amount,
       ...(creditPoolId ? { credit_pool_id: creditPoolId } : {}),
+      ...(license.expiresAt ? { expires_at: license.expiresAt.toISOString() } : {}),
     });
   } catch (error) {
     console.error("Credits deduction error:", describeDbError(error));

@@ -4,7 +4,7 @@
  * All database operations go through Drizzle ORM (Neon/PlanetScale).
  */
 
-import { eq, ne, and, or, asc, desc, gte, count, countDistinct, sql } from "drizzle-orm";
+import { eq, ne, and, or, asc, desc, gte, count, countDistinct, isNull, sql } from "drizzle-orm";
 import { generateLicenseKey } from "@/lib/services/license-key";
 import {
   ACCOUNT_KEY_DELETED_STATUS,
@@ -56,6 +56,8 @@ export interface AccountKeyRow {
   stripeCustomerId: string | null;
   stripeSessionId: string | null;
   createdAt: Date;
+  /** Set only on a temporary test key (`temporary-keys.ts`). Null: never expires. */
+  expiresAt?: Date | null;
 }
 
 export interface UserResult {
@@ -67,18 +69,27 @@ export interface UserResult {
 // Helpers
 // ---------------------------------------------------------------------------
 
+/**
+ * A row as every caller sees it. A temporary test key past its end reads as
+ * `expired`, so each `status !== "granted"` check refuses it like a revoked one.
+ * The writes that check the status in SQL refuse every temporary key instead.
+ */
 function drizzleAccountKeyToRow(row: typeof accountKeys.$inferSelect): AccountKeyRow {
   return {
     id: row.id,
     key: row.key,
     email: row.email,
     userId: row.userId,
-    status: row.status,
+    status:
+      row.status === "granted" && row.expiresAt && row.expiresAt.getTime() <= Date.now()
+        ? "expired"
+        : row.status,
     polarLicenseKeyId: row.polarLicenseKeyId,
     polarCustomerId: row.polarCustomerId,
     stripeCustomerId: row.stripeCustomerId,
     stripeSessionId: row.stripeSessionId,
     createdAt: row.createdAt,
+    expiresAt: row.expiresAt,
   };
 }
 
@@ -272,7 +283,9 @@ export async function rotateAccountKey(input: {
     if (!row || row.userId !== input.userId || row.email !== email) {
       return { status: "not_found" } as const;
     }
-    if (row.status !== "granted") return { status: "not_granted" } as const;
+    if (row.status !== "granted" || row.expiresAt) {
+      return { status: "not_granted" } as const;
+    }
     if (row.key !== input.expectedKey.trim()) return { status: "stale" } as const;
 
     // The same generator and collision check as a mint; `idx_account_keys_key`
@@ -338,6 +351,7 @@ async function lockLiveKeys(
         eq(accountKeys.userId, userId),
         eq(accountKeys.email, email),
         eq(accountKeys.status, "granted"),
+        isNull(accountKeys.expiresAt),
       ),
     )
     .orderBy(desc(accountKeys.createdAt), asc(accountKeys.id))
@@ -510,7 +524,9 @@ export async function deleteAccountKey(input: {
     if (!row || row.userId !== input.userId || row.email !== email) {
       return { status: "not_found" } as const;
     }
-    if (row.status !== "granted") return { status: "not_granted" } as const;
+    if (row.status !== "granted" || row.expiresAt) {
+      return { status: "not_granted" } as const;
+    }
     if (row.key !== input.expectedKey.trim())
       return { status: "stale" } as const;
 
@@ -691,7 +707,7 @@ export async function getGrantedEmails(): Promise<string[]> {
   const rows = await db
     .selectDistinct({ email: accountKeys.email })
     .from(accountKeys)
-    .where(eq(accountKeys.status, "granted"));
+    .where(and(eq(accountKeys.status, "granted"), isNull(accountKeys.expiresAt)));
   return rows
     .map((r) => r.email.toLowerCase().trim())
     .filter((email) => email.length > 0);
@@ -813,7 +829,7 @@ export async function grantCreditLotToGrantedKey(
     const license = await findAccountByKey(key, tx, { lockForShare: true });
 
     if (!license) return { status: "license_not_found" };
-    if (license.status !== "granted") {
+    if (license.status !== "granted" || license.expiresAt) {
       return { status: "license_not_granted", license };
     }
     const result = await grantCreditLotInTransaction(tx, {
@@ -926,6 +942,7 @@ export async function getAccountKeysWithCreditsForUserIds(
         stripeCustomerId: accountKeys.stripeCustomerId,
         stripeSessionId: accountKeys.stripeSessionId,
         createdAt: accountKeys.createdAt,
+        expiresAt: accountKeys.expiresAt,
         rowNumber: rowNumber.as("row_number"),
       })
       .from(accountKeys)

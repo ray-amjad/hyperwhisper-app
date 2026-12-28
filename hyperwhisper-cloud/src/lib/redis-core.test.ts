@@ -759,6 +759,18 @@ describe('cacheLicense', () => {
     expect(LICENSE_CACHE_TTL_SECONDS).toBe(3600);
   });
 
+  test('a temporary key is cached no longer than it lives, and never past the 1 hour TTL', async () => {
+    const now = 1_000_000;
+    for (const [leftMs, ttl] of [[90_500, 90], [2 * 3_600_000, 3600], [400, 1], [-5_000, 1]] as const) {
+      const store = recordingStore();
+      const license: CachedLicense = { ...validLicense, issuedAtMs: now, expiresAtMs: now + leftMs };
+
+      await cacheLicense(() => store, 'KEY-123', license, now);
+
+      expect(store.evals[0]?.args).toEqual([JSON.stringify(license), String(ttl), String(now)]);
+    }
+  });
+
   test('a pooled licence also writes the pool balance through the ordered compare-and-set, same TTL (#2026)', async () => {
     const store = recordingStore();
     const poolId = 'e'.repeat(64);

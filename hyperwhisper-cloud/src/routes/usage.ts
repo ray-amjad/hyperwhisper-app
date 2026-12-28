@@ -3,7 +3,7 @@
 
 import type { Context } from 'hono';
 import { CREDITS_PER_MINUTE, LICENSE_API_TIMEOUT_MS, licenseApiBaseUrl } from '../lib/constants';
-import { authDiagnosticsForLog, readCreditPoolId, validateAuth, type AuthDiagnostics, type AuthResult } from '../middleware/auth';
+import { authDiagnosticsForLog, readCreditPoolId, readExpiry, validateAuth, type AuthDiagnostics, type AuthResult } from '../middleware/auth';
 import { generateRequestId } from '../lib/request-id';
 import { logEvent } from '../lib/logging';
 import { getCachedLicense, cacheLicense, redis } from '../lib/redis';
@@ -105,6 +105,7 @@ async function getCreditsBalance(
       cachedAt: new Date().toISOString(),
       ...(creditPoolId ? { creditPoolId } : {}),
       issuedAtMs,
+      ...readExpiry(data),
     });
 
     return { credits };

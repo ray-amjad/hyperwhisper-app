@@ -91,6 +91,15 @@ export interface CachedLicense {
    * (#1899, see `WRITE_LICENSE_SCRIPT`).
    */
   issuedAtMs?: number;
+  /** Epoch ms at which a temporary test key ends. The entry never outlives it. */
+  expiresAtMs?: number;
+}
+
+/** How long to keep an entry: a full TTL, or less when the key ends sooner. */
+function licenseTtlSeconds(license: CachedLicense, nowMs: number): number {
+  if (license.expiresAtMs === undefined) return LICENSE_CACHE_TTL_SECONDS;
+  const left = Math.floor((license.expiresAtMs - nowMs) / 1000);
+  return Math.min(LICENSE_CACHE_TTL_SECONDS, Math.max(1, left));
 }
 
 function isCachedLicense(value: unknown): value is CachedLicense {
@@ -164,6 +173,7 @@ export async function cacheLicense(
 ): Promise<void> {
   try {
     const redis = store();
+    const ttl = licenseTtlSeconds(license, receivedAtMs);
     // Every caller stamps its write; an unstamped one (a machine still on an
     // older build mid-deploy) keeps the plain last-write-wins `set` it had.
     const writes: Array<Promise<unknown>> = [
@@ -171,9 +181,9 @@ export async function cacheLicense(
         ? redis.eval(
           WRITE_LICENSE_SCRIPT,
           [licenseCacheKey(licenseKey)],
-          [JSON.stringify(license), String(LICENSE_CACHE_TTL_SECONDS), String(license.issuedAtMs)],
+          [JSON.stringify(license), String(ttl), String(license.issuedAtMs)],
         )
-        : redis.set(licenseCacheKey(licenseKey), license, { ex: LICENSE_CACHE_TTL_SECONDS }),
+        : redis.set(licenseCacheKey(licenseKey), license, { ex: ttl }),
     ];
     // A pooled key's balance is the USER's (#2026), so it is also the latest
     // word on every other key of that user. The credit-hold script caps a

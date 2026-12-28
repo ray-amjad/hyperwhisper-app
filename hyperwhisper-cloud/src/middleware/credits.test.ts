@@ -249,6 +249,16 @@ describe('deductCredits / drainPendingDeductions', () => {
     await expectNoPendingDeductions();
   });
 
+  test('the cache rewrite after a charge keeps the end of a temporary key', async () => {
+    const end = '2026-12-28T15:00:00.000Z';
+    captureFetch(() => Response.json({ credits_remaining: 8, expires_at: end }));
+
+    await deductCredits(auth(20), 0.05, { provider: 'test-provider' }).recorded;
+
+    expect(cacheWrites[0]?.license).toMatchObject({ credits: 8, expiresAtMs: Date.parse(end) });
+    await expectNoPendingDeductions();
+  });
+
   test('the cache rewrite after a charge caches the credit pool id the reply names (#2026)', async () => {
     const pool = 'f'.repeat(64);
     captureFetch(() => Response.json({ credits_remaining: 8, credit_pool_id: pool }));

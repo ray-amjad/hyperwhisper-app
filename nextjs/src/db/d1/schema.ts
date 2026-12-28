@@ -122,6 +122,7 @@ export const accountKeys = sqliteTable(
     stripeCustomerId: text("stripe_customer_id"),
     stripeSessionId: text("stripe_session_id"),
     createdAt: instantNow("created_at"),
+    expiresAt: instant("expires_at"),
   },
   (t) => [
     uniqueIndex("idx_account_keys_stripe_session").on(t.stripeSessionId),
