@@ -41,6 +41,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// when there is no pressure.
     private var memoryPressureMonitor: MemoryPressureMonitor?
 
+    /// Makes `kill <pid>` quit like the Quit menu item (#1699).
+    private var terminationSignalHandler: TerminationSignalHandler?
+
     /// True once `applicationDidFinishLaunching` has run.
     ///
     /// `HyperWhisperApp.bootstrapAppServices()` now runs from the MenuBarExtra
@@ -88,6 +91,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // once, off the main thread, since removing the rows touches disk.
         DispatchQueue.global(qos: .utility).async {
             CredentialNetworkCache.purgeLegacyCachedCredentialsIfNeeded()
+        }
+
+        // SIGTERM: quit the way the Quit menu item does. `performSelector`, not
+        // the main queue: `terminate` never returns, and a quit running inside a
+        // main-queue block would keep every later block from running.
+        let app = NSApplication.shared
+        terminationSignalHandler = TerminationSignalHandler {
+            AppLogger.ui.info("SIGTERM received, quitting")
+            app.performSelector(onMainThread: #selector(NSApplication.terminate(_:)), with: nil, waitUntilDone: false)
         }
 
         // FIX: Monitor window closing to ensure app returns to accessory mode (hidden from Dock)
