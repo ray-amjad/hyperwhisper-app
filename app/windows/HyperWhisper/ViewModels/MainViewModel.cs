@@ -2542,11 +2542,14 @@ public partial class MainViewModel : ViewModelBase
         if (recordingMode.EnableScreenOCR && recordingMode.PostProcessingMode != 0)
         {
             // ast-grep-ignore: no-unguarded-optional-assembly-use -- this IS the guarded boundary, reached only through OptionalAssemblyGuard.TryRunAsync.
-            _capturedApplicationContext ??= new HyperWhisper.Services.ApplicationContext();
-            _capturedApplicationContext.ScreenOCRText = await ScreenOCRCaptureService.Instance.CaptureAndOcrAsync();
-            if (_capturedApplicationContext.ScreenOCRText != null)
+            var context = _capturedApplicationContext ??= new HyperWhisper.Services.ApplicationContext();
+            // Kept in a local across the wait: a newer start may own the field by the time
+            // this start's screen has been read (#3018).
+            var screenText = await ScreenOCRCaptureService.Instance.CaptureAndOcrAsync();
+            context.ScreenOCRText = screenText;
+            if (screenText != null)
             {
-                LoggingService.Info($"Screen OCR captured: {_capturedApplicationContext.ScreenOCRText.Length} characters");
+                LoggingService.Info($"Screen OCR captured: {screenText.Length} characters");
             }
         }
     }
