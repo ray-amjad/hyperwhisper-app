@@ -436,7 +436,10 @@
     "issueErrorGeneric": "Det gick inte att lägga till en nyckel. Försök igen.",
     "manageErrorRateLimited": "För många nyckeländringar. Försök igen om en minut.",
     "cloudPurgePending": "Den gamla nyckeln kan fortsätta fungera i HyperWhisper Cloud i upp till en timme.",
-    "deleteCloudPurgePending": "Den här nyckeln kan fortsätta fungera i HyperWhisper Cloud i upp till en timme."
+    "deleteCloudPurgePending": "Den här nyckeln kan fortsätta fungera i HyperWhisper Cloud i upp till en timme.",
+    "maskedNote": "Vissa nycklar är delvis dolda. Om du vill se dem i sin helhet loggar du ut och loggar sedan in med en länk som skickas till din e-post.",
+    "topUpNeedsEmail": "Om du vill köpa krediter här loggar du ut och loggar sedan in med en länk som skickas till din e-post.",
+    "billingNeedsEmail": "Om du vill öppna Stripes faktureringsportal loggar du ut och loggar sedan in med en länk som skickas till din e-post."
   },
   "openSource": {
     "heading": "Öppen källkod. Inget att dölja.",

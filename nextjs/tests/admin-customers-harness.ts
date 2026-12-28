@@ -74,7 +74,10 @@ export const calls = {
 
 /** What the collaborators answer. Each test sets only what it cares about. */
 export const behaviour = {
-  session: null as { user: Record<string, unknown> } | null,
+  session: null as {
+    user: Record<string, unknown>;
+    session: { signInMethod: string };
+  } | null,
   customerPage: { userIds: [] as string[], totalCustomers: 0, page: 1 },
   licenses: [] as LicenseWithCredits[],
   users: new Map<string, { id: string; email: string }>(),
@@ -351,7 +354,10 @@ export function adminUser(overrides: Record<string, unknown> = {}) {
  * from the role the fake session reports, exactly as in production.
  */
 export async function contextFor(user: Record<string, unknown> | null) {
-  behaviour.session = user ? { user } : null;
+  // Admin rights need a session proven by email.
+  behaviour.session = user
+    ? { user, session: { signInMethod: "email" } }
+    : null;
   const { createTRPCContext } = await loadTRPC();
   return createTRPCContext({ headers: new Headers({ cookie: "hw-session=x" }) });
 }

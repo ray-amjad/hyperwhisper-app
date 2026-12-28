@@ -71,6 +71,7 @@ export default function IssueAccountKeyControl({
               ...sibling,
               id: data.id,
               key: data.key,
+              masked: false,
               status: data.status,
               createdAt: data.createdAt,
             },

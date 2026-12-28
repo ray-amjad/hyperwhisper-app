@@ -436,7 +436,10 @@
     "issueErrorGeneric": "Ekki tókst að bæta við lykli. Reyndu aftur.",
     "manageErrorRateLimited": "Of margar lyklabreytingar. Reyndu aftur eftir mínútu.",
     "cloudPurgePending": "Gamli lykillinn gæti virkað áfram í HyperWhisper Cloud í allt að klukkustund.",
-    "deleteCloudPurgePending": "Þessi lykill gæti virkað áfram í HyperWhisper Cloud í allt að klukkustund."
+    "deleteCloudPurgePending": "Þessi lykill gæti virkað áfram í HyperWhisper Cloud í allt að klukkustund.",
+    "maskedNote": "Sumir lyklar eru faldir að hluta. Til að sjá þá í heild skaltu skrá þig út og svo inn með tengli sem er sendur á netfangið þitt.",
+    "topUpNeedsEmail": "Til að kaupa inneign hér skaltu skrá þig út og svo inn með tengli sem er sendur á netfangið þitt.",
+    "billingNeedsEmail": "Til að opna greiðslugátt Stripe skaltu skrá þig út og svo inn með tengli sem er sendur á netfangið þitt."
   },
   "openSource": {
     "heading": "Opinn hugbúnaður. Ekkert að fela.",

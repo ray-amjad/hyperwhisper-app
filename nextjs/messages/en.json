@@ -516,7 +516,10 @@
     "issueErrorGeneric": "Couldn't add a key. Please try again.",
     "manageErrorRateLimited": "Too many key changes. Please try again in a minute.",
     "cloudPurgePending": "The old key may keep working in HyperWhisper Cloud for up to an hour.",
-    "deleteCloudPurgePending": "This key may keep working in HyperWhisper Cloud for up to an hour."
+    "deleteCloudPurgePending": "This key may keep working in HyperWhisper Cloud for up to an hour.",
+    "maskedNote": "Some keys are partly hidden. To see them in full, sign out, then sign in with a link sent to your email.",
+    "topUpNeedsEmail": "To buy credits here, sign out, then sign in with a link sent to your email.",
+    "billingNeedsEmail": "To open the Stripe billing portal, sign out, then sign in with a link sent to your email."
   },
   "notFound": {
     "title": "Page not found",

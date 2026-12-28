@@ -79,6 +79,7 @@ The auth credential is accepted under **two param names**: `account_key` (canoni
 | `ip` | 120 / min | `getClientIP` (the helper `isIPBlocked` uses) | `ipRateLimit` route middleware in `src/index.ts`, BEFORE the route parses a body or checks the key |
 | `key` | 60 / min | SHA-256 of the account key (never the raw key) | the request gate (`src/middleware/request-gate.ts`): `openRequestGate` runs the IP block, its `admitKey` runs `validateAuth` then `keyRateLimitResponse`, before any credit hold. `/usage` passes `auth: 'route'` (rate limit BEFORE its own lookup) |
 | `ws_upgrade` | 10 / min | same key hash | `makeStreamingPreflight`, on top of `key` — an upgrade counts against both |
+| `license_lookup` | 20 / min | `getClientIP`, an IPv6 address as its /64 | `validateAuth`, just before it asks the site: a licence-cache miss or a forced refresh. A cached key never counts |
 
 Limited: `/transcribe`, `/post-process`, `/usage` and every `/ws/streaming-*` upgrade. `/health`, `/warmup` and CORS preflights are not. `POST /internal/license-cache/invalidate` (site → cloud after an Account Key rotation, gated by `x-internal-secret` = `HYPERWHISPER_INTERNAL_SECRET`, `src/routes/internal-license-cache.ts`) runs `ipRateLimit` only; it accepts no key as a credential. A new key-accepting route needs `ipRateLimit` in `index.ts` and `openRequestGate` + `admitKey` (never its own `isIPBlocked` / `validateAuth` / `keyRateLimitResponse` sequence); a new `/ws/streaming-*` route gets the key buckets from `makeStreamingPreflight` but still needs `ipRateLimit` in `index.ts`.
 
@@ -88,7 +89,7 @@ Over a limit: HTTP 429, a `Retry-After` header in whole seconds, and the usual `
 
 **Fails open.** No Upstash env, an Upstash error, or a check slower than `RATE_LIMIT_TIMEOUT_MS` (1 s; @upstash/ratelimit then answers `{ success: true, reason: 'timeout' }`) serves the request and logs `rate_limit.unavailable` with `failOpen: true` — same stance as `isIPBlocked`. When Redis answers but refuses the combined IP script, the library's own check runs instead, logged as `ip_admission.unavailable`. Tests swap the store with `setRateLimitStoreForTests`.
 
-The site limits the routes this service calls, per caller IP: `GET /api/license/credits` (the `/usage?force_refresh=true` read) 300/min and `/api/license/validate` 30/min, on separate budgets. Every machine in a Fly region shares one exit address, so a 429 from either means the whole region hit it; `POST /api/license/credits` (the deduction) is not limited.
+The site limits the routes this service calls, per caller IP: `GET /api/license/credits` (the `/usage?force_refresh=true` read) 300/min and `/api/license/validate` 30/min, on separate budgets. `validateAuth` sends `x-internal-secret`, and the site counts a validate call that carries the right one on a separate allowance, 1200/min per exit address; without it (unset on either side) the call is answered on the public 30/min. Every machine in a Fly region shares one exit address, so a 429 from either means the whole region hit it. A 429 from validate is not a verdict on the key: it is never cached, and every route answers 503 with `Retry-After`, not 401. `POST /api/license/credits` (the deduction) is not limited.
 </important>
 
 <important if="you are touching google-chirp.ts, gcs-storage.ts, or the GCS scratch bucket">

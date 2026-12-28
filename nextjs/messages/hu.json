@@ -436,7 +436,10 @@
     "issueErrorGeneric": "Nem sikerült hozzáadni a kulcsot. Kérjük, próbálja újra.",
     "manageErrorRateLimited": "Túl sok kulcsmódosítás. Kérjük, próbálja újra egy perc múlva.",
     "cloudPurgePending": "A régi kulcs még legfeljebb egy óráig működhet a HyperWhisper Cloudban.",
-    "deleteCloudPurgePending": "Ez a kulcs még legfeljebb egy óráig működhet a HyperWhisper Cloudban."
+    "deleteCloudPurgePending": "Ez a kulcs még legfeljebb egy óráig működhet a HyperWhisper Cloudban.",
+    "maskedNote": "Egyes kulcsok részben rejtve vannak. A teljes megtekintésükhöz jelentkezzen ki, majd jelentkezzen be az e-mail-címére küldött hivatkozással.",
+    "topUpNeedsEmail": "Ha itt szeretne kreditet vásárolni, jelentkezzen ki, majd jelentkezzen be az e-mail-címére küldött hivatkozással.",
+    "billingNeedsEmail": "A Stripe számlázási portáljának megnyitásához jelentkezzen ki, majd jelentkezzen be az e-mail-címére küldött hivatkozással."
   },
   "openSource": {
     "heading": "Nyilt forraskod. Nincs mit rejtegetni.",

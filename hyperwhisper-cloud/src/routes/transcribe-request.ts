@@ -80,7 +80,7 @@ export function isLatencyOptOut(c: Context): boolean {
   return !LATENCY_OPT_IN_VALUES.has(header.toLowerCase().trim());
 }
 
-export function validateStreamingHeaders(c: Context, provider: SttProviderId):
+export function validateStreamingHeaders(c: Context, provider: SttProviderId, model?: string):
   | { ok: true; contentType: string; contentLength: number }
   | { ok: false; response: Response } {
   // Media types are case-insensitive (RFC 9110 §8.3.1), so `Audio/WAV` is as
@@ -112,7 +112,7 @@ export function validateStreamingHeaders(c: Context, provider: SttProviderId):
   // 25 MB limit. Ask the providers layer for the cap and 413 on the way past,
   // so we never allocate a buffer of up to MAX_AUDIO_SIZE_BYTES only to throw
   // it away. `null` means this provider has no cap of its own.
-  const providerMaxBytes = preBufferMaxBytes(provider);
+  const providerMaxBytes = preBufferMaxBytes(provider, model);
   if (providerMaxBytes !== null && contentLength > providerMaxBytes) {
     return {
       ok: false,

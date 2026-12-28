@@ -139,6 +139,7 @@ describe.skipIf(!redisServerPath)('on a real Redis', () => {
     // Load every script once, as any earlier request on this database did.
     await cache(entryOf(), 'HW-WARM-UP-FIXTURE');
     await transcribe('HW-WARM-UP-FIXTURE', '203.0.113.99');
+    await createUpstashRateLimitStore(() => client).limit('license_lookup', '203.0.113.99');
     await settle();
     redis.commands.length = 0;
     commandsBeforeUpstream = undefined;
@@ -219,8 +220,8 @@ describe.skipIf(!redisServerPath)('on a real Redis', () => {
     siteLicense.body = { valid: true, credits: 100, credit_pool_id: POOL };
     expect((await transcribe()).status).toBe(200);
     expect(siteCalls[0]).toBe('validate');
-    // IP, admission (miss), the two cache writes together, count + hold, exact hold.
-    expect(commandsBeforeUpstream).toEqual(['EVALSHA', 'EVALSHA', 'EVAL', 'EVAL', 'EVALSHA', 'EVAL']);
+    // IP, admission (miss), the lookup limit, the two cache writes together, count + hold, exact hold.
+    expect(commandsBeforeUpstream).toEqual(['EVALSHA', 'EVALSHA', 'EVALSHA', 'EVAL', 'EVAL', 'EVALSHA', 'EVAL']);
     expect(await keyCount()).toBe(1);
     await settle();
     expect(await holdFields()).toEqual([]);

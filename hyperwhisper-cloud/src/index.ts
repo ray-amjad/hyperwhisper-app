@@ -14,6 +14,7 @@ import {
   wsStreamingGeminiTranscribePreflight,
   wsStreamingGeminiTranscribeRoute,
 } from './routes/ws-streaming-gemini-transcribe';
+import { MAX_WS_FRAME_BYTES } from './routes/ws-streaming-shared';
 import { CLIENT_PLATFORM_HEADER, CLIENT_VERSION_HEADER } from './lib/client-info';
 import { TRANSCRIBE_REQUEST_HEADERS } from './routes/transcribe-request';
 import { ipRateLimit } from './middleware/rate-limit';
@@ -156,6 +157,12 @@ process.on('SIGINT', () => { onShutdownSignal('SIGINT'); });
 // binding cut for silent requests.
 export const SERVER_IDLE_TIMEOUT_SECONDS = 255;
 
+// Bun's default frame limit is 16 MB; no live frame is near this one.
+const liveWebsocket: typeof websocket & { maxPayloadLength: number } = {
+  ...websocket,
+  maxPayloadLength: MAX_WS_FRAME_BYTES,
+};
+
 // Export for Bun
 export default {
   port: Number(process.env.PORT) || 8080,
@@ -164,7 +171,7 @@ export default {
   // reads (#2011). Bun refuses a larger body itself, chunked uploads included.
   maxRequestBodySize: MAX_AUDIO_SIZE_BYTES,
   fetch: app.fetch,
-  websocket,
+  websocket: liveWebsocket,
 };
 
 console.log('machine.boot', {

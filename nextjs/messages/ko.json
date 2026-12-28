@@ -436,7 +436,10 @@
     "issueErrorGeneric": "키를 추가하지 못했습니다. 다시 시도하세요.",
     "manageErrorRateLimited": "키 변경 요청이 너무 많습니다. 1분 후에 다시 시도하세요.",
     "cloudPurgePending": "이전 키는 HyperWhisper Cloud에서 최대 1시간 동안 계속 작동할 수 있습니다.",
-    "deleteCloudPurgePending": "이 키는 HyperWhisper Cloud에서 최대 1시간 동안 계속 작동할 수 있습니다."
+    "deleteCloudPurgePending": "이 키는 HyperWhisper Cloud에서 최대 1시간 동안 계속 작동할 수 있습니다.",
+    "maskedNote": "일부 키는 일부분이 숨겨져 있습니다. 전체를 보려면 로그아웃한 다음 이메일로 받은 링크로 로그인하세요.",
+    "topUpNeedsEmail": "여기에서 크레딧을 구매하려면 로그아웃한 다음 이메일로 받은 링크로 로그인하세요.",
+    "billingNeedsEmail": "Stripe 결제 포털을 열려면 로그아웃한 다음 이메일로 받은 링크로 로그인하세요."
   },
   "openSource": {
     "heading": "오픈 소스. 숨길 것이 없습니다.",

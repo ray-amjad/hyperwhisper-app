@@ -436,7 +436,10 @@
     "issueErrorGeneric": "Không thể thêm khóa. Vui lòng thử lại.",
     "manageErrorRateLimited": "Bạn đã thay đổi khóa quá nhiều lần. Vui lòng thử lại sau một phút.",
     "cloudPurgePending": "Khóa cũ có thể vẫn hoạt động trong HyperWhisper Cloud tối đa một giờ.",
-    "deleteCloudPurgePending": "Khóa này có thể vẫn hoạt động trong HyperWhisper Cloud tối đa một giờ."
+    "deleteCloudPurgePending": "Khóa này có thể vẫn hoạt động trong HyperWhisper Cloud tối đa một giờ.",
+    "maskedNote": "Một số khóa bị ẩn một phần. Để xem đầy đủ, hãy đăng xuất, rồi đăng nhập bằng liên kết được gửi đến email của bạn.",
+    "topUpNeedsEmail": "Để mua tín dụng tại đây, hãy đăng xuất, rồi đăng nhập bằng liên kết được gửi đến email của bạn.",
+    "billingNeedsEmail": "Để mở cổng thanh toán Stripe, hãy đăng xuất, rồi đăng nhập bằng liên kết được gửi đến email của bạn."
   },
   "openSource": {
     "heading": "Mã nguồn mở. Không có gì để giấu.",

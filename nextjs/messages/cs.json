@@ -436,7 +436,10 @@
     "issueErrorGeneric": "Klíč se nepodařilo přidat. Zkuste to prosím znovu.",
     "manageErrorRateLimited": "Příliš mnoho změn klíčů. Zkuste to prosím znovu za minutu.",
     "cloudPurgePending": "Starý klíč může v HyperWhisper Cloud fungovat ještě až hodinu.",
-    "deleteCloudPurgePending": "Tento klíč může v HyperWhisper Cloud fungovat ještě až hodinu."
+    "deleteCloudPurgePending": "Tento klíč může v HyperWhisper Cloud fungovat ještě až hodinu.",
+    "maskedNote": "Některé klíče jsou částečně skryté. Chcete-li je vidět celé, odhlaste se a přihlaste se odkazem zaslaným na váš e-mail.",
+    "topUpNeedsEmail": "Chcete-li zde koupit kredity, odhlaste se a přihlaste se odkazem zaslaným na váš e-mail.",
+    "billingNeedsEmail": "Chcete-li otevřít fakturační portál Stripe, odhlaste se a přihlaste se odkazem zaslaným na váš e-mail."
   },
   "openSource": {
     "heading": "Otevřený zdroj. Nic ke skrývání.",

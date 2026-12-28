@@ -436,7 +436,10 @@
     "issueErrorGeneric": "Anahtar eklenemedi. Lütfen tekrar deneyin.",
     "manageErrorRateLimited": "Çok fazla anahtar değişikliği yapıldı. Lütfen bir dakika sonra tekrar deneyin.",
     "cloudPurgePending": "Eski anahtar HyperWhisper Cloud'da bir saate kadar çalışmaya devam edebilir.",
-    "deleteCloudPurgePending": "Bu anahtar HyperWhisper Cloud'da bir saate kadar çalışmaya devam edebilir."
+    "deleteCloudPurgePending": "Bu anahtar HyperWhisper Cloud'da bir saate kadar çalışmaya devam edebilir.",
+    "maskedNote": "Bazı anahtarlar kısmen gizli. Tamamını görmek için oturumu kapatın, ardından e-postanıza gönderilen bağlantıyla giriş yapın.",
+    "topUpNeedsEmail": "Buradan kredi satın almak için oturumu kapatın, ardından e-postanıza gönderilen bağlantıyla giriş yapın.",
+    "billingNeedsEmail": "Stripe faturalandırma portalını açmak için oturumu kapatın, ardından e-postanıza gönderilen bağlantıyla giriş yapın."
   },
   "openSource": {
     "heading": "Açık kaynak. Saklayacak hiçbir şey yok.",

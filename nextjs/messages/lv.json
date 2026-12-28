@@ -436,7 +436,10 @@
     "issueErrorGeneric": "Neizdevās pievienot atslēgu. Lūdzu, mēģiniet vēlreiz.",
     "manageErrorRateLimited": "Pārāk daudz atslēgu izmaiņu. Lūdzu, mēģiniet vēlreiz pēc minūtes.",
     "cloudPurgePending": "Vecā atslēga HyperWhisper Cloud var darboties vēl līdz vienai stundai.",
-    "deleteCloudPurgePending": "Šī atslēga HyperWhisper Cloud var darboties vēl līdz vienai stundai."
+    "deleteCloudPurgePending": "Šī atslēga HyperWhisper Cloud var darboties vēl līdz vienai stundai.",
+    "maskedNote": "Dažas atslēgas ir daļēji paslēptas. Lai tās redzētu pilnībā, izrakstieties un pēc tam pierakstieties ar saiti, kas nosūtīta uz jūsu e-pastu.",
+    "topUpNeedsEmail": "Lai šeit iegādātos kredītus, izrakstieties un pēc tam pierakstieties ar saiti, kas nosūtīta uz jūsu e-pastu.",
+    "billingNeedsEmail": "Lai atvērtu Stripe norēķinu portālu, izrakstieties un pēc tam pierakstieties ar saiti, kas nosūtīta uz jūsu e-pastu."
   },
   "openSource": {
     "heading": "Atvērtais kods. Nav ko slēpt.",

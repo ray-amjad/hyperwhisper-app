@@ -436,7 +436,10 @@
     "issueErrorGeneric": "Tidak dapat menambah kunci. Sila cuba lagi.",
     "manageErrorRateLimited": "Terlalu banyak perubahan kunci. Sila cuba lagi dalam seminit.",
     "cloudPurgePending": "Kunci lama mungkin masih berfungsi dalam HyperWhisper Cloud sehingga satu jam.",
-    "deleteCloudPurgePending": "Kunci ini mungkin masih berfungsi dalam HyperWhisper Cloud sehingga satu jam."
+    "deleteCloudPurgePending": "Kunci ini mungkin masih berfungsi dalam HyperWhisper Cloud sehingga satu jam.",
+    "maskedNote": "Sesetengah kunci disembunyikan sebahagiannya. Untuk melihatnya sepenuhnya, log keluar, kemudian log masuk dengan pautan yang dihantar ke e-mel anda.",
+    "topUpNeedsEmail": "Untuk membeli kredit di sini, log keluar, kemudian log masuk dengan pautan yang dihantar ke e-mel anda.",
+    "billingNeedsEmail": "Untuk membuka portal pengebilan Stripe, log keluar, kemudian log masuk dengan pautan yang dihantar ke e-mel anda."
   },
   "openSource": {
     "heading": "Sumber terbuka. Tiada apa-apa untuk disembunyikan.",

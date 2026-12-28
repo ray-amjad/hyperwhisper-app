@@ -436,7 +436,10 @@
     "issueErrorGeneric": "Nie udało się dodać klucza. Spróbuj ponownie.",
     "manageErrorRateLimited": "Zbyt wiele zmian kluczy. Spróbuj ponownie za minutę.",
     "cloudPurgePending": "Stary klucz może jeszcze działać w HyperWhisper Cloud przez maksymalnie godzinę.",
-    "deleteCloudPurgePending": "Ten klucz może jeszcze działać w HyperWhisper Cloud przez maksymalnie godzinę."
+    "deleteCloudPurgePending": "Ten klucz może jeszcze działać w HyperWhisper Cloud przez maksymalnie godzinę.",
+    "maskedNote": "Niektóre klucze są częściowo ukryte. Aby zobaczyć je w całości, wyloguj się, a następnie zaloguj się za pomocą linku wysłanego na Twój e-mail.",
+    "topUpNeedsEmail": "Aby kupić tutaj kredyty, wyloguj się, a następnie zaloguj się za pomocą linku wysłanego na Twój e-mail.",
+    "billingNeedsEmail": "Aby otworzyć portal rozliczeniowy Stripe, wyloguj się, a następnie zaloguj się za pomocą linku wysłanego na Twój e-mail."
   },
   "openSource": {
     "heading": "Otwarty kod. Nie mamy nic do ukrycia.",
