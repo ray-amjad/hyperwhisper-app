@@ -1,6 +1,6 @@
 /**
- * Admin MCP tools: look a customer up, and add HyperWhisper Cloud credits to
- * the account that owns a license key.
+ * Admin MCP tools: look a customer up, add HyperWhisper Cloud credits to the
+ * account that owns a license key, and make a test account.
  *
  * Served by `app/api/mcp/admin/route.ts` (the protocol lives in
  * `./protocol.ts`). The caller is an agent gateway holding
@@ -41,6 +41,7 @@ import {
   getUserByEmail,
   getUsersByIds,
   grantCreditLotToGrantedKey,
+  provisionAccountKeyForEmail,
   type AccountKeyRow,
 } from "@/src/lib/db-layer";
 import { sha256Hex } from "@/lib/shared/sha256";
@@ -125,9 +126,10 @@ type LogFields = Record<string, string | number | boolean | null | undefined>;
 function logGrant(
   outcome: "ok" | "rejected" | "failed",
   fields: LogFields,
+  event = "admin.mcp.add_credits",
 ): void {
   const line = JSON.stringify({
-    event: "admin.mcp.add_credits",
+    event,
     outcome,
     ...fields,
   });
@@ -474,6 +476,82 @@ async function addCredits(band: GrantBand, args: unknown): Promise<ToolResult> {
 }
 
 // ---------------------------------------------------------------------------
+// create_test_account
+// ---------------------------------------------------------------------------
+
+/**
+ * Test accounts live only here. `.invalid` is reserved (RFC 2606): no mailbox
+ * can exist on it, so no real person can own one of these addresses.
+ */
+export const TEST_ACCOUNT_DOMAIN = "test.hyperwhisper.invalid";
+
+// The caller picks a tag, never an address, so a customer's email cannot be
+// passed in at all.
+const createTestAccountInput = z.strictObject({
+  tag: z
+    .string()
+    .regex(
+      /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/,
+      "1 to 40 lowercase letters, digits or inner hyphens",
+    ),
+});
+
+/** Bought by someone who typed a test address at checkout: not a test account. */
+function hasPurchase(l: AccountKeyRow): boolean {
+  return Boolean(l.stripeCustomerId || l.stripeSessionId || l.polarCustomerId);
+}
+
+/**
+ * Make (or return) the test account for one tag, with one Account Key and the
+ * internal bundle's credits. `provisionAccountKeyForEmail` hands back the key
+ * an address already holds, so a retry never mints or grants twice. No email
+ * is sent: sign in with the key itself.
+ */
+async function createTestAccount(args: unknown): Promise<ToolResult> {
+  const parsed = createTestAccountInput.safeParse(args ?? {});
+
+  if (!parsed.success) {
+    return validationError("create_test_account", parsed.error);
+  }
+  const { tag } = parsed.data;
+  const email = `${tag}@${TEST_ACCOUNT_DOMAIN}`;
+  const event = "admin.mcp.create_test_account";
+  const log: LogFields = { tool: "create_test_account", tag };
+
+  try {
+    if ((await getAccountKeysByEmail(email)).some(hasPurchase)) {
+      logGrant("rejected", { ...log, rejection: "has_purchase" }, event);
+
+      return toolError("This address has a purchase on it; use another tag");
+    }
+    const license = await provisionAccountKeyForEmail(email);
+    const creditBalance = await getCreditBalance(license.userId);
+
+    logGrant(
+      "ok",
+      { ...log, licenseKeyId: license.id, userId: license.userId },
+      event,
+    );
+
+    return ok({
+      email,
+      userId: license.userId,
+      licenseKeyId: license.id,
+      licenseKey: license.key,
+      creditBalance,
+    });
+  } catch (error) {
+    if (isDbError(error)) log.dbCode = dbErrorCode(error);
+    logGrant("failed", log, event);
+    console.error("admin MCP test account error:", describeDbError(error));
+
+    return toolError(
+      "Internal error while making the test account; retry with the same tag",
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Tool catalogue
 // ---------------------------------------------------------------------------
 
@@ -574,6 +652,30 @@ export const ADMIN_MCP_TOOLS: ToolDefinition[] = [
       openWorldHint: false,
     },
   },
+  {
+    name: "create_test_account",
+    title: "Create test account",
+    description: `Make a test account for automated checks: <tag>@${TEST_ACCOUNT_DOMAIN}, with one Account Key and 5,000 Cloud credits. Takes a tag, never an email address, so it cannot touch a customer. No email is sent and nothing is charged; sign in on the website with the returned key. The same tag returns the same account and key, and adds no credits.`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        tag: {
+          type: "string",
+          pattern: "^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$",
+          description: "Names the account, for example website-screenshots.",
+        },
+      },
+      required: ["tag"],
+      additionalProperties: false,
+    },
+    annotations: {
+      title: "Create test account",
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
+  },
 ];
 
 /** Runs one tool. Returns null for an unknown tool name (a protocol error). */
@@ -588,6 +690,8 @@ export async function callAdminTool(
       return addCredits("standard", args);
     case "add_credits_large":
       return addCredits("large", args);
+    case "create_test_account":
+      return createTestAccount(args);
     default:
       return null;
   }

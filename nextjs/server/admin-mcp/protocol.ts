@@ -24,7 +24,7 @@ export const SUPPORTED_PROTOCOL_VERSIONS = [
 export const SERVER_INFO = { name: "hyperwhisper-admin", version: "1.0.0" };
 
 const INSTRUCTIONS =
-  "Admin tools for HyperWhisper Cloud credits. Look a customer up with find_customer first, then add credits to one of their granted license keys with add_credits (up to 30,000 credits = $30) or add_credits_large (more, needs human approval). 1,000 credits = $1. Always pass a fresh idempotencyKey per intended grant and reuse it only to retry that same grant.";
+  "Admin tools for HyperWhisper Cloud credits. Look a customer up with find_customer first, then add credits to one of their granted license keys with add_credits (up to 30,000 credits = $30) or add_credits_large (more, needs human approval). 1,000 credits = $1. Always pass a fresh idempotencyKey per intended grant and reuse it only to retry that same grant. For automated checks, create_test_account makes a test account of our own; never use a customer's.";
 
 export const JSON_RPC = {
   PARSE_ERROR: -32700,

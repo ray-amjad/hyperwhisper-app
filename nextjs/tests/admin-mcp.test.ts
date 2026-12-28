@@ -59,6 +59,8 @@ const store = {
   grants: [] as Grant[],
   grantCalls: 0,
   staleGranted: false,
+  provisioned: [] as string[],
+  provisionFails: false,
 };
 
 function balanceOf(userId: string): number {
@@ -107,6 +109,44 @@ moduleMock.module(moduleUrl("../src/lib/db-layer.ts"), {
       return byUser;
     },
     getCreditBalance: async (userId: string) => balanceOf(userId),
+    // Like the real one: a granted key on the address is returned as it is.
+    provisionAccountKeyForEmail: async (email: string) => {
+      store.provisioned.push(email);
+      if (store.provisionFails) throw new Error("database down");
+      const held = store.licenses.find((l) => l.email === email && l.status === "granted");
+
+      if (held) return held;
+      const n = store.licenses.length + 1;
+      const license: License = {
+        id: `lic-${n}`,
+        key: `HW-TEST-TEST-TEST-TES${n}`,
+        email,
+        userId: `user-new-${n}`,
+        status: "granted",
+        polarLicenseKeyId: null,
+        polarCustomerId: null,
+        stripeCustomerId: null,
+        stripeSessionId: null,
+        createdAt: new Date("2025-03-01T00:00:00Z"),
+      };
+
+      store.users.set(license.userId, { id: license.userId, email });
+      store.licenses.push(license);
+      store.grants.push({
+        id: `grant-${n}`,
+        userId: license.userId,
+        sourceType: "internal_bundle",
+        sourceId: license.id,
+        originalAmount: 5000,
+        remainingAmount: 5000,
+        refundedAmount: 0,
+        status: "active",
+        createdAt: license.createdAt,
+        expiresAt: null,
+      });
+
+      return license;
+    },
     // Like the real query: newest first, at most `limit` rows PER account.
     getCreditGrantsForUsers: async (ids: string[], limit: number) => {
       const truncatedUserIds = new Set<string>();
@@ -250,6 +290,8 @@ beforeEach(() => {
   ];
   store.grantCalls = 0;
   store.staleGranted = false;
+  store.provisioned = [];
+  store.provisionFails = false;
   stripeCharges.clear();
   stripeDisputes.clear();
 });
@@ -409,7 +451,7 @@ test("a batch answers its requests in order and skips notifications", async () =
   );
 });
 
-test("tools/list returns the three tools with their annotations", async () => {
+test("tools/list returns the four tools with their annotations", async () => {
   const body = await rpc("tools/list");
   const tools = body.result.tools as Array<{
     name: string;
@@ -419,7 +461,7 @@ test("tools/list returns the three tools with their annotations", async () => {
   }>;
   assert.deepEqual(
     tools.map((t) => t.name),
-    ["find_customer", "add_credits", "add_credits_large"],
+    ["find_customer", "add_credits", "add_credits_large", "create_test_account"],
   );
   const [find, add, large] = tools;
   assert.equal(find.annotations.readOnlyHint, true);
@@ -865,4 +907,77 @@ test("spend counts an old paid key's Stripe customer past the 100-key cap, by em
   assert.equal(emailCustomer.totalSpentCents, 2535);
   assert.equal(emailCustomer.hasStripeCustomer, true);
   assert.equal(keyCustomer.totalSpentCents, 2535);
+});
+
+// ---------------------------------------------------------------------------
+// create_test_account
+// ---------------------------------------------------------------------------
+
+test("create_test_account makes one account on the test domain, and a retry returns it", async () => {
+  const first = await callTool("create_test_account", { tag: "website-shots" });
+  const again = await callTool("create_test_account", { tag: "website-shots" });
+
+  assert.equal(first.result.isError, undefined);
+  assert.equal(first.result.structuredContent.email, "website-shots@test.hyperwhisper.invalid");
+  assert.equal(first.result.structuredContent.creditBalance, 5000);
+  assert.deepEqual(again.result.structuredContent, first.result.structuredContent);
+  // The key is in the answer, never in a log line.
+  const logs = JSON.stringify(first.logs);
+
+  assert.match(logs, /admin\.mcp\.create_test_account/);
+  assert.ok(!logs.includes(first.result.structuredContent.licenseKey));
+});
+
+test("create_test_account takes no address and nothing that could become one", async () => {
+  for (const args of [
+    { email: "person@example.com" },
+    { tag: "ok", email: "person@example.com" },
+    { tag: "person@example.com" },
+    { tag: "a@example.com,b" },
+    { tag: "Caps" },
+    { tag: "a b" },
+    { tag: "line\nbreak" },
+    { tag: "trailing\n" },
+    { tag: "-a" },
+    { tag: "a-" },
+    { tag: "" },
+    { tag: "a".repeat(41) },
+    {},
+  ]) {
+    const { result } = await callTool("create_test_account", args);
+
+    assert.equal(result.isError, true, JSON.stringify(args));
+  }
+  assert.deepEqual(store.provisioned, []);
+});
+
+test("create_test_account refuses a test address that holds a purchase", async () => {
+  await callTool("create_test_account", { tag: "bought" });
+  store.licenses[store.licenses.length - 1].stripeCustomerId = "cus_1";
+  store.provisioned = [];
+  const { result } = await callTool("create_test_account", { tag: "bought" });
+
+  assert.equal(result.isError, true);
+  assert.ok(!JSON.stringify(result).includes("HW-"));
+  assert.deepEqual(store.provisioned, []);
+});
+
+test("create_test_account reports a database failure as a retryable error", async () => {
+  store.provisionFails = true;
+  const { result } = await callTool("create_test_account", { tag: "down" });
+
+  assert.equal(result.isError, true);
+  assert.match(result.content[0].text, /same tag/);
+});
+
+test("create_test_account without the token writes nothing", async () => {
+  const res = await route.POST(
+    post(
+      { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "create_test_account", arguments: { tag: "x" } } },
+      null,
+    ),
+  );
+
+  assert.equal(res.status, 401);
+  assert.deepEqual(store.provisioned, []);
 });
