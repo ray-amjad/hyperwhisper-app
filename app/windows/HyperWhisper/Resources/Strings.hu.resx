@@ -2171,6 +2171,12 @@ You can re-download it later.</value>
   <data name="settings.backup.import.summary.apiKeysNone" xml:space="preserve">
     <value>A biztonsági mentés nem tartalmaz API-kulcsot.</value>
   </data>
+  <data name="settings.backup.import.summary.endpointKeysRemoved" xml:space="preserve">
+    <value>A mentett API-kulcs törölve lett minden olyan egyéni végpontnál, amelynek a címe megváltozott. Adja meg újra.</value>
+  </data>
+  <data name="settings.backup.import.summary.endpointsNotApplied" xml:space="preserve">
+    <value>Néhány egyéni végpont nem lett importálva, mert a mentett API-kulcsukat nem sikerült törölni.</value>
+  </data>
   <data name="settings.backup.import.summary.settingsFailed" xml:space="preserve">
     <value>A beállításokat nem sikerült visszaállítani.</value>
   </data>
