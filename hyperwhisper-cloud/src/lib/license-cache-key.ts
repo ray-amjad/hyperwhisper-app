@@ -8,13 +8,15 @@
 //
 // During a deploy, machines on the old build still read and write the old name,
 // and the entry is more than a cache: it carries a rotated key's refusal and
-// the balance the credit holds are capped by. So while an old entry exists
-// (each expires within its hour) both names are kept equal, newest verdict
-// first: `SYNC_LEGACY_LICENSE_LUA` in every script that uses the entry, and
-// `newerLicense` for the one plain read. Nothing here ever CREATES an old name.
+// the balance the credit holds are capped by. So this build writes BOTH names,
+// and keeps them equal, newest verdict first: `SYNC_LEGACY_LICENSE_LUA` in
+// every script that uses the entry, and `newerLicense` for the one plain read.
+// Writing only the new name is not enough: an old machine whose website lookup
+// was in flight during a rotation would find no refusal under its name and
+// store its late "valid" there for an hour.
 //
-// `legacyLicenseCacheKey`, `newerLicense` and the Lua can be deleted once this
-// build has been live everywhere for over an hour.
+// STEP 2, once this build has been live everywhere for over an hour: write the
+// new name only, and delete `legacyLicenseCacheKey`, `newerLicense` and the Lua.
 
 import { createHash } from 'node:crypto';
 
@@ -23,7 +25,7 @@ export function licenseCacheKey(licenseKey: string): string {
   return `license_sha256:${createHash('sha256').update(licenseKey).digest('hex')}`;
 }
 
-/** The name builds before #2012 use. Only ever read, or rewritten if it exists. */
+/** The name builds before #2012 use, written beside the new one until step 2. */
 export function legacyLicenseCacheKey(licenseKey: string): string {
   return `license:${licenseKey}`;
 }

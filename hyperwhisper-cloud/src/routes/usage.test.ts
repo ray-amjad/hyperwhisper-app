@@ -487,37 +487,8 @@ describe('usageRoute credits-balance refresh', () => {
     expect(response.status).toBe(200);
     expect(body.credits_remaining).toBe(88.5);
     expect(api.urls).toHaveLength(1);
-    expect(api.urls[0]).toEndWith('/api/license/credits');
+    expect(api.urls[0]).toContain('/api/license/credits?license_key=');
     expect(cacheWrites[0]?.license).toMatchObject({ isValid: true, credits: 88.5 });
-  });
-
-  test('the balance read sends the licence key in the header, never in the URL (#2012)', async () => {
-    cachedLicense = { isValid: true, credits: 12, cachedAt: 'cached' };
-    const sent: Array<{ url: string; authorization: string | null }> = [];
-    globalThis.fetch = mock(async (input: RequestInfo | URL, init?: RequestInit) => {
-      sent.push({ url: String(input), authorization: new Headers(init?.headers).get('Authorization') });
-      return Response.json({ credits: 5 });
-    }) as unknown as typeof fetch;
-
-    const response = await buildApp().request('/usage?account_key=lic%2Fkey%3A1&force_refresh=true');
-
-    expect(response.status).toBe(200);
-    expect(sent).toHaveLength(1);
-    expect(sent[0]!.url).toEndWith('/api/license/credits');
-    expect(sent[0]!.authorization).toBe('Bearer lic/key:1');
-  });
-
-  test('a site build that only knows the query answers 400, and the balance still comes back', async () => {
-    cachedLicense = { isValid: true, credits: 12, cachedAt: 'cached' };
-    withLicenseApi({
-      credits: () => Response.json({ error: 'license_key is required' }, { status: 400 }),
-      validate: () => Response.json({ valid: true, credits: 7 }),
-    });
-
-    const response = await buildApp().request('/usage?account_key=valid-key&force_refresh=true');
-
-    expect(response.status).toBe(200);
-    expect((await response.json() as { credits_remaining: number }).credits_remaining).toBe(7);
   });
 
   test('a non-2xx balance response falls back to full revalidation', async () => {

@@ -160,7 +160,7 @@ if raw and incomingIssued then
   end
 end
 redis.call('SET', KEYS[1], ARGV[1], 'EX', ARGV[2])
-syncLegacyLicense(KEYS[1], KEYS[2])
+redis.call('SET', KEYS[2], ARGV[1], 'EX', ARGV[2])
 return 1
 `;
 

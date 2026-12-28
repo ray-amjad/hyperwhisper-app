@@ -8,7 +8,7 @@ import { createUpstashRateLimitStore } from '../middleware/rate-limit';
 import { redisServerPath, startTestRedis, type TestRedis } from '../test-support/redis-server';
 import { createUpstashCreditHoldStore } from './credit-hold-store';
 import { legacyLicenseCacheKey, licenseCacheKey, newerLicense } from './license-cache-key';
-import { cacheLicense, getCachedLicense, invalidateCachedLicense, type CachedLicense } from './redis-core';
+import { cacheLicense, getCachedLicense, invalidateCachedLicense, WRITE_LICENSE_SCRIPT, type CachedLicense } from './redis-core';
 
 const KEY = 'HW-ROLL-OVER-FIXTURE';
 const POOL = 'pool-id-0123456789abcdef';
@@ -54,7 +54,7 @@ describe.skipIf(!redisServerPath)('two builds on one Redis', () => {
     account: `pool:${POOL}`, licenseKey: KEY, holdId: 'h', minMilli: milli, maxMilli: milli, balanceMilli, nowMs: Date.now(), ttlMs: 60_000,
   });
 
-  test('no command leaves the raw key in a key name', async () => {
+  test('only the old entry\'s name holds the raw key', async () => {
     await write({ ...valid(1), creditPoolId: POOL });
     await read();
     await admit();
@@ -62,7 +62,7 @@ describe.skipIf(!redisServerPath)('two builds on one Redis', () => {
     await invalidateCachedLicense(() => redis.client, KEY, 2);
     const names = await redis.send('KEYS', '*') as string[];
     expect(names).toContain(NEW);
-    expect(names.join('\n')).not.toContain(KEY);
+    expect(names.filter((name) => name.includes(KEY))).toEqual([OLD]);
   });
 
   test('a refusal an OLD machine wrote beats the valid entry a new one cached before it', async () => {
@@ -89,6 +89,16 @@ describe.skipIf(!redisServerPath)('two builds on one Redis', () => {
     expect((await oldBuildReads())?.isValid).toBe(false);
   });
 
+  test('an old machine whose lookup was in flight during a rotation cannot store its late "valid"', async () => {
+    // No entry under either name when the old machine asked the website at 1_500.
+    await invalidateCachedLicense(() => redis.client, KEY, 2_000);
+    // The old build's write is this script on the old name alone: the call asked last wins.
+    const late = valid(1_500);
+    await redis.client.eval(WRITE_LICENSE_SCRIPT, [OLD, 'unused'], [JSON.stringify(late), '3600', '1500']);
+    expect((await oldBuildReads())?.isValid).toBe(false);
+    expect((await read())?.isValid).toBe(false);
+  });
+
   test('a balance spent on an old machine caps the holds of a new one, and the other way round', async () => {
     await write(valid(1_000, 10));
     await oldBuildWrites(valid(2_000, 3));
@@ -111,7 +121,7 @@ describe.skipIf(!redisServerPath)('two builds on one Redis', () => {
     expect(Number(await redis.send('TTL', NEW))).toBeLessThanOrEqual(100);
     await write(valid(2_000));
     expect(Number(await redis.send('TTL', NEW))).toBeGreaterThan(3_500);
-    expect(Number(await redis.send('TTL', OLD))).toBeLessThanOrEqual(100);
+    expect(Number(await redis.send('TTL', OLD))).toBeGreaterThan(3_500);
     expect(await oldBuildReads()).toEqual(valid(2_000));
   });
 

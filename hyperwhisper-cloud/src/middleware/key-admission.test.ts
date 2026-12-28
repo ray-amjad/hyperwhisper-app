@@ -8,7 +8,7 @@ import { errors, type Redis } from '@upstash/redis';
 import * as realRedis from '../lib/redis';
 import * as core from '../lib/redis-core';
 import { createUpstashCreditHoldStore } from '../lib/credit-hold-store';
-import { licenseCacheKey } from '../lib/license-cache-key';
+import { legacyLicenseCacheKey, licenseCacheKey } from '../lib/license-cache-key';
 import { redisServerPath, startTestRedis, type TestRedis } from '../test-support/redis-server';
 import { pcm16Wav } from '../test-support/wav';
 import { stubEnv } from '../test-support/env';
@@ -148,7 +148,10 @@ describe.skipIf(!redisServerPath)('on a real Redis', () => {
   });
 
   async function cache(entry: unknown, key = KEY): Promise<void> {
-    await redis.send('SET', licenseCacheKey(key), JSON.stringify(entry));
+    // Both names, as `cacheLicense` writes them.
+    for (const name of [licenseCacheKey(key), legacyLicenseCacheKey(key)]) {
+      await redis.send('SET', name, JSON.stringify(entry));
+    }
   }
   const holdFields = async (): Promise<string[]> => {
     const fields: string[] = [];
