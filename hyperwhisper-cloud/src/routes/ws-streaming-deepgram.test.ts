@@ -629,6 +629,72 @@ describe('streaming socket lifecycle', () => {
       await harness.endSession();
     });
 
+    // #3195: text frames are bounded like audio frames.
+    test('refuses an oversized text frame with 1009 before it is parsed', async () => {
+      const harness = openSession();
+      const oversized = JSON.stringify({ type: 'stop', padding: 'x'.repeat(4 * 1024) });
+      const originalParse = JSON.parse;
+      const parsed: string[] = [];
+      JSON.parse = ((text: string, ...rest: []) => {
+        parsed.push(text);
+        return originalParse(text, ...rest);
+      }) as typeof JSON.parse;
+      try {
+        harness.events.onMessage(textMessage(oversized));
+      } finally {
+        JSON.parse = originalParse;
+      }
+
+      expect(parsed).toEqual([]);
+      // Not acted on as a stop.
+      expect(harness.upstream.closes).toHaveLength(0);
+      expect(harness.client.messagesOfType('error')).toEqual([
+        { type: 'error', message: 'Control message too large' },
+      ]);
+      expect(harness.client.closes).toEqual([{ code: 1009, reason: 'Message too big' }]);
+      await harness.endSession();
+    });
+
+    test('measures a text frame in bytes and accepts one exactly at the limit', async () => {
+      const harness = openSession();
+
+      harness.events.onMessage(textMessage('x'.repeat(4 * 1024)));
+      expect(harness.client.closes).toHaveLength(0);
+
+      harness.events.onMessage(textMessage('語'.repeat(1366)));
+      expect(harness.client.closes).toEqual([{ code: 1009, reason: 'Message too big' }]);
+      await harness.endSession();
+    });
+
+    test('counts text frames toward the 100 MB session cap', async () => {
+      const harness = openSession({ credits: 1_000_000 });
+      const oneMegabyte = new ArrayBuffer(1024 * 1024);
+      for (let frame = 0; frame < 100; frame += 1) harness.events.onMessage(binaryMessage(oneMegabyte));
+      expect(harness.client.closes).toHaveLength(0);
+
+      harness.events.onMessage(textMessage(JSON.stringify({ type: 'pong' })));
+
+      expect(harness.client.messagesOfType('error')).toEqual([
+        { type: 'error', message: 'Audio stream too large' },
+      ]);
+      expect(harness.client.closes).toEqual([{ code: 1009, reason: 'Message too big' }]);
+      await harness.endSession();
+    });
+
+    test('counts audio that arrives before the upstream socket is open', async () => {
+      const auth: AuthContext = { identifier: 'k', licenseKey: 'k', credits: 100 };
+      const events = createStreamingEvents(fakeContext(auth, 'https://x/ws?account_key=k'));
+      const client = new FakeClientSocket();
+      events.onOpen(new Event('open'), client);
+      const oneMegabyte = new ArrayBuffer(1024 * 1024);
+
+      for (let frame = 0; frame < 101; frame += 1) events.onMessage(binaryMessage(oneMegabyte));
+
+      expect(client.closes).toEqual([{ code: 1009, reason: 'Message too big' }]);
+      await events.onClose();
+      await drainPendingDeductions(2000);
+    });
+
     test('drops a chunk instead of queueing it when Deepgram is congested', async () => {
       const harness = openSession();
       harness.upstream.bufferedAmount = 2 * 1024 * 1024;

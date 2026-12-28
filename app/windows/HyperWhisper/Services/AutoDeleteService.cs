@@ -51,8 +51,6 @@ public sealed class AutoDeleteService : IDisposable
     // SettingsService, because the Storage page's "last cleanup" line is a fact about
     // the PROFILE: while they were fields here, a sweep was forgotten at shutdown and
     // the line reverted to "No cleanup has run yet" on the next launch (issue #514).
-    // The audio-file count stays process-local because nothing renders it.
-    private int _lastCleanupFilesDeleted;
 
     // Services
     private SettingsService Settings => SettingsService.Instance;
@@ -188,7 +186,6 @@ public sealed class AutoDeleteService : IDisposable
                 // the page saying "No cleanup has run yet" straight after the app had
                 // reported "Cleanup Complete" (issue #514) — and "never run" is the
                 // reading that makes a user press Delete Now again.
-                _lastCleanupFilesDeleted = 0;
                 Settings.RecordAutoDeleteCleanup(DateTime.UtcNow, 0);
                 return 0;
             }
@@ -220,7 +217,6 @@ public sealed class AutoDeleteService : IDisposable
             int deletedCount = deleteResult.Value;
 
             // Update statistics
-            _lastCleanupFilesDeleted = filesDeleted;
             Settings.RecordAutoDeleteCleanup(DateTime.UtcNow, deletedCount);
 
             LoggingService.Info($"AutoDeleteService: Cleanup complete. Deleted {deletedCount} transcripts and {filesDeleted} audio files");
@@ -268,7 +264,6 @@ public sealed class AutoDeleteService : IDisposable
     // =========================================================================
 
     public int LastCleanupTranscriptsDeleted => Settings.AutoDeleteLastCleanupDeleted;
-    public int LastCleanupFilesDeleted => _lastCleanupFilesDeleted;
 
     /// <summary>UTC. The Storage page converts it for display.</summary>
     public DateTime? LastCleanupTime => Settings.AutoDeleteLastCleanupUtc;

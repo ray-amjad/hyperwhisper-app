@@ -128,6 +128,7 @@ CREATE TABLE `session` (
 	`ip_address` text,
 	`user_agent` text,
 	`sign_in_method` text,
+	`sign_in_license_id` text,
 	`user_id` text NOT NULL,
 	FOREIGN KEY (`user_id`) REFERENCES `user`(`id`) ON UPDATE no action ON DELETE cascade
 );

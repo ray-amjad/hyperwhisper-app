@@ -87,8 +87,8 @@ before(async () => {
       SELECT id, 'admin_manual', id, 5000, 4999.07, now() + interval '1 year'
       FROM "user";
     INSERT INTO credit_balances (user_id, balance) SELECT id, 0.1 FROM "user";
-    INSERT INTO session (id, token, user_id, expires_at)
-      VALUES ('s1', 't1', 'u1', now());
+    INSERT INTO session (id, token, user_id, expires_at, sign_in_license_id)
+      VALUES ('s1', 't1', 'u1', now(), gen_random_uuid());
     INSERT INTO blog_posts (external_id, slug, title, content_markdown,
         content_html, tags)
       SELECT 'e' || n, 's' || n, 't', repeat('é', 200000), '{"not": "json"',

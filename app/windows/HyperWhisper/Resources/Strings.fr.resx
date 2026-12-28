@@ -2171,6 +2171,12 @@ Vous pourrez le télécharger à nouveau plus tard.</value>
   <data name="settings.backup.import.summary.apiKeysNone" xml:space="preserve">
     <value>La sauvegarde ne contient aucune clé API.</value>
   </data>
+  <data name="settings.backup.import.summary.endpointKeysRemoved" xml:space="preserve">
+    <value>La clé API enregistrée a été supprimée pour chaque point de terminaison personnalisé dont l'adresse a changé. Saisissez-la à nouveau.</value>
+  </data>
+  <data name="settings.backup.import.summary.endpointsNotApplied" xml:space="preserve">
+    <value>Certains points de terminaison personnalisés n'ont pas été importés, car leur clé API enregistrée n'a pas pu être supprimée.</value>
+  </data>
   <data name="settings.backup.import.summary.settingsFailed" xml:space="preserve">
     <value>Les paramètres n'ont pas pu être restaurés.</value>
   </data>

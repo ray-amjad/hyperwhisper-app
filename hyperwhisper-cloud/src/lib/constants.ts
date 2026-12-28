@@ -86,6 +86,14 @@ export const META_MUSE_MAX_BYTES = 32 * 1024 * 1024;
 // while leaving useful headroom for compressed and alternate WAV sources.
 export const META_MUSE_SOURCE_MAX_BYTES = META_MUSE_MAX_BYTES * 2;
 
+// AssemblyAI Dictation takes at most 120 s of PCM16 WAV, and neither its docs
+// nor our parser limit the sample rate or the channel count. The apps record
+// 16 kHz mono (under 4 MB); an imported WAV is sent as it is. This is 120 s at
+// 192 kHz stereo (92.2 MB), the top rate of common audio gear, plus room for
+// metadata chunks. The vendor's own 256 MB file limit is above our global cap.
+// Ref: https://www.assemblyai.com/docs/dictation/audio-requirements
+export const ASSEMBLYAI_DICTATION_MAX_BYTES = 96 * 1024 * 1024;
+
 // `/post-process` total-body guard, checked against Content-Length BEFORE
 // `c.req.json()` buffers the body, so an unauthenticated oversized request is
 // refused before it costs RAM. A real body is small: `text` is capped at

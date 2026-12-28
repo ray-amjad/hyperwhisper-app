@@ -2171,6 +2171,12 @@ Potrai scaricarlo di nuovo in seguito.</value>
   <data name="settings.backup.import.summary.apiKeysNone" xml:space="preserve">
     <value>Il backup non contiene chiavi API.</value>
   </data>
+  <data name="settings.backup.import.summary.endpointKeysRemoved" xml:space="preserve">
+    <value>La chiave API salvata è stata rimossa per ogni endpoint personalizzato il cui indirizzo è cambiato. Inseriscila di nuovo.</value>
+  </data>
+  <data name="settings.backup.import.summary.endpointsNotApplied" xml:space="preserve">
+    <value>Alcuni endpoint personalizzati non sono stati importati perché non è stato possibile rimuovere la loro chiave API salvata.</value>
+  </data>
   <data name="settings.backup.import.summary.settingsFailed" xml:space="preserve">
     <value>Non è stato possibile ripristinare le impostazioni.</value>
   </data>

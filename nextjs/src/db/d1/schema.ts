@@ -67,6 +67,7 @@ export const session = sqliteTable(
     ipAddress: text("ip_address"),
     userAgent: text("user_agent"),
     signInMethod: text("sign_in_method"),
+    signInLicenseId: text("sign_in_license_id"),
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),

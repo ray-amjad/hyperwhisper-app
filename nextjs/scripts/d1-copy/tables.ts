@@ -60,6 +60,7 @@ function conversion(column: {
 function isUuid(column: { name: string; hasDefault: boolean }): boolean {
   return (
     column.name === "license_key_id" ||
+    column.name === "sign_in_license_id" ||
     (column.name === "id" && column.hasDefault)
   );
 }

@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "af21b6b4-5c8d-441a-88a7-3d4282663052",
+  "id": "56cb862d-8e44-4638-b9fa-5eaeaa6b7640",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "account": {
@@ -889,6 +889,13 @@
         },
         "sign_in_method": {
           "name": "sign_in_method",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "sign_in_license_id": {
+          "name": "sign_in_license_id",
           "type": "text",
           "primaryKey": false,
           "notNull": false,

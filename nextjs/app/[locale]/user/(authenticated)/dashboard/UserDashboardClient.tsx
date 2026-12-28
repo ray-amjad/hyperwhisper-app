@@ -36,7 +36,7 @@ interface UserDashboardClientProps {
   isAdmin: boolean;
   /**
    * This session was proven by email, so it may rotate, add or delete an
-   * Account Key.
+   * Account Key, and open the billing portal.
    */
   canRotateKeys: boolean;
 }
@@ -67,7 +67,10 @@ export default function UserDashboardClient({
   // pooled balance).
   const totalCredits = data?.totalCredits ?? 0;
   const totalMinutesRemaining = data?.totalMinutesRemaining ?? 0;
-  const activeLicenseKey = data?.licenses?.find((l) => l.status === "granted")?.key ?? null;
+  // A masked key cannot be topped up: the checkout needs the full string.
+  const activeLicenseKey =
+    data?.licenses?.find((l) => l.status === "granted" && !l.masked)?.key ??
+    null;
   // Live keys: the server refuses to delete the last one, and to add one past
   // MAX_LIVE_ACCOUNT_KEYS or to an account with none, and so do the controls.
   const liveKeyCount =
@@ -189,6 +192,7 @@ export default function UserDashboardClient({
                     ) : null
                   }
                   licenses={data.licenses}
+                  maskedNote={t("maskedNote")}
                   // Only a granted key rotates (a revoked or refunded one is already
                   // dead); the server enforces the same rule.
                   renderActions={(license, reveal) =>
@@ -232,6 +236,11 @@ export default function UserDashboardClient({
                     creditsPerMinute={data.creditsPerMinute}
                     activeLicenseKey={activeLicenseKey}
                   />
+                  {liveKeyCount > 0 && !activeLicenseKey ? (
+                    <p className="mt-2.5 text-sm text-[var(--dusk-mute)]">
+                      {t("topUpNeedsEmail")}
+                    </p>
+                  ) : null}
                 </div>
                 {/* Its own query settles later: it grows its slot open
                     instead of pushing Billing down in one frame. */}
@@ -253,7 +262,10 @@ export default function UserDashboardClient({
       </div>
 
       {/* Billing */}
-      <BillingCard />
+      <BillingCard
+        emailProven={canRotateKeys}
+        needsEmailNote={t("billingNeedsEmail")}
+      />
 
       {/* Help */}
       <p className="text-sm text-[var(--dusk-dim)]">

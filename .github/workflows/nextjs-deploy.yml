@@ -95,6 +95,9 @@ jobs:
             pnpm exec wrangler d1 migrations apply DB --remote
           else
             echo "No D1 binding yet."
+            pnpm exec wrangler d1 list > /dev/null 2>&1 \
+              && echo "The deploy token can read D1." \
+              || echo "::notice::The deploy token has no D1 permission yet."
           fi
 
       # opennextjs-cloudflare deploy, never plain wrangler deploy: it fills the

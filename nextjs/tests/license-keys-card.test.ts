@@ -76,11 +76,16 @@ interface Element {
 }
 
 type Card = (props: {
-  licenses: { id: string; key: string; status: string }[];
+  licenses: { id: string; key: string; status: string; masked?: boolean }[];
+  maskedNote?: string;
 }) => Element;
 
 /** Calls the real card under the shim and returns its element tree. */
-async function renderCard(): Promise<Element> {
+async function renderCard(
+  props: Parameters<Card>[0] = {
+    licenses: [{ id: "l1", key: SAMPLE, status: "granted" }],
+  },
+): Promise<Element> {
   const { default: LicenseKeysCard } = (await import(CARD_PATH)) as {
     default: Card;
   };
@@ -89,9 +94,7 @@ async function renderCard(): Promise<Element> {
   internals.H = dispatcher;
 
   try {
-    return LicenseKeysCard({
-      licenses: [{ id: "l1", key: SAMPLE, status: "granted" }],
-    });
+    return LicenseKeysCard(props);
   } finally {
     internals.H = null;
   }
@@ -502,4 +505,24 @@ test("6 grants fold to 5 behind Show all 6", async () => {
   const tree = await renderHistory();
   assert.equal(shownAmounts(tree).length, 5);
   assert.equal(textOf(findAll(tree, isButton)[0].props.children), "Show all 6");
+});
+
+test("a masked key has no show or copy button, and the card says why once", async () => {
+  const maskedNote = "Some keys are partly hidden.";
+  const masked = { id: "l1", key: "HW-AAAA…", status: "granted", masked: true };
+  const card = await renderCard({ licenses: [masked, { ...masked, id: "l2" }], maskedNote });
+
+  assert.equal(findByTitle(card, "Copy to clipboard"), undefined);
+  assert.equal(findByTitle(card, "Show Account Key"), undefined);
+  const html = renderToStaticMarkup(card as unknown as React.ReactElement);
+  assert.equal(html.split("HW-AAAA…").length - 1, 2);
+  assert.equal(html.split(maskedNote).length - 1, 1);
+
+  slots = [];
+  const full = await renderCard({
+    licenses: [{ id: "l1", key: SAMPLE, status: "granted", masked: false }],
+    maskedNote,
+  });
+  assert.ok(findByTitle(full, "Copy to clipboard"));
+  assert.ok(!renderToStaticMarkup(full as unknown as React.ReactElement).includes(maskedNote));
 });
