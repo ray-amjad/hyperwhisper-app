@@ -283,13 +283,11 @@ describe('GET /warmup', () => {
 });
 
 // ---------------------------------------------------------------------------
-// The fallback. It is 405 and plain text on purpose: it matches what the
-// Cloudflare Worker this service replaced returned, and the installed clients
-// branch on that status.
+// The fallback. The wrong method on a real address is the plain-text 405 the
+// installed clients have always had; an address nothing serves is a JSON 404.
 // ---------------------------------------------------------------------------
 describe('unmatched requests', () => {
   test.each([
-    ['GET', '/nope'],
     ['POST', '/health'],
     ['GET', '/transcribe'],
     ['DELETE', '/transcribe'],
@@ -300,6 +298,17 @@ describe('unmatched requests', () => {
     expect(response.status).toBe(405);
     expect(await response.text()).toBe('Method not allowed');
     expect(response.headers.get('content-type')).toContain('text/plain');
+  });
+
+  test('answers an address nothing serves with a JSON 404', async () => {
+    const response = await send('/nope');
+
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({
+      error: 'Not found',
+      message: 'No endpoint has this address',
+      code: 'not_found',
+    });
   });
 
   test('never reaches Redis or the licence API on an unmatched path', async () => {

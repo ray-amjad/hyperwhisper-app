@@ -35,7 +35,7 @@ export async function POST(req: NextRequest) {
       unparseableRequestFields(req, err),
     );
     return NextResponse.json(
-      { success: false, error: "Invalid request body" },
+      { success: false, error: "Invalid request body", code: "invalid_json" },
       { status: 400 }
     );
   }
@@ -54,7 +54,7 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json(
-      { success: false, error: "License key is required" },
+      { success: false, error: "License key is required", code: "license_key_required" },
       { status: 400 }
     );
   }

@@ -547,7 +547,7 @@ export function providerChainFailureResponse({
     });
     return errorResponse(502, `${servedNameFor(provider)} unavailable`,
       `${servedNameFor(provider)} is currently unavailable. Please try again shortly.`,
-      { requestId, provider },
+      { requestId, provider, code: 'provider_unavailable' },
     );
   }
 
