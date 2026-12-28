@@ -2,6 +2,7 @@
 // Contract: https://www.assemblyai.com/docs/dictation
 import { ASSEMBLYAI_DICTATION_MAX_BYTES } from '../lib/constants';
 import { computeAssemblyAITranscriptionCost } from '../lib/cost-calculator';
+import { AudioForm } from './audio-form';
 import { parsePcm16Wav } from './wav-header';
 import { ProviderInputError, ProviderUnavailableError, UnsupportedAudioFormatError } from './types';
 import type { ModelVariant } from './model-variants';
@@ -59,12 +60,12 @@ export async function transcribeWithAssemblyAIDictation(
   if (keyterms.length) config.keyterms_prompt = keyterms;
   // initial_prompt is vocabulary in Cloud, not rewrite instructions or STT context.
   // Omit llm_instruction to keep vendor cleanup; explicit /post-process remains separate.
-  const form = new FormData();
+  const form = new AudioForm();
   form.append('config', new Blob([new TextEncoder().encode(JSON.stringify(config))], { type: 'application/json' }), 'config.json');
-  form.append('audio', new Blob([audio], { type: 'audio/wav' }), 'audio.wav');
+  form.appendAudio('audio', audio, 'audio/wav', 'audio.wav');
   const startedAt = performance.now();
   const response = await fetchWithTimeout('assemblyai', 'https://dictation.assemblyai.com/v1/transcribe/live', {
-    method: 'POST', headers: { Authorization: apiKey }, body: form,
+    method: 'POST', headers: { Authorization: apiKey }, body: form.body(),
   }, context, 90_000);
   if (!response.ok) throw await providerHttpError('assemblyai', response, startedAt, context, {
     label: 'AssemblyAI Dictation', authStatuses: [401, 403],

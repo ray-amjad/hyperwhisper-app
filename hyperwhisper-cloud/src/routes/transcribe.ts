@@ -26,16 +26,23 @@ import { AttemptLedger, classifyAttemptError } from './transcribe-attempts';
 import { createTranscriptionLatencyRecorder } from './transcribe-latency';
 import { withCreditHoldScope } from '../middleware/credit-holds';
 import { readRecordingId, startAudioHash } from '../lib/recording-repeat';
+import { discardAudio, freeStaleAudioCopies, type AudioMemoryLease } from '../lib/audio-memory';
 
 export async function transcribeRoute(c: Context) {
   // Every exit below, an early refusal, a failed chain, a `no_speech`, a throw,
   // releases the credit hold the preparation took, unless the completion's
   // deduction took it over to settle (#2008).
-  return withCreditHoldScope(() => handleTranscribe(c));
+  // The same goes for the upload's share of the machine's memory.
+  let memoryLease: AudioMemoryLease | undefined;
+  try {
+    return await withCreditHoldScope(() => handleTranscribe(c, (lease) => { memoryLease = lease; }));
+  } finally {
+    memoryLease?.release();
+  }
 }
 
-async function handleTranscribe(c: Context) {
-  const preparation = await prepareTranscriptionRequest(c);
+async function handleTranscribe(c: Context, onAudioMemoryLease: (lease: AudioMemoryLease) => void) {
+  const preparation = await prepareTranscriptionRequest(c, onAudioMemoryLease);
   if (preparation instanceof Response) {
     return preparation;
   }
@@ -98,6 +105,7 @@ async function handleTranscribe(c: Context) {
       const attemptModel = current === provider ? model : getProviderDef(current).defaultModel;
       const attemptDomain = current === provider ? domain : undefined;
 
+      await freeStaleAudioCopies(audioBuffer.byteLength);
       logEvent(requestId, startTime, 'transcribe.provider_attempt_start', {
         provider: current,
         model: attemptModel || 'default',
@@ -188,6 +196,7 @@ async function handleTranscribe(c: Context) {
     latency.report();
     // No attempt reads the audio after this, so the hash lets go of it too.
     audioSha256 = audioHash?.stop() ?? null;
+    discardAudio(audioBuffer);
   }
 
   const { answer } = ledger;
