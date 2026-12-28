@@ -296,6 +296,36 @@ test("licenses-for-email answers 500 when the read fails", async () => {
 // GET /api/customer/profile
 // ---------------------------------------------------------------------------
 
+/** A session proven by the magic link. */
+const EMAIL_SESSION = { signInMethod: "email" };
+
+test("profile gives a key session its own key in full and masks the rest", async () => {
+  const own = "HW-LIVE-0000-0001-WXYZ";
+  const other = "HW-REST-0000-0002-WXYZ";
+
+  behaviour.keysByEmail = [
+    accountKeyRow({ id: "row_1", key: own, polarCustomerId: "polar_1" }),
+    accountKeyRow({ id: "row_2", key: other, polarCustomerId: "polar_1" }),
+  ];
+  const { GET } = await loadCustomerProfileRoute();
+
+  for (const [session, expected] of [
+    [{ signInMethod: "account_key", signInLicenseId: "row_1" }, [own, "HW-REST…"]],
+    [{ signInMethod: "account_key", signInLicenseId: null }, ["HW-LIVE…", "HW-REST…"]],
+    [{ signInMethod: null, signInLicenseId: null }, ["HW-LIVE…", "HW-REST…"]],
+  ] as const) {
+    behaviour.session = { user: { id: "user_1", email: "buyer@example.com" }, session };
+    const body = (await readJson(await GET(customerGet()))) as {
+      licenses: Array<Record<string, unknown>>;
+    };
+
+    assert.deepEqual(body.licenses.map((l) => l.key), expected);
+    assert.deepEqual(body.licenses.map((l) => l.masked), expected.map((k) => k.endsWith("…")));
+    assert.deepEqual(body.licenses.map((l) => l.stripe_customer_id), [null, null]);
+    assert.deepEqual(body.licenses.map((l) => l.polar_customer_id), [null, null]);
+  }
+});
+
 test("profile rejects a signed-out caller without reading the database", async () => {
   behaviour.session = null;
   const { GET } = await loadCustomerProfileRoute();
@@ -310,7 +340,7 @@ test("profile rejects a signed-out caller without reading the database", async (
 test("profile counts a pooled balance once across two keys", async () => {
   // The bug this holds shut: summing per license would report 1200 for an
   // account that holds 600.
-  behaviour.session = { user: { id: "user_1", email: "Buyer@Example.com" } };
+  behaviour.session = { user: { id: "user_1", email: "Buyer@Example.com" }, session: EMAIL_SESSION };
   behaviour.keysByEmail = [
     accountKeyRow({ id: "row_2", key: "HW-LIVE-0000-0002", userId: "user_1" }),
     accountKeyRow({ id: "row_1", key: "HW-LIVE-0000-0001", userId: "user_1" }),
@@ -329,7 +359,7 @@ test("profile counts a pooled balance once across two keys", async () => {
 });
 
 test("profile adds up the balances of two distinct accounts", async () => {
-  behaviour.session = { user: { id: "user_1", email: "buyer@example.com" } };
+  behaviour.session = { user: { id: "user_1", email: "buyer@example.com" }, session: EMAIL_SESSION };
   behaviour.keysByEmail = [
     accountKeyRow({ id: "row_2", key: "HW-LIVE-0000-0002", userId: "user_2" }),
     accountKeyRow({ id: "row_1", key: "HW-LIVE-0000-0001", userId: "user_1" }),
@@ -351,7 +381,7 @@ test("profile adds up the balances of two distinct accounts", async () => {
 });
 
 test("profile returns the whole license shape the account page reads", async () => {
-  behaviour.session = { user: { id: "user_1", email: "buyer@example.com" } };
+  behaviour.session = { user: { id: "user_1", email: "buyer@example.com" }, session: EMAIL_SESSION };
   behaviour.keysByEmail = [
     accountKeyRow({
       id: "row_1",
@@ -372,6 +402,7 @@ test("profile returns the whole license shape the account page reads", async () 
       {
         id: "row_1",
         key: "HW-LIVE-0000-0001",
+        masked: false,
         status: "granted",
         created_at: "2026-01-01T00:00:00.000Z",
         stripe_customer_id: "cus_made_up",
@@ -384,7 +415,7 @@ test("profile returns the whole license shape the account page reads", async () 
 });
 
 test("profile lowercases the session email before the lookup", async () => {
-  behaviour.session = { user: { id: "user_1", email: "Buyer@Example.COM" } };
+  behaviour.session = { user: { id: "user_1", email: "Buyer@Example.COM" }, session: EMAIL_SESSION };
   const { GET } = await loadCustomerProfileRoute();
 
   await GET(customerGet());
@@ -393,7 +424,7 @@ test("profile lowercases the session email before the lookup", async () => {
 });
 
 test("profile survives a session with no email", async () => {
-  behaviour.session = { user: { id: "user_1", email: null } };
+  behaviour.session = { user: { id: "user_1", email: null }, session: EMAIL_SESSION };
   const { GET } = await loadCustomerProfileRoute();
 
   const response = await GET(customerGet());
@@ -409,7 +440,7 @@ test("profile survives a session with no email", async () => {
 });
 
 test("profile answers 500 when the read fails", async () => {
-  behaviour.session = { user: { id: "user_1", email: "buyer@example.com" } };
+  behaviour.session = { user: { id: "user_1", email: "buyer@example.com" }, session: EMAIL_SESSION };
   behaviour.lookupError = new Error("connection reset");
   const { GET } = await loadCustomerProfileRoute();
 
@@ -456,7 +487,7 @@ test("licenses-for-email logs a failed read redacted (#1049)", async () => {
 
 test("profile logs a failed read redacted (#1049)", async () => {
   logLines.length = 0;
-  behaviour.session = { user: { id: "user_1", email: LEAKY_EMAIL } };
+  behaviour.session = { user: { id: "user_1", email: LEAKY_EMAIL }, session: EMAIL_SESSION };
   behaviour.lookupError = leakyDbError();
   const { GET } = await loadCustomerProfileRoute();
 

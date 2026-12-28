@@ -436,7 +436,10 @@
     "issueErrorGeneric": "Nepavyko pridėti rakto. Bandykite dar kartą.",
     "manageErrorRateLimited": "Per daug raktų pakeitimų. Bandykite dar kartą po minutės.",
     "cloudPurgePending": "Senas raktas HyperWhisper Cloud gali veikti dar iki valandos.",
-    "deleteCloudPurgePending": "Šis raktas HyperWhisper Cloud gali veikti dar iki valandos."
+    "deleteCloudPurgePending": "Šis raktas HyperWhisper Cloud gali veikti dar iki valandos.",
+    "maskedNote": "Kai kurie raktai iš dalies paslėpti. Norėdami matyti juos visus, atsijunkite ir prisijunkite naudodami į jūsų el. paštą atsiųstą nuorodą.",
+    "topUpNeedsEmail": "Norėdami čia pirkti kreditų, atsijunkite ir prisijunkite naudodami į jūsų el. paštą atsiųstą nuorodą.",
+    "billingNeedsEmail": "Norėdami atidaryti „Stripe“ atsiskaitymo portalą, atsijunkite ir prisijunkite naudodami į jūsų el. paštą atsiųstą nuorodą."
   },
   "openSource": {
     "heading": "Atvirasis kodas. Nėra ko slėpti.",

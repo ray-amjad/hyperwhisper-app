@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, boolean, uuid } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 import { accountKeys } from "./account-keys";
 
@@ -27,6 +27,11 @@ export const session = pgTable("session", {
   // Rotating an Account Key needs an "email" session: the key is what a
   // rotation revokes, so a session proven only by the key cannot rotate it.
   signInMethod: text("sign_in_method"),
+  // Which account_keys row opened an "account_key" session. Set by the same
+  // hook; null for every other session and for those older than the column.
+  // That session may read this key in full and only a mask of the others. No
+  // foreign key: a row that is gone simply matches nothing.
+  signInLicenseId: uuid("sign_in_license_id"),
   userId: text("user_id")
     .notNull()
     .references(() => user.id, { onDelete: "cascade" }),

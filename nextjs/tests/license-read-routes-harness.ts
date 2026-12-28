@@ -59,7 +59,10 @@ export const behaviour = {
   /** Thrown by `provisionAccountKeyForEmail` when set. */
   mintError: null as unknown,
   /** The session the profile route sees. `null` models a signed-out caller. */
-  session: null as { user: { id: string; email?: string | null } } | null,
+  session: null as {
+    user: { id: string; email?: string | null };
+    session: { signInMethod?: string | null; signInLicenseId?: string | null };
+  } | null,
 };
 
 export const accountKeyRow = accountKeyRowWithDefaults({
