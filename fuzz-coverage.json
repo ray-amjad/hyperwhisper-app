@@ -1128,6 +1128,29 @@
       ],
       "licensed": false,
       "note": "Codex 0 real on history+local-api, 1 on modes (API-created mode invisible). My probe of Local API writes vs the Linux UI found #3000 (UI save reverts API PATCH, resurrects API-deleted mode). Backup import-duplication not reached (Codex ran out of steps at the save dialog). Unlicensed."
+    },
+    {
+      "at": "2026-12-28T14:42:13Z",
+      "platform": "linux-hp",
+      "commit": "4c742804",
+      "routes": [
+        "onboarding",
+        "home-and-tray",
+        "recording",
+        "restart",
+        "settings",
+        "modes",
+        "vocabulary",
+        "history"
+      ],
+      "status": "found",
+      "issues": [
+        3339,
+        3340,
+        3341
+      ],
+      "licensed": true,
+      "note": "First HP round. Global shortcut and auto-paste NOT tested: needs a root step (hyperwhisper-input group + udev rule). Raw build, no .deb."
     }
   ]
 }
