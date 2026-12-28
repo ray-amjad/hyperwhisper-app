@@ -51,7 +51,6 @@ final class CoreFlowsUITests: HyperWhisperUITestCase {
         XCTAssertFalse(element("onboarding.step.welcome").exists,
                        "A returning user should not see onboarding")
 
-        // Streaming is left out: it is the one page that talks to the network.
         for page in ["modes", "vocabulary", "modelLibrary", "history", "settings", "home"] {
             openPage(page)
         }

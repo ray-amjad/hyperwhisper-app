@@ -39,7 +39,6 @@ enum NavigationItem: String, CaseIterable, Identifiable {
         case .modes: return "modes"
         case .vocabulary: return "vocabulary"
         case .modelLibrary: return "modelLibrary"
-        case .streaming: return "streaming"
         case .history: return "history"
         case .settings: return "settings"
         }
