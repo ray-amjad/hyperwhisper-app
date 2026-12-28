@@ -10,6 +10,17 @@ export const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Max-Age': '86400',
 };
 
+/** `Invalid license` -> `invalid_license`. */
+function codeFor(error: string): string {
+  return error.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+}
+
+/**
+ * `error` and `message` are read by installed apps, so their words are fixed.
+ * `code` is for programs: a stable name taken from `error`, or the one in
+ * `extra` when `error` names something that varies, such as a provider. Any
+ * field added to every body here must be a string (`licenseCheckBusyResponse`).
+ */
 export function errorResponse(
   status: number,
   error: string,
@@ -17,7 +28,7 @@ export function errorResponse(
   extra?: Record<string, unknown>
 ): Response {
   return new Response(
-    JSON.stringify({ error, message, ...extra }),
+    JSON.stringify({ error, message, code: codeFor(error), ...extra }),
     {
       status,
       headers: { ...CORS_HEADERS, 'content-type': 'application/json' },

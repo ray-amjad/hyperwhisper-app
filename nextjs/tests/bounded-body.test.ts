@@ -428,6 +428,7 @@ describe("POST /api/license/deactivate body bounds", () => {
     assert.deepEqual(await res.json(), {
       success: false,
       error: "Invalid request body",
+      code: "invalid_json",
     });
   });
 });

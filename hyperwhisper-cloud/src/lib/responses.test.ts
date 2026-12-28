@@ -43,7 +43,7 @@ describe('errorResponse', () => {
 
     expect(response.status).toBe(418);
     expect(response.headers.get('content-type')).toBe('application/json');
-    expect(await bodyOf(response)).toEqual({ error: 'Teapot', message: 'Short and stout' });
+    expect(await bodyOf(response)).toEqual({ error: 'Teapot', message: 'Short and stout', code: 'teapot' });
   });
 
   test('merges extra fields alongside error and message', async () => {
@@ -52,6 +52,7 @@ describe('errorResponse', () => {
     expect(await bodyOf(response)).toEqual({
       error: 'Rate limited',
       message: 'Slow down',
+      code: 'rate_limited',
       retry_after: 30,
     });
   });
