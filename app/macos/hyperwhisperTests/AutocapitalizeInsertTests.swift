@@ -58,4 +58,12 @@ struct AutocapitalizeInsertTests {
         #expect(AccessibilityHelper.classifyPreceding("   ") == .startOfSentence)
         #expect(AccessibilityHelper.classifyPreceding("") == .startOfSentence)
     }
+
+    @Test func anEmojiBeforeTheCaretDoesNotLetTheNextLineDecide() {
+        // Caret after "hi": 4 UTF-16 units, 3 characters.
+        let before = AccessibilityHelper.textBeforeCaret("\u{1F600}hi\nthere", utf16Offset: 4)
+        #expect(before == "\u{1F600}hi")
+        #expect(AccessibilityHelper.classifyPreceding(before) == .midSentence)
+        #expect(AccessibilityHelper.textBeforeCaret("hi", utf16Offset: 9) == "hi")
+    }
 }
