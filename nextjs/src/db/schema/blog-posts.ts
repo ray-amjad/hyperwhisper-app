@@ -7,8 +7,10 @@ import {
   index,
   unique,
 } from "drizzle-orm/pg-core";
+import { pickTable } from "../backend";
+import * as d1 from "../d1/schema";
 
-export const blogPosts = pgTable(
+const pgBlogPosts = pgTable(
   "blog_posts",
   {
     id: uuid("id").defaultRandom().primaryKey(),
@@ -41,5 +43,7 @@ export const blogPosts = pgTable(
     publishedAtIdx: index("blog_posts_published_at_idx").on(t.publishedAt),
   }),
 );
+
+export const blogPosts = pickTable(pgBlogPosts, d1.blogPosts);
 
 export type BlogPostRow = typeof blogPosts.$inferSelect;

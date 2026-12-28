@@ -6,6 +6,8 @@ import { countFailOpen } from "@/lib/rate-limit-gate";
 import { bucketForSeconds } from "@/lib/latency/types";
 import { KNOWN_PROVIDERS } from "@/lib/latency/providers";
 import { db } from "@/src/db";
+import { USE_D1 } from "@/src/db/backend";
+import { insertLatencySamples } from "@/src/lib/d1/latency";
 import { env } from "@/src/env/server.mjs";
 import { unparseableRequestFields } from "@/src/lib/unparseable-request-fields";
 import { sttLatencySamples } from "@/src/db/schema/stt-latency-samples";
@@ -99,36 +101,37 @@ export async function POST(request: NextRequest) {
   const createdAt = coarseCreatedAt();
 
   try {
-    await db.insert(sttLatencySamples).values(
-      result.samples.map((sample) => ({
-        provider: sample.provider,
-        model: sample.model,
-        flyRegion: sample.flyRegion,
-        // The reported clip length is used to pick the bucket and then dropped:
-        // the whole-second value is a join key this table must not hold. Three
-        // attempts on one transcription carry the same audio, so they would
-        // share an exact `audio_seconds` — and with `fly_region` and the coarse
-        // hour beside it, grouping on those columns reassembles the request and
-        // its provider chain, which is the one correlation the row promises not
-        // to allow. Nothing reads the column (src/content/latency.ts selects
-        // vendor, provider, model, region, count, percentiles and error rate,
-        // and filters on duration_bucket), so it is stored as null rather than
-        // coarsened into a second spelling of the bucket. The column stays for a
-        // future, deliberate use.
-        audioSeconds: null,
-        // Bucketed here rather than on the page: the boundaries and the labels
-        // that describe them live in one place (lib/latency/types.ts), and the
-        // aggregate never has to bucket at read time. `sample.audioSeconds` is
-        // never null here — validateSample rejects a sample with no clip
-        // length, because it could not be compared against one that has it.
-        durationBucket: bucketForSeconds(sample.audioSeconds ?? 0),
-        latencyMs: sample.latencyMs,
-        ok: sample.ok,
-        failureKind: sample.failureKind,
-        attempt: sample.attempt,
-        createdAt,
-      })),
-    );
+    const rows = result.samples.map((sample) => ({
+      provider: sample.provider,
+      model: sample.model,
+      flyRegion: sample.flyRegion,
+      // The reported clip length is used to pick the bucket and then dropped:
+      // the whole-second value is a join key this table must not hold. Three
+      // attempts on one transcription carry the same audio, so they would
+      // share an exact `audio_seconds` — and with `fly_region` and the coarse
+      // hour beside it, grouping on those columns reassembles the request and
+      // its provider chain, which is the one correlation the row promises not
+      // to allow. Nothing reads the column (src/content/latency.ts selects
+      // vendor, provider, model, region, count, percentiles and error rate,
+      // and filters on duration_bucket), so it is stored as null rather than
+      // coarsened into a second spelling of the bucket. The column stays for a
+      // future, deliberate use.
+      audioSeconds: null,
+      // Bucketed here rather than on the page: the boundaries and the labels
+      // that describe them live in one place (lib/latency/types.ts), and the
+      // aggregate never has to bucket at read time. `sample.audioSeconds` is
+      // never null here — validateSample rejects a sample with no clip
+      // length, because it could not be compared against one that has it.
+      durationBucket: bucketForSeconds(sample.audioSeconds ?? 0),
+      latencyMs: sample.latencyMs,
+      ok: sample.ok,
+      failureKind: sample.failureKind,
+      attempt: sample.attempt,
+      createdAt,
+    }));
+
+    if (USE_D1) await insertLatencySamples(rows);
+    else await db.insert(sttLatencySamples).values(rows);
   } catch (error) {
     // A database failure is transient and worth a retry, so it must not look
     // like a rejected payload.

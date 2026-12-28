@@ -27279,6 +27279,7 @@ internal static class Program
             ParakeetGuiLoadReloadChecks.RunAll(Run);
             ParakeetQuietInputChecks.RunAll(Run);
             TranscriptionRetryHandlerChecks.RunAll(Run);
+            RecordingIdChecks.RunAll(Run);
             UpdateMessageWindowChecks.RunAll(Run);
             WindowIconDpiChecks.RunAll(Run, EnsureSmokeApplication);
             RecordingDurationLimitChecks.RunAll(Run);

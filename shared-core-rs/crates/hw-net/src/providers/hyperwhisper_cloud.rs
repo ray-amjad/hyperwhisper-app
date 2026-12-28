@@ -74,6 +74,28 @@ pub const TRANSCRIBE_PATH: &str = "/transcribe";
 /// setting and passes it in as `TranscribeParams::share_anonymous_speed_data`.
 pub const LATENCY_OPT_OUT_HEADER: &str = "X-Latency-Opt-Out";
 
+/// Header carrying the random per-recording id, so the backend can count
+/// repeated sends of one recording. Hosted `/transcribe` and `/post-process`
+/// only.
+pub const RECORDING_ID_HEADER: &str = "X-HyperWhisper-Recording-Id";
+
+/// The recording-id header, or `None` unless `id` is a lower-case UUID v4. A
+/// bad id is dropped silently: it must never fail or delay a recording.
+pub(crate) fn recording_id_header(id: Option<&str>) -> Option<Header> {
+    id.filter(|id| is_lowercase_uuid_v4(id))
+        .map(|id| Header::new(RECORDING_ID_HEADER, id))
+}
+
+fn is_lowercase_uuid_v4(id: &str) -> bool {
+    id.len() == 36
+        && id.bytes().enumerate().all(|(i, b)| match i {
+            8 | 13 | 18 | 23 => b == b'-',
+            14 => b == b'4',
+            19 => matches!(b, b'8' | b'9' | b'a' | b'b'),
+            _ => matches!(b, b'0'..=b'9' | b'a'..=b'f'),
+        })
+}
+
 /// Build the HyperWhisper Cloud transcription request.
 ///
 /// `params.base_url` is required (the platform passes the resolved HW Cloud base,
@@ -194,6 +216,9 @@ pub(crate) fn build_routed_request(
     if !params.share_anonymous_speed_data {
         headers.push(Header::new(LATENCY_OPT_OUT_HEADER, "1"));
     }
+
+    // In the routed builder for the same reason as the opt-out above.
+    headers.extend(recording_id_header(params.recording_id.as_deref()));
 
     let body = Body::Multipart {
         boundary: MULTIPART_BOUNDARY.to_string(),

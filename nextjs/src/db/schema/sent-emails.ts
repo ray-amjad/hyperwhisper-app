@@ -1,4 +1,6 @@
 import { pgTable, uuid, text, timestamp, index } from "drizzle-orm/pg-core";
+import { pickTable } from "../backend";
+import * as d1 from "../d1/schema";
 
 /**
  * Append-only audit log of every transactional email we attempt to send
@@ -6,7 +8,7 @@ import { pgTable, uuid, text, timestamp, index } from "drizzle-orm/pg-core";
  * email-keyed (no FK to license_keys) because welcome emails carry no key and
  * Stripe sends reference the key as a string, not our internal id.
  */
-export const sentEmails = pgTable(
+const pgSentEmails = pgTable(
   "sent_emails",
   {
     id: uuid("id").defaultRandom().primaryKey(),
@@ -25,3 +27,5 @@ export const sentEmails = pgTable(
     index("sent_emails_created_at_idx").on(table.createdAt),
   ],
 );
+
+export const sentEmails = pickTable(pgSentEmails, d1.sentEmails);

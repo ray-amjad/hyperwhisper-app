@@ -1,7 +1,9 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { drizzle as drizzleD1 } from "drizzle-orm/d1";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 
+import { READ_ONLY, USE_D1, WRITES_PAUSED } from "./backend";
 import * as schema from "./schema";
 
 import { env } from "@/src/env/server.mjs";
@@ -39,10 +41,46 @@ function makeDb(connectionString: string | undefined) {
 
 type Db = ReturnType<typeof makeDb>;
 
+export const D1_NOT_BOUND = "The D1 binding DB is not available";
+
+/**
+ * The D1 client, typed as the Postgres one: the tables in `./schema` are the
+ * D1 twins in this mode and carry the same JavaScript values, so a query built
+ * with the query builder is the same code on both. What is NOT the same must
+ * never be reached here: `db.transaction` and `db.execute` do not work on D1.
+ * The callers that need them branch on `USE_D1` into `src/lib/d1/`.
+ */
+function makeD1Db(binding: D1Binding | undefined): Db {
+  const missing = {
+    prepare: () => {
+      throw new Error(D1_NOT_BOUND);
+    },
+    batch: () => {
+      throw new Error(D1_NOT_BOUND);
+    },
+  };
+  const client = (binding ?? missing) as never;
+
+  return drizzleD1(client, { schema }) as unknown as Db;
+}
+
+type D1Binding = object;
+
 /** Minimal shape of the Cloudflare request context this module reads. */
 type RequestContext = {
-  env: { HYPERDRIVE?: { connectionString?: string } };
+  env: { HYPERDRIVE?: { connectionString?: string }; DB?: D1Binding };
 };
+
+const WRITE_METHODS = new Set<string | symbol>([
+  "insert",
+  "update",
+  "delete",
+  "transaction",
+]);
+
+function refuseWrite(): never {
+  throw new Error(WRITES_PAUSED);
+}
 
 /**
  * The OpenNext worker runs every request inside its own AsyncLocalStorage
@@ -77,16 +115,21 @@ function currentDb(): Db {
     if (!db) {
       // Hyperdrive in production; the plain URL is a fallback for a Worker
       // run without the binding (e.g. `wrangler dev` with no local string).
-      db = makeDb(
-        store.env.HYPERDRIVE?.connectionString || env.PLANETSCALE_DATABASE_URL,
-      );
+      db = USE_D1
+        ? makeD1Db(store.env.DB)
+        : makeDb(
+            store.env.HYPERDRIVE?.connectionString ||
+              env.PLANETSCALE_DATABASE_URL,
+          );
       perRequest.set(store, db);
     }
 
     return db;
   }
 
-  return (processDb ??= makeDb(env.PLANETSCALE_DATABASE_URL));
+  return (processDb ??= USE_D1
+    ? makeD1Db(undefined)
+    : makeDb(env.PLANETSCALE_DATABASE_URL));
 }
 
 /**
@@ -96,6 +139,9 @@ function currentDb(): Db {
  */
 export const db: Db = new Proxy({} as Db, {
   get(_target, property) {
+    if (READ_ONLY && WRITE_METHODS.has(property)) {
+      return refuseWrite;
+    }
     const instance = currentDb();
     const value: unknown = Reflect.get(instance, property, instance);
 

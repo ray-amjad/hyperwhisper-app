@@ -929,6 +929,12 @@
       "decision": "agreed"
     },
     {
+      "name": "X-HyperWhisper-Recording-Id",
+      "value": "3f2504e0-4f89-41d3-9a0c-0305e82c3301",
+      "expected": "[redacted]",
+      "decision": "agreed"
+    },
+    {
       "name": "X-Api-Key",
       "value": "ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12",
       "expected": "[redacted]",
@@ -1140,6 +1146,10 @@
     },
     {
       "name": "cookie",
+      "expected": true
+    },
+    {
+      "name": "X-HyperWhisper-Recording-Id",
       "expected": true
     },
     {
