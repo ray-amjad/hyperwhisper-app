@@ -69,6 +69,8 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm run typecheck
       - run: npm test
+      # The database suites again, on D1 (DATABASE_MODE, src/db/backend.ts).
+      - run: npm run test:d1
 
   # The Cloudflare Workers bundle (nextjs/DEPLOY-CLOUDFLARE.md). The site has
   # no per-PR preview deploys, so this is the only pre-merge proof that the

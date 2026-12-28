@@ -51,7 +51,7 @@ export default async function PrivacyPolicyPage({
 
 
   return (
-    <LegalDocument title="Privacy Policy" updated="Last Updated: November 24, 2026">
+    <LegalDocument title="Privacy Policy" updated="Last Updated: December 27, 2026">
 
       <p>
         HyperWhisper is built to keep your data on your device. You can
@@ -227,7 +227,12 @@ export default async function PrivacyPolicyPage({
           Upstash. In the same store it keeps short-lived rate-limit counters
           keyed by your IP address and by a SHA-256 hash of your Account Key,
           and temporary credit holds keyed by your Account Key while a request
-          runs. It checks the IP address of each request against a block list
+          runs.
+          For 7 days, it also keeps in that store a count of how many times the
+          same recording has been charged, under a one-way code made from your
+          Account Key, the recording&apos;s random ID, its content, and the
+          provider and model you chose.
+          It checks the IP address of each request against a block list
           of IP addresses we have blocked to stop abuse, held in the same
           Upstash store. It writes operational logs, which can include your IP
           address, and Axiom stores them. Unless you turn it off, it also
@@ -520,6 +525,16 @@ export default async function PrivacyPolicyPage({
         the IP address of each request against a block list held in the same
         Upstash store. We add an IP address to that list to stop abuse of the
         service.
+        If your version of the app gives each recording a random ID, it sends
+        that ID with the recording and with the request to clean up its text.
+        We use it to count how often one recording is charged more than once.
+        After each charge we keep, in the same Upstash store, the number of
+        times that work has been charged. The number is kept for 7 days from
+        the first charge, under a one-way code made from your Account Key, the
+        random ID, the content of the recording or text, and the provider and
+        model you chose. We do not store or log the random ID, and we do not
+        store the recording or the text with the number. This count does not
+        change what you are charged.
       </p>
       <p>
         HyperWhisper Cloud&apos;s edge servers are hosted by{" "}
@@ -544,7 +559,8 @@ export default async function PrivacyPolicyPage({
         machine and region, timing, byte and character counts, the provider
         and model used, the language, the identifier of the mode you used,
         whether a specialised transcription domain such as medical was
-        requested, your app&apos;s platform and version, credit amounts, and
+        requested, your app&apos;s platform and version, credit amounts,
+        how many times the same work was already charged, and
         your IP address. We use these logs to find and fix
         faults, to prevent abuse, including deciding which IP addresses to
         block, and to keep the service running. We do not write your audio,
@@ -820,13 +836,15 @@ export default async function PrivacyPolicyPage({
         correct and format it. This post-processing request carries no audio.
         Grok and Mistral store request data for approximately 30 days for
         abuse monitoring, and do not use it to train their models. A request
-        goes to the fallback named above in only four cases: the request to
+        goes to the fallback named above in only five cases: the request to
         the provider still fails with a server error after any automatic
         retries (this includes a reply we cannot read), the provider does not
         answer within
         our time limit, the provider rejects the request because of its rate
-        limit (in these last two cases the request goes to the fallback at
-        once, with no retry on the first provider), or its reply repeats our
+        limit, the provider rejects the request because our own account with
+        it has run out of credits (in these last three cases the request goes
+        to the fallback at once, with no retry on the first provider), or its
+        reply repeats our
         instructions instead of your corrected text. So one
         request can reach at most three providers in this list — for example
         Grok, then Anthropic after a server error, then Cerebras if

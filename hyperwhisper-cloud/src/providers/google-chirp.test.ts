@@ -856,6 +856,27 @@ describe('transcribeWithGoogleChirp — explicit network timeout budgets', () =>
     )).toBe(false);
   });
 
+  test('a poll whose body goes silent is retried, not the end of a running operation', async () => {
+    gcsConfigured = true;
+    let polls = 0;
+    fetchHandler = (url) => {
+      if (url.includes(':batchRecognize')) return Response.json({ name: 'operations/silent-poll' });
+      polls += 1;
+      if (polls > 1) return completedBatchResponse('recovered transcript');
+      // What the body timer in response-body.ts raises, without the 8 s wait.
+      return new Response(new ReadableStream({
+        start(controller) { controller.error(new DOMException('no data', 'TimeoutError')); },
+      }));
+    };
+
+    const result = await transcribeWithGoogleChirp(bigAudio(), 'audio/wav');
+    expect(result.text).toBe('recovered transcript');
+    expect(polls).toBe(2);
+    expect((globalThis.fetch as any).mock.calls.some(
+      ([input]: [RequestInfo | URL]) => String(input).endsWith(':cancel'),
+    )).toBe(false);
+  });
+
   test('a pending operation stops at the 300s deadline, cancels the operation, and deletes its scratch audio', async () => {
     gcsConfigured = true;
     let pollAttempts = 0;

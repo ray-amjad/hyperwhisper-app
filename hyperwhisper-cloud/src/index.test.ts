@@ -55,6 +55,7 @@ const { INTERACTIONS_TIMEOUT_MS } = await import('./providers/gemini-transcribe'
 const { LLM_REQUEST_TIMEOUT_MS } = await import('./providers/llm-fetch');
 const { deductCredits, drainPendingDeductions } = await import('./middleware/credits');
 const { reportLatencySamples } = await import('./lib/latency-report');
+const { MAX_AUDIO_MESSAGE_BYTES, MAX_WS_FRAME_BYTES } = await import('./routes/ws-streaming-shared');
 const { createStreamingEvents } = await import('./routes/ws-streaming-deepgram');
 const { endLiveSessions, resetLiveSessionsForTests } = await import('./lib/background-work');
 const { resetInFlightRequestsForTests } = await import('./lib/in-flight-requests');
@@ -171,6 +172,7 @@ describe('CORS preflight', () => {
     'x-latency-opt-out',
     'x-hyperwhisper-platform',
     'x-hyperwhisper-version',
+    'x-hyperwhisper-recording-id',
   ];
 
   test('allows every custom header the clients send on /transcribe', async () => {
@@ -379,8 +381,36 @@ describe('the exported Bun server', () => {
   });
 
   test('exports hono/bun\'s websocket handler so the live routes can upgrade', () => {
-    expect(server.websocket).toBe(honoBunWebsocket);
+    expect(server.websocket).toMatchObject(honoBunWebsocket);
     expect(typeof server.fetch).toBe('function');
+  });
+
+  // #3195: on a real socket, a frame over the limit ends the connection before
+  // any handler sees it; one just over the audio cap still reaches the handler.
+  test('Bun refuses a WebSocket frame over maxPayloadLength', async () => {
+    expect(server.websocket.maxPayloadLength).toBe(MAX_WS_FRAME_BYTES);
+    expect(MAX_WS_FRAME_BYTES).toBeGreaterThan(MAX_AUDIO_MESSAGE_BYTES);
+
+    const received: number[] = [];
+    const live = Bun.serve({
+      port: 0,
+      fetch: (request, self) => (self.upgrade(request) ? undefined : new Response(null, { status: 400 })),
+      websocket: {
+        maxPayloadLength: server.websocket.maxPayloadLength,
+        message(_ws, message) { received.push(message.length); },
+      },
+    });
+    try {
+      const client = new WebSocket(`ws://127.0.0.1:${live.port}`);
+      await new Promise((resolve) => client.addEventListener('open', resolve));
+      const closed = new Promise((resolve) => client.addEventListener('close', resolve));
+      client.send(new Uint8Array(MAX_AUDIO_MESSAGE_BYTES + 1));
+      client.send(new Uint8Array(MAX_WS_FRAME_BYTES + 1));
+      await closed;
+      expect(received).toEqual([MAX_AUDIO_MESSAGE_BYTES + 1]);
+    } finally {
+      await live.stop(true);
+    }
   });
 
   // #1252: Bun's 10 s default cut every silent request before a vendor bound

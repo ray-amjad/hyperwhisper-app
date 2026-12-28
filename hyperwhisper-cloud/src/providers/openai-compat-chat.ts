@@ -8,6 +8,7 @@ import { GEMINI_API_KEY_ENV, XAI_API_KEY_ENV } from './vendor-api-keys';
 import type { CorrectionRequestPayload } from './llm-contract';
 import { LLMRequestError, requireLLMApiKey } from './llm-errors';
 import { readUpstreamError, upstreamErrorLogFields } from './upstream-error';
+import { reportIfOutOfCredits, saysOutOfCredits } from './utils';
 import { computeLLMRequestTimeoutMs, estimateMissingLLMUsage, fetchLLMWithTimeout, promptCharCount, readLLMJson, transcriptCharCount } from './llm-fetch';
 
 export type OpenAICompatChatResult = { raw: unknown; usage?: GroqUsage; costUsd: number };
@@ -47,8 +48,8 @@ type OpenAICompatAdapter = {
 //   MINIMAL is not supported for this model"), while 'none' is a 200 that still
 //   thinks — about the same hidden tokens as 'low'. So send 'low', the floor the
 //   docs name, rather than rely on Google quietly remapping 'none'. A 400 here
-//   would NOT fall back: shouldFallback() fails over on a 5xx or 429 only. This
-//   matches the transcription client (the `thinking` field on the gemini rows
+//   would NOT fall back: shouldFallback() fails over on a 5xx, a 429 or an
+//   out-of-credits refusal only. This matches the transcription client (the `thinking` field on the gemini rows
 //   in stt-models.ts).
 const GEMINI_REASONING_EFFORT_BY_PREFIX: ReadonlyArray<readonly [prefix: string, effort: string]> = [
   ['gemini-2.5-flash-lite', 'none'],
@@ -181,15 +182,19 @@ export async function requestOpenAICompatibleChat(
       if (!response.ok) {
         // Never the body: an LLM 400 can quote the transcript or prompt it
         // rejected (#2163). Status, error code/type and request id only.
-        const { fields } = await readUpstreamError(response);
+        const upstreamError = await readUpstreamError(response);
+        const outOfCredits = reportIfOutOfCredits('llm', provider, upstreamError);
         console.error(`${config.errorLogLabel} returned error`, {
           requestId,
-          ...upstreamErrorLogFields(fields),
+          ...upstreamErrorLogFields(upstreamError.fields),
+          ...(outOfCredits ? { quotaExhausted: outOfCredits } : {}),
         });
         throw new LLMRequestError(
           `${config.errorChatLabel} failed with status ${response.status}`,
           response.status,
           provider,
+          outOfCredits ?? undefined,
+          saysOutOfCredits(provider, outOfCredits, upstreamError),
         );
       }
 

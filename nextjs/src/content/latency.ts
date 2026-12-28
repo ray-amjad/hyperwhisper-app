@@ -3,6 +3,8 @@ import "server-only";
 import { and, eq, gte, notInArray, sql } from "drizzle-orm";
 
 import { db } from "@/src/db";
+import { USE_D1 } from "@/src/db/backend";
+import { aggregateLatency } from "@/src/lib/d1/latency";
 import { sttLatencySamples } from "@/src/db/schema/stt-latency-samples";
 import {
   DEFAULT_BUCKET,
@@ -167,6 +169,22 @@ function toCell(row: AggregateRow): LatencyCell {
 
 async function queryLatencyMatrix(bucket: DurationBucket): Promise<LatencyMatrixData> {
   const since = new Date(Date.now() - WINDOW_DAYS * 24 * 60 * 60 * 1000);
+
+  if (USE_D1) {
+    return buildMatrix(
+      await aggregateLatency({
+        bucket,
+        since,
+        recentSince: new Date(
+          Date.now() - RETIRED_REGION_AFTER_DAYS * 24 * 60 * 60 * 1000,
+        ),
+        vendors: Object.fromEntries(
+          STT_CATALOG.map((entry) => [entry.sttProvider, entry.vendor]),
+        ),
+        retired: [...RETIRED_PROVIDERS],
+      }),
+    );
+  }
 
   // The window's attempts with their vendor named. Filtering here keeps the
   // whole scan on the (duration_bucket, created_at, …) index, and naming the

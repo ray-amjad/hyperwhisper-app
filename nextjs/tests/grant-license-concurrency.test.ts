@@ -10,11 +10,12 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { NextRequest } from "next/server";
 
 import { db, migrateOnce, resetDatabase, seedUser } from "./credit-ledger-harness";
 import { moduleMock, moduleUrl } from "./module-mock";
+import * as schema from "../src/db/schema";
 
 const SECRET = "grant-license-concurrency-secret";
 moduleMock.module(moduleUrl("../src/env/server.mjs"), {
@@ -56,10 +57,12 @@ async function grantedKeyCount(email: string): Promise<number> {
 }
 
 async function internalBundleCredits(): Promise<number> {
-  const rows = await db.execute<{ c: number }>(
-    sql`SELECT coalesce(sum(original_amount), 0)::int AS c FROM credit_grants WHERE source_type = 'internal_bundle'`
-  );
-  return rows.rows[0].c;
+  const rows = await db
+    .select({ amount: schema.creditGrants.originalAmount })
+    .from(schema.creditGrants)
+    .where(eq(schema.creditGrants.sourceType, "internal_bundle"));
+
+  return rows.reduce((sum, row) => sum + Number(row.amount), 0);
 }
 
 test("concurrent grants for an email that has a user but no granted key mint one key", async () => {
@@ -93,10 +96,12 @@ test("concurrent grants for a brand-new email create one user and every caller g
 test("an email whose only key is revoked still gets a fresh key and one bundle", async () => {
   const userId = await seedUser("revoked.buyer");
   const email = "revoked.buyer@example.test";
-  await db.execute(sql`
-    INSERT INTO account_keys (key, email, user_id, status)
-    VALUES ('HW-REVOKED-OLD', ${email}, ${userId}, 'revoked')
-  `);
+  await db.insert(schema.accountKeys).values({
+    key: "HW-REVOKED-OLD",
+    email,
+    userId,
+    status: "revoked",
+  });
 
   const { statuses, keys } = await grantConcurrently(email);
 

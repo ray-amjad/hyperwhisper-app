@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using HyperWhisper.Data.Entities;
 using HyperWhisper.Models;
+using HyperWhisper.SharedCore;
 using uniffi.hyperwhisper_core;
 
 namespace HyperWhisper.Services;
@@ -771,18 +772,22 @@ public static class UniversalBackupMapper
     /// Applies Windows-specific settings from platformExtensions.windows.settings,
     /// and preserves every OTHER platform's top-level slice for re-export.
     /// </summary>
-    public static void ApplyWindowsPlatformSettings(
+    /// <returns>
+    /// The backup's custom endpoints, NOT applied here: the caller passes them to
+    /// <see cref="ApplyCustomEndpoints"/> once nothing later can fail the import.
+    /// Null when the backup carries none.
+    /// </returns>
+    public static List<CustomPostProcessingEndpoint>? ApplyWindowsPlatformSettings(
         Dictionary<string, JsonElement>? platformExtensions,
-        SettingsService settings,
-        bool replaceExisting = false)
+        SettingsService settings)
     {
         // BEFORE the "windows" lookup, and unconditionally: a macOS or Linux backup
         // has no "windows" slice at all, and that is exactly the case whose foreign
         // slices must survive.
         CaptureForeignPlatformExtensions(platformExtensions, settings);
 
-        if (platformExtensions == null) return;
-        if (!platformExtensions.TryGetValue(WindowsPlatformKey, out var windowsElement)) return;
+        if (platformExtensions == null) return null;
+        if (!platformExtensions.TryGetValue(WindowsPlatformKey, out var windowsElement)) return null;
 
         try
         {
@@ -791,7 +796,7 @@ public static class UniversalBackupMapper
                 var winSettings = JsonSerializer.Deserialize<WindowsSettingsExtensions>(
                     settingsElement.GetRawText(), CamelCaseOptions);
 
-                if (winSettings == null) return;
+                if (winSettings == null) return null;
 
                 if (winSettings.MinimizeToTray.HasValue) settings.MinimizeToTray = winSettings.MinimizeToTray.Value;
                 if (winSettings.HideFromClipboardHistory.HasValue) settings.HideFromClipboardHistory = winSettings.HideFromClipboardHistory.Value;
@@ -818,29 +823,67 @@ public static class UniversalBackupMapper
 
                 if (winSettings.AutoIncreaseMicVolume.HasValue) settings.AutoIncreaseMicVolume = winSettings.AutoIncreaseMicVolume.Value;
                 if (winSettings.AutocapitalizeInsert.HasValue) settings.AutocapitalizeInsert = winSettings.AutocapitalizeInsert.Value;
-                var customEndpoints = ResolveCustomEndpointImport(
-                    settings.CustomEndpoints,
-                    winSettings.CustomEndpoints,
-                    replaceExisting);
-                if (customEndpoints != null) settings.CustomEndpoints = customEndpoints;
+                return winSettings.CustomEndpoints;
             }
         }
         catch (Exception ex)
         {
             LoggingService.Warn($"UniversalBackupMapper: Failed to apply Windows platform settings: {ex.Message}");
         }
+
+        return null;
     }
 
-    private static List<CustomPostProcessingEndpoint>? ResolveCustomEndpointImport(
-        List<CustomPostProcessingEndpoint> existingEndpoints,
+    /// <summary>
+    /// Merges (or, with <paramref name="replaceExisting"/>, replaces) the custom endpoints.
+    /// A stored API key belongs to the address the user saved it for, so it stays only when
+    /// the endpoint is already here with that same address. Any other imported id, a new
+    /// one included, has its stored key removed BEFORE the endpoint is written; when the
+    /// key cannot be removed, the imported endpoint is not applied and the local one, if
+    /// any, stays. When the list cannot be saved, the removed keys are put back, but only
+    /// once settings.json is seen to hold the old list: a key is never on disk next to an
+    /// address it was not saved for.
+    /// </summary>
+    internal static (int KeysRemoved, int NotApplied) ApplyCustomEndpoints(
         List<CustomPostProcessingEndpoint>? importedEndpoints,
-        bool replaceExisting)
+        SettingsService settings,
+        bool replaceExisting,
+        ApiKeyService apiKeys)
     {
-        if (importedEndpoints == null) return null;
-        if (replaceExisting) return importedEndpoints;
-        if (importedEndpoints.Count == 0) return null;
+        if (importedEndpoints == null) return (0, 0);
+        if (importedEndpoints.Count == 0 && !replaceExisting) return (0, 0);
 
-        return MergeCustomEndpoints(existingEndpoints, importedEndpoints);
+        var existing = settings.CustomEndpoints;
+        var imported = importedEndpoints.Where(e => e != null).ToList();
+        var removedKeys = new Dictionary<Guid, string>();
+        var refused = new HashSet<Guid>();
+
+        foreach (var sameId in imported.GroupBy(e => e.Id))
+        {
+            var current = existing.FirstOrDefault(e => e.Id == sameId.Key);
+            if (current != null && sameId.All(e =>
+                    LlmPostProcessing.IsSameCustomEndpointAddress(current.EndpointURL, e.EndpointURL)))
+                continue;
+
+            var removed = apiKeys.RemoveCustomEndpointApiKey(sameId.Key);
+            if (removed.IsFailure) refused.Add(sameId.Key);
+            else if (removed.Value is { } key) removedKeys[sameId.Key] = key;
+        }
+
+        if (refused.Count > 0)
+            LoggingService.Warn($"UniversalBackupMapper: {refused.Count} custom endpoint(s) not imported: the stored key could not be removed");
+
+        var accepted = imported.Where(e => !refused.Contains(e.Id)).ToList();
+        var saved = settings.SaveImportedCustomEndpoints(replaceExisting
+            ? accepted.Concat(existing.Where(e => refused.Contains(e.Id))).ToList()
+            : MergeCustomEndpoints(existing, accepted));
+        if (saved == true) return (removedKeys.Count, refused.Count);
+
+        var keysLost = saved == false
+            ? removedKeys.Count(item => apiKeys.SetCustomEndpointApiKey(item.Key, item.Value).IsFailure)
+            : removedKeys.Count;
+        LoggingService.Warn($"UniversalBackupMapper: the custom endpoints were not imported: settings.json could not be written; {keysLost} removed key(s) not put back");
+        return (keysLost, imported.Select(e => e.Id).Distinct().Count());
     }
 
     private static List<CustomPostProcessingEndpoint> MergeCustomEndpoints(
