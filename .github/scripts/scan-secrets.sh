@@ -33,7 +33,7 @@ else
   if [ ! -x "$gitleaks" ]; then
     tmp="$(mktemp -d)"
     trap 'rm -rf "$tmp"' EXIT
-    curl -sSfL --retry 3 -o "$tmp/gitleaks.tgz" \
+    curl -sSfL --retry 3 --connect-timeout 10 --max-time 60 -o "$tmp/gitleaks.tgz" \
       "https://github.com/gitleaks/gitleaks/releases/download/v${version}/gitleaks_${version}_linux_x64.tar.gz"
     echo "$sha256  $tmp/gitleaks.tgz" | sha256sum -c --quiet -
     tar -xzf "$tmp/gitleaks.tgz" -C "$tmp" gitleaks

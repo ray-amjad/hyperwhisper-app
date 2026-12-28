@@ -28,11 +28,14 @@ for try in 1 2 3; do
   sleep $((try * 10))
 done
 $answered || { echo "::error::Could not ask GitHub for the last successful deploy, so nothing was checked or deployed. Run this deploy again."; exit 1; }
-if ! usable "$base"; then
-  echo "::warning::No usable last successful deploy; checking only this push."
+if [ -z "$base" ]; then
+  echo "::warning::GitHub lists no earlier successful deploy; checking only this push."
   base="${BEFORE:-}"
+  usable "$base" || base="$(git rev-parse HEAD^)"
+elif ! usable "$base"; then
+  echo "::error::The last deployed commit, $base, is not in this commit's history, so what is new cannot be told. Nothing was deployed."
+  exit 1
 fi
-usable "$base" || base="$(git rev-parse HEAD^)"
 echo "Checking everything after $(git rev-parse --short "$base")"
 [ -z "${GITHUB_OUTPUT:-}" ] || echo "base=$base" >> "$GITHUB_OUTPUT" # for a later step's own check
 

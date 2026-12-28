@@ -50,7 +50,6 @@ jobs:
       # Secrets in the new commits, and migrations the databases would skip.
       # Tests are not run here: they run before the merge (tools/check.sh).
       - name: Check what this deploy adds
-        if: github.event_name == 'push'
         working-directory: ${{ github.workspace }}
         env:
           GH_TOKEN: ${{ github.token }}

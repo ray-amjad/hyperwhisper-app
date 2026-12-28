@@ -20,7 +20,6 @@ jobs:
   # Secrets in the commits since the last good deploy. Tests are not run here:
   # they run in the sandbox before the merge (tools/check.sh).
   guard:
-    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -40,8 +39,6 @@ jobs:
   # Stage 1: deploy to the staging app and smoke test it.
   staging:
     needs: guard
-    # `guard` is skipped on a manual run; anything but a pass or a skip stops the deploy.
-    if: ${{ !cancelled() && (needs.guard.result == 'success' || needs.guard.result == 'skipped') }}
     uses: ./.github/workflows/cloud-deploy.yml
     with:
       environment: preview
@@ -53,7 +50,6 @@ jobs:
   # The GitHub Environment is named `production`.
   prod:
     needs: staging
-    if: ${{ !cancelled() && needs.staging.result == 'success' }}
     uses: ./.github/workflows/cloud-deploy.yml
     with:
       environment: production

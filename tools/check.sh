@@ -111,6 +111,10 @@ if wants '^(shared-core-rs|shared-conformance|shared-app-classification|shared-m
   step "shared core: tests" at shared-core-rs cargo test --locked
   step "shared core: clippy" at shared-core-rs cargo clippy --locked --all-targets -- -D warnings
 fi
+# What deps-audit.yml fails on once a week, for the two server surfaces.
+if wants '^nextjs/(package\.json|\.npmrc)$'; then step "website: advisories" at nextjs pnpm audit --prod --audit-level high; fi
+if wants '^hyperwhisper-cloud/(package\.json|bun\.lock)$'; then step "cloud: advisories" at hyperwhisper-cloud bun audit --audit-level=high; fi
+if wants '^nextjs/scripts/check-appcast-enclosures\.js$'; then step "download links" at nextjs node scripts/check-appcast-enclosures.js; fi
 if wants '^shared-backup/'; then step "backup fixtures" backup_fixtures; fi
 if wants '^(app/shared-dotnet|app/linux|shared-core-rs|shared-conformance|shared-app-classification|shared-models)/|^app/windows/HyperWhisper/(Resources/Strings|Resources/translation-status|Data/|Migrations/)'; then
   step "shared .NET tests" dotnet_portable
@@ -128,4 +132,5 @@ echo
 echo "check.sh at $(git rev-parse --short HEAD) against $(git rev-parse --short "$BASE"): $passed passed, ${#failed[@]} failed"
 for f in "${failed[@]}"; do echo "  FAILED: $f"; done
 for w in "${todo[@]}"; do echo "  also needed, start it by hand: gh workflow run $w --ref $(git branch --show-current)"; done
+if [ $((passed + ${#failed[@]})) -eq 0 ]; then echo "check: no step matches '$only', or this change does not need it" >&2; exit 2; fi
 [ "${#failed[@]}" -eq 0 ]
