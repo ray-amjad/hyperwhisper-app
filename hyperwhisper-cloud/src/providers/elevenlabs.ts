@@ -4,6 +4,7 @@
 import { computeElevenLabsTranscriptionCost } from '../lib/cost-calculator';
 import { resolveProviderLanguage } from './language-codes';
 import { getProviderDef } from '../lib/stt-models';
+import { AudioForm } from './audio-form';
 import { ProviderUnavailableError } from './types';
 import type { ProviderRequestContext, TranscriptionResult } from './types';
 import {
@@ -115,8 +116,8 @@ export async function transcribeWithElevenLabs(
   const ext = audioExtensionFromContentType(contentType, ELEVENLABS_AUDIO_EXTENSIONS) ?? 'mp3';
 
   const modelId = context.model || getProviderDef('elevenlabs').defaultModel;
-  const formData = new FormData();
-  formData.append('file', new Blob([audio], { type: contentType }), `audio.${ext}`);
+  const formData = new AudioForm();
+  formData.appendAudio('file', audio, contentType, `audio.${ext}`);
   formData.append('model_id', modelId);
   formData.append('tag_audio_events', 'false');
 
@@ -178,7 +179,7 @@ export async function transcribeWithElevenLabs(
       'User-Agent': 'hyperwhisper-cloud/1.0',
       'Accept': 'application/json',
     },
-    body: formData,
+    body: formData.body(),
   }, context);
 
   if (!response.ok) {
