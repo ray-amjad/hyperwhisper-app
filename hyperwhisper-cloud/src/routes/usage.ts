@@ -65,8 +65,8 @@ export async function poolCappedCredits(
 }
 
 // A failed balance read carries a fixed category, never upstream text: the
-// licensing API's error body and a fetch error message can both repeat the
-// request URL, and the licence key is in that URL's query string.
+// licensing API's error body and a fetch error message can both repeat what was
+// sent, and the licence key is in it.
 type CreditsLookupError = 'http_error' | 'invalid_response' | 'network_error';
 
 async function getCreditsBalance(
@@ -78,10 +78,10 @@ async function getCreditsBalance(
     // Taken BEFORE the request goes out: the pool balance cache orders replies
     // by when the site was asked (#2026), see `WRITE_POOL_BALANCE_SCRIPT`.
     const issuedAtMs = Date.now();
-    const response = await fetch(`${apiBase}/api/license/credits?license_key=${encodeURIComponent(licenseKey)}`, {
+    const response = await fetch(`${apiBase}/api/license/credits`, {
       method: 'GET',
-      // Moves to the header in step 2 (#2012), once the site that reads it is live:
-      // an older site answers 400, and the fallback spends the per-IP lookup limit.
+      // Never in the URL: request logs keep whole URLs (#2012).
+      headers: { Authorization: `Bearer ${licenseKey}` },
       signal: AbortSignal.timeout(LICENSE_API_TIMEOUT_MS),
     });
 
