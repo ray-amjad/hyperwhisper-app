@@ -26,6 +26,10 @@ import { stripeCustomerBelongsTo } from "@/lib/services/stripe-customer";
 import { env } from "@/src/env/server.mjs";
 import { CREDITS_PER_MINUTE } from "@/lib/credits-per-minute";
 import { ACCOUNT_KEY_DELETED_STATUS } from "@/lib/account-key-limits";
+import {
+  accountKeyForSession,
+  isEmailProven,
+} from "@/src/lib/session-sign-in-method";
 import { createCreditHistoryPresenter } from "./customer-credit-history";
 
 const presentCreditHistory = createCreditHistoryPresenter();
@@ -34,9 +38,14 @@ const presentCreditHistory = createCreditHistoryPresenter();
 export const STRIPE_PORTAL_ERROR_MESSAGE =
   "Could not open the billing portal. Please try again.";
 
+/** The portal refusal for a session that was not proven by email. */
+export const STRIPE_PORTAL_NEEDS_EMAIL_MESSAGE =
+  "Sign in with the email link to open the billing portal.";
+
 export const customerRouter = createTRPCRouter({
   /**
-   * Get all licenses with their individual credit balances.
+   * Get all licenses with their individual credit balances. Only an
+   * email-proven session gets every key in full; see `accountKeyForSession`.
    */
   licensesWithCredits: protectedProcedure.query(async ({ ctx }) => {
     const userEmail = ctx.user.email?.toLowerCase();
@@ -75,13 +84,11 @@ export const customerRouter = createTRPCRouter({
         const credits = balanceMap.get(license.userId) || 0;
         return {
           id: license.id,
-          key: license.key,
+          ...accountKeyForSession(license, ctx),
           status: license.status,
           credits,
           minutesRemaining: Math.floor(credits / CREDITS_PER_MINUTE),
           createdAt: license.createdAt.toISOString(),
-          stripeCustomerId: license.stripeCustomerId,
-          polarCustomerId: license.polarCustomerId,
         };
       });
 
@@ -186,7 +193,8 @@ export const customerRouter = createTRPCRouter({
   }),
 
   /**
-   * Generate Stripe billing portal session URL.
+   * Generate Stripe billing portal session URL. Needs an email-proven session:
+   * the portal shows the owner's invoices and payment methods.
    */
   stripePortalUrl: protectedProcedure.mutation(async ({ ctx }) => {
     const userEmail = ctx.user.email?.toLowerCase();
@@ -195,6 +203,13 @@ export const customerRouter = createTRPCRouter({
       throw new TRPCError({
         code: "BAD_REQUEST",
         message: "User email not found",
+      });
+    }
+
+    if (!isEmailProven(ctx.signInMethod)) {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: STRIPE_PORTAL_NEEDS_EMAIL_MESSAGE,
       });
     }
 

@@ -124,14 +124,16 @@ for (const [name, path] of Object.entries(PAGES)) {
   });
 }
 
-async function renderBilling(): Promise<string> {
+const NEEDS_EMAIL = "Sign in by email to open billing.";
+
+async function renderBilling(emailProven = true): Promise<string> {
   const { createElement } = await import("react");
   const { renderToStaticMarkup } = await import("react-dom/server");
   const { default: BillingCard } = (await import(BILLING_PATH)) as {
-    default: () => null;
+    default: (props: { emailProven: boolean; needsEmailNote: string }) => null;
   };
 
-  return renderToStaticMarkup(createElement(BillingCard));
+  return renderToStaticMarkup(createElement(BillingCard, { emailProven, needsEmailNote: NEEDS_EMAIL }));
 }
 
 test("Stripe Portal keeps its label and names the pending spinner", async () => {
@@ -150,4 +152,13 @@ test("Stripe Portal idle shows no spinner", async () => {
 
   assert.doesNotMatch(html, SPINNER);
   assert.match(html, />Stripe Portal<\/button>/);
+});
+
+test("a session not proven by email sees the note instead of the portal button", async () => {
+  portalPending = false;
+  const html = await renderBilling(false);
+
+  assert.match(html, new RegExp(NEEDS_EMAIL));
+  assert.doesNotMatch(html, /Stripe Portal/);
+  assert.doesNotMatch(await renderBilling(true), new RegExp(NEEDS_EMAIL));
 });

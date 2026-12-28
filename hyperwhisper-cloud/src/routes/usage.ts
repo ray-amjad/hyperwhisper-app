@@ -3,7 +3,7 @@
 
 import type { Context } from 'hono';
 import { CREDITS_PER_MINUTE, LICENSE_API_TIMEOUT_MS, licenseApiBaseUrl } from '../lib/constants';
-import { authDiagnosticsForLog, readCreditPoolId, validateAuth, type AuthDiagnostics } from '../middleware/auth';
+import { authDiagnosticsForLog, readCreditPoolId, validateAuth, type AuthDiagnostics, type AuthResult } from '../middleware/auth';
 import { generateRequestId } from '../lib/request-id';
 import { logEvent } from '../lib/logging';
 import { getCachedLicense, cacheLicense, redis } from '../lib/redis';
@@ -113,6 +113,11 @@ async function getCreditsBalance(
   }
 }
 
+/** The refusal of a key nobody could check; `undefined` for an accepted or a refused key. */
+function uncheckedKeyResponse(result: AuthResult): Response | undefined {
+  return !result.ok && result.response.status !== 401 ? result.response : undefined;
+}
+
 export async function usageRoute(c: Context) {
   const requestId = generateRequestId();
   const startTime = performance.now();
@@ -145,6 +150,8 @@ export async function usageRoute(c: Context) {
     // so the invalid_license line can say WHY: a licensing-API timeout or 5xx
     // also fails closed, and without these fields it reads as a bad key.
     let authDiagnostics: AuthDiagnostics | undefined;
+    // Its answer when it could not check the key (429 or 503), sent as it is.
+    let uncheckedResponse: Response | undefined;
 
     if (forceRefresh) {
       const cached = await getCachedLicense(licenseKey);
@@ -157,24 +164,27 @@ export async function usageRoute(c: Context) {
             errorName: balanceResult.errorName,
             forceRefresh,
           });
-          const validation = await validateAuth({ licenseKey }, true);
+          const validation = await validateAuth({ licenseKey, clientIP: gate.clientIP }, true);
           isValid = validation.ok;
           authDiagnostics = validation.diagnostics;
+          uncheckedResponse = uncheckedKeyResponse(validation);
           credits = validation.ok ? validation.value.credits : 0;
         } else {
           isValid = true;
           credits = balanceResult.credits;
         }
       } else {
-        const validation = await validateAuth({ licenseKey }, true);
+        const validation = await validateAuth({ licenseKey, clientIP: gate.clientIP }, true);
         isValid = validation.ok;
         authDiagnostics = validation.diagnostics;
+        uncheckedResponse = uncheckedKeyResponse(validation);
         credits = validation.ok ? validation.value.credits : 0;
       }
     } else {
-      const validation = await validateAuth({ licenseKey });
+      const validation = await validateAuth({ licenseKey, clientIP: gate.clientIP });
       isValid = validation.ok;
       authDiagnostics = validation.diagnostics;
+      uncheckedResponse = uncheckedKeyResponse(validation);
       credits = validation.ok ? validation.value.credits : 0;
       // Only a CACHED balance can predate a sibling key's spend (#2922). A
       // licence API answer is the site's own pool balance, newer than the
@@ -188,9 +198,11 @@ export async function usageRoute(c: Context) {
 
     if (!isValid) {
       logEvent(requestId, startTime, 'usage.request_rejected', {
-        reason: 'invalid_license',
+        reason: uncheckedResponse ? 'license_unchecked' : 'invalid_license',
+        ...(uncheckedResponse ? { status: uncheckedResponse.status } : {}),
         ...(authDiagnostics ? authDiagnosticsForLog(authDiagnostics) : {}),
       });
+      if (uncheckedResponse) return uncheckedResponse;
       return errorResponse(401, 'Invalid license key', 'The provided license key is invalid or expired');
     }
 

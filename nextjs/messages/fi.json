@@ -436,7 +436,10 @@
     "issueErrorGeneric": "Avaimen lisääminen epäonnistui. Yritä uudelleen.",
     "manageErrorRateLimited": "Liian monta avainmuutosta. Yritä uudelleen minuutin kuluttua.",
     "cloudPurgePending": "Vanha avain voi toimia HyperWhisper Cloudissa vielä enintään tunnin.",
-    "deleteCloudPurgePending": "Tämä avain voi toimia HyperWhisper Cloudissa vielä enintään tunnin."
+    "deleteCloudPurgePending": "Tämä avain voi toimia HyperWhisper Cloudissa vielä enintään tunnin.",
+    "maskedNote": "Osa avaimista on osittain piilotettu. Näet ne kokonaan, kun kirjaudut ulos ja sitten sisään sähköpostiisi lähetetyllä linkillä.",
+    "topUpNeedsEmail": "Jos haluat ostaa krediittejä täällä, kirjaudu ulos ja sitten sisään sähköpostiisi lähetetyllä linkillä.",
+    "billingNeedsEmail": "Jos haluat avata Stripen laskutusportaalin, kirjaudu ulos ja sitten sisään sähköpostiisi lähetetyllä linkillä."
   },
   "openSource": {
     "heading": "Avoin lähdekoodi. Ei mitään salattavaa.",

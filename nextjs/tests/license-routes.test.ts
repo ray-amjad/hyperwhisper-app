@@ -18,6 +18,8 @@ import {
   accountKeyRow,
   behaviour,
   calls,
+  fakeEnv,
+  INTERNAL_SECRET,
   loadAccountActivateRoute,
   loadAccountDeactivateRoute,
   loadAccountValidateRoute,
@@ -96,6 +98,57 @@ describe("POST /api/license/validate", () => {
 
     assert.deepEqual(calls.rateLimit, ["203.0.113.7"]);
   });
+
+  test("a call with the internal secret counts on the cloud's own allowance", async () => {
+    // The public allowance for this address is spent.
+    behaviour.rateLimitSuccess = false;
+    storeRow(accountKeyRow({ key: GRANTED_KEY }));
+    const { POST } = await loadValidateRoute();
+
+    const response = await POST(
+      postRequest(
+        VALIDATE_PATH,
+        { license_key: GRANTED_KEY },
+        {
+          "cf-connecting-ip": "203.0.113.7",
+          "x-internal-secret": INTERNAL_SECRET,
+        },
+      ),
+    );
+
+    assert.equal(response.status, 200);
+    assert.deepEqual(calls.cloudRateLimit, ["203.0.113.7"]);
+    assert.deepEqual(calls.rateLimit, []);
+  });
+
+  for (const [name, configured, sent] of [
+    ["a wrong secret", INTERNAL_SECRET, "not-the-secret"],
+    ["no secret sent", INTERNAL_SECRET, undefined],
+    ["the secret unset here", undefined, INTERNAL_SECRET],
+    ["an empty secret on both sides", "", ""],
+  ] as const) {
+    test(`${name}: answered as a public call, on the public allowance`, async () => {
+      fakeEnv.HYPERWHISPER_INTERNAL_SECRET = configured;
+      storeRow(accountKeyRow({ key: GRANTED_KEY }));
+      const { POST } = await loadValidateRoute();
+      const send = () =>
+        POST(
+          postRequest(
+            VALIDATE_PATH,
+            { license_key: GRANTED_KEY },
+            {
+              "cf-connecting-ip": "203.0.113.7",
+              ...(sent === undefined ? {} : { "x-internal-secret": sent }),
+            },
+          ),
+        );
+
+      assert.equal((await send()).status, 200);
+      behaviour.rateLimitSuccess = false;
+      assert.equal((await send()).status, 429);
+      assert.deepEqual(calls.cloudRateLimit, []);
+    });
+  }
 
   test("falls back to a single bucket when no header carries a usable address", async () => {
     storeRow(accountKeyRow({ key: GRANTED_KEY }));
