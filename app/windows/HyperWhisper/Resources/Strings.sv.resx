@@ -2171,6 +2171,12 @@ You can re-download it later.</value>
   <data name="settings.backup.import.summary.apiKeysNone" xml:space="preserve">
     <value>Säkerhetskopian innehåller inga API-nycklar.</value>
   </data>
+  <data name="settings.backup.import.summary.endpointKeysRemoved" xml:space="preserve">
+    <value>Den sparade API-nyckeln togs bort för varje anpassad slutpunkt vars adress har ändrats. Ange den igen.</value>
+  </data>
+  <data name="settings.backup.import.summary.endpointsNotApplied" xml:space="preserve">
+    <value>Vissa anpassade slutpunkter importerades inte eftersom deras sparade API-nyckel inte kunde tas bort.</value>
+  </data>
   <data name="settings.backup.import.summary.settingsFailed" xml:space="preserve">
     <value>Inställningarna kunde inte återställas.</value>
   </data>

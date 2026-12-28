@@ -2171,6 +2171,12 @@ You can re-download it later.</value>
   <data name="settings.backup.import.summary.apiKeysNone" xml:space="preserve">
     <value>Dublējumkopijā nav API atslēgu.</value>
   </data>
+  <data name="settings.backup.import.summary.endpointKeysRemoved" xml:space="preserve">
+    <value>Saglabātā API atslēga tika noņemta katram pielāgotajam galapunktam, kura adrese mainījās. Ievadiet to vēlreiz.</value>
+  </data>
+  <data name="settings.backup.import.summary.endpointsNotApplied" xml:space="preserve">
+    <value>Daži pielāgotie galapunkti netika importēti, jo neizdevās noņemt to saglabāto API atslēgu.</value>
+  </data>
   <data name="settings.backup.import.summary.settingsFailed" xml:space="preserve">
     <value>Iestatījumus neizdevās atjaunot.</value>
   </data>
