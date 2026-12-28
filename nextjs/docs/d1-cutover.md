@@ -1,7 +1,8 @@
 # Moving the database from PlanetScale to Cloudflare D1
 
-Status: prepared, not done. The site runs on PlanetScale Postgres
-(`DATABASE_MODE` = `postgres`). Nothing here runs by itself.
+Status: done on 28 December 2026. The site runs on D1 (`DATABASE_MODE` = `d1`).
+PlanetScale is frozen at the moment of the move and kept only for "The way back".
+Never set `postgres` without the copy back: every charge and key since is on D1.
 
 ## The switch
 
