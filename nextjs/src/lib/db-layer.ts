@@ -1188,7 +1188,12 @@ export async function getDeviceCountsPerLicense(
   ]);
 
   return {
-    rows: rows.map((r) => ({ ...r, deviceCount: Number(r.deviceCount) })),
+    rows: rows.map((r) => ({
+      ...r,
+      // A key can hold the address as it was typed; Customers lowercases it too.
+      email: r.email.toLowerCase(),
+      deviceCount: Number(r.deviceCount),
+    })),
     total: Number(countRows[0]?.total ?? 0),
   };
 }
