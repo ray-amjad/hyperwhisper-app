@@ -952,14 +952,18 @@ test("create_test_account takes no address and nothing that could become one", a
 });
 
 test("create_test_account refuses a test address that holds a purchase", async () => {
-  await callTool("create_test_account", { tag: "bought" });
-  store.licenses[store.licenses.length - 1].stripeCustomerId = "cus_1";
-  store.provisioned = [];
-  const { result } = await callTool("create_test_account", { tag: "bought" });
+  for (const field of ["stripeCustomerId", "stripeSessionId", "polarCustomerId", "polarLicenseKeyId"]) {
+    const tag = `bought-${field.toLowerCase()}`;
 
-  assert.equal(result.isError, true);
-  assert.ok(!JSON.stringify(result).includes("HW-"));
-  assert.deepEqual(store.provisioned, []);
+    await callTool("create_test_account", { tag });
+    Object.assign(store.licenses[store.licenses.length - 1], { [field]: "x_1" });
+    store.provisioned = [];
+    const { result } = await callTool("create_test_account", { tag });
+
+    assert.equal(result.isError, true, field);
+    assert.ok(!JSON.stringify(result).includes("HW-"));
+    assert.deepEqual(store.provisioned, []);
+  }
 });
 
 test("create_test_account reports a database failure as a retryable error", async () => {

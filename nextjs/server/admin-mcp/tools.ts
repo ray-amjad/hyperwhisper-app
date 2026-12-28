@@ -498,7 +498,12 @@ const createTestAccountInput = z.strictObject({
 
 /** Bought by someone who typed a test address at checkout: not a test account. */
 function hasPurchase(l: AccountKeyRow): boolean {
-  return Boolean(l.stripeCustomerId || l.stripeSessionId || l.polarCustomerId);
+  return Boolean(
+    l.stripeCustomerId ||
+      l.stripeSessionId ||
+      l.polarCustomerId ||
+      l.polarLicenseKeyId,
+  );
 }
 
 /**
