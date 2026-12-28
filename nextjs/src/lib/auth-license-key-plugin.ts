@@ -88,7 +88,8 @@ export const licenseKeyPlugin = () => ({
 
         const license = await findAccountByKey(licenseKey);
 
-        if (!license || license.status !== "granted") {
+        // A temporary test key ends within the hour; a session lasts 90 days.
+        if (!license || license.status !== "granted" || license.expiresAt) {
           logSignIn("rejected", {
             reason: license ? "key_inactive" : "key_not_found",
             licenseId: license?.id,

@@ -546,6 +546,21 @@ describe("customer.issueAccountKey and customer.deleteAccountKey, end to end", (
     assertNoKeyInLogs([owner.key, newKey]);
   });
 
+  test("a temporary test key opens no web session", async () => {
+    const owner = await seedOwner("temporary-sign-in");
+    await db.execute(
+      sql`UPDATE account_keys SET expires_at = now() + interval '1 hour' WHERE user_id = ${owner.userId}`,
+    );
+
+    assert.deepEqual(await signIn(owner.key), {
+      cookie: null,
+      error: "Invalid or inactive license key.",
+    });
+
+    await db.execute(sql`UPDATE account_keys SET expires_at = NULL WHERE user_id = ${owner.userId}`);
+    assert.ok((await signIn(owner.key)).cookie, "the same key without an end still signs in");
+  });
+
   test("the last live key cannot be deleted", async () => {
     const owner = await seedOwner("single");
     const here = await signInByEmail(owner.email);
