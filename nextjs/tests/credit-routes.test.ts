@@ -648,6 +648,48 @@ describe("GET /api/license/credits", () => {
     assert.deepEqual(calls.getCreditBalance, ["user_42"]);
   });
 
+  test("takes the key from the Authorization header, which wins over the query (#2012)", async () => {
+    storeRow(accountKeyRow({ key: GRANTED_KEY, userId: "user_42" }));
+    behaviour.creditBalance = 7;
+    const { GET } = await loadLicenseCreditsRoute();
+
+    for (const query of ["", `?license_key=${SECOND_KEY}`]) {
+      logLines.length = 0;
+      calls.findAccountByKey.length = 0;
+      const response = await GET(
+        getRequest(`${CREDITS_PATH}${query}`, {
+          authorization: `bearer ${GRANTED_KEY}`,
+        }),
+      );
+
+      assert.equal(response.status, 200);
+      assert.equal((await readJson(response)).credits, 7);
+      assert.deepEqual(calls.findAccountByKey, [GRANTED_KEY]);
+      const logged = logLines.join("\n");
+
+      assert.match(logged, /"accountKeySource":"header"/);
+      assert.ok(!logged.includes(GRANTED_KEY), logged);
+    }
+  });
+
+  test("an Authorization header that is not a bearer key leaves the query in charge (#2012)", async () => {
+    storeRow(accountKeyRow({ key: GRANTED_KEY }));
+    const { GET } = await loadLicenseCreditsRoute();
+
+    for (const authorization of ["Basic dXNlcjpwYXNz", "Bearer ", GRANTED_KEY]) {
+      logLines.length = 0;
+      const response = await GET(
+        getRequest(`${CREDITS_PATH}?license_key=${GRANTED_KEY}`, { authorization }),
+      );
+
+      assert.equal(response.status, 200);
+      const logged = logLines.join("\n");
+
+      assert.match(logged, /"accountKeySource":"query"/);
+      assert.ok(!logged.includes(GRANTED_KEY), logged);
+    }
+  });
+
   test("reports one opaque credit_pool_id for every key a user owns (#2026)", async () => {
     process.env.CREDIT_POOL_ID_SECRET = POOL_SECRET;
     storeRow(accountKeyRow({ id: "key_a", key: GRANTED_KEY, userId: "user_42" }));

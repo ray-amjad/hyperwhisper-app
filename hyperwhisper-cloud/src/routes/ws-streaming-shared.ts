@@ -50,7 +50,7 @@ import { insufficientCreditsResponse } from '../lib/responses';
 import { isRecord, roundToTenth } from '../lib/utils';
 import { rawQuery } from '../lib/query';
 import { checkLanguageParam } from '../lib/request-labels';
-import { readAccountKey } from '../lib/account-key';
+import { readRequestAccountKey } from '../lib/account-key';
 import { liveSessionsClosed, registerLiveSession } from '../lib/background-work';
 
 // ---------------------------------------------------------------------------
@@ -353,7 +353,7 @@ export function makeStreamingPreflight(
       return c.text(languageCheck.message, 400);
     }
 
-    const licenseKey = readAccountKey((field) => rawQuery(c.req.url, field));
+    const { licenseKey, accountKeySource } = readRequestAccountKey(c);
 
     if (!licenseKey) {
       logRejected('missing_account_key', 401);
@@ -366,6 +366,7 @@ export function makeStreamingPreflight(
         logEvent(requestId, startTime, 'ws_streaming.auth_rejected', {
           endpoint: c.req.path,
           status: admission.authStatus,
+          accountKeySource,
           ...authDiagnosticsForLog(admission.authDiagnostics),
         });
       } else {
@@ -373,6 +374,11 @@ export function makeStreamingPreflight(
       }
       return admission.response;
     }
+    logEvent(requestId, startTime, 'ws_streaming.auth_done', {
+      endpoint: c.req.path,
+      accountKeySource,
+      ...authDiagnosticsForLog(admission.authDiagnostics),
+    });
 
     const requiredCredits = minimumCredits();
     // A floor check only: the session's real hold is `reserveSessionHold` below.

@@ -158,7 +158,7 @@ describe('usageRoute force refresh', () => {
     globalThis.fetch = mock(async (input: RequestInfo | URL) => {
       const url = String(input);
 
-      if (url.includes('/api/license/credits?')) {
+      if (url.includes('/api/license/credits')) {
         return Response.json({ credits: null });
       }
 
@@ -257,6 +257,17 @@ describe('usageRoute credential resolution', () => {
 
     expect(response.status).toBe(200);
     expect(cacheReads).toEqual(['canonical-key']);
+  });
+
+  test('the key is taken from the Authorization header, which wins over the query (#2012)', async () => {
+    forbidFetch();
+
+    for (const path of ['/usage', '/usage?identifier=query-key', '/usage?account_key=query-key']) {
+      cacheReads.length = 0;
+      const response = await buildApp().request(path, { headers: { Authorization: 'Bearer header-key' } });
+      expect(response.status).toBe(200);
+      expect(cacheReads).toEqual(['header-key']);
+    }
   });
 
   test('license_key is honoured when account_key is absent', async () => {
@@ -476,23 +487,37 @@ describe('usageRoute credits-balance refresh', () => {
     expect(response.status).toBe(200);
     expect(body.credits_remaining).toBe(88.5);
     expect(api.urls).toHaveLength(1);
-    expect(api.urls[0]).toContain('/api/license/credits?');
+    expect(api.urls[0]).toEndWith('/api/license/credits');
     expect(cacheWrites[0]?.license).toMatchObject({ isValid: true, credits: 88.5 });
   });
 
-  test('the licence key is URL-encoded into the balance query string', async () => {
-    const licenseKey = 'lic/key:1';
+  test('the balance read sends the licence key in the header, never in the URL (#2012)', async () => {
     cachedLicense = { isValid: true, credits: 12, cachedAt: 'cached' };
-    const api = withLicenseApi({ credits: () => Response.json({ credits: 5 }) });
+    const sent: Array<{ url: string; authorization: string | null }> = [];
+    globalThis.fetch = mock(async (input: RequestInfo | URL, init?: RequestInit) => {
+      sent.push({ url: String(input), authorization: new Headers(init?.headers).get('Authorization') });
+      return Response.json({ credits: 5 });
+    }) as unknown as typeof fetch;
 
-    const response = await buildApp().request(
-      `/usage?account_key=${encodeURIComponent(licenseKey)}&force_refresh=true`
-    );
+    const response = await buildApp().request('/usage?account_key=lic%2Fkey%3A1&force_refresh=true');
 
     expect(response.status).toBe(200);
-    expect(cacheReads).toEqual([licenseKey]);
-    expect(api.urls[0]).toContain(`license_key=${encodeURIComponent(licenseKey)}`);
-    expect(api.urls[0]).not.toContain(licenseKey);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.url).toEndWith('/api/license/credits');
+    expect(sent[0]!.authorization).toBe('Bearer lic/key:1');
+  });
+
+  test('a site build that only knows the query answers 400, and the balance still comes back', async () => {
+    cachedLicense = { isValid: true, credits: 12, cachedAt: 'cached' };
+    withLicenseApi({
+      credits: () => Response.json({ error: 'license_key is required' }, { status: 400 }),
+      validate: () => Response.json({ valid: true, credits: 7 }),
+    });
+
+    const response = await buildApp().request('/usage?account_key=valid-key&force_refresh=true');
+
+    expect(response.status).toBe(200);
+    expect((await response.json() as { credits_remaining: number }).credits_remaining).toBe(7);
   });
 
   test('a non-2xx balance response falls back to full revalidation', async () => {
@@ -678,7 +703,7 @@ describe('usageRoute telemetry', () => {
     for (const line of usageLines()) expectClean(line.raw);
   });
 
-  test('a successful read writes usage.request_ok with credits_remaining only', async () => {
+  test('a successful read writes usage.request_ok with credits_remaining and how the key came, only', async () => {
     cachedLicense = { isValid: true, credits: 12.34, cachedAt: 'cached' };
     forbidFetch();
 
@@ -688,8 +713,17 @@ describe('usageRoute telemetry', () => {
     const lines = usageLines();
     expect(lines.map((line) => line.parsed.event)).toEqual(['usage.request_ok']);
     const { event, requestId, elapsedMs, ...rest } = lines[0]!.parsed;
-    expect(rest).toEqual({ credits_remaining: 12.3 });
+    expect(rest).toEqual({ credits_remaining: 12.3, accountKeySource: 'query' });
     expectClean(lines[0]!.raw);
+  });
+
+  test('a key sent in the header is logged as such, and never itself', async () => {
+    cachedLicense = { isValid: true, credits: 1, cachedAt: 'cached' };
+    forbidFetch();
+    await buildApp().request('/usage', { headers: { 'Fly-Client-IP': IP, Authorization: `Bearer ${CANARY}` } });
+
+    expect(usageLines()[0]?.parsed).toMatchObject({ event: 'usage.request_ok', accountKeySource: 'header' });
+    expectClean(usageLines()[0]!.raw);
   });
 
   test.each([

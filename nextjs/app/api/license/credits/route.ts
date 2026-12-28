@@ -36,10 +36,21 @@ import { getClientIPFromHeaders } from "@/server/api/routers/download-ip";
  *   making it cloud-only is #2021.
  */
 
+/** The key in `Authorization: Bearer <key>`; any other scheme, or none, is no key. */
+function bearerLicenseKey(req: NextRequest): string | undefined {
+  const match = /^Bearer\s+(.*)$/i.exec(
+    req.headers.get("authorization")?.trim() ?? "",
+  );
+
+  return match?.[1].trim() || undefined;
+}
+
 /**
  * GET /api/license/credits
  *
- * Get credit balance for a license key.
+ * Get credit balance for a license key, sent as `Authorization: Bearer <key>`
+ * or, by older callers, as `?license_key=` (#2012: a URL ends up in access
+ * logs). The header wins when both are sent.
  */
 export async function GET(req: NextRequest) {
   const limited = await rateLimitGate(
@@ -51,10 +62,19 @@ export async function GET(req: NextRequest) {
   if (limited) return limited;
 
   const { searchParams } = new URL(req.url);
+  const headerKey = bearerLicenseKey(req);
   // Trimmed before the required check, so a blank key is never looked up (#2319).
-  const licenseKey = searchParams.get("license_key")?.trim();
+  const licenseKey = headerKey ?? searchParams.get("license_key")?.trim();
 
-  if (!licenseKey) {
+  if (licenseKey) {
+    // Shows when `?license_key=` can be removed. Never the key itself.
+    console.log(
+      JSON.stringify({
+        event: "license_credits.key_source",
+        accountKeySource: headerKey ? "header" : "query",
+      }),
+    );
+  } else {
     // Same wire-format event as activate (#1299): pathname and type only.
     console.warn("Credits balance: license_key missing", {
       path: req.nextUrl.pathname,

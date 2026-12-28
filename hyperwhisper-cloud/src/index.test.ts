@@ -166,6 +166,7 @@ function jsonOk(body: unknown): Response {
 describe('CORS preflight', () => {
   const REQUIRED_ALLOW_HEADERS = [
     'content-type',
+    'authorization',
     'x-stt-provider',
     'x-stt-model',
     'x-stt-domain',
