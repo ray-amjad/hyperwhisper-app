@@ -966,6 +966,16 @@ test("create_test_account refuses a test address that holds a purchase", async (
   }
 });
 
+test("create_test_account mints no second key once the first is turned off", async () => {
+  await callTool("create_test_account", { tag: "off" });
+  store.licenses[store.licenses.length - 1].status = "revoked";
+  store.provisioned = [];
+  const { result } = await callTool("create_test_account", { tag: "off" });
+
+  assert.equal(result.isError, true);
+  assert.deepEqual(store.provisioned, []);
+});
+
 test("create_test_account reports a database failure as a retryable error", async () => {
   store.provisionFails = true;
   const { result } = await callTool("create_test_account", { tag: "down" });

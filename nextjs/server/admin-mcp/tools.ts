@@ -524,7 +524,16 @@ async function createTestAccount(args: unknown): Promise<ToolResult> {
   const log: LogFields = { tool: "create_test_account", tag };
 
   try {
-    if ((await getAccountKeysByEmail(email)).some(hasPurchase)) {
+    const held = await getAccountKeysByEmail(email);
+
+    // A revoked or deleted key stays off: minting a new one here would add a
+    // second bundle of credits to the same account.
+    if (held.length > 0 && !held.some((l) => l.status === "granted")) {
+      logGrant("rejected", { ...log, rejection: "key_not_active" }, event);
+
+      return toolError("This test account's key was turned off; use another tag");
+    }
+    if (held.some(hasPurchase)) {
       logGrant("rejected", { ...log, rejection: "has_purchase" }, event);
 
       return toolError("This address has a purchase on it; use another tag");
