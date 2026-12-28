@@ -529,6 +529,9 @@ public sealed class TranscriptionWorkflow : IDisposable
             ModeId = request.SelectedMode?.Id ?? request.ModeId,
         };
         if (existingTranscript is null) TranscriptionLabels.Stamp(transcript, ModelLabelFor(request.SelectedMode));
+        // One id for every send of this recording; a retried row brings its own.
+        var recordingId = transcript.RecordingId ??= Guid.NewGuid();
+        request = request with { RecordingId = recordingId };
         try
         {
             if (existingTranscript is null)
@@ -710,6 +713,7 @@ public sealed class TranscriptionWorkflow : IDisposable
                 if (transformed.IsSuccess) transcript.AudioFilePath = transformed.Value;
             }
             if (deleteCompletedAudio) transcript.AudioFilePath = null;
+            transcript.RecordingId = null; // retired by the save that stores the final text
             if (!await _history.UpdateAsync(transcript, operation.Token).ConfigureAwait(false))
                 throw new InvalidOperationException("The processing transcript disappeared before completion.");
             if (deleteCompletedAudio)
@@ -734,12 +738,15 @@ public sealed class TranscriptionWorkflow : IDisposable
         }
         catch (OperationCanceledException) when (operation.IsCancellationRequested || callerToken.IsCancellationRequested)
         {
+            transcript.RecordingId = recordingId;
             return retryCancellation is not null
                 ? await CompleteRetryCancelledAsync(transcript, retryCancellation, operation).ConfigureAwait(false)
                 : await CompleteCancelledAsync(transcript, operation, audioPath, ownsAudio).ConfigureAwait(false);
         }
         catch (Exception)
         {
+            // The final text is not saved, so the next retry is still this recording.
+            transcript.RecordingId = recordingId;
             return await CompleteTerminalFailureAsync(
                 transcript,
                 "workflow.persistence_failed",
@@ -809,6 +816,7 @@ public sealed class TranscriptionWorkflow : IDisposable
                 rawText,
                 request.SelectedMode!,
                 request.ApplicationContext,
+                request.RecordingId,
                 cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
