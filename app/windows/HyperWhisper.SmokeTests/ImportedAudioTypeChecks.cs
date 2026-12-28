@@ -43,9 +43,11 @@ internal static class ImportedAudioTypeChecks
                     Assert(File.Exists(source) && File.ReadAllBytes(path).AsSpan().SequenceEqual(File.ReadAllBytes(source)),
                         $"{extension}: the saved copy is not the user's file");
 
-                    using (var playback = new AudioPlaybackService())
+                    // The step History's playback failed on. Not AudioPlaybackService.Load: it also
+                    // opens a sound output, and the CI machine has none.
+                    using (var decoded = AudioFileDecoder.Open(path))
                     {
-                        Assert(playback.Load(path), $"{extension}: History cannot play {Path.GetExtension(path)}");
+                        Assert(decoded.Samples.Read(new float[4410], 0, 4410) > 0, $"{extension}: History cannot read {Path.GetExtension(path)}");
                     }
                     Assert(Path.GetExtension(path) == extension, $"{extension}: saved as {Path.GetExtension(path)}");
                     var type = TranscriptionPreflight.MimeTypeFor(path, "audio/wav");
