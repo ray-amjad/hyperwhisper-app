@@ -2,7 +2,7 @@
  * The build has no database, so the prerendered renders of the pages that read
  * it are empty. scripts/cf-build.mjs drops them from .open-next/cache so the
  * deploy does not upload them to R2 as fresh, and the first request renders
- * them through Hyperdrive instead.
+ * them from the database instead.
  */
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
