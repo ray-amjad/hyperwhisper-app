@@ -46,17 +46,15 @@
       "id": "88898df7eb564ef7bcb3efc3a6c6ad34"
     }
   ],
-  // Cloudflare D1, for DATABASE_MODE "d1". Off until the production database
-  // exists: a binding to a missing database fails the deploy. See
-  // docs/d1-cutover.md, step 1.
-  // "d1_databases": [
-  //   {
-  //     "binding": "DB",
-  //     "database_name": "hyperwhisper-web",
-  //     "database_id": "REPLACE_WITH_D1_DATABASE_ID",
-  //     "migrations_dir": "drizzle-d1"
-  //   }
-  // ],
+  // Cloudflare D1, used only in the d1 modes of DATABASE_MODE above.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "hyperwhisper-web",
+      "database_id": "97de4b88-2249-499f-9046-a51c6fa0ce26",
+      "migrations_dir": "drizzle-d1"
+    }
+  ],
   // OpenNext ISR cache: blog (60s), latency and choosing-a-model (1h) pages,
   // plus revalidatePath from the add-blog-post webhook.
   "r2_buckets": [
