@@ -176,7 +176,7 @@ describe("readBoundedText", () => {
 
     assert.ok(result instanceof NextResponse);
     assert.equal(result.status, 413);
-    assert.deepEqual(await result.json(), { error: "Payload too large" });
+    assert.deepEqual(await result.json(), { error: "Payload too large", code: "payload_too_large" });
     assert.equal(probe.pulls, 0);
   });
 
@@ -350,7 +350,7 @@ describe("POST /api/webhooks/add-blog-post body bounds", () => {
     const res = await POST(req);
 
     assert.equal(res.status, 413);
-    assert.deepEqual(await res.json(), { error: "Payload too large" });
+    assert.deepEqual(await res.json(), { error: "Payload too large", code: "payload_too_large" });
     assert.ok(probe.bytesSent <= 5 * MB + 64 * 1024, `pulled ${probe.bytesSent} bytes`);
     assert.equal(probe.cancelled, true);
     assert.deepEqual(blogDbCalls, []);
