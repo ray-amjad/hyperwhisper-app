@@ -386,9 +386,9 @@
   },
   "cloudCreditsCard": {
     "title": "Cloud Credits",
-    "minutesRemaining": "~{minutes} λεπτά απομένουν",
+    "minutesRemaining": "~{minutes, number} λεπτά απομένουν",
     "creditsCount": "{count, number} credits",
-    "minutes": "~{minutes} λεπτά",
+    "minutes": "~{minutes, number} λεπτά",
     "custom": "Προσαρμοσμένο",
     "customSub": "το ποσό σου",
     "topUp": "Ανανέωση"
@@ -440,6 +440,9 @@
     "maskedNote": "Ορισμένα κλειδιά είναι εν μέρει κρυμμένα. Για να τα δείτε ολόκληρα, αποσυνδεθείτε και συνδεθείτε με έναν σύνδεσμο που θα σταλεί στο email σας.",
     "topUpNeedsEmail": "Για να αγοράσετε credits εδώ, αποσυνδεθείτε και συνδεθείτε με έναν σύνδεσμο που θα σταλεί στο email σας.",
     "billingNeedsEmail": "Για να ανοίξετε την πύλη χρεώσεων του Stripe, αποσυνδεθείτε και συνδεθείτε με έναν σύνδεσμο που θα σταλεί στο email σας."
+  },
+  "accountDashboard": {
+    "credits": "{count, plural, one {# credit} other {# credits}}"
   },
   "openSource": {
     "heading": "Ανοιχτός κώδικας. Τίποτα να κρύψουμε.",

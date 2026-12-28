@@ -20,6 +20,7 @@ import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { moduleMock, moduleUrl } from "./module-mock";
+import "./next-intl-english";
 
 // A variable specifier: a literal `.tsx` specifier is TS5097 under this
 // tsconfig (the same rule the other component tests here document).

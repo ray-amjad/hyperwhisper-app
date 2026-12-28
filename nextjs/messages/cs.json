@@ -386,9 +386,9 @@
   },
   "cloudCreditsCard": {
     "title": "Cloudové kredity",
-    "minutesRemaining": "~{minutes} minut zbývá",
+    "minutesRemaining": "~{minutes, number} minut zbývá",
     "creditsCount": "{count, number} kreditů",
-    "minutes": "~{minutes} min",
+    "minutes": "~{minutes, number} min",
     "custom": "Vlastní",
     "customSub": "vaše částka",
     "topUp": "Dobít"
@@ -440,6 +440,9 @@
     "maskedNote": "Některé klíče jsou částečně skryté. Chcete-li je vidět celé, odhlaste se a přihlaste se odkazem zaslaným na váš e-mail.",
     "topUpNeedsEmail": "Chcete-li zde koupit kredity, odhlaste se a přihlaste se odkazem zaslaným na váš e-mail.",
     "billingNeedsEmail": "Chcete-li otevřít fakturační portál Stripe, odhlaste se a přihlaste se odkazem zaslaným na váš e-mail."
+  },
+  "accountDashboard": {
+    "credits": "{count, plural, one {# kredit} few {# kredity} many {# kreditu} other {# kreditů}}"
   },
   "openSource": {
     "heading": "Otevřený zdroj. Nic ke skrývání.",

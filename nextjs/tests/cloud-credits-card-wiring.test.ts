@@ -74,6 +74,7 @@ moduleMock.module(moduleUrl("../src/lib/buy-credits.ts"), {
  */
 moduleMock.module("next-intl", {
   namedExports: {
+    useLocale: () => "en",
     useTranslations:
       (namespace: string) =>
       (key: string): string =>

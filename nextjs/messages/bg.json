@@ -386,9 +386,9 @@
   },
   "cloudCreditsCard": {
     "title": "Облачни кредити",
-    "minutesRemaining": "~{minutes} минути остават",
+    "minutesRemaining": "~{minutes, number} минути остават",
     "creditsCount": "{count, number} кредита",
-    "minutes": "~{minutes} мин",
+    "minutes": "~{minutes, number} мин",
     "custom": "По избор",
     "customSub": "вашата сума",
     "topUp": "Заредете"
@@ -440,6 +440,9 @@
     "maskedNote": "Някои ключове са частично скрити. За да ги видите изцяло, излезте от профила си и влезте с връзка, изпратена на имейла ви.",
     "topUpNeedsEmail": "За да купите кредити тук, излезте от профила си и влезте с връзка, изпратена на имейла ви.",
     "billingNeedsEmail": "За да отворите портала за плащания на Stripe, излезте от профила си и влезте с връзка, изпратена на имейла ви."
+  },
+  "accountDashboard": {
+    "credits": "{count, plural, one {# кредит} other {# кредита}}"
   },
   "openSource": {
     "heading": "Отворен код. Нищо за криене.",

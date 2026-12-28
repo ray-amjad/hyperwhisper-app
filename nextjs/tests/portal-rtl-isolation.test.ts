@@ -40,11 +40,11 @@ test("credit amounts and their words sit in one isolate", () => {
   const src = source("../components/customer/dashboard/CreditHistoryCard.tsx");
   assert.match(
     src,
-    /<bdi>\{grant\.originalAmount\.toLocaleString\(\)\} credits<\/bdi>/,
+    /<bdi>\{t\("credits", \{ count: grant\.originalAmount \}\)\}<\/bdi>/,
   );
   assert.match(
     src,
-    /<bdi>\s*\{grant\.expired \? 0 : grant\.remainingAmount\.toLocaleString\(\)\}\{" "\}\s*left\s*<\/bdi>/,
+    /<bdi>\s*\{grant\.expired \? 0 : grant\.remainingAmount\.toLocaleString\(locale\)\}\{" "\}\s*left\s*<\/bdi>/,
   );
 });
 

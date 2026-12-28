@@ -386,9 +386,9 @@
   },
   "cloudCreditsCard": {
     "title": "Cloud Credits",
-    "minutesRemaining": "~{minutes} minut preostalo",
+    "minutesRemaining": "~{minutes, number} minut preostalo",
     "creditsCount": "{count, number} kreditov",
-    "minutes": "~{minutes} min",
+    "minutes": "~{minutes, number} min",
     "custom": "Po meri",
     "customSub": "vas znesek",
     "topUp": "Doplacaj"
@@ -440,6 +440,9 @@
     "maskedNote": "Nekateri ključi so delno skriti. Če jih želite videti v celoti, se odjavite in nato prijavite s povezavo, poslano na vaš e-poštni naslov.",
     "topUpNeedsEmail": "Če želite tukaj kupiti kredite, se odjavite in nato prijavite s povezavo, poslano na vaš e-poštni naslov.",
     "billingNeedsEmail": "Če želite odpreti portal za obračunavanje Stripe, se odjavite in nato prijavite s povezavo, poslano na vaš e-poštni naslov."
+  },
+  "accountDashboard": {
+    "credits": "{count, plural, one {# kredit} two {# kredita} few {# krediti} other {# kreditov}}"
   },
   "openSource": {
     "heading": "Odprta koda. Nicesar za skrivati.",

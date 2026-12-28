@@ -386,9 +386,9 @@
   },
   "cloudCreditsCard": {
     "title": "Cloud Credits",
-    "minutesRemaining": "~{minutes} menit tersisa",
+    "minutesRemaining": "~{minutes, number} menit tersisa",
     "creditsCount": "{count, number} kredit",
-    "minutes": "~{minutes} mnt",
+    "minutes": "~{minutes, number} mnt",
     "custom": "Khusus",
     "customSub": "jumlah Anda",
     "topUp": "Isi ulang"
@@ -440,6 +440,9 @@
     "maskedNote": "Beberapa kunci disembunyikan sebagian. Untuk melihatnya secara lengkap, keluar, lalu masuk dengan tautan yang dikirim ke email Anda.",
     "topUpNeedsEmail": "Untuk membeli kredit di sini, keluar, lalu masuk dengan tautan yang dikirim ke email Anda.",
     "billingNeedsEmail": "Untuk membuka portal penagihan Stripe, keluar, lalu masuk dengan tautan yang dikirim ke email Anda."
+  },
+  "accountDashboard": {
+    "credits": "{count, plural, other {# kredit}}"
   },
   "openSource": {
     "heading": "Sumber terbuka. Tidak ada yang disembunyikan.",

@@ -386,9 +386,9 @@
   },
   "cloudCreditsCard": {
     "title": "Cloud Credits",
-    "minutesRemaining": "~{minutes} minūtes atlikušas",
+    "minutesRemaining": "~{minutes, number} minūtes atlikušas",
     "creditsCount": "{count, number} kredīti",
-    "minutes": "~{minutes} min",
+    "minutes": "~{minutes, number} min",
     "custom": "Pielāgota",
     "customSub": "jūsu summa",
     "topUp": "Papildināt"
@@ -440,6 +440,9 @@
     "maskedNote": "Dažas atslēgas ir daļēji paslēptas. Lai tās redzētu pilnībā, izrakstieties un pēc tam pierakstieties ar saiti, kas nosūtīta uz jūsu e-pastu.",
     "topUpNeedsEmail": "Lai šeit iegādātos kredītus, izrakstieties un pēc tam pierakstieties ar saiti, kas nosūtīta uz jūsu e-pastu.",
     "billingNeedsEmail": "Lai atvērtu Stripe norēķinu portālu, izrakstieties un pēc tam pierakstieties ar saiti, kas nosūtīta uz jūsu e-pastu."
+  },
+  "accountDashboard": {
+    "credits": "{count, plural, zero {# kredītu} one {# kredīts} other {# kredīti}}"
   },
   "openSource": {
     "heading": "Atvērtais kods. Nav ko slēpt.",

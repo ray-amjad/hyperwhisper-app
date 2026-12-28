@@ -386,9 +386,9 @@
   },
   "cloudCreditsCard": {
     "title": "Cloud Credits",
-    "minutesRemaining": "~{minutes} minutter igjen",
+    "minutesRemaining": "~{minutes, number} minutter igjen",
     "creditsCount": "{count, number} kreditter",
-    "minutes": "~{minutes} min",
+    "minutes": "~{minutes, number} min",
     "custom": "Egendefinert",
     "customSub": "ditt beløp",
     "topUp": "Fyll på"
@@ -440,6 +440,9 @@
     "maskedNote": "Noen nøkler er delvis skjult. For å se hele nøklene må du logge ut og deretter logge inn med en lenke sendt til e-posten din.",
     "topUpNeedsEmail": "For å kjøpe kreditter her må du logge ut og deretter logge inn med en lenke sendt til e-posten din.",
     "billingNeedsEmail": "For å åpne faktureringsportalen til Stripe må du logge ut og deretter logge inn med en lenke sendt til e-posten din."
+  },
+  "accountDashboard": {
+    "credits": "{count, plural, one {# kreditt} other {# kreditter}}"
   },
   "openSource": {
     "heading": "Åpen kildekode. Ingenting å skjule.",

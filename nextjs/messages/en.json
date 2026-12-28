@@ -466,9 +466,9 @@
   },
   "cloudCreditsCard": {
     "title": "Cloud Credits",
-    "minutesRemaining": "~{minutes} minutes remaining",
+    "minutesRemaining": "~{minutes, number} minutes remaining",
     "creditsCount": "{count, number} credits",
-    "minutes": "~{minutes} min",
+    "minutes": "~{minutes, number} min",
     "custom": "Custom",
     "customSub": "your amount",
     "topUp": "Top up"
@@ -520,6 +520,9 @@
     "maskedNote": "Some keys are partly hidden. To see them in full, sign out, then sign in with a link sent to your email.",
     "topUpNeedsEmail": "To buy credits here, sign out, then sign in with a link sent to your email.",
     "billingNeedsEmail": "To open the Stripe billing portal, sign out, then sign in with a link sent to your email."
+  },
+  "accountDashboard": {
+    "credits": "{count, plural, one {# credit} other {# credits}}"
   },
   "notFound": {
     "title": "Page not found",

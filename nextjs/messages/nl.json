@@ -386,9 +386,9 @@
   },
   "cloudCreditsCard": {
     "title": "Cloud Credits",
-    "minutesRemaining": "~{minutes} minuten resterend",
+    "minutesRemaining": "~{minutes, number} minuten resterend",
     "creditsCount": "{count, number} credits",
-    "minutes": "~{minutes} min",
+    "minutes": "~{minutes, number} min",
     "custom": "Aangepast",
     "customSub": "jouw bedrag",
     "topUp": "Bijvullen"
@@ -440,6 +440,9 @@
     "maskedNote": "Sommige sleutels zijn deels verborgen. Log uit en log daarna in met een link die naar je e-mail is gestuurd om ze volledig te zien.",
     "topUpNeedsEmail": "Log uit en log daarna in met een link die naar je e-mail is gestuurd om hier credits te kopen.",
     "billingNeedsEmail": "Log uit en log daarna in met een link die naar je e-mail is gestuurd om het factureringsportaal van Stripe te openen."
+  },
+  "accountDashboard": {
+    "credits": "{count, plural, one {# credit} other {# credits}}"
   },
   "openSource": {
     "heading": "Open source. Niets te verbergen.",

@@ -386,9 +386,9 @@
   },
   "cloudCreditsCard": {
     "title": "Cloud Credits",
-    "minutesRemaining": "~{minutes} minute rămase",
+    "minutesRemaining": "~{minutes, number} minute rămase",
     "creditsCount": "{count, number} credite",
-    "minutes": "~{minutes} min",
+    "minutes": "~{minutes, number} min",
     "custom": "Personalizat",
     "customSub": "suma ta",
     "topUp": "Reîncarcă"
@@ -440,6 +440,9 @@
     "maskedNote": "Unele chei sunt ascunse parțial. Pentru a le vedea complet, deconectează-te, apoi conectează-te cu un link trimis la adresa ta de e-mail.",
     "topUpNeedsEmail": "Pentru a cumpăra credite aici, deconectează-te, apoi conectează-te cu un link trimis la adresa ta de e-mail.",
     "billingNeedsEmail": "Pentru a deschide portalul de facturare Stripe, deconectează-te, apoi conectează-te cu un link trimis la adresa ta de e-mail."
+  },
+  "accountDashboard": {
+    "credits": "{count, plural, one {# credit} few {# credite} other {# de credite}}"
   },
   "openSource": {
     "heading": "Sursă deschisă. Nimic de ascuns.",

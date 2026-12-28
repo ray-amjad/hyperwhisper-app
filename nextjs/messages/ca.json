@@ -386,9 +386,9 @@
   },
   "cloudCreditsCard": {
     "title": "Crèdits del núvol",
-    "minutesRemaining": "~{minutes} minuts restants",
+    "minutesRemaining": "~{minutes, number} minuts restants",
     "creditsCount": "{count, number} crèdits",
-    "minutes": "~{minutes} min",
+    "minutes": "~{minutes, number} min",
     "custom": "Personalitzat",
     "customSub": "el teu import",
     "topUp": "Recarrega"
@@ -440,6 +440,9 @@
     "maskedNote": "Algunes claus estan parcialment ocultes. Per veure-les completes, tanca la sessió i torna-la a iniciar amb un enllaç enviat al teu correu.",
     "topUpNeedsEmail": "Per comprar crèdits aquí, tanca la sessió i torna-la a iniciar amb un enllaç enviat al teu correu.",
     "billingNeedsEmail": "Per obrir el portal de facturació de Stripe, tanca la sessió i torna-la a iniciar amb un enllaç enviat al teu correu."
+  },
+  "accountDashboard": {
+    "credits": "{count, plural, one {# crèdit} other {# crèdits}}"
   },
   "openSource": {
     "heading": "Codi obert. Res a amagar.",

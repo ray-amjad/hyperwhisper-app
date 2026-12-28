@@ -386,9 +386,9 @@
   },
   "cloudCreditsCard": {
     "title": "Cloud Credits",
-    "minutesRemaining": "~{minutes} minuta preostalo",
+    "minutesRemaining": "~{minutes, number} minuta preostalo",
     "creditsCount": "{count, number} kredita",
-    "minutes": "~{minutes} min",
+    "minutes": "~{minutes, number} min",
     "custom": "Prilagodjeno",
     "customSub": "vas iznos",
     "topUp": "Dopuni"
@@ -440,6 +440,9 @@
     "maskedNote": "Neki ključevi su delimično skriveni. Da biste ih videli u celosti, odjavite se, a zatim se prijavite linkom poslatim na vašu e-poštu.",
     "topUpNeedsEmail": "Da biste ovde kupili kredite, odjavite se, a zatim se prijavite linkom poslatim na vašu e-poštu.",
     "billingNeedsEmail": "Da biste otvorili Stripe portal za naplatu, odjavite se, a zatim se prijavite linkom poslatim na vašu e-poštu."
+  },
+  "accountDashboard": {
+    "credits": "{count, plural, one {# kredit} few {# kredita} other {# kredita}}"
   },
   "openSource": {
     "heading": "Otvoreni kod. Nema sta da se krije.",

@@ -386,9 +386,9 @@
   },
   "cloudCreditsCard": {
     "title": "Cloud Credits",
-    "minutesRemaining": "~{minutes} Minuten übrig",
+    "minutesRemaining": "~{minutes, number} Minuten übrig",
     "creditsCount": "{count, number} Credits",
-    "minutes": "~{minutes} Min",
+    "minutes": "~{minutes, number} Min",
     "custom": "Individuell",
     "customSub": "dein Betrag",
     "topUp": "Aufladen"
@@ -440,6 +440,9 @@
     "maskedNote": "Einige Schlüssel sind teilweise ausgeblendet. Um sie vollständig zu sehen, melden Sie sich ab und dann über einen Link an, den wir an Ihre E-Mail-Adresse senden.",
     "topUpNeedsEmail": "Um hier Credits zu kaufen, melden Sie sich ab und dann über einen Link an, den wir an Ihre E-Mail-Adresse senden.",
     "billingNeedsEmail": "Um das Stripe-Abrechnungsportal zu öffnen, melden Sie sich ab und dann über einen Link an, den wir an Ihre E-Mail-Adresse senden."
+  },
+  "accountDashboard": {
+    "credits": "{count, plural, one {# Credit} other {# Credits}}"
   },
   "openSource": {
     "heading": "Open Source. Nichts zu verbergen.",

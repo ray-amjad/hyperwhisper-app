@@ -386,9 +386,9 @@
   },
   "cloudCreditsCard": {
     "title": "Cloud Credits",
-    "minutesRemaining": "~{minutes} minuuttia jäljellä",
+    "minutesRemaining": "~{minutes, number} minuuttia jäljellä",
     "creditsCount": "{count, number} krediittiä",
-    "minutes": "~{minutes} min",
+    "minutes": "~{minutes, number} min",
     "custom": "Mukautettu",
     "customSub": "oma summasi",
     "topUp": "Lisää saldoa"
@@ -440,6 +440,9 @@
     "maskedNote": "Osa avaimista on osittain piilotettu. Näet ne kokonaan, kun kirjaudut ulos ja sitten sisään sähköpostiisi lähetetyllä linkillä.",
     "topUpNeedsEmail": "Jos haluat ostaa krediittejä täällä, kirjaudu ulos ja sitten sisään sähköpostiisi lähetetyllä linkillä.",
     "billingNeedsEmail": "Jos haluat avata Stripen laskutusportaalin, kirjaudu ulos ja sitten sisään sähköpostiisi lähetetyllä linkillä."
+  },
+  "accountDashboard": {
+    "credits": "{count, plural, one {# krediitti} other {# krediittiä}}"
   },
   "openSource": {
     "heading": "Avoin lähdekoodi. Ei mitään salattavaa.",

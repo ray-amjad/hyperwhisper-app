@@ -386,9 +386,9 @@
   },
   "cloudCreditsCard": {
     "title": "Cloud Credits",
-    "minutesRemaining": "~{minutes} minit berbaki",
+    "minutesRemaining": "~{minutes, number} minit berbaki",
     "creditsCount": "{count, number} kredit",
-    "minutes": "~{minutes} min",
+    "minutes": "~{minutes, number} min",
     "custom": "Tersuai",
     "customSub": "jumlah anda",
     "topUp": "Tambah nilai"
@@ -440,6 +440,9 @@
     "maskedNote": "Sesetengah kunci disembunyikan sebahagiannya. Untuk melihatnya sepenuhnya, log keluar, kemudian log masuk dengan pautan yang dihantar ke e-mel anda.",
     "topUpNeedsEmail": "Untuk membeli kredit di sini, log keluar, kemudian log masuk dengan pautan yang dihantar ke e-mel anda.",
     "billingNeedsEmail": "Untuk membuka portal pengebilan Stripe, log keluar, kemudian log masuk dengan pautan yang dihantar ke e-mel anda."
+  },
+  "accountDashboard": {
+    "credits": "{count, plural, other {# kredit}}"
   },
   "openSource": {
     "heading": "Sumber terbuka. Tiada apa-apa untuk disembunyikan.",

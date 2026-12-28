@@ -386,9 +386,9 @@
   },
   "cloudCreditsCard": {
     "title": "क्लाउड क्रेडिट",
-    "minutesRemaining": "~{minutes} मिनट शेष",
+    "minutesRemaining": "~{minutes, number} मिनट शेष",
     "creditsCount": "{count, number} क्रेडिट",
-    "minutes": "~{minutes} मिनट",
+    "minutes": "~{minutes, number} मिनट",
     "custom": "कस्टम",
     "customSub": "आपकी राशि",
     "topUp": "टॉप अप"
@@ -440,6 +440,9 @@
     "maskedNote": "कुछ कुंजियाँ आंशिक रूप से छिपी हैं। उन्हें पूरा देखने के लिए, साइन आउट करें, फिर अपने ईमेल पर भेजे गए लिंक से साइन इन करें।",
     "topUpNeedsEmail": "यहाँ क्रेडिट खरीदने के लिए, साइन आउट करें, फिर अपने ईमेल पर भेजे गए लिंक से साइन इन करें।",
     "billingNeedsEmail": "Stripe बिलिंग पोर्टल खोलने के लिए, साइन आउट करें, फिर अपने ईमेल पर भेजे गए लिंक से साइन इन करें।"
+  },
+  "accountDashboard": {
+    "credits": "{count, plural, one {# क्रेडिट} other {# क्रेडिट}}"
   },
   "openSource": {
     "heading": "ओपन सोर्स। छिपाने को कुछ नहीं।",

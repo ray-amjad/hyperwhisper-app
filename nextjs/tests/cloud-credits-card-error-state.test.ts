@@ -94,6 +94,7 @@ moduleMock.module(moduleUrl("../src/lib/buy-credits.ts"), {
 /** `t` echoes `namespace.key`, so no asserted string can come from a label. */
 moduleMock.module("next-intl", {
   namedExports: {
+    useLocale: () => "en",
     useTranslations:
       (namespace: string) =>
       (key: string): string =>

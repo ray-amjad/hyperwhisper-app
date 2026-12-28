@@ -386,9 +386,9 @@
   },
   "cloudCreditsCard": {
     "title": "קרדיטים לענן",
-    "minutesRemaining": "~{minutes} דקות נותרו",
+    "minutesRemaining": "~{minutes, number} דקות נותרו",
     "creditsCount": "{count, number} קרדיטים",
-    "minutes": "~{minutes} דק'",
+    "minutes": "~{minutes, number} דק'",
     "custom": "מותאם אישית",
     "customSub": "הסכום שלך",
     "topUp": "טעינה"
@@ -440,6 +440,9 @@
     "maskedNote": "חלק מהמפתחות מוסתרים חלקית. כדי לראות אותם במלואם, התנתקו ואז התחברו באמצעות קישור שיישלח לאימייל שלכם.",
     "topUpNeedsEmail": "כדי לקנות קרדיטים כאן, התנתקו ואז התחברו באמצעות קישור שיישלח לאימייל שלכם.",
     "billingNeedsEmail": "כדי לפתוח את פורטל החיוב של Stripe, התנתקו ואז התחברו באמצעות קישור שיישלח לאימייל שלכם."
+  },
+  "accountDashboard": {
+    "credits": "{count, plural, one {קרדיט אחד} other {# קרדיטים}}"
   },
   "openSource": {
     "heading": "קוד פתוח. אין מה להסתיר.",

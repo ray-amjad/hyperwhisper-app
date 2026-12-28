@@ -66,6 +66,8 @@ export interface CloudCreditsCardLabels {
 
 export interface CloudCreditsCardViewProps {
   totalCredits: number;
+  /** The page's locale, which groups the balance like the labels around it. */
+  locale: string;
   /** Null hides the whole buy block — and with it the error region. */
   activeLicenseKey: string | null;
   tiers: readonly CloudCreditsTierView[];
@@ -115,6 +117,7 @@ export interface CloudCreditsCardViewProps {
  */
 export default function CloudCreditsCardView({
   totalCredits,
+  locale,
   activeLicenseKey,
   tiers,
   labels,
@@ -134,7 +137,7 @@ export default function CloudCreditsCardView({
       <div className="mb-5">
         <p className={`${LABEL} mb-2`}>{labels.title}</p>
         <p className="text-[34px] sm:text-[40px] font-semibold leading-none tracking-[-0.035em] text-white tabular-nums">
-          {totalCredits.toLocaleString()}
+          {totalCredits.toLocaleString(locale)}
         </p>
         {/* No `> 0` test here. The wrapper already made that call and a null
             string IS the answer — same shape as `tier.minutesLabel` below. */}

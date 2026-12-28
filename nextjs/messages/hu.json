@@ -386,9 +386,9 @@
   },
   "cloudCreditsCard": {
     "title": "Cloud kreditek",
-    "minutesRemaining": "~{minutes} perc maradt",
+    "minutesRemaining": "~{minutes, number} perc maradt",
     "creditsCount": "{count, number} kredit",
-    "minutes": "~{minutes} perc",
+    "minutes": "~{minutes, number} perc",
     "custom": "Egyéni",
     "customSub": "az Ön összege",
     "topUp": "Feltöltés"
@@ -440,6 +440,9 @@
     "maskedNote": "Egyes kulcsok részben rejtve vannak. A teljes megtekintésükhöz jelentkezzen ki, majd jelentkezzen be az e-mail-címére küldött hivatkozással.",
     "topUpNeedsEmail": "Ha itt szeretne kreditet vásárolni, jelentkezzen ki, majd jelentkezzen be az e-mail-címére küldött hivatkozással.",
     "billingNeedsEmail": "A Stripe számlázási portáljának megnyitásához jelentkezzen ki, majd jelentkezzen be az e-mail-címére küldött hivatkozással."
+  },
+  "accountDashboard": {
+    "credits": "{count, plural, one {# kredit} other {# kredit}}"
   },
   "openSource": {
     "heading": "Nyilt forraskod. Nincs mit rejtegetni.",

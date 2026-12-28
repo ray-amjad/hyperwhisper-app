@@ -386,9 +386,9 @@
   },
   "cloudCreditsCard": {
     "title": "Cloud Credits",
-    "minutesRemaining": "~{minutes} phút còn lại",
+    "minutesRemaining": "~{minutes, number} phút còn lại",
     "creditsCount": "{count, number} tín dụng",
-    "minutes": "~{minutes} phút",
+    "minutes": "~{minutes, number} phút",
     "custom": "Tùy chỉnh",
     "customSub": "số tiền của bạn",
     "topUp": "Nạp thêm"
@@ -440,6 +440,9 @@
     "maskedNote": "Một số khóa bị ẩn một phần. Để xem đầy đủ, hãy đăng xuất, rồi đăng nhập bằng liên kết được gửi đến email của bạn.",
     "topUpNeedsEmail": "Để mua tín dụng tại đây, hãy đăng xuất, rồi đăng nhập bằng liên kết được gửi đến email của bạn.",
     "billingNeedsEmail": "Để mở cổng thanh toán Stripe, hãy đăng xuất, rồi đăng nhập bằng liên kết được gửi đến email của bạn."
+  },
+  "accountDashboard": {
+    "credits": "{count, plural, other {# tín dụng}}"
   },
   "openSource": {
     "heading": "Mã nguồn mở. Không có gì để giấu.",

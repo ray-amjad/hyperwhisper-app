@@ -386,9 +386,9 @@
   },
   "cloudCreditsCard": {
     "title": "Cloud Credits",
-    "minutesRemaining": "剩餘約 {minutes} 分鐘",
+    "minutesRemaining": "剩餘約 {minutes, number} 分鐘",
     "creditsCount": "{count, number} 點",
-    "minutes": "約 {minutes} 分鐘",
+    "minutes": "約 {minutes, number} 分鐘",
     "custom": "自訂",
     "customSub": "你的金額",
     "topUp": "儲值"
@@ -440,6 +440,9 @@
     "maskedNote": "部分金鑰已隱藏部分內容。如要查看完整金鑰，請先登出，再透過寄到你電子郵件的連結登入。",
     "topUpNeedsEmail": "如要在此購買點數，請先登出，再透過寄到你電子郵件的連結登入。",
     "billingNeedsEmail": "如要開啟 Stripe 帳單入口網站，請先登出，再透過寄到你電子郵件的連結登入。"
+  },
+  "accountDashboard": {
+    "credits": "{count, plural, other {# 點}}"
   },
   "openSource": {
     "heading": "開放原始碼，無所隱藏。",

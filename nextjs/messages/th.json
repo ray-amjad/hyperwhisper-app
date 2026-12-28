@@ -386,9 +386,9 @@
   },
   "cloudCreditsCard": {
     "title": "เครดิตคลาวด์",
-    "minutesRemaining": "เหลือ ~{minutes} นาที",
+    "minutesRemaining": "เหลือ ~{minutes, number} นาที",
     "creditsCount": "{count, number} เครดิต",
-    "minutes": "~{minutes} นาที",
+    "minutes": "~{minutes, number} นาที",
     "custom": "กำหนดเอง",
     "customSub": "จำนวนของคุณ",
     "topUp": "เติมเงิน"
@@ -440,6 +440,9 @@
     "maskedNote": "คีย์บางรายการถูกซ่อนไว้บางส่วน หากต้องการดูแบบเต็ม ให้ออกจากระบบ แล้วลงชื่อเข้าใช้ด้วยลิงก์ที่ส่งไปยังอีเมลของคุณ",
     "topUpNeedsEmail": "หากต้องการซื้อเครดิตที่นี่ ให้ออกจากระบบ แล้วลงชื่อเข้าใช้ด้วยลิงก์ที่ส่งไปยังอีเมลของคุณ",
     "billingNeedsEmail": "หากต้องการเปิดพอร์ทัลการเรียกเก็บเงินของ Stripe ให้ออกจากระบบ แล้วลงชื่อเข้าใช้ด้วยลิงก์ที่ส่งไปยังอีเมลของคุณ"
+  },
+  "accountDashboard": {
+    "credits": "{count, plural, other {# เครดิต}}"
   },
   "openSource": {
     "heading": "โอเพนซอร์ส ไม่มีอะไรต้องปิดบัง",

@@ -386,9 +386,9 @@
   },
   "cloudCreditsCard": {
     "title": "Bulut Kredileri",
-    "minutesRemaining": "~{minutes} dakika kaldi",
+    "minutesRemaining": "~{minutes, number} dakika kaldi",
     "creditsCount": "{count, number} kredi",
-    "minutes": "~{minutes} dk",
+    "minutes": "~{minutes, number} dk",
     "custom": "Ozel",
     "customSub": "kendi tutariniz",
     "topUp": "Yukle"
@@ -440,6 +440,9 @@
     "maskedNote": "Bazı anahtarlar kısmen gizli. Tamamını görmek için oturumu kapatın, ardından e-postanıza gönderilen bağlantıyla giriş yapın.",
     "topUpNeedsEmail": "Buradan kredi satın almak için oturumu kapatın, ardından e-postanıza gönderilen bağlantıyla giriş yapın.",
     "billingNeedsEmail": "Stripe faturalandırma portalını açmak için oturumu kapatın, ardından e-postanıza gönderilen bağlantıyla giriş yapın."
+  },
+  "accountDashboard": {
+    "credits": "{count, plural, one {# kredi} other {# kredi}}"
   },
   "openSource": {
     "heading": "Açık kaynak. Saklayacak hiçbir şey yok.",

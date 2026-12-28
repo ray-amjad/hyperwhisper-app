@@ -386,9 +386,9 @@
   },
   "cloudCreditsCard": {
     "title": "Cloud Credits",
-    "minutesRemaining": "약 {minutes}분 남음",
+    "minutesRemaining": "약 {minutes, number}분 남음",
     "creditsCount": "{count, number} 크레딧",
-    "minutes": "약 {minutes}분",
+    "minutes": "약 {minutes, number}분",
     "custom": "사용자 지정",
     "customSub": "원하는 금액",
     "topUp": "충전"
@@ -440,6 +440,9 @@
     "maskedNote": "일부 키는 일부분이 숨겨져 있습니다. 전체를 보려면 로그아웃한 다음 이메일로 받은 링크로 로그인하세요.",
     "topUpNeedsEmail": "여기에서 크레딧을 구매하려면 로그아웃한 다음 이메일로 받은 링크로 로그인하세요.",
     "billingNeedsEmail": "Stripe 결제 포털을 열려면 로그아웃한 다음 이메일로 받은 링크로 로그인하세요."
+  },
+  "accountDashboard": {
+    "credits": "{count, plural, other {# 크레딧}}"
   },
   "openSource": {
     "heading": "오픈 소스. 숨길 것이 없습니다.",

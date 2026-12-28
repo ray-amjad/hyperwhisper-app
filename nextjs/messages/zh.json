@@ -386,9 +386,9 @@
   },
   "cloudCreditsCard": {
     "title": "Cloud Credits",
-    "minutesRemaining": "剩余约 {minutes} 分钟",
+    "minutesRemaining": "剩余约 {minutes, number} 分钟",
     "creditsCount": "{count, number} 积分",
-    "minutes": "约 {minutes} 分钟",
+    "minutes": "约 {minutes, number} 分钟",
     "custom": "自定义",
     "customSub": "你的金额",
     "topUp": "充值"
@@ -440,6 +440,9 @@
     "maskedNote": "部分密钥已隐藏部分内容。如需查看完整密钥，请先退出登录，再通过发送到你邮箱的链接登录。",
     "topUpNeedsEmail": "如需在此购买积分，请先退出登录，再通过发送到你邮箱的链接登录。",
     "billingNeedsEmail": "如需打开 Stripe 账单门户，请先退出登录，再通过发送到你邮箱的链接登录。"
+  },
+  "accountDashboard": {
+    "credits": "{count, plural, other {# 积分}}"
   },
   "openSource": {
     "heading": "开源，无所隐藏。",

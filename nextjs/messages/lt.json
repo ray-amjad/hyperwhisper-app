@@ -386,9 +386,9 @@
   },
   "cloudCreditsCard": {
     "title": "Cloud Credits",
-    "minutesRemaining": "~{minutes} minučių liko",
+    "minutesRemaining": "~{minutes, number} minučių liko",
     "creditsCount": "{count, number} kreditų",
-    "minutes": "~{minutes} min",
+    "minutes": "~{minutes, number} min",
     "custom": "Pasirinktinė",
     "customSub": "jūsų suma",
     "topUp": "Papildyti"
@@ -440,6 +440,9 @@
     "maskedNote": "Kai kurie raktai iš dalies paslėpti. Norėdami matyti juos visus, atsijunkite ir prisijunkite naudodami į jūsų el. paštą atsiųstą nuorodą.",
     "topUpNeedsEmail": "Norėdami čia pirkti kreditų, atsijunkite ir prisijunkite naudodami į jūsų el. paštą atsiųstą nuorodą.",
     "billingNeedsEmail": "Norėdami atidaryti „Stripe“ atsiskaitymo portalą, atsijunkite ir prisijunkite naudodami į jūsų el. paštą atsiųstą nuorodą."
+  },
+  "accountDashboard": {
+    "credits": "{count, plural, one {# kreditas} few {# kreditai} many {# kredito} other {# kreditų}}"
   },
   "openSource": {
     "heading": "Atvirasis kodas. Nėra ko slėpti.",

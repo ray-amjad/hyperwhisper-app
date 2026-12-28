@@ -386,9 +386,9 @@
   },
   "cloudCreditsCard": {
     "title": "Cloud Credits",
-    "minutesRemaining": "~{minutes} mínútur eftir",
+    "minutesRemaining": "~{minutes, number} mínútur eftir",
     "creditsCount": "{count, number} inneignir",
-    "minutes": "~{minutes} mín",
+    "minutes": "~{minutes, number} mín",
     "custom": "Sérsniðið",
     "customSub": "þín upphæð",
     "topUp": "Bæta við inneign"
@@ -440,6 +440,9 @@
     "maskedNote": "Sumir lyklar eru faldir að hluta. Til að sjá þá í heild skaltu skrá þig út og svo inn með tengli sem er sendur á netfangið þitt.",
     "topUpNeedsEmail": "Til að kaupa inneign hér skaltu skrá þig út og svo inn með tengli sem er sendur á netfangið þitt.",
     "billingNeedsEmail": "Til að opna greiðslugátt Stripe skaltu skrá þig út og svo inn með tengli sem er sendur á netfangið þitt."
+  },
+  "accountDashboard": {
+    "credits": "{count, plural, one {# inneign} other {# inneignir}}"
   },
   "openSource": {
     "heading": "Opinn hugbúnaður. Ekkert að fela.",

@@ -386,9 +386,9 @@
   },
   "cloudCreditsCard": {
     "title": "أرصدة السحابة",
-    "minutesRemaining": "~{minutes} دقيقة متبقية",
+    "minutesRemaining": "~{minutes, number} دقيقة متبقية",
     "creditsCount": "{count, number} رصيد",
-    "minutes": "~{minutes} د",
+    "minutes": "~{minutes, number} د",
     "custom": "مخصّص",
     "customSub": "مبلغك",
     "topUp": "إضافة رصيد"
@@ -440,6 +440,9 @@
     "maskedNote": "بعض المفاتيح مخفية جزئيًا. لعرضها كاملة، سجّل الخروج، ثم سجّل الدخول برابط يُرسل إلى بريدك الإلكتروني.",
     "topUpNeedsEmail": "لشراء الأرصدة هنا، سجّل الخروج، ثم سجّل الدخول برابط يُرسل إلى بريدك الإلكتروني.",
     "billingNeedsEmail": "لفتح بوابة فوترة Stripe، سجّل الخروج، ثم سجّل الدخول برابط يُرسل إلى بريدك الإلكتروني."
+  },
+  "accountDashboard": {
+    "credits": "{count, plural, one {رصيد واحد} two {رصيدان} few {# أرصدة} many {# رصيدًا} other {# رصيد}}"
   },
   "openSource": {
     "heading": "مفتوح المصدر. لا شيء نخفيه.",

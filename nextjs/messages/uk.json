@@ -386,9 +386,9 @@
   },
   "cloudCreditsCard": {
     "title": "Cloud Credits",
-    "minutesRemaining": "~{minutes} хвилин залишилось",
+    "minutesRemaining": "~{minutes, number} хвилин залишилось",
     "creditsCount": "{count, number} кредитів",
-    "minutes": "~{minutes} хв",
+    "minutes": "~{minutes, number} хв",
     "custom": "Інша",
     "customSub": "ваша сума",
     "topUp": "Поповнити"
@@ -440,6 +440,9 @@
     "maskedNote": "Деякі ключі частково приховані. Щоб побачити їх повністю, вийдіть, а потім увійдіть за посиланням, надісланим на вашу пошту.",
     "topUpNeedsEmail": "Щоб купити кредити тут, вийдіть, а потім увійдіть за посиланням, надісланим на вашу пошту.",
     "billingNeedsEmail": "Щоб відкрити платіжний портал Stripe, вийдіть, а потім увійдіть за посиланням, надісланим на вашу пошту."
+  },
+  "accountDashboard": {
+    "credits": "{count, plural, one {# кредит} few {# кредити} many {# кредитів} other {# кредиту}}"
   },
   "openSource": {
     "heading": "Відкритий код. Нічого приховувати.",

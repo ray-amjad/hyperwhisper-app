@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import CloudCreditsCardView, {
   type CloudCreditsTierView,
@@ -73,6 +73,7 @@ export default function CloudCreditsCard({
   activeLicenseKey,
 }: CloudCreditsCardProps) {
   const t = useTranslations("cloudCreditsCard");
+  const locale = useLocale();
   // The two failure strings are the sibling `/credits` form's, reused verbatim:
   // they already exist, already translated, in all 40 files under `messages/`.
   // #737 asked for a new key; this declines that and adds none.
@@ -170,6 +171,7 @@ export default function CloudCreditsCard({
         topUp: t("topUp"),
       }}
       loadingTier={loadingTier}
+      locale={locale}
       maxAmount={MAX_CREDIT_DOLLARS}
       minAmount={MIN_CREDIT_DOLLARS}
       showCustom={showCustom}

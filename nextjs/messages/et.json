@@ -386,9 +386,9 @@
   },
   "cloudCreditsCard": {
     "title": "Cloud Credits",
-    "minutesRemaining": "~{minutes} minutit jäänud",
+    "minutesRemaining": "~{minutes, number} minutit jäänud",
     "creditsCount": "{count, number} krediiti",
-    "minutes": "~{minutes} min",
+    "minutes": "~{minutes, number} min",
     "custom": "Kohandatud",
     "customSub": "sinu summa",
     "topUp": "Täienda"
@@ -440,6 +440,9 @@
     "maskedNote": "Mõned võtmed on osaliselt peidetud. Nende täielikuks nägemiseks logi välja ja logi siis sisse sinu e-postile saadetud lingiga.",
     "topUpNeedsEmail": "Siin krediidi ostmiseks logi välja ja logi siis sisse sinu e-postile saadetud lingiga.",
     "billingNeedsEmail": "Stripe'i arveldusportaali avamiseks logi välja ja logi siis sisse sinu e-postile saadetud lingiga."
+  },
+  "accountDashboard": {
+    "credits": "{count, plural, one {# krediit} other {# krediiti}}"
   },
   "openSource": {
     "heading": "Avatud lähtekood. Midagi pole varjata.",

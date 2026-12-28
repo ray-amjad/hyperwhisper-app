@@ -386,9 +386,9 @@
   },
   "cloudCreditsCard": {
     "title": "Cloud Credits",
-    "minutesRemaining": "残り約{minutes}分",
+    "minutesRemaining": "残り約{minutes, number}分",
     "creditsCount": "{count, number} クレジット",
-    "minutes": "約{minutes}分",
+    "minutes": "約{minutes, number}分",
     "custom": "カスタム",
     "customSub": "任意の金額",
     "topUp": "チャージ"
@@ -440,6 +440,9 @@
     "maskedNote": "一部のキーは部分的に非表示になっています。全体を表示するには、サインアウトしてから、メールに送信されるリンクでサインインしてください。",
     "topUpNeedsEmail": "ここでクレジットを購入するには、サインアウトしてから、メールに送信されるリンクでサインインしてください。",
     "billingNeedsEmail": "Stripe の請求ポータルを開くには、サインアウトしてから、メールに送信されるリンクでサインインしてください。"
+  },
+  "accountDashboard": {
+    "credits": "{count, plural, other {# クレジット}}"
   },
   "openSource": {
     "heading": "オープンソース。隠すものは何もありません。",

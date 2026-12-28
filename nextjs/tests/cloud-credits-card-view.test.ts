@@ -68,6 +68,7 @@ function propsFor(
 ): CloudCreditsCardViewProps {
   return {
     totalCredits: 12345,
+    locale: "en",
     activeLicenseKey: "HW-TEST-0000-1111-2222",
     tiers: [
       { amount: 5, creditsLabel: "5,000 credits", minutesLabel: "~50 min" },
