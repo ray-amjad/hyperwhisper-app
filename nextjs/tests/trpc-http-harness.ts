@@ -206,6 +206,7 @@ moduleMock.module(moduleUrl("../lib/rate-limit.ts"), {
   namedExports: {
     downloadEmailRateLimiter: { limit: async () => ({ success: true }) },
     licenseValidateRateLimiter: { limit: async () => ({ success: true }) },
+    licenseValidateCloudRateLimiter: { limit: async () => ({ success: true }) },
     latencyIngestRateLimiter: { limit: async () => ({ success: true }) },
   },
 });
