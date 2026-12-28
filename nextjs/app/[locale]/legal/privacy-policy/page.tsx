@@ -1172,11 +1172,11 @@ export default async function PrivacyPolicyPage({
       <p>
         Our database is hosted by{" "}
         <a
-          href="https://planetscale.com/legal/privacy"
+          href="https://www.cloudflare.com/privacypolicy/"
           target="_blank"
           rel="noopener noreferrer"
         >
-          PlanetScale
+          Cloudflare
         </a>
         . It holds these account and license records: your email address and
         the name on your account, your Account Key, your order and customer
@@ -1196,7 +1196,7 @@ export default async function PrivacyPolicyPage({
 
       <h2 id="international-transfers">International Transfers</h2>
       <p>
-        Our payment and licensing providers, Upstash, Cloudflare, and PlanetScale may process limited
+        Our payment and licensing providers, Upstash, and Cloudflare may process limited
         personal information in multiple countries, including the United
         Kingdom, the European Economic Area, and the United States. Upstash
         hosts HyperWhisper Cloud&apos;s rate-limit store. It also holds a one-hour cache, keyed by
