@@ -2738,4 +2738,16 @@ You can re-download it later.</value>
   <data name="app.unknown.error" xml:space="preserve">
     <value>Προέκυψε ένα άγνωστο σφάλμα</value>
   </data>
+  <data name="transcribe.file.busy.title" xml:space="preserve">
+    <value>Ήδη γίνεται απομαγνητοφώνηση ενός αρχείου.</value>
+  </data>
+  <data name="transcribe.file.busy.message" xml:space="preserve">
+    <value>Να ακυρωθεί και να ξεκινήσει αυτό;</value>
+  </data>
+  <data name="transcribe.file.busy.keepRunning" xml:space="preserve">
+    <value>Συνέχιση</value>
+  </data>
+  <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
+    <value>Ακύρωση και έναρξη</value>
+  </data>
 </root>

@@ -7,6 +7,7 @@ using HyperWhisper.FileTranscription;
 using HyperWhisper.Localization;
 using HyperWhisper.Models;
 using HyperWhisper.Services;
+using HyperWhisper.Services.FileJobs;
 using HyperWhisper.Services.Transcription;
 using HyperWhisper.Utilities;
 
@@ -24,9 +25,26 @@ public partial class MainViewModel
     // FILE TRANSCRIPTION
     // =========================================================================
 
+    private FileJobGate? _fileJobs;
+
     /// <summary>
-    /// True while the Transcribe File dialog is on screen. The tray disables its
-    /// Transcribe File items on it, as it does while a job runs.
+    /// The gate every file job claims, shared with History's Retry. Set only by tests.
+    /// </summary>
+    internal FileJobGate FileJobs
+    {
+        get => _fileJobs ?? FileJobGate.Shared;
+        set => _fileJobs = value;
+    }
+
+    /// <summary>
+    /// Test seam: transcribes a file job's saved audio. Null in the app, which goes
+    /// through the orchestrator.
+    /// </summary>
+    internal Func<string, Mode, CancellationToken, Task<TranscriptionResult>>? TranscribeFileOverride { get; set; }
+
+    /// <summary>
+    /// True from the moment the Transcribe File dialog opens until its pick is dropped or
+    /// starts, the busy question included. The tray disables its Transcribe File items on it.
     /// </summary>
     [ObservableProperty] private bool _isFileDialogOpen;
 
@@ -40,10 +58,12 @@ public partial class MainViewModel
     };
 
     /// <summary>
-    /// Whether the tray's Transcribe File items are enabled (onboarding aside).
+    /// Whether the tray's Transcribe File items are enabled (onboarding aside). A running
+    /// FILE job leaves them on: a second pick asks before it replaces the first.
     /// </summary>
     internal bool CanOfferTrayFileTranscription =>
-        !IsRecording && !IsTranscribing && !IsModelLoading && !IsFileDialogOpen;
+        !IsRecording && (!IsTranscribing || _fileTranscriptionActive) && !IsModelLoading
+        && !IsFileDialogOpen && !FileJobs.IsAsking;
 
     /// <summary>
     /// Test seam: shows the Transcribe File dialog. Null shows the real dialog.
@@ -93,32 +113,64 @@ public partial class MainViewModel
             Multiselect = false
         };
 
-        bool picked;
+        FileJobTicket? ticket;
         IsFileDialogOpen = true;
         try
         {
-            picked = (ShowFileDialogOverride?.Invoke(dialog) ?? dialog.ShowDialog()) == true;
+            if ((ShowFileDialogOverride?.Invoke(dialog) ?? dialog.ShowDialog()) != true)
+            {
+                return;
+            }
+
+            if (RefusePickDuringDictation())
+            {
+                return;
+            }
+
+            // Asks when a file job is running. Null: the user kept that one.
+            ticket = await FileJobs.BeginAsync();
         }
         finally
         {
             IsFileDialogOpen = false;
         }
 
-        if (!picked)
+        if (ticket == null)
         {
             return;
         }
 
-        // A dictation can still start from its shortcut while the dialog is
-        // open. Say so rather than drop the pick with only a log line.
-        if (!CanStartFileTranscription())
+        try
         {
-            ShowErrorToastRequested?.Invoke(this, new ErrorToastEventArgs(
-                Loc.S("errors.fileTranscriptionBusy"), showSettingsButton: false));
-            return;
+            // Again: a dictation can have started while the question was up or while the
+            // replaced job unwound.
+            if (RefusePickDuringDictation())
+            {
+                return;
+            }
+
+            await TranscribeFileAsync(dialog.FileName, mode, ticket);
+        }
+        finally
+        {
+            FileJobs.End(ticket);
+        }
+    }
+
+    /// <summary>
+    /// A dictation can still start from its shortcut while the dialog is open. Says so
+    /// rather than drop the pick with only a log line.
+    /// </summary>
+    private bool RefusePickDuringDictation()
+    {
+        if (CanStartFileTranscription())
+        {
+            return false;
         }
 
-        await TranscribeFileAsync(dialog.FileName, mode);
+        ShowErrorToastRequested?.Invoke(this, new ErrorToastEventArgs(
+            Loc.S("errors.fileTranscriptionBusy"), showSettingsButton: false));
+        return true;
     }
 
     /// <summary>
@@ -159,7 +211,21 @@ public partial class MainViewModel
             return;
         }
 
-        await TranscribeFileAsync(filePath, SelectedMode);
+        // Never asks: an opened file waits its turn (CanStartOpenedFile).
+        if (FileJobs.TryBegin() is not { } ticket)
+        {
+            LoggingService.Warn("TranscribeFileAsync: A file job is running; ignoring request");
+            return;
+        }
+
+        try
+        {
+            await TranscribeFileAsync(filePath, SelectedMode, ticket);
+        }
+        finally
+        {
+            FileJobs.End(ticket);
+        }
     }
 
     /// <summary>
@@ -170,6 +236,7 @@ public partial class MainViewModel
     internal bool CanStartOpenedFile =>
         CanOfferTrayFileTranscription
         && _activeTranscriptionCts == null
+        && !FileJobs.IsBusy
         && !OnboardingSession.IsActive;
 
     /// <summary>
@@ -191,13 +258,12 @@ public partial class MainViewModel
         }
     }
 
-    private async Task TranscribeFileAsync(string filePath, Mode mode)
+    /// <summary>
+    /// Runs one file job. The caller holds <paramref name="ticket"/> and hands it back
+    /// after this returns, when nothing of the job is left to run.
+    /// </summary>
+    private async Task TranscribeFileAsync(string filePath, Mode mode, FileJobTicket ticket)
     {
-        if (!CanStartFileTranscription())
-        {
-            return;
-        }
-
         // STEP 1: Validate file
         if (!File.Exists(filePath))
         {
@@ -254,7 +320,7 @@ public partial class MainViewModel
             ? _parakeetTranscriptionService.ReserveForJob()
             : null;
 
-        if (!await EnsureLocalProviderReadyForFileAsync(mode))
+        if (!await EnsureLocalProviderReadyForFileAsync(mode, ticket.Token))
         {
             return;
         }
@@ -266,20 +332,36 @@ public partial class MainViewModel
         _activeTranscriptionCts = transcriptionCts;
         var transcriptDeleted = false;
 
+        // Another file job took this one's place. A cancel the user made first wins, and
+        // deletes the row. Runs at once when it already happened during the model load.
+        var replaced = false;
+        using var replacement = ticket.Token.Register(() =>
+        {
+            if (transcriptionCts.IsCancellationRequested) return;
+            replaced = true;
+            // Now, not when the job has unwound: the user has already chosen.
+            HideFileProgressRequested?.Invoke(this, EventArgs.Empty);
+            transcriptionCts.Cancel();
+        });
+
         // STEP 3: Show progress window
-        IsTranscribing = true;
+        // Before IsTranscribing, whose change makes the tray read both.
         _fileTranscriptionActive = true;
+        IsTranscribing = true;
         // The toggle hotkey is ignored while IsTranscribing, so "Ready - Press ... to
         // record" would be untrue for the whole job (#1519).
         ShowJobStatus("status.fileTranscribing");
-        ShowFileProgressRequested?.Invoke(this, new FileTranscriptionProgressEventArgs(
-            fileName,
-            onCancel: () =>
-            {
-                isCancelled = true;
-                CancelActiveTranscription();
-            }
-        ));
+        if (!replaced)
+        {
+            ShowFileProgressRequested?.Invoke(this, new FileTranscriptionProgressEventArgs(
+                fileName,
+                onCancel: () =>
+                {
+                    isCancelled = true;
+                    CancelActiveTranscription();
+                }
+            ));
+        }
 
         Transcript? transcript = null;
         string? permanentPath = null;
@@ -292,6 +374,7 @@ public partial class MainViewModel
 
         try
         {
+            transcriptionCts.Token.ThrowIfCancellationRequested();
             LoggingService.Info($"TranscribeFileAsync: Starting file transcription - {fileName}");
 
             // STEP 4: Preparing stage (0-15%) - Convert format if needed
@@ -351,6 +434,7 @@ public partial class MainViewModel
             // STEP 7: Create processing transcript, off the UI thread (#1589)
             transcript = await CreateProcessingTranscriptOffUiThreadAsync(
                 duration, mode.Name, permanentPath);
+            transcriptionCts.Token.ThrowIfCancellationRequested();
 
             // STEP 8: Transcribing stage (15-85%) - Start slow animation to 80%
             // (will be cut short when transcription completes; a job that outlasts
@@ -360,16 +444,22 @@ public partial class MainViewModel
             var vocabulary = _vocabularyService.GetVocabularyWords(100);
             // Read before the request: an edit to the mode while it runs must not relabel the row.
             var modelLabel = WindowsTranscriptionLabels.CaptureForHistory(mode);
-            var result = await _transcriptionOrchestrator.TranscribeAsync(
-                permanentPath, mode, vocabulary,
-                localTranscriptionProvider: GetLocalProvider(mode),
-                cancellationToken: transcriptionCts.Token,
-                // Already probed above (STEP 5) via NAudio for the same audio
-                // content (permanentPath is a byte-identical copy of
-                // pathForTranscription) — avoids AssemblyAIService re-reading
-                // the file a second time just for its sync-eligibility gate.
-                knownDurationSeconds: duration);
-            transcriptionCts.Token.ThrowIfCancellationRequested();
+            var result = TranscribeFileOverride != null
+                ? await TranscribeFileOverride(permanentPath, mode, transcriptionCts.Token)
+                : await _transcriptionOrchestrator.TranscribeAsync(
+                    permanentPath, mode, vocabulary,
+                    localTranscriptionProvider: GetLocalProvider(mode),
+                    cancellationToken: transcriptionCts.Token,
+                    // Already probed above (STEP 5) via NAudio for the same audio
+                    // content (permanentPath is a byte-identical copy of
+                    // pathForTranscription) — avoids AssemblyAIService re-reading
+                    // the file a second time just for its sync-eligibility gate.
+                    knownDurationSeconds: duration);
+            // A replaced job whose text is already here keeps it.
+            if (!replaced)
+            {
+                transcriptionCts.Token.ThrowIfCancellationRequested();
+            }
 
             // STEP 9: Finishing stage (85-100%) - Update transcript with results
             UpdateFileProgressRequested?.Invoke(this, 0.85f);
@@ -432,6 +522,34 @@ public partial class MainViewModel
                 {
                     LoggingService.Warn($"TranscribeFileAsync: Failed to delete temp file: {ex.Message}");
                 }
+            }
+        }
+        // Whatever the cancelled work threw: a replaced job reports no failure.
+        catch (Exception ex) when (replaced)
+        {
+            LoggingService.Info($"TranscribeFileAsync: Replaced by another file job ({ex.GetType().Name})");
+            if (transcript?.Status != TranscriptStatus.Completed)
+            {
+                StatusText = CancelledStatusText(cancelledFileTranscription: true);
+            }
+
+            if (transcript != null)
+            {
+                KeepReplacedImport(transcript);
+
+                // The encode cannot be stopped part-way (#1499): point the row at the M4A
+                // when it ends. Never throws.
+                if (compression != null)
+                {
+                    _ = FinishRecordingCompressionAsync(
+                        compression, transcript.Id,
+                        HistoryService.Instance.UpdateAudioFilePath,
+                        HistoryService.Instance.DeleteAudioFile);
+                }
+            }
+            else if (!string.IsNullOrEmpty(permanentPath))
+            {
+                HistoryService.Instance.DeleteAudioFile(permanentPath);
             }
         }
         catch (OperationCanceledException) when (transcriptionCts.IsCancellationRequested || isCancelled)
@@ -560,6 +678,31 @@ public partial class MainViewModel
         }
     }
 
+    /// <summary>
+    /// The row of an import another file job replaced stays in History, with its audio for
+    /// Retry: failed as cancelled, or completed when its text had already arrived. The user's
+    /// own Cancel deletes the row instead. Never throws.
+    /// </summary>
+    internal static void KeepReplacedImport(Transcript transcript)
+    {
+        if (transcript.Status != TranscriptStatus.Completed)
+        {
+            var reason = CancelledStatusText(cancelledFileTranscription: true);
+            transcript.Status = TranscriptStatus.Failed;
+            transcript.FailedReason = reason;
+            transcript.Text = reason;
+        }
+
+        try
+        {
+            HistoryService.Instance.UpdateTranscript(transcript, keepLiveAudioPath: true);
+        }
+        catch (Exception ex)
+        {
+            LoggingService.Warn($"KeepReplacedImport: Failed to save transcript {transcript.Id}: {ex.Message}");
+        }
+    }
+
     internal static bool ShouldConvertImportedAudioToM4A(
         bool storeAsM4A, string pathForTranscription, string historyPath) =>
         storeAsM4A
@@ -588,11 +731,15 @@ public partial class MainViewModel
         StatusText = Loc.S("status.failed", message);
     }
 
+    /// <summary>
+    /// False while a dictation records or transcribes. A running file job does not count:
+    /// <see cref="FileJobs"/> decides about that one.
+    /// </summary>
     private bool CanStartFileTranscription()
     {
-        if (IsRecording || IsTranscribing || _activeTranscriptionCts != null)
+        if (IsRecording || (!_fileTranscriptionActive && (IsTranscribing || _activeTranscriptionCts != null)))
         {
-            LoggingService.Warn("File transcription requested while recording or transcribing; ignoring request");
+            LoggingService.Warn("File transcription requested during a dictation; ignoring request");
             return false;
         }
 
@@ -625,7 +772,12 @@ public partial class MainViewModel
         return long.MaxValue;
     }
 
-    private async Task<bool> EnsureLocalProviderReadyForFileAsync(Mode mode)
+    /// <param name="replaced">
+    /// Cancelled when another file job replaces this one. It ends a Whisper load. A Parakeet
+    /// load runs on, since its daemon is often the one the replacement needs, and the job
+    /// sees the cancel right after.
+    /// </param>
+    private async Task<bool> EnsureLocalProviderReadyForFileAsync(Mode mode, CancellationToken replaced)
     {
         if (mode.ProviderType?.Equals("cloud", StringComparison.OrdinalIgnoreCase) == true)
         {
@@ -653,7 +805,7 @@ public partial class MainViewModel
             // #1534: serialize with the other model loads. The Whisper unload can
             // wait out a running job with the UI thread free, so without the lock a
             // mode switch or dictation start could start a second daemon meanwhile.
-            await _modelLoadLock.WaitAsync();
+            if (!await WaitForModelLoadLockAsync(replaced)) return false;
             try
             {
                 // Re-check after acquiring the lock: a load queued ahead of this
@@ -678,6 +830,11 @@ public partial class MainViewModel
                 // The bar describes the selected mode, not this job's (#1639).
                 UpdateModelStatus();
                 return true;
+            }
+            catch (Exception ex) when (replaced.IsCancellationRequested)
+            {
+                EndReplacedModelLoad(ex);
+                return false;
             }
             catch (Exception ex)
             {
@@ -716,7 +873,7 @@ public partial class MainViewModel
             return true;
         }
 
-        await _modelLoadLock.WaitAsync();
+        if (!await WaitForModelLoadLockAsync(replaced)) return false;
         try
         {
             if (_transcriptionService.IsLoadedAndStaying(modelPath))
@@ -734,10 +891,15 @@ public partial class MainViewModel
 
             IsModelLoading = true;
             StatusText = Loc.S("status.model.loading", whisperModel.DisplayName);
-            await _transcriptionService.InitializeAsync(modelPath, p => { }, CancellationToken.None);
+            await _transcriptionService.InitializeAsync(modelPath, p => { }, replaced);
             IsModelLoaded = true;
             UpdateModelStatus();
             return true;
+        }
+        catch (Exception ex) when (replaced.IsCancellationRequested)
+        {
+            EndReplacedModelLoad(ex);
+            return false;
         }
         catch (Exception ex)
         {
@@ -754,6 +916,39 @@ public partial class MainViewModel
             IsModelLoading = false;
             _modelLoadLock.Release();
         }
+    }
+
+    /// <summary>
+    /// Takes <see cref="_modelLoadLock"/> for a file job's load. False, without the lock, when
+    /// another file job replaced this one while it queued behind an unrelated load: its
+    /// replacement must not wait for that load too. Nothing was loaded, so nothing to put back.
+    /// </summary>
+    private async Task<bool> WaitForModelLoadLockAsync(CancellationToken replaced)
+    {
+        try
+        {
+            await _modelLoadLock.WaitAsync(replaced);
+            return true;
+        }
+        catch (OperationCanceledException)
+        {
+            LoggingService.Info("EnsureLocalProviderReadyForFileAsync: Replaced by another file job while queued for a model load");
+            StatusText = CancelledStatusText(cancelledFileTranscription: true);
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// A model load ended by an exception after another file job replaced this one: no
+    /// failure to report, and TranscribeFileAsync returns before the finally that puts the
+    /// selected mode's model back.
+    /// </summary>
+    private void EndReplacedModelLoad(Exception ex)
+    {
+        LoggingService.Info($"EnsureLocalProviderReadyForFileAsync: Replaced by another file job during the model load ({ex.GetType().Name})");
+        _parakeetFileJobOwnsDaemon = false;
+        StatusText = CancelledStatusText(cancelledFileTranscription: true);
+        RestoreSelectedModeModelAfterFileJob(keepStatusText: true);
     }
 
     /// <summary>

@@ -822,19 +822,25 @@ internal static class Program
             });
 
             // #1535. A tray file pick that finds a dictation already running gets
-            // a toast instead of only a WARN line; every catalog must carry it.
-            Run("Every catalog translates the busy file-pick toast (#1535)", () =>
+            // a toast instead of only a WARN line, and one that finds a file job running
+            // gets a question; every catalog must carry both.
+            Run("Every catalog translates the busy file-pick toast (#1535) and question", () =>
             {
-                const string busyKey = "errors.fileTranscriptionBusy";
-                var neutral = HyperWhisper.Resources.Strings.ResourceManager.GetString(
-                    busyKey, CultureInfo.InvariantCulture);
-                Assert(!string.IsNullOrWhiteSpace(neutral), $"{busyKey} is missing from Strings.resx");
-                var catalogs = ShippedSatelliteCultures();
-                foreach (var name in catalogs)
+                foreach (var busyKey in new[]
                 {
-                    var text = HyperWhisper.Resources.Strings.ResourceManager.GetString(busyKey, new CultureInfo(name));
-                    Assert(!string.IsNullOrWhiteSpace(text) && text != neutral,
-                        $"Strings.{name}.resx does not translate {busyKey}");
+                    "errors.fileTranscriptionBusy", "transcribe.file.busy.title", "transcribe.file.busy.message",
+                    "transcribe.file.busy.keepRunning", "transcribe.file.busy.cancelAndStart",
+                })
+                {
+                    var neutral = HyperWhisper.Resources.Strings.ResourceManager.GetString(
+                        busyKey, CultureInfo.InvariantCulture);
+                    Assert(!string.IsNullOrWhiteSpace(neutral), $"{busyKey} is missing from Strings.resx");
+                    foreach (var name in ShippedSatelliteCultures())
+                    {
+                        var text = HyperWhisper.Resources.Strings.ResourceManager.GetString(busyKey, new CultureInfo(name));
+                        Assert(!string.IsNullOrWhiteSpace(text) && text != neutral,
+                            $"Strings.{name}.resx does not translate {busyKey}");
+                    }
                 }
             });
 
@@ -1193,6 +1199,12 @@ internal static class Program
                 vm.IsFileDialogOpen = true;
                 Assert(!vm.CanStartOpenedFile, "an opened file would start under the Transcribe File dialog");
                 vm.IsFileDialogOpen = false;
+
+                vm.FileJobs = new HyperWhisper.Services.FileJobs.FileJobGate();
+                var otherJob = vm.FileJobs.TryBegin()!;
+                Assert(!vm.CanStartOpenedFile, "an opened file would start beside a file job, or between one and its replacement");
+                vm.FileJobs.End(otherJob);
+                Assert(vm.CanStartOpenedFile, "an opened file still waits after the file job ended");
 
                 HyperWhisper.Services.OnboardingSession.SetActive(true);
                 try
@@ -2865,7 +2877,7 @@ internal static class Program
                 // which covers the Whisper load the job held out.
                 var restoreAfterJob = Vm("RestoreSelectedModeModelAfterFileJob");
                 var loadSelectedInBackground = Vm("LoadSelectedModeModelInBackground");
-                Assert(AsyncBodyCalls(Vm("TranscribeFileAsync", typeof(string), typeof(Mode)), restoreAfterJob)
+                Assert(AsyncBodyCalls(Vm("TranscribeFileAsync", typeof(string), typeof(Mode), typeof(HyperWhisper.Services.FileJobs.FileJobTicket)), restoreAfterJob)
                        && AsyncBodyCalls(restoreAfterJob, loadSelectedInBackground)
                        && AsyncBodyCalls(loadSelectedInBackground, Vm("LoadWhisperModelAsync")),
                     "TranscribeFileAsync no longer loads the Whisper model a Parakeet file job held out");
@@ -27279,6 +27291,7 @@ internal static class Program
             ParakeetGuiLoadReloadChecks.RunAll(Run);
             ParakeetQuietInputChecks.RunAll(Run);
             TranscriptionRetryHandlerChecks.RunAll(Run);
+            FileJobAskFirstChecks.RunAll(Run, EnsureSmokeApplication);
             UpdateMessageWindowChecks.RunAll(Run);
             WindowIconDpiChecks.RunAll(Run, EnsureSmokeApplication);
             RecordingDurationLimitChecks.RunAll(Run);

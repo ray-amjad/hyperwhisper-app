@@ -2,11 +2,13 @@ using System.Diagnostics;
 using System.IO.Pipes;
 using System.Text.RegularExpressions;
 using HyperWhisper.Services;
+using HyperWhisper.Services.FileJobs;
 using HyperWhisper.Services.OpenedFiles;
 
 // Console harness for files opened with Open With or a command line: the arguments,
 // the type filter, the queue, the hand-off between two processes, and the types the
-// installers register. Prints PASS/FAIL per check and "x/y tests passed"; exits 1 on
+// installers register. Then the gate that lets one file job run at a time and asks
+// before a second one replaces it. Prints PASS/FAIL per check and "x/y tests passed"; exits 1 on
 // any failure.
 
 // "--send <pipe> <file>" makes this process the second one of a hand-off.
@@ -17,6 +19,7 @@ var failures = 0;
 var checks = 0;
 var folder = Path.Combine(Path.GetTempPath(), "hw private folder");
 var poll = TimeSpan.FromMilliseconds(5);
+var limit = TimeSpan.FromSeconds(10);
 
 string InFolder(string name) => Path.Combine(folder, name);
 
@@ -362,6 +365,143 @@ await Check("nobody takes over from an instance that closes for an update", () =
     Assert(Send() == OpenedFileDelivery.Failed && tries == 1, "an update that began while waiting was missed");
     Assert(Send() == OpenedFileDelivery.Failed && tries == 1, "the mutex was taken during an update");
     return Task.CompletedTask;
+});
+
+// ---------------------------------------------------------------- one file job at a time
+
+await Check("file jobs: a free gate is claimed without a question, and freed by the job's end", async () =>
+{
+    var gate = new FileJobGate { ConfirmReplace = () => throw new InvalidOperationException("asked with nothing running") };
+    var first = await gate.BeginAsync().WaitAsync(limit);
+    Assert(first != null && gate.Running == first && gate.IsBusy && !first.IsReplaced, "the first job did not get the gate");
+    Assert(gate.TryBegin() == null, "a file that waits its turn got the gate beside a running job");
+    gate.End(first!);
+    Assert(gate.Running == null && !gate.IsBusy, "the gate stayed held after the job ended");
+    var waiting = gate.TryBegin();
+    Assert(waiting != null && gate.Running == waiting, "a waiting file did not get the free gate");
+    gate.End(waiting!);
+});
+
+await Check("file jobs: Keep Running changes nothing", async () =>
+{
+    var asked = 0;
+    var gate = new FileJobGate { ConfirmReplace = () => { asked++; return Task.FromResult(false); } };
+    var first = (await gate.BeginAsync())!;
+    Assert(await gate.BeginAsync() == null, "the second job started although the first was kept");
+    Assert(asked == 1 && gate.Running == first && !first.IsReplaced && !first.Token.IsCancellationRequested,
+        "keeping the running job touched it");
+    gate.End(first);
+
+    var unwired = new FileJobGate();
+    first = (await unwired.BeginAsync())!;
+    Assert(await unwired.BeginAsync() == null && !first.IsReplaced, "with nobody to ask, the running job was cancelled");
+});
+
+await Check("file jobs: a replacement starts only after the job it cancelled has unwound", async () =>
+{
+    var gate = new FileJobGate { ConfirmReplace = () => Task.FromResult(true) };
+    var first = (await gate.BeginAsync())!;
+    var second = gate.BeginAsync();
+    Assert(first.IsReplaced && first.Token.IsCancellationRequested, "the running job was not cancelled");
+    Assert(gate.Running != null && gate.Running != first && gate.IsBusy, "the gate is not held between the two jobs");
+    Assert(gate.TryBegin() == null, "a waiting file slipped in between the two jobs");
+    await Task.Delay(50);
+    Assert(!second.IsCompleted, "the replacement started while the replaced job was still unwinding");
+
+    gate.End(first);
+    var ticket = await second.WaitAsync(limit);
+    Assert(ticket != null && gate.Running == ticket && !ticket.IsReplaced, "the replacement did not start");
+    gate.End(first);
+    Assert(gate.Running == ticket, "a second end of the replaced job freed its replacement's gate");
+    gate.End(ticket!);
+    Assert(!gate.IsBusy, "the gate stayed held");
+});
+
+await Check("file jobs: a job replaced while it waits never starts, and the last one waits for all", async () =>
+{
+    var gate = new FileJobGate { ConfirmReplace = () => Task.FromResult(true) };
+    var first = (await gate.BeginAsync())!;
+    var second = gate.BeginAsync();
+    var third = gate.BeginAsync();
+    await Task.Delay(50);
+    Assert(!second.IsCompleted && !third.IsCompleted, "a job started while the first was still unwinding");
+    gate.End(first);
+    Assert(await second.WaitAsync(limit) == null, "the replaced waiting job started");
+    var ticket = await third.WaitAsync(limit);
+    Assert(ticket != null && gate.Running == ticket, "the last job did not get the gate");
+});
+
+await Check("file jobs: Yes cancels what runs at the answer, not what ran at the question", async () =>
+{
+    var answer = new TaskCompletionSource<bool>();
+    var gate = new FileJobGate { ConfirmReplace = () => answer.Task };
+    var first = (await gate.BeginAsync())!;
+    var second = gate.BeginAsync();
+    Assert(gate.IsAsking && !first.IsReplaced, "the running job was cancelled before the answer");
+    gate.End(first);
+    Assert(gate.Running == null && gate.IsBusy && gate.TryBegin() == null, "a waiting file started under the question");
+    answer.SetResult(true);
+    var ticket = await second.WaitAsync(limit);
+    Assert(ticket != null && !first.IsReplaced && !gate.IsAsking, "the new job did not start over the ended one");
+});
+
+await Check("file jobs: questions come one at a time", async () =>
+{
+    var answers = new Queue<TaskCompletionSource<bool>>();
+    var gate = new FileJobGate();
+    gate.ConfirmReplace = () => { var answer = new TaskCompletionSource<bool>(); answers.Enqueue(answer); return answer.Task; };
+    var first = (await gate.BeginAsync())!;
+    var second = gate.BeginAsync();
+    var third = gate.BeginAsync();
+    Assert(answers.Count == 1, $"{answers.Count} questions on screen");
+    answers.Dequeue().SetResult(false);
+    Assert(await second.WaitAsync(limit) == null, "the kept job was replaced");
+    Assert(SpinWait.SpinUntil(() => answers.Count == 1, limit), "the second request was dropped");
+    answers.Dequeue().SetResult(true);
+    Assert(SpinWait.SpinUntil(() => first.IsReplaced, limit), "the second answer cancelled nothing");
+    gate.End(first);
+    Assert(await third.WaitAsync(limit) != null, "the third job did not start");
+});
+
+await Check("file jobs: a question that fails leaves the running job and the gate usable", async () =>
+{
+    var gate = new FileJobGate { ConfirmReplace = () => throw new IOException("no window") };
+    var first = (await gate.BeginAsync())!;
+    var threw = false;
+    try { await gate.BeginAsync(); }
+    catch (IOException) { threw = true; }
+    Assert(threw && !gate.IsAsking && gate.Running == first && !first.IsReplaced, "a failed question changed the gate");
+});
+
+await Check("file jobs: a cancel callback that throws does not strand the replacement", async () =>
+{
+    var gate = new FileJobGate { ConfirmReplace = () => Task.FromResult(true) };
+    var first = (await gate.BeginAsync())!;
+    using var bad = first.Token.Register(() => throw new InvalidOperationException("callback"));
+    var second = gate.BeginAsync();
+    gate.End(first);
+    Assert(await second.WaitAsync(limit) != null, "the replacement did not start");
+});
+
+await Check("file jobs: a cancel that comes before the job listens still reaches it", async () =>
+{
+    var gate = new FileJobGate { ConfirmReplace = () => Task.FromResult(true) };
+    var first = (await gate.BeginAsync())!;
+    _ = gate.BeginAsync();
+    var ran = false;
+    using var late = first.Token.Register(() => ran = true);
+    Assert(ran, "a callback registered after the cancel did not run");
+});
+
+await Check("file jobs: once the app closes, no waiting or new job starts", async () =>
+{
+    var gate = new FileJobGate { ConfirmReplace = () => Task.FromResult(true) };
+    var first = (await gate.BeginAsync())!;
+    var waiting = gate.BeginAsync();
+    gate.Stop();
+    gate.End(first);
+    Assert(await waiting.WaitAsync(limit) == null, "ending the running job started the next one during the shutdown");
+    Assert(gate.TryBegin() == null && await gate.BeginAsync() == null, "a job started after the stop");
 });
 
 Console.WriteLine($"{checks - failures}/{checks} tests passed");

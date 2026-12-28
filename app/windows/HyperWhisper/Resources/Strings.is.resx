@@ -2738,4 +2738,16 @@ You can re-download it later.</value>
   <data name="app.unknown.error" xml:space="preserve">
     <value>Óþekkt villa kom upp</value>
   </data>
+  <data name="transcribe.file.busy.title" xml:space="preserve">
+    <value>Verið er að umrita skrá nú þegar.</value>
+  </data>
+  <data name="transcribe.file.busy.message" xml:space="preserve">
+    <value>Hætta við hana og byrja á þessari?</value>
+  </data>
+  <data name="transcribe.file.busy.keepRunning" xml:space="preserve">
+    <value>Halda áfram</value>
+  </data>
+  <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
+    <value>Hætta við og byrja</value>
+  </data>
 </root>

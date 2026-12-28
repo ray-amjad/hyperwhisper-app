@@ -1032,8 +1032,8 @@ internal static class ScriptGuardPorts
     /// A MainViewModel that can only dictate: the first mode is selected, there is no
     /// key or licence, and the caller sets the transcriber and the paste target.
     /// </summary>
-    private static MainViewModel NewDictationViewModel(
-        KeyboardShortcutService shortcuts, PushToTalkMonitor pushToTalk, IDictationRecorder recorder, params Mode[] modes)
+    internal static MainViewModel NewDictationViewModel(
+        KeyboardShortcutService shortcuts, PushToTalkMonitor pushToTalk, IDictationRecorder? recorder, params Mode[] modes)
     {
         var vm = (MainViewModel)RuntimeHelpers.GetUninitializedObject(typeof(MainViewModel));
         foreach (var (name, value) in new (string, object?)[]

@@ -2738,4 +2738,16 @@ You can re-download it later.</value>
   <data name="app.unknown.error" xml:space="preserve">
     <value>A apărut o eroare necunoscută</value>
   </data>
+  <data name="transcribe.file.busy.title" xml:space="preserve">
+    <value>Un fișier este deja în curs de transcriere.</value>
+  </data>
+  <data name="transcribe.file.busy.message" xml:space="preserve">
+    <value>Îl anulezi și pornești acesta?</value>
+  </data>
+  <data name="transcribe.file.busy.keepRunning" xml:space="preserve">
+    <value>Continuă</value>
+  </data>
+  <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
+    <value>Anulează și pornește</value>
+  </data>
 </root>

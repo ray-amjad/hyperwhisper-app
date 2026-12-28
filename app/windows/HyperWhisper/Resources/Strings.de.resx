@@ -2738,4 +2738,16 @@ Sie können es später erneut herunterladen.</value>
   <data name="app.unknown.error" xml:space="preserve">
     <value>Es ist ein unbekannter Fehler aufgetreten</value>
   </data>
+  <data name="transcribe.file.busy.title" xml:space="preserve">
+    <value>Es wird bereits eine Datei transkribiert.</value>
+  </data>
+  <data name="transcribe.file.busy.message" xml:space="preserve">
+    <value>Abbrechen und diese starten?</value>
+  </data>
+  <data name="transcribe.file.busy.keepRunning" xml:space="preserve">
+    <value>Weiterlaufen lassen</value>
+  </data>
+  <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
+    <value>Abbrechen und starten</value>
+  </data>
 </root>

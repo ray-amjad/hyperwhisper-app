@@ -2738,4 +2738,16 @@ You can re-download it later.</value>
   <data name="app.unknown.error" xml:space="preserve">
     <value>Ralat tidak diketahui berlaku</value>
   </data>
+  <data name="transcribe.file.busy.title" xml:space="preserve">
+    <value>Satu fail sedang ditranskripsi.</value>
+  </data>
+  <data name="transcribe.file.busy.message" xml:space="preserve">
+    <value>Batalkannya dan mulakan yang ini?</value>
+  </data>
+  <data name="transcribe.file.busy.keepRunning" xml:space="preserve">
+    <value>Teruskan</value>
+  </data>
+  <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
+    <value>Batalkan dan Mula</value>
+  </data>
 </root>

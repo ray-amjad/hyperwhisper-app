@@ -10,6 +10,7 @@ using HyperWhisper.Data.Entities;
 using HyperWhisper.Models;
 using HyperWhisper.Localization;
 using HyperWhisper.Services;
+using HyperWhisper.Services.FileJobs;
 using HyperWhisper.Services.Transcription;
 using HyperWhisper.ViewModels.Base;
 
@@ -45,6 +46,18 @@ public partial class HistoryViewModel : ViewModelBase
     private readonly HistoryService _historyService;
     private readonly AudioPlaybackService _playbackService;
     private readonly TranscriptionRetryHandler _retryHandler;
+
+    /// <summary>
+    /// The rows a retry was asked for and has not ended. Static, because every visit to the
+    /// History page makes a new view model while an earlier one's retry still runs.
+    /// </summary>
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, byte> RetryingRows = new();
+
+    /// <summary>The gate every file job claims, shared with Transcribe File. Set only by tests.</summary>
+    internal FileJobGate FileJobs { get; set; } = FileJobGate.Shared;
+
+    /// <summary>Test seam: receives the text of the failed-retry box. Null shows the box.</summary>
+    internal Action<string>? ShowRetryFailedOverride { get; set; }
 
     // =========================================================================
     // COLLECTIONS
@@ -768,7 +781,8 @@ public partial class HistoryViewModel : ViewModelBase
     // COMMANDS - RETRY
     // =========================================================================
 
-    [RelayCommand]
+    // Concurrent, as is Retry With...: a second retry must reach the question.
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task RetryTranscriptAsync()
     {
         if (SelectedTranscript == null || !SelectedTranscript.CanRetry) return;
@@ -778,7 +792,7 @@ public partial class HistoryViewModel : ViewModelBase
         // REFUSAL (#1644, the rule Ray set for macOS in #1440 / #1617): no
         // default-mode fallback. When the mode that made the recording is gone,
         // send nothing and leave the row as it was; the user picks a mode with
-        // "Retry With...", which calls RetryWithModeAsync directly.
+        // "Retry With...".
         var mode = RetryModeResolver.ResolveOriginalMode(
             ModeService.Instance.GetAllModes(), transcript.Mode);
 
@@ -793,25 +807,62 @@ public partial class HistoryViewModel : ViewModelBase
             return;
         }
 
-        await RetryWithModeAsync(mode);
+        await RetryRowAsync(transcript, mode);
     }
 
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task RetryWithModeAsync(Mode? mode)
     {
         if (SelectedTranscript == null || mode == null) return;
-        if (!_retryHandler.CanRetry(SelectedTranscript)) return;
 
+        await RetryRowAsync(SelectedTranscript, mode);
+    }
+
+    /// <summary>
+    /// Runs one retry as a file job: asks first when another one is running. The selection
+    /// can move while this waits, so it works on <paramref name="transcript"/> only.
+    /// </summary>
+    private async Task RetryRowAsync(TranscriptViewModel transcript, Mode mode)
+    {
+        if (!_retryHandler.CanRetry(transcript)) return;
+        if (!RetryingRows.TryAdd(transcript.Id, 0)) return;
+
+        string? failure = null;
         try
         {
-            await _retryHandler.RetryTranscriptionAsync(SelectedTranscript, mode);
-            LoggingService.Info($"HistoryViewModel: Retry successful for transcript {SelectedTranscript.Id}");
+            if (await FileJobs.BeginAsync() is not { } ticket) return;
+
+            try
+            {
+                // The row can be deleted while the question is up.
+                if (!_retryHandler.CanRetry(transcript)) return;
+
+                await _retryHandler.RetryTranscriptionAsync(transcript, mode, ticket.Token);
+                LoggingService.Info($"HistoryViewModel: Retry successful for transcript {transcript.Id}");
+            }
+            catch (OperationCanceledException) when (ticket.IsReplaced)
+            {
+                LoggingService.Info($"HistoryViewModel: Retry of transcript {transcript.Id} replaced by another file job");
+            }
+            catch (Exception ex)
+            {
+                LoggingService.Error($"HistoryViewModel: Retry failed: {ex.Message}");
+                failure = Loc.S("errors.retryFailed", ex.Message);
+            }
+            finally
+            {
+                FileJobs.End(ticket);
+            }
         }
-        catch (Exception ex)
+        finally
         {
-            LoggingService.Error($"HistoryViewModel: Retry failed: {ex.Message}");
-            WpfMessageBox.Show(Loc.S("errors.retryFailed", ex.Message), Loc.S("common.error"), MessageBoxButton.OK, MessageBoxImage.Error);
+            RetryingRows.TryRemove(transcript.Id, out _);
         }
+
+        // Last: the box waits for the user, and the retry is over.
+        if (failure == null) return;
+        if (ShowRetryFailedOverride != null) ShowRetryFailedOverride(failure);
+        else WpfMessageBox.Show(failure, Loc.S("common.error"), MessageBoxButton.OK, MessageBoxImage.Error);
     }
 
     // =========================================================================

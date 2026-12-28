@@ -2738,4 +2738,16 @@ You can re-download it later.</value>
   <data name="app.unknown.error" xml:space="preserve">
     <value>Tapahtui tuntematon virhe</value>
   </data>
+  <data name="transcribe.file.busy.title" xml:space="preserve">
+    <value>Tiedostoa litteroidaan jo.</value>
+  </data>
+  <data name="transcribe.file.busy.message" xml:space="preserve">
+    <value>Perutaanko se ja aloitetaan tämä?</value>
+  </data>
+  <data name="transcribe.file.busy.keepRunning" xml:space="preserve">
+    <value>Jatka</value>
+  </data>
+  <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
+    <value>Peru ja aloita</value>
+  </data>
 </root>

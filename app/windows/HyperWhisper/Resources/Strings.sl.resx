@@ -2738,4 +2738,16 @@ You can re-download it later.</value>
   <data name="app.unknown.error" xml:space="preserve">
     <value>Došlo je do neznane napake</value>
   </data>
+  <data name="transcribe.file.busy.title" xml:space="preserve">
+    <value>Datoteka se že prepisuje.</value>
+  </data>
+  <data name="transcribe.file.busy.message" xml:space="preserve">
+    <value>Jo prekličem in začnem to?</value>
+  </data>
+  <data name="transcribe.file.busy.keepRunning" xml:space="preserve">
+    <value>Nadaljuj</value>
+  </data>
+  <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
+    <value>Prekliči in začni</value>
+  </data>
 </root>

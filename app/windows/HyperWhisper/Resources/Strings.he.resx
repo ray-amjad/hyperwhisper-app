@@ -2738,4 +2738,16 @@ You can re-download it later.</value>
   <data name="app.unknown.error" xml:space="preserve">
     <value>אירעה שגיאה לא ידועה</value>
   </data>
+  <data name="transcribe.file.busy.title" xml:space="preserve">
+    <value>כבר מתבצע תמלול של קובץ.</value>
+  </data>
+  <data name="transcribe.file.busy.message" xml:space="preserve">
+    <value>לבטל אותו ולהתחיל את הקובץ הזה?</value>
+  </data>
+  <data name="transcribe.file.busy.keepRunning" xml:space="preserve">
+    <value>להמשיך</value>
+  </data>
+  <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
+    <value>לבטל ולהתחיל</value>
+  </data>
 </root>

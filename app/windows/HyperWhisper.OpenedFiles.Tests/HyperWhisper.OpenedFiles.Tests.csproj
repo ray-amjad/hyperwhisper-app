@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Console harness for files opened with Open With or a command line. The app
+  <!-- Console harness for files opened with Open With or a command line, and for the
+       gate that lets one file job run at a time. The app
        project is net10.0-windows WPF, so this compiles the service files directly
        (with a LoggingService stand-in) instead of referencing it. Plain net10.0,
        so it builds and runs on Linux too. -->
@@ -15,6 +16,7 @@
   <ItemGroup>
     <Compile Include="..\HyperWhisper\Services\SupportedAudioFiles.cs" Link="SupportedAudioFiles.cs" />
     <Compile Include="..\HyperWhisper\Services\OpenedFiles\*.cs" Link="%(Filename)%(Extension)" />
+    <Compile Include="..\HyperWhisper\Services\FileJobs\*.cs" Link="%(Filename)%(Extension)" />
   </ItemGroup>
 
   <!-- The installer scripts, whose registered types must equal the app's list. -->

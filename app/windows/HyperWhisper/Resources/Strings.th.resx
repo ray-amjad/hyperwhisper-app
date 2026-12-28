@@ -2738,4 +2738,16 @@ You can re-download it later.</value>
   <data name="app.unknown.error" xml:space="preserve">
     <value>เกิดข้อผิดพลาดที่ไม่รู้จัก</value>
   </data>
+  <data name="transcribe.file.busy.title" xml:space="preserve">
+    <value>กำลังถอดความไฟล์อยู่แล้ว</value>
+  </data>
+  <data name="transcribe.file.busy.message" xml:space="preserve">
+    <value>ยกเลิกไฟล์นั้นแล้วเริ่มไฟล์นี้ไหม</value>
+  </data>
+  <data name="transcribe.file.busy.keepRunning" xml:space="preserve">
+    <value>ทำงานต่อ</value>
+  </data>
+  <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
+    <value>ยกเลิกและเริ่ม</value>
+  </data>
 </root>

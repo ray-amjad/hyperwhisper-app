@@ -2738,4 +2738,16 @@ Możesz pobrać go ponownie później.</value>
   <data name="app.unknown.error" xml:space="preserve">
     <value>Wystąpił nieznany błąd</value>
   </data>
+  <data name="transcribe.file.busy.title" xml:space="preserve">
+    <value>Plik jest już transkrybowany.</value>
+  </data>
+  <data name="transcribe.file.busy.message" xml:space="preserve">
+    <value>Anulować go i rozpocząć ten?</value>
+  </data>
+  <data name="transcribe.file.busy.keepRunning" xml:space="preserve">
+    <value>Kontynuuj</value>
+  </data>
+  <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
+    <value>Anuluj i rozpocznij</value>
+  </data>
 </root>

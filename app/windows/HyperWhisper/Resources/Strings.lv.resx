@@ -2738,4 +2738,16 @@ You can re-download it later.</value>
   <data name="app.unknown.error" xml:space="preserve">
     <value>Notika nezināma kļūda</value>
   </data>
+  <data name="transcribe.file.busy.title" xml:space="preserve">
+    <value>Fails jau tiek transkribēts.</value>
+  </data>
+  <data name="transcribe.file.busy.message" xml:space="preserve">
+    <value>Atcelt to un sākt šo?</value>
+  </data>
+  <data name="transcribe.file.busy.keepRunning" xml:space="preserve">
+    <value>Turpināt</value>
+  </data>
+  <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
+    <value>Atcelt un sākt</value>
+  </data>
 </root>

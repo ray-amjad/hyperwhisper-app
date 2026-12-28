@@ -2738,4 +2738,16 @@ Vous pourrez le télécharger à nouveau plus tard.</value>
   <data name="app.unknown.error" xml:space="preserve">
     <value>Une erreur inconnue est survenue</value>
   </data>
+  <data name="transcribe.file.busy.title" xml:space="preserve">
+    <value>Un fichier est déjà en cours de transcription.</value>
+  </data>
+  <data name="transcribe.file.busy.message" xml:space="preserve">
+    <value>L’annuler et commencer celui-ci ?</value>
+  </data>
+  <data name="transcribe.file.busy.keepRunning" xml:space="preserve">
+    <value>Continuer</value>
+  </data>
+  <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
+    <value>Annuler et commencer</value>
+  </data>
 </root>

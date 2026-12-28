@@ -2738,4 +2738,16 @@ You can re-download it later.</value>
   <data name="app.unknown.error" xml:space="preserve">
     <value>حدث خطأ غير معروف</value>
   </data>
+  <data name="transcribe.file.busy.title" xml:space="preserve">
+    <value>يجري بالفعل نسخ ملف.</value>
+  </data>
+  <data name="transcribe.file.busy.message" xml:space="preserve">
+    <value>هل تريد إلغاءه وبدء هذا الملف؟</value>
+  </data>
+  <data name="transcribe.file.busy.keepRunning" xml:space="preserve">
+    <value>متابعة التشغيل</value>
+  </data>
+  <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
+    <value>إلغاؤه والبدء</value>
+  </data>
 </root>

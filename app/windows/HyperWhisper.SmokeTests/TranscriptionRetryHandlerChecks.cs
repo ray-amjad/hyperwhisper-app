@@ -111,6 +111,32 @@ internal static class TranscriptionRetryHandlerChecks
                 Assert(plainVm.FailedReason == plain.Message, $"a plain failure showed FailedReason '{plainVm.FailedReason}'");
             }));
 
+        run("history retry: a cancelled retry leaves the row exactly as it was, whatever the cancelled work returned or threw", () =>
+            WithAudio(audio =>
+            {
+                var arms = new (string Arm, Func<CancellationTokenSource, Task<TranscriptionResult>> Work)[]
+                {
+                    ("cancelled", cts => Task.FromCanceled<TranscriptionResult>(cts.Token)),
+                    ("wrapped error", _ => Task.FromException<TranscriptionResult>(
+                        new TranscriptionException(TranscriptionErrorCode.NetworkError, "test aborted"))),
+                    ("late text", _ => Task.FromResult(new TranscriptionResult("raw", "final", "Provider"))),
+                };
+                foreach (var (arm, work) in arms)
+                {
+                    using var cts = new CancellationTokenSource();
+                    var rig = new Rig((_, _, _, _, _, _) => { cts.Cancel(); return work(cts); });
+                    var vm = FailedTranscript(audio);
+                    var before = Row.Of(vm.ToEntity());
+
+                    var thrown = Catch(() => rig.Handler.RetryTranscriptionAsync(vm, CloudMode(), cts.Token));
+
+                    Assert(thrown is OperationCanceledException, $"{arm}: threw {thrown?.GetType().Name ?? "nothing"}");
+                    Assert(rig.Saved.Count == 0, $"{arm}: the row was saved {rig.Saved.Count} times");
+                    Assert(Row.Of(vm.ToEntity()) == before, $"{arm}: the row changed to {Row.Of(vm.ToEntity())}");
+                    Assert(!vm.IsRetrying, $"{arm}: IsRetrying stuck on");
+                }
+            }));
+
         run("history retry: RetryCount goes 2 to 3 and LastRetryDate is now, on the row and the view model, both arms (#1037)", () =>
             WithAudio(audio =>
             {

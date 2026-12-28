@@ -2738,4 +2738,16 @@ You can re-download it later.</value>
   <data name="app.unknown.error" xml:space="preserve">
     <value>Tekkis tundmatu viga</value>
   </data>
+  <data name="transcribe.file.busy.title" xml:space="preserve">
+    <value>Üht faili juba transkribeeritakse.</value>
+  </data>
+  <data name="transcribe.file.busy.message" xml:space="preserve">
+    <value>Kas tühistada see ja alustada seda?</value>
+  </data>
+  <data name="transcribe.file.busy.keepRunning" xml:space="preserve">
+    <value>Jätka</value>
+  </data>
+  <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
+    <value>Tühista ja alusta</value>
+  </data>
 </root>

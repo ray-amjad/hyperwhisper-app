@@ -118,9 +118,13 @@ public class TranscriptionRetryHandler : IDisposable
     /// </summary>
     /// <param name="transcript">The transcript view model to retry.</param>
     /// <param name="mode">Mode to use for retry (may differ from original).</param>
-    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <param name="cancellationToken">
+    /// Cancelled when another file job replaces this retry. The row then stays exactly as it
+    /// was, whatever the cancelled work returned or threw.
+    /// </param>
     /// <returns>TranscriptionResult if successful.</returns>
     /// <exception cref="InvalidOperationException">If transcript cannot be retried.</exception>
+    /// <exception cref="OperationCanceledException">If the retry was cancelled.</exception>
     public async Task<TranscriptionResult> RetryTranscriptionAsync(
         TranscriptViewModel transcript,
         Mode mode,
@@ -180,6 +184,7 @@ public class TranscriptionRetryHandler : IDisposable
                 localProvider,
                 null,
                 cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
 
             // Update transcript entity with success
             UpdateTranscriptSuccess(transcript, mode, result, modelLabel);
@@ -187,6 +192,13 @@ public class TranscriptionRetryHandler : IDisposable
             LoggingService.Info($"TranscriptionRetryHandler: Retry successful for transcript {transcript.Id}");
 
             return result;
+        }
+        catch (Exception ex) when (cancellationToken.IsCancellationRequested)
+        {
+            // Nothing was written to the row yet, so leaving now leaves it as it was.
+            LoggingService.Info($"TranscriptionRetryHandler: Retry cancelled for transcript {transcript.Id} ({ex.GetType().Name})");
+            if (ex is OperationCanceledException) throw;
+            throw new OperationCanceledException("The retry was cancelled", ex, cancellationToken);
         }
         catch (Exception ex)
         {

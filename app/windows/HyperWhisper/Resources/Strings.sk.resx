@@ -2738,4 +2738,16 @@ You can re-download it later.</value>
   <data name="app.unknown.error" xml:space="preserve">
     <value>Došlo k neznámej chybe</value>
   </data>
+  <data name="transcribe.file.busy.title" xml:space="preserve">
+    <value>Už sa prepisuje iný súbor.</value>
+  </data>
+  <data name="transcribe.file.busy.message" xml:space="preserve">
+    <value>Zrušiť ho a spustiť tento?</value>
+  </data>
+  <data name="transcribe.file.busy.keepRunning" xml:space="preserve">
+    <value>Pokračovať</value>
+  </data>
+  <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
+    <value>Zrušiť a spustiť</value>
+  </data>
 </root>

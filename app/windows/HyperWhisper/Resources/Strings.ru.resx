@@ -2738,4 +2738,16 @@
   <data name="app.unknown.error" xml:space="preserve">
     <value>Произошла неизвестная ошибка</value>
   </data>
+  <data name="transcribe.file.busy.title" xml:space="preserve">
+    <value>Файл уже расшифровывается.</value>
+  </data>
+  <data name="transcribe.file.busy.message" xml:space="preserve">
+    <value>Отменить его и начать этот?</value>
+  </data>
+  <data name="transcribe.file.busy.keepRunning" xml:space="preserve">
+    <value>Продолжить</value>
+  </data>
+  <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
+    <value>Отменить и начать</value>
+  </data>
 </root>

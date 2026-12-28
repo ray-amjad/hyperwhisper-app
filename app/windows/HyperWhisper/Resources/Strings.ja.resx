@@ -2742,4 +2742,16 @@
   <data name="app.unknown.error" xml:space="preserve">
     <value>不明なエラーが発生しました</value>
   </data>
+  <data name="transcribe.file.busy.title" xml:space="preserve">
+    <value>すでにファイルを文字起こし中です。</value>
+  </data>
+  <data name="transcribe.file.busy.message" xml:space="preserve">
+    <value>それをキャンセルして、このファイルを開始しますか？</value>
+  </data>
+  <data name="transcribe.file.busy.keepRunning" xml:space="preserve">
+    <value>続行</value>
+  </data>
+  <data name="transcribe.file.busy.cancelAndStart" xml:space="preserve">
+    <value>キャンセルして開始</value>
+  </data>
 </root>
