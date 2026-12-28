@@ -242,7 +242,7 @@ export function createUpstashRateLimitStore(
       const reply = await runScript(
         getRedis(),
         KEY_ADMISSION_SCRIPT,
-        [keys.license, current, previous, keys.holds, keys.expiry, keys.poolBalance, keys.legacyLicense],
+        [keys.license, current, previous, keys.holds, keys.expiry, keys.poolBalance],
         [
           String(RATE_LIMITS.key),
           String(now),

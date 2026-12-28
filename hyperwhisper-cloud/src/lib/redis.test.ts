@@ -139,9 +139,7 @@ describe('lib/redis against an Upstash REST server', () => {
     expect(await redis.getCachedLicense('cache-key-b')).toBeNull();
     expect(commands.slice(1)).toEqual([
       ['get', 'license_sha256:24ac6b4880462640d985628afeb42016ec56de927d956012a3f013a77f2f2837'],
-      ['get', 'license:cache-key-a'],
       ['get', 'license_sha256:fd457d293d2e518b1c1c97299fa40e5e462a8445e6fae0a1e7737cb2d5cc4cea'],
-      ['get', 'license:cache-key-b'],
     ]);
   });
 
