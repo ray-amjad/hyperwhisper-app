@@ -5186,10 +5186,19 @@ public struct HwLlmParams {
     public var llmProviderHeader: String?
     public var llmModelHeader: String?
     public var stream: Bool
+    /**
+     * Random per-recording id (lower-case UUID v4), sent to HyperWhisper Cloud
+     * only. Any other value sends no header.
+     */
+    public var recordingId: String?
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(provider: HwLlmProvider, model: String, apiKey: String, systemPrompt: String, systemInfo: String, transcript: String, customEndpoint: String? = nil, baseUrl: String? = nil, localLlamaPort: UInt16? = nil, licenseKey: String? = nil, deviceId: String? = nil, llmProviderHeader: String? = nil, llmModelHeader: String? = nil, stream: Bool = false) {
+    public init(provider: HwLlmProvider, model: String, apiKey: String, systemPrompt: String, systemInfo: String, transcript: String, customEndpoint: String? = nil, baseUrl: String? = nil, localLlamaPort: UInt16? = nil, licenseKey: String? = nil, deviceId: String? = nil, llmProviderHeader: String? = nil, llmModelHeader: String? = nil, stream: Bool = false, 
+        /**
+         * Random per-recording id (lower-case UUID v4), sent to HyperWhisper Cloud
+         * only. Any other value sends no header.
+         */recordingId: String? = nil) {
         self.provider = provider
         self.model = model
         self.apiKey = apiKey
@@ -5204,6 +5213,7 @@ public struct HwLlmParams {
         self.llmProviderHeader = llmProviderHeader
         self.llmModelHeader = llmModelHeader
         self.stream = stream
+        self.recordingId = recordingId
     }
 }
 
@@ -5253,6 +5263,9 @@ extension HwLlmParams: Equatable, Hashable {
         if lhs.stream != rhs.stream {
             return false
         }
+        if lhs.recordingId != rhs.recordingId {
+            return false
+        }
         return true
     }
 
@@ -5271,6 +5284,7 @@ extension HwLlmParams: Equatable, Hashable {
         hasher.combine(llmProviderHeader)
         hasher.combine(llmModelHeader)
         hasher.combine(stream)
+        hasher.combine(recordingId)
     }
 }
 
@@ -5295,7 +5309,8 @@ public struct FfiConverterTypeHwLlmParams: FfiConverterRustBuffer {
                 deviceId: FfiConverterOptionString.read(from: &buf), 
                 llmProviderHeader: FfiConverterOptionString.read(from: &buf), 
                 llmModelHeader: FfiConverterOptionString.read(from: &buf), 
-                stream: FfiConverterBool.read(from: &buf)
+                stream: FfiConverterBool.read(from: &buf), 
+                recordingId: FfiConverterOptionString.read(from: &buf)
         )
     }
 
@@ -5314,6 +5329,7 @@ public struct FfiConverterTypeHwLlmParams: FfiConverterRustBuffer {
         FfiConverterOptionString.write(value.llmProviderHeader, into: &buf)
         FfiConverterOptionString.write(value.llmModelHeader, into: &buf)
         FfiConverterBool.write(value.stream, into: &buf)
+        FfiConverterOptionString.write(value.recordingId, into: &buf)
     }
 }
 
@@ -11785,6 +11801,11 @@ public struct TranscribeParams {
      * forgets it must fail to compile rather than silently keep sharing on.
      */
     public var shareAnonymousSpeedData: Bool
+    /**
+     * Random per-recording id (lower-case UUID v4), sent to HyperWhisper Cloud
+     * only. Any other value sends no header.
+     */
+    public var recordingId: String?
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -11793,7 +11814,11 @@ public struct TranscribeParams {
          * `true` = the user shares anonymous latency data, and no opt-out header
          * is sent. Deliberately **required** (no `#[uniffi(default)]`): a host that
          * forgets it must fail to compile rather than silently keep sharing on.
-         */shareAnonymousSpeedData: Bool) {
+         */shareAnonymousSpeedData: Bool, 
+        /**
+         * Random per-recording id (lower-case UUID v4), sent to HyperWhisper Cloud
+         * only. Any other value sends no header.
+         */recordingId: String? = nil) {
         self.apiKey = apiKey
         self.model = model
         self.language = language
@@ -11809,6 +11834,7 @@ public struct TranscribeParams {
         self.routedModel = routedModel
         self.routedDomain = routedDomain
         self.shareAnonymousSpeedData = shareAnonymousSpeedData
+        self.recordingId = recordingId
     }
 }
 
@@ -11861,6 +11887,9 @@ extension TranscribeParams: Equatable, Hashable {
         if lhs.shareAnonymousSpeedData != rhs.shareAnonymousSpeedData {
             return false
         }
+        if lhs.recordingId != rhs.recordingId {
+            return false
+        }
         return true
     }
 
@@ -11880,6 +11909,7 @@ extension TranscribeParams: Equatable, Hashable {
         hasher.combine(routedModel)
         hasher.combine(routedDomain)
         hasher.combine(shareAnonymousSpeedData)
+        hasher.combine(recordingId)
     }
 }
 
@@ -11905,7 +11935,8 @@ public struct FfiConverterTypeTranscribeParams: FfiConverterRustBuffer {
                 routedProvider: FfiConverterOptionString.read(from: &buf), 
                 routedModel: FfiConverterOptionString.read(from: &buf), 
                 routedDomain: FfiConverterOptionString.read(from: &buf), 
-                shareAnonymousSpeedData: FfiConverterBool.read(from: &buf)
+                shareAnonymousSpeedData: FfiConverterBool.read(from: &buf), 
+                recordingId: FfiConverterOptionString.read(from: &buf)
         )
     }
 
@@ -11925,6 +11956,7 @@ public struct FfiConverterTypeTranscribeParams: FfiConverterRustBuffer {
         FfiConverterOptionString.write(value.routedModel, into: &buf)
         FfiConverterOptionString.write(value.routedDomain, into: &buf)
         FfiConverterBool.write(value.shareAnonymousSpeedData, into: &buf)
+        FfiConverterOptionString.write(value.recordingId, into: &buf)
     }
 }
 
