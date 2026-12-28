@@ -350,6 +350,42 @@ public sealed class HyperWhisperCloudManager : INotifyPropertyChanged, IDisposab
     }
 
     /// <summary>
+    /// Makes the Cloud service re-read its cached verdict for <paramref name="licenseKey"/>:
+    /// this route overwrites the entry /transcribe and /post-process are judged by.
+    /// Returns true only when the reply says the key is licensed; any other reply, a
+    /// timeout or a network error is false. A caller's cancel throws.
+    ///
+    /// Not <see cref="FetchCreditsAsync"/>: that one answers with the old balance while
+    /// another fetch runs, hides a cancel, and writes the state the credits panel shows.
+    /// </summary>
+    internal async Task<bool> RefreshServerLicenseCacheAsync(string licenseKey, CancellationToken cancellationToken)
+    {
+        var url = $"{NetworkConfig.UsageEndpoint}?identifier={Uri.EscapeDataString(licenseKey)}&force_refresh=true";
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            request.Headers.Add("User-Agent", $"HyperWhisper-Windows/{ClientInfoHeaders.Version}");
+            ClientInfoHeaders.Apply(request);
+
+            using var response = await _httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode)
+            {
+                LoggingService.Warn($"HyperWhisperCloudManager: Licence cache refresh refused (HTTP {(int)response.StatusCode})");
+                return false;
+            }
+
+            var json = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+            return JsonSerializer.Deserialize<HyperWhisperCloudCredits>(json)?.IsLicensed == true;
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested
+            && ex is HttpRequestException or JsonException or OperationCanceledException)
+        {
+            LoggingService.Warn($"HyperWhisperCloudManager: Licence cache refresh failed ({ex.GetType().Name})");
+            return false;
+        }
+    }
+
+    /// <summary>
     /// Refreshes credits, bypassing cache.
     /// Convenience method for UI refresh buttons.
     /// </summary>

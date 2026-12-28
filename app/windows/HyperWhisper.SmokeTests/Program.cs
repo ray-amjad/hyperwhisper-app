@@ -27271,6 +27271,7 @@ internal static class Program
             OutputMuteOwnershipChecks.RunAll(Run);
             LoggingServiceFlushChecks.RunAll(Run);
             CloudCreditsWarningChecks.RunAll(Run);
+            CloudLicenseRecoveryChecks.RunAll(Run);
             TranscriptionLabelChecks.RunAll(Run);
             InsufficientCreditsMessageChecks.RunAll(Run);
             UninstallAppDataChecks.RunAll(Run);

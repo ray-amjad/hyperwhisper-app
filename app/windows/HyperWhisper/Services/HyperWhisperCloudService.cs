@@ -70,6 +70,9 @@ public partial class HyperWhisperCloudService : ITranscriptionProvider, ITranscr
     private readonly Func<HttpClient> _createClient;
     private readonly Func<DateTime> _utcNow;
 
+    // Which licence a transcription is sent with, and its repair on a 401/403.
+    private readonly CloudLicenseRecovery _licenseRecovery;
+
     // Credit tracking
     private int? _lastCreditsUsed;
     private int? _remainingCredits;
@@ -111,8 +114,10 @@ public partial class HyperWhisperCloudService : ITranscriptionProvider, ITranscr
 
     public HyperWhisperCloudService() : this(CreateHttpClient, () => DateTime.UtcNow) { }
 
-    internal HyperWhisperCloudService(Func<HttpClient> createClient, Func<DateTime> utcNow)
+    internal HyperWhisperCloudService(
+        Func<HttpClient> createClient, Func<DateTime> utcNow, CloudLicenseRecovery? licenseRecovery = null)
     {
+        _licenseRecovery = licenseRecovery ?? CloudLicenseRecovery.Live;
         _createClient = createClient;
         _utcNow = utcNow;
         _httpClient = _createClient();

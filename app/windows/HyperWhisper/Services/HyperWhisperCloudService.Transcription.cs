@@ -100,7 +100,7 @@ public partial class HyperWhisperCloudService
         var domain = string.IsNullOrEmpty(cloudTranscriptionDomain) ? null : cloudTranscriptionDomain;
 
         // Get fresh credentials at request time (matches macOS behavior)
-        var (identifier, isLicensed) = LicenseManager.Instance.GetTranscriptionIdentifier();
+        var (identifier, isLicensed) = _licenseRecovery.CurrentIdentity();
 
         // Fail fast: the guest/device-credit path is dead server-side
         // (entitlement is enforced there), so an unlicensed request is doomed —
@@ -194,13 +194,13 @@ public partial class HyperWhisperCloudService
         uniffi.hyperwhisper_core.HttpResponse response;
         try
         {
-            response = await RustRetry.PerformAsync(
+            response = await _licenseRecovery.SendAsync(identifier, licenseKey => RustRetry.PerformAsync(
                 // Resolved per attempt so the post-rebuild attempts actually run
                 // on the fresh pool (a plain HttpClient argument would pin the
                 // stale pre-rebuild client for the whole sequence).
                 () => Volatile.Read(ref _httpClient),
                 buildRequest: () => ClientInfoHeaders.Apply(
-                    HyperwhisperCoreMethods.HyperwhisperCloudBuildTranscribeRequest(coreParams)),
+                    HyperwhisperCoreMethods.HyperwhisperCloudBuildTranscribeRequest(coreParams with { @licenseKey = licenseKey })),
                 // Not on RustSingleShot, and not only because of this mapper.
                 // This sequence resolves its client per attempt (above), passes
                 // an onTransportError hook (below), reads credit and diagnostic
@@ -223,7 +223,7 @@ public partial class HyperWhisperCloudService
                         rebuiltThisSequence = true;
                     }
                     return Task.CompletedTask;
-                });
+                }), cancellationToken);
         }
         catch (HwTranscriptionException ex)
         {
