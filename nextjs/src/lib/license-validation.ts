@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { findAccountByKey, type AccountKeyRow } from "@/src/lib/db-layer";
+import { licenseErrorCode } from "@/src/lib/license-error-code";
 import { isLookupableLicenseKey } from "@/src/lib/license-key-input";
 import {
   probeLicenseKeyReadOnly,
@@ -29,10 +30,18 @@ import {
  * argument is a `LicenseInvalid`, so a rejection cannot be serialized without
  * its `reason` (see `LicenseInvalidReason` for what the field is for).
  */
-export function invalidLicenseResponse(result: LicenseInvalid): NextResponse {
+export function invalidLicenseResponse(
+  result: LicenseInvalid,
+  headers?: Record<string, string>,
+): NextResponse {
   return NextResponse.json(
-    { valid: false, error: result.error, reason: result.reason },
-    { status: result.status },
+    {
+      valid: false,
+      error: result.error,
+      reason: result.reason,
+      code: licenseErrorCode(result.error),
+    },
+    { status: result.status, headers },
   );
 }
 
