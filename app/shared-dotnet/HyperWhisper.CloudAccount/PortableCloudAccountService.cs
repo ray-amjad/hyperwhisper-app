@@ -217,9 +217,18 @@ public sealed class PortableCloudAccountService : IDisposable
         if (key.IsFailure)
             return CloudAccountResult<CloudCreditBalance>.Failed(key.Failure!.Code, key.Failure.Message);
 
-        var uri = new Uri($"{UsageEndpoint}?identifier={Uri.EscapeDataString(key.Value!)}&force_refresh=true");
-        var transport = await SendAsync(new HttpRequestMessage(HttpMethod.Get, uri), cancellationToken)
-            .ConfigureAwait(false);
+        // Stored text that cannot be a key is not a legal header value either: it gets the
+        // answer the server gives an unknown key, without a request.
+        if (!AccountKeyFormat.IsPlausible(key.Value))
+        {
+            var rejected = MapHttpFailure(HttpStatusCode.Unauthorized);
+            return CloudAccountResult<CloudCreditBalance>.Failed(rejected.Code, rejected.Message);
+        }
+
+        // The key goes in the header, never in the URL, which ends up in logs (#2012).
+        var request = new HttpRequestMessage(HttpMethod.Get, new Uri($"{UsageEndpoint}?force_refresh=true"));
+        request.Headers.Authorization = new("Bearer", key.Value);
+        var transport = await SendAsync(request, cancellationToken).ConfigureAwait(false);
         if (transport.IsFailure)
             return CloudAccountResult<CloudCreditBalance>.Failed(transport.Failure!.Code, transport.Failure.Message);
 
