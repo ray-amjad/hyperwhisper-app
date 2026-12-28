@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 
 import UserHeaderView from "@/components/user/UserHeaderView";
 import { authClient } from "@/src/lib/auth-client";
@@ -26,6 +27,7 @@ interface UserHeaderProps {
  * reachable, and none of them are reachable through `renderToStaticMarkup`.
  */
 export default function UserHeader({ user, locale, isAdmin }: UserHeaderProps) {
+  const t = useTranslations("accountDashboard");
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
 
@@ -39,13 +41,15 @@ export default function UserHeader({ user, locale, isAdmin }: UserHeaderProps) {
       window.location.href = destination;
     },
     setBusy: setSigningOut,
-    setError: setSignOutError,
+    // The seam's message is English; the header says it in the page's language.
+    setError: (message) => setSignOutError(message && t("signOutFailed")),
     redirectTo: `/${locale}/user/sign-in`,
   });
 
   return (
     <UserHeaderView
       isAdmin={isAdmin}
+      labels={{ signOut: t("signOut"), signingOut: t("signingOut") }}
       signOutError={signOutError}
       signingOut={signingOut}
       user={user}

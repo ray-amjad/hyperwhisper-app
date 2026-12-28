@@ -442,7 +442,31 @@
     "billingNeedsEmail": "Aby otworzyć portal rozliczeniowy Stripe, wyloguj się, a następnie zaloguj się za pomocą linku wysłanego na Twój e-mail."
   },
   "accountDashboard": {
-    "credits": "{count, plural, one {# kredyt} few {# kredyty} many {# kredytów} other {# kredytu}}"
+    "title": "Panel",
+    "loading": "Wczytywanie kluczy konta...",
+    "noKeys": "Nie znaleziono kluczy konta",
+    "getKey": "Uzyskaj klucz konta",
+    "needHelp": "Potrzebujesz pomocy?",
+    "accountKeys": "Klucze konta",
+    "showKey": "Pokaż klucz konta",
+    "hideKey": "Ukryj klucz konta",
+    "copyKey": "Kopiuj do schowka",
+    "active": "Aktywny",
+    "inactive": "Nieaktywny",
+    "copyFailed": "Nie udało się skopiować. Pokaż klucz i skopiuj go ręcznie",
+    "purchases": "Zakupy kredytów",
+    "credits": "{count, plural, one {# kredyt} few {# kredyty} many {# kredytów} other {# kredytu}}",
+    "expired": "wygasły {date}",
+    "expires": "wygasają {date}",
+    "creditsLeft": "Pozostało: {count, number}",
+    "showFewer": "Pokaż mniej",
+    "showAll": "Pokaż wszystko ({count, number})",
+    "billing": "Rozliczenia i faktury",
+    "opening": "Otwieranie",
+    "portal": "Portal {provider}",
+    "signOut": "Wyloguj się",
+    "signingOut": "Wylogowywanie...",
+    "signOutFailed": "Nie udało się wylogować. Spróbuj ponownie."
   },
   "openSource": {
     "heading": "Otwarty kod. Nie mamy nic do ukrycia.",

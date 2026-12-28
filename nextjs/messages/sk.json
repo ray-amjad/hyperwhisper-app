@@ -442,7 +442,31 @@
     "billingNeedsEmail": "Ak chcete otvoriť fakturačný portál Stripe, odhláste sa a prihláste sa odkazom zaslaným na váš e-mail."
   },
   "accountDashboard": {
-    "credits": "{count, plural, one {# kredit} few {# kredity} many {# kreditu} other {# kreditov}}"
+    "title": "Prehľad",
+    "loading": "Načítavajú sa kľúče k účtu...",
+    "noKeys": "Nenašli sa žiadne kľúče k účtu",
+    "getKey": "Získať kľúč k účtu",
+    "needHelp": "Potrebujete pomoc?",
+    "accountKeys": "Kľúče k účtu",
+    "showKey": "Zobraziť kľúč k účtu",
+    "hideKey": "Skryť kľúč k účtu",
+    "copyKey": "Kopírovať do schránky",
+    "active": "Aktívny",
+    "inactive": "Neaktívny",
+    "copyFailed": "Kopírovanie zlyhalo. Zobrazte kľúč a skopírujte ho ručne",
+    "purchases": "Nákupy kreditov",
+    "credits": "{count, plural, one {# kredit} few {# kredity} many {# kreditu} other {# kreditov}}",
+    "expired": "platnosť sa skončila {date}",
+    "expires": "platí do {date}",
+    "creditsLeft": "Zostáva: {count, number}",
+    "showFewer": "Zobraziť menej",
+    "showAll": "Zobraziť všetko ({count, number})",
+    "billing": "Fakturácia a faktúry",
+    "opening": "Otvára sa",
+    "portal": "Portál {provider}",
+    "signOut": "Odhlásiť sa",
+    "signingOut": "Odhlasovanie...",
+    "signOutFailed": "Odhlásenie zlyhalo. Skúste to znova."
   },
   "openSource": {
     "heading": "Otvorený kód. Nič na skrývanie.",

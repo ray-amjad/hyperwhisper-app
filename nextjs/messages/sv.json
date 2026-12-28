@@ -442,7 +442,31 @@
     "billingNeedsEmail": "Om du vill öppna Stripes faktureringsportal loggar du ut och loggar sedan in med en länk som skickas till din e-post."
   },
   "accountDashboard": {
-    "credits": "{count, plural, one {# kredit} other {# krediter}}"
+    "title": "Översikt",
+    "loading": "Läser in kontonycklar...",
+    "noKeys": "Inga kontonycklar hittades",
+    "getKey": "Skaffa en kontonyckel",
+    "needHelp": "Behöver du hjälp?",
+    "accountKeys": "Kontonycklar",
+    "showKey": "Visa kontonyckel",
+    "hideKey": "Dölj kontonyckel",
+    "copyKey": "Kopiera till urklipp",
+    "active": "Aktiv",
+    "inactive": "Inaktiv",
+    "copyFailed": "Kopieringen misslyckades. Visa nyckeln och kopiera den för hand",
+    "purchases": "Köpta krediter",
+    "credits": "{count, plural, one {# kredit} other {# krediter}}",
+    "expired": "gick ut {date}",
+    "expires": "går ut {date}",
+    "creditsLeft": "{count, number} kvar",
+    "showFewer": "Visa färre",
+    "showAll": "Visa alla ({count, number})",
+    "billing": "Betalning och fakturor",
+    "opening": "Öppnar",
+    "portal": "{provider}-portal",
+    "signOut": "Logga ut",
+    "signingOut": "Loggar ut...",
+    "signOutFailed": "Det gick inte att logga ut. Försök igen."
   },
   "openSource": {
     "heading": "Öppen källkod. Inget att dölja.",

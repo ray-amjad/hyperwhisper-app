@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, m } from "framer-motion";
+import { useTranslations } from "next-intl";
 
 import { ICON_SWAP } from "@/lib/icon-swap";
 import { ErrorReveal } from "@/components/ErrorReveal";
@@ -29,9 +30,9 @@ interface LicenseKeysCardProps {
   maskedNote?: string;
   /**
    * Per-key controls under the key's row (the dashboard passes the rotate
-   * control). A render slot, not a hook here: this card holds only useState,
-   * useRef and useEffect, so a test can call it as a plain function and
-   * render it without any provider. `reveal` shows that key unmasked (used
+   * control). A render slot, not a hook here: beside its translations this
+   * card holds only useState, useRef and useEffect, so a test can call it as a
+   * plain function. `reveal` shows that key unmasked (used
    * after a rotation, so the new key is on screen to copy).
    */
   renderActions?: (license: License, reveal: () => void) => ReactNode;
@@ -55,6 +56,7 @@ export default function LicenseKeysCard({
   renderActions,
   footer,
 }: LicenseKeysCardProps) {
+  const t = useTranslations("accountDashboard");
   const [showKeys, setShowKeys] = useState<Record<string, boolean>>({});
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   // The row whose last copy was refused (#872). Cleared by the next copy click.
@@ -103,7 +105,7 @@ export default function LicenseKeysCard({
 
   return (
     <div className={`${CARD} p-5 sm:p-6`}>
-      <p className={`${LABEL} mb-3.5`}>Account Keys</p>
+      <p className={`${LABEL} mb-3.5`}>{t("accountKeys")}</p>
       <div className="space-y-3">
         {ordered.map((license) => {
           const isActive = license.status === "granted";
@@ -135,7 +137,7 @@ export default function LicenseKeysCard({
                       <button
                         onClick={() => toggleShowKey(license.id)}
                         className={`relative p-1.5 shrink-0 ${ICON_BTN}`}
-                        title={isShown ? "Hide Account Key" : "Show Account Key"}
+                        title={isShown ? t("hideKey") : t("showKey")}
                       >
                         <AnimatePresence initial={false} mode="popLayout">
                           <m.span
@@ -161,7 +163,7 @@ export default function LicenseKeysCard({
                           void copyToClipboard(license.key);
                         }}
                         className={`relative p-1.5 shrink-0 ${ICON_BTN}`}
-                        title="Copy to clipboard"
+                        title={t("copyKey")}
                       >
                         <AnimatePresence initial={false} mode="popLayout">
                           <m.span
@@ -187,7 +189,7 @@ export default function LicenseKeysCard({
                 <span
                   className={`${CHIP} shrink-0 ${isActive ? CHIP_LAV : CHIP_MUTE}`}
                 >
-                  {isActive ? "Active" : "Inactive"}
+                  {isActive ? t("active") : t("inactive")}
                 </span>
               </div>
               {/* Its own line, so the message never takes the key's width (#1325).
@@ -200,9 +202,7 @@ export default function LicenseKeysCard({
                   className="pt-1.5 text-xs text-rose-300 empty:hidden"
                   role="status"
                 >
-                  {copyFailed
-                    ? "Copy failed — reveal the key and copy it by hand"
-                    : null}
+                  {copyFailed ? t("copyFailed") : null}
                 </p>
               </ErrorReveal>
               {renderActions

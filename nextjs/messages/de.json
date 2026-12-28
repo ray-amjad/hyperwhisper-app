@@ -442,7 +442,31 @@
     "billingNeedsEmail": "Um das Stripe-Abrechnungsportal zu öffnen, melden Sie sich ab und dann über einen Link an, den wir an Ihre E-Mail-Adresse senden."
   },
   "accountDashboard": {
-    "credits": "{count, plural, one {# Credit} other {# Credits}}"
+    "title": "Übersicht",
+    "loading": "Kontoschlüssel werden geladen...",
+    "noKeys": "Keine Kontoschlüssel gefunden",
+    "getKey": "Kontoschlüssel erhalten",
+    "needHelp": "Brauchen Sie Hilfe?",
+    "accountKeys": "Kontoschlüssel",
+    "showKey": "Kontoschlüssel anzeigen",
+    "hideKey": "Kontoschlüssel ausblenden",
+    "copyKey": "In die Zwischenablage kopieren",
+    "active": "Aktiv",
+    "inactive": "Inaktiv",
+    "copyFailed": "Kopieren fehlgeschlagen. Blenden Sie den Schlüssel ein und kopieren Sie ihn von Hand",
+    "purchases": "Gekaufte Credits",
+    "credits": "{count, plural, one {# Credit} other {# Credits}}",
+    "expired": "abgelaufen am {date}",
+    "expires": "läuft ab am {date}",
+    "creditsLeft": "{count, number} übrig",
+    "showFewer": "Weniger anzeigen",
+    "showAll": "Alle {count, number} anzeigen",
+    "billing": "Abrechnung und Rechnungen",
+    "opening": "Wird geöffnet",
+    "portal": "{provider}-Portal",
+    "signOut": "Abmelden",
+    "signingOut": "Abmeldung läuft...",
+    "signOutFailed": "Abmelden fehlgeschlagen. Bitte versuchen Sie es erneut."
   },
   "openSource": {
     "heading": "Open Source. Nichts zu verbergen.",

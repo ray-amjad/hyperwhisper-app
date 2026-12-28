@@ -442,7 +442,31 @@
     "billingNeedsEmail": "لفتح بوابة فوترة Stripe، سجّل الخروج، ثم سجّل الدخول برابط يُرسل إلى بريدك الإلكتروني."
   },
   "accountDashboard": {
-    "credits": "{count, plural, one {رصيد واحد} two {رصيدان} few {# أرصدة} many {# رصيدًا} other {# رصيد}}"
+    "title": "لوحة التحكم",
+    "loading": "جارٍ تحميل مفاتيح الحساب...",
+    "noKeys": "لم يُعثر على مفاتيح حساب",
+    "getKey": "احصل على مفتاح حساب",
+    "needHelp": "هل تحتاج إلى مساعدة؟",
+    "accountKeys": "مفاتيح الحساب",
+    "showKey": "إظهار مفتاح الحساب",
+    "hideKey": "إخفاء مفتاح الحساب",
+    "copyKey": "نسخ إلى الحافظة",
+    "active": "نشط",
+    "inactive": "غير نشط",
+    "copyFailed": "تعذّر النسخ. أظهر المفتاح وانسخه يدويًا",
+    "purchases": "مشتريات الرصيد",
+    "credits": "{count, plural, one {رصيد واحد} two {رصيدان} few {# أرصدة} many {# رصيدًا} other {# رصيد}}",
+    "expired": "انتهت الصلاحية في {date}",
+    "expires": "تنتهي الصلاحية في {date}",
+    "creditsLeft": "المتبقي: {count, number}",
+    "showFewer": "عرض أقل",
+    "showAll": "عرض الكل ({count, number})",
+    "billing": "الفوترة والفواتير",
+    "opening": "جارٍ الفتح",
+    "portal": "بوابة {provider}",
+    "signOut": "تسجيل الخروج",
+    "signingOut": "جارٍ تسجيل الخروج...",
+    "signOutFailed": "تعذّر تسجيل الخروج. يُرجى المحاولة مرة أخرى."
   },
   "openSource": {
     "heading": "مفتوح المصدر. لا شيء نخفيه.",

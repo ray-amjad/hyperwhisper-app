@@ -442,7 +442,31 @@
     "billingNeedsEmail": "Lai atvērtu Stripe norēķinu portālu, izrakstieties un pēc tam pierakstieties ar saiti, kas nosūtīta uz jūsu e-pastu."
   },
   "accountDashboard": {
-    "credits": "{count, plural, zero {# kredītu} one {# kredīts} other {# kredīti}}"
+    "title": "Informācijas panelis",
+    "loading": "Notiek konta atslēgu ielāde...",
+    "noKeys": "Nav atrasta neviena konta atslēga",
+    "getKey": "Iegūt konta atslēgu",
+    "needHelp": "Vai nepieciešama palīdzība?",
+    "accountKeys": "Konta atslēgas",
+    "showKey": "Rādīt konta atslēgu",
+    "hideKey": "Paslēpt konta atslēgu",
+    "copyKey": "Kopēt starpliktuvē",
+    "active": "Aktīva",
+    "inactive": "Neaktīva",
+    "copyFailed": "Neizdevās nokopēt. Parādiet atslēgu un nokopējiet to manuāli",
+    "purchases": "Kredītu pirkumi",
+    "credits": "{count, plural, zero {# kredītu} one {# kredīts} other {# kredīti}}",
+    "expired": "derīgums beidzās {date}",
+    "expires": "derīgi līdz {date}",
+    "creditsLeft": "Atlicis: {count, number}",
+    "showFewer": "Rādīt mazāk",
+    "showAll": "Rādīt visu ({count, number})",
+    "billing": "Norēķini un rēķini",
+    "opening": "Notiek atvēršana",
+    "portal": "{provider} portāls",
+    "signOut": "Izrakstīties",
+    "signingOut": "Notiek izrakstīšanās...",
+    "signOutFailed": "Neizdevās izrakstīties. Lūdzu, mēģiniet vēlreiz."
   },
   "openSource": {
     "heading": "Atvērtais kods. Nav ko slēpt.",

@@ -442,7 +442,31 @@
     "billingNeedsEmail": "כדי לפתוח את פורטל החיוב של Stripe, התנתקו ואז התחברו באמצעות קישור שיישלח לאימייל שלכם."
   },
   "accountDashboard": {
-    "credits": "{count, plural, one {קרדיט אחד} other {# קרדיטים}}"
+    "title": "לוח הבקרה",
+    "loading": "מפתחות החשבון נטענים...",
+    "noKeys": "לא נמצאו מפתחות חשבון",
+    "getKey": "קבלת מפתח חשבון",
+    "needHelp": "צריכים עזרה?",
+    "accountKeys": "מפתחות חשבון",
+    "showKey": "הצגת מפתח החשבון",
+    "hideKey": "הסתרת מפתח החשבון",
+    "copyKey": "העתקה ללוח",
+    "active": "פעיל",
+    "inactive": "לא פעיל",
+    "copyFailed": "ההעתקה נכשלה. הציגו את המפתח והעתיקו אותו ידנית",
+    "purchases": "רכישות קרדיטים",
+    "credits": "{count, plural, one {קרדיט אחד} other {# קרדיטים}}",
+    "expired": "פג תוקף ב-{date}",
+    "expires": "בתוקף עד {date}",
+    "creditsLeft": "נותרו {count, number}",
+    "showFewer": "הצגת פחות",
+    "showAll": "הצגת הכול ({count, number})",
+    "billing": "חיוב וחשבוניות",
+    "opening": "פתיחה",
+    "portal": "הפורטל של {provider}",
+    "signOut": "התנתקות",
+    "signingOut": "מתנתקים...",
+    "signOutFailed": "ההתנתקות נכשלה. נסו שוב."
   },
   "openSource": {
     "heading": "קוד פתוח. אין מה להסתיר.",

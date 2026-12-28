@@ -442,7 +442,31 @@
     "billingNeedsEmail": "Stripe'i arveldusportaali avamiseks logi välja ja logi siis sisse sinu e-postile saadetud lingiga."
   },
   "accountDashboard": {
-    "credits": "{count, plural, one {# krediit} other {# krediiti}}"
+    "title": "Töölaud",
+    "loading": "Kontovõtmete laadimine...",
+    "noKeys": "Kontovõtmeid ei leitud",
+    "getKey": "Hangi kontovõti",
+    "needHelp": "Vajad abi?",
+    "accountKeys": "Kontovõtmed",
+    "showKey": "Näita kontovõtit",
+    "hideKey": "Peida kontovõti",
+    "copyKey": "Kopeeri lõikelauale",
+    "active": "Aktiivne",
+    "inactive": "Mitteaktiivne",
+    "copyFailed": "Kopeerimine ebaõnnestus. Too võti nähtavale ja kopeeri see käsitsi",
+    "purchases": "Krediidiostud",
+    "credits": "{count, plural, one {# krediit} other {# krediiti}}",
+    "expired": "aegus {date}",
+    "expires": "aegub {date}",
+    "creditsLeft": "Alles {count, number}",
+    "showFewer": "Näita vähem",
+    "showAll": "Näita kõiki ({count, number})",
+    "billing": "Arveldus ja arved",
+    "opening": "Avamine",
+    "portal": "{provider} portaal",
+    "signOut": "Logi välja",
+    "signingOut": "Väljalogimine...",
+    "signOutFailed": "Väljalogimine ebaõnnestus. Palun proovi uuesti."
   },
   "openSource": {
     "heading": "Avatud lähtekood. Midagi pole varjata.",

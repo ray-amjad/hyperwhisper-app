@@ -442,7 +442,31 @@
     "billingNeedsEmail": "Per aprire il portale di fatturazione Stripe, esci e poi accedi con un link inviato alla tua email."
   },
   "accountDashboard": {
-    "credits": "{count, plural, one {# credito} other {# crediti}}"
+    "title": "Pannello di controllo",
+    "loading": "Caricamento delle chiavi dell'account...",
+    "noKeys": "Nessuna chiave dell'account trovata",
+    "getKey": "Ottieni una chiave dell'account",
+    "needHelp": "Serve aiuto?",
+    "accountKeys": "Chiavi dell'account",
+    "showKey": "Mostra la chiave dell'account",
+    "hideKey": "Nascondi la chiave dell'account",
+    "copyKey": "Copia negli appunti",
+    "active": "Attiva",
+    "inactive": "Non attiva",
+    "copyFailed": "Copia non riuscita. Mostra la chiave e copiala a mano",
+    "purchases": "Acquisti di crediti",
+    "credits": "{count, plural, one {# credito} other {# crediti}}",
+    "expired": "scaduti il {date}",
+    "expires": "scadono il {date}",
+    "creditsLeft": "{count, number} rimanenti",
+    "showFewer": "Mostra meno",
+    "showAll": "Mostra tutto ({count, number})",
+    "billing": "Fatturazione e fatture",
+    "opening": "Apertura",
+    "portal": "Portale {provider}",
+    "signOut": "Esci",
+    "signingOut": "Uscita in corso...",
+    "signOutFailed": "Impossibile uscire. Riprova."
   },
   "openSource": {
     "heading": "Open source. Niente da nascondere.",

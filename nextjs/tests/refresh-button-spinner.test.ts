@@ -16,6 +16,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { moduleMock, moduleUrl } from "./module-mock";
+import "./next-intl-english";
 
 /** Flipped per test; read by both mocked list queries. */
 let fetching = false;

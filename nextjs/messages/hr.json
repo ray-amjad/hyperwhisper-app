@@ -442,7 +442,31 @@
     "billingNeedsEmail": "Da biste otvorili Stripeov portal za naplatu, odjavite se, a zatim se prijavite poveznicom poslanom na vašu e-poštu."
   },
   "accountDashboard": {
-    "credits": "{count, plural, one {# kredit} few {# kredita} other {# kredita}}"
+    "title": "Nadzorna ploča",
+    "loading": "Učitavanje ključeva računa...",
+    "noKeys": "Nije pronađen nijedan ključ računa",
+    "getKey": "Nabavite ključ računa",
+    "needHelp": "Trebate pomoć?",
+    "accountKeys": "Ključevi računa",
+    "showKey": "Prikaži ključ računa",
+    "hideKey": "Sakrij ključ računa",
+    "copyKey": "Kopiraj u međuspremnik",
+    "active": "Aktivan",
+    "inactive": "Neaktivan",
+    "copyFailed": "Kopiranje nije uspjelo. Prikažite ključ i kopirajte ga ručno",
+    "purchases": "Kupnje kredita",
+    "credits": "{count, plural, one {# kredit} few {# kredita} other {# kredita}}",
+    "expired": "isteklo {date}",
+    "expires": "istječe {date}",
+    "creditsLeft": "Preostalo: {count, number}",
+    "showFewer": "Prikaži manje",
+    "showAll": "Prikaži sve ({count, number})",
+    "billing": "Naplata i računi",
+    "opening": "Otvaranje",
+    "portal": "Portal {provider}",
+    "signOut": "Odjava",
+    "signingOut": "Odjavljivanje...",
+    "signOutFailed": "Odjava nije uspjela. Pokušajte ponovno."
   },
   "openSource": {
     "heading": "Otvoreni kod. Nista za skrivati.",

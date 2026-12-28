@@ -442,7 +442,31 @@
     "billingNeedsEmail": "Norėdami atidaryti „Stripe“ atsiskaitymo portalą, atsijunkite ir prisijunkite naudodami į jūsų el. paštą atsiųstą nuorodą."
   },
   "accountDashboard": {
-    "credits": "{count, plural, one {# kreditas} few {# kreditai} many {# kredito} other {# kreditų}}"
+    "title": "Valdymo skydelis",
+    "loading": "Įkeliami paskyros raktai...",
+    "noKeys": "Paskyros raktų nerasta",
+    "getKey": "Gauti paskyros raktą",
+    "needHelp": "Reikia pagalbos?",
+    "accountKeys": "Paskyros raktai",
+    "showKey": "Rodyti paskyros raktą",
+    "hideKey": "Slėpti paskyros raktą",
+    "copyKey": "Kopijuoti į iškarpinę",
+    "active": "Aktyvus",
+    "inactive": "Neaktyvus",
+    "copyFailed": "Nepavyko nukopijuoti. Parodykite raktą ir nukopijuokite jį rankiniu būdu",
+    "purchases": "Kreditų pirkimai",
+    "credits": "{count, plural, one {# kreditas} few {# kreditai} many {# kredito} other {# kreditų}}",
+    "expired": "nustojo galioti {date}",
+    "expires": "galioja iki {date}",
+    "creditsLeft": "Liko: {count, number}",
+    "showFewer": "Rodyti mažiau",
+    "showAll": "Rodyti viską ({count, number})",
+    "billing": "Atsiskaitymas ir sąskaitos",
+    "opening": "Atidaroma",
+    "portal": "„{provider}“ portalas",
+    "signOut": "Atsijungti",
+    "signingOut": "Atsijungiama...",
+    "signOutFailed": "Nepavyko atsijungti. Bandykite dar kartą."
   },
   "openSource": {
     "heading": "Atvirasis kodas. Nėra ko slėpti.",

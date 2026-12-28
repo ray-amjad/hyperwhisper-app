@@ -442,7 +442,31 @@
     "billingNeedsEmail": "Pentru a deschide portalul de facturare Stripe, deconectează-te, apoi conectează-te cu un link trimis la adresa ta de e-mail."
   },
   "accountDashboard": {
-    "credits": "{count, plural, one {# credit} few {# credite} other {# de credite}}"
+    "title": "Panou de control",
+    "loading": "Se încarcă cheile de cont...",
+    "noKeys": "Nu s-a găsit nicio cheie de cont",
+    "getKey": "Obține o cheie de cont",
+    "needHelp": "Ai nevoie de ajutor?",
+    "accountKeys": "Chei de cont",
+    "showKey": "Afișează cheia de cont",
+    "hideKey": "Ascunde cheia de cont",
+    "copyKey": "Copiază în clipboard",
+    "active": "Activă",
+    "inactive": "Inactivă",
+    "copyFailed": "Copierea nu a reușit. Afișează cheia și copiaz-o manual",
+    "purchases": "Achiziții de credite",
+    "credits": "{count, plural, one {# credit} few {# credite} other {# de credite}}",
+    "expired": "au expirat pe {date}",
+    "expires": "expiră pe {date}",
+    "creditsLeft": "Rămase: {count, number}",
+    "showFewer": "Afișează mai puține",
+    "showAll": "Afișează tot ({count, number})",
+    "billing": "Facturare și facturi",
+    "opening": "Se deschide",
+    "portal": "Portalul {provider}",
+    "signOut": "Deconectare",
+    "signingOut": "Se deconectează...",
+    "signOutFailed": "Deconectarea nu a reușit. Încearcă din nou."
   },
   "openSource": {
     "heading": "Sursă deschisă. Nimic de ascuns.",

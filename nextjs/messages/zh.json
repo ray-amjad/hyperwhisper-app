@@ -442,7 +442,31 @@
     "billingNeedsEmail": "如需打开 Stripe 账单门户，请先退出登录，再通过发送到你邮箱的链接登录。"
   },
   "accountDashboard": {
-    "credits": "{count, plural, other {# 积分}}"
+    "title": "控制台",
+    "loading": "正在加载账户密钥...",
+    "noKeys": "未找到账户密钥",
+    "getKey": "获取账户密钥",
+    "needHelp": "需要帮助吗？",
+    "accountKeys": "账户密钥",
+    "showKey": "显示账户密钥",
+    "hideKey": "隐藏账户密钥",
+    "copyKey": "复制到剪贴板",
+    "active": "有效",
+    "inactive": "无效",
+    "copyFailed": "复制失败，请显示密钥后手动复制",
+    "purchases": "积分购买记录",
+    "credits": "{count, plural, other {# 积分}}",
+    "expired": "已于 {date} 到期",
+    "expires": "{date} 到期",
+    "creditsLeft": "剩余 {count, number}",
+    "showFewer": "收起",
+    "showAll": "显示全部（{count, number}）",
+    "billing": "账单与发票",
+    "opening": "正在打开",
+    "portal": "{provider} 门户",
+    "signOut": "退出登录",
+    "signingOut": "正在退出登录...",
+    "signOutFailed": "退出登录失败，请重试。"
   },
   "openSource": {
     "heading": "开源，无所隐藏。",

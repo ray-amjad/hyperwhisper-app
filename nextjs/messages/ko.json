@@ -442,7 +442,31 @@
     "billingNeedsEmail": "Stripe 결제 포털을 열려면 로그아웃한 다음 이메일로 받은 링크로 로그인하세요."
   },
   "accountDashboard": {
-    "credits": "{count, plural, other {# 크레딧}}"
+    "title": "대시보드",
+    "loading": "계정 키를 불러오는 중...",
+    "noKeys": "계정 키를 찾을 수 없습니다",
+    "getKey": "계정 키 받기",
+    "needHelp": "도움이 필요하세요?",
+    "accountKeys": "계정 키",
+    "showKey": "계정 키 표시",
+    "hideKey": "계정 키 숨기기",
+    "copyKey": "클립보드에 복사",
+    "active": "활성",
+    "inactive": "비활성",
+    "copyFailed": "복사하지 못했습니다. 키를 표시한 후 직접 복사하세요",
+    "purchases": "크레딧 구매 내역",
+    "credits": "{count, plural, other {# 크레딧}}",
+    "expired": "{date} 만료됨",
+    "expires": "{date} 만료 예정",
+    "creditsLeft": "{count, number} 남음",
+    "showFewer": "간단히 보기",
+    "showAll": "모두 보기({count, number})",
+    "billing": "결제 및 청구서",
+    "opening": "여는 중",
+    "portal": "{provider} 포털",
+    "signOut": "로그아웃",
+    "signingOut": "로그아웃 중...",
+    "signOutFailed": "로그아웃하지 못했습니다. 다시 시도해 주세요."
   },
   "openSource": {
     "heading": "오픈 소스. 숨길 것이 없습니다.",

@@ -522,7 +522,31 @@
     "billingNeedsEmail": "To open the Stripe billing portal, sign out, then sign in with a link sent to your email."
   },
   "accountDashboard": {
-    "credits": "{count, plural, one {# credit} other {# credits}}"
+    "title": "Dashboard",
+    "loading": "Loading Account Keys...",
+    "noKeys": "No Account Keys found",
+    "getKey": "Get an Account Key",
+    "needHelp": "Need help?",
+    "accountKeys": "Account Keys",
+    "showKey": "Show Account Key",
+    "hideKey": "Hide Account Key",
+    "copyKey": "Copy to clipboard",
+    "active": "Active",
+    "inactive": "Inactive",
+    "copyFailed": "Copy failed — reveal the key and copy it by hand",
+    "purchases": "Credit Purchases",
+    "credits": "{count, plural, one {# credit} other {# credits}}",
+    "expired": "expired {date}",
+    "expires": "expires {date}",
+    "creditsLeft": "{count, number} left",
+    "showFewer": "Show fewer",
+    "showAll": "Show all {count, number}",
+    "billing": "Billing & Invoices",
+    "opening": "Opening",
+    "portal": "{provider} Portal",
+    "signOut": "Sign Out",
+    "signingOut": "Signing Out...",
+    "signOutFailed": "Sign out failed. Please try again."
   },
   "notFound": {
     "title": "Page not found",

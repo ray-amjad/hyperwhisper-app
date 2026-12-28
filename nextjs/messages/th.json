@@ -442,7 +442,31 @@
     "billingNeedsEmail": "หากต้องการเปิดพอร์ทัลการเรียกเก็บเงินของ Stripe ให้ออกจากระบบ แล้วลงชื่อเข้าใช้ด้วยลิงก์ที่ส่งไปยังอีเมลของคุณ"
   },
   "accountDashboard": {
-    "credits": "{count, plural, other {# เครดิต}}"
+    "title": "แดชบอร์ด",
+    "loading": "กำลังโหลดคีย์บัญชี...",
+    "noKeys": "ไม่พบคีย์บัญชี",
+    "getKey": "รับคีย์บัญชี",
+    "needHelp": "ต้องการความช่วยเหลือไหม?",
+    "accountKeys": "คีย์บัญชี",
+    "showKey": "แสดงคีย์บัญชี",
+    "hideKey": "ซ่อนคีย์บัญชี",
+    "copyKey": "คัดลอกไปยังคลิปบอร์ด",
+    "active": "ใช้งานอยู่",
+    "inactive": "ไม่ได้ใช้งาน",
+    "copyFailed": "คัดลอกไม่สำเร็จ ให้แสดงคีย์แล้วคัดลอกด้วยตนเอง",
+    "purchases": "การซื้อเครดิต",
+    "credits": "{count, plural, other {# เครดิต}}",
+    "expired": "หมดอายุแล้วเมื่อ {date}",
+    "expires": "หมดอายุ {date}",
+    "creditsLeft": "เหลือ {count, number}",
+    "showFewer": "แสดงน้อยลง",
+    "showAll": "แสดงทั้งหมด ({count, number})",
+    "billing": "การเรียกเก็บเงินและใบแจ้งหนี้",
+    "opening": "กำลังเปิด",
+    "portal": "พอร์ทัล {provider}",
+    "signOut": "ออกจากระบบ",
+    "signingOut": "กำลังออกจากระบบ...",
+    "signOutFailed": "ออกจากระบบไม่สำเร็จ โปรดลองอีกครั้ง"
   },
   "openSource": {
     "heading": "โอเพนซอร์ส ไม่มีอะไรต้องปิดบัง",

@@ -13,6 +13,8 @@ import test from "node:test";
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import "./next-intl-english";
+
 // A variable specifier: a literal `.tsx` specifier is TS5097 under this tsconfig.
 const CARD_PATH = "../components/customer/dashboard/LicenseKeysCard.tsx";
 
@@ -44,7 +46,7 @@ test("credit amounts and their words sit in one isolate", () => {
   );
   assert.match(
     src,
-    /<bdi>\s*\{grant\.expired \? 0 : grant\.remainingAmount\.toLocaleString\(locale\)\}\{" "\}\s*left\s*<\/bdi>/,
+    /<bdi>\s*\{t\("creditsLeft", \{\s*count: grant\.expired \? 0 : grant\.remainingAmount,\s*\}\)\}\s*<\/bdi>/,
   );
 });
 

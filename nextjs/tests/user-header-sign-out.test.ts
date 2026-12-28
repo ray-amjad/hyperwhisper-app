@@ -33,6 +33,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { SignOutHandlerRequest } from "../src/lib/sign-out";
 
 import { moduleMock, moduleUrl } from "./module-mock";
+import "./next-intl-english";
 
 /** Every `createSignOutHandler` call the component made, in order. */
 const factoryCalls: SignOutHandlerRequest[] = [];
@@ -73,6 +74,7 @@ interface ViewProps {
   isAdmin: boolean;
   signingOut: boolean;
   signOutError: string | null;
+  labels: { signOut: string; signingOut: string };
   onSignOut: () => void;
 }
 
@@ -196,4 +198,8 @@ test("the view is handed the idle state and the user on a first paint", async ()
   assert.equal(view.signOutError, null);
   assert.equal(view.isAdmin, false);
   assert.equal(view.user.email, "someone@example.com");
+  assert.deepEqual(view.labels, {
+    signOut: "Sign Out",
+    signingOut: "Signing Out...",
+  });
 });

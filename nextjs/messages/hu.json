@@ -442,7 +442,31 @@
     "billingNeedsEmail": "A Stripe számlázási portáljának megnyitásához jelentkezzen ki, majd jelentkezzen be az e-mail-címére küldött hivatkozással."
   },
   "accountDashboard": {
-    "credits": "{count, plural, one {# kredit} other {# kredit}}"
+    "title": "Irányítópult",
+    "loading": "Fiókkulcsok betöltése...",
+    "noKeys": "Nem található fiókkulcs",
+    "getKey": "Fiókkulcs beszerzése",
+    "needHelp": "Segítségre van szüksége?",
+    "accountKeys": "Fiókkulcsok",
+    "showKey": "Fiókkulcs megjelenítése",
+    "hideKey": "Fiókkulcs elrejtése",
+    "copyKey": "Másolás a vágólapra",
+    "active": "Aktív",
+    "inactive": "Inaktív",
+    "copyFailed": "A másolás nem sikerült. Jelenítse meg a kulcsot, és másolja ki kézzel",
+    "purchases": "Kreditvásárlások",
+    "credits": "{count, plural, one {# kredit} other {# kredit}}",
+    "expired": "lejárt: {date}",
+    "expires": "lejár: {date}",
+    "creditsLeft": "{count, number} maradt",
+    "showFewer": "Kevesebb megjelenítése",
+    "showAll": "Összes megjelenítése ({count, number})",
+    "billing": "Számlázás és számlák",
+    "opening": "Megnyitás",
+    "portal": "{provider}-portál",
+    "signOut": "Kijelentkezés",
+    "signingOut": "Kijelentkezés folyamatban...",
+    "signOutFailed": "A kijelentkezés nem sikerült. Próbálja újra."
   },
   "openSource": {
     "heading": "Nyilt forraskod. Nincs mit rejtegetni.",

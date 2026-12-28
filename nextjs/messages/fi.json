@@ -442,7 +442,31 @@
     "billingNeedsEmail": "Jos haluat avata Stripen laskutusportaalin, kirjaudu ulos ja sitten sisään sähköpostiisi lähetetyllä linkillä."
   },
   "accountDashboard": {
-    "credits": "{count, plural, one {# krediitti} other {# krediittiä}}"
+    "title": "Yleiskatsaus",
+    "loading": "Ladataan tiliavaimia...",
+    "noKeys": "Tiliavaimia ei löytynyt",
+    "getKey": "Hanki tiliavain",
+    "needHelp": "Tarvitsetko apua?",
+    "accountKeys": "Tiliavaimet",
+    "showKey": "Näytä tiliavain",
+    "hideKey": "Piilota tiliavain",
+    "copyKey": "Kopioi leikepöydälle",
+    "active": "Aktiivinen",
+    "inactive": "Ei aktiivinen",
+    "copyFailed": "Kopiointi epäonnistui. Näytä avain ja kopioi se käsin",
+    "purchases": "Krediittiostot",
+    "credits": "{count, plural, one {# krediitti} other {# krediittiä}}",
+    "expired": "vanheni {date}",
+    "expires": "vanhenee {date}",
+    "creditsLeft": "{count, number} jäljellä",
+    "showFewer": "Näytä vähemmän",
+    "showAll": "Näytä kaikki ({count, number})",
+    "billing": "Laskutus ja laskut",
+    "opening": "Avataan",
+    "portal": "{provider}-portaali",
+    "signOut": "Kirjaudu ulos",
+    "signingOut": "Kirjaudutaan ulos...",
+    "signOutFailed": "Uloskirjautuminen epäonnistui. Yritä uudelleen."
   },
   "openSource": {
     "heading": "Avoin lähdekoodi. Ei mitään salattavaa.",

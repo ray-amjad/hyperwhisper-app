@@ -442,7 +442,31 @@
     "billingNeedsEmail": "Чтобы открыть платёжный портал Stripe, выйдите, а затем войдите по ссылке, отправленной на вашу почту."
   },
   "accountDashboard": {
-    "credits": "{count, plural, one {# кредит} few {# кредита} many {# кредитов} other {# кредита}}"
+    "title": "Панель управления",
+    "loading": "Загрузка ключей аккаунта...",
+    "noKeys": "Ключи аккаунта не найдены",
+    "getKey": "Получить ключ аккаунта",
+    "needHelp": "Нужна помощь?",
+    "accountKeys": "Ключи аккаунта",
+    "showKey": "Показать ключ аккаунта",
+    "hideKey": "Скрыть ключ аккаунта",
+    "copyKey": "Скопировать в буфер обмена",
+    "active": "Активен",
+    "inactive": "Неактивен",
+    "copyFailed": "Не удалось скопировать. Покажите ключ и скопируйте его вручную",
+    "purchases": "Покупки кредитов",
+    "credits": "{count, plural, one {# кредит} few {# кредита} many {# кредитов} other {# кредита}}",
+    "expired": "истекли {date}",
+    "expires": "истекают {date}",
+    "creditsLeft": "Осталось: {count, number}",
+    "showFewer": "Показать меньше",
+    "showAll": "Показать все ({count, number})",
+    "billing": "Оплата и счета",
+    "opening": "Открытие",
+    "portal": "Портал {provider}",
+    "signOut": "Выйти",
+    "signingOut": "Выход...",
+    "signOutFailed": "Не удалось выйти. Попробуйте ещё раз."
   },
   "openSource": {
     "heading": "Открытый код. Скрывать нечего.",

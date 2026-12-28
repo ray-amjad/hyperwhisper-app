@@ -442,7 +442,31 @@
     "billingNeedsEmail": "Stripe の請求ポータルを開くには、サインアウトしてから、メールに送信されるリンクでサインインしてください。"
   },
   "accountDashboard": {
-    "credits": "{count, plural, other {# クレジット}}"
+    "title": "ダッシュボード",
+    "loading": "アカウントキーを読み込み中...",
+    "noKeys": "アカウントキーが見つかりません",
+    "getKey": "アカウントキーを入手",
+    "needHelp": "お困りですか？",
+    "accountKeys": "アカウントキー",
+    "showKey": "アカウントキーを表示",
+    "hideKey": "アカウントキーを隠す",
+    "copyKey": "クリップボードにコピー",
+    "active": "有効",
+    "inactive": "無効",
+    "copyFailed": "コピーできませんでした。キーを表示して手動でコピーしてください",
+    "purchases": "クレジットの購入履歴",
+    "credits": "{count, plural, other {# クレジット}}",
+    "expired": "{date} に期限切れ",
+    "expires": "{date} に期限切れ予定",
+    "creditsLeft": "残り {count, number}",
+    "showFewer": "表示を減らす",
+    "showAll": "すべて表示（{count, number}）",
+    "billing": "請求と請求書",
+    "opening": "開いています",
+    "portal": "{provider} ポータル",
+    "signOut": "サインアウト",
+    "signingOut": "サインアウト中...",
+    "signOutFailed": "サインアウトできませんでした。もう一度お試しください。"
   },
   "openSource": {
     "heading": "オープンソース。隠すものは何もありません。",

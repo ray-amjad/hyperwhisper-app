@@ -442,7 +442,31 @@
     "billingNeedsEmail": "Stripe faturalandırma portalını açmak için oturumu kapatın, ardından e-postanıza gönderilen bağlantıyla giriş yapın."
   },
   "accountDashboard": {
-    "credits": "{count, plural, one {# kredi} other {# kredi}}"
+    "title": "Kontrol Paneli",
+    "loading": "Hesap Anahtarları yükleniyor...",
+    "noKeys": "Hesap Anahtarı bulunamadı",
+    "getKey": "Hesap Anahtarı al",
+    "needHelp": "Yardıma mı ihtiyacınız var?",
+    "accountKeys": "Hesap Anahtarları",
+    "showKey": "Hesap Anahtarını göster",
+    "hideKey": "Hesap Anahtarını gizle",
+    "copyKey": "Panoya kopyala",
+    "active": "Etkin",
+    "inactive": "Etkin değil",
+    "copyFailed": "Kopyalanamadı. Anahtarı gösterip elle kopyalayın",
+    "purchases": "Kredi satın alımları",
+    "credits": "{count, plural, one {# kredi} other {# kredi}}",
+    "expired": "{date} tarihinde sona erdi",
+    "expires": "{date} tarihinde sona eriyor",
+    "creditsLeft": "{count, number} kaldı",
+    "showFewer": "Daha az göster",
+    "showAll": "Tümünü göster ({count, number})",
+    "billing": "Faturalandırma ve faturalar",
+    "opening": "Açılıyor",
+    "portal": "{provider} Portalı",
+    "signOut": "Oturumu kapat",
+    "signingOut": "Oturum kapatılıyor...",
+    "signOutFailed": "Oturum kapatılamadı. Lütfen tekrar deneyin."
   },
   "openSource": {
     "heading": "Açık kaynak. Saklayacak hiçbir şey yok.",
