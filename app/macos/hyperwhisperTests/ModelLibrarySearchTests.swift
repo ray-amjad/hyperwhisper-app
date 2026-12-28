@@ -88,4 +88,17 @@ struct ModelLibrarySearchTests {
         #expect(Self.search("").count == Self.all.count)
         #expect(Self.search("zzqx").isEmpty)
     }
+
+    /// Computer-use GUI fuzz: a long search string shifted the right-edge
+    /// column because the plain TextField grew with its contents.
+    @Test func theSearchFieldDoesNotGrowWithItsContents() throws {
+        let searchBar = try ProductionSource.slice(
+            of: "app/macos/hyperwhisper/Views/ModelLibrary/ModelLibraryView.swift",
+            from: "private var searchBar: some View {",
+            to: "private func openAPIKeysManagerIfRequested"
+        )
+        #expect(searchBar.contains(".lineLimit(1)"))
+        #expect(searchBar.contains(".frame(maxWidth: .infinity, alignment: .leading)"))
+        #expect(searchBar.contains(".clipped()"))
+    }
 }

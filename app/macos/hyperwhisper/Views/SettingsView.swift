@@ -30,7 +30,7 @@ struct SettingsView: View {
             }
             .frame(maxWidth: .infinity)
         }
-        .background(Color(NSColor.windowBackgroundColor))
+        .background(VisualEffectBackground().ignoresSafeArea(edges: .top))
         .navigationTitle("common.settings".localized)
     }
 

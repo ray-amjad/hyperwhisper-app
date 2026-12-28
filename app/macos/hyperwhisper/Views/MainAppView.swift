@@ -59,7 +59,12 @@ struct MainAppView: View {
                         // Content view based on selection
                         contentView
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .background(VisualEffectBackground())
+                            // Stretch the blur into the unified titlebar. Without
+                            // this, HiddenTitleBarWindowStyle + an empty toolbar
+                            // paints an opaque white strip above every page.
+                            .background(VisualEffectBackground().ignoresSafeArea(edges: .top))
+                            .toolbarBackground(.hidden, for: .windowToolbar)
+                            .toolbarBackground(.hidden, for: .automatic)
                     }
 
                     ModelStatusBar()
@@ -67,6 +72,7 @@ struct MainAppView: View {
             }
         }
         .navigationSplitViewStyle(.balanced)
+        .toolbarBackground(.hidden, for: .windowToolbar)
         // Monitor recording state changes and manage floating window
         .onChange(of: audioManager.isRecording) { _, isRecording in
             mainAppViewLogger.debug("📊 Recording state changed: \(isRecording, privacy: .public)")
