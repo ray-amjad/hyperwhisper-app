@@ -52,8 +52,6 @@ public sealed class WhisperWorkerProcessLauncher : IWhisperWorkerLauncher
         _environment = environment;
     }
 
-    public string ExePath => _exePath;
-
     public IWhisperWorkerProcess Start()
     {
         if (!File.Exists(_exePath))
