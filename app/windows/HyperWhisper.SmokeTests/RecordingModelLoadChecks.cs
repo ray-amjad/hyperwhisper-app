@@ -158,6 +158,25 @@ internal static class RecordingModelLoadChecks
                 Assert(!rig.Daemon.Started && ParakeetGuiLoadReloadChecks.IsRunning(pid),
                     "the preload ended a Local API job's model");
             });
+
+            WithRig(async rig =>
+            {
+                // The same job arrives while another GUI load holds the model lock, and the
+                // switch queues behind that load.
+                var daemon = ParakeetGuiLoadReloadChecks.AttachFakeWarmDaemon(rig.Service, OtherModelId);
+                var pid = daemon.Id;
+                var modelLoadLock = rig.ModelLoadLock;
+                await modelLoadLock.WaitAsync();
+                rig.Vm.IsModelLoading = true;
+                using var job = await rig.Service.ReloadWhenIdleAsync(
+                    OtherModelId, rig.Daemon.MissingModelDirectory, null, CancellationToken.None);
+                Assert(rig.Vm.TrySelectMode(rig.Cloud) && rig.Vm.TrySelectMode(rig.Local), "TrySelectMode refused the switch");
+                rig.Vm.IsModelLoading = false;
+                modelLoadLock.Release();
+                await Task.Delay(Settle);
+                Assert(!rig.Daemon.Started && ParakeetGuiLoadReloadChecks.IsRunning(pid),
+                    "the preload queued behind a load ended a Local API job's model");
+            });
         });
 
         run("dictation: the model stays put from the start of a recording to the end of its transcription (#2839)", () =>
@@ -224,6 +243,9 @@ internal static class RecordingModelLoadChecks
         public void ReleaseToggle() => ScriptGuardPorts.SetField(Vm, "_toggleShortcutHeld", false);
 
         public void ForgetToggleDebounce() => ScriptGuardPorts.SetField(Vm, "_lastToggleTime", null);
+
+        public SemaphoreSlim ModelLoadLock =>
+            (SemaphoreSlim)typeof(MainViewModel).GetField("_modelLoadLock", Instance)!.GetValue(Vm)!;
 
         public Task UntilLoadedAsync() =>
             Until(() => Service.IsAvailable && Service.LoadedModelId == ModelId && !Vm.IsModelLoading, "the model never loaded");

@@ -1039,7 +1039,7 @@ public partial class MainViewModel : ViewModelBase
 
         // A failed preload must not abort startup, so the error is reported and
         // dropped here. StartRecordingAsync retries the load and shows the toast.
-        try { await LoadModelAsync(); }
+        try { await LoadModelAsync(isPreload: true); }
         catch (Exception ex) { ReportBackgroundModelLoadFailure("startup", mode, ex); }
     }
 
@@ -1048,7 +1048,7 @@ public partial class MainViewModel : ViewModelBase
     // reached Sentry with no engine and no model (HYPERWHISPER-XG).
     private async void LoadModelInBackground(Mode mode)
     {
-        try { await LoadModelAsync(); }
+        try { await LoadModelAsync(isPreload: true); }
         catch (Exception ex) { ReportBackgroundModelLoadFailure("mode_switch", mode, ex); }
     }
 
@@ -1288,8 +1288,7 @@ public partial class MainViewModel : ViewModelBase
             // Eagerly load local model in background so it's ready when the user starts recording
             if (value.ProviderType != "cloud"
                 && PlatformHelper.SupportsLocalTranscription
-                && IsLocalModelDownloaded(value)
-                && !(value.LocalEngine == "parakeet" && ParakeetPreloadWouldEndAJob()))
+                && IsLocalModelDownloaded(value))
             {
                 LoadModelInBackground(value);
             }
@@ -1301,13 +1300,14 @@ public partial class MainViewModel : ViewModelBase
     /// every mode write re-selects the current mode (#3184). So the preload is left out
     /// while a dictation, a file job, the Local API or a History retry needs the daemon;
     /// the next recording start loads the model (<see cref="IsLocalProviderReady(Mode)"/>).
-    /// The GUI's own load also counts as use, but a preload only queues behind that one.
+    /// Ask it holding <see cref="_modelLoadLock"/>: the GUI's own load counts as use too,
+    /// and a preload has to queue behind that one, not give way to it.
     /// </summary>
     private bool ParakeetPreloadWouldEndAJob() =>
         IsRecording
         || IsTranscribing
         || _parakeetFileJobOwnsDaemon
-        || (_parakeetTranscriptionService.IsInUse && !IsModelLoading);
+        || _parakeetTranscriptionService.IsInUse;
 
     partial void OnIsRecordingChanged(bool value)
     {
@@ -1494,7 +1494,11 @@ public partial class MainViewModel : ViewModelBase
     public bool HasDictationInFlight =>
         IsRecording || IsTranscribing || IsModelLoading;
 
-    private async Task LoadModelAsync()
+    /// <param name="isPreload">
+    /// Nobody waits for this load, so a Parakeet one gives way to a job on the daemon
+    /// (<see cref="ParakeetPreloadWouldEndAJob"/>).
+    /// </param>
+    private async Task LoadModelAsync(bool isPreload = false)
     {
         if (!PlatformHelper.SupportsLocalTranscription)
         {
@@ -1507,7 +1511,7 @@ public partial class MainViewModel : ViewModelBase
         // Route to engine-specific loader
         if (SelectedMode.LocalEngine == "parakeet")
         {
-            await LoadParakeetModelAsync();
+            await LoadParakeetModelAsync(isPreload: isPreload);
         }
         else
         {
@@ -1637,7 +1641,8 @@ public partial class MainViewModel : ViewModelBase
     }
 
     /// <param name="keepStatusText">As for <see cref="LoadWhisperModelAsync"/>.</param>
-    private async Task LoadParakeetModelAsync(bool keepStatusText = false)
+    /// <param name="isPreload">As for <see cref="LoadModelAsync"/>.</param>
+    private async Task LoadParakeetModelAsync(bool keepStatusText = false, bool isPreload = false)
     {
         var mode = SelectedMode;
         if (mode == null) return;
@@ -1658,7 +1663,7 @@ public partial class MainViewModel : ViewModelBase
         // #1534: the work under the model lock lives in its own method, so a
         // `return` inside its try cannot skip the follow-up below. (It did: the
         // superseded reload sat after the finally and never ran.)
-        var outcome = await LoadParakeetModelUnderLockAsync(mode, model, language, keepStatusText);
+        var outcome = await LoadParakeetModelUnderLockAsync(mode, model, language, keepStatusText, isPreload);
         if (outcome != ParakeetLoadOutcome.SupersededAfterWhisperUnload)
         {
             return;
@@ -1678,7 +1683,7 @@ public partial class MainViewModel : ViewModelBase
         var current = SelectedMode;
         if (current != null && current.ProviderType != "cloud" && IsLocalModelDownloaded(current))
         {
-            await LoadModelAsync();
+            await LoadModelAsync(isPreload);
         }
     }
 
@@ -1705,7 +1710,7 @@ public partial class MainViewModel : ViewModelBase
     /// finally only.
     /// </summary>
     private async Task<ParakeetLoadOutcome> LoadParakeetModelUnderLockAsync(
-        Mode mode, ParakeetModelInfo model, string? language, bool keepStatusText = false)
+        Mode mode, ParakeetModelInfo model, string? language, bool keepStatusText = false, bool isPreload = false)
     {
         await _modelLoadLock.WaitAsync();
         try
@@ -1722,6 +1727,14 @@ public partial class MainViewModel : ViewModelBase
             {
                 // Nothing touched yet; the newest selection's own load handles it.
                 LoggingService.Info("LoadParakeetModelAsync: Mode changed while waiting for the model lock; skipped the Parakeet daemon");
+                return ParakeetLoadOutcome.SupersededBeforeUnload;
+            }
+
+            // Asked here, not only at the mode switch: with the lock held no GUI load
+            // is counted in on the daemon, so whoever is counted in is a job (#3184).
+            if (isPreload && ParakeetPreloadWouldEndAJob())
+            {
+                LoggingService.Info("LoadParakeetModelAsync: A job is using the Parakeet daemon; skipped the preload");
                 return ParakeetLoadOutcome.SupersededBeforeUnload;
             }
 
@@ -1758,6 +1771,16 @@ public partial class MainViewModel : ViewModelBase
                 // during it. Do not start a daemon the newest selection does not
                 // use; the caller resets the status and reloads.
                 return ParakeetLoadOutcome.SupersededAfterWhisperUnload;
+            }
+
+            if (isPreload && ParakeetPreloadWouldEndAJob())
+            {
+                // A job came in on the daemon while the unload waited.
+                LoggingService.Info("LoadParakeetModelAsync: A job started on the Parakeet daemon during the Whisper unload; skipped the preload");
+                if (unloaded) return ParakeetLoadOutcome.SupersededAfterWhisperUnload;
+                UpdateModelStatus();
+                if (!keepStatusText) StatusText = Loc.S("status.ready.withHotkey", HotkeyText);
+                return ParakeetLoadOutcome.SupersededBeforeUnload;
             }
 
             await _parakeetTranscriptionService.InitializeAsync(_parakeetModelService.GetModelDirectory(model), language);

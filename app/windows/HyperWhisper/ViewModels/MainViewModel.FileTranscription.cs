@@ -808,7 +808,7 @@ public partial class MainViewModel
         try
         {
             if (mode.LocalEngine == "parakeet")
-                await LoadParakeetModelAsync(keepStatusText);
+                await LoadParakeetModelAsync(keepStatusText, isPreload: true);
             else
                 await LoadWhisperModelAsync(keepStatusText);
         }
