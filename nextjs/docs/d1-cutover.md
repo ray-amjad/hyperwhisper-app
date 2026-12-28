@@ -25,5 +25,6 @@ modes remain for `next dev` and the test suite only; production has no Postgres.
 
 Time Travel restores the whole database to any minute of the last 30 days:
 `npx wrangler d1 time-travel restore hyperwhisper-web --timestamp=...`. It lives
-inside Cloudflare. `npx wrangler d1 export` gives a copy outside it, and blocks the
-database while it runs.
+inside Cloudflare. `npx wrangler d1 export hyperwhisper-web --remote --output=<file>`
+gives a copy outside it, and blocks the database while it runs. That file holds
+customer data: never commit it.
