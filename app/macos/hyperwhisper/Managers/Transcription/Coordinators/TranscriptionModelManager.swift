@@ -353,7 +353,10 @@ class TranscriptionModelManager: ObservableObject {
                 let nsError = error as NSError
                 AppLogger.models.error("Failed to prepare Parakeet provider; errorDomain=\(nsError.domain, privacy: .public) errorCode=\(nsError.code, privacy: .public)")
                 modelReadyState = .none
-                onStateChange?(.error(message: "Failed to prepare \(parakeetDisplayName)."))
+                // On an Intel Mac say why it can never load (#3140).
+                onStateChange?(.error(message: AppleSiliconSpeechEngine.isUnsupported(error)
+                    ? error.localizedDescription
+                    : "Failed to prepare \(parakeetDisplayName)."))
                 // Runtime.currentManager reports the FluidAudio error identifiers
                 // before prepareIfNeeded maps them to TranscriptionError. Avoid
                 // a duplicate event that has only the generic wrapper.

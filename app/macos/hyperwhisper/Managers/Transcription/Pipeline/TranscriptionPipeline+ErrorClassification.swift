@@ -215,6 +215,10 @@ extension TranscriptionPipeline {
         case .serverError(let statusCode, _):
             return !(500...599).contains(statusCode)
         case .providerNotAvailable(let provider, let reason):
+            // Parakeet or Nemotron on an Intel Mac (#3140): nothing to fix.
+            if AppleSiliconSpeechEngine.isUnsupported(transcriptionError) {
+                return false
+            }
             // Parakeet reports these failures at the runtime boundary, where
             // the original domain, code, model version and load stage exist.
             // Do not create a second issue from the mapped user-facing error.
