@@ -17,7 +17,7 @@ A change to this file is a change to what ships without Ray. It is held (§3).
 | Website | https://www.hyperwhisper.com and https://hyperwhisper.com, Cloudflare Worker `hyperwhisper-web-prod` (`nextjs/wrangler.jsonc`) |
 | Deploy on merge | Website: `.github/workflows/nextjs-deploy.yml` builds and deploys `main`, and runs `db:migrate` first. Cloud: `.github/workflows/cloud-deploy-prod.yml` on cloud paths. Desktop apps ship through the manual release workflows, not on merge |
 | Secrets | Infisical only. Nothing secret belongs in git |
-| CI the gate reads | Every workflow run on the exact PR head SHA. Unfiltered on every PR: `static-gates`, `Binding Drift`, `Drizzle journal`. The rest are path-filtered (`macos-ci`, `windows-ci`, `linux-ci`, `nextjs-ci`, `cloud-ci`, `shared-core-tests`, `deps-audit`, and the deploy workflows) |
+| Checks the gate reads | `bash tools/check.sh` on the exact PR head, and the workflows its last lines name (`macos-ci`, `windows-ci`, `linux-ci`), each started by hand on the branch. GitHub starts nothing on a PR |
 | Managing bot | HyperWhisper Dev |
 | Implementing worker | Percy |
 
@@ -25,7 +25,7 @@ A change to this file is a change to what ships without Ray. It is held (§3).
 
 A PR outside the held areas (§3) squash-merges with no ask to Ray once all three are true on the exact head commit:
 
-1. CI is green on that commit (§4).
+1. The checks passed on that commit (§4).
 2. Code review is done and its findings are addressed.
 3. HyperWhisper Dev has checked Percy's verification proof. Dev reads the proof (commands, results, and screenshots where the change is visible) and confirms it covers the diff.
 
@@ -145,25 +145,26 @@ Additive database migrations, schema edits, dependency bumps, and lockfiles are 
 
 Verification takes extra care on these:
 
-- The migration is reversible, or it is expand-only and safe to leave applied. In `nextjs/drizzle/`, migrations are append-only: add a new file to undo an old one. Leave a merged entry's SQL, name, and journal `when` alone. The new `when` has to be later than every entry above it. `nextjs-deploy.yml` runs `db:migrate` while the previous Worker is still serving, so the change has to work for both. Check with `BASE_REF=origin/main python3 .github/scripts/validate_drizzle_journal.py`.
+- The migration is reversible, or it is expand-only and safe to leave applied. In `nextjs/drizzle/`, migrations are append-only: add a new file to undo an old one. Leave a merged entry's SQL, name, and journal `when` alone. The new `when` has to be later than every entry above it. `nextjs-deploy.yml` runs `db:migrate` while the previous Worker is still serving, so the change has to work for both. `tools/check.sh` checks the order.
 - The lockfile diff matches the intended bump and nothing else. The lockfiles here are `pnpm-lock.yaml`, `hyperwhisper-cloud/bun.lock`, and `shared-core-rs/Cargo.lock`.
 
 A migration or lockfile hunk that also touches a §3 path holds the whole PR. The auth and billing schema files named in §3 stay held as those areas.
 
-## 4. CI on the exact head
+## 4. Checks on the exact head
 
-Every workflow run on the PR head SHA is `completed` with conclusion `success`. Read the SHA from the PR.
+`bash tools/check.sh` passed on the PR head SHA, and every workflow its last lines name is `success` on that SHA. Read the SHA from the PR.
 
 ```bash
+gh workflow run macos-ci.yml --repo ray-amjad/hyperwhisper-app --ref <branch>   # one per workflow the script names
 gh api "repos/ray-amjad/hyperwhisper-app/actions/runs?head_sha=<full sha>" \
   --jq '.workflow_runs[] | [.name, .status, .conclusion] | @tsv'
 ```
 
-Wait out a `queued` or `in_progress` run. A path-filtered workflow that never started is not a failure. A red run blocks the merge. Name the failing job when you report the PR.
+The PR body holds the script's last lines and the run links. A PR that names no workflow has zero runs, and that is normal. A failure blocks the merge. Name the failing step when you report the PR.
 
 ## 5. Reporting
 
-Auto-merges go in one daily digest to Ray. The digest lists what merged, the PR links, and the evidence: green CI on the head SHA, review done, and the proof HyperWhisper Dev checked.
+Auto-merges go in one daily digest to Ray. The digest lists what merged, the PR links, and the evidence: the checks passed on the head SHA, review done, and the proof HyperWhisper Dev checked.
 
 A held PR gets one line to Ray: the area, the PR link, and the ask. Leave it there until he answers. Send a fresh line only when the hold itself changes.
 

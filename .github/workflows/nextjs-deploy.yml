@@ -24,6 +24,7 @@ on:
 
 permissions:
   contents: read
+  actions: read # the guard step finds the last deploy
 
 # Deploys run one at a time, in push order; a queued deploy waits rather than
 # cancelling one mid-migration.
@@ -42,7 +43,21 @@ jobs:
         working-directory: nextjs
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # Same pnpm as nextjs/package.json `packageManager` and nextjs-ci.yml.
+        with:
+          fetch-depth: 0 # the guard reads the commits since the last deploy
+          persist-credentials: false
+
+      # Secrets in the new commits, and migrations the databases would skip.
+      # Tests are not run here: they run before the merge (tools/check.sh).
+      - name: Check what this deploy adds
+        working-directory: ${{ github.workspace }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BEFORE: ${{ github.event.before }}
+        run: bash .github/scripts/deploy-guard.sh nextjs-deploy.yml nextjs/drizzle nextjs/drizzle-d1
+
+      # Same pnpm as nextjs/package.json `packageManager`.
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 10.33.0
@@ -50,7 +65,7 @@ jobs:
         with:
           node-version: '22'
 
-      # nextjs/ commits no lockfile, as in nextjs-ci.yml.
+      # nextjs/ commits no lockfile.
       - run: pnpm install --no-frozen-lockfile
       - run: pnpm run validate-appcasts
 

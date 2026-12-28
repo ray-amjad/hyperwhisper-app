@@ -38,7 +38,7 @@ Iterate locally against dev; CI deploys staging as the pre-prod gate and smoke-t
 
 <important if="you are adding, upgrading, or pinning a dependency here, or CI fails with `lockfile had changes, but lockfile is frozen`">
 
-**Bun is the only package manager in this folder, and `bun.lock` is the only lockfile.** The Dockerfile, `cloud-ci.yml`, `cloud-deploy.yml` and both deploy workflows all run `bun install --frozen-lockfile` against it.
+**Bun is the only package manager in this folder, and `bun.lock` is the only lockfile.** The Dockerfile, `tools/check.sh`, `cloud-deploy.yml` and both deploy workflows all run `bun install --frozen-lockfile` against it.
 
 - After any change to `package.json`, run `bun install` and commit the updated `bun.lock` in the same commit.
 - Never add `pnpm-lock.yaml`, `package-lock.json`, or a `packageManager` field. A second lockfile is what broke this before: a Dependabot bump updated `pnpm-lock.yaml` and `package.json` but not `bun.lock`, the pnpm-based typecheck job stayed green, and every production deploy failed at the bun install for 9 days — silently, because nothing runs on the PR.

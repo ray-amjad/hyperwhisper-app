@@ -3,7 +3,7 @@
 The site (`nextjs/`) runs as the Cloudflare Worker **`hyperwhisper-web-prod`**, built
 with [`@opennextjs/cloudflare`](https://opennext.js.org/cloudflare). GitHub
 Actions (`.github/workflows/nextjs-deploy.yml`) builds, migrates and deploys it
-on every push to `main`. There are no per-PR previews; `nextjs-ci` (typecheck, tests and an
+on every push to `main`. There are no per-PR previews; `tools/check.sh` (typecheck, tests and an
 OpenNext build) is the pre-merge gate.
 
 | File | Role |
