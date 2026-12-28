@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { getPortalSession } from "@/src/lib/auth";
+import { isAdminSession } from "@/src/lib/session-sign-in-method";
 
 /**
  * Admin gate for this route, ahead of its `loading.tsx` (#915).
@@ -25,7 +26,7 @@ export default async function AdminOnlyLayout({
     redirect(`/${locale}/user/sign-in`);
   }
 
-  if (session.user.role !== "admin") {
+  if (!isAdminSession(session)) {
     redirect(`/${locale}/user/dashboard`);
   }
 

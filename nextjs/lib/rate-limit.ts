@@ -35,6 +35,20 @@ export const licenseValidateRateLimiter = cloudflareLimiter(
 );
 
 /**
+ * License validate, for calls that carry the shared internal secret, i.e.
+ * HyperWhisper Cloud's own lookups. Per IP too, but one Fly region's lookups
+ * for every user arrive from one address, so they get their own budget: public
+ * callers cannot use it, and the cloud limits what each of its callers may
+ * forward (`license_lookup` in hyperwhisper-cloud/src/middleware/rate-limit.ts).
+ *
+ * 1200 per minute.
+ */
+export const licenseValidateCloudRateLimiter = cloudflareLimiter(
+  "RATE_LIMIT_LICENSE_VALIDATE_CLOUD",
+  60,
+);
+
+/**
  * `GET /api/license/credits` (and its `/api/account/credits` alias), per IP:
  * a key -> balance lookup open to anyone, so the same key-guessing exposure
  * as validate/activate (#2010).

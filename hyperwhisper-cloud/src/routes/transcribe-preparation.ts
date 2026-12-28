@@ -108,7 +108,7 @@ export async function prepareTranscriptionRequest(
   // Medical add-on only applies where the provider meters it (AssemblyAI today).
   const medical = domain === MEDICAL_DOMAIN;
 
-  const headerValidation = validateStreamingHeaders(c, provider);
+  const headerValidation = validateStreamingHeaders(c, provider, model);
   if (!headerValidation.ok) {
     logEvent(requestId, startTime, 'transcribe.request_rejected', {
       reason: 'invalid_streaming_headers',

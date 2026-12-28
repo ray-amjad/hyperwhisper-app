@@ -724,7 +724,8 @@ public partial class SettingsService
     /// <summary>
     /// <see cref="Save"/>, reporting whether settings.json was written. Every setter
     /// ignores the answer (a failed save is logged and the in-memory value stands);
-    /// <see cref="RestoreImportSnapshot"/> needs it to tell its caller the truth.
+    /// <see cref="RestoreImportSnapshot"/> and <see cref="SaveImportedCustomEndpoints"/>
+    /// need it to tell their caller the truth.
     /// </summary>
     private bool TrySave()
     {

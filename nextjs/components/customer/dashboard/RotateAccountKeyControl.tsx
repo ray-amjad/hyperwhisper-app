@@ -63,7 +63,7 @@ export default function RotateAccountKeyControl({
           ? {
               ...prev,
               licenses: prev.licenses.map((l) =>
-                l.id === data.id ? { ...l, key: data.key } : l,
+                l.id === data.id ? { ...l, key: data.key, masked: false } : l,
               ),
             }
           : prev,
