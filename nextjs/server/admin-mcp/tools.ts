@@ -533,12 +533,16 @@ async function createTestAccount(args: unknown): Promise<ToolResult> {
 
       return toolError("This test account's key was turned off; use another tag");
     }
-    if (held.some(hasPurchase)) {
+    // Checked on the returned key as well: a checkout may land in between.
+    const license = held.some(hasPurchase)
+      ? null
+      : await provisionAccountKeyForEmail(email);
+
+    if (!license || hasPurchase(license)) {
       logGrant("rejected", { ...log, rejection: "has_purchase" }, event);
 
       return toolError("This address has a purchase on it; use another tag");
     }
-    const license = await provisionAccountKeyForEmail(email);
     const creditBalance = await getCreditBalance(license.userId);
 
     logGrant(

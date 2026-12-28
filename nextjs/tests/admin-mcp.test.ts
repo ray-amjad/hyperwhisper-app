@@ -61,6 +61,7 @@ const store = {
   staleGranted: false,
   provisioned: [] as string[],
   provisionFails: false,
+  paidMeanwhile: false,
 };
 
 function balanceOf(userId: string): number {
@@ -113,6 +114,7 @@ moduleMock.module(moduleUrl("../src/lib/db-layer.ts"), {
     provisionAccountKeyForEmail: async (email: string) => {
       store.provisioned.push(email);
       if (store.provisionFails) throw new Error("database down");
+      if (store.paidMeanwhile) return { ...store.licenses[0], email, stripeCustomerId: "cus_2" };
       const held = store.licenses.find((l) => l.email === email && l.status === "granted");
 
       if (held) return held;
@@ -292,6 +294,7 @@ beforeEach(() => {
   store.staleGranted = false;
   store.provisioned = [];
   store.provisionFails = false;
+  store.paidMeanwhile = false;
   stripeCharges.clear();
   stripeDisputes.clear();
 });
@@ -974,6 +977,14 @@ test("create_test_account mints no second key once the first is turned off", asy
 
   assert.equal(result.isError, true);
   assert.deepEqual(store.provisioned, []);
+});
+
+test("create_test_account withholds a key bought between the check and the grant", async () => {
+  store.paidMeanwhile = true;
+  const { result } = await callTool("create_test_account", { tag: "race" });
+
+  assert.equal(result.isError, true);
+  assert.ok(!JSON.stringify(result).includes("HW-"));
 });
 
 test("create_test_account reports a database failure as a retryable error", async () => {
