@@ -16,7 +16,7 @@
 import assert from "node:assert/strict";
 import { after, before, beforeEach, describe, test } from "node:test";
 
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import superjson from "superjson";
 
 import { db, loadDbLayer, resetDatabase, seedGrant, seedUser } from "./credit-ledger-harness";
@@ -548,16 +548,19 @@ describe("customer.issueAccountKey and customer.deleteAccountKey, end to end", (
 
   test("a temporary test key opens no web session", async () => {
     const owner = await seedOwner("temporary-sign-in");
-    await db.execute(
-      sql`UPDATE account_keys SET expires_at = now() + interval '1 hour' WHERE user_id = ${owner.userId}`,
-    );
+    const setEnd = (expiresAt: Date | null) =>
+      db
+        .update(schema.accountKeys)
+        .set({ expiresAt })
+        .where(eq(schema.accountKeys.userId, owner.userId));
+    await setEnd(new Date(Date.now() + 3_600_000));
 
     assert.deepEqual(await signIn(owner.key), {
       cookie: null,
       error: "Invalid or inactive license key.",
     });
 
-    await db.execute(sql`UPDATE account_keys SET expires_at = NULL WHERE user_id = ${owner.userId}`);
+    await setEnd(null);
     assert.ok((await signIn(owner.key)).cookie, "the same key without an end still signs in");
   });
 
