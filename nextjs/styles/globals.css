@@ -31,6 +31,25 @@ body {
   color: #fff;
 }
 
+/* The chat button (AgentStack's embed, HtmlDocument.tsx) floats over the
+   bottom corner, where on a phone it covered a top-up choice (#3294). Below
+   64rem, where the dashboard's cards reach that corner, a page that carries
+   this class keeps the button at its end instead, in room of its own. Once the
+   chat is open the button is fixed again, so its close icon stays on screen. */
+@media (width < 64rem) {
+  .chat-at-page-end {
+    padding-bottom: 4rem;
+  }
+
+  body:has(.chat-at-page-end) {
+    position: relative;
+  }
+
+  body:has(.chat-at-page-end) .ai-support-bubble:not(.is-open) {
+    position: absolute;
+  }
+}
+
 /* Custom scrollbar styles */
 ::-webkit-scrollbar {
   width: 8px;

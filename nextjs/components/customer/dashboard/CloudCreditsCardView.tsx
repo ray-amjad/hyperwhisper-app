@@ -150,7 +150,9 @@ export default function CloudCreditsCardView({
 
       {activeLicenseKey && (
         <>
-          <div className="grid grid-cols-3 gap-2.5">
+          {/* Two columns on a small screen, as on /credits: a third of it is
+              narrower than "Individuell" and the longer words for Custom. */}
+          <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3">
             {tiers.map((tier) => {
               const isLoading = loadingTier === tier.amount;
               const isDisabled = loadingTier !== null;
@@ -186,7 +188,7 @@ export default function CloudCreditsCardView({
             {/* Custom amount: toggles an inline input below the tier grid. */}
             <button
               aria-pressed={showCustom}
-              className={`${TILE} ${showCustom ? TILE_ON : TILE_OFF}`}
+              className={`${TILE} col-span-2 md:col-span-1 ${showCustom ? TILE_ON : TILE_OFF}`}
               disabled={loadingTier !== null}
               onClick={onToggleCustom}
             >

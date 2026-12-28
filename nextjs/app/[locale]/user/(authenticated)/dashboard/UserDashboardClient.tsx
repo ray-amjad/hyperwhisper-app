@@ -87,7 +87,7 @@ export default function UserDashboardClient({
   });
 
   return (
-    <div className="space-y-6">
+    <div className="chat-at-page-end space-y-6">
       {/* Header */}
       <div>
         <h1 className={PAGE_TITLE}>{tDashboard("title")}</h1>
