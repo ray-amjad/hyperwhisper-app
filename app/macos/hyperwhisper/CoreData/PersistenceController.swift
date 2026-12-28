@@ -1121,7 +1121,8 @@ class PersistenceController: ObservableObject {
         duration: TimeInterval,
         mode: String?,
         audioFilePath: String?,
-        trimmedAudioPath: String?
+        trimmedAudioPath: String?,
+        recordingID: String? = nil
     ) async -> NSManagedObjectID? {
         return await performWriteRequiringSave { context -> NSManagedObjectID? in
             let reused = Self.reuseProcessingTranscript(
@@ -1135,7 +1136,8 @@ class PersistenceController: ObservableObject {
                 in: context,
                 duration: duration,
                 mode: mode,
-                audioFilePath: audioFilePath
+                audioFilePath: audioFilePath,
+                recordingID: recordingID
             )
 
             if let trimmedAudioPath, !trimmedAudioPath.isEmpty {
@@ -1160,7 +1162,8 @@ class PersistenceController: ObservableObject {
         mode: String?,
         audioFilePath: String?,
         failedReason: String,
-        errorText: String
+        errorText: String,
+        recordingID: String? = nil
     ) async -> NSManagedObjectID? {
         return await performWriteRequiringSave { context -> NSManagedObjectID? in
             let created = Transcript(context: context)
@@ -1169,6 +1172,7 @@ class PersistenceController: ObservableObject {
             created.duration = duration
             created.mode = mode
             created.audioFilePath = audioFilePath
+            created.recordingID = recordingID ?? RecordingID.make()
             created.setValue("failed", forKey: "status")
             created.setValue(failedReason, forKey: "failedReason")
             created.text = errorText
@@ -1243,6 +1247,8 @@ class PersistenceController: ObservableObject {
             // Always overwrite (including clearing to nil) — see the @MainActor variant.
             transcript.setValue(wordTimestampsJSON, forKey: "wordTimestampsJSON")
 
+            // In this same save: a rollback brings the id back with the row.
+            Self.retireRecordingID(of: transcript, in: context)
             Self.collapseTransientTwins(of: transcript, in: context, transcribedText: transcribedText)
             return true
         }
@@ -1341,6 +1347,7 @@ class PersistenceController: ObservableObject {
         primary.mode = mode
         primary.audioFilePath = normalizedPath
         primary.setValue("processing", forKey: "status")
+        primary.claimRecordingID()
         return primary
     }
 
@@ -1352,7 +1359,8 @@ class PersistenceController: ObservableObject {
         in context: NSManagedObjectContext,
         duration: TimeInterval,
         mode: String?,
-        audioFilePath: String?
+        audioFilePath: String?,
+        recordingID: String? = nil
     ) -> Transcript {
         let created = Transcript(context: context)
         created.id = UUID()
@@ -1361,6 +1369,7 @@ class PersistenceController: ObservableObject {
         created.duration = duration
         created.mode = mode
         created.audioFilePath = audioFilePath
+        created.recordingID = recordingID ?? RecordingID.make()
         created.setValue("processing", forKey: "status")
         return created
     }
@@ -1424,7 +1433,8 @@ class PersistenceController: ObservableObject {
     func createProcessingTranscript(
         duration: TimeInterval,
         mode: String? = nil,
-        audioFilePath: String? = nil
+        audioFilePath: String? = nil,
+        recordingID: String? = nil
     ) -> Transcript {
         let context = container.viewContext
 
@@ -1441,7 +1451,8 @@ class PersistenceController: ObservableObject {
                 in: context,
                 duration: duration,
                 mode: mode,
-                audioFilePath: audioFilePath
+                audioFilePath: audioFilePath,
+                recordingID: recordingID
             )
         }
 
@@ -1525,10 +1536,18 @@ class PersistenceController: ObservableObject {
         // it nil, which must clear the old one rather than preserve a mismatch.
         transcript.setValue(wordTimestampsJSON, forKey: "wordTimestampsJSON")
 
+        let recordingID = transcript.recordingID
+        let retired = Self.retireRecordingID(of: transcript, in: container.viewContext)
         Self.collapseTransientTwins(of: transcript, in: container.viewContext, transcribedText: transcribedText)
 
         // Save changes and post notification for UI refresh
         save()
+
+        // This context keeps its changes when a save fails, so a retry of this
+        // object would find no id: put it back until the text is stored.
+        if transcript.hasChanges {
+            retired.forEach { $0.recordingID = recordingID }
+        }
 
         // CRITICAL: Force immediate processing of pending changes
         // Without this, there could be a delay before the UI updates

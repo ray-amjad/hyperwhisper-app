@@ -27280,10 +27280,12 @@ internal static class Program
             ParakeetGuiLoadReloadChecks.RunAll(Run);
             ParakeetQuietInputChecks.RunAll(Run);
             TranscriptionRetryHandlerChecks.RunAll(Run);
+            RecordingIdChecks.RunAll(Run);
             UpdateMessageWindowChecks.RunAll(Run);
             WindowIconDpiChecks.RunAll(Run, EnsureSmokeApplication);
             RecordingDurationLimitChecks.RunAll(Run);
             RecordingDurationSettingChecks.RunAll(Run, EnsureSmokeApplication);
+            CustomEndpointKeyImportChecks.RunAll(Run);
 
             // Issue #738: LicenseNetworkService over a scripted HttpClient (its internal
             // seam), so the rules that ACT on a server reply run without the backend.

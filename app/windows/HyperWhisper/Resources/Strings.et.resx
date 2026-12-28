@@ -2171,6 +2171,12 @@ You can re-download it later.</value>
   <data name="settings.backup.import.summary.apiKeysNone" xml:space="preserve">
     <value>Varukoopia ei sisalda API-võtmeid.</value>
   </data>
+  <data name="settings.backup.import.summary.endpointKeysRemoved" xml:space="preserve">
+    <value>Salvestatud API-võti eemaldati igalt kohandatud lõpp-punktilt, mille aadress muutus. Sisestage see uuesti.</value>
+  </data>
+  <data name="settings.backup.import.summary.endpointsNotApplied" xml:space="preserve">
+    <value>Mõnda kohandatud lõpp-punkti ei imporditud, sest nende salvestatud API-võtit ei õnnestunud eemaldada.</value>
+  </data>
   <data name="settings.backup.import.summary.settingsFailed" xml:space="preserve">
     <value>Seadeid ei õnnestunud taastada.</value>
   </data>

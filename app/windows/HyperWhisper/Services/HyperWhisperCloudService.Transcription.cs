@@ -85,7 +85,8 @@ public partial class HyperWhisperCloudService
         string? cloudAccuracyTier,
         string? cloudTranscriptionModel,
         string? cloudTranscriptionDomain,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Guid? recordingId = null)
     {
         var totalSw = Stopwatch.StartNew();
         LastDiagnostics = null;
@@ -100,7 +101,7 @@ public partial class HyperWhisperCloudService
         var domain = string.IsNullOrEmpty(cloudTranscriptionDomain) ? null : cloudTranscriptionDomain;
 
         // Get fresh credentials at request time (matches macOS behavior)
-        var (identifier, isLicensed) = _licenseRecovery.CurrentIdentity();
+        var (identifier, isLicensed) = _identity();
 
         // Fail fast: the guest/device-credit path is dead server-side
         // (entitlement is enforced there), so an unlicensed request is doomed —
@@ -181,6 +182,7 @@ public partial class HyperWhisperCloudService
             routedProvider: accuracyTier.ToSttProvider(),
             routedModel: string.IsNullOrEmpty(resolvedModel) ? null : resolvedModel,
             routedDomain: domain,
+            recordingId: recordingId,
             // Opt-out only: the core adds X-Latency-Opt-Out: 1 when this is
             // false and nothing at all when it is true. The setting reads TRUE
             // for "share" (default true), so it passes straight through — no
@@ -194,7 +196,7 @@ public partial class HyperWhisperCloudService
         uniffi.hyperwhisper_core.HttpResponse response;
         try
         {
-            response = await _licenseRecovery.SendAsync(identifier, licenseKey => RustRetry.PerformAsync(
+            Task<uniffi.hyperwhisper_core.HttpResponse> Send(string licenseKey) => RustRetry.PerformAsync(
                 // Resolved per attempt so the post-rebuild attempts actually run
                 // on the fresh pool (a plain HttpClient argument would pin the
                 // stale pre-rebuild client for the whole sequence).
@@ -223,7 +225,11 @@ public partial class HyperWhisperCloudService
                         rebuiltThisSequence = true;
                     }
                     return Task.CompletedTask;
-                }), cancellationToken);
+                });
+
+            response = _licenseRecovery is null
+                ? await Send(identifier)
+                : await _licenseRecovery.SendAsync(identifier, Send, cancellationToken);
         }
         catch (HwTranscriptionException ex)
         {

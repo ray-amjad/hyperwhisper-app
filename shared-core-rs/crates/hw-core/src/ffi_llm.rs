@@ -118,6 +118,10 @@ pub struct HwLlmParams {
     pub llm_model_header: Option<String>,
     #[uniffi(default = false)]
     pub stream: bool,
+    /// Random per-recording id (lower-case UUID v4), sent to HyperWhisper Cloud
+    /// only. Any other value sends no header.
+    #[uniffi(default = None)]
+    pub recording_id: Option<String>,
 }
 
 impl From<HwLlmParams> for l::LlmParams {
@@ -137,6 +141,7 @@ impl From<HwLlmParams> for l::LlmParams {
             llm_provider_header: p.llm_provider_header,
             llm_model_header: p.llm_model_header,
             stream: p.stream,
+            recording_id: p.recording_id,
         }
     }
 }
@@ -431,6 +436,7 @@ mod tests {
             llm_provider_header: None,
             llm_model_header: None,
             stream: false,
+            recording_id: None,
         }
     }
 
@@ -521,6 +527,19 @@ mod tests {
         };
         assert_eq!(header("X-LLM-Provider"), Some("cerebras"));
         assert_eq!(header("X-LLM-Model"), Some("gpt-oss-120b"));
+    }
+
+    #[test]
+    fn the_recording_id_crosses_the_ffi_boundary() {
+        let id = "3f2504e0-4f89-41d3-9a0c-0305e82c3301";
+        let mut p = params(HwLlmProvider::HyperWhisperCloud);
+        p.device_id = Some("dev-1".to_string());
+        p.recording_id = Some(id.to_string());
+        let request = llm_build_request(p).unwrap();
+        assert!(request
+            .headers
+            .iter()
+            .any(|h| h.name == "X-HyperWhisper-Recording-Id" && h.value == id));
     }
 
     #[test]

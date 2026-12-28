@@ -70,8 +70,13 @@ public partial class HyperWhisperCloudService : ITranscriptionProvider, ITranscr
     private readonly Func<HttpClient> _createClient;
     private readonly Func<DateTime> _utcNow;
 
-    // Which licence a transcription is sent with, and its repair on a 401/403.
-    private readonly CloudLicenseRecovery _licenseRecovery;
+    // Read per request. Only the smoke tests pass their own.
+    private readonly Func<(string Identifier, bool IsLicensed)> _identity;
+
+    // Repairs a licence a transcription was refused with (401/403). Null, so no
+    // repair, when a test passes only an identity: a scripted 401 must never
+    // reach the real licence server.
+    private readonly CloudLicenseRecovery? _licenseRecovery;
 
     // Credit tracking
     private int? _lastCreditsUsed;
@@ -115,9 +120,13 @@ public partial class HyperWhisperCloudService : ITranscriptionProvider, ITranscr
     public HyperWhisperCloudService() : this(CreateHttpClient, () => DateTime.UtcNow) { }
 
     internal HyperWhisperCloudService(
-        Func<HttpClient> createClient, Func<DateTime> utcNow, CloudLicenseRecovery? licenseRecovery = null)
+        Func<HttpClient> createClient,
+        Func<DateTime> utcNow,
+        Func<(string Identifier, bool IsLicensed)>? identity = null,
+        CloudLicenseRecovery? licenseRecovery = null)
     {
-        _licenseRecovery = licenseRecovery ?? CloudLicenseRecovery.Live;
+        _licenseRecovery = licenseRecovery ?? (identity is null ? CloudLicenseRecovery.Live : null);
+        _identity = identity ?? _licenseRecovery!.CurrentIdentity;
         _createClient = createClient;
         _utcNow = utcNow;
         _httpClient = _createClient();

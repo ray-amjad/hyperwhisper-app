@@ -19,6 +19,7 @@ internal static class CloudLicenseRecoveryChecks
 {
     private const string StaleKey = "stale-key";
     private const string FreshKey = "fresh key"; // the space proves the URL escaping
+    private static readonly Guid RecordingId = Guid.NewGuid();
 
     public static void RunAll(Action<string, Action> run)
     {
@@ -132,8 +133,9 @@ internal static class CloudLicenseRecoveryChecks
             {
                 var rig = new Rig { StartKey = StaleKey };
                 var handler = StaleVerdict(refusal);
-                using var service = new HyperWhisperCloudService(() => new HttpClient(handler), () => DateTime.UnixEpoch, rig.Recovery);
-                var text = Await(service.TranscribeAsync(audio, "en"));
+                using var service = new HyperWhisperCloudService(() => new HttpClient(handler), () => DateTime.UnixEpoch, licenseRecovery: rig.Recovery);
+                var text = Await(service.TranscribeAsync(
+                    audio, "en", null, null, null, null, CancellationToken.None, recordingId: RecordingId));
                 Assert(text == "hello", $"got '{text}'");
                 ExpectUploads(handler);
                 Assert(service.LastDiagnostics?.HttpStatusCode == 200, $"diagnostics kept {service.LastDiagnostics?.HttpStatusCode}");
@@ -145,7 +147,8 @@ internal static class CloudLicenseRecoveryChecks
                 var handler = StaleVerdict(refusal);
                 using var client = new HttpClient(handler);
                 var text = Await(HyperWhisperRoutedTranscriptionClient.TranscribeAsync(
-                    client, "azure-mai", "Routed test", audio, "en", null, CancellationToken.None, licenseRecovery: rig.Recovery));
+                    client, "azure-mai", "Routed test", audio, "en", null, CancellationToken.None,
+                    recordingId: RecordingId, licenseRecovery: rig.Recovery));
                 Assert(text == "hello", $"got '{text}'");
                 ExpectUploads(handler);
             }));
@@ -182,10 +185,12 @@ internal static class CloudLicenseRecoveryChecks
     private sealed class Handler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
     {
         public readonly List<Uri> Uris = [];
+        public readonly List<string?> RecordingIds = [];
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Uris.Add(request.RequestUri!);
+            RecordingIds.Add(request.Headers.TryGetValues("X-HyperWhisper-Recording-Id", out var ids) ? ids.Single() : null);
             return Task.FromResult(respond(request));
         }
     }
@@ -205,6 +210,7 @@ internal static class CloudLicenseRecoveryChecks
         Assert(handler.Uris.All(uri => uri.AbsolutePath == "/transcribe"), "an upload went to another path");
         string Rest(Uri uri) => uri.Query.Replace("fresh%20key", "K").Replace("fresh+key", "K").Replace(StaleKey, "K");
         Assert(Rest(handler.Uris[0]) == Rest(handler.Uris[1]), "more than the key changed between the uploads");
+        Assert(handler.RecordingIds.All(id => id == RecordingId.ToString("D")), "an upload lost the recording ID");
     }
 
     private static void ExpectFirstRefusal(Rig rig)

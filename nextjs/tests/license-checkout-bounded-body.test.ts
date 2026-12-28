@@ -244,7 +244,7 @@ for (const route of ROUTES) {
       );
 
       assert.equal(res.status, 413);
-      assert.deepEqual(await res.json(), { error: "Payload too large" });
+      assert.deepEqual(await res.json(), { error: "Payload too large", code: "payload_too_large" });
       assert.equal(probe.pulls, 0, "the body was pulled");
       assert.deepEqual(dbCalls, []);
       assert.deepEqual(stripeCalls, []);
@@ -260,7 +260,7 @@ for (const route of ROUTES) {
       const res = await POST(req);
 
       assert.equal(res.status, 413);
-      assert.deepEqual(await res.json(), { error: "Payload too large" });
+      assert.deepEqual(await res.json(), { error: "Payload too large", code: "payload_too_large" });
       assert.equal(probe.cancelled, true, "the stream was not cancelled");
       assert.ok(
         probe.bytesSent <= CAP + 1024,

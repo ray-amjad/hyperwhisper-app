@@ -62,6 +62,7 @@ internal static class HyperWhisperRoutedTranscriptionClient
         string? domain = null,
         string? tierStorageId = null,
         (string Identifier, bool IsLicensed)? identity = null,
+        Guid? recordingId = null,
         CloudLicenseRecovery? licenseRecovery = null)
     {
         // WAVE 3 / Win-2: URL / header / vocabulary construction and request/
@@ -149,6 +150,7 @@ internal static class HyperWhisperRoutedTranscriptionClient
             routedProvider: sttProviderHeader,
             routedModel: string.IsNullOrEmpty(model) ? null : model,
             routedDomain: string.IsNullOrEmpty(domain) ? null : domain,
+            recordingId: recordingId,
             // Opt-out only: the core adds X-Latency-Opt-Out: 1 when this is
             // false and nothing at all when it is true. The setting reads TRUE
             // for "share" (default true), so it passes straight through — no
