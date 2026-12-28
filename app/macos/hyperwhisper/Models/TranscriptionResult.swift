@@ -24,6 +24,10 @@ struct TranscriptionResult: Identifiable {
     /// were produced (engine can't, or not requested). The timings align to
     /// `rawText` (the uncleaned transcript), NEVER to the post-processed `text`.
     let timestamps: TranscriptionTimestamps?
+    /// The transcription label (route, vendor, model) of `mode`, taken when the
+    /// provider was selected. History stamps this, not the live `mode`: the user
+    /// can edit the mode while the request is in flight.
+    let modeLabel: TranscriptionLabel?
 
     init(
         text: String,
@@ -35,7 +39,8 @@ struct TranscriptionResult: Identifiable {
         wasPostProcessed: Bool,
         postProcessingProvider: String?,
         postProcessingSkipped: Bool = false,
-        timestamps: TranscriptionTimestamps? = nil
+        timestamps: TranscriptionTimestamps? = nil,
+        modeLabel: TranscriptionLabel? = nil
     ) {
         self.text = text
         self.rawText = rawText
@@ -47,6 +52,7 @@ struct TranscriptionResult: Identifiable {
         self.postProcessingProvider = postProcessingProvider
         self.postProcessingSkipped = postProcessingSkipped
         self.timestamps = timestamps
+        self.modeLabel = modeLabel
     }
 
     /// The `postProcessedText` a History row saves: the delivered `text`

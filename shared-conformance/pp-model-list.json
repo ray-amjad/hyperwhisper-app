@@ -1,0 +1,307 @@
+{
+  "description": "BYOK post-processing (LLM) model picker rows for every head. This file IS the list: the shared Rust core embeds it (shared-core-rs/crates/hw-catalog/src/pp_model_list.rs, exported as pp_model_rows / pp_default_model_id) and every head builds its picker from that one function: macOS PostProcessingModels.availableModels, Windows LanguageModelInfo.AvailableModels and shared-dotnet/Linux PostProcessingModelCatalog. Before the move each head kept a hand copy. `rows` holds each model once (`provider` is the macOS PostProcessingProvider raw value; `displayName` is the same on every head). `order.<head>` lists the `provider:id` keys a head shows, in the order it shows them: a head carries exactly those rows. The heads differ on purpose and are pinned as they were: macOS alone lists HyperWhisper Cloud as a row, Linux has no local LLM rows, and macOS orders providers and Gemini models differently from Windows/Linux. The provider default (pp_default_model_id) is the first row of that provider in `rows` that the head carries; it matches macOS PostProcessingProvider.defaultModel for every provider. Descriptions: `description` is the Windows text (and the macOS text unless `macosDescription` or `macosDescriptionKey`, a Localizable.strings key, overrides it); Linux shows none. Rows with a `decision` note differ between heads. To add a model: add a row here, add its key to each head's `order`, and keep `to` targets in pp-model-redirect-vectors.json pointing at live rows. Each head replays this file through its own picker API (macOS PostProcessingModelResolutionTests.swift, Windows SmokeTests, shared-dotnet HyperWhisper.CloudPostProcessing.Tests) and shared-core-rs/crates/hw-core/tests/pp_model_list_vectors.rs replays it through the export.",
+  "version": 1,
+  "rows": [
+    {
+      "provider": "hyperwhisper",
+      "id": "hyperwhisper-cloud",
+      "displayName": "HyperWhisper Cloud",
+      "macosDescriptionKey": "models.postProcessing.hyperwhisper.description"
+    },
+    {
+      "provider": "openai",
+      "id": "gpt-5.6-luna",
+      "displayName": "GPT-5.6 Luna",
+      "description": "Latest generation, fastest"
+    },
+    {
+      "provider": "openai",
+      "id": "gpt-6-luna",
+      "displayName": "GPT-6 Luna",
+      "description": "Newest generation, fast"
+    },
+    {
+      "provider": "openai",
+      "id": "gpt-5.2",
+      "displayName": "GPT-5.2",
+      "macosDescriptionKey": "models.postProcessing.gpt5.2.description",
+      "description": "Advanced flagship",
+      "decision": "dotnet+macos: same row; the description text differs per head and each head keeps its own"
+    },
+    {
+      "provider": "openai",
+      "id": "gpt-5.4-mini",
+      "displayName": "GPT-5.4 Mini",
+      "description": "Latest generation, balanced"
+    },
+    {
+      "provider": "openai",
+      "id": "gpt-5.4",
+      "displayName": "GPT-5.4",
+      "description": "Latest generation, highest quality"
+    },
+    {
+      "provider": "anthropic",
+      "id": "claude-haiku-5-5",
+      "displayName": "Claude Haiku 5.5",
+      "description": "Fast and affordable",
+      "macosDescription": "Fast, cost-efficient Haiku model",
+      "decision": "dotnet+macos: same row; the description text differs per head and each head keeps its own"
+    },
+    {
+      "provider": "anthropic",
+      "id": "claude-sonnet-5-5",
+      "displayName": "Claude Sonnet 5.5",
+      "description": "Latest Sonnet model, highest quality"
+    },
+    {
+      "provider": "anthropic",
+      "id": "claude-sonnet-4-6",
+      "displayName": "Claude 4.6 Sonnet",
+      "description": "High quality, capable Sonnet model"
+    },
+    {
+      "provider": "anthropic",
+      "id": "claude-sonnet-5",
+      "displayName": "Claude Sonnet 5",
+      "description": "Latest, most capable Sonnet model"
+    },
+    {
+      "provider": "groq",
+      "id": "openai/gpt-oss-120b",
+      "displayName": "GPT OSS 120B",
+      "macosDescriptionKey": "models.postProcessing.groq.gptoss.120b.description",
+      "description": "Fast, high quality",
+      "decision": "dotnet+macos: same row; the description text differs per head and each head keeps its own"
+    },
+    {
+      "provider": "groq",
+      "id": "openai/gpt-oss-20b",
+      "displayName": "GPT OSS 20B",
+      "macosDescriptionKey": "models.postProcessing.groq.gptoss.20b.description",
+      "description": "Fast, lightweight",
+      "decision": "dotnet+macos: same row; the description text differs per head and each head keeps its own"
+    },
+    {
+      "provider": "groq",
+      "id": "qwen/qwen3.8-27b",
+      "displayName": "Qwen 3.8 27B",
+      "description": "Latest Qwen, strong quality-to-speed ratio"
+    },
+    {
+      "provider": "grok",
+      "id": "grok-4.3",
+      "displayName": "Grok 4.3",
+      "description": "SpaceXAI Grok 4.3 with reasoning disabled for low-latency text enhancement",
+      "macosDescription": "SpaceXAI's Grok 4.3 with reasoning disabled for low-latency text enhancement",
+      "decision": "dotnet+macos: same row; the description text differs per head and each head keeps its own"
+    },
+    {
+      "provider": "grok",
+      "id": "grok-4.5",
+      "displayName": "Grok 4.5",
+      "description": "SpaceXAI Grok 4.5 with reasoning disabled for low-latency text enhancement",
+      "macosDescription": "SpaceXAI's Grok 4.5 with reasoning disabled for low-latency text enhancement",
+      "decision": "dotnet+macos: same row; the description text differs per head and each head keeps its own"
+    },
+    {
+      "provider": "grok",
+      "id": "grok-4.6",
+      "displayName": "Grok 4.6",
+      "description": "SpaceXAI Grok 4.6 with a 500k context window and reasoning disabled for low-latency text enhancement",
+      "macosDescription": "SpaceXAI's latest Grok model with a 500k context window and reasoning disabled for low-latency text enhancement",
+      "decision": "dotnet+macos: same row; the description text differs per head and each head keeps its own"
+    },
+    {
+      "provider": "gemini",
+      "id": "gemini-3.8-flash",
+      "displayName": "Gemini 3.8 Flash",
+      "description": "Latest flash model, frontier performance for agentic tasks"
+    },
+    {
+      "provider": "gemini",
+      "id": "gemini-3.6-flash",
+      "displayName": "Gemini 3.6 Flash",
+      "description": "Capable flash model, frontier performance for agentic tasks"
+    },
+    {
+      "provider": "gemini",
+      "id": "gemini-2.5-flash-lite",
+      "displayName": "Gemini 2.5 Flash Lite",
+      "macosDescriptionKey": "models.postProcessing.gemini2.5.flashLite.description",
+      "description": "Lightweight, fastest",
+      "decision": "dotnet+macos: same row; the description text differs per head and each head keeps its own"
+    },
+    {
+      "provider": "gemini",
+      "id": "gemini-3.5-flash-lite",
+      "displayName": "Gemini 3.5 Flash Lite",
+      "description": "Latest lightweight flash, fast and cost-efficient"
+    },
+    {
+      "provider": "gemini",
+      "id": "gemini-3.1-pro-preview",
+      "displayName": "Gemini 3.1 Pro",
+      "description": "Latest pro-level intelligence"
+    },
+    {
+      "provider": "mistral",
+      "id": "mistral-small-latest",
+      "displayName": "Mistral Small",
+      "description": "Fast, multilingual",
+      "macosDescription": "Fast, multilingual, cost-efficient",
+      "decision": "dotnet+macos: same row; the description text differs per head and each head keeps its own"
+    },
+    {
+      "provider": "mistral",
+      "id": "mistral-medium-3-5",
+      "displayName": "Mistral Medium 3.5",
+      "description": "High quality, multilingual, balanced cost"
+    },
+    {
+      "provider": "cerebras",
+      "id": "gpt-oss-120b",
+      "displayName": "GPT OSS 120B",
+      "macosDescriptionKey": "models.postProcessing.cerebras.gptoss.120b.description",
+      "description": "Fast, high quality",
+      "decision": "dotnet+macos: same row; the description text differs per head and each head keeps its own"
+    },
+    {
+      "provider": "cerebras",
+      "id": "qwen-3.8-27b",
+      "displayName": "Qwen 3.8 27B",
+      "description": "Fast, efficient general-purpose model"
+    },
+    {
+      "provider": "local_llm",
+      "id": "gemma-4-E2B-it-Q4_K_M.gguf",
+      "displayName": "Gemma 4 E2B (Q4)",
+      "macosDescriptionKey": "models.postProcessing.gemma4.e2b.description",
+      "description": "Recommended lightweight local model",
+      "decision": "dotnet+macos: same row; the description text differs per head and each head keeps its own"
+    },
+    {
+      "provider": "local_llm",
+      "id": "gemma-4-E4B-it-Q4_K_M.gguf",
+      "displayName": "Gemma 4 E4B (Q4)",
+      "macosDescriptionKey": "models.postProcessing.gemma4.e4b.description",
+      "description": "Balanced local model",
+      "decision": "dotnet+macos: same row; the description text differs per head and each head keeps its own"
+    },
+    {
+      "provider": "local_llm",
+      "id": "gemma-4-12b-it-Q4_K_M.gguf",
+      "displayName": "Gemma 4 12B (Q4)",
+      "macosDescriptionKey": "models.postProcessing.gemma4.12b.description",
+      "description": "Mid-size dense local model",
+      "decision": "dotnet+macos: same row; the description text differs per head and each head keeps its own"
+    },
+    {
+      "provider": "local_llm",
+      "id": "gemma-4-26B-A4B-it-UD-Q4_K_M.gguf",
+      "displayName": "Gemma 4 26B MoE (Q4)",
+      "macosDescriptionKey": "models.postProcessing.gemma4.26b.moe.description",
+      "description": "Higher quality mixture-of-experts local model",
+      "decision": "dotnet+macos: same row; the description text differs per head and each head keeps its own"
+    },
+    {
+      "provider": "local_llm",
+      "id": "gemma-4-31B-it-Q4_K_M.gguf",
+      "displayName": "Gemma 4 31B Dense (Q4)",
+      "macosDescriptionKey": "models.postProcessing.gemma4.31b.description",
+      "description": "Highest quality dense local model",
+      "decision": "dotnet+macos: same row; the description text differs per head and each head keeps its own"
+    }
+  ],
+  "order": {
+    "macos": [
+      "hyperwhisper:hyperwhisper-cloud",
+      "openai:gpt-5.6-luna",
+      "openai:gpt-6-luna",
+      "openai:gpt-5.2",
+      "openai:gpt-5.4-mini",
+      "openai:gpt-5.4",
+      "anthropic:claude-haiku-5-5",
+      "anthropic:claude-sonnet-5-5",
+      "anthropic:claude-sonnet-4-6",
+      "anthropic:claude-sonnet-5",
+      "gemini:gemini-2.5-flash-lite",
+      "gemini:gemini-3.1-pro-preview",
+      "gemini:gemini-3.6-flash",
+      "gemini:gemini-3.8-flash",
+      "gemini:gemini-3.5-flash-lite",
+      "groq:openai/gpt-oss-120b",
+      "groq:openai/gpt-oss-20b",
+      "groq:qwen/qwen3.8-27b",
+      "grok:grok-4.3",
+      "grok:grok-4.5",
+      "grok:grok-4.6",
+      "cerebras:gpt-oss-120b",
+      "cerebras:qwen-3.8-27b",
+      "mistral:mistral-small-latest",
+      "mistral:mistral-medium-3-5",
+      "local_llm:gemma-4-E2B-it-Q4_K_M.gguf",
+      "local_llm:gemma-4-E4B-it-Q4_K_M.gguf",
+      "local_llm:gemma-4-12b-it-Q4_K_M.gguf",
+      "local_llm:gemma-4-26B-A4B-it-UD-Q4_K_M.gguf",
+      "local_llm:gemma-4-31B-it-Q4_K_M.gguf"
+    ],
+    "windows": [
+      "openai:gpt-5.6-luna",
+      "openai:gpt-6-luna",
+      "openai:gpt-5.2",
+      "openai:gpt-5.4-mini",
+      "openai:gpt-5.4",
+      "anthropic:claude-haiku-5-5",
+      "anthropic:claude-sonnet-5-5",
+      "anthropic:claude-sonnet-4-6",
+      "anthropic:claude-sonnet-5",
+      "groq:openai/gpt-oss-120b",
+      "groq:openai/gpt-oss-20b",
+      "groq:qwen/qwen3.8-27b",
+      "grok:grok-4.3",
+      "grok:grok-4.5",
+      "grok:grok-4.6",
+      "gemini:gemini-3.8-flash",
+      "gemini:gemini-3.6-flash",
+      "gemini:gemini-2.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.1-pro-preview",
+      "mistral:mistral-small-latest",
+      "mistral:mistral-medium-3-5",
+      "cerebras:gpt-oss-120b",
+      "cerebras:qwen-3.8-27b",
+      "local_llm:gemma-4-E2B-it-Q4_K_M.gguf",
+      "local_llm:gemma-4-E4B-it-Q4_K_M.gguf",
+      "local_llm:gemma-4-12b-it-Q4_K_M.gguf",
+      "local_llm:gemma-4-26B-A4B-it-UD-Q4_K_M.gguf",
+      "local_llm:gemma-4-31B-it-Q4_K_M.gguf"
+    ],
+    "linux": [
+      "openai:gpt-5.6-luna",
+      "openai:gpt-6-luna",
+      "openai:gpt-5.2",
+      "openai:gpt-5.4-mini",
+      "openai:gpt-5.4",
+      "anthropic:claude-haiku-5-5",
+      "anthropic:claude-sonnet-5-5",
+      "anthropic:claude-sonnet-4-6",
+      "anthropic:claude-sonnet-5",
+      "groq:openai/gpt-oss-120b",
+      "groq:openai/gpt-oss-20b",
+      "groq:qwen/qwen3.8-27b",
+      "grok:grok-4.3",
+      "grok:grok-4.5",
+      "grok:grok-4.6",
+      "gemini:gemini-3.8-flash",
+      "gemini:gemini-3.6-flash",
+      "gemini:gemini-2.5-flash-lite",
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.1-pro-preview",
+      "cerebras:gpt-oss-120b",
+      "cerebras:qwen-3.8-27b",
+      "mistral:mistral-small-latest",
+      "mistral:mistral-medium-3-5"
+    ]
+  }
+}

@@ -5,7 +5,9 @@ namespace HyperWhisper.Diagnostics;
 
 public enum DiagnosticSeverity { Information, Warning, Error }
 public enum DiagnosticComponent { Application, Audio, Clipboard, GlobalShortcut, Inference, Portal, SpeechOutput, Storage, Transcription }
-public enum DiagnosticOutcome { Started, Succeeded, Failed, Cancelled, Unavailable, Degraded }
+// Unverified: the step ran without the safety check it normally makes (Linux: a Wayland paste
+// with no AT-SPI focus check, which the user opted in to). Appended so earlier values keep their numbers.
+public enum DiagnosticOutcome { Started, Succeeded, Failed, Cancelled, Unavailable, Degraded, Unverified }
 public enum DiagnosticFailure { None, Cancelled, InvalidDestination, DestinationUnavailable, LogUnavailable, ArchiveTooLarge }
 
 public sealed record DiagnosticEvent(

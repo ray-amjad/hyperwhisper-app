@@ -73,7 +73,7 @@ struct SettingsView: View {
                 .tag("backup")
                 .accessibilityIdentifier("settings.section.backup")
 
-            Label("API Server", systemImage: "network")
+            Label("settings.section.localApi".localized, systemImage: "network")
                 .tag("apiserver")
                 .accessibilityIdentifier("settings.section.apiserver")
         }

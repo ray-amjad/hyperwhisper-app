@@ -6,6 +6,7 @@ import { createAuthMiddleware, isAPIError } from "better-auth/api";
 import { magicLink } from "better-auth/plugins";
 import { nextCookies } from "better-auth/next-js";
 import { db } from "@/src/db";
+import { USE_D1 } from "@/src/db/backend";
 import { env } from "@/src/env/server.mjs";
 import { DEFAULT_FROM_EMAIL, sendEmail } from "@/lib/clients/email";
 import { sha256Hex } from "@/lib/shared/sha256";
@@ -21,7 +22,7 @@ import {
   DISABLED_AUTH_PATHS,
 } from "./auth-enabled-paths";
 import { licenseKeyPlugin } from "./auth-license-key-plugin";
-import { signInMethodForPath } from "./session-sign-in-method";
+import { sessionProof } from "./session-sign-in-method";
 import { authRateLimitOptions } from "./auth-rate-limit-storage";
 
 const MAGIC_LINK_VERIFY_PATH = "/magic-link/verify";
@@ -139,7 +140,7 @@ function logMagicLinkVerify(ctx: {
 
 export const auth = betterAuth({
   baseURL: env.BETTER_AUTH_URL,
-  database: drizzleAdapter(db, { provider: "pg" }),
+  database: drizzleAdapter(db, { provider: USE_D1 ? "sqlite" : "pg" }),
   // Unmount built-in user/session routes the portal does not call. A
   // license-key session is an ordinary cookie, so leaving them mounted would
   // let that cookie list, revoke or rewrite sessions and the user record.
@@ -201,8 +202,14 @@ export const auth = betterAuth({
     // How the session was proven (`./session-sign-in-method.ts`). Server-set
     // only (`input: false`) and with no default, so the hook below is the one
     // writer. An Account Key rotation needs an "email" session.
+    // `signInLicenseId` is the key row that opened an "account_key" session.
     additionalFields: {
       signInMethod: {
+        type: "string",
+        required: false,
+        input: false,
+      },
+      signInLicenseId: {
         type: "string",
         required: false,
         input: false,
@@ -214,8 +221,12 @@ export const auth = betterAuth({
       create: {
         // Stamp the method from the endpoint creating the session: the magic
         // link verify or the license-key sign-in. Anything else stays null.
+        // The key's row id comes from that sign-in's `createSession` call.
         before: async (session, ctx) => ({
-          data: { ...session, signInMethod: signInMethodForPath(ctx?.path) },
+          data: {
+            ...session,
+            ...sessionProof(ctx?.path, session.signInLicenseId),
+          },
         }),
       },
     },

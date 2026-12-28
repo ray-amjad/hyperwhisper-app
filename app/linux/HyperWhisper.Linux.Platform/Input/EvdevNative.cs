@@ -85,37 +85,76 @@ internal sealed class FileEvdevSource(string path) : IEvdevSource
 
 internal sealed class LinuxKeyboardSourceFactory : IEvdevSourceFactory
 {
+    private readonly Func<string[]> _paths;
+    private readonly Func<string, IEvdevSource> _open;
+    private readonly IInputGroupSource _groups;
+
+    public LinuxKeyboardSourceFactory() : this(KeyboardPaths, path => new FileEvdevSource(path), new SystemInputGroupSource()) { }
+
+    internal LinuxKeyboardSourceFactory(Func<string[]> paths, Func<string, IEvdevSource> open, IInputGroupSource groups)
+    {
+        _paths = paths;
+        _open = open;
+        _groups = groups;
+    }
+
     public PlatformOpenResult OpenKeyboardSources()
     {
         try
         {
-            var paths = Directory.Exists("/dev/input/by-id")
-                ? Directory.GetFiles("/dev/input/by-id", "*-event-kbd")
-                : [];
-            if (paths.Length == 0 && Directory.Exists("/dev/input"))
-            {
-                paths = Directory.GetFiles("/dev/input", "event*");
-            }
-
+            var paths = _paths();
             var sources = new List<IEvdevSource>();
+            var denied = 0;
             foreach (var path in paths.Order(StringComparer.Ordinal))
             {
                 try
                 {
-                    sources.Add(new FileEvdevSource(path));
+                    sources.Add(_open(path));
                 }
-                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+                catch (UnauthorizedAccessException)
+                {
+                    denied++;
+                }
+                catch (IOException)
                 {
                 }
             }
 
-            return sources.Count == 0
-                ? new PlatformOpenResult([], "evdev_unavailable", "No readable keyboard event devices were found.")
-                : new PlatformOpenResult(sources);
+            if (sources.Count > 0) return new PlatformOpenResult(sources);
+            // Only an all-EACCES result is a permission fault. The udev rule makes keyboard nodes
+            // root:hyperwhisper-input 0640, so this is the state of a user who has not joined the
+            // group, or joined and has not logged in again. Only the code leaves this module.
+            if (paths.Length > 0 && denied == paths.Length)
+            {
+                // A process that already carries the group and is still refused cannot fix this by
+                // joining or logging in again: the udev rule has not been applied to the nodes.
+                return InputGroupCheck.Check(_groups) switch
+                {
+                    InputGroupMembership.NeedsRelogin => new PlatformOpenResult([], EvdevErrorCodes.PermissionRelogin,
+                        "Keyboard event devices are not readable until you log out and back in."),
+                    InputGroupMembership.Active => new PlatformOpenResult([], EvdevErrorCodes.PermissionRules,
+                        "Keyboard event devices are not readable although the process has hyperwhisper-input; the udev rule is not applied."),
+                    _ => new PlatformOpenResult([], EvdevErrorCodes.PermissionDenied,
+                        "Keyboard event devices are not readable without hyperwhisper-input group membership."),
+                };
+            }
+            return new PlatformOpenResult([], "evdev_unavailable", "No readable keyboard event devices were found.");
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             return new PlatformOpenResult([], "evdev_enumeration_failed", "Keyboard event devices could not be enumerated.");
         }
+    }
+
+    private static string[] KeyboardPaths()
+    {
+        var paths = Directory.Exists("/dev/input/by-id")
+            ? Directory.GetFiles("/dev/input/by-id", "*-event-kbd")
+            : [];
+        if (paths.Length == 0 && Directory.Exists("/dev/input"))
+        {
+            paths = Directory.GetFiles("/dev/input", "event*");
+        }
+        return paths;
     }
 }

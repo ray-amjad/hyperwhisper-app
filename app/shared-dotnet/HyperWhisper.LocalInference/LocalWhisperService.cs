@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Text;
 using Whisper.net;
 using Whisper.net.LibraryLoader;
@@ -15,6 +16,8 @@ public sealed class LocalWhisperService : ILocalWhisperService
     private WhisperFactory? _factory;
     private string? _runtime;
     private string? _modelPath;
+    // Whether the loaded model may get the shortened window (issue #3200); set per load.
+    private bool _fitsAudioContext = true;
     private WhisperFactoryOptions? _factoryOptions;
     private FactoryThread<WhisperFactory>? _requestFactoryThread;
     private int _requestFactoriesBuilt;
@@ -100,6 +103,7 @@ public sealed class LocalWhisperService : ILocalWhisperService
                         cancellationToken).ConfigureAwait(false);
                 }
                 _modelPath = modelPath;
+                _fitsAudioContext = FitsAudioContext(modelPath);
                 _factoryOptions = factoryOptions;
                 _verifiedOnLoad = options.VerifyModelOnLoad;
                 _runtime = $"{RuntimeOptions.LoadedLibrary?.ToString() ?? "unknown"}: "
@@ -198,7 +202,7 @@ public sealed class LocalWhisperService : ILocalWhisperService
                         "Local Whisper transcription failed.",
                         _runtime);
                 }
-                var audioContext = AudioContextFor(samples);
+                var audioContext = _fitsAudioContext ? AudioContextFor(samples) : 0;
                 var processor = await ProcessorForAsync(key with { AudioContext = audioContext }).ConfigureAwait(false);
                 keptRunning = true;
                 var sink = await RunAsync(processor, samples, request.IncludeWordTimestamps, cancellationToken).ConfigureAwait(false);
@@ -305,6 +309,59 @@ public sealed class LocalWhisperService : ILocalWhisperService
     // dictation length share a kept processor.
     internal const int AudioContextMargin = 256;
     internal const int AudioContextBucket = 128;
+
+    /// <summary>
+    /// Whether this model may get the shortened window at all. Turbo (large-v3's
+    /// encoder with 4 decoder layers) may not: on the fitted window it repeats
+    /// the whole sentence or invents a last one on short non-English clips,
+    /// which the runaway rule does not catch (issue #3200, RTX 4060 Vulkan:
+    /// es/it/ja/zh FLEURS clips, 23 of 40 bad on the fitted window, 0 of 40 on
+    /// the full one; es 53.6% to 1.3% WER, ja 108% to 6.5% CER). The margin was
+    /// tuned on base.en only (issue #1006), and the other sizes are unchanged.
+    /// </summary>
+    /// <remarks>
+    /// Turbo is told by the ggml header first (32 encoder layers, 4 decoder
+    /// layers), so a Turbo file under any name (Linux's HYPERWHISPER_MODEL_PATH)
+    /// keeps the full window; a file whose header cannot be read falls back to its
+    /// name. Read once per load.
+    /// </remarks>
+    internal static bool FitsAudioContext(string? modelPath)
+    {
+        if (modelPath is null) return true;
+        if (TryReadLayerCounts(modelPath, out var encoderLayers, out var decoderLayers))
+        {
+            return !(encoderLayers == 32 && decoderLayers == 4);
+        }
+        return !Path.GetFileName(modelPath).Contains("turbo", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// The encoder and decoder layer counts from a whisper.cpp ggml header: the
+    /// magic <c>0x67676d6c</c>, then int32 n_vocab, n_audio_ctx, n_audio_state,
+    /// n_audio_head, n_audio_layer, n_text_ctx, n_text_state, n_text_head,
+    /// n_text_layer. False for any other file.
+    /// </summary>
+    internal static bool TryReadLayerCounts(string modelPath, out int encoderLayers, out int decoderLayers)
+    {
+        encoderLayers = decoderLayers = 0;
+        try
+        {
+            Span<byte> header = stackalloc byte[40];
+            using var stream = File.OpenRead(modelPath);
+            if (stream.ReadAtLeast(header, header.Length, throwOnEndOfStream: false) < header.Length
+                || BinaryPrimitives.ReadUInt32LittleEndian(header) != 0x67676d6c)
+            {
+                return false;
+            }
+            encoderLayers = BinaryPrimitives.ReadInt32LittleEndian(header[20..]);
+            decoderLayers = BinaryPrimitives.ReadInt32LittleEndian(header[36..]);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
 
     /// <summary>
     /// The whisper.cpp <c>audio_ctx</c> for a 16 kHz clip of <paramref name="samples"/>

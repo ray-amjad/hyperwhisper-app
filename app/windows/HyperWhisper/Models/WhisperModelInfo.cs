@@ -1,3 +1,5 @@
+using HyperWhisper.SharedCore;
+
 namespace HyperWhisper.Models;
 
 /// <summary>
@@ -51,9 +53,18 @@ public class WhisperModelInfo
     /// EXACT size in bytes of ggml-{Type}.bin on Hugging Face. The install check
     /// demands this size to the byte (#1598), so a wrong value here makes the model
     /// impossible to install. Measured from
-    /// https://huggingface.co/api/models/ggerganov/whisper.cpp/tree/main on 2026-10-09.
+    /// https://huggingface.co/api/models/ggerganov/whisper.cpp/tree/main on 2026-10-09;
+    /// the catalog value lives in the shared local model registry
+    /// (shared-models/local-models.json).
     /// </summary>
     public long SizeInBytes { get; }
+
+    /// <summary>
+    /// Where ggml-{Type}.bin is downloaded from, from the shared local model registry.
+    /// Null for a model the registry does not list (a test fixture); such a model cannot
+    /// be downloaded.
+    /// </summary>
+    public string? DownloadUrl { get; }
 
     /// <summary>
     /// Recommended minimum VRAM in bytes for GPU acceleration.
@@ -79,7 +90,7 @@ public class WhisperModelInfo
     /// </summary>
     public string RecommendedVramDisplay => $"~{RecommendedVramGB:F0} GB";
 
-    public WhisperModelInfo(string type, string displayName, string size, bool isEnglishOnly, long sizeInBytes, long recommendedVramBytes)
+    public WhisperModelInfo(string type, string displayName, string size, bool isEnglishOnly, long sizeInBytes, long recommendedVramBytes, string? downloadUrl = null)
     {
         Type = type;
         DisplayName = displayName;
@@ -87,6 +98,18 @@ public class WhisperModelInfo
         IsEnglishOnly = isEnglishOnly;
         SizeInBytes = sizeInBytes;
         RecommendedVramBytes = recommendedVramBytes;
+        DownloadUrl = downloadUrl;
+    }
+
+    /// <summary>
+    /// A catalog row: the file, its exact size and its URL are the shared registry's; the
+    /// name, size label and VRAM hint are this head's.
+    /// </summary>
+    private static WhisperModelInfo Registry(string type, string displayName, string size, bool isEnglishOnly, long recommendedVramGb)
+    {
+        var file = SharedCoreBridge.RequireLocalModelDownload(PortableLocalPlatform.Windows, type).Files.Single();
+        return new WhisperModelInfo(type, displayName, size, isEnglishOnly, file.ExactBytes ?? 0,
+            recommendedVramGb * 1024 * 1024 * 1024, file.Url);
     }
 
     public override string ToString() => $"{DisplayName} ({Size})";
@@ -94,11 +117,8 @@ public class WhisperModelInfo
     /// <summary>
     /// All available Whisper models for download.
     ///
-    /// DOWNLOAD URLS:
-    /// Base URL: https://huggingface.co/ggerganov/whisper.cpp/resolve/main/
-    /// Filename pattern: ggml-{type}.bin
-    ///
-    /// Example: ggml-base.bin, ggml-medium.en.bin
+    /// DOWNLOAD URLS AND EXACT SIZES: the shared local model registry
+    /// (shared-models/local-models.json), read through SharedCoreBridge.
     ///
     /// VRAM REQUIREMENTS (recommended minimum for full GPU acceleration):
     /// Based on OpenAI documentation and community benchmarks:
@@ -116,27 +136,27 @@ public class WhisperModelInfo
     public static readonly WhisperModelInfo[] AllModels = new[]
     {
         // Tiny models - fastest, lowest accuracy (~1 GB VRAM, 39M parameters)
-        new WhisperModelInfo("tiny", "Tiny", "78 MB", false, 77_691_713, 1L * 1024 * 1024 * 1024),
-        new WhisperModelInfo("tiny.en", "Tiny (English)", "78 MB", true, 77_704_715, 1L * 1024 * 1024 * 1024),
+        Registry("tiny", "Tiny", "78 MB", false, 1),
+        Registry("tiny.en", "Tiny (English)", "78 MB", true, 1),
 
         // Base models - good balance for quick transcription (~1 GB VRAM, 74M parameters)
-        new WhisperModelInfo("base", "Base", "148 MB", false, 147_951_465, 1L * 1024 * 1024 * 1024),
-        new WhisperModelInfo("base.en", "Base (English)", "148 MB", true, 147_964_211, 1L * 1024 * 1024 * 1024),
+        Registry("base", "Base", "148 MB", false, 1),
+        Registry("base.en", "Base (English)", "148 MB", true, 1),
 
         // Small models - better accuracy, moderate speed (~2 GB VRAM, 244M parameters)
-        new WhisperModelInfo("small", "Small", "488 MB", false, 487_601_967, 2L * 1024 * 1024 * 1024),
-        new WhisperModelInfo("small.en", "Small (English)", "488 MB", true, 487_614_201, 2L * 1024 * 1024 * 1024),
+        Registry("small", "Small", "488 MB", false, 2),
+        Registry("small.en", "Small (English)", "488 MB", true, 2),
 
         // Medium models - high accuracy, slower (~5 GB VRAM, 769M parameters)
-        new WhisperModelInfo("medium", "Medium", "1.5 GB", false, 1_533_763_059, 5L * 1024 * 1024 * 1024),
-        new WhisperModelInfo("medium.en", "Medium (English)", "1.5 GB", true, 1_533_774_781, 5L * 1024 * 1024 * 1024),
+        Registry("medium", "Medium", "1.5 GB", false, 5),
+        Registry("medium.en", "Medium (English)", "1.5 GB", true, 5),
 
         // Large v3 Turbo - 809M parameters, optimized for speed (~6 GB VRAM, much faster than full Large)
-        new WhisperModelInfo("large-v3-turbo", "Large v3 Turbo", "1.5 GB", false, 1_624_555_275, 6L * 1024 * 1024 * 1024),
+        Registry("large-v3-turbo", "Large v3 Turbo", "1.5 GB", false, 6),
 
         // Large models - highest accuracy, slowest (~10 GB VRAM - requires RTX 3080+ or similar)
-        new WhisperModelInfo("large-v2", "Large v2", "3.1 GB", false, 3_094_623_691, 10L * 1024 * 1024 * 1024),
-        new WhisperModelInfo("large-v3", "Large v3", "3.1 GB", false, 3_095_033_483, 10L * 1024 * 1024 * 1024),
+        Registry("large-v2", "Large v2", "3.1 GB", false, 10),
+        Registry("large-v3", "Large v3", "3.1 GB", false, 10),
     };
 
 }

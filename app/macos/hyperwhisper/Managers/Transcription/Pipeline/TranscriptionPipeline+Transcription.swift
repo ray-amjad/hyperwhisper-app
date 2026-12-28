@@ -30,6 +30,8 @@ extension TranscriptionPipeline {
     ///   - mode: Transcription mode with settings
     ///   - recordingSession: Optional recording session for tracking
     ///   - applicationContext: Optional app context captured at recording start
+    ///   - recordingID: The recording's saved id (`RecordingID`). nil makes one
+    ///     for this call alone.
     /// - Returns: Full transcription result with both raw and processed text
     func transcribeWithDetails(
         audioURL: URL,
@@ -38,8 +40,10 @@ extension TranscriptionPipeline {
         applicationContext: ApplicationContext? = nil,
         audioDurationSeconds: TimeInterval? = nil,
         refuseDeletedMode: Bool = false,
-        jobKind: TranscriptionJobKind = .dictation
+        jobKind: TranscriptionJobKind = .dictation,
+        recordingID: String? = nil
     ) async throws -> TranscriptionResult {
+        let recordingID = recordingID ?? RecordingID.make()
         lastFailedAttemptDiagnostics = nil
 
         // The session this request belongs to, read before the first
@@ -219,6 +223,12 @@ extension TranscriptionPipeline {
             capturedProviderName = provider.name
             capturedModelString = mode?.model ?? "base"
             capturedUseCloud = (mode?.model ?? "base").lowercased() == "cloud"
+            // The History label, from the mode as this selection read it. A
+            // mode edit while the request runs must not relabel the result.
+            // HyperWhisper Cloud picks its tier/model only after an awaited
+            // licence lookup, so its label is rebuilt below from what the
+            // call reports it sent.
+            var modeLabel = mode.map { historyLabel(for: $0, providerName: provider.name) }
 
             // The peek above and the selection route the same way. Should they
             // ever disagree, hold the engine that actually runs this pass.
@@ -310,7 +320,8 @@ extension TranscriptionPipeline {
                         audioURL: audioURL,
                         language: languageArg,
                         mode: mode,
-                        vocabulary: vocabulary
+                        vocabulary: vocabulary,
+                        recordingID: recordingID
                     )
                 } catch let failure as TranscriptionAttemptFailure {
                     failedAttemptProviderDiagnostics = failure.diagnostics
@@ -357,6 +368,12 @@ extension TranscriptionPipeline {
             }
 
             // The engine's raw text for THIS call.
+            if let label = TranscriptionLabel.forSentCloudModel(
+                accuracyTier: outcome.sentAccuracyTier,
+                modelId: outcome.sentModelId
+            ) {
+                modeLabel = label
+            }
             let text = outcome.text
 
             // Timestamps produced by THIS call (nil unless the engine produced them).
@@ -528,11 +545,13 @@ extension TranscriptionPipeline {
                 if let processor = self.aiPostProcessor {
                     let providerName = resolvedPostProcessingProvider?.displayName ?? resolvedPostProcessingProviderId
                     AppLogger.transcription.info("✅ Starting AI post-processing with provider: \(providerName, privacy: .public)")
-                    aiProcessedText = try await processor.performAIPostProcessingPreservingBreaks(
-                        text: correctedText,
-                        mode: mode,
-                        applicationContext: applicationContext
-                    )
+                    aiProcessedText = try await RecordingID.$current.withValue(recordingID) {
+                        try await processor.performAIPostProcessingPreservingBreaks(
+                            text: correctedText,
+                            mode: mode,
+                            applicationContext: applicationContext
+                        )
+                    }
                 } else {
                     AppLogger.transcription.warning("⚠️ Post-processing needed but aiPostProcessor is nil! Check initialization.")
                     aiProcessedText = correctedText
@@ -611,7 +630,8 @@ extension TranscriptionPipeline {
                 wasPostProcessed: wasPostProcessed,
                 postProcessingProvider: postProcessingProvider,
                 postProcessingSkipped: postProcessingSkipped,
-                timestamps: timestamps
+                timestamps: timestamps,
+                modeLabel: modeLabel
             )
 
             await MainActor.run {
@@ -826,9 +846,10 @@ extension TranscriptionPipeline {
     /// any `TranscriptionError` case the health check does not produce — a new
     /// throw site has to opt in here, not inherit the skip by accident.
     ///
-    /// The SPEECH provider's health check maps through the same
-    /// `errorForHealthStatus`, but it runs in `selectProvider` before any
-    /// transcript exists and never passes through this decision.
+    /// The SPEECH provider's health check builds the same errors (through the
+    /// shared core's preflight, `TranscriptionProviderRouter.preflightCloudProvider`),
+    /// but it runs in `selectProvider` before any transcript exists and never
+    /// passes through this decision.
     nonisolated static func isNonFatalPostProcessingPreflightError(_ error: Error) -> Bool {
         guard let transcriptionError = error as? TranscriptionError else { return false }
         switch transcriptionError {

@@ -1,0 +1,24 @@
+[package]
+name = "hw-settings"
+version = "0.1.0"
+edition = "2021"
+description = "The shared settings contract: one registry of the user settings the three desktop apps share, with types, ranges, defaults, per-platform key names and value spellings, plus validation and native<->canonical normalization. Plain Rust; hw-core mirrors its types for UniFFI."
+publish = false
+
+[lib]
+crate-type = ["lib"]
+
+# hw-backup owns the universal backup format and its per-platform settings
+# tables. The registry reuses them (see `backup_overlap` in lib.rs) instead of
+# keeping a second copy.
+[dependencies]
+hw-backup = { path = "../hw-backup" }
+# The canonical settings document (document.rs) is JSON.
+serde_json = { workspace = true }
+
+# Panic-free-by-construction lints, as in hw-stats / hw-localapi: the apps call
+# this with whatever their settings stores hold.
+[lints.clippy]
+indexing_slicing = "deny"
+unwrap_used = "deny"
+expect_used = "deny"

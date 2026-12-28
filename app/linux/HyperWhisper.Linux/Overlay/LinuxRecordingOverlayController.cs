@@ -23,7 +23,6 @@ public sealed class LinuxRecordingOverlayController : IDisposable
     private CancellationTokenSource? _transient;
     private DateTimeOffset? _recordingStarted;
     private LinuxOverlayModeLabel _recordingMode = LinuxOverlayModeLabel.Create(null);
-    private LinuxStreamingOverlayConnectionState? _streamingConnection;
     private double _audioLevel;
     // "No sound from {mic}" (#2411): the microphone the recording hears nothing from, else null.
     // It replaces the live face's status line; the levels, stop target and duration stay.
@@ -72,36 +71,8 @@ public sealed class LinuxRecordingOverlayController : IDisposable
             _recordingStarted = _clock();
             _micSilence = null;
             _face = RecordingFace.Live;
-            _streamingConnection = null;
             _audioLevel = 0;
             ApplyLocked(RecordingSnapshotLocked());
-        }
-    }
-
-    public void ShowStreaming(LinuxOverlayModeLabel mode)
-    {
-        lock (_gate)
-        {
-            if (_disposed) return;
-            CancelTransientLocked();
-            _recordingMode = mode;
-            _recordingStarted = _clock();
-            _micSilence = null;
-            _face = RecordingFace.Live;
-            _streamingConnection = LinuxStreamingOverlayConnectionState.Connecting;
-            _audioLevel = 0;
-            ApplyLocked(RecordingSnapshotLocked());
-        }
-    }
-
-    public void UpdateStreamingConnection(LinuxStreamingOverlayConnectionState state)
-    {
-        lock (_gate)
-        {
-            if (_disposed || _recordingStarted is null || _streamingConnection is null) return;
-            _streamingConnection = state;
-            // A mode toast shows the new connection state when it resumes.
-            if (_face == RecordingFace.Live) ApplyLocked(RecordingSnapshotLocked());
         }
     }
 
@@ -119,7 +90,7 @@ public sealed class LinuxRecordingOverlayController : IDisposable
     /// <summary>The waveform's 0-1 level for a capture level (the chunk's mean |sample| over full scale).</summary>
     /// <remarks>
     /// macOS maps the mic's average power in dBFS linearly from -60 dB (0) to 0 dB (1) (SimpleRecorder's
-    /// minDb/maxDb, StreamingAudioCapture's minMeterDb/maxMeterDb). This does the same, so the same voice
+    /// minDb/maxDb). This does the same, so the same voice
     /// gives the same wave: normal speech near -22 dBFS reads about 0.6, a mid-to-tall wave, where the old
     /// linear gain (level x 3.25) gave about 0.2, a flat one. The mean |sample| runs about 1-2 dB under
     /// the RMS for speech, which is small against the 60 dB span.
@@ -231,7 +202,7 @@ public sealed class LinuxRecordingOverlayController : IDisposable
     {
         lock (_gate)
         {
-            if (_disposed || _recordingStarted is null || _streamingConnection is not null) return;
+            if (_disposed || _recordingStarted is null) return;
             CancelTransientLocked();
             _face = RecordingFace.CancelConfirmation;
             ApplyLocked(new(LinuxRecordingOverlayState.CancelConfirmation, true, _text("recording.cancel.prompt"),
@@ -330,22 +301,14 @@ public sealed class LinuxRecordingOverlayController : IDisposable
         var duration = totalHours > 0
             ? $"{totalHours:00}:{elapsed.Minutes:00}:{elapsed.Seconds:00}"
             : $"{elapsed.Minutes:00}:{elapsed.Seconds:00}";
-        var streaming = _streamingConnection is not null;
-        var status = _streamingConnection switch
-        {
-            LinuxStreamingOverlayConnectionState.Connecting => _text("linux.overlay.streaming.connecting"),
-            LinuxStreamingOverlayConnectionState.Reconnecting => _text("linux.overlay.streaming.reconnecting"),
-            LinuxStreamingOverlayConnectionState.Error => _text("linux.overlay.streaming.error"),
-            LinuxStreamingOverlayConnectionState.Connected => _text("recording.state.streaming"),
-            _ => _text("linux.overlay.recording"),
-        };
+        var status = _text("linux.overlay.recording");
         if (_micSilence is { } microphone)
         {
             var name = microphone.Value.Length > 0 ? microphone.Value : _text("menu.microphone");
             status = string.Format(CultureInfo.CurrentCulture, _text("recording.warning.micSilent"), name);
         }
-        return new(streaming ? LinuxRecordingOverlayState.Streaming : LinuxRecordingOverlayState.Recording,
-            true, status, _recordingMode.Value, duration, _audioLevel, _streamingConnection,
+        return new(LinuxRecordingOverlayState.Recording,
+            true, status, _recordingMode.Value, duration, _audioLevel,
             MicSilent: _micSilence is not null);
     }
 

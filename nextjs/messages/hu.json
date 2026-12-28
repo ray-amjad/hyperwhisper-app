@@ -436,7 +436,10 @@
     "issueErrorGeneric": "Nem sikerült hozzáadni a kulcsot. Kérjük, próbálja újra.",
     "manageErrorRateLimited": "Túl sok kulcsmódosítás. Kérjük, próbálja újra egy perc múlva.",
     "cloudPurgePending": "A régi kulcs még legfeljebb egy óráig működhet a HyperWhisper Cloudban.",
-    "deleteCloudPurgePending": "Ez a kulcs még legfeljebb egy óráig működhet a HyperWhisper Cloudban."
+    "deleteCloudPurgePending": "Ez a kulcs még legfeljebb egy óráig működhet a HyperWhisper Cloudban.",
+    "maskedNote": "Egyes kulcsok részben rejtve vannak. A teljes megtekintésükhöz jelentkezzen ki, majd jelentkezzen be az e-mail-címére küldött hivatkozással.",
+    "topUpNeedsEmail": "Ha itt szeretne kreditet vásárolni, jelentkezzen ki, majd jelentkezzen be az e-mail-címére küldött hivatkozással.",
+    "billingNeedsEmail": "A Stripe számlázási portáljának megnyitásához jelentkezzen ki, majd jelentkezzen be az e-mail-címére küldött hivatkozással."
   },
   "openSource": {
     "heading": "Nyilt forraskod. Nincs mit rejtegetni.",
@@ -493,6 +496,8 @@
     "hotkeysDefault": "Nyomd meg a Ctrl+Alt billentyűket a felvétel indításához és leállításához. Minden billentyűparancsot módosíthatsz a Beállításokban.",
     "compareHeading": "HyperWhisper vagy Wispr Flow Linuxon?",
     "compareBody": "A Wispr Flow-nak nincs natív Linux-alkalmazása. A HyperWhisper már ma natív Linux-alkalmazást kínál, .deb csomagként Ubuntura és Debianra, a macOS- és Windows-alkalmazásai mellett.",
+    "compareLink": "Compare HyperWhisper vs Wispr Flow",
+    "compareDownload": "Download for Mac, Windows, or Linux",
     "faqHeading": "Gyakran ismételt kérdések",
     "faqWisprQuestion": "Van Wispr Flow alkalmazás Linuxra?",
     "faqWisprAnswer": "Nincs. A Wispr Flow-nak nincs natív Linux-alkalmazása. A HyperWhisper natívan fut Linuxon, valamint macOS-en és Windowson is.",
@@ -500,6 +505,10 @@
     "faqDistroAnswer": "Ubuntu 22.04 vagy újabb és Debian 12 vagy újabb, x86_64 (amd64) architektúrán. A HyperWhisper .deb csomagként érhető el. Más Debian-alapú disztribúciók is működhetnek, de nem részei az ellenőrzött kiadási mátrixnak.",
     "faqOfflineQuestion": "Működik offline?",
     "faqOfflineAnswer": "Igen. Helyi modellel az átírás teljes egészében a gépeden fut, és nincs szükség internetkapcsolatra.",
+    "faqByokQuestion": "Can I bring my own API key on Linux?",
+    "faqByokAnswer": "Yes. Bring-your-own-key is included in the free Linux app. Use your own key for cloud transcription, for example Deepgram or ElevenLabs, and for AI post-processing, for example OpenAI, Anthropic, Groq, or Gemini. Or skip the keys and use HyperWhisper Cloud, pay as you go.",
+    "faqInstallQuestion": "How do I install HyperWhisper on Linux?",
+    "faqInstallAnswer": "Download the amd64 .deb from this page, then run sudo apt install ./hyperwhisper_VERSION_amd64.deb from the folder that holds the file. apt installs the app and its dependencies together. For CUDA, Wayland shortcuts, and the optional GNOME or KDE companions, see the Linux installation guide.",
     "faqWaylandQuestion": "Működnek a globális billentyűparancsok Wayland alatt?",
     "faqWaylandAnswer": "GNOME és KDE Plasma Wayland alatt igen, miután csatlakoztál a hyperwhisper-input csoporthoz, majd kijelentkeztél és újra bejelentkeztél. X11 alatt azonnal működnek.",
     "docsHeading": "Részletekre van szükséged?",

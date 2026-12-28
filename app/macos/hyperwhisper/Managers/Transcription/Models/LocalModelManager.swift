@@ -109,64 +109,75 @@ class LocalModelManager: NSObject, ObservableObject {
         let isRecommended: Bool
     }
 
+    /// The file name, download size, pinned download URL and SHA-256 of each row come
+    /// from the shared local model registry (`shared-models/local-models.json`, via
+    /// `localModelDownload`). macOS downloads each GGUF from the commit its hash was
+    /// taken at (mutable `main` would break verification); that pin is the registry's
+    /// macOS override. The name, size label and notes are this head's.
     private static let catalog: [CatalogItem] = [
-        CatalogItem(
+        registryItem(
             id: "gemma-4-E2B-it-Q4_K_M.gguf",
             displayName: "Gemma 4 E2B (Recommended)",
-            filename: "gemma-4-E2B-it-Q4_K_M.gguf",
             sizeDescription: "3.1 GB",
-            sizeInBytes: 3_100_000_000,
-            sha256: "9378bc471710229ef165709b62e34bfb62231420ddaf6d729e727305b5b8672d",
             notes: "April 2026. Google. Fast and accurate, great all-rounder.",
-            // Pinned to the revision the sha256 above was taken from (mutable `main` would break verification).
-            downloadURL: URL(string: "https://huggingface.co/unsloth/gemma-4-E2B-it-GGUF/resolve/ecc8b33b2c50598815e4b0f7cea6088e3ae7adb8/gemma-4-E2B-it-Q4_K_M.gguf")!,
             isRecommended: true
         ),
-        CatalogItem(
+        registryItem(
             id: "gemma-4-E4B-it-Q4_K_M.gguf",
             displayName: "Gemma 4 E4B",
-            filename: "gemma-4-E4B-it-Q4_K_M.gguf",
             sizeDescription: "5 GB",
-            sizeInBytes: 5_000_000_000,
-            sha256: "519b9793ed6ce0ff530f1b7c96e848e08e49e7af4d57bb97f76215963a54146d",
             notes: "April 2026. Google. Higher quality with more detail.",
-            downloadURL: URL(string: "https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF/resolve/e1d90e5fb9f61d8dc71ef016580784a054e5c787/gemma-4-E4B-it-Q4_K_M.gguf")!,
             isRecommended: false
         ),
-        CatalogItem(
+        registryItem(
             id: "gemma-4-12b-it-Q4_K_M.gguf",
             displayName: "Gemma 4 12B",
-            filename: "gemma-4-12b-it-Q4_K_M.gguf",
             sizeDescription: "7.1 GB",
-            sizeInBytes: 7_120_000_000,
-            sha256: "43fec98c5102b1c446b4ddd0a9439f1db3a2e1f2e0b8cd143ce1ea619a9403d6",
             notes: "June 2026. Google. Mid-size dense model, balances quality and speed on 16 GB Macs.",
-            downloadURL: URL(string: "https://huggingface.co/unsloth/gemma-4-12b-it-GGUF/resolve/3249fa54d5efa384afc552cc6700ad091efd5c39/gemma-4-12b-it-Q4_K_M.gguf")!,
             isRecommended: false
         ),
-        CatalogItem(
+        registryItem(
             id: "gemma-4-26B-A4B-it-UD-Q4_K_M.gguf",
             displayName: "Gemma 4 26B MoE",
-            filename: "gemma-4-26B-A4B-it-UD-Q4_K_M.gguf",
             sizeDescription: "16.9 GB",
-            sizeInBytes: 16_900_000_000,
-            sha256: "34c746b1d50ab813e29cd46c4796e3f43c741901a582f93a67b55b9fc9687b35",
             notes: "April 2026. Google. 26B Mixture-of-Experts with 4B active parameters.",
-            downloadURL: URL(string: "https://huggingface.co/unsloth/gemma-4-26B-A4B-it-GGUF/resolve/3bb10d594514ef4edb7f3a65d41a7e4eb8c5767a/gemma-4-26B-A4B-it-UD-Q4_K_M.gguf")!,
             isRecommended: false
         ),
-        CatalogItem(
+        registryItem(
             id: "gemma-4-31B-it-Q4_K_M.gguf",
             displayName: "Gemma 4 31B Dense",
-            filename: "gemma-4-31B-it-Q4_K_M.gguf",
             sizeDescription: "18.3 GB",
-            sizeInBytes: 18_300_000_000,
-            sha256: "9fdf3dc8b0384830b4402d151388c140bd8eb2abf8d60588d8224231198254a1",
             notes: "April 2026. Google. Highest quality, requires 18+ GB RAM.",
-            downloadURL: URL(string: "https://huggingface.co/unsloth/gemma-4-31B-it-GGUF/resolve/8906b3db2e669a0b1d6293c315d3f9fbf934a86d/gemma-4-31B-it-Q4_K_M.gguf")!,
             isRecommended: false
         )
-    ]
+    ].compactMap { $0 }
+
+    /// A catalog row with its download data from the shared registry. Nil only if the
+    /// registry lost the model or its macOS hash, which `LocalModelRegistryVectorTests`
+    /// fails on first.
+    nonisolated private static func registryItem(
+        id: String,
+        displayName: String,
+        sizeDescription: String,
+        notes: String,
+        isRecommended: Bool
+    ) -> CatalogItem? {
+        guard let download = localModelDownload(platform: .macos, id: id),
+              let file = download.files.first,
+              let sha256 = file.sha256,
+              let downloadURL = URL(string: file.url) else { return nil }
+        return CatalogItem(
+            id: id,
+            displayName: displayName,
+            filename: file.path,
+            sizeDescription: sizeDescription,
+            sizeInBytes: Int64(download.totalBytes),
+            sha256: sha256,
+            notes: notes,
+            downloadURL: downloadURL,
+            isRecommended: isRecommended
+        )
+    }
 
     /// Ids of every model the app knows how to download. `nonisolated` so the
     /// non-MainActor mode-repair pass in `PersistenceController` can tell a

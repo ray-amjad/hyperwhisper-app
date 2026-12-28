@@ -38,12 +38,19 @@ public class ErrorToastEventArgs : EventArgs
     /// </summary>
     public bool OpenApiKeysManager { get; }
 
-    public ErrorToastEventArgs(string message, bool showSettingsButton = false, string? settingsSection = null, string? guidanceText = null, bool openApiKeysManager = false)
+    /// <summary>
+    /// When true, the toast's action button opens the Windows microphone privacy
+    /// page instead of anything in the app: only Windows can lift that block.
+    /// </summary>
+    public bool OpenMicrophonePrivacy { get; }
+
+    public ErrorToastEventArgs(string message, bool showSettingsButton = false, string? settingsSection = null, string? guidanceText = null, bool openApiKeysManager = false, bool openMicrophonePrivacy = false)
     {
         Message = message;
         ShowSettingsButton = showSettingsButton;
         SettingsSection = settingsSection;
         GuidanceText = guidanceText;
         OpenApiKeysManager = openApiKeysManager;
+        OpenMicrophonePrivacy = openMicrophonePrivacy;
     }
 }

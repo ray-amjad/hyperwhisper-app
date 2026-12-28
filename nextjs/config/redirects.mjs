@@ -31,6 +31,16 @@ export const blogPostRedirects = [
     destination: "/en/blog/best-dictation-software",
     permanent: true,
   },
+  {
+    source: "/en/blog/dictation-mac-not-working",
+    destination: "/en/blog/dictation-not-working-on-mac",
+    permanent: true,
+  },
+  {
+    source: "/en/blog/medical-voice-recognition-software",
+    destination: "/en/blog/medical-voice-recognition",
+    permanent: true,
+  },
 ];
 
 /** The `redirects()` entries for next.config.mjs. */

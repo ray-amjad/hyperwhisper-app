@@ -114,6 +114,7 @@ describe('trackInFlightRequests', () => {
     expect(refused.headers.get('Retry-After')).toBe('1');
     expect(await refused.json()).toEqual({
       error: 'Service unavailable',
+      code: 'service_unavailable',
       message: 'This server is restarting. Please try again.',
     });
     expect(handlerRuns).toBe(1);

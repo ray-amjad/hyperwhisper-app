@@ -15,8 +15,7 @@ import Combine
 // 5. Published dictionaries drive SwiftUI badges and the recording guardrails, ensuring the UI
 //    reacts instantly to health changes without hammering provider APIs.
 // 6. REAL TRANSCRIPTION OUTCOMES FEED BACK (issue #379). The transcription call sites
-//    (TranscriptionPipeline+Transcription, TranscribeEndpoint, and the streaming flow's
-//    definitive-failure callback) hand cloud outcomes to
+//    (TranscriptionPipeline+Transcription and TranscribeEndpoint) hand cloud outcomes to
 //    recordTranscriptionOutcome(for:credentialGeneration:error:). A definitive provider-down failure
 //    stamps lastTranscriptionFailure; a success clears it.
 //
@@ -480,8 +479,7 @@ final class CloudProviderHealthManager: ObservableObject {
     ///
     /// - YES: `.serverError` with a 5xx status (this is what
     ///   `RustRetry.swift` maps `HwTranscriptionError.ProviderUnavailable` onto),
-    ///   and `.providerNotAvailable`. The streaming client maps only a 5xx
-    ///   WebSocket upgrade or a 1011 close onto those same classified errors.
+    ///   and `.providerNotAvailable`.
     /// - NO, on purpose: `.unauthorized`, `.quotaExceeded`, `.insufficientCredits`,
     ///   `.rateLimited`, `.transientNetwork`, `.noSpeechDetected`,
     ///   `.audioFileTooLarge`, `.invalidRequest`, `.invalidResponse`,

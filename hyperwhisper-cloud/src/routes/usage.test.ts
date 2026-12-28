@@ -134,7 +134,7 @@ describe('usageRoute force refresh', () => {
     });
   });
 
-  test.each([429, 503])('does not cache transient HTTP %i as invalid', async (status) => {
+  test.each([[429, 503], [503, 401]])('does not cache transient HTTP %i as invalid, and answers %i', async (status, answered) => {
     cachedLicense = { isValid: false, credits: 0, cachedAt: 'cached-invalid' };
     globalThis.fetch = mock(async (input: RequestInfo | URL) => {
       const url = String(input);
@@ -149,7 +149,8 @@ describe('usageRoute force refresh', () => {
 
     const response = await app.request('/usage?license_key=test-license&force_refresh=true');
 
-    expect(response.status).toBe(401);
+    expect(response.status).toBe(answered);
+    expect(response.headers.has('Retry-After')).toBe(answered === 503);
     expect(cacheWrites).toHaveLength(0);
   });
 

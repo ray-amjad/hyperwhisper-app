@@ -155,7 +155,7 @@ public class ParakeetModelService
     /// 4. On failure/cancellation, delete temp dir
     ///
     /// URL PATTERN:
-    /// https://huggingface.co/{repo}/resolve/main/{filename}
+    /// https://huggingface.co/{repo}/resolve/{revision}/{filename}
     /// </summary>
     public async Task<Result<string>> DownloadModelAsync(
         ParakeetModelInfo model,
@@ -170,7 +170,7 @@ public class ParakeetModelService
         LoggingService.Info($"========== STARTING PARAKEET MODEL DOWNLOAD ==========");
         LoggingService.Info($"  Model: {model.DisplayName}");
         LoggingService.Info($"  Id: {model.Id}");
-        LoggingService.Info($"  Repo: {model.HuggingFaceRepo}");
+        LoggingService.Info($"  Repo: {model.HuggingFaceRepo} @ {model.Revision}");
         LoggingService.Info($"  Files: {string.Join(", ", model.OnnxFileNames)}");
         LoggingService.Info($"  Destination: {finalDir}");
         LoggingService.Info($"  Expected size: {model.Size}");
@@ -221,7 +221,7 @@ public class ParakeetModelService
                 cancellationToken.ThrowIfCancellationRequested();
 
                 var relativePath = filesToDownload[i];
-                var downloadUrl = HuggingFaceTreePaths.ResolveUrl(model.HuggingFaceRepo, relativePath);
+                var downloadUrl = HuggingFaceTreePaths.ResolveUrl(model.HuggingFaceRepo, relativePath, model.Revision);
                 var filePath = destinations[i];
 
                 // Tree models contain subdirectories (e.g. tokenizer/) — ensure parents exist.

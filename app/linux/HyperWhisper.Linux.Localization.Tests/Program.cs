@@ -24,6 +24,7 @@ var tests = new (string Name, Action Run)[]
     ("production code uses catalogued user feedback", ProductionCodeUsesCataloguedFeedback),
     ("settings pages carry no Windows-only control or copy", SettingsPagesMatchWindowsSurface),
     ("the Local API preferred port is wired to commit once, on every path", LocalApiPortCommitWiringIsIntact),
+    ("the main window asks the window manager for no frame", MainWindowHasNoWindowManagerFrame),
     ("tray labels are catalogued with RTL metadata", TrayLabelsAreCatalogued),
     ("startup culture selection is bounded", StartupCultureSelectionIsBounded),
 };
@@ -373,6 +374,44 @@ static void LocalApiPortCommitWiringIsIntact()
             + @"\s*\r?\n?\s*RoutingStrategies\.Bubble,\s*handledEventsToo:\s*true\)"),
         "the preferred port no longer commits the RAW text on blur: the LostFocus handler is not "
         + "registered on the templated text box");
+}
+
+/// <summary>
+/// #3185: the main window draws its own title row (minimise and close, as on Windows), so the
+/// window manager must draw none. ExtendClientAreaToDecorationsHint does not do that on Linux:
+/// Avalonia's X11 backend ignores it unless the experimental EnableDrawnDecorations flag is set,
+/// and GNOME and KDE then put their own title bar above the app's row. The window stays fixed-size,
+/// and the row must still start a drag and carry both buttons, or the window cannot be moved,
+/// minimised or closed.
+/// </summary>
+static void MainWindowHasNoWindowManagerFrame()
+{
+    var document = XDocument.Load(Path.Combine(AppContext.BaseDirectory, "LocalizationSurface", "MainWindow.axaml"));
+    XNamespace xaml = "http://schemas.microsoft.com/winfx/2006/xaml";
+    var window = document.Root!;
+    Equal("None", (string?)window.Attribute("WindowDecorations"),
+        "MainWindow WindowDecorations (anything else lets the window manager draw a second title bar)");
+    True(window.Attribute("ExtendClientAreaToDecorationsHint") is null,
+        "ExtendClientAreaToDecorationsHint is back on MainWindow; the X11 backend ignores it");
+    Equal("False", (string?)window.Attribute("CanResize"), "MainWindow CanResize (the window is fixed-size)");
+
+    XElement? Named(string name) => document.Descendants().FirstOrDefault(element =>
+        (string?)element.Attribute(xaml + "Name") == name);
+    Equal("OnTitleBarPressed", (string?)Named("TitleBar")?.Attribute("PointerPressed"),
+        "the title row's drag handler (without it a frameless window cannot be moved)");
+    Equal("OnMinimizeWindow", (string?)Named("WindowMinimizeButton")?.Attribute("Click"),
+        "the title row's minimise button");
+    Equal("OnCloseWindow", (string?)Named("WindowCloseButton")?.Attribute("Click"),
+        "the title row's close button");
+
+    // No frame means no window-manager border or shadow on most X11 desktops, so the window draws
+    // its own 1px edge. It must not take input, or it would eat clicks on the outermost pixel.
+    var edge = Named("WindowEdge");
+    if (edge is null)
+        throw new InvalidOperationException(
+            "the main window's 1px edge (WindowEdge) is gone; a frameless window has no edge");
+    Equal("1", (string?)edge.Attribute("BorderThickness"), "WindowEdge BorderThickness");
+    Equal("False", (string?)edge.Attribute("IsHitTestVisible"), "WindowEdge IsHitTestVisible");
 }
 
 /// <summary>A XAML numeric attribute read as a number, so an equivalent spelling still passes.</summary>

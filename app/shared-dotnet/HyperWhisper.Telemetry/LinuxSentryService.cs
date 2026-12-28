@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Runtime.InteropServices;
+using HyperWhisper.SharedCore;
 using Sentry;
 using Sentry.Protocol;
 
@@ -444,14 +445,9 @@ internal sealed class SentryTelemetryBackend : ITelemetryBackend
     /// user-picked media all live under <c>$HOME</c>, so a full path carries the
     /// Linux account name.
     /// </remarks>
-    internal static bool IsSensitiveExtra(string key)
-    {
-        var normalized = key.ToLowerInvariant();
-        return normalized.Contains("transcript", StringComparison.Ordinal)
-            || normalized.Contains("text", StringComparison.Ordinal)
-            || normalized.Contains("prompt", StringComparison.Ordinal)
-            || normalized.Contains("path", StringComparison.Ordinal);
-    }
+    // The rule is the shared core's (hw_diag::extras): a key whose lower-cased name holds
+    // "transcript", "text", "prompt" or "path" is content.
+    internal static bool IsSensitiveExtra(string key) => SharedCoreBridge.RedactionIsContentExtraKey(key);
 
     public IDisposable? Initialize(TelemetryConfiguration configuration)
     {

@@ -21,7 +21,11 @@ kill_timeout = '120s'
   force_https = true
   auto_stop_machines = 'off'
   auto_start_machines = true
-  min_machines_running = 8
+  # One machine in each of the six regions Fly keeps after its 2027 region
+  # consolidation: iad sjc lhr fra nrt sin. Fly counts this floor in the
+  # primary region only; the per-region machines are placed with
+  # `fly scale count 1 --region <code>`, not by this file.
+  min_machines_running = 6
 
   # A request buffers its whole upload (up to MAX_AUDIO_SIZE_BYTES, 128 MB) on
   # a 1 GB machine. Past 20 in flight Fly sends new requests to another
@@ -45,5 +49,7 @@ kill_timeout = '120s'
   cpus = 1
   memory_mb = 1024
 
-# Production runs in all 17 available Fly.io regions
-# See CLAUDE.md for full region list
+# Production runs one machine in each of six regions: iad sjc lhr fra nrt sin.
+# Those are the regions Fly keeps after closing the other 11 in early 2027
+# (fly.io/region-consolidation). Fly's anycast sends each user to the nearest
+# of them; no client names a region.

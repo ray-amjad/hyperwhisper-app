@@ -82,6 +82,10 @@ describe("POST /sign-in/license-key — the entitlement decision", () => {
     assert.equal(result.status, 200);
     assert.deepEqual(calls.selectUserById, ["user_42"]);
     assert.deepEqual(calls.createSession, ["user_42"]);
+    // The session records the key row it was opened with.
+    assert.deepEqual(calls.createSessionFields, [
+      { signInLicenseId: behaviour.rows.values().next().value?.id },
+    ]);
   });
 
   test("rejects a key the database does not hold, and mints no session", async () => {

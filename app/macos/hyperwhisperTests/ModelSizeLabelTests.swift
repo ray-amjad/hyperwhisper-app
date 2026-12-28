@@ -137,6 +137,94 @@ struct ModelSizeLabelTests {
         #expect(skip("README.md"))
     }
 
+    // MARK: - Cohere Transcribe 2
+
+    /// The files the app keeps under `q8/` (Nano) and `f16/` (2B), plus the
+    /// `pow` exports beside them, from the Hugging Face API on 2026-12-11. Each
+    /// folder also holds `.mlpackage` sources, `cohere_encoder_v2` and the
+    /// alignment heads; the folder predicate skips those as whole subtrees.
+    private static let cohereNanoFiles: [(path: String, bytes: Int64)] = [
+        ("q8/cohere_decoder_cache_external_v3.mlmodelc/analytics/coremldata.bin", 243),
+        ("q8/cohere_decoder_cache_external_v3.mlmodelc/coremldata.bin", 1_127),
+        ("q8/cohere_decoder_cache_external_v3.mlmodelc/metadata.json", 8_727),
+        ("q8/cohere_decoder_cache_external_v3.mlmodelc/model.mil", 198_499),
+        ("q8/cohere_decoder_cache_external_v3.mlmodelc/weights/weight.bin", 167_981_120),
+        ("q8/cohere_decoder_cache_external_v4.mlmodelc/analytics/coremldata.bin", 243),
+        ("q8/cohere_decoder_cache_external_v4.mlmodelc/coremldata.bin", 1_127),
+        ("q8/cohere_decoder_cache_external_v4.mlmodelc/metadata.json", 8_703),
+        ("q8/cohere_decoder_cache_external_v4.mlmodelc/model.mil", 193_766),
+        ("q8/cohere_decoder_cache_external_v4.mlmodelc/weights/weight.bin", 167_981_120),
+        ("q8/cohere_encoder.mlmodelc/analytics/coremldata.bin", 243),
+        ("q8/cohere_encoder.mlmodelc/coremldata.bin", 540),
+        ("q8/cohere_encoder.mlmodelc/metadata.json", 2_869),
+        ("q8/cohere_encoder.mlmodelc/model.mil", 1_301_280),
+        ("q8/cohere_encoder.mlmodelc/weights/weight.bin", 359_977_728),
+        ("q8/cohere_encoder_v3.mlmodelc/analytics/coremldata.bin", 243),
+        ("q8/cohere_encoder_v3.mlmodelc/coremldata.bin", 758),
+        ("q8/cohere_encoder_v3.mlmodelc/metadata.json", 3_600),
+        ("q8/cohere_encoder_v3.mlmodelc/model.mil", 1_276_775),
+        ("q8/cohere_encoder_v3.mlmodelc/weights/weight.bin", 359_977_728),
+        ("q8/vocab.json", 322_131),
+    ]
+
+    private static let cohereLargeFiles: [(path: String, bytes: Int64)] = [
+        ("f16/cohere_decoder_cache_external_v3.mlmodelc/analytics/coremldata.bin", 243),
+        ("f16/cohere_decoder_cache_external_v3.mlmodelc/coremldata.bin", 1_623),
+        ("f16/cohere_decoder_cache_external_v3.mlmodelc/metadata.json", 13_820),
+        ("f16/cohere_decoder_cache_external_v3.mlmodelc/model.mil", 384_935),
+        ("f16/cohere_decoder_cache_external_v3.mlmodelc/weights/weight.bin", 302_232_128),
+        ("f16/cohere_decoder_cache_external_v4.mlmodelc/analytics/coremldata.bin", 243),
+        ("f16/cohere_decoder_cache_external_v4.mlmodelc/coremldata.bin", 1_623),
+        ("f16/cohere_decoder_cache_external_v4.mlmodelc/metadata.json", 13_796),
+        ("f16/cohere_decoder_cache_external_v4.mlmodelc/model.mil", 375_594),
+        ("f16/cohere_decoder_cache_external_v4.mlmodelc/weights/weight.bin", 302_232_128),
+        ("f16/cohere_encoder.mlmodelc/analytics/coremldata.bin", 243),
+        ("f16/cohere_encoder.mlmodelc/coremldata.bin", 540),
+        ("f16/cohere_encoder.mlmodelc/metadata.json", 2_813),
+        ("f16/cohere_encoder.mlmodelc/model.mil", 2_321_010),
+        ("f16/cohere_encoder.mlmodelc/weights/weight.bin", 3_949_896_320),
+        ("f16/cohere_encoder_v3.mlmodelc/analytics/coremldata.bin", 243),
+        ("f16/cohere_encoder_v3.mlmodelc/coremldata.bin", 758),
+        ("f16/cohere_encoder_v3.mlmodelc/metadata.json", 3_548),
+        ("f16/cohere_encoder_v3.mlmodelc/model.mil", 2_272_105),
+        ("f16/cohere_encoder_v3.mlmodelc/weights/weight.bin", 3_949_896_320),
+        ("f16/vocab.json", 322_131),
+    ]
+
+    private static func isKeptByCohere(_ path: String, subdirectory: String) -> Bool {
+        var prefix = ""
+        for component in path.split(separator: "/") {
+            prefix = prefix.isEmpty ? String(component) : prefix + "/" + component
+            if CohereTranscribeModels.shouldSkipRemotePath(prefix, subdirectory: subdirectory) { return false }
+        }
+        return true
+    }
+
+    @Test func cohereLabelsMatchTheirTrimmedDownloads() {
+        let nano = CohereTranscribeModels.nanoModelId
+        let large = CohereTranscribeModels.largeModelId
+        Self.expectLabel(CohereTranscribeModels.nanoSizeDescription, matches: CohereTranscribeModels.downloadBytes(for: nano), "Cohere Transcribe 2 Nano")
+        Self.expectLabel(CohereTranscribeModels.largeSizeDescription, matches: CohereTranscribeModels.downloadBytes(for: large), "Cohere Transcribe 2")
+        #expect(CohereTranscribeModels.sizeDescription(for: nano) == CohereTranscribeModels.nanoSizeDescription)
+        #expect(CohereTranscribeModels.sizeDescription(for: large) == CohereTranscribeModels.largeSizeDescription)
+    }
+
+    @Test func cohereFilterKeepsExactlyTheBytesTheRegistryClaims() {
+        for (files, subdirectory, id) in [
+            (Self.cohereNanoFiles, "q8", CohereTranscribeModels.nanoModelId),
+            (Self.cohereLargeFiles, "f16", CohereTranscribeModels.largeModelId),
+        ] {
+            let kept = files.filter { Self.isKeptByCohere($0.path, subdirectory: subdirectory) }
+            #expect(kept.count == 11, "\(id): kept \(kept.count) files")
+            #expect(kept.reduce(Int64(0)) { $0 + $1.bytes } == CohereTranscribeModels.downloadBytes(for: id), "\(id)")
+            // Only the `x * x` exports and the vocabulary (FluidAudio #1242).
+            #expect(!kept.contains { $0.path.contains("/cohere_encoder.mlmodelc/") }, "\(id): kept the pow encoder")
+            #expect(!kept.contains { $0.path.contains("/cohere_decoder_cache_external_v3.mlmodelc/") }, "\(id): kept the pow decoder")
+        }
+        #expect(CohereTranscribeModels.downloadBytes(for: CohereTranscribeModels.nanoModelId) == 529_766_194)
+        #expect(CohereTranscribeModels.downloadBytes(for: CohereTranscribeModels.largeModelId) == 4_255_118_489)
+    }
+
     // MARK: - Nemotron
 
     @Test func nemotronLabelsMatchTheirDownloads() {
@@ -190,5 +278,174 @@ struct ModelSizeLabelTests {
         #expect(ModelsEndpoint.parseSizeMB("~665 MB") == 665)
         #expect(ModelsEndpoint.parseSizeMB("474 MB") == 474)
         #expect(ModelsEndpoint.parseSizeMB("Built-in") == nil)
+    }
+}
+
+/// Runs `shared-conformance/local-model-vectors.json` against the shared Rust core's
+/// local model registry (`hw_catalog::local_models`, through the binding) and against
+/// the tables this head downloads from. Each vector row is what that platform
+/// downloaded before the registry moved into the core, so a wrong URL, size or hash
+/// fails here. Rust, Linux (`HyperWhisper.ModelManagement.Tests`) and the Windows
+/// SmokeTests replay the same file.
+struct LocalModelRegistryVectorTests {
+
+    struct Document: Decodable {
+        let platforms: [String: [ModelVector]]
+        let lookups: [LookupVector]
+    }
+
+    struct ModelVector: Decodable {
+        let id: String
+        let engine: String
+        let layout: String
+        let repo: String
+        let revision: String
+        let totalBytes: UInt64
+        let totalBytesExact: Bool
+        let files: [FileVector]
+        let decision: String
+    }
+
+    struct FileVector: Decodable {
+        let path: String
+        let url: String
+        let bytes: UInt64?
+        let sha256: String?
+    }
+
+    struct LookupVector: Decodable {
+        let platform: String
+        let query: String
+        let expectedId: String?
+    }
+
+    private static func load() throws -> Document {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("shared-conformance/local-model-vectors.json")
+        return try JSONDecoder().decode(Document.self, from: Data(contentsOf: url))
+    }
+
+    private static func platform(_ name: String) -> HwLocalPlatform? {
+        switch name {
+        case "macos": return .macos
+        case "windows": return .windows
+        case "linux": return .linux
+        default: return nil
+        }
+    }
+
+    private static func engineName(_ engine: HwLocalEngine) -> String {
+        switch engine {
+        case .whisperCpp: return "whisperCpp"
+        case .sherpaTransducer: return "sherpaTransducer"
+        case .sherpaQwen3: return "sherpaQwen3"
+        case .sherpaNemotron: return "sherpaNemotron"
+        case .fluidAudio: return "fluidAudio"
+        case .llamaGguf: return "llamaGguf"
+        }
+    }
+
+    private static func layoutName(_ layout: HwLocalLayout) -> String {
+        switch layout {
+        case .singleFile: return "singleFile"
+        case .fixedFiles: return "fixedFiles"
+        case .huggingFaceTree: return "huggingFaceTree"
+        }
+    }
+
+    @Test func everyPlatformDownloadsWhatItDidBefore() throws {
+        let document = try Self.load()
+        var checked = 0
+        for name in ["macos", "windows", "linux"] {
+            let expected = try #require(document.platforms[name], "no \(name) list")
+            let platform = try #require(Self.platform(name))
+            let actual = localModelDownloads(platform: platform)
+            #expect(actual.map(\.id) == expected.map(\.id), "\(name): model list")
+            for (model, row) in zip(actual, expected) {
+                let at = "\(name) \(row.id)"
+                #expect(!row.decision.isEmpty, "\(at): no decision note")
+                #expect(Self.engineName(model.engine) == row.engine, "\(at): engine")
+                #expect(Self.layoutName(model.layout) == row.layout, "\(at): layout")
+                #expect(model.repo == row.repo, "\(at): repo")
+                #expect(model.revision == row.revision, "\(at): revision")
+                #expect(model.totalBytes == row.totalBytes, "\(at): total bytes")
+                #expect(model.totalBytesExact == row.totalBytesExact, "\(at): exact")
+                #expect(model.files.count == row.files.count, "\(at): file count")
+                for (file, vector) in zip(model.files, row.files) {
+                    #expect(file.path == vector.path, "\(at): path")
+                    #expect(file.url == vector.url, "\(at): url \(vector.path)")
+                    #expect(file.exactBytes == vector.bytes, "\(at): bytes \(vector.path)")
+                    #expect(file.sha256 == vector.sha256, "\(at): sha256 \(vector.path)")
+                }
+                checked += 1
+            }
+        }
+        #expect(checked >= 57, "only \(checked) registry rows were checked")
+    }
+
+    @Test func lookupsResolveAsExpected() throws {
+        let document = try Self.load()
+        #expect(document.lookups.count >= 8)
+        for lookup in document.lookups {
+            let platform = try #require(Self.platform(lookup.platform))
+            #expect(
+                localModelDownload(platform: platform, id: lookup.query)?.id == lookup.expectedId,
+                "\(lookup.platform) \(lookup.query)"
+            )
+        }
+    }
+
+    /// The tables this head downloads from carry exactly the macOS rows.
+    @Test @MainActor func macTablesMatchTheMacVectors() throws {
+        let rows = try #require(try Self.load().platforms["macos"])
+        let byFile: [String: (row: ModelVector, file: FileVector)] = Dictionary(
+            uniqueKeysWithValues: rows.compactMap { row -> (String, (row: ModelVector, file: FileVector))? in
+                guard let file = row.files.first else { return nil }
+                return (file.path, (row: row, file: file))
+            }
+        )
+
+        let whisperRows = rows.filter { $0.engine == "whisperCpp" }
+        #expect(WhisperModelManager.allModels.count == whisperRows.count)
+        for model in WhisperModelManager.allModels {
+            guard let entry = byFile[model.filename] else {
+                Issue.record("\(model.name): \(model.filename) is not a macOS registry file")
+                continue
+            }
+            let row = entry.row
+            let file = entry.file
+            #expect(row.engine == "whisperCpp", "\(model.name)")
+            #expect(model.sizeInBytes == Int64(file.bytes ?? 0), "\(model.name): exact size")
+            #expect(model.downloadURL == file.url, "\(model.name): URL")
+            #expect(model.sha256 == file.sha256 && model.sha256 != nil, "\(model.name): sha256")
+        }
+
+        let gguf = Set(rows.filter { $0.engine == "llamaGguf" }.map(\.id))
+        #expect(LocalModelManager.catalogModelIds == gguf, "the GGUF catalog is not the registry's")
+        for row in rows where row.engine == "llamaGguf" {
+            // macOS pins each GGUF to the commit its hash was taken at.
+            #expect(row.revision.count == 40 && row.files.first?.sha256 != nil, "\(row.id): pin and hash")
+        }
+
+        let qwen = try #require(rows.first { $0.id == Qwen3AsrModelManager.Constants.modelId })
+        #expect(qwen.engine == "fluidAudio")
+        #expect(Qwen3AsrModelManager.Constants.downloadBytes == Int64(qwen.totalBytes))
+
+        // Cohere Transcribe 2: FluidAudio's CoreML exports, sized by the trimmed download.
+        for (id, repo) in [
+            (CohereTranscribeModels.nanoModelId, "FluidInference/cohere-transcribe-2.0-nano-coreml"),
+            (CohereTranscribeModels.largeModelId, "FluidInference/cohere-transcribe-2.0-coreml"),
+        ] {
+            let row = try #require(rows.first { $0.id == id }, "\(id) is not a macOS registry row")
+            #expect(row.engine == "fluidAudio", "\(id)")
+            #expect(row.layout == "huggingFaceTree", "\(id)")
+            #expect(row.repo == repo, "\(id)")
+            #expect(row.files.isEmpty, "\(id)")
+            #expect(CohereTranscribeModels.downloadBytes(for: id) == Int64(row.totalBytes), "\(id)")
+        }
     }
 }

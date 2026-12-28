@@ -3,6 +3,8 @@ import "server-only";
 import { and, eq, gte, notInArray, sql } from "drizzle-orm";
 
 import { db } from "@/src/db";
+import { USE_D1 } from "@/src/db/backend";
+import { aggregateLatency } from "@/src/lib/d1/latency";
 import { sttLatencySamples } from "@/src/db/schema/stt-latency-samples";
 import {
   DEFAULT_BUCKET,
@@ -131,7 +133,7 @@ export async function getLatencyMatrix(
   }
 }
 
-type AggregateRow = {
+export type AggregateRow = {
   vendor: string;
   /** Null on a vendor rollup row; the backend provider id on a model row. */
   provider: string | null;
@@ -142,7 +144,17 @@ type AggregateRow = {
   p95: string;
   p99: string;
   errorRate: string;
+  /** Whether any attempt behind this row is newer than RETIRED_REGION_AFTER_DAYS. */
+  recent: boolean;
 };
+
+/**
+ * A region with no attempt this recent gets no column. The window is 90 days, so
+ * without this a region the service stopped running in (Fly's 2027 region
+ * consolidation, or our own cut from 17 to 6) would keep a frozen column, and
+ * the nearest-region highlight could point a visitor at it, for three months.
+ */
+export const RETIRED_REGION_AFTER_DAYS = 14;
 
 function toCell(row: AggregateRow): LatencyCell {
   return {
@@ -158,6 +170,22 @@ function toCell(row: AggregateRow): LatencyCell {
 async function queryLatencyMatrix(bucket: DurationBucket): Promise<LatencyMatrixData> {
   const since = new Date(Date.now() - WINDOW_DAYS * 24 * 60 * 60 * 1000);
 
+  if (USE_D1) {
+    return buildMatrix(
+      await aggregateLatency({
+        bucket,
+        since,
+        recentSince: new Date(
+          Date.now() - RETIRED_REGION_AFTER_DAYS * 24 * 60 * 60 * 1000,
+        ),
+        vendors: Object.fromEntries(
+          STT_CATALOG.map((entry) => [entry.sttProvider, entry.vendor]),
+        ),
+        retired: [...RETIRED_PROVIDERS],
+      }),
+    );
+  }
+
   // The window's attempts with their vendor named. Filtering here keeps the
   // whole scan on the (duration_bucket, created_at, …) index, and naming the
   // vendor once is what lets both grouping sets below refer to it by column.
@@ -169,6 +197,7 @@ async function queryLatencyMatrix(bucket: DurationBucket): Promise<LatencyMatrix
       region: sttLatencySamples.flyRegion,
       latencyMs: sttLatencySamples.latencyMs,
       ok: sttLatencySamples.ok,
+      createdAt: sttLatencySamples.createdAt,
     })
     .from(sttLatencySamples)
     .where(
@@ -202,6 +231,7 @@ async function queryLatencyMatrix(bucket: DurationBucket): Promise<LatencyMatrix
       p95: sql<string>`percentile_cont(0.95) within group (order by ${attempt.latencyMs})`,
       p99: sql<string>`percentile_cont(0.99) within group (order by ${attempt.latencyMs})`,
       errorRate: sql<string>`avg(case when ${attempt.ok} then 0 else 1 end)`,
+      recent: sql<boolean>`bool_or(${attempt.createdAt} >= now() - make_interval(days => ${RETIRED_REGION_AFTER_DAYS}))`,
     })
     .from(attempt)
     .groupBy(
@@ -222,7 +252,16 @@ async function queryLatencyMatrix(bucket: DurationBucket): Promise<LatencyMatrix
  * or retired. A vendor with no rows in this bucket is likewise absent rather
  * than present and empty.
  */
-function buildMatrix(rows: AggregateRow[]): LatencyMatrixData {
+export function buildMatrix(allRows: AggregateRow[]): LatencyMatrixData {
+  // Regions still reporting: any row of theirs with a recent attempt. The
+  // others are dropped whole, cells and sample counts alike, so a retired
+  // region neither draws a column nor props up the totals.
+  const liveRegions = new Map<string, true>();
+  for (const row of allRows) {
+    if (row.recent) liveRegions.set(row.region, true);
+  }
+  const rows = allRows.filter((row) => liveRegions.has(row.region));
+
   // Arrays hold the result and Maps only index into them: this tsconfig targets
   // es5, where iterating a Map is a type error (TS2802) rather than a runtime
   // one. `get` and `set` are fine.

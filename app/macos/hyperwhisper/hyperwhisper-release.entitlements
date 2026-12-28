@@ -19,11 +19,11 @@
 	     and is unaffected. Dev builds keep the entitlement for debug tooling.
 	     See issue #270. -->
 
-	<!-- Automation / Apple Events: required for the Quick Capture flow,
-	     which uses NSAppleScript to ask Notes.app to create a new note.
-	     Without this entitlement, NSAppleScript returns errAEEventNotPermitted
-	     (-1743) immediately instead of triggering the TCC prompt — and the
-	     user never gets a chance to grant Notes automation. The matching
+	<!-- Automation / Apple Events: the app sends a reopen Apple Event to
+	     itself (StoreInstanceLock.sendReopenToSelf) to bring its main window
+	     forward for a second launch or an opened file. Quick Capture, which
+	     sent Apple Events to Notes.app, was removed; the entitlement stays
+	     because the self-sent event is still in use. The matching
 	     entitlement also lives in hyperwhisper-dev.entitlements. -->
 	<key>com.apple.security.automation.apple-events</key>
 	<true/>

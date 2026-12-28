@@ -543,6 +543,11 @@ struct LanguageProcessingSettingsView: View {
                                 }
                                 .pickerStyle(.segmented)
                                 .labelsHidden()
+                                // Keep the control at its natural width and pin the row
+                                // to the leading edge like its sibling rows; without the
+                                // Spacer the parent VStack centres this row.
+                                .fixedSize()
+                                Spacer()
                             }
 
                             if currentProvider == .hyperwhisper && !isCustomEndpointSelected {

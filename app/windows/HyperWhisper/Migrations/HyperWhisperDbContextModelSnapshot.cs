@@ -221,6 +221,9 @@ namespace HyperWhisper.Migrations
                     b.Property<string>("PostProcessingProvider")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("RecordingId")
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid?>("RecordingSessionId")
                         .HasColumnType("TEXT");
 
@@ -238,6 +241,18 @@ namespace HyperWhisper.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<string>("TranscriptionProvider")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TranscriptionModelId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TranscriptionModelName")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TranscriptionRoute")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TranscriptionVendor")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("TrimmedAudioFilePath")

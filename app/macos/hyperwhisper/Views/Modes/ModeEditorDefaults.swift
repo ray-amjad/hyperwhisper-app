@@ -68,7 +68,9 @@ enum ModeEditorDefaults {
         "parakeet-tdt-0.6b-v3": 1,
         "qwen3-asr-0.6b": 2,
         NemotronModelManager.Constants.latinModelId: 3,
-        NemotronModelManager.Constants.multilingualModelId: 4
+        NemotronModelManager.Constants.multilingualModelId: 4,
+        CohereTranscribeModels.nanoModelId: 5,
+        CohereTranscribeModels.largeModelId: 6
     ]
     private static let whisperOrder: [String] = WhisperModel.allCases.map { $0.rawValue }
 

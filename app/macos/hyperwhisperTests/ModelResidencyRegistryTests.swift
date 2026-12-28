@@ -558,9 +558,9 @@ struct ModelResidencyRegistryTests {
     // MARK: - The idle clock (#1212)
 
     // Every test above sweeps with `minIdle: 0`, under which the idle check
-    // never rejects a model. These four drive a fake clock through the
-    // production warning sweep's `minIdle: 30` (`MemoryPressureMonitor`) and pin
-    // which events reset a model's idle time.
+    // never rejects a model. These four drive a fake clock through a 30 s
+    // `minIdle` sweep and pin which events reset a model's idle time; the
+    // production pressure policy (`evict(for:)`) is pinned in the section below.
 
     /// The warning sweep's boundary: a model idle for 29 s is spared, one idle
     /// for exactly 30 s is freed.
@@ -665,5 +665,97 @@ struct ModelResidencyRegistryTests {
         #expect(evictions == 0)
         let resident = await registry.snapshot()
         #expect(resident.ids == ["stt"])
+    }
+    // MARK: - The production pressure policy
+
+    /// A WARNING sweep keeps a speech model that has been idle 5 minutes, and
+    /// frees it once it has been idle longer than 10. The old 30 s bar freed
+    /// Parakeet between ordinary dictations, and the next one paid a cold load.
+    @Test func theWarningPolicyKeepsAnSttModelIdleFiveMinutesAndFreesItAfterTen() async {
+        let clock = FakeClock()
+        let registry = ModelResidencyRegistry(now: { clock.now })
+        let probe = EvictionProbe()
+        let t0 = clock.now
+        await registry.register(id: "stt", tier: .stt) {
+            await probe.recordEviction(of: "stt")
+        }
+
+        clock.set(t0, plus: 5 * 60)
+        await registry.evict(for: .warning)
+        let evictionsAt5m = await probe.evictionCount(for: "stt")
+        #expect(evictionsAt5m == 0)
+        let residentAt5m = await registry.snapshot()
+        #expect(residentAt5m.ids == ["stt"])
+
+        clock.set(t0, plus: 10 * 60 + 1)
+        await registry.evict(for: .warning)
+        let evictionsAfter10m = await probe.evictionCount(for: "stt")
+        #expect(evictionsAfter10m == 1)
+        let residentAfter10m = await registry.snapshot()
+        #expect(residentAfter10m.ids.isEmpty)
+    }
+
+    /// The constant the monitor's warning sweep reads is the 10-minute bar the
+    /// test above drives; a change to one without the other should fail here.
+    @Test func theWarningPolicyIdleBarIsTenMinutes() {
+        #expect(ModelResidencyRegistry.warningPressureSTTMinIdle == 600)
+    }
+
+    /// A WARNING sweep never frees the LLM tier, however long it has been idle.
+    @Test func theWarningPolicyLeavesTheLlmAlone() async {
+        let clock = FakeClock()
+        let registry = ModelResidencyRegistry(now: { clock.now })
+        let probe = EvictionProbe()
+        let t0 = clock.now
+        await registry.register(id: "llm", tier: .llm) {
+            await probe.recordEviction(of: "llm")
+        }
+
+        clock.set(t0, plus: 60 * 60)
+        await registry.evict(for: .warning)
+        let evictions = await probe.evictionCount(for: "llm")
+        #expect(evictions == 0)
+    }
+
+    /// CRITICAL is unchanged: every idle model, both tiers, with no idle bar.
+    @Test func theCriticalPolicyFreesEveryIdleModelImmediately() async {
+        let clock = FakeClock()
+        let registry = ModelResidencyRegistry(now: { clock.now })
+        let probe = EvictionProbe()
+        await registry.register(id: "stt", tier: .stt) {
+            await probe.recordEviction(of: "stt")
+        }
+        await registry.register(id: "llm", tier: .llm) {
+            await probe.recordEviction(of: "llm")
+        }
+
+        await registry.evict(for: .critical)
+        let sttEvictions = await probe.evictionCount(for: "stt")
+        let llmEvictions = await probe.evictionCount(for: "llm")
+        #expect(sttEvictions == 1)
+        #expect(llmEvictions == 1)
+        let resident = await registry.snapshot()
+        #expect(resident.ids.isEmpty)
+    }
+
+    /// Neither policy frees a model that is in use, however long ago it loaded.
+    @Test func neitherPolicyFreesAClaimedModel() async throws {
+        let clock = FakeClock()
+        let registry = ModelResidencyRegistry(now: { clock.now })
+        let probe = EvictionProbe()
+        let t0 = clock.now
+        await registry.register(id: "stt", tier: .stt) {
+            await probe.recordEviction(of: "stt")
+        }
+        let claim = await registry.markBusy(id: "stt")
+        let token = try #require(claim.token)
+
+        clock.set(t0, plus: 60 * 60)
+        await registry.evict(for: .warning)
+        await registry.evict(for: .critical)
+        let evictions = await probe.evictionCount(for: "stt")
+        #expect(evictions == 0)
+
+        await registry.markIdle(token)
     }
 }

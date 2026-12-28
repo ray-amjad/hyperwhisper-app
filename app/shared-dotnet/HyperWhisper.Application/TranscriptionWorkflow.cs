@@ -2,6 +2,7 @@ using HyperWhisper.Data.Entities;
 using HyperWhisper.FileTranscription;
 using HyperWhisper.Platform.Abstractions;
 using HyperWhisper.PortableApplication.Persistence;
+using HyperWhisper.SharedCore;
 using HyperWhisper.SpeechOutput;
 
 namespace HyperWhisper.PortableApplication.Transcription;
@@ -527,6 +528,10 @@ public sealed class TranscriptionWorkflow : IDisposable
             Mode = request.SelectedMode?.Name ?? request.ModeName,
             ModeId = request.SelectedMode?.Id ?? request.ModeId,
         };
+        if (existingTranscript is null) TranscriptionLabels.Stamp(transcript, ModelLabelFor(request.SelectedMode));
+        // One id for every send of this recording; a retried row brings its own.
+        var recordingId = transcript.RecordingId ??= Guid.NewGuid();
+        request = request with { RecordingId = recordingId };
         try
         {
             if (existingTranscript is null)
@@ -572,6 +577,9 @@ public sealed class TranscriptionWorkflow : IDisposable
             catch { transcriptionPath = audioPath; transcript.TrimmedAudioFilePath = null; }
         }
 
+        // The model label, read as the request starts: a mode edited while it runs must not
+        // relabel the row it completes.
+        var modelLabel = ModelLabelFor(request.SelectedMode);
         PortableTranscriptionResult result;
         try
         {
@@ -595,18 +603,34 @@ public sealed class TranscriptionWorkflow : IDisposable
                 ownsAudio: deleteOwnedAudioOnTerminalFailure).ConfigureAwait(false);
         }
 
-        if (operation.IsCancellationRequested || result.Failure?.Code == PortableTranscriptionErrorCode.Cancelled)
+        // From here the shared dictation coordinator (hw_input::dictation, Rust-unification piece
+        // 13) routes the result: what a cancelled, failed or empty transcript means, whether the
+        // mode's post-processing runs, and whether the text is delivered to the focused app.
+        var route = SharedCoreBridge.DictationStep(
+            new DictationState(
+                DictationPhase.Transcribing,
+                PostProcess: ShouldPostProcess(request.SelectedMode) && _postProcessor is not null,
+                InsertText: injectText && _textInjection is not null),
+            PipelineConfig,
+            TranscriptionOutcome(result, operation));
+        if (route.Has(DictationAction.DiscardRecording))
             return retryCancellation is not null
                 ? await CompleteRetryCancelledAsync(transcript, retryCancellation, operation).ConfigureAwait(false)
                 : await CompleteCancelledAsync(transcript, operation, audioPath, ownsAudio).ConfigureAwait(false);
-        if (!result.IsSuccess)
+        if (route.Has(DictationAction.SaveFailed))
             return await CompleteTerminalFailureAsync(
                 transcript,
                 // A backend that answers with no text heard no speech: a silent
                 // recording, or one Whisper only marked as non-speech (issue #1742).
-                $"workflow.{result.Failure?.Code.ToString().ToLowerInvariant() ?? "no_speech"}",
-                result.Failure?.Message ?? "No speech was detected.",
-                result.Failure?.Code ?? PortableTranscriptionErrorCode.TranscriptionFailed,
+                route.Error == DictationError.NoSpeech || result.Failure is null
+                    ? "workflow.no_speech"
+                    : $"workflow.{result.Failure.Code.ToString().ToLowerInvariant()}",
+                route.Error == DictationError.NoSpeech || result.Failure is null
+                    ? "No speech was detected."
+                    : result.Failure.Message,
+                route.Error == DictationError.NoSpeech || result.Failure is null
+                    ? PortableTranscriptionErrorCode.TranscriptionFailed
+                    : result.Failure.Code,
                 operation,
                 result.Provider,
                 audioPath,
@@ -625,8 +649,18 @@ public sealed class TranscriptionWorkflow : IDisposable
             // applied every replacement row a second time (issue #1622).
             var correctedText = ApplyLocalEngineVocabularyCorrection(rawText, request);
             string? postProcessedText = null;
-            var (processingInput, postProcessingProvider) =
-                await ApplyPostProcessingAsync(correctedText, request, operation.Token).ConfigureAwait(false);
+            var (processingInput, postProcessingProvider) = (correctedText, (string?)null);
+            if (route.Has(DictationAction.PostProcess))
+            {
+                var (enhanced, provider) =
+                    await ApplyPostProcessingAsync(correctedText, request, operation.Token).ConfigureAwait(false);
+                // A failed, skipped or empty enhancement keeps the raw text (insert_raw).
+                route = SharedCoreBridge.DictationStep(
+                    route.State,
+                    PipelineConfig,
+                    provider is null ? DictationEvent.PostProcessFailed : DictationEvent.PostProcessSucceeded);
+                if (provider is not null) (processingInput, postProcessingProvider) = (enhanced, provider);
+            }
 
             var output = SpeechOutputProcessor.Process(new SpeechOutputProcessingRequest(
                 processingInput,
@@ -645,12 +679,12 @@ public sealed class TranscriptionWorkflow : IDisposable
                     : await CompleteCancelledAsync(transcript, operation, audioPath, ownsAudio).ConfigureAwait(false);
 
             TextInjectionOutcome? injectionOutcome = null;
-            if (injectText && _textInjection is not null)
+            if (route.Has(DictationAction.InsertRaw) || route.Has(DictationAction.InsertPostProcessed))
             {
                 try
                 {
                     injectionOutcome = await TranscriptionTextDelivery.DeliverAsync(
-                        _textInjection,
+                        _textInjection!,
                         output.InjectionText,
                         request.PasteResultText,
                         operation.Token).ConfigureAwait(false);
@@ -671,7 +705,7 @@ public sealed class TranscriptionWorkflow : IDisposable
             }
 
             PopulateCompletedTranscript(
-                transcript, request, result, finalText, rawText, postProcessedText, postProcessingProvider);
+                transcript, request, result, finalText, rawText, postProcessedText, postProcessingProvider, modelLabel);
             var deleteCompletedAudio = ownsAudio && _audioRetention is not null && !_audioRetention.ShouldKeepAudio;
             if (ownsAudio && _audioRetention is { ShouldKeepAudio: true })
             {
@@ -679,6 +713,7 @@ public sealed class TranscriptionWorkflow : IDisposable
                 if (transformed.IsSuccess) transcript.AudioFilePath = transformed.Value;
             }
             if (deleteCompletedAudio) transcript.AudioFilePath = null;
+            transcript.RecordingId = null; // retired by the save that stores the final text
             if (!await _history.UpdateAsync(transcript, operation.Token).ConfigureAwait(false))
                 throw new InvalidOperationException("The processing transcript disappeared before completion.");
             if (deleteCompletedAudio)
@@ -703,12 +738,15 @@ public sealed class TranscriptionWorkflow : IDisposable
         }
         catch (OperationCanceledException) when (operation.IsCancellationRequested || callerToken.IsCancellationRequested)
         {
+            transcript.RecordingId = recordingId;
             return retryCancellation is not null
                 ? await CompleteRetryCancelledAsync(transcript, retryCancellation, operation).ConfigureAwait(false)
                 : await CompleteCancelledAsync(transcript, operation, audioPath, ownsAudio).ConfigureAwait(false);
         }
         catch (Exception)
         {
+            // The final text is not saved, so the next retry is still this recording.
+            transcript.RecordingId = recordingId;
             return await CompleteTerminalFailureAsync(
                 transcript,
                 "workflow.persistence_failed",
@@ -719,6 +757,22 @@ public sealed class TranscriptionWorkflow : IDisposable
                 audioPath,
                 deleteOwnedAudioOnTerminalFailure).ConfigureAwait(false);
         }
+    }
+
+    /// <summary>The coordinator settings the batch pipeline reads. Sounds belong to the head.</summary>
+    private static readonly DictationConfig PipelineConfig = new(SoundEffects: false);
+
+    /// <summary>
+    /// The coordinator event for a transcriber's answer. A cancelled operation wins over any
+    /// answer; a failure with no reason, or a success with only whitespace, heard no speech.
+    /// </summary>
+    private static DictationEvent TranscriptionOutcome(PortableTranscriptionResult result, CancellationTokenSource operation)
+    {
+        if (operation.IsCancellationRequested || result.Failure?.Code == PortableTranscriptionErrorCode.Cancelled)
+            return DictationEvent.TranscriptionCancelled;
+        if (!result.IsSuccess)
+            return result.Failure is null ? DictationEvent.TranscriptionEmpty : DictationEvent.TranscriptionFailed;
+        return string.IsNullOrWhiteSpace(result.Text) ? DictationEvent.TranscriptionEmpty : DictationEvent.TranscriptionSucceeded;
     }
 
     /// <summary>
@@ -762,6 +816,7 @@ public sealed class TranscriptionWorkflow : IDisposable
                 rawText,
                 request.SelectedMode!,
                 request.ApplicationContext,
+                request.RecordingId,
                 cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
@@ -795,7 +850,8 @@ public sealed class TranscriptionWorkflow : IDisposable
         string finalText,
         string rawText,
         string? postProcessedText,
-        string? postProcessingProvider)
+        string? postProcessingProvider,
+        TranscriptionLabel? modelLabel)
     {
         transcript.Text = finalText;
         transcript.TranscribedText = rawText;
@@ -809,6 +865,29 @@ public sealed class TranscriptionWorkflow : IDisposable
         transcript.PostProcessingProvider = postProcessingProvider;
         transcript.Mode = request.SelectedMode?.Name ?? request.ModeName;
         transcript.ModeId = request.SelectedMode?.Id ?? request.ModeId;
+        // The label names the mode's model. When a fallback answered, that is the model that
+        // failed; the provider text above names both, so History shows that instead.
+        if (result.ServedByFallback) TranscriptionLabels.Clear(transcript);
+        else TranscriptionLabels.Stamp(transcript, modelLabel);
+    }
+
+    /// <summary>
+    /// The model a mode transcribes with, saved on its history row (route, vendor, model id and
+    /// name) so History can draw the provider logo, the model and the route badge. Null — and so
+    /// nothing saved — when there is no mode or the catalog cannot answer; History then keeps the
+    /// provider text, as it does for every row saved before this column existed.
+    /// </summary>
+    private static TranscriptionLabel? ModelLabelFor(Mode? mode)
+    {
+        try
+        {
+            return TranscriptionLabels.ForMode(mode, id => HyperWhisper.ModelManagement.PortableModelCatalog.All
+                .FirstOrDefault(model => string.Equals(model.Id, id, StringComparison.Ordinal))?.DisplayName);
+        }
+        catch (Exception)
+        {
+            return null;
+        }
     }
 
     private async Task DeleteCompletedAudioAsync(string audioPath, CancellationToken cancellationToken)

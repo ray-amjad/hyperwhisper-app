@@ -40,13 +40,12 @@ public static class FileTranscriptionService
     /// Supported file extensions for Phase 1 MVP.
     /// These formats are natively supported by NAudio via MediaFoundation on Windows.
     /// </summary>
-    public static readonly string[] SupportedExtensions = { ".wav", ".mp3", ".m4a" };
+    public static readonly string[] SupportedExtensions = SupportedAudioFiles.Extensions;
 
     /// <summary>
     /// File filter string for OpenFileDialog.
     /// </summary>
-    public static string FileFilter =>
-        "Audio Files (*.wav;*.mp3;*.m4a)|*.wav;*.mp3;*.m4a|All Files (*.*)|*.*";
+    public static string FileFilter => SupportedAudioFiles.DialogFilter;
 
     /// <summary>
     /// Shown for a 0-byte file. NAudio says "Unable to read beyond the end of the stream" (#1452).
@@ -99,7 +98,7 @@ public static class FileTranscriptionService
         // GUARD CLAUSE: Validate file exists
         if (!File.Exists(inputPath))
         {
-            LoggingService.Error($"FileTranscriptionService: File not found - {inputPath}");
+            LoggingService.Error($"FileTranscriptionService: File not found - {Path.GetFileName(inputPath)}");
             return Result<string>.Failure($"File not found: {inputPath}");
         }
 
@@ -114,7 +113,7 @@ public static class FileTranscriptionService
         // GUARD CLAUSE: An empty file holds no audio
         if (new FileInfo(inputPath).Length == 0)
         {
-            LoggingService.Warn($"FileTranscriptionService: File is empty - {inputPath}");
+            LoggingService.Warn($"FileTranscriptionService: File is empty - {Path.GetFileName(inputPath)}");
             return Result<string>.Failure(EmptyFileMessage);
         }
 
@@ -127,7 +126,7 @@ public static class FileTranscriptionService
 
                 if (IsAlready16KhzMonoPcmWav(inputPath))
                 {
-                    LoggingService.Debug($"FileTranscriptionService: File already in correct format - {inputPath}");
+                    LoggingService.Debug($"FileTranscriptionService: File already in correct format - {Path.GetFileName(inputPath)}");
                     return Result<string>.Success(inputPath);
                 }
 
@@ -271,7 +270,7 @@ public static class FileTranscriptionService
         // GUARD CLAUSE: Validate file exists
         if (!File.Exists(filePath))
         {
-            LoggingService.Error($"FileTranscriptionService: Cannot get duration - file not found: {filePath}");
+            LoggingService.Error($"FileTranscriptionService: Cannot get duration - file not found: {Path.GetFileName(filePath)}");
             return Result<double>.Failure($"File not found: {filePath}");
         }
 

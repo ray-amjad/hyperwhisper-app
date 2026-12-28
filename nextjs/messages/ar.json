@@ -436,7 +436,10 @@
     "issueErrorGeneric": "تعذّرت إضافة مفتاح. يُرجى المحاولة مرة أخرى.",
     "manageErrorRateLimited": "عدد كبير جدًا من التغييرات على المفاتيح. يُرجى المحاولة مرة أخرى بعد دقيقة.",
     "cloudPurgePending": "قد يستمر المفتاح القديم في العمل على HyperWhisper Cloud لمدة تصل إلى ساعة.",
-    "deleteCloudPurgePending": "قد يستمر هذا المفتاح في العمل على HyperWhisper Cloud لمدة تصل إلى ساعة."
+    "deleteCloudPurgePending": "قد يستمر هذا المفتاح في العمل على HyperWhisper Cloud لمدة تصل إلى ساعة.",
+    "maskedNote": "بعض المفاتيح مخفية جزئيًا. لعرضها كاملة، سجّل الخروج، ثم سجّل الدخول برابط يُرسل إلى بريدك الإلكتروني.",
+    "topUpNeedsEmail": "لشراء الأرصدة هنا، سجّل الخروج، ثم سجّل الدخول برابط يُرسل إلى بريدك الإلكتروني.",
+    "billingNeedsEmail": "لفتح بوابة فوترة Stripe، سجّل الخروج، ثم سجّل الدخول برابط يُرسل إلى بريدك الإلكتروني."
   },
   "openSource": {
     "heading": "مفتوح المصدر. لا شيء نخفيه.",
@@ -493,6 +496,8 @@
     "hotkeysDefault": "اضغط Ctrl+Alt لبدء التسجيل وإيقافه. يمكنك تغيير أي اختصار من الإعدادات.",
     "compareHeading": "HyperWhisper أم Wispr Flow على Linux؟",
     "compareBody": "لا يوفر Wispr Flow تطبيقًا أصليًا لنظام Linux. أما HyperWhisper فيقدّم تطبيقًا أصليًا لنظام Linux اليوم، كحزمة .deb لـ Ubuntu وDebian، إلى جانب تطبيقيه لنظامي macOS وWindows.",
+    "compareLink": "Compare HyperWhisper vs Wispr Flow",
+    "compareDownload": "Download for Mac, Windows, or Linux",
     "faqHeading": "الأسئلة الشائعة",
     "faqWisprQuestion": "هل يوجد تطبيق Wispr Flow لنظام Linux؟",
     "faqWisprAnswer": "لا. لا يوفر Wispr Flow تطبيقًا أصليًا لنظام Linux. يعمل HyperWhisper بشكل أصلي على Linux، وكذلك على macOS وWindows.",
@@ -500,6 +505,10 @@
     "faqDistroAnswer": "Ubuntu 22.04 أو أحدث وDebian 12 أو أحدث، على x86_64 (amd64). يُوزَّع HyperWhisper كحزمة .deb. قد تعمل توزيعات أخرى مبنية على Debian، لكنها ليست ضمن مصفوفة الإصدارات التي جرى التحقق منها.",
     "faqOfflineQuestion": "هل يعمل دون اتصال؟",
     "faqOfflineAnswer": "نعم. مع نموذج محلي، يعمل التفريغ بالكامل على حاسوبك ولا يحتاج إلى اتصال بالإنترنت.",
+    "faqByokQuestion": "Can I bring my own API key on Linux?",
+    "faqByokAnswer": "Yes. Bring-your-own-key is included in the free Linux app. Use your own key for cloud transcription, for example Deepgram or ElevenLabs, and for AI post-processing, for example OpenAI, Anthropic, Groq, or Gemini. Or skip the keys and use HyperWhisper Cloud, pay as you go.",
+    "faqInstallQuestion": "How do I install HyperWhisper on Linux?",
+    "faqInstallAnswer": "Download the amd64 .deb from this page, then run sudo apt install ./hyperwhisper_VERSION_amd64.deb from the folder that holds the file. apt installs the app and its dependencies together. For CUDA, Wayland shortcuts, and the optional GNOME or KDE companions, see the Linux installation guide.",
     "faqWaylandQuestion": "هل تعمل الاختصارات العامة على Wayland؟",
     "faqWaylandAnswer": "على GNOME وKDE Plasma ضمن Wayland نعم، بعد انضمامك إلى المجموعة hyperwhisper-input وتسجيل الخروج ثم الدخول مجددًا. أما على X11 فتعمل مباشرةً.",
     "docsHeading": "تحتاج إلى التفاصيل؟",

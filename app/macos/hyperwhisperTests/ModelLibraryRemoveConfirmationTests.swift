@@ -129,14 +129,15 @@ struct ModelLibraryRemoveConfirmationTests {
         )
         #expect(confirm.contains("performDelete(for: model)"))
 
-        // Every manager delete lives inside performDelete, nowhere else.
+        // Every manager delete lives inside performDelete, nowhere else: Whisper,
+        // Parakeet, Qwen3 ASR, Nemotron, Cohere Transcribe and the local LLM.
         let perform = try ProductionSource.slice(
             of: Self.viewPath,
             from: "private func performDelete(for model: LibraryModel) {",
             to: "private func modesUsingVoiceModel("
         )
         let managerDeletes = source.components(separatedBy: ".deleteModel(").count - 1
-        #expect(managerDeletes == 5)
+        #expect(managerDeletes == 6)
         #expect(perform.components(separatedBy: ".deleteModel(").count - 1 == managerDeletes)
     }
 

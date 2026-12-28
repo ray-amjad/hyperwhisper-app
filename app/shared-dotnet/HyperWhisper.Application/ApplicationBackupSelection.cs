@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using HyperWhisper.Data.Entities;
@@ -86,6 +87,7 @@ public sealed partial class ApplicationBackupService
         var previousSettings = _settings.Snapshot();
         var settingsWereSaved = false;
         CredentialRestoreState? credentialRestore = null;
+        PortableCustomPostProcessingEndpoint[]? customEndpoints = null;
         try
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -98,7 +100,7 @@ public sealed partial class ApplicationBackupService
             if (backup.Root["platformExtensions"] is JsonObject extensions)
                 _settings.Set("backup.platformExtensions", JsonSerializer.SerializeToElement(extensions, SerializerOptions));
             if (merge.Preview.WillImportSettings)
-                ApplySelectedSettings(backup.Root);
+                customEndpoints = ApplySelectedSettings(backup.Root);
 
             if (backup.Root["platformExtensions"] is JsonObject || merge.Preview.WillImportSettings)
             {
@@ -125,16 +127,6 @@ public sealed partial class ApplicationBackupService
 
             await transaction.CommitAsync(cancellationToken);
             credentialRestore?.Complete();
-            var preview = merge.Preview;
-            return PlatformResult<BackupImportSummary>.Success(new BackupImportSummary(
-                preview.WillImportSettings,
-                preview.ModesAdded,
-                preview.ModesReplaced,
-                preview.ModesRemoved,
-                preview.VocabularyAdded,
-                preview.VocabularyReplaced,
-                preview.VocabularySkipped,
-                preview.CredentialsToImport));
         }
         catch (Exception exception) when (exception is JsonException or FormatException or InvalidOperationException)
         {
@@ -150,6 +142,22 @@ public sealed partial class ApplicationBackupService
             RestoreSettings(previousSettings, settingsWereSaved);
             throw;
         }
+
+        // Last, once nothing can fail the import any more: this step can remove a stored
+        // key, and a failed import must leave the endpoints and their keys as they were.
+        var (keysRemoved, endpointsNotApplied) = ApplyCustomEndpoints(customEndpoints);
+        var preview = merge.Preview;
+        return PlatformResult<BackupImportSummary>.Success(new BackupImportSummary(
+            preview.WillImportSettings,
+            preview.ModesAdded,
+            preview.ModesReplaced,
+            preview.ModesRemoved,
+            preview.VocabularyAdded,
+            preview.VocabularyReplaced,
+            preview.VocabularySkipped,
+            preview.CredentialsToImport,
+            keysRemoved,
+            endpointsNotApplied));
     }
 
     private void RestoreSettings(IReadOnlyDictionary<string, JsonElement> previousSettings, bool saveToDisk)
@@ -158,8 +166,13 @@ public sealed partial class ApplicationBackupService
         if (saveToDisk) _ = _settings.Save();
     }
 
-    private void ApplySelectedSettings(JsonObject root)
+    /// <summary>
+    /// Applies the backup's settings, except its custom endpoints: those are returned for
+    /// <see cref="ApplyCustomEndpoints"/> (null when the backup carries none).
+    /// </summary>
+    private PortableCustomPostProcessingEndpoint[]? ApplySelectedSettings(JsonObject root)
     {
+        PortableCustomPostProcessingEndpoint[]? importedEndpoints = null;
         if (root["platformExtensions"] is JsonObject extensions)
         {
             if (extensions["linux"]?["settings"] is JsonObject linuxSettings)
@@ -178,8 +191,6 @@ public sealed partial class ApplicationBackupService
                 CopySetting<string>(linuxSettings, "cancelShortcutKey");
                 CopySetting<string>(linuxSettings, "changeModeShortcutModifiers");
                 CopySetting<string>(linuxSettings, "changeModeShortcutKey");
-                CopySetting<string>(linuxSettings, "streamingShortcutModifiers");
-                CopySetting<string>(linuxSettings, "streamingShortcutKey");
                 CopySetting<string>(linuxSettings, "pushToTalkMode");
                 CopySetting<string>(linuxSettings, "pushToTalkModifier");
                 CopySetting<string>(linuxSettings, "pushToTalkShortcutModifiers");
@@ -196,17 +207,102 @@ public sealed partial class ApplicationBackupService
                 CopySetting<bool>(linuxSettings, "minimizeToTray");
                 CopySetting<double>(linuxSettings, "soundEffectsVolume");
                 if (linuxSettings["customEndpoints"] is { } customEndpoints)
-                    _settings.Set("customEndpoints", customEndpoints.Deserialize<PortableCustomPostProcessingEndpoint[]>(SerializerOptions) ?? []);
+                    importedEndpoints = (customEndpoints.Deserialize<PortableCustomPostProcessingEndpoint[]>(SerializerOptions) ?? [])
+                        .Where(item => item is not null).ToArray();
             }
             else if (extensions["windows"]?["settings"]?["customEndpoints"] is { } windowsCustomEndpoints)
             {
-                _settings.Set("customEndpoints", windowsCustomEndpoints.Deserialize<PortableCustomPostProcessingEndpoint[]>(SerializerOptions) ?? []);
+                importedEndpoints = (windowsCustomEndpoints.Deserialize<PortableCustomPostProcessingEndpoint[]>(SerializerOptions) ?? [])
+                    .Where(item => item is not null).ToArray();
             }
             if (extensions["linux"]?["settings"]?["soundEffectsVolume"] is null
                 && extensions["macos"]?["settings"]?["audio"]?["soundEffectsVolume"] is { } macVolume)
                 _settings.Set("soundEffectsVolume", Math.Clamp(macVolume.GetValue<double>(), 0, 1));
         }
         if (root["settings"] is JsonObject sharedSettings) ApplySharedSettings(sharedSettings);
+        return importedEndpoints;
+    }
+
+    /// <summary>
+    /// Replaces the custom endpoints with the backup's. A stored API key belongs to the
+    /// address the user saved it for, so it stays only when the endpoint is already here
+    /// with that same address. Any other imported id, a new one included, has its stored
+    /// key removed BEFORE the endpoint is written; when the key cannot be removed, the
+    /// imported endpoint is not applied and the local one, if any, stays. When the list
+    /// cannot be saved, the removed keys are put back, but only once settings.json is seen
+    /// to hold the old list: a key is never on disk next to an address it was not saved for.
+    /// </summary>
+    private (int KeysRemoved, int NotApplied) ApplyCustomEndpoints(PortableCustomPostProcessingEndpoint[]? imported)
+    {
+        if (imported is null) return (0, 0);
+        var local = ReadCustomEndpoints();
+        var removedKeys = new Dictionary<Guid, byte[]>();
+        var refused = new HashSet<Guid>();
+        try
+        {
+            foreach (var sameId in imported.GroupBy(item => item.Id))
+            {
+                var current = local.FirstOrDefault(item => item.Id == sameId.Key);
+                if (current is not null && sameId.All(item =>
+                        LlmPostProcessing.IsSameCustomEndpointAddress(current.EndpointUrl, item.EndpointUrl)))
+                    continue;
+                if (!TryRemoveCustomEndpointKey(sameId.Key, out var key)) refused.Add(sameId.Key);
+                else if (key is not null) removedKeys[sameId.Key] = key;
+            }
+
+            var accepted = imported.Where(item => !refused.Contains(item.Id))
+                .Concat(local.Where(item => refused.Contains(item.Id))).ToArray();
+            _settings.Set("customEndpoints", accepted);
+            if (_settings.Save().IsSuccess) return (removedKeys.Count, refused.Count);
+
+            // A failed save can still have replaced the file, so the file decides.
+            var onDisk = _settings.ReadSaved<PortableCustomPostProcessingEndpoint[]>("customEndpoints");
+            if (onDisk.IsSuccess && (onDisk.Value ?? []).SequenceEqual(accepted))
+                return (removedKeys.Count, refused.Count);
+            _settings.Set("customEndpoints", local);
+            var keysLost = removedKeys.Count;
+            if (onDisk.IsSuccess && (onDisk.Value ?? []).Where(item => item is not null).SequenceEqual(local))
+                keysLost = removedKeys.Count(item => _credentialStore!.Write(
+                    CredentialResource, CustomEndpointAccount(item.Key), item.Value).IsFailure);
+            return (keysLost, imported.Select(item => item.Id).Distinct().Count());
+        }
+        finally
+        {
+            foreach (var key in removedKeys.Values) CryptographicOperations.ZeroMemory(key);
+        }
+    }
+
+    private PortableCustomPostProcessingEndpoint[] ReadCustomEndpoints()
+    {
+        try
+        {
+            return (_settings.Get<PortableCustomPostProcessingEndpoint[]>("customEndpoints", []) ?? [])
+                .Where(item => item is not null).ToArray();
+        }
+        catch (JsonException) { return []; }
+    }
+
+    private static string CustomEndpointAccount(Guid id) => $"CustomEndpoint_{id:D}";
+
+    /// <summary>
+    /// False when a key may still be stored. Otherwise none is, and <paramref name="removed"/>
+    /// is the one that was (null when there was none); the caller zeroes it.
+    /// </summary>
+    private bool TryRemoveCustomEndpointKey(Guid id, out byte[]? removed)
+    {
+        removed = null;
+        if (_credentialStore is not { } store) return false;
+        var account = CustomEndpointAccount(id);
+        var stored = store.Read(CredentialResource, account);
+        if (stored.IsFailure) return false;
+        if (stored.Value is not { } secret) return true;
+        if (store.Delete(CredentialResource, account).IsFailure)
+        {
+            CryptographicOperations.ZeroMemory(secret);
+            return false;
+        }
+        removed = secret;
+        return true;
     }
 
     private static void ApplyModes(

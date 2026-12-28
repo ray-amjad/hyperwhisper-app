@@ -74,8 +74,8 @@ test("region code falls back to itself when unknown", async () => {
 
 test("every region the edge service runs in has a city and coordinates", async () => {
   const { FLY_REGIONS, regionCity } = await load();
-  // fly.prod.toml runs all 17 Fly regions, and transcribe.ts names maa (Chennai)
-  // among the ElevenLabs geo-blocked ones. A region missing here renders as a
+  // fly.prod.toml runs six regions, older rows name more, and geo-availability.ts
+  // names maa (Chennai) among the ElevenLabs geo-blocked ones. A region missing here renders as a
   // bare code in the column header and, worse, is skipped by nearestRegion — so
   // a visitor beside it gets highlighted to somewhere farther away.
   for (const code of ["ams", "bom", "maa", "fra", "iad", "lhr", "nrt", "sin", "syd", "sjc"]) {

@@ -8,10 +8,15 @@ import {
   invalidLicenseResponse,
   probeLicenseKey,
 } from "@/src/lib/license-validation";
-import { licenseValidateRateLimiter } from "@/lib/rate-limit";
+import {
+  licenseValidateCloudRateLimiter,
+  licenseValidateRateLimiter,
+} from "@/lib/rate-limit";
 import { countFailOpen } from "@/lib/rate-limit-gate";
+import { timingSafeEqualSecret } from "@/lib/security/timing-safe-secret";
 import { getClientIPFromHeaders } from "@/server/api/routers/download-ip";
 import { describeDbError } from "@/lib/shared/db-error";
+import { env } from "@/src/env/server.mjs";
 import { creditPoolIdFor } from "@/src/lib/credit-pool-id";
 import { isStorableText } from "@/src/lib/license-key-input";
 
@@ -124,22 +129,33 @@ export async function POST(req: NextRequest) {
   // Rate limit by IP before any DB lookup, capping what an unauthenticated
   // caller can drive.
   const clientIP = getClientIPFromHeaders(req.headers);
+  // HyperWhisper Cloud's own lookups count on their own allowance. A missing or
+  // wrong secret is not refused: it is a public call, on the public allowance.
+  const limiter = timingSafeEqualSecret(
+    req.headers.get("x-internal-secret"),
+    env.HYPERWHISPER_INTERNAL_SECRET,
+  )
+    ? licenseValidateCloudRateLimiter
+    : licenseValidateRateLimiter;
   // Fails open (`countFailOpen`): a rate-limiter failure must not turn every
   // licence check into a bare 500 with no `reason` (#2058).
   const rateLimit = await countFailOpen(
-    () => licenseValidateRateLimiter.limit(clientIP),
+    () => limiter.limit(clientIP),
     "license validate",
   );
 
   if (rateLimit.limited) {
     // `lookup_failed`, not `bad_request`: the request was well-formed, we
     // simply declined to establish the license's state. Never a verdict.
-    return invalidLicenseResponse({
-      valid: false,
-      error: "Too many requests. Please try again later.",
-      status: 429,
-      reason: "lookup_failed",
-    });
+    return invalidLicenseResponse(
+      {
+        valid: false,
+        error: "Too many requests. Please try again later.",
+        status: 429,
+        reason: "lookup_failed",
+      },
+      { "Retry-After": String(rateLimit.retryAfterSeconds) },
+    );
   }
 
   let body: unknown;

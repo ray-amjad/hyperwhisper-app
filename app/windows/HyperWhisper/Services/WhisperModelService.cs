@@ -33,7 +33,6 @@ public class WhisperModelService
     /// <summary>
     /// Base URL for downloading GGML models from Hugging Face.
     /// </summary>
-    private const string HuggingFaceBaseUrl = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main";
 
     // =========================================================================
     // PROPERTIES
@@ -112,7 +111,7 @@ public class WhisperModelService
     /// Downloads a model from Hugging Face.
     ///
     /// DOWNLOAD PROCESS:
-    /// 1. Construct URL: {HuggingFaceBaseUrl}/ggml-{type}.bin
+    /// 1. Take the URL from the shared local model registry (WhisperModelInfo.DownloadUrl)
     /// 2. Download with progress reporting
     /// 3. Save to local models directory
     ///
@@ -138,7 +137,6 @@ public class WhisperModelService
 
         var modelPath = GetModelPath(model);
         var tempPath = modelPath + ".download";
-        var downloadUrl = $"{HuggingFaceBaseUrl}/ggml-{model.Type}.bin";
 
         if (IsModelDownloaded(model))
         {
@@ -153,6 +151,11 @@ public class WhisperModelService
         if (diskCheck.IsFailure)
         {
             return Result<string>.Failure(diskCheck.Error!);
+        }
+
+        if (model.DownloadUrl is not { } downloadUrl)
+        {
+            return Result<string>.Failure($"{model.DisplayName} is not in the local model registry, so it has no download.");
         }
 
         LoggingService.Info($"========== STARTING MODEL DOWNLOAD ==========");

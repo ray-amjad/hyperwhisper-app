@@ -39,6 +39,8 @@
 mod calendar;
 mod formulas;
 mod snapshot;
+// History auto-delete: which transcripts are due (retention policy).
+pub mod retention;
 
 pub use snapshot::{
     calculate, HomeStatsSnapshot, PeriodStats, Transcript, TranscriptStatus, SAVED_MINUTES_CEILING,

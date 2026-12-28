@@ -814,6 +814,18 @@
   <data name="status.model.keyInvalid" xml:space="preserve">
     <value>{0} (คีย์ไม่ถูกต้อง)</value>
   </data>
+  <data name="model.label.route.hyperwhisperCloud" xml:space="preserve">
+    <value>ผ่าน HyperWhisper Cloud</value>
+  </data>
+  <data name="model.label.route.ownKey" xml:space="preserve">
+    <value>คีย์ {0} ของคุณ</value>
+  </data>
+  <data name="model.label.route.thisPc" xml:space="preserve">
+    <value>บนพีซีเครื่องนี้</value>
+  </data>
+  <data name="model.label.route.thisComputer" xml:space="preserve">
+    <value>บนคอมพิวเตอร์เครื่องนี้</value>
+  </data>
   <data name="status.model.loadFailed" xml:space="preserve">
     <value>Load failed</value>
   </data>
@@ -877,10 +889,7 @@
     <value>โหมดที่สร้างการบันทึกนี้ถูกลบไปแล้ว จึงไม่ได้ลองใหม่ ในประวัติ ให้คลิกขวาที่การบันทึกแล้วเลือก "ลองใหม่ด้วย..." เพื่อเลือกโหมดอื่น</value>
   </data>
   <data name="errors.recordingDurationLimit" xml:space="preserve">
-    <value>การบันทึกหยุดแล้ว — ถึงขีดจำกัดความปลอดภัย 20 นาทีแล้ว</value>
-  </data>
-  <data name="errors.streamingDurationLimit" xml:space="preserve">
-    <value>การสตรีมถึงขีดจำกัดความปลอดภัย 20 นาทีแล้ว</value>
+    <value>หยุดการบันทึกแล้ว — ถึงขีดจำกัด {0} นาที</value>
   </data>
 
   <!-- Recording States -->
@@ -1123,14 +1132,8 @@ You must have at least one mode.</value>
   <data name="settings.shortcuts.conflict.title" xml:space="preserve">
     <value>ทางลัดขัดแย้งกัน</value>
   </data>
-  <data name="settings.streaming.conflict.title" xml:space="preserve">
-    <value>ทางลัดการสตรีมขัดแย้งกัน</value>
-  </data>
   <data name="settings.shortcuts.conflict.openSettings" xml:space="preserve">
     <value>เปิดการตั้งค่าทางลัด</value>
-  </data>
-  <data name="settings.shortcuts.conflict.changeShortcut" xml:space="preserve">
-    <value>เปลี่ยนทางลัด</value>
   </data>
   <!-- App Error Messages -->
   <data name="errors.database.initFailed" xml:space="preserve">
@@ -1353,6 +1356,10 @@ You can re-download it later.</value>
   </data>
   <data name="errors.fileUnreadable" xml:space="preserve">
     <value>ไฟล์นี้เสียหายหรือไม่ใช่ไฟล์เสียงที่ HyperWhisper อ่านได้</value>
+  </data>
+
+  <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
+    <value>HyperWhisper ไม่ได้ถอดเสียงไฟล์ด้านล่าง โปรดเปิดไฟล์อีกครั้ง หากยังไม่ได้ผล ให้ปิด HyperWhisper เริ่มใหม่โดยไม่ใช้สิทธิ์ผู้ดูแลระบบ แล้วลองอีกครั้ง</value>
   </data>
 
 
@@ -1602,7 +1609,7 @@ You can re-download it later.</value>
     <value>กดสองครั้งเร็วๆ เพื่อบันทึกต่อเนื่องโดยไม่ต้องค้างปุ่ม</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.modifier.label" xml:space="preserve">
-    <value>ตัวปรับแต่ง</value>
+    <value>ปุ่ม Push to Talk</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.subtitle" xml:space="preserve">
     <value>กดค้างปุ่มเพื่อบันทึก ปล่อยเมื่อเสร็จสิ้น</value>
@@ -1747,9 +1754,6 @@ You can re-download it later.</value>
   <data name="vocabulary.manual.badge" xml:space="preserve">
     <value>เพิ่มเอง</value>
   </data>
-  <data name="settings.nav.streaming" xml:space="preserve">
-    <value>Streaming</value>
-  </data>
   <data name="settings.general.support.title" xml:space="preserve">
     <value>Need help?</value>
   </data>
@@ -1798,6 +1802,18 @@ You can re-download it later.</value>
   <data name="settings.storage.storeAsM4A.subtitle" xml:space="preserve">
     <value>Converts WAV recordings to smaller files after transcription. Turn off to keep original WAV files.</value>
   </data>
+  <data name="settings.storage.maxRecordingDuration.title" xml:space="preserve">
+    <value>ระยะเวลาบันทึกสูงสุด</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.subtitle" xml:space="preserve">
+    <value>หยุดและถอดเสียงการบันทึกที่นานเกินระยะเวลานี้โดยอัตโนมัติ</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.hour" xml:space="preserve">
+    <value>1 ชั่วโมง</value>
+  </data>
+  <data name="settings.storage.maxRecordingDuration.minutes" xml:space="preserve">
+    <value>{0} นาที</value>
+  </data>
   <data name="settings.about.checkUpdates.description" xml:space="preserve">
     <value>Look for the latest release.</value>
   </data>
@@ -1836,9 +1852,6 @@ You can re-download it later.</value>
   </data>
   <data name="settings.about.exportDiagnostics.failed.message" xml:space="preserve">
     <value>Failed to export diagnostics: {0}</value>
-  </data>
-  <data name="recording.state.streaming" xml:space="preserve">
-    <value>Live</value>
   </data>
   <data name="settings.models.directory.show" xml:space="preserve">
     <value>Show in Explorer</value>
@@ -1911,99 +1924,6 @@ You can re-download it later.</value>
   </data>
   <data name="mode.editor.postProcessing.appAwareHint" xml:space="preserve">
     <value>AI post-processing can adapt formatting to the active app, such as email, chat, documents, code, or terminal windows. Local API callers can pass applicationContext explicitly; it is not captured automatically for API requests.</value>
-  </data>
-  <data name="settings.shortcuts.streaming.label" xml:space="preserve">
-    <value>การสตรีม</value>
-  </data>
-  <data name="settings.streaming.title" xml:space="preserve">
-    <value>Streaming</value>
-  </data>
-  <data name="settings.streaming.enable.title" xml:space="preserve">
-    <value>Enable streaming transcription</value>
-  </data>
-  <data name="settings.streaming.enable.subtitle" xml:space="preserve">
-    <value>Use a separate hotkey to transcribe continuously and paste final speech segments into the active app.</value>
-  </data>
-  <data name="settings.streaming.shortcut.title" xml:space="preserve">
-    <value>Streaming shortcut</value>
-  </data>
-  <data name="settings.streaming.provider.title" xml:space="preserve">
-    <value>Provider</value>
-  </data>
-  <data name="settings.streaming.provider.hyperwhisperCloud" xml:space="preserve">
-    <value>HyperWhisper Cloud</value>
-  </data>
-  <data name="settings.streaming.provider.deepgram" xml:space="preserve">
-    <value>Deepgram</value>
-  </data>
-  <data name="settings.streaming.provider.elevenLabs" xml:space="preserve">
-    <value>ElevenLabs</value>
-  </data>
-  <data name="settings.streaming.provider.openAI" xml:space="preserve">
-    <value>OpenAI</value>
-  </data>
-  <data name="settings.streaming.provider.xai" xml:space="preserve">
-    <value>SpaceXAI</value>
-  </data>
-  <data name="settings.streaming.provider.geminiTranscribe" xml:space="preserve">
-    <value>Gemini 3.5 Transcribe</value>
-  </data>
-  <data name="settings.streaming.providerStatus.hyperwhisperCloud" xml:space="preserve">
-    <value>ใช้เครดิต HyperWhisper Cloud ของคุณ ไม่จำเป็นต้องมีคีย์ API แยกต่างหาก</value>
-  </data>
-  <data name="settings.streaming.providerStatus.deepgram.configured" xml:space="preserve">
-    <value>Deepgram API key is configured.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.deepgram.missingKey" xml:space="preserve">
-    <value>Deepgram streaming requires a Deepgram API key in the Model Library API keys manager.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.elevenLabs.configured" xml:space="preserve">
-    <value>ElevenLabs API key is configured.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.elevenLabs.missingKey" xml:space="preserve">
-    <value>ElevenLabs streaming requires an ElevenLabs API key in the Model Library API keys manager.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.openAI.configured" xml:space="preserve">
-    <value>OpenAI API key is configured.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.openAI.missingKey" xml:space="preserve">
-    <value>OpenAI streaming requires an OpenAI API key in the Model Library API keys manager.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.xai.configured" xml:space="preserve">
-    <value>SpaceXAI API key is configured.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.xai.missingKey" xml:space="preserve">
-    <value>SpaceXAI streaming requires a Grok API key in the Model Library API keys manager.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.geminiTranscribe.configured" xml:space="preserve">
-    <value>Gemini API key is configured.</value>
-  </data>
-  <data name="settings.streaming.providerStatus.geminiTranscribe.missingKey" xml:space="preserve">
-    <value>Gemini 3.5 Transcribe streaming requires a Google Gemini API key in the Model Library API keys manager.</value>
-  </data>
-  <data name="settings.streaming.cloudTier.title" xml:space="preserve">
-    <value>Live engine</value>
-  </data>
-  <data name="settings.streaming.cloudTier.subtitle" xml:space="preserve">
-    <value>Which speech engine HyperWhisper Cloud uses for live transcription.</value>
-  </data>
-  <data name="settings.streaming.warning.vocabularyUnsupported" xml:space="preserve">
-    <value>Custom vocabulary is not used with the selected streaming provider.</value>
-  </data>
-  <data name="settings.streaming.warning.vocabularyAutoDetect" xml:space="preserve">
-    <value>Custom vocabulary is disabled for streaming when language is set to auto. Set a specific language to enable vocabulary boosting.</value>
-  </data>
-  <data name="settings.streaming.language.title" xml:space="preserve">
-    <value>Language</value>
-  </data>
-  <data name="settings.streaming.deepgram.model.title" xml:space="preserve">
-    <value>Model</value>
-  </data>
-  <data name="settings.streaming.fastFormatting.title" xml:space="preserve">
-    <value>Fast formatting</value>
-  </data>
-  <data name="settings.streaming.fastFormatting.subtitle" xml:space="preserve">
-    <value>Return formatted text with lower latency.</value>
   </data>
   <data name="provider.none" xml:space="preserve">
     <value>None</value>
@@ -2250,6 +2170,12 @@ You can re-download it later.</value>
   </data>
   <data name="settings.backup.import.summary.apiKeysNone" xml:space="preserve">
     <value>ข้อมูลสำรองไม่มีคีย์ API</value>
+  </data>
+  <data name="settings.backup.import.summary.endpointKeysRemoved" xml:space="preserve">
+    <value>ลบคีย์ API ที่บันทึกไว้ของเอนด์พอยต์ที่กำหนดเองซึ่งที่อยู่เปลี่ยนไปแล้ว โปรดป้อนอีกครั้ง</value>
+  </data>
+  <data name="settings.backup.import.summary.endpointsNotApplied" xml:space="preserve">
+    <value>ไม่ได้นำเข้าเอนด์พอยต์ที่กำหนดเองบางรายการ เนื่องจากลบคีย์ API ที่บันทึกไว้ไม่ได้</value>
   </data>
   <data name="settings.backup.import.summary.settingsFailed" xml:space="preserve">
     <value>ไม่สามารถกู้คืนการตั้งค่าได้</value>

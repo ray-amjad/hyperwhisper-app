@@ -56,6 +56,7 @@ enum ModelsEndpoint {
         case .parakeet: return "local"
         case .qwen3ASR: return "local"
         case .nemotron: return "local"
+        case .cohere: return "local"
         }
     }
 

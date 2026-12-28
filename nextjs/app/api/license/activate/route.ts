@@ -58,12 +58,15 @@ export async function POST(req: NextRequest) {
   if (rateLimit.limited) {
     // `lookup_failed`, not `bad_request`: the request was well-formed, we
     // simply declined to establish the license's state. Never a verdict.
-    return invalidLicenseResponse({
-      valid: false,
-      error: "Too many requests. Please try again later.",
-      status: 429,
-      reason: "lookup_failed",
-    });
+    return invalidLicenseResponse(
+      {
+        valid: false,
+        error: "Too many requests. Please try again later.",
+        status: 429,
+        reason: "lookup_failed",
+      },
+      { "Retry-After": String(rateLimit.retryAfterSeconds) },
+    );
   }
 
   let body: unknown;

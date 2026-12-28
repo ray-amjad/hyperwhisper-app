@@ -4,7 +4,7 @@
 //
 //  FLOATING PANEL STYLE
 //  One implementation of the floating, non-activating NSPanel set-up that the
-//  recording dialog, the streaming preview, the two toasts and the file
+//  recording dialog, the two toasts and the file
 //  transcription HUD all share, plus the "sit above the recording dialog"
 //  placement the two toasts share. The Space/screen observers live beside it in
 //  FloatingPanelSpaceObserver.swift.

@@ -43,19 +43,4 @@ public static class NetworkConfig
     /// POST /post-process - AI text correction.
     /// </summary>
     public static string PostProcessEndpoint => $"{HyperWhisperCloudBaseUrl}/post-process";
-
-    // =========================================================================
-    // ENVIRONMENT DETECTION
-    // =========================================================================
-
-    /// <summary>
-    /// Whether the app is running in development mode.
-    /// </summary>
-    public static bool IsDevelopment =>
-#if DEBUG
-        true;
-#else
-        false;
-#endif
-
 }

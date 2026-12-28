@@ -4,6 +4,7 @@ import { neverFetch } from '../test-support/fetch-stubs';
 
 const originalFetch = globalThis.fetch;
 const restoreLicenseApiUrl = saveEnv('NEXTJS_LICENSE_API_URL');
+const restoreInternalSecret = saveEnv('HYPERWHISPER_INTERNAL_SECRET');
 
 type CachedLicense = { isValid: boolean; credits: number; cachedAt: string; creditPoolId?: string; issuedAtMs?: number };
 
@@ -27,9 +28,26 @@ afterEach(() => {
   cachedLicenseValue = null;
   globalThis.fetch = originalFetch;
   restoreLicenseApiUrl();
+  restoreInternalSecret();
 });
 
 describe('validateAuth', () => {
+  test.each([['test-internal-secret', 'test-internal-secret'], [undefined, null]])(
+    'sends the internal secret with the lookup when it is set (%s)',
+    async (secret, sent) => {
+      if (secret === undefined) delete process.env.HYPERWHISPER_INTERNAL_SECRET;
+      else process.env.HYPERWHISPER_INTERNAL_SECRET = secret;
+      let headers = new Headers();
+      globalThis.fetch = mock(async (_input: RequestInfo | URL, init?: RequestInit) => {
+        headers = new Headers(init?.headers);
+        return Response.json({ valid: true, credits: 5 });
+      }) as unknown as typeof fetch;
+
+      expect((await validateAuth({ licenseKey: 'HW-HEADER-FIXTURE' })).ok).toBe(true);
+      expect(headers.get('x-internal-secret')).toBe(sent);
+    },
+  );
+
   test('rejects a request with no license key, without calling the API', async () => {
     globalThis.fetch = neverFetch('validateAuth should not have called fetch here');
 
@@ -314,7 +332,7 @@ describe('validateAuth', () => {
     expect(cacheWrites).toHaveLength(0);
   });
 
-  test('fails closed on rate limiting without caching a false invalid verdict', async () => {
+  test('answers a busy site with a retryable 503, not an invalid-key 401, and caches nothing', async () => {
     globalThis.fetch = mock(async () =>
       Response.json({ valid: false }, { status: 429 })
     ) as unknown as typeof fetch;
@@ -323,7 +341,12 @@ describe('validateAuth', () => {
 
     expect(result.ok).toBe(false);
     if (!result.ok) {
-      expect(result.response.status).toBe(401);
+      expect(result.response.status).toBe(503);
+      expect(Number(result.response.headers.get('Retry-After'))).toBeGreaterThanOrEqual(1);
+      const body = await result.response.json() as Record<string, unknown>;
+      expect(body.error).toBe('License check unavailable');
+      // macOS reads the balance route's error body as a map of strings.
+      expect(Object.values(body).every((value) => typeof value === 'string')).toBe(true);
       expect(result.diagnostics).toMatchObject({
         source: 'api',
         outcome: 'api_transient_status',

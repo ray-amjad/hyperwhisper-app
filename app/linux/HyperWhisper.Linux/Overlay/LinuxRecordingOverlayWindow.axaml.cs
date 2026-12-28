@@ -9,6 +9,8 @@ internal sealed partial class LinuxRecordingOverlayWindow : Window, ILinuxRecord
 {
     private readonly LinuxOverlayPlacementPersistence _placement;
     private bool _restoring;
+    private readonly bool _overrideRedirect;
+    private (LinuxOverlayPixelPoint Window, LinuxOverlayPixelPoint Pointer)? _drag;
     public event EventHandler? StopRequested;
     public event EventHandler? ConfirmCancelRequested;
     public event EventHandler? DismissCancelRequested;
@@ -21,7 +23,16 @@ internal sealed partial class LinuxRecordingOverlayWindow : Window, ILinuxRecord
         ShowActivated = LinuxOverlayInteractionPolicy.ShowActivated;
         Focusable = LinuxOverlayInteractionPolicy.Focusable;
         _placement = new(placementStore ?? new JsonLinuxOverlayPlacementStore());
+        // COSMIC ignores _NET_WM_STATE_ABOVE but stacks override-redirect windows above everything else.
+        _overrideRedirect = LinuxOverlayStackingPolicy.FromEnvironment() == LinuxOverlayStacking.OverrideRedirect
+            && LinuxOverlayWindowPolicy.TryMakeOverrideRedirect(this);
         PointerPressed += BeginNonActivatingMove;
+        if (_overrideRedirect)
+        {
+            PointerMoved += ContinueSelfMove;
+            PointerReleased += (_, _) => _drag = null;
+            PointerCaptureLost += (_, _) => _drag = null;
+        }
         PositionChanged += (_, _) => SavePosition();
         Opened += (_, _) =>
         {
@@ -96,12 +107,37 @@ internal sealed partial class LinuxRecordingOverlayWindow : Window, ILinuxRecord
             args.Handled = true;
             return;
         }
+        if (_overrideRedirect)
+        {
+            // No window manager owns this window, so nobody would answer BeginMoveDrag.
+            _drag = (new(Position.X, Position.Y), ScreenPoint(args));
+            args.Pointer.Capture(this);
+            args.Handled = true;
+            return;
+        }
         try
         {
             BeginMoveDrag(args);
             LinuxOverlayWindowPolicy.TryApply(this);
         }
         catch { /* Compositor support is best-effort. */ }
+    }
+
+    private void ContinueSelfMove(object? sender, PointerEventArgs args)
+    {
+        if (_drag is not { } drag) return;
+        try
+        {
+            var target = LinuxOverlayStackingPolicy.DragTo(drag.Window, drag.Pointer, ScreenPoint(args));
+            Position = new(target.X, target.Y);
+        }
+        catch { /* Moving the overlay is best-effort. */ }
+    }
+
+    private LinuxOverlayPixelPoint ScreenPoint(PointerEventArgs args)
+    {
+        var point = this.PointToScreen(args.GetPosition(this));
+        return new(point.X, point.Y);
     }
 
     private static bool IsWithin(object? source, string name)

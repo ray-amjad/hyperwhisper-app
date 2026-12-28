@@ -40,14 +40,23 @@ export type RedisStoreFactory = () => RedisStore;
 // IP BLOCKING
 // ============================================================================
 
+export function ipBlockKey(ip: string): string {
+  return `ip_blocked:${ip}`;
+}
+
+/**
+ * Whether a block entry, as the client read it, blocks. The client JSON-parses
+ * every read, so an entry stored as bare `true` (redis-cli, the Upstash console,
+ * or `set(key, 'true')`) reads back as the boolean; only one stored with
+ * literal quotes reads as the string.
+ */
+export function isBlockEntry(blocked: unknown): boolean {
+  return blocked === true || blocked === 'true';
+}
+
 export async function isIPBlocked(store: RedisStoreFactory, ip: string): Promise<boolean> {
   try {
-    const blockKey = `ip_blocked:${ip}`;
-    const blocked = await store().get(blockKey);
-    // The client JSON-parses every read, so an entry stored as bare `true`
-    // (redis-cli, the Upstash console, or `set(key, 'true')`) reads back as
-    // the boolean; only one stored with literal quotes reads as the string.
-    return blocked === true || blocked === 'true';
+    return isBlockEntry(await store().get(ipBlockKey(ip)));
   } catch (error) {
     // Keep failing open — a Redis outage must not lock every caller out. But
     // this is the only abuse gate the public endpoints have, so the fail-open
@@ -91,21 +100,28 @@ function isCachedLicense(value: unknown): value is CachedLicense {
     && (value.creditPoolId === undefined || typeof value.creditPoolId === 'string');
 }
 
+/**
+ * A licence entry as the client read it, or `null` for a cache miss. Throws on
+ * a string that is not JSON; both callers treat that as a miss too.
+ *
+ * Validates the shape instead of asserting it. An entry written by an older
+ * schema (or a truncated string) used to come back with `isValid` undefined,
+ * which auth.ts reads as "license invalid" and locks a paying user out for the
+ * full TTL. Anything unrecognised is a cache MISS, so the next request
+ * revalidates against the license API.
+ */
+export function parseCachedLicense(cached: unknown): CachedLicense | null {
+  if (!cached) return null;
+  const parsed: unknown = typeof cached === 'string' ? JSON.parse(cached) : cached;
+  return isCachedLicense(parsed) ? parsed : null;
+}
+
 export async function getCachedLicense(
   store: RedisStoreFactory,
   licenseKey: string
 ): Promise<CachedLicense | null> {
   try {
-    const cached = await store().get<CachedLicense>(`license:${licenseKey}`);
-    if (!cached) return null;
-
-    // Validate the shape instead of asserting it. An entry written by an older
-    // schema (or a truncated string) used to come back with `isValid`
-    // undefined, which auth.ts reads as "license invalid" and locks a paying
-    // user out for the full TTL. Treat anything unrecognised as a cache MISS
-    // so the next request revalidates against the license API.
-    const parsed: unknown = typeof cached === 'string' ? JSON.parse(cached) : cached;
-    return isCachedLicense(parsed) ? parsed : null;
+    return parseCachedLicense(await store().get<unknown>(`license:${licenseKey}`));
   } catch (error) {
     console.error('Failed to get cached license:', toRedactedLogLine(error, { licenseKey }));
     return null;

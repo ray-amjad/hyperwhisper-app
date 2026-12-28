@@ -5,25 +5,28 @@ import FluidAudio
 // LOCAL MODEL LOAD FAILURE DETAIL (#1017):
 //
 // A failed FluidAudio load used to reach Sentry as the error domain and code
-// only. For a `DownloadUtils.HuggingFaceDownloadError` that code is a Swift
+// only. For a FluidAudio `DownloadError` that code is a Swift
 // enum case number, and for CoreML it is a generic `0`, so the report could
 // not say WHY the load failed. This reads the error chain into fixed
 // identifiers that the Parakeet and Nemotron providers both log.
 //
 // Privacy: every value returned here is a fixed slug, a number or an
 // NSError domain (developer-fixed, never user text). It never reads the
-// `path` of `downloadFailed` / `modelNotFound`, the `message` of
-// `rateLimited`, the `snippet` of `htmlErrorResponse`, `localizedDescription`
-// or any userInfo value other than `NSUnderlyingErrorKey`.
+// `path` of `downloadFailed` / `modelNotFound` / `invalidArtifact` / `stalled`,
+// the `reason` of `invalidArtifact`, the `message` of `rateLimited`, the
+// `snippet` of `htmlErrorResponse`, the `operation` of `networkDisabled`, the
+// `repo` / `missing` of `modelMissing`, `localizedDescription` or any userInfo
+// value other than `NSUnderlyingErrorKey`.
 enum LocalModelLoadFailureDetail {
 
-    /// The domain FluidAudio 0.15.2 gives the `NSError` it wraps a non-2xx
+    /// The domain FluidAudio (0.15.2 through 0.18.6) gives the `NSError` it wraps a non-2xx
     /// file response in: `downloadFailed(path:underlying: NSError(domain: "HTTP", code: status))`.
     static let httpErrorDomain = "HTTP"
 
     /// Why a load failed, as fixed identifiers only.
     struct Fields: Equatable, Sendable {
-        /// `DownloadUtils.HuggingFaceDownloadError` case slug; nil for any other error.
+        /// FluidAudio `DownloadError` case slug (`DownloadUtils.HuggingFaceDownloadError`
+        /// before 0.15.5); nil for any other error.
         var hfErrorCase: String? = nil
         /// HTTP status from `rateLimited(statusCode:)` or an `"HTTP"` underlying error.
         var httpStatus: Int? = nil
@@ -42,7 +45,7 @@ enum LocalModelLoadFailureDetail {
         /// `loadModels`' closing `.compiling(modelName: "")`: every model compiled.
         case compiled
 
-        init(_ phase: DownloadUtils.DownloadPhase) {
+        init(_ phase: DownloadPhase) {
             // No default: a FluidAudio bump that adds a phase fails to compile
             // here instead of silently reporting the wrong phase.
             switch phase {
@@ -71,7 +74,7 @@ enum LocalModelLoadFailureDetail {
 
     static func fields(for error: Error) -> Fields {
         var fields = Fields()
-        if let hfError = error as? DownloadUtils.HuggingFaceDownloadError {
+        if let hfError = error as? DownloadError {
             // No default, for the same reason as `LoadPhase.init`.
             switch hfError {
             case .invalidResponse:
@@ -91,6 +94,16 @@ enum LocalModelLoadFailureDetail {
                 fields.hfErrorCase = "model_not_found"
             case .htmlErrorResponse:
                 fields.hfErrorCase = "html_error_response"
+            // Cases FluidAudio 0.15.2's `HuggingFaceDownloadError` did not have:
+            // `DownloadError` (0.15.5+) absorbed `OfflineError` and added the rest.
+            case .invalidArtifact:
+                fields.hfErrorCase = "invalid_artifact"
+            case .stalled:
+                fields.hfErrorCase = "stalled"
+            case .networkDisabled:
+                fields.hfErrorCase = "network_disabled"
+            case .modelMissing:
+                fields.hfErrorCase = "model_missing"
             }
             return fields
         }
@@ -193,7 +206,7 @@ enum LocalModelLoadFailureDetail {
 final class LocalModelLoadPhaseRecorder: Sendable {
     private let state = OSAllocatedUnfairLock<LocalModelLoadFailureDetail.LoadPhase?>(initialState: nil)
 
-    func record(_ progress: DownloadUtils.DownloadProgress) {
+    func record(_ progress: DownloadProgress) {
         let phase = LocalModelLoadFailureDetail.LoadPhase(progress.phase)
         state.withLock { $0 = phase }
     }

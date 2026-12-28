@@ -10,6 +10,7 @@
  * exact SQL text and parameters Postgres would receive, and drizzle's own row
  * mapping turns the canned rows back into objects.
  */
+import "./postgres-only";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { before, beforeEach, test } from "node:test";
@@ -103,6 +104,7 @@ const SUMMARY_COLUMNS = [
   "image_alt",
   "tags",
   "published_at",
+  "updated_at",
 ];
 const CODE_SLUG = "hyperwhisper-vs-spokenly";
 
@@ -128,6 +130,7 @@ test("the list reads only the summary columns of the English posts, newest first
       title: "Title of a-real-post",
       description: "A description",
       date: "2026-01-01T00:00:00.000Z",
+      updated: "2026-01-01T00:00:00.000Z",
       image: "https://cdnimg.co/a/cover.png",
       imageAlt: "Cover",
       tags: ["dictation"],

@@ -69,7 +69,8 @@ public class TranscriptionProviderFactory : IDisposable
     /// </summary>
     internal TranscriptionProviderFactory(
         Func<CloudTranscriptionProvider, string?> apiKeyLookup,
-        HttpMessageHandler? httpHandler)
+        HttpMessageHandler? httpHandler,
+        HyperWhisperCloudService? hyperWhisperCloud = null)
     {
         _apiKeyLookup = apiKeyLookup ?? throw new ArgumentNullException(nameof(apiKeyLookup));
 
@@ -84,7 +85,7 @@ public class TranscriptionProviderFactory : IDisposable
         _gemini = new Lazy<GeminiTranscriptionService>(() => new GeminiTranscriptionService(httpHandler));
         _geminiTranscribe = new Lazy<GeminiTranscribeService>(() => new GeminiTranscribeService(httpHandler));
         _meta = new Lazy<MetaMuseService>(() => new MetaMuseService(httpHandler));
-        _hyperWhisperCloud = new Lazy<HyperWhisperCloudService>(() => new HyperWhisperCloudService());
+        _hyperWhisperCloud = new Lazy<HyperWhisperCloudService>(() => hyperWhisperCloud ?? new HyperWhisperCloudService());
         _grok = new Lazy<GrokSttService>(() => new GrokSttService(httpHandler));
 
         LoggingService.Debug("TranscriptionProviderFactory: Initialized (providers will be created on first use)");
@@ -113,15 +114,25 @@ public class TranscriptionProviderFactory : IDisposable
         CloudTranscriptionProvider providerType,
         string? modelId = null)
     {
-        // Get API key (validates for providers that require it)
         string? apiKey = _apiKeyLookup(providerType);
 
-        if (providerType.RequiresApiKey() && string.IsNullOrEmpty(apiKey))
+        // The shared core's preflight (hw_net::preflight::plan) decides: an
+        // unknown provider (None) or a key provider without a key is blocked.
+        // Windows checks the HyperWhisper account, health and the network
+        // inside the services, so it passes only these two facts.
+        if (global::HyperWhisper.SharedCore.SharedCoreBridge.CloudPreflightPlan(
+                RustCoreMapping.PreflightProvider(providerType),
+                apiKeyPresent: !string.IsNullOrEmpty(apiKey))
+            is uniffi.hyperwhisper_core.HwCloudPreflight.Blocked blocked)
         {
-            throw new TranscriptionException(
-                TranscriptionErrorCode.ApiKeyMissing,
-                $"API key not configured for {providerType.GetDisplayName()}",
-                providerType.GetDisplayName());
+            // A value this build does not define (a removed provider such as 3)
+            // was a key provider before: with no key it still says so, and with
+            // a key it is the ArgumentException it always was.
+            var reason = blocked.@reason == uniffi.hyperwhisper_core.HwCloudBlockReason.UnknownProvider
+                && providerType.RequiresApiKey() && string.IsNullOrEmpty(apiKey)
+                    ? uniffi.hyperwhisper_core.HwCloudBlockReason.ApiKeyMissing
+                    : blocked.@reason;
+            throw RustCoreMapping.PreflightException(reason, providerType);
         }
 
         var effectiveModelId = ResolveModelId(providerType, modelId);

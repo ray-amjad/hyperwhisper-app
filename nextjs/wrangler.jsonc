@@ -31,7 +31,10 @@
   "vars": {
     // Read at runtime: cloud licence-cache purge defaults
     // (lib/services/cloud-license-cache.ts) and the Sentry environment.
-    "DEPLOY_ENV": "production"
+    "DEPLOY_ENV": "production",
+    // Which database the site uses: postgres | postgres-readonly |
+    // d1 | d1-readonly (src/db/backend.ts). Change it only as docs/d1-cutover.md says.
+    "DATABASE_MODE": "d1"
   },
   // PlanetScale Postgres through Hyperdrive, caching disabled (see
   // DEPLOY-CLOUDFLARE.md).
@@ -41,6 +44,15 @@
     {
       "binding": "HYPERDRIVE",
       "id": "88898df7eb564ef7bcb3efc3a6c6ad34"
+    }
+  ],
+  // Cloudflare D1, used only in the d1 modes of DATABASE_MODE above.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "hyperwhisper-web",
+      "database_id": "97de4b88-2249-499f-9046-a51c6fa0ce26",
+      "migrations_dir": "drizzle-d1"
     }
   ],
   // OpenNext ISR cache: blog (60s), latency and choosing-a-model (1h) pages,
@@ -76,6 +88,7 @@
     { "name": "RATE_LIMIT_CHECKOUT", "namespace_id": "4105", "simple": { "limit": 10, "period": 60 } },
     { "name": "RATE_LIMIT_ACCOUNT_KEY_ROTATE", "namespace_id": "4106", "simple": { "limit": 1, "period": 60 } },
     { "name": "RATE_LIMIT_ACCOUNT_KEY_MANAGE", "namespace_id": "4107", "simple": { "limit": 5, "period": 60 } },
+    { "name": "RATE_LIMIT_LICENSE_VALIDATE_CLOUD", "namespace_id": "4108", "simple": { "limit": 1200, "period": 60 } },
     { "name": "RATE_LIMIT_AUTH_10S_100", "namespace_id": "4111", "simple": { "limit": 100, "period": 10 } },
     { "name": "RATE_LIMIT_AUTH_10S_3", "namespace_id": "4112", "simple": { "limit": 3, "period": 10 } },
     { "name": "RATE_LIMIT_AUTH_60S_3", "namespace_id": "4113", "simple": { "limit": 3, "period": 60 } },

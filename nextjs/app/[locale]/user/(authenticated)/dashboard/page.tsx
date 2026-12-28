@@ -2,7 +2,7 @@ import { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { getPortalSession } from "@/src/lib/auth";
-import { canRotateAccountKeys } from "@/src/lib/session-sign-in-method";
+import { canRotateAccountKeys, isAdminSession } from "@/src/lib/session-sign-in-method";
 import UserDashboardClient from "./UserDashboardClient";
 
 export const metadata: Metadata = {
@@ -32,7 +32,7 @@ export default async function UserDashboardPage({
   }
 
   const user = session.user;
-  const isAdmin = user.role === "admin";
+  const isAdmin = isAdminSession(session);
 
   return (
     <UserDashboardClient

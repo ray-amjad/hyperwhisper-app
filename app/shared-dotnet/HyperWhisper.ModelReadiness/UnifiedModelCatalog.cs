@@ -34,7 +34,6 @@ public static class UnifiedModelCatalog
 
         var sttEntries = HyperwhisperCoreMethods.CloudSttEntries();
         AddCloudStt(result, sttEntries);
-        AddStreaming(result, sttEntries);
         AddPostProcessing(result);
         AddCustomEndpoints(result, customEndpoints ?? []);
 
@@ -74,18 +73,6 @@ public static class UnifiedModelCatalog
                 model.SupportsStreaming,
                 runtime, model.RecommendedVramBytes,
                 model.ApproximateSizeBytes, model.IsEnglishOnly,
-                RequiresCredential: false));
-
-            if (!model.SupportsStreaming) continue;
-            var streamingProvider = model.Id.StartsWith("nemotron-", StringComparison.Ordinal)
-                ? "nemotronLocal"
-                : "parakeetLocal";
-            result.Add(new ModelCapability(
-                $"local/streaming/{streamingProvider}/{model.Id}", model.DisplayName,
-                streamingProvider, model.Id, ModelDeployment.Local, ModelWorkload.Voice,
-                ModelSurface.StreamingTranscription, SupportsCustomVocabulary: false,
-                SupportsAllLanguages: false, model.SupportedLanguages, SupportsStreaming: true,
-                runtime, model.RecommendedVramBytes, model.ApproximateSizeBytes, model.IsEnglishOnly,
                 RequiresCredential: false));
         }
     }
@@ -133,52 +120,6 @@ public static class UnifiedModelCatalog
         // Do not substitute the folded model lists: Universal-3.5's list describes
         // its native 18 languages, while this route also falls back to Universal-2.
         return providerCodes.Where(code => code is not ("xh" or "yue" or "zu")).ToArray();
-    }
-
-    private static void AddStreaming(List<ModelCapability> result, IEnumerable<SttEntry> entries)
-    {
-        var emitted = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var provider in entries)
-        {
-            if (!provider.@features.@streaming) continue;
-            var sttProvider = Required(provider.@sttProvider, "sttProvider");
-            if (provider.@models.Count == 0)
-                throw new InvalidDataException($"Streaming provider '{sttProvider}' lists no models.");
-            // Prefer the model the catalog marks `streaming: true` over models[0]:
-            // geminiTranscribe lists the BATCH row first (gemini-3.5-transcribe) and
-            // the live one second (gemini-3.5-transcribe-live), so models[0] would
-            // publish a streaming capability under a model that has no live route.
-            // For every pre-existing streaming vendor models[0] is either already the
-            // streaming row (deepgram) or has no `streaming: true` row at all, so this
-            // falls back to exactly today's behaviour.
-            var liveModel = provider.@models.FirstOrDefault(model => model.@streaming == true);
-            // Meta advertises upstream streaming capability, but HyperWhisper
-            // implements only its batch/file route. Do not turn the provider-
-            // level flag into a portable live picker row when no model opts in.
-            if (liveModel is null && sttProvider.Equals("meta", StringComparison.OrdinalIgnoreCase))
-                continue;
-            liveModel ??= provider.@models[0];
-            AddStreamingRow(result, emitted, sttProvider, liveModel.@id,
-                Required(provider.@displayName, "displayName"), LanguageCodes(provider.@id),
-                ProviderSupportsVocabulary(provider));
-        }
-
-        // Live clients expose these dedicated transports even where the batch catalog deliberately
-        // marks the batch model non-streaming or catalogs streaming under a separate model name.
-        AddStreamingRow(result, emitted, "openai", "gpt-live-transcribe", "OpenAI Realtime", [], true);
-        AddStreamingRow(result, emitted, "elevenlabs", "scribe_v2_realtime", "ElevenLabs Realtime", [], true);
-        AddStreamingRow(result, emitted, "hyperwhisper", "default", "HyperWhisper Cloud Live", [], true);
-    }
-
-    private static void AddStreamingRow(List<ModelCapability> result, HashSet<string> emitted,
-        string provider, string model, string displayName, IReadOnlyList<string> languages, bool vocabulary)
-    {
-        if (!emitted.Add(provider)) return;
-        result.Add(new ModelCapability(
-            $"cloud/streaming/{provider}", displayName, provider, model,
-            ModelDeployment.Cloud, ModelWorkload.Voice, ModelSurface.StreamingTranscription,
-            vocabulary, languages.Count == 0, languages, true,
-            CredentialAccount: CredentialAccountFor(provider)));
     }
 
     private static void AddPostProcessing(List<ModelCapability> result)

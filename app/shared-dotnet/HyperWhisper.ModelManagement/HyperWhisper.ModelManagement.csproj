@@ -8,5 +8,8 @@
 
   <ItemGroup>
     <ProjectReference Include="../HyperWhisper.Platform.Abstractions/HyperWhisper.Platform.Abstractions.csproj" />
+    <!-- Download URLs, exact sizes and revisions come from the shared core's local model
+         registry (shared-models/local-models.json). -->
+    <ProjectReference Include="../HyperWhisper.SharedCore/HyperWhisper.SharedCore.csproj" />
   </ItemGroup>
 </Project>

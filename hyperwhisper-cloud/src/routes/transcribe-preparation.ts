@@ -18,7 +18,7 @@ import {
   type AuthContext,
 } from '../middleware/auth';
 import { openRequestGate } from '../middleware/request-gate';
-import { prepareTranscriptionAudio } from './transcribe-audio';
+import { firstCreditCheck, prepareTranscriptionAudio } from './transcribe-audio';
 import {
   extractDomain,
   extractModel,
@@ -108,7 +108,7 @@ export async function prepareTranscriptionRequest(
   // Medical add-on only applies where the provider meters it (AssemblyAI today).
   const medical = domain === MEDICAL_DOMAIN;
 
-  const headerValidation = validateStreamingHeaders(c, provider);
+  const headerValidation = validateStreamingHeaders(c, provider, model);
   if (!headerValidation.ok) {
     logEvent(requestId, startTime, 'transcribe.request_rejected', {
       reason: 'invalid_streaming_headers',
@@ -202,7 +202,10 @@ export async function prepareTranscriptionRequest(
   // Auth (query params only) — Cloud is licensed-only; a valid account key is required.
   // Per-key rate limit after auth, before the audio is buffered or any
   // credits are held (middleware/rate-limit.ts, #2010).
-  const admission = await gate.admitKey(readAccountKey((field) => rawQuery(c.req.url, field)));
+  const admission = await gate.admitKey(
+    readAccountKey((field) => rawQuery(c.req.url, field)),
+    firstCreditCheck({ sizeBytes: contentLength, provider, model, medical, initialPrompt, language }),
+  );
   if (!admission.ok) {
     logEvent(requestId, startTime, 'transcribe.request_rejected', {
       reason: admission.reason,

@@ -1166,57 +1166,17 @@ public class TranscriptionService : ITranscriptionProvider, IDisposable
     /// full length when nothing stands out, and never less than 1.1s because
     /// whisper.cpp skips input shorter than one second.
     /// </summary>
-    internal static int TrailingSilenceTrimPoint(ReadOnlySpan<float> samples, int sampleRate)
-    {
-        int window = sampleRate / 20;
-        var rms = new double[samples.Length / window];
-        for (int w = 0; w < rms.Length; w++)
-        {
-            double sum = 0;
-            foreach (var s in samples.Slice(w * window, window))
-            {
-                sum += s * s;
-            }
-            rms[w] = Math.Sqrt(sum / window);
-        }
-        return (int)TrailingSilenceTrimPoint(rms, samples.Length, sampleRate);
-    }
+    internal static int TrailingSilenceTrimPoint(ReadOnlySpan<float> samples, int sampleRate) =>
+        HyperWhisper.SharedCore.SharedCoreBridge.TrailingSilenceTrimPoint(samples, sampleRate);
 
     /// <summary>
     /// <see cref="TrailingSilenceTrimPoint(ReadOnlySpan{float}, int)"/> from the RMS of
-    /// each whole 50 ms window, so a caller can measure while it streams.
+    /// each whole 50 ms window, so a caller can measure while it streams. The rule is
+    /// the shared Rust core's (<c>hw_audio::trailing_silence_trim_point</c>), pinned by
+    /// <c>shared-conformance/silence-trim-vectors.json</c>.
     /// </summary>
-    internal static long TrailingSilenceTrimPoint(ReadOnlySpan<double> windowRms, long sampleCount, int sampleRate)
-    {
-        int window = sampleRate / 20;
-        int windowCount = windowRms.Length;
-        if (windowCount == 0)
-        {
-            return sampleCount;
-        }
-
-        var sorted = windowRms.ToArray();
-        Array.Sort(sorted);
-        double floor = sorted[windowCount / 10];
-        double speech = sorted[windowCount * 9 / 10];
-        // 0.0012 ≈ 40 on the 16-bit scale: a dead-quiet input's floor times six
-        // would otherwise flag mic hiss as speech.
-        double threshold = Math.Min(Math.Max(floor * 6, 0.0012), speech / 5);
-
-        int last = windowCount - 1;
-        while (last >= 0 && windowRms[last] <= threshold)
-        {
-            last--;
-        }
-        if (last < 0)
-        {
-            return sampleCount;
-        }
-
-        long keep = (long)(last + 1) * window + (int)(0.3 * sampleRate);
-        long minimum = (int)(1.1 * sampleRate);
-        return Math.Min(sampleCount, Math.Max(keep, minimum));
-    }
+    internal static long TrailingSilenceTrimPoint(ReadOnlySpan<double> windowRms, long sampleCount, int sampleRate) =>
+        HyperWhisper.SharedCore.SharedCoreBridge.TrailingSilenceTrimPoint(windowRms, sampleCount, sampleRate);
 
     // =========================================================================
     // DURATION + POST-PROCESS HELPERS

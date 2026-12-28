@@ -1,0 +1,283 @@
+//
+//  TranscriptionLabelTests.swift
+//  hyperwhisperTests
+//
+//  Option A model label: the maker's logo + model name + route badge. The
+//  Windows/Linux counterpart is HyperWhisper.Application.Tests/TranscriptionLabelTests.cs.
+//
+
+import CoreData
+import Foundation
+import Testing
+@testable import HyperWhisper
+
+struct TranscriptionLabelTests {
+    @Test("Route phrases are catalogued in every locale; the company fills the own-key slot")
+    func routePhrasesAreLocalized() throws {
+        let locales = try ProductionSource.localeDirectories()
+        #expect(locales.count == 40)
+        for locale in locales {
+            let lines = try ProductionSource.localizableLines(of: locale)
+            let name = locale.lastPathComponent
+            if let cloud = ProductionSource.onlyLine(forKey: "model.label.route.hyperwhisperCloud", in: lines, locale: locale) {
+                #expect(cloud.contains("HyperWhisper Cloud"), "\(name): \(cloud)")
+            }
+            if let ownKey = ProductionSource.onlyLine(forKey: "model.label.route.ownKey", in: lines, locale: locale) {
+                #expect(ownKey.components(separatedBy: "%@").count == 2, "\(name): \(ownKey)")
+            }
+            _ = ProductionSource.onlyLine(forKey: "model.label.route.thisMac", in: lines, locale: locale)
+        }
+    }
+
+    @Test("HyperWhisper Cloud names the tier's model and the catalog vendor")
+    func hyperWhisperCloudGrok() {
+        let label = TranscriptionLabel.forMode(
+            model: "cloud",
+            cloudProvider: "hyperwhisper",
+            cloudAccuracyTier: "grokStt",
+            cloudTranscriptionModel: "grok-voice-transcribe-2.0",
+            localDisplayName: nil
+        )
+        #expect(label.route == .hyperwhisperCloud)
+        #expect(label.vendorName == "SpaceXAI")
+        #expect(label.modelName == "Grok Voice Transcribe 2")
+        #expect(label.logoAssetName == "providerGrok")
+        #expect(label.tooltip == "Grok Voice Transcribe 2 · SpaceXAI · via HyperWhisper Cloud")
+    }
+
+    @Test("A blank cloud provider is HyperWhisper Cloud, and an unoffered model falls back to the tier default")
+    func blankProviderAndTierDefault() {
+        let label = TranscriptionLabel.forMode(
+            model: "cloud",
+            cloudProvider: nil,
+            cloudAccuracyTier: "grokStt",
+            cloudTranscriptionModel: "whisper-1",
+            localDisplayName: nil
+        )
+        #expect(label.route == .hyperwhisperCloud)
+        #expect(label.modelId == "grok-voice-transcribe-2.0")
+    }
+
+    @Test("Own key uses the catalog vendor name, not the provider enum's")
+    func ownKeyGrok() {
+        let label = TranscriptionLabel.forMode(
+            model: "cloud",
+            cloudProvider: "grok",
+            cloudAccuracyTier: nil,
+            cloudTranscriptionModel: "",
+            localDisplayName: nil
+        )
+        #expect(label.route == .ownKey)
+        #expect(label.vendorName == "SpaceXAI")
+        #expect(label.modelName == "Grok Voice Transcribe 2")
+        #expect(label.tooltip == "Grok Voice Transcribe 2 · SpaceXAI · your SpaceXAI key")
+    }
+
+    @Test("On-device models name their maker")
+    func onDevice() {
+        let parakeet = TranscriptionLabel.forMode(
+            model: "parakeet-tdt-0.6b-v2", cloudProvider: nil, cloudAccuracyTier: nil,
+            cloudTranscriptionModel: nil, localDisplayName: "Parakeet V2 (English)"
+        )
+        #expect(parakeet.route == .onDevice)
+        #expect(parakeet.vendorName == "NVIDIA")
+        #expect(parakeet.logoAssetName == "providerNvidia")
+        #expect(parakeet.tooltip == "Parakeet V2 (English) · NVIDIA · on this Mac")
+
+        let whisper = TranscriptionLabel.forLocalModel("base")
+        #expect(whisper.vendorName == "OpenAI")
+        #expect(whisper.modelName == "base")
+    }
+
+    @Test("History: a stored label round-trips; a legacy row has none")
+    func history() {
+        let stored = TranscriptionLabel.fromStored(
+            route: "hyperwhisperCloud", vendorKey: "xai",
+            modelId: "grok-voice-transcribe-2.0", modelName: "Grok Voice Transcribe 2"
+        )
+        #expect(stored?.route == .hyperwhisperCloud)
+        #expect(stored?.vendorName == "SpaceXAI")
+        #expect(stored?.modelName == "Grok Voice Transcribe 2")
+
+        #expect(TranscriptionLabel.fromStored(route: nil, vendorKey: nil, modelId: nil, modelName: nil) == nil)
+        #expect(TranscriptionLabel.fromStored(route: "ownKey", vendorKey: "xai", modelId: "", modelName: nil) == nil)
+        #expect(TranscriptionRoute(rawValue: "onDevice") == .onDevice)
+    }
+
+    @Test("Cloud vs on-device follows the router: a nil or blank model is a cloud mode")
+    func blankModelIsCloud() {
+        for model in [nil, "", "  ", "Cloud"] as [String?] {
+            let label = TranscriptionLabel.forMode(
+                model: model, cloudProvider: nil, cloudAccuracyTier: "grokStt",
+                cloudTranscriptionModel: nil, localDisplayName: nil
+            )
+            #expect(label.route == .hyperwhisperCloud, "model \(String(describing: model))")
+        }
+        let local = TranscriptionLabel.forMode(
+            model: "base", cloudProvider: "hyperwhisper", cloudAccuracyTier: "grokStt",
+            cloudTranscriptionModel: nil, localDisplayName: nil
+        )
+        #expect(local.route == .onDevice)
+    }
+
+    @Test("The label of a HyperWhisper Cloud call is the tier and model it reports it sent")
+    func sentCloudModelLabel() {
+        let label = TranscriptionLabel.forSentCloudModel(accuracyTier: "grokStt", modelId: "grok-voice-transcribe-2.0")
+        #expect(label?.route == .hyperwhisperCloud)
+        #expect(label?.modelName == "Grok Voice Transcribe 2")
+        #expect(TranscriptionLabel.forSentCloudModel(accuracyTier: nil, modelId: nil) == nil)
+    }
+
+    // MARK: - Completing a recording saves the model (review round 1)
+
+    private struct StampedRow: Sendable {
+        let route: String?
+        let vendor: String?
+        let modelId: String?
+        let modelName: String?
+    }
+
+    private func stampedRow(_ id: NSManagedObjectID, in persistence: PersistenceController) async throws -> StampedRow {
+        let context = persistence.container.newBackgroundContext()
+        let row = await context.perform { () -> StampedRow? in
+            guard let transcript = try? context.existingObject(with: id) as? Transcript else { return nil }
+            return StampedRow(
+                route: transcript.value(forKey: "transcriptionRoute") as? String,
+                vendor: transcript.value(forKey: "transcriptionVendor") as? String,
+                modelId: transcript.value(forKey: "transcriptionModelId") as? String,
+                modelName: transcript.value(forKey: "transcriptionModelName") as? String
+            )
+        }
+        return try #require(row)
+    }
+
+    @MainActor
+    private func makeMode(_ name: String, model: String, in persistence: PersistenceController) throws -> Mode {
+        let mode = Mode(context: persistence.container.viewContext)
+        mode.id = UUID()
+        mode.name = name
+        mode.model = model
+        mode.createdDate = Date()
+        mode.modifiedDate = Date()
+        if model == "cloud" {
+            mode.cloudProvider = "hyperwhisper"
+            mode.cloudAccuracyTier = "grokStt"
+            mode.cloudTranscriptionModel = "grok-voice-transcribe-2.0"
+        }
+        try persistence.container.viewContext.save()
+        return mode
+    }
+
+    @MainActor
+    private func result(mode: Mode?, provider: String) -> TranscriptionResult {
+        TranscriptionResult(
+            text: "hello", rawText: "hello", timestamp: Date(), duration: 0,
+            mode: mode, provider: provider, wasPostProcessed: false, postProcessingProvider: nil,
+            // As the pipeline does: the label is taken when the provider is selected.
+            modeLabel: mode.map { TranscriptionLabel.forMode($0, localDisplayName: provider) }
+        )
+    }
+
+    /// The dictation save: the row stores only the mode's NAME (no
+    /// `modeRelationship`), and the pipeline's label rides on the result.
+    /// Review round 2: the mode is switched to on-device while the cloud
+    /// request is in flight; the row keeps the cloud model that ran.
+    @MainActor
+    @Test("A completed dictation saves the model that ran, even if the mode was edited mid-request")
+    func dictationSaveStampsTheModel() async throws {
+        let persistence = PersistenceController(inMemory: true)
+        let mode = try makeMode("Label Cloud Mode", model: "cloud", in: persistence)
+        let created = await persistence.createProcessingTranscriptInBackground(
+            duration: 2, mode: "Label Cloud Mode", audioFilePath: "/tmp/hw-3198-cloud.wav", trimmedAudioPath: nil
+        )
+        let id = try #require(created)
+
+        let inFlight = result(mode: mode, provider: "HyperWhisper Cloud")
+        mode.model = "parakeet-tdt-0.6b-v2"
+        try persistence.container.viewContext.save()
+
+        let saved = await RecordingTranscriptionFlow.saveBatchTranscript(
+            inFlight, to: id, persistence: persistence
+        )
+        #expect(saved)
+
+        let row = try await stampedRow(id, in: persistence)
+        #expect(row.route == "hyperwhisperCloud")
+        #expect(row.vendor == "xai")
+        #expect(row.modelId == "grok-voice-transcribe-2.0")
+        #expect(row.modelName == "Grok Voice Transcribe 2")
+    }
+
+    /// No mode on the result: the writer finds the row's mode by its stored name.
+    @MainActor
+    @Test("Without the mode, the save finds it by the row's mode name")
+    func saveResolvesTheModeByName() async throws {
+        let persistence = PersistenceController(inMemory: true)
+        _ = try makeMode("Label Parakeet Mode", model: "parakeet-tdt-0.6b-v2", in: persistence)
+        let created = await persistence.createProcessingTranscriptInBackground(
+            duration: 2, mode: "Label Parakeet Mode", audioFilePath: "/tmp/hw-3198-local.wav", trimmedAudioPath: nil
+        )
+        let id = try #require(created)
+
+        let saved = await RecordingTranscriptionFlow.saveBatchTranscript(
+            result(mode: nil, provider: "Parakeet V2 (English)"), to: id, persistence: persistence
+        )
+        #expect(saved)
+
+        let row = try await stampedRow(id, in: persistence)
+        #expect(row.route == "onDevice")
+        #expect(row.vendor == "nvidia")
+        #expect(row.modelId == "parakeet-tdt-0.6b-v2")
+        #expect(row.modelName == "Parakeet V2 (English)")
+    }
+
+    /// Mac verify: the History row said "Parakeet TDT" (the engine's provider
+    /// string) while the card and status bar said Parakeet V2. The pipeline's
+    /// label now takes the card's catalog name for the model id.
+    @MainActor
+    @Test("On-device History label uses the card's catalog name, not the engine string")
+    func onDeviceHistoryNameMatchesTheCard() throws {
+        let persistence = PersistenceController(inMemory: true)
+        let mode = try makeMode("Label Parakeet Name", model: "parakeet-tdt-0.6b-v2", in: persistence)
+        let whisper = WhisperModelManager()
+        let parakeet = ParakeetModelManager()
+        let pipeline = TranscriptionPipeline()
+        pipeline.setModelManager(whisper)
+        pipeline.setParakeetModelManager(parakeet)
+
+        let cardName = TranscriptionModelCatalog(whisper: whisper, parakeet: parakeet)
+            .displayName(for: "parakeet-tdt-0.6b-v2")
+        #expect(cardName == "Parakeet V2 (English)")
+
+        let label = pipeline.historyLabel(for: mode, providerName: "Parakeet TDT")
+        #expect(label.route == .onDevice)
+        #expect(label.modelId == "parakeet-tdt-0.6b-v2")
+        #expect(label.modelName == cardName)
+        #expect(pipeline.localModelDisplayName(for: "parakeet-tdt-0.6b-v2") == cardName)
+
+        // Cloud keeps its own name; the local lookup does not touch it.
+        mode.model = "cloud"
+        mode.cloudProvider = "hyperwhisper"
+        mode.cloudAccuracyTier = "grokStt"
+        #expect(pipeline.historyLabel(for: mode, providerName: "HyperWhisper Cloud").route == .hyperwhisperCloud)
+    }
+
+    /// Codex on 385ea04b: a V2 -> V3 mode switch during a transcription defers
+    /// preparation, so `modelReadyState` still says "Parakeet V2" while the
+    /// mode says V3. `ModelStatusBar` takes the mode's catalog name, logo and
+    /// badge only when the state's name is the one the coordinator gives the
+    /// mode's own model.
+    @MainActor
+    @Test("Status bar follows the loaded model, not a mode whose preparation is deferred")
+    func statusBarReadyNameMatchesOnlyTheLoadedModel() {
+        let v2 = TranscriptionModelManager.readyName(for: "parakeet-tdt-0.6b-v2")
+        let v3 = TranscriptionModelManager.readyName(for: "parakeet-tdt-0.6b-v3")
+        #expect(v2 == "Parakeet V2")
+        #expect(v3 == "Parakeet V3")
+        #expect(v3 != v2)
+        #expect(TranscriptionModelManager.readyName(for: "cloud") == "Cloud")
+        #expect(TranscriptionModelManager.readyName(for: "") == "Cloud")
+        #expect(TranscriptionModelManager.readyName(for: "apple-speech-analyzer") == "Apple Speech")
+        #expect(TranscriptionModelManager.readyName(for: "parakeet-tdt-0.6b-v2") != "Cloud")
+    }
+}

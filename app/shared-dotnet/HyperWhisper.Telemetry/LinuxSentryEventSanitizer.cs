@@ -1,4 +1,4 @@
-using System.Text;
+using HyperWhisper.SharedCore;
 using Sentry;
 using Sentry.Protocol;
 
@@ -72,7 +72,7 @@ internal static class LinuxSentryEventSanitizer
     /// </summary>
     private static SentryEvent? SanitizeEventGuarded(
         SentryEvent sentryEvent,
-        Func<IReadOnlyList<RedactionRule>> buildRules)
+        Func<PortableUserIdentifiers> buildRules)
     {
         try
         {
@@ -84,7 +84,7 @@ internal static class LinuxSentryEventSanitizer
         }
     }
 
-    private static SentryEvent SanitizeEvent(SentryEvent sentryEvent, IReadOnlyList<RedactionRule> rules)
+    private static SentryEvent SanitizeEvent(SentryEvent sentryEvent, PortableUserIdentifiers rules)
     {
         if (sentryEvent.Extra is not null)
         {
@@ -211,7 +211,7 @@ internal static class LinuxSentryEventSanitizer
     /// lands there), and every frame of its stack trace. <c>Type</c>, <c>Module</c>
     /// and the mechanism <c>Type</c> are identifiers Sentry groups on, so they stay.
     /// </summary>
-    private static void SanitizeException(SentryException sentryException, IReadOnlyList<RedactionRule> rules)
+    private static void SanitizeException(SentryException sentryException, PortableUserIdentifiers rules)
     {
         if (sentryException.Value is not null)
         {
@@ -251,7 +251,7 @@ internal static class LinuxSentryEventSanitizer
     /// from the PDB, i.e. the BUILDER's checkout, which is the user's own home when
     /// they build from source. Function and module names stay: they are the diagnosis.
     /// </summary>
-    private static void SanitizeStackTrace(SentryStackTrace? stackTrace, IReadOnlyList<RedactionRule> rules)
+    private static void SanitizeStackTrace(SentryStackTrace? stackTrace, PortableUserIdentifiers rules)
     {
         if (stackTrace is null)
         {
@@ -298,7 +298,7 @@ internal static class LinuxSentryEventSanitizer
         }
     }
 
-    private static void RedactLines(IList<string> lines, IReadOnlyList<RedactionRule> rules)
+    private static void RedactLines(IList<string> lines, PortableUserIdentifiers rules)
     {
         for (var i = 0; i < lines.Count; i++)
         {
@@ -316,7 +316,7 @@ internal static class LinuxSentryEventSanitizer
     /// otherwise write its members (a <c>FileInfo</c>'s full path) unseen. Keys are
     /// redacted too: <c>Exception.Data</c> keys are free text.
     /// </summary>
-    private static void RedactValues(IDictionary<string, object> data, IReadOnlyList<RedactionRule> rules)
+    private static void RedactValues(IDictionary<string, object> data, PortableUserIdentifiers rules)
     {
         var entries = data.ToList();
         data.Clear();
@@ -354,20 +354,7 @@ internal static class LinuxSentryEventSanitizer
             ? string.Empty
             : Redact(value, BuildRedactionRules(homeDirectory, xdgDirectories, userName));
 
-    private enum MatchBoundary
-    {
-        /// <summary>The match must END a path segment: next char is '/' or end of text.
-        /// Otherwise home <c>/home/bob</c> would rewrite a second account's
-        /// <c>/home/bobby</c> into <c>$HOMEby</c>.</summary>
-        DirectorySegment,
-
-        /// <summary>A bare account name: neither neighbour may be a letter or digit.</summary>
-        WholeWord,
-    }
-
-    private readonly record struct RedactionRule(string Identifier, string Token, MatchBoundary Boundary);
-
-    private static IReadOnlyList<RedactionRule> BuildLiveRedactionRules()
+    private static PortableUserIdentifiers BuildLiveRedactionRules()
     {
         var xdg = new Dictionary<string, string?>(StringComparer.Ordinal);
         foreach (var variable in XdgDirectoryVariables)
@@ -395,129 +382,45 @@ internal static class LinuxSentryEventSanitizer
     }
 
     /// <summary>
-    /// The only producer of rules. Directories first, longest first, so a path under
-    /// an XDG directory inside <c>$HOME</c> reads <c>$XDG_DATA_HOME/...</c>; the bare
-    /// account name LAST, because it is a substring of <c>/home/&lt;name&gt;</c> and
-    /// would otherwise split the directory match. Blank identifiers and the root
-    /// <c>/</c> are dropped, so no rule is ever zero-length.
+    /// The identifiers and their tokens for the shared core's identifier rewrite
+    /// (<c>hw_diag::identifiers</c>, pinned by <c>shared-conformance/redaction-vectors.json</c>),
+    /// the same engine the Windows head uses. Every decision is the core's: blank values and
+    /// the root <c>/</c> are not rules, trailing separators are trimmed, the longest identifier
+    /// wins at a position, a directory must end a path segment (<c>/</c> or <c>\</c>) so
+    /// <c>/home/bob</c> leaves <c>/home/bobby</c> alone, and the bare account name must be a
+    /// whole word (neither neighbour a letter or digit). The scan only moves forward, so an
+    /// account named <c>HOME</c> cannot rewrite the <c>$HOME</c> that just replaced it.
     /// </summary>
-    private static IReadOnlyList<RedactionRule> BuildRedactionRules(
+    private static PortableUserIdentifiers BuildRedactionRules(
         string? homeDirectory,
         IReadOnlyDictionary<string, string?>? xdgDirectories,
         string? userName)
     {
-        var directories = new List<RedactionRule>();
-        AddDirectory(homeDirectory, HomeToken);
+        var directories = new List<PortableRedactionDirectory>();
+        if (homeDirectory is not null)
+        {
+            directories.Add(new PortableRedactionDirectory(homeDirectory, HomeToken));
+        }
+
         if (xdgDirectories is not null)
         {
             foreach (var xdg in xdgDirectories)
             {
-                AddDirectory(xdg.Value, "$" + xdg.Key);
+                if (xdg.Value is not null)
+                {
+                    directories.Add(new PortableRedactionDirectory(xdg.Value, "$" + xdg.Key));
+                }
             }
         }
 
-        // OrderByDescending is stable: two directories of one length keep their order.
-        var rules = directories.OrderByDescending(rule => rule.Identifier.Length).ToList();
-
-        if (!string.IsNullOrWhiteSpace(userName))
-        {
-            rules.Add(new RedactionRule(userName, UserToken, MatchBoundary.WholeWord));
-        }
-
-        return rules;
-
-        void AddDirectory(string? directory, string token)
-        {
-            if (string.IsNullOrWhiteSpace(directory))
-            {
-                return;
-            }
-
-            var trimmed = directory.TrimEnd('/');
-
-            // "/" (a service account's home) trims to empty; replacing it would
-            // mangle every absolute path for no privacy gain.
-            if (string.IsNullOrWhiteSpace(trimmed))
-            {
-                return;
-            }
-
-            directories.Add(new RedactionRule(trimmed, token, MatchBoundary.DirectorySegment));
-        }
+        return new PortableUserIdentifiers(directories, userName, UserToken);
     }
 
     /// <summary>
-    /// One forward scan over the input. Emitted tokens are never re-read, so an
-    /// account named <c>HOME</c> cannot rewrite the <c>$HOME</c> that just replaced it.
+    /// One string through the shared core's identifier rewrite. Total: when the native core
+    /// cannot run, the bridge applies the same rules in managed code
+    /// (<see cref="ManagedIdentifierFallback"/>), never the input.
     /// </summary>
-    private static string Redact(string value, IReadOnlyList<RedactionRule> rules)
-    {
-        if (string.IsNullOrEmpty(value) || rules.Count == 0)
-        {
-            return value;
-        }
-
-        var builder = new StringBuilder(value.Length);
-        var index = 0;
-        while (index < value.Length)
-        {
-            var matchLength = MatchRule(value, index, rules, out var token);
-            if (matchLength > 0)
-            {
-                builder.Append(token);
-                index += matchLength;
-                continue;
-            }
-
-            builder.Append(value[index]);
-            index++;
-        }
-
-        return builder.ToString();
-    }
-
-    private static int MatchRule(string value, int index, IReadOnlyList<RedactionRule> rules, out string token)
-    {
-        foreach (var rule in rules)
-        {
-            var length = rule.Identifier.Length;
-            if (index + length > value.Length)
-            {
-                continue;
-            }
-
-            // Case-insensitive: "Bob's AirPods" carries account "bob". Over-matching
-            // a differently-cased path is the safe direction for a privacy filter.
-            if (string.Compare(value, index, rule.Identifier, 0, length, StringComparison.OrdinalIgnoreCase) != 0)
-            {
-                continue;
-            }
-
-            if (!IsBoundedMatch(value, index, length, rule.Boundary))
-            {
-                continue;
-            }
-
-            token = rule.Token;
-            return length;
-        }
-
-        token = string.Empty;
-        return 0;
-    }
-
-    private static bool IsBoundedMatch(string value, int index, int length, MatchBoundary boundary)
-        => boundary == MatchBoundary.DirectorySegment
-            ? index + length == value.Length || value[index + length] == '/'
-            : (index == 0 || IsAccountNameBoundary(value[index - 1]))
-                && (index + length == value.Length || IsAccountNameBoundary(value[index + length]));
-
-    /// <summary>
-    /// The rule #934 measured as the only one that keeps both properties: a
-    /// delimiter-inclusion set left <c>bob</c> in <c>bob.wav</c>, <c>bob@corp.com</c>
-    /// and <c>(Bob's AirPods)</c>; a bare substring match shredded
-    /// <c>HyperWhisper.SharedCore.dll</c> for account <c>ed</c>. The accepted cost is
-    /// over-redaction for an account literally named like a token (<c>dll</c>).
-    /// </summary>
-    private static bool IsAccountNameBoundary(char character) => !char.IsLetterOrDigit(character);
+    private static string Redact(string value, PortableUserIdentifiers rules)
+        => string.IsNullOrEmpty(value) ? value : SharedCoreBridge.RedactUserIdentifiers(value, rules);
 }

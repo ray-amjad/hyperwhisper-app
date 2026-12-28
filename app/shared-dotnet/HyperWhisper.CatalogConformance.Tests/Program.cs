@@ -30,7 +30,7 @@ var checks = new (string Name, Action Run)[]
     ("models-catalog lookups match the vectors", CheckModelsEntries),
     ("the vectors cover every polymorphic branch", CheckCoverage),
     ("streaming cloud tiers are exactly the vendors we serve a WS route for", CheckStreamingCloudTiers),
-    ("every head's live-only model set matches shared-conformance", CheckLiveOnlyModelIds),
+    ("every head's live-only model set comes from the shared core", CheckLiveOnlyModelIds),
     ("a cloud mode's blank cloudProvider reads as HyperWhisper Cloud", CheckEffectiveModeCloudProvider),
 };
 
@@ -342,13 +342,14 @@ static List<string> Strings(JsonElement e, string name)
         : [.. value.EnumerateArray().Select(item => item.GetString() ?? "")];
 }
 
-// The catalog has no live-only field, so each head keeps its own literal copy of
-// the WEBSOCKET-ONLY model ids. That is drift waiting to happen, and it already
-// happened once: Windows shipped with only `gemini-3.5-transcribe-live` while
-// macOS and shared-.NET carried `gpt-live-transcribe` too, leaving an OpenAI
-// model selectable in the Windows dictation picker on which every request 400s
-// upstream at 17 credits/min. This check reads the OTHER heads' source as text,
-// which is the only way a Linux-runnable test can catch a Swift or WPF literal.
+// The catalog has no live-only field, so the WEBSOCKET-ONLY model ids live in
+// shared-conformance/live-only-models.json, which the shared Rust core embeds
+// (hw_catalog::model_redirect). Each head used to keep its own literal copy, and
+// they drifted once: Windows shipped with only `gemini-3.5-transcribe-live`,
+// leaving an OpenAI model selectable on which every request 400s upstream at 17
+// credits/min. This check proves the shared-.NET bridge answers from the core,
+// and reads the Windows and macOS source as text (the only way a Linux-runnable
+// test can see a Swift or WPF file) to keep a hand copy from coming back.
 void CheckLiveOnlyModelIds()
 {
     var vectorPath = Path.Combine(AppContext.BaseDirectory, "live-only-models.json");
@@ -360,7 +361,7 @@ void CheckLiveOnlyModelIds()
     var notLiveOnly = Strings(vectors.RootElement, "notLiveOnly");
     True(liveOnly.Count > 0, "the live-only vector lists at least one id");
 
-    // 1. The shared-.NET copy — the one Windows and Linux both route through.
+    // 1. The shared-.NET bridge, the one Windows and Linux both route through.
     SequenceEqual(
         [.. liveOnly.OrderBy(id => id, StringComparer.Ordinal)],
         [.. SharedCoreBridge.LiveOnlyCloudSttModelIds.OrderBy(id => id, StringComparer.Ordinal)],
@@ -374,40 +375,31 @@ void CheckLiveOnlyModelIds()
     }
     foreach (var id in notLiveOnly)
         True(!SharedCoreBridge.IsLiveOnlyCloudSttModel(id), $"`{id}` does NOT read as live-only");
+    foreach (var blank in new string?[] { null, "", "   " })
+        True(!SharedCoreBridge.IsLiveOnlyCloudSttModel(blank), $"'{blank}' does NOT read as live-only");
 
-    // 2. The Windows and macOS literals, checked as source text.
+    // 2. The Windows and macOS catalogs ask the core and keep no literal copy.
     var repoRoot = new DirectoryInfo(AppContext.BaseDirectory);
     while (repoRoot is not null && !Directory.Exists(Path.Combine(repoRoot.FullName, "shared-conformance")))
         repoRoot = repoRoot.Parent;
     True(repoRoot is not null, "the repo root is locatable from the test output directory");
 
-    (string Path, string Symbol)[] mirrors =
+    (string Path, string CoreCall)[] callers =
     [
-        ("app/windows/HyperWhisper/Services/AppClassification/CloudSttCatalog.cs", "LiveOnlyModelIds"),
-        ("app/macos/hyperwhisper/Utilities/AppClassification/CloudSTTCatalog.swift", "liveOnlyModelIds"),
+        ("app/windows/HyperWhisper/Services/AppClassification/CloudSttCatalog.cs", "SharedCoreBridge.LiveOnlyCloudSttModelIds"),
+        ("app/macos/hyperwhisper/Utilities/AppClassification/CloudSTTCatalog.swift", "cloudSttLiveOnlyModelIds()"),
     ];
 
-    foreach (var (relative, symbol) in mirrors)
+    foreach (var (relative, coreCall) in callers)
     {
         var full = Path.Combine(repoRoot!.FullName, relative);
-        True(File.Exists(full), $"the {symbol} mirror exists at {relative}");
+        True(File.Exists(full), $"{relative} exists");
         var source = File.ReadAllText(full);
-        var declaration = source.IndexOf(symbol, StringComparison.Ordinal);
-        True(declaration >= 0, $"{relative} declares {symbol}");
-
-        // Read to the end of the literal's bracket, so an id merely mentioned in
-        // a nearby comment cannot satisfy the check.
-        var open = source.IndexOf('[', declaration);
-        var close = open >= 0 ? source.IndexOf(']', open) : -1;
-        True(open >= 0 && close > open, $"{relative}'s {symbol} has a bracketed literal");
-        var literal = source[open..close];
-
+        True(source.Contains(coreCall, StringComparison.Ordinal),
+            $"{relative} no longer reads the live-only set from the shared core ({coreCall})");
         foreach (var id in liveOnly)
-            True(literal.Contains($"\"{id}\"", StringComparison.Ordinal),
-                $"{relative}'s {symbol} is missing `{id}` — the heads have drifted apart");
-        foreach (var id in notLiveOnly)
-            True(!literal.Contains($"\"{id}\"", StringComparison.Ordinal),
-                $"{relative}'s {symbol} wrongly lists `{id}`, which is a pre-recorded model");
+            True(!source.Contains($"\"{id}\"", StringComparison.Ordinal),
+                $"{relative} carries a literal `{id}` again; ask the shared core instead");
     }
 }
 

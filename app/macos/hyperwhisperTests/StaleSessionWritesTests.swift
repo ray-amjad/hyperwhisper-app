@@ -188,7 +188,7 @@ struct StaleSessionWritesTests {
         for state: RecordingState in [.transcribing, .postProcessing] {
             #expect(Flow.shouldReleaseStateAfterToggle(
                 takeOverGeneration: 5, currentSessionGeneration: 5,
-                isRecording: false, isStreamingActive: false, isStopInProgress: false, recordingState: state
+                isRecording: false, isStopInProgress: false, recordingState: state
             ), "\(state) was left behind")
         }
     }
@@ -196,11 +196,7 @@ struct StaleSessionWritesTests {
     @Test func aStartThatRecordsKeepsItsState() {
         #expect(!Flow.shouldReleaseStateAfterToggle(
             takeOverGeneration: 5, currentSessionGeneration: 5,
-            isRecording: true, isStreamingActive: false, isStopInProgress: false, recordingState: .transcribing
-        ))
-        #expect(!Flow.shouldReleaseStateAfterToggle(
-            takeOverGeneration: 5, currentSessionGeneration: 5,
-            isRecording: false, isStreamingActive: true, isStopInProgress: false, recordingState: .transcribing
+            isRecording: true, isStopInProgress: false, recordingState: .transcribing
         ))
     }
 
@@ -208,7 +204,7 @@ struct StaleSessionWritesTests {
     @Test func aNewerFlowKeepsItsState() {
         #expect(!Flow.shouldReleaseStateAfterToggle(
             takeOverGeneration: 5, currentSessionGeneration: 6,
-            isRecording: false, isStreamingActive: false, isStopInProgress: false, recordingState: .transcribing
+            isRecording: false, isStopInProgress: false, recordingState: .transcribing
         ))
     }
 
@@ -217,7 +213,7 @@ struct StaleSessionWritesTests {
     @Test func aToggleThatBeganNoSessionReleasesNothing() {
         #expect(!Flow.shouldReleaseStateAfterToggle(
             takeOverGeneration: nil, currentSessionGeneration: 5,
-            isRecording: false, isStreamingActive: false, isStopInProgress: false, recordingState: .transcribing
+            isRecording: false, isStopInProgress: false, recordingState: .transcribing
         ))
     }
 
@@ -227,7 +223,7 @@ struct StaleSessionWritesTests {
         for state: RecordingState in [.idle, .recording, .processing, .complete("x"), .error("x")] {
             #expect(!Flow.shouldReleaseStateAfterToggle(
                 takeOverGeneration: 5, currentSessionGeneration: 5,
-                isRecording: false, isStreamingActive: false, isStopInProgress: false, recordingState: state
+                isRecording: false, isStopInProgress: false, recordingState: state
             ), "\(state) was released")
         }
     }
@@ -241,13 +237,13 @@ struct StaleSessionWritesTests {
         let toggle = appState.beginTranscriptionSession()  // the record toggle
         #expect(Flow.shouldReleaseStateAfterToggle(
             takeOverGeneration: toggle, currentSessionGeneration: appState.transcriptionSessionGeneration,
-            isRecording: false, isStreamingActive: false, isStopInProgress: false, recordingState: appState.recordingState
+            isRecording: false, isStopInProgress: false, recordingState: appState.recordingState
         ))
 
         appState.beginTranscriptionSession()  // a file import took the state meanwhile
         #expect(!Flow.shouldReleaseStateAfterToggle(
             takeOverGeneration: toggle, currentSessionGeneration: appState.transcriptionSessionGeneration,
-            isRecording: false, isStreamingActive: false, isStopInProgress: false, recordingState: appState.recordingState
+            isRecording: false, isStopInProgress: false, recordingState: appState.recordingState
         ))
     }
 
@@ -262,7 +258,7 @@ struct StaleSessionWritesTests {
         for state: RecordingState in [.transcribing, .postProcessing] {
             #expect(!Flow.shouldReleaseStateAfterToggle(
                 takeOverGeneration: 5, currentSessionGeneration: 5,
-                isRecording: false, isStreamingActive: false, isStopInProgress: true, recordingState: state
+                isRecording: false, isStopInProgress: true, recordingState: state
             ), "the toggle released its own dictation's \(state)")
         }
     }
@@ -284,7 +280,7 @@ struct StaleSessionWritesTests {
         #expect(releases == 3, "the pre-run cancel, the pre-start cancel and the post-start release: \(releases)")
 
         // One decision, read once, used by the cancel guard and the branch.
-        #expect(toggle.components(separatedBy: "recordingLifecycle.isRecording || isStreamingActive").count - 1 == 1,
+        #expect(toggle.components(separatedBy: "let stopsASession = recordingLifecycle.isRecording").count - 1 == 1,
                 "the start/stop decision is stated more than once: \(toggle)")
         #expect(toggle.contains("let startsASession = !stopsASession && !stopOnly"), "\(toggle)")
         #expect(toggle.contains("if stopsASession {"), "\(toggle)")

@@ -24,8 +24,16 @@ test("the docs sitemap URL is a route of this app, not a rewrite", async () => {
     "no app/docs/sitemap.ts behind /docs/sitemap.xml",
   );
   const { default: docsSitemap } = await import("../app/docs/sitemap");
-  const urls = docsSitemap().map((e) => e.url);
+  const entries = docsSitemap();
+  const urls = entries.map((e) => e.url);
   assert.ok(urls.includes(`${SITE_URL}/docs`));
   assert.ok(urls.includes(`${SITE_URL}/docs/models`));
   for (const url of urls) assert.ok(url.startsWith(`${SITE_URL}/docs`), url);
+  for (const entry of entries) {
+    assert.equal(
+      entry.lastModified,
+      undefined,
+      `${entry.url} must not invent a lastmod`,
+    );
+  }
 });

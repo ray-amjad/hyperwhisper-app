@@ -176,13 +176,9 @@ internal sealed partial class WindowsLocalApiBackend
             throw WindowsLocalApiFailure.Business(LocalApiErrorCode.InvalidRequest, validationError);
         }
 
-        // Save the mode first: a DB write that fails must leave the global
-        // StreamingEnabled setting as it was (issue #1694, sibling of #1614).
+        // `useStreamingTranscription` is accepted and ignored: streaming mode
+        // was removed, and a script that still sends it must keep working.
         ModeService.Instance.SaveMode(mode);
-        if (dto.UseStreamingTranscription.HasValue)
-        {
-            SettingsService.Instance.StreamingEnabled = dto.UseStreamingTranscription.Value;
-        }
         return ValueTask.FromResult(ToJson(ToDto(mode)));
     }
 
@@ -282,12 +278,8 @@ internal sealed partial class WindowsLocalApiBackend
             throw WindowsLocalApiFailure.Business(LocalApiErrorCode.InvalidRequest, validationError);
         }
         existing.ModifiedDate = DateTime.UtcNow;
-        // Save the mode first, as on create (issue #1694).
+        // `useStreamingTranscription` is ignored, as on create.
         ModeService.Instance.UpdateMode(existing);
-        if (patch.UseStreamingTranscription is { } useStreaming)
-        {
-            SettingsService.Instance.StreamingEnabled = useStreaming;
-        }
 
         // Re-read rather than echoing the entity we just sent in. Making
         // this mode the default clears the flag on another row, and the

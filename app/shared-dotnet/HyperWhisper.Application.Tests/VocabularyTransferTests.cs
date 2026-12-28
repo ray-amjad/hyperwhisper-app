@@ -103,6 +103,10 @@ static class VocabularyTransferTests
               && VocabularyTransfer.FormatForPath("/tmp/list") == VocabularyTransferFormat.Csv,
             "the extension does not pick the format (.txt is TXT, anything else CSV)");
         Check(VocabularyTransfer.DefaultFileName == "HyperWhisper Vocabulary.csv", "the export's default name changed");
+        // The reader and writer are the shared core's now; the merge still checks the store's own
+        // limit, so the two numbers must stay one number.
+        Check(VocabularyWords.MaxWordChars == HyperWhisper.SharedCore.SharedCoreBridge.VocabularyMaxWordChars(),
+            "VocabularyWords.MaxWordChars and the core's vocabulary_max_word_chars disagree");
 
         // A header-shaped word on a later row is a word, not a header.
         CheckEntries(VocabularyTransfer.ReadCsv("alpha\r\nword\r\n").Entries, [new("alpha", null), new("word", null)], "a later 'word' row");

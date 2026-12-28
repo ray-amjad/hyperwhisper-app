@@ -23,64 +23,30 @@ struct StorageSettingsSection: View {
     var body: some View {
         SettingsSection(title: "settings.section.storage") {
             // RECORDING LOCATION CARD:
-            // Groups folder selection and "Show in Finder" action together
-            SettingsCard(horizontalPadding: 8, maxWidth: SettingsLayout.cardWidth) {
-                VStack(spacing: 0) {
-                    SettingsFolderRow(
-                        title: "settings.storage.recordings.title",
-                        info: nil,
-                        folderPath: $settingsManager.recordingsFolder,
-                        standalone: false,
-                        onFolderChange: { url in
-                            // A refused folder (read-only, or not creatable)
-                            // must say so, not close silently (#1473).
-                            if !settingsManager.changeRecordingsFolder(to: url) {
-                                settingsManager.presentRecordingsFolderRefusedAlert()
-                            }
+            // Folder, Choose and Show in Finder in one row. The (i) says a new
+            // folder only affects new recordings.
+            SettingsCard {
+                SettingsFolderRow(
+                    title: "settings.storage.recordings.title",
+                    info: "settings.storage.notice",
+                    folderPath: $settingsManager.recordingsFolder,
+                    standalone: false,
+                    onFolderChange: { url in
+                        // A refused folder (read-only, or not creatable)
+                        // must say so, not close silently (#1473).
+                        if !settingsManager.changeRecordingsFolder(to: url) {
+                            settingsManager.presentRecordingsFolderRefusedAlert()
                         }
-                    )
-
-                    Divider()
-
-                    SettingsActionRow(
-                        title: "settings.storage.showFolder.title",
-                        buttonTitle: "settings.storage.showFolder.button",
-                        standalone: false,
-                        action: {
-                            NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: settingsManager.recordingsFolder)
-                        }
-                    )
-                }
+                    },
+                    onShowFolder: {
+                        NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: settingsManager.recordingsFolder)
+                    }
+                )
             }
 
-            // WARNING NOTICE:
-            // Placed directly under folder settings to explain that changes only affect new recordings
-            HStack(spacing: 8) {
-                Image(systemName: "info.circle")
-                    .foregroundColor(.secondary)
-                    .font(.caption)
-                Text("settings.storage.notice".localized)
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                Spacer()
-            }
-            .padding(.horizontal, 4)
-
-            // COMPRESSION SETTINGS:
-            // Separate row for audio compression options to visually distinguish
-            // recording location settings from audio format/compression settings
-            // Using standalone: true applies its own card background styling
-            SettingsToggleRow(
-                title: "settings.storage.storeAsM4A.title",
-                subtitle: "settings.storage.storeAsM4A.subtitle",
-                isOn: $settingsManager.storeAsM4A,
-                standalone: true
-            )
-            .frame(maxWidth: SettingsLayout.cardWidth)
-
-            // MAX RECORDING DURATION:
-            // Safety cap that auto-stops runaway recordings (Off = no limit)
-            maxRecordingDurationRow
+            // RECORDING FILES CARD:
+            // Compression and the safety cap on recording length.
+            recordingFilesCard
 
             // AUTO-DELETE SECTION:
             // Allows users to configure automatic deletion of old recordings
@@ -96,30 +62,29 @@ struct StorageSettingsSection: View {
     /// Preset choices for the recording cap, in seconds. 0 = off.
     private static let maxDurationPresets: [Int] = [20 * 60, 60 * 60, 120 * 60, 0]
 
-    /// Picker row for the auto-stop recording cap.
-    private var maxRecordingDurationRow: some View {
-        SettingsCard(horizontalPadding: 8, maxWidth: SettingsLayout.cardWidth) {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(localized: "settings.storage.maxRecordingDuration.title")
-                        .font(.headline)
-                    Text(localized: "settings.storage.maxRecordingDuration.subtitle")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                }
+    /// Compression, then the auto-stop recording cap (Off = no limit).
+    private var recordingFilesCard: some View {
+        SettingsCard {
+            VStack(spacing: 0) {
+                SettingsToggleRow(
+                    title: "settings.storage.storeAsM4A.title",
+                    subtitle: "settings.storage.storeAsM4A.subtitle",
+                    isOn: $settingsManager.storeAsM4A,
+                    standalone: false
+                )
 
-                Spacer()
+                Divider()
 
-                Picker("", selection: $settingsManager.maxRecordingDurationSeconds) {
-                    ForEach(maxDurationOptions, id: \.self) { seconds in
-                        Text(Self.maxDurationLabel(seconds)).tag(seconds)
-                    }
-                }
-                .pickerStyle(.menu)
-                .frame(width: 120)
-                .labelsHidden()
+                SettingsPickerRow(
+                    title: "settings.storage.maxRecordingDuration.title",
+                    subtitle: "settings.storage.maxRecordingDuration.subtitle",
+                    selection: $settingsManager.maxRecordingDurationSeconds,
+                    options: maxDurationOptions,
+                    optionLabel: { Self.maxDurationLabel($0) },
+                    standalone: false,
+                    pickerWidth: 120
+                )
             }
-            .padding(10)
         }
     }
 
@@ -154,26 +119,17 @@ struct StorageSettingsSection: View {
     /// Inline auto-delete configuration section
     /// Contains enable toggle, duration settings, and warning about permanent deletion
     private var autoDeleteSection: some View {
-        SettingsCard(horizontalPadding: 8, maxWidth: SettingsLayout.cardWidth) {
+        SettingsCard {
             VStack(spacing: 0) {
                 // ENABLE TOGGLE:
-                // Master switch to enable/disable automatic deletion
-                HStack(spacing: 12) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(localized: "history.autoDelete.enable.title")
-                            .font(.headline)
-                        Text(localized: "history.autoDelete.enable.subtitle")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                    }
-
-                    Spacer()
-
-                    Toggle("", isOn: $settingsManager.autoDelete.autoDeleteEnabled)
-                        .toggleStyle(.switch)
-                        .labelsHidden()
-                }
-                .padding(10)
+                // Master switch to enable/disable automatic deletion. The
+                // subtitle stays visible: deletion is permanent.
+                SettingsToggleRow(
+                    title: "history.autoDelete.enable.title",
+                    subtitle: "history.autoDelete.enable.subtitle",
+                    isOn: $settingsManager.autoDelete.autoDeleteEnabled,
+                    standalone: false
+                )
 
                 // DURATION CONFIGURATION:
                 // Only shown when auto-delete is enabled
@@ -238,7 +194,7 @@ struct StorageSettingsSection: View {
 
                         Spacer()
                     }
-                    .padding(10)
+                    .padding(SettingsLayout.rowPadding)
 
                     // NEXT CLEANUP COUNTDOWN:
                     // Shows when the next automatic cleanup will run
@@ -249,13 +205,13 @@ struct StorageSettingsSection: View {
                             Image(systemName: "clock")
                                 .font(.caption)
                                 .foregroundColor(.secondary)
-                            Text("Next check: \(countdownString(to: nextCleanup))")
+                            Text(countdownText(to: nextCleanup))
                                 .font(.caption)
                                 .foregroundColor(.secondary)
                                 .monospacedDigit()
                             Spacer()
                         }
-                        .padding(10)
+                        .padding(SettingsLayout.rowPadding)
                         .onReceive(countdownTimer) { _ in
                             currentTime = Date()
                         }
@@ -267,27 +223,22 @@ struct StorageSettingsSection: View {
 
     // MARK: - Countdown Formatting
 
-    /// Formats the time remaining until the next cleanup as a countdown string
-    /// - Parameter date: The target date for the countdown
-    /// - Returns: A formatted string like "45s", "2m 30s", or "1h 5m"
-    private func countdownString(to date: Date) -> String {
+    /// Short, localized units ("2m 30s", "1h 5m"), at most two of them.
+    private static let countdownFormatter: DateComponentsFormatter = {
+        let formatter = DateComponentsFormatter()
+        formatter.unitsStyle = .abbreviated
+        formatter.allowedUnits = [.hour, .minute, .second]
+        formatter.maximumUnitCount = 2
+        return formatter
+    }()
+
+    /// "Next check: 2m 30s", or "Next check: now" once the time has come.
+    private func countdownText(to date: Date) -> String {
         let remaining = date.timeIntervalSince(currentTime)
-
-        if remaining <= 0 {
-            return "now"
+        guard remaining >= 1, let duration = Self.countdownFormatter.string(from: remaining.rounded(.down)) else {
+            return "settings.storage.autoDelete.nextCheck.now".localized
         }
-
-        let seconds = Int(remaining) % 60
-        let minutes = (Int(remaining) / 60) % 60
-        let hours = Int(remaining) / 3600
-
-        if hours > 0 {
-            return "\(hours)h \(minutes)m"
-        } else if minutes > 0 {
-            return "\(minutes)m \(seconds)s"
-        } else {
-            return "\(seconds)s"
-        }
+        return "settings.storage.autoDelete.nextCheck".localized(arguments: duration)
     }
 }
 
@@ -299,20 +250,12 @@ private struct SettingsFolderRow: View {
     @Binding var folderPath: String
     var standalone: Bool
     var onFolderChange: (URL) -> Void
-
-    @State private var showingInfo = false
+    var onShowFolder: () -> Void
 
     var body: some View {
         HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.headline)
-                if let info {
-                    Text(info)
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                }
-            }
+            Text(title)
+                .font(.headline)
 
             Spacer(minLength: 12)
 
@@ -321,32 +264,21 @@ private struct SettingsFolderRow: View {
                 .foregroundColor(.secondary)
                 .lineLimit(1)
                 .truncationMode(.middle)
-                .frame(maxWidth: 300, alignment: .trailing)
+                .frame(maxWidth: 220, alignment: .trailing)
 
             Button(LocalizedStringKey("settings.storage.choose.button")) {
                 selectFolder()
             }
 
-            if let info {
-                Button(action: { showingInfo.toggle() }) {
-                    Image(systemName: "info.circle")
-                        .foregroundColor(.secondary)
-                        .font(.system(size: 13))
-                }
-                .buttonStyle(.plain)
-                .popover(isPresented: $showingInfo, arrowEdge: .trailing) {
-                    Text(info)
-                        .font(.caption)
-                        .foregroundColor(.primary)
-                        .lineSpacing(2)
-                        .multilineTextAlignment(.leading)
-                        .padding(12)
-                        .frame(maxWidth: 280, alignment: .leading)
-                        .fixedSize()
-                }
+            Button(action: onShowFolder) {
+                Image(systemName: "folder")
             }
+            .help(LocalizedStringKey("settings.storage.showFolder.button"))
+            .accessibilityLabel(Text(LocalizedStringKey("settings.storage.showFolder.button")))
+
+            SettingsInfoSlot(info: info)
         }
-        .padding(10)
+        .padding(SettingsLayout.rowPadding)
         .applyConditionalBackground(standalone: standalone)
     }
 

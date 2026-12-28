@@ -45,21 +45,15 @@ final class MemoryPressureMonitor {
         log.notice("memory.pressure event=\(level, privacy: .public) footprintMB=\(MemoryFootprint.currentMB(), privacy: .public)")
 
         Task {
-            if isCritical {
-                // Critical: reclaim everything idle, including the local LLM. One
-                // cold reload later is an acceptable price for not contributing to
-                // a system-wide stall (and for not being OOM-killed ourselves).
-                await ModelResidencyRegistry.shared.evict(
-                    aggressive: true, reason: "pressure.critical", minIdle: 0
-                )
-            } else {
-                // Warning: softer — only STT runtimes idle for >30s, leave the LLM
-                // and anything recently used alone so warm latency is preserved
-                // during active work.
-                await ModelResidencyRegistry.shared.evict(
-                    aggressive: false, reason: "pressure.warning", minIdle: 30
-                )
-            }
+            // Critical: reclaim everything idle, including the local LLM. One
+            // cold reload later is an acceptable price for not contributing to
+            // a system-wide stall (and for not being OOM-killed ourselves).
+            //
+            // Warning: softer — only STT runtimes idle for at least
+            // `ModelResidencyRegistry.warningPressureSTTMinIdle` (10 min), and
+            // never the LLM, so a model in active use stays warm. Warnings are
+            // routine on a normal Mac; see that constant for why the bar is high.
+            await ModelResidencyRegistry.shared.evict(for: isCritical ? .critical : .warning)
         }
     }
 }

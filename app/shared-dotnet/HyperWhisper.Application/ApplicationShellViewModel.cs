@@ -60,7 +60,6 @@ public sealed class ApplicationShellViewModel : ViewModelBase, IDisposable
         Vocabulary = new VocabularyViewModel(vocabularyRepository) { Localize = localize is null ? null : key => localize(key) };
         Modes = new ModesViewModel(modeRepository, settings, credentials);
         Settings = new SettingsViewModel(settings, localLlmRuntimeStatus, localWhisperRuntimeStatus);
-        Streaming = new StreamingSettingsViewModel(Settings);
         General = new GeneralSettingsViewModel(Settings);
         Sound = new SoundSettingsViewModel(Settings);
         Storage = new StorageSettingsViewModel(Settings);
@@ -92,7 +91,7 @@ public sealed class ApplicationShellViewModel : ViewModelBase, IDisposable
                 StoreWordTimestamps: Settings.StoreWordTimestamps), token);
         }, retryModes: Modes.Items, textInjection: historyTextInjection);
         Models = modelManager is null ? null : new ModelLibraryViewModel(
-            modelManager, modelReadiness, streamingSettings: Settings);
+            modelManager, modelReadiness);
         Backup = new BackupViewModel(new ApplicationBackupService(
             database, settings, credentials, about?.AppVersion ?? "unknown"));
         Credentials = credentials is null ? null : new CredentialManagementViewModel(credentials);
@@ -129,7 +128,6 @@ public sealed class ApplicationShellViewModel : ViewModelBase, IDisposable
     public VocabularyViewModel Vocabulary { get; }
     public ModesViewModel Modes { get; }
     public SettingsViewModel Settings { get; }
-    public StreamingSettingsViewModel Streaming { get; }
     public GeneralSettingsViewModel General { get; }
     public SoundSettingsViewModel Sound { get; }
     public StorageSettingsViewModel Storage { get; }
@@ -299,7 +297,6 @@ public sealed class ApplicationShellViewModel : ViewModelBase, IDisposable
             "localapi" => (Text("settings.nav.localApi", "Local API"), LocalApi),
             "shortcuts" => (Text("settings.nav.shortcuts", "Shortcuts"), Shortcuts),
             "appearance" => (Text("settings.nav.appearance", "Appearance"), Appearance),
-            "streaming" => (Text("settings.nav.streaming", "Streaming"), Streaming),
             // Windows titles this page "Model Library", not "Models" — the sidebar row keeps
             // the short label, the page header carries the long one.
             "models" when Models is not null => (Text("linux.models.library.title", "Model Library"), Models),
@@ -316,7 +313,7 @@ public sealed class ApplicationShellViewModel : ViewModelBase, IDisposable
         // The status bar reads "Ready - Press Ctrl+Alt to record" on Windows, on every page.
         // Naming the page here made it "Storage ready - ...", which no other app does and which
         // changed on every click. The page name is already in the header above it.
-        // A recording, a live stream or its transcription owns the status line while it runs, so a
+        // A recording or its transcription owns the status line while it runs, so a
         // sidebar click must not say "Ready" under a live overlay (#1190).
         if (_isRecordingActive?.Invoke() == true) return;
         ShowReadyStatus();

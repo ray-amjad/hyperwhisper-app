@@ -6,6 +6,7 @@ import { logEvent } from '../lib/logging';
 import { errorResponse } from '../lib/responses';
 import type { SttProviderId } from '../lib/stt-models';
 import { providerAudioReservation } from '../providers/audio-reservation';
+import { modelVariant } from '../providers/model-variants';
 // The providers layer's own answer to "what is the worst USD/min this request
 // could be billed at", so the route never needs a provider's add-on eligibility
 // or an adapter's internal routing gate. See providers/reservation.ts.
@@ -65,6 +66,53 @@ export function estimateCreditsForProviderFallbacks({
   return creditsForCost(estimatedCostUsd);
 }
 
+/**
+ * The first credit check `prepareTranscriptionAudio` makes: the provisional floor
+ * when the exact reservation waits for the body, else the reservation itself.
+ * The request gate takes it as a hold in its own round trip, so it is priced
+ * here, once, for both.
+ */
+export function firstCreditCheck(
+  input: Omit<ReservationEstimateInput, 'exactAudioSeconds'>,
+): { credits: number; provisional: boolean } {
+  const reservation = providerAudioReservation(input.provider, input.sizeBytes, input.model);
+  return reservation.requiresBufferedBody
+    ? {
+      credits: estimateCreditsForProviderFallbacks({ ...input, exactAudioSeconds: reservation.preBufferAudioSeconds }),
+      provisional: true,
+    }
+    : { credits: estimateCreditsForProviderFallbacks(input), provisional: false };
+}
+
+/**
+ * Read a body into one buffer of its declared size, and stop at the first
+ * chunk past it. `receivedBytes` is then larger than the declared size and
+ * `audio` is incomplete; the rest of the body is never read.
+ */
+async function readDeclaredBody(
+  body: ReadableStream<Uint8Array> | null,
+  declaredBytes: number,
+): Promise<{ audio: ArrayBuffer; receivedBytes: number }> {
+  const audio = new Uint8Array(declaredBytes);
+  let receivedBytes = 0;
+  const reader = body?.getReader();
+  while (reader) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    const offset = receivedBytes;
+    receivedBytes += value.byteLength;
+    if (receivedBytes > declaredBytes) {
+      await reader.cancel().catch(() => {});
+      break;
+    }
+    audio.set(value, offset);
+  }
+  return {
+    audio: receivedBytes < declaredBytes ? audio.buffer.slice(0, receivedBytes) : audio.buffer,
+    receivedBytes,
+  };
+}
+
 interface PrepareTranscriptionAudioInput {
   c: Context;
   requestId: string;
@@ -100,15 +148,24 @@ export async function prepareTranscriptionAudio({
   auth,
   clientIP,
 }: PrepareTranscriptionAudioInput): Promise<PrepareTranscriptionAudioResult> {
+  let receivedBytes = 0;
   const readAudioBuffer = async (): Promise<ArrayBuffer> => {
     const uploadStart = performance.now();
-    const body = await c.req.arrayBuffer();
+    let body: ArrayBuffer;
+    if (modelVariant(provider, model)) {
+      // The header gate held the declared size to the model's own cap, so
+      // stopping there bounds the read by that cap, whatever the body sends.
+      ({ audio: body, receivedBytes } = await readDeclaredBody(c.req.raw.body, contentLength));
+    } else {
+      body = await c.req.arrayBuffer();
+      receivedBytes = body.byteLength;
+    }
     const uploadMs = Math.round(performance.now() - uploadStart);
     const uploadBytesPerSec = uploadMs > 0
-      ? Math.round((body.byteLength / uploadMs) * 1000)
+      ? Math.round((receivedBytes / uploadMs) * 1000)
       : undefined;
     logEvent(requestId, startTime, 'transcribe.buffer_read_done', {
-      audioBytes: body.byteLength,
+      audioBytes: receivedBytes,
       uploadMs,
       uploadBytesPerSec,
     });
@@ -120,9 +177,8 @@ export async function prepareTranscriptionAudio({
   // Some providers need the buffered audio to calculate an exact reservation.
   // Before that allocation, check the provider boundary's safe duration floor.
   if (audioReservation.requiresBufferedBody) {
-    const minimumEstimatedCredits = estimateCreditsForProviderFallbacks({
+    const { credits: minimumEstimatedCredits } = firstCreditCheck({
       sizeBytes: contentLength, provider, model, medical, initialPrompt, language,
-      exactAudioSeconds: audioReservation.preBufferAudioSeconds,
     });
     // The floor is held PROVISIONALLY while the body is read: it is counted
     // against every other hold on the balance, so a key cannot buffer more
@@ -190,18 +246,18 @@ export async function prepareTranscriptionAudio({
   // validateCredits cheaply and then stream a bigger payload we'd pay the
   // provider for (issue ray-amjad/hyperwhisper#263). Honest clients always
   // send a body that matches Content-Length exactly.
-  if (audioBuffer.byteLength > contentLength) {
+  if (receivedBytes > contentLength) {
     logEvent(requestId, startTime, 'transcribe.request_rejected', {
       reason: 'content_length_mismatch',
       flyRequestId,
       declaredBytes: contentLength,
-      actualBytes: audioBuffer.byteLength,
+      actualBytes: receivedBytes,
     });
     return {
       ok: false,
       response: errorResponse(400, 'Content-Length mismatch',
-        `Request body (${audioBuffer.byteLength} bytes) exceeds the declared Content-Length (${contentLength} bytes)`,
-        { requestId, declared_bytes: contentLength, actual_bytes: audioBuffer.byteLength },
+        `Request body (${receivedBytes} bytes) exceeds the declared Content-Length (${contentLength} bytes)`,
+        { requestId, declared_bytes: contentLength, actual_bytes: receivedBytes },
       ),
     };
   }

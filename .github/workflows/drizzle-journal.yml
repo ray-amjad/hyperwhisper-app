@@ -27,7 +27,15 @@ jobs:
       - name: Test the check itself
         run: bash .github/scripts/test_validate_drizzle_journal.sh
 
-      - name: Validate the Drizzle journal
+      # Two histories, so each is named: the check refuses to guess.
+      - name: Validate the Postgres journal
         env:
           BASE_REF: origin/${{ github.base_ref }}
+          DRIZZLE_DIR: nextjs/drizzle
+        run: python3 .github/scripts/validate_drizzle_journal.py
+
+      - name: Validate the D1 journal
+        env:
+          BASE_REF: origin/${{ github.base_ref }}
+          DRIZZLE_DIR: nextjs/drizzle-d1
         run: python3 .github/scripts/validate_drizzle_journal.py

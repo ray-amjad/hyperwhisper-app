@@ -227,6 +227,10 @@ extension TranscriptionPipeline {
             if Qwen3AsrRuntimeLoad.isReportedAtSource(transcriptionError) {
                 return false
             }
+            // So does Cohere Transcribe (`CohereTranscribeRuntimeLoad`).
+            if CohereTranscribeRuntimeLoad.isReportedAtSource(transcriptionError) {
+                return false
+            }
             return !Self.isTransientProviderAvailabilityReason(reason)
         case .invalidResponse, .modelProtected, .audioFileNotFound,
              .apiKeyMissing, .maxRetriesExceeded, .unauthorized, .invalidRequest,

@@ -21,3 +21,8 @@
 pub mod no_speech;
 
 pub use no_speech::*;
+
+// The live silent-microphone warning rule (#2411), a pure step function.
+pub mod mic_silence;
+
+pub use mic_silence::*;

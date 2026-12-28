@@ -81,7 +81,6 @@ public sealed class ManagedModelViewModel : ViewModelBase
         : "Cloud";
     public string CapabilitySummary => string.Join(" · ", new[]
     {
-        Capability.SupportsStreaming ? "Streaming" : null,
         Capability.SupportsCustomVocabulary ? "Custom vocabulary" : null,
         // ModelLanguageCount first: `SupportedLanguages` is PROVIDER-level for a
         // cloud row, so where a provider's models do not share one table it is
@@ -132,16 +131,12 @@ public sealed class ManagedModelViewModel : ViewModelBase
         ["gemini-transcribe"] = "Gemini",
         ["cerebras"] = "Cerebras",
         ["meta"] = "Meta",
-        // The two extra ids the streaming duplicates of the on-device models are minted under.
-        ["nemotronLocal"] = "Nemotron",
-        ["parakeetLocal"] = "Parakeet",
     };
 
     public string ProviderName =>
         // UnifiedModelCatalog files every sherpa-onnx model under "parakeet" because that is the
         // runtime, so the Nemotron rows read "Parakeet" on their sub-line. Windows names the
-        // model family there, and its own streaming duplicate already says "Nemotron", so the
-        // two rows for one model disagreed with each other as well as with Windows.
+        // model family there.
         Capability.Deployment == ModelDeployment.Local
             && Capability.ModelId.StartsWith("nemotron-", StringComparison.OrdinalIgnoreCase)
             ? "Nemotron"
@@ -183,10 +178,8 @@ public sealed class ManagedModelViewModel : ViewModelBase
 
     /// <summary>The grey pill beside the model name. Null collapses it, as on Windows.</summary>
     /// The language pill comes before the surface pill so the plain on-device rows read exactly
-    /// as they do on Windows ("Parakeet v2" + EN). The streaming duplicates, which Windows has no
-    /// row for, keep "Streaming" so they stay tellable apart from the row they duplicate.
+    /// as they do on Windows ("Parakeet v2" + EN).
     public string? TagText => Model?.IsRecommended == true ? "Recommended"
-        : Capability.Surface == ModelSurface.StreamingTranscription ? "Streaming"
         : LanguageTag is { } language ? language
         : Capability.Surface == ModelSurface.PostProcessing ? "Post-processing"
         : Capability.Surface == ModelSurface.CustomEndpoint ? "Endpoint"
@@ -361,7 +354,6 @@ public sealed class ModelLibraryViewModel : ViewModelBase, IDisposable
 {
     private readonly PortableModelManager _manager;
     private readonly ModelReadinessService? _readiness;
-    private readonly SettingsViewModel? _streamingSettings;
     private readonly List<ManagedModelViewModel> _allItems = [];
     private readonly SynchronizationContext? _synchronizationContext = SynchronizationContext.Current;
     private CancellationTokenSource? _download;
@@ -391,12 +383,10 @@ public sealed class ModelLibraryViewModel : ViewModelBase, IDisposable
     public ModelLibraryViewModel(
         PortableModelManager manager,
         ModelReadinessService? readiness = null,
-        IReadOnlyList<ModelCapability>? capabilities = null,
-        SettingsViewModel? streamingSettings = null)
+        IReadOnlyList<ModelCapability>? capabilities = null)
     {
         _manager = manager ?? throw new ArgumentNullException(nameof(manager));
         _readiness = readiness;
-        _streamingSettings = streamingSettings;
         var managed = PortableModelCatalog.All.ToDictionary(model => model.Id, StringComparer.Ordinal);
         foreach (var capability in capabilities ?? UnifiedModelCatalog.LoadBundled())
         {
@@ -416,13 +406,6 @@ public sealed class ModelLibraryViewModel : ViewModelBase, IDisposable
         DeleteCommand = new AsyncCommand(_ => DeleteAsync(), _ => Selected is { Model: not null, Installed: true });
         RefreshReadinessCommand = new AsyncCommand(_ => RefreshSelectedReadinessAsync(), _ => Selected is not null && _readiness is not null);
         RefreshVisibleReadinessCommand = new AsyncCommand(_ => RefreshVisibleReadinessAsync(), _ => Items.Count > 0 && _readiness is not null);
-        UseForLiveStreamingCommand = new AsyncCommand(_ => UseForLiveStreamingAsync(),
-            _ => _streamingSettings is not null && Selected is
-            {
-                Installed: true,
-                Capability.Deployment: ModelDeployment.Local,
-                Capability.Surface: ModelSurface.StreamingTranscription,
-            });
         if (_readiness is not null)
         {
             _readiness.ReadinessChanged += OnReadinessChanged;
@@ -431,12 +414,6 @@ public sealed class ModelLibraryViewModel : ViewModelBase, IDisposable
     }
     public ObservableCollection<ManagedModelViewModel> Items { get; } = new();
 
-    /// <summary>
-    /// The streaming-surface capabilities, which are deliberately not rows in <see cref="Items"/>
-    /// (see <c>IsLibraryRow</c>). They stay selectable so
-    /// <see cref="UseForLiveStreamingCommand"/> has something to act on.
-    /// </summary>
-    public ObservableCollection<ManagedModelViewModel> StreamingItems { get; } = new();
     public ManagedModelViewModel? Selected { get => _selected; set { if (Set(ref _selected, value)) RaiseCommands(); } }
     public string SearchText { get => _searchText; set { if (Set(ref _searchText, value ?? string.Empty)) ApplyView(); } }
     public ModelDeployment? DeploymentFilter { get => _deploymentFilter; set { if (Set(ref _deploymentFilter, value)) ApplyView(); } }
@@ -548,7 +525,6 @@ public sealed class ModelLibraryViewModel : ViewModelBase, IDisposable
     public ICommand DeleteCommand { get; }
     public ICommand RefreshReadinessCommand { get; }
     public ICommand RefreshVisibleReadinessCommand { get; }
-    public ICommand UseForLiveStreamingCommand { get; }
     public async Task DownloadAsync()
     {
         var target = Selected;
@@ -613,32 +589,6 @@ public sealed class ModelLibraryViewModel : ViewModelBase, IDisposable
     public Task RefreshVisibleReadinessAsync(CancellationToken cancellationToken = default)
         => _readiness is null ? Task.CompletedTask : RefreshAsync(Items.ToArray(), cancellationToken);
 
-    public Task UseForLiveStreamingAsync()
-    {
-        var target = Selected;
-        if (_streamingSettings is null || target is not
-            {
-                Installed: true,
-                Capability.Deployment: ModelDeployment.Local,
-                Capability.Surface: ModelSurface.StreamingTranscription,
-            }) return Task.CompletedTask;
-
-        _streamingSettings.StreamingEnabled = true;
-        _streamingSettings.StreamingProvider = target.ProviderId;
-        _streamingSettings.StreamingModel = target.ModelId;
-        if (!SupportsLanguage(target.Capability, _streamingSettings.StreamingLanguage))
-            _streamingSettings.StreamingLanguage = "auto";
-        _streamingSettings.Save();
-        if (_streamingSettings.Status.HasError)
-        {
-            Status.Failure(_streamingSettings.Status.ErrorCode ?? "models.live_selection_failed",
-                _streamingSettings.Status.Message);
-            return Task.CompletedTask;
-        }
-        Status.Success($"{target.DisplayName} selected for live transcription");
-        return Task.CompletedTask;
-    }
-
     private IEnumerable<ManagedModelViewModel> RowsFor(ManagedModel model)
         => _allItems.Where(row => string.Equals(row.Model?.Id, model.Id, StringComparison.Ordinal));
 
@@ -684,8 +634,7 @@ public sealed class ModelLibraryViewModel : ViewModelBase, IDisposable
     /// to be derived from the capability instead.
     ///
     /// Surface alone cannot separate 1 from 2 -- both are PostProcessing -- so Deployment does
-    /// it. Workload alone would over-capture 0 on Linux, where the streaming rows are Voice too,
-    /// but that is correct here: they belong with the other voice models.
+    /// it.
     /// </summary>
     private static int GroupRank(ModelCapability capability) => capability.Surface switch
     {
@@ -743,37 +692,14 @@ public sealed class ModelLibraryViewModel : ViewModelBase, IDisposable
 
         Items.Clear();
         foreach (var item in rows) Items.Add(item);
-        StreamingItems.Clear();
-        foreach (var item in _allItems.Where(item => !IsLibraryRow(item.Capability))) StreamingItems.Add(item);
         if (selectedKey is not null) Selected = Items.FirstOrDefault(item => item.Id == selectedKey);
         UpdateSummaries();
         Notify(nameof(IsEmpty));
         RaiseCommands();
     }
 
-    /// <summary>
-    /// Whether a capability is a row in the library TABLE. Windows builds that table from four
-    /// blocks — cloud voice, cloud post-processing, local LLM, custom endpoints
-    /// (ModelLibraryManager.Rebuild, lines 30-47) — and none of them has a streaming surface, so
-    /// Windows draws no streaming row at all.
-    ///
-    /// The Linux catalog mints one extra StreamingTranscription capability per streaming-capable
-    /// model, on top of the batch capability for the same model. In the table that read as a
-    /// duplicate: "Nemotron 3.5 Streaming" twice, "Parakeet v2" twice and "Parakeet v3" twice,
-    /// told apart only by a Multilingual/Streaming badge, plus nine cloud rows Windows has no
-    /// equivalent for. Those extras are what made the counts 86/63/23 against Windows' 85/65/20.
-    ///
-    /// The capabilities themselves are kept — see <see cref="StreamingItems"/> — because they are
-    /// what <see cref="UseForLiveStreamingCommand"/> acts on. Nothing is lost by keeping them out
-    /// of the table: a streaming provider is chosen on the Streaming settings page, which offers
-    /// the same six cloud providers Windows offers (StreamingSettingsPage.xaml:221-226).
-    /// </summary>
-    private static bool IsLibraryRow(ModelCapability capability)
-        => capability.Surface != ModelSurface.StreamingTranscription;
-
     private bool Matches(ManagedModelViewModel item)
     {
-        if (!IsLibraryRow(item.Capability)) return false;
         if (_deploymentFilter is not null && item.Capability.Deployment != _deploymentFilter) return false;
         if (_workloadFilter is not null && item.Capability.Workload != _workloadFilter) return false;
         if (_surfaceFilter is not null && item.Capability.Surface != _surfaceFilter) return false;
@@ -808,9 +734,7 @@ public sealed class ModelLibraryViewModel : ViewModelBase, IDisposable
     /// </summary>
     private void UpdateSummaries()
     {
-        // Counted over the table's own rows, not every capability: the streaming duplicates are
-        // not rows, so they must not be in "N models: c Cloud, o Offline" either.
-        var rows = _allItems.Where(item => IsLibraryRow(item.Capability)).ToList();
+        var rows = _allItems;
         var total = rows.Count;
         var visible = Items.Count;
         var cloud = rows.Count(item => !item.IsLocal);
@@ -890,6 +814,5 @@ public sealed class ModelLibraryViewModel : ViewModelBase, IDisposable
         (DeleteCommand as AsyncCommand)?.RaiseCanExecuteChanged();
         (RefreshReadinessCommand as AsyncCommand)?.RaiseCanExecuteChanged();
         (RefreshVisibleReadinessCommand as AsyncCommand)?.RaiseCanExecuteChanged();
-        (UseForLiveStreamingCommand as AsyncCommand)?.RaiseCanExecuteChanged();
     }
 }

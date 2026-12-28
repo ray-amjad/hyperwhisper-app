@@ -19,6 +19,7 @@
  *
  * Every value below is a made-up placeholder.
  */
+import "./postgres-only";
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
@@ -185,7 +186,7 @@ describe("no raw process.env read of a validated variable", () => {
   const ROOT = fileURLToPath(new URL("..", import.meta.url));
   const DIRS = ["app", "lib", "server", "src"];
   const READ =
-    /process\.env\.(PLANETSCALE_DATABASE_URL|BETTER_AUTH_URL|SUPPORT_EMAIL|STRIPE_SECRET_KEY|STRIPE_WEBHOOK_SECRET|HYPERWHISPER_INTERNAL_SECRET|NEXT_PUBLIC_SITE_URL)\b/g;
+    /process\.env\.(PLANETSCALE_DATABASE_URL|BETTER_AUTH_URL|SUPPORT_EMAIL|STRIPE_SECRET_KEY|STRIPE_WEBHOOK_SECRET|HYPERWHISPER_INTERNAL_SECRET|NEXT_PUBLIC_SITE_URL|FEATURE_FLAG_OVERRIDES)\b/g;
 
   /**
    * Known reads left in files #682 does not own. Each is `file : variable`.

@@ -49,6 +49,12 @@ class TranscriptionModelManager: ObservableObject {
     /// Nemotron 3.5 ASR provider
     private var nemotronProvider: (any TranscriptionProvider)?
 
+    /// Cohere Transcribe 2 model manager (Nano + 2B)
+    private weak var cohereModelManager: CohereTranscribeModelManager?
+
+    /// Cohere Transcribe 2 provider (FluidAudio)
+    private var cohereProvider: (any TranscriptionProvider)?
+
     /// Apple Speech Analyzer provider for macOS 26+ on-device transcription
     private var speechAnalyzerProvider: (any TranscriptionProvider)?
 
@@ -123,7 +129,9 @@ class TranscriptionModelManager: ObservableObject {
         nemotronModelManager: NemotronModelManager?,
         nemotronProvider: (any TranscriptionProvider)?,
         speechAnalyzerProvider: (any TranscriptionProvider)?,
-        appState: AppState?
+        appState: AppState?,
+        cohereModelManager: CohereTranscribeModelManager? = nil,
+        cohereProvider: (any TranscriptionProvider)? = nil
     ) {
         let parakeetManagerChanged = self.parakeetModelManager !== parakeetModelManager
         self.localProvider = localProvider
@@ -135,6 +143,8 @@ class TranscriptionModelManager: ObservableObject {
         self.nemotronProvider = nemotronProvider
         self.speechAnalyzerProvider = speechAnalyzerProvider
         self.appState = appState
+        if let cohereModelManager { self.cohereModelManager = cohereModelManager }
+        if let cohereProvider { self.cohereProvider = cohereProvider }
 
         if parakeetManagerChanged {
             observeParakeetAvailability(parakeetModelManager)
@@ -293,7 +303,7 @@ class TranscriptionModelManager: ObservableObject {
            isParakeetModel(modelId),
            let parakeetProvider,
            let parakeetModelManager {
-            let parakeetDisplayName = modelId.lowercased().contains("v2") ? "Parakeet V2" : "Parakeet V3"
+            let parakeetDisplayName = Self.parakeetReadyName(for: modelId)
 
             AppLogger.models.info("Preparing Parakeet model for mode selection: \(modelId)")
             parakeetModelManager.refreshState()
@@ -390,6 +400,43 @@ class TranscriptionModelManager: ObservableObject {
             return
         }
 
+        // COHERE TRANSCRIBE 2 MODEL CASE: load the Nano or the 2B through
+        // FluidAudio so the first dictation does not pay the CoreML load.
+        if CohereTranscribeModels.isCohereModel(modelId),
+           let provider = cohereProvider as? CohereTranscribeProvider,
+           let cohereModelManager {
+            let displayName = Self.cohereReadyName(for: modelId)
+            AppLogger.models.info("Preparing Cohere Transcribe model for mode selection: \(modelId, privacy: .public)")
+            cohereModelManager.refreshState()
+            guard provider.isAvailable(for: modelId) else {
+                // Missing weights are an expected state: show the Download prompt (#1988).
+                AppLogger.models.warning("Cohere Transcribe \(modelId, privacy: .public) is not downloaded")
+                modelReadyState = .unavailable(name: displayName)
+                return
+            }
+            modelReadyState = .loading(name: displayName)
+            do {
+                try await provider.prepareIfNeeded(language: extractLanguage(from: mode), modelId: modelId)
+                modelReadyState = .ready(name: displayName)
+            } catch is CancellationError {
+                AppLogger.models.info("Cohere Transcribe preparation cancelled")
+            } catch TranscriptionError.modelNotDownloaded {
+                AppLogger.models.warning("Cohere Transcribe \(modelId, privacy: .public) is not downloaded")
+                modelReadyState = .unavailable(name: displayName)
+            } catch {
+                let nsError = error as NSError
+                AppLogger.models.error("Failed to prepare Cohere Transcribe; errorDomain=\(nsError.domain, privacy: .public) errorCode=\(nsError.code, privacy: .public)")
+                modelReadyState = .none
+                // Both compute units failed: show the error that says what to
+                // do next. The runtime already sent it to Sentry.
+                let message = CohereTranscribeRuntimeLoad.isReportedAtSource(error)
+                    ? error.localizedDescription
+                    : "Failed to prepare \(displayName)."
+                onStateChange?(.error(message: message))
+            }
+            return
+        }
+
         // NEMOTRON 3.5 MODEL CASE: Prepare the matching FluidAudio variant
         // (latin or multilingual). Without this branch, the first PTT after a
         // mode-switch pays the multi-second `downloadAndPreloadShared` cost
@@ -398,9 +445,7 @@ class TranscriptionModelManager: ObservableObject {
            isNemotronModel(modelId),
            let provider = nemotronProvider as? NemotronProvider,
            let nemotronModelManager {
-            let displayName = modelId.lowercased().contains("multilingual")
-                ? NemotronModelManager.Constants.multilingualDisplayName
-                : NemotronModelManager.Constants.latinDisplayName
+            let displayName = Self.nemotronReadyName(for: modelId)
             AppLogger.models.info("Preparing Nemotron model for mode selection: \(modelId)")
             modelReadyState = .loading(name: displayName)
             nemotronModelManager.refreshState()
@@ -588,6 +633,39 @@ class TranscriptionModelManager: ObservableObject {
             // Non-fatal: we'll still be able to load on first use
             AppLogger.models.debug("Failed to preload model \(model.rawValue): \(error.localizedDescription, privacy: .public)")
         }
+    }
+
+    // MARK: - Ready Names
+
+    /// The name `modelReadyState` carries while it describes `modelId` (the
+    /// same id `prepareModel` reads: `Mode.model` as stored); nil for an id
+    /// no branch prepares. `ModelStatusBar` compares it with the state's own
+    /// name, so a mode switch whose preparation was deferred (a transcription
+    /// was running) does not borrow the new mode's name, logo or badge for
+    /// the model still loaded.
+    static func readyName(for modelId: String) -> String? {
+        let id = modelId.lowercased()
+        if id.isEmpty || id == "cloud" { return "Cloud" }
+        if id == "apple-speech-analyzer" { return "Apple Speech" }
+        if id.hasPrefix("parakeet-tdt-") { return parakeetReadyName(for: id) }
+        if id == Qwen3AsrModelManager.Constants.modelId { return Qwen3AsrModelManager.Constants.displayName }
+        if CohereTranscribeModels.isCohereModel(id) { return cohereReadyName(for: id) }
+        if id.hasPrefix("nemotron-asr-3.5-") { return nemotronReadyName(for: id) }
+        return mapModelIdToWhisperModel(id)?.name
+    }
+
+    static func parakeetReadyName(for modelId: String) -> String {
+        modelId.lowercased().contains("v2") ? "Parakeet V2" : "Parakeet V3"
+    }
+
+    static func cohereReadyName(for modelId: String) -> String {
+        "\(CohereTranscribeModels.providerName) \(CohereTranscribeModels.displayName(for: modelId) ?? modelId)"
+    }
+
+    static func nemotronReadyName(for modelId: String) -> String {
+        modelId.lowercased().contains("multilingual")
+            ? NemotronModelManager.Constants.multilingualDisplayName
+            : NemotronModelManager.Constants.latinDisplayName
     }
 
     // MARK: - Private Helper Methods

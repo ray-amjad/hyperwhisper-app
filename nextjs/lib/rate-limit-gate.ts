@@ -77,7 +77,7 @@ export async function rateLimitGate(
   if (!outcome.limited) return null;
 
   return NextResponse.json(
-    { error: "Too many requests. Please try again later." },
+    { error: "Too many requests. Please try again later.", code: "rate_limited" },
     {
       status: 429,
       headers: { "Retry-After": String(outcome.retryAfterSeconds) },

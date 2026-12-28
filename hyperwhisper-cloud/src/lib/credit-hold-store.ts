@@ -87,6 +87,12 @@ export interface ReserveHoldResult {
 }
 
 export interface CreditHoldStore {
+  /**
+   * Set by the Upstash store: its holds live in the database the key admission
+   * script runs in, so that script may take a request's first hold
+   * (`middleware/key-admission.ts`). Absent on the in-memory twin.
+   */
+  readonly sharesAdmissionRedis?: true;
   reserve(request: ReserveHoldRequest): Promise<ReserveHoldResult>;
   release(account: string, holdId: string): Promise<void>;
 }
@@ -178,8 +184,9 @@ export function holdKeys(
   };
 }
 
-// KEYS: holds hash, expiry zset, license cache, pool balance cache
-// ARGV: holdId, minMilli, maxMilli, balanceMilli, nowMs, ttlMs, provisional ('1'|'0')
+// The reservation as a Lua function, so the script below and the combined key
+// admission (`lib/admission-scripts.ts`) run the SAME rules, not two copies.
+// `caches` lists the license cache and the pool balance cache.
 // Returns {granted 0|1, holdMilli, availableMilli}.
 //
 // The balance is the LOWEST of the caller's, the key's cached one and the
@@ -191,16 +198,8 @@ export function holdKeys(
 // site was asked for after the stored one came back replaces it, higher or
 // lower. (A key's own stale entry still caps that
 // key until it refreshes, exactly as before pools.)
-export const RESERVE_HOLD_SCRIPT = `
-local holds = KEYS[1]
-local expiry = KEYS[2]
-local holdId = ARGV[1]
-local minMilli = tonumber(ARGV[2])
-local maxMilli = tonumber(ARGV[3])
-local balance = tonumber(ARGV[4])
-local now = tonumber(ARGV[5])
-local ttl = tonumber(ARGV[6])
-local provisional = ARGV[7] == '1'
+export const RESERVE_HOLD_LUA = `
+local function reserveHold(holds, expiry, caches, holdId, minMilli, maxMilli, balance, now, ttl, provisional)
 local provisionalId = 'p:' .. holdId
 
 local expired = redis.call('ZRANGEBYSCORE', expiry, '-inf', now)
@@ -211,8 +210,8 @@ if #expired > 0 then
   redis.call('ZREMRANGEBYSCORE', expiry, '-inf', now)
 end
 
-for k = 3, 4 do
-  local raw = redis.call('GET', KEYS[k])
+for k = 1, #caches do
+  local raw = redis.call('GET', caches[k])
   if raw then
     local ok, decoded = pcall(function() return cjson.decode(raw) end)
     if ok and type(decoded) == 'table' and type(decoded.credits) == 'number' then
@@ -259,6 +258,15 @@ local keyTtl = math.ceil(ttl / 1000) + 60
 if redis.call('TTL', holds) < keyTtl then redis.call('EXPIRE', holds, keyTtl) end
 if redis.call('TTL', expiry) < keyTtl then redis.call('EXPIRE', expiry, keyTtl) end
 return {1, grant, available}
+end
+`;
+
+// KEYS: holds hash, expiry zset, license cache, pool balance cache
+// ARGV: holdId, minMilli, maxMilli, balanceMilli, nowMs, ttlMs, provisional ('1'|'0')
+// Returns {granted 0|1, holdMilli, availableMilli}.
+export const RESERVE_HOLD_SCRIPT = `${RESERVE_HOLD_LUA}
+return reserveHold(KEYS[1], KEYS[2], {KEYS[3], KEYS[4]}, ARGV[1], tonumber(ARGV[2]), tonumber(ARGV[3]),
+  tonumber(ARGV[4]), tonumber(ARGV[5]), tonumber(ARGV[6]), ARGV[7] == '1')
 `;
 
 // KEYS: holds hash, expiry zset. ARGV: holdId. Frees its provisional entry too.
@@ -273,7 +281,7 @@ export interface EvalClient {
   eval<TArgs extends unknown[], TData = unknown>(script: string, keys: string[], args: TArgs): Promise<TData>;
 }
 
-function parseReserveReply(reply: unknown): ReserveHoldResult {
+export function parseReserveReply(reply: unknown): ReserveHoldResult {
   if (!Array.isArray(reply) || reply.length < 3) {
     throw new Error('unexpected credit hold reply shape');
   }
@@ -290,6 +298,7 @@ function parseReserveReply(reply: unknown): ReserveHoldResult {
  */
 export function createUpstashCreditHoldStore(client: () => EvalClient): CreditHoldStore {
   return {
+    sharesAdmissionRedis: true,
     async reserve(request) {
       const keys = holdKeys(request.account, request.licenseKey);
       const reply = await client().eval(

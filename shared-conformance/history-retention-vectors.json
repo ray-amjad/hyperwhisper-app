@@ -1,0 +1,365 @@
+{
+  "description": "History auto-delete (retention): which transcripts are due, given the setting and now. One implementation in shared-core-rs (hw_stats::retention), replayed by Rust (hw-core tests/history_retention_vectors.rs), macOS (SmallPolicyVectorTests.swift), shared-dotnet (HyperWhisper.Application.Tests) and Windows (HyperWhisper.SmokeTests). Times are epoch seconds; the cutoff is now minus value x unit seconds (no calendar, no time zone), null when nothing is due; an item is due when createdAt < cutoff (strict). `decision`: agreed = every old copy gave this; macos = the old macOS rule, now everywhere.",
+  "unitSeconds": {
+    "minutes": 60,
+    "hours": 3600,
+    "days": 86400
+  },
+  "unitMaximum": {
+    "minutes": 52560000,
+    "hours": 876000,
+    "days": 36500
+  },
+  "clamp": [
+    {
+      "unit": "days",
+      "value": 0,
+      "clamped": 1
+    },
+    {
+      "unit": "days",
+      "value": -1,
+      "clamped": 1
+    },
+    {
+      "unit": "days",
+      "value": 30,
+      "clamped": 30
+    },
+    {
+      "unit": "days",
+      "value": 36500,
+      "clamped": 36500
+    },
+    {
+      "unit": "days",
+      "value": 36501,
+      "clamped": 36500
+    },
+    {
+      "unit": "hours",
+      "value": 48,
+      "clamped": 48
+    },
+    {
+      "unit": "hours",
+      "value": 876001,
+      "clamped": 876000
+    },
+    {
+      "unit": "minutes",
+      "value": 1,
+      "clamped": 1
+    },
+    {
+      "unit": "minutes",
+      "value": 52560001,
+      "clamped": 52560000
+    }
+  ],
+  "policies": [
+    {
+      "name": "off: nothing is due",
+      "decision": "agreed",
+      "policy": {
+        "enabled": false,
+        "unit": "days",
+        "value": 30
+      },
+      "now": 1765000000.0,
+      "retentionSeconds": null,
+      "cutoff": null,
+      "items": [
+        {
+          "createdAt": 1730440000.0,
+          "due": false
+        },
+        {
+          "createdAt": 1762321600.0,
+          "due": false
+        },
+        {
+          "createdAt": 1765000000.0,
+          "due": false
+        }
+      ]
+    },
+    {
+      "name": "30 days: older than 30 x 24 h is due, the cutoff itself is kept",
+      "decision": "agreed",
+      "policy": {
+        "enabled": true,
+        "unit": "days",
+        "value": 30
+      },
+      "now": 1765000000.0,
+      "retentionSeconds": 2592000,
+      "cutoff": 1762408000.0,
+      "items": [
+        {
+          "createdAt": 1762407999.0,
+          "due": true
+        },
+        {
+          "createdAt": 1762408000.0,
+          "due": false
+        },
+        {
+          "createdAt": 1762408001.0,
+          "due": false
+        },
+        {
+          "createdAt": 1765000000.0,
+          "due": false
+        },
+        {
+          "createdAt": 1762321600.0,
+          "due": true
+        }
+      ]
+    },
+    {
+      "name": "1 day",
+      "decision": "agreed",
+      "policy": {
+        "enabled": true,
+        "unit": "days",
+        "value": 1
+      },
+      "now": 1765000000.0,
+      "retentionSeconds": 86400,
+      "cutoff": 1764913600.0,
+      "items": [
+        {
+          "createdAt": 1764913599.5,
+          "due": true
+        },
+        {
+          "createdAt": 1764913600.0,
+          "due": false
+        },
+        {
+          "createdAt": 1764999999.0,
+          "due": false
+        }
+      ]
+    },
+    {
+      "name": "365 days, the .NET settings maximum",
+      "decision": "agreed",
+      "policy": {
+        "enabled": true,
+        "unit": "days",
+        "value": 365
+      },
+      "now": 1765000000.0,
+      "retentionSeconds": 31536000,
+      "cutoff": 1733464000.0,
+      "items": [
+        {
+          "createdAt": 1733377600.0,
+          "due": true
+        },
+        {
+          "createdAt": 1733464000.0,
+          "due": false
+        },
+        {
+          "createdAt": 1733550400.0,
+          "due": false
+        }
+      ]
+    },
+    {
+      "name": "2 hours (macOS only offers hours)",
+      "decision": "agreed",
+      "policy": {
+        "enabled": true,
+        "unit": "hours",
+        "value": 2
+      },
+      "now": 1765000000.0,
+      "retentionSeconds": 7200,
+      "cutoff": 1764992800.0,
+      "items": [
+        {
+          "createdAt": 1764992799.0,
+          "due": true
+        },
+        {
+          "createdAt": 1764992800.0,
+          "due": false
+        },
+        {
+          "createdAt": 1764992801.0,
+          "due": false
+        }
+      ]
+    },
+    {
+      "name": "45 minutes (macOS only offers minutes)",
+      "decision": "agreed",
+      "policy": {
+        "enabled": true,
+        "unit": "minutes",
+        "value": 45
+      },
+      "now": 1765000000.0,
+      "retentionSeconds": 2700,
+      "cutoff": 1764997300.0,
+      "items": [
+        {
+          "createdAt": 1764997299.0,
+          "due": true
+        },
+        {
+          "createdAt": 1764997300.0,
+          "due": false
+        },
+        {
+          "createdAt": 1764999940.0,
+          "due": false
+        }
+      ]
+    },
+    {
+      "name": "a stored 0 deletes nothing",
+      "decision": "macos",
+      "policy": {
+        "enabled": true,
+        "unit": "days",
+        "value": 0
+      },
+      "now": 1765000000.0,
+      "retentionSeconds": null,
+      "cutoff": null,
+      "items": [
+        {
+          "createdAt": 1678600000.0,
+          "due": false
+        },
+        {
+          "createdAt": 1764913600.0,
+          "due": false
+        },
+        {
+          "createdAt": 1765000000.0,
+          "due": false
+        }
+      ],
+      "note": "The old Windows copy used a stored 0 as-is: the cutoff became now and every transcript was deleted. macOS skipped the pass and shared-dotnet refused it as an invalid policy."
+    },
+    {
+      "name": "a stored negative value deletes nothing",
+      "decision": "macos",
+      "policy": {
+        "enabled": true,
+        "unit": "days",
+        "value": -3
+      },
+      "now": 1765000000.0,
+      "retentionSeconds": null,
+      "cutoff": null,
+      "items": [
+        {
+          "createdAt": 1678600000.0,
+          "due": false
+        },
+        {
+          "createdAt": 1765000000.0,
+          "due": false
+        }
+      ],
+      "note": "The old Windows copy put the cutoff in the future and deleted every transcript."
+    },
+    {
+      "name": "a value above 100 years counts as 100 years",
+      "decision": "macos",
+      "policy": {
+        "enabled": true,
+        "unit": "days",
+        "value": 99999
+      },
+      "now": 1765000000.0,
+      "retentionSeconds": 3153600000,
+      "cutoff": -1388600000.0,
+      "items": [
+        {
+          "createdAt": -1388686400.0,
+          "due": true
+        },
+        {
+          "createdAt": -1388513600.0,
+          "due": false
+        }
+      ],
+      "note": "macOS capped at 36,500 days (#2077); the old Windows copy used the stored value; the .NET settings never store more than 365."
+    },
+    {
+      "name": "a huge minute value counts as 100 years",
+      "decision": "macos",
+      "policy": {
+        "enabled": true,
+        "unit": "minutes",
+        "value": 9223372036854775807
+      },
+      "now": 1765000000.0,
+      "retentionSeconds": 3153600000,
+      "cutoff": -1388600000.0,
+      "items": [
+        {
+          "createdAt": -1388686400.0,
+          "due": true
+        },
+        {
+          "createdAt": -1388513600.0,
+          "due": false
+        }
+      ]
+    },
+    {
+      "name": "a huge hour value counts as 100 years",
+      "decision": "macos",
+      "policy": {
+        "enabled": true,
+        "unit": "hours",
+        "value": 876001
+      },
+      "now": 1765000000.0,
+      "retentionSeconds": 3153600000,
+      "cutoff": -1388600000.0,
+      "items": [
+        {
+          "createdAt": -1388600001.0,
+          "due": true
+        },
+        {
+          "createdAt": -1388600000.0,
+          "due": false
+        }
+      ]
+    },
+    {
+      "name": "now near the epoch still subtracts plainly",
+      "decision": "agreed",
+      "policy": {
+        "enabled": true,
+        "unit": "days",
+        "value": 1
+      },
+      "now": 100000.0,
+      "retentionSeconds": 86400,
+      "cutoff": 13600.0,
+      "items": [
+        {
+          "createdAt": -72800.0,
+          "due": true
+        },
+        {
+          "createdAt": 100000.0,
+          "due": false
+        }
+      ]
+    }
+  ]
+}

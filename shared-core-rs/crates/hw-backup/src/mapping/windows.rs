@@ -101,15 +101,16 @@ pub struct WindowsSettings {
     pub max_recording_duration: Option<i64>,
 }
 
-/// Windows' hard recording/streaming safety ceiling, in seconds (20 minutes).
+/// Windows' hard recording safety ceiling, in seconds (1 hour).
 ///
-/// It mirrors `MainViewModel.MaxRecordingDuration = TimeSpan.FromMinutes(20)`,
-/// which is both the default and the maximum. A backup file may LOWER the cap
-/// but must never raise it: `verify_recording_runaway_guard.ps1` exists because
-/// an unbounded recording is a real failure mode (disk fill, a session the user
-/// forgot about), and an importable setting would otherwise let any shared
-/// `.hwbackup.json` switch the guard off.
-pub const WINDOWS_MAX_RECORDING_DURATION_CEILING_SECS: i64 = 20 * 60;
+/// It mirrors `RecordingDurationLimit.CeilingSeconds`, the longer of the two
+/// presets in Windows Settings -> Storage. It is NOT the default, which is 20
+/// minutes and stays native. A backup file may set any cap up to this one but
+/// never a longer one, and never "off": `verify_recording_runaway_guard.ps1`
+/// exists because an unbounded recording is a real failure mode (disk fill, a
+/// session the user forgot about), and an importable setting would otherwise let
+/// any shared `.hwbackup.json` switch the guard off.
+pub const WINDOWS_MAX_RECORDING_DURATION_CEILING_SECS: i64 = 60 * 60;
 
 /// The value macOS wrote as `advanced.maxRecordingDuration` before the setting
 /// was ever exposed in its UI. macOS itself treats it as "unset" on import
@@ -264,8 +265,8 @@ pub fn windows_settings_to_universal(windows: &WindowsSettings) -> UniversalSett
 /// |---|---|
 /// | `300` (the macOS never-exposed default) | ABSENT — keep the live value, as macOS does |
 /// | `<= 0` (macOS's "no limit") | ABSENT — Windows has no "off"; the guard always runs |
-/// | `1..=1200` | the value |
-/// | `> 1200` | `1200` — clamped to the 20-minute ceiling |
+/// | `1..=3600` | the value |
+/// | `> 3600` | `3600` — clamped to the 1-hour ceiling |
 ///
 /// `SettingsService.MaxRecordingDurationSeconds` clamps again on the native side,
 /// so a hand-edited `settings.json` cannot raise the ceiling either.
@@ -510,19 +511,22 @@ mod tests {
             .max_recording_duration
         }
 
-        // In range: verbatim, including a LOWER cap — tightening is always allowed.
+        // In range: verbatim. 3600 is Linux's and macOS's own default, so a restore
+        // from either lands on the hour it carries.
         assert_eq!(imported(json!(600)), Some(600));
         assert_eq!(imported(json!(1)), Some(1));
         assert_eq!(imported(json!(1200)), Some(1200));
+        assert_eq!(imported(json!(1201)), Some(1201));
+        assert_eq!(imported(json!(3600)), Some(3600));
 
-        // Above the ceiling: clamped, never accepted. Linux's own default (3600)
-        // is the realistic case, so a Linux -> Windows restore lands on 20 min.
-        assert_eq!(imported(json!(1201)), Some(1200));
-        assert_eq!(imported(json!(3600)), Some(1200));
-        assert_eq!(imported(json!(i64::MAX)), Some(1200));
+        // Above the ceiling: clamped, never accepted. macOS's 2-hour preset is the
+        // realistic case.
+        assert_eq!(imported(json!(3601)), Some(3600));
+        assert_eq!(imported(json!(7200)), Some(3600));
+        assert_eq!(imported(json!(i64::MAX)), Some(3600));
 
         // macOS's "no limit" must not disable the Windows guard; it reads as unset
-        // so the live 20-minute value stands.
+        // so the live value stands.
         assert_eq!(imported(json!(0)), None);
         assert_eq!(imported(json!(-1)), None);
 
@@ -531,7 +535,8 @@ mod tests {
 
         // Whole-float spellings follow every row above (#2925).
         assert_eq!(imported(json!(600.0)), Some(600));
-        assert_eq!(imported(json!(5000.0)), Some(1200));
+        assert_eq!(imported(json!(3600.0)), Some(3600));
+        assert_eq!(imported(json!(5000.0)), Some(3600));
         assert_eq!(imported(json!(0.0)), None);
         assert_eq!(imported(json!(-5.0)), None);
         assert_eq!(imported(json!(300.0)), None);

@@ -13,7 +13,7 @@ using Microsoft.Data.Sqlite;
 // Issue #1158. The Linux head stores and emits the provider ID a run used (`openai`, `local_llm`,
 // `custom:<uuid>`), as macOS and Windows do, and keeps the human label for display only. These
 // drive the real router, the real cloud service (a stub HTTP handler) and the real local
-// post-processor (a fake LLM engine) through the real `/post-process` adapter and live finalizer,
+// post-processor (a fake LLM engine) through the real `/post-process` adapter,
 // then check the History badge's ID-to-label converter.
 static class PostProcessProviderIdTests
 {
@@ -73,22 +73,6 @@ static class PostProcessProviderIdTests
                 CancellationToken.None);
             Assert(localApi.Provider == "local_llm", $"/post-process provider for a local run is '{localApi.Provider}'");
 
-            // The transcript row stores the ID too (what /recordings `postProcessingProvider` reads).
-            var transcript = new Transcript { Status = TranscriptStatus.Processing, Text = "processing" };
-            var history = new FakeHistory(transcript);
-            var mode = new Mode { Name = "Cloud", PostProcessingMode = 1, PostProcessingProvider = "openai", LanguageModel = "gpt-5.6-luna" };
-            await LinuxLiveTranscriptionFinalizer.FinalizeAndPersistAsync(
-                "raw words", transcript, mode, null, router, new FakeTextInjection(), history,
-                new TranscriptionWorkflowRequest(SelectedMode: mode));
-            Assert(history.Updated?.PostProcessingProvider == "openai",
-                $"the row stores '{history.Updated?.PostProcessingProvider}', not 'openai'");
-            var syncedRow = new Transcript { Status = TranscriptStatus.Processing, Text = "processing" };
-            var syncedHistory = new FakeHistory(syncedRow);
-            await LinuxLiveTranscriptionFinalizer.FinalizeAndPersistAsync(
-                "raw words", syncedRow, synced, null, router, new FakeTextInjection(), syncedHistory,
-                new TranscriptionWorkflowRequest(SelectedMode: synced));
-            Assert(syncedHistory.Updated?.PostProcessingProvider == "hyperwhisper",
-                $"the row stores '{syncedHistory.Updated?.PostProcessingProvider}' for a mode storing 'hyperwhisper'");
             SqliteConnection.ClearAllPools();
         }
         finally

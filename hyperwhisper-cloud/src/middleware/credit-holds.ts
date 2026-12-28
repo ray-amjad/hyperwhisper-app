@@ -31,7 +31,7 @@
 
 import { AsyncLocalStorage } from 'node:async_hooks';
 import type { AuthContext } from './auth';
-import { CREDIT_POOL_ACCOUNT_PREFIX, createUpstashCreditHoldStore, fromMilliCredits, toMilliCredits, type CreditHoldStore } from '../lib/credit-hold-store';
+import { CREDIT_POOL_ACCOUNT_PREFIX, createUpstashCreditHoldStore, fromMilliCredits, toMilliCredits, type CreditHoldStore, type ReserveHoldResult } from '../lib/credit-hold-store';
 import { createRedisGetter, RedisNotConfiguredError } from '../lib/redis-client';
 import { toRedactedLogLine } from '../lib/log-redaction';
 import { backgroundWork } from '../lib/background-work';
@@ -123,8 +123,17 @@ export function holdAccountFor(auth: AuthContext): string {
 // `validateAuth` builds a fresh context per request, so this is per request.
 const holdsByAuth = new WeakMap<AuthContext, CreditHold>();
 
+/** A hold the key admission script already asked for (`middleware/key-admission.ts`). */
+export interface AdmissionReservation {
+  account: string;
+  holdId: string;
+  milli: number;
+  provisional: boolean;
+  result: ReserveHoldResult;
+}
+
 export class CreditHold {
-  readonly id = crypto.randomUUID();
+  readonly id: string;
   /** The pool this hold counts against, fixed for its life so a release finds it. */
   readonly account: string;
   /** What this hold has in Redis right now, in credits. */
@@ -153,8 +162,15 @@ export class CreditHold {
   // reservation it undoes and leave the hold behind until its TTL.
   private queue: Promise<unknown> = Promise.resolve();
 
-  constructor(readonly auth: AuthContext, private readonly ttlMs: number) {
+  constructor(readonly auth: AuthContext, private readonly ttlMs: number, private admitted?: AdmissionReservation) {
+    this.id = admitted?.holdId ?? crypto.randomUUID();
     this.account = holdAccountFor(auth);
+    // In Redis from here on, whether or not the request ever asks for it.
+    if (admitted?.result.granted) {
+      this.mayBeInStore = true;
+      this.provisional = admitted.provisional;
+      this.heldCredits = fromMilliCredits(admitted.result.holdMilli);
+    }
     holdsByAuth.set(auth, this);
   }
 
@@ -197,13 +213,23 @@ export class CreditHold {
     return this.enqueue(async (): Promise<HoldOutcome> => {
       if (this.state === 'released') return { kind: 'refused', availableCredits: 0 };
       if (this.degraded) return { kind: 'unavailable' };
+      const minMilli = toMilliCredits(minCredits);
+      const maxMilli = toMilliCredits(Math.max(minCredits, maxCredits));
+      // The admission script's answer is for the request's first reservation
+      // only, and only if that is the one it was asked for.
+      const { admitted } = this;
+      this.admitted = undefined;
+      const answered = admitted
+        && admitted.milli === minMilli && admitted.milli === maxMilli && admitted.provisional === provisional
+        ? admitted.result
+        : undefined;
       try {
-        const result = await currentStore().reserve({
+        const result = answered ?? await currentStore().reserve({
           account: this.account,
           licenseKey: this.auth.identifier,
           holdId: this.id,
-          minMilli: toMilliCredits(minCredits),
-          maxMilli: toMilliCredits(Math.max(minCredits, maxCredits)),
+          minMilli,
+          maxMilli,
           // The same rounded balance `validateCredits` compares.
           balanceMilli: toMilliCredits(roundToTenth(this.auth.credits)),
           nowMs: Date.now(),
@@ -310,6 +336,34 @@ export function requestHoldFor(auth: AuthContext): CreditHold | undefined {
   const hold = new CreditHold(auth, REQUEST_HOLD_TTL_MS);
   scope.add(hold);
   return hold;
+}
+
+/** Whether the key admission script may take this request's first hold. */
+export function canAdmitHold(): boolean {
+  return requestScope.getStore() !== undefined && currentStore().sharesAdmissionRedis === true;
+}
+
+/**
+ * Make the admission script's reservation this request's hold: the scope then
+ * releases it like any other. `false` (it does not belong to `auth`): the
+ * caller still owns it.
+ */
+export function adoptAdmittedHold(auth: AuthContext, reservation: AdmissionReservation): boolean {
+  const scope = requestScope.getStore();
+  if (!scope || holdsByAuth.has(auth) || holdAccountFor(auth) !== reservation.account) return false;
+  scope.add(new CreditHold(auth, REQUEST_HOLD_TTL_MS, reservation));
+  return true;
+}
+
+/** Free a hold the admission script took, or may have taken, that no request owns. */
+export function releaseAdmittedHold(account: string, holdId: string, licenseKey: string): void {
+  void inFlightReleases.track((async () => {
+    try {
+      await currentStore().release(account, holdId);
+    } catch (error) {
+      logHoldUnavailable('release', error, licenseKey);
+    }
+  })());
 }
 
 /** The hold a deduction for `auth` settles, handed over; `undefined` if there is none. */

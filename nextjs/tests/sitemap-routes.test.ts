@@ -131,6 +131,32 @@ test("localized sitemap entries name x-default at the English 200 URL", async ()
   assert.ok(named > 0, "no localized sitemap entries");
 });
 
+test("static and docs sitemap entries omit lastModified", async () => {
+  const { entries } = await load();
+  const today = new Date().toISOString().slice(0, 10);
+  let staticCount = 0;
+  for (const entry of entries) {
+    const path = entry.url.slice(BASE.length);
+    const isBlogPost = /^\/en\/blog\/.+/.test(path);
+    if (isBlogPost) continue;
+    staticCount += 1;
+    assert.equal(
+      entry.lastModified,
+      undefined,
+      `${entry.url} must not stamp lastmod as now`,
+    );
+  }
+  assert.ok(staticCount > 0, "no static sitemap entries");
+  // Guard: a regression that puts new Date() back on the home URL would
+  // serialize as today's date even if the assertion above were skipped.
+  const home = entries.find((e) => e.url === `${BASE}/en`);
+  assert.ok(home);
+  if (home.lastModified) {
+    const stamped = new Date(home.lastModified).toISOString().slice(0, 10);
+    assert.notEqual(stamped, today, "home lastmod is today's date");
+  }
+});
+
 test("no app or lib file hard-codes the redirecting apex as a site URL", () => {
   // Content links (privacy page, email footers, FAQ copy) only need to land
   // somewhere; the declared URLs come from SITE_URL in lib/site-metadata.ts.

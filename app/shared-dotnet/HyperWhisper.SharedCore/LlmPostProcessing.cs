@@ -72,7 +72,8 @@ public static class LlmPostProcessing
             request.DeviceId,
             request.LlmProviderHeader,
             request.LlmModelHeader,
-            request.Stream);
+            request.Stream,
+            request.RecordingId?.ToString("D"));
         return Materialize(() => HyperwhisperCoreMethods.LlmBuildRequest(native));
     }
 
@@ -166,6 +167,26 @@ public static class LlmPostProcessing
         string model) =>
         Map(HyperwhisperCoreMethods.LlmValidateExistingCustomEndpoint(
             endpointUrl ?? string.Empty, model ?? string.Empty));
+
+    /// <summary>
+    /// Whether two stored endpoint URLs send a request to the same address. A backup
+    /// import keeps a stored API key only when this is true, so any doubt (a URL that
+    /// is not callable, or one that does not parse) answers <c>false</c> unless the
+    /// two texts are identical.
+    /// </summary>
+    public static bool IsSameCustomEndpointAddress(string? first, string? second)
+    {
+        if (string.Equals(first, second, StringComparison.Ordinal)) return true;
+        return RequestAddress(first) is { } address
+            && string.Equals(address, RequestAddress(second), StringComparison.Ordinal);
+
+        // The model does not take part in the address; the rule only needs one to be present.
+        static string? RequestAddress(string? url) =>
+            ValidateExistingCustomEndpoint(url ?? string.Empty, "model") is { IsUsable: true } verdict
+            && Uri.TryCreate(verdict.Url, UriKind.Absolute, out var uri)
+                ? uri.AbsoluteUri
+                : null;
+    }
 
     /// <summary>
     /// The endpoint id inside a Mode's <c>"custom:&lt;uuid&gt;"</c> provider
@@ -315,6 +336,7 @@ public sealed record PortableEndpointVerdict(
 /// <param name="LlmModelHeader"><c>X-LLM-Model</c>, from the cloud-PP catalog.</param>
 /// <param name="Stream">Ask for an SSE stream. The caller still owns the line reader.</param>
 /// <param name="LocalLlamaPort">llama-server port; null uses the default.</param>
+/// <param name="RecordingId">The recording the text came from. The core sends it to HyperWhisper Cloud only.</param>
 public sealed record PortableLlmRequest(
     PortableLlmProvider Provider,
     string Model,
@@ -329,7 +351,8 @@ public sealed record PortableLlmRequest(
     string? LlmProviderHeader = null,
     string? LlmModelHeader = null,
     bool Stream = false,
-    ushort? LocalLlamaPort = null);
+    ushort? LocalLlamaPort = null,
+    Guid? RecordingId = null);
 
 /// <summary>
 /// The inputs could not produce a post-processing request, or a hosted response

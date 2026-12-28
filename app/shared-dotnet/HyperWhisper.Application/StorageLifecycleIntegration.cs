@@ -1,3 +1,4 @@
+using HyperWhisper.SharedCore;
 using HyperWhisper.Data.Entities;
 using HyperWhisper.Storage;
 using Microsoft.EntityFrameworkCore;
@@ -39,13 +40,17 @@ public sealed class TranscriptStorageCoordinator(
         ArgumentNullException.ThrowIfNull(policy);
         if (!policy.IsValid) return Empty(StorageLifecycleStatus.InvalidPolicy, utcNow);
         if (!policy.AutoDeleteEnabled) return Empty(StorageLifecycleStatus.Disabled, utcNow);
+        // The cutoff is the shared core's (hw_stats::retention, shared-conformance/
+        // history-retention-vectors.json); IsValid above keeps this head's 1-365 day range.
+        if (SharedCoreBridge.HistoryRetentionCutoff(true, PortableRetentionUnit.Days, policy.AutoDeleteDays, utcNow) is not { } cutoffAt)
+            return Empty(StorageLifecycleStatus.InvalidPolicy, utcNow);
 
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
             try
             {
-                var cutoff = utcNow.ToUniversalTime().AddDays(-policy.AutoDeleteDays).UtcDateTime;
+                var cutoff = cutoffAt.UtcDateTime;
                 List<Transcript> transcripts;
                 await using (var context = _database.CreateContext())
                 await using (var transaction = await context.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false))

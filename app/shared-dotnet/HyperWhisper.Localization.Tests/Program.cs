@@ -100,7 +100,7 @@ static void AllCatalogsLoad()
     //   reserved         x1
     //   registerFailed   x1
     //   conflict.title   x2  HomePage AND ShortcutsSettingsPage
-    //   openSettings     x2  HomePage AND StreamingSettingsPage
+    //   openSettings     x2  HomePage AND StreamingSettingsPage (the latter since removed)
     //   changeShortcut   x1
     //   streaming title  x1
     // 854 -> 864:
@@ -185,7 +185,20 @@ static void AllCatalogsLoad()
     // `.importFailed` and `.exportFailed` (Windows and Linux).
     // 877 -> 878 (#2409 review): `vocabulary.transfer.saveFailed` tells a database failure
     // apart from an unreadable file.
-    Equal(878,PortableLocalizer.BaseKeyCount, "base key count");
+    // 878 -> 882 (#3198): `model.label.route.hyperwhisperCloud`, `.ownKey`, `.thisPc` and
+    // `.thisComputer` are new (the model label's hover text, Windows and Linux).
+    // 882 -> 846: streaming mode was removed from Windows and Linux. Its 35 keys are gone
+    // (`settings.nav.streaming`, `recording.state.streaming`, `errors.streamingDurationLimit`,
+    // `settings.shortcuts.streaming.label` and the 31 `settings.streaming.*` keys), and so is
+    // `settings.shortcuts.conflict.changeShortcut`, which only the Streaming page's banner read.
+    // 846 -> 847: `errors.openedFilesNotTranscribed` is new (Windows tells the user when files
+    // opened with Open With or a command line were not transcribed).
+    // 847 -> 851: `settings.storage.maxRecordingDuration.title`, `.subtitle`, `.hour` and
+    // `.minutes` are new (the Windows recording limit picker, macOS's keys and translations).
+    // 851 -> 853: `settings.backup.import.summary.endpointKeysRemoved` and
+    // `.endpointsNotApplied` are new (#2480). The Windows import line says when a custom
+    // endpoint's stored key was removed, or the endpoint was left out.
+    Equal(853,PortableLocalizer.BaseKeyCount, "base key count");
     var english = new PortableLocalizer(CultureInfo.InvariantCulture);
     var key = english.Key("home.welcome.title");
     NotBlank(english.Get(key), "base value");

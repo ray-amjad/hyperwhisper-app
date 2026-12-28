@@ -72,13 +72,8 @@ extension BackupManager {
             settingsManager.pushToTalkMode = mode
         }
         settingsManager.pushToTalkDoublePressEnabled = settings.shortcuts.pushToTalkDoublePressEnabled
-        // Quick Capture (optional in backup payload — pre-feature backups omit these).
-        if let qcEnabled = settings.shortcuts.quickCaptureEnabled {
-            settingsManager.quickCaptureEnabled = qcEnabled
-        }
-        if let qcModeId = settings.shortcuts.quickCaptureModeId {
-            settingsManager.quickCaptureModeId = qcModeId
-        }
+        // `quickCaptureEnabled` / `quickCaptureModeId` in an older backup are
+        // ignored: Quick Capture was removed.
         // Key combos (#1481). A backup without the map leaves every shortcut
         // alone; see BackupKeyboardShortcuts for the per-entry rules.
         BackupKeyboardShortcuts.applyLive(settings.shortcuts.keyboardShortcuts)

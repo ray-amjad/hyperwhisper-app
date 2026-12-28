@@ -368,6 +368,41 @@ actor ModelResidencyRegistry {
 
     // MARK: - Eviction
 
+    /// The macOS memory-pressure level a sweep is answering.
+    enum PressureLevel: String {
+        case warning
+        case critical
+    }
+
+    /// How long an `.stt` model must have been idle before a WARNING-pressure
+    /// sweep may free it.
+    ///
+    /// Ten minutes, not seconds, on purpose. A warning is routine on a normal
+    /// Mac with a browser and an IDE open; it is not distress. Freeing a local
+    /// speech model (Parakeet is ~700 MB) after only a short idle meant the
+    /// next dictation paid a cold load of up to ~20 s, which is what user
+    /// reports of intermittent 20 s local transcription traced back to. A model
+    /// someone has not used for ten minutes is not part of active dictation, so
+    /// the memory is returned without taxing the next hotkey press. CRITICAL
+    /// pressure ignores this and frees everything idle (see `evict(for:)`).
+    static let warningPressureSTTMinIdle: TimeInterval = 10 * 60
+
+    /// The production pressure policy, in one place so it is testable:
+    ///
+    /// - `.warning` — only `.stt` models idle at least
+    ///   `warningPressureSTTMinIdle`; the LLM tier is left alone.
+    /// - `.critical` — every idle model, both tiers, regardless of idle time.
+    ///
+    /// Busy models are never freed in either case (see `evict(aggressive:reason:minIdle:)`).
+    func evict(for level: PressureLevel) async {
+        switch level {
+        case .critical:
+            await evict(aggressive: true, reason: "pressure.critical", minIdle: 0)
+        case .warning:
+            await evict(aggressive: false, reason: "pressure.warning", minIdle: Self.warningPressureSTTMinIdle)
+        }
+    }
+
     /// Reclaim idle models. Never evicts a busy (in-flight) model. `aggressive`
     /// (critical pressure) also evicts the `.llm` tier; otherwise only idle
     /// `.stt` models that have been idle at least `minIdle` seconds.

@@ -648,7 +648,8 @@ class FileTranscriptionFlow {
                 recordingSession: nil,
                 applicationContext: nil,
                 audioDurationSeconds: uploadDuration,
-                jobKind: .fileJob
+                jobKind: .fileJob,
+                recordingID: processingTranscript.recordingID
             )
 
             // Check for cancellation after transcription. `cancelTranscription()`
@@ -670,7 +671,8 @@ class FileTranscriptionFlow {
                 transcribedText: result.rawText,
                 postProcessedText: result.historyPostProcessedText,
                 transcriptionProvider: result.provider,
-                postProcessingProvider: result.postProcessingProvider
+                postProcessingProvider: result.postProcessingProvider,
+                modeLabel: result.modeLabel
             )
             // The row is final now. A cancel during the short delay below must
             // not turn a finished transcript into a failed one.
@@ -1233,6 +1235,9 @@ class FileTranscriptionFlow {
         }
         if id.hasPrefix("nemotron-asr-3.5-") {
             return NemotronProvider.engineName
+        }
+        if CohereTranscribeModels.isCohereModel(id) {
+            return CohereTranscribeProvider.engineName
         }
         if id.hasPrefix("parakeet-tdt-") {
             return ParakeetProvider.engineName

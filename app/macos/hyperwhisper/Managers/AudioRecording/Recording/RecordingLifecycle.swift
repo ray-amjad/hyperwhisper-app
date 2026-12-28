@@ -81,7 +81,7 @@ class RecordingLifecycle {
 
     /// True while the live "mic hears nothing" warning should show (#2411):
     /// capture has run 2 s and no block has peaked at -60 dBFS or above yet.
-    /// Batch and streaming both drive it; see `beginSilentMicrophoneWatch()`.
+    /// See `beginSilentMicrophoneWatch()`.
     @Published private(set) var isMicrophoneSilent = false
 
     // MARK: - File References
@@ -1658,9 +1658,7 @@ class RecordingLifecycle {
 
     /// Capture has actually started: arm the warning for this recording.
     ///
-    /// Batch calls it in STEP 7 of `startRecording()`, once the recorder is live.
-    /// Streaming calls it when `startSession` returns, which is after the capture
-    /// engine started, so a connection still opening never counts as silence.
+    /// Called in STEP 7 of `startRecording()`, once the recorder is live.
     func beginSilentMicrophoneWatch() {
         silentMicWatcher.start(at: Self.silentMicClock())
         publishSilentMicWarning()
@@ -1678,7 +1676,7 @@ class RecordingLifecycle {
         }
     }
 
-    /// One block's peak, from batch (`SimpleRecorder`) or streaming capture.
+    /// One block's peak, from `SimpleRecorder`.
     /// Ignored while no recording is being watched.
     func observeInputPeak(dbfs: Float) {
         silentMicWatcher.observe(peakDbfs: dbfs, at: Self.silentMicClock())

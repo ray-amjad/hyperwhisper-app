@@ -70,6 +70,9 @@ public partial class HyperWhisperCloudService : ITranscriptionProvider, ITranscr
     private readonly Func<HttpClient> _createClient;
     private readonly Func<DateTime> _utcNow;
 
+    // Read per request. Only the smoke tests pass their own.
+    private readonly Func<(string Identifier, bool IsLicensed)> _identity;
+
     // Credit tracking
     private int? _lastCreditsUsed;
     private int? _remainingCredits;
@@ -111,8 +114,12 @@ public partial class HyperWhisperCloudService : ITranscriptionProvider, ITranscr
 
     public HyperWhisperCloudService() : this(CreateHttpClient, () => DateTime.UtcNow) { }
 
-    internal HyperWhisperCloudService(Func<HttpClient> createClient, Func<DateTime> utcNow)
+    internal HyperWhisperCloudService(
+        Func<HttpClient> createClient,
+        Func<DateTime> utcNow,
+        Func<(string Identifier, bool IsLicensed)>? identity = null)
     {
+        _identity = identity ?? (() => LicenseManager.Instance.GetTranscriptionIdentifier());
         _createClient = createClient;
         _utcNow = utcNow;
         _httpClient = _createClient();
