@@ -309,6 +309,7 @@ describe('unmatched requests', () => {
       error: 'Not found',
       message: 'No endpoint has this address',
       code: 'not_found',
+      docs: 'https://hyperwhisper.com/docs/cloud-errors#not_found',
     });
   });
 

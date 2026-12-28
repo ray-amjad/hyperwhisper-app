@@ -252,3 +252,18 @@ test("every docs page emits Organization, WebSite, TechArticle and BreadcrumbLis
     ["https://www.hyperwhisper.com/docs", canonical],
   );
 });
+
+test("the Cloud error codes page has every code the license routes link to", () => {
+  const page = readFileSync(join(CONTENT, "cloud-errors.mdx"), "utf8");
+  const source = readFileSync(
+    new URL("../src/lib/license-error-code.ts", import.meta.url),
+    "utf8",
+  );
+  const codes = source.match(/(?<=(?::|return|\?\?) ")[a-z]+(_[a-z]+)+(?=")/g) ?? [];
+
+  assert.ok(codes.length > 10);
+  assert.deepEqual(
+    codes.filter((code) => !page.includes(`\n### ${code}\n`)),
+    [],
+  );
+});
