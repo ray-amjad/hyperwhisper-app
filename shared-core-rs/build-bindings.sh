@@ -93,7 +93,7 @@ else
 fi
 
 # The macOS app vendors byte-copies of the Swift binding (project.pbxproj
-# references those paths directly). Refresh them here, or CI's binding-drift job
+# references those paths directly). Refresh them here, or the bindings step of tools/check.sh
 # fails on the next PR. The C# binding has no copies — every .NET head compiles
 # bindings/csharp/ through HyperWhisper.SharedCore (issue #275).
 echo "==> syncing vendored copies"

@@ -1,5 +1,5 @@
 # Push to `main` that touches the vendored Fly backend (hyperwhisper-cloud/) →
-# typecheck → deploy to STAGING first and smoke test it → only if that's green,
+# secret scan → deploy to STAGING first and smoke test it → only if that's green,
 # deploy to PROD and smoke test it.
 #
 # The staging hop is a real pre-prod gate: the exact image/config is exercised
@@ -17,25 +17,31 @@ on:
   workflow_dispatch:
 
 jobs:
-  typecheck:
+  # Secrets in the commits since the last good deploy. Tests are not run here:
+  # they run in the sandbox before the merge (tools/check.sh).
+  guard:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: hyperwhisper-cloud
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # Bun, matching cloud-deploy.yml, cloud-ci.yml and the Dockerfile.
-      # This job used to run pnpm against a second lockfile: a dependency bump
-      # that updated pnpm-lock.yaml but not bun.lock passed here and then failed
-      # the bun install in cloud-deploy.yml, blocking every prod deploy behind
-      # it. There is now one lockfile and one package manager.
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-      - run: bun install --frozen-lockfile
-      - run: bun run typecheck
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: bash .github/scripts/deploy-guard.sh cloud-deploy-prod.yml
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BEFORE: ${{ github.event.before }}
 
   # Stage 1: deploy to the staging app and smoke test it.
   staging:
-    needs: typecheck
+    needs: guard
+    # `guard` is skipped on a manual run; anything but a pass or a skip stops the deploy.
+    if: ${{ !cancelled() && (needs.guard.result == 'success' || needs.guard.result == 'skipped') }}
     uses: ./.github/workflows/cloud-deploy.yml
     with:
       environment: preview
@@ -47,6 +53,7 @@ jobs:
   # The GitHub Environment is named `production`.
   prod:
     needs: staging
+    if: ${{ !cancelled() && needs.staging.result == 'success' }}
     uses: ./.github/workflows/cloud-deploy.yml
     with:
       environment: production

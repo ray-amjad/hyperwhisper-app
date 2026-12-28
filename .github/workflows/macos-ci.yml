@@ -1,4 +1,4 @@
-# Lightweight PR gate for the macOS app: build + unit test, no signing.
+# Lightweight check of the macOS app: build + unit test, no signing.
 #
 # This is deliberately NOT a trimmed-down macos-release.yml — it skips
 # archiving, code signing, notarization, DMG creation, and publishing
@@ -6,48 +6,15 @@
 # pass unit tests on a real macOS/Xcode toolchain.
 name: macOS CI
 
+# Started by hand, never by a pull request or a push: a sandbox cannot run this
+# system. Before a change to this app merges:
+#   gh workflow run macos-ci.yml --ref <branch>
 on:
-  pull_request:
-    branches: [main]
-    paths: &ci-paths
-      - "app/macos/**"
-      - "shared-core-rs/**"
-      # These three repo-root dirs are bundled as Resources into the
-      # HyperWhisper.app target (see project.pbxproj) and are read at
-      # runtime by Swift tests (catalog/classifier tests etc.), so a
-      # catalog-only change must still trigger this gate.
-      - "shared-app-classification/**"
-      - "shared-models/**"
-      - "shared-prompts/**"
-      # The golden catalog, app-type and backup vectors (issues #277, #279,
-      # #280, #288). CatalogConformanceVectorTests,
-      # AppTypeConformanceVectorTests, BackupConformanceVectorTests and
-      # BackupTopLevelExtensionsTests read them straight from the source tree,
-      # so a vectors-only edit must still prove the Swift binding agrees with
-      # Rust and C#.
-      - "shared-conformance/**"
-      - ".github/workflows/macos-ci.yml"
-  push:
-    branches: [main]
-    # Same path filter as pull_request above, via YAML anchor (&ci-paths /
-    # *ci-paths) — plain YAML alias resolution, not a GitHub Actions
-    # feature, so this is safe: the parser expands it before Actions ever
-    # sees the workflow.
-    paths: *ci-paths
+  workflow_dispatch:
 
 concurrency:
-  # PR runs: a newer push to the same PR branch supersedes the older run,
-  # so cancelling the in-progress one is correct and desired.
-  #
-  # push-to-main runs: github.ref is the same literal string
-  # (refs/heads/main) for every push, so keying on it alone would mean a
-  # second commit landing on main while the first's CI is still running
-  # cancels that first run outright — losing its pass/fail record. Keying
-  # push events on github.sha instead gives every push its own group, and
-  # cancel-in-progress is scoped to pull_request only so push runs never
-  # cancel each other.
-  group: macos-ci-${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: macos-ci-${{ github.workflow }}-${{ github.sha }}
+  cancel-in-progress: false
 
 jobs:
   build-and-test:
@@ -110,7 +77,7 @@ jobs:
       # generated from the same shared-core-rs source, which otherwise
       # only surfaces as an "Undefined symbols" link failure. Rust
       # correctness itself (cargo test/clippy) is covered separately by
-      # shared-core-tests.yml; this step only needs the lib to link.
+      # tools/check.sh; this step only needs the lib to link.
       - name: Rebuild shared Rust core
         working-directory: shared-core-rs
         run: |
