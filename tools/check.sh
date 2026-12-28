@@ -47,7 +47,7 @@ step() { # NAME COMMAND...
   if (set -e; "$@") > "$WORK/log" 2>&1; then
     passed=$((passed + 1)); echo "   ok ($((SECONDS - start)) s)"
   else
-    failed+=("$name"); tail -n 80 "$WORK/log"; echo "   FAILED ($((SECONDS - start)) s)"
+    failed+=("$name"); grep -aE "^(FAIL|not ok|failed:)|Unhandled exception" "$WORK/log" | head -n 40; tail -n 80 "$WORK/log"; echo "   FAILED ($((SECONDS - start)) s)"
     return 1
   fi
 }
@@ -71,9 +71,10 @@ dotnet_portable() {
   local projects project bad=()
   mapfile -t projects < <(find app/shared-dotnet -mindepth 2 -maxdepth 2 -type f -path '*Tests/*.csproj' | sort)
   [ "${#projects[@]}" -gt 0 ]
+  # A job started with `&` ignores Ctrl-C, and the Local API tests send that signal.
   for project in "${projects[@]}"; do
     dotnet build "$project" --configuration Release -p:TreatWarningsAsErrors=true &&
-      dotnet run --project "$project" --configuration Release --no-build || bad+=("$project")
+      env --default-signal=INT,QUIT dotnet run --project "$project" --configuration Release --no-build || bad+=("$project")
   done
   [ "${#bad[@]}" -eq 0 ] || { printf 'failed: %s\n' "${bad[@]}"; return 1; }
 }
