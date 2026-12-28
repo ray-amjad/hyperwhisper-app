@@ -128,7 +128,16 @@ const SESSION_HOLD_RENEW_MS = 2 * 60_000;
 export const MAX_AUDIO_MESSAGE_BYTES = 1 * 1024 * 1024;
 // Cumulative per-session cap (~52 min of 16 kHz mono linear16), well above any
 // real dictation session. Exceeding it closes the socket with 1009.
+// Text frames count toward it too.
 export const MAX_SESSION_AUDIO_BYTES = 100 * 1024 * 1024;
+// Text frames carry control messages only (`stop`, `pong`), a few dozen bytes
+// each. A longer one is refused with 1009 before it is parsed.
+export const MAX_CONTROL_MESSAGE_BYTES = 4 * 1024;
+// Bun's own frame limit (`websocket.maxPayloadLength` in index.ts): Bun drops
+// the connection instead of buffering a larger frame. Above
+// MAX_AUDIO_MESSAGE_BYTES, so a frame a little over that cap still gets the
+// error message below.
+export const MAX_WS_FRAME_BYTES = 2 * 1024 * 1024;
 // If the upstream socket has more than this still buffered, the client is
 // outrunning the vendor — drop the chunk instead of queueing more memory.
 // A vendor that wraps PCM in base64 JSON measures ~1.33x the raw byte count, so
@@ -934,6 +943,20 @@ export function createStreamingEventsFor(
     }
   }
 
+  /**
+   * Count one inbound frame, text or binary, toward the session total. Past
+   * the cap it closes the client with 1009 and returns true.
+   */
+  function exceedsSessionBytes(frameBytes: number): boolean {
+    bytesReceived += frameBytes;
+    if (bytesReceived <= MAX_SESSION_AUDIO_BYTES) return false;
+    if (clientSocket) {
+      sendToClient(clientSocket, { type: 'error', message: 'Audio stream too large' });
+      clientSocket.close(1009, 'Message too big');
+    }
+    return true;
+  }
+
   return {
     onOpen: (_evt: Event, ws: WSContext) => {
       clientSocket = ws;
@@ -1067,25 +1090,14 @@ export function createStreamingEventsFor(
     onMessage: (event: MessageEvent<WSMessageReceive>) => {
       const data = event.data;
       if (data instanceof ArrayBuffer) {
+        // Count every inbound frame toward the session total first — even ones
+        // we drop or reject below — so a flood of them still trips the
+        // cumulative cap and closes the socket instead of looping forever.
+        if (exceedsSessionBytes(data.byteLength)) return;
+
         // Audio needs an OPEN upstream socket: `send()` on a CONNECTING one
         // throws, and there is nothing useful to do with the chunk yet.
         if (!upstreamWs || upstreamWs.readyState !== WebSocket.OPEN) {
-          return;
-        }
-
-        // Count every inbound frame toward the session total first — even ones
-        // we reject below — so a flood of oversized frames still trips the
-        // cumulative cap and closes the socket instead of looping forever.
-        bytesReceived += data.byteLength;
-
-        // Bound total inbound volume so a flood can't OOM the worker. Checked
-        // before the per-frame size guard so oversized frames also count here
-        // and a sustained flood reliably closes the connection.
-        if (bytesReceived > MAX_SESSION_AUDIO_BYTES) {
-          if (clientSocket) {
-            sendToClient(clientSocket, { type: 'error', message: 'Audio stream too large' });
-            clientSocket.close(1009, 'Message too big');
-          }
           return;
         }
 
@@ -1128,6 +1140,15 @@ export function createStreamingEventsFor(
       }
 
       if (typeof data === 'string') {
+        const frameBytes = Buffer.byteLength(data);
+        if (exceedsSessionBytes(frameBytes)) return;
+        if (frameBytes > MAX_CONTROL_MESSAGE_BYTES) {
+          if (clientSocket) {
+            sendToClient(clientSocket, { type: 'error', message: 'Control message too large' });
+            clientSocket.close(1009, 'Message too big');
+          }
+          return;
+        }
         try {
           // Client-controlled frame: read `type` through a guard rather than
           // asserting a shape onto it.
