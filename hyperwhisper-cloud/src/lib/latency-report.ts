@@ -34,12 +34,16 @@ const PUBLISHING_FLY_APP = 'hyperwhisper-transcribe';
  * problem at all — an upstream that answered and rejected the input
  * (ProviderInputError). Writing the members out again let the two drift.
  *
+ * `quota_exhausted` is left out: the website's ingest drops a row whose kind it
+ * does not know, and it deploys separately. The route maps it to a kind the
+ * ingest accepts (latencyFailureKind in routes/transcribe-attempts.ts).
+ *
  * Note what is NOT here: our own pre-flight rejections — a missing API key, a
  * size cap, an unsupported container. Those throw before the attempt has made a
  * single network call, and an attempt that never reached the wire is never
  * reported at all. See ProviderAttemptNetwork in providers/utils.ts.
  */
-export type LatencyFailureKind = ProviderUnavailableKind | 'input_rejected';
+export type LatencyFailureKind = Exclude<ProviderUnavailableKind, 'quota_exhausted'> | 'input_rejected';
 
 export interface LatencySample {
   /** Backend provider id, e.g. 'deepgram'. */

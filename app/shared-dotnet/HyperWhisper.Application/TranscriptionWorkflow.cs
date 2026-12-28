@@ -857,7 +857,10 @@ public sealed class TranscriptionWorkflow : IDisposable
         transcript.PostProcessingProvider = postProcessingProvider;
         transcript.Mode = request.SelectedMode?.Name ?? request.ModeName;
         transcript.ModeId = request.SelectedMode?.Id ?? request.ModeId;
-        TranscriptionLabels.Stamp(transcript, modelLabel);
+        // The label names the mode's model. When a fallback answered, that is the model that
+        // failed; the provider text above names both, so History shows that instead.
+        if (result.ServedByFallback) TranscriptionLabels.Clear(transcript);
+        else TranscriptionLabels.Stamp(transcript, modelLabel);
     }
 
     /// <summary>

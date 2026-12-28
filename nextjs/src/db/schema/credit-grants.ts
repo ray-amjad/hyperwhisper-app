@@ -7,10 +7,12 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { pickTable } from "../backend";
+import * as d1 from "../d1/schema";
 import { relations } from "drizzle-orm";
 import { user } from "./auth";
 
-export const creditGrants = pgTable(
+const pgCreditGrants = pgTable(
   "credit_grants",
   {
     id: uuid("id").defaultRandom().primaryKey(),
@@ -59,6 +61,8 @@ export const creditGrants = pgTable(
     ),
   ],
 );
+
+export const creditGrants = pickTable(pgCreditGrants, d1.creditGrants);
 
 export const creditGrantsRelations = relations(creditGrants, ({ one }) => ({
   user: one(user, {

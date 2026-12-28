@@ -2170,6 +2170,12 @@ You can re-download it later.</value>
   <data name="settings.backup.import.summary.apiKeysNone" xml:space="preserve">
     <value>Bản sao lưu không chứa khóa API nào.</value>
   </data>
+  <data name="settings.backup.import.summary.endpointKeysRemoved" xml:space="preserve">
+    <value>Đã xóa khóa API đã lưu của mỗi điểm cuối tùy chỉnh có địa chỉ thay đổi. Hãy nhập lại.</value>
+  </data>
+  <data name="settings.backup.import.summary.endpointsNotApplied" xml:space="preserve">
+    <value>Một số điểm cuối tùy chỉnh không được nhập vì không thể xóa khóa API đã lưu của chúng.</value>
+  </data>
   <data name="settings.backup.import.summary.settingsFailed" xml:space="preserve">
     <value>Không thể khôi phục cài đặt.</value>
   </data>

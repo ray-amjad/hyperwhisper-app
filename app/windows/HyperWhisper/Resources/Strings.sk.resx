@@ -2171,6 +2171,12 @@ You can re-download it later.</value>
   <data name="settings.backup.import.summary.apiKeysNone" xml:space="preserve">
     <value>Záloha neobsahuje žiadne kľúče API.</value>
   </data>
+  <data name="settings.backup.import.summary.endpointKeysRemoved" xml:space="preserve">
+    <value>Uložený kľúč API bol odstránený pri každom vlastnom koncovom bode, ktorého adresa sa zmenila. Zadajte ho znova.</value>
+  </data>
+  <data name="settings.backup.import.summary.endpointsNotApplied" xml:space="preserve">
+    <value>Niektoré vlastné koncové body neboli importované, pretože ich uložený kľúč API sa nepodarilo odstrániť.</value>
+  </data>
   <data name="settings.backup.import.summary.settingsFailed" xml:space="preserve">
     <value>Nastavenia sa nepodarilo obnoviť.</value>
   </data>

@@ -9,11 +9,17 @@ import type { BlogPost } from "@/src/content/blog";
 // source and language packs are in the same Keyboard pane. corespeechd is a
 // community restart of the per-user speech daemon (KeepAlive launch agent);
 // Apple does not document killall. SpeechRecognitionCore XPC services start
-// on demand. HyperWhisper facts: messages/en.json, docs/permissions.mdx,
-// docs/keyboard-shortcuts.mdx, docs/models.mdx, docs/system-requirements.mdx.
-// This page does not invent success rates or claim killall is an official fix.
+// on demand. Network: Apple’s on-device vs Siri-server sentence under
+// Dictation in Keyboard settings — confirm on the Mac; search boxes can still
+// go to Siri servers. HyperWhisper facts: messages/en.json, docs/permissions.mdx,
+// docs/keyboard-shortcuts.mdx, docs/models.mdx, docs/vocabulary.mdx,
+// docs/system-requirements.mdx. Duplicate Outrank slug dictation-mac-not-working
+// already 308s here (config/redirects.mjs, REDIRECTED_BLOG_SLUGS). This page
+// does not invent success rates or claim killall is an official fix.
 const html = `
-<p><strong>Updated December 19, 2026.</strong> <strong>Dictation not working on Mac</strong> is almost always a settings problem, not a broken keyboard. On macOS Sonoma and Sequoia (and current macOS), the path is System Settings → Keyboard → Dictation. Work the checklist, then the sections below. If Apple Dictation keeps cutting out or needs a network for the language you use, <a href="/en/download">HyperWhisper</a> is offline, on-device Mac dictation with a global hotkey — free to download.</p>
+<p><strong>Updated December 27, 2026.</strong> <strong>Dictation not working on Mac</strong> is almost always a settings problem, not a broken keyboard. Work this checklist in System Settings → Keyboard → Dictation (Sonoma, Sequoia, and current macOS), then the sections below: microphone, shortcut, language pack, network for Apple server dictation, and restarting the speech process. If Apple Dictation still cuts out after a pause, needs the internet for your language, or never learns your names, <a href="/en/download">HyperWhisper</a> is offline, on-device Mac dictation with a global hotkey — free to download, no account.</p>
+
+<p><a href="/en/download">Download HyperWhisper for Mac</a> — local Whisper and Parakeet models, unlimited on-device transcription.</p>
 
 <h2>Quick checklist</h2>
 
@@ -23,6 +29,7 @@ const html = `
   <li><strong>Voice Control off.</strong> System Settings → Accessibility → Voice Control. When Voice Control is on, Apple’s guide is explicit: you dictate with Voice Control; standard macOS Dictation is not available.</li>
   <li><strong>Shortcut / Fn / Globe.</strong> Check the Dictation Shortcut menu. Choosing a shortcut can change “Press fn key to” (or the Globe key) in Keyboard settings, so the key you remember may now open emoji or Siri.</li>
   <li><strong>Language pack.</strong> Dictation → Languages → Edit. Select the language you speak and wait for it to finish downloading.</li>
+  <li><strong>Network, if Keyboard settings say so.</strong> Read the sentence under Dictation on <em>your</em> Mac. If voice inputs go to Siri servers for that language, a flaky Wi-Fi looks like “dictation not working.”</li>
   <li><strong>Restart the speech service.</strong> If it worked yesterday and died after sleep, run <code>killall corespeechd</code> in Terminal (details below).</li>
 </ol>
 
@@ -60,6 +67,11 @@ const html = `
       <td>Apple stops Dictation after 30 seconds of silence</td>
       <td>Keep speaking, or use an app that does not time out on a pause</td>
     </tr>
+    <tr>
+      <td>Works on Wi-Fi, fails on a bad network</td>
+      <td>That language is processed on Siri servers, not on-device</td>
+      <td>Read the sentence under Dictation; finish the language download; or use a local app</td>
+    </tr>
   </tbody>
 </table>
 
@@ -85,7 +97,15 @@ const html = `
 
 <p>For another language: Keyboard → Dictation → Languages → Edit, then select the language and region. macOS downloads the pack. Several languages can be enabled; only one is live while you speak. Speaking Dutch while English is selected produces English-shaped nonsense, not a language switch. With more than one language enabled, click the language abbreviation next to the cursor (or press Globe, if that key is free) to switch.</p>
 
-<p>On Apple Silicon, Apple documents that many setups process general-text Dictation on the device rather than sending it to Siri servers. Read the sentence under Dictation in Keyboard settings on <em>your</em> Mac — that is the live fact, not a guess from a blog post. Search boxes can still go to Siri servers. A language that has not finished downloading will not be reliably offline.</p>
+<p>A language that has not finished downloading will not be reliably offline, and it will not be a reliable online pass either. Wait until the download finishes before you decide Dictation is broken.</p>
+
+<h2>Network and Apple server dictation</h2>
+
+<p>On Apple Silicon, Apple documents that many setups process general-text Dictation on the device rather than sending it to Siri servers. That is not a blog-post rule — it is the sentence under Dictation in Keyboard settings on <em>your</em> Mac. Read it.</p>
+
+<p>If that sentence says voice inputs are processed on the device, a dead network should not stop general-text Dictation (search boxes can still go to Siri servers). If it says they are sent to Apple, then “dictation on Mac not working” on a plane, a captive portal, or a flaky guest Wi-Fi is the server path failing, not a broken microphone. Finish the language pack, try a network you trust, or use an app whose models stay on the Mac after download.</p>
+
+<p>Apple’s own steps: <a href="https://support.apple.com/guide/mac-help/use-dictation-mh40584/mac" rel="nofollow noopener" target="_blank">Dictate messages and documents on Mac</a>. First-time setup (shortcuts, punctuation, offline vs online) is in <a href="/en/blog/how-to-use-dictation-on-a-mac">how to use dictation on a Mac</a>.</p>
 
 <h2>Reset corespeechd / SpeechRecognitionCore</h2>
 
@@ -93,31 +113,29 @@ const html = `
 
 <pre><code>killall corespeechd</code></pre>
 
-<p>macOS relaunches <code>corespeechd</code> on its own (the launch agent is KeepAlive). You should not need <code>sudo</code> or <code>killall -9</code> for the per-user instance. Apple does not document this command; it is a restart of the daemon that owns on-device speech, not a repair of a disabled toggle, Voice Control lockout, or a missing language pack.</p>
+<p>macOS relaunches <code>corespeechd</code> on its own (the launch agent is KeepAlive). You should not need <code>sudo</code> or <code>killall -9</code> for the per-user instance. Apple does not document this command; it is a restart of the daemon that owns on-device speech, not a repair of a disabled toggle, Voice Control lockout, a missing language pack, or a server-side language.</p>
 
 <p>Older guides also <code>killall</code> <code>DictationIM</code>, <code>com.apple.SpeechRecognitionCore.speechrecognitiond</code>, and <code>com.apple.SpeechRecognitionCore.brokerd</code>. Those SpeechRecognitionCore processes start on demand. While Dictation is idle they are often not running, so killall prints “No matching processes belonging to you were found” and does nothing useful. Run them only if you can see them in Activity Monitor during an active dictation.</p>
 
 <p>If the control is greyed out with a Screen Time or profile note, none of this helps — lift the restriction first.</p>
 
-<p>Apple’s own steps: <a href="https://support.apple.com/guide/mac-help/use-dictation-mh40584/mac" rel="nofollow noopener" target="_blank">Dictate messages and documents on Mac</a>. First-time setup (shortcuts, punctuation, offline vs online) is in <a href="/en/blog/how-to-use-dictation-on-a-mac">how to use dictation on a Mac</a>.</p>
-
 <h2>When you are tired of Apple Dictation cutting out</h2>
 
 <p>Two limits are by design. Dictation stops after 30 seconds of silence. And if Keyboard settings show that your language is not processed on-device, a flaky network looks like “dictation on Mac not working.” There is also no custom vocabulary, no choice of Whisper or Parakeet model, and no prompt to clean up what you said.</p>
 
-<p><a href="/en/download">HyperWhisper</a> is a native Mac app (macOS 14.6+) that records on a global hotkey (default <kbd>⌥</kbd>+<kbd>Space</kbd>) and pastes into any app where you can type. Local Whisper and Parakeet models stay on the Mac after you download them — no account, unlimited local transcription, audio does not leave the device. That is the usual fix when built-in Dictation needs the internet or drops the last sentence of a thought.</p>
+<p><a href="/en/download">HyperWhisper</a> is a native Mac app (macOS 14.6+) that records on a global hotkey (default <kbd>⌥</kbd>+<kbd>Space</kbd>) and pastes into any app where you can type. Local Whisper and Parakeet models stay on the Mac after you download them — no account, unlimited local transcription, audio does not leave the device. That is the usual fix when built-in Dictation needs the internet or drops the last sentence of a thought. Model list: <a href="/docs/models">models</a>. Add names in <a href="/docs/vocabulary">custom vocabulary</a>.</p>
 
-<p>It is not a replacement for Voice Control (hands-free clicks) or for Apple’s emoji-and-punctuation command list. It is dictation that keeps going when you pause, with models you pick. Comparison of Mac apps: <a href="/en/blog/mac-voice-dictation-software">best dictation app for Mac</a>.</p>
+<p>It is not a replacement for Voice Control (hands-free clicks) or for Apple’s emoji-and-punctuation command list. It is dictation that keeps going when you pause, with models you pick. Comparison of Mac apps: <a href="/en/blog/mac-voice-dictation-software">best dictation app for Mac</a>. Broader round-up: <a href="/en/blog/best-dictation-software">best dictation software</a>.</p>
 
 <p><a href="/en/download">Download HyperWhisper for Mac</a> — free for local, offline dictation.</p>
 
 <h2>FAQ</h2>
 
 <h3>Why is dictation not working on my Mac?</h3>
-<p>Work the checklist: toggle Dictation, set the microphone source, turn Voice Control off, confirm the Fn/Globe shortcut, finish the language download, then <code>killall corespeechd</code> if it died after sleep. Edit → Start Dictation tells you whether the engine or the key is at fault.</p>
+<p>Work the checklist: toggle Dictation, set the microphone source, turn Voice Control off, confirm the Fn/Globe shortcut, finish the language download, check whether that language needs Siri servers, then <code>killall corespeechd</code> if it died after sleep. Edit → Start Dictation tells you whether the engine or the key is at fault.</p>
 
 <h3>Why does dictation on Mac keep cutting out?</h3>
-<p>Apple stops Dictation after 30 seconds of silence. A wrong mic, a Bluetooth headset waking up, or an on-device language that never finished downloading also looks like a cut-out. If you need to pause while you think, use an app that does not apply that timeout.</p>
+<p>Apple stops Dictation after 30 seconds of silence. A wrong mic, a Bluetooth headset waking up, an on-device language that never finished downloading, or a server-side language on a bad network also looks like a cut-out. If you need to pause while you think, use an app that does not apply that timeout.</p>
 
 <h3>Does Mac dictation work offline?</h3>
 <p>Often, on Apple Silicon, for general text — if Keyboard settings say voice inputs are processed on the device and the language pack is downloaded. Confirm the sentence under Dictation on your Mac. HyperWhisper local models are offline after the model download.</p>
@@ -130,10 +148,11 @@ export const dictationNotWorkingOnMac: BlogPost = {
   locale: "en",
   slug: "dictation-not-working-on-mac",
   frontMatter: {
-    title: "Dictation Not Working on Mac? Fixes (2026)",
+    title: "Dictation Not Working on Mac? Checklist (2026)",
     description:
-      "Dictation not working on Mac? Check the mic, Fn/Globe shortcut, Dictation toggle, then corespeechd. Offline Mac dictation alternative.",
+      "Dictation not working on Mac? Mic, shortcut, language, network, then corespeechd. Offline Mac dictation that does not cut out.",
     date: "2026-12-19T18:00:00.000Z",
+    updated: "2026-12-27T18:00:00.000Z",
     tags: ["Mac", "Dictation", "Apple Dictation", "Troubleshooting"],
     slug: "dictation-not-working-on-mac",
   },

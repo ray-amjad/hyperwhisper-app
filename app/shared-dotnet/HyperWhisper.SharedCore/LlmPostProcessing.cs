@@ -168,6 +168,26 @@ public static class LlmPostProcessing
             endpointUrl ?? string.Empty, model ?? string.Empty));
 
     /// <summary>
+    /// Whether two stored endpoint URLs send a request to the same address. A backup
+    /// import keeps a stored API key only when this is true, so any doubt (a URL that
+    /// is not callable, or one that does not parse) answers <c>false</c> unless the
+    /// two texts are identical.
+    /// </summary>
+    public static bool IsSameCustomEndpointAddress(string? first, string? second)
+    {
+        if (string.Equals(first, second, StringComparison.Ordinal)) return true;
+        return RequestAddress(first) is { } address
+            && string.Equals(address, RequestAddress(second), StringComparison.Ordinal);
+
+        // The model does not take part in the address; the rule only needs one to be present.
+        static string? RequestAddress(string? url) =>
+            ValidateExistingCustomEndpoint(url ?? string.Empty, "model") is { IsUsable: true } verdict
+            && Uri.TryCreate(verdict.Url, UriKind.Absolute, out var uri)
+                ? uri.AbsoluteUri
+                : null;
+    }
+
+    /// <summary>
     /// The endpoint id inside a Mode's <c>"custom:&lt;uuid&gt;"</c> provider
     /// string, or <c>null</c> when the string does not name one.
     /// </summary>

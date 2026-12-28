@@ -6,11 +6,13 @@ import {
   uniqueIndex,
   index,
 } from "drizzle-orm/pg-core";
+import { pickTable } from "../backend";
+import * as d1 from "../d1/schema";
 import { relations } from "drizzle-orm";
 import { user } from "./auth";
 import { deviceValidations } from "./device-validations";
 
-export const accountKeys = pgTable(
+const pgAccountKeys = pgTable(
   "account_keys",
   {
     id: uuid("id").defaultRandom().primaryKey(),
@@ -45,6 +47,8 @@ export const accountKeys = pgTable(
     index("idx_account_keys_stripe_customer").on(table.stripeCustomerId),
   ]
 );
+
+export const accountKeys = pickTable(pgAccountKeys, d1.accountKeys);
 
 // Relations
 

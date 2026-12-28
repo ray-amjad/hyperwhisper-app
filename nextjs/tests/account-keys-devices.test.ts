@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 
 import { sql } from "drizzle-orm";
 
-import { db, loadDbLayer, resetDatabase, seedUser } from "./credit-ledger-harness";
+import { insertInPieces, refuseSessionDeletes, db, loadDbLayer, resetDatabase, seedUser } from "./credit-ledger-harness";
 import * as schema from "../src/db/schema";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -213,15 +213,7 @@ describe("revokeAccountKey", () => {
     await seedUser("owner");
     const id = await seedKey("HW-REV5", "owner");
     await seedSession("s-owner", "owner");
-    await db.execute(sql`
-      CREATE FUNCTION refuse_session_delete() RETURNS trigger AS $$
-      BEGIN RAISE EXCEPTION 'session delete refused'; END;
-      $$ LANGUAGE plpgsql
-    `);
-    await db.execute(sql`
-      CREATE TRIGGER refuse_session_delete BEFORE DELETE ON session
-      FOR EACH ROW EXECUTE FUNCTION refuse_session_delete()
-    `);
+    const allowDeletes = await refuseSessionDeletes();
 
     try {
       await assert.rejects(L.revokeAccountKey(id, "owner"), (err: Error) => {
@@ -232,8 +224,7 @@ describe("revokeAccountKey", () => {
       assert.equal((await keyRow(id)).status, "granted");
       assert.deepEqual(await sessionIds(), ["s-owner"]);
     } finally {
-      await db.execute(sql`DROP TRIGGER refuse_session_delete ON session`);
-      await db.execute(sql`DROP FUNCTION refuse_session_delete()`);
+      await allowDeletes();
     }
   });
 });
@@ -420,7 +411,7 @@ describe("getDevicesForLicense paging and search (#1661)", () => {
   // 120 devices, one per minute, so the order is known: dev-000 is newest.
   async function seedMany(lic: string, n: number): Promise<void> {
     const now = Date.now();
-    await db.insert(schema.deviceValidations).values(
+    await insertInPieces(
       Array.from({ length: n }, (_, i) => {
         const at = new Date(now - i * 60_000);
         return {
@@ -431,6 +422,7 @@ describe("getDevicesForLicense paging and search (#1661)", () => {
           lastValidatedAt: at,
         };
       }),
+      (rows) => db.insert(schema.deviceValidations).values(rows),
     );
   }
 
@@ -641,19 +633,18 @@ describe("getDeviceCountsPerLicense paging and search (#1948)", () => {
   // n keys of one owner, key i holding (i % 3) + 1 devices, so counts tie.
   async function seedKeys(n: number): Promise<string[]> {
     await seedUser("u1");
-    const keys = await db
-      .insert(schema.accountKeys)
-      .values(
-        Array.from({ length: n }, (_, i) => ({
-          key: `HW-PAGE-${String(i).padStart(4, "0")}`,
-          userId: "u1",
-          email: `buyer${i}@example.test`,
-          status: "granted",
-        })),
-      )
-      .returning({ id: schema.accountKeys.id });
+    const keys = Array.from({ length: n }, (_, i) => ({
+      id: crypto.randomUUID(),
+      key: `HW-PAGE-${String(i).padStart(4, "0")}`,
+      userId: "u1",
+      email: `buyer${i}@example.test`,
+      status: "granted",
+    }));
+    await insertInPieces(keys, (rows) =>
+      db.insert(schema.accountKeys).values(rows),
+    );
     const at = daysAgo(1);
-    await db.insert(schema.deviceValidations).values(
+    await insertInPieces(
       keys.flatMap((k, i) =>
         Array.from({ length: (i % 3) + 1 }, (_, d) => ({
           licenseKeyId: k.id,
@@ -662,6 +653,7 @@ describe("getDeviceCountsPerLicense paging and search (#1948)", () => {
           lastValidatedAt: at,
         })),
       ),
+      (rows) => db.insert(schema.deviceValidations).values(rows),
     );
     return keys.map((k) => k.id);
   }
