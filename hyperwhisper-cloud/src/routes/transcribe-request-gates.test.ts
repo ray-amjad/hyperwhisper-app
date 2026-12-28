@@ -217,12 +217,9 @@ describe('transcribeRoute request gates', () => {
     }
   });
 
-  test('a provider-side 413 names its cap in the same unit as the file (#2607)', async () => {
-    // Every Soniox payload over its cap is now refused by the pre-buffer gate
-    // above (and a body cannot exceed its Content-Length), so the adapter's
-    // 413 is reached through Chirp instead: a 2 MB WAV fits the 9.5 MB inline
-    // byte cap but not the ~55 s duration budget, and with no GCS bucket the
-    // adapter refuses it with its inline cap.
+  test('a Chirp 413 for the duration cap names seconds, not the size cap (#3084)', async () => {
+    // A 2 MB WAV fits the 9.5 MB inline byte cap but not the 55 s duration
+    // budget, and with no GCS bucket the adapter has to refuse it.
     const savedBucket = process.env.GOOGLE_SPEECH_GCS_BUCKET;
     const savedProject = process.env.GOOGLE_PROJECT_ID;
     delete process.env.GOOGLE_SPEECH_GCS_BUCKET;
@@ -235,10 +232,12 @@ describe('transcribeRoute request gates', () => {
 
       expect(status).toBe(413);
       expect(body.error).toBe('Audio too large for provider');
-      expect(body.message).toBe('google-chirp accepts at most 9.5 MB inline. Your audio is 2.00 MB.');
-      // Rounded down so the client never reads back more than the cap (#2704).
-      expect(body.max_size_mb).toBe(9);
-      expect(body.actual_size_mb).toBe(1.91);
+      expect(body.message).toBe('google-chirp accepts at most 55 seconds inline. Your audio is about 63 seconds.');
+      expect(body.max_seconds).toBe(55);
+      expect(body.actual_seconds).toBe(63);
+      // The apps turn these into "2 MB exceeds the 9 MB limit".
+      expect(body).not.toHaveProperty('max_size_mb');
+      expect(body).not.toHaveProperty('actual_size_mb');
       expect(providerCalls).toEqual([]);
     } finally {
       if (savedBucket === undefined) delete process.env.GOOGLE_SPEECH_GCS_BUCKET;

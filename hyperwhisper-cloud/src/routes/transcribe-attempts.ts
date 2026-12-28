@@ -4,6 +4,7 @@ import { errorResponse, sizeLimitFields, sizeLimitWords } from '../lib/responses
 import { isSelfOnly, servedNameFor, type SttProviderId } from '../lib/stt-models';
 import {
   AudioTooLargeError,
+  AudioTooLongError,
   EmptyTranscriptError,
   ProviderAuthError,
   ProviderInputError,
@@ -172,6 +173,15 @@ function terminalResponse(outcome: AttemptOutcome, requestId: string, startTime:
       actualBytes: error.actualBytes,
       maxBytes: error.maxBytes,
     });
+    if (error instanceof AudioTooLongError) {
+      // No size fields: the file is under the byte cap, and the apps would read
+      // them back as "1.9 MB exceeds the 9 MB limit" (#3084).
+      const actualSeconds = Math.ceil(error.estimatedSeconds);
+      return errorResponse(413, 'Audio too large for provider',
+        `${servedNameFor(provider)} accepts at most ${error.maxSeconds} seconds inline. Your audio is about ${actualSeconds} seconds.`,
+        { requestId, provider, max_seconds: error.maxSeconds, actual_seconds: actualSeconds },
+      );
+    }
     const words = sizeLimitWords(error.actualBytes, error.maxBytes);
     return errorResponse(413, 'Audio too large for provider',
       `${servedNameFor(provider)} accepts at most ${words.max} inline. Your audio is ${words.actual}.`,

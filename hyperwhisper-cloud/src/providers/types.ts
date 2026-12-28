@@ -257,6 +257,25 @@ export class AudioTooLargeError extends Error {
 }
 
 /**
+ * The payload fits the provider's inline byte cap but runs longer than its
+ * inline duration cap. Same 413 as {@link AudioTooLargeError}, but the message
+ * has to name the duration, because the byte cap was not the problem (#3084).
+ * `estimatedSeconds` comes from the byte count, not from decoding the audio.
+ */
+export class AudioTooLongError extends AudioTooLargeError {
+  readonly estimatedSeconds: number;
+  readonly maxSeconds: number;
+
+  constructor(provider: string, actualBytes: number, maxBytes: number, estimatedSeconds: number, maxSeconds: number) {
+    super(provider, actualBytes, maxBytes);
+    this.name = 'AudioTooLongError';
+    this.message = `${provider} audio too long: about ${Math.ceil(estimatedSeconds)} s (max ${maxSeconds} s)`;
+    this.estimatedSeconds = estimatedSeconds;
+    this.maxSeconds = maxSeconds;
+  }
+}
+
+/**
  * Thrown when the upstream provider does not accept the supplied audio
  * format and we can't transparently convert it. The transcribe route maps
  * this to HTTP 415 so the client can re-encode and retry, rather than
