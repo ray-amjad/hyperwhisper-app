@@ -43,4 +43,19 @@ struct AutocapitalizeInsertTests {
     @Test func leavesLowercasePronounUntouched() {
         #expect(AutocapitalizeInsert.apply("i think", context: .midSentence) == "i think")
     }
+
+    /// #3118: a line break is whitespace, so it used to be skipped and the last
+    /// character of the previous line decided.
+    @Test(arguments: ["Hi Sam,\n", "Hi Sam,\n\n", "Groceries\r\n", "Groceries\r", "Groceries\u{2028}", "- milk\n  "])
+    func aCaretOnANewLineIsASentenceStart(preceding: String) {
+        #expect(AccessibilityHelper.classifyPreceding(preceding) == .startOfSentence)
+    }
+
+    @Test func theSameLineIsStillJudgedByItsLastCharacter() {
+        #expect(AccessibilityHelper.classifyPreceding("hello ") == .midSentence)
+        #expect(AccessibilityHelper.classifyPreceding("Hi Sam,\nthanks for ") == .midSentence)
+        #expect(AccessibilityHelper.classifyPreceding("Done. ") == .startOfSentence)
+        #expect(AccessibilityHelper.classifyPreceding("   ") == .startOfSentence)
+        #expect(AccessibilityHelper.classifyPreceding("") == .startOfSentence)
+    }
 }

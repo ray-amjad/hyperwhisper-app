@@ -15,9 +15,10 @@ import Foundation
 import ApplicationServices
 
 /// Sentence-terminal characters. If the last non-whitespace character before
-/// the caret is one of these, the caret is treated as start-of-sentence.
+/// the caret is one of these, the caret is treated as start-of-sentence. A line
+/// break is one too, but it is whitespace, so `classifyPreceding` checks it first.
 fileprivate let autocapitalizeSentenceTerminators: Set<Character> = [
-    ".", "!", "?", "…", "¡", "¿", ";", "\n", "\r"
+    ".", "!", "?", "…", "¡", "¿", ";"
 ]
 
 enum AutocapitalizeInsert {
@@ -102,8 +103,10 @@ extension AccessibilityHelper {
 
     /// Pure helper exposed for unit testing.
     static func classifyPreceding(_ preceding: String) -> CursorContext {
-        // Walk back over whitespace; first non-whitespace char decides.
+        // Walk back over whitespace; a line break or the first non-whitespace
+        // char decides. The caret on a new line starts a sentence (#3118).
         for char in preceding.reversed() {
+            if char.isNewline { return .startOfSentence }
             if char.isWhitespace { continue }
             if autocapitalizeSentenceTerminators.contains(char) {
                 return .startOfSentence
