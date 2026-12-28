@@ -436,7 +436,10 @@
     "issueErrorGeneric": "Võtit ei õnnestunud lisada. Proovi uuesti.",
     "manageErrorRateLimited": "Liiga palju võtmemuudatusi. Proovi minuti pärast uuesti.",
     "cloudPurgePending": "Vana võti võib HyperWhisper Cloudis veel kuni tund aega töötada.",
-    "deleteCloudPurgePending": "See võti võib HyperWhisper Cloudis veel kuni tund aega töötada."
+    "deleteCloudPurgePending": "See võti võib HyperWhisper Cloudis veel kuni tund aega töötada.",
+    "maskedNote": "Mõned võtmed on osaliselt peidetud. Nende täielikuks nägemiseks logi välja ja logi siis sisse sinu e-postile saadetud lingiga.",
+    "topUpNeedsEmail": "Siin krediidi ostmiseks logi välja ja logi siis sisse sinu e-postile saadetud lingiga.",
+    "billingNeedsEmail": "Stripe'i arveldusportaali avamiseks logi välja ja logi siis sisse sinu e-postile saadetud lingiga."
   },
   "openSource": {
     "heading": "Avatud lähtekood. Midagi pole varjata.",

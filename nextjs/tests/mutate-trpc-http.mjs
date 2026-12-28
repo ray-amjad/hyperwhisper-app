@@ -298,10 +298,10 @@ const MUTANTS = [
     to: 'console.error("Error processing download request:", error);',
   },
   {
-    file: TRPC,
+    file: "src/lib/session-sign-in-method.ts",
     name: "admin check matches role case-insensitively",
-    from: 'const isAdmin = user?.role === "admin";',
-    to: 'const isAdmin = user?.role?.toLowerCase() === "admin";',
+    from: 'session?.user?.role === "admin" &&',
+    to: 'session?.user?.role?.toLowerCase() === "admin" &&',
   },
   {
     file: TRPC,

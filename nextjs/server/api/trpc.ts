@@ -17,13 +17,15 @@ import superjson from "superjson";
 import type { User as BetterAuthUser } from "better-auth/types";
 
 import { auth } from "@/src/lib/auth";
+import { isAdminSession } from "@/src/lib/session-sign-in-method";
 import { DB_ERROR_MESSAGE, isDbError } from "@/lib/shared/db-error";
 
 /**
  * Context passed to every tRPC procedure.
  *
  * @property user - The authenticated Better Auth user, or null if not logged in
- * @property isAdmin - Whether the user is in the admin email whitelist
+ * @property isAdmin - Whether the user has the admin role, on a session proven
+ *   by email
  * @property headers - Request headers (for rate limiting, IP extraction, etc.)
  * @property sessionId - The id of the session row the request rode in on, when
  *   there is one. A procedure that signs the user out everywhere else (Account
@@ -39,6 +41,8 @@ export interface TRPCContext {
    * "email", "account_key", or null for a session older than the column.
    */
   signInMethod?: string | null;
+  /** The Account Key row that opened an "account_key" session, else null. */
+  signInLicenseId?: string | null;
 }
 
 /**
@@ -46,7 +50,7 @@ export interface TRPCContext {
  *
  * FLOW:
  * 1. Gets session from Better Auth using request headers
- * 2. Checks admin status via email whitelist
+ * 2. Checks admin status (role, and a session proven by email)
  * 3. Returns context object for use in all procedures
  *
  * @param opts - Object containing request headers (from App Router)
@@ -57,7 +61,7 @@ export async function createTRPCContext(opts: {
 }): Promise<TRPCContext> {
   const session = await auth.api.getSession({ headers: opts.headers });
   const user = session?.user ?? null;
-  const isAdmin = user?.role === "admin";
+  const isAdmin = isAdminSession(session);
 
   return {
     user,
@@ -65,6 +69,7 @@ export async function createTRPCContext(opts: {
     headers: opts.headers,
     sessionId: session?.session?.id ?? null,
     signInMethod: session?.session?.signInMethod ?? null,
+    signInLicenseId: session?.session?.signInLicenseId ?? null,
   };
 }
 
@@ -118,7 +123,8 @@ const isAuthed = t.middleware(({ ctx, next }) => {
  *
  * CHECKS:
  * 1. User must be authenticated
- * 2. User must have role === "admin" in the database
+ * 2. User must have role === "admin" in the database, on a session proven by
+ *    email (`isAdminSession`)
  *
  * Throws UNAUTHORIZED if not logged in, FORBIDDEN if not admin.
  */

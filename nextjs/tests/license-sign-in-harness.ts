@@ -52,6 +52,8 @@ export const calls = {
   findAccountByKeyLocked: [] as boolean[],
   selectUserById: [] as string[],
   createSession: [] as string[],
+  /** The server-set session fields each `createSession` call passed. */
+  createSessionFields: [] as unknown[],
   deleteSession: [] as string[],
   setSessionCookie: [] as SetSessionCookieCall[],
 };
@@ -107,6 +109,7 @@ export function resetHarness(): void {
   calls.findAccountByKeyLocked.length = 0;
   calls.selectUserById.length = 0;
   calls.createSession.length = 0;
+  calls.createSessionFields.length = 0;
   calls.deleteSession.length = 0;
   calls.setSessionCookie.length = 0;
 
@@ -224,8 +227,13 @@ moduleMock.module("better-auth/cookies", {
  */
 function internalAdapter() {
   return {
-    createSession: async (userId: string): Promise<SessionRow | null> => {
+    createSession: async (
+      userId: string,
+      _dontRememberMe?: boolean,
+      fields?: unknown,
+    ): Promise<SessionRow | null> => {
       calls.createSession.push(userId);
+      calls.createSessionFields.push(fields);
       if (behaviour.createSessionResult === "null") {
         return null;
       }
