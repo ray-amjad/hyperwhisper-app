@@ -7882,8 +7882,10 @@ internal static class Program
                     await DatabaseInitializer.InitializeAsync();
 
                     var recorder = PrimeRecorderForTest(wav, bytes: 0);
+                    // The gateway does not own it, and Windows calls into a collected one.
+                    using var devices = new AudioDeviceService();
                     using var gateway = new LiveOnboardingAudioGateway(
-                        new AudioDeviceService(),
+                        devices,
                         recorder,
                         SettingsService.Instance,
                         ModeService.Instance,
