@@ -281,10 +281,12 @@ class TranscriptActionHandler: ObservableObject {
         }
         
         // Create new transcript in processing state
+        let recordingID = transcript.recordingIDForCopy()
         let newTranscript = persistenceController.createProcessingTranscript(
             duration: transcript.duration,
             mode: mode.name,
-            audioFilePath: newAudioURL.path
+            audioFilePath: newAudioURL.path,
+            recordingID: recordingID
         )
         
         // EXECUTION:
@@ -309,7 +311,8 @@ class TranscriptActionHandler: ObservableObject {
                     audioURL: newAudioURL,
                     mode: mode,
                     refuseDeletedMode: true,
-                    jobKind: .fileJob
+                    jobKind: .fileJob,
+                    recordingID: recordingID
                 )
 
                 // The row was deleted while the engine finished: nothing to write to.

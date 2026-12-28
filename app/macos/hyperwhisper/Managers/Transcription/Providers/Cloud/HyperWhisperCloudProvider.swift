@@ -1102,6 +1102,9 @@ class HyperWhisperCloudProvider: TranscriptionProvider {
         if let llmModelHeader = cloudPPModel.llmModelHeader {
             request.setValue(llmModelHeader, forHTTPHeaderField: "X-LLM-Model")
         }
+        if let recordingID = RecordingID.current {
+            request.setValue(recordingID, forHTTPHeaderField: RecordingID.header)
+        }
 
         // Build JSON body
         var body: [String: Any] = [
