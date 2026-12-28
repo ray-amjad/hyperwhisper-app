@@ -24,6 +24,9 @@ import {
   test,
 } from "node:test";
 
+import type { SQL } from "drizzle-orm";
+import { PgDialect } from "drizzle-orm/pg-core";
+
 import {
   OUTRANK_BEARER,
   captureRouteErrors,
@@ -420,5 +423,143 @@ describe("POST /api/webhooks/add-blog-post refused deliveries", () => {
     assert.deepEqual(warnCalls, []);
     assert.deepEqual(errorCalls, []);
     assert.ok(revalidatedPaths.includes("/en/blog"));
+  });
+});
+
+/** The `blog_posts` columns the fake table below keeps. */
+type StoredPost = {
+  id: string;
+  externalId: string;
+  locale: string;
+  slug: string;
+  title: string;
+};
+
+const POST_COLUMNS: Record<string, keyof StoredPost> = {
+  external_id: "externalId",
+  locale: "locale",
+  slug: "slug",
+};
+
+/** Run the route's real Drizzle `where` (ANDed `=` / `<>` tests) on one row. */
+function matches(where: SQL, row: StoredPost): boolean {
+  const { sql, params } = new PgDialect().sqlToQuery(where);
+  const tests = Array.from(
+    sql.matchAll(/"blog_posts"\."(\w+)" (=|<>) \$(\d+)/g),
+  );
+
+  assert.equal(tests.length, params.length, `unread condition in: ${sql}`);
+
+  return tests.every(([, column, operator, param]) => {
+    const equal = row[POST_COLUMNS[column]] === params[Number(param) - 1];
+
+    return operator === "=" ? equal : !equal;
+  });
+}
+
+/**
+ * An in-memory `blog_posts` keyed on external_id, as the real upsert is.
+ * `failing` holds the external ids whose upsert throws a connection error.
+ */
+function fakeBlogTable(failing = new Set<string>()): StoredPost[] {
+  const rows: StoredPost[] = [];
+
+  dbHandlers.select = () => ({
+    from: () => ({
+      where: (where: SQL) => ({
+        limit: async (count: number) =>
+          rows.filter((row) => matches(where, row)).slice(0, count),
+      }),
+    }),
+  });
+  dbHandlers.insert = () => ({
+    values: (values: StoredPost) => ({
+      onConflictDoUpdate: ({ set }: { set: Partial<StoredPost> }) => ({
+        returning: async () => {
+          if (failing.has(values.externalId)) {
+            throw new Error("connection terminated unexpectedly");
+          }
+          let row = rows.find((r) => r.externalId === values.externalId);
+
+          if (row) Object.assign(row, set);
+          else rows.push((row = { ...values, id: `row-${rows.length + 1}` }));
+
+          return [{ id: row.id, slug: row.slug }];
+        },
+      }),
+    }),
+  });
+
+  return rows;
+}
+
+function deliver(...articles: object[]): Promise<Response> {
+  return route.POST(
+    postRaw(
+      JSON.stringify({
+        event_type: "publish_articles",
+        data: {
+          articles: articles.map((a) => ({ content_markdown: "Body", ...a })),
+        },
+      }),
+    ),
+  );
+}
+
+describe("a delivery with one failed article (#2071)", () => {
+  before(async () => {
+    route = await loadBlogWebhookRoute();
+    captureRouteErrors();
+  });
+  after(() => restoreRouteErrors());
+  beforeEach(() => resetHarness());
+  afterEach(() => resetHarness());
+
+  const first = { id: "a1", title: "First post" };
+  const second = { id: "a2", title: "Second post" };
+
+  test("asks for a retry, and still refreshes the article that saved", async () => {
+    fakeBlogTable(new Set(["a2"]));
+    const response = await deliver(first, second);
+
+    assert.equal(response.status, 500);
+    assert.deepEqual(await response.json(), {
+      message: "Webhook failed: some articles were not persisted",
+      processed: 1,
+      skipped: 1,
+      articles: [{ id: "row-1", slug: "first-post" }],
+      skippedDetails: [
+        { index: 1, reason: "connection terminated unexpectedly" },
+      ],
+    });
+    assert.deepEqual(revalidatedPaths, [
+      "/en/blog/first-post",
+      "/en/blog",
+      "/sitemap.xml",
+    ]);
+  });
+
+  test("the retry saves the missing article and duplicates nothing", async () => {
+    const failing = new Set(["a2"]);
+    const rows = fakeBlogTable(failing);
+
+    assert.equal((await deliver(first, second)).status, 500);
+    failing.clear();
+    assert.equal((await deliver(first, second)).status, 200);
+    assert.deepEqual(
+      rows.map(({ externalId, slug }) => [externalId, slug]),
+      [
+        ["a1", "first-post"],
+        ["a2", "second-post"],
+      ],
+    );
+  });
+
+  test("an article that can never be saved is still not retried", async () => {
+    fakeBlogTable();
+    const response = await deliver(first, { id: "a2" });
+
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).skipped, 1);
   });
 });

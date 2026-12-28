@@ -678,16 +678,22 @@ export async function POST(req: NextRequest) {
     revalidatePath("/sitemap.xml");
   }
 
-  // If nothing was persisted because of a TRANSIENT failure (a DB upsert
-  // threw), return a non-2xx so the sender retries instead of treating the
-  // silent failure as success. Validation-only skips are permanent client/data
-  // errors — retrying them never succeeds — so those return 2xx below.
-  if (processed.length === 0 && hadTransientFailure) {
+  // If any article hit a TRANSIENT failure (a DB upsert threw), return a
+  // non-2xx so the sender retries the delivery instead of treating the silent
+  // failure as success (#2071). The articles that did save are safe to send
+  // again: the upsert is keyed on external_id, so a retry updates their rows
+  // and never adds a second one. Validation-only skips are permanent
+  // client/data errors — retrying them never succeeds — so those return 2xx.
+  if (hadTransientFailure) {
     return NextResponse.json(
       {
-        message: "Webhook failed: no articles were persisted",
-        processed: 0,
+        message:
+          processed.length === 0
+            ? "Webhook failed: no articles were persisted"
+            : "Webhook failed: some articles were not persisted",
+        processed: processed.length,
         skipped: skipped.length,
+        ...(processed.length > 0 ? { articles: processed } : {}),
         skippedDetails: skipped,
       },
       { status: 500 },
