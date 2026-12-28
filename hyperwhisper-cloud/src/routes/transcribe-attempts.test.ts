@@ -48,6 +48,7 @@ describe('providerChainFailureResponse', () => {
     expect(await body(response)).toEqual({
       error: 'Transcription input rejected',
       code: 'transcription_input_rejected',
+      docs: 'https://hyperwhisper.com/docs/cloud-errors#transcription_input_rejected',
       message: 'No transcription provider accepted this audio or its settings (for example the language).',
       requestId: 'request-123',
       provider: 'elevenlabs',
@@ -85,6 +86,7 @@ describe('providerChainFailureResponse', () => {
     expect(await body(response)).toMatchObject({
       error: 'All providers unavailable',
       code: 'all_providers_unavailable',
+      docs: 'https://hyperwhisper.com/docs/cloud-errors#all_providers_unavailable',
       requestId: 'request-123',
     });
   });
@@ -101,6 +103,7 @@ describe('providerChainFailureResponse', () => {
     expect(await body(response)).toEqual({
       error: 'google-chirp unavailable',
       code: 'provider_unavailable',
+      docs: 'https://hyperwhisper.com/docs/cloud-errors#provider_unavailable',
       message: 'google-chirp is currently unavailable. Please try again shortly.',
       requestId: 'request-123',
       provider: 'google-chirp',
@@ -118,6 +121,7 @@ describe('providerChainFailureResponse', () => {
     expect(await body(response)).toEqual({
       error: 'azure-mai unavailable',
       code: 'provider_unavailable',
+      docs: 'https://hyperwhisper.com/docs/cloud-errors#provider_unavailable',
       message: 'azure-mai is currently unavailable. Please try again shortly.',
       requestId: 'request-123',
       provider: 'azure-mai',
@@ -142,6 +146,7 @@ describe('providerChainFailureResponse', () => {
     expect(await body(response)).toEqual({
       error: 'All providers unavailable',
       code: 'all_providers_unavailable',
+      docs: 'https://hyperwhisper.com/docs/cloud-errors#all_providers_unavailable',
       message: 'All transcription providers are currently rate-limited. Please try again shortly.',
       requestId: 'request-123',
     });
@@ -218,6 +223,7 @@ describe('transcribeRoute chain failure keeps provider text out of the reply (#2
     expect(body).toMatchObject({
       error: 'Transcription input rejected',
       code: 'transcription_input_rejected',
+      docs: 'https://hyperwhisper.com/docs/cloud-errors#transcription_input_rejected',
       message: 'No transcription provider accepted this audio or its settings (for example the language).',
       provider: 'elevenlabs',
     });
@@ -262,6 +268,7 @@ describe('transcribeRoute chain failure keeps provider text out of the reply (#2
     expect(body).toMatchObject({
       error: 'openai unavailable',
       code: 'provider_unavailable',
+      docs: 'https://hyperwhisper.com/docs/cloud-errors#provider_unavailable',
       message: 'openai is currently unavailable. Please try again shortly.',
       provider: 'openai',
     });

@@ -16,6 +16,11 @@ const LICENSE_ERROR_CODES: Record<string, string> = {
   "Failed to deduct credits": "charge_failed",
 };
 
+/** Where a program can look the code up. */
+export function licenseErrorDocs(code: string): string {
+  return `https://hyperwhisper.com/docs/cloud-errors#${code}`;
+}
+
 export function licenseErrorCode(error: string): string {
   if (error.startsWith("License is ")) return "license_not_active";
   if (error.startsWith("amount ")) return "invalid_amount";

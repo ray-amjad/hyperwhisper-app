@@ -20,7 +20,7 @@ import {
 const PATH = "/api/license/credits";
 /** A made-up key sent under the wrong field name. It must never be logged. */
 const SENT_KEY = "HW-TEST-0000-1299";
-const REQUIRED = { error: "license_key is required", code: "license_key_required" };
+const REQUIRED = { error: "license_key is required", code: "license_key_required", docs: "https://hyperwhisper.com/docs/cloud-errors#license_key_required" };
 
 before(() => {
   silenceRouteLogging();

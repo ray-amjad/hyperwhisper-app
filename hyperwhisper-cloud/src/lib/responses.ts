@@ -10,6 +10,9 @@ export const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Max-Age': '86400',
 };
 
+/** The public page that explains every code (`nextjs/src/content/docs/cloud-errors.mdx`). */
+export const ERROR_DOCS_URL = 'https://hyperwhisper.com/docs/cloud-errors';
+
 /** `Invalid license` -> `invalid_license`. */
 function codeFor(error: string): string {
   return error.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
@@ -27,8 +30,9 @@ export function errorResponse(
   message: string,
   extra?: Record<string, unknown>
 ): Response {
+  const code = typeof extra?.code === 'string' ? extra.code : codeFor(error);
   return new Response(
-    JSON.stringify({ error, message, code: codeFor(error), ...extra }),
+    JSON.stringify({ error, message, ...extra, code, docs: `${ERROR_DOCS_URL}#${code}` }),
     {
       status,
       headers: { ...CORS_HEADERS, 'content-type': 'application/json' },

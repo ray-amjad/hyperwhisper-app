@@ -1,0 +1,154 @@
+---
+title: Cloud Error Codes
+description: What each HyperWhisper Cloud error code means, and what to do next.
+---
+
+When HyperWhisper Cloud refuses a call, the answer has a `code`. The app shows you the sentence beside it. A program or an AI agent can read the code and look it up here. The `docs` field in the answer links to this page.
+
+Your own provider keys and the [Local API](/docs/api-reference/local-api/overview) have other errors. To fix a problem in the app, start with [Troubleshooting](/docs/troubleshooting).
+
+## Account Key and Credits
+
+### license_required
+
+There is no account key in the call (HTTP 401). Add credits to get a key, or use your own provider key.
+
+### invalid_license
+
+The account key is wrong or is no longer active (HTTP 401). Copy the whole key again from your account.
+
+### invalid_license_key
+
+The same as `invalid_license`. The usage and license addresses send this name.
+
+### license_key_required
+
+There is no key in the call to a license address. Send your account key.
+
+### license_key_not_found
+
+No account has this key. Copy the whole key again.
+
+### license_not_active
+
+The key exists, but it is not active. The message gives its state. Contact [support](/docs/support).
+
+### license_check_unavailable
+
+The key could not be checked, which says nothing about the key (HTTP 503). Wait for the seconds in the `Retry-After` header, then try again.
+
+### license_check_failed
+
+The key could not be checked, which says nothing about the key. Try again in a minute.
+
+### balance_check_failed
+
+Your credits could not be read. Try again in a minute.
+
+### insufficient_credits
+
+There are not enough credits for this recording (HTTP 402). [Add credits](/docs/cloud-credits), or use your own provider key.
+
+## The Request
+
+### missing_content_length
+
+The call has no `Content-Length` header (HTTP 400). Send the size of the body.
+
+### invalid_content_length
+
+The `Content-Length` header is not a positive whole number (HTTP 400). Send the size of the body in bytes.
+
+### content_length_mismatch
+
+The body is larger than its `Content-Length` header says (HTTP 400). Send the correct size.
+
+### invalid_content_type
+
+The `Content-Type` header is not one that this address accepts (HTTP 400). The message says which type to send.
+
+### invalid_json
+
+The body is not a JSON object (HTTP 400). Correct the body.
+
+### missing_field
+
+A field is missing from the body (HTTP 400). The message names it.
+
+### text_too_long
+
+The text is longer than the limit in the message (HTTP 400). Send a shorter text.
+
+### invalid_stt_provider
+
+The transcription provider is not known (HTTP 400). Use a provider from [Providers](/docs/choosing-a-provider).
+
+### invalid_stt_model
+
+The provider does not have this model, or cannot use it for this call (HTTP 400). The message gives the reason.
+
+### invalid_dictation_options
+
+One of the dictation options is not allowed (HTTP 400). The message says which one.
+
+### file_too_large
+
+The recording is larger than HyperWhisper Cloud accepts (HTTP 413). The message gives the limit. Split the recording.
+
+### request_too_large
+
+The body is larger than this address accepts (HTTP 413). The message gives the limit. Send less.
+
+### audio_too_large_for_provider
+
+The recording is larger than this provider accepts (HTTP 413). Use a different provider, or split the recording.
+
+### unsupported_audio_format_for_provider
+
+This provider does not accept the audio format (HTTP 415). The message lists the formats that it accepts.
+
+### transcription_input_rejected
+
+The provider refused the audio (HTTP 400). Check that the file plays and has sound, then try again or use a different provider.
+
+### not_found
+
+No address on the server has this path (HTTP 404). Check the path and the method.
+
+## Limits and Failures
+
+### too_many_requests
+
+There were too many calls in a short time (HTTP 429). Wait for the seconds in the message, then try again.
+
+### rate_limited
+
+The same as `too_many_requests`. The license addresses send this name.
+
+### all_providers_unavailable
+
+All transcription providers are at their limit now (HTTP 429). Try again in a minute.
+
+### provider_unavailable
+
+The provider that you selected does not answer (HTTP 502). Try again in a minute, or use a different provider. See [Provider Health](/docs/provider-health).
+
+### service_unavailable
+
+The server is busy or is restarting (HTTP 503). Try again.
+
+### transcription_failed
+
+The recording could not be transcribed (HTTP 500). If the app kept the audio, you can try again from [History](/docs/history).
+
+### post_processing_failed
+
+The text could not be improved after transcription (HTTP 500). Try again, or use a different model.
+
+### access_denied
+
+The server blocked your address for a time because of abuse (HTTP 403). Wait, then try again. Contact [support](/docs/support) if it continues.
+
+### internal_server_error
+
+HyperWhisper Cloud failed (HTTP 500). Try again. If it continues, send the `error_id` from the answer to [support](/docs/support).

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { findAccountByKey, type AccountKeyRow } from "@/src/lib/db-layer";
-import { licenseErrorCode } from "@/src/lib/license-error-code";
+import { licenseErrorCode, licenseErrorDocs } from "@/src/lib/license-error-code";
 import { isLookupableLicenseKey } from "@/src/lib/license-key-input";
 import {
   probeLicenseKeyReadOnly,
@@ -34,12 +34,15 @@ export function invalidLicenseResponse(
   result: LicenseInvalid,
   headers?: Record<string, string>,
 ): NextResponse {
+  const code = licenseErrorCode(result.error);
+
   return NextResponse.json(
     {
       valid: false,
       error: result.error,
       reason: result.reason,
-      code: licenseErrorCode(result.error),
+      code,
+      docs: licenseErrorDocs(code),
     },
     { status: result.status, headers },
   );
