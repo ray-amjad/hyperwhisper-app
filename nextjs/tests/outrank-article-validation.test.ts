@@ -307,7 +307,8 @@ describe("POST /api/webhooks/add-blog-post per-article validation", () => {
     // Only the valid article reached the database.
     assert.equal(insertedValues.length, 1);
     assert.equal(insertedValues[0].externalId, "good");
-    assert.deepEqual(dbCalls, ["select", "insert"]);
+    // Two reads: the slug its row already has, then whether its slug is free.
+    assert.deepEqual(dbCalls, ["select", "select", "insert"]);
     assertNothingLeaked();
   });
 

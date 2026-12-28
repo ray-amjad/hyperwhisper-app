@@ -563,3 +563,52 @@ describe("a delivery with one failed article (#2071)", () => {
     assert.equal((await response.json()).skipped, 1);
   });
 });
+
+describe("the URL of a re-delivered article (#2952)", () => {
+  before(async () => {
+    route = await loadBlogWebhookRoute();
+    captureRouteErrors();
+  });
+  after(() => restoreRouteErrors());
+  beforeEach(() => resetHarness());
+  afterEach(() => resetHarness());
+
+  async function slugAfter(article: object): Promise<string> {
+    const response = await deliver(article);
+
+    assert.equal(response.status, 200);
+
+    return (await response.json()).articles[0].slug;
+  }
+
+  test("stays the same when the plain slug has become free since", async () => {
+    fakeBlogTable();
+    const a = { id: "article-a", title: "Foo Post" };
+    const b = { id: "article-b", title: "Foo Post" };
+
+    assert.equal(await slugAfter(a), "foo-post");
+    assert.equal(await slugAfter(b), "foo-post-articleb");
+    // A is published again under a new title, which frees "foo-post".
+    assert.equal(await slugAfter({ ...a, title: "Bar Post" }), "bar-post");
+    assert.equal(await slugAfter(b), "foo-post-articleb");
+  });
+
+  test("stays the same for a slug that needed a timestamp", async () => {
+    fakeBlogTable();
+    // No letter or digit in either id, so the only suffix is a timestamp.
+    assert.equal(await slugAfter({ id: "--", title: "Foo Post" }), "foo-post");
+    const published = await slugAfter({ id: "++", title: "Foo Post" });
+
+    assert.match(published, /^foo-post-post-[a-z0-9]+$/);
+    await new Promise((resolve) => setTimeout(resolve, 2));
+    assert.equal(await slugAfter({ id: "++", title: "Foo Post" }), published);
+  });
+
+  test("still follows a new title", async () => {
+    fakeBlogTable();
+    const article = { id: "article-a", title: "Foo Post" };
+
+    assert.equal(await slugAfter(article), "foo-post");
+    assert.equal(await slugAfter({ ...article, title: "Foo" }), "foo");
+  });
+});
