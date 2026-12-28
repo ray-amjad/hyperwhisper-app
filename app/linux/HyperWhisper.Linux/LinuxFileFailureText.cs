@@ -30,6 +30,12 @@ internal static class LinuxFileFailureText
     {
         FileInputFailureText Error(string key, params object?[] arguments) =>
             new(text.GetRequired("linux.file.error.title"), text.Format(key, arguments));
+        // The user's own file passed; the app's converted copy did not. Every text below names the user's
+        // file or its size, so only the title is used and the message stays the one about the copy.
+        if (failure.Converted)
+            return failure.Code.StartsWith("file_preflight.file_", StringComparison.Ordinal)
+                || failure.Code is "file_preflight.format_unsupported" or "file_preflight.duration_invalid"
+                    ? new(text.GetRequired("linux.file.error.title"), null) : null;
         var name = FileName(failure.Path);
 
         switch (failure.Code)

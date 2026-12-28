@@ -20,6 +20,7 @@ try
         ("Meta Muse converts MP3 and M4A to canonical WAV", MetaMuseNormalizesPortableSources),
         ("Meta Muse preserves a compatible WAV", MetaMusePreservesCompatibleWave),
         ("Meta Muse rejects and cleans an oversized normalized WAV", MetaMuseRejectsNormalizedOverflow),
+        ("Meta Muse overlength found after conversion is the source's", MetaMuseOverlengthFoundAfterConversion),
         ("Meta Muse reports a stable conversion failure", MetaMuseConversionFailure),
         ("Meta Muse rejects known overlength audio before conversion", MetaMuseRejectsOverlengthBeforeConversion),
         ("local import normalizes to canonical WAV", LocalNormalizes),
@@ -100,13 +101,32 @@ async Task MetaMuseRejectsNormalizedOverflow()
     var source = Source("muse-overflow.mp3", [1, 2, 3]);
     var normalizer = new FakeNormalizer { OutputDataBytes = 32L * 1024 * 1024 + 1 };
     var transcriber = new CapturingTranscriber(PortableTranscriptionResult.Success("unused", "Meta"));
-    using var fixture = Fixture(source, mode, transcriber, normalizer);
+    FileInputFailure? seen = null;
+    using var fixture = Fixture(source, mode, transcriber, normalizer,
+        describe: failure => { seen = failure; return new("Title", null); });
     await fixture.ViewModel.TranscribeFileAsync();
+    // The 32 MB belong to the converted WAV, never to the 3-byte file the user picked.
+    Assert(seen is { Converted: true, Facts: null } && seen.Path == source
+        && fixture.ViewModel.Message == "The converted audio exceeds the selected provider's upload limit.",
+        $"the converted copy's size was reported as the user's file: {seen}, {fixture.ViewModel.Message}");
     Assert(fixture.ViewModel.ErrorCode == "file_preflight.file_too_large"
         && transcriber.Path is null
         && !Directory.EnumerateFiles(fixture.Paths.RecordingsDirectory).Any(),
         "Meta Muse retained or uploaded an oversized normalized WAV");
     }
+}
+
+async Task MetaMuseOverlengthFoundAfterConversion()
+{
+    // An MP3's length is only known once it is converted. It is still the user's own file that is too long.
+    var source = Source("muse-long.mp3", [1, 2, 3]);
+    FileInputFailure? seen = null;
+    using var fixture = Fixture(source, MetaMuseMode(), new CapturingTranscriber(PortableTranscriptionResult.Success("unused", "Meta")),
+        new FakeNormalizer { OutputDataBytes = 32_000L * 601 },
+        describe: failure => { seen = failure; return null; });
+    await fixture.ViewModel.TranscribeFileAsync();
+    Assert(seen is { Code: "file_preflight.duration_too_long", Converted: false, Facts.MaximumDuration.TotalMinutes: 10 },
+        $"an overlength source found after conversion was reported as {seen}");
 }
 
 async Task MetaMuseConversionFailure()
@@ -214,7 +234,7 @@ async Task HostWordsFileFailures()
         if (e.PropertyName == nameof(fixture.ViewModel.ErrorCode) && fixture.ViewModel.HasError) titles.Add(fixture.ViewModel.ErrorTitle);
     };
     await fixture.ViewModel.TranscribeFileAsync();
-    Assert(seen is { Code: "file_preflight.file_too_large", Facts: { LengthBytes: limit + 1, MaximumBytes: limit } } && seen.Path == source,
+    Assert(seen is { Code: "file_preflight.file_too_large", Converted: false, Facts: { LengthBytes: limit + 1, MaximumBytes: limit } } && seen.Path == source,
         $"the host was told {seen}");
     Assert(fixture.ViewModel is { ErrorCode: "file_preflight.file_too_large", Message: "Worded", ErrorTitle: "Title" }
         && titles is ["Title"], "the host's words were not shown, or came after the code");

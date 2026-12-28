@@ -12,10 +12,11 @@ namespace HyperWhisper.PortableApplication.ViewModels;
 
 /// <summary>
 /// A file that could not be imported, for the host to word. <paramref name="Path"/> is the user's own
-/// file, not the app's copy.
+/// file, not the app's copy. <paramref name="Converted"/> means the app's converted copy was rejected:
+/// the code and the default message are then about that copy, and no fact describes the user's file.
 /// </summary>
 public sealed record FileInputFailure(
-    string Code, string Path, Mode? Mode, FileTranscriptionFailureFacts? Facts);
+    string Code, string Path, Mode? Mode, FileTranscriptionFailureFacts? Facts, bool Converted = false);
 
 /// <summary>What the user reads for a <see cref="FileInputFailure"/>. A null message keeps the default one.</summary>
 public sealed record FileInputFailureText(string Title, string? Message);
@@ -189,6 +190,7 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
             BeginImport();
             PlatformResult<string>? imported = null;
             FileTranscriptionFailureFacts? facts = null;
+            var convertedRejected = false;
             var cancelled = false;
             try
             {
@@ -245,8 +247,11 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
                         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
                         imported = PlatformResult<string>.Failure(
                             normalized?.Failure?.Code ?? "audio_normalization.invalid_output",
-                            normalized?.Failure?.Message ?? "The normalized audio file was invalid.");
-                        facts = normalized?.Failure?.Facts;
+                            ConvertedCopyMessage(normalized?.Failure));
+                        // Its size is the converted copy's: a 4 MB MP3 can become a 33 MB WAV. Conversion keeps
+                        // the length, so a duration over the limit is still true of the user's own file.
+                        convertedRejected = normalized?.Failure?.Error != FileTranscriptionPreflightError.DurationTooLong;
+                        facts = convertedRejected ? null : normalized!.Failure!.Facts;
                     }
                 }
             }
@@ -267,7 +272,8 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
             if (imported is null) return;
             if (imported.IsFailure)
             {
-                ReportFileFailure(imported.Error!, new(imported.Error!.Code, path, request.SelectedMode, facts));
+                ReportFileFailure(imported.Error!, new(
+                    imported.Error!.Code, path, request.SelectedMode, facts, convertedRejected));
                 return;
             }
             // FilePath keeps the user's own file. The imported copy is the workflow's to delete
@@ -280,6 +286,20 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
             ? await _workflow.TranscribeOwnedFileAsync(path, request, cancellationToken)
             : await _workflow.TranscribeFileAsync(path, request, cancellationToken);
     }
+
+    /// <summary>
+    /// The preflight's sentences are about "the selected audio file". When it rejects the converted copy,
+    /// the size and the state it saw are that copy's, so those say so. The others hold for both.
+    /// </summary>
+    private static string ConvertedCopyMessage(FileTranscriptionPreflightFailure? failure) => failure?.Error switch
+    {
+        FileTranscriptionPreflightError.FileTooLarge =>
+            "The converted audio exceeds the selected provider's upload limit.",
+        null or FileTranscriptionPreflightError.FileNotFound or FileTranscriptionPreflightError.FileUnreadable
+            or FileTranscriptionPreflightError.FileEmpty or FileTranscriptionPreflightError.FormatUnsupported
+            or FileTranscriptionPreflightError.DurationInvalid => "The normalized audio file was invalid.",
+        _ => failure.Message,
+    };
 
     private static FileTranscriptionTarget? CreateFileTarget(Mode? mode)
     {

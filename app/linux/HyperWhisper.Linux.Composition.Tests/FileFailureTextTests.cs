@@ -61,6 +61,13 @@ static class FileFailureTextTests
             Expect("file_preflight.model_not_installed", good, Whisper, null, generic,
                 $"Model '{HyperWhisper.ModelManagement.PortableModelCatalog.Whisper.First(model => model.Id == "base").DisplayName}' not downloaded");
 
+            // The app's converted copy was rejected: nothing about the user's own file may be blamed.
+            foreach (var code in (string[])["file_preflight.file_too_large", "file_preflight.file_empty",
+                         "file_preflight.file_not_found", "file_preflight.duration_invalid", "file_preflight.format_unsupported"])
+                if (LinuxFileFailureText.Describe(new(code, good, OpenAi, null, Converted: true), text)
+                    != new FileInputFailureText(generic, null))
+                    throw new InvalidOperationException($"{code} on the converted copy blamed the user's file");
+
             // Reading failed: the file system says why.
             Expect("file_preflight.file_not_found", Path.Combine(root, "gone.wav"), OpenAi, null, generic, "File not found");
             Expect("file_preflight.file_not_found", root, OpenAi, null, generic, "Cannot read the selected file.");
