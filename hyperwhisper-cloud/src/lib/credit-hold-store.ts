@@ -15,12 +15,8 @@
 //
 // `<pool>` is the credit pool the key spends from: `pool:<credit_pool_id>` when
 // the licence API named one (credits belong to the USER, and one user can own
-// several keys, #2026), else the Account Key itself.
-//
-// That last case is the one raw key left in a key NAME (#2012), kept on
-// purpose: a hold is a reservation, and machines on two builds that named one
-// account differently would each hold the whole balance during a deploy. It
-// needs its own two-step release (count both names, then write the hashed one).
+// several keys, #2026), else `key_sha256:<hash of the Account Key>`: a key NAME
+// never holds the raw key (#2012).
 //
 // Every reservation is ONE Lua script, so the read of the outstanding holds and
 // the write of the new one are atomic: two requests racing for the last credit
@@ -38,7 +34,7 @@
 // arrives through a factory, and `credit-hold-store-memory.ts` is the in-memory
 // twin the route suites use.
 
-import { SYNC_LEGACY_LICENSE_LUA, legacyLicenseCacheKey, licenseCacheKey } from './license-cache-key';
+import { hashAccountKey, licenseCacheKey } from './license-cache-key';
 
 /** Credits as integer milli-credits. */
 export function toMilliCredits(credits: number): number {
@@ -170,23 +166,24 @@ return 1
 export function holdKeys(
   account: string,
   licenseKey: string = account,
-): { holds: string; expiry: string; license: string; legacyLicense: string; poolBalance: string } {
+): { holds: string; expiry: string; license: string; poolBalance: string } {
   const license = licenseCacheKey(licenseKey);
+  const pooled = account.startsWith(CREDIT_POOL_ACCOUNT_PREFIX);
+  const name = pooled ? account : `key_sha256:${hashAccountKey(account)}`;
   return {
-    holds: `credit_holds:${account}`,
-    expiry: `credit_holds_expiry:${account}`,
+    holds: `credit_holds:${name}`,
+    expiry: `credit_holds_expiry:${name}`,
     // The SAME key `redis-core.ts` caches the balance under. The script reads it
     // so a settle that lowered the cached balance after this request authed is
     // still seen: auth can read the balance seconds before the reservation runs
     // (a long upload sits between them on /transcribe).
     license,
-    legacyLicense: legacyLicenseCacheKey(licenseKey),
     // A key's own cache is not enough on a pool: a settle on key A rewrites
     // only key A's entry, so key B's entry keeps the balance from before A spent.
     // The pool entry is the latest balance any of the user's keys was told, so
     // the script caps by it too. An unpooled hold has no pool entry; it reads
     // its own licence entry twice instead, which changes nothing.
-    poolBalance: account.startsWith(CREDIT_POOL_ACCOUNT_PREFIX)
+    poolBalance: pooled
       ? creditPoolBalanceKey(account.slice(CREDIT_POOL_ACCOUNT_PREFIX.length))
       : license,
   };
@@ -269,11 +266,10 @@ return {1, grant, available}
 end
 `;
 
-// KEYS: holds hash, expiry zset, license cache, pool balance cache, legacy license cache
+// KEYS: holds hash, expiry zset, license cache, pool balance cache
 // ARGV: holdId, minMilli, maxMilli, balanceMilli, nowMs, ttlMs, provisional ('1'|'0')
 // Returns {granted 0|1, holdMilli, availableMilli}.
-export const RESERVE_HOLD_SCRIPT = `${SYNC_LEGACY_LICENSE_LUA}${RESERVE_HOLD_LUA}
-syncLegacyLicense(KEYS[3], KEYS[5])
+export const RESERVE_HOLD_SCRIPT = `${RESERVE_HOLD_LUA}
 return reserveHold(KEYS[1], KEYS[2], {KEYS[3], KEYS[4]}, ARGV[1], tonumber(ARGV[2]), tonumber(ARGV[3]),
   tonumber(ARGV[4]), tonumber(ARGV[5]), tonumber(ARGV[6]), ARGV[7] == '1')
 `;
@@ -312,7 +308,7 @@ export function createUpstashCreditHoldStore(client: () => EvalClient): CreditHo
       const keys = holdKeys(request.account, request.licenseKey);
       const reply = await client().eval(
         RESERVE_HOLD_SCRIPT,
-        [keys.holds, keys.expiry, keys.license, keys.poolBalance, keys.legacyLicense],
+        [keys.holds, keys.expiry, keys.license, keys.poolBalance],
         [
           request.holdId,
           String(Math.round(request.minMilli)),

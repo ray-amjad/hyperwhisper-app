@@ -1,2 +1,2 @@
-# A made-up key in a test URL.
-526dca5239b7632d4e8178257bc761647504e9a6:hyperwhisper-cloud/src/routes/ws-streaming-deepgram.test.ts:generic-api-key:216
+# A made-up key in a test URL. Without a commit, so it holds after a squash merge.
+hyperwhisper-cloud/src/routes/ws-streaming-deepgram.test.ts:generic-api-key:216
