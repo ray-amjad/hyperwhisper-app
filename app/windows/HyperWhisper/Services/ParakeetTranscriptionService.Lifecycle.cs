@@ -84,6 +84,37 @@ public partial class ParakeetTranscriptionService
     }
 
     /// <summary>
+    /// A load nobody waits for, such as a mode switch's preload: loads the model only when
+    /// nobody is using the daemon, and never waits for or ends a job (#3184). Idle is decided
+    /// in the same step that reserves the reload (<see cref="TryReserveIdleReload"/>), so a
+    /// job cannot slip in between the two.
+    /// </summary>
+    /// <param name="language">The init form: null for auto-detect, as for InitializeAsync.</param>
+    /// <returns>False when the daemon is in use; nothing was touched.</returns>
+    public async Task<bool> TryLoadIfIdleAsync(string modelDirectory, string? language)
+    {
+        if (!_transcriptionLock.Wait(0))
+        {
+            return false;
+        }
+
+        try
+        {
+            if (TryReserveIdleReload() is not { } reloadTeardownCts)
+            {
+                return false;
+            }
+
+            using var lease = await RunIdleReloadAsync(modelDirectory, language, reloadTeardownCts).ConfigureAwait(false);
+            return true;
+        }
+        finally
+        {
+            _transcriptionLock.Release();
+        }
+    }
+
+    /// <summary>
     /// The reserved reload, with the transcription lock held and the caller already counted
     /// in. On success the count passes to the returned lease; on any failure it is dropped.
     /// The caller's own token is not linked in: like the GUI's load, a load once started is

@@ -157,6 +157,11 @@ internal static class RecordingModelLoadChecks
                 await Task.Delay(Settle);
                 Assert(!rig.Daemon.Started && ParakeetGuiLoadReloadChecks.IsRunning(pid),
                     "the preload ended a Local API job's model");
+
+                // The load itself refuses too, for a job that arrives after the caller's own check.
+                Assert(!await rig.Service.TryLoadIfIdleAsync(rig.Daemon.MissingModelDirectory, null)
+                       && !rig.Daemon.Started && ParakeetGuiLoadReloadChecks.IsRunning(pid),
+                    "TryLoadIfIdleAsync touched a daemon that a job holds");
             });
 
             WithRig(async rig =>

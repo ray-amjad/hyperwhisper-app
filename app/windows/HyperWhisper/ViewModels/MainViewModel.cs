@@ -1300,8 +1300,8 @@ public partial class MainViewModel : ViewModelBase
     /// every mode write re-selects the current mode (#3184). So the preload is left out
     /// while a dictation, a file job, the Local API or a History retry needs the daemon;
     /// the next recording start loads the model (<see cref="IsLocalProviderReady(Mode)"/>).
-    /// Ask it holding <see cref="_modelLoadLock"/>: the GUI's own load counts as use too,
-    /// and a preload has to queue behind that one, not give way to it.
+    /// Ask it holding <see cref="_modelLoadLock"/>: a preload queues behind the GUI's own
+    /// load, it does not give way to it.
     /// </summary>
     private bool ParakeetPreloadWouldEndAJob() =>
         IsRecording
@@ -1730,8 +1730,8 @@ public partial class MainViewModel : ViewModelBase
                 return ParakeetLoadOutcome.SupersededBeforeUnload;
             }
 
-            // Asked here, not only at the mode switch: with the lock held no GUI load
-            // is counted in on the daemon, so whoever is counted in is a job (#3184).
+            // Asked here so that a preload does not unload Whisper for a daemon it may not
+            // start. TryLoadIfIdleAsync below decides again, in one step with the load (#3184).
             if (isPreload && ParakeetPreloadWouldEndAJob())
             {
                 LoggingService.Info("LoadParakeetModelAsync: A job is using the Parakeet daemon; skipped the preload");
@@ -1773,17 +1773,21 @@ public partial class MainViewModel : ViewModelBase
                 return ParakeetLoadOutcome.SupersededAfterWhisperUnload;
             }
 
-            if (isPreload && ParakeetPreloadWouldEndAJob())
+            var modelDirectory = _parakeetModelService.GetModelDirectory(model);
+            if (!isPreload)
             {
-                // A job came in on the daemon while the unload waited.
-                LoggingService.Info("LoadParakeetModelAsync: A job started on the Parakeet daemon during the Whisper unload; skipped the preload");
+                await _parakeetTranscriptionService.InitializeAsync(modelDirectory, language);
+            }
+            else if (!await _parakeetTranscriptionService.TryLoadIfIdleAsync(modelDirectory, language))
+            {
+                // A job came in on the daemon after the check above.
+                LoggingService.Info("LoadParakeetModelAsync: A job took the Parakeet daemon first; skipped the preload");
                 if (unloaded) return ParakeetLoadOutcome.SupersededAfterWhisperUnload;
                 UpdateModelStatus();
                 if (!keepStatusText) StatusText = Loc.S("status.ready.withHotkey", HotkeyText);
                 return ParakeetLoadOutcome.SupersededBeforeUnload;
             }
 
-            await _parakeetTranscriptionService.InitializeAsync(_parakeetModelService.GetModelDirectory(model), language);
             IsModelLoaded = true;
             ModelStatus = Loc.S("status.model.parakeet.ready", model.DisplayName, _parakeetTranscriptionService.ActiveProvider ?? "CPU");
             if (!keepStatusText) StatusText = Loc.S("status.ready.withHotkey", HotkeyText);
