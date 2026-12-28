@@ -31,7 +31,10 @@
   "vars": {
     // Read at runtime: cloud licence-cache purge defaults
     // (lib/services/cloud-license-cache.ts) and the Sentry environment.
-    "DEPLOY_ENV": "production"
+    "DEPLOY_ENV": "production",
+    // Which database the site uses: postgres | postgres-readonly |
+    // d1 | d1-readonly (src/db/backend.ts). Change it only as docs/d1-cutover.md says.
+    "DATABASE_MODE": "postgres"
   },
   // PlanetScale Postgres through Hyperdrive, caching disabled (see
   // DEPLOY-CLOUDFLARE.md).
@@ -43,6 +46,17 @@
       "id": "88898df7eb564ef7bcb3efc3a6c6ad34"
     }
   ],
+  // Cloudflare D1, for DATABASE_MODE "d1". Off until the production database
+  // exists: a binding to a missing database fails the deploy. See
+  // docs/d1-cutover.md, step 1.
+  // "d1_databases": [
+  //   {
+  //     "binding": "DB",
+  //     "database_name": "hyperwhisper-web",
+  //     "database_id": "REPLACE_WITH_D1_DATABASE_ID",
+  //     "migrations_dir": "drizzle-d1"
+  //   }
+  // ],
   // OpenNext ISR cache: blog (60s), latency and choosing-a-model (1h) pages,
   // plus revalidatePath from the add-blog-post webhook.
   "r2_buckets": [
