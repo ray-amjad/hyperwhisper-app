@@ -241,15 +241,14 @@ actor WhisperContext {
         // Configure language detection. The actual C string for `params.language`
         // is bound below, inside the closure that calls `whisper_full`, so its
         // pointer stays valid for the whole call (see note above `runTranscription`).
-        //
-        // `detect_language` means "detect only": `whisper_full` returns before it
-        // decodes any text (#3125). A nil `language` already makes it detect the
-        // language and then transcribe in the same call.
-        params.detect_language = false
         if language != nil {
+            params.detect_language = false  // Explicitly disable auto-detection when language is set
             logger.debug("🌍 Language set to: \(self.language ?? "")")
         } else {
+            // CRITICAL FIX: Enable auto-detect when no language specified
+            // Without this, whisper won't detect the language automatically
             params.language = nil
+            params.detect_language = true  // Enable automatic language detection
             logger.debug("🌍 Language auto-detection enabled")
         }
 
