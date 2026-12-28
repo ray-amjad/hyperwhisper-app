@@ -86,5 +86,5 @@ The website (`nextjs/`) runs on **Cloudflare Workers** (Worker `hyperwhisper-web
 
 <important if="you changed nextjs/drizzle or nextjs/src/db, or are wondering when website migrations run">
 
-`.github/workflows/nextjs-deploy.yml` runs `db:migrate` on every deploy to `main` (environment `Production`), after the build and just before the new Worker goes live. Keep migrations expand-first (additive and backward compatible), because the old Worker is still serving while the migration lands.
+`.github/workflows/nextjs-deploy.yml` applies the D1 migrations in `nextjs/drizzle-d1` on every deploy to `main` (environment `Production`), after the build and just before the new Worker goes live. Keep migrations expand-first (additive and backward compatible), because the old Worker is still serving while the migration lands.
 </important>

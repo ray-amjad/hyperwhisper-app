@@ -1,7 +1,7 @@
 /**
  * The two schemas say the same thing: same tables, same columns, same nulls,
- * same JavaScript values. A column added to one only would fail on the day the
- * site changes database, and the copy would leave it behind.
+ * same JavaScript values. A column added to one only would fail when its
+ * query runs in production, and the Postgres tests would not notice.
  */
 import "./postgres-only";
 import assert from "node:assert/strict";
@@ -14,7 +14,6 @@ import {
   type SQLiteTable,
 } from "drizzle-orm/sqlite-core";
 
-import { tables as copyTables } from "../scripts/d1-copy/tables";
 import * as d1 from "../src/db/d1/schema";
 import * as postgres from "../src/db/schema";
 
@@ -55,17 +54,5 @@ for (const [name, table] of Array.from(pgTables)) {
       describe(getTableColumns(d1Tables.get(name)!)),
       describe(getTableColumns(table)),
     );
-  });
-
-  test(`${name}: the way back casts exactly the uuid columns to uuid`, () => {
-    const uuids = getTableConfig(table)
-      .columns.filter((c) => c.getSQLType() === "uuid")
-      .map((c) => c.name);
-    const cast = copyTables()
-      .find((t) => t.name === name)!
-      .columns.filter((c) => c.back("x") === "x::uuid")
-      .map((c) => c.name);
-
-    assert.deepEqual(cast.sort(), uuids.sort());
   });
 }

@@ -15,9 +15,9 @@ export const serverSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]),
 
   // Postgres connection string for the Drizzle client (src/db/index.ts).
-  // Optional: on Cloudflare Workers the client uses the HYPERDRIVE binding
-  // instead, and the build has no database (#682). It is still read by
-  // db:migrate (GitHub Actions), local dev and tests. Unset, the client throws
+  // Optional: on Cloudflare Workers the client uses the D1 binding
+  // instead, and the build has no database (#682). It is only read by
+  // db:migrate, local dev and tests. Unset, the client throws
   // "PLANETSCALE_DATABASE_URL is not set" on its first query instead.
   PLANETSCALE_DATABASE_URL: z.string().url().optional(),
 
