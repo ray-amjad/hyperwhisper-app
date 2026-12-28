@@ -1,5 +1,6 @@
 // AssemblyAI Dictation is a separate service with built-in cleanup, never an async STT fallback.
 // Contract: https://www.assemblyai.com/docs/dictation
+import { ASSEMBLYAI_DICTATION_MAX_BYTES } from '../lib/constants';
 import { computeAssemblyAITranscriptionCost } from '../lib/cost-calculator';
 import { parsePcm16Wav } from './wav-header';
 import { ProviderInputError, ProviderUnavailableError, UnsupportedAudioFormatError } from './types';
@@ -109,5 +110,6 @@ export const DICTATION_VARIANT: ModelVariant = {
       }
     },
   }),
+  maxUploadBytes: ASSEMBLYAI_DICTATION_MAX_BYTES,
   checkOptions: ({ language, domain }) => { validateDictationOptions(language, domain); },
 };

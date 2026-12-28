@@ -61,7 +61,10 @@ export const calls = {
 /** What the collaborators answer. Each test sets only what it cares about. */
 export const behaviour = {
   /** Session Better Auth reports for the request headers. */
-  session: null as { user: Record<string, unknown> } | null,
+  session: null as {
+    user: Record<string, unknown>;
+    session?: Record<string, unknown>;
+  } | null,
   /** Account Keys the fake database holds for the queried email. */
   accountKeys: [] as AccountKeyRow[],
   /** Pooled balance per user id. Absent ids read as 0, as the real map does. */

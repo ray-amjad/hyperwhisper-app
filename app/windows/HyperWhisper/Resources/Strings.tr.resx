@@ -2171,6 +2171,12 @@ Daha sonra yeniden indirebilirsiniz.</value>
   <data name="settings.backup.import.summary.apiKeysNone" xml:space="preserve">
     <value>Yedekte API anahtarı yok.</value>
   </data>
+  <data name="settings.backup.import.summary.endpointKeysRemoved" xml:space="preserve">
+    <value>Adresi değişen her özel uç noktanın kayıtlı API anahtarı kaldırıldı. Anahtarı yeniden girin.</value>
+  </data>
+  <data name="settings.backup.import.summary.endpointsNotApplied" xml:space="preserve">
+    <value>Bazı özel uç noktalar, kayıtlı API anahtarları kaldırılamadığı için içe aktarılmadı.</value>
+  </data>
   <data name="settings.backup.import.summary.settingsFailed" xml:space="preserve">
     <value>Ayarlar geri yüklenemedi.</value>
   </data>

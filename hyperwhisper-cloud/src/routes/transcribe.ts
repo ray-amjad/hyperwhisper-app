@@ -25,6 +25,7 @@ import { completeTranscription } from './transcribe-completion';
 import { AttemptLedger, classifyAttemptError } from './transcribe-attempts';
 import { createTranscriptionLatencyRecorder } from './transcribe-latency';
 import { withCreditHoldScope } from '../middleware/credit-holds';
+import { readRecordingId, startAudioHash } from '../lib/recording-repeat';
 
 export async function transcribeRoute(c: Context) {
   // Every exit below, an early refusal, a failed chain, a `no_speech`, a throw,
@@ -75,6 +76,10 @@ async function handleTranscribe(c: Context) {
   // `no_speech` attribution and the `fallback from` note both used to do.
   // (review r2)
   let chosenProviderAttempted = false;
+  // Only to count repeated charges (lib/recording-repeat.ts); nothing waits for it.
+  const recordingId = readRecordingId(c);
+  const audioHash = recordingId === undefined ? undefined : startAudioHash(audioBuffer);
+  let audioSha256: string | null = null;
 
   try {
     for (const [index, current] of chain.entries()) {
@@ -181,6 +186,8 @@ async function handleTranscribe(c: Context) {
     // send is what makes that impossible to leak past — there is no second way
     // out of this loop.
     latency.report();
+    // No attempt reads the audio after this, so the hash lets go of it too.
+    audioSha256 = audioHash?.stop() ?? null;
   }
 
   const { answer } = ledger;
@@ -200,5 +207,7 @@ async function handleTranscribe(c: Context) {
     fallbackFrom,
     fallbackCount: ledger.fallbackCount,
     attemptFailures: ledger.attemptFailures,
+    recordingId,
+    audioSha256,
   });
 }

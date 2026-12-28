@@ -4,7 +4,7 @@
  * All database operations go through Drizzle ORM (Neon/PlanetScale).
  */
 
-import { eq, ne, and, or, asc, desc, gte, inArray, count, countDistinct, sql, ilike } from "drizzle-orm";
+import { eq, ne, and, or, asc, desc, gte, count, countDistinct, sql } from "drizzle-orm";
 import { generateLicenseKey } from "@/lib/services/license-key";
 import {
   ACCOUNT_KEY_DELETED_STATUS,
@@ -12,6 +12,8 @@ import {
   MAX_LIVE_ACCOUNT_KEYS,
 } from "@/lib/account-key-limits";
 import { db } from "@/src/db";
+import { USE_D1 } from "@/src/db/backend";
+import { containsText, inList } from "@/src/db/dialect";
 import {
   accountKeys,
   deviceValidations,
@@ -28,6 +30,7 @@ import {
   type CreditGrantSourceType,
   type DbExecutor,
 } from "./credit-ledger";
+import * as d1 from "./d1/account-keys";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -252,6 +255,13 @@ export async function rotateAccountKey(input: {
 }): Promise<RotateAccountKeyResult> {
   const email = input.email.toLowerCase().trim();
 
+  if (USE_D1) {
+    return d1.rotateAccountKey(
+      { ...input, email },
+      await generateUnusedAccountKey(),
+    );
+  }
+
   return db.transaction(async (tx) => {
     const [row] = await tx
       .select()
@@ -380,6 +390,13 @@ export async function issueAccountKey(input: {
 }): Promise<IssueAccountKeyResult> {
   const email = input.email.toLowerCase().trim();
 
+  if (USE_D1) {
+    return d1.issueAccountKey(
+      { userId: input.userId, email },
+      await generateUnusedAccountKey(),
+    );
+  }
+
   return db.transaction(async (tx) => {
     await lockUserKeys(tx, input.userId);
 
@@ -479,6 +496,8 @@ export async function deleteAccountKey(input: {
 }): Promise<DeleteAccountKeyResult> {
   const email = input.email.toLowerCase().trim();
 
+  if (USE_D1) return d1.deleteAccountKey({ ...input, email });
+
   return db.transaction(async (tx) => {
     await lockUserKeys(tx, input.userId);
 
@@ -551,6 +570,8 @@ export async function revokeAccountKey(
   userId: string,
   options: { actingUserId?: string } = {},
 ): Promise<{ revoked: boolean }> {
+  if (USE_D1) return d1.revokeAccountKey(id, userId, options);
+
   return db.transaction(async (tx) => {
     const updated = await tx
       .update(accountKeys)
@@ -587,7 +608,9 @@ export async function findAccountByKey(
   executor: DbExecutor = db,
   options: { lockForShare?: boolean } = {},
 ): Promise<AccountKeyRow | null> {
-  if (options.lockForShare) {
+  // D1 needs no lock: a batch commits as a whole, one at a time, and this read
+  // goes to the primary, so it sees any change that committed before it.
+  if (options.lockForShare && !USE_D1) {
     const [locked] = await executor
       .select()
       .from(accountKeys)
@@ -712,6 +735,14 @@ const GRANT_LICENSE_LOCK_CLASS = 2481;
 export async function provisionAccountKeyForEmail(email: string): Promise<AccountKeyRow> {
   const normalizedEmail = email.toLowerCase().trim();
 
+  if (USE_D1) {
+    return d1.provisionAccountKey(
+      normalizedEmail,
+      await generateUnusedAccountKey(),
+      INTERNAL_BUNDLE_CREDITS,
+    );
+  }
+
   return db.transaction(async (tx) => {
     // Released at COMMIT/ROLLBACK, so it is safe behind a transaction pooler.
     await tx.execute(
@@ -776,6 +807,8 @@ export async function grantCreditLotToGrantedKey(
   key: string,
   grant: Omit<CreditGrantInsert, "userId">,
 ): Promise<GrantToGrantedKeyResult> {
+  if (USE_D1) return d1.grantCreditLotToGrantedKey(key, grant);
+
   return db.transaction(async (tx) => {
     const license = await findAccountByKey(key, tx, { lockForShare: true });
 
@@ -896,7 +929,7 @@ export async function getAccountKeysWithCreditsForUserIds(
         rowNumber: rowNumber.as("row_number"),
       })
       .from(accountKeys)
-      .where(inArray(accountKeys.userId, userIds))
+      .where(inList(accountKeys.userId, userIds))
   );
 
   const rows = await db
@@ -931,7 +964,7 @@ export async function getStripeCustomerIdsForUserIds(
     .from(accountKeys)
     .where(
       and(
-        inArray(accountKeys.userId, userIds),
+        inList(accountKeys.userId, userIds),
         sql`${accountKeys.stripeCustomerId} IS NOT NULL`,
       ),
     );
@@ -980,7 +1013,7 @@ export async function getAccountKeyCustomerPage({
   pageSize: number;
 }): Promise<{ userIds: string[]; totalCustomers: number; page: number }> {
   const emailFilter = search
-    ? ilike(accountKeys.email, `%${escapeLikePattern(search)}%`)
+    ? containsText(accountKeys.email, search)
     : undefined;
 
   const countRows = await db
@@ -1040,13 +1073,7 @@ export async function upsertDeviceValidation(
 /** Rows per page of the admin per-key device list (#1661). */
 export const DEVICES_PAGE_SIZE = 50;
 
-/**
- * Escapes `\`, `%` and `_` so a user's text matches itself literally inside
- * a LIKE / ILIKE pattern (Postgres's default escape character is `\`).
- */
-export function escapeLikePattern(text: string): string {
-  return text.replace(/[\\%_]/g, (ch) => `\\${ch}`);
-}
+export { escapeLikePattern } from "@/src/db/dialect";
 
 /**
  * One page of a key's devices, plus how many devices match in total (#1661).
@@ -1080,10 +1107,9 @@ export async function getDevicesForLicense(
   }
   const search = page.search?.trim();
   if (search) {
-    const pattern = `%${escapeLikePattern(search)}%`;
     const match = or(
-      ilike(deviceValidations.deviceName, pattern),
-      ilike(deviceValidations.deviceId, pattern)
+      containsText(deviceValidations.deviceName, search),
+      containsText(deviceValidations.deviceId, search)
     );
     if (match) conditions.push(match);
   }
@@ -1150,10 +1176,9 @@ export async function getDeviceCountsPerLicense(
   const search = page.search?.trim();
 
   if (search) {
-    const pattern = `%${escapeLikePattern(search)}%`;
     const match = or(
-      ilike(accountKeys.email, pattern),
-      ilike(accountKeys.key, pattern),
+      containsText(accountKeys.email, search),
+      containsText(accountKeys.key, search),
     );
 
     if (match) conditions.push(match);
@@ -1294,7 +1319,7 @@ export async function getUserByEmail(email: string): Promise<UserResult | null> 
 export async function getUsersByIds(ids: string[]): Promise<Map<string, UserResult>> {
   if (ids.length === 0) return new Map();
   const rows = await db.query.user.findMany({
-    where: inArray(user.id, ids),
+    where: inList(user.id, ids),
   });
   const map = new Map<string, UserResult>();
   for (const row of rows) {
@@ -1331,6 +1356,9 @@ export async function updateCustomerEmail(
   options: { actingUserId?: string } = {},
 ): Promise<void> {
   const email = newEmail.toLowerCase().trim();
+
+  if (USE_D1) return d1.updateCustomerEmail(userId, email, options);
+
   await db.transaction(async (tx) => {
     // Reset emailVerified: the new address has not been proven to belong to
     // the account holder (matches the false default for admin/import-created

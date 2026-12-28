@@ -436,7 +436,10 @@
     "issueErrorGeneric": "Impossible d'ajouter une clé. Veuillez réessayer.",
     "manageErrorRateLimited": "Trop de modifications de clés. Veuillez réessayer dans une minute.",
     "cloudPurgePending": "L'ancienne clé peut continuer à fonctionner dans HyperWhisper Cloud pendant une heure au maximum.",
-    "deleteCloudPurgePending": "Cette clé peut continuer à fonctionner dans HyperWhisper Cloud pendant une heure au maximum."
+    "deleteCloudPurgePending": "Cette clé peut continuer à fonctionner dans HyperWhisper Cloud pendant une heure au maximum.",
+    "maskedNote": "Certaines clés sont partiellement masquées. Pour les voir en entier, déconnectez-vous, puis connectez-vous avec un lien envoyé à votre adresse e-mail.",
+    "topUpNeedsEmail": "Pour acheter des crédits ici, déconnectez-vous, puis connectez-vous avec un lien envoyé à votre adresse e-mail.",
+    "billingNeedsEmail": "Pour ouvrir le portail de facturation Stripe, déconnectez-vous, puis connectez-vous avec un lien envoyé à votre adresse e-mail."
   },
   "openSource": {
     "heading": "Open source. Rien à cacher.",

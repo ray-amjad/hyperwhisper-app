@@ -135,7 +135,7 @@ const MUTANTS = [
   {
     file: PROFILE,
     name: "drop stripe_customer_id from the reply",
-    from: "      stripe_customer_id: license.stripeCustomerId,",
+    from: "          stripe_customer_id: visible.stripeCustomerId,",
     to: "",
   },
   {

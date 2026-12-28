@@ -2171,6 +2171,12 @@ Możesz pobrać go ponownie później.</value>
   <data name="settings.backup.import.summary.apiKeysNone" xml:space="preserve">
     <value>Kopia zapasowa nie zawiera kluczy API.</value>
   </data>
+  <data name="settings.backup.import.summary.endpointKeysRemoved" xml:space="preserve">
+    <value>Usunięto zapisany klucz API każdego niestandardowego punktu końcowego, którego adres się zmienił. Wprowadź go ponownie.</value>
+  </data>
+  <data name="settings.backup.import.summary.endpointsNotApplied" xml:space="preserve">
+    <value>Niektóre niestandardowe punkty końcowe nie zostały zaimportowane, ponieważ nie udało się usunąć ich zapisanego klucza API.</value>
+  </data>
   <data name="settings.backup.import.summary.settingsFailed" xml:space="preserve">
     <value>Nie udało się przywrócić ustawień.</value>
   </data>

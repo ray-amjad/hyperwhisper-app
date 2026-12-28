@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { getPortalSession } from "@/src/lib/auth";
+import { isAdminSession } from "@/src/lib/session-sign-in-method";
 import { UserProvider } from "@/components/user/UserContext";
 import SessionRefresher from "@/components/user/SessionRefresher";
 import UserSidebar from "@/components/user/UserSidebar";
@@ -14,7 +15,7 @@ import { PANEL_BG } from "@/components/user/panel-styles";
  *
  * Features:
  * - Server-side authentication check
- * - Admin detection via email allowlist
+ * - Admin detection: the admin role, on a session proven by email
  * - Conditional sidebar (only for admins)
  * - Header with user info and sign-out
  * - UserProvider context for child components
@@ -44,7 +45,7 @@ export default async function UserLayout({
 
   const user = session.user;
 
-  const isAdmin = user.role === "admin";
+  const isAdmin = isAdminSession(session);
 
   return (
     <UserProvider email={user.email || ""} isAdmin={isAdmin}>

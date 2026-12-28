@@ -25,11 +25,12 @@ import * as realRedis from '../lib/redis';
 import { RedisNotConfiguredError } from '../lib/redis-client';
 
 let cachedCredits = 0;
+let licenseCached = true;
 
 mock.module('../lib/redis', () => ({
   ...realRedis,
   isIPBlocked: async () => false,
-  getCachedLicense: async () => ({ isValid: true, credits: cachedCredits, cachedAt: 'cached' }),
+  getCachedLicense: async () => (licenseCached ? { isValid: true, credits: cachedCredits, cachedAt: 'cached' } : null),
   cacheLicense: async () => {},
 }));
 
@@ -38,6 +39,7 @@ const {
   RATE_LIMITS,
   RATE_LIMIT_WINDOW_SECONDS,
   checkRateLimit,
+  clientNetwork,
   createUpstashRateLimitStore,
   keyIdentifier,
   setRateLimitStoreForTests,
@@ -81,6 +83,7 @@ const realDateNow = Date.now;
 
 beforeEach(() => {
   cachedCredits = 0;
+  licenseCached = true;
   clock = { now: 1_800_000_000_000 };
   Date.now = () => clock.now;
   memory = createMemoryStore(clock);
@@ -301,6 +304,84 @@ describe('per-key limit (60/min, after auth)', () => {
       await send(licensedRequest(HTTP_FAMILIES[i % HTTP_FAMILIES.length], key, freshIP()));
     }
     await expectRateLimited(await send(licensedRequest('ws-deepgram', key, freshIP())));
+  });
+});
+
+describe('licence lookup limit (20/min per client network, cache misses only)', () => {
+  /** The site: refuses every key with `status`, and counts the calls. */
+  function stubSite(status: number): { lookups: number } {
+    const site = { lookups: 0 };
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      expect(String(input)).toContain('/api/license/validate');
+      site.lookups += 1;
+      return Response.json({ valid: false }, { status });
+    }) as unknown as typeof fetch;
+    return site;
+  }
+  const refresh = (key: string, ip: string) => new Request(
+    `http://transcribe.test/usage?account_key=${key}&force_refresh=true`,
+    { headers: { 'Fly-Client-IP': ip } },
+  );
+
+  test.each(HTTP_FAMILIES)('%s: lookup 21 from one IP is a 429 the site never sees', async (family) => {
+    licenseCached = false;
+    const site = stubSite(400);
+    const ip = freshIP();
+    for (let i = 0; i < RATE_LIMITS.license_lookup; i += 1) {
+      expect((await send(licensedRequest(family, freshKey(), ip))).status).toBe(401);
+    }
+    await expectRateLimited(await send(licensedRequest(family, freshKey(), ip)));
+    expect(site.lookups).toBe(RATE_LIMITS.license_lookup);
+    expect(logLines.some((line) => line.includes('"bucket":"license_lookup"') && !line.includes(ip))).toBe(true);
+
+    // Another caller still gets a lookup, and a cached key needs none.
+    expect((await send(licensedRequest(family, freshKey(), freshIP()))).status).toBe(401);
+    licenseCached = true;
+    expect((await send(licensedRequest(family, freshKey(), ip))).status).toBe(family === 'usage' ? 200 : 402);
+  });
+
+  test('/usage?force_refresh=true counts on the same allowance', async () => {
+    licenseCached = false;
+    const site = stubSite(400);
+    const ip = freshIP();
+    const key = freshKey();
+    for (let i = 0; i < RATE_LIMITS.license_lookup; i += 1) {
+      expect((await send(refresh(key, ip))).status).toBe(401);
+    }
+    await expectRateLimited(await send(refresh(key, ip)));
+    expect(site.lookups).toBe(RATE_LIMITS.license_lookup);
+  });
+
+  test.each(WS_FAMILIES)('%s: a refused lookup is a 429, not Unauthorized', async (family) => {
+    licenseCached = false;
+    const site = stubSite(400);
+    const ip = freshIP();
+    for (let i = 0; i < RATE_LIMITS.license_lookup; i += 1) await send(refresh(freshKey(), ip));
+    await expectRateLimited(await send(licensedRequest(family, freshKey(), ip)));
+    expect(site.lookups).toBe(RATE_LIMITS.license_lookup);
+  });
+
+  test.each(ALL_FAMILIES)('%s: a busy site is a 503 with Retry-After, and an unknown key stays a 401', async (family) => {
+    licenseCached = false;
+    stubSite(429);
+    const busy = await send(licensedRequest(family, freshKey(), freshIP()));
+    expect(busy.status).toBe(503);
+    expect(Number(busy.headers.get('Retry-After'))).toBeGreaterThanOrEqual(1);
+    expect(await busy.text()).not.toContain('nvalid');
+
+    stubSite(400);
+    expect((await send(licensedRequest(family, freshKey(), freshIP()))).status).toBe(401);
+  });
+
+  test.each([
+    ['203.0.113.7', '203.0.113.7'],
+    ['unknown', 'unknown'],
+    ['::ffff:203.0.113.7', '::ffff:203.0.113.7'],
+    ['2001:db8:0:1:aaaa:bbbb:cccc:dddd', '2001:db8:0:1::/64'],
+    ['2001:0DB8:0000:0001::5', '2001:db8:0:1::/64'],
+    ['2001:db8::1', '2001:db8:0:0::/64'],
+  ])('the network of %s is %s', (ip, network) => {
+    expect(clientNetwork(ip)).toBe(network);
   });
 });
 

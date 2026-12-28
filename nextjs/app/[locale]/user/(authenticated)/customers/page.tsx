@@ -2,6 +2,7 @@ import { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { getPortalSession } from "@/src/lib/auth";
+import { isAdminSession } from "@/src/lib/session-sign-in-method";
 import CustomersClient from "./CustomersClient";
 
 export const metadata: Metadata = {
@@ -33,7 +34,7 @@ export default async function CustomersPage({
   }
 
   // Not admin - redirect to dashboard
-  if (session.user.role !== "admin") {
+  if (!isAdminSession(session)) {
     redirect(`/${locale}/user/dashboard`);
   }
 

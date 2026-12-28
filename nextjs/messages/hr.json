@@ -436,7 +436,10 @@
     "issueErrorGeneric": "Dodavanje ključa nije uspjelo. Pokušajte ponovno.",
     "manageErrorRateLimited": "Previše promjena ključeva. Pokušajte ponovno za minutu.",
     "cloudPurgePending": "Stari ključ može još do sat vremena raditi u HyperWhisper Cloudu.",
-    "deleteCloudPurgePending": "Ovaj ključ može još do sat vremena raditi u HyperWhisper Cloudu."
+    "deleteCloudPurgePending": "Ovaj ključ može još do sat vremena raditi u HyperWhisper Cloudu.",
+    "maskedNote": "Neki su ključevi djelomično skriveni. Da biste ih vidjeli u cijelosti, odjavite se, a zatim se prijavite poveznicom poslanom na vašu e-poštu.",
+    "topUpNeedsEmail": "Da biste ovdje kupili kredite, odjavite se, a zatim se prijavite poveznicom poslanom na vašu e-poštu.",
+    "billingNeedsEmail": "Da biste otvorili Stripeov portal za naplatu, odjavite se, a zatim se prijavite poveznicom poslanom na vašu e-poštu."
   },
   "openSource": {
     "heading": "Otvoreni kod. Nista za skrivati.",

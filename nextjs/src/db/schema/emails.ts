@@ -1,6 +1,8 @@
 import { pgTable, uuid, text, timestamp } from "drizzle-orm/pg-core";
+import { pickTable } from "../backend";
+import * as d1 from "../d1/schema";
 
-export const emails = pgTable("emails", {
+const pgEmails = pgTable("emails", {
   id: uuid("id").defaultRandom().primaryKey(),
   email: text("email").notNull().unique(),
   source: text("source"),
@@ -8,3 +10,5 @@ export const emails = pgTable("emails", {
     .notNull()
     .defaultNow(),
 });
+
+export const emails = pickTable(pgEmails, d1.emails);

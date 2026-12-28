@@ -436,7 +436,10 @@
     "issueErrorGeneric": "Cheia nu a putut fi adăugată. Încearcă din nou.",
     "manageErrorRateLimited": "Prea multe modificări ale cheilor. Încearcă din nou peste un minut.",
     "cloudPurgePending": "Cheia veche poate funcționa în continuare în HyperWhisper Cloud timp de până la o oră.",
-    "deleteCloudPurgePending": "Această cheie poate funcționa în continuare în HyperWhisper Cloud timp de până la o oră."
+    "deleteCloudPurgePending": "Această cheie poate funcționa în continuare în HyperWhisper Cloud timp de până la o oră.",
+    "maskedNote": "Unele chei sunt ascunse parțial. Pentru a le vedea complet, deconectează-te, apoi conectează-te cu un link trimis la adresa ta de e-mail.",
+    "topUpNeedsEmail": "Pentru a cumpăra credite aici, deconectează-te, apoi conectează-te cu un link trimis la adresa ta de e-mail.",
+    "billingNeedsEmail": "Pentru a deschide portalul de facturare Stripe, deconectează-te, apoi conectează-te cu un link trimis la adresa ta de e-mail."
   },
   "openSource": {
     "heading": "Sursă deschisă. Nimic de ascuns.",

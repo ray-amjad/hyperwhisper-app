@@ -436,7 +436,10 @@
     "issueErrorGeneric": "无法添加密钥，请重试。",
     "manageErrorRateLimited": "密钥变更次数过多，请一分钟后再试。",
     "cloudPurgePending": "旧密钥在 HyperWhisper Cloud 中可能仍可使用最多一小时。",
-    "deleteCloudPurgePending": "此密钥在 HyperWhisper Cloud 中可能仍可使用最多一小时。"
+    "deleteCloudPurgePending": "此密钥在 HyperWhisper Cloud 中可能仍可使用最多一小时。",
+    "maskedNote": "部分密钥已隐藏部分内容。如需查看完整密钥，请先退出登录，再通过发送到你邮箱的链接登录。",
+    "topUpNeedsEmail": "如需在此购买积分，请先退出登录，再通过发送到你邮箱的链接登录。",
+    "billingNeedsEmail": "如需打开 Stripe 账单门户，请先退出登录，再通过发送到你邮箱的链接登录。"
   },
   "openSource": {
     "heading": "开源，无所隐藏。",

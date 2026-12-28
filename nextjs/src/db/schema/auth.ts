@@ -1,8 +1,10 @@
-import { pgTable, text, timestamp, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, boolean, uuid } from "drizzle-orm/pg-core";
+import { pickTable } from "../backend";
+import * as d1 from "../d1/schema";
 import { relations } from "drizzle-orm";
 import { accountKeys } from "./account-keys";
 
-export const user = pgTable("user", {
+const pgUser = pgTable("user", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
@@ -13,7 +15,9 @@ export const user = pgTable("user", {
   role: text("role").default("user"),
 });
 
-export const session = pgTable("session", {
+export const user = pickTable(pgUser, d1.user);
+
+const pgSession = pgTable("session", {
   id: text("id").primaryKey(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   token: text("token").notNull().unique(),
@@ -27,12 +31,19 @@ export const session = pgTable("session", {
   // Rotating an Account Key needs an "email" session: the key is what a
   // rotation revokes, so a session proven only by the key cannot rotate it.
   signInMethod: text("sign_in_method"),
+  // Which account_keys row opened an "account_key" session. Set by the same
+  // hook; null for every other session and for those older than the column.
+  // That session may read this key in full and only a mask of the others. No
+  // foreign key: a row that is gone simply matches nothing.
+  signInLicenseId: uuid("sign_in_license_id"),
   userId: text("user_id")
     .notNull()
     .references(() => user.id, { onDelete: "cascade" }),
 });
 
-export const account = pgTable("account", {
+export const session = pickTable(pgSession, d1.session);
+
+const pgAccount = pgTable("account", {
   id: text("id").primaryKey(),
   accountId: text("account_id").notNull(),
   providerId: text("provider_id").notNull(),
@@ -50,7 +61,9 @@ export const account = pgTable("account", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-export const verification = pgTable("verification", {
+export const account = pickTable(pgAccount, d1.account);
+
+const pgVerification = pgTable("verification", {
   id: text("id").primaryKey(),
   identifier: text("identifier").notNull(),
   value: text("value").notNull(),
@@ -58,6 +71,8 @@ export const verification = pgTable("verification", {
   createdAt: timestamp("created_at", { withTimezone: true }),
   updatedAt: timestamp("updated_at", { withTimezone: true }),
 });
+
+export const verification = pickTable(pgVerification, d1.verification);
 
 // Relations
 

@@ -436,7 +436,10 @@
     "issueErrorGeneric": "No s'ha pogut afegir la clau. Torna-ho a provar.",
     "manageErrorRateLimited": "Massa canvis de claus. Torna-ho a provar d'aquí a un minut.",
     "cloudPurgePending": "És possible que la clau antiga continuï funcionant a HyperWhisper Cloud fins a una hora.",
-    "deleteCloudPurgePending": "És possible que aquesta clau continuï funcionant a HyperWhisper Cloud fins a una hora."
+    "deleteCloudPurgePending": "És possible que aquesta clau continuï funcionant a HyperWhisper Cloud fins a una hora.",
+    "maskedNote": "Algunes claus estan parcialment ocultes. Per veure-les completes, tanca la sessió i torna-la a iniciar amb un enllaç enviat al teu correu.",
+    "topUpNeedsEmail": "Per comprar crèdits aquí, tanca la sessió i torna-la a iniciar amb un enllaç enviat al teu correu.",
+    "billingNeedsEmail": "Per obrir el portal de facturació de Stripe, tanca la sessió i torna-la a iniciar amb un enllaç enviat al teu correu."
   },
   "openSource": {
     "heading": "Codi obert. Res a amagar.",
