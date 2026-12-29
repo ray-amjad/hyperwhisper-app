@@ -1,3 +1,4 @@
+import { download } from "@/src/server/http/app/download";
 import { Hono, type Context } from "hono";
 import { securityHeaders } from "@/config/security-headers.mjs";
 import { register as system } from "@/src/server/http/system/register";
@@ -20,6 +21,7 @@ export const inner = new Hono<AppEnv>();
 system(inner);
 license(inner);
 portal(inner);
+inner.route("/api/app/download",download);
 guardMethods(inner);
 inner.all("*", async c => {
   const ctx = c.executionCtx as ExecutionContext;

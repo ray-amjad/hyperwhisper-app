@@ -5,7 +5,6 @@
  * Export the AppRouter type for client-side type inference.
  *
  * ROUTER STRUCTURE:
- * - download: getLatestUrl, recordDownload (public)
  * - customer: credits (protected - requires auth)
  * - admin: stats, customers, sync (admin only)
  *
@@ -14,7 +13,6 @@
  * Credit purchases use the REST endpoint at /api/checkout/credits (redirect flow).
  */
 import { createTRPCRouter } from "./trpc";
-import { downloadRouter } from "./routers/download";
 import { customerRouter } from "./routers/customer";
 import { adminRouter } from "./routers/admin";
 
@@ -23,7 +21,6 @@ import { adminRouter } from "./routers/admin";
  * All sub-routers are combined here and exposed at /api/trpc/*
  */
 export const appRouter = createTRPCRouter({
-  download: downloadRouter,
   customer: customerRouter,
   admin: adminRouter,
 });

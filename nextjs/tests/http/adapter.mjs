@@ -17,7 +17,10 @@ const mutations = new Set([
 
 export function adapter(request) {
   return async function call(name, input, cookie) {
-    const path = "/api/trpc/" + name;
+    const screen = name.startsWith("download.");
+    const path = screen ? "/api/app/" + name.replace(".", "/") : "/api/trpc/" + name;
+    const portIndex = process.argv.indexOf("--port");
+    const origin = "http://localhost:" + (portIndex === -1 ? "8787" : process.argv[portIndex + 1]);
     const payload = { json: input ?? null };
     const post = mutations.has(name);
     const query =
@@ -26,8 +29,8 @@ export function adapter(request) {
         : "";
     const response = await request(
       path + query,
-      post ? payload : undefined,
-      cookie ? { cookie } : {},
+      post ? (screen ? input : payload) : undefined,
+      { ...(cookie ? { cookie } : {}), ...(screen && post ? {origin} : {}) },
     );
     const { status, data } = response;
     assert.equal(
@@ -41,6 +44,11 @@ export function adapter(request) {
       name,
     );
     assert.deepEqual(response.cookies, [], name);
+    if (screen) {
+      return data.error
+        ? { ok:false, status, code:data.error.code, message:data.error.message }
+        : { ok:true, status, data:data.json };
+    }
     if (data.error) {
       const error = data.error.json;
       assert.equal(error.data.httpStatus, status, name);
