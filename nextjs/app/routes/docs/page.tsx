@@ -10,7 +10,6 @@ import { docsMdxComponents } from "@/components/docs/mdx-components";
 import { docsPageJsonLd } from "@/lib/docs/json-ld";
 import { loadDoc, loadSpec } from "@/lib/docs/content";
 import { DOCS_BASE, findDocByPath, prevNext } from "@/lib/docs/nav";
-import { listOperations } from "@/lib/docs/openapi";
 import { serializeJsonLd } from "@/lib/security/json-ld";
 import { OG_IMAGES, SITE_NAME, SITE_URL } from "@/lib/site-metadata";
 import { defaultLocale } from "@/src/i18n/locales";
@@ -28,9 +27,10 @@ const articles = Object.fromEntries(
 );
 
 export async function loader(args: LoaderFunctionArgs) {
-  const entry = findDocByPath(args.url.pathname);
-  if (!entry) return unmatched(args);
-  const { title, description, canonical } = loadDoc(entry);
+  const slug = args.params.slug ?? args.params["*"] ?? "";
+  const entry = findDocByPath(`${DOCS_BASE}/${slug}`);
+  if (!entry) return unmatched({ ...args, params: { "*": "docs/" + slug } });
+  const { title, description, canonical, operation } = loadDoc(entry);
   const metadata: Metadata = {
     docs: true,
     robots: { index: true, follow: true },
@@ -50,29 +50,16 @@ export async function loader(args: LoaderFunctionArgs) {
       images: OG_IMAGES,
     },
   };
-  if (entry.kind === "endpoint") {
-    const { servers, security, components, paths } = loadSpec();
-    const operation = listOperations({ paths }).find(
-      (op) => op.slug === entry.slug,
-    );
-    if (!operation) return unmatched(args);
-    return {
-      metadata,
-      entry,
-      title,
-      description,
-      canonical,
-      endpoint: {
-        operation,
-        spec: {
-          servers,
-          security,
-          components: { schemas: components?.schemas },
-        },
-      },
-    };
-  }
-  return { metadata, entry, title, description, canonical };
+  const page = { metadata, entry, title, description, canonical };
+  if (!operation) return page;
+  const { servers, security, components } = loadSpec();
+  return {
+    ...page,
+    endpoint: {
+      operation,
+      spec: { servers, security, components: { schemas: components?.schemas } },
+    },
+  };
 }
 
 export default function DocsPage() {

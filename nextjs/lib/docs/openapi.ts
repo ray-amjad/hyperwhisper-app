@@ -67,9 +67,7 @@ export type LocatedOperation = Operation & {
 const METHODS = ["get", "post", "put", "patch", "delete"];
 
 /** Every operation, in file order, with the slug of its docs page. */
-export function listOperations(
-  spec: Pick<OpenApiSpec, "paths">,
-): LocatedOperation[] {
+export function listOperations(spec: OpenApiSpec): LocatedOperation[] {
   const out: LocatedOperation[] = [];
 
   for (const [path, item] of Object.entries(spec.paths)) {

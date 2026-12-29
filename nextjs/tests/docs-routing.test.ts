@@ -8,11 +8,18 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import test from "node:test";
 
-import { docsMarkdownRewrites as rewrites, docsRedirects } from "../config/docs.mjs";
+import {
+  docsMarkdownRewrites as rewrites,
+  docsRedirects,
+} from "../config/docs.mjs";
 import { blogLinkRedirects, blogPostRedirects } from "../config/redirects.mjs";
 import { rewriteRequest } from "../workers/middleware/redirects";
 
-const redirects = [...docsRedirects, ...blogLinkRedirects, ...blogPostRedirects];
+const redirects = [
+  ...docsRedirects,
+  ...blogLinkRedirects,
+  ...blogPostRedirects,
+];
 
 test("#2636: no rewrite sends a request to another origin", async () => {
   for (const rule of rewrites) {
