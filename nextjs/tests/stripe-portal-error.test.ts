@@ -176,6 +176,6 @@ test("stripePortalUrl still returns the portal URL when Stripe opens a session",
   const result = await callStripePortalUrl();
 
   assert.equal(result.status, 200);
-  const data = superjson.deserialize(result.body as Parameters<typeof superjson.deserialize>[0]);
+  const data = superjson.deserialize(result.body as unknown as Parameters<typeof superjson.deserialize>[0]);
   assert.deepEqual(data, { url: behaviour.portalUrl });
 });

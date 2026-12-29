@@ -2,6 +2,7 @@ import {
   Outlet,
   redirect,
   useLoaderData,
+  useLocation,
   useNavigation,
   type LoaderFunctionArgs,
   type ShouldRevalidateFunction,
@@ -58,12 +59,12 @@ export const shouldRevalidate: ShouldRevalidateFunction = ({
 export default function UserLayout() {
   const { email, locale, isAdmin } = useLoaderData<typeof loader>();
   const user = { email };
+  const { pathname } = useLocation();
   const nextPath = useNavigation().location?.pathname;
   const loadingDashboard = nextPath === `/${locale}/user/dashboard`;
-  const loadingTable =
-    isAdmin &&
-    (nextPath === `/${locale}/user/customers` ||
-      nextPath === `/${locale}/user/devices`);
+  const tablePage = (path?: string) =>
+    isAdmin && (path === `/${locale}/user/customers` || path === `/${locale}/user/devices`);
+  const loadingTable = tablePage(nextPath);
 
   return (
     <UserProvider email={email} isAdmin={isAdmin}>
@@ -86,13 +87,12 @@ export default function UserLayout() {
                   : "w-full max-w-4xl mx-auto px-4 sm:px-6 py-8 md:py-10"
               }`}
             >
-              {loadingDashboard ? (
-                <DashboardLoading />
-              ) : loadingTable ? (
-                <TableLoading />
-              ) : (
-                <Outlet />
+              {/* The admin document included both the table fallback and the
+                  resolved page. Keep the fallback ready for sidebar navigation. */}
+              {(loadingTable || tablePage(pathname)) && (
+                <div hidden={!loadingTable}><TableLoading /></div>
               )}
+              {loadingDashboard ? <DashboardLoading /> : !loadingTable && <Outlet />}
             </main>
           </div>
         </div>
