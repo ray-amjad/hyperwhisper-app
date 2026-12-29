@@ -209,7 +209,7 @@ describe("session sign-in method", () => {
       "../src/lib/session-sign-in-method"
     );
     assert.equal(signInMethodForPath("/magic-link/verify"), "email");
-    assert.equal(signInMethodForPath("/sign-in/license-key"), "account_key");
+    assert.equal(signInMethodForPath("/sign-in/license-key"), null);
     assert.equal(signInMethodForPath("/sign-in/magic-link"), null);
     assert.equal(signInMethodForPath(undefined), null);
     assert.equal(canRotateAccountKeys("email"), true);

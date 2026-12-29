@@ -1,52 +1,51 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import {
-  DEFAULT_LICENSE_KEY_REDIRECT,
-  sanitizeLicenseKeyRedirect,
-  sanitizeReturnTo,
-} from "../src/lib/license-key-redirect";
+import { sanitizeReturnTo } from "../src/lib/return-to";
+
+const FALLBACK = "/en/user/dashboard";
+const sanitize = (url: string | undefined) => sanitizeReturnTo(url, FALLBACK);
 
 test("accepts relative callback paths that start with a single slash", () => {
   assert.equal(
-    sanitizeLicenseKeyRedirect("/en/user/dashboard"),
+    sanitize("/en/user/dashboard"),
     "/en/user/dashboard",
   );
   assert.equal(
-    sanitizeLicenseKeyRedirect("/en/user/dashboard?tab=credits"),
+    sanitize("/en/user/dashboard?tab=credits"),
     "/en/user/dashboard?tab=credits",
   );
-  assert.equal(sanitizeLicenseKeyRedirect("/"), "/");
+  assert.equal(sanitize("/"), "/");
 });
 
 test("falls back when callbackURL is missing or empty", () => {
   assert.equal(
-    sanitizeLicenseKeyRedirect(undefined),
-    DEFAULT_LICENSE_KEY_REDIRECT,
+    sanitize(undefined),
+    FALLBACK,
   );
-  assert.equal(sanitizeLicenseKeyRedirect(""), DEFAULT_LICENSE_KEY_REDIRECT);
+  assert.equal(sanitize(""), FALLBACK);
 });
 
 test("rejects off-origin redirect targets", () => {
   assert.equal(
-    sanitizeLicenseKeyRedirect("https://evil.example"),
-    DEFAULT_LICENSE_KEY_REDIRECT,
+    sanitize("https://evil.example"),
+    FALLBACK,
   );
   assert.equal(
-    sanitizeLicenseKeyRedirect("http://evil.example"),
-    DEFAULT_LICENSE_KEY_REDIRECT,
+    sanitize("http://evil.example"),
+    FALLBACK,
   );
   assert.equal(
-    sanitizeLicenseKeyRedirect("//evil.example/path"),
-    DEFAULT_LICENSE_KEY_REDIRECT,
+    sanitize("//evil.example/path"),
+    FALLBACK,
   );
   assert.equal(
-    sanitizeLicenseKeyRedirect("/\\evil.example/path"),
-    DEFAULT_LICENSE_KEY_REDIRECT,
+    sanitize("/\\evil.example/path"),
+    FALLBACK,
   );
   assert.equal(
-    sanitizeLicenseKeyRedirect("dashboard"),
-    DEFAULT_LICENSE_KEY_REDIRECT,
+    sanitize("dashboard"),
+    FALLBACK,
   );
 });
 
@@ -73,7 +72,7 @@ test("sanitizeReturnTo blocks tab/CR/LF smuggled past the prefix checks", () => 
   assert.equal(sanitizeReturnTo("/\t\t//evil.com", fallback), fallback);
   assert.equal(sanitizeReturnTo("/\t\\evil.com", fallback), fallback);
   assert.equal(sanitizeReturnTo("/\r\n/evil.com", fallback), fallback);
-  assert.equal(sanitizeLicenseKeyRedirect("/\t/evil.com"), DEFAULT_LICENSE_KEY_REDIRECT);
+  assert.equal(sanitize("/\t/evil.com"), FALLBACK);
 });
 
 test("every sanitized target resolves to the same origin", () => {
@@ -90,7 +89,7 @@ test("every sanitized target resolves to the same origin", () => {
   ];
 
   for (const target of hostile) {
-    const resolved = new URL(sanitizeLicenseKeyRedirect(target), origin);
+    const resolved = new URL(sanitize(target), origin);
     assert.equal(resolved.origin, origin, `${JSON.stringify(target)} escaped the origin`);
   }
 });

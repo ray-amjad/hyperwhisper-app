@@ -182,7 +182,9 @@ beforeEach(async () => {
 // Helpers
 // ---------------------------------------------------------------------------
 
-async function seedOwner(id: string): Promise<{ userId: string; keyId: string; key: string }> {
+async function seedOwner(
+  id: string,
+): Promise<{ userId: string; email: string; keyId: string; key: string }> {
   const userId = await seedUser(id);
   const { generateLicenseKey } = await import("../lib/services/license-key");
   const key = generateLicenseKey();
@@ -197,31 +199,26 @@ async function seedOwner(id: string): Promise<{ userId: string; keyId: string; k
       stripeSessionId: `cs_${id}`,
     })
     .returning({ id: schema.accountKeys.id });
-  return { userId, keyId: row.id, key };
+  return { userId, email: `${id}@example.test`, keyId: row.id, key };
 }
 
 /**
- * Sign in through the real endpoint. Better Auth's router answers a refusal as
- * HTTP 200 with an `error` body, so a refusal is "no cookie, an error".
+ * A session an Account Key opened, as the old sign-in stored it: the endpoint
+ * is gone (2026-12-29), but the ones that were open then run out by themselves.
  */
-async function signIn(
-  licenseKey: string,
-): Promise<{ cookie: string | null; error: unknown }> {
-  const response = await authPOST(
-    new Request(`${ORIGIN}/api/auth/sign-in/license-key`, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        origin: ORIGIN,
-        "user-agent": "rotation-test",
-      },
-      body: JSON.stringify({ licenseKey }),
-    }),
-  );
-  const setCookie = response.headers.getSetCookie?.() ?? [];
-  const session = setCookie.find((c) => c.includes("session_token="));
-  const body = (await response.json()) as { error?: unknown };
-  return { cookie: session ? session.split(";")[0] : null, error: body.error };
+async function openedWithKey(owner: { keyId: string; userId: string; email: string }): Promise<string> {
+  const cookie = await signInByEmail(owner.email);
+  const [latest] = await db
+    .select({ id: schema.session.id })
+    .from(schema.session)
+    .where(sql`${schema.session.userId} = ${owner.userId}`)
+    .orderBy(sql`${schema.session.createdAt} DESC`)
+    .limit(1);
+  await db
+    .update(schema.session)
+    .set({ signInMethod: "account_key", signInLicenseId: owner.keyId })
+    .where(sql`${schema.session.id} = ${latest.id}`);
+  return cookie;
 }
 
 /**
@@ -374,26 +371,7 @@ describe("what a session may read, end to end", () => {
     const owner = await seedOwner("owner");
     const second = await seedSecondKey(owner.userId, "owner");
 
-    // The body cannot name the key: the column comes from the key it signed in with.
-    const response = await authPOST(
-      new Request(`${ORIGIN}/api/auth/sign-in/license-key`, {
-        method: "POST",
-        headers: { "content-type": "application/json", origin: ORIGIN },
-        body: JSON.stringify({
-          licenseKey: owner.key,
-          signInLicenseId: second.keyId,
-          signInMethod: "email",
-        }),
-      }),
-    );
-    const cookie = response.headers
-      .getSetCookie()
-      .find((c) => c.includes("session_token="))
-      ?.split(";")[0];
-    assert.ok(cookie);
-    const [stored] = await db.select().from(schema.session);
-    assert.equal(stored.signInMethod, "account_key");
-    assert.equal(stored.signInLicenseId, owner.keyId);
+    const cookie = await openedWithKey(owner);
 
     for (const raw of await keyLists(cookie)) {
       for (const { key } of [owner, second]) {
@@ -412,11 +390,54 @@ describe("what a session may read, end to end", () => {
     }
   });
 
+  test("a key no longer opens a session", async () => {
+    const owner = await seedOwner("owner");
+    const response = await authPOST(
+      new Request(`${ORIGIN}/api/auth/sign-in/license-key`, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: ORIGIN },
+        body: JSON.stringify({ licenseKey: owner.key }),
+      }),
+    );
+
+    assert.equal(response.status, 404);
+    assert.equal(await sessionCount(owner.userId), 0);
+  });
+
+  test("the daily refresh extends an email session and lets a key session run out", async () => {
+    const owner = await seedOwner("owner");
+    const byKey = await openedWithKey(owner);
+    const byEmail = await signInByEmail(owner.email);
+    // Ten days from the end: far past the day after which a refresh is due.
+    const soon = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000);
+
+    await db.update(schema.session).set({ expiresAt: soon });
+    for (const cookie of [byKey, byEmail]) {
+      const response = await authPOST(
+        new Request(`${ORIGIN}/api/auth/get-session`, {
+          method: "POST",
+          headers: { "content-type": "application/json", origin: ORIGIN, cookie },
+          body: "{}",
+        }),
+      );
+      const body = (await response.json()) as { user?: { id: string } } | null;
+
+      assert.equal(response.status, 200);
+      assert.equal(body?.user?.id, owner.userId, "still signed in");
+    }
+
+    const rows = await db.select().from(schema.session);
+    const end = (method: string) =>
+      rows.find((r) => r.signInMethod === method)!.expiresAt.getTime();
+
+    assert.equal(end("account_key"), soon.getTime());
+    assert.ok(end("email") > soon.getTime() + 70 * 24 * 60 * 60 * 1000);
+  });
+
   test("the billing portal and the admin list refuse a key session", async () => {
     const owner = await seedOwner("owner");
     await db.update(schema.user).set({ role: "admin" });
-    const { cookie } = await signIn(owner.key);
-    assert.ok(cookie);
+    const cookie = await openedWithKey(owner);
 
     const portal = await trpcPOST(
       new Request(`${ORIGIN}/api/trpc/customer.stripePortalUrl`, {
@@ -456,8 +477,7 @@ describe("customer.rotateAccountKey, end to end", () => {
     // Two web sessions: the dashboard tab that rotates (proven by email) and
     // another browser that signed in with the key.
     const here = { cookie: await signInByEmail("owner@example.test") };
-    const elsewhere = await signIn(owner.key);
-    assert.ok(elsewhere.cookie);
+    const elsewhere = { cookie: await openedWithKey(owner) };
     assert.equal(await sessionCount(owner.userId), 2);
     assert.deepEqual(await signInMethods(owner.userId), ["account_key", "email"]);
 
@@ -482,9 +502,6 @@ describe("customer.rotateAccountKey, end to end", () => {
     const oldAccount = await validate(owner.key, {}, accountValidatePOST, "/api/account/validate");
     assert.equal(oldAccount.status, 400);
     assert.equal(oldAccount.body.valid, false);
-    const oldSignIn = await signIn(owner.key);
-    assert.equal(oldSignIn.cookie, null);
-    assert.equal(oldSignIn.error, "Invalid or inactive license key.");
 
     // New key: accepted, same credits, same pool (cloud holds follow the user).
     const after = await validate(newKey, { include_credits: true, device_id: "mac-1" });
@@ -499,8 +516,6 @@ describe("customer.rotateAccountKey, end to end", () => {
     assert.equal(row?.status, "granted");
     assert.equal(row?.stripeCustomerId, "cus_owner");
     assert.equal(row?.stripeSessionId, "cs_owner");
-    const newSignIn = await signIn(newKey);
-    assert.ok(newSignIn.cookie);
 
     // Devices: the old rows were cleared; only the re-validated one is back.
     assert.equal(await deviceCount(owner.keyId), 1);
@@ -559,8 +574,7 @@ describe("customer.rotateAccountKey, end to end", () => {
     const owner = await seedOwner("leaked");
     const ownerSession = await signInByEmail("leaked@example.test");
     // Someone who holds only the key string signs in with it.
-    const leaker = await signIn(owner.key);
-    assert.ok(leaker.cookie);
+    const leaker = { cookie: await openedWithKey(owner) };
 
     const reply = await rotate(leaker.cookie, { id: owner.keyId, currentKey: owner.key });
     assert.equal(reply.status, 403);
@@ -584,8 +598,7 @@ describe("customer.rotateAccountKey, end to end", () => {
     const owner = await seedOwner("logged");
     const email = "logged@example.test";
     const ownerSession = await signInByEmail(email);
-    const leaker = await signIn(owner.key);
-    assert.ok(leaker.cookie);
+    const leaker = { cookie: await openedWithKey(owner) };
     const unknownId = "00000000-0000-4000-8000-000000000000";
 
     const cases: Array<{

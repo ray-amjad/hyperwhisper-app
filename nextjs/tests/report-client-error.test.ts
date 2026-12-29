@@ -82,10 +82,9 @@ test("a stubbed captureException that throws is swallowed", async () => {
   await assert.doesNotReject(reportClientError("credits.checkout", new Error("x")));
 });
 
-// The six catches #739 names on main. Each must report, under its own stable
+// The catches #739 names. Each must report, under its own stable
 // operation name, before it shows its message.
 const SITES: Array<[string, string]> = [
-  ["app/[locale]/user/sign-in/SignInClient.tsx", "sign_in.license_key"],
   ["app/[locale]/user/sign-in/SignInClient.tsx", "sign_in.magic_link"],
   ["components/credits/CreditsPurchase.tsx", "credits.checkout"],
   ["app/[locale]/download/page.tsx", "download.linux_latest"],

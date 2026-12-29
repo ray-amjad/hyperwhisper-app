@@ -217,7 +217,7 @@
     },
     "helpCenterHint": "การตั้งค่า ปุ่มลัด และโมเดล",
     "chooseModelHint": "จัดอันดับโมเดลตามวิธีการทำงานของคุณ",
-    "accountHint": "ลงชื่อเข้าใช้ด้วยคีย์บัญชีของคุณ",
+    "accountHint": "ลงชื่อเข้าใช้ด้วยอีเมลของคุณ",
     "chooseModelTitle": "เลือกโมเดล"
   },
   "downloadModal": {
