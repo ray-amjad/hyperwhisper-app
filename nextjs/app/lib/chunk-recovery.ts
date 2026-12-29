@@ -12,6 +12,12 @@ declare global {
 
 export function documentHydrated() {
   hydrated = true;
+  try {
+    if (sessionStorage.getItem(retryKey) === location.pathname)
+      sessionStorage.removeItem(retryKey);
+  } catch {
+    // Recovery is disabled when storage is unavailable.
+  }
 }
 
 function retry() {

@@ -147,6 +147,9 @@ try {
       if (persistent) {
         await page.waitForTimeout(1000);
         assert.ok(failures >= 2);
+        assert.equal(await page.evaluate(() => sessionStorage.getItem("chunk-retry")), target);
+      } else {
+        await page.waitForFunction(() => sessionStorage.getItem("chunk-retry") === null, null, { timeout: 5000 });
       }
       assert.equal(page.url(), origin + target);
       assert.ok(failures > 0);
@@ -156,6 +159,19 @@ try {
         /Something went wrong/,
       );
       console.log(width, target, persistent ? "kept server HTML" : "recovered");
+      if (asset === "support") {
+        await page.goto(origin + source, { waitUntil: "networkidle" });
+        failures = 0;
+        documents.length = 0;
+        await Promise.all([
+          page.waitForEvent("domcontentloaded"),
+          page.locator(`a[href="${target}"]`).first().evaluate((link) => link.click()),
+        ]);
+        await page.waitForFunction(() => sessionStorage.getItem("chunk-retry") === null);
+        assert.deepEqual(documents, [origin + target]);
+        assert.equal(failures, 2);
+        console.log(width, target, "recovered again in the same tab");
+      }
       await page.close();
     }
     assert.deepEqual(errors, []);
