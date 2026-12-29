@@ -6,6 +6,7 @@ import {
   type HandleErrorFunction,
 } from "react-router";
 
+import type { LocaleData } from "./lib/layout";
 import { headers as missingHeaders } from "./routes/system/not-found";
 
 import { reportError } from "@/sentry.server.config";
@@ -46,11 +47,13 @@ export default async function handleRequest(
   );
   await body.allReady;
 
-  const rootError = context.staticHandlerContext.errors?.root;
+  const rootError: unknown = context.staticHandlerContext.errors?.root;
+  const errorData = isRouteErrorResponse(rootError)
+    ? (rootError.data as LocaleData | null)
+    : null;
   if (
     status === 404 &&
-    (new URL(request.url).pathname.startsWith("/docs/") ||
-      (isRouteErrorResponse(rootError) && rootError.data?.unmatched))
+    (new URL(request.url).pathname.startsWith("/docs/") || errorData?.unmatched)
   )
     headers.set("Link", missingHeaders().Link);
   headers.set("Content-Type", "text/html; charset=utf-8");
