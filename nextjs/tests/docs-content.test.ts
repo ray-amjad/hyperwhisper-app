@@ -269,7 +269,7 @@ test("the Cloud error codes page has every code the license routes link to", () 
 });
 
 test("no page embeds one of the removed Loom videos (#3298)", () => {
-  for (const [slug, source] of sources) {
+  for (const [slug, source] of Array.from(sources)) {
     assert.doesNotMatch(source, /loom\.com/i, slug);
   }
 });
