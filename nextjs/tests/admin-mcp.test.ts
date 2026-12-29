@@ -67,6 +67,17 @@ function balanceOf(userId: string): number {
     .reduce((sum, g) => sum + g.remainingAmount, 0);
 }
 
+// Run against a real database in `temporary-keys.test.ts`.
+moduleMock.module(moduleUrl("../src/lib/temporary-keys.ts"), {
+  namedExports: {
+    TEMPORARY_KEY_CREDITS: 500,
+    TEMPORARY_KEY_LIFETIME_MS: 3_600_000,
+    TEMPORARY_KEYS_PER_DAY: 10,
+    createTemporaryKey: async () => null,
+    revokeTemporaryKey: async () => null,
+  },
+});
+
 moduleMock.module(moduleUrl("../src/lib/db-layer.ts"), {
   namedExports: {
     findAccountByKey: async (key: string) => {
@@ -411,7 +422,7 @@ test("a batch answers its requests in order and skips notifications", async () =
   );
 });
 
-test("tools/list returns the three tools with their annotations", async () => {
+test("tools/list returns the tools with their annotations", async () => {
   const body = await rpc("tools/list");
   const tools = body.result.tools as Array<{
     name: string;
@@ -421,7 +432,7 @@ test("tools/list returns the three tools with their annotations", async () => {
   }>;
   assert.deepEqual(
     tools.map((t) => t.name),
-    ["find_customer", "add_credits", "add_credits_large"],
+    ["find_customer", "add_credits", "add_credits_large", "create_temporary_key", "revoke_temporary_key"],
   );
   const [find, add, large] = tools;
   assert.equal(find.annotations.readOnlyHint, true);

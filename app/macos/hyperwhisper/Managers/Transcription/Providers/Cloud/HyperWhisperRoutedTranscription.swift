@@ -41,7 +41,7 @@ enum HyperWhisperRoutedTranscription {
         config.waitsForConnectivity = false
         config.urlCache = nil
         config.requestCachePolicy = .reloadIgnoringLocalCacheData
-        return URLSession(configuration: config)
+        return URLSession(configuration: config, delegate: AccountKeyRedirectGuard(), delegateQueue: nil)
     }()
 
     static func run(
@@ -99,8 +99,9 @@ enum HyperWhisperRoutedTranscription {
         // Mirrors what `HyperWhisperCloudProvider.sendTranscribeRequest` does.
         func sendRoutedRequest(uploadURL: URL, uploadContentType: String) async throws -> HttpResponse {
             // Build the routed request via the shared core. The core bakes the
-            // X-STT-Provider header (forced to the provider's value), the query
-            // (license_key/device_id, language, initial_prompt), the Content-Type,
+            // X-STT-Provider header (forced to the provider's value), the
+            // Authorization header (account key), the query (device_id without a
+            // key, language, initial_prompt), the Content-Type,
             // and the @raw raw-stream body. We pass the raw vocabulary term list —
             // the core builds the CSV (trim + drop-empty, no lowercase/dedup).
             let params = RustCoreMapping.transcribeParams(

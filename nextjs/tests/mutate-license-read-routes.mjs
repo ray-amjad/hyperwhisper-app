@@ -1,8 +1,8 @@
 /**
  * Mutation proof for tests/license-read-routes.test.ts.
  *
- * Each entry below does ONE exact string replace in one of the two route
- * sources, runs the one test file, then puts the source back. A mutant that
+ * Each entry below does ONE exact string replace in the route
+ * source, runs the one test file, then puts the source back. A mutant that
  * still PASSES means the tests are hollow there.
  *
  * This file is a tool, not a test. `npm test` globs `tests/*.test.ts`, so it
@@ -15,28 +15,9 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 const TEST = "tests/license-read-routes.test.ts";
 
-const EMAILS = "app/api/internal/granted-emails/route.ts";
 const PROFILE = "app/api/customer/profile/route.ts";
 
 const MUTANTS = [
-  {
-    file: EMAILS,
-    name: "accept any x-internal-secret",
-    from: "if (!timingSafeEqualSecret(secret, env.HYPERWHISPER_INTERNAL_SECRET)) {",
-    to: "if (false) {",
-  },
-  {
-    file: EMAILS,
-    name: "answer 200 instead of 401 on a bad secret",
-    from: 'return NextResponse.json({ error: "Unauthorized" }, { status: 401 });',
-    to: 'return NextResponse.json({ error: "Unauthorized" }, { status: 200 });',
-  },
-  {
-    file: EMAILS,
-    name: "swallow a read fault and answer an empty list",
-    from: "    const emails = await getGrantedEmails();",
-    to: "    const emails = await getGrantedEmails().catch(() => []);",
-  },
   {
     file: PROFILE,
     name: "serve the profile to a signed-out caller",

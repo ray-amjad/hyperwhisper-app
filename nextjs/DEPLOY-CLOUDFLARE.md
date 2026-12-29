@@ -227,6 +227,10 @@ page. Code: `app/api/mcp/admin/route.ts` and `server/admin-mcp/`.
   - `add_credits_large`: the same for 30,001 to 1,000,000 credits. Annotated
     `destructiveHint: true`, so a gateway that holds destructive tools for
     approval puts a person in front of every grant over $30.
+  - `create_temporary_key`: `reason`. A working Account Key for one test of the
+    real product: 1 hour, 500 credits, at most 10 in 24 hours, on its own
+    `@test.hyperwhisper.invalid` account (`src/lib/temporary-keys.ts`).
+  - `revoke_temporary_key`: `id`. Switches such a key off early; refuses any other.
 - Refunded or revoked keys are refused. Every grant attempt writes one
   `admin.mcp.add_credits` JSON line to Workers Logs (ids, amount, source id,
   the reason with emails, keys and long tokens masked plus its length, new

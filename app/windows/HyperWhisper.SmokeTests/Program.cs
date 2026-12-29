@@ -13106,14 +13106,27 @@ internal static class Program
                     $"Google Chirp sent X-STT-Model '{handler.Header("X-STT-Model")}' with no model chosen");
             });
 
-            RunAsync("routed: the licence key goes in license_key and no device_id is sent", async () =>
+            RunAsync("routed: the licence key goes in the Authorization header, not in the URL, and no device_id is sent", async () =>
             {
                 var (handler, _) = await RunRoutedAsync("azure-mai", "mai-transcribe-2",
                     HttpStatusCode.OK, "{\"text\":\"hello\"}");
                 var query = System.Web.HttpUtility.ParseQueryString(handler.LastRequestUri?.Query ?? string.Empty);
-                Assert(query["license_key"] == RoutedTestKey,
-                    $"license_key was '{query["license_key"]}'");
+                Assert(handler.Header("Authorization") == "Bearer " + RoutedTestKey,
+                    $"Authorization was '{handler.Header("Authorization")}'");
+                Assert(query["license_key"] == null, "the licence key is in the URL");
                 Assert(query["device_id"] == null, $"device_id was sent: '{query["device_id"]}'");
+            });
+
+            RunAsync("routed: a licence key that is not a legal header value is Unauthorized and sends 0 requests", async () =>
+            {
+                foreach (var bad in new[] { "bad key", "bad\r\nX-Evil: 1", "cl\u00e9" })
+                {
+                    var (handler, error) = await RunRoutedAsync("azure-mai", "mai-transcribe-2",
+                        HttpStatusCode.OK, "{\"text\":\"hello\"}", key: bad);
+                    Assert(error is TranscriptionException { Code: TranscriptionErrorCode.Unauthorized },
+                        $"expected Unauthorized, got {(error as TranscriptionException)?.Code.ToString() ?? error?.GetType().Name ?? "no error"}");
+                    Assert(handler.Sends == 0, $"the bad key sent {handler.Sends} request(s)");
+                }
             });
 
             RunAsync("routed: a 402 with credits_remaining/credits_required maps to InsufficientCredits with both numbers", async () =>
@@ -15606,8 +15619,19 @@ internal static class Program
                 await manager.FetchCreditsAsync(licenseKeyOverride: "  " + typedKey + " ");
 
                 Assert(handler.Sends == 1, $"the override read sent {handler.Sends} requests");
-                Assert(handler.LastRequestUri?.Query == "?identifier=" + typedKey,
+                Assert(handler.LastRequestUri?.Query == "",
                     $"override read query {handler.LastRequestUri?.Query}");
+                Assert(handler.LastAuthorizationScheme == "Bearer" && handler.LastAuthorizationParameter == typedKey,
+                    "the override key is not in the Authorization header");
+
+                // Text that cannot be a key: the server's "Invalid license key", no request, no crash.
+                foreach (var bad in new[] { "two words", "bad\r\nX-Evil: 1", "cl\u00e9" })
+                {
+                    var refused = await manager.FetchCreditsAsync(forceRefresh: true, licenseKeyOverride: bad);
+                    Assert(refused is null && manager.LastError == "Invalid license key",
+                        $"a text that cannot be a key left LastError \"{manager.LastError}\"");
+                }
+                Assert(handler.Sends == 1, $"a text that cannot be a key sent {handler.Sends - 1} request(s)");
 
                 // Without the override the same manager asks about the stored identity
                 // (the device id on a CI runner), which is a different identifier.
@@ -15616,6 +15640,7 @@ internal static class Program
                 await manager.FetchCreditsAsync(forceRefresh: true);
                 Assert(handler.LastRequestUri?.Query.StartsWith("?identifier=" + Uri.EscapeDataString(stored) + "&") == true,
                     "a read with no override did not ask about the stored identifier");
+                Assert(handler.LastAuthorizationScheme == null, "a device id was sent as an account key");
             });
 
             SynchronizationContext.SetSynchronizationContext(limitsPreviousContext);
@@ -29295,7 +29320,8 @@ internal static class Program
     /// wire) and the exception, if any.
     /// </summary>
     private static async Task<(RoutedCaptureHandler Handler, Exception? Error)> RunRoutedAsync(
-        string sttProvider, string? model, HttpStatusCode status, string body, bool licensed = true)
+        string sttProvider, string? model, HttpStatusCode status, string body, bool licensed = true,
+        string key = RoutedTestKey)
     {
         var handler = new RoutedCaptureHandler(() => new HttpResponseMessage(status)
         {
@@ -29308,7 +29334,7 @@ internal static class Program
             using var client = new HttpClient(handler);
             await HyperWhisperRoutedTranscriptionClient.TranscribeAsync(
                 client, sttProvider, "Routed test", wav, language: "en", vocabulary: null,
-                CancellationToken.None, model: model, identity: (RoutedTestKey, licensed));
+                CancellationToken.None, model: model, identity: (key, licensed));
             return (handler, null);
         }
         catch (Exception ex)

@@ -73,7 +73,7 @@ export function grantStatements(
           expires_at, created_at, updated_at)
         SELECT ${id}, owner.user_id, ${data.sourceType}, ${data.sourceId},
           ${amount}, ${amount}, 0, 'active',
-          ${now + CREDIT_GRANT_TTL_MS}, ${now}, ${now}
+          ${data.expiresAt?.getTime() ?? now + CREDIT_GRANT_TTL_MS}, ${now}, ${now}
         FROM (${owner}) AS owner WHERE true
         ON CONFLICT (source_type, source_id) DO NOTHING
         RETURNING id`,

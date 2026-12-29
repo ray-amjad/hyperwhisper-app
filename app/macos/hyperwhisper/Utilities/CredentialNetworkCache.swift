@@ -8,8 +8,8 @@
 //  `URLCache.shared`, which lives at
 //  `~/Library/Caches/com.hyperwhisper.hyperwhisper/Cache.db`. CFNetwork archives
 //  the whole request next to a cached response: the URL, the headers and the
-//  body. So a session that sends the account key (in a JSON body, or as the
-//  `?identifier=` query) or a BYOK API key (in an `Authorization`-style header)
+//  body. So a session that sends the account key (in a JSON body, or in the
+//  `Authorization` header) or a BYOK API key (in an `Authorization`-style header)
 //  can leave that key in plain text in a file any process of the user can read,
 //  and that every backup of `~/Library/Caches` copies.
 //
@@ -34,6 +34,28 @@ extension URLSessionConfiguration {
         config.urlCache = nil
         config.requestCachePolicy = .reloadIgnoringLocalCacheData
         return config
+    }
+}
+
+/// Session delegate for the HyperWhisper Cloud sessions: a followed redirect
+/// never carries the account key, whatever host it points at. .NET's
+/// `HttpClient` has the same rule built in; URLSession does not document one.
+final class AccountKeyRedirectGuard: NSObject, URLSessionTaskDelegate {
+
+    func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        willPerformHTTPRedirection response: HTTPURLResponse,
+        newRequest request: URLRequest,
+        completionHandler: @escaping (URLRequest?) -> Void
+    ) {
+        completionHandler(Self.withoutAccountKey(request))
+    }
+
+    static func withoutAccountKey(_ request: URLRequest) -> URLRequest {
+        var request = request
+        request.setValue(nil, forHTTPHeaderField: "Authorization")
+        return request
     }
 }
 
