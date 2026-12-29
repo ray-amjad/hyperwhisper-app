@@ -1,20 +1,17 @@
 /**
- * Test harness for the four routes that READ (and, in one case, mint) a
- * customer's Account Keys and their pooled credit balance:
+ * Test harness for the two routes that READ customers' Account Keys
+ * and their pooled credit balance:
  *
- * - `app/api/internal/grant-license`      — mints a key, or hands back the granted one
- * - `app/api/internal/granted-emails`     — bulk read of every granted email
- * - `app/api/internal/licenses-for-email` — read-only key + credit list for one email
- * - `app/api/customer/profile`            — the same list for the signed-in customer
+ * - `app/api/internal/granted-emails` — bulk read of every granted email
+ * - `app/api/customer/profile`        — the signed-in customer's keys and credits
  *
  * Each route reaches its collaborators at import time: the database layer
  * (`src/lib/db-layer.ts`), for the profile route Better Auth
- * (`src/lib/auth.ts`), and for the internal routes the validated server env
+ * (`src/lib/auth.ts`), and for the internal route the validated server env
  * (`src/env/server.mjs`, which holds the `x-internal-secret`, #682). All are
  * replaced here with `mock.module`, so the tests
  * run the REAL route modules — the `x-internal-secret` gate, the session gate,
- * the granted/revoked filter, the pooled-credit arithmetic and the reply
- * shapes — with no database, no Redis and no network.
+ * the pooled-credit arithmetic and the reply shapes — with no database, no Redis and no network.
  *
  * Mocking at the module boundary is what the repo's CLAUDE.md asks for: the
  * source keeps enforcing entitlement server-side, and no test license key and
@@ -36,7 +33,6 @@ import type { AccountKeyRow } from "@/src/lib/db-layer";
 /** Everything the routes asked their collaborators to do, in call order. */
 export const calls = {
   getAccountKeysByEmail: [] as string[],
-  provisionAccountKeyForEmail: [] as string[],
   getCreditBalancesForUsers: [] as string[][],
   getGrantedEmails: 0,
   getSession: 0,
@@ -50,14 +46,10 @@ export const behaviour = {
   grantedEmails: [] as string[],
   /** Pooled credit balance per user id. A missing id models "no grants". */
   balances: new Map<string, number>(),
-  /** The row `provisionAccountKeyForEmail` mints. */
-  minted: null as AccountKeyRow | null,
   /** Thrown by `getAccountKeysByEmail` when set — models a database fault. */
   lookupError: null as unknown,
   /** Thrown by `getGrantedEmails` when set. */
   grantedEmailsError: null as unknown,
-  /** Thrown by `provisionAccountKeyForEmail` when set. */
-  mintError: null as unknown,
   /** The session the profile route sees. `null` models a signed-out caller. */
   session: null as {
     user: { id: string; email?: string | null };
@@ -71,7 +63,6 @@ export const accountKeyRow = accountKeyRowWithDefaults({
 
 export function resetHarness(): void {
   calls.getAccountKeysByEmail.length = 0;
-  calls.provisionAccountKeyForEmail.length = 0;
   calls.getCreditBalancesForUsers.length = 0;
   calls.getGrantedEmails = 0;
   calls.getSession = 0;
@@ -79,10 +70,8 @@ export function resetHarness(): void {
   behaviour.keysByEmail = [];
   behaviour.grantedEmails = [];
   behaviour.balances = new Map();
-  behaviour.minted = null;
   behaviour.lookupError = null;
   behaviour.grantedEmailsError = null;
-  behaviour.mintError = null;
   behaviour.session = null;
 }
 
@@ -104,15 +93,6 @@ moduleMock.module(moduleUrl("../src/lib/db-layer.ts"), {
       calls.getAccountKeysByEmail.push(email);
       if (behaviour.lookupError) throw behaviour.lookupError;
       return behaviour.keysByEmail;
-    },
-    provisionAccountKeyForEmail: async (
-      email: string,
-    ): Promise<AccountKeyRow> => {
-      calls.provisionAccountKeyForEmail.push(email);
-      if (behaviour.mintError) throw behaviour.mintError;
-      return (
-        behaviour.minted ?? accountKeyRow({ key: "HW-MINT-0000-0001", email })
-      );
     },
     getCreditBalancesForUsers: async (
       userIds: string[],
@@ -178,11 +158,7 @@ export function customerGet(cookie = "better-auth.session_token=made-up"): NextR
  * Loads a route module AFTER the mocks above are installed, so it binds to
  * them. Tests call these, never `import` a route path directly.
  */
-export const loadGrantLicenseRoute = () =>
-  import("@/app/api/internal/grant-license/route");
 export const loadGrantedEmailsRoute = () =>
   import("@/app/api/internal/granted-emails/route");
-export const loadLicensesForEmailRoute = () =>
-  import("@/app/api/internal/licenses-for-email/route");
 export const loadCustomerProfileRoute = () =>
   import("@/app/api/customer/profile/route");

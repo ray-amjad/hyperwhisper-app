@@ -57,7 +57,6 @@ Stripe, webhooks, or charging code. Prices, plans, limits, or credits, including
 - `nextjs/app/api/webhooks/stripe/**`
 - `nextjs/app/api/checkout/**`
 - `nextjs/app/api/account/credits/**`, `nextjs/app/api/license/credits/**`
-- `nextjs/app/api/internal/grant-license/**`
 - `nextjs/lib/credits-per-minute.ts`, `nextjs/src/lib/credits-email.ts`
 - `nextjs/components/landing/PricingSection.tsx`
 - `nextjs/components/credits/**`, `nextjs/app/[locale]/credits/**`
