@@ -6,8 +6,11 @@ import { redirect } from "next/navigation";
 import { firstParam } from "./first-param";
 
 import CreditsPurchase from "@/components/credits/CreditsPurchase";
+import { SwitchAccount } from "@/components/credits/SwitchAccount";
 import { DuskPage } from "@/components/landing/DuskPage";
 import { localizedPageMetadata } from "@/lib/localized-page-metadata";
+import { findLinkedAccount } from "@/src/lib/account-link";
+import { getPortalSession } from "@/src/lib/auth";
 
 type Props = {
   params: Promise<{ locale: string }>;
@@ -37,8 +40,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  * amount, and check out. The webhook mints a license key (the wallet) and emails
  * it. See components/credits/CreditsPurchase.tsx.
  *
- * Native-app deep links still carry a key. It is dropped here, and the user goes
- * to the email sign-in, then their dashboard, to top up an existing wallet:
+ * Native-app deep links still carry a key. It goes no further than this page. A
+ * signed-out visitor goes to the email sign-in, then their dashboard, to top up
+ * an existing wallet; so does the key's own signed-in owner, whom the sign-in
+ * page passes on. Anyone else who is signed in is asked which account they mean,
+ * or they would top up the wrong one (#2936):
  *   - ?license_key=HW-XXXX-XXXX-XXXX-XXXX (macOS, Windows)
  *   - ?id=HW-XXXX-XXXX-XXXX-XXXX          (legacy macOS — kept for older app versions)
  */
@@ -54,6 +60,23 @@ export default async function CreditsPage({
   const raw = firstParam(id) ?? firstParam(license_key) ?? "";
 
   if (raw.startsWith("HW-")) {
+    const session = await getPortalSession();
+    const linked = session?.user
+      ? await findLinkedAccount(raw, session.user)
+      : null;
+
+    if (session?.user && linked && linked.kind !== "own") {
+      return (
+        <DuskPage>
+          <SwitchAccount
+            currentEmail={session.user.email}
+            linked={linked}
+            locale={locale}
+          />
+        </DuskPage>
+      );
+    }
+
     redirect(`/${locale}/user/sign-in?returnTo=/${locale}/user/dashboard`);
   }
 

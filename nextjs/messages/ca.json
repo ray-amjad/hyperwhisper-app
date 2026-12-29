@@ -543,5 +543,17 @@
   },
   "legal": {
     "onThisPage": "En aquesta pàgina"
+  },
+  "switchAccount": {
+    "title": "Quin compte vols recarregar?",
+    "otherAccount": "Aquest enllaç és d'un compte diferent del que tens obert.",
+    "unconfirmed": "No hem pogut confirmar que aquest enllaç sigui del compte que tens obert.",
+    "linkAccount": "Compte de l'enllaç",
+    "currentAccount": "Has iniciat la sessió com a",
+    "switch": "Canvia de compte",
+    "switching": "S'està tancant la sessió…",
+    "stay": "Continua amb aquest compte",
+    "switchHelp": "En canviar, es tanca la teva sessió aquí. Després inicies la sessió per correu.",
+    "switchFailed": "No s'ha pogut tancar la sessió. Torna-ho a provar."
   }
 }

@@ -543,5 +543,17 @@
   },
   "legal": {
     "onThisPage": "Nesta página"
+  },
+  "switchAccount": {
+    "title": "Qual conta você quer recarregar?",
+    "otherAccount": "Este link é de uma conta diferente daquela em que você está conectado.",
+    "unconfirmed": "Não foi possível confirmar que este link é da conta em que você está conectado.",
+    "linkAccount": "Conta do link",
+    "currentAccount": "Você está conectado como",
+    "switch": "Trocar de conta",
+    "switching": "Saindo…",
+    "stay": "Continuar nesta conta",
+    "switchHelp": "Ao trocar, você sai desta conta aqui. Depois, faz login por e-mail.",
+    "switchFailed": "Não foi possível sair. Tente novamente."
   }
 }

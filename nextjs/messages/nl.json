@@ -543,5 +543,17 @@
   },
   "legal": {
     "onThisPage": "Op deze pagina"
+  },
+  "switchAccount": {
+    "title": "Welk account wil je opwaarderen?",
+    "otherAccount": "Deze link hoort bij een ander account dan het account waarmee je bent ingelogd.",
+    "unconfirmed": "We konden niet bevestigen dat deze link hoort bij het account waarmee je bent ingelogd.",
+    "linkAccount": "Account in de link",
+    "currentAccount": "Je bent ingelogd als",
+    "switch": "Wissel van account",
+    "switching": "Bezig met uitloggen…",
+    "stay": "Blijf bij dit account",
+    "switchHelp": "Als je wisselt, word je hier uitgelogd. Daarna log je in via e-mail.",
+    "switchFailed": "Uitloggen is mislukt. Probeer het opnieuw."
   }
 }

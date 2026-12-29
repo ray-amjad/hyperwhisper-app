@@ -543,5 +543,17 @@
   },
   "legal": {
     "onThisPage": "In questa pagina"
+  },
+  "switchAccount": {
+    "title": "Quale account vuoi ricaricare?",
+    "otherAccount": "Questo link è di un account diverso da quello con cui hai effettuato l'accesso.",
+    "unconfirmed": "Non è stato possibile confermare che questo link sia dell'account con cui hai effettuato l'accesso.",
+    "linkAccount": "Account del link",
+    "currentAccount": "Hai effettuato l'accesso come",
+    "switch": "Cambia account",
+    "switching": "Disconnessione in corso…",
+    "stay": "Resta su questo account",
+    "switchHelp": "Cambiando account verrai disconnesso qui. Poi accederai via email.",
+    "switchFailed": "Disconnessione non riuscita. Riprova."
   }
 }

@@ -543,5 +543,17 @@
   },
   "legal": {
     "onThisPage": "En esta página"
+  },
+  "switchAccount": {
+    "title": "¿Qué cuenta quieres recargar?",
+    "otherAccount": "Este enlace es de una cuenta distinta de la que tienes abierta.",
+    "unconfirmed": "No hemos podido confirmar que este enlace sea de la cuenta que tienes abierta.",
+    "linkAccount": "Cuenta del enlace",
+    "currentAccount": "Has iniciado sesión como",
+    "switch": "Cambiar de cuenta",
+    "switching": "Cerrando sesión…",
+    "stay": "Seguir con esta cuenta",
+    "switchHelp": "Al cambiar, se cierra tu sesión aquí. Después inicias sesión por correo.",
+    "switchFailed": "No se ha podido cerrar la sesión. Inténtalo de nuevo."
   }
 }

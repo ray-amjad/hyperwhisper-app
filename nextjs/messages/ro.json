@@ -543,5 +543,17 @@
   },
   "legal": {
     "onThisPage": "Pe această pagină"
+  },
+  "switchAccount": {
+    "title": "Ce cont vrei să reîncarci?",
+    "otherAccount": "Acest link este pentru alt cont decât cel la care ești conectat.",
+    "unconfirmed": "Nu am putut confirma că acest link este pentru contul la care ești conectat.",
+    "linkAccount": "Contul din link",
+    "currentAccount": "Ești conectat ca",
+    "switch": "Schimbă contul",
+    "switching": "Se deconectează…",
+    "stay": "Rămâi la acest cont",
+    "switchHelp": "Dacă schimbi contul, vei fi deconectat aici. Apoi te conectezi prin e-mail.",
+    "switchFailed": "Deconectarea a eșuat. Încearcă din nou."
   }
 }

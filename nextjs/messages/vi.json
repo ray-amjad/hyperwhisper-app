@@ -543,5 +543,17 @@
   },
   "legal": {
     "onThisPage": "Trên trang này"
+  },
+  "switchAccount": {
+    "title": "Bạn muốn nạp tín dụng cho tài khoản nào?",
+    "otherAccount": "Liên kết này thuộc về một tài khoản khác với tài khoản bạn đang đăng nhập.",
+    "unconfirmed": "Chúng tôi không thể xác nhận liên kết này thuộc về tài khoản bạn đang đăng nhập.",
+    "linkAccount": "Tài khoản trong liên kết",
+    "currentAccount": "Bạn đang đăng nhập với",
+    "switch": "Chuyển tài khoản",
+    "switching": "Đang đăng xuất…",
+    "stay": "Tiếp tục với tài khoản này",
+    "switchHelp": "Khi chuyển, bạn sẽ đăng xuất tại đây. Sau đó bạn đăng nhập bằng email.",
+    "switchFailed": "Đăng xuất không thành công. Vui lòng thử lại."
   }
 }

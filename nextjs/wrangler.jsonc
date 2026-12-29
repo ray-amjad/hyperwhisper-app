@@ -79,6 +79,7 @@
     { "name": "RATE_LIMIT_ACCOUNT_KEY_ROTATE", "namespace_id": "4106", "simple": { "limit": 1, "period": 60 } },
     { "name": "RATE_LIMIT_ACCOUNT_KEY_MANAGE", "namespace_id": "4107", "simple": { "limit": 5, "period": 60 } },
     { "name": "RATE_LIMIT_LICENSE_VALIDATE_CLOUD", "namespace_id": "4108", "simple": { "limit": 1200, "period": 60 } },
+    { "name": "RATE_LIMIT_ACCOUNT_LINK", "namespace_id": "4109", "simple": { "limit": 10, "period": 60 } },
     { "name": "RATE_LIMIT_AUTH_10S_100", "namespace_id": "4111", "simple": { "limit": 100, "period": 10 } },
     { "name": "RATE_LIMIT_AUTH_10S_3", "namespace_id": "4112", "simple": { "limit": 3, "period": 10 } },
     { "name": "RATE_LIMIT_AUTH_60S_3", "namespace_id": "4113", "simple": { "limit": 3, "period": 60 } },

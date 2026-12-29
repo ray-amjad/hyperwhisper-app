@@ -10,6 +10,18 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { moduleMock, moduleUrl } from "./module-mock";
+
+// Signed out. `credits-switch-account.test.ts` covers a signed-in visitor.
+moduleMock.module(moduleUrl("../src/lib/auth.ts"), {
+  namedExports: { getPortalSession: async () => null },
+});
+moduleMock.module(moduleUrl("../src/lib/account-link.ts"), {
+  namedExports: {
+    findLinkedAccount: async () => assert.fail("no lookup when signed out"),
+  },
+});
+
 type SearchParams = Record<string, string | string[] | undefined>;
 
 async function renderCredits(searchParams: SearchParams) {
