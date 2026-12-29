@@ -11,7 +11,6 @@
  */
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { createRequire } from "node:module";
 import { afterEach, before, beforeEach, describe, test } from "node:test";
 
 import {
@@ -23,17 +22,6 @@ import {
 import { sanitizeBlogHtml } from "../src/content/sanitize-blog-html";
 import { serializeJsonLd } from "../lib/security/json-ld";
 
-// "server-only" is not a package of its own here (Next resolves it inside a
-// build), and tsx loads src/content/blog.ts through require(), so that one
-// bare specifier loads as an empty module for the rest of this file.
-const nodeModule = createRequire(import.meta.url)("node:module") as {
-  _load: (request: string, ...rest: unknown[]) => unknown;
-};
-const load = nodeModule._load;
-nodeModule._load = function (request, ...rest) {
-  if (request === "server-only") return {};
-  return load.call(this, request, ...rest);
-};
 
 const HOSTILE_HTML = [
   "<h2>Hello</h2>",

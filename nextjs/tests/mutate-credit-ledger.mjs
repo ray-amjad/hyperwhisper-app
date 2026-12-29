@@ -163,12 +163,12 @@ const MUTANTS = [
   },
   {
     name: "never heal a drifted cache on a balance read",
-    from: "  if (cached !== grantsTotal) {",
+    from: "  if (cached !== grantsTotal && !READ_ONLY) {",
     to: "  if (false) {",
   },
   {
     name: "rewrite the cache on every balance read",
-    from: "  if (cached !== grantsTotal) {",
+    from: "  if (cached !== grantsTotal && !READ_ONLY) {",
     to: "  if (true) {",
   },
   {

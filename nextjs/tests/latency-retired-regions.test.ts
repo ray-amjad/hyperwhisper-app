@@ -8,7 +8,6 @@
  * because neither resolves under node --test.
  */
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
 import { test } from "node:test";
 
 import { moduleMock, moduleUrl } from "./module-mock";
@@ -16,14 +15,6 @@ import { moduleMock, moduleUrl } from "./module-mock";
 moduleMock.module(moduleUrl("../src/db/index.ts"), {
   namedExports: { db: { select: () => { throw new Error("no db in this test"); } } },
 });
-const nodeModule = createRequire(import.meta.url)("node:module") as {
-  _load: (request: string, ...rest: unknown[]) => unknown;
-};
-const load = nodeModule._load;
-nodeModule._load = function (request, ...rest) {
-  if (request === "server-only") return {};
-  return load.call(this, request, ...rest);
-};
 
 const MODULE_PATH = "../src/content/latency.ts";
 

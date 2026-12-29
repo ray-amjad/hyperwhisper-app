@@ -5,7 +5,6 @@ import { db } from "@/src/db";
 import { rowsAffected } from "@/src/db/dialect";
 import { sttLatencySamples } from "@/src/db/schema/stt-latency-samples";
 
-export const dynamic = "force-dynamic";
 // No maxDuration: a Cloudflare cron invocation gets 15 minutes of wall time.
 
 /** Retention promised on the public privacy page. */

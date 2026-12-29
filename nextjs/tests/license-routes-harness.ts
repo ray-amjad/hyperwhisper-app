@@ -20,7 +20,6 @@
  * helpers are the only way the tests reach the routes. A test file that
  * imports a route path itself would bind to the real collaborators, so do not.
  */
-import { NextRequest } from "next/server";
 
 import { consoleSilencer, moduleMock, moduleUrl } from "./module-mock";
 
@@ -159,8 +158,8 @@ export function postRequest(
   path: string,
   body: unknown,
   headers: Record<string, string> = {},
-): NextRequest {
-  return new NextRequest(`https://hyperwhisper.test${path}`, {
+): Request {
+  return new Request(`https://hyperwhisper.test${path}`, {
     method: "POST",
     headers: { "content-type": "application/json", ...headers },
     body: typeof body === "string" ? body : JSON.stringify(body),

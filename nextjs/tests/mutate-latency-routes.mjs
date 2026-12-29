@@ -103,8 +103,8 @@ const MUTANTS = [
   {
     file: INGEST,
     name: "store the exact clip length",
-    from: "        audioSeconds: null,",
-    to: "        audioSeconds: sample.audioSeconds,",
+    from: "      audioSeconds: null,",
+    to: "      audioSeconds: sample.audioSeconds,",
   },
   {
     file: INGEST,
@@ -115,8 +115,8 @@ const MUTANTS = [
   {
     file: INGEST,
     name: "store the failure kind on a success",
-    from: "        failureKind: sample.failureKind,",
-    to: "        failureKind: sample.failureKind ?? \"unknown\",",
+    from: "      failureKind: sample.failureKind,",
+    to: "      failureKind: sample.failureKind ?? \"unknown\",",
   },
   {
     file: INGEST,

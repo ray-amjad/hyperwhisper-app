@@ -43,7 +43,7 @@ export const blogPostRedirects = [
   },
 ];
 
-/** The `redirects()` entries for next.config.mjs. */
+/** Permanent links recognized by the Worker. */
 export const blogLinkRedirects = [
   // The privacy policy page is /legal/privacy-policy.
   {

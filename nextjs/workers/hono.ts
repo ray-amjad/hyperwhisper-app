@@ -1,7 +1,7 @@
 import { register as docs } from "@/src/server/http/docs/register";
 import { register as screens } from "@/src/server/http/app/register";
 import { Hono, type Context } from "hono";
-import { securityHeaders } from "@/config/security-headers.mjs";
+import { secureResponse } from "./middleware/security";
 import { register as system } from "@/src/server/http/system/register";
 import { register as license } from "@/src/server/http/license/register";
 import { register as portal } from "@/src/server/http/portal/register";
@@ -44,10 +44,8 @@ outer.all("*", async (c) => {
   const result =
     localized ??
     (await inner.fetch(rewriteRequest(request), c.env, c.executionCtx));
-  const response = new Response(result.body, result);
+  const response = localized ?? secureResponse(result);
   if (!localized) {
-    for (const { key, value } of securityHeaders)
-      response.headers.set(key, value);
     if (
       (response.status === 404 || response.status >= 500) &&
       !response.headers.has("Cache-Control")

@@ -11,7 +11,7 @@
  * never touched, or was abandoned near the cap rather than drained.
  *
  * Mocks: the Stripe route harness installs the Stripe client, service and env
- * mocks. The blog route also needs the database and `next/cache` stand-ins
+ * mocks. The blog route also needs the database and cache stand-ins
  * that `blog-webhook-harness.ts` installs, but that harness mocks the env
  * module too, and one process cannot mock a module twice, so the two blog
  * stand-ins are registered here and the blog token lives on the Stripe
@@ -19,7 +19,6 @@
  */
 import { after, afterEach, beforeEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { NextRequest } from "next/server";
 
 import {
   behaviour,
@@ -54,8 +53,8 @@ moduleMock.module(moduleUrl("../src/db/index.ts"), {
   },
 });
 
-moduleMock.module("next/cache", {
-  namedExports: { revalidatePath: () => undefined },
+moduleMock.module(moduleUrl("../workers/middleware/edge-cache.ts"), {
+  namedExports: { expirePage: async () => true },
 });
 
 const loadBlogRoute = () => import("@/src/server/http/api/webhooks/add-blog-post/route");
@@ -146,13 +145,13 @@ function streamRequest(
   url: string,
   body: ReadableStream<Uint8Array>,
   headers: Record<string, string> = {},
-): NextRequest {
-  return new NextRequest(url, {
+): Request {
+  return new Request(url, {
     method: "POST",
     headers: { "content-type": "application/json", ...headers },
     body,
     duplex: "half",
-  } as ConstructorParameters<typeof NextRequest>[1] & { duplex: "half" });
+  } as ConstructorParameters<typeof Request>[1] & { duplex: "half" });
 }
 
 const STRIPE_URL = "https://hyperwhisper.test/api/webhooks/stripe";

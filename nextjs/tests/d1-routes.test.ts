@@ -6,7 +6,6 @@
 import "./d1-only";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { before, beforeEach, describe, test } from "node:test";
 
 import { getTableConfig, type SQLiteTable } from "drizzle-orm/sqlite-core";
@@ -44,14 +43,6 @@ moduleMock.module(moduleUrl("../workers/middleware/edge-cache.ts"), {
   namedExports: { expirePage: async () => true },
 });
 
-// `src/content/blog.ts` imports it; outside the bundler it only throws.
-const nodeModule = createRequire(import.meta.url)("node:module") as {
-  _load: (request: string, ...rest: unknown[]) => unknown;
-};
-const load = nodeModule._load;
-nodeModule._load = function (request, ...rest) {
-  return request === "server-only" ? {} : load.call(this, request, ...rest);
-};
 
 const DAY = 24 * 60 * 60 * 1000;
 let L: Awaited<ReturnType<typeof loadDbLayer>>;

@@ -93,7 +93,7 @@ const MUTANTS = [
   {
     file: CHECKOUT,
     name: "answer a permanent 308",
-    from: "return Response.redirect(url);",
+    from: "return Response.redirect(url,307);",
     to: "return Response.redirect(url, 308);",
   },
   {

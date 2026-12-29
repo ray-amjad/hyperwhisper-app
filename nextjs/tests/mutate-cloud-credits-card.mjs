@@ -433,7 +433,17 @@ function runOne(key) {
   let exitCode = 0;
 
   try {
-    output = execFileSync("npm", ["test"], {
+    output = execFileSync(
+      process.argv.includes("--focused") ? process.execPath : "npm",
+      process.argv.includes("--focused")
+        ? ["--import", "tsx", "--experimental-test-module-mocks", "--test",
+            "tests/abandoned-redirect.test.ts",
+            "tests/buy-credits-seam.test.ts",
+            "tests/cloud-credits-card-error-state.test.ts",
+            "tests/cloud-credits-card-view.test.ts",
+            "tests/cloud-credits-card-wiring.test.ts",
+          ]
+        : ["test"], {
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
     });

@@ -28,8 +28,3 @@ export const securityHeaders = [
     value: "camera=(), microphone=(), geolocation=()",
   },
 ];
-
-/** The `headers()` entries for next.config.mjs: every path gets the list. */
-export const securityHeaderRoutes = [
-  { source: "/:path*", headers: securityHeaders },
-];

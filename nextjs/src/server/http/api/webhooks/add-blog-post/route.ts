@@ -33,8 +33,6 @@ import {
  * the blog routes so new posts appear immediately.
  */
 
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
 
 // Reject oversized payloads before buffering them into memory. Outrank batches
 // are small; a few MB is generous headroom for a legitimate publish.

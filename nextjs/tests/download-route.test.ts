@@ -19,7 +19,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, test } from "node:test";
 
-import { GET, dynamic } from "../src/server/http/api/download/route";
+import { GET } from "../src/server/http/api/download/route";
 
 // Not the production host: a preview deploy must read its OWN appcast, so the
 // route has to build the feed URL from the request, not from a fixed domain.
@@ -144,8 +144,11 @@ afterEach(() => {
 });
 
 describe("GET /api/download — platform and feed", () => {
-  test("is evaluated per request, so a new release is served at once", () => {
-    assert.equal(dynamic, "force-dynamic");
+  test("is evaluated per request, so a new release is served at once", async () => {
+    serveFeed(MAC_FEED);
+    assertRedirectTo(await download("?platform=mac", MAC_UA), "https://builds.example.test/hw-3.1.0.dmg");
+    serveFeed(MAC_FEED.replaceAll("3.1.0", "3.2.0"));
+    assertRedirectTo(await download("?platform=mac", MAC_UA), "https://builds.example.test/hw-3.2.0.dmg");
   });
 
   test("a Mac visitor gets the newest item of appcast.xml on the request's own origin", async () => {

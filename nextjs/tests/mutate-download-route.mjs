@@ -39,9 +39,9 @@ const MUTANTS = [
   },
   {
     file: ROUTE,
-    name: "stop forcing dynamic rendering",
-    from: "export const dynamic = \"force-dynamic\";",
-    to: "export const dynamic = \"auto\";",
+    name: "reuse the first feed across releases",
+    from: "const xml = await res.text();",
+    to: "const xml = (globalThis.cachedFeed ??= await res.text());",
   },
   {
     file: ROUTE,
@@ -52,13 +52,13 @@ const MUTANTS = [
   {
     file: ROUTE,
     name: "accept any arch value",
-    from: "return input === \"x64\" || input === \"arm64\" ? input : null;",
+    from: "return z.enum([\"x64\",\"arm64\"]).safeParse(input).data ?? null;",
     to: "return input === \"x64\" || input === \"arm64\" ? input : (input as WindowsArch | null);",
   },
   {
     file: ROUTE,
     name: "drop arm64 from the allow-list",
-    from: "return input === \"x64\" || input === \"arm64\" ? input : null;",
+    from: "return z.enum([\"x64\",\"arm64\"]).safeParse(input).data ?? null;",
     to: "return input === \"x64\" ? input : null;",
   },
   {
@@ -118,7 +118,7 @@ const MUTANTS = [
   {
     file: ROUTE,
     name: "treat 'Windows' as a platform value too",
-    from: "return input === \"windows\" ? \"windows\" : \"mac\";",
+    from: "return z.enum([\"windows\",\"mac\"]).catch(\"mac\").parse(input);",
     to: "return input?.toLowerCase() === \"windows\" ? \"windows\" : \"mac\";",
   },
   {
@@ -136,8 +136,8 @@ const MUTANTS = [
   {
     file: ROUTE,
     name: "redirect with 308",
-    from: "return NextResponse.redirect(downloadUrl);",
-    to: "return NextResponse.redirect(downloadUrl, 308);",
+    from: "return Response.redirect(downloadUrl,307);",
+    to: "return Response.redirect(downloadUrl, 308);",
   },
 ];
 

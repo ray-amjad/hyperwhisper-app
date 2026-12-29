@@ -3,7 +3,6 @@ import { isAuthorizedInternalCron } from "@/lib/security/internal-cron-auth";
 import { describeDbError } from "@/lib/shared/db-error";
 import { fillAccountKeyFingerprints } from "@/src/lib/fill-account-key-fingerprints";
 
-export const dynamic = "force-dynamic";
 
 /**
  * Fills the fingerprint of every Account Key that lacks one or carries an old

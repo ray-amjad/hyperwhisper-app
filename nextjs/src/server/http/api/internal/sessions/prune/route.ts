@@ -5,7 +5,6 @@ import { db } from "@/src/db";
 import { rowsAffected } from "@/src/db/dialect";
 import { session } from "@/src/db/schema/auth";
 
-export const dynamic = "force-dynamic";
 // No maxDuration: a Cloudflare cron invocation gets 15 minutes of wall time.
 
 /** Rows per delete. Bounded so one run can never hold a long table lock. */

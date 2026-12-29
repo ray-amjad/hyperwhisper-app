@@ -72,8 +72,8 @@ const MUTANTS = [
   {
     file: NEAREST,
     name: "cap before filtering",
-    from: "    .filter((code) => /^[a-z]{3,12}$/.test(code))\n    .slice(0, MAX_CANDIDATES);",
-    to: "    .slice(0, MAX_CANDIDATES)\n    .filter((code) => /^[a-z]{3,12}$/.test(code));",
+    from: "    .filter((code) => regionCode.safeParse(code).success)\n    .slice(0, MAX_CANDIDATES);",
+    to: "    .slice(0, MAX_CANDIDATES)\n    .filter((code) => regionCode.safeParse(code).success);",
   },
   {
     file: NEAREST,

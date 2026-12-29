@@ -1,4 +1,3 @@
-import "server-only";
 
 import YAML from "yaml";
 

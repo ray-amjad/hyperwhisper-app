@@ -5,9 +5,6 @@ import { APPCAST_FETCH_TIMEOUT_MS } from "@/lib/shared/appcast";
 type Platform = "mac" | "windows";
 type WindowsArch = "x64" | "arm64";
 
-// Force this route to be evaluated on every request so we always
-// read the latest appcast and produce a fresh redirect.
-export const dynamic = "force-dynamic";
 
 function getAppcastFilename(platform: Platform) {
   return platform === "windows" ? "appcast-windows.xml" : "appcast.xml";
