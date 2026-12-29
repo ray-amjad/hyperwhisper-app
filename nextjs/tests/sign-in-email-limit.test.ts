@@ -79,7 +79,6 @@ async function storedHashes(): Promise<string[]> {
 beforeEach(async () => {
   await migrateOnce();
   await resetDatabase();
-  await db.execute(sql`DELETE FROM sign_in_email_limits`);
   sent.length = 0;
   refuseSend = false;
 });
