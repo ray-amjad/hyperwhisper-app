@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text;
 using HyperWhisper.Platform.Abstractions;
 
@@ -135,11 +136,19 @@ internal sealed class CommandClipboardBackend : ILinuxClipboardBackend, IDisposa
         return result.IsSuccess ? PlatformResult.Success() : PlatformResult.Failure(result.Error!.Code, result.Error.Message);
     }
 
+    // A write takes a moment to reach the Wayland side, so other content counts only from the first time on.
+    // The second bounds the whole check, a hanging helper included: the transcript waits for it.
+    private static readonly TimeSpan ReadbackSettle = TimeSpan.FromMilliseconds(200);
+    private static readonly TimeSpan ReadbackLimit = TimeSpan.FromMilliseconds(1500);
+
+    private enum Readback { Arrived, OtherContent, Unknown }
+
     /// <summary>
     /// Takes the clipboard through the X11 owner. Where such a write can be dropped, it reads the clipboard
-    /// back, and writes through wl-copy when the content never arrived: otherwise the paste that follows
-    /// inserts what was on the clipboard before (#3349). wl-copy holds one kind of content, so a restore of
-    /// text with HTML then keeps the text only.
+    /// back, and writes through wl-copy when the clipboard holds other content: otherwise the paste that
+    /// follows inserts what was there before (#3349). wl-copy holds one kind of content, so a restore of text
+    /// with HTML then keeps the text only. That is why a check that failed or ran out of time proves nothing
+    /// and leaves the owner's write in place.
     /// </summary>
     private async Task<PlatformResult> OwnAsync(INativeClipboardOwner owner, ClipboardSnapshot snapshot, CancellationToken token)
     {
@@ -147,16 +156,7 @@ internal sealed class CommandClipboardBackend : ILinuxClipboardBackend, IDisposa
         if (owned.IsFailure || !_nativeWritesCanBeDropped) return owned;
         var content = snapshot.Formats.Where(pair => pair.Key != PrivacyHintMimeType && pair.Value.Length > 0)
             .ToDictionary(StringComparer.Ordinal);
-        if (content.Count == 0) return owned;
-        for (var attempt = 0; attempt < 5; attempt++)
-        {
-            foreach (var (format, bytes) in content)
-            {
-                var read = await RunAsync(_paste!, ReadArguments(format), null, token, MaximumSnapshotBytes).ConfigureAwait(false);
-                if (read.IsSuccess && read.Value.AsSpan().SequenceEqual(bytes)) return owned;
-            }
-            await Task.Delay(40, token).ConfigureAwait(false);
-        }
+        if (content.Count == 0 || !await WasDroppedAsync(content, token).ConfigureAwait(false)) return owned;
         var preferred = SelectPreferred(content);
         var arguments = WriteArguments(PlainTextFormats.Contains(preferred.Key, StringComparer.Ordinal) ? null : preferred.Key);
         // --sensitive is the same history hint; wl-copy has it since 2.3 and refuses it before.
@@ -166,6 +166,62 @@ internal sealed class CommandClipboardBackend : ILinuxClipboardBackend, IDisposa
         var written = await RunAsync(_copy!, arguments, preferred.Value, token, discardOutput: true).ConfigureAwait(false);
         return written.IsSuccess ? PlatformResult.Success() : PlatformResult.Failure(written.Error!.Code, written.Error.Message);
     }
+
+    /// <summary>True only when a complete, clean read shows that the clipboard holds something else.</summary>
+    private async Task<bool> WasDroppedAsync(IReadOnlyDictionary<string, byte[]> content, CancellationToken token)
+    {
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(token);
+        limit.CancelAfter(ReadbackLimit);
+        var clock = Stopwatch.StartNew();
+        try
+        {
+            while (true)
+            {
+                var settled = clock.Elapsed >= ReadbackSettle;
+                var readback = await ReadBackAsync(content, limit.Token).ConfigureAwait(false);
+                if (readback == Readback.Arrived) return false;
+                if (readback == Readback.OtherContent && settled) return true;
+                await Task.Delay(40, limit.Token).ConfigureAwait(false);
+            }
+        }
+        catch (OperationCanceledException) when (!token.IsCancellationRequested) { return false; }
+    }
+
+    private async Task<Readback> ReadBackAsync(IReadOnlyDictionary<string, byte[]> content, CancellationToken token)
+    {
+        ExternalProcessResult listed;
+        try
+        {
+            listed = await ExternalProcessRunner.RunAsync(_paste!, ListArguments(), null, token,
+                maximumOutputBytes: 64 * 1024, captureError: true).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException
+            or InvalidDataException or TimeoutException or System.ComponentModel.Win32Exception)
+        { return Readback.Unknown; }
+        if (listed.ExitCode != 0)
+        {
+            // wl-paste reports an empty clipboard as an error too ("No selection" before 2.1).
+            var error = Encoding.UTF8.GetString(listed.Error ?? []);
+            return error.Contains("Nothing is copied", StringComparison.Ordinal) || error.Contains("No selection", StringComparison.Ordinal)
+                ? Readback.OtherContent : Readback.Unknown;
+        }
+        var texts = content.Where(pair => IsPlainText(pair.Key)).Select(pair => pair.Value).ToArray();
+        var readback = Readback.OtherContent;
+        foreach (var format in ParseFormats(Encoding.UTF8.GetString(listed.Output)))
+        {
+            // Hyprland offers the X11 text targets under their MIME names, so any plain-text name may be ours.
+            var expected = content.TryGetValue(format, out var exact) ? [exact] : IsPlainText(format) ? texts : [];
+            if (expected.Length == 0) continue;
+            var read = await RunAsync(_paste!, ReadArguments(format), null, token, MaximumSnapshotBytes).ConfigureAwait(false);
+            if (read.IsSuccess && expected.Any(bytes => read.Value.AsSpan().SequenceEqual(bytes))) return Readback.Arrived;
+            // wl-paste also succeeds, with no bytes, when the owner refused the read. That is no proof
+            // while wl-copy would lose a format; plain text alone loses nothing.
+            if (read.IsFailure || (read.Value!.Length == 0 && texts.Length < content.Count)) readback = Readback.Unknown;
+        }
+        return readback;
+    }
+
+    private static bool IsPlainText(string format) => PlainTextFormats.Contains(format, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// The plain-text targets a Linux app may ask the selection owner for. The native owner can
