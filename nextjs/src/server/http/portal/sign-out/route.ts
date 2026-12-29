@@ -1,4 +1,3 @@
-import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/src/lib/auth";
 
 /**
@@ -7,9 +6,9 @@ import { auth } from "@/src/lib/auth";
  * Signs the user out via Better Auth and redirects to sign-in page.
  */
 export async function POST(
-  request: NextRequest,
+  request: Request,
   { params }: { params: Promise<{ locale: string }> }
-): Promise<NextResponse> {
+): Promise<Response> {
   const { locale } = await params;
 
   // Revoke session via Better Auth and capture set-cookie header
@@ -18,13 +17,13 @@ export async function POST(
     asResponse: true,
   });
 
-  const redirect = NextResponse.redirect(
-    new URL(`/${locale}/user/sign-in`, request.url)
-  );
-
-  // Do not copy Better Auth's Set-Cookie headers: nextCookies() already put them
-  // in Next's cookie store, which Next merges into this response. A hand copy
-  // wins that merge and loses `Max-Age=0`, so the browser keeps the cookie.
+  const redirect = new Response(null, {
+    status: 307,
+    headers: { location: new URL(`/${locale}/user/sign-in`, request.url).href },
+  });
+  for (const cookie of signOutResponse.headers.getSetCookie()) {
+    redirect.headers.append("set-cookie", cookie);
+  }
   if (signOutResponse.headers.getSetCookie().length === 0) {
     // Fallback: manually clear the session cookie
     redirect.headers.set(

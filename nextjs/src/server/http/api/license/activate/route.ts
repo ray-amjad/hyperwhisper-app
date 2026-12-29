@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { key } from "../input";
 
 import { readBoundedText } from "@/src/lib/bounded-body";
 import { unparseableRequestFields } from "@/src/lib/unparseable-request-fields";
@@ -44,7 +44,7 @@ const MAX_BODY_BYTES = 16 * 1024;
  * field means is documented once on `LicenseInvalidReason` in
  * src/lib/license-validation-probe.ts.
  */
-export async function POST(req: NextRequest) {
+export async function POST(req: Request) {
   // Rate limit by IP before any DB lookup. Like /validate, this endpoint is
   // unauthenticated, so it shares the same limiter.
   const clientIP = getClientIPFromHeaders(req.headers);
@@ -73,7 +73,7 @@ export async function POST(req: NextRequest) {
   try {
     const text = await readBoundedText(req, MAX_BODY_BYTES);
 
-    if (text instanceof NextResponse) return text;
+    if (text instanceof Response) return text;
     body = JSON.parse(text);
   } catch (err) {
     console.error(
@@ -89,8 +89,8 @@ export async function POST(req: NextRequest) {
   }
 
   const license_key =
-    isRecord(body) && typeof body.license_key === "string"
-      ? body.license_key.trim()
+    isRecord(body)
+      ? key.safeParse(body.license_key).data
       : undefined;
 
   if (!license_key) {
@@ -98,7 +98,7 @@ export async function POST(req: NextRequest) {
     // body may still carry the key under another name, so log only the
     // pathname and the TYPE of `license_key`, never a body value.
     console.warn("License activate: license key missing", {
-      path: req.nextUrl.pathname,
+      path: new URL(req.url).pathname,
       licenseKeyType: isRecord(body)
         ? typeof body.license_key
         : "no-body-object",
@@ -121,7 +121,7 @@ export async function POST(req: NextRequest) {
 
     // Old apps expect an activation_id, so we generate a UUID
     // This ID is never used - deactivate is also a stub
-    return NextResponse.json({
+    return Response.json({
       valid: true,
       activation_id: crypto.randomUUID(),
     });

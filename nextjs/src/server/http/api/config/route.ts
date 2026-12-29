@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 
 // DEPRECATED: local trial limits were removed (HyperWhisper is open source —
 // local transcription and model downloads are unconditionally free and
@@ -18,7 +17,7 @@ import { NextResponse } from "next/server";
 //     underflow.
 // Safe to delete once those legacy versions are no longer in the field.
 export async function GET() {
-  return NextResponse.json(
+  return Response.json(
     {
       trial_daily_limit_seconds: 2_000_000_000,
       trial_model_download_limit: 2_000_000_000,

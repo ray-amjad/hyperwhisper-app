@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { validation } from "../input";
 
 import { readBoundedText } from "@/src/lib/bounded-body";
 import { unparseableRequestFields } from "@/src/lib/unparseable-request-fields";
@@ -125,7 +125,7 @@ async function trackDeviceValidation(
 /** A licence key plus a device id and name; 16 KB is far above any real request (#3039). */
 const MAX_BODY_BYTES = 16 * 1024;
 
-export async function POST(req: NextRequest) {
+export async function POST(req: Request) {
   // Rate limit by IP before any DB lookup, capping what an unauthenticated
   // caller can drive.
   const clientIP = getClientIPFromHeaders(req.headers);
@@ -162,7 +162,7 @@ export async function POST(req: NextRequest) {
   try {
     const text = await readBoundedText(req, MAX_BODY_BYTES);
 
-    if (text instanceof NextResponse) return text;
+    if (text instanceof Response) return text;
     body = JSON.parse(text);
   } catch (err) {
     console.error(
@@ -177,18 +177,15 @@ export async function POST(req: NextRequest) {
     });
   }
 
-  const payload = isRecord(body) ? body : {};
-  const license_key =
-    typeof payload.license_key === "string"
-      ? payload.license_key.trim()
-      : undefined;
-  const include_credits = payload.include_credits === true;
-  const probe_only = payload.probe_only === true;
+  const payload = validation.safeParse(body).data;
+  const license_key = payload?.license_key;
+  const include_credits = payload?.include_credits === true;
+  const probe_only = payload?.probe_only === true;
 
-  if (!license_key) {
+  if (!payload || !license_key) {
     // Same wire-format event as activate (#1299): pathname and type only.
     console.warn("License validate: license key missing", {
-      path: req.nextUrl.pathname,
+      path: new URL(req.url).pathname,
       licenseKeyType: isRecord(body)
         ? typeof body.license_key
         : "no-body-object",
@@ -208,7 +205,7 @@ export async function POST(req: NextRequest) {
       if (!result.valid) {
         return invalidLicenseResponse(result);
       }
-      return NextResponse.json({ valid: true });
+      return Response.json({ valid: true });
     }
 
     // Lookup in database + status check
@@ -231,7 +228,7 @@ export async function POST(req: NextRequest) {
       const credits = await getCreditBalance(license.userId);
       const creditPoolId = creditPoolIdFor(license.userId);
 
-      return NextResponse.json({
+      return Response.json({
         valid: true,
         credits,
         stripe_customer_id: license.stripeCustomerId || null,
@@ -240,7 +237,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Basic response for macOS app compatibility
-    return NextResponse.json({ valid: true });
+    return Response.json({ valid: true });
   } catch (error) {
     console.error("License validation error:", describeDbError(error));
 

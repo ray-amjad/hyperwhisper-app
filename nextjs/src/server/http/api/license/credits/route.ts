@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { key } from "../input";
 
 import { validateCreditDeductionAmount } from "./validation";
 
@@ -38,7 +38,7 @@ import { getClientIPFromHeaders } from "@/server/api/routers/download-ip";
  */
 
 /** The key in `Authorization: Bearer <key>`; any other scheme, or none, is no key. */
-function bearerLicenseKey(req: NextRequest): string | undefined {
+function bearerLicenseKey(req: Request): string | undefined {
   const match = /^Bearer\s+(.*)$/i.exec(
     req.headers.get("authorization")?.trim() ?? "",
   );
@@ -47,10 +47,10 @@ function bearerLicenseKey(req: NextRequest): string | undefined {
 }
 
 /** The words are fixed (installed apps and the cloud read them); `code` is for programs. */
-function creditsError(error: string, status: number): NextResponse {
+function creditsError(error: string, status: number): Response {
   const code = licenseErrorCode(error);
 
-  return NextResponse.json(
+  return Response.json(
     { error, code, docs: licenseErrorDocs(code) },
     { status },
   );
@@ -63,7 +63,7 @@ function creditsError(error: string, status: number): NextResponse {
  * or, by older callers, as `?license_key=` (#2012: a URL ends up in access
  * logs). The header wins when both are sent.
  */
-export async function GET(req: NextRequest) {
+export async function GET(req: Request) {
   const limited = await rateLimitGate(
     licenseCreditsRateLimiter,
     getClientIPFromHeaders(req.headers),
@@ -75,7 +75,7 @@ export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const headerKey = bearerLicenseKey(req);
   // Trimmed before the required check, so a blank key is never looked up (#2319).
-  const licenseKey = headerKey ?? searchParams.get("license_key")?.trim();
+  const licenseKey = key.safeParse(headerKey ?? searchParams.get("license_key")).data;
 
   if (licenseKey) {
     // Shows when `?license_key=` can be removed. Never the key itself.
@@ -88,7 +88,7 @@ export async function GET(req: NextRequest) {
   } else {
     // Same wire-format event as activate (#1299): pathname and type only.
     console.warn("Credits balance: license_key missing", {
-      path: req.nextUrl.pathname,
+      path: new URL(req.url).pathname,
       licenseKeyType: searchParams.has("license_key") ? "string" : "undefined",
     });
 
@@ -117,7 +117,7 @@ export async function GET(req: NextRequest) {
     // Opaque and per user, never the user id (#2026). Omitted when unset.
     const creditPoolId = creditPoolIdFor(license.userId);
 
-    return NextResponse.json({
+    return Response.json({
       credits,
       stripe_customer_id: license.stripeCustomerId,
       ...(creditPoolId ? { credit_pool_id: creditPoolId } : {}),
@@ -137,13 +137,13 @@ const MAX_BODY_BYTES = 16 * 1024;
  *
  * Deduct credits from a license (record usage).
  */
-export async function POST(req: NextRequest) {
+export async function POST(req: Request) {
   let body: unknown;
 
   try {
     const text = await readBoundedText(req, MAX_BODY_BYTES);
 
-    if (text instanceof NextResponse) return text;
+    if (text instanceof Response) return text;
     body = JSON.parse(text);
   } catch (err) {
     console.error(
@@ -162,12 +162,12 @@ export async function POST(req: NextRequest) {
     } = isRecord(body) ? body : {};
     // Trimmed before the required check, so a blank key is never looked up (#2319).
     const license_key =
-      typeof rawLicenseKey === "string" ? rawLicenseKey.trim() : undefined;
+      key.safeParse(rawLicenseKey).data;
 
     if (!license_key) {
       // Same wire-format event as activate (#1299): pathname and type only.
       console.warn("Credits deduction: license_key missing", {
-        path: req.nextUrl.pathname,
+        path: new URL(req.url).pathname,
         licenseKeyType: isRecord(body)
           ? typeof rawLicenseKey
           : "no-body-object",
@@ -226,7 +226,7 @@ export async function POST(req: NextRequest) {
     // (#2026). Omitted when unset.
     const creditPoolId = creditPoolIdFor(license.userId);
 
-    return NextResponse.json({
+    return Response.json({
       credits_remaining: newCredits,
       credits_deducted: amount,
       ...(creditPoolId ? { credit_pool_id: creditPoolId } : {}),
