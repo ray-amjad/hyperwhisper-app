@@ -30,6 +30,13 @@ export function readCreditPoolId(value: unknown): string | undefined {
   return typeof value === 'string' && CREDIT_POOL_ID_PATTERN.test(value) ? value : undefined;
 }
 
+/** The end of a temporary test key, from the licence API's `expires_at`; nothing for any other key. */
+export function readExpiry(reply: unknown): { expiresAtMs?: number } {
+  const value = isRecord(reply) ? reply.expires_at : undefined;
+  const expiresAtMs = typeof value === 'string' ? Date.parse(value) : NaN;
+  return Number.isNaN(expiresAtMs) ? {} : { expiresAtMs };
+}
+
 export interface AuthInput {
   licenseKey?: string;
   /**
@@ -133,7 +140,7 @@ async function validateLicenseViaApi(licenseKey: string): Promise<ApiValidationR
     });
 
     const responseText = await response.text();
-    let data: { valid?: boolean; credits?: number; creditPoolId?: string } = {};
+    let data: { valid?: boolean; credits?: number; creditPoolId?: string; expiresAtMs?: number } = {};
 
     try {
       const parsed: unknown = JSON.parse(responseText);
@@ -144,6 +151,7 @@ async function validateLicenseViaApi(licenseKey: string): Promise<ApiValidationR
             ? parsed.credits
             : undefined,
           creditPoolId: readCreditPoolId(parsed.credit_pool_id),
+          ...readExpiry(parsed),
         };
       }
     } catch {
@@ -176,6 +184,7 @@ async function validateLicenseViaApi(licenseKey: string): Promise<ApiValidationR
         ...verdict,
         cachedAt: new Date().toISOString(),
         issuedAtMs,
+        ...(accepted && data.expiresAtMs !== undefined ? { expiresAtMs: data.expiresAtMs } : {}),
       });
     }
 

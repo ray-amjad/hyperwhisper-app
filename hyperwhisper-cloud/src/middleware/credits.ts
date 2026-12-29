@@ -1,7 +1,7 @@
 // CREDIT VALIDATION + DEDUCTION
 // Handles preflight credit checks and post-usage deduction
 
-import { readCreditPoolId, type AuthContext } from './auth';
+import { readCreditPoolId, readExpiry, type AuthContext } from './auth';
 import { LICENSE_API_TIMEOUT_MS, licenseApiBaseUrl } from '../lib/constants';
 import { INTERNAL_SECRET_HEADER, internalSecret } from '../lib/internal-secret';
 import { isRecord, roundToTenth } from '../lib/utils';
@@ -253,6 +253,7 @@ async function recordLicenseUsage(
         cachedAt: new Date().toISOString(),
         ...(creditPoolId ? { creditPoolId } : {}),
         issuedAtMs,
+        ...readExpiry(data),
       });
     }
   } catch (error) {

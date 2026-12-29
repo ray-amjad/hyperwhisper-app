@@ -195,6 +195,15 @@ describe('usageRoute force refresh', () => {
     expect(cacheWrites[0]?.license).toMatchObject({ isValid: true, credits: 7, creditPoolId: pool });
   });
 
+  test('keeps the end of a temporary key from the balance reply in the cache', async () => {
+    const end = '2026-12-28T15:00:00.000Z';
+    withLicenseApi({ credits: () => Response.json({ credits: 7, expires_at: end }) });
+
+    await buildApp().request('/usage?license_key=test-license&force_refresh=true');
+
+    expect(cacheWrites[0]?.license).toMatchObject({ credits: 7, expiresAtMs: Date.parse(end) });
+  });
+
   test('stamps the cache write with the time taken BEFORE the balance request went out (#2026)', async () => {
     const pool = 'a'.repeat(64);
     const clock = spyOn(Date, 'now').mockReturnValue(1_000);
