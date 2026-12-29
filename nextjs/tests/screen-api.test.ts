@@ -1,0 +1,93 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { Hono } from "hono";
+import type { AppEnv } from "@/workers/platform/scope";
+import { moduleMock, moduleUrl } from "./module-mock";
+
+moduleMock.module(moduleUrl("../src/lib/auth.ts"), {
+  namedExports: { getPortalSession: async () => null },
+});
+moduleMock.module(moduleUrl("../src/env/server.mjs"), {
+  namedExports: { env: {} },
+});
+moduleMock.module(moduleUrl("../src/lib/db-layer.ts"), {
+  namedExports: { upsertEmail: assert.fail },
+});
+moduleMock.module(moduleUrl("../lib/services/email.ts"), {
+  namedExports: { emailService: {} },
+});
+moduleMock.module(moduleUrl("../lib/rate-limit.ts"), {
+  namedExports: { downloadEmailRateLimiter: { limit: assert.fail } },
+});
+
+async function screens() {
+  const { register } = await import("../src/server/http/app/register");
+  const app = new Hono<AppEnv>();
+  register(app);
+  return app;
+}
+
+test("every mounted screen operation has an explicit access policy and changes check Origin", async () => {
+  const { isPublic, requireUser, requireAdmin, ownOrigin } = await import(
+    "../src/server/http/app/shared"
+  );
+  const { groups } = await import("../src/server/http/app/register");
+  const actual = new Set<string>();
+  for (const [name, { routes }] of Object.entries(groups))
+    for (const [i, route] of routes.entries()) {
+      if (route.method === "ALL") continue;
+      const prefix = routes
+        .slice(0, i)
+        .filter((r) => r.method === "ALL" && r.path === "/*")
+        .map((r) => r.handler);
+      const policy = [isPublic, requireUser, requireAdmin].filter((handler) =>
+        prefix.includes(handler),
+      );
+      assert.equal(policy.length, 1, route.path);
+      if (route.method !== "GET")
+        assert.ok(prefix.includes(ownOrigin), route.path);
+      actual.add(
+        [
+          route.method,
+          "/api/app/" + name + route.path,
+          policy[0] === isPublic
+            ? "public"
+            : policy[0] === requireAdmin
+              ? "admin"
+              : "user",
+        ].join(" "),
+      );
+    }
+  assert.deepEqual(
+    actual,
+    new Set([
+      "GET /api/app/download/getLatestUrl public",
+      "POST /api/app/download/recordDownload public",
+    ]),
+  );
+});
+
+test("changes require same Origin and validate the SuperJSON input before doing work", async () => {
+  const app = await screens();
+  for (const origin of [
+    undefined,
+    "https://other.example",
+    "http://localhost",
+  ]) {
+    const response = await app.request("/api/app/download/recordDownload", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        ...(origin ? { origin } : {}),
+      },
+      body: JSON.stringify({ json: { email: "invalid" } }),
+    });
+    const allowed = origin === "http://localhost";
+    assert.equal(response.status, allowed ? 400 : 403);
+    const { error } = (await response.json()) as {
+      error: { code: string; issues?: unknown[] };
+    };
+    assert.equal(error.code, allowed ? "BAD_REQUEST" : "FORBIDDEN");
+    if (allowed) assert.ok(error.issues?.length);
+  }
+});

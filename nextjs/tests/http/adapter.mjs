@@ -19,8 +19,9 @@ export function adapter(request) {
   return async function call(name, input, cookie) {
     const screen = name.startsWith("download.");
     const path = screen ? "/api/app/" + name.replace(".", "/") : "/api/trpc/" + name;
+    const portArg = process.argv.find(arg => arg.startsWith("--port="));
     const portIndex = process.argv.indexOf("--port");
-    const origin = "http://localhost:" + (portIndex === -1 ? "8787" : process.argv[portIndex + 1]);
+    const origin = "http://localhost:" + (portArg?.slice(7) ?? (portIndex === -1 ? "8787" : process.argv[portIndex + 1]));
     const payload = { json: input ?? null };
     const post = mutations.has(name);
     const query =
@@ -29,7 +30,7 @@ export function adapter(request) {
         : "";
     const response = await request(
       path + query,
-      post ? (screen ? input : payload) : undefined,
+      post ? payload : undefined,
       { ...(cookie ? { cookie } : {}), ...(screen && post ? {origin} : {}) },
     );
     const { status, data } = response;

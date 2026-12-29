@@ -17,9 +17,14 @@ import { z } from "zod";
 import { Hono } from "hono";
 import type { AppEnv } from "@/workers/platform/scope";
 import { ApiError } from "@/src/lib/api/errors";
-import { input, answer, isPublic, ownOrigin, screenError } from "./shared";
-
-
+import {
+  input,
+  jsonBody,
+  answer,
+  isPublic,
+  ownOrigin,
+  screenError,
+} from "./shared";
 
 import { getClientIPFromHeaders } from "@/server/api/routers/download-ip";
 import { createDisposableDomainCache } from "@/server/api/routers/download-disposable-domains";
@@ -74,16 +79,28 @@ export const download = new Hono<AppEnv>()
   .onError(screenError)
   .use(ownOrigin)
   .use(isPublic)
-  .get("/getLatestUrl", input("query",z.object({})), async c => {
+  .get("/getLatestUrl", input("query", z.object({})), async (c) => {
     const downloadUrl = await getLatestDownloadUrl(origin);
-    if (!downloadUrl) throw new ApiError({
-      code:"INTERNAL_SERVER_ERROR", message:"Failed to get latest download URL",
-    });
-    return answer(c,{downloadUrl});
+    if (!downloadUrl)
+      throw new ApiError({
+        code: "INTERNAL_SERVER_ERROR",
+        message: "Failed to get latest download URL",
+      });
+    return answer(c, { downloadUrl });
   })
-  .post("/recordDownload", input("json",z.object({email:z.string().email("Invalid email format")})),async c => {
-    const {email} = c.req.valid("json");
-    return answer(c,await recordDownload({email, headers:c.req.raw.headers}));
-  });
+  .post(
+    "/recordDownload",
+    input(
+      "json",
+      jsonBody(z.object({ email: z.string().email("Invalid email format") })),
+    ),
+    async (c) => {
+      const { email } = c.req.valid("json");
+      return answer(
+        c,
+        await recordDownload({ email, headers: c.req.raw.headers }),
+      );
+    },
+  );
 
 export type DownloadApi = typeof download;
