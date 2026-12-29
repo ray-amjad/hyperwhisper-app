@@ -75,7 +75,7 @@ jobs:
         run: npm run cf:build
 
       - name: Profile the built Worker locally
-        run: npx wrangler check startup --outfile "$RUNNER_TEMP/worker.cpuprofile"
+        run: node scripts/check-startup.mjs
 
       - name: Check the deploy secrets
         env:

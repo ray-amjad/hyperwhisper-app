@@ -106,6 +106,7 @@ if wants '^(nextjs|shared-app-classification|shared-models|shared-types)/|^hyper
     step "website: D1 tests" at nextjs npm run test:d1
     step "website: appcasts" at nextjs npm run validate-appcasts
     step "website: Worker build" at nextjs env NODE_OPTIONS=--max-old-space-size=8192 npm run cf:build
+    step "website: startup" at nextjs node scripts/check-startup.mjs
   fi
 fi
 if wants '^(shared-core-rs|shared-conformance|shared-app-classification|shared-models)/'; then
