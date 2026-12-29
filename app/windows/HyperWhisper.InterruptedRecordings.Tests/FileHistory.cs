@@ -27,6 +27,7 @@ internal sealed class FileHistory(string file, string recordings) : IInterrupted
 
     public bool TryFind(Guid id, out string? audioPath)
     {
+        AtStep?.Invoke("find");
         audioPath = Rows.Find(r => r.Id == id)?.AudioPath;
         return audioPath != null;
     }
@@ -44,12 +45,11 @@ internal sealed class FileHistory(string file, string recordings) : IInterrupted
         return true;
     }
 
-    public bool MoveTo(Guid id, string audioPath)
+    public void MoveTo(Guid id, string audioPath)
     {
         AtStep?.Invoke("before-move");
-        if (RefusesMoves) return false;
+        if (RefusesMoves) return;
         Save([.. Rows.Select(r => r.Id == id ? r with { AudioPath = audioPath } : r)]);
         AtStep?.Invoke("after-move");
-        return true;
     }
 }

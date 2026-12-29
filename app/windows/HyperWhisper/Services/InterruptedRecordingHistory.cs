@@ -46,6 +46,8 @@ internal sealed class InterruptedRecordingHistory : IInterruptedRecordingHistory
 
     // A row still waiting in pending-history.json keeps its path until the database has it:
     // that file's own write can fail unseen, and the old audio is deleted after this.
-    public bool MoveTo(Guid id, string audioPath) =>
-        History.PendingTranscriptCount == 0 && History.UpdateAudioFilePath(id, audioPath);
+    public void MoveTo(Guid id, string audioPath)
+    {
+        if (History.PendingTranscriptCount == 0) History.UpdateAudioFilePath(id, audioPath);
+    }
 }

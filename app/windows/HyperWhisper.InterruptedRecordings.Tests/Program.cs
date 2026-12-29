@@ -246,7 +246,7 @@ foreach (var step in new[] { "after-row", "before-move", "after-move" })
         var row = rig.History.Rows.Single();
         Assert((row.AudioPath == path) == (step != "after-move"), $"the error did not hit the step: the row names {row.AudioPath}");
         Assert(File.Exists(row.AudioPath), "the row names a missing file");
-        Assert(File.Exists(path), "the temp file is gone, so the next start cannot finish the row");
+        Assert(rig.Files.SequenceEqual([row.AudioPath]), "a file no row names was left behind");
         if (step != "after-row") AssertPlays(row.AudioPath, audioBytes);
 
         Assert(rig.Run() == 0, "the next start added a second row");
@@ -255,6 +255,61 @@ foreach (var step in new[] { "after-row", "before-move", "after-move" })
         Assert(!File.Exists(path), "the temp file is still there");
         Assert(Directory.GetFiles(rig.Recordings).Length == 1, "an extra copy was left behind");
         AssertPlays(recovered.AudioPath, audioBytes);
+    });
+}
+
+Check("a recording the user deletes after a refused move leaves no file and does not come back", rig =>
+{
+    rig.Killed(Second);
+    rig.Run(history: new FileHistory(rig.HistoryFile, rig.Recordings)
+    {
+        AtStep = step => { if (step == "before-move") throw new IOException("the database refused the update"); },
+    });
+    // As History deletes a row: the row, then the file it names.
+    var row = rig.History.Rows.Single();
+    rig.History.Save([]);
+    File.Delete(row.AudioPath);
+    Assert(rig.Files.Length == 0, "a file of the deleted recording is still there");
+    Assert(rig.Run() == 0 && rig.History.Rows.Count == 0, "the deleted recording came back");
+});
+
+foreach (var step in new[] { "before-move", "after-move" })
+{
+    Check($"an error {step} with a History that cannot be read keeps both files, and the next start finishes it", rig =>
+    {
+        var path = rig.Killed(Second);
+        var failed = false;
+        rig.Run(history: new FileHistory(rig.HistoryFile, rig.Recordings)
+        {
+            AtStep = reached =>
+            {
+                failed |= reached == step;
+                if (failed) throw new IOException("the database cannot be read");
+            },
+        });
+        Assert(File.Exists(path) && Directory.GetFiles(rig.Recordings).Length == 1, "a file the row may name was deleted");
+
+        Assert(rig.Run() == 0, "the next start added a second row");
+        var row = rig.History.Rows.Single();
+        Assert(Path.GetDirectoryName(row.AudioPath) == rig.Recordings, "the audio was not moved");
+        Assert(rig.Files.SequenceEqual([row.AudioPath]), "an extra file was left behind");
+        AssertPlays(row.AudioPath, atLeast: Second - 4096);
+    });
+}
+
+// The copy holds the temp file open, so on Windows History cannot delete it then.
+foreach (var copyFails in new[] { false, true })
+{
+    Check($"a row the user deletes during a copy that {(copyFails ? "fails" : "works")} leaves no file and does not come back", rig =>
+    {
+        rig.Killed(Second);
+        var recordings = copyFails ? Path.Combine(rig.Recordings, "missing") : rig.Recordings;
+        rig.Run(history: new FileHistory(rig.HistoryFile, recordings)
+        {
+            AtStep = step => { if (step == "before-copy") rig.History.Save([]); },
+        });
+        Assert(rig.Files.Length == 0, "a file of the deleted recording is still there");
+        Assert(rig.Run() == 0 && rig.History.Rows.Count == 0, "the deleted recording came back");
     });
 }
 
@@ -391,6 +446,9 @@ internal sealed class Rig : IDisposable
     public string Recordings => Path.Combine(_root, "recordings");
     public string HistoryFile => Path.Combine(_root, "history.json");
     public FileHistory History => new(HistoryFile, Recordings);
+
+    /// <summary>Every audio file, in the temp and the recordings folder.</summary>
+    public string[] Files => [.. Directory.GetFiles(Folder), .. Directory.GetFiles(Recordings)];
 
     public string NewFile(string prefix = "hyperwhisper_") => Path.Combine(Folder, $"{prefix}{Guid.NewGuid()}.wav");
 

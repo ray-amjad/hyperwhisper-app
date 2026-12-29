@@ -173,6 +173,17 @@ internal static class InterruptedRecordingChecks
             AllowInserts();
         }));
 
+        run("interrupted recording: deleting a row whose move the database refused leaves no audio", () => WithCleanHistory(() =>
+        {
+            var path = Interrupted(Second, out var id);
+            var copy = Path.Combine(StorageService.Instance.GetRecordingsFolder(), $"{id}.wav");
+            Sql("CREATE TRIGGER interrupted_refuse BEFORE UPDATE ON Transcripts BEGIN SELECT RAISE(ABORT, 'refused'); END;");
+            Assert(Recover() == 1 && OnlyRow().AudioFilePath == path && File.Exists(path), "the row does not name the temp file");
+            Assert(!File.Exists(copy), "a copy no row names was left behind");
+            Assert(History.DeleteTranscript(id).Value && !File.Exists(path), "deleting the row kept its audio");
+            Assert(Recover() == 0, "a deleted recording came back");
+        }));
+
         run("interrupted recording: a quit mid-recording is recovered, a stopped recording is not", () => WithCleanHistory(() =>
         {
             var quit = InterruptedRecordingFiles.NewPath(onboarding: false);

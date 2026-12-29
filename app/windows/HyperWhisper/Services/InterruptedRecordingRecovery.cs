@@ -14,8 +14,11 @@ internal interface IInterruptedRecordingHistory
     /// <summary>Adds the failed, retryable row. False when a crash could still lose it.</summary>
     bool Add(Guid id, DateTime startedUtc, double durationSeconds, string audioPath);
 
-    /// <summary>Points the row at its moved audio. False when it must keep its old path.</summary>
-    bool MoveTo(Guid id, string audioPath);
+    /// <summary>
+    /// Points the row at its moved audio, unless it must keep its old path. The recovery asks
+    /// <see cref="TryFind"/> what became of it: this can throw before or after the save.
+    /// </summary>
+    void MoveTo(Guid id, string audioPath);
 
     string RecordingsFolder { get; }
 }
@@ -34,8 +37,9 @@ internal interface IInterruptedRecordingHistory
 /// <item>Finish the header.</item>
 /// <item>Copy the audio to the recordings folder and point the row at the copy. Until then
 /// the row names the temp file, which is still there.</item>
-/// <item>Delete the temp file. While it exists, the next start repeats from the first step
-/// that is not done.</item>
+/// <item>Ask the row which file it names, whatever happened in the step before, and delete the
+/// other one; both when the user deleted the row. While the temp file exists, the next start
+/// repeats from the first step that is not done.</item>
 /// </list>
 /// </summary>
 internal static class InterruptedRecordingRecovery
@@ -124,7 +128,7 @@ internal static class InterruptedRecordingRecovery
         }
         catch (Exception ex)
         {
-            LoggingService.Warn($"InterruptedRecordingRecovery: recording {id} is in History, but its audio is not moved yet ({ex.GetType().Name}, 0x{ex.HResult:X8})");
+            LoggingService.Warn($"InterruptedRecordingRecovery: recording {id} was added to History, but finishing it failed ({ex.GetType().Name}, 0x{ex.HResult:X8})");
         }
         return added;
     }
@@ -134,29 +138,39 @@ internal static class InterruptedRecordingRecovery
     {
         if (!audio.IsFinished) InterruptedRecordingFiles.Finish(path);
 
-        var moved = !string.Equals(rowPath, path, StringComparison.OrdinalIgnoreCase) && File.Exists(rowPath);
-        if (!moved)
+        if (!IsSameFile(rowPath, path) && File.Exists(rowPath))
         {
-            var target = Path.Combine(history.RecordingsFolder, $"{id}.wav");
-            try
-            {
-                CopyToDisk(path, target);
-            }
-            catch
-            {
-                File.Delete(target);
-                throw;
-            }
-
-            // When this throws, the row can name either file (a subscriber can fail after the
-            // save), so both stay and the next start goes by the path the row has.
-            moved = history.MoveTo(id, target);
-            // The row keeps the temp file, which plays and retries as well.
-            if (!moved) File.Delete(target);
+            File.Delete(path);
+            return;
         }
 
-        if (moved) File.Delete(path);
+        var target = Path.Combine(history.RecordingsFolder, $"{id}.wav");
+        var copied = false;
+        try
+        {
+            CopyToDisk(path, target);
+            copied = true;
+            history.MoveTo(id, target);
+        }
+        finally
+        {
+            // Only the row knows which file it names now: the move can fail before or after its
+            // save, and the user can delete the row meanwhile. When the row cannot be read, this
+            // throws and both files stay for the next start.
+            var exists = history.TryFind(id, out rowPath);
+            var moved = exists && copied && IsSameFile(rowPath, target);
+            try
+            {
+                if (moved || !exists) File.Delete(path);
+            }
+            finally
+            {
+                if (!moved) File.Delete(target);
+            }
+        }
     }
+
+    private static bool IsSameFile(string? a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Copies and flushes, because the source is deleted next. Replaces what a crash left half-copied.</summary>
     private static void CopyToDisk(string source, string target)
