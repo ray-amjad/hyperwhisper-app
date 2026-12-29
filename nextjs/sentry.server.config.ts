@@ -178,6 +178,16 @@ export function isErrorTrackingEnabled(): boolean {
 }
 
 /**
+ * Sends one message for a person to act on, where nothing was thrown. It goes
+ * through `scrubEvent` like every event. Does nothing without `SENTRY_DSN`.
+ */
+export async function reportServerProblem(message: string): Promise<void> {
+  if (!initialized) return;
+  Sentry.captureMessage(message, "error");
+  await Sentry.flush(2_000);
+}
+
+/**
  * Starts Sentry when `SENTRY_DSN` is set. Returns whether it did. `transport`
  * is for the tests only.
  */
