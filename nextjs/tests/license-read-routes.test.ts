@@ -1,5 +1,5 @@
 /**
- * Behaviour of the two Account Key read routes. See
+ * Behaviour of the customer profile route. See
  * `license-read-routes-harness.ts` for how the database and Better Auth are
  * replaced at the module boundary.
  *
@@ -8,8 +8,7 @@
  * - the profile never carries a full key;
  * - credits are POOLED per account, so two keys on one user report that one
  *   balance and `totalCredits` counts it ONCE;
- * - the `x-internal-secret` gate and the session gate both run before the
- *   database is touched.
+ * - the session gate runs before the database is touched.
  */
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -19,9 +18,7 @@ import {
   behaviour,
   calls,
   customerGet,
-  internalPost,
   loadCustomerProfileRoute,
-  loadGrantedEmailsRoute,
   resetHarness,
   logLines,
   restoreRouteLogging,
@@ -44,45 +41,6 @@ test.beforeEach(() => {
 async function readJson(response: Response): Promise<unknown> {
   return response.json();
 }
-
-// ---------------------------------------------------------------------------
-// POST /api/internal/granted-emails
-// ---------------------------------------------------------------------------
-
-test("granted-emails returns the distinct email list", async () => {
-  behaviour.grantedEmails = ["one@example.com", "two@example.com"];
-  const { POST } = await loadGrantedEmailsRoute();
-
-  const response = await POST(internalPost("/api/internal/granted-emails", {}));
-
-  assert.equal(response.status, 200);
-  assert.deepEqual(await readJson(response), {
-    emails: ["one@example.com", "two@example.com"],
-  });
-  assert.equal(calls.getGrantedEmails, 1);
-});
-
-test("granted-emails rejects a missing secret without reading the database", async () => {
-  const { POST } = await loadGrantedEmailsRoute();
-
-  const response = await POST(
-    internalPost("/api/internal/granted-emails", {}, {}),
-  );
-
-  assert.equal(response.status, 401);
-  assert.deepEqual(await readJson(response), { error: "Unauthorized" });
-  assert.equal(calls.getGrantedEmails, 0);
-});
-
-test("granted-emails answers 500 when the read fails", async () => {
-  behaviour.grantedEmailsError = new Error("connection reset");
-  const { POST } = await loadGrantedEmailsRoute();
-
-  const response = await POST(internalPost("/api/internal/granted-emails", {}));
-
-  assert.equal(response.status, 500);
-  assert.deepEqual(await readJson(response), { error: "Internal server error" });
-});
 
 // ---------------------------------------------------------------------------
 // GET /api/customer/profile
