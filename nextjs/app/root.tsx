@@ -3,6 +3,7 @@ import "./styles/fonts/inter.css";
 import sans from "./styles/fonts/5f7025a340c0f0da-s.p.27fa3ydrbgk29.woff2?url";
 import {
   Outlet,
+  type MiddlewareFunction,
   useMatches,
   useRouteError,
   isRouteErrorResponse,
@@ -15,6 +16,13 @@ import { meta, type Metadata } from "./lib/meta";
 import GlobalError from "./global-error";
 import PageError from "./routes/marketing/error";
 import english from "@/messages/en.json";
+
+import { navigationRedirect } from "./lib/navigation-redirect";
+
+// Run even when a navigation requests only a subset of the matched loaders.
+export const middleware: MiddlewareFunction[] = [
+  ({ context }) => context.get(navigationRedirect) ?? undefined,
+];
 
 export const links = () => [
   {

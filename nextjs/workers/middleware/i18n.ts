@@ -29,13 +29,18 @@ export function hasSession(headers: Headers) {
   );
 }
 
-export function pagePath(path: string) {
-  return path === "/_root.data" ? "/" : path.replace(/\.data$/, "");
+export function pageUrl(request: Request) {
+  const url = new URL(request.url);
+  if (url.pathname.endsWith(".data")) {
+    url.pathname = url.pathname.replace(/(?<=\/)_\.data$|\.data$/, "");
+    url.searchParams.delete("_routes");
+  }
+  return url;
 }
 
-export function internationalize(request: Request, headers: Headers) {
-  const url = new URL(request.url);
-  const raw = pagePath(url.pathname);
+export function internationalize(request: Request, headers: Headers, url = pageUrl(request)) {
+  const raw = url.pathname;
+  const data = new URL(request.url).pathname.endsWith(".data");
   if (/^\/(api|models|_next|docs)(\/|$)|\./.test(raw)) return;
   const path = decodeURI(raw)
     .replaceAll("\\", "/")
@@ -69,7 +74,7 @@ export function internationalize(request: Request, headers: Headers) {
   const dest = request.headers.get("sec-fetch-dest");
   if (
     !isEnglishOnlyPath(path) &&
-    (!dest || dest === "document" || raw !== url.pathname) &&
+    (!dest || dest === "document" || data) &&
     (cookie ?? language) !== locale
   ) {
     headers.append("Set-Cookie", `NEXT_LOCALE=${locale}; Path=/; SameSite=lax`);

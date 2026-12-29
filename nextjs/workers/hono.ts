@@ -8,7 +8,7 @@ import { register as portal } from "@/src/server/http/portal/register";
 import { reportError } from "@/sentry.server.config";
 import { edgeCache, PRIVATE } from "./middleware/edge-cache";
 import { configuredRedirect, rewriteRequest } from "./middleware/redirects";
-import { internationalize } from "./middleware/i18n";
+import { internationalize, pageUrl } from "./middleware/i18n";
 import { guardMethods } from "./method-not-allowed";
 import { handlePage } from "./react-router";
 import type { AppEnv } from "./platform/scope";
@@ -36,10 +36,16 @@ export const outer = new Hono<AppEnv>({ strict: false });
 outer.onError(onError);
 outer.all("*", async (c) => {
   const request = c.req.raw;
-  const early = configuredRedirect(new URL(request.url));
-  if (early) return early;
+  const url = pageUrl(request);
+  const early = configuredRedirect(url);
   const headers = new Headers();
-  const localized = internationalize(request, headers);
+  const localized = early ?? internationalize(request, headers, url);
+  // A fetch following an HTTP redirect would give the router an HTML document.
+  // Let the router encode these redirects just like redirects from loaders.
+  if (localized && c.req.path.endsWith(".data")) {
+    headers.forEach((value, key) => localized.headers.append(key, value));
+    return handlePage(request, c.env, c.executionCtx as ExecutionContext, localized);
+  }
   // Config and locale redirects precede the old site's route headers.
   const result =
     localized ??

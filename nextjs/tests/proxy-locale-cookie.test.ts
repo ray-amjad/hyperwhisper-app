@@ -90,3 +90,17 @@ test("control: / with NEXT_LOCALE=de still redirects to /de", async () => {
   assert.equal(response.status, 307);
   assert.equal(new URL(response.headers.get("location")!, ORIGIN).pathname, "/de");
 });
+
+test("data redirects use the page URL without router parameters", () => {
+  for (const [path, location] of [
+    ["/_.data", "/de"],
+    ["/EN/support.data?a=1", "/en/support?a=1"],
+    ["/blog.data", "/en/blog"],
+    ["/en/user.data", "/en/user/sign-in?returnTo=%2Fen%2Fuser"],
+    ["/de/user/devices.data", "/de/user/sign-in?returnTo=%2Fde%2Fuser%2Fdevices"],
+  ]) {
+    const url = new URL(path, ORIGIN);
+    url.searchParams.set("_routes", "routes/locale");
+    assert.equal(localeResponse(request(url.pathname + url.search)).headers.get("location"), location);
+  }
+});

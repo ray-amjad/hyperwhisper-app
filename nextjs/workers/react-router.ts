@@ -1,5 +1,6 @@
 import { createRequestHandler, RouterContextProvider } from "react-router";
 import { redirectDocument } from "~/lib/redirect.server";
+import { navigationRedirect } from "~/lib/navigation-redirect";
 import { cloudflareContext } from "./load-context";
 import { PRIVATE } from "./middleware/edge-cache";
 import type { Bindings } from "./platform/scope";
@@ -12,8 +13,10 @@ export async function handlePage(
   request: Request,
   env: Bindings,
   ctx: ExecutionContext,
+  redirect?: Response,
 ) {
   const context = new RouterContextProvider();
+  if (redirect) context.set(navigationRedirect, redirect);
   context.set(cloudflareContext, { env, ctx });
   const url = new URL(request.url);
   // The old document renderer accepted non-GET requests as reads. Resource
@@ -31,7 +34,7 @@ export async function handlePage(
     return new Response(null, { status: 400 });
   const portal = /^\/[^/]+\/user\/(sign-in|dashboard|customers|devices)(?:\.data)?$/.test(url.pathname);
   if (url.pathname.endsWith(".data")) {
-    if (portal) result.headers.set("Cache-Control", PRIVATE);
+    if (redirect || portal) result.headers.set("Cache-Control", PRIVATE);
     return result;
   }
   const response = await redirectDocument(url, result);
