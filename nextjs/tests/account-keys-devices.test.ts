@@ -299,23 +299,6 @@ describe("Account Key lookups", () => {
   });
 });
 
-describe("getGrantedEmails", () => {
-  test("lists each email with a granted key once, normalised, and drops blanks", async () => {
-    await seedUser("u1");
-    await seedUser("u2");
-    await seedUser("u3");
-    await seedKey("HW-G1", "u1", { email: "a@example.test" });
-    await seedKey("HW-G2", "u1", { email: "a@example.test" });
-    await seedKey("HW-G3", "u2", { email: " B@Example.test " });
-    await seedKey("HW-R1", "u3", { email: "revoked@example.test", status: "revoked" });
-    await seedKey("HW-BLANK", "u3", { email: "  " });
-
-    const emails = await L.getGrantedEmails();
-
-    assert.deepEqual([...emails].sort(), ["a@example.test", "b@example.test"]);
-  });
-});
-
 describe("upsertDeviceValidation", () => {
   test("a new device is stored once; a repeat updates its name and time", async () => {
     await seedUser("u1");

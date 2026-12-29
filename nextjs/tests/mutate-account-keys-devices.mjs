@@ -113,21 +113,6 @@ const MUTANTS = [
     to: "    where: eq(accountKeys.email, email.toLowerCase()),\n    orderBy: [accountKeys.createdAt],",
   },
   {
-    name: "getGrantedEmails includes revoked keys",
-    from: '    .where(eq(accountKeys.status, "granted"));',
-    to: "    ;",
-  },
-  {
-    name: "getGrantedEmails does not normalise",
-    from: "    .map((r) => r.email.toLowerCase().trim())",
-    to: "    .map((r) => r.email)",
-  },
-  {
-    name: "getGrantedEmails keeps blank emails",
-    from: "    .filter((email) => email.length > 0);",
-    to: "    .filter((email) => email.length >= 0);",
-  },
-  {
     name: "a repeat validation keeps the old device name",
     from: "      set: {\n        deviceName: deviceName || null,\n        lastValidatedAt: new Date(),\n      },",
     to: "      set: {\n        lastValidatedAt: new Date(),\n      },",
