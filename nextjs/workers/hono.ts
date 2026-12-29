@@ -63,6 +63,9 @@ outer.all("*", async (c) => {
     result.headers.get("cache-control") === PRIVATE
   )
     response.headers.append("set-cookie", cookie);
-  headers.forEach((value, key) => response.headers.append(key, value));
+  headers.forEach((value, key) => {
+    if (key === "link") response.headers.set(key, value);
+    else response.headers.append(key, value);
+  });
   return response;
 });
