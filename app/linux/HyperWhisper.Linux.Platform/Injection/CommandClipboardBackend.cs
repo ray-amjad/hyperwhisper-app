@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Unicode;
 using HyperWhisper.Platform.Abstractions;
 
 namespace HyperWhisper.Linux.Platform.Injection;
@@ -65,6 +66,7 @@ internal sealed class CommandClipboardBackend : ILinuxClipboardBackend, IDisposa
         if (formats.Count > 64)
             return PlatformResult<ClipboardSnapshot?>.Failure("clipboard_snapshot_invalid", "The clipboard advertises too many formats.");
         var captured = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+        var empty = new List<string>();
         var total = 0;
         foreach (var format in formats)
         {
@@ -80,9 +82,14 @@ internal sealed class CommandClipboardBackend : ILinuxClipboardBackend, IDisposa
             total = checked(total + value.Value!.Length);
             if (total > MaximumSnapshotBytes)
                 return PlatformResult<ClipboardSnapshot?>.Failure("clipboard_snapshot_too_large", "The clipboard exceeds the private snapshot limit.");
-            captured[format] = value.Value;
+            // #3341: when the owner refuses a type, the compositor just closes the pipe, so wl-paste
+            // exits 0 with nothing. That is a failed read, not the user's content. xclip reports a
+            // refusal with its exit code, so an empty X11 payload is real and is kept.
+            if (_wayland && value.Value.Length == 0) empty.Add(format);
+            else captured[format] = value.Value;
         }
-        return PlatformResult<ClipboardSnapshot?>.Success(captured.Count == 0 ? null : new ClipboardSnapshot(captured));
+        return PlatformResult<ClipboardSnapshot?>.Success(
+            captured.Count == 0 ? null : new ClipboardSnapshot(captured) { EmptyFormats = empty });
     }
 
     public async ValueTask<PlatformResult> RestoreAsync(ClipboardSnapshot snapshot, CancellationToken token)
@@ -92,7 +99,8 @@ internal sealed class CommandClipboardBackend : ILinuxClipboardBackend, IDisposa
         var validation = ValidateSnapshot(snapshot);
         if (validation.IsFailure) return validation;
         if (_nativeOwner?.IsAvailable == true)
-            return await _nativeOwner.OwnAsync(snapshot, token).ConfigureAwait(false);
+            return await _nativeOwner.OwnAsync(_wayland ? WithBridgedTextFormats(snapshot) : snapshot, token)
+                .ConfigureAwait(false);
         if (snapshot.Formats.Count > 1)
             return PlatformResult.Failure("clipboard_restore_partial",
                 "No multi-format clipboard owner is available; the clipboard was left unchanged.");
@@ -135,6 +143,26 @@ internal sealed class CommandClipboardBackend : ILinuxClipboardBackend, IDisposa
     /// </summary>
     private static readonly string[] PlainTextFormats =
         ["text/plain;charset=utf-8", "text/plain", "UTF8_STRING", "STRING", "TEXT"];
+
+    /// <summary>
+    /// Adds the plain-text targets a restored text lacks (#3341). Hyprland asks the X11 owner for
+    /// TEXT when a client reads text/plain, and for UTF8_STRING when it reads
+    /// text/plain;charset=utf-8, even when the owner offers those MIME names themselves. It also
+    /// lists the two atoms under the MIME names, so a capture never sees them, and restoring only
+    /// what was captured left both MIME types offered but empty. Captured formats keep their bytes,
+    /// and a snapshot with no UTF-8 plain text is returned as it is.
+    /// </summary>
+    private static ClipboardSnapshot WithBridgedTextFormats(ClipboardSnapshot snapshot)
+    {
+        byte[]? Find(string name) => snapshot.Formats.FirstOrDefault(pair => pair.Value.Length > 0
+            && string.Equals(pair.Key, name, StringComparison.OrdinalIgnoreCase)).Value;
+        var text = PlainTextFormats.Select(Find).FirstOrDefault(value => value is not null && Utf8.IsValid(value));
+        if (text is null) return snapshot;
+        var formats = new Dictionary<string, byte[]>(snapshot.Formats, StringComparer.Ordinal);
+        foreach (var format in PlainTextFormats)
+            formats.TryAdd(format, format == "TEXT" ? Find("text/plain") ?? text : text);
+        return new ClipboardSnapshot(formats);
+    }
 
     private IReadOnlyList<string> ListArguments() => _wayland
         ? ["--list-types"]

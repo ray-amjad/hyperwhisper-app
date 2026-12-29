@@ -9,7 +9,14 @@ public sealed record LinuxTextInjectionCapabilities(bool ClipboardAvailable, str
     bool CapturedTargetFocusAvailable,
     ClipboardHistoryPrivacyCapability ClipboardHistoryPrivacy = ClipboardHistoryPrivacyCapability.Unsupported);
 
-internal sealed record ClipboardSnapshot(IReadOnlyDictionary<string, byte[]> Formats);
+internal sealed record ClipboardSnapshot(IReadOnlyDictionary<string, byte[]> Formats)
+{
+    /// <summary>
+    /// Types the clipboard offered but gave no bytes for (Wayland only, #3341). They are never
+    /// restored, and still tell another app's content from this service's own transcript.
+    /// </summary>
+    public IReadOnlyList<string> EmptyFormats { get; init; } = [];
+}
 internal sealed record CapturedTarget(string OpaqueId);
 internal enum SecureFieldState { NotSecure, Secure, Unknown }
 internal enum TargetFocusState { Ready, Lost, Changed, Unavailable }
@@ -581,11 +588,16 @@ public sealed class LinuxTextInjectionService : ITextInjectionService
     /// Whether <paramref name="captured"/> is exactly a transcript write of <paramref name="transcript"/>:
     /// at least one UTF-8 text target equal to it, every UTF-8 text target equal to it, and no
     /// format a transcript write does not publish. Anything else (another text, an HTML or image
-    /// copy, an empty clipboard) is someone else's content.
+    /// copy, an empty clipboard) is someone else's content. A text type that read back empty says
+    /// nothing either way (#3341); any other empty type is still a format a transcript never has.
     /// </summary>
     internal static bool HoldsOnlyTranscript(ClipboardSnapshot? captured, byte[] transcript)
     {
         if (captured is null || captured.Formats.Count == 0) return false;
+        if (captured.EmptyFormats.Any(format => !Utf8TextFormats.Contains(format, StringComparer.OrdinalIgnoreCase)
+            && !LegacyTextFormats.Contains(format, StringComparer.Ordinal)
+            && !string.Equals(format, PrivacyHintFormat, StringComparison.Ordinal)))
+            return false;
         var matched = false;
         foreach (var (format, value) in captured.Formats)
         {
