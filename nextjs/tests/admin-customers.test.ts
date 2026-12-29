@@ -3,7 +3,7 @@
  * entitlement mutation asks the database, Stripe and the mailer to do.
  *
  * See `admin-customers-harness.ts` for what is mocked and why. The router, the
- * tRPC middleware, the license-key generator, the refund flow and the spend
+ * screen API middleware, the license-key generator, the refund flow and the spend
  * reader all run for real.
  */
 import assert from "node:assert/strict";
@@ -838,7 +838,7 @@ describe("one log line per admin mutation outcome (#2177)", () => {
     assert.equal(line.method, "error");
     assert.equal(line.outcome, "failed");
     assert.equal(line.reason, "INTERNAL_SERVER_ERROR");
-    // The tRPC code is never passed off as a SQLSTATE.
+    // The screen API code is never passed off as a SQLSTATE.
     assert.equal(line.dbCode, undefined);
     assert.equal(line.userId, "user_new");
     assert.equal(line.licenseId, undefined);

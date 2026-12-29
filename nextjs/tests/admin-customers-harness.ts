@@ -16,7 +16,7 @@
  * stay REAL, so the tests run the router the way production does.
  *
  * Mocking at the module boundary is what the repo's CLAUDE.md asks for: the
- * `adminProcedure` middleware still decides who may call a procedure, and no
+ * `requireAdmin` middleware still decides who may call a procedure, and no
  * bypass and no test license key ever reaches the source. Every identifier in
  * the fixtures is a made-up string.
  *

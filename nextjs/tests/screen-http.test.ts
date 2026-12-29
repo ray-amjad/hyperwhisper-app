@@ -1,5 +1,5 @@
 /**
- * The tRPC HTTP entry point and the admin routers behind it: who may reach
+ * The screen API HTTP entry point and the admin routers behind it: who may reach
  * which procedure over a real HTTP request, what the admin `devices` and
  * `stats` procedures ask their collaborators, and which failures get logged.
  *
@@ -57,7 +57,11 @@ function captureConsole() {
   const original = { error: console.error, debug: console.debug };
   // `rendered` is every call as Node would print it (util.inspect for objects),
   // so a bound param hiding in an error's fields is visible to a leak check.
-  const lines = { error: [] as string[], debug: [] as string[], rendered: [] as string[] };
+  const lines = {
+    error: [] as string[],
+    debug: [] as string[],
+    rendered: [] as string[],
+  };
   console.error = (...args: unknown[]) => {
     lines.error.push(args.map(String).join(" "));
     lines.rendered.push(formatLogArgs(args));
@@ -139,13 +143,21 @@ describe("the admin namespace over HTTP", () => {
 
       assert.equal(result.status, 403, `${path} status`);
       assert.equal(result.error?.code, "FORBIDDEN", `${path} code`);
-      assert.equal(result.error?.message, "Admin access required", `${path} message`);
+      assert.equal(
+        result.error?.message,
+        "Admin access required",
+        `${path} message`,
+      );
     }
     assert.deepEqual(collaboratorCalls(), NO_CALLS);
   });
 
   test("a role that only contains the word admin is still refused", async () => {
-    const result = await httpQuery("admin.devices.list", undefined, plainUser({ role: "Admin" }));
+    const result = await httpQuery(
+      "admin.devices.list",
+      undefined,
+      plainUser({ role: "Admin" }),
+    );
 
     assert.equal(result.status, 403);
     assert.deepEqual(collaboratorCalls(), NO_CALLS);
@@ -203,7 +215,12 @@ describe("admin.devices.list", () => {
 
     assert.equal(result.status, 200);
     assert.deepEqual(calls.deviceCounts, [7]);
-    assert.deepEqual(result.data, { devices: [], total: 0, nextCursor: null, days: 7 });
+    assert.deepEqual(result.data, {
+      devices: [],
+      total: 0,
+      nextCursor: null,
+      days: 7,
+    });
   });
 
   // #1948: the table asks for one page of keys at a time.
@@ -220,13 +237,20 @@ describe("admin.devices.list", () => {
     seedKeys(120);
 
     const first = await httpQuery("admin.devices.list", { days: 30 });
-    const data = first.data as { devices: unknown[]; total: number; nextCursor: number | null };
+    const data = first.data as {
+      devices: unknown[];
+      total: number;
+      nextCursor: number | null;
+    };
     assert.equal(first.status, 200);
     assert.equal(data.devices.length, 50);
     assert.equal(data.total, 120);
     assert.equal(data.nextCursor, 50);
 
-    const last = await httpQuery("admin.devices.list", { days: 30, cursor: 100 });
+    const last = await httpQuery("admin.devices.list", {
+      days: 30,
+      cursor: 100,
+    });
     const lastData = last.data as typeof data;
     assert.equal(lastData.devices.length, 20);
     assert.equal(lastData.nextCursor, null);
@@ -240,7 +264,11 @@ describe("admin.devices.list", () => {
       search: "BUYER1",
       limit: 5,
     });
-    const data = result.data as { devices: Array<{ licenseKeyId: string }>; total: number; nextCursor: number | null };
+    const data = result.data as {
+      devices: Array<{ licenseKeyId: string }>;
+      total: number;
+      nextCursor: number | null;
+    };
     assert.equal(result.status, 200);
     // buyer1, buyer10 to buyer19: 11 matches, the first 5 on this page.
     assert.equal(data.total, 11);
@@ -251,7 +279,12 @@ describe("admin.devices.list", () => {
     assert.equal(data.nextCursor, 5);
   });
 
-  for (const input of [{ limit: 0 }, { limit: 101 }, { cursor: -1 }, { search: "x".repeat(201) }]) {
+  for (const input of [
+    { limit: 0 },
+    { limit: 101 },
+    { cursor: -1 },
+    { search: "x".repeat(201) },
+  ]) {
     test(`refuses ${JSON.stringify(input).slice(0, 40)} before it reaches the database`, async () => {
       const result = await httpQuery("admin.devices.list", input);
 
@@ -325,7 +358,11 @@ describe("admin.devices.forLicense", () => {
       },
     ]);
     const data = result.data as { devices: Array<{ lastValidatedAt: Date }> };
-    assert.deepEqual(data, { devices: behaviour.devices, total: 1, nextCursor: null });
+    assert.deepEqual(data, {
+      devices: behaviour.devices,
+      total: 1,
+      nextCursor: null,
+    });
     // superjson keeps the Date a Date across the wire.
     assert.ok(data.devices[0].lastValidatedAt instanceof Date);
   });
@@ -356,10 +393,16 @@ describe("admin.devices.forLicense", () => {
     behaviour.devices = fakeDevices(50);
     behaviour.deviceTotal = 1284;
 
-    const result = await httpQuery("admin.devices.forLicense", { licenseKeyId: LICENSE_ID });
+    const result = await httpQuery("admin.devices.forLicense", {
+      licenseKeyId: LICENSE_ID,
+    });
 
     assert.equal(result.status, 200);
-    const data = result.data as { devices: unknown[]; total: number; nextCursor: number | null };
+    const data = result.data as {
+      devices: unknown[];
+      total: number;
+      nextCursor: number | null;
+    };
     assert.equal(data.devices.length, 50);
     assert.equal(data.total, 1284);
     assert.equal(data.nextCursor, 50);
@@ -384,16 +427,24 @@ describe("admin.devices.forLicense", () => {
         page: { limit: 50, offset: 1250, search: "mac_%" },
       },
     ]);
-    assert.equal((result.data as { nextCursor: number | null }).nextCursor, null);
+    assert.equal(
+      (result.data as { nextCursor: number | null }).nextCursor,
+      null,
+    );
   });
 
   test("a full page that reaches the total ends the list", async () => {
     behaviour.devices = fakeDevices(50);
     behaviour.deviceTotal = 50;
 
-    const result = await httpQuery("admin.devices.forLicense", { licenseKeyId: LICENSE_ID });
+    const result = await httpQuery("admin.devices.forLicense", {
+      licenseKeyId: LICENSE_ID,
+    });
 
-    assert.equal((result.data as { nextCursor: number | null }).nextCursor, null);
+    assert.equal(
+      (result.data as { nextCursor: number | null }).nextCursor,
+      null,
+    );
   });
 
   for (const bad of [
@@ -427,7 +478,9 @@ describe("admin.devices.forLicense", () => {
   test("a database failure is a 500 with the generic message for a non-Error", async () => {
     behaviour.dbError = { reason: "opaque" };
 
-    const result = await httpQuery("admin.devices.forLicense", { licenseKeyId: LICENSE_ID });
+    const result = await httpQuery("admin.devices.forLicense", {
+      licenseKeyId: LICENSE_ID,
+    });
 
     assert.equal(result.status, 500);
     assert.equal(result.error?.message, "Failed to fetch devices for license");
@@ -436,7 +489,9 @@ describe("admin.devices.forLicense", () => {
   test("a database Error keeps its message", async () => {
     behaviour.dbError = new Error("timeout");
 
-    const result = await httpQuery("admin.devices.forLicense", { licenseKeyId: LICENSE_ID });
+    const result = await httpQuery("admin.devices.forLicense", {
+      licenseKeyId: LICENSE_ID,
+    });
 
     assert.equal(result.status, 500);
     assert.equal(result.error?.message, "timeout");
@@ -445,7 +500,11 @@ describe("admin.devices.forLicense", () => {
 
 describe("admin.stats.get", () => {
   test("counts the Stripe customers from one page of 100", async () => {
-    behaviour.stripeCustomers = [{ id: "cus_a" }, { id: "cus_b" }, { id: "cus_c" }];
+    behaviour.stripeCustomers = [
+      { id: "cus_a" },
+      { id: "cus_b" },
+      { id: "cus_c" },
+    ];
 
     const result = await httpQuery("admin.stats.get");
 
@@ -489,12 +548,16 @@ describe("error logging in the route", () => {
 
     assert.ok(
       consoleCapture.lines.debug.some((line) =>
-        line.includes("Screen API failed on GET /api/app/admin/stats/get: FORBIDDEN - Admin access required"),
+        line.includes(
+          "Screen API failed on GET /api/app/admin/stats/get: FORBIDDEN - Admin access required",
+        ),
       ),
       consoleCapture.lines.debug.join("\n"),
     );
     assert.ok(
-      !consoleCapture.lines.error.some((line) => line.startsWith("Screen API failed")),
+      !consoleCapture.lines.error.some((line) =>
+        line.startsWith("Screen API failed"),
+      ),
       "a 4xx must not be promoted to console.error",
     );
     // The stack is printed in development, and only there.
@@ -509,7 +572,9 @@ describe("error logging in the route", () => {
 
     await httpQuery("admin.devices.list");
 
-    const screenLines = consoleCapture.lines.error.filter((line) => line.startsWith("Screen API failed"));
+    const screenLines = consoleCapture.lines.error.filter((line) =>
+      line.startsWith("Screen API failed"),
+    );
     assert.equal(screenLines.length, 1);
     assert.ok(
       !consoleCapture.lines.error.some((line) => /\n\s+at /.test(line)),
@@ -521,17 +586,22 @@ describe("error logging in the route", () => {
     restoreEnv();
     restoreEnv = setNodeEnv("development");
 
-    await httpMutation("admin.customers.grant", { email: "x@example.com" }, plainUser());
+    await httpMutation(
+      "admin.customers.grant",
+      { email: "x@example.com" },
+      plainUser(),
+    );
 
     assert.ok(
       consoleCapture.lines.debug.some((line) =>
-        line.startsWith("Screen API failed on POST /api/app/admin/customers/grant: FORBIDDEN"),
+        line.startsWith(
+          "Screen API failed on POST /api/app/admin/customers/grant: FORBIDDEN",
+        ),
       ),
       consoleCapture.lines.debug.join("\n"),
     );
   });
 });
-
 
 describe("a database error's bound params never leave the server (#1049)", () => {
   /** The response body, raw, must not carry the fixture's address or key. */
@@ -541,7 +611,7 @@ describe("a database error's bound params never leave the server (#1049)", () =>
     assert.ok(!raw.includes("Failed query"), raw);
   }
 
-  /** admin.customers.grant has no catch: findAccountByKey's failure escapes to tRPC. */
+  /** admin.customers.grant has no catch: findAccountByKey's failure escapes to the screen error handler. */
   async function grantWithLeakyDb() {
     behaviour.dbError = leakyDbError();
     behaviour.dbErrorOn = "findAccountByKey";
@@ -569,7 +639,10 @@ describe("a database error's bound params never leave the server (#1049)", () =>
         ),
       );
       assert.ok(logged, consoleCapture.lines.rendered.join("\n"));
-      assert.ok(logged.includes("23505") && logged.includes(SESSION_INDEX), logged);
+      assert.ok(
+        logged.includes("23505") && logged.includes(SESSION_INDEX),
+        logged,
+      );
     });
   }
 
@@ -582,15 +655,22 @@ describe("a database error's bound params never leave the server (#1049)", () =>
       assert.deepEqual(calls.otherDb, ["findAccountByKey"]);
       // Deleted, not blanked: `stack: undefined` ships `"stack":null` plus
       // superjson meta, which would mark this 500 as a DB fault.
-      assert.equal("stack" in (leaky.error ?? { stack: "missing error" }), false);
-      assert.ok(!leaky.raw.includes("\"stack\""), leaky.raw);
+      assert.equal(
+        "stack" in (leaky.error ?? { stack: "missing error" }),
+        false,
+      );
+      assert.ok(!leaky.raw.includes('"stack"'), leaky.raw);
       assertBodyClean(leaky.raw);
 
       // Positive control: the toggle above really turns stack logging on.
       behaviour.dbError = new Error("connection reset");
       const plain = await httpQuery("admin.devices.list");
       assert.doesNotMatch(plain.raw, /"stack"/);
-      assert.ok(consoleCapture.lines.error.some(line => line.includes("ApiError: connection reset\n")));
+      assert.ok(
+        consoleCapture.lines.error.some((line) =>
+          line.includes("ApiError: connection reset\n"),
+        ),
+      );
     } finally {
       restore();
     }
@@ -610,7 +690,9 @@ describe("a database error's bound params never leave the server (#1049)", () =>
       assertBodyClean(result.raw);
       assert.deepEqual(leakyLines(consoleCapture.lines.rendered), []);
       assert.ok(
-        consoleCapture.lines.rendered.some((line) => line.includes(SESSION_INDEX)),
+        consoleCapture.lines.rendered.some((line) =>
+          line.includes(SESSION_INDEX),
+        ),
         consoleCapture.lines.rendered.join("\n"),
       );
     });
@@ -620,10 +702,12 @@ describe("a database error's bound params never leave the server (#1049)", () =>
 describe("the boundary rewrites only a 5xx caused by a DB error (#1049)", () => {
   async function throwOverHttp(error: Error) {
     const { screenError } = await import("@/src/server/http/app/shared");
-    const app = new Hono().onError(screenError).get("/boom", () => { throw error; });
+    const app = new Hono().onError(screenError).get("/boom", () => {
+      throw error;
+    });
     const res = await app.request("/boom");
     const raw = await res.text();
-    return { status:res.status, raw, error: JSON.parse(raw).error };
+    return { status: res.status, raw, error: JSON.parse(raw).error };
   }
 
   test("a 4xx ApiError whose cause is a DB error keeps its own message", async () => {
@@ -636,7 +720,10 @@ describe("the boundary rewrites only a 5xx caused by a DB error (#1049)", () => 
     );
 
     assert.equal(result.status, 409);
-    assert.equal(result.error.message, "That email already belongs to another account");
+    assert.equal(
+      result.error.message,
+      "That email already belongs to another account",
+    );
     assert.deepEqual(leakyLines([result.raw]), [], result.raw);
   });
 
@@ -644,22 +731,34 @@ describe("the boundary rewrites only a 5xx caused by a DB error (#1049)", () => 
     const restore = setNodeEnv("development");
     try {
       const result = await throwOverHttp(
-        new ApiError({ code: "INTERNAL_SERVER_ERROR", message: "wrapped", cause: leakyDbError() }),
+        new ApiError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "wrapped",
+          cause: leakyDbError(),
+        }),
       );
 
       assert.equal(result.status, 500);
       assert.equal(result.error.message, DB_ERROR_MESSAGE);
       assert.equal("stack" in result.error, false);
-      assert.ok(!result.raw.includes("\"stack\""), result.raw);
+      assert.ok(!result.raw.includes('"stack"'), result.raw);
       assert.deepEqual(leakyLines([result.raw]), [], result.raw);
 
       // Positive control: the same 5xx without a DB cause keeps its safe message and logs a stack.
       const plain = await throwOverHttp(
-        new ApiError({ code: "INTERNAL_SERVER_ERROR", message: "wrapped", cause: new Error("x") }),
+        new ApiError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "wrapped",
+          cause: new Error("x"),
+        }),
       );
       assert.equal(plain.error.message, "wrapped");
       assert.equal("stack" in plain.error, false);
-      assert.ok(consoleCapture.lines.error.some(line => line.includes("ApiError: wrapped\n")));
+      assert.ok(
+        consoleCapture.lines.error.some((line) =>
+          line.includes("ApiError: wrapped\n"),
+        ),
+      );
     } finally {
       restore();
     }
@@ -698,7 +797,9 @@ describe("admin.devices never puts a DB error's text in its ApiError (#1049)", (
 test("harness: dbErrorOn with no dbError still trips the unexpected-call alarm", async () => {
   behaviour.dbErrorOn = "findAccountByKey";
 
-  const result = await httpMutation("admin.customers.grant", { email: LEAKY_EMAIL });
+  const result = await httpMutation("admin.customers.grant", {
+    email: LEAKY_EMAIL,
+  });
 
   assert.equal(result.status, 500);
   assert.equal(result.error?.message, "Internal server error");
@@ -709,10 +810,12 @@ test("harness: dbErrorOn with no dbError still trips the unexpected-call alarm",
 test("download.recordDownload logs an unexpected DB error in its outer catch redacted (#1049)", async () => {
   behaviour.downloadOuterError = leakyDbError();
 
-  const {downloadRequest} = await import("./download-screen");
-  const response = await downloadRequest("recordDownload","mutation",{email:LEAKY_EMAIL});
+  const { downloadRequest } = await import("./download-screen");
+  const response = await downloadRequest("recordDownload", "mutation", {
+    email: LEAKY_EMAIL,
+  });
   const raw = await response.text();
-  const result = {status:response.status,raw,error:JSON.parse(raw).error};
+  const result = { status: response.status, raw, error: JSON.parse(raw).error };
 
   assert.equal(result.status, 500);
   assert.equal(result.error?.message, "Internal server error");
@@ -720,7 +823,9 @@ test("download.recordDownload logs an unexpected DB error in its outer catch red
   assert.deepEqual(leakyLines(consoleCapture.lines.rendered), []);
   assert.ok(
     consoleCapture.lines.rendered.some(
-      (line) => line.startsWith("Error processing download request:") && line.includes(SESSION_INDEX),
+      (line) =>
+        line.startsWith("Error processing download request:") &&
+        line.includes(SESSION_INDEX),
     ),
     consoleCapture.lines.rendered.join("\n"),
   );

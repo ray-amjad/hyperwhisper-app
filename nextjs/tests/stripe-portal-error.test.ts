@@ -1,9 +1,9 @@
 /**
- * customer.stripePortalUrl over a real tRPC HTTP request, when Stripe refuses
+ * customer.stripePortalUrl over a real screen API HTTP request, when Stripe refuses
  * to open the billing portal (#2082).
  *
- * The dashboard's BillingCard prints `error.message` as is, and the tRPC
- * `errorFormatter` only rewrites a DB error's 5xx message. So whatever message
+ * The dashboard's BillingCard prints `error.message` as is, and the screen
+ * error handler rewrites a DB error's 5xx message. So whatever message
  * the procedure throws is what the customer reads. A Stripe error's message is
  * developer text (it names the customer id and the key mode); the customer must
  * get fixed copy, and the Stripe detail must still reach the server log.
@@ -14,7 +14,6 @@
  */
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
-
 
 import superjson from "superjson";
 
@@ -33,12 +32,12 @@ const behaviour = {
 moduleMock.module(moduleUrl("../src/lib/auth.ts"), {
   namedExports: {
     getPortalSession: async () => ({
-          user: {
-            id: "user_portal_error",
-            email: "portal-error@example.test",
-            role: "user",
-          },
-          session: { id: "session_1", signInMethod: "email" },
+      user: {
+        id: "user_portal_error",
+        email: "portal-error@example.test",
+        role: "user",
+      },
+      session: { id: "session_1", signInMethod: "email" },
     }),
   },
 });
@@ -98,7 +97,7 @@ function stripeInvalidRequestError(): Error {
 
 /** POSTs the mutation through the real fetch adapter, as the browser does. */
 async function callStripePortalUrl() {
-  const {customer} = await import("@/src/server/http/app/customer");
+  const { customer } = await import("@/src/server/http/app/customer");
   const req = new Request("http://localhost:3000/stripePortalUrl", {
     method: "POST",
     headers: {
@@ -154,7 +153,7 @@ test("a Stripe failure in stripePortalUrl reaches the customer as fixed copy, no
     log.restore();
   }
 
-  const error = result.body.error as { message:string; code:string };
+  const error = result.body.error as { message: string; code: string };
   assert.equal(result.status, 500);
   assert.equal(error.code, "INTERNAL_SERVER_ERROR");
   assert.equal(error.message, STRIPE_PORTAL_ERROR_MESSAGE);
@@ -176,6 +175,8 @@ test("stripePortalUrl still returns the portal URL when Stripe opens a session",
   const result = await callStripePortalUrl();
 
   assert.equal(result.status, 200);
-  const data = superjson.deserialize(result.body as unknown as Parameters<typeof superjson.deserialize>[0]);
+  const data = superjson.deserialize(
+    result.body as unknown as Parameters<typeof superjson.deserialize>[0],
+  );
   assert.deepEqual(data, { url: behaviour.portalUrl });
 });

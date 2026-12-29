@@ -1,5 +1,5 @@
 /** Drive the mounted Hono routes, including session checks, validation and
- * serialization, with only external collaborators replaced.
+ * serialization.
  * Only the collaborators at the edge are replaced with `mock.module`: Better
  * Auth (`src/lib/auth.ts`), the database layer (`src/lib/db-layer.ts`), the
  * Stripe clients (`lib/clients/stripe.ts`), the mailer
@@ -90,7 +90,10 @@ moduleMock.module(moduleUrl("../src/lib/auth.ts"), {
         },
       },
     },
-    getPortalSession: async ({headers}: Request) => { calls.getSession.push(headers); return behaviour.session; },
+    getPortalSession: async ({ headers }: Request) => {
+      calls.getSession.push(headers);
+      return behaviour.session;
+    },
   },
 });
 
@@ -215,7 +218,11 @@ import type { Failure } from "@/src/lib/api/errors";
 
 export async function adminPaths() {
   const { admin } = await import("@/src/server/http/app/admin");
-  return new Map(admin.routes.filter(r => r.method !== "ALL").map(r => ["admin" + r.path.replaceAll("/", "."), r.method]));
+  return new Map(
+    admin.routes
+      .filter((r) => r.method !== "ALL")
+      .map((r) => ["admin" + r.path.replaceAll("/", "."), r.method]),
+  );
 }
 
 export function adminUser(overrides: Record<string, unknown> = {}) {
@@ -252,8 +259,8 @@ async function readResult(res: Response): Promise<ScreenResult> {
   const raw = await res.text();
   const body = JSON.parse(raw);
   return body.error
-    ? {status: res.status, raw, error: body.error}
-    : {status: res.status, raw, data: superjson.deserialize(body)};
+    ? { status: res.status, raw, error: body.error }
+    : { status: res.status, raw, data: superjson.deserialize(body) };
 }
 
 export async function httpQuery(
@@ -270,11 +277,13 @@ export async function httpQuery(
     url.searchParams.set("input", JSON.stringify(superjson.serialize(input)));
   }
   return readResult(
-    await screenRequest(new Request(url, { headers: { cookie: "hw-session=abc" } })),
+    await screenRequest(
+      new Request(url, { headers: { cookie: "hw-session=abc" } }),
+    ),
   );
 }
 
-/** Sends one tRPC mutation as a real `POST /api/trpc/<path>` request. */
+/** Sends one screen API mutation as a real `POST /api/app/<group>/<operation>` request. */
 export async function httpMutation(
   path: string,
   input: unknown,
@@ -288,7 +297,11 @@ export async function httpMutation(
     await screenRequest(
       new Request(new URL(`/api/app/${path.replaceAll(".", "/")}`, ORIGIN), {
         method: "POST",
-        headers: { origin: ORIGIN, cookie: "hw-session=abc", "content-type": "application/json" },
+        headers: {
+          origin: ORIGIN,
+          cookie: "hw-session=abc",
+          "content-type": "application/json",
+        },
         body: JSON.stringify(superjson.serialize(input)),
       }),
     ),

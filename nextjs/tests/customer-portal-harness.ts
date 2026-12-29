@@ -1,12 +1,7 @@
 /**
- * Test harness for the authenticated customer portal seam:
- * `server/api/trpc.ts` (the tRPC context and the two authorization
- * middlewares) and `src/lib/portal/customer.ts` (the credit arithmetic
- * the dashboard shows and the Stripe billing-portal link).
- *
- * Both files are money and entitlement code. `trpc.ts` decides who may call a
- * procedure at all; `customer.ts` turns pooled credit grants into the balance
- * and the minutes a customer reads.
+ * Exercise the portal through its screen middleware and customer actions.
+ * The middleware decides who may call each action. The actions turn pooled
+ * credit grants into the balance and minutes shown on the dashboard.
  *
  * Four collaborators are replaced here with `mock.module`: Better Auth
  * (`src/lib/auth.ts`), the database layer (`src/lib/db-layer.ts`), the
@@ -23,7 +18,7 @@
  *
  * The mocks are installed when this module is evaluated, and the `load*`
  * helpers are the only way the tests reach the source. A test file that
- * imports `server/api/trpc.ts` itself would bind to the real collaborators,
+ * imports the screen router before this module would bind to the real collaborators,
  * so do not.
  */
 import { callScreen } from "./screen-request";
@@ -130,7 +125,10 @@ moduleMock.module(moduleUrl("../src/lib/auth.ts"), {
         },
       },
     },
-    getPortalSession: async ({headers}: Request) => { calls.getSession.push(headers); return behaviour.session; },
+    getPortalSession: async ({ headers }: Request) => {
+      calls.getSession.push(headers);
+      return behaviour.session;
+    },
   },
 });
 
@@ -190,7 +188,7 @@ moduleMock.module(moduleUrl("../lib/clients/stripe.ts"), {
   },
 });
 
-export const loadCustomerRouter = () => import("@/src/lib/portal/customer");
+export const loadCustomerActions = () => import("@/src/lib/portal/customer");
 
 export async function callCustomer(
   path: string,
@@ -198,14 +196,18 @@ export async function callCustomer(
   type: "query" | "mutation" = "query",
   input: unknown = undefined,
 ): Promise<unknown> {
-  const {customer} = await import("@/src/server/http/app/customer");
-  return callScreen(customer, path, type, input, (ctx as { headers: Headers }).headers);
+  const { customer } = await import("@/src/server/http/app/customer");
+  return callScreen(
+    customer,
+    path,
+    type,
+    input,
+    (ctx as { headers: Headers }).headers,
+  );
 }
 
-/** Builds request headers the way the App Router handler passes them in. */
-export function requestHeaders(
-  entries: Record<string, string> = {},
-): Headers {
+/** Builds request headers the way the screen handler passes them in. */
+export function requestHeaders(entries: Record<string, string> = {}): Headers {
   return new Headers({ cookie: "hw-session=opaque", ...entries });
 }
 

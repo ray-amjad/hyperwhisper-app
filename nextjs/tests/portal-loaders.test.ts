@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { LoaderFunctionArgs } from "react-router";
+import { RouterContextProvider, type LoaderFunctionArgs } from "react-router";
 import { moduleMock, moduleUrl } from "./module-mock";
 
 const reads: Request[] = [];
@@ -52,7 +52,9 @@ async function run(
       request,
       params: { locale: "en" },
       url,
-    } as LoaderFunctionArgs);
+      pattern: "/:locale/" + path.split("?")[0],
+      context: new RouterContextProvider(),
+    });
   } finally {
     assert.equal(reads.length, 1, path);
     assert.equal(reads[0], request);

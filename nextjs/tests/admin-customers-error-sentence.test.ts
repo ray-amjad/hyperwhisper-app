@@ -3,7 +3,7 @@
  * never the serialized zod issue array.
  *
  * HOW. The real admin routers are driven over real HTTP through
- * `screen-http-harness.ts` (route handler, superjson, adminProcedure and the zod
+ * `screen-http-harness.ts` (route handler, superjson, requireAdmin and the zod
  * parsers all run), so the error each mutation gets is the one the page gets.
  * That error goes through `errorSentence`, the function the page renders. A
  * zod failure stops before any db-layer call, so the harness's alarms stay
