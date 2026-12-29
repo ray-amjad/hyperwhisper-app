@@ -14,6 +14,9 @@ export function followRedirect(response: Response) {
     /\.[^/]+$/.test(path) ||
     path.includes("//")
   )
-    return redirectDocument(target, response);
+    return redirectDocument(target, {
+      status: response.status,
+      headers: response.headers,
+    });
   return response;
 }
