@@ -8,7 +8,7 @@ import {
 } from "@heroui/dropdown";
 import { Button } from "@heroui/button";
 import { Globe } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "use-intl";
 import { useLayoutEffect, useRef, useState, useTransition } from "react";
 
 import { usePathname, useRouter } from "@/src/i18n/navigation";

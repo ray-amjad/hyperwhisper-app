@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { Github } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 
 import { BTN_WHITE, WRAP } from "@/components/landing/dusk";
 import { GLASS, SECTION } from "@/components/landing/dusk-pages";

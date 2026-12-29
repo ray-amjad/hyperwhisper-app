@@ -3,7 +3,7 @@
 import { Modal, ModalBody, ModalContent } from "@heroui/modal";
 import { useInView, useReducedMotion } from "framer-motion";
 import { Play, X } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import { useEffect, useRef, useState } from "react";
 
 import { EYEBROW, H2, LEAD, WRAP } from "./dusk";

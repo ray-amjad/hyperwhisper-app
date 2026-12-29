@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { data, useLoaderData, type LoaderFunctionArgs } from "react-router";
 import { ArrowRight } from "lucide-react";
 
 import { Link } from "@/src/i18n/navigation";
@@ -10,14 +10,7 @@ import { WRAP } from "@/components/landing/dusk";
 import { GLASS, LABEL, SECTION } from "@/components/landing/dusk-pages";
 import { DuskPage, PageHero, SKIES } from "@/components/landing/DuskPage";
 
-export const dynamic = "force-static";
-export const revalidate = 60;
-
-type Props = {
-  params: Promise<{ locale: string }>;
-};
-
-type Post = Awaited<ReturnType<typeof getBlogPosts>>[number];
+type Post = Awaited<ReturnType<typeof loader>>["posts"][number];
 
 /**
  * Decorative art for a post with no front-matter image, taken in turn. They are
@@ -96,32 +89,19 @@ function PostMeta({ post }: { post: Post }) {
   );
 }
 
-// #815: the English-only check runs here too. A notFound() thrown only from the
-// page left this English metadata (and the layout's "index, follow") in the RSC
-// payload, which is what the browser shows on /de/blog. Thrown here, Next
-// resolves the [locale] 404's metadata instead.
-export async function generateMetadata({ params }: Props) {
-  const { locale } = await params;
-
-  if (locale !== "en") {
-    notFound();
-  }
-
-  return englishStaticPageMetadata({
+export async function loader({params}:LoaderFunctionArgs) {
+  if (params.locale !== "en") throw data(null,{status:404});
+  const posts = (await getBlogPosts()).map(({slug,frontMatter})=>({slug,frontMatter}));
+  const metadata = englishStaticPageMetadata({
     path: "/blog",
     title: "Blog",
     description: "Guides, comparisons, and updates about HyperWhisper.",
   });
+  return {posts,metadata};
 }
 
-export default async function BlogPage({ params }: Props) {
-  const { locale } = await params;
-
-  if (locale !== "en") {
-    notFound();
-  }
-
-  const posts = await getBlogPosts();
+export default function BlogPage() {
+  const {posts} = useLoaderData<typeof loader>();
   const [featuredPost, ...otherPosts] = posts;
 
   return (

@@ -11,7 +11,7 @@ import {
 } from "@heroui/navbar";
 import clsx from "clsx";
 import { Github } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import {
   useEffect,
   useLayoutEffect,

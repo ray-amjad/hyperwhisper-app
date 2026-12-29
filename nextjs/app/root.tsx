@@ -1,0 +1,43 @@
+import "@/styles/globals.css";
+import "./styles/fonts/inter.css";
+import sans from "./styles/fonts/5f7025a340c0f0da-s.p.27fa3ydrbgk29.woff2?url";
+import { Outlet, useMatches, useRouteError, isRouteErrorResponse } from "react-router";
+import { useEffect, useState } from "react";
+import { fontSans } from "@/config/fonts";
+import HtmlDocument from "@/components/layout/HtmlDocument";
+import { LocaleLayout, Missing, type LocaleData } from "./lib/layout";
+import { meta,type Metadata } from "./lib/meta";
+import GlobalError from "./global-error";
+import PageError from "./routes/marketing/error";
+import english from "@/messages/en.json";
+
+export const links = () => [{rel:"preload",href:sans,as:"font",type:"font/woff2",crossOrigin:"anonymous" as const}];
+
+function Document({failure}:{failure?:unknown}) {
+  const matches = useMatches();
+  const values = matches.map(m => m.loaderData as (Partial<LocaleData> & {metadata?:Metadata})|undefined);
+  const loaded = values.find(v=>v?.messages) as LocaleData | undefined;
+  const {locale,messages,unmatched} = loaded ?? {locale:"en", messages:english};
+  const page = values.at(-1)?.metadata;
+  const [ready,setReady] = useState(false);
+  useEffect(()=>setReady(true),[]);
+  const missing = isRouteErrorResponse(failure) && failure.status === 404;
+  const mode = missing ? (loaded ? "missing":"invalid") : unmatched ? "unmatched" : "page";
+  // A segment 404 used to send only the head before the client rendered
+  // the localized boundary. An unmatched URL sends its full document.
+  const shell = !missing || ready;
+  const head = meta(locale,messages.metadata as typeof english.metadata,
+    missing || unmatched ? {title:(messages.notFound as typeof english.notFound).title} : page,mode);
+  return <HtmlDocument locale={shell ? locale : undefined} head={head} bodyClassName={`font-sans antialiased ${fontSans.variable}`}>
+    {shell && <LocaleLayout locale={locale} messages={messages}>
+      {missing ? <Missing/> : failure ? <PageError error={failure as Error} reset={()=>location.reload()}/> : <Outlet/>}
+    </LocaleLayout>}
+  </HtmlDocument>;
+}
+export default function App() { return <Document/>; }
+export function ErrorBoundary() {
+  const error = useRouteError();
+  const matches = useMatches();
+  if (isRouteErrorResponse(error) && error.status === 404 || matches.some(m=>m.id==="routes/locale" && m.loaderData)) return <Document failure={error}/>;
+  return <GlobalError error={error as Error} retry={()=>location.reload()}/>;
+}

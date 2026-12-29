@@ -1,4 +1,9 @@
-import { getTranslations } from "next-intl/server";
+import { data, type LoaderFunctionArgs, useLoaderData } from "react-router";
+import { getTranslations } from "@/src/i18n/server";
+import { isSupportedLocale } from "@/src/i18n/locales";
+import "~/styles/fonts/mono.css";
+import mono from "~/styles/fonts/9a321a2c78eff0b5-s.p.1bkzbscqrt8rl.woff2?url";
+export const links = () => [{rel:"preload",href:mono,as:"font",type:"font/woff2",crossOrigin:"anonymous" as const}];
 
 import ClosingSection from "@/components/landing/ClosingSection";
 import FAQSection from "@/components/landing/FAQSection";
@@ -15,16 +20,13 @@ import { buildHomeJsonLd } from "@/lib/home-json-ld";
 import { localizedPageMetadata } from "@/lib/localized-page-metadata";
 import { serializeJsonLd } from "@/lib/security/json-ld";
 
-export const generateMetadata = localizedPageMetadata({
+const generateMetadata = localizedPageMetadata({
   path: "",
 });
 
-export default async function Home({
-  params,
-}: {
-  params: Promise<{ locale: string }>;
-}) {
-  const { locale } = await params;
+export async function loader({params}:LoaderFunctionArgs) {
+  const locale = params.locale ?? "";
+  if (!isSupportedLocale(locale)) throw data(null,{status:404});
   const tFaq = await getTranslations({ locale, namespace: "faq" });
   const tMeta = await getTranslations({ locale, namespace: "metadata" });
   const jsonLd = buildHomeJsonLd({
@@ -36,6 +38,10 @@ export default async function Home({
     })),
   });
 
+  return {jsonLd,metadata:await generateMetadata({params:Promise.resolve({locale})})};
+}
+export default function Home() {
+  const {jsonLd} = useLoaderData<typeof loader>();
   return (
     // fontMono only defines --font-mono-keys (the key caps in "How it works"),
     // so its file loads on this page alone.

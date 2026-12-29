@@ -1,8 +1,8 @@
-import { notFound } from "next/navigation";
+import { data, useLoaderData, type LoaderFunctionArgs } from "react-router";
 import { ArrowLeft } from "lucide-react";
 
 import { Link } from "@/src/i18n/navigation";
-import { getBlogPost, getBlogPosts } from "@/src/content/blog";
+import { getBlogPost } from "@/src/content/blog";
 import { formatTagLabel } from "@/src/content/blog-tags";
 import { formatLongUTCDate } from "@/lib/format-date";
 import { PROSE_TEXT_LINK } from "@/components/text-link";
@@ -20,30 +20,16 @@ import {
   TWITTER_IMAGES,
 } from "@/lib/site-metadata";
 
-export const dynamic = "force-static";
-export const dynamicParams = true;
-export const revalidate = 60;
-
-type Props = {
-  params: Promise<{ locale: string; slug: string }>;
-};
-
 function toAbsoluteUrl(url: string) {
   if (url.startsWith("http://") || url.startsWith("https://")) return url;
 
   return `${SITE_URL}${url.startsWith("/") ? "" : "/"}${url}`;
 }
 
-export async function generateMetadata({ params }: Props) {
-  const { locale, slug } = await params;
-
-  // #815: throw the page's notFound() here too. Returning {} left the layout's
-  // home-page title and "index, follow" in the RSC payload the browser renders.
-  if (locale !== "en") notFound();
-  const post = await getBlogPost(slug);
-
-  if (!post) notFound();
-
+export async function loader({params}:LoaderFunctionArgs) {
+  if (params.locale !== "en" || !params.slug) throw data(null,{status:404});
+  const post = await getBlogPost(params.slug);
+  if (!post) throw data(null,{status:404});
   const title = post.frontMatter.title;
   const description = post.frontMatter.description;
   const canonical = `${SITE_URL}/en/blog/${post.slug}`;
@@ -54,7 +40,7 @@ export async function generateMetadata({ params }: Props) {
       }
     : null;
 
-  return {
+  const metadata = {
     title,
     description,
     alternates: {
@@ -83,27 +69,11 @@ export async function generateMetadata({ params }: Props) {
       images: image ? [image.url] : TWITTER_IMAGES,
     },
   };
+  return {metadata,post:{slug:post.slug,frontMatter:post.frontMatter,html:post.html}};
 }
 
-export async function generateStaticParams() {
-  const posts = await getBlogPosts();
-
-  return posts.map((post) => ({ locale: "en", slug: post.slug }));
-}
-
-export default async function BlogPostPage({ params }: Props) {
-  const { locale, slug } = await params;
-
-  if (locale !== "en") {
-    notFound();
-  }
-
-  const post = await getBlogPost(slug);
-
-  if (!post) {
-    notFound();
-  }
-
+export default function BlogPostPage() {
+  const {post} = useLoaderData<typeof loader>();
   const publishedDate = formatLongUTCDate(post.frontMatter.date);
   const canonicalUrl = `${SITE_URL}/en/blog/${post.slug}`;
   const jsonLd = {

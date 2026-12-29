@@ -3,7 +3,7 @@
 import type { CSSProperties } from "react";
 import type { DownloadCtaLocation } from "@/src/lib/capture-seo-event";
 
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 
 import { DownloadCta, downloadPath } from "./DownloadCta";
 import { BTN_GLASS, BTN_LG, BTN_WHITE } from "./dusk";

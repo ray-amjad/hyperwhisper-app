@@ -1,7 +1,7 @@
 "use client";
 
-import { useLocale } from "next-intl";
-import { usePathname } from "next/navigation";
+import { useLocale } from "use-intl";
+import { useLocation } from "react-router";
 import { useEffect, useState } from "react";
 
 import { isEnglishOnlyPath, siteHref } from "./english-only";
@@ -13,7 +13,7 @@ import { isEnglishOnlyPath, siteHref } from "./english-only";
  */
 export function useSiteHref() {
   const locale = useLocale();
-  const pathname = usePathname();
+  const pathname = useLocation().pathname;
   const englishOnly = isEnglishOnlyPath(pathname);
   const [cookieHeader, setCookieHeader] = useState<string | undefined>();
 

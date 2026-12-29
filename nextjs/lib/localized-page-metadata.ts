@@ -1,5 +1,5 @@
-import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { data } from "react-router";
+import type { Metadata } from "~/lib/meta";
 
 import { localeOpenGraphBase, SITE_URL } from "@/lib/site-metadata";
 import {
@@ -53,7 +53,7 @@ export function localizedPageMetadata({
     const { locale } = await params;
 
     // Same guard as the [locale] layout: no canonical built from a non-locale (#1853).
-    if (!isSupportedLocale(locale)) notFound();
+    if (!isSupportedLocale(locale)) throw data(null, {status:404});
 
     const url = `${SITE_URL}/${locale}${path}`;
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { Github, Linkedin, Twitter } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 
 import { DownloadCta, downloadPath } from "./DownloadCta";
 import { WRAP } from "./dusk";

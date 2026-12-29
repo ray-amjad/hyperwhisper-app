@@ -1,7 +1,7 @@
 "use client";
 
-import NextLink from "next/link";
-import { usePathname } from "next/navigation";
+import { Link as NextLink } from "react-router";
+import { useLocation } from "react-router";
 
 import { BTN_GLASS, BTN_LG, BTN_WHITE } from "@/components/landing/dusk";
 import { DuskPage, PageHero } from "@/components/landing/DuskPage";
@@ -30,7 +30,7 @@ export default function NotFoundContent({
   copyByLocale,
   fallbackLocale,
 }: Props) {
-  const segment = usePathname()?.split("/")[1] ?? "";
+  const segment = useLocation().pathname?.split("/")[1] ?? "";
   const locale = isSupportedLocale(segment) ? segment : fallbackLocale;
   const t = copyByLocale[locale] ?? copyByLocale[fallbackLocale];
 
@@ -43,12 +43,12 @@ export default function NotFoundContent({
         title={t.heading}
       >
         <div className="flex flex-wrap items-center justify-center gap-3">
-          <NextLink className={`${BTN_WHITE} ${BTN_LG}`} href={`/${locale}`}>
+          <NextLink className={`${BTN_WHITE} ${BTN_LG}`} to={`/${locale}`}>
             {t.home}
           </NextLink>
           <NextLink
             className={`${BTN_GLASS} ${BTN_LG}`}
-            href={`/${locale}/download`}
+            to={`/${locale}/download`}
             onClick={() => {
               void captureDownloadClicked({ cta: "not_found" });
             }}

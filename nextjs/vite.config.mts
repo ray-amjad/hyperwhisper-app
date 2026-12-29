@@ -17,6 +17,16 @@ export default defineConfig(({ mode }) => {
   ]));
   return {
     plugins: [
+      {
+        name: "server-only",
+        enforce: "pre",
+        resolveId(id) {
+          if (id !== "server-only") return;
+          if (this.environment.name === "client") this.error("Server-only module imported by the browser");
+          return "\0server-only";
+        },
+        load(id) { if (id === "\0server-only") return "export {}"; },
+      },
       { ...mdx({
         exclude: /\?raw/,
         remarkPlugins: [frontmatter, gfm],

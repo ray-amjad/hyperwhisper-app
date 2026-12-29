@@ -4,13 +4,14 @@ import type { ThemeProviderProps } from "next-themes";
 
 import * as React from "react";
 import { HeroUIProvider } from "@heroui/system";
-import { useRouter } from "next/navigation";
+import { useNavigate, type NavigateOptions } from "react-router";
 import { ThemeProvider as NextThemesProvider } from "next-themes";
-import { useLocale } from "next-intl";
+import { useLocale } from "use-intl";
 
 import { LazyMotion, MotionConfig, domAnimation } from "framer-motion";
 
-import { TRPCProvider } from "@/lib/trpc/TRPCProvider";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { makeQueryClient } from "@/lib/trpc/query-client";
 import { DownloadModalProvider } from "@/contexts/DownloadModalContext";
 import DownloadModal from "@/components/landing/DownloadModal";
 import { PostHogClientProvider } from "@/contexts/PostHogProvider";
@@ -30,14 +31,13 @@ const useIsomorphicLayoutEffect =
 
 declare module "@react-types/shared" {
   interface RouterConfig {
-    routerOptions: NonNullable<
-      Parameters<ReturnType<typeof useRouter>["push"]>[1]
-    >;
+    routerOptions: NavigateOptions;
   }
 }
 
 export function Providers({ children, themeProps }: ProvidersProps) {
-  const router = useRouter();
+  const navigate = useNavigate();
+  const [client] = React.useState(makeQueryClient);
   const locale = useLocale();
 
   // The <html> element is rendered by the ROOT layout, which sits above the
@@ -63,8 +63,8 @@ export function Providers({ children, themeProps }: ProvidersProps) {
   }, [locale]);
 
   return (
-    <TRPCProvider>
-      <HeroUIProvider navigate={router.push}>
+    <QueryClientProvider client={client}>
+      <HeroUIProvider navigate={navigate}>
         <PostHogClientProvider>
           <NextThemesProvider {...themeProps}>
             <LazyMotion features={domAnimation}>
@@ -83,6 +83,6 @@ export function Providers({ children, themeProps }: ProvidersProps) {
           </NextThemesProvider>
         </PostHogClientProvider>
       </HeroUIProvider>
-    </TRPCProvider>
+    </QueryClientProvider>
   );
 }
