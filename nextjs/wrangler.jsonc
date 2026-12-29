@@ -1,12 +1,11 @@
-// Cloudflare Worker for the website (nextjs/), built with @opennextjs/cloudflare.
+// Cloudflare Worker for the website (nextjs/), built with Vite.
 // Runbook: DEPLOY-CLOUDFLARE.md. This repo is public: no secret values here.
 // Secrets are authored in Infisical and synced to this Worker.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   // Must equal the Worker that nextjs-deploy.yml deploys (and the Infisical sync).
   "name": "hyperwhisper-web-prod",
-  // Custom entry: wraps .open-next/worker.js to add the cron handler.
-  "main": "worker.ts",
+  "main": "workers/app.ts",
   // Must not be newer than the workerd bundled with the pinned wrangler.
   "compatibility_date": "2026-10-15",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
@@ -16,7 +15,6 @@
   // browser on every dynamically rendered page, e.g. /en/user/dashboard.
   "keep_names": false,
   "assets": {
-    "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
   // Off. The site is served on www.hyperwhisper.com and hyperwhisper.com
@@ -45,14 +43,7 @@
       "migrations_dir": "drizzle-d1"
     }
   ],
-  // OpenNext ISR cache: blog (60s), latency and choosing-a-model (1h) pages,
-  // plus revalidatePath from the add-blog-post webhook.
-  "r2_buckets": [
-    {
-      "binding": "NEXT_INC_CACHE_R2_BUCKET",
-      "bucket_name": "hyperwhisper-web-opennext-cache"
-    }
-  ],
+  // Retain both classes and their migration for rollback.
   "durable_objects": {
     "bindings": [
       { "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" },
@@ -87,9 +78,6 @@
   // Cloudflare Email Service (lib/clients/email.ts). hyperwhisper.com is
   // onboarded for Email Sending in the dashboard.
   "send_email": [{ "name": "EMAIL" }],
-  "services": [
-    { "binding": "WORKER_SELF_REFERENCE", "service": "hyperwhisper-web-prod" }
-  ],
   // UTC. Keep in step with config/cron-jobs.mjs (tests/cron-jobs.test.ts).
   "triggers": {
     "crons": ["17 4 * * *", "37 4 * * *", "57 4 * * *"]
