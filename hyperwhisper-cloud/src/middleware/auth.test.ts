@@ -248,7 +248,7 @@ describe('validateAuth', () => {
 
       expect(firstResult.ok).toBe(false);
       if (!firstResult.ok) {
-        expect(firstResult.response.status).toBe(401);
+        expect(firstResult.response.status).toBe(503);
         expect(firstResult.diagnostics).toMatchObject({
           source: 'api',
           outcome: 'api_status_body_mismatch',
@@ -262,7 +262,7 @@ describe('validateAuth', () => {
 
       expect(secondResult.ok).toBe(false);
       if (!secondResult.ok) {
-        expect(secondResult.response.status).toBe(401);
+        expect(secondResult.response.status).toBe(503);
         expect(secondResult.diagnostics).toMatchObject({
           source: 'api',
           outcome: 'api_status_body_mismatch',
@@ -287,6 +287,7 @@ describe('validateAuth', () => {
     expect(firstResult.ok).toBe(false);
     expect(secondResult.ok).toBe(false);
     if (!firstResult.ok) {
+      expect(firstResult.response.status).toBe(503);
       expect(firstResult.diagnostics).toMatchObject({
         outcome: 'api_unexpected_status',
         upstreamStatus: 418,
@@ -296,7 +297,7 @@ describe('validateAuth', () => {
     expect(cacheWrites).toHaveLength(0);
   });
 
-  test('preserves the invalid JSON diagnostic for a malformed definitive 400 response', async () => {
+  test('answers 503 to a 400 it cannot read, and caches nothing', async () => {
     globalThis.fetch = mock(async () =>
       new Response('<html>not JSON</html>', { status: 400 })
     ) as unknown as typeof fetch;
@@ -305,14 +306,14 @@ describe('validateAuth', () => {
 
     expect(result.ok).toBe(false);
     if (!result.ok) {
+      expect(result.response.status).toBe(503);
       expect(result.diagnostics).toMatchObject({
         source: 'api',
         outcome: 'api_invalid_json',
         upstreamStatus: 400,
       });
     }
-    expect(cacheWrites).toHaveLength(1);
-    expect(cacheWrites[0]?.license).toMatchObject({ isValid: false, credits: 0 });
+    expect(cacheWrites).toHaveLength(0);
   });
 
   test('fails closed on a transient 5xx without caching, so a retry hits the API again', async () => {
@@ -322,7 +323,7 @@ describe('validateAuth', () => {
 
     expect(result.ok).toBe(false);
     if (!result.ok) {
-      expect(result.response.status).toBe(401);
+      expect(result.response.status).toBe(503);
       expect(result.diagnostics).toMatchObject({
         source: 'api',
         outcome: 'api_transient_status',
@@ -397,7 +398,7 @@ describe('validateAuth', () => {
 
     expect(result.ok).toBe(false);
     if (!result.ok) {
-      expect(result.response.status).toBe(401);
+      expect(result.response.status).toBe(503);
       expect(result.diagnostics).toMatchObject({
         source: 'api',
         outcome: 'api_network_error',
@@ -418,7 +419,7 @@ describe('validateAuth', () => {
 
     expect(result.ok).toBe(false);
     if (!result.ok) {
-      expect(result.response.status).toBe(401);
+      expect(result.response.status).toBe(503);
       expect(result.diagnostics).toMatchObject({
         source: 'api',
         outcome: 'api_timeout',
@@ -427,22 +428,21 @@ describe('validateAuth', () => {
     expect(cacheWrites).toHaveLength(0);
   });
 
-  test('treats malformed JSON from a 2xx response as an invalid license, and caches it', async () => {
+  test('answers 503 to a 2xx reply it cannot read, and caches nothing', async () => {
     globalThis.fetch = mock(async () => new Response('not json', { status: 200 })) as unknown as typeof fetch;
 
     const result = await validateAuth({ licenseKey: 'malformed-key' });
 
     expect(result.ok).toBe(false);
     if (!result.ok) {
-      expect(result.response.status).toBe(401);
+      expect(result.response.status).toBe(503);
       expect(result.diagnostics).toMatchObject({
         source: 'api',
         outcome: 'api_invalid_json',
         upstreamStatus: 200,
       });
     }
-    expect(cacheWrites).toHaveLength(1);
-    expect(cacheWrites[0]?.license.isValid).toBe(false);
+    expect(cacheWrites).toHaveLength(0);
   });
 
   test('classifies valid JSON with the wrong shape as invalid JSON', async () => {
@@ -458,6 +458,39 @@ describe('validateAuth', () => {
         upstreamStatus: 200,
       });
     }
+  });
+
+  // #2059: the check itself failed, so nobody knows whether the key is good.
+  test.each<[string, () => Response]>([
+    ['a site database fault', () => Response.json({ valid: false, error: 'Failed to validate license. Please try again later.', reason: 'lookup_failed' }, { status: 500 })],
+    ['a proxy 403 page', () => new Response('<html>blocked</html>', { status: 403 })],
+    ['a missing route', () => new Response('Not found', { status: 404 })],
+    ['a 200 with no verdict in it', () => Response.json({})],
+    ['a 400 with no verdict in it', () => Response.json({ error: 'bad gateway' }, { status: 400 })],
+    ['a 400 that claims the key is valid', () => Response.json({ valid: true, credits: 9 }, { status: 400 })],
+  ])('%s is a retryable 503 that does not call the key invalid', async (_name, reply) => {
+    globalThis.fetch = mock(async () => reply()) as unknown as typeof fetch;
+
+    const result = await validateAuth({ licenseKey: 'paying-key' });
+
+    if (result.ok) throw new Error('an unchecked key was let through');
+    expect(result.response.status).toBe(503);
+    expect(result.response.headers.get('Retry-After')).toBe('10');
+    const body = await result.response.json() as Record<string, unknown>;
+    expect(body.code).toBe('license_check_unavailable');
+    expect(JSON.stringify(body)).not.toMatch(/invalid|expired/i);
+    expect(cacheWrites).toHaveLength(0);
+  });
+
+  test('a real refusal stays a 401', async () => {
+    globalThis.fetch = mock(async () =>
+      Response.json({ valid: false, error: 'License is revoked', reason: 'not_entitled' }, { status: 400 })
+    ) as unknown as typeof fetch;
+
+    const result = await validateAuth({ licenseKey: 'revoked-key' });
+
+    expect(!result.ok && result.response.status).toBe(401);
+    expect(cacheWrites[0]?.license.isValid).toBe(false);
   });
 
   test('defaults malformed credits to zero so an accepted license cannot gain a synthetic balance', async () => {

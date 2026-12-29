@@ -480,7 +480,7 @@ describe('when Redis misbehaves', () => {
   test('a dead connection and a dead licence API fail closed', async () => {
     onAdmission = async () => { throw new TypeError('fetch failed'); };
     siteLicense = { status: 503, body: {} };
-    expect((await postProcess()).status).toBe(401);
+    expect((await postProcess()).status).toBe(503);
   });
 
   test('a hold granted for a key auth then refuses is released', async () => {

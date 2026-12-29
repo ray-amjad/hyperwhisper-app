@@ -6,7 +6,7 @@ import { canonicalAccountKey } from '../lib/account-key';
 import { cacheLicense, getCachedLicense } from '../lib/redis';
 import type { CachedLicense } from '../lib/redis-core';
 import { INTERNAL_SECRET_HEADER, internalSecret } from '../lib/internal-secret';
-import { invalidLicenseResponse, licenseCheckBusyResponse, licenseRequiredResponse } from '../lib/responses';
+import { invalidLicenseResponse, licenseCheckUnavailableResponse, licenseRequiredResponse } from '../lib/responses';
 import { isRecord } from '../lib/utils';
 import { licenseLookupLimitResponse } from './rate-limit';
 
@@ -81,6 +81,8 @@ export type AuthResult =
   | { ok: false; response: Response; diagnostics: AuthDiagnostics };
 
 interface ApiValidationResult {
+  /** The site answered for the key: accepted, or refused. False: nobody knows. */
+  hasVerdict: boolean;
   isValid: boolean;
   credits: number;
   creditPoolId?: string;
@@ -133,7 +135,6 @@ async function validateLicenseViaApi(licenseKey: string): Promise<ApiValidationR
     const responseText = await response.text();
     let data: { valid?: boolean; credits?: number; creditPoolId?: string } = {};
 
-    let parsedResponse = true;
     try {
       const parsed: unknown = JSON.parse(responseText);
       if (isRecord(parsed)) {
@@ -144,13 +145,10 @@ async function validateLicenseViaApi(licenseKey: string): Promise<ApiValidationR
             : undefined,
           creditPoolId: readCreditPoolId(parsed.credit_pool_id),
         };
-      } else {
-        parsedResponse = false;
       }
     } catch {
       // Do not log the response body. It can contain account data or an
-      // upstream error that repeats a credential.
-      parsedResponse = false;
+      // upstream error that repeats a credential. `data` stays empty: no verdict.
     }
 
     const isValid = data.valid === true;
@@ -159,18 +157,21 @@ async function validateLicenseViaApi(licenseKey: string): Promise<ApiValidationR
 
     const statusBodyMismatch = !response.ok && isValid;
     const isTransientStatus = response.status === 429 || response.status >= 500;
-    const isAuthoritativeResponse = response.ok || response.status === 400;
     const accepted = response.ok && isValid;
+    // Only a readable yes on a success, or a readable no on a success or a 400,
+    // is about the key. Anything else (another status, a proxy's page, a reply
+    // with no `valid` in it) means the check failed (#2059).
+    const refused = (response.ok || response.status === 400) && data.valid === false;
+    const hasVerdict = accepted || refused;
     const verdict = {
       isValid: accepted,
       credits: accepted ? credits : 0,
       ...(accepted && data.creditPoolId ? { creditPoolId: data.creditPoolId } : {}),
     };
 
-    // Only a successful validation response or the licensing API's definitive
-    // 400 rejection is authoritative. All other error statuses fail closed but
-    // remain uncached, so a later request can retry the licensing API.
-    if (isAuthoritativeResponse) {
+    // A failed check fails closed but is never cached, so a later request asks
+    // the licensing API again.
+    if (hasVerdict) {
       await cacheLicense(licenseKey, {
         ...verdict,
         cachedAt: new Date().toISOString(),
@@ -183,18 +184,19 @@ async function validateLicenseViaApi(licenseKey: string): Promise<ApiValidationR
       : isTransientStatus
         ? 'api_transient_status'
         : !response.ok
-          ? response.status === 400 && !parsedResponse
-            ? 'api_invalid_json'
-            : response.status === 400
+          ? response.status !== 400
+            ? 'api_unexpected_status'
+            : refused
               ? 'api_invalid'
-              : 'api_unexpected_status'
+              : 'api_invalid_json'
           : accepted
             ? 'accepted'
-            : parsedResponse
+            : refused
               ? 'api_invalid'
               : 'api_invalid_json';
 
     return {
+      hasVerdict,
       ...verdict,
       outcome,
       elapsedMs: apiElapsedMs,
@@ -208,6 +210,7 @@ async function validateLicenseViaApi(licenseKey: string): Promise<ApiValidationR
     const timedOut = error instanceof DOMException
       && (error.name === 'TimeoutError' || error.name === 'AbortError');
     return {
+      hasVerdict: false,
       isValid: false,
       credits: 0,
       outcome: timedOut ? 'api_timeout' : 'api_network_error',
@@ -313,8 +316,7 @@ export async function validateAuth(
     upstreamStatus: validation.upstreamStatus,
   };
   if (!validation.isValid) {
-    // A 429 says the site is busy, nothing about the key.
-    const response = validation.upstreamStatus === 429 ? licenseCheckBusyResponse() : invalidLicenseResponse();
+    const response = validation.hasVerdict ? invalidLicenseResponse() : licenseCheckUnavailableResponse();
     return { ok: false, response, diagnostics };
   }
 
