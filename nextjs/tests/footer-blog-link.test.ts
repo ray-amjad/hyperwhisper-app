@@ -18,7 +18,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { NextIntlClientProvider } from "next-intl";
+import { LocaleRender } from "./locale-render";
 import { createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -38,7 +38,7 @@ async function render(locale: string): Promise<{ html: string; messages: Message
     readFileSync(join(ROOT, `messages/${locale}.json`), "utf8"),
   ) as Messages;
   const html = renderToStaticMarkup(
-    createElement(NextIntlClientProvider, {
+    createElement(LocaleRender, {
       locale,
       messages,
       timeZone: "UTC",

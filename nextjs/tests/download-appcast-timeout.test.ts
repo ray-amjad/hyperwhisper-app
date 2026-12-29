@@ -17,7 +17,7 @@
 import assert from "node:assert/strict";
 import test, { afterEach, beforeEach } from "node:test";
 
-import { callTRPCProcedure, type AnyRouter } from "@trpc/server";
+import { callDownload } from "./download-screen";
 
 import { APPCAST_FETCH_TIMEOUT_MS } from "../lib/shared/appcast";
 
@@ -60,8 +60,6 @@ moduleMock.module(moduleUrl("../src/env/server.mjs"), {
   namedExports: { env: fakeEnv },
 });
 
-// A variable specifier, loaded after the mocks above so it binds to them.
-const DOWNLOAD_PATH = "../server/api/routers/download.ts";
 
 const ORIGIN = "https://appcast-hangs.example.test";
 /** Settling later than this means the limit is not applied. */
@@ -90,16 +88,7 @@ afterEach(() => {
 });
 
 async function call(path: string, type: "query" | "mutation", input?: unknown): Promise<unknown> {
-  const { downloadRouter } = await import(DOWNLOAD_PATH);
-  return callTRPCProcedure({
-    router: downloadRouter as unknown as AnyRouter,
-    path,
-    getRawInput: async () => input,
-    ctx: { headers: new Headers({ "x-real-ip": "203.0.113.7" }), user: null, isAdmin: false },
-    type,
-    signal: undefined,
-    batchIndex: 0,
-  });
+  return callDownload(path,type,input);
 }
 
 /** Resolves to the outcome, or to "still pending" once the budget runs out. */

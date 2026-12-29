@@ -8,29 +8,17 @@ import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { NextIntlClientProvider } from "next-intl";
+import { LocaleRender } from "./locale-render";
 import { createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { DownloadModalProvider } from "@/contexts/DownloadModalContext";
-import { moduleMock } from "./module-mock";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const FOOTER_PATH = "../components/landing/FooterSection.tsx";
 const PLATFORM_PATH = "../components/landing/PlatformButtons.tsx";
 const NAVBAR_PATH = "../components/navbar.tsx";
 
-moduleMock.module("next/navigation", {
-  namedExports: {
-    usePathname: () => "/en",
-    useRouter: () => ({ push() {}, replace() {}, prefetch() {} }),
-    useSearchParams: () => new URLSearchParams(),
-    useParams: () => ({ locale: "en" }),
-    redirect() {},
-    permanentRedirect() {},
-    notFound() {},
-  },
-});
 
 type FooterMessages = {
   footer: { links: { download: string; blog: string } };
@@ -57,7 +45,7 @@ async function render(path: string, locale: string, extra?: object) {
   const messages = loadMessages(locale);
 
   return renderToStaticMarkup(
-    createElement(NextIntlClientProvider, {
+    createElement(LocaleRender, {
       locale,
       messages,
       timeZone: "UTC",

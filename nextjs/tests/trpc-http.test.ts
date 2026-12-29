@@ -755,7 +755,10 @@ test("harness: dbErrorOn with no dbError still trips the unexpected-call alarm",
 test("download.recordDownload logs an unexpected DB error in its outer catch redacted (#1049)", async () => {
   behaviour.downloadOuterError = leakyDbError();
 
-  const result = await httpMutation("download.recordDownload", { email: LEAKY_EMAIL }, null);
+  const {downloadRequest} = await import("./download-screen");
+  const response = await downloadRequest("recordDownload","mutation",{email:LEAKY_EMAIL});
+  const raw = await response.text();
+  const result = {status:response.status,raw,error:JSON.parse(raw).error};
 
   assert.equal(result.status, 500);
   assert.equal(result.error?.message, "Internal server error");
