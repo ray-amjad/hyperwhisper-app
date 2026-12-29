@@ -1,19 +1,11 @@
 import { loadDoc } from "@/lib/docs/content";
-import { DOCS_ENTRIES, findDocBySlug, slugFromSegments } from "@/lib/docs/nav";
+import { findDocBySlug, slugFromSegments } from "@/lib/docs/nav";
 
 // The Markdown twin of every docs page. Reached through the rewrite of
 // /docs/<slug>.md (config/docs.mjs), the URL Mintlify served it at; the
 // canonical Link header points crawlers at the HTML page.
-export const dynamic = "force-static";
-export const dynamicParams = false;
 
 type Context = { params: Promise<{ slug?: string[] }> };
-
-export function generateStaticParams() {
-  return DOCS_ENTRIES.map((entry) => ({
-    slug: entry.slug === "index" ? [] : entry.slug.split("/"),
-  }));
-}
 
 export async function GET(_request: Request, { params }: Context) {
   const entry = findDocBySlug(slugFromSegments((await params).slug));

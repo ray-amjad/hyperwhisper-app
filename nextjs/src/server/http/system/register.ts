@@ -1,3 +1,4 @@
+import { GET as robots } from "@/app/robots";
 import * as auth from "../api/auth/route";
 import * as checkout from "../api/checkout/route";
 import * as download from "../api/download/route";
@@ -26,10 +27,10 @@ export function register(app: HttpApp) {
     fingerprints,
   );
   mountRouteModule(app, "/api/webhooks/add-blog-post", publish);
-  for (const path of ["/sitemap.xml", "/docs/sitemap.xml"]) {
+  for (const path of ["/sitemap.xml", "/docs/sitemap.xml", "/robots.txt"]) {
     app.get(path, (c) =>
       edgeCache(c.req.raw, c.executionCtx as ExecutionContext, () =>
-        sitemap(c.req.raw),
+        path === "/robots.txt" ? Promise.resolve(robots()) : sitemap(c.req.raw),
       ),
     );
     app.all(

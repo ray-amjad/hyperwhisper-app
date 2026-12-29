@@ -1,6 +1,5 @@
 import { llmsTxt } from "@/lib/docs/llms";
 
-export const dynamic = "force-static";
 
 export function GET() {
   return new Response(llmsTxt(), {
