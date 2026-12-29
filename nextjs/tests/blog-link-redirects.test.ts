@@ -268,3 +268,20 @@ test("best-voice-to-text-app is a live URL, not a 308", async () => {
     "voice recognition page must not redirect",
   );
 });
+
+test("redirects match exact case and group repeated query fields before the fragment", () => {
+  for (const path of ["/en/PRICING", "/EN/pricing", "/docs/Windows"])
+    assert.equal(configuredRedirect(new URL(path, "https://example.test")), undefined);
+  for (const [path, target] of [
+    ["/en/pricing", "/en"],
+    ["/docs/windows", "/docs/windows/faq"],
+    ["/en/support/", "/en/support"],
+    ["/en//support", "/en/support"],
+  ]) {
+    const url = new URL(path + "?a=1&b=a+b&a=%2b&empty&x=%c3%a9", "https://example.test");
+    assert.equal(
+      configuredRedirect(url)?.headers.get("location"),
+      target + "?a=1&a=%2B&b=a%20b&empty=&x=%C3%A9" + (path === "/en/pricing" ? "#cloud" : ""),
+    );
+  }
+});

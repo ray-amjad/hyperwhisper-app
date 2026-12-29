@@ -17,7 +17,6 @@ function compile(source: string) {
         .replace(localeParam, localeParam.replace(":locale(", "(?<locale>"))
         .replace("/:path*", "(?:/(?<path>.*))?") +
       "$",
-    "i",
   );
 }
 function destination(pattern: RegExp, target: string, path: string) {
@@ -43,17 +42,29 @@ const markdown = docsMarkdownRewrites.map((rule) => ({
   target: rule.destination,
 }));
 
+// Configured redirects serialize the parsed query as a key -> values object.
+// Locale redirects instead preserve pair order and use form encoding.
+function redirectQuery(url: URL) {
+  const params = url.searchParams;
+  const pairs = Object.keys(Object.fromEntries(params)).flatMap((key) =>
+    params.getAll(key).map((value) =>
+      encodeURIComponent(key) + "=" + encodeURIComponent(value)
+    ),
+  );
+  return pairs.length ? "?" + pairs.join("&") : "";
+}
+
 export function configuredRedirect(url: URL) {
   const path = url.pathname;
   if (path.includes("//"))
-    return redirect(path.replace(/\/{2,}/g, "/") + url.search, 308);
+    return redirect(path.replace(/\/{2,}/g, "/") + redirectQuery(url), 308);
   if (path !== "/" && !path.startsWith("/api/") && path.endsWith("/"))
-    return redirect(path.slice(0, -1) + url.search, 308);
+    return redirect(path.slice(0, -1) + redirectQuery(url), 308);
   for (const { pattern, target, status } of rules) {
     const to = destination(pattern, target, path);
     if (to) {
       const [base, hash] = to.split("#");
-      return redirect(base + url.search + (hash ? "#" + hash : ""), status);
+      return redirect(base + redirectQuery(url) + (hash ? "#" + hash : ""), status);
     }
   }
 }
