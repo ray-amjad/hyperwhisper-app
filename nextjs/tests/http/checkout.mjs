@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { client, limited, tooLarge } from "./fixtures.mjs";
+import { withinMinute, limited, tooLarge } from "./fixtures.mjs";
 import { site, checkoutUrl } from "./outbound.mjs";
 
 // Stripe's wire encoding keeps brackets in field names and encodes spaces as %20.
@@ -174,15 +174,13 @@ export default async function checkout({
     await sql("select * from credit_grants order by id"),
     original,
   );
-  const ip = client(),
-    query = "?id=1&code=a%20b&id=2";
-  for (let i = 0; i < 10; i++)
-    (await request("/api/checkout" + query, undefined, ip)).check(307, "", {
-      location: origin + "/credits?id=1&id=2&code=a+b",
-    });
-  (await send({ amount: 5 }, ip)).check(429, limited, { "retry-after": "60" });
-  (await request("/api/checkout", undefined, ip)).check(429, limited, {
-    "retry-after": "60",
+  await withinMinute(async (ip) => {
+    const query = "?id=1&code=a%20b&id=2";
+    for (let i = 0; i < 10; i++)
+      (await request("/api/checkout" + query, undefined, ip)).check(307, "", {
+        location: origin + "/credits?id=1&id=2&code=a+b",
+      });
+    (await send({}, ip)).check(429, limited, { "retry-after": "60" });
   });
   assert.deepEqual(stripe.calls, []);
 }

@@ -35,7 +35,11 @@ export function adapter(request) {
       "application/json",
       name,
     );
-    assert.equal(response.headers.get("cache-control"), status===404 || status===500 ? privateCache : null, name);
+    assert.equal(
+      response.headers.get("cache-control"),
+      status === 404 || status === 500 ? privateCache : null,
+      name,
+    );
     assert.deepEqual(response.cookies, [], name);
     if (data.error) {
       const error = data.error.json;

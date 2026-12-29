@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
-import { bearer, client, limited, tooLarge } from "./fixtures.mjs";
+import { bearer, withinMinute, limited, tooLarge } from "./fixtures.mjs";
 
 const error = (error, code) => ({
   error,
@@ -202,46 +202,65 @@ export default async function licenses({
   }
 
   // The aliases share counters. Requests rejected during parsing still count.
-  const ip = client(),
-    retry = { "retry-after": "60" };
-  for (let i = 0; i < 30; i++)
-    (await request("/api/license/validate", {}, ip)).check(
-      400,
-      invalid(...missing),
-    );
-  for (const route of [
-    "account/activate",
-    "license/validate",
-    "account/validate",
-  ]) {
+  const retry = { "retry-after": "60" };
+  const denied = invalid(limited.error, limited.code, "lookup_failed");
+  await withinMinute(async (ip) => {
+    for (let i = 0; i < 30; i++)
+      (await request("/api/license/validate", {}, ip)).check(
+        400,
+        invalid(...missing),
+      );
+    for (const route of [
+      "account/activate",
+      "license/validate",
+      "account/validate",
+    ]) {
+      (
+        await request(
+          "/api/" + route,
+          {},
+          { ...ip, "x-internal-secret": "wrong" },
+        )
+      ).check(429, denied, retry);
+    }
     (
       await request(
-        "/api/" + route,
-        {},
-        { ...ip, "x-internal-secret": "wrong" },
+        "/api/account/validate",
+        { license_key: user.key },
+        { ...ip, ...internal },
       )
-    ).check(429, invalid(limited.error, limited.code, "lookup_failed"), retry);
+    ).check(200, { valid: true });
+  });
+  async function burst(n, send, expected) {
+    for (let i = 0; i < n; i += 20) {
+      const responses = await Promise.all(Array.from({ length: 20 }, send));
+      for (const res of responses) res.check(400, expected);
+    }
   }
-  (
-    await request(
-      "/api/account/validate",
-      { license_key: user.key },
-      { ...ip, ...internal },
-    )
-  ).check(200, { valid: true });
-  for (let i = 0; i < 30; i++)
-    await Promise.all(
-      Array.from({ length: 10 }, async () => {
-        (await request("/api/license/credits", undefined, ip)).check(
-          400,
-          error("license_key is required", "license_key_required"),
-        );
-      }),
+  await withinMinute(async (ip) => {
+    const headers = { ...ip, ...internal };
+    await burst(
+      1200,
+      () => request("/api/license/validate", {}, headers),
+      invalid(...missing),
     );
-  for (const alias of ["account", "license"])
-    (await request("/api/" + alias + "/credits", undefined, ip)).check(
+    (await request("/api/account/validate", {}, headers)).check(
       429,
-      limited,
+      denied,
       retry,
     );
+  });
+  await withinMinute(async (ip) => {
+    await burst(
+      300,
+      () => request("/api/license/credits", undefined, ip),
+      error("license_key is required", "license_key_required"),
+    );
+    for (const alias of ["account", "license"])
+      (await request("/api/" + alias + "/credits", undefined, ip)).check(
+        429,
+        limited,
+        retry,
+      );
+  });
 }

@@ -190,3 +190,17 @@ export function mailbox() {
 }
 export const privateCache =
   "private, no-cache, no-store, max-age=0, must-revalidate";
+
+// Miniflare resets counters at wall-clock minute boundaries. A burst that
+// straddles a reset must be measured again, starting with an unused address.
+export async function withinMinute(test) {
+  const minute = () => Math.floor(Date.now() / 60000);
+  const start = minute();
+  try {
+    await test(client());
+  } catch (error) {
+    if (minute() === start || error.actual !== 400 || error.expected !== 429)
+      throw error;
+    await test(client());
+  }
+}

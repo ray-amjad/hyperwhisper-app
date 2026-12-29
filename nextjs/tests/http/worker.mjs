@@ -11,6 +11,7 @@ export async function withWorker(appDir, port, outboundService, run) {
   process.chdir(appDir);
   Object.assign(process.env, {
     CLOUDFLARE_CF_FETCH_ENABLED: "false",
+    CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV: "false",
     WRANGLER_SEND_METRICS: "false",
     WRANGLER_LOG: "none",
   });
@@ -34,6 +35,9 @@ export async function withWorker(appDir, port, outboundService, run) {
   let worker;
   try {
     worker = await unstable_startWorker({
+      // Supplying envFiles keeps Wrangler from loading the target's .dev.vars.
+      // All of the bindings used here are disposable.
+      envFiles: [join(persist, "empty.env")],
       bindings: Object.fromEntries(
         Object.entries(vars).map(([k, value]) => [
           k,
@@ -77,7 +81,10 @@ export async function withWorker(appDir, port, outboundService, run) {
       ).results;
     await run({ origin, vars, sql });
   } finally {
-    await worker?.dispose();
-    rmSync(persist, { recursive: true, force: true });
+    try {
+      await worker?.dispose();
+    } finally {
+      rmSync(persist, { recursive: true, force: true });
+    }
   }
 }
