@@ -12,7 +12,7 @@ export function register(app: HttpApp) {
   // Unknown operations still return a screen error. Leave unsupported methods
   // on known operations to the worker's method guard.
   app.use("/api/app/*", async (c, next) => {
-    if (c.req.matchedRoutes.some(r => r.method !== "ALL")) return next();
-    return c.json({error: {code: "NOT_FOUND", message: "Not found"}}, 404);
+    if (c.req.matchedRoutes.some((r) => r.path === c.req.path)) return next();
+    return c.json({ error: { code: "NOT_FOUND", message: "Not found" } }, 404);
   });
 }

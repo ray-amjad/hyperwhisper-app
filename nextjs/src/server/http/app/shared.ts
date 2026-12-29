@@ -15,8 +15,15 @@ import { reportError } from "@/sentry.server.config";
 import type { AppEnv } from "@/workers/platform/scope";
 
 export const isPublic: MiddlewareHandler = async (_c, next) => next();
+// Group middleware also matches the worker’s automatic OPTIONS and 405
+// handlers. Those have no screen operation to authorize.
+function hasOperation(c: Context) {
+  return c.req.matchedRoutes.some((route) => route.method !== "ALL");
+}
+
 export const ownOrigin: MiddlewareHandler = async (c, next) => {
   if (
+    hasOperation(c) &&
     !["GET", "HEAD", "OPTIONS"].includes(c.req.method) &&
     c.req.header("origin") !== new URL(c.req.url).origin
   )
@@ -28,6 +35,7 @@ export type ScreenEnv = AppEnv & { Variables: { caller: Caller } };
 
 function requireSession(admin: boolean): MiddlewareHandler<ScreenEnv> {
   return async (c, next) => {
+    if (!hasOperation(c)) return next();
     const caller = await screenCaller(c.req.raw);
     if (!caller.user)
       throw new ApiError({
@@ -121,7 +129,9 @@ export function screenError(error: Error, c: Context) {
   const dev = process.env.NODE_ENV === "development";
   if (serverError || dev) {
     // A refusal in middleware still names the matched operation, never raw user input.
-    const path = c.req.matchedRoutes.find(r => r.method !== "ALL")?.path ?? c.req.routePath;
+    const path =
+      c.req.matchedRoutes.find((r) => r.method !== "ALL")?.path ??
+      c.req.routePath;
     const line = `Screen API failed on ${c.req.method} ${path}: ${code} - ${dbError ? DB_ERROR_MESSAGE : message}`;
     if (serverError) {
       console.error(line, ...(dbError ? [describeDbError(cause)] : []));

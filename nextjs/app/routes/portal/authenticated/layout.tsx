@@ -63,7 +63,9 @@ export default function UserLayout() {
   const nextPath = useNavigation().location?.pathname;
   const loadingDashboard = nextPath === `/${locale}/user/dashboard`;
   const tablePage = (path?: string) =>
-    isAdmin && (path === `/${locale}/user/customers` || path === `/${locale}/user/devices`);
+    isAdmin &&
+    (path === `/${locale}/user/customers` ||
+      path === `/${locale}/user/devices`);
   const loadingTable = tablePage(nextPath);
 
   return (
@@ -90,9 +92,15 @@ export default function UserLayout() {
               {/* The admin document included both the table fallback and the
                   resolved page. Keep the fallback ready for sidebar navigation. */}
               {(loadingTable || tablePage(pathname)) && (
-                <div hidden={!loadingTable}><TableLoading /></div>
+                <div hidden={!loadingTable}>
+                  <TableLoading />
+                </div>
               )}
-              {loadingDashboard ? <DashboardLoading /> : !loadingTable && <Outlet />}
+              {loadingDashboard ? (
+                <DashboardLoading />
+              ) : (
+                !loadingTable && <Outlet />
+              )}
             </main>
           </div>
         </div>
