@@ -26,6 +26,7 @@ export type CreditGrantSourceType =
   | "admin_license_bundle"
   | "stripe_credit_pack"
   | "admin_manual"
+  | "temporary_key"
   | "legacy_unknown";
 
 export interface StripeCreditGrantInsert {
@@ -43,6 +44,8 @@ export interface CreditGrantInsert {
   amount: number;
   sourceType: CreditGrantSourceType;
   sourceId: string;
+  /** Left out: one year from now. */
+  expiresAt?: Date;
 }
 
 export interface CreditGrantRefund {
@@ -163,7 +166,7 @@ export async function grantCreditLotInTransaction(
   tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
   data: CreditGrantInsert
 ): Promise<{ status: "processed" | "duplicate"; balance: number }> {
-  const expiresAt = new Date(Date.now() + CREDIT_GRANT_TTL_MS);
+  const expiresAt = data.expiresAt ?? new Date(Date.now() + CREDIT_GRANT_TTL_MS);
   const [grantRow] = await tx
     .insert(creditGrants)
     .values({

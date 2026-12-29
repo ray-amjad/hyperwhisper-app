@@ -11,8 +11,8 @@
 //!   production host here would silently re-point a debug build at production
 //!   and bill real credits against a developer's key.
 //!
-//! Auth is a query parameter, not a header, because a browser websocket client
-//! cannot set headers — the same reason Deepgram uses a subprotocol.
+//! The account key goes in the `Authorization` header of the upgrade request,
+//! never in the URL (#2012). A trial `device_id` stays a query parameter.
 
 use super::config::{
     bool_field, num_field, str_field, text_field, LiveConfig, LiveConnect, LiveError, LiveEvent,
@@ -21,6 +21,7 @@ use super::config::{
 use super::session::SessionState;
 use super::AudioFraming;
 use crate::helpers::keyword_boost_terms;
+use crate::providers::hyperwhisper_cloud::account_key_header;
 
 /// The production relay. Matches Windows' `StreamingEndpoint` and
 /// `shared-dotnet`'s literal.
@@ -91,10 +92,12 @@ const MAX_TERMS: usize = 100;
 
 pub(super) fn connect(config: &LiveConfig) -> Result<LiveConnect, LiveError> {
     let mut query = Query::default();
+    let mut headers = Vec::new();
     // License key first, device id as the trial fallback, and neither is a
-    // hard failure — the relay has nothing to charge against.
+    // hard failure — the relay has nothing to charge against. So is text that
+    // cannot be a key: it is not a legal header value.
     if let Some(license_key) = super::config::present(&config.license_key) {
-        query.push("license_key", license_key);
+        headers.push(account_key_header(license_key).ok_or(LiveError::MissingCredential)?);
     } else if let Some(device_id) = super::config::present(&config.device_id) {
         query.push("device_id", device_id);
     } else {
@@ -129,10 +132,10 @@ pub(super) fn connect(config: &LiveConfig) -> Result<LiveConnect, LiveError> {
             base_url(config),
             query.suffix()
         ),
-        // No headers. The client-identity headers the heads add
+        // Only the account key. The client-identity headers the heads add
         // (`X-HyperWhisper-Platform`, `X-HyperWhisper-Version`) are the
         // platform's to know, not the core's — see `LiveConnect::headers`.
-        headers: Vec::new(),
+        headers,
         subprotocols: Vec::new(),
         sample_rate: super::required_sample_rate(super::LiveProvider::HyperWhisperCloud),
         framing: AudioFraming::Binary,

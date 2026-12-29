@@ -530,8 +530,13 @@
             request.url
         );
         let query = query_of(&request.url);
-        // license_key wins over device_id, and only one identifier is sent.
-        assert!(query.contains("license_key=licence-bravo"), "query: {query}");
+        // license_key wins over device_id, only one identifier is sent, and the
+        // key is in the header, not in the URL.
+        assert_eq!(
+            header(&request, "Authorization").as_deref(),
+            Some("Bearer licence-bravo")
+        );
+        assert!(!request.url.contains("licence-bravo"), "url: {}", request.url);
         assert!(!query.contains("device_id"), "query: {query}");
         // The cloud path sends the language verbatim (lowercased), not cut to 2
         // characters — region-sensitive upstreams need the subtag.
@@ -547,7 +552,7 @@
 
         let query = query_of(&request.url);
         assert!(query.contains("device_id=device-charlie"), "query: {query}");
-        assert!(!query.contains("license_key"), "query: {query}");
+        assert_eq!(header(&request, "Authorization"), None);
     }
 
     /// Entitlement is a server concern, but the client must not be able to call

@@ -14,6 +14,7 @@ import {
   gte,
   count,
   countDistinct,
+  isNull,
   sql,
   type SQL,
 } from "drizzle-orm";
@@ -74,6 +75,8 @@ export interface AccountKeyRow {
   stripeCustomerId: string | null;
   stripeSessionId: string | null;
   createdAt: Date;
+  /** Set only on a temporary test key (`temporary-keys.ts`). Null: never expires. */
+  expiresAt?: Date | null;
 }
 
 export interface UserResult {
@@ -85,6 +88,11 @@ export interface UserResult {
 // Helpers
 // ---------------------------------------------------------------------------
 
+/**
+ * A row as every caller sees it. A temporary test key past its end reads as
+ * `expired`, so each `status !== "granted"` check refuses it like a revoked one.
+ * The writes that check the status in SQL refuse every temporary key instead.
+ */
 function drizzleAccountKeyToRow(
   row: Omit<typeof accountKeys.$inferSelect, "keyHash" | "keyHint">,
 ): AccountKeyRow {
@@ -93,12 +101,16 @@ function drizzleAccountKeyToRow(
     key: row.key,
     email: row.email,
     userId: row.userId,
-    status: row.status,
+    status:
+      row.status === "granted" && row.expiresAt && row.expiresAt.getTime() <= Date.now()
+        ? "expired"
+        : row.status,
     polarLicenseKeyId: row.polarLicenseKeyId,
     polarCustomerId: row.polarCustomerId,
     stripeCustomerId: row.stripeCustomerId,
     stripeSessionId: row.stripeSessionId,
     createdAt: row.createdAt,
+    expiresAt: row.expiresAt,
   };
 }
 
@@ -292,7 +304,9 @@ export async function rotateAccountKey(input: {
     if (!row || row.userId !== input.userId || row.email !== email) {
       return { status: "not_found" } as const;
     }
-    if (row.status !== "granted") return { status: "not_granted" } as const;
+    if (row.status !== "granted" || row.expiresAt) {
+      return { status: "not_granted" } as const;
+    }
     if (!showsAccountKey(input.expectedKey, row.key)) {
       return { status: "stale" } as const;
     }
@@ -360,6 +374,7 @@ async function lockLiveKeys(
         eq(accountKeys.userId, userId),
         eq(accountKeys.email, email),
         eq(accountKeys.status, "granted"),
+        isNull(accountKeys.expiresAt),
       ),
     )
     .orderBy(desc(accountKeys.createdAt), asc(accountKeys.id))
@@ -531,7 +546,9 @@ export async function deleteAccountKey(input: {
     if (!row || row.userId !== input.userId || row.email !== email) {
       return { status: "not_found" } as const;
     }
-    if (row.status !== "granted") return { status: "not_granted" } as const;
+    if (row.status !== "granted" || row.expiresAt) {
+      return { status: "not_granted" } as const;
+    }
     if (!showsAccountKey(input.expectedKey, row.key)) {
       return { status: "stale" } as const;
     }
@@ -781,7 +798,7 @@ export async function grantCreditLotToGrantedKey(
         : await findAccountByKey(target.key, tx, { lockForShare: true });
 
     if (!license) return { status: "license_not_found" };
-    if (license.status !== "granted") {
+    if (license.status !== "granted" || license.expiresAt) {
       return { status: "license_not_granted", license };
     }
     const result = await grantCreditLotInTransaction(tx, {
@@ -894,6 +911,7 @@ export async function getAccountKeysWithCreditsForUserIds(
         stripeCustomerId: accountKeys.stripeCustomerId,
         stripeSessionId: accountKeys.stripeSessionId,
         createdAt: accountKeys.createdAt,
+        expiresAt: accountKeys.expiresAt,
         rowNumber: rowNumber.as("row_number"),
       })
       .from(accountKeys)

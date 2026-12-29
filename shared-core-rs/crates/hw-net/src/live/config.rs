@@ -255,7 +255,7 @@ pub enum LiveErrorKind {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub enum LiveError {
     /// No usable credential: a blank API key, or (HyperWhisper Cloud) neither a
-    /// license key nor a device id.
+    /// license key nor a device id, or a license key that cannot be a key.
     #[error("A streaming provider credential is required.")]
     MissingCredential,
 }

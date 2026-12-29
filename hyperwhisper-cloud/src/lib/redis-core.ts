@@ -91,6 +91,15 @@ export interface CachedLicense {
    * (#1899, see `WRITE_LICENSE_SCRIPT`).
    */
   issuedAtMs?: number;
+  /** Epoch ms at which a temporary test key ends. The entry never outlives it. */
+  expiresAtMs?: number;
+}
+
+/** How long to keep an entry: a full TTL, or less when the key ends sooner. */
+function licenseTtlSeconds(license: CachedLicense, nowMs: number): number {
+  if (license.expiresAtMs === undefined) return LICENSE_CACHE_TTL_SECONDS;
+  const left = Math.floor((license.expiresAtMs - nowMs) / 1000);
+  return Math.min(LICENSE_CACHE_TTL_SECONDS, Math.max(1, left));
 }
 
 function isCachedLicense(value: unknown): value is CachedLicense {
@@ -98,7 +107,8 @@ function isCachedLicense(value: unknown): value is CachedLicense {
   return typeof value.isValid === 'boolean'
     && typeof value.credits === 'number'
     && typeof value.cachedAt === 'string'
-    && (value.creditPoolId === undefined || typeof value.creditPoolId === 'string');
+    && (value.creditPoolId === undefined || typeof value.creditPoolId === 'string')
+    && (value.expiresAtMs === undefined || typeof value.expiresAtMs === 'number');
 }
 
 /**
@@ -109,12 +119,15 @@ function isCachedLicense(value: unknown): value is CachedLicense {
  * schema (or a truncated string) used to come back with `isValid` undefined,
  * which auth.ts reads as "license invalid" and locks a paying user out for the
  * full TTL. Anything unrecognised is a cache MISS, so the next request
- * revalidates against the license API.
+ * revalidates against the license API. So is the entry of a temporary key that
+ * has ended: the store keeps an entry for whole seconds, so it can outlive the
+ * key by a moment.
  */
-export function parseCachedLicense(cached: unknown): CachedLicense | null {
+export function parseCachedLicense(cached: unknown, nowMs = Date.now()): CachedLicense | null {
   if (!cached) return null;
   const parsed: unknown = typeof cached === 'string' ? JSON.parse(cached) : cached;
-  return isCachedLicense(parsed) ? parsed : null;
+  if (!isCachedLicense(parsed)) return null;
+  return parsed.expiresAtMs !== undefined && parsed.expiresAtMs <= nowMs ? null : parsed;
 }
 
 export async function getCachedLicense(
@@ -164,6 +177,7 @@ export async function cacheLicense(
 ): Promise<void> {
   try {
     const redis = store();
+    const ttl = licenseTtlSeconds(license, receivedAtMs);
     // Every caller stamps its write; an unstamped one (a machine still on an
     // older build mid-deploy) keeps the plain last-write-wins `set` it had.
     const writes: Array<Promise<unknown>> = [
@@ -171,9 +185,9 @@ export async function cacheLicense(
         ? redis.eval(
           WRITE_LICENSE_SCRIPT,
           [licenseCacheKey(licenseKey)],
-          [JSON.stringify(license), String(LICENSE_CACHE_TTL_SECONDS), String(license.issuedAtMs)],
+          [JSON.stringify(license), String(ttl), String(license.issuedAtMs)],
         )
-        : redis.set(licenseCacheKey(licenseKey), license, { ex: LICENSE_CACHE_TTL_SECONDS }),
+        : redis.set(licenseCacheKey(licenseKey), license, { ex: ttl }),
     ];
     // A pooled key's balance is the USER's (#2026), so it is also the latest
     // word on every other key of that user. The credit-hold script caps a
