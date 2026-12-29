@@ -283,21 +283,18 @@ export async function validateAuth(
 
   if (!forceRefresh) {
     const cached = cacheRead ? cacheRead.entry : await getCachedLicense(licenseKey);
-    const upperKey = licenseKey.toUpperCase();
-    // Not seen as typed: it may be a known key typed in lower case. A refusal
-    // under that spelling is not one for this key (an old imported key can hold
-    // lower-case letters), so only the site can refuse it.
-    const upperCached = !cached && upperKey !== licenseKey ? await getCachedLicense(upperKey) : null;
-    const hit = cached ?? (upperCached?.isValid ? upperCached : null);
-    if (hit) {
+    // Only the entry of the key as typed is read. A miss is never answered from
+    // the upper-case key's entry (#2938): the site may hold this exact key for
+    // another account, so only the site can say which one it is.
+    if (cached) {
       const diagnostics: AuthDiagnostics = {
         source: 'cache',
-        outcome: hit.isValid ? 'accepted' : 'cached_invalid',
+        outcome: cached.isValid ? 'accepted' : 'cached_invalid',
         cacheHit: true,
         elapsedMs: Math.round(performance.now() - startedAt),
       };
-      return hit.isValid
-        ? { ok: true, value: accept(cached ? licenseKey : upperKey, hit), diagnostics }
+      return cached.isValid
+        ? { ok: true, value: accept(licenseKey, cached), diagnostics }
         : { ok: false, response: invalidLicenseResponse(), diagnostics };
     }
   }

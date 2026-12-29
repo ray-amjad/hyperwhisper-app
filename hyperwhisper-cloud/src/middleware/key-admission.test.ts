@@ -278,12 +278,38 @@ describe.skipIf(!redisServerPath)('on a real Redis', () => {
       expect(account).toEqual([holdKeys(KEY).holds]);
       await settle();
     }
-    // One site lookup for the three, one bucket, one licence entry.
-    expect(siteCalls.filter((call) => call === 'validate')).toHaveLength(1);
+    // A site lookup for each typed one, none for the stored; one bucket, one licence entry.
+    expect(siteCalls.filter((call) => call === 'validate')).toHaveLength(2);
     expect(await keyCount()).toBe(3);
     expect(await redis.send('EXISTS', licenseCacheKey(KEY))).toBe(1);
     expect(await redis.send('EXISTS', licenseCacheKey(typed))).toBe(0);
     expect(await holdFields()).toEqual([]);
+  });
+
+  test('two accounts whose keys differ only in case are charged and held apart, whichever is cached', async () => {
+    const mixedCase = 'Hw-Key-Admission-Fixture';
+    await cache(entryOf());
+    const charged: string[] = [];
+    const siteFetch = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).includes('/api/license/credits')) {
+        charged.push((JSON.parse(String(init?.body)) as { license_key: string }).license_key);
+      }
+      return siteFetch(input, init);
+    }) as typeof fetch;
+    let account: string[] = [];
+    const answer = upstream;
+    upstream = async () => {
+      account = await redis.send('KEYS', 'credit_holds:*') as string[];
+      return answer();
+    };
+    for (const key of [mixedCase, KEY, mixedCase]) {
+      expect((await transcribe(key)).status).toBe(200);
+      expect(account).toEqual([holdKeys(key).holds]);
+      await settle();
+    }
+    expect(charged).toEqual([mixedCase, KEY, mixedCase]);
+    expect(siteCalls.filter((call) => call === 'validate')).toHaveLength(1);
   });
 
   test('a blocked IP is refused after the IP trip alone', async () => {

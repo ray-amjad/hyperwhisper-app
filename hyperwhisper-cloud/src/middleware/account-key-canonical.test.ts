@@ -140,7 +140,7 @@ describe('a key typed in lower case is the same account (#2938)', () => {
     expect(await concurrentFullBalance(TYPED, REAL_KEY)).toEqual({ a: true, b: false });
   });
 
-  test('it is cached under the stored key only, and the next request is a hit', async () => {
+  test('it is cached under the stored key only, and the site is asked each time', async () => {
     const first = await validateAuth({ licenseKey: TYPED });
     if (!first.ok) throw new Error('auth failed');
     expect(first.value.licenseKey).toBe(REAL_KEY);
@@ -149,8 +149,14 @@ describe('a key typed in lower case is the same account (#2938)', () => {
 
     const mixed = await validateAuth({ licenseKey: `Hw-${REAL_KEY.slice(3).toLowerCase()}` });
     expect(mixed.ok && mixed.value.licenseKey).toBe(REAL_KEY);
-    expect(mixed.diagnostics.cacheHit).toBe(true);
-    expect(siteCalls).toEqual([TYPED]);
+    expect(mixed.diagnostics.cacheHit).toBe(false);
+    expect(siteCalls).toHaveLength(2);
+    expect([...cache.keys()]).toEqual([`license:${REAL_KEY}`]);
+
+    // The stored spelling is answered from the entry the typed one wrote.
+    const stored = await validateAuth({ licenseKey: REAL_KEY });
+    expect(stored.diagnostics.cacheHit).toBe(true);
+    expect(siteCalls).toHaveLength(2);
   });
 
   test('after a revoke, the refusal written for the stored key stops every spelling', async () => {
@@ -162,6 +168,22 @@ describe('a key typed in lower case is the same account (#2938)', () => {
     for (const licenseKey of [TYPED, REAL_KEY]) {
       const result = await validateAuth({ licenseKey });
       expect(!result.ok && result.response.status).toBe(401);
+    }
+  });
+
+  test('a cached upper-case key never answers for another account whose key differs only in case', async () => {
+    const accounts: Record<string, number> = { 'Legacy-ab12': 3, 'LEGACY-AB12': 700 };
+    globalThis.fetch = (async (_url: RequestInfo | URL, init?: RequestInit) => {
+      const { license_key } = JSON.parse(String(init?.body)) as { license_key: string };
+      return Response.json({ valid: true, credits: accounts[license_key] });
+    }) as typeof fetch;
+
+    // Twice: the second round has both keys cached.
+    for (let round = 0; round < 2; round += 1) {
+      for (const [licenseKey, credits] of Object.entries(accounts).reverse()) {
+        const result = await validateAuth({ licenseKey });
+        expect(result.ok && result.value).toEqual({ identifier: licenseKey, licenseKey, credits });
+      }
     }
   });
 
