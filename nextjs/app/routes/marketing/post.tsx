@@ -27,7 +27,8 @@ function toAbsoluteUrl(url: string) {
 }
 
 export async function loader({ params }: LoaderFunctionArgs) {
-  if (params.locale !== "en" || !params.slug) throw data(null, { status: 404 });
+  if (params.locale !== "en" || !params.slug || params.slug.includes("/"))
+    throw data(null, { status: 404 });
   const post = await getBlogPost(params.slug);
   if (!post) throw data(null, { status: 404 });
   const title = post.frontMatter.title;

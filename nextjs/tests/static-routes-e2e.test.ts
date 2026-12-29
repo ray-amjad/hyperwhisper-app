@@ -255,6 +255,15 @@ test("static and private routes on the built Worker", { skip }, async (t) => {
           assert.match(body, /<meta name="robots" content="noindex"/, route);
         }
       });
+      await t.test("blog slugs accept encoded letters but reject slashes", async () => {
+        const slug = "video-transcription-software";
+        assert.equal((await get("/en/blog/%76ideo-transcription-software")).status, 200);
+        for (const route of [`/en/blog/%2F${slug}`, `/en/blog/${slug}%2F`]) {
+          const { status, body } = await get(route);
+          assert.equal(status, 404, route);
+          assert.match(body, /<meta name="robots" content="noindex"/, route);
+        }
+      });
       services.check();
     },
   );
