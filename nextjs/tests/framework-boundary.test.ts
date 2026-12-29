@@ -16,6 +16,9 @@ function imports(dir: string, violations: string[]) {
     if (entry.isDirectory()) imports(path, violations);
     else if (/\.[cm]?[jt]sx?$/.test(path)) {
       const source = readFileSync(path, "utf8");
+      // Only the temporary old-tab adapter may expose the retired endpoint.
+      if (/\/api\/trpc\b/.test(source) && path !== join(root, "src/server/http/app/legacy.ts"))
+        violations.push(relative(root, path) + " uses the retired endpoint");
       const info = ts.preProcessFile(source, true, true);
       for (const { fileName } of [...info.importedFiles, ...info.typeReferenceDirectives]) {
         if (retired.test(fileName)) violations.push(relative(root, path) + " imports " + fileName);

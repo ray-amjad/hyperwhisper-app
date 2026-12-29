@@ -1,3 +1,4 @@
+import { registerLegacy } from "@/src/server/http/app/legacy";
 import { register as docs } from "@/src/server/http/docs/register";
 import { register as screens } from "@/src/server/http/app/register";
 import { Hono, type Context } from "hono";
@@ -23,6 +24,7 @@ system(inner);
 license(inner);
 portal(inner);
 screens(inner);
+registerLegacy(inner);
 guardMethods(inner);
 docs(inner);
 inner.all("*", async (c) => {
