@@ -264,6 +264,28 @@ describe.skipIf(!redisServerPath)('on a real Redis', () => {
     expect(await holdFields()).toEqual([]);
   });
 
+  test('a key typed in lower case counts, holds and is cached as the stored key (#2938)', async () => {
+    const typed = KEY.toLowerCase();
+    siteLicense.body = { valid: true, credits: 100, matched_upper_case: true };
+    let account: string[] = [];
+    const answer = upstream;
+    upstream = async () => {
+      account = await redis.send('KEYS', 'credit_holds:*') as string[];
+      return answer();
+    };
+    for (const key of [typed, typed, KEY]) {
+      expect((await transcribe(key)).status).toBe(200);
+      expect(account).toEqual([holdKeys(KEY).holds]);
+      await settle();
+    }
+    // One site lookup for the three, one bucket, one licence entry.
+    expect(siteCalls.filter((call) => call === 'validate')).toHaveLength(1);
+    expect(await keyCount()).toBe(3);
+    expect(await redis.send('EXISTS', licenseCacheKey(KEY))).toBe(1);
+    expect(await redis.send('EXISTS', licenseCacheKey(typed))).toBe(0);
+    expect(await holdFields()).toEqual([]);
+  });
+
   test('a blocked IP is refused after the IP trip alone', async () => {
     await cache(entryOf());
     await redis.send('SET', `ip_blocked:${IP}`, 'true');

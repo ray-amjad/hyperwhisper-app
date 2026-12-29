@@ -9,6 +9,7 @@ import {
   updateAccountKey,
   type AccountKeyRow,
 } from "@/src/lib/db-layer";
+import { normalizeEmail } from "@/src/db/dialect";
 import { maskAccountKey } from "@/src/lib/account-key-fingerprint";
 import { auth } from "@/src/lib/auth";
 import { mayTopUpAccountKey } from "@/src/lib/session-sign-in-method";
@@ -83,7 +84,7 @@ async function findSessionKey(
   // The dashboard lists keys by email; both move together on an email change.
   return license &&
     license.userId === session.user.id &&
-    license.email === session.user.email?.toLowerCase() &&
+    normalizeEmail(license.email) === normalizeEmail(session.user.email) &&
     mayTopUpAccountKey(license.id, session.session)
     ? license
     : null;

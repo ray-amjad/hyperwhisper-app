@@ -69,6 +69,8 @@ Every native request also carries `X-HyperWhisper-Platform` (`macos` / `windows`
 
 The auth credential is accepted under **two param names**: `account_key` (canonical, preferred) and `license_key` (legacy alias). Every entry point (`transcribe`, `post-process`, `usage`, and every `/ws/streaming-*` route via `makeStreamingPreflight`) reads `account_key` first, then falls back to `license_key` (one reader: `readAccountKey` in `src/lib/account-key.ts`), so installed native apps that still send `license_key` keep working. Both carry the same key string — they're aliases, not different credentials.
 
+The site takes a key typed in lower case (#2938): it looks the key up as sent, then in upper case, and marks the second kind of match with `matched_upper_case: true` in the validate reply. `validateAuth` then goes on with the upper-case key, so the licence cache, the credit holds and the charge all use the stored spelling. Key anything on `auth.licenseKey`, never on the key as the request carried it.
+
 `/transcribe`, `/usage` and every `/ws/streaming-*` upgrade also take the key as `Authorization: Bearer <key>` (`readRequestAccountKey`, #2012), and the header wins over the query. New client code sends the header: a URL ends up in access logs. The query stays for installed apps; `accountKeySource` (`header` / `query` / `none`) on `transcribe.request_start`, `usage.request_ok` / `usage.request_rejected` and `ws_streaming.auth_done` / `ws_streaming.auth_rejected` shows who still uses it.
 </important>
 

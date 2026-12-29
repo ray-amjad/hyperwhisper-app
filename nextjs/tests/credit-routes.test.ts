@@ -597,6 +597,14 @@ describe("POST /api/checkout/credits — a key named by its row id (#2012)", () 
     assert.deepEqual(calls.sessionCreate, []);
   });
 
+  test("tops up a key stored under the owner's address with capitals (#2917)", async () => {
+    storeRow({ ...row(), email: OWNER.email.toUpperCase() });
+    behaviour.session = { user: OWNER, session: { signInMethod: "email" } };
+
+    assert.equal((await buy()).status, 200);
+    assert.equal(onlySessionCreate().metadata.account_key_id, ID);
+  });
+
   test("a revoked key is refused by id too", async () => {
     storeRow({ ...row(), status: "revoked" });
     behaviour.session = { user: OWNER, session: { signInMethod: "email" } };

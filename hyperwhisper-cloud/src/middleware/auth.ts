@@ -88,6 +88,8 @@ export type AuthResult =
   | { ok: false; response: Response; diagnostics: AuthDiagnostics };
 
 interface ApiValidationResult {
+  /** The key as the site stores it: the one spelling its cache and holds use. */
+  licenseKey: string;
   /** The site answered for the key: accepted, or refused. False: nobody knows. */
   hasVerdict: boolean;
   isValid: boolean;
@@ -140,7 +142,7 @@ async function validateLicenseViaApi(licenseKey: string): Promise<ApiValidationR
     });
 
     const responseText = await response.text();
-    let data: { valid?: boolean; credits?: number; creditPoolId?: string; expiresAtMs?: number } = {};
+    let data: { valid?: boolean; credits?: number; creditPoolId?: string; expiresAtMs?: number; matchedUpperCase?: boolean } = {};
 
     try {
       const parsed: unknown = JSON.parse(responseText);
@@ -152,6 +154,7 @@ async function validateLicenseViaApi(licenseKey: string): Promise<ApiValidationR
             : undefined,
           creditPoolId: readCreditPoolId(parsed.credit_pool_id),
           ...readExpiry(parsed),
+          matchedUpperCase: parsed.matched_upper_case === true,
         };
       }
     } catch {
@@ -177,10 +180,15 @@ async function validateLicenseViaApi(licenseKey: string): Promise<ApiValidationR
       ...(accepted && data.creditPoolId ? { creditPoolId: data.creditPoolId } : {}),
     };
 
+    // The site also takes a key typed in lower case (#2938) and says so. From
+    // here on it is the stored key: one cache entry, which a revoke or rotation
+    // overwrites, and one credit hold account.
+    const storedKey = accepted && data.matchedUpperCase ? licenseKey.toUpperCase() : licenseKey;
+
     // A failed check fails closed but is never cached, so a later request asks
     // the licensing API again.
     if (hasVerdict) {
-      await cacheLicense(licenseKey, {
+      await cacheLicense(storedKey, {
         ...verdict,
         cachedAt: new Date().toISOString(),
         issuedAtMs,
@@ -205,6 +213,7 @@ async function validateLicenseViaApi(licenseKey: string): Promise<ApiValidationR
               : 'api_invalid_json';
 
     return {
+      licenseKey: storedKey,
       hasVerdict,
       ...verdict,
       outcome,
@@ -219,6 +228,7 @@ async function validateLicenseViaApi(licenseKey: string): Promise<ApiValidationR
     const timedOut = error instanceof DOMException
       && (error.name === 'TimeoutError' || error.name === 'AbortError');
     return {
+      licenseKey,
       hasVerdict: false,
       isValid: false,
       credits: 0,
@@ -264,36 +274,31 @@ export async function validateAuth(
     };
   }
 
+  const accept = (key: string, licence: { credits: number; creditPoolId?: string }): AuthContext => ({
+    identifier: key,
+    credits: licence.credits,
+    licenseKey: key,
+    ...(licence.creditPoolId ? { creditPoolId: licence.creditPoolId } : {}),
+  });
+
   if (!forceRefresh) {
     const cached = cacheRead ? cacheRead.entry : await getCachedLicense(licenseKey);
-    if (cached) {
-      if (!cached.isValid) {
-        return {
-          ok: false,
-          response: invalidLicenseResponse(),
-          diagnostics: {
-            source: 'cache',
-            outcome: 'cached_invalid',
-            cacheHit: true,
-            elapsedMs: Math.round(performance.now() - startedAt),
-          },
-        };
-      }
-      return {
-        ok: true,
-        value: {
-          identifier: licenseKey,
-          credits: cached.credits,
-          licenseKey,
-          ...(cached.creditPoolId ? { creditPoolId: cached.creditPoolId } : {}),
-        },
-        diagnostics: {
-          source: 'cache',
-          outcome: 'accepted',
-          cacheHit: true,
-          elapsedMs: Math.round(performance.now() - startedAt),
-        },
+    const upperKey = licenseKey.toUpperCase();
+    // Not seen as typed: it may be a known key typed in lower case. A refusal
+    // under that spelling is not one for this key (an old imported key can hold
+    // lower-case letters), so only the site can refuse it.
+    const upperCached = !cached && upperKey !== licenseKey ? await getCachedLicense(upperKey) : null;
+    const hit = cached ?? (upperCached?.isValid ? upperCached : null);
+    if (hit) {
+      const diagnostics: AuthDiagnostics = {
+        source: 'cache',
+        outcome: hit.isValid ? 'accepted' : 'cached_invalid',
+        cacheHit: true,
+        elapsedMs: Math.round(performance.now() - startedAt),
       };
+      return hit.isValid
+        ? { ok: true, value: accept(cached ? licenseKey : upperKey, hit), diagnostics }
+        : { ok: false, response: invalidLicenseResponse(), diagnostics };
     }
   }
 
@@ -329,14 +334,5 @@ export async function validateAuth(
     return { ok: false, response, diagnostics };
   }
 
-  return {
-    ok: true,
-    value: {
-      identifier: licenseKey,
-      credits: validation.credits,
-      licenseKey,
-      ...(validation.creditPoolId ? { creditPoolId: validation.creditPoolId } : {}),
-    },
-    diagnostics,
-  };
+  return { ok: true, value: accept(validation.licenseKey, validation), diagnostics };
 }
