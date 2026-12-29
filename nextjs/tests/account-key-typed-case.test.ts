@@ -131,7 +131,9 @@ describe("a key typed in lower case (#2938)", () => {
 
     if (!USE_D1) {
       await db.transaction(async (tx) => {
-        const locked = await L.findAccountByKey(typed, tx, { lockForShare: true });
+        const locked = await L.findAccountByKey(typed, tx as never, {
+          lockForShare: true,
+        });
         assert.equal(locked?.id, row.id);
       });
     }

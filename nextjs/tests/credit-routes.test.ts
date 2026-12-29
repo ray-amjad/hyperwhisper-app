@@ -602,7 +602,8 @@ describe("POST /api/checkout/credits — a key named by its row id (#2012)", () 
     behaviour.session = { user: OWNER, session: { signInMethod: "email" } };
 
     assert.equal((await buy()).status, 200);
-    assert.equal(onlySessionCreate().metadata.account_key_id, ID);
+    const metadata = onlySessionCreate().metadata as { account_key_id: string };
+    assert.equal(metadata.account_key_id, ID);
   });
 
   test("a revoked key is refused by id too", async () => {
