@@ -76,6 +76,8 @@ export const behaviour = {
   creditBalance: 4_200,
   /** Balance left after a successful `deductCreditBalance`. */
   balanceAfterDeduct: 3_200,
+  /** What `auth.api.getSession` answers. */
+  session: null as unknown,
   /** Customers `stripe.customers.list` finds for the queried email. */
   existingCustomers: [] as Array<{ id: string }>,
   /** Id `stripe.customers.create` hands back. */
@@ -108,7 +110,29 @@ const rateLimitCounts = new Map<string, number>();
 
 export { accountKeyRow } from "./account-key-fixture";
 
+/** The secret the fake env holds. */
+export const INTERNAL_SECRET = "harness-internal-secret";
+
+/** The validated server env. A test may unset the secret, or make reading it throw. */
+export const fakeEnv: { secret: string | undefined; readError: Error | null } = {
+  secret: INTERNAL_SECRET,
+  readError: null,
+};
+
+moduleMock.module(moduleUrl("../src/env/server.mjs"), {
+  namedExports: {
+    env: {
+      get HYPERWHISPER_INTERNAL_SECRET(): string | undefined {
+        if (fakeEnv.readError) throw fakeEnv.readError;
+        return fakeEnv.secret;
+      },
+    },
+  },
+});
+
 export function resetHarness(): void {
+  fakeEnv.secret = INTERNAL_SECRET;
+  fakeEnv.readError = null;
   calls.findAccountByKey.length = 0;
   calls.updateAccountKey.length = 0;
   calls.getCreditBalance.length = 0;
@@ -126,6 +150,7 @@ export function resetHarness(): void {
   behaviour.balanceError = null;
   behaviour.creditBalance = 4_200;
   behaviour.balanceAfterDeduct = 3_200;
+  behaviour.session = null;
   behaviour.existingCustomers = [];
   behaviour.createdCustomerId = "cus_created";
   behaviour.customerEmails = {};
@@ -161,6 +186,8 @@ moduleMock.module(moduleUrl("../src/lib/db-layer.ts"), {
       if (behaviour.lookupError) throw behaviour.lookupError;
       return behaviour.rows.get(key) ?? null;
     },
+    findAccountById: async (id: string): Promise<AccountKeyRow | null> =>
+      Array.from(behaviour.rows.values()).find((row) => row.id === id) ?? null,
     updateAccountKey: async (
       id: string,
       updates: Record<string, unknown>,
@@ -180,6 +207,13 @@ moduleMock.module(moduleUrl("../src/lib/db-layer.ts"), {
       if (behaviour.deductError) throw behaviour.deductError;
       return behaviour.balanceAfterDeduct;
     },
+  },
+});
+
+// Asked by the checkout route only when a key is named by its row id.
+moduleMock.module(moduleUrl("../src/lib/auth.ts"), {
+  namedExports: {
+    auth: { api: { getSession: async () => behaviour.session } },
   },
 });
 

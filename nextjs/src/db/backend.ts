@@ -1,12 +1,11 @@
 /**
  * Which database the site runs on. One switch, read once at module load:
  *
- *  - unset or "postgres": PlanetScale Postgres through Hyperdrive (today).
- *  - "postgres-readonly": the same database, but every write is refused. Only
- *    for the minutes of the final copy to D1, so nothing written to Postgres
- *    can be missed (`docs/d1-cutover.md`).
- *  - "d1": Cloudflare D1, through the `DB` binding.
- *  - "d1-readonly": D1 with every write refused, for the way back.
+ *  - "d1": Cloudflare D1, through the `DB` binding. Production
+ *    (`docs/d1-cutover.md`).
+ *  - "d1-readonly": D1 with every write refused.
+ *  - unset or "postgres": a local Postgres, for `next dev` and the tests.
+ *  - "postgres-readonly": the same, with every write refused.
  *
  * The tables in `./schema` resolve to one dialect for the life of the process,
  * so the mode is read here and never again. An unknown value throws: guessing

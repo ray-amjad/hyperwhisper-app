@@ -64,7 +64,7 @@ function forbidFetch(): { calls: string[] } {
 // Route each licensing endpoint to a handler, recording every URL requested.
 function withLicenseApi(handlers: {
   validate?: (body: Record<string, unknown>) => Response | Promise<Response>;
-  credits?: (url: string) => Response | Promise<Response>;
+  credits?: (url: string, headers: Headers) => Response | Promise<Response>;
 }): { urls: string[] } {
   const urls: string[] = [];
   globalThis.fetch = mock(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -75,7 +75,7 @@ function withLicenseApi(handlers: {
       return handlers.validate(JSON.parse(String(init?.body)) as Record<string, unknown>);
     }
     if (url.includes('/api/license/credits') && handlers.credits) {
-      return handlers.credits(url);
+      return handlers.credits(url, new Headers(init?.headers));
     }
 
     throw new Error(`Unexpected fetch: ${url}`);
@@ -193,6 +193,15 @@ describe('usageRoute force refresh', () => {
     expect(response.status).toBe(200);
     expect(cacheWrites).toHaveLength(1);
     expect(cacheWrites[0]?.license).toMatchObject({ isValid: true, credits: 7, creditPoolId: pool });
+  });
+
+  test('keeps the end of a temporary key from the balance reply in the cache', async () => {
+    const end = '2026-12-28T15:00:00.000Z';
+    withLicenseApi({ credits: () => Response.json({ credits: 7, expires_at: end }) });
+
+    await buildApp().request('/usage?license_key=test-license&force_refresh=true');
+
+    expect(cacheWrites[0]?.license).toMatchObject({ credits: 7, expiresAtMs: Date.parse(end) });
   });
 
   test('stamps the cache write with the time taken BEFORE the balance request went out (#2026)', async () => {
@@ -479,7 +488,13 @@ describe('usageRoute licence validation failures', () => {
 describe('usageRoute credits-balance refresh', () => {
   test('a valid cached licence refreshes from the balance endpoint without revalidating', async () => {
     cachedLicense = { isValid: true, credits: 12, cachedAt: 'cached' };
-    const api = withLicenseApi({ credits: () => Response.json({ credits: 88.5 }) });
+    let sentKey: string | null = null;
+    const api = withLicenseApi({
+      credits: (_url, headers) => {
+        sentKey = headers.get('authorization');
+        return Response.json({ credits: 88.5 });
+      },
+    });
 
     const response = await buildApp().request('/usage?account_key=valid-key&force_refresh=true');
     const body = await response.json() as { credits_remaining: number };
@@ -487,7 +502,9 @@ describe('usageRoute credits-balance refresh', () => {
     expect(response.status).toBe(200);
     expect(body.credits_remaining).toBe(88.5);
     expect(api.urls).toHaveLength(1);
-    expect(api.urls[0]).toContain('/api/license/credits?license_key=');
+    // The key goes in the header, never in a URL that request logs keep (#2012).
+    expect(api.urls[0]).toEndWith('/api/license/credits');
+    expect(sentKey as string | null).toBe('Bearer valid-key');
     expect(cacheWrites[0]?.license).toMatchObject({ isValid: true, credits: 88.5 });
   });
 

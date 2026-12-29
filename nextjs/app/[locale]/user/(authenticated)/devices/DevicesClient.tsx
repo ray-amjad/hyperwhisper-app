@@ -190,11 +190,6 @@ export default function DevicesClient() {
   const firstPage = data?.pages[0];
   const error = queryError?.message ?? null;
 
-  function truncateKey(key: string) {
-    if (key.length <= 12) return key;
-    return key.slice(0, 6) + "…" + key.slice(-4);
-  }
-
   return (
     <div className="space-y-6">
       {/* Page Header. Wraps on a phone, so the range buttons and Refresh
@@ -345,7 +340,6 @@ export default function DevicesClient() {
                     key={row.licenseKeyId}
                     row={row}
                     days={shownDays}
-                    truncateKey={truncateKey}
                     expanded={expandedId === row.licenseKeyId}
                     onToggle={() =>
                       setExpandedId(
@@ -441,7 +435,6 @@ export default function DevicesClient() {
 export function DeviceRow({
   row,
   days,
-  truncateKey,
   expanded,
   onToggle,
 }: {
@@ -452,7 +445,6 @@ export function DeviceRow({
     deviceCount: number;
   };
   days: number;
-  truncateKey: (key: string) => string;
   expanded: boolean;
   onToggle: () => void;
 }) {
@@ -536,7 +528,7 @@ export function DeviceRow({
         </td>
         <td className="px-6 py-4">
           <code className={`font-mono text-[var(--dusk-mute)] text-xs ${CODE_BOX} px-2 py-1 rounded-lg whitespace-nowrap`}>
-            {truncateKey(row.licenseKey)}
+            {row.licenseKey}
           </code>
         </td>
         <td className="px-6 py-4">

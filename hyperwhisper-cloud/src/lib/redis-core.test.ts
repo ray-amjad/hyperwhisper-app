@@ -27,6 +27,7 @@ import { WRITE_POOL_BALANCE_SCRIPT } from './credit-hold-store';
 import {
   WRITE_LICENSE_SCRIPT,
   cacheLicense,
+  parseCachedLicense,
   getCachedLicense,
   invalidateCachedLicense,
   isIPBlocked,
@@ -576,8 +577,7 @@ describe('getCachedLicense', () => {
     const store = recordingStore(validLicense);
 
     expect(await getCachedLicense(() => store, 'KEY-123')).toEqual(validLicense);
-    // The old name too, until every machine writes the new one (`license-cache-key.ts`).
-    expect(store.gets).toEqual([ENTRY, 'license:KEY-123']);
+    expect(store.gets).toEqual([ENTRY]);
     // A hit is the normal case; a line here would bury the failures below.
     expect(consoleError()).not.toHaveBeenCalled();
   });
@@ -760,6 +760,27 @@ describe('cacheLicense', () => {
     expect(LICENSE_CACHE_TTL_SECONDS).toBe(3600);
   });
 
+  test('a temporary key is cached no longer than it lives, and never past the 1 hour TTL', async () => {
+    const now = 1_000_000;
+    for (const [leftMs, ttl] of [[90_500, 90], [2 * 3_600_000, 3600], [400, 1], [-5_000, 1]] as const) {
+      const store = recordingStore();
+      const license: CachedLicense = { ...validLicense, issuedAtMs: now, expiresAtMs: now + leftMs };
+
+      await cacheLicense(() => store, 'KEY-123', license, now);
+
+      expect(store.evals[0]?.args).toEqual([JSON.stringify(license), String(ttl), String(now)]);
+    }
+  });
+
+  test('an entry read after its temporary key ended is a miss, even while the store still holds it', () => {
+    const entry = JSON.stringify({ ...validLicense, expiresAtMs: 1_000_400 });
+
+    expect(parseCachedLicense(entry, 1_000_399)?.isValid).toBe(true);
+    expect(parseCachedLicense(entry, 1_000_400)).toBeNull();
+    expect(parseCachedLicense(JSON.stringify({ ...validLicense, expiresAtMs: 'soon' }), 0)).toBeNull();
+    expect(parseCachedLicense(JSON.stringify(validLicense), 1_000_400)?.isValid).toBe(true);
+  });
+
   test('a pooled licence also writes the pool balance through the ordered compare-and-set, same TTL (#2026)', async () => {
     const store = recordingStore();
     const poolId = 'e'.repeat(64);
@@ -771,7 +792,7 @@ describe('cacheLicense', () => {
     expect(store.evals).toEqual([
       {
         script: WRITE_LICENSE_SCRIPT,
-        keys: [ENTRY, 'license:KEY-123'],
+        keys: [ENTRY],
         args: [JSON.stringify(pooled), String(LICENSE_CACHE_TTL_SECONDS), '1000'],
       },
       {
@@ -823,7 +844,7 @@ describe('cacheLicense', () => {
     expect(store.evals).toEqual([
       {
         script: WRITE_LICENSE_SCRIPT,
-        keys: [ENTRY, 'license:KEY-123'],
+        keys: [ENTRY],
         args: [JSON.stringify(stamped), String(LICENSE_CACHE_TTL_SECONDS), '1000'],
       },
     ]);
@@ -1190,7 +1211,7 @@ describe('invalidateCachedLicense', () => {
     await invalidateCachedLicense(() => store, 'KEY-123', 7_000);
     expect(store.evals).toHaveLength(1);
     expect(store.evals[0]?.script).toBe(WRITE_LICENSE_SCRIPT);
-    expect(store.evals[0]?.keys).toEqual([ENTRY, 'license:KEY-123']);
+    expect(store.evals[0]?.keys).toEqual([ENTRY]);
     expect(store.evals[0]?.args.slice(1)).toEqual([String(LICENSE_CACHE_TTL_SECONDS), '7000']);
     expect(JSON.parse(String(store.evals[0]?.args[0]))).toEqual({
       isValid: false,

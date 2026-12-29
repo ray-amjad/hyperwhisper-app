@@ -23,7 +23,7 @@
  * 4. that redirect target goes through the REAL `proxy.ts` as a signed-out
  *    request, which must not bounce it (bouncing is what dropped the query);
  * 5. the REAL `SignInClient` is rendered at that URL, in `en` and `de`, and
- *    must show the translated message on the Email tab.
+ *    must show the translated message above the form.
  *
  * WHAT IT DOES NOT PROVE: the browser hop between steps (cookies, the client
  * commit after the redirect) and the real Postgres adapter. The verify round
@@ -74,21 +74,17 @@ moduleMock.module(moduleUrl("../lib/clients/email.ts"), {
 
 // ---------------------------------------------------------------------------
 // The client side: the same no-DOM render-phase technique as
-// `sign-in-error-announced.test.ts`. When `submitEmailForm` is set, the Email
-// tab button's own `onClick` and then the email form's own `onSubmit` are
-// fired while the component builds them.
+// `sign-in-error-announced.test.ts`. When `submitEmailForm` is set, the form's
+// own `onSubmit` is fired while the component builds it.
 // ---------------------------------------------------------------------------
 
 let searchParams = new URLSearchParams();
 let submitEmailForm = false;
-let switchedTab = false;
 let submitted = false;
 let lastInputId: string | undefined;
 
 interface Props {
   id?: string;
-  children?: unknown;
-  onClick?: () => void;
   onSubmit?: () => void;
 }
 
@@ -97,13 +93,6 @@ function fireSubmit(type: unknown, rawProps: unknown): void {
   const props = rawProps as Props;
 
   if (type === "input") lastInputId = props.id;
-
-  if (!switchedTab && type === "button" && props.children === "Email") {
-    switchedTab = true;
-    props.onClick?.();
-
-    return;
-  }
 
   if (!submitted && type === "form" && lastInputId === "email") {
     submitted = true;
@@ -176,7 +165,6 @@ function messages(locale: string): Record<string, Record<string, string>> {
 
 async function renderSignIn(locale: string, query: URLSearchParams) {
   searchParams = query;
-  switchedTab = false;
   submitted = false;
   lastInputId = undefined;
   const { default: SignInClient } = (await import(COMPONENT_PATH)) as {
@@ -278,8 +266,7 @@ function assertShowsMessage(html: string, message: string) {
     html,
     /<div [^>]*role="alert"[^>]*><p [^>]*id="magic-link-error"[^>]*>/,
   );
-  // On the Email tab, with its form there to ask for a new link.
-  assert.match(html, /<button aria-pressed="true"[^>]*>Email<\/button>/);
+  // The form is there, to ask for a new link.
   assert.match(
     html,
     /id="email"[^>]*aria-describedby="magic-link-error"|aria-describedby="magic-link-error"[^>]*id="email"/,
@@ -354,14 +341,13 @@ test("#2070: any other verify failure gets the generic link message", async () =
   assertShowsMessage(html, messages("en").signIn.magicLinkFailed);
 });
 
-test("#2070: no ?error, no message, and the Account Key tab is first", async () => {
+test("#2070: no ?error, no message", async () => {
   const html = await renderSignIn(
     "en",
     new URLSearchParams({ returnTo: RETURN_TO }),
   );
 
   assert.doesNotMatch(html, /magic-link-error/);
-  assert.match(html, /<button aria-pressed="true"[^>]*>Account Key<\/button>/);
 });
 
 test("#2070: every locale carries both messages, translated", () => {

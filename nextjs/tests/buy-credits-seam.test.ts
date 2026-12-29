@@ -25,8 +25,8 @@ import {
  * that used to produce nothing at all.
  */
 
-/** Stand-in for a real licence key. Never allowed into a report. */
-const LICENSE_KEY = "HW-TEST-0000-1111-2222";
+/** Row id of the key to top up. Never allowed into a report. */
+const KEY_ID = "11111111-1111-4111-8111-111111111111";
 
 /** Stand-in for the translated `buyCredits.errorCheckout`. */
 const CHECKOUT_ERROR = "Could not start checkout. Please try again.";
@@ -69,7 +69,7 @@ function harness(fetchImpl: BuyCreditsFetch) {
     };
     try {
       return await buyCreditsAndRedirect({
-        licenseKey: LICENSE_KEY,
+        accountKeyId: KEY_ID,
         amount,
         fetchImpl: recordingFetch,
         navigate: (destination) => navigated.push(destination),
@@ -368,7 +368,7 @@ test("the report names the operation and carries no licence key", async () => {
     properties: call?.properties,
   });
 
-  assert.equal(payload.includes(LICENSE_KEY), false);
+  assert.equal(payload.includes(KEY_ID), false);
   // Not even a fragment of it.
   assert.equal(payload.includes("HW-TEST"), false);
   // …and the status the issue asks for IS there.
@@ -393,10 +393,11 @@ test("the request is the wire contract the route expects", async () => {
   assert.deepEqual(requests[0]?.init.headers, {
     "Content-Type": "application/json",
   });
-  // The route reads `licenseKey` and `amount`, and nothing else belongs here.
+  // The route reads `accountKeyId` and `amount`; the null key is for a server
+  // from before the id (see `checkoutBody`). Nothing else belongs here.
   assert.equal(
     requests[0]?.init.body,
-    JSON.stringify({ licenseKey: LICENSE_KEY, amount: 25 }),
+    JSON.stringify({ accountKeyId: KEY_ID, licenseKey: null, amount: 25 }),
   );
 });
 
@@ -440,7 +441,7 @@ interface HandlerOverrides {
 
 function handlerHarness(
   fetchImpl: BuyCreditsFetch,
-  licenseKey: string | null = LICENSE_KEY,
+  accountKeyId: string | null = KEY_ID,
   overrides: HandlerOverrides = {},
 ) {
   const busy: Array<BuyCreditsTier | null> = [];
@@ -463,7 +464,7 @@ function handlerHarness(
   const releases: Array<() => void> = [];
 
   const handler = createBuyCreditsHandler({
-    licenseKey,
+    accountKeyId,
     fetchImpl: (input, init) => {
       requests.push({ input, init });
 
@@ -561,7 +562,7 @@ test("the custom tier carries its sentinel, not the dollar amount", async () => 
   assert.deepEqual(busy, ["custom", null]);
   assert.equal(
     requests[0]?.init.body,
-    JSON.stringify({ licenseKey: LICENSE_KEY, amount: 37 }),
+    JSON.stringify({ accountKeyId: KEY_ID, licenseKey: null, amount: 37 }),
   );
 });
 
@@ -653,7 +654,7 @@ test("a navigation that throws re-arms the card and is not blamed on the network
   const blocked = new Error("The navigation was refused");
   const { busy, errors, releases, reported, run } = handlerHarness(
     CHECKOUT_OK,
-    LICENSE_KEY,
+    KEY_ID,
     {
       navigate: () => {
         throw blocked;
@@ -705,7 +706,7 @@ test("a redirect handover that throws leaves the card busy, and says so", async 
   const broken = new TypeError("window.addEventListener is not a function");
   const { busy, errors, navigated, releases, reported, run } = handlerHarness(
     CHECKOUT_OK,
-    LICENSE_KEY,
+    KEY_ID,
     {
       onRedirectScheduled: () => {
         throw broken;
@@ -747,7 +748,7 @@ test("the handover fault's console line does not claim a release it skipped", as
   // is not left dead" on every path, this one included. It is a parameter now,
   // and this is what holds the two wordings apart — a fault whose own log line
   // contradicts the behaviour sends the next reader looking in the wrong file.
-  const { busy, logged, run } = handlerHarness(CHECKOUT_OK, LICENSE_KEY, {
+  const { busy, logged, run } = handlerHarness(CHECKOUT_OK, KEY_ID, {
     onRedirectScheduled: () => {
       throw new TypeError("window.addEventListener is not a function");
     },
@@ -779,7 +780,7 @@ test("an error tracker an ad-blocker broke does not leave the card dead", async 
       status: 400,
       json: () => ({ error: "Amount too large" }),
     }),
-    LICENSE_KEY,
+    KEY_ID,
     {
       reportError: () => {
         reportAttempts += 1;
@@ -915,7 +916,7 @@ test("#949: the email identity posts exactly { email, amount }", async () => {
   );
 });
 
-test("#949: the licence identity still posts exactly { licenseKey, amount }", async () => {
+test("#949: the licence identity posts exactly { accountKeyId, licenseKey: null, amount }", async () => {
   // The dashboard half of Ray's decision: its body does not change.
   const { requests, run } = handlerHarness(CHECKOUT_OK);
 
@@ -923,7 +924,7 @@ test("#949: the licence identity still posts exactly { licenseKey, amount }", as
 
   assert.equal(
     requests[0]?.init.body,
-    JSON.stringify({ licenseKey: LICENSE_KEY, amount: 25 }),
+    JSON.stringify({ accountKeyId: KEY_ID, licenseKey: null, amount: 25 }),
   );
   assert.equal(requests[0]?.init.body.includes("email"), false);
 });
@@ -1061,14 +1062,14 @@ test("#949: an empty email means no request, no spinner and no message", async (
 test("#949: an identity is exactly one of a licence key or an email", () => {
   // Compile-time half: `npx tsc --noEmit` fails if either directive below
   // stops being needed, i.e. if the union ever accepts both or neither.
-  const both = { licenseKey: LICENSE_KEY, email: EMAIL };
+  const both = { accountKeyId: KEY_ID, email: EMAIL };
   // @ts-expect-error: both identities at once is not an identity
   const request: BuyCreditsIdentity = both;
   // @ts-expect-error: no identity at all is not one either
   const neither: BuyCreditsIdentity = {};
   // The factory's nullable licence key is still accepted (the dashboard's
   // no-licence case), and an email alone is too.
-  const dashboard: BuyCreditsHandlerIdentity = { licenseKey: null };
+  const dashboard: BuyCreditsHandlerIdentity = { accountKeyId: null };
   const guest: BuyCreditsHandlerIdentity = { email: EMAIL };
 
   assert.ok(request && neither && dashboard && guest);

@@ -115,6 +115,8 @@ export const accountKeys = sqliteTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     key: text("key").notNull(),
+    keyHash: text("key_hash"),
+    keyHint: text("key_hint"),
     email: text("email").notNull(),
     status: text("status").notNull().default("granted"),
     polarLicenseKeyId: text("polar_license_key_id"),
@@ -122,6 +124,7 @@ export const accountKeys = sqliteTable(
     stripeCustomerId: text("stripe_customer_id"),
     stripeSessionId: text("stripe_session_id"),
     createdAt: instantNow("created_at"),
+    expiresAt: instant("expires_at"),
   },
   (t) => [
     uniqueIndex("idx_account_keys_stripe_session").on(t.stripeSessionId),
@@ -130,6 +133,7 @@ export const accountKeys = sqliteTable(
     ),
     index("idx_account_keys_email").on(t.email),
     uniqueIndex("idx_account_keys_key").on(t.key),
+    uniqueIndex("idx_account_keys_key_hash").on(t.keyHash),
     index("idx_account_keys_user_id").on(t.userId),
     index("idx_account_keys_polar_customer").on(t.polarCustomerId),
     index("idx_account_keys_stripe_customer").on(t.stripeCustomerId),
@@ -288,4 +292,13 @@ export const sttLatencySamples = sqliteTable(
     ),
     index("stt_latency_samples_created_at_idx").on(t.createdAt),
   ],
+);
+
+export const signInEmailLimits = sqliteTable(
+  "sign_in_email_limits",
+  {
+    emailHash: text("email_hash").primaryKey(),
+    fullAt: integer("full_at").notNull(),
+  },
+  (t) => [index("idx_sign_in_email_limits_full_at").on(t.fullAt)],
 );

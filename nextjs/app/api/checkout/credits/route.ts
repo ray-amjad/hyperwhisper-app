@@ -1,8 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 
 import { stripe } from "@/lib/clients/stripe";
 import { stripeCustomerBelongsTo } from "@/lib/services/stripe-customer";
-import { findAccountByKey, updateAccountKey } from "@/src/lib/db-layer";
+import {
+  findAccountById,
+  findAccountByKey,
+  updateAccountKey,
+  type AccountKeyRow,
+} from "@/src/lib/db-layer";
+import { maskAccountKey } from "@/src/lib/account-key-fingerprint";
+import { auth } from "@/src/lib/auth";
+import { mayTopUpAccountKey } from "@/src/lib/session-sign-in-method";
 import { isLookupableLicenseKey } from "@/src/lib/license-key-input";
 import { isRecord } from "@/src/lib/type-guards";
 import { readBoundedText } from "@/src/lib/bounded-body";
@@ -32,6 +41,9 @@ const MAX_BODY_BYTES = 16 * 1024;
  * - licenseKey (optional): when present, top up that key instead of minting.
  *   A present key that is not a string (null included) is refused with a 400,
  *   never treated as absent: that would sell the buyer a second wallet (#2081).
+ * - accountKeyId (optional): the dashboard's way to name the key to top up,
+ *   since it no longer holds the key itself (#2012). Needs a signed-in session
+ *   of that key's account (`findSessionKey`). Wins over `licenseKey`.
  * - email (optional): mint path only. Prefills the Stripe checkout email so the
  *   minted key is emailed to that address; ignored when topping up a key.
  *
@@ -44,11 +56,38 @@ const MAX_BODY_BYTES = 16 * 1024;
  * - purchase_type: "credits"
  * - credit_amount: credits to grant
  * - fee_cents: the processing fee charged
- * - license_key: present ONLY when topping up an existing key (absent => mint)
+ * - account_key_id: present ONLY when topping up an existing key (absent => mint)
+ * - license_key: with it, the start of that key. Never the key: Stripe keeps it.
  *
  * RATE LIMIT: per IP (`checkoutRateLimiter`), before the body is read — every
  * call that gets through creates a Stripe Checkout Session (#2010).
  */
+
+/**
+ * The key a signed-in caller asks to top up, or null: no session, not a key of
+ * that session's account, or one it may not buy for (`mayTopUpAccountKey`).
+ * The three get the same answer.
+ */
+async function findSessionKey(
+  req: NextRequest,
+  id: unknown,
+): Promise<AccountKeyRow | null> {
+  const parsed = z.string().uuid().safeParse(id);
+
+  if (!parsed.success) return null;
+  const session = await auth.api.getSession({ headers: req.headers });
+
+  if (!session?.user) return null;
+  const license = await findAccountById(parsed.data);
+
+  // The dashboard lists keys by email; both move together on an email change.
+  return license &&
+    license.userId === session.user.id &&
+    license.email === session.user.email?.toLowerCase() &&
+    mayTopUpAccountKey(license.id, session.session)
+    ? license
+    : null;
+}
 
 export async function POST(req: NextRequest) {
   const limited = await rateLimitGate(
@@ -79,7 +118,10 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const { licenseKey, amount, email } = isRecord(body) ? body : {};
+    const { licenseKey, accountKeyId, amount, email } = isRecord(body)
+      ? body
+      : {};
+    const byId = accountKeyId !== undefined;
 
     // Validate amount: whole dollars within [MIN, MAX].
     const amountError = validateCreditPurchaseAmount(amount);
@@ -101,7 +143,7 @@ export async function POST(req: NextRequest) {
     // brand-new wallet instead of topping up theirs (#2081). Refuse it before
     // any database or Stripe call. Never coerce it with String(): that would
     // look up a key the buyer never typed.
-    if (licenseKey !== undefined && typeof licenseKey !== "string") {
+    if (!byId && licenseKey !== undefined && typeof licenseKey !== "string") {
       return NextResponse.json(
         { error: "licenseKey must be a string" },
         { status: 400 },
@@ -121,16 +163,16 @@ export async function POST(req: NextRequest) {
     // skip the mint path and then fail the key lookup). Normalize once and use the
     // trimmed value everywhere below.
     const normalizedLicenseKey =
-      typeof licenseKey === "string" && licenseKey.trim().length > 0
+      !byId && typeof licenseKey === "string" && licenseKey.trim().length > 0
         ? licenseKey.trim()
         : undefined;
-    const hasLicenseKey = normalizedLicenseKey !== undefined;
+    const isTopUp = byId || normalizedLicenseKey !== undefined;
 
     // Mint path only: a guest-supplied email to prefill at checkout. Loose
     // format check — Stripe re-validates and the buyer can still edit it. The
     // webhook mints/emails the key off the email Stripe ultimately collects.
     const guestEmail =
-      !hasLicenseKey &&
+      !isTopUp &&
       typeof email === "string" &&
       /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
         ? email.trim().toLowerCase()
@@ -146,21 +188,27 @@ export async function POST(req: NextRequest) {
     // same customer/email. The mint path lets Stripe collect the email itself.
     let stripeCustomerId: string | undefined;
 
-    if (normalizedLicenseKey) {
+    if (isTopUp) {
       // A NUL byte would make Postgres throw and land in the 500 below (#2079).
-      if (!isLookupableLicenseKey(normalizedLicenseKey)) {
+      if (
+        normalizedLicenseKey !== undefined &&
+        !isLookupableLicenseKey(normalizedLicenseKey)
+      ) {
         return NextResponse.json(
           { error: "Invalid license key" },
           { status: 400 }
         );
       }
 
-      const license = await findAccountByKey(normalizedLicenseKey);
+      const license =
+        normalizedLicenseKey === undefined
+          ? await findSessionKey(req, accountKeyId)
+          : await findAccountByKey(normalizedLicenseKey);
 
       if (!license) {
         console.error(
           "License lookup failed for key:",
-          normalizedLicenseKey.substring(0, 7)
+          normalizedLicenseKey?.substring(0, 7) ?? "(by id)"
         );
         return NextResponse.json(
           { error: "Invalid license key" },
@@ -178,6 +226,14 @@ export async function POST(req: NextRequest) {
         );
       }
 
+      // A temporary test key ends within the hour, and bought credits with it.
+      if (license.expiresAt) {
+        return NextResponse.json(
+          { error: "This is a temporary test key; it cannot be topped up." },
+          { status: 400 }
+        );
+      }
+
       const email = license.email;
       if (!email) {
         return NextResponse.json(
@@ -186,7 +242,7 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      metadata.license_key = normalizedLicenseKey;
+      metadata.license_key = maskAccountKey(license.key);
       // The webhook resolves the top-up by this id first: the key string can
       // be rotated while the Stripe page is open, the row id cannot.
       metadata.account_key_id = license.id;
@@ -213,7 +269,7 @@ export async function POST(req: NextRequest) {
         } else {
           const newCustomer = await stripe.customers.create({
             email,
-            metadata: { license_key: normalizedLicenseKey },
+            metadata: { account_key_id: license.id },
           });
           stripeCustomerId = newCustomer.id;
         }

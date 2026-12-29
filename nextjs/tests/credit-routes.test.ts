@@ -18,12 +18,15 @@
 import assert from "node:assert/strict";
 import { after, afterEach, before, beforeEach, describe, test } from "node:test";
 
+import { maskAccountKey } from "@/src/lib/account-key-fingerprint";
 
 import {
   accountKeyRow,
   behaviour,
   calls,
+  fakeEnv,
   getRequest,
+  INTERNAL_SECRET,
   loadAccountCreditsRoute,
   loadCheckoutCreditsRoute,
   loadLicenseCreditsRoute,
@@ -333,8 +336,9 @@ describe("POST /api/checkout/credits — a licenseKey that is not a string (#208
     const metadata = onlySessionCreate().metadata as Record<string, string>;
 
     assert.equal(response.status, 200);
-    assert.equal(metadata.license_key, GRANTED_KEY);
-    // The row id too, so a key rotated mid-checkout still finds its owner.
+    // Stripe keeps what it is sent: only the start of the key (#2012).
+    assert.equal(metadata.license_key, maskAccountKey(GRANTED_KEY));
+    // The webhook finds the row by this, also after a rotation mid-checkout.
     assert.equal(metadata.account_key_id, "key_row_1");
   });
 
@@ -387,6 +391,21 @@ describe("POST /api/checkout/credits — the top-up path", () => {
 
     assert.equal(response.status, 400);
     assert.equal(body.error, "License is revoked");
+    assert.deepEqual(calls.sessionCreate, []);
+    assert.deepEqual(calls.customerCreate, []);
+  });
+
+  test("refuses a temporary test key, whose bought credits would end with it", async () => {
+    storeRow(accountKeyRow({ key: GRANTED_KEY, expiresAt: new Date(Date.now() + 60_000) }));
+    const { POST } = await loadCheckoutCreditsRoute();
+
+    const response = await POST(
+      postRequest(CHECKOUT_PATH, { amount: 5, licenseKey: GRANTED_KEY }),
+    );
+    const body = await readJson(response);
+
+    assert.equal(response.status, 400);
+    assert.equal(body.error, "This is a temporary test key; it cannot be topped up.");
     assert.deepEqual(calls.sessionCreate, []);
     assert.deepEqual(calls.customerCreate, []);
   });
@@ -469,7 +488,7 @@ describe("POST /api/checkout/credits — the top-up path", () => {
     assert.deepEqual(calls.customerCreate, [
       {
         email: "fresh@example.com",
-        metadata: { license_key: GRANTED_KEY },
+        metadata: { account_key_id: "key_row_1" },
       },
     ]);
     assert.deepEqual(calls.updateAccountKey, [
@@ -478,7 +497,7 @@ describe("POST /api/checkout/credits — the top-up path", () => {
     assert.equal(onlySessionCreate().customer, "cus_new");
   });
 
-  test("trims the key before the lookup and before it reaches the metadata", async () => {
+  test("trims the key before the lookup", async () => {
     storeRow(accountKeyRow({ key: GRANTED_KEY }));
     const { POST } = await loadCheckoutCreditsRoute();
 
@@ -492,9 +511,7 @@ describe("POST /api/checkout/credits — the top-up path", () => {
 
     assert.equal(response.status, 200);
     assert.deepEqual(calls.findAccountByKey, [GRANTED_KEY]);
-    // The webhook matches this string against the stored key, so an untrimmed
-    // one would credit nobody.
-    assert.equal(metadata.license_key, GRANTED_KEY);
+    assert.equal(metadata.license_key, maskAccountKey(GRANTED_KEY));
   });
 
   test("ignores a supplied email on a top-up, because the license owns the address", async () => {
@@ -511,6 +528,82 @@ describe("POST /api/checkout/credits — the top-up path", () => {
 
     assert.equal("customer_email" in onlySessionCreate(), false);
     assert.equal(onlySessionCreate().customer, "cus_cached");
+  });
+});
+
+describe("POST /api/checkout/credits — a key named by its row id (#2012)", () => {
+  const ID = "11111111-1111-4111-8111-111111111111";
+  const OWNER = { id: "user_1", email: "Buyer@example.com" };
+  const row = () =>
+    accountKeyRow({ id: ID, key: GRANTED_KEY, stripeCustomerId: "cus_cached" });
+  const buy = async () => {
+    const { POST } = await loadCheckoutCreditsRoute();
+
+    // The dashboard's exact body: the null key makes an older server refuse.
+    return POST(
+      postRequest(CHECKOUT_PATH, { accountKeyId: ID, licenseKey: null, amount: 5 }),
+    );
+  };
+
+  test("tops up the signed-in owner's key", async () => {
+    storeRow(row());
+    for (const session of [
+      { signInMethod: "email" },
+      { signInMethod: "account_key", signInLicenseId: ID },
+    ]) {
+      calls.sessionCreate.length = 0;
+      behaviour.session = { user: OWNER, session };
+      assert.equal((await buy()).status, 200);
+      const { metadata, customer } = onlySessionCreate();
+
+      assert.deepEqual(metadata, {
+        purchase_type: "credits",
+        credit_amount: "5000",
+        fee_cents: "30",
+        license_key: maskAccountKey(GRANTED_KEY),
+        account_key_id: ID,
+      });
+      assert.equal(customer, "cus_cached");
+    }
+  });
+
+  test("refuses everyone else the same way, and never mints instead", async () => {
+    storeRow(row());
+    const email = { signInMethod: "email" };
+
+    for (const session of [
+      null,
+      { user: { id: "user_2", email: OWNER.email }, session: email },
+      { user: { id: OWNER.id, email: "moved@example.com" }, session: email },
+      { user: OWNER, session: { signInMethod: "account_key", signInLicenseId: "other" } },
+      { user: OWNER, session: { signInMethod: null, signInLicenseId: ID } },
+    ]) {
+      behaviour.session = session;
+      const response = await buy();
+
+      assert.equal(response.status, 400, JSON.stringify(session));
+      assert.deepEqual(await readJson(response), { error: "Invalid license key" });
+    }
+    behaviour.session = { user: OWNER, session: email };
+    const { POST } = await loadCheckoutCreditsRoute();
+
+    for (const accountKeyId of [null, 7, "", "HW-LIVE", crypto.randomUUID()]) {
+      const response = await POST(
+        postRequest(CHECKOUT_PATH, { accountKeyId, amount: 5 }),
+      );
+
+      assert.equal(response.status, 400, String(accountKeyId));
+    }
+    assert.deepEqual(calls.sessionCreate, []);
+  });
+
+  test("a revoked key is refused by id too", async () => {
+    storeRow({ ...row(), status: "revoked" });
+    behaviour.session = { user: OWNER, session: { signInMethod: "email" } };
+    const response = await buy();
+
+    assert.equal(response.status, 400);
+    assert.deepEqual(calls.sessionCreate, []);
   });
 });
 
@@ -981,7 +1074,7 @@ describe("POST /api/license/credits", () => {
     const body = await readJson(response);
 
     assert.equal(response.status, 400);
-    assert.deepEqual(body, { error: "Invalid request body", code: "invalid_json" });
+    assert.deepEqual(body, { error: "Invalid request body", code: "invalid_json", docs: "https://hyperwhisper.com/docs/cloud-errors#invalid_json" });
     assert.deepEqual(calls.deductCreditBalance, []);
   });
 
@@ -998,6 +1091,83 @@ describe("POST /api/license/credits", () => {
     assert.equal(body.error, "Failed to deduct credits");
     assert.deepEqual(calls.deductCreditBalance, []);
   });
+});
+
+describe("POST /api/license/credits logs who called and changes nothing (#2021)", () => {
+  interface Case {
+    name: string;
+    headers: Record<string, string>;
+    result: string;
+    caller: string;
+    secret?: string | null;
+    readError?: Error;
+  }
+
+  const WRONG = "x".repeat(INTERNAL_SECRET.length);
+  const cases: Case[] = [
+    { name: "right", headers: { "x-internal-secret": INTERNAL_SECRET, "user-agent": "Bun/1.3.0" }, result: "right", caller: "service" },
+    { name: "wrong, same length", headers: { "x-internal-secret": WRONG }, result: "wrong", caller: "none" },
+    { name: "wrong, other length", headers: { "x-internal-secret": "nope", "user-agent": "curl/8.0" }, result: "wrong", caller: "other" },
+    { name: "missing", headers: { "user-agent": "HyperWhisper/2.53" }, result: "missing", caller: "app" },
+    { name: "empty", headers: { "x-internal-secret": "" }, result: "missing", caller: "none" },
+    { name: "not configured", headers: { "x-internal-secret": INTERNAL_SECRET }, result: "not_configured", caller: "none", secret: null },
+    {
+      name: "a check that throws",
+      headers: { "x-internal-secret": INTERNAL_SECRET },
+      result: "check_failed",
+      caller: "none",
+      readError: new Error(`cannot compare ${INTERNAL_SECRET}`),
+    },
+  ];
+
+  const callerLines = () => logLines.filter((line) => line.includes("credits.caller_check"));
+
+  const setUp = ({ secret, readError }: Case) => {
+    resetHarness();
+    logLines.length = 0;
+    if (secret === null) fakeEnv.secret = undefined;
+    fakeEnv.readError = readError ?? null;
+    storeRow(accountKeyRow({ key: GRANTED_KEY, userId: "user_42" }));
+    behaviour.balanceAfterDeduct = 90;
+  };
+
+  for (const entry of cases) {
+    test(`${entry.name}: the same answer, one deduction, one line`, async () => {
+      setUp(entry);
+      const { POST } = await loadLicenseCreditsRoute();
+
+      const response = await POST(
+        postRequest(CREDITS_PATH, { license_key: GRANTED_KEY, amount: 10 }, entry.headers),
+      );
+
+      assert.equal(response.status, 200);
+      assert.deepEqual(await readJson(response), { credits_remaining: 90, credits_deducted: 10 });
+      assert.deepEqual(calls.deductCreditBalance, [{ userId: "user_42", amount: 10 }]);
+      assert.equal(callerLines().length, 1);
+      assert.ok(
+        callerLines()[0].includes(
+          JSON.stringify({ event: "credits.caller_check", result: entry.result, caller: entry.caller, path: CREDITS_PATH }),
+        ),
+      );
+      for (const hidden of [INTERNAL_SECRET, WRONG, GRANTED_KEY]) {
+        assert.ok(!logLines.join("\n").includes(hidden));
+      }
+    });
+
+    test(`${entry.name}: a refused call is refused the same way`, async () => {
+      setUp(entry);
+      const { POST } = await loadLicenseCreditsRoute();
+
+      const response = await POST(
+        postRequest(CREDITS_PATH, { license_key: SECOND_KEY, amount: 10 }, entry.headers),
+      );
+
+      assert.equal(response.status, 400);
+      assert.equal((await readJson(response)).error, "License key not found");
+      assert.deepEqual(calls.deductCreditBalance, []);
+      assert.equal(callerLines().length, 1);
+    });
+  }
 });
 
 describe("/api/license/credits — a DrizzleQueryError stays out of the log and the body (#1049)", () => {
@@ -1017,7 +1187,7 @@ describe("/api/license/credits — a DrizzleQueryError stays out of the log and 
     const text = await response.text();
 
     assert.equal(response.status, 500);
-    assert.deepEqual(JSON.parse(text), { error: "Failed to get credit balance", code: "balance_check_failed" });
+    assert.deepEqual(JSON.parse(text), { error: "Failed to get credit balance", code: "balance_check_failed", docs: "https://hyperwhisper.com/docs/cloud-errors#balance_check_failed" });
     assertRedacted(text);
   });
 
@@ -1033,7 +1203,7 @@ describe("/api/license/credits — a DrizzleQueryError stays out of the log and 
     const text = await response.text();
 
     assert.equal(response.status, 409);
-    assert.deepEqual(JSON.parse(text), { error: "Failed to deduct credits. Please retry.", code: "charge_failed" });
+    assert.deepEqual(JSON.parse(text), { error: "Failed to deduct credits. Please retry.", code: "charge_failed", docs: "https://hyperwhisper.com/docs/cloud-errors#charge_failed" });
     assertRedacted(text);
   });
 
@@ -1048,7 +1218,7 @@ describe("/api/license/credits — a DrizzleQueryError stays out of the log and 
     const text = await response.text();
 
     assert.equal(response.status, 500);
-    assert.deepEqual(JSON.parse(text), { error: "Failed to deduct credits", code: "charge_failed" });
+    assert.deepEqual(JSON.parse(text), { error: "Failed to deduct credits", code: "charge_failed", docs: "https://hyperwhisper.com/docs/cloud-errors#charge_failed" });
     assert.deepEqual(calls.deductCreditBalance, []);
     assertRedacted(text);
   });
@@ -1135,15 +1305,19 @@ describe("an unparseable credits request is logged without its contents (#1207)"
       assert.deepEqual(JSON.parse(text), {
         error: "Invalid request body",
         // The checkout route carries no code.
-        ...(path === CHECKOUT_PATH ? {} : { code: "invalid_json" }),
+        ...(path === CHECKOUT_PATH ? {} : { code: "invalid_json", docs: "https://hyperwhisper.com/docs/cloud-errors#invalid_json" }),
       });
       assertNoFragment(text);
       assert.deepEqual(calls.findAccountByKey, []);
       assert.deepEqual(calls.deductCreditBalance, []);
       assert.deepEqual(calls.sessionCreate, []);
 
-      assert.equal(logLines.length, 1, logLines.join("\n"));
-      const [line] = logLines;
+      // The deduction also writes its one caller line (#2021), checked for the key too.
+      assertNoFragment(logLines.join("\n"));
+      const lines = logLines.filter((entry) => !entry.includes("credits.caller_check"));
+
+      assert.equal(lines.length, 1, logLines.join("\n"));
+      const [line] = lines;
 
       assert.ok(line.includes(`${label}: request JSON did not parse`), line);
       assert.ok(line.includes("SyntaxError"), line);
@@ -1170,7 +1344,7 @@ describe("a licence key containing a NUL byte is a 400, not a 500 (#2079)", () =
     const response = await GET(getRequest(`${CREDITS_PATH}?license_key=hw-%00abc`));
 
     assert.equal(response.status, 400);
-    assert.deepEqual(await readJson(response), { error: "License key not found", code: "license_key_not_found" });
+    assert.deepEqual(await readJson(response), { error: "License key not found", code: "license_key_not_found", docs: "https://hyperwhisper.com/docs/cloud-errors#license_key_not_found" });
     assert.deepEqual(calls.findAccountByKey, []);
   });
 
@@ -1183,7 +1357,7 @@ describe("a licence key containing a NUL byte is a 400, not a 500 (#2079)", () =
     );
 
     assert.equal(response.status, 400);
-    assert.deepEqual(await readJson(response), { error: "License key not found", code: "license_key_not_found" });
+    assert.deepEqual(await readJson(response), { error: "License key not found", code: "license_key_not_found", docs: "https://hyperwhisper.com/docs/cloud-errors#license_key_not_found" });
     assert.deepEqual(calls.findAccountByKey, []);
     assert.deepEqual(calls.deductCreditBalance, []);
   });

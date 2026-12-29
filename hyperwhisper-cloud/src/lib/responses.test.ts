@@ -43,7 +43,7 @@ describe('errorResponse', () => {
 
     expect(response.status).toBe(418);
     expect(response.headers.get('content-type')).toBe('application/json');
-    expect(await bodyOf(response)).toEqual({ error: 'Teapot', message: 'Short and stout', code: 'teapot' });
+    expect(await bodyOf(response)).toEqual({ error: 'Teapot', message: 'Short and stout', code: 'teapot', docs: 'https://hyperwhisper.com/docs/cloud-errors#teapot' });
   });
 
   test('merges extra fields alongside error and message', async () => {
@@ -53,6 +53,7 @@ describe('errorResponse', () => {
       error: 'Rate limited',
       message: 'Slow down',
       code: 'rate_limited',
+      docs: 'https://hyperwhisper.com/docs/cloud-errors#rate_limited',
       retry_after: 30,
     });
   });
@@ -316,5 +317,21 @@ describe('CORS_HEADERS', () => {
     for (const response of refusals) {
       expect(response.headers.get('Access-Control-Allow-Origin')).toBe('*');
     }
+  });
+});
+
+describe('the public error page', () => {
+  test('has an entry for every code the server sends', async () => {
+    const page = await Bun.file(new URL('../../../nextjs/src/content/docs/cloud-errors.mdx', import.meta.url)).text();
+    const sent = new Set<string>();
+    for await (const file of new Bun.Glob('**/*.ts').scan(new URL('..', import.meta.url).pathname)) {
+      if (file.endsWith('.test.ts')) continue;
+      const source = await Bun.file(new URL(`../${file}`, import.meta.url)).text();
+      for (const [, title] of source.matchAll(/errorResponse\(\s*\d{3},\s*'([^']+)'/g)) {
+        sent.add(title.toLowerCase().replace(/[^a-z0-9]+/g, '_'));
+      }
+    }
+    expect(sent.size).toBeGreaterThan(20);
+    expect([...sent].filter((code) => !page.includes(`\n### ${code}\n`))).toEqual([]);
   });
 });

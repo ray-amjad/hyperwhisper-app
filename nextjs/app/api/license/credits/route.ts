@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { logCallerCheck } from "./caller-check";
 import { validateCreditDeductionAmount } from "./validation";
 
 import {
@@ -8,7 +9,7 @@ import {
   getCreditBalance,
 } from "@/src/lib/db-layer";
 import { isLookupableLicenseKey } from "@/src/lib/license-key-input";
-import { licenseErrorCode } from "@/src/lib/license-error-code";
+import { licenseErrorCode, licenseErrorDocs } from "@/src/lib/license-error-code";
 import { isRecord } from "@/src/lib/type-guards";
 import { readBoundedText } from "@/src/lib/bounded-body";
 import { unparseableRequestFields } from "@/src/lib/unparseable-request-fields";
@@ -48,7 +49,12 @@ function bearerLicenseKey(req: NextRequest): string | undefined {
 
 /** The words are fixed (installed apps and the cloud read them); `code` is for programs. */
 function creditsError(error: string, status: number): NextResponse {
-  return NextResponse.json({ error, code: licenseErrorCode(error) }, { status });
+  const code = licenseErrorCode(error);
+
+  return NextResponse.json(
+    { error, code, docs: licenseErrorDocs(code) },
+    { status },
+  );
 }
 
 /**
@@ -116,6 +122,7 @@ export async function GET(req: NextRequest) {
       credits,
       stripe_customer_id: license.stripeCustomerId,
       ...(creditPoolId ? { credit_pool_id: creditPoolId } : {}),
+      ...(license.expiresAt ? { expires_at: license.expiresAt.toISOString() } : {}),
     });
   } catch (error) {
     console.error("Credits balance error:", describeDbError(error));
@@ -133,6 +140,9 @@ const MAX_BODY_BYTES = 16 * 1024;
  * Deduct credits from a license (record usage).
  */
 export async function POST(req: NextRequest) {
+  // Logs only; every call goes on to the same answer.
+  logCallerCheck(req);
+
   let body: unknown;
 
   try {
@@ -225,6 +235,7 @@ export async function POST(req: NextRequest) {
       credits_remaining: newCredits,
       credits_deducted: amount,
       ...(creditPoolId ? { credit_pool_id: creditPoolId } : {}),
+      ...(license.expiresAt ? { expires_at: license.expiresAt.toISOString() } : {}),
     });
   } catch (error) {
     console.error("Credits deduction error:", describeDbError(error));

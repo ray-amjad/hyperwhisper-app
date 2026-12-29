@@ -9,7 +9,8 @@ import * as realRedis from '../lib/redis';
 import * as core from '../lib/redis-core';
 import { SMALL_UPLOAD_MAX_BYTES, audioMemoryGate, type AudioMemoryLease } from '../lib/audio-memory';
 import { createUpstashCreditHoldStore } from '../lib/credit-hold-store';
-import { legacyLicenseCacheKey, licenseCacheKey } from '../lib/license-cache-key';
+import { holdKeys } from '../lib/credit-hold-store';
+import { licenseCacheKey } from '../lib/license-cache-key';
 import { redisServerPath, startTestRedis, type TestRedis } from '../test-support/redis-server';
 import { pcm16Wav } from '../test-support/wav';
 import { stubEnv } from '../test-support/env';
@@ -149,10 +150,7 @@ describe.skipIf(!redisServerPath)('on a real Redis', () => {
   });
 
   async function cache(entry: unknown, key = KEY): Promise<void> {
-    // Both names, as `cacheLicense` writes them.
-    for (const name of [licenseCacheKey(key), legacyLicenseCacheKey(key)]) {
-      await redis.send('SET', name, JSON.stringify(entry));
-    }
+    await redis.send('SET', licenseCacheKey(key), JSON.stringify(entry));
   }
   const holdFields = async (): Promise<string[]> => {
     const fields: string[] = [];
@@ -312,8 +310,8 @@ describe.skipIf(!redisServerPath)('on a real Redis', () => {
 
   test('credits other requests hold are refused with what is left', async () => {
     await cache(entryOf({ credits: 5 }));
-    await redis.send('HSET', `credit_holds:${KEY}`, 'other', '4500');
-    await redis.send('ZADD', `credit_holds_expiry:${KEY}`, String(Date.now() + 60_000), 'other');
+    await redis.send('HSET', holdKeys(KEY).holds, 'other', '4500');
+    await redis.send('ZADD', holdKeys(KEY).expiry, String(Date.now() + 60_000), 'other');
     redis.commands.length = 0;
     const response = await postProcess();
     expect(response.status).toBe(402);
@@ -405,7 +403,7 @@ describe('when Redis misbehaves', () => {
       eval: async (script: string, keys: string[], args: string[]) => {
         calls.push({ command: 'eval', script, keys, args });
         // A reservation has five keys; every other script here answers 1.
-        return keys.length === 5 ? [1, Number(args[2]), 100_000] : 1;
+        return keys.length === 4 ? [1, Number(args[2]), 100_000] : 1;
       },
     } as unknown as Redis;
     sentCommands = () => calls.map((call) => call.command);
@@ -444,7 +442,7 @@ describe('when Redis misbehaves', () => {
     };
     expect((await postProcess()).status).toBe(200);
     // The script held nothing for a key it refused, so the hold is its own call.
-    expect(calls.filter((call) => call.command === 'eval' && call.keys.length === 5)).toHaveLength(1);
+    expect(calls.filter((call) => call.command === 'eval' && call.keys.length === 4)).toHaveLength(1);
     expect(logs.some((line) => line.includes('"bucket":"key"') && line.includes('"reason":"timeout"'))).toBe(true);
   });
 
@@ -454,7 +452,7 @@ describe('when Redis misbehaves', () => {
     expect((await postProcess()).status).toBe(200);
     expect(siteCalls).toEqual(['credits']);
     expect(calls.some((call) => call.command === 'evalsha' && call.keys[0]?.startsWith('ratelimit:key:'))).toBe(true);
-    expect(calls.filter((call) => call.command === 'eval' && call.keys.length === 5)).toHaveLength(1);
+    expect(calls.filter((call) => call.command === 'eval' && call.keys.length === 4)).toHaveLength(1);
   });
 
   test('a hold answer of the wrong shape: the licence cache still decides, and the possible hold is released', async () => {

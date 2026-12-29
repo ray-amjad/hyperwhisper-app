@@ -16,8 +16,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 // A variable specifier: a literal `.tsx` specifier is TS5097 under this tsconfig.
 const CARD_PATH = "../components/customer/dashboard/LicenseKeysCard.tsx";
 
-// Built from parts so no credential-shaped literal sits in the source.
-const SAMPLE = ["HW", "CUST", "AAAA", "BBBB", "CCCC"].join("-");
+const SAMPLE = "HW-CUST…";
 
 const source = (path: string) =>
   readFileSync(new URL(path, import.meta.url), "utf8");
@@ -33,7 +32,7 @@ test("a masked Account Key is forced left-to-right", async () => {
       licenses: [{ id: "l1", key: SAMPLE, status: "granted" }],
     }),
   );
-  assert.match(html, /<code dir="ltr"[^>]*>HW-CUST-••••-••••-••••<\/code>/);
+  assert.match(html, /<code dir="ltr"[^>]*>HW-CUST…<\/code>/);
 });
 
 test("credit amounts and their words sit in one isolate", () => {

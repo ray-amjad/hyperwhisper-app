@@ -81,6 +81,9 @@ function deviceFields(payload: Record<string, unknown>): {
  *   every key that user holds, so the cloud counts their credit holds against
  *   one balance. Absent when CREDIT_POOL_ID_SECRET is unset; the raw user id
  *   never leaves the site.
+ * - `expires_at`: only on a temporary test key, so the cloud caches it no longer
+ *   than it lives. The credits replies carry it too; the cloud rewrites its
+ *   cache from those.
  *
  * CHECKS:
  * 1. License key exists in database
@@ -236,6 +239,7 @@ export async function POST(req: NextRequest) {
         credits,
         stripe_customer_id: license.stripeCustomerId || null,
         ...(creditPoolId ? { credit_pool_id: creditPoolId } : {}),
+        ...(license.expiresAt ? { expires_at: license.expiresAt.toISOString() } : {}),
       });
     }
 

@@ -21,7 +21,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = SITE_URL;
 
   // Each path must be app/[locale]<path>/page.tsx and render on every locale;
-  // tests/sitemap-routes.test.ts fails nextjs-ci when one does not.
+  // tests/sitemap-routes.test.ts fails tools/check.sh when one does not.
   const pages = [
     "", // home page
     "/download",

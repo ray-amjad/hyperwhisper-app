@@ -11,6 +11,7 @@ import {
 } from "@/components/customer/dashboard";
 import RotateAccountKeyControl from "@/components/customer/dashboard/RotateAccountKeyControl";
 import DeleteAccountKeyControl from "@/components/customer/dashboard/DeleteAccountKeyControl";
+import NewAccountKeyPanel from "@/components/customer/dashboard/NewAccountKeyPanel";
 import IssueAccountKeyControl from "@/components/customer/dashboard/IssueAccountKeyControl";
 import {
   NOTICE_AT,
@@ -67,9 +68,9 @@ export default function UserDashboardClient({
   // pooled balance).
   const totalCredits = data?.totalCredits ?? 0;
   const totalMinutesRemaining = data?.totalMinutesRemaining ?? 0;
-  // A masked key cannot be topped up: the checkout needs the full string.
-  const activeLicenseKey =
-    data?.licenses?.find((l) => l.status === "granted" && !l.masked)?.key ??
+  // The server says which keys this session may buy credits for.
+  const topUpKeyId =
+    data?.licenses?.find((l) => l.status === "granted" && l.canTopUp)?.id ??
     null;
   // Live keys: the server refuses to delete the last one, and to add one past
   // MAX_LIVE_ACCOUNT_KEYS or to an account with none, and so do the controls.
@@ -79,6 +80,15 @@ export default function UserDashboardClient({
   // The Account Keys card's ONE success line: the latest add, delete, rotate
   // or sent link replaces any earlier one (`key-card-notice.ts`).
   const [keyNotice, setKeyNotice] = useState<KeyCardNoticeState>(null);
+  // Full keys made on this page, each until the user says it is saved. Only in
+  // this state: the list never holds one, and a reload cannot bring one back.
+  const [newKeys, setNewKeys] = useState<Array<{ id: string; key: string }>>(
+    [],
+  );
+  const dropNewKey = (id: string) =>
+    setNewKeys((prev) => prev.filter((made) => made.id !== id));
+  const showNewKey = (made: { id: string; key: string }) =>
+    setNewKeys((prev) => [made, ...prev.filter((old) => old.id !== made.id)]);
   const noticeProps = (at: string) => ({
     notice: keyCardNoticeAt(keyNotice, at),
     onNotice: (text: string | null) =>
@@ -186,16 +196,24 @@ export default function UserDashboardClient({
                           email={user.email}
                           emailProven={canRotateKeys}
                           liveKeyCount={liveKeyCount}
+                          onIssued={showNewKey}
                           {...noticeProps(NOTICE_AT.issue)}
                         />
                       </>
                     ) : null
                   }
+                  hiddenNote={t("hiddenNote")}
                   licenses={data.licenses}
-                  maskedNote={t("maskedNote")}
+                  newKeys={newKeys.map((made) => (
+                    <NewAccountKeyPanel
+                      key={made.key}
+                      accountKey={made.key}
+                      onDone={() => dropNewKey(made.id)}
+                    />
+                  ))}
                   // Only a granted key rotates (a revoked or refunded one is already
                   // dead); the server enforces the same rule.
-                  renderActions={(license, reveal) =>
+                  renderActions={(license) =>
                     license.status === "granted" ? (
                       // Stacked, not side by side: an open confirmation
                       // takes the row's full width.
@@ -204,7 +222,7 @@ export default function UserDashboardClient({
                           email={user.email}
                           emailProven={canRotateKeys}
                           license={license}
-                          onRotated={reveal}
+                          onRotated={showNewKey}
                           {...noticeProps(NOTICE_AT.rotate(license.id))}
                         />
                         <DeleteAccountKeyControl
@@ -212,7 +230,8 @@ export default function UserDashboardClient({
                           emailProven={canRotateKeys}
                           isLastLiveKey={liveKeyCount <= 1}
                           license={license}
-                          onDeleted={({ cloudCleared }) =>
+                          onDeleted={({ cloudCleared }) => {
+                            dropNewKey(license.id);
                             setKeyNotice((prev) =>
                               postKeyCardNotice(
                                 prev,
@@ -221,8 +240,8 @@ export default function UserDashboardClient({
                                   ? t("deleted")
                                   : `${t("deleted")} ${t("deleteCloudPurgePending")}`,
                               ),
-                            )
-                          }
+                            );
+                          }}
                           {...noticeProps(NOTICE_AT.deleteKey(license.id))}
                         />
                       </div>
@@ -234,9 +253,9 @@ export default function UserDashboardClient({
                     totalCredits={totalCredits}
                     totalMinutesRemaining={totalMinutesRemaining}
                     creditsPerMinute={data.creditsPerMinute}
-                    activeLicenseKey={activeLicenseKey}
+                    topUpKeyId={topUpKeyId}
                   />
-                  {liveKeyCount > 0 && !activeLicenseKey ? (
+                  {liveKeyCount > 0 && !topUpKeyId ? (
                     <p className="mt-2.5 text-sm text-[var(--dusk-mute)]">
                       {t("topUpNeedsEmail")}
                     </p>
