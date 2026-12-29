@@ -91,6 +91,16 @@ for (const [path, lifetime] of [
   );
 }
 
+test("encoded blog slugs cannot retain a separate copy after publication", async (t) => {
+  const { get, copies } = setup(t);
+  const path = "/en/blog/%70ost";
+  const first = await get(path);
+  assert.equal(await first.text(), "1");
+  assert.equal(first.headers.get("cache-control"), "s-maxage=60, stale-while-revalidate=31535940");
+  assert.equal(await (await get(path)).text(), "2");
+  assert.equal(copies.size, 0);
+});
+
 test("a failed refresh preserves the last good render for at most a day", async (t) => {
   const { get, advance } = setup(t);
   const path = "/en/blog";

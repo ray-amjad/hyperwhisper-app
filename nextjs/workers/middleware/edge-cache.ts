@@ -72,6 +72,8 @@ export async function edgeCache(
     request.method === "GET" &&
     !request.headers.has("authorization") &&
     !hasSession(request.headers) &&
+    // Publication only evicts the literal article URL.
+    !(url.pathname.startsWith("/en/blog/") && url.pathname.includes("%")) &&
     !url.search;
   const cacheKey = key(url);
   const cache = eligible
