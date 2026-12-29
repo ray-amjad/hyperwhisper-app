@@ -96,6 +96,7 @@ public class AudioRecorderService : IDisposable, IDictationRecorder
         {
             LoggingService.Info($"AudioRecorderService: Starting recording on device #{deviceNumber}");
             // Create temp file for recording
+            _tempFilePath = null; // NewPath can throw, and the catch below deletes this path
             _tempFilePath = InterruptedRecordingFiles.NewPath(IsOnboarding);
 
             // Configure recording: 16kHz mono 16-bit PCM (required by Whisper)
