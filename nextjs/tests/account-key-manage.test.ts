@@ -16,7 +16,7 @@
 import assert from "node:assert/strict";
 import { after, before, beforeEach, describe, test } from "node:test";
 
-import { eq, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import superjson from "superjson";
 
 import { db, loadDbLayer, resetDatabase, seedGrant, seedUser } from "./credit-ledger-harness";
@@ -200,22 +200,23 @@ async function seedOwner(id: string, status = "granted"): Promise<Owner> {
   return { userId, email, keyId: row.id, key };
 }
 
-async function signIn(licenseKey: string): Promise<{ cookie: string | null; error: unknown }> {
-  const response = await authPOST(
-    new Request(`${ORIGIN}/api/auth/sign-in/license-key`, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        origin: ORIGIN,
-        "user-agent": "manage-test",
-      },
-      body: JSON.stringify({ licenseKey }),
-    }),
-  );
-  const setCookie = response.headers.getSetCookie?.() ?? [];
-  const session = setCookie.find((c) => c.includes("session_token="));
-  const body = (await response.json()) as { error?: unknown };
-  return { cookie: session ? session.split(";")[0] : null, error: body.error };
+/**
+ * A session an Account Key opened, as the old sign-in stored it: the endpoint
+ * is gone (2026-12-29), but the ones that were open then run out by themselves.
+ */
+async function openedWithKey(owner: { keyId: string; userId: string; email: string }): Promise<string> {
+  const cookie = await signInByEmail(owner.email);
+  const [latest] = await db
+    .select({ id: schema.session.id })
+    .from(schema.session)
+    .where(sql`${schema.session.userId} = ${owner.userId}`)
+    .orderBy(sql`${schema.session.createdAt} DESC`)
+    .limit(1);
+  await db
+    .update(schema.session)
+    .set({ signInMethod: "account_key", signInLicenseId: owner.keyId })
+    .where(sql`${schema.session.id} = ${latest.id}`);
+  return cookie;
 }
 
 /** Sign in by magic link through the real endpoints (an email-proven session). */
@@ -450,8 +451,7 @@ describe("customer.issueAccountKey and customer.deleteAccountKey, end to end", (
       assert.equal((await validate(owner.key, { device_id })).status, 200);
     }
     assert.equal(await deviceCount(owner.keyId), 2);
-    const elsewhere = await signIn(owner.key);
-    assert.ok(elsewhere.cookie);
+    const elsewhere = { cookie: await openedWithKey(owner) };
 
     const deleted = await remove(here, { id: owner.keyId, currentKey: owner.key });
     assert.equal(deleted.status, 200, `delete answered ${deleted.code}`);
@@ -467,8 +467,6 @@ describe("customer.issueAccountKey and customer.deleteAccountKey, end to end", (
     const deadAccount = await validate(owner.key, {}, accountValidatePOST, "/api/account/validate");
     assert.equal(deadAccount.status, 400);
     assert.equal(deadAccount.body.valid, false);
-    const deadSignIn = await signIn(owner.key);
-    assert.equal(deadSignIn.cookie, null);
 
     // Devices cleared; the key's web session swept; this tab kept.
     assert.equal(await deviceCount(owner.keyId), 0);
@@ -544,24 +542,6 @@ describe("customer.issueAccountKey and customer.deleteAccountKey, end to end", (
       },
     ]);
     assertNoKeyInLogs([owner.key, newKey]);
-  });
-
-  test("a temporary test key opens no web session", async () => {
-    const owner = await seedOwner("temporary-sign-in");
-    const setEnd = (expiresAt: Date | null) =>
-      db
-        .update(schema.accountKeys)
-        .set({ expiresAt })
-        .where(eq(schema.accountKeys.userId, owner.userId));
-    await setEnd(new Date(Date.now() + 3_600_000));
-
-    assert.deepEqual(await signIn(owner.key), {
-      cookie: null,
-      error: "Invalid or inactive license key.",
-    });
-
-    await setEnd(null);
-    assert.ok((await signIn(owner.key)).cookie, "the same key without an end still signs in");
   });
 
   test("the last live key cannot be deleted", async () => {
@@ -711,8 +691,7 @@ describe("customer.issueAccountKey and customer.deleteAccountKey, end to end", (
     manageCalls.clear();
     const from = logLines.length;
 
-    const leaker = await signIn(owner.key);
-    assert.ok(leaker.cookie);
+    const leaker = { cookie: await openedWithKey(owner) };
 
     const issued = await issue(leaker.cookie);
     assert.equal(issued.status, 403);

@@ -85,6 +85,14 @@ if (args is [OverlayMeterRenderTests.ProbeArgument])
 {
     Environment.Exit(OverlayMeterRenderTests.RunProbe());
 }
+if (args is [OverlayMapHintsTests.ProbeArgument])
+{
+    Environment.Exit(OverlayMapHintsTests.RunProbe());
+}
+if (args is [OverlayPointerTests.ProbeArgument])
+{
+    Environment.Exit(OverlayPointerTests.RunProbe());
+}
 if (args is [AccountLinkToastRenderTests.ProbeArgument])
 {
     Environment.Exit(AccountLinkToastRenderTests.RunProbe());
@@ -172,6 +180,8 @@ var tests = new (string Name, Func<Task> Run)[]
     ("a RadioButton's disc reaches 3:1 on the light card and keeps Windows' #FFFFFF / #212121 in dark (#2514)", RadioButtonLightThemeRenderTests.RunAsync),
     ("the overlay's macOS-style waveform keeps its 25 2 px bars inside the pill, peaks in the middle, grows with the level and animates only while shown (#2711)", OverlayMeterRenderTests.RunAsync),
     ("the status bar drops the record hint while anything is in flight (recording, finishing, Busy) and on an error line (#2599)", RecordingStatusAfterStopTests.StatusHintDroppedWhileInFlightOrOnError),
+    ("every overlay window tells the window manager not to focus it before it maps, and COSMIC still gets an override-redirect overlay (#3339)", OverlayMapHintsTests.RunAsync),
+    ("on Hyprland the overlay gives up the focus the pointer gave it before a paste, and elsewhere it stays (#3349); there a drag moves it too (#3350)", OverlayPointerTests.RunAsync),
     ("the record hint comes back after a stop that wrote its own line while still finishing (#2599)", RecordingStatusAfterStopTests.HintReturnsAfterAStopThatWroteItsOwnLine),
     ("the real status bar drops the record hint while a stream is open, on a Busy line or an error line, and keeps History's hotkey line (#2599)", StatusHintRenderTests.RunAsync),
     ("an account page the browser could not open gets no Open Settings button; other account codes keep it (#2632)", AccountLinkToastRenderTests.ClassifierDropsTheButtonForAccountLinks),

@@ -183,16 +183,16 @@ export interface RevokeWebAccessOptions {
  *   - `deleteAccountKey()`     — the owner deleted a key (keeps their own tab)
  *
  * Why session rows have to go at all: web sessions last 90 days and roll
- * forward on use, and a session minted by `/sign-in/license-key` outlives the
- * key that minted it. Whoever holds a leaked key would otherwise keep the
+ * forward on use. Whoever opened one with a leaked key, while an Account Key
+ * still signed in (until 2026-12-29), would otherwise keep the
  * portal (email, every other key on the account, credit balances, the Stripe
  * billing portal link) for up to 90 days after the key is killed. Deleting the
  * rows makes revocation take effect on the very next request.
  *
  * Sessions are not attributable to the key that created them, so this drops ALL
- * of the user's sessions, not just license-key ones. A legitimate owner of
+ * of the user's sessions, not just the ones a key opened. A legitimate owner of
  * several keys is signed out of the web portal once and signs back in with a
- * magic link or a key they still hold; the alternative — skipping the cleanup
+ * magic link; the alternative — skipping the cleanup
  * when the account has another valid key — leaves the hole open in exactly the
  * multi-key case an attacker benefits from most. Desktop apps are unaffected:
  * `/api/license/*` authenticates on the license key, never on a session.
@@ -256,8 +256,8 @@ export type RotateAccountKeyResult =
  * The row keeps its id, so everything that hangs off the id stays with the
  * owner: credits (pooled per user), credit grants, the Stripe customer and
  * session, the Polar ids, purchase history. Only the string changes, so the
- * old key stops matching `findAccountByKey` — and with it `/api/license/*`,
- * `/api/account/*` and the license-key sign-in — on the next request.
+ * old key stops matching `findAccountByKey` — and with it `/api/license/*` and
+ * `/api/account/*` — on the next request.
  *
  * In ONE transaction, under a row lock:
  *   1. ownership: the row's user AND email are the caller's (the dashboard
@@ -273,8 +273,7 @@ export type RotateAccountKeyResult =
  *      drop off the admin's device list; a real device re-registers on its
  *      next validation with the new key);
  *   5. every web session of the user except `keepSessionId` is deleted
- *      (`revokeWebAccess`): a session minted by the old key through
- *      `/sign-in/license-key` must not outlive it, and would otherwise show
+ *      (`revokeWebAccess`): a session the old key opened must not outlive it, and would otherwise show
  *      its holder the NEW key on this very dashboard.
  *
  * Never logs a key.
@@ -507,8 +506,7 @@ export type DeleteAccountKeyResult =
  * checkout opened on this key (by `account_key_id`) and credit grants
  * (`source_id` = row id for the internal bundle) point at. Every licence
  * reader already refuses a non-`granted` row, so the key is dead on
- * `/api/license/*`, `/api/account/*` and the license-key sign-in on the next
- * request; its string stays reserved by `idx_account_keys_key`, so it is
+ * `/api/license/*` and `/api/account/*` on the next request; its string stays reserved by `idx_account_keys_key`, so it is
  * never handed out again.
  *
  * In ONE transaction under the per-user lock, then the row lock:
@@ -647,9 +645,8 @@ export async function revokeAccountKey(
  * transaction holding the row's lock (a rotation's `FOR UPDATE`, a
  * revocation's `UPDATE`) to commit, then re-checks the row as committed: after
  * a rotation the old string matches nothing, and after a revocation the status
- * shows it. The license-key sign-in needs that after `createSession` (see
- * `auth-license-key-plugin.ts`); a plain read under READ COMMITTED would see
- * the row as it was before the uncommitted change.
+ * shows it. A plain read under READ COMMITTED would see the row as it was
+ * before the uncommitted change.
  */
 export async function findAccountByKey(
   key: string,

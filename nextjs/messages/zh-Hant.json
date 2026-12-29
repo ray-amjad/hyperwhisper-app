@@ -217,7 +217,7 @@
     },
     "helpCenterHint": "設定、快捷鍵與模型。",
     "chooseModelHint": "依你的工作方式為模型排序。",
-    "accountHint": "使用帳戶金鑰登入。",
+    "accountHint": "使用電子郵件登入。",
     "chooseModelTitle": "選擇模型"
   },
   "downloadModal": {
