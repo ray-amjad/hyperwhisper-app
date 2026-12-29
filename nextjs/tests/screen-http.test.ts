@@ -710,6 +710,27 @@ describe("the boundary rewrites only a 5xx caused by a DB error (#1049)", () => 
     return { status: res.status, raw, error: JSON.parse(raw).error };
   }
 
+  test("unexpected provider errors keep their text in the dialog and log", async () => {
+    const message = "This charge has already been refunded";
+    const result = await throwOverHttp(new Error(message));
+    assert.equal(result.status, 500);
+    assert.deepEqual(result.error, { code: "INTERNAL_SERVER_ERROR", message });
+    assert.ok(consoleCapture.lines.error.some(line => line.endsWith(" - " + message)));
+  });
+
+  test("a nested query is redacted in both the response and log", async () => {
+    const error = new Error("outer private text", {
+      cause: new Error("inner private text", { cause: leakyDbError() }),
+    });
+    const result = await throwOverHttp(error);
+    assert.equal(result.status, 500);
+    assert.equal(result.error.message, DB_ERROR_MESSAGE);
+    assert.ok(consoleCapture.lines.error.some(line => line.includes(" - " + DB_ERROR_MESSAGE)));
+    const lines = [result.raw, ...consoleCapture.lines.rendered];
+    assert.deepEqual(leakyLines(lines), []);
+    assert.doesNotMatch(lines.join("\n"), /private text/);
+  });
+
   test("a 4xx ApiError whose cause is a DB error keeps its own message", async () => {
     const result = await throwOverHttp(
       new ApiError({
@@ -802,9 +823,9 @@ test("harness: dbErrorOn with no dbError still trips the unexpected-call alarm",
   });
 
   assert.equal(result.status, 500);
-  assert.equal(result.error?.message, "Internal server error");
+  assert.equal(result.error?.message, "unexpected db-layer call: findAccountByKey");
   assert.deepEqual(calls.otherDb, ["findAccountByKey"]);
-  assert.doesNotMatch(result.raw, /unexpected db-layer call/);
+  assert.match(result.raw, /unexpected db-layer call/);
 });
 
 test("download.recordDownload logs an unexpected DB error in its outer catch redacted (#1049)", async () => {

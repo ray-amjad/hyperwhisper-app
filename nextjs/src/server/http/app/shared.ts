@@ -117,11 +117,19 @@ export function screenError(error: Error, c: Context) {
         ? new ApiError({ code: "BAD_REQUEST", message: error.message })
         : new ApiError({
             code: "INTERNAL_SERVER_ERROR",
-            message: "Internal server error",
+            message: error.message,
             cause: error,
           });
-  const { code, issues, cause } = failure;
+  const { code, issues } = failure;
   const serverError = status[code] >= 500;
+  // A provider or an application error may wrap a failed query several times.
+  const seen = new Set<object>();
+  let cause: unknown = error;
+  while (cause && typeof cause === "object" && !seen.has(cause)) {
+    if (isDbError(cause)) break;
+    seen.add(cause);
+    cause = "cause" in cause ? cause.cause : undefined;
+  }
   const dbError = isDbError(cause);
   const message = serverError && dbError ? DB_ERROR_MESSAGE : failure.message;
 
