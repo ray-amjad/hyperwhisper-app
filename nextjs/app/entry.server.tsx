@@ -5,7 +5,9 @@ import {
   type EntryContext,
   type HandleErrorFunction,
 } from "react-router";
+
 import { headers as missingHeaders } from "./routes/system/not-found";
+
 import { reportError } from "@/sentry.server.config";
 
 export const handleError: HandleErrorFunction = (error, { request }) => {
@@ -43,6 +45,7 @@ export default async function handleRequest(
     },
   );
   await body.allReady;
+
   if (status === 404 && new URL(request.url).pathname.startsWith("/docs/"))
     headers.set("Link", missingHeaders().Link);
   headers.set("Content-Type", "text/html; charset=utf-8");

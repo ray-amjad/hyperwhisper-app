@@ -33,9 +33,11 @@ function lifetime(path: string) {
 function key(url: URL) {
   // Publication POSTs can arrive on the bare domain even though GETs redirect.
   const origin =
-    url.hostname === "hyperwhisper.com" || url.hostname === "www.hyperwhisper.com"
+    url.hostname === "hyperwhisper.com" ||
+    url.hostname === "www.hyperwhisper.com"
       ? SITE_URL
       : url.origin;
+
   return new Request(origin + url.pathname + "?build=" + __BUILD_ID__);
 }
 

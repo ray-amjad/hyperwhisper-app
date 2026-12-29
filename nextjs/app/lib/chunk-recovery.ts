@@ -26,11 +26,13 @@ function retry() {
     if (sessionStorage.getItem(retryKey) !== location.pathname) {
       sessionStorage.setItem(retryKey, location.pathname);
       location.reload();
+
       return true;
     }
   } catch {
     // Without a durable guard a retry could loop.
   }
+
   return false;
 }
 
@@ -39,6 +41,7 @@ export function recoverChunk(error: unknown, article = false) {
   // hydration so a persistent failure leaves the server HTML readable.
   if (article && !hydrated) {
     retry();
+
     return new Promise<never>(() => {});
   }
 
@@ -48,16 +51,21 @@ export function recoverChunk(error: unknown, article = false) {
     const target = useLocation();
     const navigation = useNavigation();
     const [failed, setFailed] = useState(false);
+
     useEffect(() => {
+      const state = history.state as { key?: string } | null;
+
       if (
         navigation.state !== "idle" ||
-        target.key !== (history.state?.key ?? "default")
+        target.key !== (state?.key ?? "default")
       )
         return;
       if (!retry()) setFailed(true);
     }, [navigation.state, target.key]);
     if (failed) throw error;
+
     return null;
   }
+
   return { default: MissingChunk };
 }

@@ -25,10 +25,12 @@ import { followRedirect, navigationRedirect } from "./lib/navigation-redirect";
 export const middleware: MiddlewareFunction[] = [
   async (args) => {
     const response = args.context.get(navigationRedirect);
+
     if (response) return followRedirect(response);
     // The router decodes before matching. Static segments (including docs)
     // used to match literally. Only blog post slugs are dynamic here.
     const path = args.url.pathname;
+
     if (path.includes("%") && !/^\/[^/%]+\/blog\/[^/]+$/.test(path))
       throw await unmatchedPage({ ...args, params: { "*": path.slice(1) } });
   },
@@ -52,10 +54,10 @@ function Document({ failure }: { failure?: unknown }) {
         | (Partial<LocaleData> & { metadata?: Metadata })
         | undefined,
   );
-  const unmatchedError: LocaleData | undefined =
-    isRouteErrorResponse(failure) && failure.data?.unmatched
-      ? failure.data
-      : undefined;
+  const errorData = isRouteErrorResponse(failure)
+    ? (failure.data as LocaleData | null)
+    : null;
+  const unmatchedError = errorData?.unmatched ? errorData : undefined;
   const loaded =
     unmatchedError ??
     (values.find((v) => v?.messages) as LocaleData | undefined);
@@ -114,6 +116,7 @@ function Document({ failure }: { failure?: unknown }) {
 }
 export default function App() {
   useEffect(documentHydrated, []);
+
   return <Document />;
 }
 export function ErrorBoundary() {
