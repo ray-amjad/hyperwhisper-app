@@ -1297,8 +1297,12 @@ describe("an unparseable credits request is logged without its contents (#1207)"
       assert.deepEqual(calls.deductCreditBalance, []);
       assert.deepEqual(calls.sessionCreate, []);
 
-      assert.equal(logLines.length, 1, logLines.join("\n"));
-      const [line] = logLines;
+      // The deduction also writes its one caller line (#2021), checked for the key too.
+      assertNoFragment(logLines.join("\n"));
+      const lines = logLines.filter((entry) => !entry.includes("credits.caller_check"));
+
+      assert.equal(lines.length, 1, logLines.join("\n"));
+      const [line] = lines;
 
       assert.ok(line.includes(`${label}: request JSON did not parse`), line);
       assert.ok(line.includes("SyntaxError"), line);
