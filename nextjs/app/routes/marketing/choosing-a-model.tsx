@@ -27,7 +27,7 @@ const DESCRIPTION =
  * fetched by the client from a small dynamic endpoint after paint.
  */
 export async function loader({ params }: LoaderFunctionArgs) {
-  if (params.locale !== "en") throw data(null, {status:404});
+  if (params.locale !== "en") throw data(null, { status: 404 });
   const metadata = englishStaticPageMetadata({
     path: "/choosing-a-model",
     title: TITLE,

@@ -1,7 +1,7 @@
 import { redirect, useLoaderData, type LoaderFunctionArgs } from "react-router";
 import { pageLocale } from "./localized";
 import { creditsMetadata } from "./credits-metadata.server";
-import { PRIVATE } from "@/workers/middleware/edge-cache";
+import { PRIVATE } from "@/lib/cache-control";
 import CreditsPurchase from "@/components/credits/CreditsPurchase";
 import { DuskPage } from "@/components/landing/DuskPage";
 

@@ -3,29 +3,6 @@ import type { Metadata } from "~/lib/meta";
 
 import { localizedPageMetadata } from "@/lib/localized-page-metadata";
 
-const pageMetadata = localizedPageMetadata({
-  path: "/purchase-success",
-  title: "Purchase Successful",
-  description: "Thank you for purchasing HyperWhisper",
-});
-
-/*
-  Stripe's success_url lands here after a checkout. A direct visit still shows
-  the confirmation copy, so the page stays out of search results. Next merges
-  metadata per top-level key, so this `robots` replaces the [locale] layout's
-  "index, follow" (googleBot included) rather than merging into it.
-*/
-async function generateMetadata(
-  props: Parameters<typeof pageMetadata>[0],
-): Promise<Metadata> {
-  return {
-    ...(await pageMetadata(props)),
-    robots: { index: false, follow: false },
-  };
-}
-
-export const loader = localizedLoader(generateMetadata);
-
 import { useEffect, useState } from "react";
 import { Button } from "@heroui/button";
 import { CheckCircle, ArrowRight } from "lucide-react";
@@ -42,6 +19,28 @@ import {
 import { DuskPage, PageHero, delay } from "@/components/landing/DuskPage";
 import { Link } from "@/src/i18n/navigation";
 import { loadPostHog } from "@/src/lib/posthog-client";
+
+const pageMetadata = localizedPageMetadata({
+  path: "/purchase-success",
+  title: "Purchase Successful",
+  description: "Thank you for purchasing HyperWhisper",
+});
+
+/*
+  Stripe's success_url lands here after a checkout. A direct visit still shows
+  the confirmation copy, so the page stays out of search results. The page
+  replaces the default robots group, including googleBot.
+*/
+async function generateMetadata(
+  props: Parameters<typeof pageMetadata>[0],
+): Promise<Metadata> {
+  return {
+    ...(await pageMetadata(props)),
+    robots: { index: false, follow: false },
+  };
+}
+
+export const loader = localizedLoader(generateMetadata);
 
 function PurchaseSuccessContent() {
   const [searchParams] = useSearchParams();

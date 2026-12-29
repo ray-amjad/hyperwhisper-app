@@ -183,8 +183,6 @@ test("static and private routes on the built Worker", { skip }, async (t) => {
       await t.test(
         "an unmatched URL is a server-rendered 404 in its locale",
         async () => {
-          // app/global-not-found.tsx: the full page, with chrome, not Next's empty
-          // client-only error shell.
           const { status, body } = await get("/de/zzz");
 
           assert.equal(status, 404);
@@ -197,7 +195,7 @@ test("static and private routes on the built Worker", { skip }, async (t) => {
       await t.test(
         "a non-locale first segment is a 404, not a 500",
         async () => {
-          // The proxy skips dotted paths, so this reaches [locale] (#1853).
+          // Locale middleware skips dotted paths (#1853).
           const { status } = await get("/favicon.icox");
 
           assert.equal(status, 404);

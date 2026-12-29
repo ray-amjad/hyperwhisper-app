@@ -1,14 +1,6 @@
 import { localizedLoader } from "./localized";
 import { localizedPageMetadata } from "@/lib/localized-page-metadata";
 
-const generateMetadata = localizedPageMetadata({
-  path: "/support",
-  title: "Support",
-  description: "Get help with HyperWhisper",
-});
-
-export const loader = localizedLoader(generateMetadata);
-
 import { ArrowRight, Clock, Mail } from "lucide-react";
 import { useTranslations } from "use-intl";
 
@@ -18,6 +10,14 @@ import { DuskPage, PageHero, delay } from "@/components/landing/DuskPage";
 import { GmailIcon, OutlookIcon } from "@/components/landing/MailClientIcons";
 import { SITE_URL } from "@/lib/site-metadata";
 import { Link } from "@/src/i18n/navigation";
+
+const generateMetadata = localizedPageMetadata({
+  path: "/support",
+  title: "Support",
+  description: "Get help with HyperWhisper",
+});
+
+export const loader = localizedLoader(generateMetadata);
 
 const BTN_SIZE = "px-5 py-3 text-[15px]";
 

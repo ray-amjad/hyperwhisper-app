@@ -1,14 +1,6 @@
 import { localizedLoader } from "./localized";
 import { localizedPageMetadata } from "@/lib/localized-page-metadata";
 
-const generateMetadata = localizedPageMetadata({
-  path: "/download",
-  title: "Download",
-  description: "Download HyperWhisper for macOS, Windows, and Linux",
-});
-
-export const loader = localizedLoader(generateMetadata);
-
 import {
   useCallback,
   useEffect,
@@ -36,6 +28,14 @@ import { isMobileDevice } from "@/src/lib/mobile-device";
 import { isRecord } from "@/src/lib/type-guards";
 import { reportClientError } from "@/lib/shared/report-client-error";
 import { captureDownloadClicked } from "@/src/lib/capture-seo-event";
+
+const generateMetadata = localizedPageMetadata({
+  path: "/download",
+  title: "Download",
+  description: "Download HyperWhisper for macOS, Windows, and Linux",
+});
+
+export const loader = localizedLoader(generateMetadata);
 
 type Platform = "mac" | "windows" | "linux";
 

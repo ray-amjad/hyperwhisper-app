@@ -61,10 +61,11 @@ type MetadataModule = {
 };
 
 async function load(file: string): Promise<MetadataModule> {
-  if (file === "sign-in") return {generateMetadata: signInMetadata};
+  if (file === "sign-in") return { generateMetadata: signInMetadata };
   const page = await import(`../app/routes/marketing/${file}.tsx`);
   return {
-    generateMetadata: async ({params}) => (await page.loader(loaderArgs(await params))).metadata,
+    generateMetadata: async ({ params }) =>
+      (await page.loader(loaderArgs(await params))).metadata,
   };
 }
 

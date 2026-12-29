@@ -4,8 +4,7 @@ import { hasSession } from "./i18n";
 declare const __BUILD_ID__: string;
 const YEAR = 31536000;
 const DAY = 86400;
-export const PRIVATE =
-  "private, no-cache, no-store, max-age=0, must-revalidate";
+export { PRIVATE } from "@/lib/cache-control";
 
 // Opt in only pages whose complete output depends on the path alone.
 function lifetime(path: string) {

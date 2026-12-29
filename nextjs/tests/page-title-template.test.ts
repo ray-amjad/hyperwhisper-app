@@ -54,7 +54,9 @@ function resolveTitle(title: Title): string | undefined {
 }
 
 type PageModule = {
-  loader: (props: ReturnType<typeof loaderArgs>) => Promise<{ metadata: {title?: Title; description?: string} }>;
+  loader: (
+    props: ReturnType<typeof loaderArgs>,
+  ) => Promise<{ metadata: { title?: Title; description?: string } }>;
 };
 
 const PAGES = [
@@ -77,7 +79,7 @@ for (const { route, en } of PAGES) {
 
     assert.equal(LOCALES.length, 40);
     for (const locale of LOCALES) {
-      const {metadata} = await page.loader(loaderArgs({locale}));
+      const { metadata } = await page.loader(loaderArgs({ locale }));
       const title = resolveTitle(metadata.title);
 
       assert.ok(title, `${locale} /${route} has no title`);

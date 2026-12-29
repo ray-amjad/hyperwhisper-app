@@ -1,14 +1,6 @@
 import { localizedLoader } from "./localized";
 import { localizedPageMetadata } from "@/lib/localized-page-metadata";
 
-const generateMetadata = localizedPageMetadata({
-  path: "/older-versions",
-  title: "Older Versions",
-  description: "Download previous versions of HyperWhisper",
-});
-
-export const loader = localizedLoader(generateMetadata);
-
 import { Download, Calendar, HardDrive, Monitor, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
@@ -25,6 +17,14 @@ import {
 import { intlLocale } from "@/lib/format-date";
 import { reportClientError } from "@/lib/shared/report-client-error";
 import { useRevealAfterLoad } from "@/lib/use-reveal-after-load";
+
+const generateMetadata = localizedPageMetadata({
+  path: "/older-versions",
+  title: "Older Versions",
+  description: "Download previous versions of HyperWhisper",
+});
+
+export const loader = localizedLoader(generateMetadata);
 
 type Platform = "mac" | "windows";
 
