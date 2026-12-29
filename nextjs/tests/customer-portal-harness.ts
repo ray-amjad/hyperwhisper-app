@@ -26,7 +26,7 @@
  * imports `server/api/trpc.ts` itself would bind to the real collaborators,
  * so do not.
  */
-import { callTRPCProcedure, type AnyRouter } from "@trpc/server";
+import { callScreen } from "./screen-request";
 
 import type { AccountKeyRow } from "@/src/lib/db-layer";
 
@@ -130,7 +130,7 @@ moduleMock.module(moduleUrl("../src/lib/auth.ts"), {
         },
       },
     },
-    getPortalSession: async () => null,
+    getPortalSession: async ({headers}: Request) => { calls.getSession.push(headers); return behaviour.session; },
   },
 });
 
@@ -190,34 +190,16 @@ moduleMock.module(moduleUrl("../lib/clients/stripe.ts"), {
   },
 });
 
-/**
- * Loads the tRPC configuration AFTER the mocks above are installed, so it
- * binds to them. Tests call these, never `import` the source paths directly.
- */
-export const loadTRPC = () => import("@/server/api/trpc");
 export const loadCustomerRouter = () => import("@/src/lib/portal/customer");
 
-/**
- * Invokes one procedure of the customer router through tRPC itself, so the
- * real `protectedProcedure` middleware chain runs first. This is how the HTTP
- * handler reaches a procedure; the harness only supplies the context.
- */
 export async function callCustomer(
   path: string,
   ctx: unknown,
   type: "query" | "mutation" = "query",
   input: unknown = undefined,
 ): Promise<unknown> {
-  const { customerRouter } = await loadCustomerRouter();
-  return callTRPCProcedure({
-    router: customerRouter as unknown as AnyRouter,
-    path,
-    getRawInput: async () => input,
-    ctx,
-    type,
-    signal: undefined,
-    batchIndex: 0,
-  });
+  const {customer} = await import("@/src/server/http/app/customer");
+  return callScreen(customer, path, type, input, (ctx as { headers: Headers }).headers);
 }
 
 /** Builds request headers the way the App Router handler passes them in. */

@@ -29,7 +29,11 @@ export async function handlePage(
   );
   if (request.method === "OPTIONS" && result.status !== 404)
     return new Response(null, { status: 400 });
-  if (url.pathname.endsWith(".data")) return result;
+  const portal = /^\/[^/]+\/user\/(sign-in|dashboard|customers|devices)(?:\.data)?$/.test(url.pathname);
+  if (url.pathname.endsWith(".data")) {
+    if (portal) result.headers.set("Cache-Control", PRIVATE);
+    return result;
+  }
   const response = await redirectDocument(url, result);
   if (response.status === 307)
     response.headers.set("Content-Type", "text/html; charset=utf-8");
@@ -38,7 +42,7 @@ export async function handlePage(
     /^\/[^/]+\/(customer\/dashboard|manage-billing|user)$/.test(url.pathname)
   )
     response.headers.set("Cache-Control", "s-maxage=31536000");
-  else if (response.status === 307 || url.pathname.endsWith("/user/sign-in"))
+  else if (response.status === 307 || portal)
     response.headers.set("Cache-Control", PRIVATE);
   return response;
 }

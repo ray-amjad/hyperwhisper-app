@@ -21,17 +21,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { moduleMock, moduleUrl } from "./module-mock";
+
 
 let loading = true;
 
-moduleMock.module(moduleUrl("../lib/trpc/client.ts"), {
-  namedExports: {
-    api: {
-      admin: {
-        devices: {
-          list: {
-            useInfiniteQuery: () => ({
+import {mockScreenQueries} from "./screen-queries";
+mockScreenQueries({
+"admin.devices.list": () => ({
               data: loading
                 ? undefined
                 : {
@@ -56,22 +52,14 @@ moduleMock.module(moduleUrl("../lib/trpc/client.ts"), {
               error: null,
               refetch: () => undefined,
             }),
-          },
-          // Each row's (closed) device panel.
-          forLicense: {
-            useInfiniteQuery: () => ({
+"admin.devices.forLicense": () => ({
               data: undefined,
               isLoading: false,
               isFetching: false,
               isFetchingNextPage: false,
               hasNextPage: false,
               fetchNextPage: () => undefined,
-            }),
-          },
-        },
-      },
-    },
-  },
+            })
 });
 
 const COMPONENT_PATH =

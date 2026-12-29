@@ -310,16 +310,9 @@ interface Grant {
 
 let history: { grants: Grant[] } = { grants: [] };
 
-moduleMock.module(moduleUrl("../lib/trpc/client.ts"), {
-  namedExports: {
-    api: {
-      customer: {
-        creditHistory: {
-          useQuery: () => ({ data: history, isLoading: false, error: null }),
-        },
-      },
-    },
-  },
+import {mockScreenQueries} from "./screen-queries";
+mockScreenQueries({
+"customer.creditHistory": () => ({ data: history, isLoading: false, error: null })
 });
 
 /** Newest-first, as the server sends it; every third grant is expired. */

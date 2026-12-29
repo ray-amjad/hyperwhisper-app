@@ -19,27 +19,18 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { moduleMock, moduleUrl } from "./module-mock";
 
-moduleMock.module(moduleUrl("../lib/trpc/client.ts"), {
-  namedExports: {
-    api: {
-      admin: {
-        devices: {
-          list: {
-            useInfiniteQuery: () => ({
+
+import {mockScreenQueries} from "./screen-queries";
+mockScreenQueries({
+"admin.devices.list": () => ({
               data: { pages: [{ devices: [], total: 0, nextCursor: null }] },
               isLoading: false,
               isFetching: false,
               isPlaceholderData: false,
               error: null,
               refetch: () => undefined,
-            }),
-          },
-        },
-      },
-    },
-  },
+            })
 });
 
 type Tween = typeof import("../components/ui/HeightTween");

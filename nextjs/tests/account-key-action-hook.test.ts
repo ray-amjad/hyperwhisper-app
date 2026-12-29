@@ -45,20 +45,9 @@ moduleMock.module(moduleUrl("../src/lib/auth-client.ts"), {
     },
   },
 });
-moduleMock.module(moduleUrl("../lib/trpc/client.ts"), {
-  namedExports: {
-    api: {
-      useUtils: () => ({
-        customer: {
-          licensesWithCredits: {
-            invalidate: async () => {
-              invalidations += 1;
-            },
-          },
-        },
-      }),
-    },
-  },
+import {mockScreenQueries} from "./screen-queries";
+mockScreenQueries({
+"invalidate": async () => { invalidations += 1; }
 });
 
 const HOOK_PATH = "../components/customer/dashboard/use-key-action";

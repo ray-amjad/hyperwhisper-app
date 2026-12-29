@@ -24,7 +24,7 @@
  * helpers are the only way the tests reach the source. A test file that
  * imports the router itself would bind to the real collaborators, so do not.
  */
-import { callTRPCProcedure, type AnyRouter } from "@trpc/server";
+import { callScreen } from "./screen-request";
 
 import type { AccountKeyRow } from "@/src/lib/db-layer";
 
@@ -162,7 +162,7 @@ export function resetHarness(): void {
 moduleMock.module(moduleUrl("../src/lib/auth.ts"), {
   namedExports: {
     auth: { api: { getSession: async () => behaviour.session } },
-    getPortalSession: async () => null,
+    getPortalSession: async () => behaviour.session,
   },
 });
 
@@ -332,10 +332,6 @@ moduleMock.module(moduleUrl("../lib/services/email.ts"), {
   },
 });
 
-export const loadTRPC = () => import("@/server/api/trpc");
-export const loadCustomersRouter = () =>
-  import("@/src/lib/portal/admin/customers");
-
 export function adminUser(overrides: Record<string, unknown> = {}) {
   return {
     id: "admin_1",
@@ -349,38 +345,13 @@ export function adminUser(overrides: Record<string, unknown> = {}) {
   };
 }
 
-/**
- * Builds the context with the REAL `createTRPCContext`, so `isAdmin` comes
- * from the role the fake session reports, exactly as in production.
- */
-export async function contextFor(user: Record<string, unknown> | null) {
-  // Admin rights need a session proven by email.
-  behaviour.session = user
-    ? { user, session: { signInMethod: "email" } }
-    : null;
-  const { createTRPCContext } = await loadTRPC();
-  return createTRPCContext({ headers: new Headers({ cookie: "hw-session=x" }) });
-}
-
-/**
- * Invokes one procedure of the customers router through tRPC itself, so the
- * real `adminProcedure` middleware and the zod input parser run first.
- */
 export async function callCustomers(
   path: string,
   type: "query" | "mutation",
   input: unknown,
   user: Record<string, unknown> | null = adminUser(),
 ): Promise<unknown> {
-  const ctx = await contextFor(user);
-  const { customersRouter } = await loadCustomersRouter();
-  return callTRPCProcedure({
-    router: customersRouter as unknown as AnyRouter,
-    path,
-    getRawInput: async () => input,
-    ctx,
-    type,
-    signal: undefined,
-    batchIndex: 0,
-  });
+  behaviour.session = user ? { user, session: {signInMethod:"email"} } : null;
+  const { admin } = await import("@/src/server/http/app/admin");
+  return callScreen(admin, "customers/" + path, type, input);
 }

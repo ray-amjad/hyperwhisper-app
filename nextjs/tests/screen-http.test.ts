@@ -3,26 +3,25 @@
  * which procedure over a real HTTP request, what the admin `devices` and
  * `stats` procedures ask their collaborators, and which failures get logged.
  *
- * See `trpc-http-harness.ts` for what is mocked and why. The route handler,
+ * See `screen-http-harness.ts` for what is mocked and why. The route handler,
  * the fetch adapter, superjson, the context factory, the auth middleware and
  * the zod parsers all run for real.
  */
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, test } from "node:test";
 
-import { callTRPCProcedure, TRPCError, type AnyRouter } from "@trpc/server";
-import superjson from "superjson";
+import { ApiError } from "@/src/lib/api/errors";
+import { Hono } from "hono";
 
 import {
   behaviour,
   calls,
-  adminUser,
+  adminPaths,
   httpMutation,
   httpQuery,
-  loadRoot,
   plainUser,
   resetHarness,
-} from "./trpc-http-harness";
+} from "./screen-http-harness";
 import {
   formatLogArgs,
   LEAKY_EMAIL,
@@ -105,12 +104,7 @@ afterEach(() => {
 
 describe("the admin namespace over HTTP", () => {
   test("the root router mounts every admin procedure the dashboard calls", async () => {
-    const { appRouter } = await loadRoot();
-    const adminPaths = Object.keys(appRouter._def.procedures)
-      .filter((path) => path.startsWith("admin."))
-      .sort();
-
-    assert.deepEqual(adminPaths, [
+    assert.deepEqual([...(await adminPaths()).keys()].sort(), [
       "admin.customers.addCredits",
       "admin.customers.grant",
       "admin.customers.list",
@@ -123,40 +117,28 @@ describe("the admin namespace over HTTP", () => {
   });
 
   test("every admin procedure answers 401 to a caller with no session and reaches nothing", async () => {
-    const { appRouter } = await loadRoot();
-    const procedures = Object.entries(appRouter._def.procedures).filter(([path]) =>
-      path.startsWith("admin."),
-    );
-
-    for (const [path, procedure] of procedures) {
-      const type = (procedure as unknown as { _def: { type: string } })._def.type;
+    for (const [path, method] of await adminPaths()) {
       const result =
-        type === "mutation"
+        method === "POST"
           ? await httpMutation(path, {}, null)
           : await httpQuery(path, undefined, null);
 
       assert.equal(result.status, 401, `${path} status`);
-      assert.equal(result.error?.data.code, "UNAUTHORIZED", `${path} code`);
+      assert.equal(result.error?.code, "UNAUTHORIZED", `${path} code`);
       assert.equal(result.data, undefined, `${path} leaked data`);
     }
     assert.deepEqual(collaboratorCalls(), NO_CALLS);
   });
 
   test("every admin procedure answers 403 to a signed-in customer and reaches nothing", async () => {
-    const { appRouter } = await loadRoot();
-    const procedures = Object.entries(appRouter._def.procedures).filter(([path]) =>
-      path.startsWith("admin."),
-    );
-
-    for (const [path, procedure] of procedures) {
-      const type = (procedure as unknown as { _def: { type: string } })._def.type;
+    for (const [path, method] of await adminPaths()) {
       const result =
-        type === "mutation"
+        method === "POST"
           ? await httpMutation(path, {}, plainUser())
           : await httpQuery(path, undefined, plainUser());
 
       assert.equal(result.status, 403, `${path} status`);
-      assert.equal(result.error?.data.code, "FORBIDDEN", `${path} code`);
+      assert.equal(result.error?.code, "FORBIDDEN", `${path} code`);
       assert.equal(result.error?.message, "Admin access required", `${path} message`);
     }
     assert.deepEqual(collaboratorCalls(), NO_CALLS);
@@ -180,7 +162,7 @@ describe("the admin namespace over HTTP", () => {
     const result = await httpQuery("customer.credits", undefined, null);
 
     assert.equal(result.status, 401);
-    assert.equal(result.error?.data.code, "UNAUTHORIZED");
+    assert.equal(result.error?.code, "UNAUTHORIZED");
     assert.deepEqual(collaboratorCalls(), NO_CALLS);
   });
 
@@ -188,7 +170,7 @@ describe("the admin namespace over HTTP", () => {
     const result = await httpQuery("admin.devices.dropAll");
 
     assert.equal(result.status, 404);
-    assert.equal(result.error?.data.code, "NOT_FOUND");
+    assert.equal(result.error?.code, "NOT_FOUND");
     assert.deepEqual(collaboratorCalls(), NO_CALLS);
   });
 });
@@ -274,7 +256,7 @@ describe("admin.devices.list", () => {
       const result = await httpQuery("admin.devices.list", input);
 
       assert.equal(result.status, 400);
-      assert.equal(result.error?.data.code, "BAD_REQUEST");
+      assert.equal(result.error?.code, "BAD_REQUEST");
       assert.deepEqual(calls.deviceCounts, []);
     });
   }
@@ -284,7 +266,7 @@ describe("admin.devices.list", () => {
       const result = await httpQuery("admin.devices.list", { days });
 
       assert.equal(result.status, 400);
-      assert.equal(result.error?.data.code, "BAD_REQUEST");
+      assert.equal(result.error?.code, "BAD_REQUEST");
       assert.deepEqual(calls.deviceCounts, []);
     });
   }
@@ -295,12 +277,12 @@ describe("admin.devices.list", () => {
     const result = await httpQuery("admin.devices.list");
 
     assert.equal(result.status, 500);
-    assert.equal(result.error?.data.code, "INTERNAL_SERVER_ERROR");
+    assert.equal(result.error?.code, "INTERNAL_SERVER_ERROR");
     assert.equal(result.error?.message, "connection reset");
     assert.ok(
       consoleCapture.lines.error.some((line) =>
         line.includes(
-          "tRPC failed on query admin.devices.list: INTERNAL_SERVER_ERROR - connection reset",
+          "Screen API failed on GET /api/app/admin/devices/list: INTERNAL_SERVER_ERROR - connection reset",
         ),
       ),
       consoleCapture.lines.error.join("\n"),
@@ -438,7 +420,7 @@ describe("admin.devices.forLicense", () => {
     });
 
     assert.equal(result.status, 400);
-    assert.equal(result.error?.data.code, "BAD_REQUEST");
+    assert.equal(result.error?.code, "BAD_REQUEST");
     assert.deepEqual(calls.devicesForLicense, []);
   });
 
@@ -507,17 +489,17 @@ describe("error logging in the route", () => {
 
     assert.ok(
       consoleCapture.lines.debug.some((line) =>
-        line.includes("tRPC failed on query admin.stats.get: FORBIDDEN - Admin access required"),
+        line.includes("Screen API failed on GET /api/app/admin/stats/get: FORBIDDEN - Admin access required"),
       ),
       consoleCapture.lines.debug.join("\n"),
     );
     assert.ok(
-      !consoleCapture.lines.error.some((line) => line.startsWith("tRPC failed")),
+      !consoleCapture.lines.error.some((line) => line.startsWith("Screen API failed")),
       "a 4xx must not be promoted to console.error",
     );
     // The stack is printed in development, and only there.
     assert.ok(
-      consoleCapture.lines.error.some((line) => line.includes("TRPCError")),
+      consoleCapture.lines.error.some((line) => line.includes("ApiError")),
       consoleCapture.lines.error.join("\n"),
     );
   });
@@ -527,8 +509,8 @@ describe("error logging in the route", () => {
 
     await httpQuery("admin.devices.list");
 
-    const trpcLines = consoleCapture.lines.error.filter((line) => line.startsWith("tRPC failed"));
-    assert.equal(trpcLines.length, 1);
+    const screenLines = consoleCapture.lines.error.filter((line) => line.startsWith("Screen API failed"));
+    assert.equal(screenLines.length, 1);
     assert.ok(
       !consoleCapture.lines.error.some((line) => /\n\s+at /.test(line)),
       "production must not print a stack trace",
@@ -543,7 +525,7 @@ describe("error logging in the route", () => {
 
     assert.ok(
       consoleCapture.lines.debug.some((line) =>
-        line.startsWith("tRPC failed on mutation admin.customers.grant: FORBIDDEN"),
+        line.startsWith("Screen API failed on POST /api/app/admin/customers/grant: FORBIDDEN"),
       ),
       consoleCapture.lines.debug.join("\n"),
     );
@@ -575,7 +557,7 @@ describe("a database error's bound params never leave the server (#1049)", () =>
 
       assert.deepEqual(calls.otherDb, ["findAccountByKey"]);
       assert.equal(result.status, 500);
-      assert.equal(result.error?.data.code, "INTERNAL_SERVER_ERROR");
+      assert.equal(result.error?.code, "INTERNAL_SERVER_ERROR");
       assert.equal(result.error?.message, DB_ERROR_MESSAGE);
       assertBodyClean(result.raw);
       assert.deepEqual(leakyLines(consoleCapture.lines.rendered), []);
@@ -583,7 +565,7 @@ describe("a database error's bound params never leave the server (#1049)", () =>
       // and constraint describeDbError keeps.
       const logged = consoleCapture.lines.rendered.find((line) =>
         line.startsWith(
-          `tRPC failed on mutation admin.customers.grant: INTERNAL_SERVER_ERROR - ${DB_ERROR_MESSAGE}`,
+          `Screen API failed on POST /api/app/admin/customers/grant: INTERNAL_SERVER_ERROR - ${DB_ERROR_MESSAGE}`,
         ),
       );
       assert.ok(logged, consoleCapture.lines.rendered.join("\n"));
@@ -591,11 +573,8 @@ describe("a database error's bound params never leave the server (#1049)", () =>
     });
   }
 
-  test("with tRPC's isDev on, a DB error ships no stack but any other error still does", async () => {
-    const { appRouter } = await loadRoot();
-    const config = appRouter._def._config as { isDev: boolean };
-    const isDevBefore = config.isDev;
-    config.isDev = true;
+  test("even in development no stack reaches a browser, and only non-DB stacks reach the log", async () => {
+    const restore = setNodeEnv("development");
     try {
       const leaky = await grantWithLeakyDb();
       assert.equal(leaky.status, 500);
@@ -603,16 +582,17 @@ describe("a database error's bound params never leave the server (#1049)", () =>
       assert.deepEqual(calls.otherDb, ["findAccountByKey"]);
       // Deleted, not blanked: `stack: undefined` ships `"stack":null` plus
       // superjson meta, which would mark this 500 as a DB fault.
-      assert.equal("stack" in (leaky.error?.data ?? { stack: "missing error" }), false);
+      assert.equal("stack" in (leaky.error ?? { stack: "missing error" }), false);
       assert.ok(!leaky.raw.includes("\"stack\""), leaky.raw);
       assertBodyClean(leaky.raw);
 
-      // Positive control: the toggle above really turns data.stack on.
+      // Positive control: the toggle above really turns stack logging on.
       behaviour.dbError = new Error("connection reset");
       const plain = await httpQuery("admin.devices.list");
-      assert.match(plain.error?.data.stack ?? "", /connection reset/);
+      assert.doesNotMatch(plain.raw, /"stack"/);
+      assert.ok(consoleCapture.lines.error.some(line => line.includes("ApiError: connection reset\n")));
     } finally {
-      config.isDev = isDevBefore;
+      restore();
     }
   });
 
@@ -638,37 +618,17 @@ describe("a database error's bound params never leave the server (#1049)", () =>
 });
 
 describe("the boundary rewrites only a 5xx caused by a DB error (#1049)", () => {
-  /**
-   * A one-procedure router built from the app's own `t` (so the real
-   * errorFormatter runs) and served by the real fetch adapter: no router in
-   * the app throws a 4xx with a DB cause today, and this pins what one gets.
-   */
-  async function throwOverHttp(error: unknown) {
-    const { createTRPCRouter, publicProcedure } = await import("@/server/api/trpc");
-    const { fetchRequestHandler } = await import("@trpc/server/adapters/fetch");
-    const router = createTRPCRouter({
-      boom: publicProcedure.query(() => {
-        throw error;
-      }),
-    });
-    const res = await fetchRequestHandler({
-      endpoint: "/api/trpc",
-      req: new Request("https://hyperwhisper.test/api/trpc/boom"),
-      router,
-      createContext: () => ({ user: null, isAdmin: false, headers: new Headers() }),
-    });
+  async function throwOverHttp(error: Error) {
+    const { screenError } = await import("@/src/server/http/app/shared");
+    const app = new Hono().onError(screenError).get("/boom", () => { throw error; });
+    const res = await app.request("/boom");
     const raw = await res.text();
-    const body = JSON.parse(raw) as { error: Parameters<typeof superjson.deserialize>[0] };
-    return {
-      status: res.status,
-      raw,
-      error: superjson.deserialize(body.error) as { message: string; data: Record<string, unknown> },
-    };
+    return { status:res.status, raw, error: JSON.parse(raw).error };
   }
 
-  test("a 4xx TRPCError whose cause is a DB error keeps its own message", async () => {
+  test("a 4xx ApiError whose cause is a DB error keeps its own message", async () => {
     const result = await throwOverHttp(
-      new TRPCError({
+      new ApiError({
         code: "CONFLICT",
         message: "That email already belongs to another account",
         cause: leakyDbError(),
@@ -680,47 +640,39 @@ describe("the boundary rewrites only a 5xx caused by a DB error (#1049)", () => 
     assert.deepEqual(leakyLines([result.raw]), [], result.raw);
   });
 
-  test("a 5xx TRPCError whose cause is a DB error ships DB_ERROR_MESSAGE and no stack key, even with isDev on", async () => {
-    const { appRouter } = await loadRoot();
-    const config = appRouter._def._config as { isDev: boolean };
-    const isDevBefore = config.isDev;
-    config.isDev = true;
+  test("a 5xx ApiError whose cause is a DB error ships DB_ERROR_MESSAGE and no stack key, even with isDev on", async () => {
+    const restore = setNodeEnv("development");
     try {
       const result = await throwOverHttp(
-        new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "wrapped", cause: leakyDbError() }),
+        new ApiError({ code: "INTERNAL_SERVER_ERROR", message: "wrapped", cause: leakyDbError() }),
       );
 
       assert.equal(result.status, 500);
       assert.equal(result.error.message, DB_ERROR_MESSAGE);
-      assert.equal("stack" in result.error.data, false);
+      assert.equal("stack" in result.error, false);
       assert.ok(!result.raw.includes("\"stack\""), result.raw);
       assert.deepEqual(leakyLines([result.raw]), [], result.raw);
 
-      // Positive control: the same 5xx without a DB cause keeps message and stack.
+      // Positive control: the same 5xx without a DB cause keeps its safe message and logs a stack.
       const plain = await throwOverHttp(
-        new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "wrapped", cause: new Error("x") }),
+        new ApiError({ code: "INTERNAL_SERVER_ERROR", message: "wrapped", cause: new Error("x") }),
       );
       assert.equal(plain.error.message, "wrapped");
-      assert.equal(typeof plain.error.data.stack, "string");
+      assert.equal("stack" in plain.error, false);
+      assert.ok(consoleCapture.lines.error.some(line => line.includes("ApiError: wrapped\n")));
     } finally {
-      config.isDev = isDevBefore;
+      restore();
     }
   });
 });
 
-describe("admin.devices never puts a DB error's text in its TRPCError (#1049)", () => {
+describe("admin.devices never puts a DB error's text in its ApiError (#1049)", () => {
   /** Calls the procedure with no HTTP boundary, so the formatter cannot help. */
   async function callDevices(path: "list" | "forLicense", input: unknown) {
-    const { devicesRouter } = await import("@/src/lib/portal/admin/devices");
-    return callTRPCProcedure({
-      router: devicesRouter as unknown as AnyRouter,
-      path,
-      getRawInput: async () => input,
-      ctx: { user: adminUser(), isAdmin: true, headers: new Headers() },
-      type: "query",
-      signal: undefined,
-      batchIndex: 0,
-    });
+    const devices = await import("@/src/lib/portal/admin/devices");
+    return path === "list"
+      ? devices.list(devices.listInput.parse(input))
+      : devices.forLicense(devices.forLicenseInput.parse(input));
   }
 
   for (const [path, input] of [
@@ -732,7 +684,7 @@ describe("admin.devices never puts a DB error's text in its TRPCError (#1049)", 
       behaviour.dbError = dbError;
 
       await assert.rejects(callDevices(path, input), (error: unknown) => {
-        assert.ok(error instanceof TRPCError, String(error));
+        assert.ok(error instanceof ApiError, String(error));
         assert.equal(error.code, "INTERNAL_SERVER_ERROR");
         assert.equal(error.message, DB_ERROR_MESSAGE);
         assert.equal(error.cause, dbError);
@@ -749,7 +701,9 @@ test("harness: dbErrorOn with no dbError still trips the unexpected-call alarm",
   const result = await httpMutation("admin.customers.grant", { email: LEAKY_EMAIL });
 
   assert.equal(result.status, 500);
-  assert.match(result.error?.message ?? "", /unexpected db-layer call: findAccountByKey/);
+  assert.equal(result.error?.message, "Internal server error");
+  assert.deepEqual(calls.otherDb, ["findAccountByKey"]);
+  assert.doesNotMatch(result.raw, /unexpected db-layer call/);
 });
 
 test("download.recordDownload logs an unexpected DB error in its outer catch redacted (#1049)", async () => {

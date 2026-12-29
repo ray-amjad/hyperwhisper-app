@@ -19,7 +19,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { moduleMock, moduleUrl } from "./module-mock";
+
 
 const LICENCE_ROWS = [
   {
@@ -38,13 +38,9 @@ const LICENCE_ROWS = [
 
 const forLicenseCalls: Array<{ enabled?: boolean }> = [];
 
-moduleMock.module(moduleUrl("../lib/trpc/client.ts"), {
-  namedExports: {
-    api: {
-      admin: {
-        devices: {
-          list: {
-            useInfiniteQuery: () => ({
+import {mockScreenQueries} from "./screen-queries";
+mockScreenQueries({
+"admin.devices.list": () => ({
               data: {
                 pages: [
                   {
@@ -58,18 +54,11 @@ moduleMock.module(moduleUrl("../lib/trpc/client.ts"), {
               error: null,
               refetch: () => undefined,
             }),
-          },
-          forLicense: {
-            useInfiniteQuery: (_input: unknown, opts: { enabled?: boolean }) => {
+"admin.devices.forLicense": (_input: unknown, opts: { enabled?: boolean }) => {
               forLicenseCalls.push(opts);
 
               return { data: undefined, isLoading: false };
-            },
-          },
-        },
-      },
-    },
-  },
+            }
 });
 
 // Variable specifier, and deferred: a static import would bind before the

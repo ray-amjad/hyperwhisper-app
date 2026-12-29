@@ -1,15 +1,5 @@
-/**
- * Test harness for the tRPC HTTP entry point (`app/api/trpc/[trpc]/route.ts`)
- * and the router tree it serves (`server/api/root.ts`, including the admin
- * `stats` and `devices` routers).
- *
- * The route is the only door every browser call to `/api/trpc/*` goes
- * through, and the admin namespace behind it reads every customer's devices,
- * license keys and Stripe count. The tests drive the REAL route handler with a
- * real `Request`, so the fetch adapter, the superjson transformer, the real
- * `createTRPCContext`, the real `adminProcedure` / `protectedProcedure`
- * middleware and the zod input parsers all run first.
- *
+/** Drive the mounted Hono routes, including session checks, validation and
+ * serialization, with only external collaborators replaced.
  * Only the collaborators at the edge are replaced with `mock.module`: Better
  * Auth (`src/lib/auth.ts`), the database layer (`src/lib/db-layer.ts`), the
  * Stripe clients (`lib/clients/stripe.ts`), the mailer
@@ -100,7 +90,7 @@ moduleMock.module(moduleUrl("../src/lib/auth.ts"), {
         },
       },
     },
-    getPortalSession: async () => null,
+    getPortalSession: async ({headers}: Request) => { calls.getSession.push(headers); return behaviour.session; },
   },
 });
 
@@ -220,15 +210,13 @@ moduleMock.module(moduleUrl("../server/api/routers/download-ip.ts"), {
   },
 });
 
-/**
- * Loads the route through a variable specifier: a static `.ts` path with
- * brackets is awkward to import, and the harness must be the only importer.
- */
-const ROUTE_PATH = "../app/api/trpc/[trpc]/route.ts";
-export const loadRoute = (): Promise<{
-  GET: (req: Request) => Promise<Response>;
-  POST: (req: Request) => Promise<Response>;
-}> => import(moduleUrl(ROUTE_PATH));
+import { screenRequest } from "./screen-request";
+import type { Failure } from "@/src/lib/api/errors";
+
+export async function adminPaths() {
+  const { admin } = await import("@/src/server/http/app/admin");
+  return new Map(admin.routes.filter(r => r.method !== "ALL").map(r => ["admin" + r.path.replaceAll("/", "."), r.method]));
+}
 
 export function adminUser(overrides: Record<string, unknown> = {}) {
   return {
@@ -252,59 +240,37 @@ export function plainUser(overrides: Record<string, unknown> = {}) {
   });
 }
 
-export interface TRPCHttpResult {
+interface ScreenResult {
   status: number;
-  /** The response body exactly as it went over the wire. */
   raw: string;
-  /** Deserialized `result.data`, when the call succeeded. */
   data?: unknown;
-  /** Deserialized `error` shape, when the call failed. */
-  error?: {
-    message: string;
-    code: number;
-    data: { code: string; httpStatus: number; path?: string; stack?: string };
-  };
+  error?: Failure;
 }
 
 const ORIGIN = "https://hyperwhisper.test";
-
-async function readResult(res: Response): Promise<TRPCHttpResult> {
+async function readResult(res: Response): Promise<ScreenResult> {
   const raw = await res.text();
-  const body = JSON.parse(raw) as {
-    result?: { data: Parameters<typeof superjson.deserialize>[0] };
-    error?: Parameters<typeof superjson.deserialize>[0];
-  };
-  if (body.error) {
-    return {
-      status: res.status,
-      raw,
-      error: superjson.deserialize(body.error) as TRPCHttpResult["error"],
-    };
-  }
-  return {
-    status: res.status,
-    raw,
-    data: superjson.deserialize(body.result!.data),
-  };
+  const body = JSON.parse(raw);
+  return body.error
+    ? {status: res.status, raw, error: body.error}
+    : {status: res.status, raw, data: superjson.deserialize(body)};
 }
 
-/** Sends one tRPC query as a real `GET /api/trpc/<path>?input=` request. */
 export async function httpQuery(
   path: string,
   input?: unknown,
   user: Record<string, unknown> | null = adminUser(),
-): Promise<TRPCHttpResult> {
+): Promise<ScreenResult> {
   // Admin rights need a session proven by email.
   behaviour.session = user
     ? { user, session: { signInMethod: "email" } }
     : null;
-  const url = new URL(`/api/trpc/${path}`, ORIGIN);
+  const url = new URL(`/api/app/${path.replaceAll(".", "/")}`, ORIGIN);
   if (input !== undefined) {
     url.searchParams.set("input", JSON.stringify(superjson.serialize(input)));
   }
-  const { GET } = await loadRoute();
   return readResult(
-    await GET(new Request(url, { headers: { cookie: "hw-session=abc" } })),
+    await screenRequest(new Request(url, { headers: { cookie: "hw-session=abc" } })),
   );
 }
 
@@ -313,21 +279,18 @@ export async function httpMutation(
   path: string,
   input: unknown,
   user: Record<string, unknown> | null = adminUser(),
-): Promise<TRPCHttpResult> {
+): Promise<ScreenResult> {
   // Admin rights need a session proven by email.
   behaviour.session = user
     ? { user, session: { signInMethod: "email" } }
     : null;
-  const { POST } = await loadRoute();
   return readResult(
-    await POST(
-      new Request(new URL(`/api/trpc/${path}`, ORIGIN), {
+    await screenRequest(
+      new Request(new URL(`/api/app/${path.replaceAll(".", "/")}`, ORIGIN), {
         method: "POST",
-        headers: { cookie: "hw-session=abc", "content-type": "application/json" },
+        headers: { origin: ORIGIN, cookie: "hw-session=abc", "content-type": "application/json" },
         body: JSON.stringify(superjson.serialize(input)),
       }),
     ),
   );
 }
-
-export const loadRoot = () => import("@/server/api/root");

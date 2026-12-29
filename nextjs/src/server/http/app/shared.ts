@@ -120,7 +120,8 @@ export function screenError(error: Error, c: Context) {
   // A database error's message and stack can carry bound parameters (#1049).
   const dev = process.env.NODE_ENV === "development";
   if (serverError || dev) {
-    const path = c.req.routePath;
+    // A refusal in middleware still names the matched operation, never raw user input.
+    const path = c.req.matchedRoutes.find(r => r.method !== "ALL")?.path ?? c.req.routePath;
     const line = `Screen API failed on ${c.req.method} ${path}: ${code} - ${dbError ? DB_ERROR_MESSAGE : message}`;
     if (serverError) {
       console.error(line, ...(dbError ? [describeDbError(cause)] : []));

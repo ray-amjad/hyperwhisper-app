@@ -34,7 +34,7 @@ test("an injected Stripe source controls the license refund request", async () =
       "cs_without_payment",
     ),
     {
-      name: "TRPCError",
+      name: "ApiError",
       message: "No payment intent found for this session",
     },
   );

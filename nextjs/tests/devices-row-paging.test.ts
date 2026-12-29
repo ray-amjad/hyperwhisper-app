@@ -12,13 +12,13 @@
  *
  * WHAT IT DOES NOT PROVE: that a click on "Show more" fetches the next page,
  * or that typing debounces into a new query. A static render cannot fire
- * events; the server side of both is covered in `trpc-http.test.ts` and
+ * events; the server side of both is covered in `screen-http.test.ts` and
  * `account-keys-devices.test.ts`.
  */
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { moduleMock, moduleUrl } from "./module-mock";
+
 
 interface Page {
   devices: Array<{
@@ -59,13 +59,9 @@ function page(count: number, total: number, from = 0): Page {
   };
 }
 
-moduleMock.module(moduleUrl("../lib/trpc/client.ts"), {
-  namedExports: {
-    api: {
-      admin: {
-        devices: {
-          forLicense: {
-            useInfiniteQuery: (
+import {mockScreenQueries} from "./screen-queries";
+mockScreenQueries({
+"admin.devices.forLicense": (
               input: InfiniteCall["input"],
               opts: InfiniteCall["opts"],
             ) => {
@@ -78,12 +74,7 @@ moduleMock.module(moduleUrl("../lib/trpc/client.ts"), {
                 hasNextPage: answer.hasNextPage,
                 fetchNextPage: () => undefined,
               };
-            },
-          },
-        },
-      },
-    },
-  },
+            }
 });
 
 const COMPONENT_PATH =

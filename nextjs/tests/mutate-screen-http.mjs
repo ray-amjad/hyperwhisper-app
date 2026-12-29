@@ -1,5 +1,5 @@
 /**
- * Mutation proof for tests/trpc-http.test.ts.
+ * Mutation proof for tests/screen-http.test.ts.
  *
  * Each entry below does ONE exact string replace in one source file behind
  * the tRPC HTTP route, runs the one test file, then puts the source back. A
@@ -8,12 +8,12 @@
  * This file is a tool, not a test. `npm test` globs `tests/*.test.ts`, so it
  * is never picked up by the suite.
  *
- *   node tests/mutate-trpc-http.mjs
+ *   node tests/mutate-screen-http.mjs
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 
-const TEST = "tests/trpc-http.test.ts";
+const TEST = "tests/screen-http.test.ts";
 
 const ROUTE = "app/api/trpc/[trpc]/route.ts";
 const ROOT = "server/api/root.ts";
@@ -21,7 +21,7 @@ const ADMIN = "src/lib/portal/admin/index.ts";
 const DEVICES = "src/lib/portal/admin/devices.ts";
 const STATS = "src/lib/portal/admin/stats.ts";
 const TRPC = "server/api/trpc.ts";
-const HARNESS = "tests/trpc-http-harness.ts";
+const HARNESS = "tests/screen-http-harness.ts";
 // recordDownload's body (and its outer catch) lives in the appcast module.
 const DOWNLOAD = "server/api/routers/download-appcast.ts";
 
