@@ -8,6 +8,8 @@ import { GET as full } from "./llms-full.txt/route";
 export function register(app: HttpApp) {
   app.get("/docs-md/*", async (c, next) => {
     const path = new URL(c.req.url).pathname.slice("/docs-md".length);
+    // Markdown routes are static. Match literally before slugFromSegments decodes.
+    if (path.includes("%")) return next();
     const slug = path ? path.slice(1).split("/") : [];
     if (path === "/index" || !findDocBySlug(slugFromSegments(slug)))
       return next();

@@ -244,6 +244,17 @@ test("static and private routes on the built Worker", { skip }, async (t) => {
           }
         },
       );
+      await t.test("Markdown paths match static slugs literally", async () => {
+        for (const route of [
+          "/docs/%6dodels.md",
+          "/docs/%69ndex.md",
+          "/docs/windows%2Ffaq.md",
+        ]) {
+          const { status, body } = await get(route);
+          assert.equal(status, 404, route);
+          assert.match(body, /<meta name="robots" content="noindex"/, route);
+        }
+      });
       services.check();
     },
   );
