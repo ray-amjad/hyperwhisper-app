@@ -1,23 +1,16 @@
-import { setRequestLocale } from "next-intl/server";
+import { localizedLoader } from "../localized";
 import LegalDocument from "@/components/legal/LegalDocument";
 import { localizedPageMetadata } from "@/lib/localized-page-metadata";
 
-export const generateMetadata = localizedPageMetadata({
+const generateMetadata = localizedPageMetadata({
   path: "/legal/terms-of-service",
   title: "Terms of Service",
   description: "HyperWhisper Terms of Service and User Agreement",
 });
 
-// LegalDocument reads translations, so the page sets its locale itself or it renders
-// dynamically on every request (#843).
-export default async function TermsOfServicePage({
-  params,
-}: {
-  params: Promise<{ locale: string }>;
-}) {
-  setRequestLocale((await params).locale);
+export const loader = localizedLoader(generateMetadata);
 
-
+export default function TermsOfServicePage() {
   return (
     <LegalDocument title="Terms of Service" updated="Last Updated: October 6, 2026">
 

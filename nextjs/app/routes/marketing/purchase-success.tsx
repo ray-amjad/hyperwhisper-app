@@ -1,10 +1,36 @@
-"use client";
+import { localizedLoader } from "./localized";
+import type { Metadata } from "~/lib/meta";
 
-import { useEffect, useState, Suspense } from "react";
+import { localizedPageMetadata } from "@/lib/localized-page-metadata";
+
+const pageMetadata = localizedPageMetadata({
+  path: "/purchase-success",
+  title: "Purchase Successful",
+  description: "Thank you for purchasing HyperWhisper",
+});
+
+/*
+  Stripe's success_url lands here after a checkout. A direct visit still shows
+  the confirmation copy, so the page stays out of search results. Next merges
+  metadata per top-level key, so this `robots` replaces the [locale] layout's
+  "index, follow" (googleBot included) rather than merging into it.
+*/
+async function generateMetadata(
+  props: Parameters<typeof pageMetadata>[0],
+): Promise<Metadata> {
+  return {
+    ...(await pageMetadata(props)),
+    robots: { index: false, follow: false },
+  };
+}
+
+export const loader = localizedLoader(generateMetadata);
+
+import { useEffect, useState } from "react";
 import { Button } from "@heroui/button";
 import { CheckCircle, ArrowRight } from "lucide-react";
-import { useSearchParams } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useSearchParams } from "react-router";
+import { useTranslations } from "use-intl";
 
 import { BTN_LG, BTN_WHITE } from "@/components/landing/dusk";
 import {
@@ -18,7 +44,7 @@ import { Link } from "@/src/i18n/navigation";
 import { loadPostHog } from "@/src/lib/posthog-client";
 
 function PurchaseSuccessContent() {
-  const searchParams = useSearchParams();
+  const [searchParams] = useSearchParams();
   const t = useTranslations("purchaseSuccess");
   const [checkoutId, setCheckoutId] = useState<string | null>(null);
   const [eventCaptured, setEventCaptured] = useState(false);
@@ -141,9 +167,8 @@ function LoadingFallback() {
 }
 
 export default function PurchaseSuccessPage() {
-  return (
-    <Suspense fallback={<LoadingFallback />}>
-      <PurchaseSuccessContent />
-    </Suspense>
-  );
+  // Keep the cached document independent of the Stripe return query.
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
+  return ready ? <PurchaseSuccessContent /> : <LoadingFallback />;
 }

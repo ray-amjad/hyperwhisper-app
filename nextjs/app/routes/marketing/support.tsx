@@ -1,7 +1,16 @@
-"use client";
+import { localizedLoader } from "./localized";
+import { localizedPageMetadata } from "@/lib/localized-page-metadata";
+
+const generateMetadata = localizedPageMetadata({
+  path: "/support",
+  title: "Support",
+  description: "Get help with HyperWhisper",
+});
+
+export const loader = localizedLoader(generateMetadata);
 
 import { ArrowRight, Clock, Mail } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 
 import { BTN_GLASS, BTN_WHITE, WRAP } from "@/components/landing/dusk";
 import { GLASS, LABEL, SECTION } from "@/components/landing/dusk-pages";

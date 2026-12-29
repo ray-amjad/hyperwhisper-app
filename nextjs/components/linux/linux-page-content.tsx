@@ -11,7 +11,7 @@ import {
   Plus,
   Terminal,
 } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "use-intl";
 
 import { BTN_GLASS, BTN_LG, BTN_WHITE, WRAP } from "@/components/landing/dusk";
 import {

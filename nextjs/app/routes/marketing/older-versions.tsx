@@ -1,8 +1,17 @@
-"use client";
+import { localizedLoader } from "./localized";
+import { localizedPageMetadata } from "@/lib/localized-page-metadata";
+
+const generateMetadata = localizedPageMetadata({
+  path: "/older-versions",
+  title: "Older Versions",
+  description: "Download previous versions of HyperWhisper",
+});
+
+export const loader = localizedLoader(generateMetadata);
 
 import { Download, Calendar, HardDrive, Monitor, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "use-intl";
 
 import { DuskPage, PageHero } from "@/components/landing/DuskPage";
 import { BTN_GLASS, BTN_WHITE, WRAP } from "@/components/landing/dusk";

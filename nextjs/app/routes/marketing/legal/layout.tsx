@@ -1,3 +1,4 @@
+import { Outlet } from "react-router";
 import { DuskPage } from "@/components/landing/DuskPage";
 
 /*
@@ -9,10 +10,10 @@ import { DuskPage } from "@/components/landing/DuskPage";
   otherwise overflow, so ordinary sentences are untouched; `break-all` would
   break every word and is the wrong tool.
 */
-export default function LegalLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  return <DuskPage>{children}</DuskPage>;
+export default function LegalLayout() {
+  return (
+    <DuskPage>
+      <Outlet />
+    </DuskPage>
+  );
 }

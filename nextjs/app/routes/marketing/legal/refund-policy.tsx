@@ -1,4 +1,4 @@
-import { setRequestLocale } from "next-intl/server";
+import { localizedLoader } from "../localized";
 import {
   CREDIT_FEE_RATE,
   CREDITS_PER_DOLLAR,
@@ -9,7 +9,7 @@ import {
 import LegalDocument from "@/components/legal/LegalDocument";
 import { localizedPageMetadata } from "@/lib/localized-page-metadata";
 
-export const generateMetadata = localizedPageMetadata({
+const generateMetadata = localizedPageMetadata({
   path: "/legal/refund-policy",
   title: "Refund Policy",
   description:
@@ -28,16 +28,9 @@ const exampleUsedCredits = example.creditAmount / 10;
 const exampleUsedCents = example.creditCents / 10;
 const exampleRefundCents = example.creditCents - exampleUsedCents;
 
-// LegalDocument reads translations, so the page sets its locale itself or it renders
-// dynamically on every request (#843).
-export default async function RefundPolicyPage({
-  params,
-}: {
-  params: Promise<{ locale: string }>;
-}) {
-  setRequestLocale((await params).locale);
+export const loader = localizedLoader(generateMetadata);
 
-
+export default function RefundPolicyPage() {
   return (
     <LegalDocument title="Refund Policy" updated="Last Updated: October 6, 2026">
 

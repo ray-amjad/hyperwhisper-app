@@ -1,8 +1,8 @@
-import { setRequestLocale } from "next-intl/server";
+import { localizedLoader } from "../localized";
 import LegalDocument from "@/components/legal/LegalDocument";
 import { localizedPageMetadata } from "@/lib/localized-page-metadata";
 
-export const generateMetadata = localizedPageMetadata({
+const generateMetadata = localizedPageMetadata({
   path: "/legal/privacy-policy",
   title: "Privacy Policy",
   description:
@@ -40,16 +40,9 @@ const ERROR_LOG_EXCEPTION = (
   </>
 );
 
-// LegalDocument reads translations, so the page sets its locale itself or it renders
-// dynamically on every request (#843).
-export default async function PrivacyPolicyPage({
-  params,
-}: {
-  params: Promise<{ locale: string }>;
-}) {
-  setRequestLocale((await params).locale);
+export const loader = localizedLoader(generateMetadata);
 
-
+export default function PrivacyPolicyPage() {
   return (
     <LegalDocument title="Privacy Policy" updated="Last Updated: December 27, 2026">
 

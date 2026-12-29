@@ -1,17 +1,25 @@
-"use client";
+import { localizedLoader } from "./localized";
+import { localizedPageMetadata } from "@/lib/localized-page-metadata";
+
+const generateMetadata = localizedPageMetadata({
+  path: "/download",
+  title: "Download",
+  description: "Download HyperWhisper for macOS, Windows, and Linux",
+});
+
+export const loader = localizedLoader(generateMetadata);
 
 import {
-  Suspense,
   useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
 } from "react";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams } from "react-router";
 import { AnimatePresence, m } from "framer-motion";
 import { Download, Copy, Check, CheckCircle } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 
 import { DuskPage, PageHero } from "@/components/landing/DuskPage";
 import { BTN_LG, BTN_WHITE, WRAP } from "@/components/landing/dusk";
@@ -162,16 +170,12 @@ function PlatformCard({
   );
 }
 
-// #843: the page is prerendered, and a useSearchParams() with no Suspense
-// boundary above it fails `next build`. Only the platform choice reads the
-// query, so only this null-rendering child sits in the boundary and the rest of
-// the page stays in the static HTML.
 function PlatformFromQuery({
   onPlatform,
 }: {
   onPlatform: (platformParam: string | null) => void;
 }) {
-  const platformParam = useSearchParams().get("platform");
+  const platformParam = useSearchParams()[0].get("platform");
 
   useEffect(() => {
     onPlatform(platformParam);
@@ -433,9 +437,7 @@ export default function DownloadPage() {
 
   return (
     <DuskPage>
-      <Suspense fallback={null}>
-        <PlatformFromQuery onPlatform={applyPlatform} />
-      </Suspense>
+      <PlatformFromQuery onPlatform={applyPlatform} />
       <PageHero
         eyebrow={tNav("download")}
         lead={t("heroLead")}
@@ -512,7 +514,6 @@ export default function DownloadPage() {
                 <div className="flex justify-center">
                   {selectedPlatform === "windows" ? (
                     <div className="flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row">
-                      {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- an API redirect to the installer, not a page */}
                       <a
                         className={CTA}
                         href="/api/download?platform=windows&arch=x64"
@@ -526,7 +527,6 @@ export default function DownloadPage() {
                         <Download aria-hidden="true" />
                         {t("downloadX64")}
                       </a>
-                      {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- an API redirect to the installer, not a page */}
                       <a
                         className={CTA}
                         href="/api/download?platform=windows&arch=arm64"

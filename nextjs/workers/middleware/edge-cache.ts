@@ -10,6 +10,8 @@ export const PRIVATE =
 // Opt in only pages whose complete output depends on the path alone.
 function lifetime(path: string) {
   if (isSupportedLocale(path.slice(1))) return YEAR;
+  const [, locale, ...parts] = path.split("/");
+  if (isSupportedLocale(locale) && /^(download|support|older-versions|linux|open-source|purchase-success|legal\/(privacy-policy|terms-of-service|refund-policy))$/.test(parts.join("/"))) return YEAR;
   if (/^\/en\/blog(?:\/[^/]+)?$/.test(path) || path === "/sitemap.xml")
     return 60;
   if (/^\/en\/(latency|choosing-a-model)$/.test(path)) return 3600;
