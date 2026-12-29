@@ -127,6 +127,13 @@
       "when": 1798441834435,
       "tag": "0017_account_key_fingerprint",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798510011945,
+      "tag": "0018_sign_in_email_limits",
+      "breakpoints": true
     }
   ]
 }
