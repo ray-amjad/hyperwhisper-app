@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { lt, sql } from "drizzle-orm";
+import { lt, sql, type Column, type SQL } from "drizzle-orm";
 
 import { isAuthorizedInternalCron } from "@/lib/security/internal-cron-auth";
 import { db } from "@/src/db";
@@ -14,6 +14,28 @@ export const dynamic = "force-dynamic";
 const BATCH_SIZE = 5_000;
 /** Batches per run. The daily cron catches up over a few days if it must. */
 const MAX_BATCHES = 20;
+
+async function deleteInBatches(
+  table: typeof session | typeof signInEmailLimits,
+  key: Column,
+  expired: SQL,
+): Promise<number> {
+  let deleted = 0;
+  for (let batch = 0; batch < MAX_BATCHES; batch += 1) {
+    const result = await db.delete(table).where(
+      sql`${key} in (
+        select ${key} from ${table}
+        where ${expired}
+        limit ${BATCH_SIZE}
+      )`,
+    );
+    const count = rowsAffected(result);
+    deleted += count;
+    if (count < BATCH_SIZE) break;
+  }
+
+  return deleted;
+}
 
 /**
  * Deletes sign-in sessions that have expired.
@@ -42,22 +64,17 @@ export async function GET(request: NextRequest) {
   const cutoff = new Date(Date.now());
 
   try {
-    let deleted = 0;
-    for (let batch = 0; batch < MAX_BATCHES; batch += 1) {
-      const result = await db.delete(session).where(
-        sql`${session.id} in (
-          select ${session.id} from ${session}
-          where ${lt(session.expiresAt, cutoff)}
-          limit ${BATCH_SIZE}
-        )`,
-      );
-      const count = rowsAffected(result);
-      deleted += count;
-      if (count < BATCH_SIZE) break;
-    }
-    await db
-      .delete(signInEmailLimits)
-      .where(lt(signInEmailLimits.fullAt, cutoff.getTime()));
+    const deleted = await deleteInBatches(
+      session,
+      session.id,
+      lt(session.expiresAt, cutoff),
+    );
+
+    await deleteInBatches(
+      signInEmailLimits,
+      signInEmailLimits.emailHash,
+      lt(signInEmailLimits.fullAt, cutoff.getTime()),
+    );
 
     return NextResponse.json({ deleted, cutoff: cutoff.toISOString() });
   } catch (error) {
