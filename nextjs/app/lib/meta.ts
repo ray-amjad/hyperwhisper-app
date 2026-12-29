@@ -19,9 +19,14 @@ interface Robots {
   googleBot?: Record<string, boolean | number | string>;
 }
 export interface Metadata {
+  docs?: boolean;
   title?: string | { absolute: string };
   description?: string;
-  alternates?: { canonical?: string; languages?: Record<string, string> };
+  alternates?: {
+    canonical?: string;
+    types?: Record<string, string>;
+    languages?: Record<string, string>;
+  };
   robots?: Robots | string | null;
   openGraph?: {
     title?: string;
@@ -102,7 +107,7 @@ export function meta(
   tags.push(element("meta", { key: "charset", charSet: "utf-8" }));
   tag("viewport", "width=device-width, initial-scale=1");
   if (mode === "page" || mode === "unmatched") tag("next-size-adjust", "");
-  if (mode !== "unmatched") {
+  if (!page.docs && mode !== "unmatched") {
     tag("theme-color", "white", "(prefers-color-scheme: light)");
     tag("theme-color", "black", "(prefers-color-scheme: dark)");
   }
@@ -121,10 +126,12 @@ export function meta(
   const description = page.description ?? defaults.description;
   tag("description", description);
   tag("color-scheme", page.colorScheme);
-  tag("keywords", (page.keywords ?? keywords).join(","));
-  for (const author of page.authors ?? [{ name: SITE_NAME }])
-    tag("author", author.name);
-  tag("creator", page.creator ?? SITE_NAME);
+  if (!page.docs) {
+    tag("keywords", (page.keywords ?? keywords).join(","));
+    for (const author of page.authors ?? [{ name: SITE_NAME }])
+      tag("author", author.name);
+    tag("creator", page.creator ?? SITE_NAME);
+  }
   if (mode !== "missing" && page.robots !== null) {
     const robots = page.robots ?? {
       index: true,
@@ -151,6 +158,11 @@ export function meta(
   link("canonical", page.alternates?.canonical);
   for (const [lang, href] of Object.entries(page.alternates?.languages ?? {}))
     link("alternate", href, lang);
+
+  for (const [type, href] of Object.entries(page.alternates?.types ?? {}))
+    tags.push(
+      element("link", { key: tags.length, rel: "alternate", type, href }),
+    );
 
   const og: NonNullable<Metadata["openGraph"]> =
     page.openGraph ??

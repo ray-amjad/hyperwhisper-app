@@ -9,6 +9,7 @@ export const PRIVATE =
 
 // Opt in only pages whose complete output depends on the path alone.
 function lifetime(path: string) {
+  if (/^\/docs(?:\/[^.]+)?$/.test(path)) return YEAR;
   if (isSupportedLocale(path.slice(1))) return YEAR;
   const [, locale, ...parts] = path.split("/");
   if (

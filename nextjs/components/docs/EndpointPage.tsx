@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 
-import Link from "next/link";
+import { Link } from "react-router";
 
 import {
   type LocatedOperation,
-  type OpenApiSpec,
+  type EndpointSpec,
   type Parameter,
   type Schema,
   jsonSchema,
@@ -75,7 +75,7 @@ function Field({
   required,
   depth,
 }: {
-  spec: OpenApiSpec;
+  spec: EndpointSpec;
   name: string;
   schema: Schema;
   required?: boolean;
@@ -118,7 +118,7 @@ function Fields({
   schema,
   depth = 0,
 }: {
-  spec: OpenApiSpec;
+  spec: EndpointSpec;
   schema: Schema;
   depth?: number;
 }) {
@@ -158,7 +158,7 @@ function ParameterList({
   spec,
   params,
 }: {
-  spec: OpenApiSpec;
+  spec: EndpointSpec;
   params: Parameter[];
 }) {
   return (
@@ -181,7 +181,7 @@ export function EndpointPage({
   spec,
   operation,
 }: {
-  spec: OpenApiSpec;
+  spec: EndpointSpec;
   operation: LocatedOperation;
 }) {
   const server = spec.servers?.[0]?.url ?? "http://127.0.0.1:{port}";
@@ -212,7 +212,7 @@ export function EndpointPage({
           <>No authentication: this route answers without a bearer token.</>
         )}{" "}
         See the{" "}
-        <Link href="/docs/api-reference/local-api/overview">
+        <Link to="/docs/api-reference/local-api/overview">
           Local API overview
         </Link>{" "}
         for the port, the token and the response envelope.

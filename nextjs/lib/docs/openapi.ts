@@ -53,6 +53,11 @@ export type OpenApiSpec = {
   };
 };
 
+export type EndpointSpec = Pick<
+  OpenApiSpec,
+  "servers" | "security" | "components"
+>;
+
 export type LocatedOperation = Operation & {
   method: string;
   path: string;
@@ -62,7 +67,9 @@ export type LocatedOperation = Operation & {
 const METHODS = ["get", "post", "put", "patch", "delete"];
 
 /** Every operation, in file order, with the slug of its docs page. */
-export function listOperations(spec: OpenApiSpec): LocatedOperation[] {
+export function listOperations(
+  spec: Pick<OpenApiSpec, "paths">,
+): LocatedOperation[] {
   const out: LocatedOperation[] = [];
 
   for (const [path, item] of Object.entries(spec.paths)) {
@@ -82,7 +89,7 @@ export function listOperations(spec: OpenApiSpec): LocatedOperation[] {
 
 /** The schema a `#/components/schemas/X` ref names, with its name. */
 export function resolveSchema(
-  spec: OpenApiSpec,
+  spec: EndpointSpec,
   schema: Schema,
 ): { schema: Schema; name?: string } {
   let current = schema;
@@ -102,7 +109,7 @@ export function resolveSchema(
 }
 
 /** A one-line type label: `string`, `integer`, `Mode[]`, `string (uuid)`. */
-export function typeLabel(spec: OpenApiSpec, schema: Schema): string {
+export function typeLabel(spec: EndpointSpec, schema: Schema): string {
   const { schema: resolved, name } = resolveSchema(spec, schema);
 
   if (resolved.type === "array" && resolved.items) {
@@ -120,7 +127,7 @@ export function jsonSchema(content?: MediaContent): Schema | undefined {
 }
 
 /** Whether the operation needs the bearer token (`security: []` opts out). */
-export function needsAuth(spec: OpenApiSpec, operation: Operation): boolean {
+export function needsAuth(spec: EndpointSpec, operation: Operation): boolean {
   const security = operation.security ?? spec.security ?? [];
 
   return security.length > 0;

@@ -212,7 +212,7 @@ test("the models page targets Whisper vs Parakeet, sizes, and the latest Whisper
 test("every docs page emits Organization, WebSite, TechArticle and BreadcrumbList JSON-LD", async () => {
   const { docsPageJsonLd } = await import("../lib/docs/json-ld");
   const page = readFileSync(
-    fileURLToPath(new URL("../app/docs/[[...slug]]/page.tsx", import.meta.url)),
+    fileURLToPath(new URL("../app/routes/docs/page.tsx", import.meta.url)),
     "utf8",
   );
 

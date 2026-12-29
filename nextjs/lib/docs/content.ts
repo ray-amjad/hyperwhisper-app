@@ -1,24 +1,17 @@
 import "server-only";
 
-import type { ComponentType } from "react";
-
 import YAML from "yaml";
 
 import { splitFrontmatter, type DocFrontmatter } from "./frontmatter";
-import { DOCS_ENTRIES, type DocLocated, type DocPage } from "./nav";
+import { DOCS_ENTRIES, type DocLocated } from "./nav";
 import { type OpenApiSpec, listOperations, plainText } from "./openapi";
 
 import { SITE_URL } from "@/lib/site-metadata";
 
 // The docs sources, bundled at build time by Vite's import.meta.glob, so
 // the Worker (which has no filesystem) never reads a file. Each .mdx is
-// imported twice: compiled to a component by the MDX rule in next.config.mjs,
+// imported twice: compiled to a component by the MDX plugin in vite.config.mts,
 // and as raw text (`?raw`) for the frontmatter, the .md twins and llms.txt.
-
-type MdxModule = {
-  default: ComponentType<{ components?: Record<string, unknown> }>;
-};
-
 
 const RAW_MODULES = import.meta.glob<unknown>("/src/content/docs/**/*.mdx", {
   query: "?raw",
@@ -67,11 +60,6 @@ export function loadSpec(): OpenApiSpec {
   }
 
   return spec;
-}
-
-export function loadPageComponent(page: DocPage): Promise<MdxModule> {
-  const modules = import.meta.glob<MdxModule>("/src/content/docs/**/*.mdx");
-  return modules[keyFor(page.slug, modules)]();
 }
 
 /** Title, description and Markdown of any docs entry, page or endpoint. */

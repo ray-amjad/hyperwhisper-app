@@ -8,43 +8,13 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import test from "node:test";
 
-// @ts-expect-error -- Next ships this compiled copy with no .d.ts.
-import * as compiledPathToRegexp from "next/dist/compiled/path-to-regexp";
+import { docsMarkdownRewrites as rewrites, docsRedirects } from "../config/docs.mjs";
+import { blogLinkRedirects, blogPostRedirects } from "../config/redirects.mjs";
+import { rewriteRequest } from "../workers/middleware/redirects";
 
-import { docsMarkdownRewrites } from "../config/docs.mjs";
-
-const { pathToRegexp, compile } = compiledPathToRegexp as {
-  pathToRegexp: (path: string, keys?: { name: string }[]) => RegExp;
-  compile: (path: string) => (params: object) => string;
-};
-
-process.env.SKIP_ENV_VALIDATION = "1";
-
-type Rule = { source: string; destination: string };
-
-async function loadConfig() {
-  // A computed specifier: tsc would otherwise type-check next.config.mjs,
-  // whose top-level await the tsconfig target does not allow.
-  const configUrl = new URL("../next.config.mjs", import.meta.url).href;
-  const { default: config } = (await import(configUrl)) as {
-    default: import("next").NextConfig;
-  };
-  const rewrites = await config.rewrites?.();
-  const list = Array.isArray(rewrites)
-    ? rewrites
-    : [
-        ...(rewrites?.beforeFiles ?? []),
-        ...(rewrites?.afterFiles ?? []),
-        ...(rewrites?.fallback ?? []),
-      ];
-  const redirects = (await config.redirects?.()) ?? [];
-
-  return { rewrites: list as Rule[], redirects: redirects as Rule[] };
-}
+const redirects = [...docsRedirects, ...blogLinkRedirects, ...blogPostRedirects];
 
 test("#2636: no rewrite sends a request to another origin", async () => {
-  const { rewrites } = await loadConfig();
-
   for (const rule of rewrites) {
     assert.ok(
       rule.destination.startsWith("/"),
@@ -54,8 +24,6 @@ test("#2636: no rewrite sends a request to another origin", async () => {
 });
 
 test("no redirect or rewrite names Mintlify", async () => {
-  const { rewrites, redirects } = await loadConfig();
-
   for (const rule of [...rewrites, ...redirects]) {
     assert.doesNotMatch(rule.destination, /mintlify/i, rule.source);
   }
@@ -66,21 +34,10 @@ test("no redirect or rewrite names Mintlify", async () => {
 });
 
 function rewrite(pathname: string): string | undefined {
-  for (const { source, destination } of docsMarkdownRewrites) {
-    const keys: { name: string }[] = [];
-    const match = pathToRegexp(source, keys).exec(pathname);
-
-    if (!match) continue;
-    const params: Record<string, string | string[]> = {};
-
-    keys.forEach((key, i) => {
-      if (match[i + 1] !== undefined) params[key.name] = match[i + 1].split("/");
-    });
-
-    return compile(destination)(params);
-  }
-
-  return undefined;
+  const request = new Request("https://example.test" + pathname);
+  const target = new URL(rewriteRequest(request).url);
+  assert.equal(target.origin, "https://example.test");
+  return target.pathname === pathname ? undefined : target.pathname;
 }
 
 test("a page's .md URL reaches its Markdown twin", () => {
