@@ -7,6 +7,7 @@
 // reads the row instead of naming the model:
 //   - dispatch runs `transcribe` instead of the provider's main adapter,
 //   - the credit reservation sizes the hold with `audioReservation`,
+//   - the upload size gate reads `maxUploadBytes`,
 //   - the request-option gate runs `checkOptions` before any auth or credit work,
 //   - the main adapter's own routing tiers (AssemblyAI's sync fast path) are
 //     never priced for it, because the main adapter never sees it.
@@ -24,6 +25,8 @@ export interface ModelVariant {
   transcribe: TranscribeFn;
   /** The credit reservation for a request of `sizeBytes` declared bytes. */
   audioReservation: (sizeBytes: number) => ProviderAudioReservation;
+  /** The largest upload the model can accept; the route 413s a larger one before it reads the body. */
+  maxUploadBytes: number;
   /** Throws ProviderInputError when the request options are not acceptable. */
   checkOptions: (options: RequestOptions) => void;
 }

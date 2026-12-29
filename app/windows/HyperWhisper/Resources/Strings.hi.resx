@@ -2174,6 +2174,12 @@ You can re-download it later.</value>
   <data name="settings.backup.import.summary.apiKeysNone" xml:space="preserve">
     <value>बैकअप में कोई API कुंजी नहीं है।</value>
   </data>
+  <data name="settings.backup.import.summary.endpointKeysRemoved" xml:space="preserve">
+    <value>जिन कस्टम एंडपॉइंट का पता बदला है, उनकी सहेजी गई API कुंजी हटा दी गई। उसे फिर से दर्ज करें।</value>
+  </data>
+  <data name="settings.backup.import.summary.endpointsNotApplied" xml:space="preserve">
+    <value>कुछ कस्टम एंडपॉइंट आयात नहीं किए गए क्योंकि उनकी सहेजी गई API कुंजी हटाई नहीं जा सकी।</value>
+  </data>
   <data name="settings.backup.import.summary.settingsFailed" xml:space="preserve">
     <value>सेटिंग्स पुनर्स्थापित नहीं की जा सकीं।</value>
   </data>

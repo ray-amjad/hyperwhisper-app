@@ -3,7 +3,7 @@
 
 import type { Context } from 'hono';
 import { CREDITS_PER_MINUTE, LICENSE_API_TIMEOUT_MS, licenseApiBaseUrl } from '../lib/constants';
-import { authDiagnosticsForLog, readCreditPoolId, validateAuth, type AuthDiagnostics } from '../middleware/auth';
+import { authDiagnosticsForLog, readCreditPoolId, readExpiry, validateAuth, type AuthDiagnostics, type AuthResult } from '../middleware/auth';
 import { generateRequestId } from '../lib/request-id';
 import { logEvent } from '../lib/logging';
 import { getCachedLicense, cacheLicense, redis } from '../lib/redis';
@@ -13,7 +13,7 @@ import { errorResponse, jsonResponse } from '../lib/responses';
 import { openRequestGate } from '../middleware/request-gate';
 import { roundToTenth } from '../lib/utils';
 import { rawQuery } from '../lib/query';
-import { ACCOUNT_KEY_FIELDS, readAccountKey } from '../lib/account-key';
+import { ACCOUNT_KEY_FIELDS, readRequestAccountKey } from '../lib/account-key';
 
 export function readFiniteCredits(data: unknown): number | null {
   if (
@@ -36,7 +36,7 @@ export type PoolBalanceReader = () => { get<TData = unknown>(key: string): Promi
  * A pooled key's balance as the credit-hold script sees it (#2922): the LOWER
  * of the key's own cached credits and the pool entry `cacheLicense` writes for
  * every key of the user (`credit_pool_balance:<poolId>`). A spend on sibling
- * key A rewrites only `license:A` and the pool entry, so key B's own entry
+ * key A rewrites only A's entry and the pool entry, so key B's own entry
  * keeps the balance from before A spent; `RESERVE_HOLD_SCRIPT` already caps
  * B's holds by the pool entry, and /usage must not report credits those holds
  * would refuse. A pool entry HIGHER than the key's never raises it (same
@@ -65,8 +65,8 @@ export async function poolCappedCredits(
 }
 
 // A failed balance read carries a fixed category, never upstream text: the
-// licensing API's error body and a fetch error message can both repeat the
-// request URL, and the licence key is in that URL's query string.
+// licensing API's error body and a fetch error message can both repeat what was
+// sent, and the licence key is in it.
 type CreditsLookupError = 'http_error' | 'invalid_response' | 'network_error';
 
 async function getCreditsBalance(
@@ -78,8 +78,10 @@ async function getCreditsBalance(
     // Taken BEFORE the request goes out: the pool balance cache orders replies
     // by when the site was asked (#2026), see `WRITE_POOL_BALANCE_SCRIPT`.
     const issuedAtMs = Date.now();
-    const response = await fetch(`${apiBase}/api/license/credits?license_key=${encodeURIComponent(licenseKey)}`, {
+    const response = await fetch(`${apiBase}/api/license/credits`, {
       method: 'GET',
+      // Never in the URL: request logs keep whole URLs (#2012).
+      headers: { Authorization: `Bearer ${licenseKey}` },
       signal: AbortSignal.timeout(LICENSE_API_TIMEOUT_MS),
     });
 
@@ -103,6 +105,7 @@ async function getCreditsBalance(
       cachedAt: new Date().toISOString(),
       ...(creditPoolId ? { creditPoolId } : {}),
       issuedAtMs,
+      ...readExpiry(data),
     });
 
     return { credits };
@@ -111,6 +114,11 @@ async function getCreditsBalance(
     const name = error instanceof Error ? error.name : '';
     return { credits: 0, error: 'network_error', errorName: /^\w{1,40}$/.test(name) ? name : 'unknown' };
   }
+}
+
+/** The refusal of a key nobody could check; `undefined` for an accepted or a refused key. */
+function uncheckedKeyResponse(result: AuthResult): Response | undefined {
+  return !result.ok && result.response.status !== 401 ? result.response : undefined;
 }
 
 export async function usageRoute(c: Context) {
@@ -124,18 +132,17 @@ export async function usageRoute(c: Context) {
     return gate.response;
   }
 
-  // `/usage` alone also takes `identifier`: the macOS and Windows clients
+  // In the query, `/usage` alone also takes `identifier`: the macOS and Windows clients
   // (`NetworkConfig` / `CloudManager`) send the key under that name here.
   // Trimmed (#2461): the cache and the balance lookup below key on it directly.
-  const licenseKey =
-    readAccountKey((field) => rawQuery(c.req.url, field), [...ACCOUNT_KEY_FIELDS, 'identifier']) ?? null;
+  const { licenseKey, accountKeySource } = readRequestAccountKey(c, [...ACCOUNT_KEY_FIELDS, 'identifier']);
   const forceRefresh = rawQuery(c.req.url, 'force_refresh') === 'true';
 
   if (licenseKey) {
     // Per-key rate limit, BEFORE any lookup (see `auth` in RequestGateOptions).
     const admission = await gate.admitKey(licenseKey);
     if (!admission.ok) {
-      logEvent(requestId, startTime, 'usage.request_rejected', { reason: admission.reason, status: admission.response.status });
+      logEvent(requestId, startTime, 'usage.request_rejected', { reason: admission.reason, status: admission.response.status, accountKeySource });
       return admission.response;
     }
 
@@ -145,6 +152,8 @@ export async function usageRoute(c: Context) {
     // so the invalid_license line can say WHY: a licensing-API timeout or 5xx
     // also fails closed, and without these fields it reads as a bad key.
     let authDiagnostics: AuthDiagnostics | undefined;
+    // Its answer when it could not check the key (429 or 503), sent as it is.
+    let uncheckedResponse: Response | undefined;
 
     if (forceRefresh) {
       const cached = await getCachedLicense(licenseKey);
@@ -157,24 +166,27 @@ export async function usageRoute(c: Context) {
             errorName: balanceResult.errorName,
             forceRefresh,
           });
-          const validation = await validateAuth({ licenseKey }, true);
+          const validation = await validateAuth({ licenseKey, clientIP: gate.clientIP }, true);
           isValid = validation.ok;
           authDiagnostics = validation.diagnostics;
+          uncheckedResponse = uncheckedKeyResponse(validation);
           credits = validation.ok ? validation.value.credits : 0;
         } else {
           isValid = true;
           credits = balanceResult.credits;
         }
       } else {
-        const validation = await validateAuth({ licenseKey }, true);
+        const validation = await validateAuth({ licenseKey, clientIP: gate.clientIP }, true);
         isValid = validation.ok;
         authDiagnostics = validation.diagnostics;
+        uncheckedResponse = uncheckedKeyResponse(validation);
         credits = validation.ok ? validation.value.credits : 0;
       }
     } else {
-      const validation = await validateAuth({ licenseKey });
+      const validation = await validateAuth({ licenseKey, clientIP: gate.clientIP });
       isValid = validation.ok;
       authDiagnostics = validation.diagnostics;
+      uncheckedResponse = uncheckedKeyResponse(validation);
       credits = validation.ok ? validation.value.credits : 0;
       // Only a CACHED balance can predate a sibling key's spend (#2922). A
       // licence API answer is the site's own pool balance, newer than the
@@ -188,9 +200,12 @@ export async function usageRoute(c: Context) {
 
     if (!isValid) {
       logEvent(requestId, startTime, 'usage.request_rejected', {
-        reason: 'invalid_license',
+        reason: uncheckedResponse ? 'license_unchecked' : 'invalid_license',
+        accountKeySource,
+        ...(uncheckedResponse ? { status: uncheckedResponse.status } : {}),
         ...(authDiagnostics ? authDiagnosticsForLog(authDiagnostics) : {}),
       });
+      if (uncheckedResponse) return uncheckedResponse;
       return errorResponse(401, 'Invalid license key', 'The provided license key is invalid or expired');
     }
 
@@ -206,7 +221,7 @@ export async function usageRoute(c: Context) {
       is_anonymous: false,
     };
 
-    logEvent(requestId, startTime, 'usage.request_ok', { credits_remaining: normalizedCredits });
+    logEvent(requestId, startTime, 'usage.request_ok', { credits_remaining: normalizedCredits, accountKeySource });
     return jsonResponse(response);
   }
 

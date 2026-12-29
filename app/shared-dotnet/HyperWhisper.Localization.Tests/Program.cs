@@ -195,9 +195,12 @@ static void AllCatalogsLoad()
     // opened with Open With or a command line were not transcribed).
     // 847 -> 851: `settings.storage.maxRecordingDuration.title`, `.subtitle`, `.hour` and
     // `.minutes` are new (the Windows recording limit picker, macOS's keys and translations).
-    // 851 -> 852: `errors.videoNoAudio` is new (Windows Transcribe File names a video that has no
+    // 851 -> 853: `settings.backup.import.summary.endpointKeysRemoved` and
+    // `.endpointsNotApplied` are new (#2480). The Windows import line says when a custom
+    // endpoint's stored key was removed, or the endpoint was left out.
+    // 853 -> 854: `errors.videoNoAudio` is new (Windows Transcribe File names a video that has no
     // audio track, macOS's wording and translations).
-    Equal(852,PortableLocalizer.BaseKeyCount, "base key count");
+    Equal(854,PortableLocalizer.BaseKeyCount, "base key count");
     var english = new PortableLocalizer(CultureInfo.InvariantCulture);
     var key = english.Key("home.welcome.title");
     NotBlank(english.Get(key), "base value");

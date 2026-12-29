@@ -2174,6 +2174,12 @@ You can re-download it later.</value>
   <data name="settings.backup.import.summary.apiKeysNone" xml:space="preserve">
     <value>Atsarginėje kopijoje nėra API raktų.</value>
   </data>
+  <data name="settings.backup.import.summary.endpointKeysRemoved" xml:space="preserve">
+    <value>Įrašytas API raktas pašalintas iš kiekvieno pasirinktinio galinio taško, kurio adresas pasikeitė. Įveskite jį dar kartą.</value>
+  </data>
+  <data name="settings.backup.import.summary.endpointsNotApplied" xml:space="preserve">
+    <value>Kai kurie pasirinktiniai galiniai taškai neimportuoti, nes nepavyko pašalinti jų įrašyto API rakto.</value>
+  </data>
   <data name="settings.backup.import.summary.settingsFailed" xml:space="preserve">
     <value>Nustatymų nepavyko atkurti.</value>
   </data>

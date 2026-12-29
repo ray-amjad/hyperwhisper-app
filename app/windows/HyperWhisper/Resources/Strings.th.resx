@@ -2174,6 +2174,12 @@ You can re-download it later.</value>
   <data name="settings.backup.import.summary.apiKeysNone" xml:space="preserve">
     <value>ข้อมูลสำรองไม่มีคีย์ API</value>
   </data>
+  <data name="settings.backup.import.summary.endpointKeysRemoved" xml:space="preserve">
+    <value>ลบคีย์ API ที่บันทึกไว้ของเอนด์พอยต์ที่กำหนดเองซึ่งที่อยู่เปลี่ยนไปแล้ว โปรดป้อนอีกครั้ง</value>
+  </data>
+  <data name="settings.backup.import.summary.endpointsNotApplied" xml:space="preserve">
+    <value>ไม่ได้นำเข้าเอนด์พอยต์ที่กำหนดเองบางรายการ เนื่องจากลบคีย์ API ที่บันทึกไว้ไม่ได้</value>
+  </data>
   <data name="settings.backup.import.summary.settingsFailed" xml:space="preserve">
     <value>ไม่สามารถกู้คืนการตั้งค่าได้</value>
   </data>

@@ -217,7 +217,7 @@
     },
     "helpCenterHint": "Käyttöönotto, pikanäppäimet ja mallit.",
     "chooseModelHint": "Järjestä mallit oman työtapasi mukaan.",
-    "accountHint": "Kirjaudu sisään tiliavaimellasi.",
+    "accountHint": "Kirjaudu sisään sähköpostillasi.",
     "chooseModelTitle": "Valitse malli"
   },
   "downloadModal": {
@@ -402,7 +402,8 @@
     "rotating": "Vaihdetaan…",
     "rotated": "Avain vaihdettu. Syötä uusi avain HyperWhisperiin jokaisella laitteellasi.",
     "errorRateLimited": "Liian monta vaihtoa. Yritä myöhemmin uudelleen.",
-    "errorStale": "Tämä avain on jo vaihdettu. Nykyinen avain näkyy yllä.",
+    "errorStale": "Tämä avain on jo vaihdettu. Jos sinulla ei ole uutta avainta, lisää toinen.",
+    "errorNoReply": "Tämä avain on ehkä jo vaihdettu. Jos sinulla ei ole uutta avainta, lisää toinen.",
     "errorGeneric": "Avaimen vaihtaminen epäonnistui. Yritä uudelleen.",
     "verifyTitle": "Vahvista henkilöllisyytesi sähköpostilla",
     "verifyBody": "Vahvista ensin henkilöllisyytesi sähköpostilla, jotta voit vaihtaa avaimesi. Lähetämme kirjautumislinkin tilisi sähköpostiosoitteeseen. Avaa se ja vaihda sitten avain tällä sivulla.",
@@ -428,7 +429,7 @@
     "issueConfirmBody": "Saat tälle tilille yhden avaimen lisää. Se käyttää samoja krediittejä kuin muut avaimesi, jotka toimivat edelleen.",
     "issueConfirm": "Lisää avain",
     "issuing": "Lisätään…",
-    "issued": "Uusi avain lisätty. Näet ja kopioit sen Näytä-painikkeella.",
+    "issued": "Uusi avain lisätty.",
     "issueCap": "Aktiivisia avaimia on {max}, mikä on tilin enimmäismäärä. Poista yksi, jotta voit lisätä uuden.",
     "issueVerifyBody": "Vahvista ensin henkilöllisyytesi sähköpostilla, jotta voit lisätä avaimen. Lähetämme kirjautumislinkin tilisi sähköpostiosoitteeseen. Avaa se ja lisää sitten avain tällä sivulla.",
     "issueLinkSent": "Kirjautumislinkki lähetetty. Avaa se saapuneista viesteistä ja lisää sitten avain.",
@@ -436,7 +437,16 @@
     "issueErrorGeneric": "Avaimen lisääminen epäonnistui. Yritä uudelleen.",
     "manageErrorRateLimited": "Liian monta avainmuutosta. Yritä uudelleen minuutin kuluttua.",
     "cloudPurgePending": "Vanha avain voi toimia HyperWhisper Cloudissa vielä enintään tunnin.",
-    "deleteCloudPurgePending": "Tämä avain voi toimia HyperWhisper Cloudissa vielä enintään tunnin."
+    "deleteCloudPurgePending": "Tämä avain voi toimia HyperWhisper Cloudissa vielä enintään tunnin.",
+    "hiddenNote": "Jokaisesta avaimesta näytetään vain alku. Jos tarvitset koko avaimen, lisää uusi: muut avaimesi toimivat edelleen.",
+    "newKeyTitle": "Kopioi uusi avaimesi nyt",
+    "newKeyBody": "Se näytetään kokonaan vain tämän kerran. Tallenna se turvalliseen paikkaan ja syötä se sitten HyperWhisperiin.",
+    "newKeyCopy": "Kopioi avain",
+    "newKeyCopied": "Kopioitu",
+    "newKeyCopyFailed": "Kopiointi epäonnistui. Valitse yllä oleva avain ja kopioi se käsin.",
+    "newKeyDone": "Tallensin sen",
+    "topUpNeedsEmail": "Jos haluat ostaa krediittejä täällä, kirjaudu ulos ja sitten sisään sähköpostiisi lähetetyllä linkillä.",
+    "billingNeedsEmail": "Jos haluat avata Stripen laskutusportaalin, kirjaudu ulos ja sitten sisään sähköpostiisi lähetetyllä linkillä."
   },
   "openSource": {
     "heading": "Avoin lähdekoodi. Ei mitään salattavaa.",

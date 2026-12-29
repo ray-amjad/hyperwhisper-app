@@ -63,6 +63,13 @@ afterEach(() => {
   Date.now = realDateNow;
 });
 
+/** The session batches only: the run ends with one delete on another table. */
+async function sessionDeletes() {
+  const { session } = await loadAuthSchema();
+
+  return calls.deletes.filter((entry) => entry.table === session);
+}
+
 describe("GET /api/internal/sessions/prune — who may run it", () => {
   const accepted: Array<[string, Record<string, string>]> = [
     ["the internal secret in x-internal-secret", { "x-internal-secret": INTERNAL_SECRET }],
@@ -76,7 +83,7 @@ describe("GET /api/internal/sessions/prune — who may run it", () => {
       const res = await GET(getRequest(PRUNE_PATH, headers));
 
       assert.equal(res.status, 200);
-      assert.equal(calls.deletes.length, 1);
+      assert.equal((await sessionDeletes()).length, 1);
     });
   }
 
@@ -129,8 +136,8 @@ describe("GET /api/internal/sessions/prune — what it deletes", () => {
       cutoff: new Date(NOW).toISOString(),
     });
 
-    assert.equal(calls.deletes.length, 1);
-    const [batch] = calls.deletes;
+    assert.equal((await sessionDeletes()).length, 1);
+    const [batch] = await sessionDeletes();
     assert.match(batch.sql, /"session"\."id" in \(/);
     assert.match(batch.sql, /"expires_at" < \$1/);
     assert.match(batch.sql, /limit \$2/);
@@ -149,7 +156,7 @@ describe("GET /api/internal/sessions/prune — what it deletes", () => {
 
     assert.equal(res.status, 200);
     assert.equal((await readJson(res)).deleted, 10_007);
-    assert.equal(calls.deletes.length, 3);
+    assert.equal((await sessionDeletes()).length, 3);
   });
 
   test("stops at 20 batches in one run, even when there is more to delete", async () => {
@@ -158,7 +165,7 @@ describe("GET /api/internal/sessions/prune — what it deletes", () => {
     const res = await GET(cron());
 
     assert.equal((await readJson(res)).deleted, 100_000);
-    assert.equal(calls.deletes.length, 20);
+    assert.equal((await sessionDeletes()).length, 20);
   });
 
   test("answers 500 when the database delete fails", async () => {

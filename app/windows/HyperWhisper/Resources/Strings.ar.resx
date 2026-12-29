@@ -2174,6 +2174,12 @@ You can re-download it later.</value>
   <data name="settings.backup.import.summary.apiKeysNone" xml:space="preserve">
     <value>لا تحتوي النسخة الاحتياطية على أي مفاتيح API.</value>
   </data>
+  <data name="settings.backup.import.summary.endpointKeysRemoved" xml:space="preserve">
+    <value>أُزيل مفتاح API المحفوظ لكل نقطة نهاية مخصصة تغيّر عنوانها. أدخله مرة أخرى.</value>
+  </data>
+  <data name="settings.backup.import.summary.endpointsNotApplied" xml:space="preserve">
+    <value>لم يتم استيراد بعض نقاط النهاية المخصصة لأنه تعذّرت إزالة مفتاح API المحفوظ لها.</value>
+  </data>
   <data name="settings.backup.import.summary.settingsFailed" xml:space="preserve">
     <value>تعذّرت استعادة الإعدادات.</value>
   </data>

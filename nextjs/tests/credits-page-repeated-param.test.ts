@@ -33,17 +33,17 @@ async function renderCredits(searchParams: SearchParams) {
   }
 }
 
-const signInFor = (key: string) =>
-  `/en/user/sign-in?licenseKey=${encodeURIComponent(key)}&returnTo=/en/user/dashboard`;
+/** The key is dropped here: it opens nothing on the website. */
+const SIGN_IN = "/en/user/sign-in?returnTo=/en/user/dashboard";
 
-test("a repeated license_key redirects to sign-in with the first value, not a 500", async () => {
+test("a repeated license_key redirects to sign-in without the key, not a 500", async () => {
   const result = await renderCredits({ license_key: ["HW-A", "HW-B"] });
-  assert.equal(result.redirectedTo, signInFor("HW-A"));
+  assert.equal(result.redirectedTo, SIGN_IN);
 });
 
-test("a repeated id redirects to sign-in with the first value, not a 500", async () => {
+test("a repeated id redirects to sign-in without the key, not a 500", async () => {
   const result = await renderCredits({ id: ["HW-A", "HW-B"] });
-  assert.equal(result.redirectedTo, signInFor("HW-A"));
+  assert.equal(result.redirectedTo, SIGN_IN);
 });
 
 test("a repeated parameter whose first value is not a key shows the purchase page", async () => {
@@ -54,12 +54,11 @@ test("a repeated parameter whose first value is not a key shows the purchase pag
 test("single values behave as before", async () => {
   assert.equal(
     (await renderCredits({ license_key: "HW-A" })).redirectedTo,
-    signInFor("HW-A"),
+    SIGN_IN,
   );
-  // `id` (the legacy macOS link) still wins over `license_key`.
   assert.equal(
     (await renderCredits({ id: "HW-ID", license_key: "HW-LK" })).redirectedTo,
-    signInFor("HW-ID"),
+    SIGN_IN,
   );
   assert.equal((await renderCredits({})).redirectedTo, null);
 });

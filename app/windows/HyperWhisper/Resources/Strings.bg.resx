@@ -2174,6 +2174,12 @@ You can re-download it later.</value>
   <data name="settings.backup.import.summary.apiKeysNone" xml:space="preserve">
     <value>Резервното копие не съдържа API ключове.</value>
   </data>
+  <data name="settings.backup.import.summary.endpointKeysRemoved" xml:space="preserve">
+    <value>Запазеният API ключ беше премахнат за всяка персонализирана крайна точка с променен адрес. Въведете го отново.</value>
+  </data>
+  <data name="settings.backup.import.summary.endpointsNotApplied" xml:space="preserve">
+    <value>Някои персонализирани крайни точки не бяха импортирани, защото запазеният им API ключ не можа да бъде премахнат.</value>
+  </data>
   <data name="settings.backup.import.summary.settingsFailed" xml:space="preserve">
     <value>Настройките не можаха да бъдат възстановени.</value>
   </data>

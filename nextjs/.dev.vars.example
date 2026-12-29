@@ -8,6 +8,4 @@ NEXTJS_ENV=development
 # STRIPE_WEBHOOK_SECRET=
 # CRON_SECRET=
 # OUTRANK_WEBHOOK_TOKEN=
-# The HYPERDRIVE binding locally: set this in your shell (not here) to a dev
-# Postgres URL.
-# CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE=
+# The local D1 needs its tables once: npx wrangler d1 migrations apply DB --local

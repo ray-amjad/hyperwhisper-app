@@ -37,8 +37,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  * amount, and check out. The webhook mints a license key (the wallet) and emails
  * it. See components/credits/CreditsPurchase.tsx.
  *
- * Native-app deep links still carry a key and route through sign-in so the user
- * lands on their dashboard to top up an existing wallet:
+ * Native-app deep links still carry a key. It is dropped here, and the user goes
+ * to the email sign-in, then their dashboard, to top up an existing wallet:
  *   - ?license_key=HW-XXXX-XXXX-XXXX-XXXX (macOS, Windows)
  *   - ?id=HW-XXXX-XXXX-XXXX-XXXX          (legacy macOS — kept for older app versions)
  */
@@ -54,9 +54,7 @@ export default async function CreditsPage({
   const raw = firstParam(id) ?? firstParam(license_key) ?? "";
 
   if (raw.startsWith("HW-")) {
-    redirect(
-      `/${locale}/user/sign-in?licenseKey=${encodeURIComponent(raw)}&returnTo=/${locale}/user/dashboard`,
-    );
+    redirect(`/${locale}/user/sign-in?returnTo=/${locale}/user/dashboard`);
   }
 
   return (

@@ -2174,6 +2174,12 @@ You can re-download it later.</value>
   <data name="settings.backup.import.summary.apiKeysNone" xml:space="preserve">
     <value>Öryggisafritið inniheldur enga API-lykla.</value>
   </data>
+  <data name="settings.backup.import.summary.endpointKeysRemoved" xml:space="preserve">
+    <value>Vistaði API-lykillinn var fjarlægður fyrir hvern sérsniðinn endapunkt með breytt vistfang. Sláðu hann inn aftur.</value>
+  </data>
+  <data name="settings.backup.import.summary.endpointsNotApplied" xml:space="preserve">
+    <value>Sumir sérsniðnir endapunktar voru ekki fluttir inn því ekki tókst að fjarlægja vistaðan API-lykil þeirra.</value>
+  </data>
   <data name="settings.backup.import.summary.settingsFailed" xml:space="preserve">
     <value>Ekki tókst að endurheimta stillingar.</value>
   </data>

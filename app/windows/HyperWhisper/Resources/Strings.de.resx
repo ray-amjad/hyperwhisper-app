@@ -2174,6 +2174,12 @@ Sie können es später erneut herunterladen.</value>
   <data name="settings.backup.import.summary.apiKeysNone" xml:space="preserve">
     <value>Die Sicherung enthält keine API-Schlüssel.</value>
   </data>
+  <data name="settings.backup.import.summary.endpointKeysRemoved" xml:space="preserve">
+    <value>Der gespeicherte API-Schlüssel wurde für jeden benutzerdefinierten Endpunkt mit geänderter Adresse entfernt. Geben Sie ihn erneut ein.</value>
+  </data>
+  <data name="settings.backup.import.summary.endpointsNotApplied" xml:space="preserve">
+    <value>Einige benutzerdefinierte Endpunkte wurden nicht importiert, weil ihr gespeicherter API-Schlüssel nicht entfernt werden konnte.</value>
+  </data>
   <data name="settings.backup.import.summary.settingsFailed" xml:space="preserve">
     <value>Einstellungen konnten nicht wiederhergestellt werden.</value>
   </data>

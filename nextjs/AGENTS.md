@@ -22,6 +22,7 @@ Default to tRPC. These REST endpoints are kept intentionally — don't migrate t
 2. Generate migration: `npm run db:generate`
 3. Apply locally: `npm run db:migrate` (runs `tsx src/db/migrate.ts`)
 4. For custom SQL (triggers, functions): create a manual SQL file in `nextjs/drizzle/`
+5. Make the same change in the D1 twin, `src/db/d1/schema.ts`, and run `npm run db:generate:d1`. A write that needs a lock or a transaction needs a twin in `src/lib/d1/` too (`docs/d1-cutover.md`)
 
 NEVER apply migrations to the remote server. Prompt the user to do this manually.
 </important>

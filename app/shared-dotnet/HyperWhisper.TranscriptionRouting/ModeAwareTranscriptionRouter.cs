@@ -92,10 +92,18 @@ public sealed class ModeAwareTranscriptionRouter :
             var raw = string.IsNullOrWhiteSpace(result.Transcript.RawProvider)
                 ? attribution
                 : $"{attribution} · {result.Transcript.RawProvider}";
-            return PortableTranscriptionResult.Success(result.Transcript.Text.Trim(), raw);
+            return PortableTranscriptionResult.Success(result.Transcript.Text.Trim(), raw) with
+            {
+                // HyperWhisper Cloud's own X-STT-Provider wording (transcribe-completion.ts).
+                ServedByFallback = result.Transcript.RawProvider?.Contains("(fallback from ", StringComparison.Ordinal) == true,
+            };
         }
 
         var failure = result.Failure;
+        // No speech is an answer with no text, as the local engines report it: the workflow
+        // then says "No speech detected", not "Transcription failed" (#1742).
+        if (failure?.Code == CloudTranscriptionErrorCode.NoSpeech)
+            return PortableTranscriptionResult.Success(string.Empty, attribution);
         return PortableTranscriptionResult.Failed(
             MapCloudError(failure?.Code),
             failure?.Message ?? "The cloud provider returned no transcription.",
@@ -206,7 +214,8 @@ public sealed class ModeAwareTranscriptionRouter :
                 // build_routed_request`). Leaving it null let the backend pick its
                 // own default, so a mode pinned to `mai-transcribe-1.5` ran — and
                 // billed — as `mai-transcribe-2`. See RoutedModelFor.
-                RoutedModel: RoutedModelFor(provider, mode.CloudTranscriptionModel));
+                RoutedModel: RoutedModelFor(provider, mode.CloudTranscriptionModel),
+                RecordingId: request.RecordingId);
 
         var tier = SharedCoreBridge.CanonicalCloudSttTier(mode.CloudAccuracyTier);
         var routedModel = RoutedHyperWhisperCloudModel(mode.CloudAccuracyTier, mode.CloudTranscriptionModel);
@@ -225,7 +234,8 @@ public sealed class ModeAwareTranscriptionRouter :
             BaseUrl: HyperWhisper.SharedCore.LlmPostProcessing.DefaultHyperWhisperCloudBaseUrl,
             RoutedProvider: SharedCoreBridge.CloudSttProvider(tier) ?? "deepgram",
             RoutedModel: routedModel,
-            RoutedDomain: NormalizeDomain(mode.CloudTranscriptionDomain));
+            RoutedDomain: NormalizeDomain(mode.CloudTranscriptionDomain),
+            RecordingId: request.RecordingId);
     }
 
     public static bool TryMapProvider(string? value, out CloudTranscriptionProvider provider)

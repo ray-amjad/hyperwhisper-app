@@ -10,14 +10,29 @@ export const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Max-Age': '86400',
 };
 
+/** The public page that explains every code (`nextjs/src/content/docs/cloud-errors.mdx`). */
+export const ERROR_DOCS_URL = 'https://hyperwhisper.com/docs/cloud-errors';
+
+/** `Invalid license` -> `invalid_license`. */
+function codeFor(error: string): string {
+  return error.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+}
+
+/**
+ * `error` and `message` are read by installed apps, so their words are fixed.
+ * `code` is for programs: a stable name taken from `error`, or the one in
+ * `extra` when `error` names something that varies, such as a provider. Any
+ * field added to every body here must be a string (`licenseCheckBusyResponse`).
+ */
 export function errorResponse(
   status: number,
   error: string,
   message: string,
   extra?: Record<string, unknown>
 ): Response {
+  const code = typeof extra?.code === 'string' ? extra.code : codeFor(error);
   return new Response(
-    JSON.stringify({ error, message, ...extra }),
+    JSON.stringify({ error, message, ...extra, code, docs: `${ERROR_DOCS_URL}#${code}` }),
     {
       status,
       headers: { ...CORS_HEADERS, 'content-type': 'application/json' },
@@ -39,6 +54,20 @@ export function licenseRequiredResponse(): Response {
 
 export function invalidLicenseResponse(): Response {
   return errorResponse(401, 'Invalid license', 'The provided license key is invalid or expired');
+}
+
+/** How long a client waits before it asks again. The apps cap one wait at 10 s. */
+const LICENSE_CHECK_RETRY_SECONDS = 10;
+
+/**
+ * The site was too busy to check the key. Not a verdict on the key, so not a
+ * 401. The body holds strings only: the macOS balance reader decodes an error
+ * body as string values and drops the message of any other shape.
+ */
+export function licenseCheckBusyResponse(): Response {
+  const response = errorResponse(503, 'License check unavailable', 'We could not check your account key right now. Please try again in a moment.');
+  response.headers.set('Retry-After', String(LICENSE_CHECK_RETRY_SECONDS));
+  return response;
 }
 
 export function insufficientCreditsResponse(balance: number, estimated: number): Response {

@@ -2174,6 +2174,12 @@ You can re-download it later.</value>
   <data name="settings.backup.import.summary.apiKeysNone" xml:space="preserve">
     <value>Резервна копија не садржи API кључеве.</value>
   </data>
+  <data name="settings.backup.import.summary.endpointKeysRemoved" xml:space="preserve">
+    <value>Сачувани API кључ је уклоњен за сваку прилагођену крајњу тачку чија се адреса променила. Унесите га поново.</value>
+  </data>
+  <data name="settings.backup.import.summary.endpointsNotApplied" xml:space="preserve">
+    <value>Неке прилагођене крајње тачке нису увезене јер њихов сачувани API кључ није било могуће уклонити.</value>
+  </data>
   <data name="settings.backup.import.summary.settingsFailed" xml:space="preserve">
     <value>Подешавања није било могуће вратити.</value>
   </data>

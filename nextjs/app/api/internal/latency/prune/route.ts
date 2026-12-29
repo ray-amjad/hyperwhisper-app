@@ -3,6 +3,7 @@ import { lt, sql } from "drizzle-orm";
 
 import { isAuthorizedInternalCron } from "@/lib/security/internal-cron-auth";
 import { db } from "@/src/db";
+import { rowsAffected } from "@/src/db/dialect";
 import { sttLatencySamples } from "@/src/db/schema/stt-latency-samples";
 
 export const dynamic = "force-dynamic";
@@ -41,7 +42,7 @@ export async function GET(request: NextRequest) {
           limit ${BATCH_SIZE}
         )`,
       );
-      const count = result.rowCount ?? 0;
+      const count = rowsAffected(result);
       deleted += count;
       if (count < BATCH_SIZE) break;
     }

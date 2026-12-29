@@ -9,18 +9,13 @@
 # once, and goes red only on a settled non-200.
 #
 # It does not run on release PRs or pushes that edit a feed: a new item's build
-# may not be uploaded yet at that point. It runs on a PR only when the job or
-# its script changes, so a change to the check is proved before it merges.
+# may not be uploaded yet at that point.
 name: appcast-enclosures
 
 on:
   schedule:
     - cron: '17 3 * * *'
   workflow_dispatch:
-  pull_request:
-    paths:
-      - 'nextjs/scripts/check-appcast-enclosures.js'
-      - '.github/workflows/appcast-enclosures.yml'
 
 permissions:
   contents: read

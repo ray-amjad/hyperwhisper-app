@@ -2174,6 +2174,12 @@ You can re-download it later.</value>
   <data name="settings.backup.import.summary.apiKeysNone" xml:space="preserve">
     <value>Sigurnosna kopija ne sadrži API ključeve.</value>
   </data>
+  <data name="settings.backup.import.summary.endpointKeysRemoved" xml:space="preserve">
+    <value>Spremljeni API ključ uklonjen je za svaku prilagođenu krajnju točku čija se adresa promijenila. Unesite ga ponovno.</value>
+  </data>
+  <data name="settings.backup.import.summary.endpointsNotApplied" xml:space="preserve">
+    <value>Neke prilagođene krajnje točke nisu uvezene jer njihov spremljeni API ključ nije bilo moguće ukloniti.</value>
+  </data>
   <data name="settings.backup.import.summary.settingsFailed" xml:space="preserve">
     <value>Postavke nije bilo moguće vratiti.</value>
   </data>

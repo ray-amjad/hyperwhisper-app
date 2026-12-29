@@ -2174,6 +2174,12 @@ You can re-download it later.</value>
   <data name="settings.backup.import.summary.apiKeysNone" xml:space="preserve">
     <value>Varmuuskopio ei sisällä API-avaimia.</value>
   </data>
+  <data name="settings.backup.import.summary.endpointKeysRemoved" xml:space="preserve">
+    <value>Tallennettu API-avain poistettiin jokaisesta mukautetusta päätepisteestä, jonka osoite muuttui. Anna se uudelleen.</value>
+  </data>
+  <data name="settings.backup.import.summary.endpointsNotApplied" xml:space="preserve">
+    <value>Joitakin mukautettuja päätepisteitä ei tuotu, koska niiden tallennettua API-avainta ei voitu poistaa.</value>
+  </data>
   <data name="settings.backup.import.summary.settingsFailed" xml:space="preserve">
     <value>Asetuksia ei voitu palauttaa.</value>
   </data>

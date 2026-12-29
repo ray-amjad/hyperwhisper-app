@@ -36,8 +36,9 @@ const accountKeyId = z.string().uuid();
  * The key string can change under an open checkout: the owner may rotate the
  * key between opening the Stripe page and paying. So, in order:
  * 1. by ROW ID (`metadata.account_key_id`), which never changes;
- * 2. by the key string (`metadata.license_key`), which still works when no
- *    rotation happened;
+ * 2. by the key string (`metadata.license_key`), for a checkout opened before
+ *    the id was written, if no rotation happened. Checkouts now carry only the
+ *    start of the key there (#2012), which matches no row;
  *    (A row found by 1 or 2 that the owner deleted resolves to the user's
  *    newest live key: `liveSiblingIfDeleted`.)
  * 3. by the session's Stripe customer. Checkouts opened before the id was

@@ -263,17 +263,20 @@ internal static class VideoAndLosslessImportChecks
     {
         string? sent = null;
         var sentExists = false;
+        Guid? sentId = null;
+        var recordingId = Guid.NewGuid();
         var handler = new TranscriptionRetryHandler(
-            (path, _, _, _, _, _) =>
+            (path, _, _, _, _, _, id) =>
             {
-                (sent, sentExists) = (path, File.Exists(path));
+                (sent, sentExists, sentId) = (path, File.Exists(path), id);
                 return Task.FromResult(new TranscriptionResult("words", "words", "Retry"));
             },
             _ => { });
-        var row = new TranscriptViewModel(new Transcript { Id = Guid.NewGuid(), AudioFilePath = saved, Status = TranscriptStatus.Failed });
+        var row = new TranscriptViewModel(new Transcript { Id = Guid.NewGuid(), AudioFilePath = saved, Status = TranscriptStatus.Failed, RecordingId = recordingId });
         handler.RetryTranscriptionAsync(row, new Mode { Name = "Retry", ProviderType = "cloud", CloudProvider = provider })
             .GetAwaiter().GetResult();
         Assert(Path.GetExtension(sent) == expectedExtension && sentExists, $"a {provider} retry sent '{Path.GetFileName(sent)}'");
+        Assert(sentId == recordingId, $"a {provider} retry lost the recording ID");
         Assert(File.Exists(saved), $"a {provider} retry deleted the saved audio");
     }
 

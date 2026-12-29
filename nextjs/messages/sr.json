@@ -217,7 +217,7 @@
     },
     "helpCenterHint": "Podešavanje, prečice i modeli.",
     "chooseModelHint": "Rangirajte modele prema načinu na koji radite.",
-    "accountHint": "Prijavite se ključem naloga.",
+    "accountHint": "Prijavite se svojom i-mejl adresom.",
     "chooseModelTitle": "Izaberite model"
   },
   "downloadModal": {
@@ -402,7 +402,8 @@
     "rotating": "Generisanje…",
     "rotated": "Novi ključ je generisan. Unesite ga u HyperWhisper na svakom svom uređaju.",
     "errorRateLimited": "Previše zamena ključa. Pokušajte ponovo kasnije.",
-    "errorStale": "Ovaj ključ je već zamenjen. Trenutni ključ je prikazan iznad.",
+    "errorStale": "Ovaj ključ je već zamenjen. Ako nemate novi ključ, dodajte još jedan.",
+    "errorNoReply": "Ovaj ključ je možda već zamenjen. Ako nemate novi ključ, dodajte još jedan.",
     "errorGeneric": "Generisanje novog ključa nije uspelo. Pokušajte ponovo.",
     "verifyTitle": "Potvrdite putem e-pošte da ste to vi",
     "verifyBody": "Da biste generisali novi ključ, najpre putem e-pošte potvrdite da ste to vi. Poslaćemo link za prijavu na adresu e-pošte vašeg naloga. Otvorite ga, a zatim na ovoj stranici generišite novi ključ.",
@@ -428,7 +429,7 @@
     "issueConfirmBody": "Dobićete još jedan ključ za ovaj nalog. Koristi iste kredite kao i vaši drugi ključevi, koji nastavljaju da rade.",
     "issueConfirm": "Dodaj ključ",
     "issuing": "Dodavanje…",
-    "issued": "Novi ključ je dodat. Koristite 'Prikaži' da biste ga videli i kopirali.",
+    "issued": "Novi ključ je dodat.",
     "issueCap": "Broj aktivnih ključeva: {max}, što je najviše što nalog može da ima. Izbrišite jedan da biste dodali drugi.",
     "issueVerifyBody": "Da biste dodali ključ, najpre putem e-pošte potvrdite da ste to vi. Poslaćemo link za prijavu na adresu e-pošte vašeg naloga. Otvorite ga, a zatim na ovoj stranici dodajte ključ.",
     "issueLinkSent": "Link za prijavu je poslat. Otvorite ga iz prijemnog sandučeta, a zatim dodajte ključ.",
@@ -436,7 +437,16 @@
     "issueErrorGeneric": "Dodavanje ključa nije uspelo. Pokušajte ponovo.",
     "manageErrorRateLimited": "Previše promena ključeva. Pokušajte ponovo za minut.",
     "cloudPurgePending": "Stari ključ može da radi u HyperWhisper Cloudu još do sat vremena.",
-    "deleteCloudPurgePending": "Ovaj ključ može da radi u HyperWhisper Cloudu još do sat vremena."
+    "deleteCloudPurgePending": "Ovaj ključ može da radi u HyperWhisper Cloudu još do sat vremena.",
+    "hiddenNote": "Prikazuje se samo početak svakog ključa. Ako vam treba ceo ključ, dodajte novi: vaši ostali ključevi i dalje rade.",
+    "newKeyTitle": "Kopirajte svoj novi ključ sada",
+    "newKeyBody": "Ovo je jedini put da se prikazuje u celosti. Sačuvajte ga na sigurnom mestu, a zatim ga unesite u HyperWhisper.",
+    "newKeyCopy": "Kopiraj ključ",
+    "newKeyCopied": "Kopirano",
+    "newKeyCopyFailed": "Kopiranje nije uspelo. Označite ključ iznad i kopirajte ga ručno.",
+    "newKeyDone": "Ključ je sačuvan",
+    "topUpNeedsEmail": "Da biste ovde kupili kredite, odjavite se, a zatim se prijavite linkom poslatim na vašu e-poštu.",
+    "billingNeedsEmail": "Da biste otvorili Stripe portal za naplatu, odjavite se, a zatim se prijavite linkom poslatim na vašu e-poštu."
   },
   "openSource": {
     "heading": "Otvoreni kod. Nema sta da se krije.",

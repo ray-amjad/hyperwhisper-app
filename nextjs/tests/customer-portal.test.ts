@@ -37,13 +37,17 @@ beforeEach(() => {
   resetHarness();
 });
 
+/** A session proven by the magic link; the default for every test here. */
+const EMAIL_SESSION = { id: "session_1", signInMethod: "email" };
+
 /** A signed-in context, built by the real `createTRPCContext`. */
 async function contextFor(
   user: Record<string, unknown> | null,
   headers = requestHeaders(),
+  session: Record<string, unknown> = EMAIL_SESSION,
 ) {
   const { createTRPCContext } = await loadTRPC();
-  behaviour.session = user ? { user } : null;
+  behaviour.session = user ? { user, session } : null;
   return createTRPCContext({ headers });
 }
 
@@ -93,6 +97,19 @@ test("admin rights come from the session role, never from the request", async ()
     requestHeaders({ "x-role": "admin", "x-admin": "true" }),
   );
   assert.equal(spoofed.isAdmin, false);
+});
+
+test("the admin role counts only on a session proven by email", async () => {
+  for (const session of [
+    { id: "s", signInMethod: "account_key", signInLicenseId: "row_a" },
+    { id: "s", signInMethod: null },
+    { id: "s" },
+  ]) {
+    const ctx = await contextFor(customerUser({ role: "admin" }), undefined, session);
+
+    assert.equal(ctx.isAdmin, false, JSON.stringify(session));
+    await assert.rejects(callTier("adminOnly", ctx), { code: "FORBIDDEN" });
+  }
 });
 
 test("a role that merely contains admin is not the admin role", async () => {
@@ -292,7 +309,9 @@ test("a license row is reported field by field, with an ISO creation time", asyn
 
   assert.deepEqual(result.licenses[0], {
     id: "row_a",
-    key: "HW-AAAA-0000-0001",
+    key: "HW-AA…",
+    masked: true,
+    canTopUp: true,
     status: "revoked",
     credits: 42,
     minutesRemaining: 25, // floor(42 / 1.67)
@@ -300,6 +319,81 @@ test("a license row is reported field by field, with an ISO creation time", asyn
     stripeCustomerId: "cus_visible",
     polarCustomerId: "polar_visible",
   });
+});
+
+test("no session reads a full key; its proof says which it may top up", async () => {
+  const KEY_A = "HW-AAAA-0000-0001-WXYZ";
+  const KEY_B = "HW-BBBB-0000-0002-WXYZ";
+
+  behaviour.accountKeys = [
+    accountKeyRow({ id: "row_a", key: KEY_A, polarCustomerId: "polar_a" }),
+    accountKeyRow({ id: "row_b", key: KEY_B, polarCustomerId: "polar_b" }),
+  ];
+
+  // Each session, and whether it may buy credits for row_a and for row_b.
+  const cases: Array<[Record<string, unknown>, boolean[]]> = [
+    [EMAIL_SESSION, [true, true]],
+    [{ signInMethod: "account_key", signInLicenseId: "row_a" }, [true, false]],
+    // Older than the column, an unknown method, or a key id with no key method.
+    [{ signInMethod: "account_key", signInLicenseId: null }, [false, false]],
+    [{ signInMethod: "account_key" }, [false, false]],
+    [{ signInMethod: null, signInLicenseId: "row_a" }, [false, false]],
+    [{ signInMethod: "other", signInLicenseId: "row_a" }, [false, false]],
+    [{}, [false, false]],
+  ];
+
+  for (const [session, expected] of cases) {
+    const label = JSON.stringify(session);
+    const ctx = await contextFor(customerUser(), undefined, session);
+    const { licenses } = (await callCustomer("licensesWithCredits", ctx)) as {
+      licenses: Array<{
+        key: string;
+        masked: boolean;
+        canTopUp: boolean;
+        stripeCustomerId: string | null;
+        polarCustomerId: string | null;
+      }>;
+    };
+    const email = session.signInMethod === "email";
+
+    assert.deepEqual(licenses.map((l) => l.key), ["HW-AAAA…", "HW-BBBB…"], label);
+    assert.deepEqual(licenses.map((l) => l.masked), [true, true], label);
+    assert.deepEqual(licenses.map((l) => l.canTopUp), expected, label);
+    assert.deepEqual(
+      licenses.map((l) => [l.stripeCustomerId, l.polarCustomerId]),
+      email ? [["cus_1", "polar_a"], ["cus_1", "polar_b"]] : [[null, null], [null, null]],
+      label,
+    );
+  }
+});
+
+test("a mask never carries a whole key, however short", async () => {
+  const { maskAccountKey } = await import("@/src/lib/account-key-fingerprint");
+
+  for (const key of ["", "A", "ABCD", "HW-ABCD", "HW-AAAA-0000-0001-WXYZ"]) {
+    assert.ok(maskAccountKey(key).length - 1 <= key.length / 3, key);
+  }
+});
+
+test("the billing portal opens only for a session proven by email", async () => {
+  const { STRIPE_PORTAL_NEEDS_EMAIL_MESSAGE } = await loadCustomerRouter();
+
+  behaviour.accountKeys = [accountKeyRow({ id: "row_a" })];
+
+  for (const session of [
+    { signInMethod: "account_key", signInLicenseId: "row_a" },
+    { signInMethod: null },
+    {},
+  ]) {
+    const ctx = await contextFor(customerUser(), undefined, session);
+
+    await assert.rejects(callCustomer("stripePortalUrl", ctx, "mutation"), {
+      code: "FORBIDDEN",
+      message: STRIPE_PORTAL_NEEDS_EMAIL_MESSAGE,
+    });
+  }
+  assert.deepEqual(calls.customerRetrieve, []);
+  assert.deepEqual(calls.portalSessionCreate, []);
 });
 
 test("an account with no keys skips the balance read entirely", async () => {

@@ -2174,6 +2174,12 @@
   <data name="settings.backup.import.summary.apiKeysNone" xml:space="preserve">
     <value>Резервная копия не содержит API-ключей.</value>
   </data>
+  <data name="settings.backup.import.summary.endpointKeysRemoved" xml:space="preserve">
+    <value>Сохранённый API-ключ удалён для каждой пользовательской конечной точки с изменившимся адресом. Введите его снова.</value>
+  </data>
+  <data name="settings.backup.import.summary.endpointsNotApplied" xml:space="preserve">
+    <value>Некоторые пользовательские конечные точки не импортированы, так как не удалось удалить их сохранённый API-ключ.</value>
+  </data>
   <data name="settings.backup.import.summary.settingsFailed" xml:space="preserve">
     <value>Не удалось восстановить настройки.</value>
   </data>

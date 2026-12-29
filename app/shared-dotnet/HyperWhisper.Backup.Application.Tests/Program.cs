@@ -1130,8 +1130,9 @@ try
 
     await VocabularyRenamedRestoreTests.RunAsync();
     await VocabularyTrimMatchTests.RunAsync();
+    await CustomEndpointKeyImportTests.RunAsync();
 
-    Console.WriteLine("Backup application tests passed (53/53).");
+    Console.WriteLine("Backup application tests passed (54/54).");
 }
 finally
 {

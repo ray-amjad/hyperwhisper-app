@@ -138,6 +138,7 @@ for (const route of ROUTES) {
       assert.equal(refused.headers.get("Retry-After"), "42");
       assert.deepEqual(await refused.json(), {
         error: "Too many requests. Please try again later.",
+        code: "rate_limited",
       });
       assert.equal(route.work(), workBefore, "a refused request must do no work");
 

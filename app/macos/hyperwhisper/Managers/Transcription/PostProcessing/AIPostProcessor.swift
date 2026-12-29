@@ -1102,7 +1102,8 @@ class AIPostProcessor: ObservableObject {
                 licenseKey: identifier,
                 deviceId: nil,
                 llmProviderHeader: cloudPPModel.llmProviderHeader,
-                llmModelHeader: cloudPPModel.llmModelHeader
+                llmModelHeader: cloudPPModel.llmModelHeader,
+                recordingId: RecordingID.current
             ))
             request = try RustHTTPExecutor.buildInlineURLRequest(from: built)
         } catch {

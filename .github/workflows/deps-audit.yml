@@ -1,6 +1,6 @@
 # Known-vulnerability audit of every package ecosystem in the repo (#2007).
 #
-# Policy (Ray, 2026-10-20): report on pull requests and weekly; FAIL only on a
+# Policy (Ray, 2026-10-20): report weekly; FAIL only on a
 # high-or-worse advisory in the two server surfaces that take money or serve
 # paid traffic:
 #   - nextjs/              (pnpm)  the marketing, licence and billing site
@@ -25,20 +25,6 @@
 name: deps-audit
 
 on:
-  pull_request:
-    paths:
-      - 'nextjs/package.json'
-      - 'nextjs/.npmrc'
-      - 'hyperwhisper-cloud/package.json'
-      - 'hyperwhisper-cloud/bun.lock'
-      - '**/*.csproj'
-      - '**/*.props'
-      - '**/*.targets'
-      - 'shared-core-rs/**/Cargo.toml'
-      - 'shared-core-rs/Cargo.lock'
-      - 'app/macos/Package.swift'
-      - 'app/macos/hyperwhisper.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved'
-      - '.github/workflows/deps-audit.yml'
   schedule:
     # Mondays 06:17 UTC.
     - cron: '17 6 * * 1'

@@ -48,6 +48,7 @@ pub use endpoints::{
 };
 
 use crate::contract::{Body, Header, HttpMethod, HttpRequest, HttpResponse};
+use crate::providers::hyperwhisper_cloud::recording_id_header;
 
 /// Every post-processing provider the apps offer.
 ///
@@ -152,6 +153,9 @@ pub struct LlmParams {
     /// Ask for an SSE stream (`"stream": true`). Only the macOS local-LLM path
     /// sets this; the platform still owns the line reader.
     pub stream: bool,
+    /// Random per-recording id (lower-case UUID v4). Sent only by
+    /// [`LlmProvider::HyperWhisperCloud`]; any other value sends no header.
+    pub recording_id: Option<String>,
 }
 
 impl Default for LlmParams {
@@ -171,6 +175,7 @@ impl Default for LlmParams {
             llm_provider_header: None,
             llm_model_header: None,
             stream: false,
+            recording_id: None,
         }
     }
 }
@@ -309,6 +314,7 @@ fn hw_cloud_request(
     if let Some(model_header) = non_empty(params.llm_model_header.as_deref()) {
         headers.push(Header::new("X-LLM-Model", model_header));
     }
+    headers.extend(recording_id_header(params.recording_id.as_deref()));
 
     let identity = if license.is_empty() {
         ("device_id", device)
