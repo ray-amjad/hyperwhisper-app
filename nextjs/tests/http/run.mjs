@@ -21,6 +21,7 @@ await withWorker(values["app-dir"], port, stripe.outbound, async (ctx) => {
     "licenses",
     "internal",
     "signin",
+    "procedures",
   ]) {
     const { default: test } = await import("./" + name + ".mjs");
     stripe.calls.length = 0;
