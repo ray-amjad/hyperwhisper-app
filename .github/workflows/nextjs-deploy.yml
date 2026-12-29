@@ -9,8 +9,7 @@
 #
 # Secrets come from the GitHub `Production` environment, synced from Infisical
 # (prod, path /). The environment only admits `main`. Each step gets only the
-# secrets it names: the build gets none (scripts/cf-build.mjs supplies
-# placeholders), so no real secret can be inlined into the bundle.
+# secrets it names. The build receives only public values and a release id.
 name: nextjs-deploy
 
 on:
@@ -57,28 +56,26 @@ jobs:
           BEFORE: ${{ github.event.before }}
         run: bash .github/scripts/deploy-guard.sh nextjs-deploy.yml nextjs/drizzle nextjs/drizzle-d1
 
-      # Same pnpm as nextjs/package.json `packageManager`.
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-        with:
-          version: 10.33.0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '22'
+          node-version: '22.23.1'
 
-      # nextjs/ commits no lockfile.
-      - run: pnpm install --no-frozen-lockfile
-      - run: pnpm run validate-appcasts
+      - run: npm ci
+      - run: npm run validate-appcasts
 
       # Public values only: NEXT_PUBLIC_* are inlined into the browser bundle
       # (the PostHog key is a public project key). SENTRY_RELEASE tags errors
-      # with this commit (next.config.mjs).
+      # with this commit (vite.config.mts).
       - name: Build
         env:
           NEXT_PUBLIC_ENVIRONMENT: production
           NEXT_PUBLIC_SITE_URL: https://www.hyperwhisper.com
           NEXT_PUBLIC_POSTHOG_KEY: ${{ secrets.NEXT_PUBLIC_POSTHOG_KEY }}
           SENTRY_RELEASE: ${{ github.sha }}
-        run: pnpm run cf:build
+        run: npm run cf:build
+
+      - name: Profile the built Worker locally
+        run: npx wrangler check startup --outfile "$RUNNER_TEMP/worker.cpuprofile"
 
       - name: Check the deploy secrets
         env:
@@ -99,12 +96,11 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: pnpm exec wrangler d1 migrations apply DB --remote
+        run: npx wrangler d1 migrations apply DB --remote
 
-      # opennextjs-cloudflare deploy, never plain wrangler deploy: it fills the
-      # R2 ISR cache before uploading the Worker.
+      # Wrangler follows the build-generated config under .wrangler/deploy/.
       - name: Deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: pnpm exec opennextjs-cloudflare deploy
+        run: npx wrangler deploy
