@@ -21,7 +21,7 @@ const IMPORT_LINE =
   'import { CREDITS_PER_MINUTE } from "@/lib/credits-per-minute";';
 
 const ADMIN_PAGE =
-  "app/[locale]/user/(authenticated)/customers/CustomersClient.tsx";
+  "app/routes/portal/authenticated/customers/CustomersClient.tsx";
 const DASHBOARD_ROUTER = "src/lib/portal/customer.ts";
 const CLOUD_CONSTANTS = "../hyperwhisper-cloud/src/lib/constants.ts";
 

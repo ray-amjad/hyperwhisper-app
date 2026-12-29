@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { api } from "@/lib/trpc/client";
+import { useQuery } from "@tanstack/react-query";
+import * as customer from "@/src/lib/api/customer";
 import { formatDate } from "@/lib/format-date";
 import { CARD, FOCUS_RING, LABEL, LINK_ACCENT } from "@/components/user/panel-styles";
 
@@ -26,7 +27,7 @@ import { CARD, FOCUS_RING, LABEL, LINK_ACCENT } from "@/components/user/panel-st
 export const COLLAPSED_GRANTS = 5;
 
 export default function CreditHistoryCard({ gap }: { gap?: string }) {
-  const { data, isLoading, error } = api.customer.creditHistory.useQuery();
+  const { data, isLoading, error } = useQuery(customer.creditHistory());
   // Grow open only when the card arrives after a wait; a remount with cached
   // data shows it at once.
   const [revealOnArrival] = useState(isLoading);

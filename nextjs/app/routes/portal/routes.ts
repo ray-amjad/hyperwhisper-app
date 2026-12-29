@@ -1,4 +1,4 @@
-import { route } from "@react-router/dev/routes";
+import { layout, route } from "@react-router/dev/routes";
 
 export const portal = [
   ...[
@@ -12,7 +12,9 @@ export const portal = [
     route(path, "routes/portal/legacy.tsx", { id: "legacy/" + path }),
   ),
   route("user/sign-in", "routes/portal/sign-in.tsx"),
-  ...["dashboard", "customers", "devices"].map((path) =>
-    route("user/" + path, "routes/portal/access.tsx", { id: "portal/" + path }),
-  ),
+  layout("routes/portal/authenticated/layout.tsx", [
+    route("user/dashboard", "routes/portal/authenticated/dashboard/page.tsx"),
+    route("user/customers", "routes/portal/authenticated/customers/page.tsx"),
+    route("user/devices", "routes/portal/authenticated/devices/page.tsx"),
+  ]),
 ];

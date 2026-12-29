@@ -47,7 +47,7 @@ moduleMock.module(moduleUrl("../lib/trpc/client.ts"), {
 // Variable specifier, and deferred: a static import would bind before the
 // mock above, and a literal `.tsx` specifier is a TS5097 error here.
 const COMPONENT_PATH =
-  "../app/[locale]/user/(authenticated)/devices/DevicesClient.tsx";
+  "../app/routes/portal/authenticated/devices/DevicesClient.tsx";
 
 async function render(): Promise<string> {
   const { createElement } = await import("react");

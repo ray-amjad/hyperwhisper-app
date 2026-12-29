@@ -1,11 +1,13 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 
 import RotateAccountKeyView, { rotateRefusal } from "./RotateAccountKeyView";
 import { useKeyAction } from "./use-key-action";
 
-import { api } from "@/lib/trpc/client";
+import { ApiError } from "@/src/lib/api/errors";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import * as customer from "@/src/lib/api/customer";
 
 interface RotateAccountKeyControlProps {
   license: { id: string; key: string };
@@ -48,7 +50,7 @@ export default function RotateAccountKeyControl({
   onNotice,
 }: RotateAccountKeyControlProps) {
   const t = useTranslations("licenseKeysCard");
-  const utils = api.useUtils();
+  const utils = useQueryClient();
   const { phase, setPhase, error, onRefusal, viewHandlers } = useKeyAction({
     email,
     emailProven,
@@ -56,9 +58,10 @@ export default function RotateAccountKeyControl({
     linkSentKey: "linkSent",
   });
 
-  const rotate = api.customer.rotateAccountKey.useMutation({
+  const rotate = useMutation({
+    mutationFn: customer.rotateAccountKey,
     onSuccess: (data) => {
-      void utils.customer.licensesWithCredits.invalidate();
+      void utils.invalidateQueries(customer.licensesWithCredits());
       setPhase("idle");
       // Not every cloud app confirmed the purge: the old key may still
       // transcribe there until its cached verdict expires.
@@ -70,7 +73,7 @@ export default function RotateAccountKeyControl({
       onRotated({ id: data.id, key: data.key });
     },
     onError: (err) => {
-      onRefusal(rotateRefusal(err.data?.code));
+      onRefusal(rotateRefusal(err instanceof ApiError ? err.code : undefined));
     },
   });
 

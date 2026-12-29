@@ -87,7 +87,7 @@ moduleMock.module(moduleUrl("../lib/trpc/client.ts"), {
 });
 
 const COMPONENT_PATH =
-  "../app/[locale]/user/(authenticated)/devices/DevicesClient.tsx";
+  "../app/routes/portal/authenticated/devices/DevicesClient.tsx";
 
 const ROW = {
   licenseKeyId: "lk-many",

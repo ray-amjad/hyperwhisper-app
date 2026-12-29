@@ -3,8 +3,9 @@
 import { useState, useEffect, useRef } from "react";
 import { AnimatePresence } from "framer-motion";
 import { keepPreviousData } from "@tanstack/react-query";
-import { api } from "@/lib/trpc/client";
-import { errorSentence } from "@/lib/trpc/input-error";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import * as admin from "@/src/lib/api/admin";
+import { errorSentence } from "@/src/lib/api/input-error";
 import { formatDate } from "@/lib/format-date";
 import { CREDITS_PER_MINUTE } from "@/lib/credits-per-minute";
 import { AnimatedDialog } from "@/components/AnimatedDialog";
@@ -183,13 +184,13 @@ export default function CustomersClient() {
     isFetching,
     error: queryError,
     refetch,
-  } = api.admin.customers.list.useQuery(
-    { search: debouncedSearch || undefined, page },
+  } = useQuery({
+    ...admin.customers({ search: debouncedSearch || undefined, page }),
     // Keep showing the previous page's rows while a new page (or search)
     // loads, instead of dropping to the loading skeleton on every page
     // change — that flash is exactly what the pager is meant to avoid.
-    { placeholderData: keepPreviousData }
-  );
+    placeholderData: keepPreviousData,
+  });
 
   // True during any background refetch (page change, search, manual
   // refresh) — including the keepPreviousData window where `loading` stays
@@ -223,7 +224,8 @@ export default function CustomersClient() {
   const [grantEmail, setGrantEmail] = useState("");
   const [grantResult, setGrantResult] = useState<{ email: string; licenseKey: string } | null>(null);
 
-  const grantMutation = api.admin.customers.grant.useMutation({
+  const grantMutation = useMutation({
+    mutationFn: admin.grant,
     onSuccess: (data) => {
       setGrantResult(data);
       setGrantEmail("");
@@ -242,7 +244,8 @@ export default function CustomersClient() {
     key: string;
   } | null>(null);
 
-  const refundMutation = api.admin.customers.refund.useMutation({
+  const refundMutation = useMutation({
+    mutationFn: admin.refund,
     onSuccess: () => {
       refundTimerRef.current = setTimeout(() => {
         setRefundTarget(null);
@@ -262,7 +265,8 @@ export default function CustomersClient() {
   } | null>(null);
   const [creditAmount, setCreditAmount] = useState("");
 
-  const addCreditsMutation = api.admin.customers.addCredits.useMutation({
+  const addCreditsMutation = useMutation({
+    mutationFn: admin.addCredits,
     onSuccess: () => {
       setCreditTarget(null);
       setCreditAmount("");
@@ -294,7 +298,8 @@ export default function CustomersClient() {
   // Session-only marker for customers whose email was edited in this view.
   const [editedUserIds, setEditedUserIds] = useState<Set<string>>(new Set());
 
-  const updateEmailMutation = api.admin.customers.updateEmail.useMutation({
+  const updateEmailMutation = useMutation({
+    mutationFn: admin.updateEmail,
     onSuccess: (_data, variables) => {
       setEditingUserId(null);
       setEditedUserIds((prev) => {

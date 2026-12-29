@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 import {
   LicenseKeysCard,
   CloudCreditsCard,
@@ -19,7 +19,8 @@ import {
   postKeyCardNotice,
   type KeyCardNoticeState,
 } from "@/components/customer/dashboard/key-card-notice";
-import { api } from "@/lib/trpc/client";
+import { useQuery } from "@tanstack/react-query";
+import * as customer from "@/src/lib/api/customer";
 import { ErrorReveal } from "@/components/ErrorReveal";
 import {
   ALERT_ERROR,
@@ -32,9 +33,7 @@ import {
 interface UserDashboardClientProps {
   user: {
     email: string;
-    id: string;
   };
-  isAdmin: boolean;
   /**
    * This session was proven by email, so it may rotate, add or delete an
    * Account Key, and open the billing portal.
@@ -49,7 +48,6 @@ interface UserDashboardClientProps {
  */
 export default function UserDashboardClient({
   user,
-  isAdmin,
   canRotateKeys,
 }: UserDashboardClientProps) {
   // Always fetch customer data (licenses, credits)
@@ -57,7 +55,7 @@ export default function UserDashboardClient({
     data,
     isLoading,
     error,
-  } = api.customer.licensesWithCredits.useQuery();
+  } = useQuery(customer.licensesWithCredits());
   // Whether the first render had to wait for the query, so the skeleton was
   // on screen and the cards should fade in over it (#865).
   const [revealCards] = useState(isLoading);

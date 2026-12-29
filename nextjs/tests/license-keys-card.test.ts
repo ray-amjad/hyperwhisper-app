@@ -33,7 +33,7 @@ const PANEL_PATH = "../components/customer/dashboard/NewAccountKeyPanel.tsx";
 const text = en.licenseKeysCard;
 const FAILURE = "Couldn&#x27;t copy it.";
 
-moduleMock.module("next-intl", {
+moduleMock.module("use-intl", {
   namedExports: {
     useTranslations: () => (key: keyof typeof text) => text[key],
   },

@@ -79,7 +79,7 @@ moduleMock.module(moduleUrl("../lib/trpc/client.ts"), {
   },
 });
 
-const AUTH = "../app/[locale]/user/(authenticated)";
+const AUTH = "../app/routes/portal/authenticated";
 const BILLING_PATH = "../components/customer/dashboard/BillingCard.tsx";
 const PAGES = {
   devices: `${AUTH}/devices/DevicesClient.tsx`,

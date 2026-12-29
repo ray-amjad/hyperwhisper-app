@@ -3,10 +3,11 @@
 import type { KeyActionRefusal, RotatePhase } from "./RotateAccountKeyView";
 
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 
 import { authClient } from "@/src/lib/auth-client";
-import { api } from "@/lib/trpc/client";
+import { useQueryClient } from "@tanstack/react-query";
+import * as customer from "@/src/lib/api/customer";
 
 /** The notice each control posts once its sign-in link is sent. */
 export type KeyActionLinkSentKey =
@@ -141,7 +142,7 @@ export function useKeyAction({
   linkSentKey,
 }: UseKeyActionOptions) {
   const t = useTranslations("licenseKeysCard");
-  const utils = api.useUtils();
+  const utils = useQueryClient();
   const [phase, setPhase] = useState<RotatePhase>("idle");
   const [error, setError] = useState<string | null>(null);
 
@@ -154,7 +155,7 @@ export function useKeyAction({
     setError,
     translate: (key, values) => t(key, values),
     refetchKeys: () => {
-      void utils.customer.licensesWithCredits.invalidate();
+      void utils.invalidateQueries(customer.licensesWithCredits());
     },
     // Back to this page once the link is followed, with an email session.
     sendMagicLink: (to) =>

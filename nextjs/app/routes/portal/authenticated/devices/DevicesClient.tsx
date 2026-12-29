@@ -2,7 +2,8 @@
 
 import { useEffect, useId, useState } from "react";
 import { keepPreviousData } from "@tanstack/react-query";
-import { api } from "@/lib/trpc/client";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import * as admin from "@/src/lib/api/admin";
 import { formatDate, formatDateTime } from "@/lib/format-date";
 import { useRevealAfterLoad } from "@/lib/use-reveal-after-load";
 import { ErrorReveal } from "@/components/ErrorReveal";
@@ -108,20 +109,17 @@ export default function DevicesClient() {
     fetchNextPage,
     error: queryError,
     refetch,
-  } = api.admin.devices.list.useInfiniteQuery(
-    {
+  } = useInfiniteQuery({
+    ...admin.devices({
       days,
       search: debouncedSearch || undefined,
       limit: ACCOUNT_KEY_PAGE_SIZE,
-    },
-    {
-      getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    }),
       // Keep the previous range's rows on screen while a new range loads,
       // instead of tearing the table down to the skeleton on every click
       // (#863), as the Customers page does. A new search does the same.
-      placeholderData: keepPreviousData,
-    },
-  );
+    placeholderData: keepPreviousData,
+  });
 
   // A range switch shows the previous range's rows until the new ones land,
   // so the caption, the empty-state copy and an expanded row follow the rows
@@ -467,20 +465,17 @@ export function DeviceRow({
     isFetchingNextPage,
     hasNextPage,
     fetchNextPage,
-  } = api.admin.devices.forLicense.useInfiniteQuery(
-    {
+  } = useInfiniteQuery({
+    ...admin.devicesForLicense({
       licenseKeyId: row.licenseKeyId,
       days,
       search: debouncedSearch || undefined,
       limit: DEVICE_PAGE_SIZE,
-    },
-    {
-      enabled: expanded,
-      getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    }),
+    enabled: expanded,
       // Keep the current rows on screen while a search narrows them.
-      placeholderData: keepPreviousData,
-    },
-  );
+    placeholderData: keepPreviousData,
+  });
   // Offset paging over a live table: a device validated between two pages
   // moves to the top, so the next page can repeat a row. Keep the first copy,
   // so React never sees two rows with one key.

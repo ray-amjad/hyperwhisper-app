@@ -1,11 +1,15 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { Link, useLocation } from "react-router";
 import { useState } from "react";
 
 import { useUser } from "./UserContext";
 import { FOCUS_RING } from "@/components/user/panel-styles";
+
+function isPageClick(event: React.MouseEvent) {
+  return event.button === 0 && !event.defaultPrevented && !event.ctrlKey &&
+    !event.metaKey && !event.shiftKey && !event.altKey;
+}
 
 interface UserSidebarProps {
   locale: string;
@@ -38,7 +42,7 @@ export function activeNavHref(
  * Uses emerald accent colors to match customer portal styling.
  */
 export default function UserSidebar({ locale }: UserSidebarProps) {
-  const pathname = usePathname();
+  const { pathname } = useLocation();
   const { isAdmin } = useUser();
   const [pending, setPending] = useState<PendingNav | null>(null);
   // The path the phone menu was opened on, or null when it is closed.
@@ -124,10 +128,10 @@ export default function UserSidebar({ locale }: UserSidebarProps) {
 
   const logo = (
     <Link
-      href={`/${locale}/user/dashboard`}
+      to={`/${locale}/user/dashboard`}
       className={`flex items-center gap-3 rounded-lg ${FOCUS_RING}`}
       // A tap on the logo while already on the dashboard moves no path.
-      onNavigate={() => setMenuOpenOn(null)}
+      onClick={(event) => { if (isPageClick(event)) setMenuOpenOn(null); }}
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- images are unoptimized on this site */}
       <img
@@ -157,7 +161,7 @@ export default function UserSidebar({ locale }: UserSidebarProps) {
               // open (#1314). Read from the committed path, not the pending
               // click: a stalled navigation must not name a page not shown.
               aria-current={pathname === item.href ? "page" : undefined}
-              href={item.href}
+              to={item.href}
               className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl border text-[14.5px] transition-[background-color,color,border-color] duration-200 ease-[cubic-bezier(.2,0,0,1)] ${FOCUS_RING} motion-reduce:transition-none ${
                 isActive
                   ? "bg-[rgba(196,181,253,.1)] text-white border-[rgba(196,181,253,.24)] [&_svg]:text-[var(--dusk-lav)]"
@@ -165,7 +169,8 @@ export default function UserSidebar({ locale }: UserSidebarProps) {
               }`}
               // Fires only for an in-app navigation, never for a
               // modifier, middle or new-tab click.
-              onNavigate={() => {
+              onClick={(event) => {
+                if (!isPageClick(event)) return;
                 setPending({ href: item.href, from: pathname });
                 setMenuOpenOn(null);
               }}

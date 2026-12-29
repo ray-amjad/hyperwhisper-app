@@ -1,6 +1,14 @@
-import { redirect } from "next/navigation";
-
-import { getPortalSession } from "@/src/lib/auth";
+import {
+  Outlet,
+  redirect,
+  useLoaderData,
+  useNavigation,
+  type LoaderFunctionArgs,
+  type ShouldRevalidateFunction,
+} from "react-router";
+import { getPortalSession } from "~/lib/session.server";
+import TableLoading from "./customers/loading";
+import DashboardLoading from "./dashboard/loading";
 import { isAdminSession } from "@/src/lib/session-sign-in-method";
 import { UserProvider } from "@/components/user/UserContext";
 import SessionRefresher from "@/components/user/SessionRefresher";
@@ -28,27 +36,37 @@ import { PANEL_BG } from "@/components/user/panel-styles";
  * - Admins: Full-width with sidebar on left (a menu bar on top below md)
  * - Regular users: Centered content with max-width (like customer portal)
  */
-export default async function UserLayout({
-  children,
-  params,
-}: {
-  children: React.ReactNode;
-  params: Promise<{ locale: string }>;
-}) {
-  const { locale } = await params;
-  const session = await getPortalSession();
+export async function loader({ params, request }: LoaderFunctionArgs) {
+  const locale = params.locale!;
+  const session = await getPortalSession(request);
+  if (!session?.user) throw redirect(`/${locale}/user/sign-in`, 307);
+  return {
+    locale,
+    email: session.user.email || "",
+    isAdmin: isAdminSession(session),
+  };
+}
 
-  // Double-check auth (middleware should handle this, but be safe)
-  if (!session?.user) {
-    redirect(`/${locale}/user/sign-in`);
-  }
+export const shouldRevalidate: ShouldRevalidateFunction = ({
+  currentParams,
+  nextParams,
+  formMethod,
+}) =>
+  currentParams.locale !== nextParams.locale ||
+  (!!formMethod && formMethod !== "GET");
 
-  const user = session.user;
-
-  const isAdmin = isAdminSession(session);
+export default function UserLayout() {
+  const { email, locale, isAdmin } = useLoaderData<typeof loader>();
+  const user = { email };
+  const nextPath = useNavigation().location?.pathname;
+  const loadingDashboard = nextPath === `/${locale}/user/dashboard`;
+  const loadingTable =
+    isAdmin &&
+    (nextPath === `/${locale}/user/customers` ||
+      nextPath === `/${locale}/user/devices`);
 
   return (
-    <UserProvider email={user.email || ""} isAdmin={isAdmin}>
+    <UserProvider email={email} isAdmin={isAdmin}>
       <SessionRefresher locale={locale} />
       <div className={`min-h-screen ${PANEL_BG}`}>
         <div className="flex flex-col md:flex-row">
@@ -63,10 +81,18 @@ export default async function UserLayout({
             <UserHeader user={user} locale={locale} isAdmin={isAdmin} />
             <main
               className={`flex-1 ${
-                isAdmin ? "p-4 sm:p-6 lg:p-8" : "w-full max-w-4xl mx-auto px-4 sm:px-6 py-8 md:py-10"
+                isAdmin
+                  ? "p-4 sm:p-6 lg:p-8"
+                  : "w-full max-w-4xl mx-auto px-4 sm:px-6 py-8 md:py-10"
               }`}
             >
-              {children}
+              {loadingDashboard ? (
+                <DashboardLoading />
+              ) : loadingTable ? (
+                <TableLoading />
+              ) : (
+                <Outlet />
+              )}
             </main>
           </div>
         </div>

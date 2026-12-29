@@ -16,7 +16,7 @@ import { beforeEach, test } from "node:test";
 
 import { calls, httpMutation, plainUser, resetHarness } from "./trpc-http-harness";
 
-import { errorSentence } from "@/lib/trpc/input-error";
+import { errorSentence } from "@/src/lib/api/input-error";
 
 const ACCOUNT_ID = "33333333-3333-4333-8333-333333333333";
 const SENTENCE = "Enter a valid email address.";
@@ -93,7 +93,7 @@ test("a non-input error keeps its own message", async () => {
 test("the Customers page renders every mutation error through errorSentence", () => {
   const source = readFileSync(
     new URL(
-      "../app/[locale]/user/(authenticated)/customers/CustomersClient.tsx",
+      "../app/routes/portal/authenticated/customers/CustomersClient.tsx",
       import.meta.url,
     ),
     "utf8",

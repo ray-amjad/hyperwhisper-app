@@ -49,7 +49,7 @@ test("credit amounts and their words sit in one isolate", () => {
 
 test("a device name is isolated and the id gap sits on the parent", () => {
   const src = source(
-    "../app/[locale]/user/(authenticated)/devices/DevicesClient.tsx",
+    "../app/routes/portal/authenticated/devices/DevicesClient.tsx",
   );
   assert.match(
     src,

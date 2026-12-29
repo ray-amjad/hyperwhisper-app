@@ -1,6 +1,8 @@
 import { redirect, type LoaderFunctionArgs } from "react-router";
 
-export function loader({ params, url }: LoaderFunctionArgs) {
+import { getPortalSession } from "~/lib/session.server";
+
+export async function loader({ params, url, request }: LoaderFunctionArgs) {
   const [, locale, ...tail] = url.pathname.split("/");
   const path = tail.join("/");
   const query = new URLSearchParams();
@@ -11,6 +13,8 @@ export function loader({ params, url }: LoaderFunctionArgs) {
     const code = url.searchParams.get("code");
     if (code) query.set("code", code);
   }
+  // These account aliases always forward, regardless of session state.
+  if (path !== "checkout") await getPortalSession(request);
   const to =
     path === "checkout"
       ? "credits"

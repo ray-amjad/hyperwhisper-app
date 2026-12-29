@@ -39,5 +39,5 @@ test("the sign-in page renders one <main> as its root", () => {
 });
 
 test("the authenticated /user layout keeps its own single <main>", () => {
-  assert.equal(mainTags("app/[locale]/user/(authenticated)/layout.tsx"), 1);
+  assert.equal(mainTags("app/routes/portal/authenticated/layout.tsx"), 1);
 });
