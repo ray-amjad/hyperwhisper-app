@@ -27275,6 +27275,7 @@ internal static class Program
             InsufficientCreditsMessageChecks.RunAll(Run);
             UninstallAppDataChecks.RunAll(Run);
             PendingHistoryUnreadableChecks.RunAll(Run);
+            InterruptedRecordingChecks.RunAll(Run, PrimeRecorderForTest);
             MonoFoldMidFrameChecks.RunAll(Run);
             ParakeetGuiLoadReloadChecks.RunAll(Run);
             ParakeetQuietInputChecks.RunAll(Run);
