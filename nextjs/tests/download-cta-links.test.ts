@@ -145,7 +145,7 @@ test("the navbar Download control is a link to /en/download", async () => {
 
 test("the blog post template has a crawlable download CTA", () => {
   const page = readFileSync(
-    join(ROOT, "app/[locale]/blog/[slug]/page.tsx"),
+    join(ROOT, "app/routes/marketing/post.tsx"),
     "utf8",
   );
   const cta = readFileSync(

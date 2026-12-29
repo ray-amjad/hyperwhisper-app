@@ -173,10 +173,10 @@ export function getRequest(
 export const loadLatencyIngestRoute = () =>
   import("@/app/api/internal/latency/route");
 export const loadLatencyPruneRoute = () =>
-  import("@/app/api/internal/latency/prune/route");
+  import("@/src/server/http/api/internal/latency/prune/route");
 export const loadLatencySchema = () =>
   import("@/src/db/schema/stt-latency-samples");
 export const loadKnownProviders = () => import("@/lib/latency/providers");
 export const loadSessionPruneRoute = () =>
-  import("@/app/api/internal/sessions/prune/route");
+  import("@/src/server/http/api/internal/sessions/prune/route");
 export const loadAuthSchema = () => import("@/src/db/schema/auth");

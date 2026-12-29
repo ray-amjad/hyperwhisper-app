@@ -1,7 +1,7 @@
 /**
  * Test harness for the three public license endpoints:
- * `app/api/license/validate`, `app/api/license/activate` and
- * `app/api/license/deactivate`.
+ * `src/server/http/api/license/validate`, `src/server/http/api/license/activate` and
+ * `src/server/http/api/license/deactivate`.
  *
  * Those routes reach two collaborators at import time: the database layer
  * (`src/lib/db-layer.ts`) and the Cloudflare rate limiter
@@ -172,14 +172,14 @@ export function postRequest(
  * them. Tests call these, never `import` a route path directly.
  */
 export const loadValidateRoute = () =>
-  import("@/app/api/license/validate/route");
+  import("@/src/server/http/api/license/validate/route");
 export const loadActivateRoute = () =>
-  import("@/app/api/license/activate/route");
+  import("@/src/server/http/api/license/activate/route");
 export const loadDeactivateRoute = () =>
-  import("@/app/api/license/deactivate/route");
+  import("@/src/server/http/api/license/deactivate/route");
 export const loadAccountValidateRoute = () =>
-  import("@/app/api/account/validate/route");
+  import("@/src/server/http/api/account/validate/route");
 export const loadAccountActivateRoute = () =>
-  import("@/app/api/account/activate/route");
+  import("@/src/server/http/api/account/activate/route");
 export const loadAccountDeactivateRoute = () =>
-  import("@/app/api/account/deactivate/route");
+  import("@/src/server/http/api/account/deactivate/route");

@@ -132,11 +132,11 @@ let accountValidatePOST: Handler;
 let L: Awaited<ReturnType<typeof loadDbLayer>>;
 
 // Variable specifiers, loaded after the mocks above (see auth-catch-all-route).
-const AUTH_ROUTE = "../app/api/auth/[...all]/route.ts";
+const AUTH_ROUTE = "../src/server/http/api/auth/route.ts";
 const TRPC_ROUTE = "../app/api/trpc/[trpc]/route.ts";
 const PROFILE_ROUTE = "../app/api/customer/profile/route.ts";
-const VALIDATE_ROUTE = "../app/api/license/validate/route.ts";
-const ACCOUNT_VALIDATE_ROUTE = "../app/api/account/validate/route.ts";
+const VALIDATE_ROUTE = "../src/server/http/api/license/validate/route.ts";
+const ACCOUNT_VALIDATE_ROUTE = "../src/server/http/api/account/validate/route.ts";
 
 before(async () => {
   L = await loadDbLayer();

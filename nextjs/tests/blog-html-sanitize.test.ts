@@ -322,7 +322,7 @@ test("JSON-LD escapes < so a title cannot close its script element", () => {
 
 test("the blog post page serialises its JSON-LD through serializeJsonLd", async () => {
   const source = await readFile(
-    new URL("../app/[locale]/blog/[slug]/page.tsx", import.meta.url),
+    new URL("../app/routes/marketing/post.tsx", import.meta.url),
     "utf8",
   );
   assert.match(source, /__html:\s*serializeJsonLd\(jsonLd\)/);

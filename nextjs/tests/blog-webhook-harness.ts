@@ -101,12 +101,12 @@ moduleMock.module(moduleUrl("../src/env/server.mjs"), {
   namedExports: { env: fakeEnv },
 });
 
-// The real revalidatePath throws outside a Next request ("static generation
-// store missing"), which the route would count as a failed upsert.
-moduleMock.module("next/cache", {
+// Record invalidation without a Worker Cache API in node.
+moduleMock.module(moduleUrl("../workers/middleware/edge-cache.ts"), {
   namedExports: {
-    revalidatePath: (path: string) => {
-      revalidatedPaths.push(path);
+    expirePage: async (url:URL) => {
+      revalidatedPaths.push(url.pathname);
+      return true;
     },
   },
 });
@@ -157,4 +157,4 @@ export function postBrokenStream(
 
 /** Loads the route AFTER the mocks above are installed, so it binds to them. */
 export const loadBlogWebhookRoute = () =>
-  import("@/app/api/webhooks/add-blog-post/route");
+  import("@/src/server/http/api/webhooks/add-blog-post/route");

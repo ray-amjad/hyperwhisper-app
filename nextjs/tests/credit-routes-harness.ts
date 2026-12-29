@@ -1,7 +1,7 @@
 /**
  * Test harness for the two credit REST endpoints:
  * `app/api/checkout/credits` (money in — it creates the Stripe Checkout
- * session) and `app/api/license/credits` (money out — HyperWhisper Cloud reads
+ * session) and `src/server/http/api/license/credits` (money out — HyperWhisper Cloud reads
  * the balance here and deducts against it).
  *
  * Both routes reach three collaborators at import time: the database layer
@@ -293,8 +293,8 @@ export function onlySessionCreate(): Record<string, unknown> {
 export const loadCheckoutCreditsRoute = () =>
   import("@/app/api/checkout/credits/route");
 export const loadLicenseCreditsRoute = () =>
-  import("@/app/api/license/credits/route");
+  import("@/src/server/http/api/license/credits/route");
 export const loadAccountCreditsRoute = () =>
-  import("@/app/api/account/credits/route");
+  import("@/src/server/http/api/account/credits/route");
 export const loadCheckoutRedirectRoute = () =>
-  import("@/app/api/checkout/route");
+  import("@/src/server/http/api/checkout/route");

@@ -1,4 +1,4 @@
-import { data, useLoaderData, type LoaderFunctionArgs } from "react-router";
+import { data, type LoaderFunctionArgs } from "react-router";
 import { ArrowRight } from "lucide-react";
 
 import { Link } from "@/src/i18n/navigation";
@@ -100,8 +100,8 @@ export async function loader({params}:LoaderFunctionArgs) {
   return {posts,metadata};
 }
 
-export default function BlogPage() {
-  const {posts} = useLoaderData<typeof loader>();
+export default function BlogPage({loaderData}: {loaderData: Awaited<ReturnType<typeof loader>>}) {
+  const {posts} = loaderData;
   const [featuredPost, ...otherPosts] = posts;
 
   return (

@@ -32,7 +32,7 @@ const SECRET = ["fingerprint", "test", "internal", "secret"].join("-");
 process.env.SKIP_ENV_VALIDATION = "1";
 process.env.HYPERWHISPER_INTERNAL_SECRET = SECRET;
 
-const ROUTE = "../app/api/internal/account-keys/fingerprints/route.ts";
+const ROUTE = "../src/server/http/api/internal/account-keys/fingerprints/route.ts";
 const PATH = "/api/internal/account-keys/fingerprints";
 
 let L: Awaited<ReturnType<typeof loadDbLayer>>;

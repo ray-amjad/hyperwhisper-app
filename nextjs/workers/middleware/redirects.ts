@@ -34,8 +34,18 @@ export function configuredRedirect(url: URL) {
   }
 }
 
-export function rewriteMarkdown(request: Request) {
+export function rewriteRequest(request: Request) {
   const url = new URL(request.url);
+  // The retired checkout handler forwards its query verbatim. OpenNext
+  // grouped repeated keys and encoded spaces as + before calling it.
+  if (url.pathname === "/api/checkout" && url.search) {
+    const params = new URLSearchParams(url.search);
+    url.search = "";
+    for (const key of new Set(params.keys())) {
+      for (const value of params.getAll(key)) url.searchParams.append(key,value);
+    }
+    return new Request(url,request);
+  }
   for (const rule of markdown) {
     const to = destination(rule.pattern,rule.target,url.pathname);
     if (to) {

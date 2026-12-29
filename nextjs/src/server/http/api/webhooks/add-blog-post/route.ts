@@ -485,7 +485,8 @@ function readArticlesEnvelope(
   const data = isRecord(parsed) ? parsed.data : undefined;
   const rawArticles = isRecord(data) ? data.articles : undefined;
 
-  if (!z.array(z.unknown()).min(1).safeParse(rawArticles).success || !Array.isArray(rawArticles)) {
+  const articles = z.array(z.unknown()).min(1).safeParse(rawArticles);
+  if (!articles.success) {
     return rejected(
       req,
       "no_articles",
@@ -498,7 +499,7 @@ function readArticlesEnvelope(
   // Only the array itself is proven above. Each element is read through
   // prepareArticle in POST's loop, so a malformed article becomes a permanent
   // skip for that index and later articles in the delivery still run.
-  if (rawArticles.length > MAX_ARTICLES) {
+  if (articles.data.length > MAX_ARTICLES) {
     return rejected(
       req,
       "too_many_articles",
@@ -508,11 +509,11 @@ function readArticlesEnvelope(
         },
         { status: 413 },
       ),
-      { articleCount: rawArticles.length },
+      { articleCount: articles.data.length },
     );
   }
 
-  return { rawArticles };
+  return { rawArticles: articles.data };
 }
 
 /** One validated article, ready for upsertArticle. */

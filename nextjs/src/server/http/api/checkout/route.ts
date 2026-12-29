@@ -16,10 +16,7 @@ export async function GET(request: Request) {
   // The standalone /checkout (license) flow was retired; send callers straight to
   // the credits buy flow, preserving any forwarded params (license_key/id/code).
   const url = new URL("/credits", request.url);
-  const params = new URL(request.url).searchParams;
-  for (const key of new Set(params.keys())) {
-    for (const value of params.getAll(key)) url.searchParams.append(key,value);
-  }
+  url.search = new URL(request.url).search;
 
   return Response.redirect(url,307);
 }

@@ -115,7 +115,7 @@ const ROUTES: RouteCase[] = [
   {
     name: "POST /api/license/activate",
     path: "/api/license/activate",
-    load: () => import("@/app/api/license/activate/route"),
+    load: () => import("@/src/server/http/api/license/activate/route"),
     body: { license_key: KEY },
     expectOk: (json) => {
       assert.equal(json.valid, true);
@@ -125,14 +125,14 @@ const ROUTES: RouteCase[] = [
   {
     name: "POST /api/license/validate",
     path: "/api/license/validate",
-    load: () => import("@/app/api/license/validate/route"),
+    load: () => import("@/src/server/http/api/license/validate/route"),
     body: { license_key: KEY, device_id: "device-1", device_name: "Mac" },
     expectOk: (json) => assert.deepEqual(json, { valid: true }),
   },
   {
     name: "POST /api/license/credits",
     path: "/api/license/credits",
-    load: () => import("@/app/api/license/credits/route"),
+    load: () => import("@/src/server/http/api/license/credits/route"),
     body: { license_key: KEY, amount: 100 },
     expectOk: (json) => {
       assert.equal(json.credits_remaining, 4_100);

@@ -23,7 +23,7 @@ import { describe, test } from "node:test";
 
 import { NextRequest } from "next/server";
 
-import { GET as getConfig } from "../app/api/config/route";
+import { GET as getConfig } from "../src/server/http/api/config/route";
 
 import { moduleMock, moduleUrl } from "./module-mock";
 
@@ -35,7 +35,7 @@ moduleMock.module(moduleUrl("../lib/rate-limit.ts"), {
 
 /** Loaded after the mock above, so the route binds to the stub. */
 async function getCheckout(request: NextRequest): Promise<Response> {
-  const { GET } = await import("../app/api/checkout/route");
+  const { GET } = await import("../src/server/http/api/checkout/route");
   return GET(request);
 }
 

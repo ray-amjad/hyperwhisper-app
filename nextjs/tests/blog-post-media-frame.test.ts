@@ -13,7 +13,7 @@
  */
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
-import { createElement, type ReactElement, type ReactNode } from "react";
+import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { moduleMock, moduleUrl } from "./module-mock";
@@ -52,21 +52,12 @@ moduleMock.module(moduleUrl("../contexts/DownloadModalContext.tsx"), {
   },
 });
 
-type Page = (props: {
-  params: Promise<{ locale: string; slug: string }>;
-}) => Promise<ReactElement>;
-let BlogPostPage: Page;
 let html: string;
 
 before(async () => {
-  ({ default: BlogPostPage } = (await import(
-    "../app/[locale]/blog/[slug]/page"
-  )) as { default: Page });
-  html = renderToStaticMarkup(
-    await BlogPostPage({
-      params: Promise.resolve({ locale: "en", slug: post.slug }),
-    }),
-  );
+  const {default: Page,loader} = await import("../app/routes/marketing/post");
+  const loaderData = await loader({params:{locale:"en",slug:post.slug}} as Parameters<typeof loader>[0]);
+  html = renderToStaticMarkup(createElement(Page,{loaderData}));
 });
 
 function classOf(fragment: string): string[] {

@@ -58,9 +58,9 @@ moduleMock.module("next/cache", {
   namedExports: { revalidatePath: () => undefined },
 });
 
-const loadBlogRoute = () => import("@/app/api/webhooks/add-blog-post/route");
+const loadBlogRoute = () => import("@/src/server/http/api/webhooks/add-blog-post/route");
 const loadDeactivateRoute = () =>
-  import("@/app/api/license/deactivate/route");
+  import("@/src/server/http/api/license/deactivate/route");
 
 const MB = 1024 * 1024;
 const BLOG_TOKEN = ["blog", "bearer", "for", "bounded", "body"].join("-");

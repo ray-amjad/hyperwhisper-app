@@ -410,8 +410,8 @@ describe("latency", () => {
       })),
     );
     for (const { GET } of [
-      await import("@/app/api/internal/latency/prune/route"),
-      await import("@/app/api/internal/sessions/prune/route"),
+      await import("@/src/server/http/api/internal/latency/prune/route"),
+      await import("@/src/server/http/api/internal/sessions/prune/route"),
     ]) {
       const response = await GET(
         new NextRequest("https://hw.test/prune", {
@@ -431,7 +431,7 @@ describe("latency", () => {
 
 describe("blog", () => {
   test("the webhook stores a post, updates it, and the blog reads it", async () => {
-    const { POST } = await import("@/app/api/webhooks/add-blog-post/route");
+    const { POST } = await import("@/src/server/http/api/webhooks/add-blog-post/route");
     const { getBlogPost, getBlogPosts } = await import("@/src/content/blog");
     const publish = (title: string) =>
       POST(

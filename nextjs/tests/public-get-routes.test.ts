@@ -22,8 +22,8 @@ import { after, before, describe, test } from "node:test";
 import { NextRequest } from "next/server";
 
 import { GET as getNearestRegion } from "../app/api/geo/nearest-region/route";
-import { GET as getInternalModels } from "../app/api/internal/models/route";
-import { GET as getModels } from "../app/models/route";
+import { GET as getInternalModels } from "../src/server/http/api/internal/models/route";
+import { GET as getModels } from "../src/server/http/models/route";
 
 const ORIGIN = "https://preview-42.example.test";
 

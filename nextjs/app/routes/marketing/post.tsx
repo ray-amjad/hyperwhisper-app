@@ -1,4 +1,4 @@
-import { data, useLoaderData, type LoaderFunctionArgs } from "react-router";
+import { data, type LoaderFunctionArgs } from "react-router";
 import { ArrowLeft } from "lucide-react";
 
 import { Link } from "@/src/i18n/navigation";
@@ -72,8 +72,8 @@ export async function loader({params}:LoaderFunctionArgs) {
   return {metadata,post:{slug:post.slug,frontMatter:post.frontMatter,html:post.html}};
 }
 
-export default function BlogPostPage() {
-  const {post} = useLoaderData<typeof loader>();
+export default function BlogPostPage({loaderData}: {loaderData: Awaited<ReturnType<typeof loader>>}) {
+  const {post} = loaderData;
   const publishedDate = formatLongUTCDate(post.frontMatter.date);
   const canonicalUrl = `${SITE_URL}/en/blog/${post.slug}`;
   const jsonLd = {

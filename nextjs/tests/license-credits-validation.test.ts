@@ -4,7 +4,7 @@ import test from "node:test";
 import {
   MAX_CREDIT_DEDUCTION_AMOUNT,
   validateCreditDeductionAmount,
-} from "../app/api/license/credits/validation";
+} from "../src/server/http/api/license/credits/validation";
 
 test("accepts finite positive deduction amounts within the limit", () => {
   assert.equal(validateCreditDeductionAmount(1), null);

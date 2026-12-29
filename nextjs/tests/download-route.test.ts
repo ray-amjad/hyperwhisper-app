@@ -19,7 +19,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, test } from "node:test";
 
-import { GET, dynamic } from "../app/api/download/route";
+import { GET, dynamic } from "../src/server/http/api/download/route";
 
 // Not the production host: a preview deploy must read its OWN appcast, so the
 // route has to build the feed URL from the request, not from a fixed domain.
