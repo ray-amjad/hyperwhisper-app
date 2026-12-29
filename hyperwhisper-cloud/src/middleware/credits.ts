@@ -3,6 +3,7 @@
 
 import { readCreditPoolId, type AuthContext } from './auth';
 import { LICENSE_API_TIMEOUT_MS, licenseApiBaseUrl } from '../lib/constants';
+import { INTERNAL_SECRET_HEADER, internalSecret } from '../lib/internal-secret';
 import { isRecord, roundToTenth } from '../lib/utils';
 import { creditsForCost } from '../lib/cost-calculator';
 import { insufficientCreditsResponse } from '../lib/responses';
@@ -198,11 +199,14 @@ async function recordLicenseUsage(
     // `WRITE_POOL_BALANCE_SCRIPT`) and the key's own entry (#1899, see
     // `WRITE_LICENSE_SCRIPT`) alike.
     const issuedAtMs = Date.now();
+    // Says the call is this service's (#2021). Unset: the charge goes out without it.
+    const secret = internalSecret();
     sentAt = performance.now();
     const response = await fetch(`${apiBase}/api/license/credits`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        ...(secret ? { [INTERNAL_SECRET_HEADER]: secret } : {}),
       },
       body: charge.body,
       signal: AbortSignal.timeout(LICENSE_API_TIMEOUT_MS),
