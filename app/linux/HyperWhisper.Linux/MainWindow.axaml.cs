@@ -211,7 +211,7 @@ public partial class MainWindow : Window
             () => _viewModel.Recording?.IsImporting == true,
             _interaction.StartRecordingAsync,
             _interaction.StopRecordingAsync,
-            TranscribeFileFromTrayAsync,
+            token => WhilePickingAudioFileAsync(() => TranscribeFileFromTrayAsync(token)),
             SelectDefaultMicrophone,
             () => SelectAdjacentMicrophone(-1),
             () => SelectAdjacentMicrophone(1),
@@ -366,6 +366,7 @@ public partial class MainWindow : Window
         // BEFORE the lifetime is cancelled, while the settings store is still usable.
         _closing = true;
         CommitPendingSettingsEdits();
+        StopOpenedFiles();
         _lifetime.Cancel();
         if (!_recordingSession.HasOpenSession && !_recordingSession.HasAudioToRestore && _localApiHost is null
             && _storageLoop.Running is not { IsCompleted: false }) return;
@@ -3239,7 +3240,7 @@ public partial class MainWindow : Window
 
     private async void OnBrowseAudioFile(object? sender, RoutedEventArgs e)
     {
-        await ChooseAudioFileAsync();
+        await WhilePickingAudioFileAsync(ChooseAudioFileAsync);
     }
 
     private async Task TranscribeFileFromTrayAsync(CancellationToken cancellationToken)
@@ -3262,8 +3263,8 @@ public partial class MainWindow : Window
                 [
                     new FilePickerFileType(L("linux.picker.supported_audio"))
                     {
-                        Patterns = ["*.wav", "*.mp3", "*.m4a", "*.flac", "*.ogg", "*.webm"],
-                        MimeTypes = ["audio/wav", "audio/mpeg", "audio/mp4", "audio/x-m4a", "audio/flac", "audio/ogg", "audio/webm"]
+                        Patterns = AudioNormalization.SupportedAudioFiles.Patterns,
+                        MimeTypes = AudioNormalization.SupportedAudioFiles.MimeTypes
                     },
                     FilePickerFileTypes.All,
                 ],

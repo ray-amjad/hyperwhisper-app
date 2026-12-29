@@ -1,5 +1,8 @@
 <?xml version='1.0' encoding='utf-8'?>
 <root>
+  <data name="linux.error.opened_files_not_transcribed" xml:space="preserve">
+    <value>HyperWhisper no ha transcrit els fitxers següents. Torneu-los a obrir. Si no funciona, tanqueu HyperWhisper, inicieu-lo i torneu-ho a provar.</value>
+  </data>
   <data name="linux.overlay.recording" xml:space="preserve">
     <value>Gravant</value>
   </data>

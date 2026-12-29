@@ -332,6 +332,7 @@
   <data name="linux.error.shortcut_bare_modifier" xml:space="preserve"><value>A modifier-only shortcut needs at least two modifiers.</value></data>
   <data name="linux.error.tray_link_failed" xml:space="preserve"><value>The requested HyperWhisper page could not be opened.</value></data>
   <data name="linux.error.local_api_start_failed" xml:space="preserve"><value>Local API could not start.</value></data>
+  <data name="linux.error.opened_files_not_transcribed" xml:space="preserve"><value>HyperWhisper did not transcribe the files below. Open them again. If that does not work, quit HyperWhisper, start it, and try once more.</value></data>
   <data name="linux.error.file_picker_failed" xml:space="preserve"><value>The desktop file picker could not be opened.</value></data>
   <data name="linux.error.account_link_rejected" xml:space="preserve"><value>The account link was not recognized.</value></data>
   <data name="linux.error.account_link_failed" xml:space="preserve"><value>The account page could not be opened in the browser.</value></data>

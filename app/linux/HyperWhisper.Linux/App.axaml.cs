@@ -4,6 +4,7 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using HyperWhisper.Telemetry;
 using HyperWhisper.Linux.Localization;
+using HyperWhisper.Linux.Platform.Desktop;
 
 namespace HyperWhisper.Linux;
 
@@ -47,6 +48,11 @@ public partial class App : Application
         {
             SubscribeUnhandledExceptions();
             _platformServices = new LinuxDesktopServices(_telemetry);
+            // Kept from here on, so files another launch hands over while this one starts are safe.
+            var openedFiles = new LinuxOpenedFileQueue(
+                action => Dispatcher.UIThread.Post(action), TimeSpan.FromMilliseconds(250), Console.Error.WriteLine);
+            openedFiles.Add(Program.OpenedFiles);
+            if (!Program.IsSmokeTest) _platformServices.SingleInstance.FilesReceived = openedFiles.Add;
             var acquired = _platformServices.SingleInstance.TryAcquire();
             if (acquired.IsFailure)
             {
@@ -56,7 +62,26 @@ public partial class App : Application
                 base.OnFrameworkInitializationCompleted();
                 return;
             }
-            if (!acquired.Value)
+            var isInstance = acquired.Value;
+            if (!isInstance && Program.OpenedFiles.Count > 0)
+            {
+                var delivery = _platformServices.SingleInstance.HandOver(Program.OpenedFiles);
+                isInstance = delivery == OpenedFileDelivery.TookOver;
+                if (!isInstance)
+                {
+                    _platformServices.Dispose();
+                    if (delivery == OpenedFileDelivery.HandedOver) ShutdownFromMainLoop(desktop, 0);
+                    else
+                    {
+                        // Or the toast, as the last window, would end the process with exit code 0.
+                        desktop.ShutdownMode = Avalonia.Controls.ShutdownMode.OnExplicitShutdown;
+                        LinuxOpenedFilesNotice.Show(Program.OpenedFiles, Localization, () => ShutdownFromMainLoop(desktop, 1));
+                    }
+                    base.OnFrameworkInitializationCompleted();
+                    return;
+                }
+            }
+            if (!isInstance)
             {
                 // A smoke run that hands off renders nothing, so it must fail rather than exit 0.
                 var exitCode = 0;
@@ -86,6 +111,7 @@ public partial class App : Application
             // A SIGTERM from a logout or a package upgrade runs the tray's Quit, so OnClosing restores
             // the sink and the mic (#1038). Disposed last, so its watchdog also covers this handler.
             var shutdownSignals = Program.IsSmokeTest ? null : LinuxShutdownSignals.Register(() => Dispatcher.UIThread.Post(window.Quit));
+            if (!Program.IsSmokeTest) window.TranscribeOpenedFiles(openedFiles, () => shutdownSignals?.WasSignalled == true);
             desktop.Exit += (_, _) =>
             {
                 UnsubscribeUnhandledExceptions();
