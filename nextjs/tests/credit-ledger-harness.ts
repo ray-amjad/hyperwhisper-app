@@ -7,7 +7,7 @@
  * query builder would only check that the SQL was written, not that it is
  * right. So the harness gives `src/db/index.ts` a real Postgres instead:
  * PGlite, an in-process WebAssembly build of Postgres. It needs no server,
- * so it runs in nextjs-ci as it does here. The schema comes from the real
+ * so it runs in tools/check.sh as it does here. The schema comes from the real
  * migrations in `nextjs/drizzle`, applied by the real Drizzle migrator.
  * With DATABASE_MODE=d1 it gives a real D1 instead (`d1-database.ts`).
  *

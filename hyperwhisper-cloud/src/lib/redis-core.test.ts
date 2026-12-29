@@ -576,8 +576,7 @@ describe('getCachedLicense', () => {
     const store = recordingStore(validLicense);
 
     expect(await getCachedLicense(() => store, 'KEY-123')).toEqual(validLicense);
-    // The old name too, until every machine writes the new one (`license-cache-key.ts`).
-    expect(store.gets).toEqual([ENTRY, 'license:KEY-123']);
+    expect(store.gets).toEqual([ENTRY]);
     // A hit is the normal case; a line here would bury the failures below.
     expect(consoleError()).not.toHaveBeenCalled();
   });
@@ -771,7 +770,7 @@ describe('cacheLicense', () => {
     expect(store.evals).toEqual([
       {
         script: WRITE_LICENSE_SCRIPT,
-        keys: [ENTRY, 'license:KEY-123'],
+        keys: [ENTRY],
         args: [JSON.stringify(pooled), String(LICENSE_CACHE_TTL_SECONDS), '1000'],
       },
       {
@@ -823,7 +822,7 @@ describe('cacheLicense', () => {
     expect(store.evals).toEqual([
       {
         script: WRITE_LICENSE_SCRIPT,
-        keys: [ENTRY, 'license:KEY-123'],
+        keys: [ENTRY],
         args: [JSON.stringify(stamped), String(LICENSE_CACHE_TTL_SECONDS), '1000'],
       },
     ]);
@@ -1190,7 +1189,7 @@ describe('invalidateCachedLicense', () => {
     await invalidateCachedLicense(() => store, 'KEY-123', 7_000);
     expect(store.evals).toHaveLength(1);
     expect(store.evals[0]?.script).toBe(WRITE_LICENSE_SCRIPT);
-    expect(store.evals[0]?.keys).toEqual([ENTRY, 'license:KEY-123']);
+    expect(store.evals[0]?.keys).toEqual([ENTRY]);
     expect(store.evals[0]?.args.slice(1)).toEqual([String(LICENSE_CACHE_TTL_SECONDS), '7000']);
     expect(JSON.parse(String(store.evals[0]?.args[0]))).toEqual({
       isValid: false,

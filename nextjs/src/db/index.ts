@@ -31,8 +31,6 @@ function makeDb(connectionString: string | undefined) {
     return drizzle(unconfiguredPool, { schema });
   }
 
-  // max 5: a Worker invocation may hold at most 6 outbound connections, and
-  // Hyperdrive does the real pooling in front of PlanetScale.
   return drizzle({
     client: new Pool({ connectionString, max: 5 }),
     schema,
@@ -68,7 +66,7 @@ type D1Binding = object;
 
 /** Minimal shape of the Cloudflare request context this module reads. */
 type RequestContext = {
-  env: { HYPERDRIVE?: { connectionString?: string }; DB?: D1Binding };
+  env: { DB?: D1Binding };
 };
 
 const WRITE_METHODS = new Set<string | symbol>([
@@ -113,14 +111,9 @@ function currentDb(): Db {
     let db = perRequest.get(store);
 
     if (!db) {
-      // Hyperdrive in production; the plain URL is a fallback for a Worker
-      // run without the binding (e.g. `wrangler dev` with no local string).
       db = USE_D1
         ? makeD1Db(store.env.DB)
-        : makeDb(
-            store.env.HYPERDRIVE?.connectionString ||
-              env.PLANETSCALE_DATABASE_URL,
-          );
+        : makeDb(env.PLANETSCALE_DATABASE_URL);
       perRequest.set(store, db);
     }
 
