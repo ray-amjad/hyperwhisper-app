@@ -26,6 +26,7 @@ internal sealed partial class LinuxRecordingOverlayWindow : Window, ILinuxRecord
         // COSMIC ignores _NET_WM_STATE_ABOVE but stacks override-redirect windows above everything else.
         _overrideRedirect = LinuxOverlayStackingPolicy.FromEnvironment() == LinuxOverlayStacking.OverrideRedirect
             && LinuxOverlayWindowPolicy.TryMakeOverrideRedirect(this);
+        LinuxOverlayWindowPolicy.TryApply(this);
         PointerPressed += BeginNonActivatingMove;
         if (_overrideRedirect)
         {
